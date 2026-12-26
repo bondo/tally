@@ -754,7 +754,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-270.4 | Domain&#58; places, My order and moves | done | M2-270.1, M2-270.4.1 | implementer |  |
 | M2-270.4.1 | Domain&#58; places and the order of My order | done | M2-270.1 | implementer |  |
 | M2-270.5 | Data&#58; a list's sort, its order document's parser and unconfirmed adds | done | M2-270.2.1, M2-270.4 | implementer |  |
-| M2-270.5.1 | Data&#58; follow a list's order document | ready | M2-270.5 | implementer |  |
+| M2-270.5.1 | Data&#58; follow a list's order document | in progress | M2-270.5 | implementer | [#1721](https://github.com/bondo/tally/issues/1721) |
 | M2-270.6 | Data&#58; the write shapes of a list's order | done | M2-270.3 | implementer |  |
 | M2-270.6.1 | Data&#58; choose My order or today's order, also offline | blocked | M2-270.5.1, M2-270.6 | implementer |  |
 | M2-270.6.2 | Data&#58; move an item, also offline and on two phones | blocked | M2-270.6.1 | implementer |  |
@@ -1100,7 +1100,7 @@ flowchart LR
     n7["M2-380 Tooling: repeat_tests.py runs the pair … (in progress)"]:::progress
     n8["M2-330 Deleting a shared list needs a connecti… (blocked)"]:::blocked
     n9["M2-120.1 Tooling: the ui job reaches the Firebas… (parked)"]:::parked
-    n10["M2-270.5.1 Data: follow a list's order document (ready)"]:::ready
+    n10["M2-270.5.1 Data: follow a list's order document (in progress)"]:::progress
     n11["M2-270.6.1 Data: choose My order or today's order… (blocked)"]:::blocked
     n12["M2-270.6.2 Data: move an item, also offline and … (blocked)"]:::blocked
     n13["M2-270.7 Data: a deleted list takes its order al… (in progress)"]:::progress
