@@ -755,9 +755,8 @@ service cloud.firestore {
           : leftAs(entry, getAfter(itemDoc(lid, entry.item)).data));
     }
 
-    // The log an entry goes into: one's own, not closed (then its uid is null). On another's list not one from
-    // before the last share or one's own return (H9), which the member's document tells, read in place of an
-    // exists(). sharedWith as in inLiveHousehold.
+    // The log an entry goes into: one's own, not closed (then its uid is null); on another's list not one from before
+    // the last share or one's own return (H9). As inLiveHousehold, with a get of the member's document for joinedAt.
     function takesEntries(log, list) {
       return log.uid == request.auth.uid && !deleting(list)
         && 'historyFrom' in list

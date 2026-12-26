@@ -484,13 +484,8 @@ describe("writing an entry with its change", () => {
     const TICK: Fields = { ...BARE_TICK, name: "Milk" };
     const RENAME: Fields = { before: { name: "Milk" }, after: { name: "Oat milk" } };
     const GONE: Fields = { before: MILK, after: null };
-    const WITH_CREATED: Fields = {
-        before: { name: "Milk", createdAt: at(0) },
-        after: { name: "Oat milk", createdAt: at(0) },
-    };
-    // A change of the item: what is written to it (null: its delete; `add`: a new one) with the counts it moves (no
-    // count: an edit), and its entry. ALONE has no item write: a removal of an item that is not there, which only the
-    // entry's own rule judges.
+    // What is written to the item (null: its delete; `add`: a new one), the counts it moves (none: an edit) and its
+    // entry. ALONE, a removal of an item that is not there, writes no item: only the entry's own rule judges it.
     type Change = { item?: Fields | null; counts?: [number, number]; add?: true; entry: Fields };
     const RENAMED: Change = { item: { name: "Oat milk" }, entry: RENAME };
     const TICKED: Change = { item: { have: true }, counts: [0, 1], entry: TICK };
@@ -523,11 +518,11 @@ describe("writing an entry with its change", () => {
         };
     const stored = async (path: string): Promise<unknown> =>
         (await c(ALICE).verified.doc(path).get()).data();
-    const collection = (more: Fields = {}): Promise<void> =>
-        seedLists({ historyFrom: at(3), kind: "COLLECTION", ...more });
+    const films = (from = 3): Promise<void> =>
+        seedLists({ historyFrom: at(from), kind: "COLLECTION" });
     // Each list has the item and LOGS, eve's and dan's too.
     beforeEach(async () => {
-        await collection();
+        await films();
         const logs = { ...LOGS };
         for (const uid of [EVE, DAN]) logs[id(uid)] = { uid, since: at(5) };
         const docs: Record<string, Fields> = {};
@@ -559,7 +554,7 @@ describe("writing an entry with its change", () => {
         ["undoes, until M3-08.1.2", RENAMED, { undoes: cid(1) }],
         ["a base that is no time", RENAMED, { base: "now" }],
         ["another key in before", RENAMED, { before: { name: "Milk", color: "red" } }],
-        ["createdAt on a rename", RENAMED, WITH_CREATED],
+        ["createdAt on an edit", RENAMED, { before: {}, after: { createdAt: at(0) }, name: "A" }],
         ["a before that is a text", RENAMED, { before: "Milk" }],
         ["a name of 201 characters in before", RENAMED, { before: { name: "a".repeat(201) } }],
         ["a have in before that is no bool", TICKED, { before: { have: 0 } }],
@@ -570,11 +565,7 @@ describe("writing an entry with its change", () => {
         ["an after the item does not hold", RENAMED, { after: { name: "Skimmed milk" } }],
         ["an after of null while the item stays", RENAMED, GONE],
         ["neither before nor after", REMOVED, { before: null }],
-        [
-            "a year cleared that the item still has",
-            RENAMED,
-            { before: { name: "Milk", releaseYear: 1999 } },
-        ],
+        ["a year cleared that the item still has", RENAMED, { before: { releaseYear: 1999 } }],
         ["an item with a /", ALONE, { item: "a/items/b" }],
         ["an item of 1,501 characters", ALONE, { item: "a".repeat(1501) }],
         ["an item that is a number", ALONE, { item: 7 }],
@@ -611,33 +602,30 @@ describe("writing an entry with its change", () => {
 
     // H9: bob's log is from 5 ms, alice's from 0; hers, on her own list, always counts.
     test("denied: in my log from before the last share or my return, but not on my own list", async () => {
-        const joined = (ms: number): Promise<void> =>
-            seed({
-                [`households/${HOME}/members/${ALICE}`]: { role: "member", joinedAt: at(ms) },
-                [`households/${HOME}/members/${BOB}`]: { role: "member", joinedAt: at(ms) },
-            });
+        const joined = async (ms: number): Promise<void> => {
+            for (const uid of [ALICE, BOB])
+                await seed({ [`households/${HOME}/members/${uid}`]: { joinedAt: at(ms) } });
+        };
         await joined(6);
         await assertFails(write(BOB, RENAMED)(c(BOB).verified));
         await assertSucceeds(write(ALICE, RENAMED)(c(ALICE).verified));
         await joined(5);
-        await collection({ historyFrom: at(6) });
+        await films(6);
         await assertFails(write(BOB, TICKED)(c(BOB).verified));
-        await collection({ historyFrom: at(5) });
+        await films(5);
         await assertSucceeds(write(BOB, TICKED)(c(BOB).verified));
     });
 
     test("denied: on a list without a history, a deleting one, or one whose sharedWith is a number", async () => {
         await seed({
             "households/42": { name: "Home", ownerUid: EVE, deleted: false },
-            [`households/42/members/${BOB}`]: { role: "member", joinedAt: at(0) },
+            [`households/42/members/${BOB}`]: { joinedAt: at(0) },
         });
-        const numbered = { ...LISTS.shared, historyFrom: at(3), sharedWith: 42 };
-        const none = { ...LISTS.shared };
-        for (const list of [none, { ...none, historyFrom: at(3), deleting: true }]) {
-            await seed({ [listDoc("shared")]: list });
+        for (const wrong of [{}, { historyFrom: at(3), deleting: true }]) {
+            await seedLists(wrong);
             for (const uid of [ALICE, BOB]) await assertFails(write(uid, ALONE)(c(uid).verified));
         }
-        await seed({ [listDoc("shared")]: numbered });
+        await seedLists({ historyFrom: at(3), sharedWith: 42 });
         await assertFails(write(BOB, ALONE)(c(BOB).verified));
         await assertSucceeds(write(ALICE, ALONE)(c(ALICE).verified));
     });

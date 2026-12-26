@@ -256,28 +256,29 @@ export const ORDERS: [Variant, ...Variant[]] = [
 // not there, without a write, so that only the entry's own rule judges it.
 const fields = (of: m.Doc): m.Fields => new m.Fields(of);
 const MILK = fields({ name: "Milk", have: false, createdAt: m.T0 });
+const now = (uid: string): m.Doc => ({ updatedAt: m.NOW, updatedBy: uid });
 type Edit = (uid: string, lid: string) => [m.Write[], m.Doc];
+const UNTICKED = fields({ have: false });
 const CHANGES: Record<"tick" | "rename" | "remove" | "add" | "alone", Edit> = {
     tick: (uid, lid) => [
-        [
-            up(item(lid), { have: true, updatedAt: m.NOW, updatedBy: uid }),
-            up(list(lid), count(I1, 2, 2)),
-        ],
-        { before: fields({ have: false }), after: fields({ have: true }), name: "Milk" },
+        [up(item(lid), { have: true, ...now(uid) }), up(list(lid), count(I1, 2, 2))],
+        { before: UNTICKED, after: fields({ have: true }), name: "Milk" },
     ],
     rename: (uid, lid) => [
-        [up(item(lid), { name: "Oat milk", updatedAt: m.NOW, updatedBy: uid })],
+        [up(item(lid), { name: "Oat milk", ...now(uid) })],
         { before: fields({ name: "Milk" }), after: fields({ name: "Oat milk" }) },
     ],
     remove: (_uid, lid) => [
         [del(item(lid)), up(list(lid), count(I1, 1, 1))],
         { before: MILK, after: null },
     ],
-    add: (uid, lid) => {
-        const by: m.Doc = { createdBy: uid, updatedAt: m.NOW, updatedBy: uid };
-        const added = set(item(lid, I2), { name: "Milk", have: false, createdAt: m.T0, ...by });
-        return [[added, up(list(lid), count(I2, 3, 1))], { item: I2, before: null, after: MILK }];
-    },
+    add: (uid, lid) => [
+        [
+            set(item(lid, I2), { ...MILK.of, createdBy: uid, ...now(uid) }),
+            up(list(lid), count(I2, 3, 1)),
+        ],
+        { item: I2, before: null, after: MILK },
+    ],
     alone: () => [[], { item: I9, before: MILK, after: null }],
 };
 // Each variant of "entry: write": the model's verdict for a member, the change, what its entry has instead, and the
@@ -298,7 +299,7 @@ export const ENTRIES: [Written, ...Written[]] = [
     [NO, "rename", { after: fields({ name: "Oat milk", createdBy: ALICE }) }],
     [NO, "rename", { before: fields({ name: "Milk", have: false }) }],
     [NO, "rename", { before: fields({ name: "a".repeat(201) }) }],
-    [NO, "alone", { item: I1, before: fields({ have: true }), after: fields({ have: false }) }],
+    [NO, "alone", { item: I1, before: UNTICKED, after: UNTICKED, name: "Milk" }],
     [NO, "alone", {}, { cid: `${I3}x` }],
     [NO, "alone", {}, { log: G2 }],
     [NO, "alone", {}, { log: G3 }],

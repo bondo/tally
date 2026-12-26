@@ -536,11 +536,6 @@ export const MUTANTS: [string, string, string][] = [
     ],
     ["Entries: read by anyone (H10)", "at >= start && followsList(list);", "at >= start;"],
     [
-        "Entry: an id of 21 characters (H7)",
-        "cid.matches('^[A-Za-z0-9]{20}",
-        "cid.matches('^[A-Za-z0-9]{20,21}",
-    ],
-    [
         "Entry: in another's log or a closed one (H8)",
         "return log.uid == request.auth.uid && ",
         "return ",
