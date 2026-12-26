@@ -112,7 +112,7 @@ class StartResumeRoutingTest {
                 LaterGates(FakeEmailVerification(), name, FakeHouseholdNotices(), AndroidSectionTracer),
                 scope,
                 ResumeDeletion(deleteAccount, FakeAccountProfiles(profile)),
-                StartListDeletes(FakeLists("me"), noPrune(), scope),
+                StartListDeletes(FakeLists("me"), noPrune(), noneLost(), scope),
             )
         compose.setContent {
             TallyAppNoOps(

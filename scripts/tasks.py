@@ -9,7 +9,8 @@ Usage:
                    {validate,ready,review,status,drift}
 
   validate  schema, ids, dependencies and cycles; exit 1 on any error. Without --file and --ref also: a new top-level row
-            above the slot lines is an error unless the change edits its docs/milestones/<M>.md (M2-159; base_commit)
+            above the slot lines is an error unless the change edits its docs/milestones/<M>.md (M2-159; base_commit).
+            A file near the size scripts/guards.sh refuses gets `warning:` lines on stderr, exit 0 (M2-303.1; size_warnings)
   ready     todo tasks whose dependencies are all satisfied and that nobody has claimed or delivered
   review    todo tasks delivered on a branch and awaiting review or merge (the pick list for review rounds)
   status    every task with its derived state and unmet dependencies
@@ -56,6 +57,9 @@ from pathlib import Path
 from typing import Any
 
 DEFAULT_FILE = "docs/tasks.toml"
+MAX_BYTES = 1024 * 1024  # MAX_FILE of scripts/guards.sh, which refuses a larger file (a test keeps them equal)
+WARN_BYTES = 950_000  # M2-303.1: validate warns above this, under a day of the busiest growth seen before the limit
+NAMED_NOTES = 5  # the done rows the size warning names
 STATUSES = ("todo", "done", "dropped", "parked")  # parked: deferred by an owner decision, never ready (M1-194)
 UNFINISHED = ("todo", "parked")  # what a done task must not depend on
 RISKS = ("normal", "high")
@@ -270,6 +274,21 @@ def parse(text: str, burn_down: bool = True) -> Graph:
     if cycle:
         raise TaskFileError(["dependency cycle: " + " -> ".join(cycle)])
     return graph
+
+
+def size_warnings(graph: Graph, text: str) -> list[str]:
+    """M2-303.1: warnings (never errors) once the file is near MAX_BYTES, with the done rows whose notes would free the most."""
+    size = len(text.encode("utf-8"))
+    if size <= WARN_BYTES:
+        return []
+    out = [
+        f"{DEFAULT_FILE} is {size} bytes; scripts/guards.sh refuses more than {MAX_BYTES} ({MAX_BYTES - size} left). "
+        "Shorten long notes of done rows in a PR of its own (git history keeps the full text); a feature PR changes only `status` and `pr`."
+    ]
+    notes = sorted(((len(t.notes.encode("utf-8")), t.id) for t in graph.tasks if t.status == "done" and t.notes), key=lambda x: (-x[0], x[1]))
+    if notes:
+        out.append("longest notes of done rows: " + ", ".join(f"{tid} ({n} bytes)" for n, tid in notes[:NAMED_NOTES]))
+    return out
 
 
 def slot_rows(text: str, count: int) -> tuple[list[int | None], list[str]]:
@@ -983,6 +1002,8 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     if a.command == "validate":
+        for msg in size_warnings(graph, text):
+            print(f"warning: {msg}", file=sys.stderr)
         print(f"ok: {len(graph.tasks)} tasks in {len(graph.milestones)} milestones")
         return 0
     if a.command == "next-id":

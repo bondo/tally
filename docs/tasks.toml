@@ -47,7 +47,7 @@ purpose = "Undo and redo of my own changes in each list, also after a conflict, 
 [[milestone]]
 id = "M4"
 title = "Packing lists and trips"
-purpose = "(After M3.) Packing rules and templates, create a trip, trip checklist and one-off items."
+purpose = "(After M3.) Packing lists, and trips made from one, with the numbers worked out by nights and people."
 
 [[milestone]]
 id = "M5"
@@ -4754,7 +4754,7 @@ risk_class = "C"
 depends_on = []
 notes = "docs/FOLLOW-UPS.md section 8"
 
-# ---------------------------------------------------------------- M4 packing lists and trips (docs/milestones/M4.md; waits for M3 through M4-02)
+# ---------------------------------------------------------------- M4 packing lists and trips (docs/milestones/M4.md; waits for M3 through M4-02, but for M4-03, M4-04, M4-05 and M4-05.1: 8069065022)
 
 [[task]]
 id = "M4-01"
@@ -4784,49 +4784,60 @@ status = "todo"
 assignee = "process"
 risk = "normal"
 depends_on = ["M4-01", "milestone:M3"]
-notes = "No M4 work starts before M3 (undo and redo, 7959054333) is done. Set to done by the orchestrator only when the R8 quality review of M3 (M3-22) is done and a fresh plan review of docs/milestones/M4.md, with the owner's answers in it, is clean"
+notes = "No M4 work but M4-03, M4-04, M4-05 and M4-05.1 (8069065022) starts before M3 (undo and redo, 7959054333) is done. Set to done by the orchestrator only when the R8 quality review of M3 (M3-22) is done and a fresh plan review of docs/milestones/M4.md, with the owner's answers in it, is clean"
 
 [[task]]
 id = "M4-03"
 title = "Wireframes and flow for packing lists and trips (docs)"
 milestone = "M4"
-status = "todo"
+status = "done"
 assignee = "planner"
 risk = "normal"
-depends_on = ["M4-O1", "M4-02"]
-notes = "M4.md section 1, K14, K15. Light and dark, en and da: the create dialog with the new type; a packing list with its line sheet (number, per night or per so many nights, per person); Start a trip (pick one list, name, nights, people; no packing list yet; a list that needs a connection); a trip (number, nights and people at the top, Packed, not packed only, progress); the Lists screen with both types; the message about an unfinished trip and the one about a trip started from the phone's copy (K10); the Undo and Redo messages, and the conflict message, for a number, per night, per person and packed. The Danish words for packing list, trip and packed. docs/product/flow.md sections 1, 4, 5 and 8. Builds on the open list as M3 leaves it (Undo and Redo) and on the two filter buttons of 7960339699 item 2. Design review, then M4-O2"
+depends_on = ["M4-O1"]
+notes = "M4.md section 1, K14, K15. Light and dark, en and da: the create dialog with the new type; a packing list with its line sheet (number, per night or per so many nights, per person); Start a trip (pick one list, name, nights, people; no packing list yet; a list that needs a connection); a trip (number, nights and people at the top, Packed, not packed only, progress); the Lists screen with both types; the message about an unfinished trip and the one about a trip started from the phone's copy (K10); the Undo and Redo messages, and the conflict message, for a number, per night, per person and packed. The Danish words for packing list, trip and packed. docs/product/flow.md sections 1, 4, 5 and 8. Builds on the open list as M3 leaves it (Undo and Redo) and on the two filter buttons of 7960339699 item 2. Before the gate M4-02 by 8069065022. Done: wireframes 87 to 114, flow.md 4.1 and 5.4. Design review, then M4-O2"
 
 [[task]]
 id = "M4-O2"
-title = "Approve the packing and trip wireframes (M4-03), their Danish words and the stories PACK-01, TRIP-01 and TRIP-02"
+title = "Approve the packing and trip wireframes (M4-03), their Danish words, the stories PACK-01, TRIP-01 and TRIP-02, and the M4 drafts LIST-07.6, LIST-02.1 and OQ-7"
 milestone = "M4"
 status = "todo"
 assignee = "owner"
 risk = "normal"
 depends_on = ["M4-03", "M4-04"]
-notes = "Design sign-off; the stories are drafts until then"
+notes = "Design sign-off: wireframes 87 to 114 and flow.md 4.1 and 5.4 (M4-03), and the stories, which are drafts until then"
 
 [[task]]
 id = "M4-04"
 title = "PLAN and stories follow the M4 plan and the answers: data model, rules rows, sync, cost, stories (docs)"
 milestone = "M4"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M4-O1", "M4-02"]
-notes = "area:security-rules. First step: compare M4.md with what M3 really built (entry fields, the calls of a batch, item writes without an entry still allowed) and correct M4.md. Then the edits of M4.md section 7 in docs/PLAN.md, docs/product/stories.md (acceptance ids for M4) and docs/TESTING.md, with the allow and deny tests per rules row, and the reads of a change as M3-22 measured them in the table of M4.md section 2: if four trips a day do not fit, a planner adds a row for M3's first cut before M4-13"
+depends_on = ["M4-O1"]
+notes = "area:security-rules. Before M3 is built (8069065022), so without its first step and the measured reads: those are M4-04.1. The edits of M4.md section 7 in docs/PLAN.md, docs/product/stories.md (acceptance ids for M4) and docs/TESTING.md, with the allow and deny tests per rules row"
 
 [[task]]
-id = "M4-05"
-title = "Test: a list of a type this app does not know harms nothing"
+id = "M4-04.1"
+title = "The M4 plan, PLAN and the stories follow what M3 really built, with the measured reads (docs)"
 milestone = "M4"
 status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M4-02"]
-notes = "area:sync-merge. K12, before any new type exists, so it shows what the builds already on phones do. A list with a made-up kind, seeded with the rules off, private and shared, with items and a history. Emulator tests: the overview, the open list and the export leave it out and nothing crashes; leave, removal and a deleted household unshare it; stopSharing answers Failed and writes nothing (K12, accepted: no screen offers it); a flagged delete is resumed and finished; account deletion deletes the own one and anonymises on another's; a former member's ids stay, on items and on their log, as K12 accepts, and go when the list is opened as a type the app knows (the test changes the kind). If another check fails, M4 needs a minimum version as M3-O6 did: stop and tell the orchestrator. Test only, about 150 lines"
+depends_on = ["M4-02", "M4-04"]
+notes = "area:security-rules. From M4-04, which came before M3 was built (8069065022). Compare docs/milestones/M4.md, the parts of docs/PLAN.md marked 'rests on M3's plan' and stories section 4.1 with what M3 really built (entry fields, the calls of a batch, item writes without an entry still allowed: K8) and correct them. The reads of a change as M3-22 measured them go into the table of M4.md section 2 and PLAN 3.3: if four trips a day do not fit, a planner adds a row for M3's next cut before M4-13. Newer than the plan (M4.md section 7): the log of changes (LIST-08) with a number, a packed line and a trip's start; My order (ITEM-08) follows M2.md K19. A new acceptance line needs the owner's approval, as in M4-O2"
+
+[[task]]
+id = "M4-05"
+title = "Test: a list of a type this app does not know harms nothing"
+milestone = "M4"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = []
+notes = "area:sync-merge. Before the gate M4-02 (8069065022). K12, before any new type exists, so it shows what the builds already on phones do. A list with a made-up kind, seeded with the rules off, private and shared, with items; its history is M4-05.2. Emulator tests: the overview, the open list and the export leave it out and nothing crashes; leave, removal and a deleted household unshare it; stopSharing answers Failed and writes nothing (K12, accepted: no screen offers it); a flagged delete is resumed and finished; account deletion deletes the own one and anonymises on another's; a former member's ids stay, on items, as K12 accepts, and go when the list is opened as a type the app knows (the test changes the kind). If another check fails, M4 needs a minimum version as M3-O6 did: stop and tell the orchestrator. Test only, about 150 lines"
 
 [[task]]
 id = "M4-05.1"
@@ -4840,6 +4851,17 @@ depends_on = ["M4-04"]
 notes = "K1, K2, K4, K13. Pure Kotlin in core/domain, whole numbers with exact arithmetic. Input: the lines of one packing list, nights, people. Output: one line of the trip for each, in the same order, with its number; nothing is merged. TRIP-01.2, .3. Property tests: as many lines out as in, with the same names; more nights or people never give less; every number is 1 to 9,999 and equals a BigInteger reference. Boundaries: 1 and 365 nights, 1 and 50 people, 7 and 8 nights at one per 7, the cut at 9,999, no line at all. Negative: 0 and 366 nights, 0 and 51 people, an amount of 0 or 1,000. PIT at the module's floor"
 
 [[task]]
+id = "M4-05.2"
+title = "Test: the history of a list of a type this app does not know harms nothing"
+milestone = "M4"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M4-02", "M4-05"]
+notes = "area:sync-merge. The part of M4-05 that needs M3's history in the app (8069065022). K12. In UnknownKindEmulatorTest, the seeded lists get history entries too: the delete, its resume and the account deletion's delete of the own lists take them along; on another's list the account deletion closes the own log before the account goes, and its entries stay (M3 H9); a former member's ids stay in their log, as K12 accepts, and go when the list is opened as a type the app knows. If another check fails, M4 needs a minimum version as M3-O6 did: stop and tell the orchestrator. Test only, about 80 lines"
+
+[[task]]
 id = "M4-06"
 title = "Rules 1: the items of packing lists and trips, with their number fields"
 milestone = "M4"
@@ -4847,8 +4869,8 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M4-04", "M4-05"]
-notes = "area:security-rules. M4.md section 2. Before M4-06.1, so the lists are seeded with the rules off and no real one exists yet. Allow: an item with amount at 1 and at its limit (999, 9,999), with and without perNights (1, 365) and perPerson; an edit of each and the removal of perNights and perPerson; a tick on a trip; an Undo create; by the creator and by a member. Deny, one condition each: amount missing, 0, 1,000, 10,000, not whole, or on a plain or collection list; perNights 0, 366 or not whole; perNights or perPerson on a trip; perPerson false; a year on either type; have true or a tick in a packing list; a non-member, a tombstone member, an unverified token. Counted writes and the 2,000 limit hold for both types. No new get() or exists(): ADR 0002 (e) says so. In the same PR model.ts, fuzz.ts (seeded lists of both types), and fuzz-mutants.ts and compat-run.test.ts, which quote the rules of the years and the item keys and must match them. Every compat fixture still passes. PACK-01.2 to .4. Split point, above 400 lines: first a packing list's items, then a trip's"
+depends_on = ["M4-04.1", "M4-05"]
+notes = "area:security-rules. M4.md section 2 and the M4 rows of PLAN 3.1; the three fields go into the data-model block of PLAN 3. Before M4-06.1, so the lists are seeded with the rules off and no real one exists yet. Allow: an item with amount at 1 and at its limit (999, 9,999), with and without perNights (1, 365) and perPerson; an edit of each and the removal of perNights and perPerson; a tick on a trip; an Undo create; by the creator and by a member. Deny, one condition each: amount missing, 0, 1,000, 10,000, not whole, or on a plain or collection list; perNights 0, 366 or not whole; perNights or perPerson on a trip; perPerson false; a year on either type; have true or a tick in a packing list; a non-member, a tombstone member, an unverified token. Every update shape keeps amount and perNights whole numbers (PLAN 3.1): deny either sent again as a double in an edit of the name, a tick and an anonymise. Counted writes and the 2,000 limit hold for both types: allow the 2,000th; deny the 2,001st, and a create, a delete and a trip's tick without its counter write. No new get() or exists(): ADR 0002 (e) says so. In the same PR model.ts, fuzz.ts (seeded lists of both types), and fuzz-mutants.ts and compat-run.test.ts, which quote the rules of the years and the item keys and must match them. Every compat fixture still passes. PACK-01.2 to .4. Split point, above 400 lines: first a packing list's items, then a trip's"
 
 [[task]]
 id = "M4-06.1"
@@ -4858,8 +4880,8 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M4-06"]
-notes = "area:security-rules. M4.md section 2. Allow: create of both types, with nights and people on a trip at 1 and at 365 and 50. Deny, one condition each: nights or people missing, 0, 366, 51, not whole, or on another type; a later change or removal of either, alone and with a rename, a share or a count; an unknown kind. In the same PR the model's createsList, the fuzz case that uses PACKING as the refused kind (it becomes a made-up one, and both types join the allowed ones) the same case in lists.test.ts, and the list of kinds quoted in fuzz-mutants.ts and compat-run.test.ts; without them those suites fail. Every compat fixture still passes. TRIP-01.5"
+depends_on = ["M4-05.2", "M4-06"]
+notes = "area:security-rules. M4.md section 2 and the M4 rows of PLAN 3.1; the kinds, nights and people go into the data-model block of PLAN 3. Allow: create of both types, with nights and people on a trip at 1 and at 365 and 50. Deny, one condition each: nights or people missing, 0, 366, 51, not whole, or on another type; a later change or removal of either, alone and with a rename, a share or a count; either sent again as a double in each shape of Update list, which all check that they are still whole numbers (as listInts, PLAN 3.1); an unknown kind. In the same PR the model's createsList, the fuzz case that uses PACKING as the refused kind (it becomes a made-up one, and both types join the allowed ones) the same case in lists.test.ts, and the list of kinds quoted in fuzz-mutants.ts and compat-run.test.ts; without them those suites fail. Every compat fixture still passes. TRIP-01.5"
 
 [[task]]
 id = "M4-07"
@@ -4870,7 +4892,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M4-06.1"]
-notes = "area:security-rules. M3 H7: an entry's before and after may hold amount, perNights and perPerson, checked against the item after the batch; deny a wrong type, a value outside the limits, one that differs from the item, and one on a type that does not have it. A write without an entry still passes for both types (K8, a named test). In the same PR the model, the fuzz cases and the mutants of these entries. TRIP-02.4"
+notes = "area:security-rules. M3 H7: an entry's before and after may hold amount, perNights and perPerson, checked against the item after the batch; deny a wrong type, a value outside the limits, one that differs from the item, a key of before that after lacks and the item still has, a numbers-only edit without name (M3 H18), and one on a type that does not have it. A write without an entry still passes for both types (K8, a named test). In the same PR the model, the fuzz cases and the mutants of these entries. TRIP-02.4"
 
 [[task]]
 id = "M4-08"
@@ -4880,7 +4902,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M4-04", "M4-05"]
+depends_on = ["M4-04.1", "M4-05"]
 notes = "area:sync-merge. ListKind gets two values; every place in core/domain and :app that treats not plain as collection, or the other way round, is corrected first (sortItems in ListOrder.kt, ListValidation.years, the item sheet, the icon and word of the type). TallyList has nights and people, ListItem has the three fields; the documents are read. A document whose number is missing or wrong reads as 1, never as a crash. Until M4-08.2 ListsRepository.create and every item write (add, save, tick, remove, Undo, Redo) refuse both types before anything is queued; create refuses a trip for good (M4-10 makes those). Emulator tests on seeded lists: both types on the overview and open, with a wrong and a missing number"
 
 [[task]]
@@ -4936,7 +4958,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M4-09", "M4-O2"]
-notes = "As the approved wireframe: the line sheet with number, per night and per person, the line's text, no check box and no filter, the number of things on the Lists screen, icon and word; the Undo, Redo and conflict messages for a number, per night and per person. The type is not offered yet (K15). Plurals, en and da, TalkBack labels. PACK-01.2 to .5. Goldens recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label"
+notes = "As the approved wireframe: the line sheet with number, per night and per person, the line's text, no check box and no filter, the number of things on the Lists screen, icon and word; the Undo, Redo and conflict messages for a number, per night and per person. The type is not offered yet (K15). Plurals, en and da, TalkBack labels. PACK-01.2 to .5, TRIP-02.6. Goldens recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label"
 
 [[task]]
 id = "M4-12"
@@ -4947,18 +4969,18 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M4-11"]
-notes = "As the approved wireframe: the number, nights and people at the top, Packed as the label of the box, the filter's words, the progress as packed, the number in the line sheet, the Undo and Redo messages for packed. TRIP-02.1 to .4. Plurals, en and da, TalkBack labels. Goldens as M4-11"
+notes = "As the approved wireframe: the number, nights and people at the top, Packed as the label of the box, the filter's words, the progress as packed, the number in the line sheet, the Undo and Redo messages for packed. TRIP-02.1 to .4, .6, .7. Plurals, en and da, TalkBack labels. Goldens as M4-11"
 
 [[task]]
 id = "M4-13"
-title = "UI: start a trip, and offer the packing list type"
+title = "UI: start a trip, and offer both types"
 milestone = "M4"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M4-10", "M4-12", "M4-14", "M4-15"]
-notes = "K6, K10, K13, K15: the first build in which people see any of M4, so after the export (M4-14). The screen to pick one list and type name, nights and people; its errors, the messages for a connection, for the phone's copy, no packing list yet, the message about an unfinished trip; typed text survives a process death; a second tap on the button makes no second trip. The create dialog offers Packing list. It opens from the Lists screen, as the approved wireframe. PACK-01.1, TRIP-01.1, .5 to .8. An androidTest step on the flow harness. Goldens as M4-11. Split point, above 400 lines: first the screen, then the two ways into it"
+notes = "K6, K10, K13, K15: the first build in which people see any of M4, so after the export (M4-14). The screen to pick one list and type name, nights and people; its errors, the messages for a connection, for the phone's copy, no packing list yet, the message about an unfinished trip; typed text survives a process death; a second tap on the button makes no second trip. The create dialog and the type filter offer both types. The screen opens from Trip in the create dialog and from the button on an open packing list, as the approved wireframes 90 and 91 (8073670572). PACK-01.1, TRIP-01.1, .5 to .8, LIST-07.6. An androidTest step on the flow harness. Goldens as M4-11. Split point, above 400 lines: first the screen, then the two ways into it"
 
 [[task]]
 id = "M4-14"
@@ -4979,7 +5001,7 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
-depends_on = ["M4-04"]
+depends_on = ["M4-04.1"]
 notes = "docs/privacy section 2: what a trip stores (name, nights, number of people, the things and their numbers) and that it stays until someone deletes it. No dates, places or names of travellers. Approver (RA1); merged before M4-13"
 
 [[task]]
@@ -5119,7 +5141,7 @@ milestone = "M3"
 status = "todo"
 assignee = "owner"
 risk = "normal"
-depends_on = ["M3-08"]
+depends_on = ["M3-08.1"]
 notes = "M3.md section 1: about 0.77 KB a change instead of up to 4.4 KB. Firebase console, Firestore, Indexes, single-field exemptions for the collection changes: every field but at. The orchestrator writes the steps in the issue. Can also be done later; it then shrinks what is stored"
 
 [[task]]
@@ -5255,7 +5277,7 @@ notes = "area:sync-merge. Split from M3-04 and M3-04.4; the second phone, its sp
 id = "M3-04.2.1"
 title = "Emulator tests, step 1: undo and redo with a second phone, and across a share"
 milestone = "M3"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
@@ -5264,14 +5286,36 @@ notes = "area:sync-merge. Split from M3-04.2 for size (about 210 lines). A new t
 
 [[task]]
 id = "M3-05"
+title = "UI, step 1: androidTest of Undo and Redo"
+milestone = "M3"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M3-05.2"]
+notes = "After M3-05.2: UndoRedoTest.kt (androidTest, M2-57 harness) from commit 70d12ed (`git fetch origin refs/pull/1585/head` first); never run on a device. ITEM-06.1, ITEM-07.1"
+
+[[task]]
+id = "M3-05.1"
+title = "UI, step 1: the texts and buttons of Undo and Redo"
+milestone = "M3"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M3-04.2", "M3-O4", "M2-170", "M2-170.1"]
+notes = "Not on a screen yet. Wireframes 46 to 49, flow.md 5.1"
+
+[[task]]
+id = "M3-05.2"
 title = "UI, step 1: Undo and Redo on the open list"
 milestone = "M3"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M3-04.2", "M3-O4", "M2-170", "M2-170.1"]
-notes = "Calls ItemSteps.close (M3-04.3) when the screen leaves the list. Files of open PRs #1256, #1308, #1309, #1330 and #1331 (OpenListScreen, strings): start after they merge, and after M2-170.1, which changes the same screen. As the approved wireframe: the buttons, off when there is nothing to do and absent on a read-only list, the messages for what was undone and for a step someone else changed since, en and da, TalkBack labels. ITEM-06.1, .3, .4, .9, ITEM-07.1, .2, .4. An androidTest step on the M2-57 harness. Goldens recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label"
+depends_on = ["M3-05.1"]
+notes = "Branch m3/undo-redo-wiring-05-2. From 70d12ed (`git fetch origin refs/pull/1585/head` first): OpenListViewModel, Screen, Route, ItemFilterChips, NoOpCallbacks, UndoRedoScreenTest, ScreenshotTest cases; calls ItemSteps.close on leaving. A tap keeps a SYNC-02 message, then says nothing. Needs-a-connection and conflict texts: M3-18. ITEM-06.1, .3, .4, .9, ITEM-07.1, .2, .4. Goldens last (golden-update is the orchestrator's): the editable open-list ones change (two buttons), 6 new OpenListUndone_*; wireframes 46, 47"
 
 [[task]]
 id = "M3-06"
@@ -5299,7 +5343,7 @@ notes = "area:security-rules. Split from M3-06 for size (about 240 lines). Writt
 id = "M3-07"
 title = "PLAN amendments from the M3 plan: history data model, rules rows, sync rules, read cost (docs)"
 milestone = "M3"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
@@ -5308,14 +5352,25 @@ notes = "area:security-rules. From M3-24.9 (R1-01 on #1523): reading my own log 
 
 [[task]]
 id = "M3-08"
-title = "Rules 1: a person's log, write and read entries"
+title = "Rules 1: a list starts a history, a person's log, and who finds the logs"
 milestone = "M3"
 status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-07"]
-notes = "area:security-rules. Adds the paths to the PLAN 3 data-model block. H7, H8, H10, H15. Allow: historyFrom set to the request time on a list without it; my log document under an id of 20 letters or digits, with my uid and since at the request time (a second one of mine too, H7; a second historyFrom is denied); an entry in my log with its item write (add, edit, tick, remove, undo, redo); reading my whole open log without a range (H10, H15: on the list and the log alone, 2 calls, also when I have left), another log from historyFrom, a closed one too, any log as the creator. Deny: a log document with another's uid or none, with until, or under another shape of id (an account id has 28 characters), a change of it (M3-09 allows the closing), an entry in another's log, in a closed one, or in one of mine whose since is before my joinedAt or historyFrom (H9; a get of the member document in place of exists, no call more; never on my own list), an entry without the log document, with another key, a wrong type or length, at not the request time, a step other than other or before or on an entry without undoes or redoes, mine other than true or not on a removal, a base that is not a time or null, after not equal to the item, an update of an entry, an entry on a deleting list, a non-member, a tombstone member, an unverified token, a member's query of another log, a current member's or a closed one, that starts earlier; from ADR 0006: a log document or an entry on a list without historyFrom, an edit whose before has a key that after lacks but the item still has (a cleared year), an Undo or Redo that names no entry of the log it is written in (one call more, tried in M3-06). The item's name (H18, no call): allow it on a tick and on an edit without a name in after, also when the item has another name after the batch (an offline tick after an unseen rename); deny such an entry without it, blank, too long or no text, and any other entry with it (an add, a removal, an edit with a name in after). Decide whether an entry needs its item to change in the batch. Decide what undoes and redoes name, as stored entries are never edited: the entry they reverse, which refuses a Redo after a refused Undo and an Undo after a refused Redo (deny cases then; changes H2 of M3.md, so also M3-15 and the stacks), or the change as in H2, with that overwrite as an accepted limit under H4. ITEM-06.6. Item writes without an entry still pass. Cases: 7978532697 on #1299"
+notes = "area:security-rules. Split by M3-07 (R1-01 on #1573): the entries are M3-08.1. Adds the path of a log to the PLAN 3 data-model block. H7, H8, H10, H13, H15; PLAN 3.1, the first History row and the log documents of the read row. Allow: historyFrom set to the request time on a list without it, with updatedAt; my log document under an id of 20 letters or digits, with my uid and since at the request time (a second one of mine too, H7); the log documents of a list from its createdAt on, as a member and as the creator, and my own by uid, also when I have left. Deny, one condition each: a second historyFrom, one not at the request time, with another key, without updatedAt at the request time, on a deleting list; a log document with another's uid or none, a since that is not the request time (H9), with until, with an id of 19 or 21 characters or of 28 as an account id has, on a list without historyFrom or a deleting one, any change of it (M3-09 allows the closing); the query of the log documents without a start or with an earlier one, of all of them or of another's by a stranger, a former member and a tombstone member, and any left log document on a list made again under the id of a deleted one (its createdAt is new; no call more); each write by a non-member, a tombstone member and an unverified token. In the same PR model.ts, fuzz.ts (templates that allow and that deny) and fuzz-mutants.ts for the methods and shapes it allows, as fuzz.test.ts fails for a method without a row. ITEM-06.6. About 400 lines"
+
+[[task]]
+id = "M3-08.1"
+title = "Rules 1b: write and read the entries of a log"
+milestone = "M3"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M3-08"]
+notes = "area:security-rules. Split from M3-08 (R1-01 on #1573). Adds the path of an entry to the PLAN 3 data-model block. H2, H7 to H10, H15, H18; PLAN 3.1, the History rows on writing and reading entries. Allow: an entry in my log with its item write (add, edit, tick, remove, undo, redo), the creator's also in a log from before the share; reading my whole open log without a range (H10, H15: on the log's document alone, asked first, 1 call, also when I have left), another log from historyFrom, a closed one too, any log as the creator from the list's createdAt on. Item writes without an entry still pass. Deny, one condition each: an entry in another's log, in a closed one, or in one of mine whose since is before my joinedAt or historyFrom (H9; a get of the member document in place of exists, no call more; never on my own list), without the log document, on a list without historyFrom or a deleting one, at not the request time, with another key, another key inside before, createdBy or updatedBy inside after, a name of 201 characters inside before, a wrong type or length, an id of 19 or 21 characters, an item with a slash or above 1,500 characters (before and after hold only name, have, the years and, on an add or a removal, createdAt, typed and bounded as on an item; no call), a step other than other or before or on an entry without undoes or redoes, mine other than true or not on a removal, a base that is not a time or null, after not equal to the item, a key of before that after lacks but the item still has (a cleared year), undoes with redoes or either of them null, an Undo or Redo that names no entry of its log (one call more, tried in M3-06); an update of an entry; an entry on a list whose sharedWith is a number (R1-02 of #1523, like NUMBERED in sharing.test.ts); a non-member, a tombstone member, an unverified token; a member's query of another log, a current member's or a closed one, that starts earlier than historyFrom, the creator's that starts earlier than createdAt or has no start, and any left entry on a list made again under the id of a deleted one. The item's name (H18, no call): allow it on a tick and on an edit without a name in after, also when the item has another name after the batch (an offline tick after an unseen rename); deny such an entry without it, blank, too long or no text, and any other entry with it (an add, a removal, an edit with a name in after). Decide whether an entry needs its item to change in the batch. Decide what undoes and redoes name, as stored entries are never edited: the entry they reverse, which refuses a Redo after a refused Undo and an Undo after a refused Redo (deny cases then; changes H2 of M3.md, so also M3-15 and the stacks), or the change as in H2, with that overwrite as an accepted limit under H4. In the same PR model.ts, fuzz.ts and fuzz-mutants.ts for the methods it allows. ITEM-06.6. Cases: 7978532697 on #1299. Split point, above 400 lines: first reading entries, then writing them"
 
 [[task]]
 id = "M3-09"
@@ -5325,8 +5380,8 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M3-08"]
-notes = "area:security-rules. H9 to H11, H13, H15. Allow: share with historyFrom at the request time and historyPrivate; closing a log (H9: uid to null, until at the request time, no other key): my own on its document alone (0 calls, also when I have left or the list is gone), another's by the creator or a member when its writer is no member of the household, and by the creator when the list is not shared; a delete of an entry and of a log document while the list is deleting (the creator all, 1 call, 10 a page; a member those whose at or since is not before historyFrom, 3 calls, 5 a page); historyCleared while deleting, with historyPrivate only by the creator; then the list delete. Deny: a share of a list with history that leaves historyFrom; closing the log of a current member or of the creator, by a stranger, by a former member on someone else's log, with an until of the phone's own, with another since, or a second time; a uid put back into a closed log, mine or another's; an entry into a closed log, with its item change; while the list is deleting, a member's delete of an entry or a log document from before historyFrom (H11: its older entries would stay for good); a delete of an entry or a log document while the list is not deleting, my own too; historyCleared otherwise; the list delete with history and no historyCleared. A list without history shares and deletes as today. ITEM-06.6, ITEM-06.10, ITEM-06.12"
+depends_on = ["M3-08.1"]
+notes = "area:security-rules. H9 to H11, H13, H15. Allow: share with historyFrom at the request time and historyPrivate; closing a log (H9: uid to null, until at the request time, no other key): my own on its document alone (0 calls, also when I have left or the list is gone), another's by the creator or a member when its writer is no member of the household, and by the creator when the list is not shared; a delete of an entry and of a log document while the list is deleting (the creator all, 1 call, 10 a page; a member those whose at or since is not before historyFrom, 3 calls, 5 a page); historyCleared while deleting, with historyPrivate only by the creator; then the list delete. Deny: a share of a list with history that leaves historyFrom; closing the log of a current member or of the creator, by a stranger, by a former member on someone else's log, with another's uid or none in place of null (H19), with an until of the phone's own, with another since, with another key, or a second time; a uid put back into a closed log, mine or another's; an entry into a closed log, with its item change; while the list is deleting, a member's delete of an entry or a log document from before historyFrom (H11: its older entries would stay for good); a delete of an entry or a log document while the list is not deleting, my own too; historyCleared otherwise, with another key or without updatedAt at the request time; the list delete with history and no historyCleared; each of these by a tombstone member (but my own log's closing) and an unverified token. Entries left behind by a historyCleared set too early open to nobody when the list is made again (the createdAt of M3-08 and M3-08.1; test it here end to end). A list without history shares and deletes as today. In the same PR model.ts, fuzz.ts and fuzz-mutants.ts for the methods and shapes it allows (the rule texts fuzz-mutants.ts quotes must stay there once). ITEM-06.6, ITEM-06.10, ITEM-06.12. Split point, above 400 lines: first the share and the closing, then the deletes"
 
 [[task]]
 id = "M3-10"
@@ -5337,7 +5392,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-09"]
-notes = "area:security-rules. File of open PR #1328. model.ts and fuzz.ts: logs, entries with their name (H18), historyFrom, historyPrivate, historyCleared; the model and the rules agree on random batches, no entry before historyFrom reaches another member, a closed log takes no entry, never gets a uid again and keeps its entries till the list is deleted, and no log document goes while an entry of it stays that only the creator can read. compat-run: every compat-1 item write passes on a list with history; its share and its list delete are denied there (H13) and pass without history"
+notes = "area:security-rules. File of open PR #1328. The rows of model.ts and fuzz.ts for each method and shape come with M3-08, M3-08.1 and M3-09 (R1-01 on #1573); here the random histories over them, entries with their name (H18) too: the model and the rules agree on random batches, no entry before historyFrom reaches another member, a closed log takes no entry, never gets a uid again and keeps its entries till the list is deleted, and no log document goes while an entry of it stays that only the creator can read. compat-run: every compat-1 item write passes on a list with history; its share and its list delete are denied there (H13) and pass without history"
 
 [[task]]
 id = "M3-11"
@@ -5425,7 +5480,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-09"]
-notes = "area:sync-merge. Files of open PRs #1318, #1319 and #1328. H10, H11, H13, H16: ListDeletePass deletes all logs, closed ones too, after the items in paged queries (10 entries a page for the creator, 5 for a member, H15; each log document after its entries, and one from before historyFrom only by the creator, H11) with a limit and the day's budget (kept on the phone, with a clock the tests set), sets historyCleared, then deletes the list; the resume and FirestoreAccountLists use it; with historyPrivate a member leaves the last step to the creator; ReadEstimate.deletePass counts entries. Lists.share sends historyFrom and historyPrivate only when the list has historyFrom (H13): a new write shape, so this PR makes the compat-2 fixture, or the next free number when M2-197.1 or M2-199.1 landed first (the older ones unchanged). Emulator tests: a log larger than one budget stops and goes on the next day, a page that is never answered ends the run and queues no more (a test seam, as the emulator has no limit), a crash after each page, two finishers, a list without history is shared and deleted as today, also by a member, a member deletes a list with earlier entries, in the creator's log and in a closed one, and the creator finishes at the next start: read with the rules off, no entry and no log document is left. Split point, above 400 lines: first the share with its fixture, then the delete pass with the budget. ITEM-06.6, ITEM-06.10"
+notes = "area:sync-merge. Files of open PRs #1318, #1319 and #1328. H10, H11, H13, H16. Queries of the log documents and, for the creator, of another log start at the list's createdAt, a member's of another log at historyFrom (PLAN 3.1). ListDeletePass deletes all logs, closed ones too, after the items in paged queries (10 entries a page for the creator, 5 for a member, H15; each log document after its entries, and one from before historyFrom only by the creator, H11) with a limit and the day's budget (kept on the phone, with a clock the tests set), sets historyCleared, then deletes the list; the resume and FirestoreAccountLists use it; with historyPrivate a member leaves the last step to the creator; ReadEstimate.deletePass counts entries. Lists.share sends historyFrom and historyPrivate only when the list has historyFrom (H13): a new write shape, so this PR makes the compat-2 fixture, or the next free number when M2-197.1 or M2-199.1 landed first (the older ones unchanged). Emulator tests: a log larger than one budget stops and goes on the next day, a page that is never answered ends the run and queues no more (a test seam, as the emulator has no limit), a crash after each page, two finishers, a list without history is shared and deleted as today, also by a member, a member deletes a list with earlier entries, in the creator's log and in a closed one, and the creator finishes at the next start: read with the rules off, no entry and no log document is left. Split point, above 400 lines: first the share with its fixture, then the delete pass with the budget. ITEM-06.6, ITEM-06.10"
 
 [[task]]
 id = "M3-13"
@@ -5436,7 +5491,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-12", "M3-O4"]
-notes = "area:sync-merge. Files of open PRs #1263, #1309, #1330 and #1331 (strings). H9, H16 (owner, 8046639211): one write closes a log, nothing is copied, and no entry is deleted but with its list. Always first the items, then the log (H9). Leave and removal do nothing at once, as for items; account deletion closes them beside the own-uid anonymise of M2-40, before it leaves, and waits for that; it also waits for the own lists, over several days if needed: the marker of M1-32.4 resumes it, and the account screen says so (en and da). The open list closes what is left, beside FirestoreFormerMembers and as that does it (the members read from the server, a refusal is silent): a member and the creator the log of anyone who is no member any more, the creator every log but their own when the list is not shared, also when that happens while the list is open; for which FirestoreFormerMembers' pass, once an open today, runs again; and on someone else's list only, my own log from before my joinedAt or historyFrom, after nulling my uid on the items I added or last changed before that (M2-12's rule allows it; H9; the creator keeps theirs, H10). A log is closed only when the pass over the items has ended without one left. ReadEstimate and the PLAN 3.3 row: 1 write a person and list. Emulator tests, each with every entry still there: leave, removal, stop sharing, a deleted household, account deletion; a crash after the items, between two logs and after them, and the next run does the rest; closed twice at once; closed offline, sent after the person is back: refused, no message; an account with more entries on its own lists than one budget goes on at the next start; removed and back before anyone opened the list, and stopped and shared again: a member's old steps do not count, the new ones do; the creator's steps from before the share are still there after they open the shared list; no uid of a former member is left on the list, in its items or its logs, after its creator opens it; left and back, removed and back, and stopped and shared again with the list open all the time: no item that a closed log names has the uid from before. Split point, above 400 lines: first the own logs with the account screen, then the open list. ITEM-06.12, AUTH-04.5, LIST-08.8"
+notes = "area:sync-merge. Files of open PRs #1263, #1309, #1330 and #1331 (strings). H9, H16 (owner, 8046639211). The query of a list's log documents starts at the list's createdAt (PLAN 3.1), as a refusal is silent here; my own logs are found by uid without a range. One write closes a log, nothing is copied, and no entry is deleted but with its list. Always first the items, then the log (H9). Leave and removal do nothing at once, as for items; account deletion closes them beside the own-uid anonymise of M2-40, before it leaves, and waits for that; it also waits for the own lists, over several days if needed: the marker of M1-32.4 resumes it, and the account screen says so (en and da). The open list closes what is left, beside FirestoreFormerMembers and as that does it (the members read from the server, a refusal is silent): a member and the creator the log of anyone who is no member any more, the creator every log but their own when the list is not shared, also when that happens while the list is open; for which FirestoreFormerMembers' pass, once an open today, runs again; and on someone else's list only, my own log from before my joinedAt or historyFrom, after nulling my uid on the items I added or last changed before that (M2-12's rule allows it; H9; the creator keeps theirs, H10). A log is closed only when the pass over the items has ended without one left. ReadEstimate and the PLAN 3.3 row: 1 write a person and list. Emulator tests, each with every entry still there: leave, removal, stop sharing, a deleted household, account deletion; a crash after the items, between two logs and after them, and the next run does the rest; closed twice at once; closed offline, sent after the person is back: refused, no message; an account with more entries on its own lists than one budget goes on at the next start; removed and back before anyone opened the list, and stopped and shared again: a member's old steps do not count, the new ones do; the creator's steps from before the share are still there after they open the shared list; no uid of a former member is left on the list, in its items or its logs, after its creator opens it; left and back, removed and back, and stopped and shared again with the list open all the time: no item that a closed log names has the uid from before. Split point, above 400 lines: first the own logs with the account screen, then the open list. ITEM-06.12, AUTH-04.5, LIST-08.8"
 
 [[task]]
 id = "M3-14"
@@ -5469,7 +5524,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-04.2", "M3-13", "M3-14", "M3-15", "M3-O6"]
-notes = "area:sync-merge. Files of open PRs #1256, #1319 and #1324. H7, H8, H13. The first build that writes a history, so after the minimum version is raised (M3-O6). historyFrom, the log document and the first entry with its item change are three separate writes in that order, and a refusal of the first because it is already there is harmless and silent (H7); the log is the oldest of mine that counts, a new one with a random id only when the phone knows of none (H7, H9); base and before as in H3 (tests: her rename arrives while my edit sheet is open; a tick of mine is confirmed while the list is closed); name is the one on the screen at the tap (H18; test: I tick offline an item that someone else has renamed meanwhile, and the tick and its entry both arrive, with the old name); ItemCommits puts the entry in the change batch, also in a resend. An Undo or Redo of the open list and the snackbar's Undo are item changes too: until M3-17 and M3-17.1 they write a plain entry, with no undoes or redoes (test: remove, then the snackbar's Undo, gives two entries). Emulator tests on the Android SDK: 20 offline changes arrive in order; on a shared list without a history two members, one offline, both make their first change, and so do two phones of one person, which may end with two logs: every change and its entry arrive, and the next ones go to the older log; a tick made offline while I was removed, my log was closed and I was added again is refused once, then arrives with its entry in a new log (H9), the same when the old log was not closed yet; an entry's id starts with one more than the highest number in my logs that count, else 1, and the rest is random (H7; tests: the first entry after a return has number 1, also one sent again; two lists do not share a count); a benign denial leaves no entry; after a process death the queued entry is still sent. The entries are not read yet. ITEM-06.2"
+notes = "area:sync-merge. Files of open PRs #1256, #1319 and #1324. H7, H8, H13. The first build that writes a history, so after the minimum version is raised (M3-O6). historyFrom, the log document and the first entry with its item change are three separate writes in that order, and a refusal of the first because it is already there is harmless and silent (H7); the log is the oldest of mine that counts, found by uid without a range on since (PLAN 3.1, as one made offline is not in a query with one), a new one with a random id only when the phone knows of none (H7, H9); base and before as in H3 (tests: her rename arrives while my edit sheet is open; a tick of mine is confirmed while the list is closed); name is the one on the screen at the tap (H18; test: I tick offline an item that someone else has renamed meanwhile, and the tick and its entry both arrive, with the old name); ItemCommits puts the entry in the change batch, also in a resend. An Undo or Redo of the open list and the snackbar's Undo are item changes too: until M3-17 and M3-17.1 they write a plain entry, with no undoes or redoes (test: remove, then the snackbar's Undo, gives two entries). Emulator tests on the Android SDK: 20 offline changes arrive in order; on a shared list without a history two members, one offline, both make their first change, and so do two phones of one person, which may end with two logs: every change and its entry arrive, and the next ones go to the older log; a tick made offline while I was removed, my log was closed and I was added again is refused once, then arrives with its entry in a new log (H9), the same when the old log was not closed yet; an entry's id starts with one more than the highest number in my logs that count, else 1, and the rest is random (H7; tests: the first entry after a return has number 1, also one sent again; two lists do not share a count); a benign denial leaves no entry; after a process death the queued entry is still sent. The entries are not read yet. ITEM-06.2"
 
 [[task]]
 id = "M3-16"
@@ -5480,7 +5535,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-11.2", "M3-15.1"]
-notes = "area:sync-merge. The list's log documents, once an open; a listener on my newest 20 entries while the list is open, in each log of mine that counts (H7: nearly always one), without a range on at, as a phone leaves its unsent changes out of such a query (H10; test: a member's offline tick is the next Undo), 20 older ones at a time when Undo needs them or HistoryStacks.unknown names a change, till the end of the log and not all of it again at each open (a refused change has no entry, its Undo may have one); what it loads keeps each entry's name (H18) and also the entries Undo cannot use (an unknown kind, a move), so that M3-24.4.1 need not read my log again; an entry marked move is no step and, in my log or another's, no change of the item for H3 and H4 (H12; tests with seeded moves: I add Milk, rename it and undo the rename, someone else moves it, and my next Undo, which now looks up their log, still takes Milk off; I add Milk, then a move of mine, and my next Undo is still the add); after a saved edit or removal, and before the Undo of one this phone has not looked up yet, the other logs between base (historyFrom when that is later) and it, for a removal that was redone up to its last Redo (H3); before an Undo or Redo of an item whose updatedAt is not the step's, the other logs from the step on, in pages kept while the list is open (H4); closed logs are other logs too, but none whose until is before the window (H9; test: no read of it); on someone else's list only, my own steps count from joinedAt and historyFrom on (H9), the creator's all count (H10); the PLAN 3.3 rows and ReadEstimate, per open and of a change. Emulator tests: my second phone sees the same next Undo; after a sign-out and sign-in too; offline only what the phone holds; no log yet; access lost; no query when updatedAt is the step's and its window was looked up. ITEM-06.2, .5"
+notes = "area:sync-merge. Once an open: my own logs by uid, without a range on since, as a log this phone made offline is not in a query with one (PLAN 3.1; test: first change offline, close and open the list offline, Undo still offers it and no second log is made), and the others' log documents with since from the list's createdAt on (the rule asks for that start, and for the creator's query of another log too; without a confirmed createdAt there is no other log yet); a listener on my newest 20 entries while the list is open, in each log of mine that counts (H7: nearly always one), without a range on at, as a phone leaves its unsent changes out of such a query (H10; test: a member's offline tick is the next Undo), 20 older ones at a time when Undo needs them or HistoryStacks.unknown names a change, till the end of the log and not all of it again at each open (a refused change has no entry, its Undo may have one); what it loads keeps each entry's name (H18) and also the entries Undo cannot use (an unknown kind, a move), so that M3-24.4.1 need not read my log again; an entry marked move is no step and, in my log or another's, no change of the item for H3 and H4 (H12; tests with seeded moves: I add Milk, rename it and undo the rename, someone else moves it, and my next Undo, which now looks up their log, still takes Milk off; I add Milk, then a move of mine, and my next Undo is still the add); after a saved edit or removal, and before the Undo of one this phone has not looked up yet, the other logs between base (historyFrom when that is later) and it, for a removal that was redone up to its last Redo (H3); before an Undo or Redo of an item whose updatedAt is not the step's, the other logs from the step on, in pages kept while the list is open (H4); closed logs are other logs too, but none whose until is before the window (H9; test: no read of it); on someone else's list only, my own steps count from joinedAt and historyFrom on (H9), the creator's all count (H10); the PLAN 3.3 rows and ReadEstimate, per open and of a change. Emulator tests: my second phone sees the same next Undo; after a sign-out and sign-in too; offline only what the phone holds; no log yet; access lost; no query when updatedAt is the step's and its window was looked up. ITEM-06.2, .5"
 
 [[task]]
 id = "M3-17"
@@ -5490,7 +5545,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M3-05", "M3-16"]
+depends_on = ["M3-05.2", "M3-16"]
 notes = "area:sync-merge. Files of open PRs #1256, #1319 and #1324. H1, H2, H4, H6, H8, H12, H13. Replaces the memory of M3-04, but for moves in My order when M3-25 is in: they stay in memory till M3-25.2 and take their turn among the steps of the log (M2.md K16; test: rename, move, tick, move, then four Undos and four Redos; ITEM-08.15 stays green). An Undo or Redo goes into the log that holds the entry it names (H2; test with two logs of mine). A step from before the share is undone like any other (H10); emulator test: the item is back for a second member, who still cannot read the entry it came from. An item brought back from the log has me as adder if I added it, else null. The notes of M3-04 about others' changes stay for H4 without a connection. Emulator tests: my two phones press Undo at once, H4 (a) and (b) with a second member, online, offline, and offline after the list was opened again, on a private list opened again offline a tick and a rename are both undone without the needs-a-connection answer (H4), a write without an entry, a full list, a refused undo is told of. ITEM-06.1 to .8, ITEM-07.1 to .4, SYNC-04.5. Cases: 7978532697 on #1299"
 
 [[task]]
@@ -5524,7 +5579,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-10"]
-notes = "area:security-rules. H12: an entry with item null and the name before and after, in the rename batch. Allow and deny tests as M3-08, the fuzz model; a rename without an entry still passes. ITEM-06.11"
+notes = "area:security-rules. H12: an entry with item null and the name before and after, in the rename batch. Allow and deny tests as M3-08.1, the fuzz model; a rename without an entry still passes. ITEM-06.11"
 
 [[task]]
 id = "M3-19.1"
@@ -5649,14 +5704,26 @@ notes = "Not in the security-rules, sync-merge or release area: it only reads. M
 
 [[task]]
 id = "M3-24.3"
-title = "Domain: the lines of the log: kinds, days, many checks in a row, where it starts"
+title = "Domain: the lines of the log: kinds, days, where it starts"
+milestone = "M3"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M3-24.2.2", "M3-O9"]
+notes = "Not in the security-rules, sync-merge or release area. M3.md H17 to H19, H21. LogLines in core/domain: from M3-24.2.2's changes, the typed lines a screen words, each under its day in the phone's time zone, what is not sent first, the end of the log and the creator's divider. LIST-08.1, .2, .4, .6 to .8, .10. Many in a row are M3-24.3.1"
+
+
+[[task]]
+id = "M3-24.3.1"
+title = "Domain: the lines of the log: many checks in a row"
 milestone = "M3"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M3-24.2.2", "M3-O9"]
-notes = "Not in the security-rules, sync-merge or release area. M3.md H17 to H19, H21. Pure Kotlin in core/domain: from M3-24.2.2's changes, the typed lines a screen words: the kind with its names, years and check, a list's rename, an Undo or Redo mark, an unknown kind (never a move, H12); days in a given time zone, with the unconfirmed changes as a day of their own, first and without a time (H21); an add that is an Undo or Redo as put back, an add with its years and check, also inside a run (flow.md 5.2); runs of three or more of one kind by one person, all changes without a name counting as one person's (H21); the end of the log (since the share, since the first record, more to read) and the creator's divider. LIST-08.1, .2, .4 to .8, .10. Property tests: unfolding every run gives back the changes in their order; reading more changes only the run at the end of what was loaded, up to two single lines or one folded line. Boundaries: runs of 2 and 3, a run of 2 at that end that a third joins, a run over midnight and over the summer time change, a run without a name out of two logs, a run cut by someone else's change, by an Undo and by the end of what is loaded"
+depends_on = ["M3-24.3"]
+notes = "Not in the security-rules, sync-merge or release area. M3.md H21, flow.md 5.2. Source: commit 3630ba63d07d863a4c85e20de2cc53985e801597 (branch m3/change-log-24-3, also in the history of M3-24.3's PR) has LogLines.kt and LogLinesTest.kt with the runs: take RunKind, LogRow.Run and the grouping in rows, with their tests, onto M3-24.3's files. Runs of three or more of one kind by one person on one day, all changes without a name counting as one person's; an Undo or Redo is in none; the divider cuts a run; open at the end of what is loaded. An add keeps its years and check inside a run. LIST-08.5, .8. Property tests: unfolding every run gives back the changes in their order; reading more changes only the run at the end of what was loaded, up to two single lines or one folded line. Boundaries: runs of 2 and 3, a run of 2 at that end that a third joins, a run over midnight and over the summer time change (a run across 01:00 UTC on 28 March, not only the midnight cuts), a run without a name out of two logs, a run cut by someone else's change, by an Undo, by a tick without an item's name and by the end of what is loaded. From the self-review of M3-24.3: also assert what replaces the changed tail in the reading-more property, with a shared viewer"
 
 
 [[task]]
@@ -5667,8 +5734,8 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M3-24.3"]
-notes = "Not in the security-rules, sync-merge or release area. M3.md H19, H20, H22. A port in core/domain: open and older, with the lines of M3-24.3 and typed answers (offline with gaps, offline with nothing on the phone, the list lost, a first or an older page that could not be read, H20, which never takes away the lines given before); its fake in core/testing, which holds several members' logs, a share, a stop, a new share and someone who leaves and comes back (H19), a log whose read fails, and an unsent change that is then sent or refused: its line, and no other, follows it while the log is open (H22); and the contract tests that M3-24.4.1 runs against Firestore too. HouseholdMember gets joinedAt, with an emulator test beside FirestoreHouseholdDetails' (the integration level). LIST-08.1 to .3, .6 to .12. M3-24.5 can start on the fake. About 200 lines"
+depends_on = ["M3-24.3.1"]
+notes = "Not in the security-rules, sync-merge or release area. M3.md H19, H20, H22. A port in core/domain: open and older, with the lines of M3-24.3 and M3-24.3.1 and typed answers (offline with gaps, offline with nothing on the phone, the list lost, a first or an older page that could not be read, H20, which never takes away the lines given before); its fake in core/testing, which holds several members' logs, a share, a stop, a new share and someone who leaves and comes back (H19), a log whose read fails, and an unsent change that is then sent or refused: its line, and no other, follows it while the log is open (H22); and the contract tests that M3-24.4.1 runs against Firestore too. HouseholdMember gets joinedAt, with an emulator test beside FirestoreHouseholdDetails' (the integration level). LIST-08.1 to .3, .6 to .12. M3-24.5 can start on the fake. About 200 lines"
 
 
 [[task]]
@@ -5680,7 +5747,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M3-16", "M3-24.4"]
-notes = "Not in the security-rules, sync-merge or release area: it writes nothing, and the rules of M3-08 decide what a member can read. M3.md H19, H20, H22. My log from what M3-16 loaded, then older ones; every other log, closed ones too, from historyFrom on, for the creator whole, in one-time reads of 10, no listener; from the phone's copy without a connection; historyFrom read again once when a read is denied; a page fails as a whole when one log is denied again, fails, or has no answer in 10 seconds with the phone online, and the lines given before stay (H20); my unsent changes followed by the listener of M3-16, which stays on while the log is open, no read of its own (H22). The PLAN 3.3 row and ReadEstimate: per open and per tap, moves too. An entry marked move is a move and left out (seeded by the test, as no version writes one yet); any other that cannot be read becomes an unknown kind, never a crash. Emulator tests: the contract tests of M3-24.4; two members' changes in one order; a member gets nothing from before the share and the creator does; a removed item's name; all changes of a member who left are there without a name, before and after the log is closed, and of one who came back the older ones without, the newer with; shared, stopped and shared again: the creator sees everything, the other member's older changes without a name, and that member only what came after the new share; a closed log is not read before the page is down to its until (count the documents); a list's rename (seeded); offline before and after a first read; shared again while the log is open; a tap reads one page (count the documents) and stops after five reads of a log full of moves. LIST-08.1 to .3, .6 to .12. About 400 lines. Split point, above 400: first my log and the others' with a connection, then offline, shared again while the log is open, and the limit of five reads"
+notes = "Not in the security-rules, sync-merge or release area: it writes nothing, and the rules of M3-08 and M3-08.1 decide what a member can read. M3.md H19, H20, H22. My log from what M3-16 loaded, then older ones; every other log, closed ones too, from historyFrom on, for the creator from the list's createdAt on (all of it; the rule asks for that start), in one-time reads of 10, no listener; from the phone's copy without a connection; historyFrom read again once when a read is denied; a page fails as a whole when one log is denied again, fails, or has no answer in 10 seconds with the phone online, and the lines given before stay (H20); my unsent changes followed by the listener of M3-16, which stays on while the log is open, no read of its own (H22). The PLAN 3.3 row and ReadEstimate: per open and per tap, moves too. An entry marked move is a move and left out (seeded by the test, as no version writes one yet); any other that cannot be read becomes an unknown kind, never a crash. Emulator tests: the contract tests of M3-24.4; two members' changes in one order; a member gets nothing from before the share and the creator does; a removed item's name; all changes of a member who left are there without a name, before and after the log is closed, and of one who came back the older ones without, the newer with; shared, stopped and shared again: the creator sees everything, the other member's older changes without a name, and that member only what came after the new share; a closed log is not read before the page is down to its until (count the documents); a list's rename (seeded); offline before and after a first read; shared again while the log is open; a tap reads one page (count the documents) and stops after five reads of a log full of moves. LIST-08.1 to .3, .6 to .12. About 400 lines. Split point, above 400: first my log and the others' with a connection, then offline, shared again while the log is open, and the limit of five reads"
 
 
 [[task]]
@@ -6373,12 +6440,23 @@ notes = "Done: hooks/test_guards_rewrap, test_docs_check, hooks/test_guard_merge
 id = "M6-05.1.13"
 title = "mypy --strict, step 2x: the next three modules, one per-module section each (issue 40; about 340 errors)"
 milestone = "M6"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M6-05.1.12"]
-notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.12: re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts` and take the next smallest modules (test_check_release_smoke 112, test_verify_steps 115, check_gradle_repos 116); about 400 changed lines or fewer. Leave out modules changed or deleted by open PRs. hooks/test_guards_mentions, hooks/test_guards_yaml_fold and hooks/test_guards_rewrap are strict already; the errors the global --strict run still shows there (6, 4 and 4 lines) go when test_guards_sh is typed. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row under the first free M6-05.1.x id (checked against docs/tasks.toml and the open PRs); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task)"
+notes = "Done: test_check_release_smoke, test_verify_steps, check_gradle_repos."
+
+[[task]]
+id = "M6-05.1.14"
+title = "mypy --strict, step 2y: the next three modules, one per-module section each (issue 40; about 360 errors)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M6-05.1.13"]
+notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.13: re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts` and take the next smallest modules (test_status_page 116, hooks/test_golden_label 119, test_pipeline_e2e 128; test_status_publish is 128 too); about 400 changed lines or fewer. Leave out modules changed or deleted by open PRs. hooks/test_guards_mentions, hooks/test_guards_yaml_fold and hooks/test_guards_rewrap are strict already; the errors the global --strict run still shows there (6, 4 and 4 lines) go when test_guards_sh is typed. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row under the first free M6-05.1.x id (checked against docs/tasks.toml and the open PRs); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task)"
 
 [[task]]
 id = "M6-05.19"
@@ -6417,12 +6495,12 @@ notes = "Same recipe as M6-05.20: re-rank the whole tree first, leave out the fi
 id = "M6-05.22"
 title = "ruff format, chunk 22: the smallest still-unformatted files by a fresh whole-tree ranking (issue 40; about 400 changed lines or less)"
 milestone = "M6"
-status = "todo"
+status = "dropped"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M6-05.21"]
-notes = "Same recipe as M6-05.21: re-rank the whole tree first, leave out the files of M6-05.1.1.5 and M6-05.1.1.6, every process file and the files changed by open PRs, take the smallest remaining files up to about 400 changed lines, extend the CHUNK list of scripts/test_ruff_format_chunk6.py (commit the extension first, failing), then format. Where the smallest eligible file alone is above 400 changed lines but its PR stays at or below 500 counted lines, take that one file. Run the pre-push guard on the committed reformat before pushing (M6-05.21 found a file it refuses). If every remaining eligible file would put the PR above 500 counted lines or is in an open PR, stop and report instead. This PR adds the next chunk's row (the next free short M6-05.x id); the PR that formats the last file adds the row that wires `ruff format --check` on the whole tree."
+notes = "Dropped: M2-294 replaces the chunk chain (owner decision 8065516845 on #1542)."
 
 [[task]]
 id = "M6-03"
@@ -7115,14 +7193,14 @@ notes = "Found by M2-260.1: this part was the longest in 5 of 7 green runs of 20
 
 [[task]]
 id = "M2-260.1.2"
-title = "Tooling: the app part of `ui` builds its APKs before the emulator tests and names its slowest tests"
+title = "Tooling: the app part of `ui` names its slowest tests (building its APKs before the emulator boots was tried and dropped)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-260.1.1"]
-notes = "Found by M2-260.1.1; needs ci-slow.yml (tooling env, release area). In job 160048024719 :app:minifyBenchmarkWithR8 ran for about 4 minutes beside the :app emulator tests on the same runner, and a green run prints no time per test of this part (scripts/ui_halves.py reads the data halves only). Most of the other test time is UI steps of the flow tests, each with its accessibility check, so shortening those would drop checks; :processdeath (162 s in 13 tests) was left, its time going on a fresh start and sign-in per test. MT1: minutes of the app part of ui-part, before and after, over several runs."
+notes = "Found by M2-260.1.1. Done: ui_halves.py --times prints the slowest tests of :app and :processdeath on a green run. Tried and dropped on #1597: a step that builds all APKs before the emulator boots, so that R8 does not run beside the first tests. Before, 29 green runs where R8 ran: job median 19.3 min (14.4 to 25.1), :app tests 581 s. With the step, one run (job 160264243770, R8 ran): job 22.2 min, :app tests 524 s; build step 467 s, then the emulator step 825 s. The tests won about a minute, the lost overlap cost more. Runs with R8 from the build cache take 14.8 min (15 runs), so a better hit rate may be worth more (not looked at). Left: UI steps of the flow tests (each has its accessibility check) and :processdeath (162 s in 13 tests, a fresh start and sign-in each)."
 
 [[task]]
 id = "M2-290"
@@ -7583,8 +7661,19 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
+depends_on = ["M2-270.1", "M2-270.4.1"]
+notes = "Part 2 of M2-270.4; part 1 is M2-270.4.1. M2.md section 9. K3 to K6, K12, K16. Left to do: move(item, below or above which row) answers the places to write and the entries to take out; the four moves of the menu, over the shown rows of a filter (K6); each move's old place, for Undo; the new places of unconfirmed adds; their tests. Neighbours that get new places stay on their side of that old place (K4). Property tests: putting the old place back gives the order from before the move, also when places were tied or a gap was full; the result is exactly the shown order with one item moved, for any list, places, ties and unconfirmed adds; every place matches the rules' pattern and length; no other item changes its order; one place is written unless a gap ran out or a neighbour is unconfirmed; two phones' moves merged by item give one order on both, and items nobody moved keep theirs. Named cases: 2,000 items sorted top down, 2,000 moves to the top and to the bottom, turns from both sides into one spot; the numbers of K4 are the plan's simulation, so correct K4 if they differ. PIT. Tag ITEM-08.4, .5, .6, .7, .9, .10. First written in commit 24e22272 (code, tests, handoff file, corrected K4 figure): git fetch origin refs/pull/1583/head. About 515 counted lines, over the 500 limit: split it or decide on big-pr before review"
+
+[[task]]
+id = "M2-270.4.1"
+title = "Domain: places and the order of My order"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
 depends_on = ["M2-270.1"]
-notes = "M2.md section 9. K1 to K6, K10, K12, K16. Pure Kotlin, BigInteger or digit arithmetic, no floating point; nothing calls it yet. Waits for the lines of ITEM-08 in the stories file (M2-270.1), which its tags name, not for M2-O5. HandOrder(start, placed) with the order of items, tolerant of an unknown or malformed entry; move(item, below or above which row) answers the places to write and the entries to take out; the four moves of the menu, over the shown rows of a filter (K6); each move's old place, for Undo. Neighbours that get new places stay on their side of that old place (K4). Property tests: putting the old place back gives the order from before the move, also when places were tied or a gap was full; the result is exactly the shown order with one item moved, for any list, places, ties and unconfirmed adds; every place matches the rules' pattern and length; no other item changes its order; one place is written unless a gap ran out or a neighbour is unconfirmed; an item not in start is last by createdAt; two phones' moves merged by item give one order on both, and items nobody moved keep theirs. Named cases: 2,000 items sorted top down, 2,000 moves to the top and to the bottom, turns from both sides into one spot; the numbers of K4 are the plan's simulation, so correct K4 if they differ. PIT. Tag ITEM-08.1, .4, .5, .6, .7, .9, .10. About 400 lines"
+notes = "Part 1 of M2-270.4, split for size. M2.md section 9. K1, K2, K5, K10. Places (the arithmetic, BigInteger, no floating point) and HandOrder(start, placed).sort, tolerant of an unknown or malformed entry. The moves are M2-270.4. Tag ITEM-08.6, .7, .9"
 
 [[task]]
 id = "M2-270.5"
@@ -7595,7 +7684,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M2-270.2.1", "M2-270.4"]
-notes = "Merge after the owner approved the deploys of M2-270.2 and M2-270.2.1. M2.md section 9. K2, K5, K13, K15. TallyList.sort, unknown or missing as today's order; a port of its own with its fake in core/testing, not Items; the third listener only while sort is HAND, through UnansweredListens and with hasPendingWrites reported as the other two do (L19); whether an item's createdAt is still this phone's estimate. HAND without the document in the copy: today's order, no moves. Emulator tests: another phone's choice and move arrive; back to today's order ends the listener; no read of the document for a list in today's order. ReadEstimate gets the new line. Tag ITEM-08.2, .6, .11. About 350 lines"
+notes = "Merge after the owner approved the deploys of M2-270.2 and M2-270.2.1. M2.md section 9. K2, K5, K13, K14, K15. An entry of placed that is no place (true, null, a number: the rules let them pass, K14) is read as no place, never a crash. TallyList.sort, unknown or missing as today's order; a port of its own with its fake in core/testing, not Items; the third listener only while sort is HAND, through UnansweredListens and with hasPendingWrites reported as the other two do (L19); whether an item's createdAt is still this phone's estimate. HAND without the document in the copy: today's order, no moves. Emulator tests: another phone's choice and move arrive; back to today's order ends the listener; no read of the document for a list in today's order. ReadEstimate gets the new line. Tag ITEM-08.2, .6, .11. About 350 lines"
 
 [[task]]
 id = "M2-270.6"
@@ -7649,8 +7738,8 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M2-270.6.1", "M2-270.7", "M3-05", "M3-24.6"]
-notes = "M2.md section 9. K7, K13, K22 and the approved wireframes 72 to 75, 80, 81 and 86, texts in flow.md 5.3. Tests the dialog in Danish at 200 % font on a narrow phone (320 dp): the title is one whole word, in a smaller style. After M3-05, which changes the same screen and view model; #1447 and M2-213 change strings.xml. Sort order in the list's menu with the current one under it, and its dialog with the current one marked, By name or By release year by the list's type, absent on a read-only list; the rows in My order, with Missing and Have over it; the messages as designed, also that the first choice needs a connection (K8). M3-24.6 pays for its reads (9.5). OpenListViewModel combines the order in; the screen does not jump while the order is still loading. An androidTest step on the M2-57 harness: choose, add an item, it is last, also after a restart. Tag ITEM-08.1, .2, .3, .8, .11. Goldens recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. About 350 lines. Also removes the draft marks of ITEM-08 and screens 72 to 86 (stories.md, flow.md, the wireframes README and wireframes.html) and renders the pictures of those screens again"
+depends_on = ["M2-270.6.1", "M2-270.7", "M3-05.2", "M3-24.6"]
+notes = "M2.md section 9. K7, K13, K22 and the approved wireframes 72 to 75, 80, 81 and 86, texts in flow.md 5.3. Tests the dialog in Danish at 200 % font on a narrow phone (320 dp): the title is one whole word, in a smaller style. After M3-05.2, which changes the same screen and view model; #1447 and M2-213 change strings.xml. Sort order in the list's menu with the current one under it, and its dialog with the current one marked, By name or By release year by the list's type, absent on a read-only list; the rows in My order, with Missing and Have over it; the messages as designed, also that the first choice needs a connection (K8). M3-24.6 pays for its reads (9.5). OpenListViewModel combines the order in; the screen does not jump while the order is still loading. An androidTest step on the M2-57 harness: choose, add an item, it is last, also after a restart. Tag ITEM-08.1, .2, .3, .8, .11. Goldens recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. About 350 lines. Also removes the draft marks of ITEM-08 and screens 72 to 86 (stories.md, flow.md, the wireframes README and wireframes.html) and renders the pictures of those screens again"
 
 [[task]]
 id = "M2-270.9"
@@ -7731,6 +7820,17 @@ risk = "normal"
 risk_class = "C"
 depends_on = []
 notes = "#1481. release_launch.py first says why the process is gone (system log lines, exit-info, pidof); the check still fails on every death. Then the cause is fixed if that evidence shows one"
+
+[[task]]
+id = "M2-281.1"
+title = "release_launch.py says which app a \"not responding\" dialog names, with the log's ANR lines (#1481 study, section 4)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "#1481, the small gap of the study's section 4. A wait for the sign-in screen that runs out names the last readable dump's dialog title and the log's `ANR in` lines; the launch still fails. M2-281 stays todo: the cause of #1481 waits for the next failure"
 
 [[task]]
 id = "M2-221"
@@ -8041,6 +8141,29 @@ depends_on = []
 notes = "Finding C-09 of the code review on #1207 (comment 7929133630). account/DeleteAccountSteps.kt holds the confirm, password, code step and run for both; the dialog that can be cancelled (Account) and the one that cannot (the start) differ in the host it is given. One wanted change of behaviour: typing a new password clears the old error at the start of the app too. DeleteAccountViewModel.errorShown (dead, see M2-175.1) is removed"
 
 # slot 2
+
+[[task]]
+id = "M2-302"
+title = "A failed processdeath launch names what was in front (#1567)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Issue #1567. The two failed runs hold no logcat and no screen state, so the cause is not known and nothing about the launch changed: the failure now names the resumed activity, the focused window, the app's process, the recent tasks, the system log and the screen. The fix itself is M2-302.1"
+
+[[task]]
+id = "M2-302.1"
+title = "Fix the cause of the flaky processdeath launch from the next failure's message (#1567)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-302"]
+issue = 1567
+notes = "Start only when processdeath has failed again at launchFresh with M2-302's message; until then there is nothing to read. The whole system log is in the test report and the logcat in the connected-test-reports artifact"
 
 [[task]]
 id = "M2-292"
@@ -8403,12 +8526,57 @@ notes = "The file was 1,047,453 bytes at c84a3a576e4c and scripts/guards.sh refu
 id = "M2-303.1"
 title = "Tooling: docs/tasks.toml stops growing towards the 1 MB guard (finished rows move out, or an early warning)"
 milestone = "M2"
-status = "parked"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M2-303"]
-notes = "A proposal, parked until the owner picks it. M2-303 bought about 130 KB; the file grows with every row. Way 1: finished rows move to a second file that is read together with the live one, as ids, depends_on and trace tags still name them. Way 2, smaller: tasks.py validate warns from about 1,000,000 bytes and asks for a one-line note on a row set to done. Read docs/tasks.toml today: scripts/tasks.py (validate, ready, next-id, drift), trace_check.py, coverage_model.py, spawn_msg.py, defer.py, orch_wake.py, approve_facts.py, merge_ready.py (its row checks and the clean-merge rule), status_visual.py with .github/workflows/status.yml, and tests that read the real file (among others test_process_docs, test_agent_metrics, test_build_site, test_merge_ready, test_orch_delegation, test_play_gate, test_session_sweep, test_tasks). Way 1 touches process files (merge_ready.py, test_merge_ready.py, test_process_docs.py, .github/): tooling env, owner merge, and a split before review."
+pr = 1592
+notes = "Early warning: tasks.py validate warns above 950,000 bytes. It asks for note cuts in a PR of their own, not, as this row first said, for a one-line note on a row set to done. The lasting fix, which comment 8069065022 on #1542 unparks, is M2-303.1.1 to M2-303.1.3.1."
+
+[[task]]
+id = "M2-303.1.1"
+title = "Tooling: tasks.py reads finished rows from docs/tasks-done/ too, and `tasks.py archive` moves them there (moves nothing yet)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-303.1"]
+notes = "Way 1, part 1. tasks.py (also with --ref) reads docs/tasks.toml and docs/tasks-done/<milestone>.toml. validate rejects a row in two places and an open row among the finished ones, and warns about each file near the size guard. `archive --max-lines N` moves whole families (a row and its derived rows, all done or dropped), most bytes per line first. Feature PRs still only flip status in docs/tasks.toml. Test: next-id never reuses a moved id."
+
+[[task]]
+id = "M2-303.1.2"
+title = "Tooling: every other reader of the task file sees the moved rows"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-303.1.1"]
+notes = "Way 1, part 2. Environment: tooling. One test per reader that fails when it does not see a moved row: trace_check.py, coverage_model.py, orch_wake.py, spawn_msg.py (also a diff GitHub gives no patch for), defer.py, status_visual.py, approve_facts.py, merge_ready.py (row checks and the clean-merge rule), ci_scope.py (its document paths), and the tests that read real rows: test_process_docs, test_agent_metrics, test_build_site, test_merge_ready, test_orch_delegation, test_play_gate, test_session_sweep, test_tasks."
+
+[[task]]
+id = "M2-303.1.3"
+title = "docs/tasks.toml: the first finished rows move to docs/tasks-done/ (data only)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-303.1.2"]
+notes = "Way 1, part 3, data only, made with `tasks.py archive`. Counted in full: scripts/pr_size.py adds deleted and added lines and sees no move inside a changed file. On main 35cec8b0 the 829 movable rows are 8,824 lines, 17,648 counted, far above 1,500 with big-pr, and M1 or M2 alone is above it too. So move in parts of at most 1,500 counted lines, 12 in all, one PR each, labelled big-pr by the orchestrator, most bytes per line first. This row is parts 1 to 3 (part 1 frees about 100 KB, the three about 250 KB): parts 1 and 2 leave it todo, part 3 sets it done. Parts 4 to 12 are M2-303.1.3.1. Do not weaken the guard. Fallback if this is late: shorten notes of done rows to one line, as M2-303 did; the 206 above 800 bytes are 412 counted lines (no big-pr) and free about 170 KB; keep what tests assert on."
+
+[[task]]
+id = "M2-303.1.3.1"
+title = "docs/tasks.toml: the rest of the finished rows move to docs/tasks-done/ (data only)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-303.1.3"]
+notes = "Way 1, parts 4 to 12 of the move, by the rules of M2-303.1.3: one PR per part, at most 1,500 counted lines, big-pr; the PR of the last part sets this row done."
 
 [[task]]
 id = "M2-293"
@@ -8424,7 +8592,7 @@ notes = "Plan 7865240221 on #1088, picked by the owner; finding T7 of docs/revie
 id = "M2-293.2"
 title = "Tooling: pr_overlap.py prints the merge order with the fewest updates, and the orchestrator card names it"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
@@ -8446,12 +8614,12 @@ notes = "Bug #1465, found by the ui job of #1447. The overview is not read while
 id = "M2-213"
 title = "One general message at the next start when changes were refused after a restart (review D-03)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-128", "M2-213.1", "M2-213.2", "M2-213.3", "MO-O25"]
-notes = "Finding D-03 of the whole-codebase review (comment 7929355211 on #1207); owner decision 7929668571 item 3 on #1088: one general message at the next start, 'Some changes could not be saved', not one that names each change. area:sync-merge. The phone keeps, per item or list with an unanswered write, its ids and what the write wants, no names; the next start compares it with the server once the queue is sent, and it is cleared with the other local user data. In three parts, for size: M2-213.1 the domain half, M2-213.2 the data layer, this row the app: the DataStore file, the start and the home message in en and da. Its own docs PR adds the line SYNC-02.7 to stories.md with the owner's wording of 7929668571, which the tests here then tag, and docs/privacy section 2 names the record before this ships (the owner approves that text). The entry of a refused change now leaves the record when its message is sent, so one never shown goes untold (S1-01 of #1428, KDoc of QueuedRecord): keep it here until the message was shown. Danish string proposed for the message: 'Nogle ændringer kunne ikke gemmes'"
+notes = "Finding D-03 of the whole-codebase review (comment 7929355211 on #1207); owner decision 7929668571 item 3 on #1088: one general message at the next start, 'Some changes could not be saved', not one that names each change. area:sync-merge. The phone keeps, per item or list with an unanswered write, its ids and what the write wants, no names; the next start compares it with the server once the queue is sent, and it is cleared with the other local user data. In four parts, for size: M2-213.1 the domain half, M2-213.2 the data layer, M2-213.4 what is refused but never shown, this row the app: the DataStore file, the start and the home message in en and da. Its own docs PR adds the line SYNC-02.7 to stories.md with the owner's wording of 7929668571, which the tests here then tag, and docs/privacy section 2 names the record before this ships (the owner approves that text). The entry of a refused change now leaves the record when its message is sent, so one never shown goes untold (S1-01 of #1428, KDoc of QueuedRecord): keeping it until then is M2-213.4, for size. Danish string proposed for the message: 'Nogle ændringer kunne ikke gemmes'"
 
 [[task]]
 id = "M2-213.1"
@@ -8485,6 +8653,17 @@ risk = "normal"
 risk_class = "C"
 depends_on = ["M2-213.2"]
 notes = "Docs only. stories.md SYNC-02.7 with the wording of 7929668571 item 3; docs/privacy section 2 (en and da) names the record that M2-213.2 writes; owner row MO-O25 approves that text"
+
+[[task]]
+id = "M2-213.4"
+title = "A refused change stays on the record until its message was shown, so one never shown is told at the next start"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-213", "M2-128.4.2"]
+notes = "area:sync-merge. S1-01 of #1428, split from M2-213 for size: a change refused while the process lives leaves the record as its denial is emitted, so when the process ends before the home or the open list showed the message (the phone reconnects in the background, or no screen collects the denials) nothing tells of it. Data: each ItemDenial carries what to forget once its message was shown, outside its equality, as tests compare denials: the entry of the change; for a lost add all of its item, for a lost new list all of the list (the two dropped calls); in giveBack on a read-only list the entries it was given. What is dropped or sent again is forgotten at once, as now. App: LostElsewhere and the notice of the open list keep these with the message and run them when it is over (onOver, dismissNotice), hand them on in close(), and run none when a sign-out or another open cuts it off; a denial that needs no message as its list's loss is already told of joins that message, or is forgotten if that was shown. LostAfterRestart then tells of the rest at the next process start. A change made after a refused one, still kept, must not inherit its have or was (Wanted.after), or its landing reads as a loss told twice: domain test. M2-213 checks again at each home and each time the app comes to the front, so a message not shown to its end is told again in the same process. To do here: a check that started offline with nothing left to send ends after its five tries, so a phone that gets its network later, with the app in front all the time, is told only when the app next comes to the front; let LostAfterRestart.run wait for the network instead, with a domain test. Tests tag SYNC-02.6 and SYNC-02.7; split it if it passes the size rule. Mend the KDoc of QueuedRecord (accepted: a loss whose message was never shown). Emulator tests: the record keeps a refused edit, add with its tick, rename and new list until shown, then is empty; the tests of LostAfterRestartEmulatorTest that expect it empty after a denial mark the message shown first"
 
 [[task]]
 id = "M2-203"
@@ -8962,12 +9141,122 @@ notes = "Follow-up #1432 (finding R1-03 of #1428, with part (b) of its second re
 id = "M2-294"
 title = "Tooling: format the remaining Python files in about ten mechanical PRs, then check it in CI (issue 40)"
 milestone = "M2"
-status = "parked"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = []
-notes = "Parked until the owner picks it (plan 7865240221 on #1088). Finding T9 of docs/reviews/tooling-review-1.md. Replaces the chain of about 400 lines per PR: when this row starts, its first PR sets the open chunk row (M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1.1) dropped, so the two never run side by side. 46 files, 12,657 changed lines; the guard allows 1,500 per PR with big-pr, so about three PRs for the 11 files that are not process files (4,323 lines) and seven for the 35 process files (8,334; owner merge), one derived row each, with nothing but the output of ruff format and, for scripts/merge_ready.py, its line in scripts/hooks/guard.pins. scripts/hooks/test_guards_sh.py alone is 1,645 lines: format it in two PRs with ruff format --range. Test first: a script compares the syntax trees before and after and fails on any difference (tried on 2026-12-24: no difference in 46 files). The last PR wires ruff format --check. M6-05.1.1.5 (one file that guards.sh refuses) stays parked and is left out unless the owner decides it. Start when few PRs that change scripts/ are open. Tooling env"
+notes = "First PR done (owner decision 8065516845 on #1542): scripts/format_same_tree.py and rows M2-294.1 to M2-294.10. Tooling env"
+
+[[task]]
+id = "M2-294.1"
+title = "ruff format, PR 1 of 9 (issue 40)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-294"]
+notes = "About 1375 lines: scripts/{test_ci_scope,test_approve_facts,test_agent_definitions,test_ui_halves}.py. Recipe: run ruff format --config ruff.toml (pinned version) on the row's files; change nothing else, except moving back a noqa or type: ignore comment that left its line, and the row's status. Commit, then scripts/format_same_tree.py passes (output in the PR body), with ruff format --check on the files and the full verify.sh. No failing test first (ORCHESTRATION 2.0 kind 4); leave test_ruff_format_chunk6.py alone. Above 500 counted lines on purpose (8065516845), so no split; big-pr label (orchestrator adds it, limit 1500; above that, leave the last file to M2-294.10). Review: rerun the script and compare with ruff format of the base files. If main changes a file meanwhile: git merge -X theirs origin/main, format again, check the status line."
+
+[[task]]
+id = "M2-294.2"
+title = "ruff format, PR 2 of 9 (issue 40)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-294"]
+notes = "About 1298 lines: scripts/{test_agent_metrics,test_orch_wake,test_process_docs}.py. test_orch_wake: one noqa E731 comment moves; move it back. Recipe: run ruff format --config ruff.toml (pinned version) on the row's files; change nothing else, except moving back a noqa or type: ignore comment that left its line, and the row's status. Commit, then scripts/format_same_tree.py passes (output in the PR body), with ruff format --check on the files and the full verify.sh. No failing test first (ORCHESTRATION 2.0 kind 4); leave test_ruff_format_chunk6.py alone. Above 500 counted lines on purpose (8065516845), so no split; big-pr label (orchestrator adds it, limit 1500; above that, leave the last file to M2-294.10). Review: rerun the script and compare with ruff format of the base files. If main changes a file meanwhile: git merge -X theirs origin/main, format again, check the status line. Tooling env"
+
+[[task]]
+id = "M2-294.3"
+title = "ruff format, PR 3 of 9 (issue 40)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-294"]
+notes = "About 1375 lines: scripts/hooks/{test_guards_cli_flags,test_guards_runner_options}.py. Recipe: run ruff format --config ruff.toml (pinned version) on the row's files; change nothing else, except moving back a noqa or type: ignore comment that left its line, and the row's status. Commit, then scripts/format_same_tree.py passes (output in the PR body), with ruff format --check on the files and the full verify.sh. No failing test first (ORCHESTRATION 2.0 kind 4); leave test_ruff_format_chunk6.py alone. Above 500 counted lines on purpose (8065516845), so no split; big-pr label (orchestrator adds it, limit 1500; above that, leave the last file to M2-294.10). Review: rerun the script and compare with ruff format of the base files. If main changes a file meanwhile: git merge -X theirs origin/main, format again, check the status line. Tooling env"
+
+[[task]]
+id = "M2-294.4"
+title = "ruff format, PR 4 of 9 (issue 40)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-294"]
+notes = "About 1399 lines: scripts/test_merge_ready.py, scripts/hooks/test_settings_permissions.py. Recipe: run ruff format --config ruff.toml (pinned version) on the row's files; change nothing else, except moving back a noqa or type: ignore comment that left its line, and the row's status. Commit, then scripts/format_same_tree.py passes (output in the PR body), with ruff format --check on the files and the full verify.sh. No failing test first (ORCHESTRATION 2.0 kind 4); leave test_ruff_format_chunk6.py alone. Above 500 counted lines on purpose (8065516845), so no split; big-pr label (orchestrator adds it, limit 1500; above that, leave the last file to M2-294.10). Review: rerun the script and compare with ruff format of the base files. If main changes a file meanwhile: git merge -X theirs origin/main, format again, check the status line. Tooling env"
+
+[[task]]
+id = "M2-294.5"
+title = "ruff format, PR 5 of 9 (issue 40)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-294"]
+notes = "About 1389 lines: scripts/merge_ready.py, scripts/hooks/{pretooluse_guard,test_guard_pathname,test_guard_unevaluated,test_context_guard}.py. Also set the merge_ready.py line of scripts/hooks/guard.pins to the new hash (the reviewer recomputes it). approve_facts.py fails test-first here (comments move); the approver applies kind 4 by hand. Recipe: run ruff format --config ruff.toml (pinned version) on the row's files; change nothing else, except moving back a noqa or type: ignore comment that left its line, and the row's status. Commit, then scripts/format_same_tree.py passes (output in the PR body), with ruff format --check on the files and the full verify.sh. No failing test first (ORCHESTRATION 2.0 kind 4); leave test_ruff_format_chunk6.py alone. Above 500 counted lines on purpose (8065516845), so no split; big-pr label (orchestrator adds it, limit 1500; above that, leave the last file to M2-294.10). Review: rerun the script and compare with ruff format of the base files. If main changes a file meanwhile: merge only with the guard command of ORCHESTRATION 7.1; in a conflicted file take main's version (git show origin/main:FILE > FILE), format again, check the pin and the status line. Tooling env"
+
+[[task]]
+id = "M2-294.6"
+title = "ruff format, PR 6 of 9 (issue 40)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-294"]
+notes = "About 1338 lines: scripts/hooks/{test_prepush_scope,test_guard_mark_ready,test_guards_yaml_fold,test_guard_round2,test_stop_verify_guard,test_guard_runners}.py. Recipe: run ruff format --config ruff.toml (pinned version) on the row's files; change nothing else, except moving back a noqa or type: ignore comment that left its line, and the row's status. Commit, then scripts/format_same_tree.py passes (output in the PR body), with ruff format --check on the files and the full verify.sh. No failing test first (ORCHESTRATION 2.0 kind 4); leave test_ruff_format_chunk6.py alone. Above 500 counted lines on purpose (8065516845), so no split; big-pr label (orchestrator adds it, limit 1500; above that, leave the last file to M2-294.10). Review: rerun the script and compare with ruff format of the base files. If main changes a file meanwhile: git merge -X theirs origin/main, format again, check the status line. Tooling env"
+
+[[task]]
+id = "M2-294.7"
+title = "ruff format, PR 7 of 9 (issue 40)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-294"]
+notes = "About 817 lines: first half of scripts/hooks/test_guards_sh.py (1645, above the limit). Use ruff format --range=1-2650 (moved so the halves stay about equal); no --check on this half. Recipe: run ruff format --config ruff.toml (pinned version) on the row's files; change nothing else, except moving back a noqa or type: ignore comment that left its line, and the row's status. Commit, then scripts/format_same_tree.py passes (output in the PR body), with ruff format --check on the files and the full verify.sh. No failing test first (ORCHESTRATION 2.0 kind 4); leave test_ruff_format_chunk6.py alone. Above 500 counted lines on purpose (8065516845), so no split; big-pr label (orchestrator adds it, limit 1500; above that, leave the last file to M2-294.10). Review: rerun the script and compare with ruff format of the base files. If main changes a file meanwhile: git merge -X theirs origin/main, format again, check the status line. Tooling env"
+
+[[task]]
+id = "M2-294.8"
+title = "ruff format, PR 8 of 9 (issue 40)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-294.7"]
+notes = "About 828 lines: the rest of scripts/hooks/test_guards_sh.py. Recipe: run ruff format --config ruff.toml (pinned version) on the row's files; change nothing else, except moving back a noqa or type: ignore comment that left its line, and the row's status. Commit, then scripts/format_same_tree.py passes (output in the PR body), with ruff format --check on the files and the full verify.sh. No failing test first (ORCHESTRATION 2.0 kind 4); leave test_ruff_format_chunk6.py alone. Above 500 counted lines on purpose (8065516845), so no split; big-pr label (orchestrator adds it, limit 1500; above that, leave the last file to M2-294.10). Review: rerun the script and compare with ruff format of the base files. If main changes a file meanwhile: git merge -X theirs origin/main, format again, check the status line. Tooling env"
+
+[[task]]
+id = "M2-294.9"
+title = "ruff format, PR 9 of 9 (issue 40)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-294"]
+notes = "About 1354 lines: scripts/hooks/{test_guard_merge_ready,test_guard_pins,test_guards_annotations,test_guard_forms,test_pretooluse_guard,test_guard_actionlint,test_guard_hardening,test_golden_label,test_guard_round1,test_guard_update_branch,test_guard_hardening2,test_guard_hardening4,test_settings_hooks,test_guard_hardening6,test_gitenv_isolation,test_run_parallel,test_prepush_hook}.py. Recipe: run ruff format --config ruff.toml (pinned version) on the row's files; change nothing else, except moving back a noqa or type: ignore comment that left its line, and the row's status. Commit, then scripts/format_same_tree.py passes (output in the PR body), with ruff format --check on the files and the full verify.sh. No failing test first (ORCHESTRATION 2.0 kind 4); leave test_ruff_format_chunk6.py alone. Above 500 counted lines on purpose (8065516845), so no split; big-pr label (orchestrator adds it, limit 1500; above that, leave the last file to M2-294.10). Review: rerun the script and compare with ruff format of the base files. If main changes a file meanwhile: git merge -X theirs origin/main, format again, check the status line. Tooling env"
+
+[[task]]
+id = "M2-294.10"
+title = "Check ruff format on the whole tree in CI (issue 40)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-294.1", "M2-294.2", "M2-294.3", "M2-294.4", "M2-294.5", "M2-294.6", "M2-294.7", "M2-294.8", "M2-294.9"]
+notes = "Test first: verify.sh and ci.yml python-lint run ruff format --check on every tracked .py file except scripts/test_check_pit_config.py (M6-05.1.1.5) and scripts/test_check_build_guards.py (M6-05.1.1.6), named in the check and not in ruff.toml; an unformatted file or a third exception fails. It replaces scripts/test_ruff_format_chunk6.py (also its mypy.ini section and test_lint_python.py entry). Format what drifted, in its own commit, and update the header comment of ruff.toml. Tooling env"
 
 [[task]]
 id = "M2-244"
@@ -9383,7 +9672,51 @@ risk_class = "B"
 depends_on = ["M2-224"]
 notes = "test_the_merge_base_still_catches_an_owner_flip_that_main_already_made passes no docs_merge, so merge_ready fetches from origin (--unshallow in a depth-1 checkout) and rewrites .git/FETCH_HEAD. Stub it; then `tasks.py validate` could join the tasks job's list. Found in M2-224. Tooling env"
 
+[[task]]
+id = "M2-224.4"
+title = "Tooling: run_parallel.py acts on a cancel at once, also when the signal lands just before it starts to wait"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-224.1"]
+notes = "Found by M2-260.1.2. test_run_parallel.py's test_a_cancelled_run_stops_its_commands_and_names_those_never_started failed once (SIGHUP, a machine under load): the first command ran its whole 60 s, the second was started and then stopped. The main thread waits in as_completed without a timeout, so a Python handler whose signal lands just before that wait runs only when a command ends. Fix: a wait that wakes (a timeout, or signal.set_wakeup_fd). A test that hits the window on purpose comes first. Tooling env"
+
 # slot 5
+
+[[task]]
+id = "M2-315"
+title = "A join or create whose answer was lost says that it worked"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "H-01 of code review 2 (comment 8075672231 on #1207): Firestore runs the transaction again when its answer is lost, and the second run took the household the first one set for another one. H-04 is M2-315.1 (size)"
+
+[[task]]
+id = "M2-315.1"
+title = "A second phone cannot bring a deleted account back"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-315"]
+notes = "H-04 of code review 2 (comment 8075672231 on #1207). Built test-first in fc65275 (tests) and 2e82e23 (fix) of M2-315's PR, taken out for size (171 lines): git fetch origin pull/1611/head, then cherry-pick both. The name gate asks Firebase about the account before the name step, which signs the phone out when it is gone, and asks again 5 s later, because the deletion takes the users doc before the account. 5 of 5 tests passed on the emulators under Robolectric; not run on an Android emulator yet"
+
+[[task]]
+id = "M2-305"
+title = "Tooling: startup_measure.py taps Sign in only when the button has stopped moving"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Issue #1204, study in its last comment: tap only once the bounds are the same in two dumps in a row and read a typed field back; no second tap, no longer wait. #1204 stays open for its other sightings."
 
 [[task]]
 id = "M2-285"
@@ -9410,12 +9743,23 @@ notes = "Parked until the owner picks it (plan 7865240221 on #1088). Finding T8 
 id = "M2-295.1"
 title = "Tooling: pr_next.py names the recheck for a head that only took main"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M2-295"]
 notes = "Found by M2-295. spawn_msg.py recheck now takes a head that only took main, but pr_next.py _delta_step still answers a full reviewer for any merge commit in reviewed..head, and ORCHESTRATION 7.2.3 item 2 and the recheck-reviewer session line of agents/roles.yaml name only a small fix-only or docs-only commit. Decide whether that head needs a round at all, then make the three agree; tests first in scripts/test_pr_next.py, with the negative case of a merge beside new work. Tooling env"
+
+[[task]]
+id = "M2-295.2"
+title = "Tooling: pr_next.py keeps a batch approval that stands after update-branch merges"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-295.1"]
+notes = "Found by M2-295.1. pr_next.py _approved takes only a batch approval record of the current head, but D2 (ORCHESTRATION 7.5) lets a record stand when only update-branch merges of main followed, as the refusal line of _behind says. So after the recheck of such a head next_step asks for a new approver or low-risk record. Tests first in scripts/test_pr_next.py, with the negative case of new work after the approved head. Tooling env"
 
 [[task]]
 id = "M3-25"
@@ -9437,7 +9781,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-25", "M3-19"]
-notes = "area:security-rules. M2.md section 9. K16, K17; M3.md H7, H12, H15. Until this row the rules of M3-08 refuse move as an unknown key. The entry of a move as K16 writes it: move true, name as H18, base null, before and after always there with place as their only key or empty, after checked against the order document after the batch, in the batch of that move; no item changes in it. Allow and deny tests as M3-08: a first move (before empty), a move taken back to no place (after empty), its Undo and Redo; deny it without name, with move other than true, with before or after null or with another key, with a place that is not the one written, with step or mine, in a closed log or one that does not count any more (the move is refused with it, M3.md H9), and move on an entry of an item change; and the fuzz model, the calls of the batch in ADR 0006; a move without an entry still passes. Tag ITEM-08.16. About 200 lines"
+notes = "area:security-rules. M2.md section 9. K16, K17; M3.md H7, H12, H15. Until this row the rules of M3-08.1 refuse move as an unknown key. The entry of a move as K16 writes it: move true, name as H18, base null, before and after always there with place as their only key or empty, after checked against the order document after the batch, in the batch of that move; no item changes in it. Allow and deny tests as M3-08.1: a first move (before empty), a move taken back to no place (after empty), its Undo and Redo; deny it without name, with move other than true, with before or after null or with another key, with a place that is not the one written, with step or mine, in a closed log or one that does not count any more (the move is refused with it, M3.md H9), and move on an entry of an item change; and the fuzz model, the calls of the batch in ADR 0006; a move without an entry still passes. Tag ITEM-08.16. About 200 lines"
 
 [[task]]
 id = "M3-25.2"
@@ -10221,6 +10565,30 @@ risk_class = "A"
 depends_on = []
 notes = "Flaky test #1293. Two faults: the tests ran on real time, and reregisteredUntilFirst cancelled a silent listener at the end of the wait, so an answer slower than the wait was thrown away and a source always slower than the wait never answered. Silent listeners now stay until one answers; the tests run on virtual time (kotlinx-coroutines-test, already used by core/domain)"
 
+[[task]]
+id = "M2-306"
+title = "Flaky AddItemSheetKeyboardTest warm-up (#1587): report the keyboard state at the next failure"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+issue = 1587
+notes = "Issue #1587 (MG8). The one failed run (51619836799) holds only `inset 0` after the 15 s wait and no logcat, so the cause is not proved. A failing warm-up now says the window focus, the input method and window manager state and the keyboard's log. The cause fix is M2-306.1"
+
+[[task]]
+id = "M2-306.1"
+title = "Fix the cause of the flaky AddItemSheetKeyboardTest warm-up (#1587) from its report"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-306"]
+issue = 1587
+notes = "Starts when the warm-up fails again (#1587 stays open until then): read the report of M2-306, reproduce that cause test-first and fix it, not with a longer wait or a retry. Not proved: the field asks for focus before the window has it, so the show request is dropped; another window (a not-responding dialog) holds the focus; the keyboard process does not start"
+
 # slot 7
 [[task]]
 id = "M2-297"
@@ -10527,8 +10895,19 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
+depends_on = ["M2-127.2.1"]
+notes = "Compose 1.13 needs compileSdk 37.1 or later (checkDebugAarMetadata); the build compiles against 37.1 (Conventions.kt). Compose 1.13 also deprecates VisualTransformation, used by the four password screens in app/ main sources (-Werror; the test source sets are not compiled against 1.13 yet). Re-check the screenshot goldens"
+
+[[task]]
+id = "M2-127.2.1"
+title = "Password fields move to OutlinedSecureTextField before the Compose 1.13 bump"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
 depends_on = []
-notes = "Compose 1.13 needs compileSdk 37.1 or later (checkDebugAarMetadata) and deprecates VisualTransformation, used by the four password screens in app/ (-Werror). Re-check the screenshot goldens"
+notes = "Compose 1.13 deprecates VisualTransformation and PasswordVisualTransformation (-Werror): ChangePasswordScreen, DeleteAccountDialogs, CreateAccountScreen and EmailSignInScreen in app/. OutlinedSecureTextField is already in material3 1.4.0, so this lands without the bump; it takes a TextFieldState, so the screens' value and callback state changes too. Set textObfuscationMode explicitly: Hidden while the password is hidden (today's behaviour) and Visible when the show button is on; the default, RevealLastTyped, shows the last typed character. Never rememberTextFieldState for a password (it saves the text in instance state): test that no password survives recreation and that the fields still clear on reopen (M2-180.2). Re-check the screenshot goldens"
 
 [[task]]
 id = "M2-127.3"
@@ -10777,12 +11156,12 @@ notes = "Owner decision 7996694984 (last item), proposal 13 of comment 797338733
 id = "M2-228"
 title = "Fix the cause of the flaky JourneyTest wait for the invite button after Create household (#1453)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = []
-notes = "Flaky test #1453 (MG8). The screen showed 'The household could not be created', so the create failed; the app dropped why, and the report artifact has no logcat: the cause is not known. Diagnostics added: the app logs the create's refusal or Firestore status, and JourneySteps.createHousehold's timeout names those log lines, the server's users doc and the token's email_verified. Fix the cause from the next occurrence"
+notes = "Flaky test #1453 (MG8), still open: create and join now send queued writes (the name of the name step) before they read the users doc (forced cause); that it caused the failed run is not proven, the create's log lines tell at the next failure"
 
 [[task]]
 id = "M2-198"
@@ -11284,7 +11663,7 @@ notes = "Split from M2-269.1.1 (size). The state only, nothing drawn: ListsUiSta
 id = "M2-269.1.1"
 title = "UI: the notice that some lists could not be loaded, with Try again (#1284)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
@@ -11351,7 +11730,7 @@ notes = "Split of M2-199.1 (its row has the details): the ArchivedLists interfac
 id = "M2-199.1.2"
 title = "Data: the archive marks in my users doc, read and written"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
@@ -11362,7 +11741,7 @@ notes = "Split into M2-199.1.2.1 (write shapes) and M2-199.1.2.2 (repository); d
 id = "M2-199.1.2.1"
 title = "Data: the write shapes for archive and bring back"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
@@ -11373,12 +11752,12 @@ notes = "First part of M2-199.1.2, from 412e1b7: the payloads, WriteShapes, comp
 id = "M2-199.1.2.2"
 title = "Data: the archive repository over my users doc"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-199.1.2.1"]
-notes = "The rest of M2-199.1.2, from 412e1b7: MyListMarks, FirestorePinnedLists on it, FirestoreArchivedLists, the line in FirestoreCurrentMembership, OldShape and the emulator tests, with a test that after a pin and an archive from two phones Bring back leaves the list unpinned. M2-199.1.2 is done when this merges: this PR sets it. About 425 changed lines"
+notes = "The rest of M2-199.1.2, from 412e1b7: MyListMarks, FirestorePinnedLists on it, FirestoreArchivedLists, the line in FirestoreCurrentMembership, OldShape and the emulator tests, with a test that after a pin and an archive from two phones Bring back leaves the list unpinned. Label test:upgrade (the orchestrator sets it). M2-199.1.2 is done when this merges: this PR sets it. About 425 changed lines"
 
 [[task]]
 id = "M2-199.1.3"
@@ -11389,7 +11768,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M2-199.1.2.2"]
-notes = "The last part of M2-199.1, on its own branch from main after M2-199.1.2.2 has merged. From m2/archive-data-199-1 at 412e1b7: ListsViewModel, the bindings in ListModule, ListTestModule and OpenListOfflineBannerWiringTest, FakeArchivedLists and the view model tests. M2-199.1 is done when this merges: this PR sets it. About 240 changed lines"
+notes = "The last part of M2-199.1, on its own branch from main after M2-199.1.2.2 has merged. From m2/archive-data-199-1 at 412e1b7: ListsViewModel, the bindings in ListModule, ListTestModule and OpenListOfflineBannerWiringTest, FakeArchivedLists and the view model tests. Unlike 412e1b7, the fake's unarchive takes off the pin too, as its archive does (LIST-06.4). M2-199.1 is done when this merges: this PR sets it. About 240 changed lines"
 
 [[task]]
 id = "M2-199.2"
@@ -11743,4 +12122,3 @@ risk = "normal"
 risk_class = "C"
 depends_on = ["M2-219.2"]
 notes = "A checksum swapped by a merge commit, a changed lock root or removed entry, a lock entry that gains `bin` or `hasInstallScript` at the same version, `10` or `-SNAPSHOT` as a version, pip requirements locks and the Gradle wrapper (not proven), and a bump plus a test-only dependency fails after a merge of main. Built test-first in commit b6d8c121 of PR #1527 (git fetch origin pull/1527/head), taken out for size; a probe of it over past Dependabot bumps passed them all. Tooling env"
-
