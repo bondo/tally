@@ -43,7 +43,7 @@ def say(text, stream=None):
 # Runs the runner and raises a signal on a thread other than the main one, once the main thread waits for a command: the signal's
 # flag is set and the main thread's wait is not interrupted, as when the signal lands just before that wait begins.
 SIGNAL_BESIDE_THE_WAIT = """import os, signal, sys, threading, time
-here, first, number = sys.argv[1], sys.argv[2], int(sys.argv[3])
+here, first, number, sent = sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.argv[4]
 sys.path.insert(0, here)
 import run_parallel
 
@@ -63,6 +63,8 @@ def signal_beside_the_wait():
             os._exit(3)
         time.sleep(0.01)
     time.sleep(0.3)  # the frame is seen just before the wait blocks
+    with open(sent, "w", encoding="utf-8") as f:
+        f.write(str(time.time()))
     signal.pthread_kill(threading.get_ident(), number)
 
 threading.Thread(target=signal_beside_the_wait, daemon=True).start()
@@ -327,6 +329,7 @@ class NeverStarted(Fixture):
                 with open(pid_file, encoding="utf-8") as f:
                     self.assert_dies(int(f.read()))
 
+
 class SignalTheWaitMisses(Fixture):
     """trace: M2-224.4"""
 
@@ -338,13 +341,17 @@ class SignalTheWaitMisses(Fixture):
                         os.remove(os.path.join(self.dir, name))
                 first = self.command("first", "open(os.path.join(D, 'pid'), 'w').write(str(os.getpid())); mark('first'); time.sleep(20)\n")
                 second = self.command("second", "mark('second')\n")
-                argv = [sys.executable, "-I", "-c", SIGNAL_BESIDE_THE_WAIT, HERE, os.path.join(self.dir, "first"), str(int(sig))]
+                sent = os.path.join(self.dir, "sent")
+                argv = [sys.executable, "-I", "-c", SIGNAL_BESIDE_THE_WAIT, HERE, os.path.join(self.dir, "first"), str(int(sig)), sent]
                 r = subprocess.run(argv, input=f"{first}\n{second}\n", capture_output=True, text=True, cwd=self.dir, timeout=60)
+                ended = time.time()
                 out = r.stdout + r.stderr
                 self.assertEqual(r.returncode, 1, out)
                 self.assertIn(f"stopped by {sig.name}: {first}", out)
                 self.assertIn(f"never started: {second}", out)
                 self.assertFalse(self.has("second"), out)
+                with open(sent, encoding="utf-8") as f:
+                    self.assertLess(ended - float(f.read()), 5, out)  # at once, with room for a loaded machine
                 with open(os.path.join(self.dir, "pid"), encoding="utf-8") as f:
                     self.assert_dies(int(f.read()))
 
