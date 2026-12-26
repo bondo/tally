@@ -83,7 +83,8 @@ const val HOME_TAG = "home"
  * the M1 home's (Q1 A): the household icon (M1-19.3) opens the household screen through [onHousehold]; the avatar
  * (M1-123) shows [avatarInitial] and opens Account through [onAccount]; without an Account to open there is no avatar
  * button. While [state] has a banner, the bar shows above the lists (SYNC-01); a partial read
- * notice is the first of the rows (LIST-01.9). A [notice] is a snackbar (SYNC-02).
+ * notice is the first of the rows (LIST-01.9). A [notice] is a snackbar (SYNC-02). With archived lists the last row is
+ * "Archived" ([onOpenArchive], LIST-06.2), also when it is the only one.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -98,7 +99,6 @@ fun HomeScreen(
     notice: HomeNotice? = null,
     onOpenArchive: () -> Unit = {},
 ) {
-    remember(onOpenArchive) {}
     val accountDescription = stringResource(R.string.account_open)
     val snackbar = remember { SnackbarHostState() }
     NoticeSnackbar(snackbar, notice?.notice, {}, { notice?.onOver() }, key = notice)
@@ -147,9 +147,10 @@ fun HomeScreen(
 
                     is ListsUiState.Loaded -> {
                         when {
-                            state.rows.isNotEmpty() -> Rows(state, actions, onOpenList)
+                            state.rows.isNotEmpty() -> Rows(state, actions, onOpenList, onOpenArchive)
                             state.failed -> UnreadLists(actions.onRetry)
-                            state.allHidden -> HiddenLists(state, actions)
+                            state.allHidden -> HiddenLists(state, actions, onOpenArchive)
+                            state.archived.isNotEmpty() -> Rows(state, actions, onOpenList, onOpenArchive)
                             else -> EmptyLists()
                         }
                     }

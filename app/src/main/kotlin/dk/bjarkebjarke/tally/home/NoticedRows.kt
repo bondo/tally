@@ -17,9 +17,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.dp
 import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.TallyTheme
@@ -37,6 +39,7 @@ internal fun Rows(
     state: ListsUiState.Loaded,
     actions: ListsActions,
     onOpenList: (String) -> Unit,
+    onOpenArchive: () -> Unit,
 ) {
     val scroll = rememberLazyListState()
     val notice = state.partialNotice
@@ -55,37 +58,60 @@ internal fun Rows(
     ) {
         if (notice != null) item(key = NOTICE_KEY) { PartialReadCard(notice, actions.heard, actions.onRetry) }
         items(state.rows, key = { it.id }) { row -> ListRowCard(row) { onOpenList(row.id) } }
+        if (state.archived.isNotEmpty()) item(key = ARCHIVED_KEY) { ArchivedRow(state.archived.size, onOpenArchive) }
     }
 }
 
-/** Every list is of the other type (LIST-07.4), under the partial-read notice when there is one: both scroll. */
+/**
+ * Every list not archived is of the other type (LIST-07.4), under the partial-read notice when there is one, and over
+ * the Archived row when there are archived lists (LIST-06.2): all scroll.
+ */
 @Composable
 internal fun HiddenLists(
     state: ListsUiState.Loaded,
     actions: ListsActions,
+    onOpenArchive: () -> Unit,
 ) {
     val showAll = { actions.onShowType(ListTypeFilter.ALL) }
-    val notice = state.partialNotice ?: return NoListOfType(state.type, showAll)
+    val notice = state.partialNotice
+    val archived = state.archived.size
+    if (notice == null && archived == 0) return NoListOfType(state.type, showAll)
     var card by remember { mutableIntStateOf(0) }
+    var row by remember { mutableIntStateOf(0) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val screen = constraints.maxHeight
-        LazyColumn(Modifier.fillMaxSize()) {
-            item(key = NOTICE_KEY) {
-                val around = Modifier.padding(horizontal = Spacing.l, vertical = Spacing.s)
-                PartialReadCard(
-                    notice,
-                    actions.heard,
-                    actions.onRetry,
-                    Modifier.onSizeChanged { card = it.height }.then(around),
-                )
+        // room under the Archived row, so that it starts clear of the Create list button and can scroll above it
+        val below = if (archived == 0) 0.dp else Sizes.fab * 2
+        val taken = card + if (archived == 0) 0 else row + with(LocalDensity.current) { below.roundToPx() }
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = below)) {
+            if (notice != null) {
+                item(key = NOTICE_KEY) {
+                    val around = Modifier.padding(horizontal = Spacing.l, vertical = Spacing.s)
+                    PartialReadCard(
+                        notice,
+                        actions.heard,
+                        actions.onRetry,
+                        Modifier.onSizeChanged { card = it.height }.then(around),
+                    )
+                }
             }
-            // centred in what is left under the card, so that "Show all" starts clear of the Create list button
-            item { NoListOfType(state.type, showAll, height = screen - card) }
+            // centred in what is left, so that "Show all" starts clear of the Create list button
+            item { NoListOfType(state.type, showAll, height = screen - taken) }
+            if (archived > 0) {
+                item(key = ARCHIVED_KEY) {
+                    ArchivedRow(
+                        archived,
+                        onOpenArchive,
+                        Modifier.onSizeChanged { row = it.height }.padding(horizontal = Spacing.l),
+                    )
+                }
+            }
         }
     }
 }
 
 private const val NOTICE_KEY = "partial read notice"
+private const val ARCHIVED_KEY = "archived row"
 
 @Preview(locale = "da")
 @PreviewLightDark
@@ -95,6 +121,6 @@ private fun NoticedRowsPreview() {
     val rows = listOf(ListRow("a", "Indk\u00F8b", Progress(2, 11), Sharing.Private))
     TallyTheme {
         val state = ListsUiState.Loaded(rows, partialNotice = PartialNotice(1))
-        Rows(state, ListsActions({}, {}, {}, {}, {}), onOpenList = {})
+        Rows(state, ListsActions({}, {}, {}, {}, {}), onOpenList = {}, onOpenArchive = {})
     }
 }
