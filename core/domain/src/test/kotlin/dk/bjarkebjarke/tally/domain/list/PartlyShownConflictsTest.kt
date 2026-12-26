@@ -329,6 +329,24 @@ class PartlyShownConflictsTest :
                 "Oat, Milk, -",
                 "-",
             ),
+            TapCase(
+                "H5: offline I undo my removal and my add of an item that she renamed: it comes back with her name",
+                "1 ->Milk; Anna Milk>Soy; 2 Milk>-; 2 ->Milk U4; 2 Milk>- U2",
+                "Soy",
+                "Milk",
+            ),
+            TapCase(
+                "H5: the same with a tick of hers too: both come back in one step",
+                "1 ->Milk; Anna Milk>Oat; Anna Oat>Oat+; 2 Milk>-; 2 ->Milk U5; 2 Milk>- U2",
+                "Oat+",
+                "Milk",
+            ),
+            TapCase(
+                "H5: the same, and my other phone renamed it after her: that name is shown first, then hers",
+                "1 ->Milk; Anna Milk>Oat; 3 Oat>Rye; 2 Milk>-; 2 ->Milk U5; 2 Milk>- U2",
+                "Rye, Oat",
+                "Milk",
+            ),
         ).forEach { case ->
             test(case.name) {
                 val world = World().play(case.history)
