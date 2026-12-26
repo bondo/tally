@@ -23,10 +23,11 @@ import javax.inject.Inject
  * [PasswordAccount.createAccount] with the name saved through [ProfileRepository] as its saveName step, so only a new
  * account saves one (R1-02).
  * Editing a field clears its error. [CreateAccountUiState.checkYourEmail] is set for a new account and for an email
- * that has one alike (AUTH-10), with the form emptied, as the sign-in view model does, because the view model
- * outlives this entry; the "check your email" screen (M1-17) reads it and calls [checkYourEmailShown]. The typed name
- * and email survive process death in [savedState]; the password never does (R1-02). A sign-in by any route empties the
- * form, and [opened] drops all of it but the email (ADR 0005).
+ * that has one alike (AUTH-10), with the form emptied, because the view model outlives this entry; the "check your
+ * email" screen (M1-17) reads it and calls [checkYourEmailShown]. The typed name
+ * and email survive process death in [savedState]; the password never does (R1-02). A signed-in session leaves the form
+ * until the app leaves sign-in ([screenLeft]) or the session ends, and [opened] drops all of it but the email (ADR
+ * 0005).
  */
 @HiltViewModel
 class CreateAccountViewModel
@@ -46,14 +47,21 @@ class CreateAccountViewModel
             )
         val uiState: StateFlow<CreateAccountUiState> = state.asStateFlow()
 
+        /** A signed-in form's name and email are not saved: they must not come back after a sign-out. */
+        private var signedIn = false
+
         init {
-            // Signed in by any route, this screen's own sign-up included: the form is done with.
             viewModelScope.launch {
-                session.signedIn().collect { signedIn -> if (signedIn) emptyForm(keptEmail = "") }
+                session.signedIn().collect { now ->
+                    val ended = signedIn && !now
+                    signedIn = now
+                    if (now) removeSaved()
+                    if (ended) screenLeft()
+                }
             }
         }
 
-        /** Bumped by [checkYourEmailShown]: a sign-up that answers after it belongs to an earlier screen (#1031). */
+        /** Bumped by [screenLeft]: a sign-up that answers after it belongs to an earlier screen (#1031). */
         private var screen = 0
 
         /**
@@ -65,12 +73,12 @@ class CreateAccountViewModel
         }
 
         fun nameChanged(name: String) {
-            savedState[NAME_KEY] = name
+            if (!signedIn) savedState[NAME_KEY] = name
             state.update { it.copy(name = name, nameError = null, error = null) }
         }
 
         fun emailChanged(email: String) {
-            savedState[EMAIL_KEY] = email
+            if (!signedIn) savedState[EMAIL_KEY] = email
             state.update { it.copy(email = email, emailInvalid = false, error = null) }
         }
 
@@ -98,10 +106,7 @@ class CreateAccountViewModel
                 // belongs to the signed-out user, so it changes nothing (#1031).
                 if (startedOn != screen) return@launch
                 state.update { it.finished(result, current.email) }
-                if (result == SignUpResult.CheckYourEmail) {
-                    savedState.remove<String>(NAME_KEY)
-                    savedState.remove<String>(EMAIL_KEY)
-                }
+                if (result == SignUpResult.CheckYourEmail) removeSaved()
             }
         }
 
@@ -109,12 +114,18 @@ class CreateAccountViewModel
          * The "check your email" screen is over: the flag is spent. Also called when Sign out leaves it, and then the
          * form is emptied and the button freed, whatever sign-up still runs.
          */
-        fun checkYourEmailShown() {
+        fun checkYourEmailShown() = screenLeft()
+
+        /** The app left sign-in, or the session ended: the form goes, and a sign-up still running is for no screen. */
+        fun screenLeft() {
             screen++
-            // Also what Sign out leaves behind: the form of the user who left, and a sign-up still running for them.
+            removeSaved()
+            state.update { CreateAccountUiState() }
+        }
+
+        private fun removeSaved() {
             savedState.remove<String>(NAME_KEY)
             savedState.remove<String>(EMAIL_KEY)
-            state.update { CreateAccountUiState() }
         }
 
         private fun emptyForm(keptEmail: String) {

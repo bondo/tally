@@ -101,6 +101,11 @@ export const MUTANTS: [string, string, string][] = [
         "(exists(memberDoc(hid, request.auth.uid)))\n        || cleansUp",
     ],
     ["Transfer: the old owner keeps the role", "data.role == 'member'", "data.role != null"],
+    [
+        "Transfer: another id in createdBy (M2-346)",
+        "(after.createdBy == null && changed",
+        "(changed",
+    ],
     ["Member doc: another uid (P1)", "uid == request.auth.uid && validName", "validName"],
     ["Household name: any length (P4)", "validName(data.name) &&", "data.name.trim() != '' &&"],
     [

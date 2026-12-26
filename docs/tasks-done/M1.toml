@@ -1,0 +1,656 @@
+# Finished rows, moved out of docs/tasks.toml by `scripts/tasks.py archive` and read together with it. Do not edit.
+
+[[task]]
+id = "M1-121"
+title = "Auth data: email and password over Firebase in :core:data (Auth emulator tests for each case), Hilt bindings (gate: M1-129, collision: M1-130)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "high"
+pr = 423
+depends_on = ["M1-15"]
+notes = "Split from M1-15 (PR 396). FirebasePasswordAuthentication implements PasswordAuthentication (createUserWithEmailAndPassword, signInWithEmailAndPassword, useAppLanguage, sendEmailVerification, sendPasswordResetEmail, reload with a forced ID-token refresh once verified, so the rules see email_verified) and maps Firebase's exceptions to PasswordAnswer. Auth emulator tests with enumeration protection on, as in the real project (M1-O1), for the password cases of docs/milestones/M1.md (M1-15): sign-up for a new email and for one with a password or a Google-only account (no account, session or email), wrong password, unknown, Google-only and disabled sign-ins, a reset for each, the verification link (oobCodes) and Continue; field errors and the answers without enumeration protection. Bindings: PasswordAuthentication and PasswordAccount (one instance on SystemClock.elapsedRealtime: its Send again limits span both screens). Split (PR 423): the whole task measured about 680 counted lines (above 500). This PR holds FirebasePasswordAuthentication (the password calls, the exception mapping, the forced token refresh), the emulator tests of the password cases, the PasswordAuthentication and PasswordAccount bindings and the owner check MO-O3; M1-129 the email-verified gate, M1-130 the Google cases (collision, OQ-34(b) reverse case) with their owner check"
+
+[[task]]
+id = "M1-164"
+title = "Tooling: CI keeps the unit test reports of a failing run (JUnit XML and the failing class's stdout) as an artifact"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-137"]
+pr = 465
+notes = "Orchestrator #75 request in this planner PR, for follow-up #448: OverhangMarkTest draws nothing about once per few runs, no cause found locally (comment 7276866942 on #448). Tooling env (.github/), owner merge. When the unit test step fails, the job uploads app/build/test-results and core/*/build/test-results (the JUnit XML, whose system-out holds the Robolectric and HWUI output of the failing class) as an artifact (short retention, if-no-files-found ignore); a passing run uploads nothing. Two frozen gates change with it, test-first in their own test style, with negative cases: scripts/test_ci_scope.py allows one if: in the unit job (M1-63's upload; M1-137 used an ERR trap), so it allows exactly this failure() upload as well; scripts/check_debug_apk.py allows exactly one upload-artifact step in the unit job (EXPECTED_UPLOAD, UPLOAD_PROBLEM) and none on a PR (ELSEWHERE_PROBLEM: a pull request must not publish an artifact), so it keeps EXPECTED_UPLOAD frozen and allows one failure-only test-report upload, and its rationale becomes: a PR run may publish test reports, never an APK (as the screenshots job already does with its diffs). The new tests check that the upload runs only on failure, names those paths, uses the pinned upload-artifact and reads no secret. Before M1-153 (same unit job and the same two gates; M1-153 depends on it)"
+
+[[task]]
+id = "M1-154"
+title = "Google sign-in on in v1: turn M1-86's switch on, so the Google button and the Google hint show"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M3-O1", "M3-O2", "M1-130"]
+notes = "Owner decision 7272832415 item 3 on #431: Google sign-in comes into v1 (reverses the after-v1 part of 7110878938, now that the public support email exists). Normal env. Sets BuildConfig.GOOGLE_SIGN_IN_ENABLED (M1-86) on; the off state stays a tested parameter (M1-139). Test-first: a check that the built switch is on fails first; the sign-in screen shows the Google button (AUTH-01, AUTH-02) and the failed-sign-in text includes \"If you signed up with Google, use Continue with Google.\" (OQ-34(c)). Goldens whose default state changes need the golden-update label (never add it yourself). Updates the off-in-v1 note of docs/product/stories.md (AUTH-01, OQ-23 v1 note) to name this task. After M3-O1 (Google enabled in Firebase), M3-O2 (the stable test key's fingerprints, #454) and M1-130 (the non-Gmail collision message), so the button never meets a project or a case that is not ready; MO-O5 then tries it on a phone"
+
+[[task]]
+id = "M1-156"
+title = "Tooling: scripts/orch_wake.py part 1: one wake digest of the ready query, the state validation and the collaborator inbox"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-152"]
+notes = "Owner decision 7269669470 group 2 on #431. Tooling env (the card M1-152 and ORCHESTRATION 4.3 and 7.6 item 1 then call it), owner merge (scripts/). One command that fetches what 4.3 and 7.6 item 1 fetch today into a temp dir and prints one short digest: the ready and review lists, the state_body.py validate result, the collab_inbox.py items and its Next since. It calls those scripts (tasks.py from the tasks ref, as in 4.3) and copies none of their logic; an --offline DIR mode reads saved JSON so tests need no network. Test-first with negative cases: a clean wake, an invalid state body (named, non-zero exit), a failed fetch (an empty file is an error, never read as no items). Part 2 is M1-157. Split before review (the 500-line rule, 710 counted lines in one PR): this task is the digest of saved inputs (--offline DIR) with the state check, ready, review and inbox parts and their negative cases; the gh and git fetch into such a directory and the pointers in ORCHESTRATION 4.3 and 7.6 item 1 and the card are M1-169 (the finished version of both is commit 9736dfc of PR #472 (git fetch origin pull/472/head))"
+
+[[task]]
+id = "M1-169"
+title = "Tooling: scripts/orch_wake.py part 1b: fetch the wake inputs with gh and git (REST only), and point ORCHESTRATION 4.3, 7.6 item 1 and the orchestrator card at the script"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-156"]
+notes = "Split from M1-156 (owner decision 7269669470 group 2 on #431). Tooling env, owner merge. Plain `python3 -I scripts/orch_wake.py` (no --offline) writes the files of the --offline directory itself: the state issue from merge_ready.STATE_ISSUE (body and comment count), tasks.toml and tasks.py from the tasks ref of the state block (git fetch, git show; as 4.3), the three search results, the four inbox files since the state's Inbox since (issues, issue comments, PR review comments, reviews per open PR) and the collaborators (flat list), plus fetched-at.txt taken before the first request. An empty answer or a failed call is a fetch error naming the call, never no items (exit 1, printed as PROBLEM). Test-first with a fake runner for gh and git. The finished code and tests are commit 9736dfc of PR #472 (git fetch origin pull/472/head) (take them from there, then add the doc pointers)"
+
+[[task]]
+id = "M1-157"
+title = "Tooling: orch_wake.py part 2: the 7.6 item 2 accident check and the open PRs' draft, CI and mergeable states"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-156", "M1-169", "M1-177"]
+notes = "Owner decision 7269669470 group 2 on #431. Tooling env (ORCHESTRATION 7.6 item 2 then names the script), owner merge. Adds to the digest the light accident check of 7.6 item 2 from API fields, (a) to (e) as written there ((e): foreign commits judged from the API commit list, never from git log names), and per open PR: draft or ready, head SHA, check-run conclusions, mergeable state. A hit prints first and makes the exit code non-zero; the script only reports (no revert, no label or branch change). Test-first: one fixture per accident case and its clean twin. Split before review (the 500-line rule, 767 changed lines in one PR): the judgement of the saved answers (scripts/accident_check.py and its tests) is M1-177; this task is the rest: orch_wake.py fetches the seven input files with gh (REST only), prints the open PRs' states and the accident check, the ACCIDENT lines first and exit status 3, and ORCHESTRATION 7.6 item 2 names the script"
+
+[[task]]
+id = "M1-179"
+title = "Tooling: scripts/spawn_msg.py part 2: the reviewer spawn message from PR data"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-161"]
+notes = "Owner decision 7269669470 group 3 on #431, the next part of M1-161 (split again after review round 1 of PR 522, R1-01: the rest as one PR was about 527 counted lines). Tooling env, owner merge (scripts/). Adds the reviewer message to spawn_msg.py, offline only (--offline DIR with compare.json, comments.json and files.json beside pr.json): the 8.3 template filled with the round, the merge base from the compare JSON, reviewed_through and the open findings from the REVIEW.md json blocks of the OWNER's finished round comments only (a non-owner's round JSON and a comment still marked ROUND IN PROGRESS are ignored), the tasks the PR marks done in its docs/tasks.toml patch and the Task rows line when that diff changes more than status lines. Size: about 390 counted lines with its tests (the reviewer, missing-field and round-parsing cases). The finished version of all of it is commit cb2df15 of PR 522 (git fetch origin pull/522/head): reuse the reviewer parts and their tests, minus the approver and fetch parts (M1-180). After M1-161"
+
+[[task]]
+id = "M1-186"
+title = "Household notices wiring: the household-name copy's deletion in the sign-out (step 3), the self-heal bound in place of the stand-in, the notice step's acknowledge"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M1-102", "M1-187"]
+notes = "Split from M1-102 (size). Adds deleting the household-name copy (HouseholdNameStore.delete, M1-102) to step 3 of the M1-14 sign-out next to clearPersistence, through the bound LocalUserData so SignedOutCleanup deletes it too (Firebase signing out by itself) and M1-32 repeats it after the Auth user is deleted; test: the copy is gone after sign-out and after a sign-out Firebase made by itself, and a failed copy delete fails the clear as a failed clearPersistence does (PLAN 3.1 HH-06 household name). Binds PreferencesHouseholdNameStore (M1-132) and SelfHealNotices (M1-102) over FirestoreHouseholdStart (M1-187) in place of the GateModule stand-in (AppGraphTest; one SelfHealNotices per process, so a notice survives the start screen's re-collection), calls SelfHealNotices.forget at the sign-out (with the copy's deletion), so no notice and no name outlive it in the process, and gives the notice step a button that calls acknowledge until M1-21's dialog replaces the placeholder (strings en and da). M1-19 reuses the store binding"
+
+[[task]]
+id = "M1-187"
+title = "Household data 1e: the self-heal's Firestore reads and clear, FirestoreHouseholdStart (emulator)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M1-102"]
+notes = "Split from M1-102 (size). Implements M1-102's HouseholdStart over Firestore in core/data: users/{uid}, then the own member path, then the household doc, all from the server (PLAN 3.1 Reads: the own member path in any household, the household doc as a member or as the tombstone read), the refused household read as removed, a live read saving the household-name copy (HH-06 household name), and the users-doc clear (M1-08). Emulator tests with SelfHealNotices over it, from M1-18's list (PLAN 3.1 HH-06 household name, P8): a removed member's start (Remove member batch with the marker) raises the notice with the copy's name, and its acknowledgement clears householdId and deletes the copy; a copy of another household gives none; under a tombstone with the own member doc left, HH-06 with the name and householdId kept after the acknowledgement; after the owner's cleanup, the acknowledgement clears; the tombstone's own owner: no notice, householdId untouched; signed out, another uid and a terminated instance read nothing and clear nothing; a member's clear of a live household is refused; an unverified user's read fails (the member-path get needs signedIn(), so a refused read is never taken for a removal). A compiled, never-run draft of the class and of those tests (for M1-102's first design, which cleared at the start) is in M1-102's PR history, commit 2110bb7 (refs/pull/532/head)"
+
+[[task]]
+id = "M1-170"
+title = "Tooling: static site builder for tally.bjarkebjarke.dk: site/ placeholder index, en/da privacy pages rendered from docs/privacy"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7301712027 on #475 (hosting of tally.bjarkebjarke.dk, OQ-21), started outside the ready query at the owner's request. Tooling env (TALLY_TASK=tooling), test-first with negative cases: scripts/build_site.py copies site/ as it is (dotfiles included, so /.well-known/ can be added later; a symlink or a committed privacy folder is refused) and renders privacy/en/ and privacy/da/ from docs/privacy/privacy-en.md and privacy-da.md (one source of truth, no hand copies; a markdown subset, anything else fails the build; no script, no external asset, no tracking). site/ holds a bilingual placeholder index.html and .nojekyll. No assetlinks.json (it waits for the release key, MO-O13; MO-O6 was dropped, 7459587617); the invite page and the deletion page stay with M1-20. The privacy text and the app's privacy link are unchanged: that is the follow-up once the site is live (decision item 4). The deploy workflow is M1-171, split from this task (about 1030 counted lines in full, above 500; orchestrator #82)"
+
+[[task]]
+id = "M1-172"
+title = "Tooling: fix the main-push signer check of the M1-153 debug APK step (apksigner 37's output format) and make each check say what it compared"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M1-153"]
+notes = "Incident 7329212465 on #490: since #470 (M1-153) the unit job failed on every push to main at the signed debug APK step with only exit code 1, so no debug APK was uploaded (M1-63) and the signer SHA-256 for the comparison with #454 was never written. Root cause, reproduced locally: the step takes the newest build-tools' apksigner, and apksigner 37.0.0 prints 'V2 Signer: certificate SHA-256 digest:' where 36.x printed 'Signer #1 certificate SHA-256 digest:', so the parsed digest was empty and `test` failed silently; keytool also prints its errors on stdout, which the sed pipe swallowed. The keystore, its password and the alias are fine (AGP read the key). Fix in ci.yml, frozen in scripts/check_debug_apk.py, test-first with recorded 36 and 37 outputs and negative cases: the key's digest is the SHA-256 of its exported certificate, every signer line counts (one distinct digest must remain), and each failure prints apksigner's output and both digests (never the password); the cleanup deletes the exported certificate too. Tooling env, risk high like M1-153; only the first main push after the merge proves the CI side"
+
+[[task]]
+id = "M1-79"
+title = "State issue part C: ORCHESTRATION.md 2, 3, 4.3, 5 and orchestrator-state.md for the JSON block, rotation and the comment rule"
+milestone = "M1"
+status = "done"
+pr = 365
+assignee = "process"
+risk = "normal"
+depends_on = ["M1-77", "M1-78", "M1-80"]
+notes = "Process PR (2c), docs and prompt text only. Owner decision 7076085601 item 1: comments on the state issue only for decisions, approvals, vetoes, handovers, takeovers, lock-lost, incidents, PAUSED/RESUMED, metrics blocks and the weekly digest; progress goes to the body (Updated: and the block). The 4.3 ready query reads the body with tasks.py --state; the template becomes prose, the generated summary and the block. Owner merge (docs/ORCHESTRATION.md, agents/prompts/). Merge origin/main first if PR 322 lands before it. From M1-78: the rotation steps name `state_body.py validate --comments N` (the rotate: lines) and the pointer PR that sets STATE_ISSUE and PREVIOUS_STATE_ISSUE in merge_ready.py (owner merge; approvals on the new issue refuse until it lands), and the veto and 7085221356 checks read the current and the previous state issue; the places that post an approval or read the body on #15 move to the current state issue: agents/prompts/approver.md:13, docs/ORCHESTRATION.md:644, agents/prompts/orchestrator.md:104 and the 'Read the body with' line of scripts/state_body.py"
+
+[[task]]
+id = "M1-222"
+title = "Guard burn-down: runners of a command string or program, brace/glob/tilde expansion (#283, #284)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Batch M1-FU (follow-up burn-down, owner decision 7565299318 on #733). #283: flock/su/runuser -c strings and chroot, setpriv, nsenter, unshare go through the nested check. #284: brace expansion before the git and path checks, globs read against the files in the directory (also in redirection targets and after an unknown expansion, or in a git option), ~+, ~- and ~N, a 5000-word bound, shopt or bash -O extglob/nocaseglob/dotglob and GLOBIGNORE, BASHOPTS, SHELLOPTS denied (globstar read recursively without following symlinks, entering a hidden directory only when a dot part before the last names it, one ** at most, 20000 entries at most), a glob in a git argument read as the files it matches and one in git's options or subcommand denied, sh -c's string read after the options (also after a lone - or +), su/runuser -s with a non-shell program denied. #282 was split off for size to M1-223. Tooling env, process files (scripts/hooks/)"
+
+[[task]]
+id = "M1-O6"
+title = "Deploy firestore.rules to the real project after each merged rules PR and before each tester build"
+milestone = "M1"
+status = "done"
+assignee = "owner"
+risk = "normal"
+depends_on = ["M1-O1", "M1-11", "M1-O19", "M1-127"]
+notes = "docs/milestones/M1.md R7 (issue 209): CI deploys (M1-127); compare the live ruleset with main before a tester build. No manual deploy for the pending rules of #401 and #402 (owner decision 7243432828 item 2, #399): the first CI deploy after M1-O19 covers them, and once the workflow of M1-127 has deployed once this task is done by CI (owner decision 7239676323 item 2, refined by 7242591575, #399); each deploy waits for the owner's approval of the firebase-prod environment in GitHub. First CI deploy (owner decision 7255378847, #431): a small PR that changes only a comment line in firebase/firestore.rules, merged after M1-O19 (#426) is done and M1-127 is merged, starts it; that run finishes this task. No workflow_dispatch, no manual deploy. A run before #426 is done creates firebase-prod with no protection rules, so #426 step 4 adds the required reviewer and the main-only branch rule to that existing environment before the variables. Done: the first CI rules deploy ran (#490 comment 7340678590: run 46842325382 for 603ac39, released ruleset 06955ae8 identical to firebase/firestore.rules); owner go-ahead on #490 (orchestrator #87 chat, 2026-12-02)"
+
+[[task]]
+id = "M1-130"
+title = "Google cases over Firebase (split from M1-121): the non-Gmail collision message and the OQ-34(b) reverse case (Auth emulator)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M1-121"]
+pr = 495
+notes = "Split from M1-121 (about 680 counted lines in full). Not stacked: a PR from main after M1-121 merges, rebuilt from commit 728fafa of PR 423 (branch m1/auth-data-121, also refs/pull/423/head) (tests first in 0db143e): GoogleSignInResult.EmailHasPasswordAccount, FirebaseAuthentication's mapping of ERROR_ACCOUNT_EXISTS_WITH_DIFFERENT_CREDENTIAL to it, SignInMessage.EmailHasPasswordAccount with the decided text en/da (stories.md OQ-34(a), string signin_email_has_password) and its view model and screen tests; emulator tests: the collision (a Google token with email_verified false stands in for a non-Gmail account, as the emulator trusts no provider by domain), and the OQ-34(b) reverse case with FirebaseEmulator.resetPassword (recorded on firebase-tools 15.36.0: same uid, password set, Google removed, the next Google sign-in adds it back), then the M1-121 pointers of M1.md (docs check 3, section 6 OQ-34(b)) and stories.md OQ-34(b) name M1-130. Adds the owner task (an M1 owner task: Google sign-in comes into v1, 7272832415 item 3; after M3-O1, M3-O2, M1-153, M1-154) to check in the real project once Google is on: the collision with a real non-Gmail account, the reverse case, and the Google-only sign-up and sign-in answers M1-121 recorded. M1-154 turns Google sign-in on after this task. About 120 changed lines"
+
+[[task]]
+id = "M1-91"
+title = "Tooling: hooks and status line read TALLY_* env names; TALLY_TASK=tooling accepted next to LISTICLES_TASK"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+pr = 389
+notes = "Tooling env (scripts/hooks/). Implementer profile Opus (guard/hook change). Start after the tooling/permission-rules and tooling/guard-threshold-prose PRs merge (they touch the PreToolUse guard and the hook tests). Step 1 of the LISTICLES_TASK transition. Files: scripts/hooks/pretooluse_guard.py (tooling = TALLY_TASK when set, else LISTICLES_TASK; refusal text names TALLY_TASK), scripts/hooks/session_end_metrics.py (TALLY_ROLE, TALLY_PR, TALLY_METRICS_DIR; task from TALLY_TASK, else LISTICLES_TASK), scripts/hooks/context_guard.py and scripts/statusline.sh (TALLY_CONTEXT_WINDOW, TALLY_CONTEXT_THRESHOLD; the shared temp dir listicles-ctx becomes tally-ctx in both files in this one PR), scripts/verify.sh (log dir tally-verify), and their tests: test_pretooluse_guard.py, the eleven test_guard_*.py files that set LISTICLES_TASK, test_context_guard.py, test_session_end_metrics.py. Only LISTICLES_TASK gets the both-names read: no environment and no spawn template sets the other LISTICLES_* variables, so they are renamed outright. Test-first with negative cases: each name alone, both, neither, TALLY_TASK=normal with LISTICLES_TASK=tooling (not tooling), and every hook test clears both names from the inherited env (tooling sessions run the suite with LISTICLES_TASK=tooling set). Docs keep LISTICLES_TASK until M1-94 (the environment still sets it). About 200 changed lines"
+
+[[task]]
+id = "M1-92"
+title = "Tooling: process docs, prompts and status output say Tally; new sessions get tally:* tags"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+pr = 388
+notes = "Tooling env (agents/, CLAUDE.md). Start after the tooling/approver-scope PR merges (approver.md, ORCHESTRATION.md and prompt_rules.py overlap). Wording: CLAUDE.md line 1, README.md, docs/COLLABORATING.md, docs/ORCHESTRATION.md (intro, 8.1 and 8.4 templates), docs/orchestrator-state.md template line, line 1 of all nine agents/prompts/*.md, scripts/prompt_rules.py pins (implementer and approver first lines) with scripts/test_prompt_rules.py, scripts/status_page.py and status_visual.py titles with their tests, scripts/tasks.py docstring, docs/tasks.toml header comment, scripts/test_state_body.py PROSE (mirrors the state template line), scripts/test_gitignore_secrets.py fixture name, docs/product/naming.md status and decision lines (sections 1 to 6 stay as history). Session tags: ORCHESTRATION 2.1 says tally:<milestone or task>; the live-worker reads (5.3 table, 7.x interrupt step) and orchestrator.md (2) match tally:* and listicles:* until no running session carries listicles:*, and 2.1 notes that sessions spawned before this merge carry listicles:* (metrics over history match both). No script filters by the prefix (state_body.py checks only the tag shape). The orchestrator may add tally:* to running sessions with set_session_tags and refreshes the state body's environment names and title line at its next rewrite. Leaves LISTICLES_TASK text alone (M1-94). About 80 changed lines"
+
+[[task]]
+id = "M1-124"
+title = "Mutation testing without gradle-pitest-plugin: a build-logic PIT task that works with isolated projects"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-05"]
+notes = "Found by the M1-98 spike: gradle-pitest-plugin 1.19.0 reads rootProject.buildscript when it creates the pitest task, which Gradle's isolated projects mode rejects, and the plugin has no switch for it. Replace it in :core:domain with a task from build-logic that runs PIT (add org.pitest:pitest-command-line and org.pitest:pitest-junit5-plugin to the catalog; today pitest is only a version there and junit5PluginVersion is a literal in core/domain/build.gradle.kts) on the module's own classes and test runtime classpath, with the same targets, mutators, threshold 80 and XML/HTML reports, so koverVerify still depends on :core:domain:pitest; update scripts/check_pit_config.py and its tests to read the new wiring (never lower the floor or drop a mutator). Test-first: a fixture where a surviving mutant drops the score below the threshold fails the task. Tooling environment if the CI wiring of check_pit_config.py changes (.github/). Split if it passes about 400 lines (the task, then the checker). Alternative if upstream fixes it first: bump the plugin. Unblocks M1-98"
+
+[[task]]
+id = "M1-O19"
+title = "Owner: set up the keyless rules deploy (service account, Workload Identity Federation, firebase-prod environment)"
+milestone = "M1"
+status = "done"
+assignee = "owner"
+risk = "normal"
+depends_on = ["M1-O1"]
+notes = "Owner decisions 7239676323 item 2 and 7242591575 on #399; settings outside git, the owner's hands. Google Cloud: a service account whose only roles are roles/firebaserules.admin and roles/serviceusage.serviceUsageConsumer; a workload identity pool and provider that trust only the repository bondo/tally (assertion.repository) on refs/heads/main (assertion.ref), mapping google.subject=assertion.sub; the repository uses GitHub's immutable OIDC subject (use_immutable_subject), so the token's sub is repo:bondo@815615/tally@1452924413:environment:<env>, not repo:bondo/tally:environment:<env> (a binding on the old format denies getAccessToken; log 7489175207 on #663); the impersonation binding from that identity to the service account; no JSON key is created or stored and there is no repository secret. GitHub: the environment firebase-prod, restricted to main, with the owner as required reviewer, and its non-secret variables (project id, WIF provider name, service account email). The orchestrator files the issue with the exact steps; M1-127 depends on it"
+
+[[task]]
+id = "M1-127"
+title = "Tooling: CI workflow that deploys firestore.rules from main after a merge that changes it, keyless, in the firebase-prod environment"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M1-O19", "M1-133"]
+notes = "Owner decisions 7239676323 item 2 and 7242591575 on #399. Tooling env (TALLY_TASK=tooling), test-first with negative cases: on a push to main that changes firebase/firestore.rules, a job runs the rules tests (no credentials), then a job in the GitHub environment firebase-prod (restricted to main, owner as required reviewer, so every deploy waits for the owner's approval) authenticates with google-github-actions/auth through Workload Identity Federation (no stored key, no repository secret), deploys with the pinned firebase-tools (M1-96), then reads back the released ruleset and compares it with the merged file. It does not run on pull requests, forks or other branches, and does nothing when the rules file is unchanged. Production security rules (PLAN 9.1), so risk high. Workflow files: owner-only merge, approver-eligible under #15 comment 7075812943 item 1. Once it has deployed once, M1-O6 is done by CI"
+
+[[task]]
+id = "M1-182"
+title = "Tooling: merge_ready.py: the owner-decided CodeQL case refuses when the CodeQL check runs on the PR head report new alerts or have no verdict"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+pr = 524
+notes = "Closes the follow-up for finding R1-01 of PR 514 (issue 515); owner decision 7369209055 on issue 520: no code-scanning alerts API (the Claude GitHub App gets 403), the check runs on the head instead. Tooling env, owner merge (scripts/merge_ready.py, with the MERGE_READY_SHA256 pin updated in the same PR). In the unstable CodeQL case codeql_case_problem now reads the CodeQL summary check and the analyze (...) runs from commits/{sha}/check-runs and merges only after a positive verdict: the summary must be completed, success or neutral, with a title that starts with `No new alerts` and no annotations. A queued or in-progress summary, an alert count, annotations, output that cannot be read, and any other title (the real `1 configuration not found` text: no verdict) refuse, and so do annotations on an analyze run. Before this task only a queued summary was the case; a completed one never merged through it. A summary still queued has no verdict, so the case refuses it. When GitHub completes the summary (neutral, `1 configuration not found` while java-kotlin is skipped) the head turns clean and merges through the normal clean path as before; whether that path should also need a CodeQL verdict is a separate owner question, not this task. REST only, fail-closed. Tests: the real summary text, queued summary, alerts in a per-language run, unreadable output, and the positive cases"
+
+[[task]]
+id = "M1-240"
+title = "Tooling: agent_metrics.py digest and ledger for the R3 weekly digest and the review ledger"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-234", "M1-235", "M1-236"]
+notes = "Owner decision 7624685995 item 2 on #808 (group D, candidate 13 of docs/proposals/scripts-over-agents.md, #802; standing rule 7614004730 item 1). Group order A, B, C, D (7624685995): each group depends on the one before. orchestrator.md: the R3 digest sums session rows per role and per PR (never the review rows' cost_usd), rounds per PR, incidents by kind, the week against the cap, and the first digests were written by hand; the review ledger is tracked by hand until window_end, with findings = acted_on + ignored + disputed + deferred. agent_metrics.py digest --week YYYY-Www prints the digest body of at most 25 lines from the CSV (the at most 3 proposals stay the orchestrator's); agent_metrics.py ledger lists open review runs and those past window_end. Needs the round rows of M1-231 for rounds per PR; reads the single ledger of M1-226. Test-first: commit the failing tests first, with negative cases, wired into scripts/verify.sh and CI as the script's existing tests are. Cases: review rows are never added to cost; an empty week prints the skip line; a week of rows on two state issues; a ledger entry past window_end. Files: scripts/agent_metrics.py, scripts/test_agent_metrics.py, agents/prompts/orchestrator.md (R3 lines). Environment: tooling. Profile implementer-sonnet. About 200 changed lines"
+
+[[task]]
+id = "M1-220"
+title = "Process: merge_ready.py refuses a merge when main changed a file the PR also changes since the PR's merge base"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7562826131 item 1 on #733. Incident: #742 deleted scripts/check_debug_apk.py after #735's CI had run, and #735 then merged with a new test calling it, so main went red until #756. 'Require branches to be up to date' stays off for good (DECISIONS MG4), so merge_ready.py takes the merge base of the PR head and main (at or before what its CI saw), lists the files main changed since it (one unpaged compare answer, at most 300 files, 300 or more refuses; a rename lists both names, a delete its path) and refuses when any is also changed by the PR (old name of a rename included), naming the files and saying merge main into the PR and let CI run. A disjoint change and a PR that contains main merge as before. Tests first with negative cases (scripts/test_merge_ready.py, in verify.sh and CI), ORCHESTRATION 7.5 and BRANCH-PROTECTION updated, the guard pin MERGE_READY_SHA256 moved, nothing removed from DECISIONS.md. Tooling environment, process files"
+
+[[task]]
+id = "M1-271"
+title = "Tooling: close follow-ups on merge (merge_ready.py), drift line for the ones a merge missed (orch_wake.py), batch approval merge line (pr_next.py)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Owner request in orchestrator #177's session (2026-12-21): 58 M1 follow-ups were fixed on main but stayed open, because the orchestrator's manual close after merge (FOLLOW-UPS.md section 7) was skipped; also an approver's posted batch approval went unseen for 80 minutes. (1) scripts/merge_ready.py: after a successful squash merge, close each issue the PR body names as Closes/Fixes/Resolves #N or with `see #N` on a line of its own, when it is open and labelled follow-up, as completed, with a one-line comment naming the PR and merge commit that ends with the Claude Code footer; each close is reported on stdout; a failure to close prints a warning and never undoes or fails the merge. (2) scripts/orch_wake.py Drift section: one line per open follow-up issue that a PR merged since `Inbox since:` names that way. (3) scripts/pr_next.py: a `batch approval:` comment on the current or previous state issue that lists a ready PR at its current head gives `merge: python3 -I scripts/merge_ready.py --wait --approval <id> <N> <sha> owner-batch`, not a wait. Negative cases: a non-follow-up issue is not closed, a closed one is skipped, `see #N` inside a sentence does not count, an approval for an older head gives no merge line. docs/FOLLOW-UPS.md section 7 and docs/ORCHESTRATION.md say the new behaviour. Tooling env; tests first; near 400 counted lines, split above 500"
+
+[[task]]
+id = "M1-252"
+title = "Tooling: guard hardening: protect ~/.claude, config.worktree, extensions.* and core.hooksPath; deny send-pack, checkout-index -f and worktree remove --force; follow the branch after a switch on one line; explicit hook timeout, onFailure block and a matcher pin test (#937 M5)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7724857399 on #937 (M5, proposal 5). pretooluse_guard.py: ~/.claude/ (also through a parent directory: cp, mv, rsync, install, tar -C, unzip -d into ~) and the config.worktree files are never writable, extensions.* is as risky as core.hooksPath in -c, git config and GIT_CONFIG_*, send-pack is denied (it skips the pre-push hook), checkout-index -f and worktree remove --force count as destructive, git clone and worktree targets are checked against ~/.claude and git internals, and the branch that a git switch, checkout, branch -m or symbolic-ref earlier on the same line moves to is read per repository by the push and reset checks. .claude/settings.json: an explicit timeout on every hook and onFailure block on the PreToolUse guard (test_settings_hooks.py pins them with the matcher). Fix round 1 of #942 added onFailure, the repository key and the parent-directory and clone checks; about 540 changed lines, over the 400 guideline because the guard and its tests are one concern. Accepted residuals (R2-01 to R2-06 of #942, the hook is a tripwire): abbreviated --force-create=, symbolic-ref -m, rebase onto a branch, writing HEAD in the git dir, tar option clusters with -C, implicit clone destinations. Tooling env, process files; touches .claude/settings.json: owner merge"
+
+[[task]]
+id = "M1-243"
+title = "Process: the orchestrator's low-risk record is gated by approve_facts.py --low-risk; the approver keeps the rest (7680868799)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-233"]
+pr = 894
+notes = "Owner decision 7680868799 on #884: (1) the orchestrator posts its own low-risk batch approval record (widening 7412178313 item 2) for a PR whose owner-only paths are app code, core/testing, docs that are not process files, docs/tasks.toml rows or goldens with their golden-update note, in none of the security-rules, sync-merge or release areas and not risk:high, when approve_facts.py passes on the head; (2) the approver stays for process files, the three areas, risk:high and any PR where approve_facts.py fails or cannot decide; (3) the owner-retained list, veto #N and merge_ready.py are unchanged. approve_facts.py --low-risk adds the scope, label, round, golden and task-row facts and prints the record line naming its passing run; merge_ready.py refuses any other low-risk form and re-checks paths, labels and general's content checks at merge. Dependabot bumps keep the 7412178313 item 2 note until the owner decides. ORCHESTRATION 1.1 and 7.5, the card, orchestrator.md, approver.md, DECISIONS.md and the prompt_rules pins. Tooling env, process files"
+
+[[task]]
+id = "M1-204"
+title = "Cost rules (owner decision 7457791636): fewer orchestrator wakes, Sonnet-first implementers, Sonnet re-checks"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7457791636 on #640 (items 1 to 3): (1) a worker posts the full WORKER-RESULT on the PR and messages the orchestrator only when the result is blocking or needs the owner (ORCHESTRATION 7.3, 8.2, 8.3, scripts/spawn_msg.py, tests first), the orchestrator subscribes to a PR only when its merge is next (7.5, 7.6, the card), and hands over at about 30% of its context window, replacing the 50% of 7269544123 (5, 8.1, the card, roles.yaml); (2) implementers default to Sonnet medium, Opus only for a risk-high task in the security-rules, sync-merge or release area or tooling and guard work after a failed review round (7.1, roles.yaml); (3) delta re-check rounds use recheck-reviewer. The same conditional message also covers the one-off, design-reviewer and approver messages (8.4, 8.5, 8.7, approver.md); guard, hook and command-parsing tooling runs at high effort on Sonnet (roles.yaml); PLAN 9.1 follows the new split. Tooling env, owner merge (process files)"
+
+[[task]]
+id = "M1-254"
+title = "Tooling: pipeline end-to-end test of the review and merge scripts against a fake gh (#937 proposal 6)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-249", "M1-251"]
+notes = "Owner decision 7724857399 on #884/#910 (tooling review #937, proposal 6, over the cap PC4). scripts/test_pipeline_e2e.py serves one fixture PR world (PR, commits, files, comments as GitHub returns them, state issue, rules, check runs) from scripts/testdata/fake_gh.py, a `gh api` on PATH that answers query strings, -f fields and pages and applies the issue and merge writes, and runs spawn_msg reviewer, a canned reviewer comment, round_rows, defer, approve_facts --low-risk and merge_ready.py owner-batch as real subprocesses with the merge PUT captured. Negative cases: a disputed major (M1-249), a round block quoted by a non-reviewer role (M1-251), a round that stops before the head, a veto on the state issue, risk:high and a red check, and at merge an edited approval, another account, an altered note and a moved head. Wired into scripts/verify.sh and CI. Environment: tooling. Profile implementer-sonnet"
+
+[[task]]
+id = "M1-235"
+title = "Tooling: orch_wake.py --me SESSION prints the lock verdict (5.3 arbitration and presumed-dead age) and the check-in cadence"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-231", "M1-232", "M1-233", "M1-234"]
+notes = "Owner decision 7624685995 item 2 on #808 (group C, candidate 8 of docs/proposals/scripts-over-agents.md, #802; standing rule 7614004730 item 1). Group order A, B, C, D (7624685995): each group depends on the one before. Card step 2 and ORCHESTRATION 5.3, every wake, by hand: the lowest-id claim after the latest handover wins, an ack after the matching handover-released loses, a takeover needs Updated older than 4 h with nothing in flight or 90 min with work in flight; then the 3 h or 45 min check-in from the body's running rows (1.1). orch_wake.py --me SESSION reads the state comments it already fetches and prints `LOCK: held`, `LOCK: lost to <session> (comment <id>)` (exit 4) or `LOCK: holder <session> presumed dead if not working (Updated <age>)`, and `CHECK-IN: 45 min` or `3 h`. The get_session status of a stale holder stays an agent call. Test-first: commit the failing tests first, with negative cases, wired into scripts/verify.sh and CI as the script's existing tests are. Cases: one per row of the 5.3 table, a claim after the release, two acks, a takeover citing an owner decision, nothing in flight against work in flight. Files: scripts/orch_wake.py and its test, agents/prompts/orchestrator-card.md step 2. Environment: tooling. Profile implementer-sonnet. About 200 changed lines"
+
+[[task]]
+id = "M1-205"
+title = "Tooling: guards.sh does not read a formatter's rewrap of a check setting as removed"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+pr = 661
+notes = "Owner decision 7460627820 item 4 on #640. PR 656 (ruff format on scripts/hooks/*.py) failed the guards job with removed check setting on a rewrapped string literal and a quote swap; the text was still in the same file. The removed-check-setting rule now passes a removed line only when every hunk it was removed in belongs to a .py file that is a pure ruff-format reformat as a whole, decided by scripts/hooks/guards_reformat.py: the whole old and the whole new file give the same Python tokens once blank lines, the width of indentation, line breaks inside brackets, the quote style (plain strings compare by value, adjacent literals as one; an f-string compares as written, only its quote characters made equal), the trailing comma of a call, list, set or dict display (not of a tuple, a subscript, also after a string, an f-string or a soft-keyword name such as match[x], or the brackets after a keyword) and the parentheses around lone string literals after an equals sign are set aside. Reading the whole file is what tells text inside a multi-line string from code. Every other file (YAML, shell, Kotlin, markdown), and a Python file with any other change, keeps the line rules for all its hunks, so a setting commented out, quoted, tupled, with its call dropped or with a blank changed in YAML, shell, a string or an f-string field is still refused (PR 661 rounds 1 to 5, R1-01, R2-01, R3-01, R3-02, R4-01, R5-01). A real removal, a changed value, a split digit and a setting moved to another file are still refused. Id M1-205 because #649 holds M1-204 (R1-02); the first commits of PR 661 name M1-204. Tooling env (TALLY_TASK=tooling), test first in scripts/hooks/test_guards_rewrap.py with negative cases. PR 656 waits for it"
+
+[[task]]
+id = "M1-255"
+title = "Tooling: the orchestrator delegates read-heavy lookups to cheap subagents (CI triage, split and findings checks, rule lookups)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+pr = 991
+notes = "Owner decision 7778294128 item 1 on #910 (TO1, over the cap): before any change of the orchestrator's model it delegates more of its read-heavy work. Three fresh read-only subagents, each returning one `PROPOSAL:` line (agents/prompts/ci-red-check.md, rules-check.md, section-lookup.md, in the style of session-sweep.md), profiles in agents/roles.yaml (Sonnet or Haiku, medium), the orchestrator prompt and card, and ORCHESTRATION 1, 7.3a and 7.4. (a) red CI, ours or not the PR's; (b) a worker's split proposal or a findings comment checked against the rules; (c) which ORCHESTRATION section governs a situation. The orchestrator still decides: merges, approval records, low-risk records and accident answers stay with it and the scripts. scripts/test_orch_delegation.py (verify.sh, CI) pins the prompts, roles and wiring, each pin with a negative case. Measure: the next orchestrators' handover-metrics and cost per hour against #152 and the 02:14Z pacing. Environment: tooling. Size: about 400 changed lines. Profile implementer-sonnet (tooling: high effort)"
+
+[[task]]
+id = "M1-228"
+title = "Tooling: accident_check.py (c) accepts a golden-update note whose SHA differs from the head only by update-branch merges of main (#777 false positive)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7624685995 item 2 on #808 (group A, candidate 5 of docs/proposals/scripts-over-agents.md, #802; standing rule 7614004730 item 1). Group order A, B, C, D (7624685995): each group depends on the one before. The (c) check in `_recorded` needs the noted SHA to be a prefix of the PR head. #777's notes (7588558698, 7590698427 on #778) name c2599ec; #777 merged at cc79764, a GitHub 'Merge branch main' update-branch commit, so orchestrator #130's ack 7611032308 reported a false accident hit. Accept a note when every commit after the noted SHA is a merge of main whose tree equals git's automatic merge (the D2 rule merge_ready.py applies to approvals; reuse its merge-tree check) and the merges change no golden .png; anything else still hits. Test-first: commit the failing tests first, with negative cases, wired into scripts/verify.sh and CI as the script's existing tests are. Cases: #777's shape passes; a hand-resolved merge after the note hits; a later non-merge commit hits; a merge that changes a golden hits; an unreadable commit list is a problem, never a pass. Files: scripts/accident_check.py, scripts/orch_wake.py only if the fetch must add the commits, their tests. Environment: normal (not process files). Profile implementer-sonnet. About 120 changed lines"
+
+[[task]]
+id = "M1-198"
+title = "Tooling: the Gradle gate self-tests get their own CI job (selftests), so the static job's 30 minutes are left to spotless, detekt and lint"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7452274390 item 1 on #593: the static job (timeout 30 min) was cancelled on PRs because `python3 -I scripts/ci_scope.py selftests` (about 25 min) ran there before spotless, detekt and lint. Done: a new ci.yml job `selftests` (timeout 45 min) runs it with the static job's setup steps (pinned checkout with fetch-depth 2 and persist-credentials false, setup-python, the hashed PyYAML install, setup-java, setup-gradle) and no if; the same ci_scope.py scoping; static keeps the Gradle checks and gradle-exclude. scripts/test_ci_scope.py holds the new job's run step, checkout and setup equal to static's and flags the step in any other job; the required-check lists (test_firebase_ts.py, docs/BRANCH-PROTECTION.md, docs/PLAN.md) and the hardening tests name it. Owner step after the merge: add the required check `selftests` (source GitHub Actions) to the main ruleset. Tooling env, owner merge (.github/)"
+
+[[task]]
+id = "M1-208"
+title = "Tooling: script the mechanical orchestrator steps (agent_metrics.py pacing line over state issues, spawn_msg.py --tasks-ref)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-191", "M1-201"]
+pr = 672
+notes = "Owner decision 7464932794 on #663 (make the orchestrator cheaper), second of three rows. agent_metrics.py pacing: --live-json FILE (a list of {session_id, role, cost_usd}; a live session that already has a posted row counts once), the last-24-h orchestrator and worker totals, O derived from them unless --orchestrator-rate is given, r default $4, and --line, which prints the one-line pacing text in the shape of 7464798328 (t, H, S with its posted and live parts, B, R, R/H, O, r, the formula cap and its clamp, the 24 h burn); the existing parser and pacing figures are reused, offline over saved gh api comment lists. spawn_msg.py: --tasks-ref B reads the task rows from git show origin/B:docs/tasks.toml, for a task row that the PR adds itself (the M1-207 PR edits the 8.2 and 8.3 text in parallel; this change does not touch it). No fetch mode: the saved gh api files are the input. Tests first in test_agent_metrics.py (PacingLineTests) and test_spawn_msg.py (TasksRefTest). Tooling env"
+
+[[task]]
+id = "M1-239"
+title = "Tooling: scripts/usage_gate.py prints the 7.7.1 decision (Usage line, throttle stage, action, reminder time) from a saved rate_limit_info"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-234", "M1-235", "M1-236"]
+notes = "Owner decision 7624685995 item 2 on #808 (group D, candidate 12 of docs/proposals/scripts-over-agents.md, #802; standing rule 7614004730 item 1). Group order A, B, C, D (7624685995): each group depends on the one before. orchestrator.md and card step 1 decide by hand from status, rateLimitType and isUsingOverage, a missing type (counts as five_hour) or a missing rate_limit_info (counts as ok): the Usage line, the 7.7.6 throttle stage, one extra check-in 10 minutes out, pause or resume, and the reminder at resetsAt + 5 min (now + 60 min when resetsAt is missing or past). usage_gate.py RATE_LIMIT_JSON [--state FILE] [--now T] prints those and a state_body.py apply edit; the send_later, interrupt and comment calls stay with the orchestrator. Test-first: commit the failing tests first, with negative cases, wired into scripts/verify.sh and CI as the script's existing tests are. Cases: every row of the 7.7.1 table, overage, a seven_day warning (never pauses), missing fields, a resetsAt in the past. Files: scripts/usage_gate.py and its test, agents/prompts/orchestrator-card.md step 1. Environment: tooling. Profile implementer-sonnet. About 150 changed lines"
+
+[[task]]
+id = "M1-189"
+title = "Process: move the D5 collaborator-side merge texts (ORCHESTRATION §1.1 collaborator paragraph and §8.5, design-reviewer.md, COLLABORATING.md, collaborator-workflow.md, Tier 1 'the owner merges') to the approver (7379631488)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-188"]
+notes = "Owner decision 7379631488 item 2 on #520 covers every owner-only PR merge, collaborator-side design PRs included (orchestrator #91's ruling of 2026-12-03, sent to the M1-188 implementer session). Also move: agents/prompts/orchestrator.md (collaborator section: 'Design sign-off is owner only', 'sign-off is owner only (D5)', 'the owner decides (D5)' with the pending sign-off), the D5 pin in scripts/prompt_rules.py ('design sign-off is owner only (D5)') with its tests, and the revert line of docs/reviews/collaborator-workflow.md ('a revert is a PR the owner merges'). M1-188 left these texts out to keep #533 within its size. Also by owner decision 7402060404 item 1 on #545: agents/prompts/orchestrator-card.md lines 107-110 (the owner-retained list followed the approver's scope; it names only settings outside git, a PR touching `.claude/`, a network allowlist and a licence or permission acceptance, with the approver's scope after it, 7379631488 item 2) and agents/prompts/orchestrator.md:117 ('owner-only PRs need the owner's batch approval' is now the approver's anchored record, ORCHESTRATION 7.5). Tooling env, process files"
+
+[[task]]
+id = "M1-82"
+title = "Firestore source for the minimum app version: config/app.minVersionCode bound in GateModule"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-27", "M1-88"]
+notes = "Split from M1-27. A MinVersionRemote in :core:data reading config/app.minVersionCode with get() (a missing document or field is Result.success(null); any failure is Result.failure, never a throw), emulator test against the project rules (signed out read allowed), and the GateModule binding in :app replacing the stand-in Result.success(null). Needs :app on :core:data (M1-66, licensee) and the app's one FirestoreSession in the Hilt graph (M1-88). The read is signed out, before sign-in, through that FirestoreSession, whose instance a clear terminates: M1-89 starts its signed-out cleanup only once the start-up root is ready, so a start's clear never cuts that read (PR 398, R1-01). Only that first read is ordered: a later read (back in the app after 5 s or more) can meet the clear of Firebase's own sign-out, and the root then keeps its screen for up to the gate's 5 s limit (PR 398, S2-01). Fixed by M1-89.1 (#407): the read runs once more on the new instance once the clear has ended"
+pr = 391
+
+[[task]]
+id = "M1-66"
+title = "Auth wiring 1: Credential Manager wrapper (Sign in with Google button flow) in :core:data, :app on :core:data with licensee"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M1-67", "M1-O14"]
+pr = 368
+notes = "Split from M1-14 (PR 319). Split again 2026-11-24 (PR 368): the whole task measured about 620 changed lines without the #357 cleanup (guard 600), and :app on :core:data needs the Credential Manager artifacts with it (without them firebase-auth pulls older versions that no licence line lists). This part: GoogleCredentials over androidx.credentials 1.6.0 and googleid 1.2.1 with Google's button flow (GetSignInWithGoogleOption: every account on the phone; cancel; no account), not the two-step Google ID option the notes first named (its first sheet offers only accounts that signed in before, which a sign-out does not reset, so the next person on the phone is locked out; self-review), the activity it opens the picker in as a ForegroundActivity, the web client id (default_web_client_id: google-services.json's web client overrides the empty default of :core:data; the stand-in has one now), config/licensee/policy.gradle on :core:data. M1-88 has the Hilt bindings, M1-89 the #357 cleanup"
+
+[[task]]
+id = "M1-99"
+title = "Sign-in UI part 2 (split from M1-16): wireframe 01 look (mark, icons, grouped buttons), inset and wrapped-label fixes, goldens"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-16"]
+notes = "Split from M1-16 (PR 397, round 2 R2-01: 746 > 600 changed lines). Not stacked: a PR from main after PR 397 merges, starting from branch m1/signin-ui-part2 (head 90a58d1, merge main in): the app mark, login and mail icons, grouped buttons, SignInScreenInsetsTest, the screen tests for all messages. If the branch is gone, rebuild from commits 216684a..90a58d1 of the PR 397 history. SignInScreenScreenshotTest and the 5 SignInScreen_* goldens are not on the branch (the pre-push guard needs the golden-update label): write the test like UpdateScreenScreenshotTest and record with scripts/screenshots.sh record. Open there: R2-02 (icon beside the first label line at 200 % font) and R2-03 (a real gap between the buttons at 200 %), each test first"
+
+[[task]]
+id = "M1-139"
+title = "Email UI part 1b: email sign-in screen 24/25 UI, entry route, show/hide password"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-134"]
+notes = "Split from M1-134 (about 860 counted lines in full), restored from commit 983eb31 of PR 439 (branch m1/email-ui-17, about 580 counted lines of code): EmailSignInScreen and its test, the three icons, the en/da strings, the MainActivity wiring of SignInFlow. Screen 24: one error under the form; show/hide password button en/da (P12, #198 item 6). Hint rule: the failed-sign-in text drops If you signed up with Google, use Continue with Google. while BuildConfig.GOOGLE_SIGN_IN_ENABLED is off (M1-86, PR 437); the screen takes the switch as a parameter that defaults to it, tested in both states, en and da. The links to reset (M1-135) and create account (M1-136) show only once their screens exist. The screenshot tests and goldens (screens 24 and 25, en and da, both Google switch states) are split to M1-140 (R1-01, PR 439), so this PR stays under 600 counted lines. A PR from main after PR 439 merges"
+
+[[task]]
+id = "M1-152"
+title = "Tooling: orchestrator bootstrap card (about 150 lines: wake routine, hard rules, section pointers); ORCHESTRATION.md read by section"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-151"]
+pr = 464
+notes = "Owner decision 7269669470 group 1 on #431 (token saving: a fresh orchestrator is at about 19 % context after its bootstrap reads, 7269544123). Tooling env (agents/prompts, docs/ORCHESTRATION.md). A card of about 150 lines that agents/prompts/orchestrator.md has the orchestrator read first: the wake routine step by step, the hard rules, and for each step the ORCHESTRATION.md section to read when it needs the detail; the prompt then says to read ORCHESTRATION.md only by section. Test-first with negative cases (scripts/prompt_rules.py or a test next to it): the card exists, stays at about 150 lines (the PR fixes the limit), and every section it points to exists in ORCHESTRATION.md (a missing section fails). In M1-151's PR when the two stay at 400 counted lines or fewer (that PR then marks both done), else right after it (same files). The approver only if the diff just writes down cited decisions (7239676323 item 4), else the owner"
+
+[[task]]
+id = "M1-165"
+title = "Tooling: measure which steps of scripts/verify.sh --fast are slow in the cloud containers (40-60 min on 2026-11-30) and propose a fix"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+pr = 467
+notes = "Owner decision 7282829689 item 3. A measurement first (per-step timings in a cloud session), then a proposal; small PR. Tooling env if it changes protected paths (.github/, scripts/install_linters.sh, ...); owner merge if scripts change. Result (one cloud container, 4 cores, 2026-11-30, verify.sh --fast, 3046 s in all; table in the PR body): the six Gradle gate self-test steps (warnings, jdk-release, java-api-level, google-services-release, test-settings, spotless; 1352 s, 44 %) plus testLicenseeGate inside detekt run on every cloud run, because scripts/ci_scope.py local-scope prints run when a shallow cut is not below the merge base and the container's stale local main leaves such a cut in .git/shallow (ce34fd1 on 2026-11-30); the plain Gradle steps (spotless, detekt, lint, java-api-level, build) are only 360 s. Fix proposals are M1-166 and M1-167; nothing was implemented in this PR because the best fix changes owner rule 7060652618"
+
+[[task]]
+id = "M1-168"
+title = "Process: write down two owner decisions: the orchestrator's lineage depth is the platform value of its own session; PR subscriptions only on ready PRs and a folded post-spawn check"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7292827906 on #455 (an owner-requested extra slot over the cap). Tooling env (agents/prompts, docs/ORCHESTRATION.md). Depth is get_session lineage.depth read on the orchestrator's own session, never the predecessor's depth plus one or a count of handovers; an owner-started orchestrator reads 0 and spawns its successor itself. ORCHESTRATION.md sections 3.1, 5.1 steps 4-5, 8.1 and 9 F3, and agents/prompts/orchestrator.md. Also owner decision 7289078829 on #455 (PR subscriptions only on ready PRs; the post-spawn check folded into a check-in due within 30 minutes), ORCHESTRATION.md 5.1, 5.2, 7.1, 7.5, 7.6, the card and orchestrator.md. Decisions-only (approver scope 7239676323 item 4)"
+
+[[task]]
+id = "M1-180"
+title = "Tooling: scripts/spawn_msg.py part 3: the approver message (ORCHESTRATION 8.7), the gh fetch, and the pointers in ORCHESTRATION 8 and the card"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-179"]
+notes = "Owner decision 7269669470 group 3 on #431, the last part of M1-161 (see M1-179). Tooling env (ORCHESTRATION 8 and the card), owner merge (scripts/). Adds to spawn_msg.py: the approver message from a new 8.7 template in ORCHESTRATION (round history, deferral records with their issue link, the state issue; the profile is set at create_session, not in the message), and the gh api fetch (REST only, paged with per_page and page, an empty answer is an error) used when --offline is not given. Then ORCHESTRATION 8 (one paragraph) and the card (step 10) point to the script, without growing the card past its line limit. Size: about 135 counted lines with its tests (the approver and fetch cases of the finished version, commit cb2df15 of PR 522, git fetch origin pull/522/head). After M1-179"
+
+[[task]]
+id = "M1-175"
+title = "Tooling: merge_ready.py accepts `unstable` when the only non-green check is the queued github-advanced-security CodeQL summary check"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decisions 7355439423 item 1 and 7355474708 on #490. The CodeQL summary check run of app github-advanced-security can stay queued for hours (about 2 h on #510 before it completed neutral) when the CodeQL workflow succeeded but skipped the java-kotlin analysis (nothing uploaded), so GitHub reports unstable (#510 head 0676ac9). merge_ready.py accepts unstable only when that check is queued, every other check run (latest per app and name) is success or skipped, no commit status is other than success, the latest codeql.yml run on the head succeeded and every required check is green; anything else refuses as before, and --wait still waits on pending required checks. Test-first in scripts/test_merge_ready.py (CodeqlUnstableTests). Owner merge (scripts/)"
+
+[[task]]
+id = "M1-48"
+title = "R8 milestone quality review for M1 (issue 65 review catalogue)"
+milestone = "M1"
+status = "done"
+pr = 871
+assignee = "process"
+risk = "normal"
+depends_on = ["M1-02", "M1-03", "M1-04", "M1-05", "M1-06", "M1-07", "M1-08", "M1-09", "M1-10", "M1-11", "M1-12", "M1-13", "M1-14", "M1-15", "M1-16", "M1-17", "M1-18", "M1-19", "M1-20", "M1-21", "M1-22", "M1-24", "M1-25", "M1-122", "M1-123", "M1-125", "M1-26", "M1-27", "M1-28", "M1-29", "M1-30", "M1-60", "M1-62", "M1-31", "M1-32", "M1-33", "M1-35", "M1-36", "M1-37", "M1-38", "M1-39", "M1-40", "M1-41", "M1-42", "M1-43", "M1-44", "M1-45", "M1-46", "M1-47", "M1-49", "M1-50", "M1-51", "M1-52", "M1-53", "M1-54", "M1-68", "M1-69", "M1-82", "M1-34", "M2-66", "M2-67", "M2-68", "M2-69"]
+notes = "Opus worker (docs/reviews/README.md section 3.2): exit criteria and test completion report of docs/TESTING.md section 6 (trace_check.py check --milestone M1; E2 and E6 do not apply to M1: no row had a class and M1 had no R10; owner decision 7576740539, T4); trace gaps become test-only M1 rows; story-to-test trace incl. START-01 and AUTH-12, escaped issues; findings target M2. Report: issue 65 comment 7669509530; its trace gaps are M1-48.1 to M1-48.3; AUTH-08.4 retagged M2 (owner decision 7670429181 on #855, after 7575777540), where M2-49.3 builds it"
+
+[[task]]
+id = "M1-48.1"
+title = "Trace gap: the Leave, Remove and Delete household confirmations say what happens to the lists (HH-05.2, HH-06.2, HH-06.4)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "R8 for M1 (M1-48; docs/TESTING.md section 6, E1). M2-69 (PR 818, R1-02) found no test that checks what these confirmations say beyond their opening words. Test-only, risk class C, normal env. Component level (app/src/test, beside HouseholdScreenTest): Remove from household opens its confirmation before any removal, and the body says the lists the member created go with them (wireframe 35); Delete household's body says shared lists go back to their creators and the household cannot be restored (wireframe 37); Leave's body says the user's lists go with them, with the buttons Cancel and Leave (wireframe 34). Assert the shown text in en and da, not only the resource ids. Negative cases: Cancel removes, deletes and leaves nothing. Tag `trace: M1-48.1 HH-05.2 HH-06.2 HH-06.4`. A test that fails for a real defect is filed as a bug with its own fix row. About 120 changed lines"
+
+[[task]]
+id = "M1-48.2"
+title = "Trace gap: members see each other's name and never the email, with no fallback to the email (AUTH-12.5)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "R8 for M1 (M1-48; docs/TESTING.md section 6, E1). M2-68 (PR 819) found no test. Test-only, risk class C, normal env. The email lives only in Firebase Auth: users/{uid} holds householdId and name (PLAN 3), and the member-doc key allowlists (firebase/firestore.rules:204-215, `hasOnly`) keep any other key out, already denied by household.test.ts:179 ('an unknown field'). So the line is about what the app shows. Component (app/src/test, HouseholdScreenTest): the household screen shows each member's display name and no email anywhere, also when the app knows the signed-in user's email. Integration (core/data/src/androidTest, emulator): member docs seeded past the rules with `EmulatorRest.seedDocument` (core/testing-android), one with an extra `email` key and one with an email but no `displayName`: `members()` of FirestoreHouseholdDetails shows the first by its display name only and drops the second, never falling back to the email (negative case). No new rules test: that would be area security-rules, class A (R1-03 of PR 871). Tag `trace: M1-48.2 AUTH-12.5`. About 100 changed lines"
+
+[[task]]
+id = "M1-48.3"
+title = "Trace gap: signing in again the way the account was created reaches the same account; no add-method or change-email entry (AUTH-10.4)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "R8 for M1 (M1-48; docs/TESTING.md section 6, E1). M2-68 (PR 819): no test asserts it. Test-only, risk class C, normal env. Integration (core/data/src/androidTest, Auth emulator): a password account and a Google account, each signed out and signed in again with its own method, get the same uid and keep their users doc (name and householdId). Component: the Account screen has no entry to add a sign-in method or change the email (assert its full row list, so a row added later fails the test). Tag `trace: M1-48.3 AUTH-10.4`. The 'lists as before' part is M2 data; the M2 journey rows (M2-51, M2-52) tag it at system level if they assert it. About 120 changed lines"
+
+[[task]]
+id = "M1-80"
+title = "State issue part A2: state_body.py render (short summary above the block), tasks.py --state reads claims and in-review ids"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-77"]
+notes = "Process PR (2a2), split from M1-77. Code and tests were written and green at 5fbb552 (PR 340), then removed by 3489524. Restore with `git fetch origin pull/340/head` and `git show 3489524 -- scripts | git apply -R --3way`, NOT by checking out 5fbb552: that predates the later fixes (11a51f4 session tags, real dates, non-UTF-8; b10df2d CommonMark line ends, ASCII digits, repeats in one row), and the 3-way reverse apply keeps them (checked on b10df2d: state_body and tasks tests pass except render idempotence). Then fix that: load() now splits with re.split, which keeps a trailing empty line, so render() adds a newline per pass; drop it before rebuilding. Keep the parity test (tasks.py and state_body.py read the same ids); tasks.py state_ids must split lines the same way. Tooling env, owner merge"
+
+[[task]]
+id = "M1-86"
+title = "Google sign-in switch in :app (off in v1): hide the Google button and the Google hint while off"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-66", "M1-16"]
+notes = "Owner decision 7110878938 (amends OQ-23 for v1): a build-time switch in :app, off in v1; the Google code stays. While off, the sign-in screen shows only email and password (AUTH-01) and the failed-sign-in text drops \"If you signed up with Google, use Continue with Google.\" (OQ-34(c)). Test-first for both switch states (screenshot and UI tests, en and da). M1-66 stays in M1, built and tested with fakes. Turned on after v1 once M3-O1, M3-O2 and MO-O5 are done. The failed-sign-in hint (\"If you signed up with Google, use Continue with Google.\") is built and hidden while the switch is off in the email sign-in UI (M1-139, split from M1-134 and M1-17), taking the switch as a parameter that defaults to BuildConfig.GOOGLE_SIGN_IN_ENABLED, tested in both states"
+
+[[task]]
+id = "M1-133"
+title = "Tooling: scripts/rules_readback.py reads the released Firestore ruleset back from the Firebase Rules API and compares it with the merged file (split from M1-127)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "high"
+depends_on = []
+notes = "Split from M1-127 (about 615 counted lines in full, above 500; orchestrator #59, ORCHESTRATION 7.1). Owner decision 7242591575 on #399 (read back the released ruleset). Tooling env (TALLY_TASK=tooling), test-first with negative cases: standard library only (no pip install in the deploy job); the release cloud.firestore must name a ruleset of the project whose only source file firestore.rules equals the merged file byte for byte; the OAuth token comes from RULES_ACCESS_TOKEN and is never printed, nor are the rules; a bad project id or a missing token sends no request. Tests against a fake Rules API (scripts/test_rules_readback.py), wired into verify.sh and the CI tasks job. The deploy job of M1-127 runs it. About 210 changed lines"
+
+[[task]]
+id = "M1-261"
+title = "Tooling: session_sweep.py reads a list_sessions reply with text after the other-session wrapper; the archive step fails loudly when a requested round block is missing"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Owner decision 7861818371 item 4 on #1088. Sweep pages were rejected as 'text after the closing </other-session> tag' (a trailing 'More rows exist...' line); archive comment 7861076815 held 1 of 7 requested round blocks (the rest were posted by hand as 7861084095). `session_sweep.py ids` drops one trailing note after a list_sessions page (a second <other-session block after it, a wrong closing nonce and any trailing text on a get_session reply stay errors); new `session_sweep.py check-archive FILE --sessions N --rounds M` exits 1 naming the counts when the comment file lacks a requested block, and agents/prompts/session-sweep.md runs it before the post and stops without posting. Over the cap (PC4, owner asked). Tooling env; tests first in scripts/test_session_sweep_script.py and test_session_sweep.py (both in verify.sh)"
+
+[[task]]
+id = "M1-263"
+title = "Tooling: scripts/pr_next.py: the NEXT step of an open PR from its facts (reviewer, recheck-reviewer, fix round, mark ready, low-risk record, approver, owner, merge)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Owner decision 7861921972 on #1088, item M1-263 (over the cap, PC4; tooling env). Split into three PRs before review (the whole was above 500 counted lines): this row is the pure core, scripts/pr_next.py `next_step` and `pr_next.py next FACTS.json`, test-first with negative cases in scripts/test_pr_next.py (wired into verify.sh and CI): needs_owner, round in progress, unparsed or missing round and unknown verdict, CI and file-list unknown (all a full reviewer), fix round, the escalation reviewer at the round cap of the batch (one per PR; after its ruling the escalated batch's next still-open round goes to the owner, a later batch gets its fresh rounds and reaches the owner at its cap, `split` says so), a reviewer round for findings the author disputed, the decider's `accept` step when every finding above nit was deferred, the `.claude/` record merge, the delta of reviewed..head (30 code lines or 150 test and doc lines for a recheck-reviewer, a merge commit or no compare a full reviewer), second reviewer, golden-update label and note, mark ready, owner-retained path, low-risk record, approver, merge. M1-263.1 builds the facts from the wake digest's files and prints the `## PR next` section; M1-263.2 is the merge_ready.py refusal handler"
+
+[[task]]
+id = "M1-263.1"
+title = "Tooling: orch_wake.py prints a `## PR next` section, one NEXT line per open PR from pr_next.py (M1-263)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M1-263"]
+notes = "Owner decision 7861921972: orch_wake.py prints a PR next section, one NEXT line per open PR from pr_next.py; a PR whose facts cannot be read gets a full reviewer, one whose older rounds are unknown says not read (M2-292), never a missing line. Full notes: git show c84a3a576e4c:docs/tasks.toml"
+
+[[task]]
+id = "M1-263.1.1"
+title = "Tooling: orch_wake.py `## PR next` reads the batch round of a multi-batch PR (batch_round, M1-263.1)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M1-263.1"]
+notes = "Follow-up found in M1-263.1: no PR comment names the start of a new batch, so batch_round stays null and pr_next.py caps a multi-batch PR per PR (an early escalation reviewer, never a missed one). Pick a marker with the owner (an `accepted:` comment, a `batch:` line in the round comment or the branch row), then fill batch_round from it. Tooling env; tests first"
+
+[[task]]
+id = "M1-263.2"
+title = "Tooling: pr_next.py refusal handler for merge_ready.py refusals (update-branch or the writer, head move, approval, golden re-note) (M1-263)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M1-263", "M1-263.1"]
+notes = "Derived from M1-263 (owner decision 7861921972 on #1088). Environment: tooling. A finished, tested first version is on branch m1/pr-next-263-refusal (never a PR; its commits 8d09407 and f0e0967 are the first two of PR #1102, so start from the code of M1-263 on main and take only the refusal parts: `REASON_RE`, `REASONS`, `refusal_steps` and the `refusal` mode of `main`, with RefusalTests): `refusal_steps(stderr, facts)` and `pr_next.py refusal FACTS.json STDERR|-` map the reasons of a refused merge_ready.py call to NEXT lines: behind or the main-merge race (scripts/update-branch.sh when no writer holds the branch, else the holder merges main, MG4), conflicts (the holder, never update-branch), pending or missing checks (repeat with --wait), a red check (ci-red-check, MG6), an earlier PR of the batch, a batch-approval problem (a fresh approver), an owner-only path (the normal next step), a moved head (rerun orch_wake.py; the approval stands only for update-branch merges of main, else a fresh approver; re-note golden-update after the re-check, MG7); an unknown reason or one of another PR is `NEXT: read the refusal`. Rebase that work onto main with its tests first, add the orchestrator card step 11 line and a facts option reading the wake digest's directory (`--digest DIR --pr N`, M1-263.1), and keep it under 500 counted lines. It depends on M1-263.1 for the digest option"
+
+[[task]]
+id = "M1-203"
+title = "Tooling: guards.sh accepts removing detekt.yml build maxIssues: 0 only with the detekt 2 config in place"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+pr = 638
+notes = "Owner decision 7454621469 item 2 on #593: detekt 2 has no build: section and fails on any finding by default, so the guard's removed-check-setting rule accepts the exact line maxIssues: 0 leaving config/detekt/detekt.yml only when HEAD's catalog has dev.detekt 2.x, nothing names io.gitlab.arturbosch, the config has no build: or maxIssues, and every other change of the diff is on the list of known detekt 1 -> 2 edits (config/detekt YAML by YAML path with the rule renames, UnusedPrivateMember -> UnusedPrivateFunction among them; build files, buildSrc, build-logic and included builds line by line after the known renames, with the Android modules' copied detekt wiring; other files by keyword; PR 638 rounds 1 to 3). The violating-typed fixture case of build.gradle.kts is in multi-line form so M1-200 can move the type-resolved LongParameterList and UnusedPrivateFunction there (escalation ruling 7456922705). Tests first in test_guards_sh.py (Detekt2MaxIssues). Tooling env. M1-200 waits for it"
+
+[[task]]
+id = "M1-193"
+title = "Process: the orchestrator merges with merge_ready.py itself and approves low-risk owner-only PRs; the approver stays for process files, security-rules, sync-merge and release"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "high"
+depends_on = []
+pr = 579
+notes = "Owner decision 7412178313 items 1 to 4 on #545 (choice Merge + low-risk approve; cites 7379631488, 7005366747, 7085221356): (1) the orchestrator runs python3 -I scripts/merge_ready.py itself from a clean checkout of origin/main, no separate merge agent session; (2) it posts the anchored batch approval record itself for owner-only PRs whose owner-only paths are only docs/tasks.toml, docs that are not process files, Dependabot bumps, or app code owner-only for path reasons alone; (3) the approver stays for process files, security-rules, sync-merge and release PRs; the owner-retained list and veto #N are unchanged. ORCHESTRATION 1, 1.1, 7.5 and 8.6, the card, orchestrator.md, approver.md, the prompt_rules pins, and the PreToolUse guard (merge_ready.py runs only from a clean checkout whose HEAD is origin/main) with tests first. The .claude/settings.json allow rule already covers the call and stays as it is. Owner merge (7412178313 item 4). Tooling env"
+
+[[task]]
+id = "M1-193.1"
+title = "Process: remove the retired merge agent session's text and pins (rotation, row, tag, 7085221356 check, 8.6 template, roles.yaml merge-agent)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-193"]
+pr = 586
+notes = "Owner decision 7412178313 item 1 on #545: no separate merge agent session. M1-193 states that the merge agent is the orchestrator and that the session rules are not used, but keeps their text to stay within its size: ORCHESTRATION 1.1 (send it to the merge agent, the one standing exception), 2.1 (role:merge-agent tag), 3.1 (merge-agent row), 5.4, 7.5 (the 7085221356 paragraph, Merge agent lifetime), 7.8 and 8.6, orchestrator.md (the spawn and rotation sentences, the archive sweep), agents/roles.yaml merge-agent, docs/PLAN.md, and their scripts/prompt_rules.py pins and tests (orch-merge-agent, the 7153510972 item 5 rows, the 7085221356 tests). Reword them for the orchestrator, move the pins to stale lists. Tooling env, process files"
+
+[[task]]
+id = "M1-256"
+title = "Tooling: the ready query orders M1-FU batches oldest and most severe first and says when two run (TO3); PR results carry the reviewer's goldens verdict"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7778294128 item 2 on #910 (over the cap, TO1). tasks.py ready reorders the burn-down batch rows (title `M1-FU batch`) among their places by worst severity of the issues in the title, then oldest issue, and ends with `burn-down batches: N of 2 running; start <id> next (TO3)`; orch_wake.py's `## PR results` line gets `goldens=intended(<files>)` or `goldens=not_intended(<files>)` from an optional `goldens` object in the reviewer's findings block ({verdict, files}); a malformed one is UNPARSED, never read as intended; any not_intended of the round wins. Tests first in scripts/test_tasks.py and test_orch_wake.py (already in verify.sh and CI). ORCHESTRATION 4.3, 7.1 and 7.3 text only (no process file). The reviewer side (the Findings format and the reviewer prompt tell the reviewer to write the `goldens` key on a PR that changes goldens) is process files: M1-256.1"
+
+[[task]]
+id = "M1-256.1"
+title = "Process: the review rules and reviewer prompts tell the reviewer to write the goldens verdict key (M1-256)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-256"]
+notes = "Derived from M1-256 (owner decision 7778294128 item 2 on #910). The Findings format and item 12 of the review rules, and agents/prompts/reviewer.md (and the second-reviewer prompt if it reads goldens), add: on a PR that changes screenshot goldens the findings block carries a `goldens` object {verdict: intended or not_intended, files: [names]}; the orchestrator's golden-update note then reads the `goldens=` part of the `## PR results` line instead of a comment. Environment: tooling (process files). About 30 changed lines. Tests first: an example block in the rules that findings.py parses"
+
+[[task]]
+id = "M1-207"
+title = "Process: the orchestrator sweeps sessions through a cheap subagent; routine worker results send no message"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7464932794 on #663 (orchestrators were about $9.65/h of a $28/h burn, 7464798328: cost is about calls times context size). New agents/prompts/session-sweep.md (mode sweep: one compact line per session; mode archive: metrics:session rows from scripts/agent_metrics.py session-row, one comment on the state issue, then archive_session), role session-sweep in roles.yaml (haiku, no .claude/ definition), named in the card (steps 5 and 12) and in ORCHESTRATION 5.2, 6.1, 7.3 and 7.4; the line that a routine result sends no message in implementer.md, reviewer.md and the 8.2 and 8.3 texts spawn_msg.py prints (7457791636 item 1). Tests first: test_session_sweep.py and test_spawn_msg.py. About 270 changed lines. Tooling env (process files), approver merge"

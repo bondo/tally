@@ -356,6 +356,10 @@
     <string name="open_list_item_gone">Denne ting er fjernet</string>
     <!-- On the Lists screen, which shows neither: %1$s and %2$s are the names (M2-266). -->
     <string name="home_item_removed_from">»%1$s« er fjernet fra %2$s</string>
+    <plurals name="home_more_items_removed">
+        <item quantity="one">%1$d anden ting er fjernet fra %2$s</item>
+        <item quantity="other">%1$d andre ting er fjernet fra %2$s</item>
+    </plurals>
     <string name="home_list_full">%1$s er fuld</string>
     <string name="open_list_gone">Listen er ikke længere tilgængelig</string>
     <string name="open_list_changes_lost">Nogle ændringer kunne ikke gemmes</string>

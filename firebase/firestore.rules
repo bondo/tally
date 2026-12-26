@@ -269,18 +269,21 @@ service cloud.firestore {
     // keeps no uid but ownerUid; from then on the household is a tombstone for good.
     // Transfer ownership: only ownerUid changes, to a member before and after the batch, after
     // which the old owner's role is member and the new owner's owner, so the batch holds both role
-    // updates (no partial transfer). The new ownerUid is a string (P4): a path takes a number as a
-    // document id. The third, by any member (M(uid), one call): the invite cap's count (Create
-    // invite, M2-15; countsInvite).
+    // updates (no partial transfer). It may also set createdBy to null (M2-346), so that the uid of
+    // whoever made the household need not stay on it. The new ownerUid is a string (P4): a path takes a
+    // number as a document id. The third, by any member (M(uid), one call): the invite cap's count
+    // (Create invite, M2-15; countsInvite).
     function updatesHousehold(hid) {
       let before = resource.data;
       let after = request.resource.data;
+      let changed = after.diff(before).affectedKeys();
       return before.deleted == false
         && ((before.ownerUid == request.auth.uid
           && inviteCountStaysWhole(before, after)
           && ((after.deleted == true && after.name == '' && after.createdBy == null
-              && after.diff(before).affectedKeys().hasOnly(['deleted', 'name', 'createdBy']))
-            || (after.ownerUid is string && after.diff(before).affectedKeys().hasOnly(['ownerUid'])
+              && changed.hasOnly(['deleted', 'name', 'createdBy']))
+            || (after.ownerUid is string && (changed.hasOnly(['ownerUid'])
+                || (after.createdBy == null && changed.hasOnly(['ownerUid', 'createdBy'])))
               && exists(memberDoc(hid, after.ownerUid)) && existsAfter(memberDoc(hid, after.ownerUid))
               && getAfter(memberDoc(hid, before.ownerUid)).data.role == 'member'
               && getAfter(memberDoc(hid, after.ownerUid)).data.role == 'owner')))

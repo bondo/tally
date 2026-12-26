@@ -19,6 +19,7 @@ import dk.bjarkebjarke.tally.domain.household.Membership
 import dk.bjarkebjarke.tally.domain.household.OpenInvite
 import dk.bjarkebjarke.tally.domain.household.splitAtExpiry
 import dk.bjarkebjarke.tally.domain.session.SessionState
+import dk.bjarkebjarke.tally.domain.start.UpdateRechecks
 import dk.bjarkebjarke.tally.whileShown
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
@@ -55,6 +56,17 @@ class PhoneSources
     )
 
 /**
+ * What [HouseholdViewModel] shares with the rest of the app, as one constructor parameter: the [joins] it follows and
+ * the [rechecks] it asks.
+ */
+class AppSignals
+    @Inject
+    constructor(
+        val joins: JoinProgress,
+        val rechecks: UpdateRechecks,
+    )
+
+/**
  * The household screen's state (HH-01, HH-02, HH-04): the user doc says which household the user is in, and server
  * calls run through [Connectivity.whenOnline] (OQ-22). The typed household name survives process death for the account
  * that typed it, until the form is done with or that account signs out (#1266). The user doc and the household are
@@ -66,7 +78,7 @@ class HouseholdViewModel(
     private val households: Households,
     private val details: HouseholdDetails,
     private val connectivity: Connectivity,
-    private val joins: JoinProgress,
+    private val signals: AppSignals,
     private val phone: PhoneState,
 ) : ViewModel() {
     @Inject
@@ -75,9 +87,9 @@ class HouseholdViewModel(
         households: Households,
         details: HouseholdDetails,
         connectivity: Connectivity,
-        joins: JoinProgress,
+        signals: AppSignals,
         sources: PhoneSources,
-    ) : this(me, households, details, connectivity, joins, PhoneState(sources.savedState, sources.session))
+    ) : this(me, households, details, connectivity, signals, PhoneState(sources.savedState, sources.session))
 
     private val state = MutableStateFlow(HouseholdUiState(newName = phone.savedState[NAME_KEY] ?: ""))
 
@@ -98,7 +110,7 @@ class HouseholdViewModel(
     private var creating = false
 
     /** A create or a join of the user's own is open: the same early local write, the same refusals (#724, #732). */
-    private val settling get() = creating || joins.joining.value
+    private val settling get() = creating || signals.joins.joining.value
 
     /** At a new visit the last one's messages go and the invites are read again; a running create or change stays. */
     val visits =
@@ -117,7 +129,7 @@ class HouseholdViewModel(
         }
         viewModelScope.launch {
             var wasJoining = false
-            joins.joining.collect { joining ->
+            signals.joins.joining.collect { joining ->
                 // The join is done (the commit is in): listen again, whatever the refusals meanwhile.
                 if (wasJoining && !joining) {
                     state.value.householdId?.let {
@@ -261,6 +273,8 @@ class HouseholdViewModel(
             val result = connectivity.whenOnline { households.createInvite(householdId) }
             val made = (result as? ConnectionResult.Done)?.value
             val code = (made as? InviteResult.Created)?.code
+            // HH-02.4: an app too old for the rules is refused; the update gate reads again, as for the open list
+            if (made == InviteResult.Refused) signals.rechecks.ask()
             state.update {
                 it.copy(
                     busy = false,

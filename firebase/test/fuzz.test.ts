@@ -395,6 +395,18 @@ test.each(["itemCount", "haveCount"])("the model denies a counted create with %s
     );
 });
 
+// The hand-over as today's app sends it (0), with createdBy emptied (1) and with another id there (2).
+// trace: M2-346
+test("the model lets a hand-over empty createdBy, and nothing else there", () => {
+    const got = [0, 1, 2].map((n) => {
+        const { world, caller, request } = build({
+            ...{ template: "transfer", n, tweaks: [], background: [] },
+        });
+        return m.decide(world, caller, request);
+    });
+    expect(got).toEqual(["allowed", "allowed", "denied"]);
+});
+
 // The household's invite count in the owner's two updates, as the rename's counts above: -0 on a stored 0
 // changes no key. invite-count-whole.test.ts resends a real count to the rules as a double.
 // trace: M2-325

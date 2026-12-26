@@ -15,7 +15,7 @@ import org.robolectric.annotation.GraphicsMode
 
 // trace: M2-28
 
-/** M2-28 goldens of the export choice (L17, wireframe 18's style): light, dark, English, Danish, Danish at 200 %. */
+/** M2-28 goldens of the export choice and the reading dialog (M2-340): light, dark, English, Danish, 200 %. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ExportDialogScreenshotTest {
@@ -46,19 +46,48 @@ class ExportDialogScreenshotTest {
     @Config(qualifiers = "en-$DEVICE")
     fun englishDarkAt200PercentFontScale() = capture("ExportChoice_en_dark_font200.png", true, 2f)
 
+    // trace: M2-340
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun readingEnglishLight() = capture("ExportReading_en_light.png", false, state = reading)
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun readingEnglishDark() = capture("ExportReading_en_dark.png", true, state = reading)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun readingDanishLight() = capture("ExportReading_da_light.png", false, state = reading)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun readingDanishDark() = capture("ExportReading_da_dark.png", true, state = reading)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun readingDanishLightAt200PercentFontScale() = capture("ExportReading_da_light_font200.png", false, 2f, reading)
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun readingEnglishDarkAt200PercentFontScale() = capture("ExportReading_en_dark_font200.png", true, 2f, reading)
+
     private fun capture(
         fileName: String,
         dark: Boolean,
         fontScale: Float? = null,
+        state: ExportUiState = ExportUiState(choosing = true),
     ) {
         // The dialog is its own window, which ignores a LocalDensity override: the system font scale applies.
         if (fontScale != null) RuntimeEnvironment.setFontScale(fontScale)
         compose.setContent {
-            TallyTheme(dark) { ExportDialog(ExportUiState(choosing = true), NoOpExportActions) }
+            TallyTheme(dark) { ExportDialog(state, NoOpExportActions) }
         }
         // Two roots: the host, then the dialog's own window; the golden is the dialog.
         compose.onAllNodes(isRoot())[1].captureGolden(fileName)
     }
+
+    private val reading = ExportUiState(working = true)
 
     private companion object {
         const val DEVICE = "w360dp-h640dp-xhdpi"

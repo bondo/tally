@@ -168,10 +168,11 @@ function joins(x: Ctx, d: Doc, hid: string, uid: string): boolean {
 
 // Transfer ownership, the household update: the owner (O(uid), never M(uid)) of the live household
 // changes only ownerUid, to a member before and after the request, after which the old owner's role
-// is member and the new owner's owner.
+// is member and the new owner's owner; it may also empty createdBy (M2-346).
 function transfers(x: Ctx, old: Doc | undefined, d: Doc, hid: string): boolean {
     const to = d.ownerUid;
-    if (typeof to !== "string" || !only(old, d, ["ownerUid"])) return false;
+    const keys = d.createdBy === null ? ["ownerUid", "createdBy"] : ["ownerUid"];
+    if (typeof to !== "string" || !only(old, d, keys)) return false;
     const role = (uid: string): Value | undefined => x.after.get(member(hid, uid))?.role;
     const owner = x.signedIn && old?.deleted === false && old.ownerUid === x.uid;
     const roles = role(x.uid) === "member" && role(to) === "owner";
