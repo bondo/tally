@@ -136,6 +136,15 @@ class ImplementerTest(Base):
         self.assertEqual((code, err), (0, ""), out)
         self.assertIn('M1-7 "Tooling: a moved row"', out)
 
+    # trace: M2-303.1.2
+    def test_a_stray_file_in_tasks_done_is_a_problem_line(self):
+        (self.dir / "tasks-done").mkdir()
+        (self.dir / "tasks-done" / "M1.md").write_text("x", encoding="utf-8")
+        code, out, err = self.spawn("--task", "M1-9", "--inputs", "x")
+        self.assertEqual((code, out), (1, ""), err)
+        self.assertIn("PROBLEM: --tasks-toml", err)
+        self.assertIn("unreadable (TaskFileError)", err)
+
     def test_fills_the_implementer_message(self):
         code, out, err = self.spawn("--task", "M1-9", "--task", "M1-10", "--inputs", "the notes of the rows")
         self.assertEqual((code, err), (0, ""), out)
@@ -594,6 +603,9 @@ class ReviewerTest(Base):
         self.assertEqual((code, err), (0, ""), out)
         self.assertIn("Tasks this PR claims to finish: unread (GitHub gives no patch for docs/tasks.toml: read its diff).", out)
         self.assertIn("Task rows", out)
+        code, out, err = run("reviewer", "--profile", "--offline", str(self.dir), "--orchestrator", ORCH)
+        self.assertEqual((code, err), (0, ""), out)
+        self.assertIn("tags=tally:process,role:reviewer,pr:7,round:R1", out)  # unread ids give no milestone
 
     def test_missing_merge_base_is_an_error(self):
         code, out, err = self.review(compare=False)
