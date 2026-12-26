@@ -33,7 +33,7 @@ scripts/verify.sh --fast
 
 ## Facts that save time
 - `kspDebugUnitTestKotlin` "Number of loaded files in snapshots differs": `./gradlew --stop`, delete
-  `app/build/kspCaches`.
+  the `kspCaches` folder under the app module's build output.
 
 ## Waiting on the owner
 - none

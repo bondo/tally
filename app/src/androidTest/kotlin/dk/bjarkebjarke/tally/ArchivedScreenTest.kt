@@ -23,7 +23,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.UUID
 
-// trace: M2-199.3.2 M2-199.3.3 LIST-06.1 LIST-06.2 LIST-06.3 LIST-06.4
+// trace: M2-199.3.2 LIST-06.2
+// trace: M2-199.3.3 LIST-06.1 LIST-06.3 LIST-06.4
 
 /**
  * LIST-06.1 to .4 on the M2-57 harness: a list is archived in its menu, is off the Lists screen behind the "Archived"

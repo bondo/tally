@@ -90,7 +90,8 @@ class ReadOnlyOpenListScreenTest {
         compose.onAllNodesWithText("Add item").assertCountEquals(0)
     }
 
-    // trace: M2-197.5 M2-199.3.3 LIST-05.1 LIST-06.1 LIST-01.8
+    // trace: M2-197.5 LIST-05.1 LIST-01.8
+    // trace: M2-199.3.3 LIST-06.1 LIST-01.8
     @Test
     @Config(qualifiers = "en")
     fun aReadOnlyListsMenuHasPinAndArchiveAlone() = menuHasAlone("Pin list", state(true))

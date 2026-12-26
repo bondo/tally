@@ -31,7 +31,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-// trace: M2-199.3.2 M2-199.3.3 LIST-06.1 LIST-06.2 LIST-06.4 SYNC-01.4 SYNC-02.4
+// trace: M2-199.3.2 LIST-06.2 LIST-06.4 SYNC-01.4 SYNC-02.4
+// trace: M2-199.3.3 LIST-06.1
 
 private val AWAY = ListRow("b", "Summer trip", Progress(1, 2), Sharing.Private)
 
