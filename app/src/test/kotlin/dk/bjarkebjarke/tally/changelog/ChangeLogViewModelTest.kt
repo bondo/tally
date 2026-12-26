@@ -41,8 +41,10 @@ class ChangeLogViewModelTest {
     private val me = world.member
     private val network = MutableSharedFlow<Boolean>(replay = 1).apply { tryEmit(true) }
     private var reads = 0
+    private var olders = 0
+    private val opens = mutableListOf<String>()
 
-    /** While set, a read of the first page waits for it. */
+    /** While set, a read of the first page or of an older one waits for it. */
     private var gate: CompletableDeferred<Unit>? = null
 
     private val counted =
@@ -51,12 +53,19 @@ class ChangeLogViewModelTest {
                 listId: String,
                 zone: ZoneId,
             ): OpenChangeLog {
+                opens += listId
                 val log = world.logs(me).open(listId, zone)
                 return object : OpenChangeLog by log {
                     override suspend fun open(): LogAnswer {
                         reads++
                         gate?.await()
                         return log.open()
+                    }
+
+                    override suspend fun older(): LogAnswer {
+                        olders++
+                        gate?.await()
+                        return log.older()
                     }
                 }
             }
@@ -220,11 +229,12 @@ class ChangeLogViewModelTest {
             gate = CompletableDeferred()
             model.retry()
             runCurrent()
-            val before = reads
+            val before = reads to olders
             model.showOlder()
             gate?.complete(Unit)
             advanceTimeBy(1_001)
-            reads shouldBe before
+            // Neither read: the retry failed, so there is nothing to show older lines below.
+            (reads to olders) shouldBe before
             online(false)
             model.shown().unread shouldBe false
             model.shown().offline shouldBe true
@@ -234,6 +244,61 @@ class ChangeLogViewModelTest {
             model.retry()
             advanceTimeBy(1_001)
             model.shown().unread shouldBe false
+        }
+
+    @Test
+    fun showOlderWaitsForARetryThatWorksAndThenReads() =
+        test(lines = ChangeLog.PAGE + 1) {
+            val model = opened()
+            network.emit(false)
+            world.failReads(world.creator, true)
+            network.emit(true)
+            runCurrent()
+            world.failReads(world.creator, false)
+            gate = CompletableDeferred()
+            model.retry()
+            runCurrent()
+            model.showOlder()
+            runCurrent()
+            olders shouldBe 0
+            gate?.complete(Unit)
+            runCurrent()
+            olders shouldBe 1
+            model.lines().size shouldBe ChangeLog.PAGE + 1
+        }
+
+    @Test
+    fun showOlderAndTryAgainTakeOneTapAtATime() =
+        test(lines = ChangeLog.PAGE + 1) {
+            val model = opened()
+            gate = CompletableDeferred()
+            model.showOlder()
+            runCurrent()
+            model.shown().loadingOlder shouldBe true
+            model.showOlder()
+            gate?.complete(Unit)
+            runCurrent()
+            olders shouldBe 1
+            model.shown().loadingOlder shouldBe false
+            gate = null
+            model.retry()
+            runCurrent()
+            model.retry()
+            advanceTimeBy(1_001)
+            reads shouldBe 2
+        }
+
+    @Test
+    fun anotherListOrCloseEndsTheLogBefore() =
+        test {
+            val model = opened()
+            model.open("l2", ZoneOffset.UTC)
+            runCurrent()
+            opens shouldBe listOf("l1", "l2")
+            network.subscriptionCount.value shouldBe 1
+            model.close()
+            runCurrent()
+            network.subscriptionCount.value shouldBe 0
         }
 
     @Test
