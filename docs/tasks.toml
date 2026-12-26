@@ -12188,3 +12188,14 @@ risk = "normal"
 risk_class = "C"
 depends_on = ["M2-219.2"]
 notes = "A checksum swapped by a merge commit, a changed lock root or removed entry, a lock entry that gains `bin` or `hasInstallScript` at the same version, `10` or `-SNAPSHOT` as a version, pip requirements locks and the Gradle wrapper (not proven), and a bump plus a test-only dependency fails after a merge of main. Built test-first in commit b6d8c121 of PR #1527 (git fetch origin pull/1527/head), taken out for size; a probe of it over past Dependabot bumps passed them all. Tooling env"
+
+[[task]]
+id = "M2-309"
+title = "Tooling: the pit job stays well under its 30-minute limit"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "The one pit job ran 989 to 1742 s of PIT on main and was cancelled at 30 minutes (#1594, main run 51830300412). Its restored history reused no result in the runs read (the test classes differ on almost every run that reaches PIT). PIT now runs as three parts (job pit-part), each mutating a third of the classes, by name, with the threshold on it; the required check pit waits for all. Tooling env"
