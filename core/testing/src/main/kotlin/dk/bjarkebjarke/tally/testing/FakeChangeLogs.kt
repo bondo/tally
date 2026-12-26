@@ -48,6 +48,12 @@ class FakeChangeLogs(
             )
         }
 
+    override suspend fun stopSharing() = TODO("M3-24.4.4")
+
+    override suspend fun leave() = TODO("M3-24.4.4")
+
+    override suspend fun comeBack() = TODO("M3-24.4.4")
+
     /** Nothing to do: a log is read also of a list this version cannot change. */
     override suspend fun readOnly() = Unit
 

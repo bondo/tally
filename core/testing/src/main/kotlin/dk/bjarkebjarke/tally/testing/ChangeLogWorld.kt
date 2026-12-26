@@ -15,8 +15,15 @@ interface ChangeLogWorld {
     /** The logs on [uid]'s phone. */
     fun logs(uid: String): ChangeLogs
 
-    /** [creator] shares the list with the household, [member] in it. */
+    /** [creator] shares the list with the household, [member] in it; again after [stopSharing]. */
     suspend fun share()
+
+    suspend fun stopSharing()
+
+    /** [member] leaves the household. */
+    suspend fun leave()
+
+    suspend fun comeBack()
 
     /** The list is now of a newer version: read-only here (LIST-01.8). */
     suspend fun readOnly()

@@ -6,4 +6,7 @@ val changeLogContract: Map<String, suspend ChangeLogWorld.() -> Unit> =
         "two members' changes come in one order" to { twoMembersChangesComeInOneOrder() },
         "a member sees nothing from before the share" to { aMemberSeesNothingFromBeforeTheShare() },
         "three checks in a row are one line" to { threeChecksInARowAreOneLine() },
+        "one who left is not named" to { oneWhoLeftIsNotNamed() },
+        "after a stop and a new share only the creator sees the older ones" to
+            { afterStopAndANewShareOnlyTheCreatorSeesTheOlderOnes() },
     )
