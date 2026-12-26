@@ -18,7 +18,7 @@ Usage:
   drift     places where the file disagrees with GitHub (closed issue / merged PR vs. status);
             needs --issues and/or --prs (or --followups for the follow-up rules), otherwise exit 2
   followups open follow-up issues (docs/FOLLOW-UPS.md), counted by severity; needs --followups
-  archive   move finished rows out of the task file into docs/tasks-done/<milestone>.toml (M2-303.1.1): whole families
+  archive   move finished rows out of the task file into docs/tasks-done/<milestone>.toml (M2-303.1.1.1): whole families
             only (a row and its derived rows, all done or dropped), the most bytes per line first. --max-lines N moves only
             what keeps the change within N counted lines (removed plus added, as scripts/pr_size.py counts them; exact up to the
             guard's 1,500, above that git's diff can count more)
@@ -1044,8 +1044,6 @@ def archive(file: str | None, text: str, done: dict[str, str], max_lines: int | 
         same = every_row(live, after) == every_row(text, done)
     except TaskFileError as e:
         raise TaskFileError([refused, *e.errors]) from None
-    except tomllib.TOMLDecodeError as e:
-        raise TaskFileError([refused, str(e)]) from None
     if not same:
         raise TaskFileError([refused])
     path = Path(file or Path(__file__).resolve().parent.parent / DEFAULT_FILE)
