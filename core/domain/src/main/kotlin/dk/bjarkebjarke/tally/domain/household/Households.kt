@@ -13,7 +13,7 @@ interface Households {
     /** HH-01: a household named [name], trimmed (the screen checked it with `Validation.name`), owned by the caller. */
     suspend fun create(name: String): Membership
 
-    /** HH-02: a new single-use invite to the caller's household [householdId]: its code, the limit or a failure. */
+    /** HH-02: a new single-use invite to [householdId], the caller's household: code, limit, refusal or failure. */
     suspend fun createInvite(householdId: String): InviteResult
 
     /** HH-03: the invite [code] from a link as the join screen shows it, with its own household name (P2). */
@@ -392,6 +392,9 @@ sealed interface InviteResult {
     data class LimitReached(
         val resetsAtMs: Long,
     ) : InviteResult
+
+    /** The rules refused the invite and the limit is not the reason: the app may be too old for them (HH-02.4). */
+    data object Refused : InviteResult
 
     data object Failed : InviteResult
 }

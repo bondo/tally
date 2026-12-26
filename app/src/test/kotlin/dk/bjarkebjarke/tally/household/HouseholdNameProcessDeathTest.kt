@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import dk.bjarkebjarke.tally.domain.household.CurrentMembership
 import dk.bjarkebjarke.tally.domain.household.CurrentUser
 import dk.bjarkebjarke.tally.domain.household.Membership
+import dk.bjarkebjarke.tally.domain.start.UpdateRechecks
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeCurrentMembership
 import dk.bjarkebjarke.tally.testing.FakeHouseholdDetails
@@ -50,7 +51,14 @@ class HouseholdNameProcessDeathTest {
     private fun model(
         me: CurrentMembership = membership,
         server: FakeHouseholds = households,
-    ) = HouseholdViewModel(me, server, FakeHouseholdDetails(), FakeConnectivity(), joins, handle)
+    ) = HouseholdViewModel(
+        me,
+        server,
+        FakeHouseholdDetails(),
+        FakeConnectivity(),
+        AppSignals(joins, UpdateRechecks()),
+        handle,
+    )
 
     private fun typed(name: String = NAME) = model().apply { nameChanged(name) }
 

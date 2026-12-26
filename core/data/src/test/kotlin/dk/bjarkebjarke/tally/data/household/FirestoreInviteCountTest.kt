@@ -7,7 +7,7 @@ import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Test
 
-// trace: M2-101
+// trace: M2-101 M2-378 HH-02.4
 class FirestoreInviteCountTest {
     private class Wire(
         vararg commits: Committed,
@@ -81,9 +81,9 @@ class FirestoreInviteCountTest {
     }
 
     @Test
-    fun `two denials with nothing held are a failure`() {
+    fun `two denials with nothing held are a refusal`() {
         val wire = Wire(Committed.Denied, Committed.Denied)
-        write(wire) shouldBe InviteResult.Failed
+        write(wire) shouldBe InviteResult.Refused
         wire.shapes shouldBe listOf(true, false)
     }
 
@@ -98,6 +98,13 @@ class FirestoreInviteCountTest {
                 window = InviteWindow(Invites.CAP.toLong(), start),
             )
         write(wire) shouldBe InviteResult.LimitReached(start + Invites.WINDOW_MS)
+    }
+
+    @Test
+    fun `two denials with the invite unreadable and room in the window are a refusal`() {
+        val window = InviteWindow(Invites.CAP - 1L, NOW - 1_000)
+        val wire = Wire(Committed.Denied, Committed.Denied, checkFails = true, window = window)
+        write(wire) shouldBe InviteResult.Refused
     }
 
     @Test

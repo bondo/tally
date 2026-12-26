@@ -15,6 +15,7 @@ import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.household.CurrentUser
 import dk.bjarkebjarke.tally.domain.household.InviteResult
 import dk.bjarkebjarke.tally.domain.household.OpenInvite
+import dk.bjarkebjarke.tally.domain.start.UpdateRechecks
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeCurrentMembership
 import dk.bjarkebjarke.tally.testing.FakeHouseholdDetails
@@ -65,7 +66,7 @@ class HouseholdRouteTest {
                     households,
                     details,
                     FakeConnectivity(),
-                    JoinProgress(),
+                    AppSignals(JoinProgress(), UpdateRechecks()),
                     SavedStateHandle(),
                 )
             TallyTheme(false) { HouseholdRoute(model, onBack = { back++ }) }
