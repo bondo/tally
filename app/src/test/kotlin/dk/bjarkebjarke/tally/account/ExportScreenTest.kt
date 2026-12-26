@@ -6,6 +6,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.test.espresso.Espresso
 import dk.bjarkebjarke.tally.NoOpDeleteActions
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
@@ -135,5 +136,32 @@ class ExportScreenTest {
     fun theRowIsDisabledWhileTheReadRuns() {
         show(ExportUiState(working = true))
         compose.onNodeWithText("Export lists").performScrollTo().assertIsNotEnabled()
+    }
+
+    // trace: M2-340
+
+    @Test
+    @Config(qualifiers = "en")
+    fun theReadCanBeCancelled() {
+        show(ExportUiState(working = true))
+        compose.onNodeWithText("Cancel").performClick()
+        calls shouldBe listOf("cancel")
+    }
+
+    @Test
+    @Config(qualifiers = "da")
+    fun theCancelOfTheReadIsDanish() {
+        show(ExportUiState(working = true))
+        compose.onNodeWithText("Annuller").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun backCancelsTheRead() {
+        show(ExportUiState(working = true))
+        compose.onNodeWithText("Reading your lists…").assertIsDisplayed()
+        Espresso.pressBackUnconditionally()
+        compose.waitForIdle()
+        calls shouldBe listOf("cancel")
     }
 }
