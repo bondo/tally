@@ -115,7 +115,10 @@ object ReadEstimate {
         return passes * (query + pageCount * (1 + household) + household) + (passes - 1) * (1 + household)
     }
 
-    /** What one change of a shared list costs the overview listeners of [phones] phones on the Lists screen. */
+    /**
+     * What one change of a shared list costs the overview listeners of [phones] phones on the Lists screen, other than
+     * the creator's, which reads the list doc once more.
+     */
     fun overviewChange(phones: Int): Int = phones * (1 + SHARED_RULES_READS)
 
     /** The resume at a signed-in start runs the overview's two queries with `deleting == true`, billed alike. */
