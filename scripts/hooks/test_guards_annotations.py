@@ -17,8 +17,7 @@ REMOVED = rw.REMOVED
 RUN_FIXTURE = '    def run_fixture(self, test_source, threshold, task=":fakes:pitest"):\n'
 ANNOTATED = '    def run_fixture(self, test_source: str, threshold: int, task: str = ":fakes:pitest") -> None:\n'
 EXPLODED = (
-    "    def run_fixture(\n        self,\n        test_source: str,\n        threshold: int,\n"
-    '        task: str = ":fakes:pitest",\n    ) -> tuple[int, str]:\n'
+    '    def run_fixture(\n        self,\n        test_source: str,\n        threshold: int,\n        task: str = ":fakes:pitest",\n    ) -> tuple[int, str]:\n'
 )
 
 

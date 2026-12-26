@@ -40,5 +40,6 @@ internal fun typeOf(value: Any?): String =
         Sentinel.Delete -> "delete"
         is Sentinel.ArrayUnion -> "arrayUnion"
         is Sentinel.ArrayRemove -> "arrayRemove"
+        emptyMap<String, Any?>() -> "emptyMap"
         else -> error("no shape type for ${value::class.simpleName}")
     }

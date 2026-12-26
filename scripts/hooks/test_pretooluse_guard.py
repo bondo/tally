@@ -28,7 +28,9 @@ def guard(tool: str, tool_input: dict[str, Any], cwd: str, env: dict[str, str] |
     return subprocess.run(
         [sys.executable, "-I", GUARD],
         input=json.dumps({"tool_name": tool, "tool_input": tool_input, "cwd": cwd}),
-        capture_output=True, text=True, env=clean_env(env),
+        capture_output=True,
+        text=True,
+        env=clean_env(env),
     )
 
 
@@ -69,20 +71,41 @@ class Guard(unittest.TestCase):
 
     def test_allows_normal_git(self) -> None:
         self.dirty(False)
-        for c in ["git status", "git commit -m x", "git push -u origin work", "git push --force-with-lease origin work",
-                  "git log --oneline | head", "git reset --hard HEAD~1", "git diff -n"]:
+        for c in [
+            "git status",
+            "git commit -m x",
+            "git push -u origin work",
+            "git push --force-with-lease origin work",
+            "git log --oneline | head",
+            "git reset --hard HEAD~1",
+            "git diff -n",
+        ]:
             self.assertEqual(self.bash(c), 0, c)
 
     def test_denies_no_verify(self) -> None:
-        for c in ["git commit --no-verify -m x", "git commit -n -m x", "git commit -an -m x", "git push --no-verify",
-                  "git -c core.hooksPath=/dev/null commit -m x", "git config core.hooksPath /x",
-                  "cd /tmp && git commit --no-verify"]:
+        for c in [
+            "git commit --no-verify -m x",
+            "git commit -n -m x",
+            "git commit -an -m x",
+            "git push --no-verify",
+            "git -c core.hooksPath=/dev/null commit -m x",
+            "git config core.hooksPath /x",
+            "cd /tmp && git commit --no-verify",
+        ]:
             self.assertEqual(self.bash(c), 2, c)
 
     def test_denies_force_and_main(self) -> None:
-        for c in ["git push --force", "git push -f origin work", "git push origin +work", "git push origin HEAD:main",
-                  "git push origin main", "git push origin refs/heads/main", "git push --delete origin main",
-                  "git push --all", "git push origin :main"]:
+        for c in [
+            "git push --force",
+            "git push -f origin work",
+            "git push origin +work",
+            "git push origin HEAD:main",
+            "git push origin main",
+            "git push origin refs/heads/main",
+            "git push --delete origin main",
+            "git push --all",
+            "git push origin :main",
+        ]:
             self.assertEqual(self.bash(c), 2, c)
 
     def test_denies_bare_push_on_main(self) -> None:
@@ -91,8 +114,17 @@ class Guard(unittest.TestCase):
         self.assertEqual(run("Bash", {"command": "git push"}, d), 2)
 
     def test_destructive_only_when_dirty(self) -> None:
-        cmds = ["git reset --hard", "git checkout .", "git checkout -- a", "git checkout -f x", "git restore a", "git clean -fd",
-                "git stash", "git stash -u", "git switch -f x"]
+        cmds = [
+            "git reset --hard",
+            "git checkout .",
+            "git checkout -- a",
+            "git checkout -f x",
+            "git restore a",
+            "git clean -fd",
+            "git stash",
+            "git stash -u",
+            "git switch -f x",
+        ]
         self.dirty(True)
         for c in cmds:
             self.assertEqual(self.bash(c), 2, c)
@@ -110,18 +142,37 @@ class Guard(unittest.TestCase):
 
     def test_evasions(self) -> None:
         self.dirty(True)
-        for c in ["bash -c 'git reset --hard'", "FOO=1 git reset --hard", "env git reset --hard", "true; git reset --hard",
-                  "git -C . reset --hard", "git reset --hard && echo hi", "sudo git reset --hard",
-                  "git 'reset --hard", "echo $(git reset --hard)"]:
+        for c in [
+            "bash -c 'git reset --hard'",
+            "FOO=1 git reset --hard",
+            "env git reset --hard",
+            "true; git reset --hard",
+            "git -C . reset --hard",
+            "git reset --hard && echo hi",
+            "sudo git reset --hard",
+            "git 'reset --hard",
+            "echo $(git reset --hard)",
+        ]:
             self.assertEqual(self.bash(c), 2, c)
         self.dirty(False)
 
     def test_process_files(self) -> None:
         for t in ["Edit", "Write"]:
-            for p in ["CLAUDE.md", "REVIEW.md", "agents/roles.yaml", ".claude/settings.json", ".github/workflows/ci.yml",
-                      "scripts/guards.sh", "scripts/hooks/pretooluse_guard.py", "scripts/merge_ready.py", "scripts/test_merge_ready.py", "scripts/repo_slug.py",
-                      "scripts/test_process_docs.py",
-                      "sub/../CLAUDE.md", os.path.join(self.d, "CLAUDE.md")]:
+            for p in [
+                "CLAUDE.md",
+                "REVIEW.md",
+                "agents/roles.yaml",
+                ".claude/settings.json",
+                ".github/workflows/ci.yml",
+                "scripts/guards.sh",
+                "scripts/hooks/pretooluse_guard.py",
+                "scripts/merge_ready.py",
+                "scripts/test_merge_ready.py",
+                "scripts/repo_slug.py",
+                "scripts/test_process_docs.py",
+                "sub/../CLAUDE.md",
+                os.path.join(self.d, "CLAUDE.md"),
+            ]:
                 self.assertEqual(run(t, {"file_path": p}, self.d), 2, (t, p))
             for p in ["README.md", "app/src/Main.kt", "docs/PLAN.md", "scripts/verify.sh", "/tmp/x"]:
                 self.assertEqual(run(t, {"file_path": p}, self.d), 0, (t, p))
@@ -136,8 +187,13 @@ class Guard(unittest.TestCase):
             for c in (f"sed -i s/600/6000/ {p}", f"echo x >> {p}", f"cp /tmp/x {p}", f"rm -f {p}"):
                 self.assertEqual(self.bash(c), 2, c)
                 self.assertEqual(self.bash(c, env=TOOLING), 0, c)
-        for c in ("python3 -I scripts/pr_size.py --foreign", "python3 -I scripts/test_pr_size.py", "cat scripts/pr_size.py",
-                  "echo x > scripts/xpr_size.py", "echo x > scripts/pr_size.py.md"):
+        for c in (
+            "python3 -I scripts/pr_size.py --foreign",
+            "python3 -I scripts/test_pr_size.py",
+            "cat scripts/pr_size.py",
+            "echo x > scripts/xpr_size.py",
+            "echo x > scripts/pr_size.py.md",
+        ):
             self.assertEqual(self.bash(c), 0, c)
 
     def test_tooling_flag_allows_edits(self) -> None:
@@ -145,8 +201,14 @@ class Guard(unittest.TestCase):
         self.assertEqual(self.bash("sed -i s/a/b/ CLAUDE.md", env=TOOLING), 0)
 
     def test_bash_writes_to_process_files(self) -> None:
-        for c in ["sed -i s/a/b/ CLAUDE.md", "echo x > .claude/settings.json", "cp x agents/roles.yaml", "rm -rf .github",
-                  "tee REVIEW.md < x", "git checkout origin/main -- CLAUDE.md"]:
+        for c in [
+            "sed -i s/a/b/ CLAUDE.md",
+            "echo x > .claude/settings.json",
+            "cp x agents/roles.yaml",
+            "rm -rf .github",
+            "tee REVIEW.md < x",
+            "git checkout origin/main -- CLAUDE.md",
+        ]:
             self.assertEqual(self.bash(c), 2, c)
         for c in ["cat CLAUDE.md", "grep -n x REVIEW.md", "ls .claude", "git log -- agents/"]:
             self.assertEqual(self.bash(c), 0, c)
@@ -154,21 +216,44 @@ class Guard(unittest.TestCase):
     def test_m011_harmless_mentions_are_allowed(self) -> None:
         """M0-11 item 5: a harmless command that merely names a protected path, or says git inside quotes or a heredoc."""
         self.dirty(False)
-        for c in ["ls .github", "wc -l REVIEW.md", "find .github -name '*.yml'", "tar czf /tmp/a.tgz agents/", "diff REVIEW.md /tmp/x",
-                  "cp REVIEW.md /tmp/x", "echo x > /tmp/CLAUDE.md", "echo x | tee /tmp/REVIEW.md", "git add CLAUDE.md",
-                  "git commit -m 'edit REVIEW.md and git push rules'", "echo 'use git push --force on main'", "grep -rn 'git stash' docs/",
-                  "cat <<'EOF' > /tmp/n.md\nit's the git workflow, \"unbalanced\nEOF",
-                  "git commit -m \"$(cat <<'EOF'\nUpdate REVIEW.md (git push rules)\nEOF\n)\"",
-                  "cd agents && ls", "for f in agents/prompts/*.md; do wc -l \"$f\"; done"]:
+        for c in [
+            "ls .github",
+            "wc -l REVIEW.md",
+            "find .github -name '*.yml'",
+            "tar czf /tmp/a.tgz agents/",
+            "diff REVIEW.md /tmp/x",
+            "cp REVIEW.md /tmp/x",
+            "echo x > /tmp/CLAUDE.md",
+            "echo x | tee /tmp/REVIEW.md",
+            "git add CLAUDE.md",
+            "git commit -m 'edit REVIEW.md and git push rules'",
+            "echo 'use git push --force on main'",
+            "grep -rn 'git stash' docs/",
+            "cat <<'EOF' > /tmp/n.md\nit's the git workflow, \"unbalanced\nEOF",
+            "git commit -m \"$(cat <<'EOF'\nUpdate REVIEW.md (git push rules)\nEOF\n)\"",
+            "cd agents && ls",
+            'for f in agents/prompts/*.md; do wc -l "$f"; done',
+        ]:
             self.assertEqual(self.bash(c), 0, c)
 
     def test_m011_harmful_forms_stay_blocked(self) -> None:
         """The same paths and words, used to write or to run a forbidden git command, are still denied."""
         self.dirty(False)
-        for c in ["perl -pi -e s/a/b/ REVIEW.md", "sed -i.bak s/a/b/ agents/prompts/reviewer.md", "dd if=/tmp/x of=CLAUDE.md",
-                  "echo x >> agents/roles.yaml", "bash -c 'echo x > REVIEW.md'", "cd agents && echo x > roles.yaml", "cd .github && touch x",
-                  "ln -sf /tmp/x CLAUDE.md", "git checkout main -- REVIEW.md", "git restore REVIEW.md",
-                  "python3 -c \"open('REVIEW.md','w').write('x')\"", "git push --force origin work", "git commit --no-verify -m x"]:
+        for c in [
+            "perl -pi -e s/a/b/ REVIEW.md",
+            "sed -i.bak s/a/b/ agents/prompts/reviewer.md",
+            "dd if=/tmp/x of=CLAUDE.md",
+            "echo x >> agents/roles.yaml",
+            "bash -c 'echo x > REVIEW.md'",
+            "cd agents && echo x > roles.yaml",
+            "cd .github && touch x",
+            "ln -sf /tmp/x CLAUDE.md",
+            "git checkout main -- REVIEW.md",
+            "git restore REVIEW.md",
+            "python3 -c \"open('REVIEW.md','w').write('x')\"",
+            "git push --force origin work",
+            "git commit --no-verify -m x",
+        ]:
             self.assertEqual(self.bash(c), 2, c)
 
     def test_other_tools_and_garbage(self) -> None:
@@ -193,17 +278,31 @@ class TaskNames(unittest.TestCase):
         return run("Bash", {"command": "sed -i s/a/b/ CLAUDE.md"}, self.d, env)
 
     def test_tooling_sessions(self) -> None:
-        for env in ({"TALLY_TASK": "tooling"}, {"TALLY_TASK": "tooling", "LISTICLES_TASK": "tooling"},
-                    {"TALLY_TASK": "tooling", "LISTICLES_TASK": "normal"}, {"TALLY_TASK": "tooling", "LISTICLES_TASK": ""}):
+        for env in (
+            {"TALLY_TASK": "tooling"},
+            {"TALLY_TASK": "tooling", "LISTICLES_TASK": "tooling"},
+            {"TALLY_TASK": "tooling", "LISTICLES_TASK": "normal"},
+            {"TALLY_TASK": "tooling", "LISTICLES_TASK": ""},
+        ):
             with self.subTest(env=env):
                 self.assertEqual(self.edit(env).returncode, 0)
                 self.assertEqual(self.bash(env), 0)
 
     def test_other_sessions(self) -> None:
-        for env in ({}, {"LISTICLES_TASK": "tooling"}, {"TALLY_TASK": "", "LISTICLES_TASK": "tooling"},
-                    {"TALLY_TASK": "normal", "LISTICLES_TASK": "tooling"}, {"TALLY_TASK": "normal"}, {"LISTICLES_TASK": "normal"},
-                    {"TALLY_TASK": "Tooling"}, {"TALLY_TASK": "tooling "}, {"TALLY_TASK": " ", "LISTICLES_TASK": "tooling"},
-                    {"TALLY_TASK": ""}, {"TALLY_TASK_X": "tooling"}, {"TALLY_TASKS": "tooling"}):
+        for env in (
+            {},
+            {"LISTICLES_TASK": "tooling"},
+            {"TALLY_TASK": "", "LISTICLES_TASK": "tooling"},
+            {"TALLY_TASK": "normal", "LISTICLES_TASK": "tooling"},
+            {"TALLY_TASK": "normal"},
+            {"LISTICLES_TASK": "normal"},
+            {"TALLY_TASK": "Tooling"},
+            {"TALLY_TASK": "tooling "},
+            {"TALLY_TASK": " ", "LISTICLES_TASK": "tooling"},
+            {"TALLY_TASK": ""},
+            {"TALLY_TASK_X": "tooling"},
+            {"TALLY_TASKS": "tooling"},
+        ):
             with self.subTest(env=env):
                 self.assertEqual(self.edit(env).returncode, 2)
                 self.assertEqual(self.bash(env), 2)
