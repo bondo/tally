@@ -1,6 +1,10 @@
 package dk.bjarkebjarke.tally.data.list
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.google.android.gms.tasks.Task
+import com.google.android.gms.tasks.Tasks
+import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.FirebaseEmulator
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest
@@ -32,6 +36,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 // trace: M2-324 SYNC-02.6 LIST-04.1 LIST-01.8
+// trace: M2-371 SYNC-02.6 LIST-04.1
 
 /**
  * Finding 7 of the review of refused changes, on the emulators: Ann deletes a list offline, rules that refuse it are
@@ -46,12 +51,16 @@ class ListDeleteRefusedEmulatorTest {
 
     /** Runs at each of the delete's steps, with how often it was reached. */
     private var atStep: suspend (PassStep, Int) -> Unit = { _, _ -> }
-    private val lists by lazy {
-        FirestoreLists(on.session, on.auth, FirestoreCurrentMembership(on.session, on.auth)) { step ->
-            steps += step
-            atStep(step, steps.count { it == step })
-        }
+    private val after: suspend (PassStep) -> Unit = { step ->
+        steps += step
+        atStep(step, steps.count { it == step })
     }
+    private val lists by lazy {
+        FirestoreLists(on.session, on.auth, FirestoreCurrentMembership(on.session, on.auth), afterStep = after)
+    }
+
+    /** How often a delete of [deletedReading] read the list after a denial. */
+    private var reads = 0
     private val db get() = on.session.firestore()
 
     @Before
@@ -155,6 +164,91 @@ class ListDeleteRefusedEmulatorTest {
             assertEquals(List(refusal) { listOf(PassStep.FLAG, PassStep.REFUSED) }.flatten(), steps)
             assertEquals(emptyList<ItemDenial>(), told)
         }
+
+    @Test // M2-371: the connection drops as the second refusal is checked, and comes back
+    fun aDeleteRefusedTwiceIsToldOfThoughTheConnectionDroppedDuringTheCheck() =
+        offline { id ->
+            assertEquals(ListDeletion.Failed, deletedReading(id) { if (it == 2) cut() else null })
+            assertEquals(listOf(PassStep.FLAG, PassStep.REFUSED, PassStep.FLAG, PassStep.REFUSED), steps)
+            assertEquals(listOf(ItemDenial(id, null, DeniedWrite.Rejected)), told)
+            assertEquals(3, reads)
+            assertEquals(true, shows(id))
+        }
+
+    @Test // M2-371: as the first one is checked, and the rules allow the delete by then
+    fun aDeleteRefusedOnceIsSentAgainThoughTheConnectionDroppedDuringTheCheck() =
+        offline { id ->
+            val dropped = { FirebaseEmulator.restoreProjectRules().let { cut() } }
+            assertEquals(ListDeletion.Deleted, deletedReading(id) { if (it == 1) dropped() else null })
+            assertEquals(listOf(PassStep.FLAG, PassStep.REFUSED, PassStep.FLAG, PassStep.READ), steps)
+            assertEquals(emptyList<ItemDenial>(), told)
+            assertEquals(false, EmulatorAdminReads.exists("lists/$id"))
+        }
+
+    @Test // M2-371: nothing is known of the list then, so the delete is not sent again
+    fun aRefusedDeleteWhoseChecksAllFailWithoutADenialIsToldOfAsNotSaved() =
+        offline { id ->
+            assertEquals(ListDeletion.Failed, deletedReading(id) { failed() })
+            assertEquals(listOf(PassStep.FLAG, PassStep.REFUSED), steps)
+            assertEquals(listOf(ItemDenial(id, null, DeniedWrite.Rejected)), told)
+            assertEquals(READ_TRIES, reads)
+        }
+
+    @Test // M2-371
+    fun aRefusedDeleteIsNotCheckedAgainForAUserSignedOutSinceTheConnectionDropped() =
+        offline { id ->
+            val ended = deletedReading(id) { failed().also { on.auth.signOut() } }
+            assertEquals(ListDeletion.Left, ended)
+            assertEquals(listOf(PassStep.FLAG), steps)
+            assertEquals(emptyList<ItemDenial>(), told)
+            assertEquals(1, reads)
+        }
+
+    @Test // M2-371: another phone flagged the list meanwhile, so the refused delete goes on as that one
+    fun aRefusedDeleteOfAListAnotherPhoneIsDeletingFinishesThatDelete() =
+        offline { id ->
+            EmulatorRest.commitAsAdmin(update("lists/$id", "deleting" to JSONObject().put("booleanValue", true)))
+            val ended = deletedReading(id) { FirebaseEmulator.restoreProjectRules().let { null } }
+            assertEquals(ListDeletion.Deleted, ended)
+            assertEquals(listOf(PassStep.FLAG, PassStep.READ), steps)
+            assertEquals(emptyList<ItemDenial>(), told)
+            assertEquals(false, EmulatorAdminReads.exists("lists/$id"))
+        }
+
+    // M2-371: the server holds the flag here, so the delete is not refused: the next start ends it.
+    @Test
+    fun aDeleteWhoseFlagWasTakenIsLeftUntoldWhenTheConnectionDropsAsADeniedStepIsChecked() =
+        offline { id ->
+            atStep = { step, _ ->
+                if (step == PassStep.FLAG) db.enableNetwork().await()
+                if (step == PassStep.READ) FirebaseEmulator.loadWritesDeniedRules()
+            }
+            assertEquals(ListDeletion.Left, deletedReading(id) { failed() })
+            assertEquals(listOf(PassStep.FLAG, PassStep.READ), steps)
+            assertEquals(emptyList<ItemDenial>(), told)
+            assertEquals(1, reads)
+        }
+
+    /** As [deleted], but the [reads]th read of the list after a denial answers what [answer] says, if not null. */
+    private suspend fun deletedReading(
+        id: String,
+        answer: (Int) -> Task<DocumentSnapshot>?,
+    ): ListDeletion {
+        val list = on.session.list(id)
+        val read = { answer(++reads) ?: list.get(Source.SERVER) }
+        val uid = checkNotNull(on.auth.currentUser).uid
+        return withTimeout(WAIT_MS) { ListDelete(list, uid, on.session, on.auth, after, read).run() }.also { yield() }
+    }
+
+    /** A read that failed as with no connection. */
+    private fun failed(): Task<DocumentSnapshot> = Tasks.forException(NewListItemsEmulatorTest.OFFLINE)
+
+    /** The connection drops, so the read that follows fails; it is back once that one has failed. */
+    private fun cut(): Task<DocumentSnapshot> {
+        val phone = db
+        phone.disableNetwork()
+        return phone.document("lists/none").get(Source.SERVER).addOnCompleteListener { phone.enableNetwork() }
+    }
 
     /** Whether the overview has the list [id], once the server has answered it. */
     private suspend fun shows(id: String): Boolean =

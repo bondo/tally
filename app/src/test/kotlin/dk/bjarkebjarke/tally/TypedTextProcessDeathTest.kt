@@ -27,8 +27,11 @@ import dk.bjarkebjarke.tally.testing.NothingToClear
 import dk.bjarkebjarke.tally.totp.TotpEnrolViewModel
 import dk.bjarkebjarke.tally.totp.TotpTurnOffViewModel
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -58,8 +61,13 @@ class TypedTextProcessDeathTest {
     @Before
     fun mainDispatcher() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
+    private val screen = CoroutineScope(UnconfinedTestDispatcher())
+
     @After
-    fun resetDispatcher() = Dispatchers.resetMain()
+    fun resetDispatcher() {
+        screen.cancel()
+        Dispatchers.resetMain()
+    }
 
     private fun account() = PasswordAccount(connectivity, authentication, NothingToClear) { 0L }
 
@@ -67,7 +75,9 @@ class TypedTextProcessDeathTest {
 
     private fun reset() = ResetPasswordViewModel(account(), session, handle)
 
-    private fun yourName() = YourNameViewModel(profiles, connectivity, handle)
+    /** Its state is collected, as the root does. */
+    private fun yourName() =
+        YourNameViewModel(profiles, connectivity, handle).also { screen.launch { it.uiState.collect {} } }
 
     private fun rename() = RenameListViewModel(lists, session, handle)
 

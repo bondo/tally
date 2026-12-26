@@ -43,10 +43,12 @@ fun HomeScreenNoOps(
     onRetry: () -> Unit = {},
     onShowType: (ListTypeFilter) -> Unit = {},
     heard: Heard = Heard(),
+    onOpenArchive: () -> Unit = {},
 ) = HomeScreen(
     ListsActions(onCreateList, onSort, onRetry, onShowType, {}, heard),
     onOpenList,
     onHousehold,
+    onOpenArchive,
     modifier,
     state,
     avatarInitial,

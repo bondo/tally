@@ -42,7 +42,6 @@ import dk.bjarkebjarke.tally.start.NameStepScreen
 import dk.bjarkebjarke.tally.start.NameStepUiState
 import dk.bjarkebjarke.tally.start.StartUiState
 import dk.bjarkebjarke.tally.start.StartViewModel
-import dk.bjarkebjarke.tally.update.UpdateScreen
 import kotlinx.coroutines.flow.first
 
 /** Account as the app hosts it: its Back and what its rows open (Change password, two-step, household). */
@@ -168,15 +167,13 @@ fun TallyApp(
                 // M2-30.4: the list just created, open above the home (its screen is M2-31's; a stub until then).
                 var openedList by rememberSaveable(state.route) { mutableStateOf<String?>(null) }
 
-                fun close(screen: Opened) {
-                    if (opened == screen) opened = screen.back
-                }
+                val close = { screen: Opened -> if (opened == screen) opened = screen.back }
+                val open = { screen: Opened -> opened = screen }
+                val show = { id: String -> openedList = id }
                 val invite = pendingInvite?.takeIf { state.route is StartStep.Home }
-                val backStack = backStackOf(state.route, account != null, opened, openedList, invite)
-                val transfer = state.transferFirst && state.route is StartStep.Home
-                if (transfer) TransferFirstAfterResume(onDismissTransferFirst) { opened = Opened.Household }
+                TransferFirstAfterResume(state, onDismissTransferFirst) { open(Opened.Household) }
                 NavDisplay(
-                    backStack = backStack,
+                    backStack = backStackOf(state.route, account != null, opened, openedList, invite),
                     onBack = {
                         when {
                             invite != null -> onInviteClose()
@@ -186,10 +183,7 @@ fun TallyApp(
                     },
                     entryProvider =
                         entryProvider {
-                            entry<StartStep.Update> { UpdateScreen() }
-                            entry<StartStep.SignIn> { signIn() }
-                            entry<StartStep.VerifyEmail> { verifyEmail() }
-                            entry<StartStep.EnterName> { enterName() }
+                            gateEntries(signIn, verifyEmail, enterName)
                             entry<StartStep.Notice> { key ->
                                 ReportShown(listsActions.onShown)
                                 NoticeOverHome(key.notice, lists, avatarInitial(), account != null, onAcknowledgeNotice)
@@ -200,9 +194,9 @@ fun TallyApp(
                                     lists,
                                     listsActions,
                                     avatarInitial(),
-                                    onOpenList = { id -> openedList = id },
-                                    onHousehold = { opened = Opened.Household },
-                                    onAccount = account?.let { { opened = Opened.Account } },
+                                    onOpenList = show,
+                                    hasAccount = account != null,
+                                    onOpen = open,
                                     homeNotice = homeNotice,
                                     createList = createList,
                                 )
@@ -210,9 +204,7 @@ fun TallyApp(
                             entry<OpenListKey> { key -> openList(key.id) { openedList = null } }
                             entry<HouseholdKey> { household { close(Opened.Household) } }
                             entry<JoinKey> { key -> join(key.code, onInviteClose) }
-                            entry<AccountKey> {
-                                AccountEntry(account, { close(Opened.Account) }) { screen -> opened = screen }
-                            }
+                            entry<AccountKey> { AccountEntry(account, { close(Opened.Account) }, open) }
                             entry<ChangePasswordKey> { changePassword { close(Opened.ChangePassword) } }
                             entry<TotpEnrolKey> { totpEnrol { close(Opened.TotpEnrol) } }
                         },
@@ -292,8 +284,8 @@ private fun HomeEntry(
     actions: ListsActions,
     avatarInitial: String,
     onOpenList: (String) -> Unit,
-    onHousehold: () -> Unit,
-    onAccount: (() -> Unit)?,
+    hasAccount: Boolean,
+    onOpen: (Opened) -> Unit,
     homeNotice: HomeNotice?,
     createList: @Composable (onCreated: (String) -> Unit) -> Unit,
 ) {
@@ -303,9 +295,10 @@ private fun HomeEntry(
         state = heldListRows(lists),
         actions = actions,
         onOpenList = onOpenList,
-        onHousehold = onHousehold,
+        onHousehold = { onOpen(Opened.Household) },
+        onOpenArchive = {}, // the Archived screen is M2-199.3.2's
         avatarInitial = avatarInitial,
-        onAccount = onAccount,
+        onAccount = if (hasAccount) ({ onOpen(Opened.Account) }) else null,
         notice = homeNotice,
     )
     createList(onOpenList)
@@ -325,18 +318,24 @@ private fun NoticeOverHome(
         actions = ListsActions({}, {}, {}, {}, {}),
         onOpenList = {},
         onHousehold = {},
+        onOpenArchive = {},
         avatarInitial = avatarInitial,
         onAccount = if (hasAccount) ({}) else null,
     )
     HouseholdNoticeDialog(notice) { onAcknowledge(notice) }
 }
 
-/** Wireframe 38 after the start's finish of a deletion (M1-32.8); Go to household opens it over the home. */
+/**
+ * Wireframe 38 after the start's finish of a deletion (M1-32.8), only when [state] asks for it and only on the home; Go
+ * to household opens the household screen over the home.
+ */
 @Composable
 private fun TransferFirstAfterResume(
+    state: StartUiState.Ready,
     onDismiss: () -> Unit,
     onHousehold: () -> Unit,
 ) {
+    if (!state.transferFirst || state.route !is StartStep.Home) return
     val actions =
         DeleteAccountActions(onDismiss, {}, {}, {}, {}) {
             onDismiss()

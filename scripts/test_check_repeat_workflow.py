@@ -11,6 +11,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check_repeat_workflow as c  # noqa: E402  # justified: must follow the sys.path insert above
+import repeat_tests  # noqa: E402  # justified: must follow the sys.path insert above
 
 ROOT = Path(__file__).resolve().parent.parent
 WORKFLOW = ".github/workflows/repeat-tests.yml"
@@ -63,9 +64,9 @@ class Checker(unittest.TestCase):
     def test_the_repeats_have_an_upper_limit_checked_before_the_build(self) -> None:
         self.assertReported(self.mutated("run: python3 -I scripts/repeat_tests.py check", "run: true"), "upper limit")
         self.assertReported(self.mutated("REPEATS: ${{ inputs.repeats }}", "REPEATS: ${{ inputs.repeats }}0"), "upper limit")
-        limit = c.repeat_tests.MAX_REPEATS
-        self.addCleanup(setattr, c.repeat_tests, "MAX_REPEATS", limit)
-        c.repeat_tests.MAX_REPEATS = 100_000
+        limit = repeat_tests.MAX_REPEATS
+        self.addCleanup(setattr, repeat_tests, "MAX_REPEATS", limit)
+        repeat_tests.MAX_REPEATS = 100_000
         self.assertReported(c.problems(ROOT), "upper limit")
 
     def test_the_matrix_cannot_grow(self) -> None:
