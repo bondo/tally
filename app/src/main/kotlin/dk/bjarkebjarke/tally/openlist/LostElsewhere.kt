@@ -49,8 +49,7 @@ internal class LostElsewhere(
 
     /**
      * The lists whose loss needs no message (any more). A change needs the list open, so a loss after the next
-     * [opened] is a new one, also for the next user. True while its message still waits: cut off, the loss is told of
-     * again with the next change that is denied (M2-213.4).
+     * [opened] is a new one, also for the next user. True while its message waits: cut off, the next denial says it.
      */
     private val known = mutableMapOf<String, Boolean>()
 
@@ -102,20 +101,11 @@ internal class LostElsewhere(
                 it.notice == notice ||
                     (notice is OpenListNotice.ChangesDropped && it.notice is OpenListNotice.ChangesDropped)
             }
-        val counted = (same?.notice as? OpenListNotice.ChangesDropped)?.count
-        when {
-            same == null -> {
-                waiting.update { it.withNew(entry(notice, onShown)) }
-            }
-
-            notice !is OpenListNotice.ChangesDropped || counted == null -> {
-                same.join(onShown)
-            }
-
-            else -> {
-                val more = entry(notice.copy(count = counted + notice.count), same.onOver).also { it.join(onShown) }
-                waiting.update { now -> now.map { if (it == same) more else it } }
-            }
+        if (same == null) return waiting.update { it.withNew(entry(notice, onShown)) }
+        same.join(onShown)
+        if (notice is OpenListNotice.ChangesDropped && same.notice is OpenListNotice.ChangesDropped) {
+            val more = entry(notice.copy(count = same.notice.count + notice.count), same.onOver)
+            waiting.update { now -> now.map { if (it == same) more else it } }
         }
     }
 

@@ -243,25 +243,22 @@ class HomeNoticeTest {
 
     // trace: M2-213.4.1 SYNC-02.5
     @Test
-    fun aListWhoseLossWasCutOffIsToldOfAgainByItsNextRefusedChangeUnlessItWasDeletedHere() =
+    fun aListWhoseLossWasCutOffIsToldOfAgainAndOneToldOfOrDeletedHereIsNot() =
         runTest {
-            openList()
+            val sam = me.user
             model.elsewhere.deletedHere("l2")
-            items.seed(list().copy(deleting = true))
-            model.close()
-            home() shouldBe OpenListNotice.ListGone
+            refused(DeniedWrite.AccessLost, "cut off")
             me.user = null // a failed read of the membership gives null too
-            me.user = CurrentUser("sam", "h1")
-            refused(DeniedWrite.AccessLost, "deleted here", "l2")
-            home() to forgotten shouldBe (null to listOf("deleted here"))
-            refused(DeniedWrite.AccessLost, "a")
-            home() to forgotten.size shouldBe (OpenListNotice.ListGone to 1)
-            next() to forgotten.drop(1) shouldBe (null to listOf("a"))
-            refused(DeniedWrite.Rejected, "b", "l3")
+            me.user = sam
+            refused(DeniedWrite.AccessLost, "a", "l2")
+            refused(DeniedWrite.AccessLost, "b")
+            home() to forgotten shouldBe (OpenListNotice.ListGone to listOf("a"))
+            next()
+            refused(DeniedWrite.Rejected, "cut off", "l3")
             me.user = null
-            me.user = CurrentUser("sam", "h1")
-            refused(DeniedWrite.AccessLost, "c") // that message was shown to its end
-            home() to forgotten.drop(2) shouldBe (null to listOf("c"))
+            me.user = sam
+            refused(DeniedWrite.AccessLost, "c")
+            home() to forgotten shouldBe (null to listOf("a", "b", "c"))
         }
 
     @Test

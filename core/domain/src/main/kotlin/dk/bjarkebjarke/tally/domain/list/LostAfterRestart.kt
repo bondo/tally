@@ -92,9 +92,8 @@ class LostAfterRestart(
 
     /**
      * Checks once, each try waiting for the network (M2-213.4): [ServerCopy.sent] does not, with nothing left to send,
-     * and then a loss known already is told of without one.
-     * What the server did not answer for in all tries stays for the next start. Accepted: on a network that Android
-     * does not validate no try is made, and what one try found waits with the rest when the network goes.
+     * and a known loss is then told of offline. What the server did not answer for in all tries stays for the next
+     * start. Accepted: on a network that Android does not validate no try is made, and what one try found waits too.
      */
     suspend fun run() {
         val left = record.left()
