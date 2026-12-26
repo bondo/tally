@@ -7052,13 +7052,13 @@ notes = "Part 2 of M2-360. When the end of a flow test times out again, its mess
 id = "M2-360.2"
 title = "Find why Firestore's connect goes unanswered after a network change (#1651)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 issue = 1651
 risk = "normal"
 risk_class = "B"
 depends_on = ["M2-360.1"]
-notes = "M2-360.1 removed the trigger from the app's flow tests only. Open: why the connect stays in SYN_SENT (comment 8095521605 on #1651; printing its local port would test the guess there); whether a phone that changes network just before a sign-out stays on Account for about a minute (not tested); and the real cut that :processdeath keeps"
+notes = "Found (PR 1716, packet captures of run 52016737116): in this emulator a network cut leaves connections that are never closed (no FIN or RST), and a later connect that takes the same local port to the same emulator port can get no answer and never reaches the runner. All 9 unanswered connects of the run were on such a pair (9 of 36 such reuses, 0 of 8147 other connects). Read from that, not from the emulator's source: its network layer still holds the old connection. No app change: the app's flow tests no longer cut the network (M2-360.1). :processdeath keeps its real cut, so a later connect on that emulator can still hang; that run failed 3 times this way in :processdeath. Not tested: whether a real phone and server can do the same, and so whether a phone that changes network just before a sign-out waits about a minute"
 
 [[task]]
 id = "M2-370"
