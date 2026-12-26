@@ -38,6 +38,7 @@ import java.util.UUID
 // trace: M1-121 AUTH-11.1
 // trace: M1-130 AUTH-10.3
 // trace: M2-49.5.6.1 AUTH-04.4
+// trace: M2-368 AUTH-05.8 AUTH-06.8
 
 /**
  * M1-121: email and password (M1.md, M1-15), and M1-129 the email-verified gate, against the Auth emulator with email
@@ -123,6 +124,44 @@ class PasswordEmulatorTest {
                 )
                 assertEquals(emptyList<String>(), AuthEmulator.oobCodes(email, VERIFY))
             }
+        }
+
+    /**
+     * AUTH-05.8: the answer of the first sign-up was lost, so the account is there and no email went out. Create
+     * account again with the same password signs in to it and sends the one email.
+     */
+    @Test
+    fun aSignUpWhoseAnswerWasLostSignsInAndSendsOneEmail() =
+        emulatorTest {
+            val email = email("lost")
+            auth.createUserWithEmailAndPassword(email, PASSWORD).await()
+            val uid = checkNotNull(auth.currentUser).uid
+            auth.signOut()
+
+            assertEquals(SignUpResult.CheckYourEmail, account.createAccount(email, PASSWORD) {})
+
+            assertEquals(uid, auth.currentUser?.uid)
+            assertEquals(1, AuthEmulator.oobCodes(email, VERIFY).size)
+        }
+
+    /** AUTH-05.8: sign out and create again signs in; an email goes out only while the account is not verified. */
+    @Test
+    fun creatingAgainAfterASignOutSignsInAndAVerifiedAccountGetsNoEmail() =
+        emulatorTest {
+            val email = email("again")
+            assertEquals(SignUpResult.CheckYourEmail, account.createAccount(email, PASSWORD) {})
+            val uid = checkNotNull(auth.currentUser).uid
+            auth.signOut()
+
+            assertEquals(SignUpResult.CheckYourEmail, account.createAccount(email, PASSWORD) {})
+            assertEquals(uid, auth.currentUser?.uid)
+            assertEquals(2, AuthEmulator.oobCodes(email, VERIFY).size)
+
+            AuthEmulator.openVerificationLink(AuthEmulator.oobCodes(email, VERIFY).last())
+            auth.signOut()
+            assertEquals(SignUpResult.SignedIn, account.createAccount(email, PASSWORD) {})
+            assertEquals(uid, auth.currentUser?.uid)
+            assertEquals(2, AuthEmulator.oobCodes(email, VERIFY).size)
         }
 
     /** OQ-34(c), AUTH-10: one `INVALID_LOGIN_CREDENTIALS` whatever is wrong; a disabled account answers the same

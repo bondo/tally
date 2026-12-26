@@ -50,7 +50,8 @@ const val VERIFY_EMAIL_TAG = "verify_email"
 
 /**
  * The check your email screen: [viewModel]'s state on the stateless [VerifyEmailScreen]. [email] overrides the
- * signed-in address, for the sign-up of an email that has an account, where nobody is signed in (R3-01);
+ * signed-in address, for the sign-up of an email that has an account with another password, where nobody is signed in
+ * (R3-01);
  * [onSignedOut] runs when "Sign out" is tapped, before the sign-out itself.
  */
 @Composable

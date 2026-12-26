@@ -72,7 +72,7 @@ private suspend fun <R> answers(
 /** M1-15 (AUTH-05..08, AUTH-10) with a fake Firebase: no answer tells whether an email has an account. */
 class PasswordAccountTest :
     FunSpec({
-        test("AUTH-10, R3-01: only a new account saves the name (R1-02) and gets an email") {
+        test("AUTH-10, R3-01: with a refused sign-in, only a new account saves the name (R1-02) and gets an email") {
             PasswordAnswer.entries.forEach { sent ->
                 val firebase = FakePasswordAuthentication(verificationAnswer = sent)
                 firebase.account().createAccount(EMAIL, PASSWORD) { firebase.steps += "saveName" } shouldBe
@@ -97,7 +97,7 @@ class PasswordAccountTest :
             )
             val tried = listOf("createUser", "signIn")
             val named = tried + "saveName true"
-            val sent = tried + listOf("useAppLanguage", "sendEmailVerification", "saveName true")
+            val sent = tried + listOf("saveName true", "useAppLanguage", "sendEmailVerification")
             val rows =
                 PasswordAnswer.entries.flatMap { answer ->
                     listOf(true, false).map { verified ->
@@ -148,10 +148,12 @@ class PasswordAccountTest :
                     val account = firebase.account()
                     account.createAccount(EMAIL, PASSWORD) {} shouldBe SignUpResult.CheckYourEmail
                     firebase.verificationAnswer = PasswordAnswer.Done
-                    val uncounted = sent == PasswordAnswer.NoConnection || sent == PasswordAnswer.Failed
+                    val counted =
+                        sent in
+                            setOf(PasswordAnswer.Done, PasswordAnswer.NotSignedIn, PasswordAnswer.TooManyAttempts)
                     withClue("$created, $sent") {
                         account.sendVerificationAgain() shouldBe
-                            if (uncounted) VerificationResult.Sent else VerificationResult.TryAgainLater
+                            if (counted) VerificationResult.TryAgainLater else VerificationResult.Sent
                     }
                 }
             }

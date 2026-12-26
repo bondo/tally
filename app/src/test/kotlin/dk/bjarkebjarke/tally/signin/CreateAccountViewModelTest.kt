@@ -155,12 +155,13 @@ class CreateAccountViewModelTest {
     @Test
     fun anEmailThatHasAnAccountEndsLikeANewOneWithNoNameSaved() {
         authentication.createUserAnswer = PasswordAnswer.EmailInUse
+        authentication.signInAnswer = PasswordAnswer.Refused // another password than the account's
         val viewModel = filled()
         viewModel.createAccount()
         viewModel.uiState.value.checkYourEmail shouldBe true
         viewModel.uiState.value.error shouldBe null
         profiles.saved shouldBe emptyList()
-        steps shouldBe listOf("createUser")
+        steps shouldBe listOf("createUser", "signIn")
     }
 
     @Test
@@ -277,6 +278,7 @@ class CreateAccountViewModelTest {
     @Test
     fun anEmailThatHasAnAccountGetsTheSameStateAndNobodyIsSignedIn() {
         authentication.createUserAnswer = PasswordAnswer.EmailInUse
+        authentication.signInAnswer = PasswordAnswer.Refused // another password than the account's
         val viewModel = filled()
         viewModel.createAccount()
         viewModel.uiState.value shouldBe CreateAccountUiState(checkYourEmail = true, checkedEmail = "kim@example.com")

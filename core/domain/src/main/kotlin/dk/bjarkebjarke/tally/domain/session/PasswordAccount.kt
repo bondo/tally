@@ -10,8 +10,10 @@ import dk.bjarkebjarke.tally.domain.connectivity.Connectivity
  * user can change it in between (OQ-29).
  *
  * Send again is "Try again later", without asking Firebase, within [RESEND_COOLDOWN_MS] of the last email and after
- * [MAX_EMAILS_PER_WINDOW] in [EMAIL_WINDOW_MS], the sign-up's email included (AUTH-06). The sign-up counts for an email
- * that had an account too, which got none, so both get the same answers (AUTH-10, R1-01). Firebase states no per-user
+ * [MAX_EMAILS_PER_WINDOW] in [EMAIL_WINDOW_MS], the sign-up's email included (AUTH-06): the limits never hold that one
+ * back. A sign-up for an email that has an account, with another password, counts though that account got none, so
+ * both get the same answers (AUTH-10, R1-01). An email that could not be sent for lack of a connection or a failure is
+ * not counted, and neither is a sign-up whose try to sign in got no answer (AUTH-06.8). Firebase states no per-user
  * limit (docs/auth/limits: per project only), so the app keeps its own, meant to be stricter. [nowMs] is a monotonic
  * clock in milliseconds; the count lives in this instance, so the app keeps one for both screens (M1-121: a singleton).
  * Create account and sign in fail without asking Firebase while a copy a failed clear left cannot be deleted (#405).
@@ -22,13 +24,17 @@ class PasswordAccount(
     private val clearFirst: ClearBeforeSignIn,
     private val nowMs: () -> Long,
 ) {
-    /** When the sign-up's email and each Send again went out (or, with nobody signed in, would have), oldest first. */
-    private val emails = ArrayDeque<Long>()
+    private val emails = EmailLimits()
 
     /**
      * "Create account" (AUTH-05): a new account is signed in, not verified, runs [saveName] (the name, M1-17 and M1-39)
-     * and gets the verification email. An email that has an account ends the same with no name saved, no email and
-     * nobody signed in (R3-01): only a new account has somewhere to save the name (R1-02).
+     * and gets the verification email.
+     *
+     * An email that has an account is signed in to with the typed password (AUTH-05.8). When it fits, [saveName] runs
+     * with `onlyIfNone`, so a saved name stays, and only an unverified account gets the email; with two-step
+     * verification the code step follows, and the typed name is not saved (the name step asks). Any other answer ends
+     * as for a new account, with nobody signed in, no name saved and no email (R3-01): only a signed-in account has
+     * somewhere to save the name (R1-02).
      */
     suspend fun createAccount(
         email: String,
@@ -40,7 +46,7 @@ class PasswordAccount(
             Validation.password(password) != null -> SignUpResult.PasswordTooShort
             !connectivity.isOnline() -> SignUpResult.NeedsConnection
             !clearFirst.cleared() -> SignUpResult.Failed
-            else -> created(authentication.createUser(Validation.normalizedEmail(email), password), saveName)
+            else -> created(Validation.normalizedEmail(email), password, saveName)
         }
 
     /** "Sign in" (AUTH-07): one answer for every failed sign-in, whatever went wrong (OQ-34(c)). */
@@ -73,8 +79,14 @@ class PasswordAccount(
      */
     suspend fun sendVerificationAgain(): VerificationResult =
         when {
-            !connectivity.isOnline() -> VerificationResult.NeedsConnection
-            else -> sentAgain(nowMs())
+            !connectivity.isOnline() -> {
+                VerificationResult.NeedsConnection
+            }
+
+            else -> {
+                val now = nowMs()
+                if (emails.take(now)) sendCounted(now) else VerificationResult.TryAgainLater
+            }
         }
 
     /** "Continue" (AUTH-06): verified once the link was opened; with nobody signed in, not yet (AUTH-10). */
@@ -130,43 +142,76 @@ class PasswordAccount(
         }
 
     private suspend fun created(
-        answer: PasswordAnswer,
+        address: String,
+        password: String,
         saveName: suspend (onlyIfNone: Boolean) -> Unit,
-    ): SignUpResult {
-        if (answer == PasswordAnswer.Done) {
-            saveName(false)
-            // Whatever this answers, the user checks their email: the verify screen has "Send again" (AUTH-06).
-            inAppLanguage { authentication.sendEmailVerification() }
-        }
-        val result =
-            when (answer) {
-                PasswordAnswer.Done, PasswordAnswer.EmailInUse -> SignUpResult.CheckYourEmail
-                PasswordAnswer.InvalidEmail -> SignUpResult.InvalidEmail
-                PasswordAnswer.WeakPassword -> SignUpResult.PasswordTooShort
-                PasswordAnswer.TooManyAttempts -> SignUpResult.TooManyAttempts
-                PasswordAnswer.NoConnection -> SignUpResult.NeedsConnection
-                else -> SignUpResult.Failed
+    ): SignUpResult =
+        when (authentication.createUser(address, password)) {
+            PasswordAnswer.Done -> {
+                saveName(false)
+                // Whatever this answers, the user checks their email: the verify screen has "Send again" (AUTH-06).
+                sendCounted(emails.count(nowMs()))
+                SignUpResult.CheckYourEmail
             }
-        if (result == SignUpResult.CheckYourEmail) synchronized(emails) { emails.addLast(nowMs()) }
-        return result
-    }
 
-    /** Counts one more email at [now] and answers true, or answers false when that would break the limits. */
-    private fun tookEmail(now: Long): Boolean =
-        synchronized(emails) {
-            while (emails.isNotEmpty() && emails.first() <= now - EMAIL_WINDOW_MS) emails.removeFirst()
-            val spaced = emails.lastOrNull()?.let { now - it >= RESEND_COOLDOWN_MS } ?: true
-            val free = spaced && emails.size < MAX_EMAILS_PER_WINDOW
-            if (free) emails.addLast(now)
-            free
+            PasswordAnswer.EmailInUse -> {
+                existing(authentication.signIn(address, password), saveName)
+            }
+
+            PasswordAnswer.InvalidEmail -> {
+                SignUpResult.InvalidEmail
+            }
+
+            PasswordAnswer.WeakPassword -> {
+                SignUpResult.PasswordTooShort
+            }
+
+            PasswordAnswer.TooManyAttempts -> {
+                SignUpResult.TooManyAttempts
+            }
+
+            PasswordAnswer.NoConnection -> {
+                SignUpResult.NeedsConnection
+            }
+
+            else -> {
+                SignUpResult.Failed
+            }
         }
 
-    /** Within the limits, sends the email again; one that never went out uses none of them (R2-01). */
-    private suspend fun sentAgain(now: Long): VerificationResult {
-        if (!tookEmail(now)) return VerificationResult.TryAgainLater
+    /** The sign-up's email had an account, and [signIn] is how signing in to it with the typed password went. */
+    private suspend fun existing(
+        signIn: PasswordAnswer,
+        saveName: suspend (onlyIfNone: Boolean) -> Unit,
+    ): SignUpResult =
+        when (signIn) {
+            PasswordAnswer.Done -> {
+                val verified = authentication.signedInEmailVerified
+                saveName(true)
+                if (!verified) sendCounted(emails.count(nowMs()))
+                if (verified) SignUpResult.SignedIn else SignUpResult.CheckYourEmail
+            }
+
+            PasswordAnswer.SecondFactorRequired -> {
+                SignUpResult.SecondFactorNeeded
+            }
+
+            // No answer: counted as little as an email that never went out, so a cut connection tells nothing.
+            PasswordAnswer.NoConnection, PasswordAnswer.Failed -> {
+                SignUpResult.CheckYourEmail
+            }
+
+            else -> {
+                emails.count(nowMs())
+                SignUpResult.CheckYourEmail
+            }
+        }
+
+    /** Sends the email counted at [now]; one that never went out uses none of the limits (R2-01, AUTH-06.8). */
+    private suspend fun sendCounted(now: Long): VerificationResult {
         val result = verificationSent(inAppLanguage { authentication.sendEmailVerification() })
         if (result == VerificationResult.NeedsConnection || result == VerificationResult.Failed) {
-            synchronized(emails) { emails.remove(now) }
+            emails.remove(now)
         }
         return result
     }
@@ -181,6 +226,28 @@ class PasswordAccount(
         const val RESEND_COOLDOWN_MS = 60_000L
         const val MAX_EMAILS_PER_WINDOW = 5
         const val EMAIL_WINDOW_MS = 3_600_000L
+    }
+}
+
+/** When the sign-up's email and each Send again went out (or, with nobody signed in, would have), oldest first. */
+private class EmailLimits {
+    private val sent = ArrayDeque<Long>()
+
+    /** Counts one more email at [now] and answers true, or answers false when that would break the limits. */
+    fun take(now: Long): Boolean =
+        synchronized(sent) {
+            while (sent.isNotEmpty() && sent.first() <= now - PasswordAccount.EMAIL_WINDOW_MS) sent.removeFirst()
+            val spaced = sent.lastOrNull()?.let { now - it >= PasswordAccount.RESEND_COOLDOWN_MS } ?: true
+            val free = spaced && sent.size < PasswordAccount.MAX_EMAILS_PER_WINDOW
+            if (free) sent.addLast(now)
+            free
+        }
+
+    /** Counts an email at [now] whatever the limits say, and answers [now]. */
+    fun count(now: Long): Long = now.also { synchronized(sent) { sent.addLast(it) } }
+
+    fun remove(now: Long) {
+        synchronized(sent) { sent.remove(now) }
     }
 }
 
@@ -255,7 +322,9 @@ private fun verified(answer: PasswordAnswer): VerificationResult =
 
 /**
  * How "Create account" ended (AUTH-05). [CheckYourEmail]: the "check your email" screen (AUTH-06), the same for a new
- * account and for an email that has one (AUTH-10). [InvalidEmail] and [PasswordTooShort] (under 12 characters, OQ-26)
+ * account and for an email that has one with another password (AUTH-10). [SignedIn]: the password is that of a verified
+ * account the email has. [SecondFactorNeeded]: it is that of one with two-step verification, so the code step follows
+ * (AUTH-05.8). [InvalidEmail] and [PasswordTooShort] (under 12 characters, OQ-26)
  * are field errors. [Failed]: anything else; the user can try again.
  */
 enum class SignUpResult {

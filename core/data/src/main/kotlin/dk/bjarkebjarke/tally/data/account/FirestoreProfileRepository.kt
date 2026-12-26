@@ -69,7 +69,22 @@ class FirestoreProfileRepository(
         fields?.let { started { doc.set(it.toFirestore(), SetOptions.merge()) } }
     }
 
-    override suspend fun saveNameIfNone(name: String) = Unit
+    /** Asks the server, with [ASK_MS] to answer: a cache that was cleared at sign-in would know of no name. */
+    override suspend fun saveNameIfNone(name: String) {
+        val uid = auth.currentUser?.uid ?: return
+        if (serverSaysNoName(uid)) saveName(name)
+    }
+
+    private suspend fun serverSaysNoName(uid: String): Boolean =
+        try {
+            val read =
+                withTimeoutOrNull(ASK_MS) {
+                    started { session.firestore().document("$USERS/$uid").get(Source.SERVER) }.await()
+                }
+            read != null && read.stringOrNull(NAME).isNullOrEmpty()
+        } catch (expected: FirebaseFirestoreException) {
+            false // no answer, or a terminated instance: a sign-out is under way
+        }
 
     /**
      * One transaction over [ProfileRepository.rename]'s two docs, read in it (a join of the same user, on another

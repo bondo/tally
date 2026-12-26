@@ -20,8 +20,9 @@ import javax.inject.Inject
 
 /**
  * The create-account screen's state (AUTH-05): [createAccount] checks the name, then runs
- * [PasswordAccount.createAccount] with the name saved through [ProfileRepository] as its saveName step, so only a new
- * account saves one (R1-02).
+ * [PasswordAccount.createAccount] with the name saved through [ProfileRepository] as its saveName step, so only a
+ * signed-in account saves one (R1-02). The typed password of an account the email has signs in to it (AUTH-05.8), and
+ * the form then stays busy, or asks for the code step ([CreateAccountUiState.secondFactorNeeded]).
  * Editing a field clears its error. [CreateAccountUiState.checkYourEmail] is set for a new account and for an email
  * that has one alike (AUTH-10), with the form emptied, because the view model outlives this entry; the "check your
  * email" screen (M1-17) reads it and calls [checkYourEmailShown]. The typed name
@@ -99,8 +100,9 @@ class CreateAccountViewModel
             val startedOn = screen
             viewModelScope.launch {
                 val result =
-                    account.createAccount(current.email, current.password) {
-                        profiles.saveName(Validation.normalizedName(current.name))
+                    account.createAccount(current.email, current.password) { onlyIfNone ->
+                        val name = Validation.normalizedName(current.name)
+                        if (onlyIfNone) profiles.saveNameIfNone(name) else profiles.saveName(name)
                     }
                 // Signed out while it ran: Sign out already emptied the form and freed the button, and this answer
                 // belongs to the signed-out user, so it changes nothing (#1031).
@@ -111,7 +113,7 @@ class CreateAccountViewModel
         }
 
         /** The code step has been shown for [CreateAccountUiState.secondFactorNeeded]; it is spent once. */
-        fun secondFactorShown() = Unit
+        fun secondFactorShown() = state.update { it.copy(secondFactorNeeded = false) }
 
         /**
          * The "check your email" screen is over: the flag is spent. Also called when Sign out leaves it, and then the
@@ -140,6 +142,7 @@ class CreateAccountViewModel
                     busy = it.busy,
                     checkYourEmail = it.checkYourEmail,
                     checkedEmail = it.checkedEmail,
+                    secondFactorNeeded = it.secondFactorNeeded,
                 )
             }
         }
@@ -157,11 +160,20 @@ private fun CreateAccountUiState.finished(
     val done = copy(busy = false)
     return when (result) {
         SignUpResult.CheckYourEmail -> checkYourEmailState(submittedEmail)
-        SignUpResult.SignedIn, SignUpResult.SecondFactorNeeded -> done
+
+        // Busy until the app has left sign-in (M2-367); no flag, or "check your email" would show after a sign-out.
+        SignUpResult.SignedIn -> this
+
+        SignUpResult.SecondFactorNeeded -> CreateAccountUiState(name = name, email = email, secondFactorNeeded = true)
+
         SignUpResult.InvalidEmail -> done.copy(emailInvalid = true)
+
         SignUpResult.PasswordTooShort -> done.copy(passwordTooShort = true)
+
         SignUpResult.TooManyAttempts -> done.copy(error = CreateAccountError.TooManyAttempts)
+
         SignUpResult.NeedsConnection -> done.copy(error = CreateAccountError.NeedsConnection)
+
         SignUpResult.Failed -> done.copy(error = CreateAccountError.Failed)
     }
 }
@@ -175,7 +187,7 @@ data class CreateAccountUiState(
     val email: String = "",
     val password: String = "",
     val passwordVisible: Boolean = false,
-    /** Firebase is working: "Create account" waits. */
+    /** Firebase is working, or the sign-in worked and the screen is not left yet: "Create account" waits. */
     val busy: Boolean = false,
     val nameError: NameError? = null,
     val emailInvalid: Boolean = false,

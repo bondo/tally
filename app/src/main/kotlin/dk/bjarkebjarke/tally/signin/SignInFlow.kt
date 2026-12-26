@@ -54,9 +54,10 @@ fun SignInFlow(
             spendSecondFactor()
         }
     }
-    // R3-01: an email that has an account signs nobody in, so the screen is only this flag, in memory (a cold start
-    // opens sign-in), and its key is never on the saved stack. That stack goes back to sign-in when the flag is set, so
-    // that Sign out from the screen lands on the same screen whether or not the email had an account (AUTH-10).
+    // R3-01: an email that has an account signs nobody in with another password, so the screen is only this flag,
+    // in memory (a cold start opens sign-in), and its key is never on the saved stack. That stack goes back to
+    // sign-in when the flag is set, so that Sign out from the screen lands on the same screen whether or not the
+    // email had an account (AUTH-10).
     SideEffect(checkYourEmail) { if (checkYourEmail) backStack.removeRange(1, backStack.size) }
 
     NavDisplay(
