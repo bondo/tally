@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 482/522 (92%) | 40 |
+| M2 | Inventory lists | 483/522 (92%) | 39 |
 | M3 | Undo, redo and a log of changes | 39/75 (52%) | 36 |
 | M4 | Packing lists and trips | 6/29 (20%) | 23 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 482/522 done (92%), 40 open.
+**Progress:** 483/522 done (92%), 39 open.
 
 ### Tasks
 
@@ -708,11 +708,11 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-270.1 | Design&#58; My order on the open list, with the handle, its menu and dragging (docs) | done | M2-270 | planner |  |
 | M2-270.2 | Rules&#58; the start of a list's order document, and the list's sort | done | M2-O5 | implementer |  |
 | M2-270.2.1 | Rules&#58; moves in a list's order document | done | M2-270.2 | implementer |  |
-| M2-270.3 | Rules&#58; the fuzz model knows a list's order, and older write shapes pass on a list in My order | in progress | M2-270.2.1 | implementer | [#1633](https://github.com/bondo/tally/issues/1633) |
+| M2-270.3 | Rules&#58; the fuzz model knows a list's order, and older write shapes pass on a list in My order | done | M2-270.2.1 | implementer |  |
 | M2-270.4 | Domain&#58; places, My order and moves | done | M2-270.1, M2-270.4.1 | implementer |  |
 | M2-270.4.1 | Domain&#58; places and the order of My order | done | M2-270.1 | implementer |  |
 | M2-270.5 | Data&#58; read a list's sort and its order | ready | M2-270.2.1, M2-270.4 | implementer |  |
-| M2-270.6 | Data&#58; the write shapes of a list's order | blocked | M2-270.3 | implementer |  |
+| M2-270.6 | Data&#58; the write shapes of a list's order | ready | M2-270.3 | implementer |  |
 | M2-270.6.1 | Data&#58; choose My order or today's order, also offline | blocked | M2-270.5, M2-270.6 | implementer |  |
 | M2-270.6.2 | Data&#58; move an item, also offline and on two phones | blocked | M2-270.6.1 | implementer |  |
 | M2-270.7 | Data&#58; a deleted list takes its order along, and the export follows it | blocked | M2-270.5 | implementer |  |
@@ -821,8 +821,8 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-294.5 | ruff format, PR 5 of 9 (issue 40) | done | M2-294 | implementer |  |
 | M2-294.6 | ruff format, PR 6 of 9 (issue 40) | done | M2-294 | implementer |  |
 | M2-294.7 | ruff format, PR 7 of 9 (issue 40) | done | M2-294 | implementer |  |
-| M2-294.8 | ruff format, PR 8 of 9 (issue 40) | ready | M2-294.7 | implementer |  |
-| M2-294.9 | ruff format, PR 9 of 9 (issue 40) | ready | M2-294 | implementer |  |
+| M2-294.8 | ruff format, PR 8 of 9 (issue 40) | in progress | M2-294.7 | implementer | [#1654](https://github.com/bondo/tally/issues/1654) |
+| M2-294.9 | ruff format, PR 9 of 9 (issue 40) | in progress | M2-294 | implementer | [#1653](https://github.com/bondo/tally/issues/1653) |
 | M2-294.10 | Check ruff format on the whole tree in CI (issue 40) | blocked | M2-294.1, M2-294.2, M2-294.3, M2-294.4, M2-294.5, M2-294.6, M2-294.7, M2-294.8, M2-294.9 | implementer |  |
 | M2-244 | M2-FU&#58; a merge conflict on a pin line no longer locks the session that merges (#1343) | done | none | implementer |  |
 | M2-194 | Tooling&#58; the check scripts and their tests read YAML with the C parser (CI speed review, proposa… | done | none | implementer |  |
@@ -1038,44 +1038,43 @@ flowchart LR
     n5["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
     n6["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
     n7["M2-120.1 Tooling: the ui job reaches the Firebas… (ready)"]:::ready
-    n8["M2-270.3 Rules: the fuzz model knows a list's … (in progress)"]:::progress
-    n9["M2-270.5 Data: read a list's sort and its order (ready)"]:::ready
-    n10["M2-270.6 Data: the write shapes of a list's ord… (blocked)"]:::blocked
-    n11["M2-270.6.1 Data: choose My order or today's order… (blocked)"]:::blocked
-    n12["M2-270.6.2 Data: move an item, also offline and … (blocked)"]:::blocked
-    n13["M2-270.7 Data: a deleted list takes its order al… (blocked)"]:::blocked
-    n14["M2-270.8 UI: choose My order, and the open list… (blocked)"]:::blocked
-    n15["M2-270.9 UI: move an item without dragging, f… (blocked)"]:::blocked
-    n16["M2-270.10 UI: drag an item by its handle (blocked)"]:::blocked
-    n17["M2-281 Fix the cause of the flaky release-smo… (ready)"]:::ready
-    n18["M2-302.1 Fix the cause of the flaky processdeath… (ready)"]:::ready
-    n19["M2-303.1.1.1 Tooling: #96;tasks.py archive#96; moves fini… (in progress)"]:::progress
-    n20["M2-303.1.2 Tooling: every other reader of the task… (ready)"]:::ready
-    n21["M2-303.1.3 docs/tasks.toml: the first finished ro… (blocked)"]:::blocked
-    n22["M2-303.1.3.1 docs/tasks.toml: the rest of the finis… (blocked)"]:::blocked
-    n23["M2-213.4 A refused change stays on the record un… (blocked)"]:::blocked
-    n24["M2-213.4.2 Privacy text: the record also keeps a r… (ready)"]:::ready
-    n25["M2-313.1 Open list: the filtered-empty message… (ready)"]:::ready
-    n26["M2-294.8 ruff format, PR 8 of 9 (issue 40) (ready)"]:::ready
-    n27["M2-294.9 ruff format, PR 9 of 9 (issue 40) (ready)"]:::ready
-    n28["M2-294.10 Check ruff format on the whole tree i… (blocked)"]:::blocked
-    n29["M2-306.1 Fix the cause of the flaky AddItemShee… (ready)"]:::ready
-    n30["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
-    n31["M2-127.2 Dependency bump left out of M2-127: C… (in progress)"]:::progress
-    n32["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
-    n33["M2-307 Tooling: a hand-started workflow that… (in progress)"]:::progress
-    n34["M2-128.4.2.2.1 Data: an item added to a refused new … (ready)"]:::ready
-    n35["M2-128.4.2.2.2 Data: the items of a refused new list… (blocked)"]:::blocked
-    n36["M2-128.4.2.2.3 Data: a refused new list can be renam… (blocked)"]:::blocked
-    n37["M2-199.3 UI: Archive, the Archived row with it… (ready)"]:::ready
-    n38["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
-    n39["M2-219.1.3 Tooling: approve_facts.py follows help… (ready)"]:::ready
-    n40["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n41["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
-    n42["M3-05.2 UI, step 1: Undo and Redo on the open l… (in progress)"]:::ext
-    n43["MO-O36 Approve the privacy text on refused cha… (owner to-do)"]:::ext
+    n8["M2-270.5 Data: read a list's sort and its order (ready)"]:::ready
+    n9["M2-270.6 Data: the write shapes of a list's ord… (ready)"]:::ready
+    n10["M2-270.6.1 Data: choose My order or today's order… (blocked)"]:::blocked
+    n11["M2-270.6.2 Data: move an item, also offline and … (blocked)"]:::blocked
+    n12["M2-270.7 Data: a deleted list takes its order al… (blocked)"]:::blocked
+    n13["M2-270.8 UI: choose My order, and the open list… (blocked)"]:::blocked
+    n14["M2-270.9 UI: move an item without dragging, f… (blocked)"]:::blocked
+    n15["M2-270.10 UI: drag an item by its handle (blocked)"]:::blocked
+    n16["M2-281 Fix the cause of the flaky release-smo… (ready)"]:::ready
+    n17["M2-302.1 Fix the cause of the flaky processdeath… (ready)"]:::ready
+    n18["M2-303.1.1.1 Tooling: #96;tasks.py archive#96; moves fini… (in progress)"]:::progress
+    n19["M2-303.1.2 Tooling: every other reader of the task… (ready)"]:::ready
+    n20["M2-303.1.3 docs/tasks.toml: the first finished ro… (blocked)"]:::blocked
+    n21["M2-303.1.3.1 docs/tasks.toml: the rest of the finis… (blocked)"]:::blocked
+    n22["M2-213.4 A refused change stays on the record un… (blocked)"]:::blocked
+    n23["M2-213.4.2 Privacy text: the record also keeps a r… (ready)"]:::ready
+    n24["M2-313.1 Open list: the filtered-empty message… (ready)"]:::ready
+    n25["M2-294.8 ruff format, PR 8 of 9 (issue 40) (in progress)"]:::progress
+    n26["M2-294.9 ruff format, PR 9 of 9 (issue 40) (in progress)"]:::progress
+    n27["M2-294.10 Check ruff format on the whole tree i… (blocked)"]:::blocked
+    n28["M2-306.1 Fix the cause of the flaky AddItemShee… (ready)"]:::ready
+    n29["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
+    n30["M2-127.2 Dependency bump left out of M2-127: C… (in progress)"]:::progress
+    n31["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
+    n32["M2-307 Tooling: a hand-started workflow that… (in progress)"]:::progress
+    n33["M2-128.4.2.2.1 Data: an item added to a refused new … (ready)"]:::ready
+    n34["M2-128.4.2.2.2 Data: the items of a refused new list… (blocked)"]:::blocked
+    n35["M2-128.4.2.2.3 Data: a refused new list can be renam… (blocked)"]:::blocked
+    n36["M2-199.3 UI: Archive, the Archived row with it… (ready)"]:::ready
+    n37["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
+    n38["M2-219.1.3 Tooling: approve_facts.py follows help… (ready)"]:::ready
+    n39["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n40["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n41["M3-05.2 UI, step 1: Undo and Redo on the open l… (in progress)"]:::ext
+    n42["MO-O36 Approve the privacy text on refused cha… (owner to-do)"]:::ext
+    n39 --> n1
     n40 --> n1
-    n41 --> n1
     n3 --> n2
     n2 --> n4
     n4 --> n5
@@ -1116,28 +1115,26 @@ flowchart LR
     n36 --> n6
     n37 --> n6
     n38 --> n6
-    n39 --> n6
     n8 --> n10
-    n9 --> n11
+    n9 --> n10
     n10 --> n11
-    n11 --> n12
-    n9 --> n13
+    n8 --> n12
+    n10 --> n13
+    n12 --> n13
+    n41 --> n13
     n11 --> n14
     n13 --> n14
-    n42 --> n14
-    n12 --> n15
     n14 --> n15
-    n15 --> n16
+    n19 --> n20
+    n18 --> n20
     n20 --> n21
-    n19 --> n21
-    n21 --> n22
-    n24 --> n23
-    n43 --> n23
-    n26 --> n28
-    n27 --> n28
-    n30 --> n32
-    n34 --> n35
-    n34 --> n36
+    n23 --> n22
+    n42 --> n22
+    n25 --> n27
+    n26 --> n27
+    n29 --> n31
+    n33 --> n34
+    n33 --> n35
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1182,7 +1179,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-06.1 | Spike, part 2&#58; the rules file and the script for the try on a real project | done | M3-06 | implementer |  |
 | M3-07 | PLAN amendments from the M3 plan&#58; history data model, rules rows, sync rules, read cost (docs) | done | M3-O3, M3-O8 | implementer |  |
 | M3-08 | Rules 1&#58; a list starts a history, a person's log, and who finds the logs | done | M3-07 | implementer |  |
-| M3-08.1 | Rules 1b&#58; write and read the entries of a log | ready | M3-08 | implementer |  |
+| M3-08.1 | Rules 1b&#58; write and read the entries of a log | in progress | M3-08 | implementer | [#1656](https://github.com/bondo/tally/issues/1656) |
 | M3-09 | Rules 2&#58; the logs when a list is shared, when someone goes and when it is deleted | blocked | M3-08.1 | implementer |  |
 | M3-10 | Rules 3&#58; the fuzz model covers the history, and compat-1 runs on a list with history | blocked | M3-09 | implementer |  |
 | M3-11 | Domain&#58; the other side of a conflict | done | M3-02.1 | implementer |  |
@@ -1243,7 +1240,7 @@ flowchart LR
     n2["M3-O7 R10 device notes for M3 (docs/reviews… (owner to-do)"]:::owner
     n3["M3-05 UI, step 1: androidTest of Undo and Redo (blocked)"]:::blocked
     n4["M3-05.2 UI, step 1: Undo and Redo on the open l… (in progress)"]:::progress
-    n5["M3-08.1 Rules 1b: write and read the entries o… (ready)"]:::ready
+    n5["M3-08.1 Rules 1b: write and read the entries o… (in progress)"]:::progress
     n6["M3-09 Rules 2: the logs when a list is share… (blocked)"]:::blocked
     n7["M3-10 Rules 3: the fuzz model covers the his… (blocked)"]:::blocked
     n8["M3-11.1.1.2 Domain: an other version that an Undo … (ready)"]:::ready
@@ -1572,7 +1569,7 @@ Play internal track from main once CI is green; App Check enforcement after the 
 | M6-05.1.12 | mypy --strict, step 2w&#58; the next three modules, one per-module section each (issue 40; about 33… | done | M6-05.1.11 | implementer |  |
 | M6-05.1.13 | mypy --strict, step 2x&#58; the next three modules, one per-module section each (issue 40; about 340… | done | M6-05.1.12 | implementer |  |
 | M6-05.1.14 | mypy --strict, step 2y&#58; the next three modules, one per-module section each (issue 40; about 360… | done | M6-05.1.13 | implementer |  |
-| M6-05.1.15 | mypy --strict, step 2z&#58; the next three modules, one per-module section each (issue 40; about 390… | ready | M6-05.1.14 | implementer |  |
+| M6-05.1.15 | mypy --strict, step 2z&#58; the next three modules, one per-module section each (issue 40; about 390… | in progress | M6-05.1.14 | implementer | [#1655](https://github.com/bondo/tally/issues/1655) |
 | M6-05.19 | ruff format, chunk 19&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | done | M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1.1.1 | implementer |  |
 | M6-05.20 | ruff format, chunk 20&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | done | M6-05.19 | implementer |  |
 | M6-05.21 | ruff format, chunk 21&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | done | M6-05.20 | implementer |  |
@@ -1589,7 +1586,7 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 flowchart LR
     n0["M6-05.1.1.5 ruff format scripts/test_check_pit_con… (parked)"]:::parked
     n1["M6-05.1.1.6 ruff format scripts/test_check_build_g… (parked)"]:::parked
-    n2["M6-05.1.15 mypy --strict, step 2z: the next three… (ready)"]:::ready
+    n2["M6-05.1.15 mypy --strict, step 2z: the next three… (in progress)"]:::progress
     n3["M6-FU Follow-up burn-down for M6 (blocked)"]:::blocked
     n2 --> n3
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
@@ -1702,7 +1699,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 104 | 31 |
+| Class A | 105 | 31 |
 | Class B | 80 | 14 |
 | Class C | 89 | 117 |
 
@@ -1741,14 +1738,12 @@ Apart, in no slice: 474 done rows without a class, 14 docs-only rows.
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
-- **PR to merge** [#1633](https://github.com/bondo/tally/issues/1633): M2-270.3&#58; the rules fuzz knows a list's order; older write shapes pass on a list in My order
 - **PR to merge** [#1648](https://github.com/bondo/tally/issues/1648): M2-307&#58; a hand-started workflow that repeats a pair of emulator tests (part 2 of 2)
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
-- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +34
-- **task** M2-270.6: waits on M2-270.3
+- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +33
 - **task** M2-270.6.1: waits on M2-270.5, M2-270.6
 - **task** M2-270.6.2: waits on M2-270.6.1
 - **task** M2-270.7: waits on M2-270.5
