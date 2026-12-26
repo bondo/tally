@@ -124,6 +124,10 @@ private fun twoPhones(rnd: Random): World {
     return world
 }
 
+/** Not a tick, and an add only if one of [entries] undid it. */
+private fun HistoryEntry.canConflict(entries: List<HistoryEntry>) =
+    change !is SetHave && (change !is Add || entries.any { it.undoes == id })
+
 /** What this step takes back, beside its entries: of an edit only the fields that it changes. */
 private fun HistoryStep?.means(): Any? {
     val edit = this?.change as? Edit ?: return this
@@ -181,7 +185,7 @@ class HistoryTest :
         }
 
         // The newest entries of a longer log (H7, M3-16): all of them undone, older ones still to undo.
-        test("the newest entries alone give the redo, and no undo does not say that nothing is left") {
+        test("the newest entries of ticks give the redo, and no undo does not say that nothing is left") {
             val log = listOf(entry("a", 1), entry("b", 2), entry("u", 3, undoes = "b"))
             stacksOf(*log.toTypedArray()) shouldBe listOf("a", "b")
             stacksOf(log[1], log[2]) shouldBe listOf("", "b")
@@ -248,7 +252,7 @@ class HistoryTest :
                     val undo = stacks.next(redo = false)
                     if (undo == null || stacks.unknown.isNotEmpty()) continue
                     val about = newest.dropWhile { it.id != undo.id }.map { it.undoes ?: it.redoes ?: it.id }.toSet()
-                    val bases = newest.filter { it.id in about && it.change !is SetHave }.map { it.base }
+                    val bases = newest.filter { it.id in about && it.canConflict(newest) }.map { it.base }
                     val far = older.none { entry -> bases.any { it == null || entry.at!! > it } }
                     val same = listOf(undo, stacks.next(redo = true)).map { it.means() } == whole.map { it.means() }
                     withClue("$count of ${world.mine} ${world.annas}") { (same || !far) shouldBe true }
