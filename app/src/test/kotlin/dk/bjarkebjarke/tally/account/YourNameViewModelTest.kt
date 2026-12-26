@@ -7,8 +7,11 @@ import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeProfileRepository
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -24,19 +27,44 @@ class YourNameViewModelTest {
     private val profiles = FakeProfileRepository().apply { name.value = "Sam Jensen" }
     private val connectivity = FakeConnectivity()
 
+    private val dispatcher = UnconfinedTestDispatcher()
+    private val screen = CoroutineScope(dispatcher)
+
     @Before
-    fun mainDispatcher() = Dispatchers.setMain(UnconfinedTestDispatcher())
+    fun mainDispatcher() = Dispatchers.setMain(dispatcher)
 
     @After
-    fun resetDispatcher() = Dispatchers.resetMain()
+    fun resetDispatcher() {
+        screen.cancel()
+        Dispatchers.resetMain()
+    }
 
-    private fun viewModel() = YourNameViewModel(profiles, connectivity, SavedStateHandle())
+    /** A view model whose state a screen shows, as the root does. */
+    private fun viewModel() =
+        YourNameViewModel(profiles, connectivity, SavedStateHandle())
+            .also { screen.launch { it.uiState.collect {} } }
 
     private fun editing(name: String) =
         viewModel().apply {
             edit()
             nameChanged(name)
         }
+
+    // trace: M2-343
+    @Test
+    fun theNameIsListenedToOnlyWhileAScreenShowsItAndForFiveSecondsAfter() {
+        val viewModel = YourNameViewModel(profiles, connectivity, SavedStateHandle())
+        profiles.name.subscriptionCount.value shouldBe 0
+        val shown = screen.launch { viewModel.uiState.collect {} }
+        profiles.name.subscriptionCount.value shouldBe 1
+        shown.cancel()
+        dispatcher.scheduler.advanceTimeBy(4_999)
+        dispatcher.scheduler.runCurrent()
+        profiles.name.subscriptionCount.value shouldBe 1
+        dispatcher.scheduler.advanceTimeBy(2)
+        dispatcher.scheduler.runCurrent()
+        profiles.name.subscriptionCount.value shouldBe 0
+    }
 
     @Test
     fun theRowShowsTheSavedNameAndFollowsIt() {
