@@ -33,12 +33,13 @@ class HomeNotice(
 }
 
 /**
- * The SYNC-02 messages that wait for the home (#964, M2-128): the open list is gone, or a change was lost on a list
- * that is not open. In the order they came: one per kind however many changes were lost, with the dropped changes
- * counted (SYNC-02.6), and one per name where [names] has it (M2-266), but of a list's removed items only the first
- * [NAMED] messages name them and one counts the rest (M2-370). A lost list and dropped changes do not wait behind
- * these. What the record on the phone keeps of a loss goes with its message ([ItemDenial.onShown]):
- * forgotten once that was shown to its end, and not when a sign-out cuts it off (M2-213.4). On the main thread only.
+ * The messages that wait for the home: the SYNC-02 ones (#964, M2-128), that the open list is gone or a change was lost
+ * on a list that is not open, and where an archived list is (LIST-06.1). In the order they came: one per kind however
+ * many changes were lost, with the dropped changes counted (SYNC-02.6), and one per name where [names] has it (M2-266),
+ * but of a list's removed items only the first [NAMED] messages name them and one counts the rest (M2-370). A lost list
+ * and dropped changes do not wait behind these. What the record on the phone keeps of a loss goes with its message
+ * ([ItemDenial.onShown]): forgotten once that was shown to its end, and not when a sign-out cuts it off (M2-213.4). On
+ * the main thread only.
  */
 internal class LostElsewhere(
     private val names: SeenNames,
@@ -59,6 +60,10 @@ internal class LostElsewhere(
 
     /** The lists the user deleted here and has not opened since. */
     private val deletedHere = mutableSetOf<String>()
+
+    /** The list [listId] is on the Lists screen again: a message that it was archived, still waiting, is not true. */
+    fun broughtBack(listId: String) =
+        waiting.update { now -> now.filterNot { (it.notice as? OpenListNotice.ListArchived)?.listId == listId } }
 
     fun opened(listId: String) {
         known -= listId
@@ -172,8 +177,6 @@ internal class LostElsewhere(
         if (waiting.value.ofRestart() == null) add(OpenListNotice.ChangesLost, over)
     }
 
-    private fun List<HomeNotice>.ofRestart() = firstOrNull { it.notice == OpenListNotice.ChangesLost }
-
     /**
      * [notice] as a new message of the queue, which it leaves once it is over; [over] runs then. In place of [old] it
      * takes that one's turn and tells of what [old] told of too.
@@ -210,6 +213,8 @@ internal class LostElsewhere(
                 known.values.removeAll { waits -> waits }
             }
 }
+
+private fun List<HomeNotice>.ofRestart() = firstOrNull { it.notice == OpenListNotice.ChangesLost }
 
 /** How many of a list's removed items are named one by one before the rest are counted (owner, 8087343121). */
 private const val NAMED = 3

@@ -65,7 +65,7 @@ sealed interface OpenListUiState {
     /** A read answered that this phone does not hold the list: it needs the server (M2-116). */
     data object NotOnPhone : OpenListUiState
 
-    /** The list is gone, no longer readable (SYNC-02) or just archived (LIST-06.1): the screen leaves it. */
+    /** The list is gone or no longer readable (SYNC-02): the screen leaves it. */
     data object Gone : OpenListUiState
 
     /** The list was just archived from its menu: the screen goes to the Lists screen (LIST-06.1). */
@@ -98,7 +98,7 @@ sealed interface OpenListUiState {
     ) : OpenListUiState
 }
 
-/** A message over the open list (M2-33): the Undo of a remove, a SYNC-02 message, or what came of a pin (LIST-05). */
+/** A message over the open list (M2-33): a remove's Undo, a SYNC-02 message, or what came of Pin or Archive. */
 sealed interface OpenListNotice {
     /** [item] was removed from this phone: shown with Undo. */
     data class Removed(
@@ -281,7 +281,7 @@ class OpenListViewModel(
     private val info = MutableStateFlow<OpenListNotice?>(null)
 
     /** The open that the screen is to leave: its list is lost, or was archived from its menu. */
-    private val leaving = MutableStateFlow<Int?>(null)
+    private val leaving = MutableStateFlow<Leaving?>(null)
     private val seenNames = SeenNames()
     private val forHome = ForHome()
 
@@ -298,7 +298,7 @@ class OpenListViewModel(
             message ?: lost?.notice ?: removed?.let { OpenListNotice.Removed(it) }
         }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    /** What the home says of lost changes (#964): that the open list is gone, and those of the lists not open. */
+    /** What the home says: that a list is gone or archived, and the changes lost on lists not open (#964). */
     val homeNotice: StateFlow<HomeNotice?> = elsewhere.first.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     init {
@@ -322,7 +322,7 @@ class OpenListViewModel(
 
                     DeniedWrite.AccessLost -> {
                         // The shown list can no longer be read: leave it and say so (SYNC-02.4, SYNC-02.5)
-                        leaving.value = request.value?.n
+                        leaving.value = request.value?.let { Leaving(it.n, OpenListUiState.Gone) }
                         info.value = OpenListNotice.ListGone
                         elsewhere.lost(denial.listId, denial.onShown)
                     }
@@ -420,10 +420,11 @@ class OpenListViewModel(
         val name = (uiState.value as? OpenListUiState.Loaded)?.name.orEmpty()
         viewModelScope.launch {
             val said = work.make(change, asked.id, name)
+            if (said == OpenListNotice.BroughtBack) elsewhere.broughtBack(asked.id)
             // The home says where an archived list is, also when it was left before the answer came
             if (said is OpenListNotice.ListArchived) {
                 elsewhere.tell(said) {}
-                if (request.value == asked) leaving.value = asked.n
+                if (request.value == asked) leaving.value = Leaving(asked.n, OpenListUiState.Archived)
             } else if (said is OpenListNotice.OfMyRecord && request.value == asked) {
                 // A message of something lost is not replaced by it (SYNC-02), so this one is then not said.
                 info.update { if (it == null || it is OpenListNotice.OfMyRecord) said else it }
@@ -453,18 +454,14 @@ class OpenListViewModel(
             } else {
                 shown(request.id)
                     .combine(leaving) { state, left ->
-                        if (left ==
-                            request.n
-                        ) {
-                            OpenListUiState.Gone
-                        } else {
-                            state
-                        }
+                        if (left?.n == request.n) left.to else state
                     }.onStart { emit(OpenListUiState.Loading) }
                     // Back after 5 s in the background: what was last shown stays, with its scroll position, until
                     // the list is read again (M2-116)
-                    .filter { loaded != request || it is OpenListUiState.Loaded || it is OpenListUiState.Gone }
-                    .onEach { if (it is OpenListUiState.Loaded) loaded = request }
+                    .filter {
+                        loaded != request || it is OpenListUiState.Loaded || it is OpenListUiState.Gone ||
+                            it is OpenListUiState.Archived
+                    }.onEach { if (it is OpenListUiState.Loaded) loaded = request }
             }
         }
 
@@ -641,6 +638,12 @@ private data class Inputs(
 private data class Marks(
     val pinned: Boolean,
     val archived: Boolean,
+)
+
+/** The open [n] is to be left, showing [to]: its list is gone, or was archived. */
+private data class Leaving(
+    val n: Int,
+    val to: OpenListUiState,
 )
 
 /** One [OpenListViewModel.open]: [n] tells two opens of the same list apart. */
