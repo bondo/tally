@@ -476,6 +476,21 @@ class ItemStepsEmulatorTest {
             on.assertCountsEqualARecount(listId, 3, 1)
         }
 
+    @Test // the add had landed, so its check gives the tick back
+    fun anUndoWhileATickIsHeldBehindAnAddThatIsFoundLeavesTheStepBeforeIt() =
+        whileHeld { alien, new, check ->
+            val ticked = "have" to JSONObject().put("booleanValue", true)
+            EmulatorRest.commitAsAdmin(
+                update("lists/$listId/items/$new", "name" to str(LONG), ticked, "createdBy" to str(uid)),
+                update("lists/$listId", "itemCount" to int(3), "haveCount" to int(2)),
+            )
+            assertEquals(ItemStep.ChangedSince(LONG), waits(check) { undo() })
+            steps(count = 4) // nothing is waited for any more
+            db.waitForPendingWrites().await()
+            assertEquals(listOf(true, false), listOf(alien, new).map { stored(it)["have"] })
+            on.assertCountsEqualARecount(listId, 3, 1)
+        }
+
     @Test
     fun anUndoWhileATickIsHeldBehindAnAddThatIsLostLeavesTheStepBeforeIt() =
         whileHeld { alien, new, check ->

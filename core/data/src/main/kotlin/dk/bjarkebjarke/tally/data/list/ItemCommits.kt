@@ -252,7 +252,7 @@ internal class ItemCommits(
             } else {
                 classified(answer(sent, seen(read, quiet), db, quiet, sent.batch.change.takeIf { late }))
             }
-            sent.noted.checked() // last: a tap that waits may go on in place
+            sent.noted.checked() // once it was sent again: a tap that waits may go on in place
         }
     }
 
