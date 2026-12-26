@@ -147,6 +147,17 @@ class OpenListAccessibilityTest {
 
     @Test
     @Config(qualifiers = "da")
+    fun aListThatTurnsReadOnlyWhileOpenShowsThePrompt() {
+        var shown by mutableStateOf(state())
+        compose.setContent { TallyTheme(false) { OpenListScreenNoOps(shown) } }
+        compose.onNodeWithText("Ting 1").assertIsDisplayed()
+        shown = state(readOnly = true)
+        compose.onNodeWithText("Opdater appen for at redigere denne liste").assertIsDisplayed()
+        compose.onNodeWithText("Ting 1").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "da")
     fun aWritableListHasNoPrompt() {
         show(state())
         compose.onNodeWithText("Opdater appen for at redigere denne liste").assertDoesNotExist()
