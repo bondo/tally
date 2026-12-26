@@ -102,7 +102,8 @@ class UpdateBeforeDeletionTest {
     private fun signedInWithAnUnfinishedDeletion(): String {
         val email = "update-deletion-${UUID.randomUUID()}@example.com"
         val uid = EmulatorAccounts.signUpVerified(email, PASSWORD)
-        EmulatorRest.seedFields("users/$uid", mapOf("name" to "Alma Andersen"))
+        // The doc as the app makes it: without the householdId field the rules refuse its delete.
+        EmulatorRest.seedFields("users/$uid", mapOf("householdId" to null, "name" to "Alma Andersen"))
         Tasks.await(
             FirebaseAuth.getInstance().signInWithEmailAndPassword(email, PASSWORD),
             JourneySteps.TIMEOUT_MS,
