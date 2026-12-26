@@ -1,0 +1,264 @@
+package dk.bjarkebjarke.tally.changelog
+
+import dk.bjarkebjarke.tally.domain.connectivity.ConnectivityUpdates
+import dk.bjarkebjarke.tally.domain.list.ChangeLog
+import dk.bjarkebjarke.tally.domain.list.ChangeLogs
+import dk.bjarkebjarke.tally.domain.list.LineWhat
+import dk.bjarkebjarke.tally.domain.list.LogAnswer
+import dk.bjarkebjarke.tally.domain.list.LogEnd
+import dk.bjarkebjarke.tally.domain.list.LogRow
+import dk.bjarkebjarke.tally.domain.list.LoggedWhat
+import dk.bjarkebjarke.tally.domain.list.OpenChangeLog
+import dk.bjarkebjarke.tally.testing.FakeChangeLogs
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
+import io.kotest.matchers.types.shouldBeInstanceOf
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Before
+import org.junit.Test
+import java.time.ZoneId
+import java.time.ZoneOffset
+
+// trace: M3-24.5 LIST-08.6 LIST-08.9 LIST-08.10 LIST-08.12
+
+/** M3-24.5: the view model of the log of changes on its port, with the fake of the port. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class ChangeLogViewModelTest {
+    private val dispatcher = StandardTestDispatcher()
+    private val world = FakeChangeLogs()
+    private val me = world.member
+    private val network = MutableSharedFlow<Boolean>(replay = 1).apply { tryEmit(true) }
+    private var reads = 0
+
+    /** While set, a read of the first page waits for it. */
+    private var gate: CompletableDeferred<Unit>? = null
+
+    private val counted =
+        object : ChangeLogs {
+            override fun open(
+                listId: String,
+                zone: ZoneId,
+            ): OpenChangeLog {
+                val log = world.logs(me).open(listId, zone)
+                return object : OpenChangeLog by log {
+                    override suspend fun open(): LogAnswer {
+                        reads++
+                        gate?.await()
+                        return log.open()
+                    }
+                }
+            }
+        }
+
+    @Before
+    fun mainDispatcher() = Dispatchers.setMain(dispatcher)
+
+    @After
+    fun resetDispatcher() = Dispatchers.resetMain()
+
+    private fun test(body: suspend TestScope.() -> Unit) = runTest(dispatcher) { body() }
+
+    private fun TestScope.opened(): ChangeLogViewModel {
+        val model = ChangeLogViewModel(counted, ConnectivityUpdates { network })
+        model.open("l1", ZoneOffset.UTC)
+        runCurrent()
+        return model
+    }
+
+    private suspend fun TestScope.online(online: Boolean) {
+        world.online(me, online)
+        network.emit(online)
+        runCurrent()
+    }
+
+    private suspend fun ticks(count: Int) =
+        repeat(count) { world.write(world.creator, LoggedWhat.Check(it % 2 == 0), "i$it") }
+
+    private fun ChangeLogViewModel.shown() = uiState.value.shouldBeInstanceOf<ChangeLogUiState.Shown>()
+
+    private fun ChangeLogViewModel.lines() = shown().text.rows.filterIsInstance<LogRow.Single>()
+
+    @Test
+    fun loadsThenShowsTheLines() =
+        test {
+            world.share()
+            ticks(2)
+            val model = opened()
+            model.lines().size shouldBe 2
+            model.shown().offline shouldBe false
+            model.open("l1", ZoneOffset.UTC)
+            runCurrent()
+            reads shouldBe 1
+            model.close()
+            model.uiState.value shouldBe ChangeLogUiState.Loading
+            model.open("l1", ZoneOffset.UTC)
+            runCurrent()
+            reads shouldBe 2
+        }
+
+    @Test
+    fun offlineWithNothingOnThePhoneLoadsByItselfWhenOnline() =
+        test {
+            world.share()
+            ticks(1)
+            world.online(me, false)
+            network.emit(false)
+            val model = opened()
+            model.uiState.value shouldBe ChangeLogUiState.NotOnPhone
+            online(true)
+            model.lines().size shouldBe 1
+        }
+
+    @Test
+    fun backOnlineReadsTheFirstPageOnceNotOncePerChangeOfTheNetwork() =
+        test {
+            world.share()
+            ticks(1)
+            val model = opened()
+            online(false)
+            model.shown().offline shouldBe true
+            model.lines().size shouldBe 1
+            reads shouldBe 1
+            gate = CompletableDeferred()
+            repeat(3) {
+                online(true)
+                online(false)
+            }
+            online(true)
+            reads shouldBe 2
+            gate?.complete(Unit)
+            runCurrent()
+            // The one running, and one more for all the returns during it.
+            reads shouldBe 3
+            model.shown().offline shouldBe false
+        }
+
+    @Test
+    fun anUnsentLineGetsItsTimeWhenSentAndARefusedOneGoes() =
+        test {
+            world.share()
+            val sent = world.unsent(me, LoggedWhat.Check(true), "Sent")
+            val refused = world.unsent(me, LoggedWhat.Check(false), "Refused")
+            val model = opened()
+            model.lines().map { it.line.at } shouldBe listOf(null, null)
+            sent.send()
+            refused.refuse()
+            runCurrent()
+            val left = model.lines().single().line
+            left.at shouldNotBe null
+            (left.what as LineWhat.Checked).name shouldBe "Sent"
+            reads shouldBe 1
+        }
+
+    @Test
+    fun aFirstPageThatCannotBeReadIsTheFullErrorUntilRetryWorks() =
+        test {
+            world.share()
+            ticks(1)
+            world.failReads(world.creator, true)
+            val model = opened()
+            model.uiState.value shouldBe ChangeLogUiState.Failed(offline = false, retrying = false)
+            model.retry()
+            runCurrent()
+            model.uiState.value shouldBe ChangeLogUiState.Failed(offline = false, retrying = true)
+            advanceTimeBy(999)
+            model.uiState.value shouldBe ChangeLogUiState.Failed(offline = false, retrying = true)
+            advanceTimeBy(2)
+            model.uiState.value shouldBe ChangeLogUiState.Failed(offline = false, retrying = false)
+            world.failReads(world.creator, false)
+            model.retry()
+            runCurrent()
+            model.lines().size shouldBe 1
+        }
+
+    @Test
+    fun aFailedReadAfterBeingOfflineKeepsTheUnsentLinesUnderANotice() =
+        test {
+            world.share()
+            ticks(1)
+            world.unsent(me, LoggedWhat.Check(true), "Unsent")
+            val model = opened()
+            // Only the network flow: the fake would send the change when its phone is back.
+            network.emit(false)
+            world.failReads(world.creator, true)
+            network.emit(true)
+            runCurrent()
+            model.shown().unread shouldBe true
+            model.lines().map { it.line.at == null } shouldBe listOf(true, false)
+            model.showOlder()
+            runCurrent()
+            model.shown().problem shouldBe null
+            gate = CompletableDeferred()
+            model.retry()
+            runCurrent()
+            val before = reads
+            model.showOlder()
+            gate?.complete(Unit)
+            advanceTimeBy(1_001)
+            reads shouldBe before
+            online(false)
+            model.shown().unread shouldBe false
+            model.shown().offline shouldBe true
+            online(true)
+            model.shown().unread shouldBe true
+            world.failReads(world.creator, false)
+            model.retry()
+            advanceTimeBy(1_001)
+            model.shown().unread shouldBe false
+        }
+
+    @Test
+    fun aFailedReadOfAnEmptyLogIsNeverShownAsEmpty() =
+        test {
+            world.share()
+            val model = opened()
+            model.shown().text.rows shouldBe emptyList()
+            online(false)
+            world.failReads(world.creator, true)
+            online(true)
+            model.uiState.value shouldBe ChangeLogUiState.Failed(offline = false, retrying = false)
+        }
+
+    @Test
+    fun showOlderOfflineOrFailedSaysSoAndKeepsTheLines() =
+        test {
+            world.share()
+            ticks(ChangeLog.PAGE + 1)
+            val model = opened()
+            online(false)
+            model.showOlder()
+            runCurrent()
+            model.shown().problem shouldBe OlderProblem.NeedsConnection
+            model.problemShown()
+            runCurrent()
+            model.shown().problem shouldBe null
+            online(true)
+            world.failReads(world.creator, true)
+            model.showOlder()
+            runCurrent()
+            model.shown().problem shouldBe OlderProblem.Unread
+            model.shown().unread shouldBe false
+            model.shown().loadingOlder shouldBe false
+            model.lines().size shouldBe ChangeLog.PAGE
+            world.failReads(world.creator, false)
+            model.showOlder()
+            runCurrent()
+            model.lines().size shouldBe ChangeLog.PAGE + 1
+            (model.shown().text.end is LogEnd.More) shouldBe false
+            world.leave()
+            model.showOlder()
+            runCurrent()
+            model.uiState.value shouldBe ChangeLogUiState.ListLost
+        }
+}
