@@ -572,6 +572,23 @@ export const MUTANTS: [string, string, string][] = [
         "return item.updatedAt == request.time\n        && ",
         "return ",
     ],
+    [
+        "Undo: of an entry its log does not hold (H2)",
+        "&& exists(entryDoc(lid, log, entry.undoes))",
+        "&& entry.undoes is string",
+    ],
+    ["Undo: that is a Redo too (H2)", "!('redoes' in entry) && exists(", "exists("],
+    [
+        "Redo: of a change, not of its Undo (H2)",
+        "|| get(entryDoc(lid, log, entry.redoes)).data.keys().hasAny(['undoes', 'redoes'])",
+        "|| exists(entryDoc(lid, log, entry.redoes))",
+    ],
+    [
+        "Entry: a step beside no Undo or Redo (H5)",
+        " && entry.keys().hasAny(['undoes', 'redoes'])))",
+        "))",
+    ],
+    ["Entry: any step (H5)", "entry.step in ['other', 'before'] && ", ""],
 ];
 
 export type Mutant = (typeof MUTANTS)[number];

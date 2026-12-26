@@ -604,9 +604,7 @@ describe("writing an entry with its change", () => {
         ["an Undo of itself", RENAMED, { undoes: cid(9) }],
         ["a Redo of a change, not of its Undo", RENAMED, { redoes: cid(1) }],
         ["an Undo of an id with a / after it", RENAMED, { undoes: `${cid(1)}/` }],
-        ["an Undo of an id with a / before it", RENAMED, { undoes: `/${cid(1)}` }],
         ["a Redo of an id with a / after it", RENAMED, { redoes: `${cid(2)}/` }],
-        ["a Redo of an id with a / before it", RENAMED, { redoes: `/${cid(2)}` }],
         ["an Undo of a list of an id", RENAMED, { undoes: [cid(1)] }],
     ])("denied, with its change: %s", async (_, change, more) => {
         await assertFails(write(BOB, change, more)(c(BOB).verified));

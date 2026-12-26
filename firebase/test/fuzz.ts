@@ -291,6 +291,15 @@ export const ENTRIES: [Written, ...Written[]] = [
     [YES, "add", {}],
     [YES, "alone", {}],
     [YES, "rename", { base: m.T0 }],
+    [YES, "rename", { undoes: I1 }],
+    [YES, "rename", { undoes: I2, step: "before" }],
+    [YES, "rename", { redoes: I2, step: "other" }],
+    [NO, "alone", { undoes: I9 }],
+    [NO, "alone", { redoes: I9 }],
+    [NO, "alone", { redoes: I1 }],
+    [NO, "alone", { undoes: I1, redoes: I2 }],
+    [NO, "alone", { step: "other" }],
+    [NO, "alone", { undoes: I1, step: "both" }],
     [NO, "alone", { at: m.T0 }],
     [NO, "alone", { name: "Milk" }],
     [NO, "alone", { item: `${I9}/x/y` }],
@@ -866,8 +875,8 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
         const uid = [CAROL, ALICE, BOB, DAN][n % 4] ?? CAROL;
         return { ...draft(uid, world), read };
     },
-    // M3-08.1.1, write an entry with its change: ENTRIES by n >> 2, by writer(n), into their own log, G1; G2
-    // is bob's here.
+    // M3-08.1.1, write an entry with its change: ENTRIES by n >> 2, by writer(n), into their own log, G1, whose
+    // entries are I1, a change, and I2, its Undo (M3-08.1.1.1); G2 is bob's here.
     "entry: write": (n) => {
         const [uid, lid] = writer(n);
         const [, change, more, around = {}] = ENTRIES[(n >> 2) % ENTRIES.length] ?? ENTRIES[0];
@@ -875,6 +884,8 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
         const world = around.none ? { ...ITEMED } : logged(lid, around.list);
         world[log(lid, G1)] = { uid, since: m.T0 };
         world[log(lid, G2)] = { uid: BOB, since: m.T0 };
+        world[`${log(lid, G1)}/changes/${I1}`] = { item: I1, at: m.T0 };
+        world[`${log(lid, G1)}/changes/${I2}`] = { item: I1, at: m.T0, undoes: I1 };
         if (around.joinedAt) world[m.member(H1, uid)] = { ...MEMBER, joinedAt: around.joinedAt };
         const data: m.Doc = { item: I1, at: m.NOW, base: null, ...entry, ...more };
         const path = `${log(lid, around.log)}/changes/${around.cid ?? I3}`;
@@ -925,7 +936,7 @@ const KEYS: Record<string, string[]> = {
     items: [...m.ITEM_KEYS, ...m.YEARS],
     order: Object.keys(ORDER),
     history: ["uid", "since", "until"],
-    changes: ["item", "before", "after", "at", "base", "name", "mine"],
+    changes: ["item", "before", "after", "at", "base", "name", "undoes", "redoes", "step", "mine"],
 };
 
 const KINDS = "value value value field field field rename rename clone clone drop extra op id omit";
