@@ -1,6 +1,5 @@
 package dk.bjarkebjarke.tally.household
 
-import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,11 +27,14 @@ import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,12 +42,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -67,7 +70,6 @@ import dk.bjarkebjarke.tally.domain.NameError
 import dk.bjarkebjarke.tally.domain.household.HouseholdMember
 import dk.bjarkebjarke.tally.domain.household.HouseholdState
 import dk.bjarkebjarke.tally.submitOnDone
-import java.util.Date
 
 const val CREATE_HOUSEHOLD_BUTTON_TAG = "create_household_button"
 const val INVITE_BUTTON_TAG = "invite_button"
@@ -94,6 +96,8 @@ data class HouseholdActions(
     val onShare: (String) -> Unit,
     val onRetryInvites: () -> Unit,
     val manage: ManageActions,
+    /** The snackbar with [HouseholdUiState.message] is gone. */
+    val onMessageShown: () -> Unit,
 )
 
 /** Wireframe 14 (no household yet, HH-01) or wireframe 15 (members, invites, HH-02 and HH-04). */
@@ -105,6 +109,17 @@ fun HouseholdScreen(
     modifier: Modifier = Modifier,
 ) {
     state.shareCode?.let { code -> SideEffect(code) { actions.onShare(code) } }
+    // In a household the page can be longer than the phone, so a message is a snackbar; the create form has its own.
+    val snackbar = remember { SnackbarHostState() }
+    val said = state.message?.takeIf { state.householdId != null }
+    MessageSnackbar(
+        snackbar,
+        said?.let {
+            messageText(it, state.inviteLimitResetsAt)
+        },
+        actions.onMessageShown,
+        state.attempt,
+    )
     Scaffold(
         modifier,
         topBar = {
@@ -117,6 +132,7 @@ fun HouseholdScreen(
                 },
             )
         },
+        snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
         Column(
             Modifier
@@ -134,7 +150,6 @@ fun HouseholdScreen(
 
                 else -> {
                     Members(state, actions)
-                    state.message?.let { Message(it, state.inviteLimitResetsAt) }
                     state.confirm?.let {
                         ConfirmDialog(
                             it,
@@ -174,13 +189,15 @@ private fun CreateForm(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
+        val nameError = state.nameError?.let { stringResource(it.text()) }
         OutlinedTextField(
             state.newName,
             actions.onName,
-            Modifier.fillMaxWidth(),
+            // TalkBack reads this error in place of Material's general "Invalid input".
+            Modifier.fillMaxWidth().semantics { if (nameError != null) error(nameError) },
             label = { Text(stringResource(R.string.household_name_label)) },
-            isError = state.nameError != null,
-            supportingText = state.nameError?.let { { Text(stringResource(it.text())) } },
+            isError = nameError != null,
+            supportingText = nameError?.let { { Text(it) } },
             singleLine = true,
             keyboardOptions =
                 KeyboardOptions(
@@ -338,7 +355,9 @@ private fun Invites(
                 style = MaterialTheme.typography.titleMedium,
             )
         }
-        state.invites.forEach { invite -> InviteItem(invite, actions.onRevoke) }
+        state.invites.forEachIndexed { index, invite ->
+            InviteItem(invite, revokeDescription(invite.daysLeft, index + 1, state.invites.size), actions.onRevoke)
+        }
         Button(
             actions.onInvite,
             Modifier.fillMaxWidth().testTag(INVITE_BUTTON_TAG),
@@ -355,6 +374,7 @@ private fun Invites(
 @Composable
 private fun InviteItem(
     invite: InviteRow,
+    revokeDescription: String,
     onRevoke: (String) -> Unit,
 ) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -373,42 +393,26 @@ private fun InviteItem(
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
-            TextButton({ onRevoke(invite.code) }) { Text(stringResource(R.string.household_revoke)) }
+            TextButton(
+                { onRevoke(invite.code) },
+                Modifier.semantics { contentDescription = revokeDescription },
+            ) { Text(stringResource(R.string.household_revoke)) }
         }
     }
 }
 
+/** What TalkBack reads on the Revoke button of the invite at [number] of [count] open ones. */
 @Composable
-private fun Message(
-    message: HouseholdMessage,
-    limitResetsAt: Long?,
-) {
-    val text =
-        if (message == HouseholdMessage.InviteLimitReached && limitResetsAt != null) {
-            val time = DateFormat.getTimeFormat(LocalContext.current).format(Date(limitResetsAt))
-            stringResource(R.string.household_invite_limit, time)
-        } else {
-            stringResource(message.text())
-        }
-    Text(
-        text,
-        Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
-        color = MaterialTheme.colorScheme.error,
-        style = MaterialTheme.typography.bodySmall,
-        textAlign = TextAlign.Center,
-    )
-}
-
-private fun HouseholdMessage.text(): Int =
-    when (this) {
-        HouseholdMessage.NeedsConnection -> R.string.needs_connection
-        HouseholdMessage.CreateFailed -> R.string.household_create_failed
-        HouseholdMessage.AlreadyInHousehold -> R.string.household_already
-        HouseholdMessage.InviteFailed -> R.string.household_invite_failed
-        HouseholdMessage.InviteLimitReached -> R.string.household_invite_limit_unknown
-        HouseholdMessage.RevokeFailed -> R.string.household_revoke_failed
-        HouseholdMessage.TransferFirst -> R.string.household_transfer_first
-        HouseholdMessage.ManageFailed -> R.string.household_manage_failed
+@ReadOnlyComposable
+private fun revokeDescription(
+    daysLeft: Int,
+    number: Int,
+    count: Int,
+): String =
+    if (count == 1) {
+        pluralStringResource(R.plurals.household_revoke_description, daysLeft, daysLeft)
+    } else {
+        pluralStringResource(R.plurals.household_revoke_description_numbered, daysLeft, daysLeft, number, count)
     }
 
 private fun NameError.text(): Int =
@@ -440,6 +444,6 @@ private fun HouseholdScreenPreview(
     @PreviewParameter(HouseholdStates::class) state: HouseholdUiState,
 ) {
     TallyTheme {
-        HouseholdScreen(state, HouseholdActions({}, {}, {}, {}, {}, {}, {}, ManageActions({}, {}, {})))
+        HouseholdScreen(state, HouseholdActions({}, {}, {}, {}, {}, {}, {}, ManageActions({}, {}, {}), {}))
     }
 }

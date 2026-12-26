@@ -78,8 +78,12 @@ class PrePushHook(unittest.TestCase):
         with open(os.path.join(self.repo, "f.txt"), "w") as f:
             f.write(author)
         self.run_git("add", "-A")
-        subprocess.run(["git", "commit", "-q", "-m", "their edit"], cwd=self.repo, check=True, env=dict(
-            os.environ, GIT_AUTHOR_NAME="a", GIT_AUTHOR_EMAIL=author, GIT_COMMITTER_NAME="c", GIT_COMMITTER_EMAIL=committer))
+        subprocess.run(
+            ["git", "commit", "-q", "-m", "their edit"],
+            cwd=self.repo,
+            check=True,
+            env=dict(os.environ, GIT_AUTHOR_NAME="a", GIT_AUTHOR_EMAIL=author, GIT_COMMITTER_NAME="c", GIT_COMMITTER_EMAIL=committer),
+        )
 
     def test_push_prints_the_counted_size(self):
         self.commit("docs/a.md", "x\ny\n")

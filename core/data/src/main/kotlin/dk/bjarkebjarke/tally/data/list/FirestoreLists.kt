@@ -51,8 +51,9 @@ import java.time.Instant
  *
  * Create and rename are queued and not awaited: offline they would never answer, and the change shows at once (M2.md
  * L4); [ListCommits] follows one the rules deny. Delete queues its flag the same way, so
- * the list leaves the overview at once, then awaits it and runs [ListDeletePass], which [ListDeleteResume] runs on
- * every flagged list (at each signed-in start from M2-21.2); share and stop sharing await their write (SYNC-03).
+ * the list leaves the overview at once, then awaits it and runs [ListDeletePass] ([ListDelete], which also follows a
+ * refused flag), which [ListDeleteResume] runs on every flagged list (at each signed-in start from M2-21.2); share and
+ * stop sharing await their write (SYNC-03).
  */
 class FirestoreLists internal constructor(
     private val session: FirestoreSession,
@@ -86,9 +87,14 @@ class FirestoreLists internal constructor(
                     user.householdId?.let { hid ->
                         listener(SHARED, "$SHARED/$hid") { it.whereEqualTo(SHARED_WITH, hid) }
                     } ?: flowOf(null)
-                combine(own, shared, reads::overview)
+                combine(own, shared, session.deletes) { mine, theirs, deletes ->
+                    reads.overview(mine.without(deletes), theirs?.without(deletes))
+                }
             }
         }
+
+    /** This read without the lists being deleted here, which a refused flag would show for a moment (M2-324). */
+    private fun QueryRead.without(deletes: Set<String>) = copy(lists = lists?.filterNot { it.id in deletes })
 
     /**
      * One query's reads; a failed one (access lost, a server error, or a sign-out terminated the instance) has no
@@ -193,11 +199,19 @@ class FirestoreLists internal constructor(
         val refused = user != null && session.deniedLists.creates.value[listId] == ListDenial.Held
         val snapshot = user?.let { visible(listId) }
         val document = snapshot?.reference ?: if (refused) session.list(listId) else null
-        return if (snapshot != null && ListDocs.toList(snapshot)?.editable == false) {
-            ListDeletion.ReadOnly // M2-80: nothing queued
-        } else {
-            if (document != null) commits.deleted(listId)
-            ListWrites.flagged(document, afterStep)
+        return when {
+            snapshot != null && ListDocs.toList(snapshot)?.editable == false -> {
+                ListDeletion.ReadOnly // M2-80: nothing queued
+            }
+
+            user == null || document == null -> {
+                ListDeletion.Failed
+            }
+
+            else -> {
+                commits.deleted(listId)
+                ListDelete(document, user.uid, session, auth, afterStep).run()
+            }
         }
     }
 
