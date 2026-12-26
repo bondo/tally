@@ -475,7 +475,7 @@ Rules of thumb:
 
   | Screen | Reads per open (or re-read after 30 min) |
   |---|---|
-  | Overview | own list docs + (in a household: shared list docs + 2 rules reads, the member doc and the household doc; the `createdBy` query has no rules read). Listened to only while the Lists screen shows, and 5 s after (M3-24.6); a start with another screen over it listens for those 5 s. Back within 30 minutes only changed documents (the new listeners' rules reads are not counted). On a change of a shared list each phone on the Lists screen reads the list doc + 2 rules reads; one with a list open for over 5 s none of these (`ReadEstimate.overviewChange`) |
+  | Overview | own list docs + (in a household: shared list docs, mine among them, so a list I made and share is billed twice (M2-345), + 2 rules reads, the member doc and the household doc; the `createdBy` query has no rules read). Listened to only while the Lists screen shows, and 5 s after (M3-24.6); a start with another screen over it listens for those 5 s. Back within 30 minutes only changed documents (the new listeners' rules reads are not counted). On a change of a shared list each phone on the Lists screen, other than the creator's, which reads the list doc twice, reads the list doc + 2 rules reads; one with a list open for over 5 s none of these (`ReadEstimate.overviewChange`) |
   | Open list, own | 1 list doc + n items + 1 rules read (the list doc, for the items query) |
   | Open list, shared | 1 + n + 1 + 2 (the household's two) |
   | A list in My order (M2.md 9.5) | on top of its open: the order document + 1 rules read (+ the household's two on a shared list), so 2 or 4; again up to 3 rules reads when the list document changes (a tick, an add, a removal). Choosing My order the first time: 2 writes and up to 6 rules reads, and the new document on each phone with the list open. A move: 1 write and up to 3 rules reads, and on each phone with the list open 1 read and up to 3 rules reads. Nothing for a list in today's order. Not in the example below nor in `ReadEstimate` until M2-270.5.1 |
@@ -494,7 +494,7 @@ Rules of thumb:
   | History when the list is deleted (M3-12) | per page of the creator 10 entries + 2 rules reads for the query + 1 for the batch; of a member 5 + 4 + 3 |
   | Taking a name out (M3-13) | per person who goes and list 1 write and at most 4 rules reads, however long the log is; at an account deletion 1 read more a list to find the log |
 
-  Example: 3 own lists and 2 shared: an overview open is 3 + 2 + 2 = 7; a 300-item own list is 302 per open, so the day above
+  Example: 3 own lists, one of them shared, and 2 shared by others: an overview open is 3 + (2 + 1) + 2 = 8. A 300-item own list is 302 per open, so the day above, without a household
   (10 users, 10 list opens, 10 overview opens) is 10 × (10 × 302 + 10 × 3) = 30,500 reads. An emulator test
   (`ListsEmulatorTest`) counts the documents the overview queries return; the
   emulator does not report rules reads, so those stay the estimate's assumption (re-check against the console's usage once
