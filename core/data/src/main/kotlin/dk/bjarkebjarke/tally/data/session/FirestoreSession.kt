@@ -120,7 +120,10 @@ class FirestoreSession(
     @Volatile internal var deniedLists = DeniedLists<HeldChange>()
         private set
 
-    /** What is kept of a new list the server refused, till it was sent again (M2-128.4.2.2.1); [clear] forgets it. */
+    /**
+     * What is kept of a new list the server refused (M2-128.4.2.2.1), till all of it was sent again and an open screen
+     * read it so; [clear] forgets it.
+     */
     @Volatile internal var keptLists = KeptLists()
         private set
 

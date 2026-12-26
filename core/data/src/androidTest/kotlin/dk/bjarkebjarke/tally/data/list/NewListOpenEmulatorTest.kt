@@ -2,12 +2,14 @@ package dk.bjarkebjarke.tally.data.list
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.android.gms.tasks.TaskCompletionSource
+import dk.bjarkebjarke.tally.data.FirebaseEmulator
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite
 import dk.bjarkebjarke.tally.domain.list.ItemAdd
 import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.ItemFields
 import dk.bjarkebjarke.tally.domain.list.ItemSave
 import dk.bjarkebjarke.tally.domain.list.ItemTick
+import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListRename
 import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.testing.android.EmulatorAdminReads
@@ -136,6 +138,38 @@ class NewListOpenEmulatorTest {
             sent(id, listOf("Milk"), have = 0)
         }
 
+    // trace: M2-128.4.2.2.1 SYNC-01.2 SYNC-02.6
+    @Test // the list and its item land, under rules that refuse the item's new name
+    fun aRefusedListSentAgainIsNotKeptForARenameOfItsItemThatIsLost() {
+        val long = ItemFields("M".repeat(FirebaseEmulator.SHORT_ITEM_NAME + 1))
+        val rename: suspend (String, ListItem) -> Unit = { id, milk ->
+            assertEquals(ItemSave.Saved, new.items.save(id, milk, long, false))
+        }
+        openWhileRefused(queued = rename, name = long.name) { id, _, answer ->
+            val milk = checkNotNull(new.on.session.keptLists.kept.value[id]).items.single()
+            assertEquals(long.name, milk.name)
+            FirebaseEmulator.loadShortItemNameRules()
+            try {
+                answer.setResult(Unit)
+                new.settled()
+            } finally {
+                FirebaseEmulator.restoreProjectRules()
+            }
+            new.assertToldOfAsNotSaved(id, milk.id)
+            sent(id, listOf("Milk"), have = 0)
+        }
+    }
+
+    // trace: M2-128.4.2.2.1
+    @Test
+    fun aRefusedListIsNotKeptAfterASignOut() =
+        openWhileRefused { id, _, _ ->
+            val session = new.on.session
+            assertEquals(setOf(id), session.keptLists.kept.value.keys)
+            assertEquals(true, session.clear())
+            assertEquals(emptySet<String>(), session.keptLists.kept.value.keys)
+        }
+
     @Test // M2-322: as one refused twice, its loss is told of
     fun anOpenNewListWhoseReadBacksAllFailClosesAsNeverSaved() =
         openWhileRefused { id, shown, answer ->
@@ -165,9 +199,14 @@ class NewListOpenEmulatorTest {
             coroutineScope { with(screen) { opened(id, new.items) { block(id, it) } } }
         }
 
-    /** A new list with the item Milk, open and refused, for [block]; its read-back waits for the answer. */
+    /**
+     * A new list with the item Milk, open and refused, for [block]; its read-back waits for the answer. The item shows
+     * as [name] after what [queued] did with it, denied too.
+     */
     private fun openWhileRefused(
         listens: Boolean = false,
+        name: String = "Milk",
+        queued: suspend (String, ListItem) -> Unit = { _, _ -> },
         block: suspend (String, MutableStateFlow<OpenList>, TaskCompletionSource<Unit>) -> Unit,
     ) = new.refusedTillReadBack { id, answer ->
         coroutineScope {
@@ -176,9 +215,11 @@ class NewListOpenEmulatorTest {
             new.refused(id, listens = listens) {
                 opened = launch { new.items.open(id).collect { shown.value = it } }
                 shown.untilItems("Milk")
+                queued(id, (shown.value as OpenList.Open).items.single())
+                shown.untilItems(name)
             }
             new.settled() // both denials reached the phone's code
-            shown.untilItems("Milk")
+            shown.untilItems(name)
             block(id, shown, answer)
             opened.cancel()
         }
