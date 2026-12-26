@@ -634,6 +634,34 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
         ][v];
         return draft(uid, v === 2 ? ITEMED : flagged(lid), ...(writes ?? []));
     },
+    // M2-270.2, My order: by writer(n); by (n >> 2) % 10: the start (0), without sort (1) or without the
+    // document (2), a second one (3); back to today's order (4); the document's get (5), its delete
+    // with the list not deleting (6) and deleting (7); M2-270.2.1's move (8), to a place that ends in 0 (9).
+    "list: order": (n) => {
+        const [uid, lid] = writer(n);
+        const v = (n >> 2) % 10;
+        const placed = new m.Places({});
+        const start = set(m.order(lid), { start: I1, startedAt: m.NOW, placed });
+        const sort = (to: string): m.Write => up(list(lid), { sort: to, updatedAt: m.NOW });
+        const both = [start, sort("HAND")];
+        const drop = [del(m.order(lid))];
+        const move = (place: string): m.Write[] => [
+            up(m.order(lid), { placed: new m.Places({ [I1]: place }) }),
+        ];
+        const writes = [
+            ...[both, [start], [sort("HAND")], both, [sort("KIND")], []],
+            ...[drop, drop, move("G001V"), move("G0")],
+        ][v];
+        const stored = v === 7 ? flagged(lid) : ITEMED;
+        const world: Record<string, m.Doc> = {
+            ...stored,
+            [list(lid)]: { ...stored[list(lid)], sort: "HAND" },
+            [m.order(lid)]: { start: I1, startedAt: m.T0, placed },
+        };
+        const read: m.Request = { op: "get", path: m.order(lid) };
+        const d = draft(uid, v < 3 ? ITEMED : world, ...(writes ?? []));
+        return v === 5 ? { ...d, read } : d;
+    },
 };
 export const EXTENSIONS = Object.keys(TEMPLATES).filter((t) => t.startsWith("M1-"));
 
@@ -755,8 +783,9 @@ function change(d: Draft, t: Tweak, paths: string[]): void {
 // M2-07's and M2-15's templates are rows of their own (fuzz.test.ts: the reach). M2-09's item
 // templates take one case in 8 by a value drawn last, so every other case is drawn as before them;
 // M2-11's list delete templates take two of the other values, one case in 16; M2-17's Undo and
-// anonymise two more.
+// anonymise two more; M2-270.2's order one more.
 const ITEMS = [
+    "list: order",
     "item: undo",
     "item: anonymise",
     "list: flag",
@@ -786,7 +815,7 @@ export const cases = fc
         background: fc.array(fc.tuple(fc.constantFrom(...DOCS), fc.nat()), { maxLength: 12 }),
         item: fc.noBias(fc.nat(31)),
     })
-    .map(({ item, ...c }) => ({ ...c, template: ITEMS[item - 24] ?? c.template }));
+    .map(({ item, ...c }) => ({ ...c, template: ITEMS[item - 23] ?? c.template }));
 export type Case = typeof cases extends fc.Arbitrary<infer T> ? T : never;
 const base = (template: string): Case => ({ template, n: 0, tweaks: [], background: [] });
 export const BASES = Object.keys(TEMPLATES).map(base);
@@ -805,10 +834,11 @@ export function build(c: Case): { world: m.World; caller: m.Caller; request: m.R
     return { world: d.world, caller: d.caller, request: d.read ?? { op: "commit", writes } };
 }
 
-// The SDK form of a document: the request time as a FieldValue.
+// The SDK form of a document: the request time as a FieldValue, places as a map.
 export function sdk(d: m.Doc): Record<string, unknown> {
     const now = firebase.firestore.FieldValue.serverTimestamp();
-    return Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v === m.NOW ? now : v]));
+    const field = (v: m.Value): unknown => (v instanceof m.Places ? v.of : v === m.NOW ? now : v);
+    return Object.fromEntries(Object.entries(d).map(([k, v]) => [k, field(v)]));
 }
 
 type Query = ReturnType<ReturnType<h.Db["collection"]>["where"]>;

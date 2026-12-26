@@ -19,7 +19,10 @@ interface Households {
     /** HH-03: the invite [code] from a link as the join screen shows it, with its own household name (P2). */
     suspend fun invite(code: String): InviteLookup
 
-    /** HH-03: joins the household of the invite [code] in one batch that uses the invite up (PLAN 3.1 Join). */
+    /**
+     * HH-03: joins the household of the invite [code] in one batch that uses the invite up (PLAN 3.1 Join). A caller
+     * who is a member of it already is [Membership.Member] too, and the invite stays (M2-315).
+     */
     suspend fun join(code: String): Membership
 
     /**
@@ -144,7 +147,10 @@ sealed interface Membership {
         val householdId: String,
     ) : Membership
 
-    /** One household per user (PLAN 3): the caller's `householdId` is set, stale or not, so nothing was written. */
+    /**
+     * One household per user (PLAN 3): the caller's `householdId` is set, stale or not, and is not the household this
+     * call made or joins as a member ([Member], M2-315), so nothing was written.
+     */
     data object AlreadyInHousehold : Membership
 
     /** HH-03: the invite is expired, used, revoked or never made, its creator left, or its household was deleted. */

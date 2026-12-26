@@ -1,9 +1,10 @@
 package dk.bjarkebjarke.tally.domain.list
 
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicLong
 
@@ -32,19 +33,16 @@ interface QueuedChangeStore {
  * its denial while the process lives (SYNC-02) is done. Accepted: once a change of the item landed, a resend included,
  * another one whose denial is still followed, or got no answer, goes untold; so does a loss whose message was sent but
  * never shown. [run] names this process; what another one noted is [left].
- * The steps run one after the other in [scope], in the order they were asked for, and nobody waits for the disk.
+ * The steps run one after the other, in the order they were asked for. The changes run in [scope], so nobody waits for
+ * the disk; [left] and [clear] run in their caller, so they still work once [scope] ended.
  */
 class QueuedRecord(
     private val store: QueuedChangeStore,
-    scope: CoroutineScope,
+    private val scope: CoroutineScope,
     private val run: String = UUID.randomUUID().toString(),
 ) {
-    private val steps = Channel<suspend () -> Unit>(Channel.UNLIMITED)
+    private val order = Mutex() // fair: who asks first is first
     private val count = AtomicLong()
-
-    init {
-        scope.launch { for (step in steps) step() }
-    }
 
     /** Notes [wanted] of [itemId], or of the list itself, in place of its earlier change; the id for [answered]. */
     fun queued(
@@ -70,18 +68,13 @@ class QueuedRecord(
     ) = change { all -> all.filterNot { it.listId == listId && (itemId == null || it.itemId == itemId) } }
 
     /** What earlier processes left unanswered. */
-    suspend fun left(): List<QueuedChange> = inOrder { store.all().filterNot { it.id.startsWith("$run/") } }
+    suspend fun left(): List<QueuedChange> = order.withLock { store.all().filterNot { it.id.startsWith("$run/") } }
 
     /** Forgets everything, at a sign-out; false when it could not be written. */
-    suspend fun clear(): Boolean = inOrder { store.update { emptyList() } }
+    suspend fun clear(): Boolean = order.withLock { store.update { emptyList() } }
 
+    /** Undispatched: it has its place in the [order] when this returns. */
     private fun change(change: (List<QueuedChange>) -> List<QueuedChange>) {
-        steps.trySend { store.update(change) }
-    }
-
-    private suspend fun <T> inOrder(step: suspend () -> T): T {
-        val done = CompletableDeferred<T>()
-        steps.trySend { done.complete(step()) }
-        return done.await()
+        scope.launch(start = CoroutineStart.UNDISPATCHED) { order.withLock { store.update(change) } }
     }
 }
