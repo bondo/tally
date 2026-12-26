@@ -146,7 +146,7 @@ describe("Transfer ownership (one batch)", () => {
         await assertFails(transfer(bob.verified, { to: DAN, roles: { [BOB]: "member" } }));
     });
 
-    // P4: a transfer changes only ownerUid on the household and role on each member doc.
+    // P4: a transfer changes only ownerUid (and createdBy to null, below) on the household and role on each member doc.
     test.each<[string, Batch]>([
         ["role added to the household doc", { household: { role: "owner" } }],
         ["an unknown field added to the household doc", { household: { color: "red" } }],
@@ -238,6 +238,16 @@ describe("Transfer ownership: each check on its own", () => {
             "LIVE of the household update: the owner's, under a tombstone",
             () => bob.verified,
             { hid: TOMB, roles: {} },
+        ],
+        [
+            "O(uid) with createdBy emptied too (M2-346): a plain member's, to herself",
+            () => carol.verified,
+            { to: CAROL, roles: {}, household: { createdBy: null } },
+        ],
+        [
+            "LIVE with createdBy emptied too (M2-346): the owner's, under a tombstone",
+            () => bob.verified,
+            { hid: TOMB, roles: {}, household: { createdBy: null } },
         ],
         [
             "O(uid) of the role update: a plain member's, the owner's role back to owner",
