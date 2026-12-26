@@ -206,9 +206,10 @@ class ItemStepsEmulatorTest {
             }
             assertEquals(StepsOffered(undo = true), offered())
             undo()
-            val both = coroutineScope { listOf(async { undo() }, async { redo() }).awaitAll() }
+            val main = Dispatchers.Main.immediate // where the screen taps: elsewhere a later tap can overtake
+            val both = withContext(main) { awaitAll(async { undo() }, async { redo() }) }
             assertTrue("$both", both.all { it is ItemStep.Done }) // the Redo is of what the Undo before it wrote
-            val taps = coroutineScope { List(states.size - 2) { async { undo() } }.awaitAll() } // all at once
+            val taps = withContext(main) { List(states.size - 2) { async { undo() } }.awaitAll() } // all at once
             assertTrue("$taps", taps.all { it is ItemStep.Done })
             back(states.first())
             online()
