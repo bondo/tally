@@ -26,7 +26,7 @@ class StepWaits internal constructor(
     /** Whether every write noted is settled. */
     val quiet: StateFlow<Boolean> = settled.asStateFlow()
 
-    /** The refused writes being checked: each is no step meanwhile, but is one again if it is sent again. */
+    /** The refused writes, checked or held, till it is known what follows: each is a step again if it is sent again. */
     val checks: StateFlow<Set<String>> = checked.asStateFlow()
 
     /** Counts what changes: with each, a tap that waits asks again whether it is [StepTap.known]. */
@@ -56,8 +56,9 @@ class StepWaits internal constructor(
 
 /**
  * One tap on Undo or Redo ([redo]) of [history], from when it was made: what it is of is told by the steps there were
- * then, or when it began to wait ([waiting]), a refused change being checked counted as one ([StepWaits.checks]). Of
- * taps made at once, each is of the step below the one before it, or like that one when that takes no step.
+ * then, or when it began to wait ([waiting]), a refused change counted as one while it is not known what follows
+ * ([StepWaits.checks]). Of taps made at once, each is of the step below the one before it, or like that one when that
+ * takes no step.
  */
 class StepTap(
     private val history: OpenHistory,
@@ -67,7 +68,7 @@ class StepTap(
     private var before: Set<HistoryEntry>? = null
     private var steps = whole()
 
-    /** Whether it is known what the tap comes to, whatever follows the denials still being checked. */
+    /** Whether it is known what the tap comes to, whatever follows the denials in [StepWaits.checks]. */
     val known: Boolean
         get() = synchronized(history) { lost != null || whole().lastOrNull() == history.stacks().next(redo) }
 

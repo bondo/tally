@@ -25,7 +25,7 @@ import io.kotest.property.checkAll
 // trace: M2-20.4
 // trace: M2-20.4.2
 // trace: M2-128.4.2.2
-// trace: M2-321.1 ITEM-06.3
+// trace: M2-321.1
 
 private const val RUNS = 2000
 
