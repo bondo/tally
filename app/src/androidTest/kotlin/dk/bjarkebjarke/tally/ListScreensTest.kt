@@ -39,6 +39,7 @@ import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Before
@@ -99,6 +100,7 @@ class ListScreensTest {
         FirebaseAuth.getInstance().signOut()
     }
 
+    // trace: M2-360.1 SYNC-01.2 SYNC-01.3 SYNC-01.4
     @Test
     fun aCreatorRenamesRemovesWithUndoGoesOfflineAndDeletes() {
         steps.createAccount(email, PASSWORD, NAME)
@@ -180,6 +182,11 @@ class ListScreensTest {
                 .isNotEmpty()
         }
         steps.haveBox(KIND).assertIsOn()
+        // The fake alone shows the banner, so: the tick is really held back. Online it would be sent within the wait.
+        val sent = FirebaseFirestore.getInstance().waitForPendingWrites()
+        Thread.sleep(TICK_MS)
+        assertFalse("The tick was sent while offline", sent.isComplete)
+        assertEquals("false", AdminReads.field(item, "have"))
 
         network(on = true)
         awaitNo(hasTestTag(OFFLINE_BANNER_TAG))
