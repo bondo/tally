@@ -16,7 +16,11 @@ import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingExcept
 import dk.bjarkebjarke.tally.data.R
 import dk.bjarkebjarke.tally.domain.session.GoogleCredentials
 import dk.bjarkebjarke.tally.domain.session.GoogleIdToken
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.selects.select
 
 /**
  * "Continue with Google" through Credential Manager's Sign in with Google button flow (checklist section 9): every
@@ -37,7 +41,26 @@ class CredentialManagerGoogleCredentials(
         val activity = foreground.current()
         if (activity == null || webClientId.isEmpty()) return GoogleIdToken.Failed
         val request = GetCredentialRequest(listOf(GetSignInWithGoogleOption.Builder(webClientId).build()))
-        return try {
+        // A picker closed from outside never answers on Android 13 and below, and the button would stay busy.
+        return coroutineScope {
+            val closed = async(start = CoroutineStart.UNDISPATCHED) { foreground.closedOver() }
+            val asked = async(start = CoroutineStart.UNDISPATCHED) { ask(activity, request) }
+            val answer =
+                select {
+                    asked.onAwait { it }
+                    closed.onAwait { GoogleIdToken.Cancelled }
+                }
+            closed.cancel()
+            asked.cancel()
+            answer
+        }
+    }
+
+    private suspend fun ask(
+        activity: Activity,
+        request: GetCredentialRequest,
+    ): GoogleIdToken =
+        try {
             googleIdToken(credentialManager.getCredential(activity, request).credential)
         } catch (expected: NoCredentialException) {
             GoogleIdToken.NoAccount
@@ -47,7 +70,6 @@ class CredentialManagerGoogleCredentials(
             // No credential provider on the phone, a provider error or an interrupted request.
             GoogleIdToken.Failed
         }
-    }
 
     /** Both types carry a Google ID token: the Google ID library names a Sign in with Google subtype too. */
     private fun googleIdToken(credential: Credential): GoogleIdToken {
