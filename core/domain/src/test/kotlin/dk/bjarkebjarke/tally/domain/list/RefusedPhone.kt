@@ -65,7 +65,7 @@ internal class RefusedPhone {
     private val removed = LinkedHashMap<String, ListItem>()
     private val undos = mutableSetOf<Long>()
     private val created = HashMap<String, Long>() // the last add or Undo of each item
-    private val open = HashMap<Long, String>() // the items of the open changes
+    private val open = HashMap<Long, ItemChange>() // less what a later one replaced, as KeptLists sees it
     private val kept = KeptLists()
     private val lists = DeniedLists<RefusedWrite>()
     private val creates = DeniedCreates<RefusedWrite>()
@@ -127,7 +127,7 @@ internal class RefusedPhone {
         val copy = checkNotNull(told).first
         val ids = shown.map { it.id }
         val away = mine.keys - loose - ids.toSet()
-        val mayLeave = if (copy.synced) away - copy.items.map { it.id }.toSet() - open.values.toSet() else emptySet()
+        val mayLeave = if (copy.synced) away - copy.items.map { it.id } - open.values.map { it.itemId } else emptySet()
         left = left.intersect(away) + mayLeave
         ids shouldBe ids.distinct()
         shown.filter { it.id !in loose }.toSet() shouldBe mine.values.filter { it.id !in loose + left }.toSet()
@@ -242,7 +242,8 @@ internal class RefusedPhone {
     }
 
     private fun noted(sent: RefusedWrite) {
-        open[sent.number] = sent.id
+        open.values.removeIf { it.itemId == sent.id && it !is Create && (sent.adds || it::class == sent.change::class) }
+        open[sent.number] = sent.change
         kept.changed("l", sent.number, sent.change, sent.now)
         lists.changed(sent.number)
         mine -= sent.id
@@ -304,10 +305,10 @@ internal class RefusedPhone {
         lists.createDenied("l")
         kept.refused("l")
         checks += { answered ->
-            if (server != null) {
+            if (!answered) {
+                over = true // told of as not saved with its items, also when the server has it
+            } else if (server != null) {
                 lists.back("l").forEach { followed(it) }
-            } else if (!answered) {
-                over = true // its changes find no list then
             } else if (sent.sends == 1) {
                 queue += sent.copy(sends = 2)
             } else {
