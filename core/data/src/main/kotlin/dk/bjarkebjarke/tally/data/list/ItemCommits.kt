@@ -142,7 +142,7 @@ internal class ItemCommits(
         sent.entry = session.queued?.queued(sent.listId, batch.change.itemId, Wanted.by(batch.change, sent.noted.was))
         sent.noted.queued(sent.sends)
         val gate = seams.gate?.invoke(batch)
-        (gate?.continueWithTask { commit } ?: commit).addOnCompleteListener { done ->
+        session.awaitedAtSignOut(gate?.continueWithTask { commit } ?: commit) { done ->
             sent.noted.answered(done.isSuccessful)
             if (done.isSuccessful && batch.write == ItemWrite.Delete) session.followed(sent.entry)
             when {
@@ -342,7 +342,8 @@ internal class ItemCommits(
      * undo another phone's. When the read fails or takes over [CHECK_SECONDS] (no connection) the phone's copy of the
      * list decides, as for any change made offline, and such a tick may be told of; with no copy, or on a list being
      * deleted, they are sent, and the denial tells of the lost list. Till then they are in memory only, as while held:
-     * not shown, not queued, nor seen by a sign-out, but still in the record, as is [own], the entry of [by] if landed.
+     * not shown, not queued, but waited for by a sign-out (M2-323) and still in the record, as is [own], the entry of
+     * [by] if landed.
      */
     private fun checkedBack(
         by: Sent,
@@ -356,9 +357,8 @@ internal class ItemCommits(
         val readBack = seams.readBack ?: session::serverView
         val check = started { readBack(db, by.listId, by.batch.change.itemId) }
         var now = backs
-        Tasks
-            .withTimeout(check, seams.checkSeconds, TimeUnit.SECONDS)
-            .continueWithTask { read ->
+        val editable =
+            Tasks.withTimeout(check, seams.checkSeconds, TimeUnit.SECONDS).continueWithTask { read ->
                 if (read.isSuccessful) {
                     val server = read.result as? ServerView.Readable
                     server?.have?.let { have ->
@@ -369,10 +369,11 @@ internal class ItemCommits(
                     started { session.list(by.listId).get(Source.CACHE) }
                         .continueWith { !it.isSuccessful || ListSchema.editable(ListDocs.schemaVersion(it.result)) }
                 }
-            }.addOnCompleteListener {
-                giveBack(by, db, now, editable = it.result)
-                entries.forEach(session::followed) // each queued again has an entry of its own
             }
+        session.awaitedAtSignOut(editable) {
+            giveBack(by, db, now, editable = it.result)
+            entries.forEach(session::followed) // each queued again has an entry of its own
+        }
     }
 
     /**

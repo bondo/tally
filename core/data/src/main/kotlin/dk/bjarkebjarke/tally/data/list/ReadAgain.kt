@@ -69,7 +69,7 @@ internal fun <T> FirestoreSession.readBack(
     then: (Task<T>?, late: Boolean) -> Unit,
 ) {
     val current = { current(auth, uid, db) }
-    started(read).addOnCompleteListener { first ->
+    awaitedAtSignOut(started(read)) { first ->
         if (first.answered() || !current()) {
             then(first.takeIf { current() }, false)
         } else {

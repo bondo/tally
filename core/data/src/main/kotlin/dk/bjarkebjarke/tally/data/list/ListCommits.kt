@@ -70,7 +70,7 @@ internal class ListCommits(
                 return false
             }
         val entry = session.queued?.queued(listId, null, Wanted(was = sent.was))
-        write.addOnCompleteListener { done ->
+        session.awaitedAtSignOut(write) { done ->
             val denied = done.exception.isDenial()
             if (kind != null) {
                 changes.createAnswered(listId, denied)
