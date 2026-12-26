@@ -87,7 +87,7 @@ class Checker(unittest.TestCase):
         self.assertEqual(self.added(workflow(job("a", BOTH, PATH_STEP, EXEC, GRADLE))), [])
 
     def test_the_path_step_is_required_before_the_emulators(self) -> None:
-        for steps in ((EXEC, GRADLE), (EXEC, PATH_STEP, GRADLE), (GRADLE, "run: echo \"$JAVA_HOME_25_X64/bin\" >> \"$GITHUB_PATH\"", EXEC)):
+        for steps in ((EXEC, GRADLE), (EXEC, PATH_STEP, GRADLE), (GRADLE, 'run: echo "$JAVA_HOME_25_X64/bin" >> "$GITHUB_PATH"', EXEC)):
             with self.subTest(steps):
                 self.assertReported(self.added(workflow(job("a", BOTH, *steps))), "before the first emulator step")
 
