@@ -19,11 +19,12 @@ import org.robolectric.annotation.GraphicsMode
 
 // trace: M2-140 AUTH-01.7 AUTH-10.3
 // trace: M2-218.1.2 SYNC-03.1
+// trace: M2-314 AUTH-09.3
 
 /**
- * M2-140 goldens of the sign-in screen's messages: wireframe 44 (the email has a password account) and wireframe 01's
- * no-connection line, hosted in TallyApp as [SignInScreenScreenshotTest] is, in the six cases of
- * [GoldenCases.online].
+ * M2-140 goldens of the sign-in screen's messages: wireframe 44 (the email has a password account), wireframe 01's
+ * no-connection line and the line for a code step that ended (M2-314), hosted in TallyApp as
+ * [SignInScreenScreenshotTest] is, in the six cases of [GoldenCases.online].
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -54,6 +55,7 @@ class SignInMessageScreenshotTest(
             mapOf(
                 "EmailHasPassword" to SignInMessage.EmailHasPasswordAccount,
                 "NeedsConnection" to SignInMessage.NeedsConnection,
+                "CodeStepEnded" to SignInMessage.CodeStepEnded,
             )
 
         @JvmStatic

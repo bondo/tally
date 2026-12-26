@@ -213,6 +213,7 @@ class Ran(Results):
                 done = subprocess.run([sys.executable, "-I", str(ROOT / "scripts/ui_halves.py"), *args], env=env, capture_output=True, text=True, check=False)
                 self.assertEqual(done.returncode, 2, done.stderr)
 
+
 # trace: M2-260.1
 class Times(Results):
     """After a half: its log names what the time went on, and the report never changes the verdict."""
@@ -256,6 +257,65 @@ class Times(Results):
                 code, out = self.times(dict.fromkeys(mine, value))
                 self.assertEqual(code, 0, out)
                 self.assertIn("test time 0.0 s", out)
+
+
+# trace: M2-260.1.2
+class AppTimes(unittest.TestCase):
+    """`--times`: what the time of the app part went on, per output directory. No source and no share is read: any test may be in it."""
+
+    def setUp(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+
+    def results(self, module: str, cases: str) -> str:
+        path = self.root / module / "build/outputs/androidTest-results/connected/debug/TEST-emulator.xml"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(f'<?xml version="1.0"?><testsuites><testsuite name="s">{cases}</testsuite></testsuites>')
+        return f"{module}/build/outputs"
+
+    def times(self, *args: str) -> tuple[int, list[str], str]:
+        command = [sys.executable, "-I", str(ROOT / "scripts/ui_halves.py"), "--times", *args]
+        done = subprocess.run(command, cwd=self.root, env={}, capture_output=True, text=True, check=False)
+        return done.returncode, [line.removeprefix("ui_halves:").strip() for line in done.stdout.splitlines()], done.stderr
+
+    def test_each_module_has_its_own_total_and_slowest_tests(self) -> None:
+        app = self.results("app", '<testcase name="a" classname="x.A" time="1.5" /><testcase name="b" classname="x.B" time="4" />')
+        death = self.results("processdeath", '<testcase name="c" classname="x.C" time="12.5" />')
+        code, lines, err = self.times(app, death)
+        self.assertEqual((code, err), (0, ""))
+        first, second = (i for i, line in enumerate(lines) if "test time" in line)
+        self.assertRegex(lines[first], r"^app/build/outputs: test time 5\.5 s")
+        self.assertRegex(lines[second], r"^processdeath/build/outputs: test time 12\.5 s")
+        self.assertEqual(lines[first + 1 : second], ["4.0 s  b(x.B)", "1.5 s  a(x.A)", "4.0 s  (1 tests) x.B", "1.5 s  (1 tests) x.A"])
+        self.assertEqual(lines[second + 1 :], ["12.5 s  c(x.C)", "12.5 s  (1 tests) x.C"])
+
+    def test_a_skipped_test_has_no_time(self) -> None:
+        app = self.results("app", '<testcase name="a" classname="x.A" time="1" /><testcase name="b" classname="x.B" time="9"><skipped /></testcase>')
+        code, lines, _ = self.times(app)
+        self.assertEqual(code, 0)
+        self.assertIn("test time 1.0 s", lines[0])
+        self.assertNotIn("x.B", "\n".join(lines))
+
+    def test_results_it_cannot_read_are_named_and_never_fail_the_part(self) -> None:
+        """A report only: the connected tasks decide. The other module's times are still printed."""
+        death = self.results("processdeath", '<testcase name="c" classname="x.C" time="2" />')
+        (self.root / "app/build/outputs").mkdir(parents=True)
+        bogus = '<?xml version="1.0" encoding="bogus"?><a />'
+        for label, text in (("no file", None), ("broken", "<testsuites>"), ("unknown encoding", bogus), ("no test", "<testsuites />")):
+            with self.subTest(label):
+                if text is not None:
+                    self.results("app", "")
+                    next((self.root / "app").rglob("TEST-*.xml")).write_text(text)
+                code, lines, err = self.times("app/build/outputs", death)
+                self.assertEqual((code, err), (0, ""))
+                self.assertRegex(lines[0], "^app/build/outputs: no times: ")
+                self.assertIn("2.0 s  c(x.C)", lines)
+
+    def test_no_directory_is_a_usage_error(self) -> None:
+        code, lines, err = self.times()
+        self.assertEqual((code, lines), (2, []))
+        self.assertIn("usage:", err)
 
 
 if __name__ == "__main__":

@@ -23,15 +23,33 @@ ZERO = "0" * 40
 
 class Classify(unittest.TestCase):
     def test_non_android_paths_skip(self):
-        for p in ("docs/PLAN.md", "handoff/x.md", "README.md", "REVIEW.md", "scripts/verify.sh", "scripts/hooks/x.py",
-                  ".githooks/pre-push", ".claude/settings.json", ".github/workflows/ci.yml", "agents/roles.yaml",
-                  "firebase/firestore.rules", "metrics/sessions/a.json", "CLAUDE.md"):
+        for p in (
+            "docs/PLAN.md",
+            "handoff/x.md",
+            "README.md",
+            "REVIEW.md",
+            "scripts/verify.sh",
+            "scripts/hooks/x.py",
+            ".githooks/pre-push",
+            ".claude/settings.json",
+            ".github/workflows/ci.yml",
+            "agents/roles.yaml",
+            "firebase/firestore.rules",
+            "metrics/sessions/a.json",
+            "CLAUDE.md",
+        ):
             self.assertEqual(prepush_scope.classify([p]), "skip", p)
 
     def test_kotlin_and_gradle_script_files_build_under_any_skip_prefix(self):
         """R1-01: spotless and detekt check **/*.kt and **/*.gradle.kts wherever they are, so a skip prefix must not hide them."""
-        for p in ("firebase/x/src/A.kt", "scripts/x/build.gradle.kts", "docs/sample/src/A.kt", "agents/Tool.kt", "metrics/a.kts",
-                  ".github/settings.gradle.kts"):
+        for p in (
+            "firebase/x/src/A.kt",
+            "scripts/x/build.gradle.kts",
+            "docs/sample/src/A.kt",
+            "agents/Tool.kt",
+            "metrics/a.kts",
+            ".github/settings.gradle.kts",
+        ):
             self.assertEqual(prepush_scope.classify([p]), "android", p)
         self.assertEqual(prepush_scope.classify(["docs/a.md", "firebase/x/A.kt"]), "android")
 
@@ -40,8 +58,17 @@ class Classify(unittest.TestCase):
             self.assertEqual(prepush_scope.classify([p]), "skip", p)
 
     def test_android_paths_build(self):
-        for p in ("app/src/main/java/A.kt", "core/domain/src/main/kotlin/B.kt", "build.gradle.kts", "settings.gradle.kts",
-                  "gradle/libs.versions.toml", "gradle.properties", "gradlew", "config/detekt/detekt.yml", "app/src/main/res/values/strings.xml"):
+        for p in (
+            "app/src/main/java/A.kt",
+            "core/domain/src/main/kotlin/B.kt",
+            "build.gradle.kts",
+            "settings.gradle.kts",
+            "gradle/libs.versions.toml",
+            "gradle.properties",
+            "gradlew",
+            "config/detekt/detekt.yml",
+            "app/src/main/res/values/strings.xml",
+        ):
             self.assertEqual(prepush_scope.classify([p]), "android", p)
 
     def test_markdown_inside_modules_still_builds(self):
@@ -85,8 +112,7 @@ class RepoCase(unittest.TestCase):
 
     def scope(self, local, remote, extra_env=None):
         line = f"refs/heads/b {local} refs/heads/b {remote}\n"
-        r = subprocess.run([sys.executable, "-I", os.path.join(HERE, "prepush_scope.py")], input=line, cwd=self.repo,
-                           capture_output=True, text=True)
+        r = subprocess.run([sys.executable, "-I", os.path.join(HERE, "prepush_scope.py")], input=line, cwd=self.repo, capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stderr)
         return r.stdout.strip()
 
@@ -130,28 +156,45 @@ class Cli(RepoCase):
         self.assertEqual(self.scope(ZERO, self.base), "skip")
 
     def test_garbage_input_builds(self):
-        r = subprocess.run([sys.executable, "-I", os.path.join(HERE, "prepush_scope.py")], input="nonsense\n", cwd=self.repo,
-                           capture_output=True, text=True)
+        r = subprocess.run([sys.executable, "-I", os.path.join(HERE, "prepush_scope.py")], input="nonsense\n", cwd=self.repo, capture_output=True, text=True)
         self.assertEqual((r.returncode, r.stdout.strip()), (0, "android"))
 
     def test_no_input_builds(self):
-        r = subprocess.run([sys.executable, "-I", os.path.join(HERE, "prepush_scope.py")], input="", cwd=self.repo,
-                           capture_output=True, text=True)
+        r = subprocess.run([sys.executable, "-I", os.path.join(HERE, "prepush_scope.py")], input="", cwd=self.repo, capture_output=True, text=True)
         self.assertEqual((r.returncode, r.stdout.strip()), (0, "android"))
-
 
 
 class HookTestsScope(unittest.TestCase):
     """hook_tests_scope: `run` when a changed path can affect the hook suite, `skip` otherwise; unknown means run."""
 
     def test_hook_inputs_run(self):
-        for p in ("scripts/hooks/test_x.py", "scripts/hooks/pretooluse_guard.py", "scripts/guards.sh", ".githooks/pre-push",
-                  ".githooks/pre-commit", ".claude/settings.json", ".claude/agents/ci-triage.md", "scripts/verify.sh",
-                  "scripts/statusline.sh", "scripts/mark-ready.sh", "scripts/update-branch.sh", "scripts/linters.pins",
-                  ".github/workflows/ci.yml", ".github/CODEOWNERS", "agents/roles.yaml", "agents/prompts/reviewer.md", "CLAUDE.md",
-                  "REVIEW.md", "handoff/TEMPLATE.md", ".gitignore",
-                  "core/domain/build.gradle.kts", "core/newmodule/build.gradle.kts", ".gitattributes", ".gitmodules",
-                  "app/src/androidTest/kotlin/dk/bjarkebjarke/tally/TallyAppTest.kt"):
+        for p in (
+            "scripts/hooks/test_x.py",
+            "scripts/hooks/pretooluse_guard.py",
+            "scripts/guards.sh",
+            ".githooks/pre-push",
+            ".githooks/pre-commit",
+            ".claude/settings.json",
+            ".claude/agents/ci-triage.md",
+            "scripts/verify.sh",
+            "scripts/statusline.sh",
+            "scripts/mark-ready.sh",
+            "scripts/update-branch.sh",
+            "scripts/linters.pins",
+            ".github/workflows/ci.yml",
+            ".github/CODEOWNERS",
+            "agents/roles.yaml",
+            "agents/prompts/reviewer.md",
+            "CLAUDE.md",
+            "REVIEW.md",
+            "handoff/TEMPLATE.md",
+            ".gitignore",
+            "core/domain/build.gradle.kts",
+            "core/newmodule/build.gradle.kts",
+            ".gitattributes",
+            ".gitmodules",
+            "app/src/androidTest/kotlin/dk/bjarkebjarke/tally/TallyAppTest.kt",
+        ):
             self.assertEqual(prepush_scope.hook_tests_scope([p]), "run", p)
 
     def test_a_python_file_anywhere_runs_because_the_suite_checks_every_lint_suppression(self):
@@ -159,10 +202,22 @@ class HookTestsScope(unittest.TestCase):
             self.assertEqual(prepush_scope.hook_tests_scope([p]), "run", p)
 
     def test_app_docs_and_other_non_inputs_skip(self):
-        for p in ("app/src/main/java/A.kt", "app/src/main/res/values/strings.xml", "app/src/main/res/values-da/strings.xml",
-                  "app/build.gradle.kts", "core/domain/src/main/kotlin/B.kt", "docs/FOLLOW-UPS.md", "docs/product/spec.md",
-                  "docs/PLAN.md.bak", "handoff/tooling-x.md", "firebase/firestore.rules", "gradle/libs.versions.toml", "README.md",
-                  "metrics/sessions/a.json", "app/src/androidTest/kotlin/dk/bjarkebjarke/tally/OtherTest.kt"):
+        for p in (
+            "app/src/main/java/A.kt",
+            "app/src/main/res/values/strings.xml",
+            "app/src/main/res/values-da/strings.xml",
+            "app/build.gradle.kts",
+            "core/domain/src/main/kotlin/B.kt",
+            "docs/FOLLOW-UPS.md",
+            "docs/product/spec.md",
+            "docs/PLAN.md.bak",
+            "handoff/tooling-x.md",
+            "firebase/firestore.rules",
+            "gradle/libs.versions.toml",
+            "README.md",
+            "metrics/sessions/a.json",
+            "app/src/androidTest/kotlin/dk/bjarkebjarke/tally/OtherTest.kt",
+        ):
             self.assertEqual(prepush_scope.hook_tests_scope([p]), "skip", p)
         self.assertEqual(prepush_scope.hook_tests_scope(["app/src/main/java/A.kt", "docs/product/spec.md"]), "skip")
 
@@ -184,8 +239,9 @@ class HookTestsCli(RepoCase):
     """`--hook-tests` reads the same pre-push stdin and prints `run` or `skip`; anything unknown or empty prints `run`."""
 
     def hooks(self, stdin):
-        r = subprocess.run([sys.executable, "-I", os.path.join(HERE, "prepush_scope.py"), "--hook-tests"], input=stdin, cwd=self.repo,
-                           capture_output=True, text=True)
+        r = subprocess.run(
+            [sys.executable, "-I", os.path.join(HERE, "prepush_scope.py"), "--hook-tests"], input=stdin, cwd=self.repo, capture_output=True, text=True
+        )
         self.assertEqual(r.returncode, 0, r.stderr)
         return r.stdout.strip()
 
@@ -290,8 +346,7 @@ def literal_rows(loop):
     """The rows of `for v in (("a", "b"), ...)` or `for v in ("a", ...)`, or None when the iterable is not such a literal."""
     if not isinstance(loop.iter, (ast.Tuple, ast.List)):
         return None
-    rows = [[e.value for e in t.elts] if isinstance(t, ast.Tuple) else [t.value] if isinstance(t, ast.Constant) else None
-            for t in loop.iter.elts]
+    rows = [[e.value for e in t.elts] if isinstance(t, ast.Tuple) else [t.value] if isinstance(t, ast.Constant) else None for t in loop.iter.elts]
     return rows if all(r is not None and all(isinstance(x, str) for x in r) for r in rows) else None
 
 
@@ -382,8 +437,13 @@ def hook_code_reads(sources):
     root_names = set(DEFAULT_ROOTS).union(*module_roots.values())  # R3-02: imports resolve by module, attributes by name
     for name, tree in sorted(trees.items()):
         parent = {id(c): n for n in ast.walk(tree) for c in ast.iter_child_nodes(n)}
-        names = {t.id: n.value.value for n in tree.body if isinstance(n, ast.Assign) and isinstance(n.value, ast.Constant)
-                 and isinstance(n.value.value, str) for t in n.targets if isinstance(t, ast.Name)}
+        names = {
+            t.id: n.value.value
+            for n in tree.body
+            if isinstance(n, ast.Assign) and isinstance(n.value, ast.Constant) and isinstance(n.value.value, str)
+            for t in n.targets
+            if isinstance(t, ast.Name)
+        }
         roots, unknown = dict(DEFAULT_ROOTS), set()
         for node in ast.walk(tree):  # `from m import ROOT as R` makes R m's root here; a root name from elsewhere is unknown
             if isinstance(node, ast.ImportFrom):
@@ -398,8 +458,11 @@ def hook_code_reads(sources):
         helper_args = set()
         for node in ast.walk(tree):
             if isinstance(node, ast.FunctionDef) and node.name == "read" and node.args.vararg:
-                helper_args |= {id(c) for c in ast.walk(node) if isinstance(c, ast.Call)
-                                and any(isinstance(a, ast.Starred) and getattr(a.value, "id", None) == node.args.vararg.arg for a in c.args)}
+                helper_args |= {
+                    id(c)
+                    for c in ast.walk(node)
+                    if isinstance(c, ast.Call) and any(isinstance(a, ast.Starred) and getattr(a.value, "id", None) == node.args.vararg.arg for a in c.args)
+                }
 
         for node in ast.walk(tree):
             if id(node) in defined:
@@ -409,10 +472,10 @@ def hook_code_reads(sources):
             bare_file = isinstance(node, ast.Name) and node.id == "__file__" and not is_file_dir(up1) and not is_file_dir(up2)
             loaded = not isinstance(node, ast.Name) or isinstance(node.ctx, ast.Load)
             derived = loaded and base_of(node, roots) in DIRS and base_of(up1, roots) not in DIRS  # outermost root expression
-            rootish = (derived or bare_file or (isinstance(node, ast.Name) and node.id in unknown and loaded)
-                       or is_implicit_root(node, up1, root_names))
-            is_base = (isinstance(up1, ast.Call) and ast.unparse(up1.func) == "os.path.join" and up1.args and up1.args[0] is node
-                       and base_of(node, roots) is not None)
+            rootish = derived or bare_file or (isinstance(node, ast.Name) and node.id in unknown and loaded) or is_implicit_root(node, up1, root_names)
+            is_base = (
+                isinstance(up1, ast.Call) and ast.unparse(up1.func) == "os.path.join" and up1.args and up1.args[0] is node and base_of(node, roots) is not None
+            )
             if rootish and not is_base:
                 root_uses.setdefault(name, []).append(node.lineno)
             if not isinstance(node, ast.Call) or id(node) in helper_args:
@@ -485,62 +548,92 @@ class HookSuiteInputs(unittest.TestCase):
             self.assertFalse(p == "." or p.startswith("../"), p)
             probe = LISTED_DIRS.get(p, p)
             self.assertEqual(prepush_scope.hook_tests_scope([probe]), "run", f"{p} (read by {', '.join(sorted(set(files)))})")
-        self.assertEqual({f: len(lines) for f, lines in root_uses.items()}, {k: n for k, (n, _) in ROOT_USES.items()},
-                         "a root used outside a resolvable os.path.join: list it in ROOT_USES with a reason, or make the read resolvable")
+        self.assertEqual(
+            {f: len(lines) for f, lines in root_uses.items()},
+            {k: n for k, (n, _) in ROOT_USES.items()},
+            "a root used outside a resolvable os.path.join: list it in ROOT_USES with a reason, or make the read resolvable",
+        )
 
     def test_the_parse_finds_the_known_reads(self):
         paths, _, _ = hook_code_reads(hook_sources())
-        for p in ("scripts/verify.sh", ".claude/settings.json", ".githooks/pre-push",
-                  "scripts/statusline.sh", "scripts/guards.sh", "core/X/build.gradle.kts", ".claude/agents/X.md", "REVIEW.md", ".gitignore",
-                  "scripts/X", "agents/prompts/reviewer.md", "CLAUDE.md", "app/src/androidTest/kotlin/dk/bjarkebjarke/tally/TallyAppTest.kt"):
+        for p in (
+            "scripts/verify.sh",
+            ".claude/settings.json",
+            ".githooks/pre-push",
+            "scripts/statusline.sh",
+            "scripts/guards.sh",
+            "core/X/build.gradle.kts",
+            ".claude/agents/X.md",
+            "REVIEW.md",
+            ".gitignore",
+            "scripts/X",
+            "agents/prompts/reviewer.md",
+            "CLAUDE.md",
+            "app/src/androidTest/kotlin/dk/bjarkebjarke/tally/TallyAppTest.kt",
+        ):
             self.assertIn(p, paths)
 
     def test_a_new_read_outside_the_scope_is_reported(self):
-        src = ("import os\nROOT = '.'\nHERE = '.'\n"
-               "def read(*parts):\n    return open(os.path.join(ROOT, *parts)).read()\n"
-               "read('docs', 'new.md')\nos.path.join(ROOT, 'app', 'x.txt')\nos.path.join(HERE, '..', '..', 'firebase', 'a.json')\n"
-               "for p in (('docs', 'a.md'), ('docs', 'b.md')):\n    read(*p)\nread(*other)\nread('docs', name)\n"
-               "for n in ('c.md', 'd.md'):\n    read('docs', n)\nNEW = 'docs/e.md'\nread(NEW)\nread('docs', f'{n}.txt')\n")
+        src = (
+            "import os\nROOT = '.'\nHERE = '.'\n"
+            "def read(*parts):\n    return open(os.path.join(ROOT, *parts)).read()\n"
+            "read('docs', 'new.md')\nos.path.join(ROOT, 'app', 'x.txt')\nos.path.join(HERE, '..', '..', 'firebase', 'a.json')\n"
+            "for p in (('docs', 'a.md'), ('docs', 'b.md')):\n    read(*p)\nread(*other)\nread('docs', name)\n"
+            "for n in ('c.md', 'd.md'):\n    read('docs', n)\nNEW = 'docs/e.md'\nread(NEW)\nread('docs', f'{n}.txt')\n"
+        )
         paths, unreadable, _ = hook_code_reads({"test_new.py": src})
-        self.assertEqual(sorted(paths), ["app/x.txt", "docs/X", "docs/X.txt", "docs/a.md", "docs/b.md", "docs/c.md", "docs/d.md", "docs/e.md",
-                                        "docs/new.md", "firebase/a.json"])
+        self.assertEqual(
+            sorted(paths),
+            ["app/x.txt", "docs/X", "docs/X.txt", "docs/a.md", "docs/b.md", "docs/c.md", "docs/d.md", "docs/e.md", "docs/new.md", "firebase/a.json"],
+        )
         self.assertEqual(unreadable, ["test_new.py:11"])
         for p in paths:
             self.assertEqual(prepush_scope.hook_tests_scope([p]), "skip", p)
 
     def test_a_name_resolves_only_through_its_own_enclosing_loop(self):
         """Self-review: a parameter or listdir name took the rows of an unrelated loop, and a second loop on the same name hid the first."""
-        src = "\n".join([
-            "def read(*parts):", "    return parts",
-            "for n in ('a.md',):", "    pass",
-            "def f(n):", "    return read('docs', n)",
-            "for p in (('docs', 'b.md'),):", "    read(*p)",
-            "for p in (('docs', 'c.md'),):", "    read(*p)",
-            "for n in ('d.md', 'e.md'):", "    for m in ('x',):", "        read('docs', n)",
-        ])
+        src = "\n".join(
+            [
+                "def read(*parts):",
+                "    return parts",
+                "for n in ('a.md',):",
+                "    pass",
+                "def f(n):",
+                "    return read('docs', n)",
+                "for p in (('docs', 'b.md'),):",
+                "    read(*p)",
+                "for p in (('docs', 'c.md'),):",
+                "    read(*p)",
+                "for n in ('d.md', 'e.md'):",
+                "    for m in ('x',):",
+                "        read('docs', n)",
+            ]
+        )
         paths, unreadable, _ = hook_code_reads({"test_new.py": src})
         self.assertEqual(sorted(paths), ["docs/X", "docs/b.md", "docs/c.md", "docs/d.md", "docs/e.md"])
         self.assertEqual(unreadable, [])
 
     def test_root_uses_the_parse_cannot_follow_are_reported(self):
         """R1-02: f-string, pathlib and cwd=ROOT forms read the repo without a resolvable join; they must fail closed, not vanish."""
-        src = "\n".join([
-            "import os, pathlib, subprocess",
-            "HERE = os.path.dirname(os.path.abspath(__file__))",
-            "ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))",
-            "BASE = os.path.realpath(os.path.join(os.path.dirname(__file__), '..', '..'))",
-            "TOOL = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tool.py')",
-            "open(f'{ROOT}/docs/FOLLOW-UPS.md')",
-            "pathlib.Path(ROOT, 'docs', 'FOLLOW-UPS.md')",
-            "pathlib.Path(BASE) / 'firebase' / 'firestore.rules'",
-            "subprocess.run(['grep', '-q', 'x', 'docs/FOLLOW-UPS.md'], cwd=ROOT)",
-            "os.listdir(HERE)",
-            "print(__file__)",
-            "os.path.join(ROOT, 'docs', 'a.md')",
-            "def f():",
-            "    return os.path.join(HERE, '..', '..')",
-            "subprocess.run([TOOL])",
-        ])
+        src = "\n".join(
+            [
+                "import os, pathlib, subprocess",
+                "HERE = os.path.dirname(os.path.abspath(__file__))",
+                "ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))",
+                "BASE = os.path.realpath(os.path.join(os.path.dirname(__file__), '..', '..'))",
+                "TOOL = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tool.py')",
+                "open(f'{ROOT}/docs/FOLLOW-UPS.md')",
+                "pathlib.Path(ROOT, 'docs', 'FOLLOW-UPS.md')",
+                "pathlib.Path(BASE) / 'firebase' / 'firestore.rules'",
+                "subprocess.run(['grep', '-q', 'x', 'docs/FOLLOW-UPS.md'], cwd=ROOT)",
+                "os.listdir(HERE)",
+                "print(__file__)",
+                "os.path.join(ROOT, 'docs', 'a.md')",
+                "def f():",
+                "    return os.path.join(HERE, '..', '..')",
+                "subprocess.run([TOOL])",
+            ]
+        )
         paths, unreadable, root_uses = hook_code_reads({"test_new.py": src})
         self.assertEqual(root_uses, {"test_new.py": [6, 7, 8, 9, 10, 11, 14]})
         self.assertEqual(sorted(paths), ["docs/a.md", "scripts/hooks/tool.py"])
@@ -549,24 +642,26 @@ class HookSuiteInputs(unittest.TestCase):
     def test_imported_attribute_and_derived_roots_are_reported_or_resolved(self):
         """R2-01: an imported root alias, a module's ROOT or __file__, a dirname of a path constant, __spec__, sys.path[0],
         sys.argv[0] and globals()['__file__'] reach the repo too: resolved into a path where possible, else a root use."""
-        src = "\n".join([
-            "from test_guard_wrapper_forms import ROOT as R",
-            "import test_guard_wrapper_forms as w",
-            "import os, sys, prepush_scope",
-            "HERE = os.path.dirname(os.path.abspath(__file__))",
-            "GUARDS = os.path.join(HERE, '..', 'guards.sh')",
-            "os.path.join(R, 'docs', 'FOLLOW-UPS.md')",
-            "os.path.join(w.ROOT, 'docs', 'FOLLOW-UPS.md')",
-            "os.path.dirname(prepush_scope.__file__)",
-            "os.path.join(os.path.dirname(GUARDS), '..', 'docs', 'a.md')",
-            "globals()['__file__']",
-            "__spec__.origin",
-            "sys.path[0]",
-            "os.path.dirname(sys.argv[0])",
-            "print(R)",
-            "os.path.dirname(__loader__.path)",
-            "subprocess.run(['git', 'ls-files'], cwd=os.path.dirname(os.path.dirname(os.path.abspath(GUARDS))))",
-        ])
+        src = "\n".join(
+            [
+                "from test_guard_wrapper_forms import ROOT as R",
+                "import test_guard_wrapper_forms as w",
+                "import os, sys, prepush_scope",
+                "HERE = os.path.dirname(os.path.abspath(__file__))",
+                "GUARDS = os.path.join(HERE, '..', 'guards.sh')",
+                "os.path.join(R, 'docs', 'FOLLOW-UPS.md')",
+                "os.path.join(w.ROOT, 'docs', 'FOLLOW-UPS.md')",
+                "os.path.dirname(prepush_scope.__file__)",
+                "os.path.join(os.path.dirname(GUARDS), '..', 'docs', 'a.md')",
+                "globals()['__file__']",
+                "__spec__.origin",
+                "sys.path[0]",
+                "os.path.dirname(sys.argv[0])",
+                "print(R)",
+                "os.path.dirname(__loader__.path)",
+                "subprocess.run(['git', 'ls-files'], cwd=os.path.dirname(os.path.dirname(os.path.abspath(GUARDS))))",
+            ]
+        )
         paths, unreadable, root_uses = hook_code_reads({"test_new.py": src})
         self.assertEqual(sorted(paths), ["docs/a.md", "scripts/guards.sh"])  # R's module is not a source: unknown, so counted
         self.assertEqual(root_uses, {"test_new.py": [6, 7, 8, 10, 11, 12, 13, 14, 15, 16]})
@@ -577,21 +672,23 @@ class HookSuiteInputs(unittest.TestCase):
     def test_a_join_resolved_to_a_root_through_names_counts_once(self):
         """R4-01 (regression in c6bbd8c): a join or read(...) that only path_of resolves to the repo root or scripts/hooks (loop
         variable, module constant, empty f-string) is a root use again; os.path.join(ROOT, '.') still counts exactly once."""
-        src = "\n".join([
-            "import os, subprocess",
-            "HERE = os.path.dirname(os.path.abspath(__file__))",
-            "ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))",
-            "SUB = ''",
-            "UP = '..'",
-            "TOP = os.path.join(HERE, UP, UP)",
-            "subprocess.run(['git', 'ls-files'], cwd=TOP)",
-            "for d in ('scripts/hooks', '.'):",
-            "    subprocess.run(['git', 'ls-files'], cwd=os.path.join(ROOT, d))",
-            "subprocess.run(['git', 'ls-files', 'docs/FOLLOW-UPS.md'], cwd=os.path.join(ROOT, SUB))",
-            "os.path.join(ROOT, f'')",
-            "read(SUB)",
-            "os.path.join(ROOT, '.')",
-        ])
+        src = "\n".join(
+            [
+                "import os, subprocess",
+                "HERE = os.path.dirname(os.path.abspath(__file__))",
+                "ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))",
+                "SUB = ''",
+                "UP = '..'",
+                "TOP = os.path.join(HERE, UP, UP)",
+                "subprocess.run(['git', 'ls-files'], cwd=TOP)",
+                "for d in ('scripts/hooks', '.'):",
+                "    subprocess.run(['git', 'ls-files'], cwd=os.path.join(ROOT, d))",
+                "subprocess.run(['git', 'ls-files', 'docs/FOLLOW-UPS.md'], cwd=os.path.join(ROOT, SUB))",
+                "os.path.join(ROOT, f'')",
+                "read(SUB)",
+                "os.path.join(ROOT, '.')",
+            ]
+        )
         paths, unreadable, root_uses = hook_code_reads({"test_new.py": src})
         self.assertEqual(root_uses, {"test_new.py": [6, 9, 10, 11, 12, 13]})
         self.assertEqual(unreadable, [])
@@ -612,12 +709,17 @@ class HookSuiteInputs(unittest.TestCase):
 
     def test_only_the_read_helper_itself_passes_its_parts_through_unreported(self):
         """Self-review: any *parts helper hid its joins, and calls to it other than `read` were never collected."""
-        src = "\n".join([
-            "import os", "ROOT = '.'",
-            "def read(*parts):", "    return open(os.path.join(ROOT, *parts)).read()",
-            "def load(*parts):", "    return open(os.path.join(ROOT, *parts)).read()",
-            "load('app', 'x.txt')",
-        ])
+        src = "\n".join(
+            [
+                "import os",
+                "ROOT = '.'",
+                "def read(*parts):",
+                "    return open(os.path.join(ROOT, *parts)).read()",
+                "def load(*parts):",
+                "    return open(os.path.join(ROOT, *parts)).read()",
+                "load('app', 'x.txt')",
+            ]
+        )
         paths, unreadable, _ = hook_code_reads({"test_new.py": src})
         self.assertEqual(paths, {})
         self.assertEqual(unreadable, ["test_new.py:6"])
@@ -627,8 +729,7 @@ class PathsMode(unittest.TestCase):
     """`--paths`: newline-separated paths on stdin (the staged files, for the pre-commit hook); same fail-closed classification."""
 
     def scope(self, text):
-        r = subprocess.run([sys.executable, "-I", os.path.join(HERE, "prepush_scope.py"), "--paths"], input=text,
-                           capture_output=True, text=True)
+        r = subprocess.run([sys.executable, "-I", os.path.join(HERE, "prepush_scope.py"), "--paths"], input=text, capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stderr)
         return r.stdout.strip()
 
@@ -672,8 +773,14 @@ class NoHookTestReadsTheSharedDocuments(unittest.TestCase):
 
     def test_each_way_of_reading_one_is_reported(self):
         head = "import os\nROOT = '.'\ndef read(*parts):\n    return open(os.path.join(ROOT, *parts)).read()\n"
-        for line in ("read('docs', 'tasks.toml')", "read('docs', 'PLAN.md')", "os.path.join(ROOT, 'docs', 'ORCHESTRATION.md')",
-                     "for p in (('docs', 'PLAN.md'),):\n    read(*p)", "read('docs', name)", "os.path.join(ROOT, 'docs')"):
+        for line in (
+            "read('docs', 'tasks.toml')",
+            "read('docs', 'PLAN.md')",
+            "os.path.join(ROOT, 'docs', 'ORCHESTRATION.md')",
+            "for p in (('docs', 'PLAN.md'),):\n    read(*p)",
+            "read('docs', name)",
+            "os.path.join(ROOT, 'docs')",
+        ):
             with self.subTest(line=line):
                 self.assertTrue(shared_doc_reads({"test_new.py": head + line + "\n"}))
         self.assertEqual(shared_doc_reads({"test_new.py": head + "read('docs', 'FOLLOW-UPS.md')\nread('REVIEW.md')\n"}), {})

@@ -50,6 +50,20 @@ class ItemsTest :
             }
         }
 
+        // trace: M2-270.5 ITEM-08.6
+        test("a tick and a Save keep an add unconfirmed, a delete drops it") {
+            runTest {
+                val items = FakeItems("me")
+                items.seed(list(itemCount = 1), listOf(item()), unconfirmed = setOf(item().id))
+                items.setHave("l1", item().id, true)
+                items.opened().unconfirmed shouldBe setOf(item().id)
+                items.save("l1", items.opened().items.single(), ItemFields("Aliens"), true)
+                items.opened().unconfirmed shouldBe setOf(item().id)
+                items.delete("l1", item().id)
+                items.opened().unconfirmed shouldBe emptySet()
+            }
+        }
+
         test("a list being deleted ends the open list") {
             runTest {
                 val items = FakeItems("me")
@@ -361,6 +375,15 @@ class ItemsTest :
                 told.forEach { items.denials.tryEmit(it) shouldBe true }
                 got.map { it.await() } shouldBe listOf(told, told)
             }
+        }
+
+        // trace: M2-213.4.1
+        test("a denial carries what to do once its message was shown, outside its equality") {
+            var shown = 0
+            val denial = ItemDenial("l1", "i1", DeniedWrite.ItemRemoved) { shown++ }
+            denial shouldBe ItemDenial("l1", "i1", DeniedWrite.ItemRemoved)
+            denial.onShown()
+            shown shouldBe 1
         }
 
         test("denials are hot: one given while nobody collects is not kept for a later collector") {

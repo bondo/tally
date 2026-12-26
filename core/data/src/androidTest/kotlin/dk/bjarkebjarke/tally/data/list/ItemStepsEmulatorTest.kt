@@ -3,13 +3,20 @@ package dk.bjarkebjarke.tally.data.list
 import android.os.Handler
 import android.os.Looper
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.google.android.gms.tasks.Task
+import com.google.android.gms.tasks.TaskCompletionSource
+import com.google.android.gms.tasks.Tasks
 import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.FirebaseFirestoreException
+import dk.bjarkebjarke.tally.data.FirebaseEmulator
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest
 import dk.bjarkebjarke.tally.domain.list.CountedWrites
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite
+import dk.bjarkebjarke.tally.domain.list.HistoryChange
 import dk.bjarkebjarke.tally.domain.list.ItemAdd
 import dk.bjarkebjarke.tally.domain.list.ItemDelete
+import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.ItemFields
 import dk.bjarkebjarke.tally.domain.list.ItemSave
 import dk.bjarkebjarke.tally.domain.list.ItemStep
@@ -20,11 +27,14 @@ import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListSchema
 import dk.bjarkebjarke.tally.domain.list.OpenList
+import dk.bjarkebjarke.tally.domain.list.RefusedStep
 import dk.bjarkebjarke.tally.domain.list.StepsOffered
 import dk.bjarkebjarke.tally.domain.list.kept
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -36,10 +46,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -48,6 +60,8 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.CoroutineContext
 
+// trace: M2-321 ITEM-06.3
+// trace: M2-321.1 ITEM-06.3
 // trace: M3-02
 // trace: M3-02.1
 // trace: M3-04
@@ -56,6 +70,7 @@ import kotlin.coroutines.CoroutineContext
 // trace: M3-04.2
 // trace: M3-04.3
 // trace: M3-04.4 ITEM-06.1 ITEM-06.4 ITEM-06.5 ITEM-06.7 ITEM-06.8 ITEM-07.1 ITEM-07.2 ITEM-07.4
+// trace: M3-26 ITEM-06.3
 
 /**
  * Undo and Redo of one phone's own changes against the Auth and Firestore emulators (`ui` job) with the project's
@@ -66,9 +81,17 @@ import kotlin.coroutines.CoroutineContext
 class ItemStepsEmulatorTest {
     private val on = HouseholdsEmulatorTest()
     private val lists by lazy { FirestoreLists(on.session, on.auth, FirestoreCurrentMembership(on.session, on.auth)) }
+    private val noConnection = FirebaseFirestoreException("lost", FirebaseFirestoreException.Code.UNAVAILABLE)
     private var onCommit = {}
+    private var checkSeconds = 20L // longer than any test waits
+
+    /** The read of the server after a denial waits for this task. */
+    private var onCheck: () -> Task<Unit> = { Tasks.forResult(Unit) }
     private val items by lazy {
-        val seams = CommitSeams(gate = { onCommit().let { null } })
+        val readBack: ReadBack = { store, list, item ->
+            onCheck().onSuccessTask { _ -> on.session.serverView(store, list, item) }
+        }
+        val seams = CommitSeams(readBack, { onCommit().let { null } }, checkSeconds)
         FirestoreItems(on.session, on.auth, { 2026 }, FirestoreFormerMembers(on.session, on.auth), seams)
     }
     private val db get() = on.session.firestore()
@@ -111,25 +134,31 @@ class ItemStepsEmulatorTest {
 
         suspend fun stored(id: String = this.id): DocumentSnapshot = on.read("lists/$listId/items/$id")
 
-        /** "Dune"'s have as another phone counts it. */
-        fun elsewhere(have: Boolean) {
+        /** The have of "Dune", or of [item], as another phone counts it, with no other item ticked. */
+        fun elsewhere(
+            have: Boolean,
+            item: String = id,
+        ) {
             val ticked = "have" to JSONObject().put("booleanValue", have)
             EmulatorRest.commitAsAdmin(
-                update("lists/$listId/items/$id", ticked, "updatedBy" to str("bob")),
+                update("lists/$listId/items/$item", ticked, "updatedBy" to str("bob")),
                 update("lists/$listId", "haveCount" to int(if (have) 1 else 0)),
             )
         }
 
-        /** "Dune" removed as another phone counts it. */
-        fun goneElsewhere() {
+        /** "Dune" removed as another phone counts it, with [left] items after it. */
+        fun goneElsewhere(left: Int = 0) {
             val gone = JSONObject().put("delete", EmulatorRest.document("lists/$listId/items/$id"))
-            EmulatorRest.commitAsAdmin(gone, update("lists/$listId", "itemCount" to int(0)))
+            EmulatorRest.commitAsAdmin(gone, update("lists/$listId", "itemCount" to int(left)))
         }
 
         /** The denial of a write of this phone is answered: [count] steps are left to undo. */
         suspend fun steps(count: Int) {
             val history = checkNotNull(on.session.histories.of(uid, listId))
-            withTimeout(WAIT_MS) { while (history.stacks().undo.size != count) delay(POLL_MS) }
+            withTimeout(WAIT_MS) {
+                while (history.stacks().undo.size != count) delay(POLL_MS)
+                history.waits.checks.first { it.isEmpty() }
+            }
         }
 
         fun list(vararg fields: Pair<String, JSONObject>) = EmulatorRest.commitAsAdmin(update("lists/$listId", *fields))
@@ -184,7 +213,11 @@ class ItemStepsEmulatorTest {
                 back(expected)
             }
             assertEquals(StepsOffered(undo = true), offered())
-            val taps = coroutineScope { List(states.size - 1) { async { undo() } }.awaitAll() } // all at once
+            undo()
+            val main = Dispatchers.Main.immediate // where the screen taps: elsewhere a later tap can overtake
+            val both = withContext(main) { awaitAll(async { undo() }, async { redo() }) }
+            assertTrue("$both", both.all { it is ItemStep.Done }) // the Redo is of what the Undo before it wrote
+            val taps = withContext(main) { List(states.size - 2) { async { undo() } }.awaitAll() } // all at once
             assertTrue("$taps", taps.all { it is ItemStep.Done })
             back(states.first())
             online()
@@ -339,6 +372,277 @@ class ItemStepsEmulatorTest {
             on.assertCountsEqualARecount(listId, 0, 0)
         }
 
+    @Test // finding 4 of the code review on #1207
+    fun anUndoWhileARefusedRemovalIsCheckedLeavesTheStepBeforeItWhenThatIsSentAgain() =
+        whileChecked { alien, check ->
+            assertEquals(ItemStep.ChangedSince("Dune"), waits(check) { undo() })
+            db.waitForPendingWrites().await()
+            assertEquals(false, stored(alien)["have"])
+            on.assertCountsEqualARecount(listId, 1, 0)
+        }
+
+    @Test
+    fun anUndoWhileARefusedRemovalIsCheckedLeavesTheStepBeforeItWhenTheItemWasGone() =
+        whileChecked(theirs = { goneElsewhere(left = 1) }) { _, check ->
+            assertEquals(ItemStep.ChangedSince("Dune"), waits(check) { undo() })
+            assertEquals("Alien", (undo() as ItemStep.Done).name) // the next tap goes on
+            db.waitForPendingWrites().await()
+            on.assertCountsEqualARecount(listId, 1, 1)
+        }
+
+    @Test
+    fun anUndoWhileARefusedRemovalIsCheckedLeavesTheStepBeforeItWhenTheCheckFails() =
+        whileChecked { _, check ->
+            assertEquals(ItemStep.ChangedSince("Dune"), waits(check, { setException(noConnection) }) { undo() })
+            db.waitForPendingWrites().await()
+            on.assertCountsEqualARecount(listId, 2, 1) // the removal is given up
+        }
+
+    @Test // R1-01 and S1-01 of #1620: it removed Alien once more
+    fun aRedoWhileARefusedUndoIsCheckedLeavesTheStepBeforeIt() =
+        whileChecked({ alien ->
+            items.setHave(listId, id, true)
+            items.delete(listId, alien)
+            undo()
+            db.waitForPendingWrites().await()
+            db.disableNetwork().await()
+            undo()
+        }, { goneElsewhere(left = 1) }) { alien, check ->
+            assertEquals(ItemStep.ChangedSince("Dune"), waits(check) { redo() })
+            assertTrue(stored(alien).exists())
+        }
+
+    @Test // R1-02 and S1-02 of #1620; it goes on at once, with no answer of the check
+    fun anUndoThatWaitsLeavesAChangeMadeAfterTheTap() =
+        whileChecked { alien, check ->
+            val tapped = waits(check, {}, { items.setHave(listId, alien, true) }) { undo() }
+            assertEquals(ItemStep.Nothing, tapped)
+            check.setResult(Unit)
+            steps(count = 5) // sent again
+            db.waitForPendingWrites().await()
+            assertEquals(true, stored(alien)["have"])
+            on.assertCountsEqualARecount(listId, 1, 1)
+        }
+
+    @Test
+    fun anUndoWhileARefusedUndoIsCheckedGoesToTheChangeBefore() =
+        whileUndoChecked({}) { ItemDenial(listId, it, DeniedWrite.Stale, RefusedStep("Alien", redo = false)) }
+
+    @Test // the read shows nothing of the other phone's untick any more
+    fun anUndoGoesToTheChangeBeforeAlsoWhenTheOtherPhoneTookItsChangeBack() =
+        whileUndoChecked({ elsewhere(have = true, it) }) { ItemDenial(listId, it, DeniedWrite.Rejected) }
+
+    /** My Undo removes "Alien", unticked unseen. I tap again while that is checked, and [then] it is answered. */
+    private fun whileUndoChecked(
+        then: Screen.(alien: String) -> Unit,
+        told: Screen.(alien: String) -> ItemDenial,
+    ) = whileChecked({
+        undo() // the untick
+        db.waitForPendingWrites().await()
+        db.disableNetwork().await()
+        undo() // the add
+    }, { elsewhere(have = false, it) }) { alien, check ->
+        coroutineScope {
+            val denial = async(start = CoroutineStart.UNDISPATCHED) { items.denials.first() }
+            val tapped = waits(check, meanwhile = { then(alien) }) { undo() }
+            assertEquals("Dune", (tapped as ItemStep.Done).name)
+            assertEquals(told(alien), withTimeout(WAIT_MS) { denial.await() })
+        }
+        db.waitForPendingWrites().await()
+        val ticked = stored(alien)["have"] as Boolean // null, were it removed
+        on.assertCountsEqualARecount(listId, 1, if (ticked) 1 else 0)
+    }
+
+    @Test
+    fun aRefusedUndoIsNotToldOfWhenTheItemWasGoneAlready() = silent({}, left = 0) { goneElsewhere() }
+
+    @Test
+    fun aRefusedUndoIsNotToldOfWhenIPutTheItemBackSince() = silent({ redo() }, left = 1) { elsewhere(have = true) }
+
+    /** Offline my Undo removes "Dune", then I do [since]; refused after [theirs]: untold, [left] ticked items. */
+    private fun silent(
+        since: suspend Screen.() -> Unit,
+        left: Long,
+        theirs: Screen.() -> Unit,
+    ) = withOpen {
+        db.disableNetwork().await()
+        assertTrue(undo() is ItemStep.Done)
+        since()
+        theirs()
+        coroutineScope {
+            val told = async(start = CoroutineStart.UNDISPATCHED) { items.denials.first() }
+            online()
+            withTimeout(WAIT_MS) { on.session.awaitRefusedChanges() }
+            assertNull(withTimeoutOrNull(TAP_MS) { told.await() })
+            told.cancel()
+        }
+        on.assertCountsEqualARecount(listId, left, left)
+    }
+
+    @Test // S3-01 of #1620: the tick is noted once it has read the phone's copy, so after the tap
+    fun anUndoTappedRightAfterATickTakesTheTickBack() =
+        withOpen {
+            val tick = suspend { items.setHave(listId, id, true) }
+            val taps = withContext(Dispatchers.Main) { awaitAll(async { tick() }, async { undo() }) }
+            assertEquals(ItemStep.Done(HistoryChange.SetHave(false), "Dune"), taps.last())
+            db.waitForPendingWrites().await()
+            on.assertCountsEqualARecount(listId, 1, 0)
+        }
+
+    @Test
+    fun aTapThatWaitsEndsWhenTheListIsClosedAlsoWhenItIsOpenedAgain() =
+        whileChecked { _, check ->
+            val again = suspend { items.steps.close(listId).also { on.session.histories.begin(uid, listId) } }
+            assertEquals(ItemStep.Nothing, waits(check, {}, again) { undo() })
+        }
+
+    @Test // R1-04 of #1620: a check that is not answered, as with no connection
+    fun aStepAfterTheRefusedChangeIsUndoneAtOnceAndTheWaitForThatChangeHasAnEnd() {
+        checkSeconds = 1
+        whileChecked { alien, check ->
+            items.setHave(listId, alien, true)
+            assertEquals("Alien", (undo() as ItemStep.Done).name)
+            assertEquals(ItemStep.Failed, withTimeout(WAIT_MS) { undo() })
+            db.disableNetwork().await() // M2-322: the check goes on once the connection is back
+            onCheck = { Tasks.forResult(Unit) }
+            check.setException(noConnection)
+            assertEquals(ItemStep.Failed, withTimeout(WAIT_MS) { undo() })
+            db.enableNetwork().await()
+            steps(count = 4) // sent again
+            assertEquals(ItemStep.ChangedSince("Dune"), undo())
+            db.waitForPendingWrites().await()
+            on.assertCountsEqualARecount(listId, 1, 0)
+        }
+    }
+
+    @Test
+    fun anUndoWhileATickIsHeldBehindItsRefusedAddLeavesTheStepBeforeIt() =
+        whileHeld { alien, new, check ->
+            assertEquals(ItemStep.ChangedSince(LONG), waits(check) { undo() })
+            db.waitForPendingWrites().await()
+            assertEquals(listOf(LATER, false), listOf(stored(alien)["releaseYear"], stored(new)["have"]))
+            on.assertCountsEqualARecount(listId, 3, 0)
+        }
+
+    @Test // the add landed, and the list is read once more before the tick is sent again
+    fun anUndoWhileAHeldTickIsGivenBackLeavesTheStepBeforeIt() =
+        whileHeld { alien, new, check ->
+            val (reading, read) = CompletableDeferred<Unit>() to TaskCompletionSource<Unit>()
+            onCheck = { read.task.also { reading.complete(Unit) } }
+            check.setResult(Unit)
+            withTimeout(WAIT_MS) { reading.await() }
+            assertEquals(ItemStep.ChangedSince(LONG), waits(read) { undo() })
+            db.waitForPendingWrites().await()
+            assertEquals(listOf(LATER, false), listOf(stored(alien)["releaseYear"], stored(new)["have"]))
+            on.assertCountsEqualARecount(listId, 3, 0)
+        }
+
+    @Test // the add had landed, so its check gives the tick back
+    fun anUndoWhileATickIsHeldBehindAnAddThatIsFoundLeavesTheStepBeforeIt() =
+        whileHeld { alien, new, check ->
+            val ticked = "have" to JSONObject().put("booleanValue", true)
+            EmulatorRest.commitAsAdmin(
+                update("lists/$listId/items/$new", "name" to str(LONG), ticked, "createdBy" to str(uid)),
+                update("lists/$listId", "itemCount" to int(3), "haveCount" to int(1)),
+            )
+            assertEquals(ItemStep.ChangedSince(LONG), waits(check) { undo() })
+            steps(count = 4) // nothing is waited for any more
+            db.waitForPendingWrites().await()
+            assertEquals(listOf(LATER, false), listOf(stored(alien)["releaseYear"], stored(new)["have"]))
+            on.assertCountsEqualARecount(listId, 3, 0)
+        }
+
+    @Test
+    fun anUndoWhileATickIsHeldBehindAnAddThatIsLostLeavesTheStepBeforeIt() =
+        whileHeld { alien, new, check ->
+            list("itemCount" to int(CountedWrites.MAX_ITEMS)) // full: neither is sent again
+            assertEquals(ItemStep.ChangedSince(LONG), waits(check) { undo() })
+            assertEquals("Alien", (undo() as ItemStep.Done).name) // the next tap goes on
+            db.waitForPendingWrites().await()
+            assertEquals(1979L, stored(alien)["releaseYear"])
+            assertFalse(stored(new).exists())
+        }
+
+    @Test // the add is sent again with no connection, so nothing tells when the tick will be
+    fun aStepAfterAHeldTickIsUndoneAtOnceAndOneThatReplacesItEndsTheWait() {
+        checkSeconds = 1
+        whileHeld { _, new, check ->
+            db.disableNetwork().await()
+            check.setResult(Unit)
+            item(new)
+            items.setHave(listId, id, true)
+            assertEquals("Dune", (undo() as ItemStep.Done).name)
+            assertEquals(ItemStep.Failed, withTimeout(WAIT_MS) { undo() })
+            items.setHave(listId, new, false) // as the held one, which is not sent again then
+            db.enableNetwork().await()
+            steps(count = 6)
+            assertEquals(LONG, (undo() as ItemStep.Done).name)
+            assertEquals("Alien", (undo() as ItemStep.Done).name)
+            db.waitForPendingWrites().await()
+            assertEquals(true, stored(new)["have"])
+            on.assertCountsEqualARecount(listId, 3, 1)
+        }
+    }
+
+    /**
+     * I add [LONG], refused, change the year of "Alien", and untick the new item, held; [block] runs while the add is
+     * checked. The year lands, now and then with its answer lost as the stream ends with the refusal: the rules take it
+     * again then, as they would not a tick (R1-01 of #1693).
+     */
+    private fun whileHeld(
+        block: suspend Screen.(alien: String, new: String, check: TaskCompletionSource<Unit>) -> Unit,
+    ) {
+        var new = ""
+        whileChecked({ alien ->
+            db.disableNetwork().await()
+            new = add(LONG)
+            val opened = until { open -> open.items.any { it.id == alien && !it.have } }.items.first { it.id == alien }
+            assertEquals(ItemSave.Saved, items.save(listId, opened, ItemFields("Alien", LATER.toInt()), have = false))
+            items.setHave(listId, new, false)
+        }, { FirebaseEmulator.loadShortItemNameRules() }) { alien, check ->
+            db.waitForPendingWrites().await() // the last one is refused too
+            FirebaseEmulator.restoreProjectRules()
+            block(alien, new, check)
+        }
+    }
+
+    /** I untick "Alien", then change "Dune" ([mine]), refused after [theirs]; [block] runs while that is checked. */
+    private fun whileChecked(
+        mine: suspend Screen.(alien: String) -> Unit = {
+            db.disableNetwork().await()
+            items.delete(listId, id)
+        },
+        theirs: Screen.(alien: String) -> Unit = { elsewhere(have = true) },
+        block: suspend Screen.(alien: String, check: TaskCompletionSource<Unit>) -> Unit,
+    ) = withOpen {
+        val alien = add("Alien")
+        items.setHave(listId, alien, false)
+        db.waitForPendingWrites().await()
+        mine(alien)
+        theirs(alien)
+        val checking = CompletableDeferred<Unit>()
+        val check = TaskCompletionSource<Unit>()
+        onCheck = { check.task.also { checking.complete(Unit) } }
+        db.enableNetwork().await()
+        withTimeout(WAIT_MS) { checking.await() }
+        block(alien, check)
+    }
+
+    /** What [tap] answers, which waits, also through [meanwhile], till [answer] ends the [check]. */
+    private suspend fun waits(
+        check: TaskCompletionSource<Unit>,
+        answer: TaskCompletionSource<Unit>.() -> Unit = { setResult(Unit) },
+        meanwhile: suspend () -> Unit = {},
+        tap: suspend () -> ItemStep,
+    ): ItemStep =
+        coroutineScope {
+            val tapped = async(start = CoroutineStart.UNDISPATCHED) { tap() }
+            assertNull(withTimeoutOrNull(TAP_MS) { tapped.await() })
+            meanwhile()
+            check.answer()
+            withTimeout(WAIT_MS) { tapped.await() }
+        }
+
     // trace: M3-04.2 ITEM-06.8
     @Test
     fun anUndoTheServerRefusedAsTheListIsFullCanBeTakenOnceThereIsRoom() =
@@ -394,7 +698,10 @@ class ItemStepsEmulatorTest {
         }
 
     private companion object {
+        const val LONG = "Aliens, the director's cut" // a name only the stricter rules refuse
+        const val LATER = 1980L // the year I give "Alien", added with 1979
         const val WAIT_MS = 10_000L
         const val POLL_MS = 50L
+        const val TAP_MS = 1_000L // a tap that does not wait is answered before
     }
 }

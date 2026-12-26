@@ -2,7 +2,7 @@ name: CI slow
 
 # M2-206.1: the jobs a draft skips (7956734919, M2-165). Marking a PR ready starts this file only: the quick jobs of ci.yml have already run
 # on that commit. They get no `if` instead: GitHub counts a skipped job as passed, which would hide an earlier failure
-# (scripts/merge_ready.py, SLOW_JOBS, does not). Job names are the required check names, but for ui-part (M2-260). On a push to main ci.yml calls
+# (scripts/merge_ready.py, SLOW_JOBS, does not). Job names are the required check names, but for ui-part (M2-260) and pit-part (M2-309). On a push to main ci.yml calls
 # this file, so main has one run per commit and the Play upload waits for these jobs too.
 on:
   pull_request:
@@ -28,9 +28,16 @@ jobs:
   # The key is new on every run (an entry is never overwritten) and GitHub scopes caches by ref, so a pull request's entry is never read by main.
   # 7956734919: the draft `if:` below is the exception to the no-`if:` rule above.
   # M2-207.1: so is the Gradle step's, which a PR that changes no PIT input skips.
-  pit:
-    name: pit
+  # M2-309: "this job" above is now the `pit-part` jobs, and `pit` needs them.
+  # M2-309: three parts side by side, one job near its 30 minutes before. Each mutates a third of the classes, by name (PitestPlugin.kt), with all their
+  # tests and the threshold on that third, and keeps its own history. `pit` below is the required check.
+  pit-part:
+    name: pit-part
     if: github.event_name != 'pull_request' || github.event.pull_request.draft != true
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -53,11 +60,27 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: core/domain/build/pit-history
-          key: pit-history-${{ github.run_id }}
-          restore-keys: pit-history-
+          key: pit-history-${{ matrix.part }}-${{ github.run_id }}
+          restore-keys: pit-history-${{ matrix.part }}-
       - name: mutation tests (PIT on core/domain, threshold 80; M1-05, M1-213.5)
         if: steps.scope.outputs.pit != 'skip'
-        run: ./gradlew -q --console=plain :core:domain:pitest
+        run: ./gradlew -q --console=plain :core:domain:pitest -Ptally.pitest.part=${{ matrix.part }}/3
+
+  # M2-309: the required check. It runs also when a part failed or the run was cancelled (`always()`), because GitHub counts a skipped
+  # required check as passed; only on a draft is it skipped. It passes only when every part succeeded (scripts/test_ci_scope.py).
+  pit:
+    name: pit
+    if: always() && (github.event_name != 'pull_request' || github.event.pull_request.draft != true)
+    needs: [pit-part]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: every part passed (M2-309)
+        env:
+          PARTS: ${{ needs.pit-part.result }}
+        run: |
+          echo "pit-part: $PARTS"
+          test "$PARTS" = success
 
   # M1-213.6 (check-speed item 7): the rules tests (about 10 min) have this job to themselves; the TypeScript checks and the Nix check run
   # beside them in firebase-tooling. Both jobs install first. scripts/test_firebase_ts.py holds the split.
@@ -160,6 +183,9 @@ jobs:
         env:
           TASKS: ${{ matrix.tasks }}
         run: python3 -I scripts/ui_halves.py ${{ matrix.outputs }}
+      - name: what the time of the app part went on (M2-260.1.2)
+        if: steps.scope.outputs.emulator != 'skip' && matrix.part == 'app'
+        run: python3 -I scripts/ui_halves.py --times ${{ matrix.outputs }}
       # M2-149.1: `ui` merges the two halves. No file fails the half here; `overwrite` lets a re-run of it replace its own.
       - name: :core:data coverage of this half (M2-260)
         if: steps.scope.outputs.emulator != 'skip' && matrix.part != 'app'

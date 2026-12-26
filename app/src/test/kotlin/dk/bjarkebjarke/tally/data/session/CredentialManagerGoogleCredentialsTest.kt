@@ -24,10 +24,13 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.kotest.matchers.types.shouldBeSameInstanceAs
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.yield
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -129,6 +132,46 @@ class CredentialManagerGoogleCredentialsTest {
         answer shouldBe null
     }
 
+    /**
+     * trace: M2-365
+     *
+     * A tapped link or icon closes what is over MainActivity, and Credential Manager then never answers.
+     */
+    @Test
+    fun aPickerClosedFromOutsideAnswersCancelledAndEndsTheRequest() {
+        val closedOver = CompletableDeferred<Unit>()
+        var requestEnded = false
+        val manager =
+            FakeCredentialManager({
+                try {
+                    awaitCancellation()
+                } finally {
+                    requestEnded = true
+                }
+            })
+        val foreground =
+            object : ForegroundActivity {
+                override fun current() = activity
+
+                override suspend fun closedOver() = closedOver.await()
+            }
+        var answer: GoogleIdToken? = null
+
+        runBlocking {
+            val picking =
+                launch(start = CoroutineStart.UNDISPATCHED) {
+                    answer = CredentialManagerGoogleCredentials(manager, foreground, WEB_CLIENT_ID).idToken()
+                }
+            yield()
+            answer shouldBe null
+            closedOver.complete(Unit)
+            withTimeout(TIMEOUT_MS) { picking.join() }
+        }
+
+        answer shouldBe GoogleIdToken.Cancelled
+        requestEnded shouldBe true
+    }
+
     @Test
     fun signOutClearsTheCredentialStateAndAFailedClearIsNoError() {
         val manager = FakeCredentialManager()
@@ -189,6 +232,7 @@ class CredentialManagerGoogleCredentialsTest {
     }
 
     private companion object {
+        const val TIMEOUT_MS = 5_000L
         const val WEB_CLIENT_ID = "123-web.apps.googleusercontent.com"
         const val GOOGLE_ID_TOKEN = GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
     }

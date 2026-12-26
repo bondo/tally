@@ -9,6 +9,7 @@ import dk.bjarkebjarke.tally.domain.connectivity.whenOnline
 import dk.bjarkebjarke.tally.domain.household.CurrentMembership
 import dk.bjarkebjarke.tally.domain.household.Households
 import dk.bjarkebjarke.tally.domain.household.InviteLookup
+import dk.bjarkebjarke.tally.domain.household.Invites
 import dk.bjarkebjarke.tally.domain.household.Membership
 import dk.bjarkebjarke.tally.domain.session.SessionState
 import dk.bjarkebjarke.tally.household.JoinProgress
@@ -39,6 +40,9 @@ sealed interface JoinUiState {
 
     /** One household per user: leave the current one first. */
     data object AlreadyInHousehold : JoinUiState
+
+    /** The link is of the household the user is in already. */
+    data object OwnHousehold : JoinUiState
 
     /** The invite could not be read offline; [JoinViewModel.retry] reads it again. */
     data object NeedsConnection : JoinUiState
@@ -101,7 +105,7 @@ class JoinViewModel
                 viewModelScope.launch {
                     val first = read(code)
                     state.value = first
-                    if (first == JoinUiState.AlreadyInHousehold) {
+                    if (first == JoinUiState.AlreadyInHousehold || first == JoinUiState.OwnHousehold) {
                         // M2-117 (review D-01): a removal or deletion notice's OK clears the household under this
                         // screen, which then reads the invite instead of still saying "leave it first".
                         me.current().first { it != null && it.householdId == null }
@@ -115,6 +119,10 @@ class JoinViewModel
             return when {
                 user == null -> {
                     JoinUiState.Failed
+                }
+
+                user.householdId == Invites.householdId(code) -> {
+                    JoinUiState.OwnHousehold
                 }
 
                 user.householdId != null -> {

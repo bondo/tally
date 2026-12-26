@@ -361,7 +361,29 @@ class DeleteAccountViewModelTest {
         viewModel.secondFactorExpired()
         server.steps shouldBe listOf("deleteUserDoc")
         viewModel.state().busy shouldBe true
+        viewModel.state().deleting shouldBe true
         viewModel.state().error shouldBe null
+        server.gate?.complete(Unit)
+    }
+
+    // trace: M2-316 AUTH-04.4
+    @Test
+    fun theDialogSaysItDeletesOnlyOnceTheSignInHasPassed() {
+        val signIn = CompletableDeferred<Unit>()
+        val gated =
+            object : PasswordAuthentication by passwords {
+                override suspend fun reauthenticate(password: String): PasswordAnswer {
+                    signIn.await()
+                    return passwords.reauthenticate(password)
+                }
+            }
+        server.gate = CompletableDeferred()
+        val viewModel = viewModel(gated).atPasswordPrompt()
+        viewModel.passwordChanged(PASSWORD)
+        viewModel.submitPassword()
+        (viewModel.state().busy to viewModel.state().deleting) shouldBe (true to false)
+        signIn.complete(Unit)
+        (viewModel.state().busy to viewModel.state().deleting) shouldBe (true to true)
         server.gate?.complete(Unit)
     }
 
@@ -768,6 +790,7 @@ class DeleteAccountViewModelTest {
         server.gate = CompletableDeferred()
         val model = googleConfirm()
         model.closed()
-        model.state() shouldBe DeleteAccountUiState(step = DeleteAccountStep.Confirm, busy = true)
+        model.state() shouldBe
+            DeleteAccountUiState(step = DeleteAccountStep.Confirm, busy = true, deleting = true)
     }
 }

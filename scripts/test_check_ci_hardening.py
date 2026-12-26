@@ -421,7 +421,7 @@ class Rules(unittest.TestCase):
     def test_every_gradle_job_has_the_python_pin_and_the_gradle_free_ones_need_none(self):
         """Issue #336: the rule is fail-closed (any `gradlew` is python), so release-smoke has the pin too; wrapper and secrets run no Gradle."""
         ci = yaml_load.safe_load(fixture.read_single(ROOT))
-        for job in ("release-smoke", "ui-part", "ui", "unit", "static", "pit", "screenshots"):
+        for job in ("release-smoke", "ui-part", "ui", "unit", "static", "pit-part", "screenshots"):
             self.assertTrue(any(is_use(s, "actions/setup-python@") for s in ci["jobs"][job]["steps"]), job)
         for job in ("wrapper", "secrets"):
             self.assertFalse(any(is_use(s, "actions/setup-python@") for s in ci["jobs"][job]["steps"]), job)
@@ -1079,11 +1079,11 @@ class SlowWorkflow(unittest.TestCase):
         self.assertEqual(sorted(ci_jobs.read(ROOT)), sorted(p.name for p in (ROOT / WORKFLOW_DIR).glob("ci*.yml")))
 
     def test_every_rule_of_ci_yml_holds_in_the_slow_workflow(self):
-        pit = "  pit:\n    name: pit\n"
+        pit = "  pit-part:\n    name: pit-part\n"
         step = "      - name: mutation tests"
         cases = (
-            ("    timeout-minutes: 30\n", "", "ci-slow.yml job pit", "timeout-minutes"),  # pit is its first job
-            ("uses: actions/setup-python@", "uses: actions/cache@", "ci-slow.yml job pit", "setup-python"),
+            ("    timeout-minutes: 30\n", "", "ci-slow.yml job pit-part", "timeout-minutes"),  # pit-part is its first job
+            ("uses: actions/setup-python@", "uses: actions/cache@", "ci-slow.yml job pit-part", "setup-python"),
             (pit, pit + "    env:\n      T: ${{ secrets.T }}\n", "ci-slow.yml names a secret"),
             (pit, pit + "    env:\n      T: tally-debug\n", "ci-slow.yml: names tally-debug"),
             (pit, pit + "    permissions:\n      contents: write\n", "ci-slow.yml", "with none on a job"),

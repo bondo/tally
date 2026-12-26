@@ -36,9 +36,17 @@ def fresh(content: bytes | None = None) -> str:
 def joined_name_forms(name: str, args: str) -> list[str]:
     """R2-01 of #237: a quote or `$''` before the backslash-newline, or inside the name, still makes bash run `scripts/<name>12`, a file nobody protects."""
     stem, rest = name[:-4], name[-4:]
-    return [f'scripts/{name}""\\\n{args}', f"scripts/{name}''\\\n{args}", f"scripts/{name}$''\\\n{args}", f"scripts/{name}\"\"\\\r\n{args}",
-            f'scripts/{stem}""{rest}\\\n{args}', f'"scripts/{name}"\\\n{args}', f"'scripts/{name}'\\\n{args}", f'scripts/{name}""\\\n {args}',
-            f"scripts/{name}{args.split()[0]} {' '.join(args.split()[1:])}".rstrip()]  # the joined name itself, run directly
+    return [
+        f'scripts/{name}""\\\n{args}',
+        f"scripts/{name}''\\\n{args}",
+        f"scripts/{name}$''\\\n{args}",
+        f'scripts/{name}""\\\r\n{args}',
+        f'scripts/{stem}""{rest}\\\n{args}',
+        f'"scripts/{name}"\\\n{args}',
+        f"'scripts/{name}'\\\n{args}",
+        f'scripts/{name}""\\\n {args}',
+        f"scripts/{name}{args.split()[0]} {' '.join(args.split()[1:])}".rstrip(),
+    ]  # the joined name itself, run directly
 
 
 class UpdateBranchGuard(unittest.TestCase):
@@ -59,18 +67,52 @@ class UpdateBranchGuard(unittest.TestCase):
     def test_every_other_form_is_denied_even_in_a_tooling_session(self) -> None:
         cp = "cp /tmp/x/update-branch.sh scripts/"
         forms = [
-            "scripts/update-branch.sh", "scripts/update-branch.sh 12", f"scripts/update-branch.sh 0 {SHA}", f"scripts/update-branch.sh 012 {SHA}",
-            f"scripts/update-branch.sh 12 {SHA[:39]}", f"scripts/update-branch.sh 12 {SHA}0", f"scripts/update-branch.sh 12 {SHA.upper()}",
-            CALL + " extra", CALL + " -f x=y", "scripts/update-branch.sh 12 $(id)", f"scripts/update-branch.sh $PR {SHA}",
+            "scripts/update-branch.sh",
+            "scripts/update-branch.sh 12",
+            f"scripts/update-branch.sh 0 {SHA}",
+            f"scripts/update-branch.sh 012 {SHA}",
+            f"scripts/update-branch.sh 12 {SHA[:39]}",
+            f"scripts/update-branch.sh 12 {SHA}0",
+            f"scripts/update-branch.sh 12 {SHA.upper()}",
+            CALL + " extra",
+            CALL + " -f x=y",
+            "scripts/update-branch.sh 12 $(id)",
+            f"scripts/update-branch.sh $PR {SHA}",
             f"scripts/update-branch.sh 12 {SHA[:30]}*",
-            "./" + CALL, "app/" + CALL, "/work/" + CALL, "FOO=1 " + CALL, "env " + CALL, "timeout 5 " + CALL, "nohup " + CALL,
-            cp + " && " + CALL, cp + " ; " + CALL, "sed -i 's/PUT/DELETE/' scripts/*.sh && " + CALL, "cd . && " + CALL, "true || " + CALL,
-            CALL + " && true", CALL + " ; true", CALL + " | cat", CALL + " &", CALL + " > /dev/null", CALL + " # c", CALL + "\nrm -rf x",
-            "{ " + CALL + "; }", "( " + CALL + " )", "coproc " + CALL, "trap '" + CALL + "' EXIT", "f() { " + CALL + "; }; f",
-            "bash -c '" + CALL + "'", "echo '" + CALL + "' | sh", "eval '" + CALL + "'",
-            "scripts/update-branch.sh\\ 12 " + SHA, '"' + CALL + '"', "cd app && " + CALL,
+            "./" + CALL,
+            "app/" + CALL,
+            "/work/" + CALL,
+            "FOO=1 " + CALL,
+            "env " + CALL,
+            "timeout 5 " + CALL,
+            "nohup " + CALL,
+            cp + " && " + CALL,
+            cp + " ; " + CALL,
+            "sed -i 's/PUT/DELETE/' scripts/*.sh && " + CALL,
+            "cd . && " + CALL,
+            "true || " + CALL,
+            CALL + " && true",
+            CALL + " ; true",
+            CALL + " | cat",
+            CALL + " &",
+            CALL + " > /dev/null",
+            CALL + " # c",
+            CALL + "\nrm -rf x",
+            "{ " + CALL + "; }",
+            "( " + CALL + " )",
+            "coproc " + CALL,
+            "trap '" + CALL + "' EXIT",
+            "f() { " + CALL + "; }; f",
+            "bash -c '" + CALL + "'",
+            "echo '" + CALL + "' | sh",
+            "eval '" + CALL + "'",
+            "scripts/update-branch.sh\\ 12 " + SHA,
+            '"' + CALL + '"',
+            "cd app && " + CALL,
             # R5-02 (as for mark-ready.sh): a backslash-newline right after the name joins to `update-branch.sh12`, a file name nobody protects
-            f"scripts/update-branch.sh\\\n12 {SHA}", f"scripts/update-branch.sh\\\r\n12 {SHA}", f"scripts/update-branch.sh\\\n 12 {SHA}",
+            f"scripts/update-branch.sh\\\n12 {SHA}",
+            f"scripts/update-branch.sh\\\r\n12 {SHA}",
+            f"scripts/update-branch.sh\\\n 12 {SHA}",
         ] + joined_name_forms("update-branch.sh", f"12 {SHA}")
         for c in forms:
             self.assertEqual(self.bash(c), 2, c)
@@ -78,8 +120,14 @@ class UpdateBranchGuard(unittest.TestCase):
         self.assertEqual(self.bash(CALL, os.path.join(self.d, "app")), 2, "from a subdirectory")
 
     def test_writes_to_any_file_of_that_name_are_denied_unless_tooling(self) -> None:
-        for c in ("echo x > scripts/update-branch.sh", "cp /tmp/x app/scripts/update-branch.sh", "sed -i s/a/b/ scripts/update-branch.sh",
-                  "rm scripts/update-branch.sh", "printf x > 'scripts/update-branch.sh 1'", "tee scripts/update-branch.sh < /tmp/x"):
+        for c in (
+            "echo x > scripts/update-branch.sh",
+            "cp /tmp/x app/scripts/update-branch.sh",
+            "sed -i s/a/b/ scripts/update-branch.sh",
+            "rm scripts/update-branch.sh",
+            "printf x > 'scripts/update-branch.sh 1'",
+            "tee scripts/update-branch.sh < /tmp/x",
+        ):
             self.assertEqual(self.bash(c), 2, c)
             self.assertEqual(self.bash(c, env=TOOLING), 0, (c, "tooling"))
         for tool in ("Edit", "Write", "MultiEdit"):

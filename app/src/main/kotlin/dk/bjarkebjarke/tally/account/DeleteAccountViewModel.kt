@@ -156,7 +156,7 @@ internal fun DeleteAccountUiState.finished(
     run: DeleteAccountRun,
     submitted: DeleteAccountUiState,
 ): DeleteAccountUiState {
-    val ended = ended(run.result, submitted)
+    val ended = ended(run.result, submitted).copy(deleting = false)
     val error = ended.error
     return if (error != null) ended.failed(error).copy(finishesAtNextStart = run.resumes) else ended
 }
@@ -230,6 +230,8 @@ data class DeleteAccountUiState(
     val step: DeleteAccountStep = DeleteAccountStep.None,
     /** The check or the deletion runs: every button waits. */
     val busy: Boolean = false,
+    /** The sign-in has passed, so the run is deleting (M2-316). */
+    val deleting: Boolean = false,
     val password: String = "",
     /** The password was refused (or is empty): its field error. */
     val passwordWrong: Boolean = false,

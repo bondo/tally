@@ -17,6 +17,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.window.DialogProperties
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.export.ExportFormat
@@ -24,7 +25,10 @@ import kotlinx.coroutines.launch
 
 const val EXPORT_DIALOG_TAG = "export_dialog"
 
-/** The JSON or CSV choice, in the style of wireframe 18's dialogs; Cancel and a tap outside close it. */
+/**
+ * The JSON or CSV choice, in the style of wireframe 18's dialogs; Cancel and a tap outside close it. Then the reading
+ * dialog, which Cancel and Back close and a tap outside does not.
+ */
 @Composable
 internal fun ExportDialog(
     state: ExportUiState,
@@ -47,9 +51,12 @@ internal fun ExportDialog(
     }
     if (state.working) {
         AlertDialog(
-            onDismissRequest = {},
+            onDismissRequest = actions.onCancel,
+            // Cancel and Back stop the read; a stray tap beside the dialog does not.
+            properties = DialogProperties(dismissOnClickOutside = false),
             text = { Text(stringResource(R.string.export_working)) },
             confirmButton = {},
+            dismissButton = { TextButton(actions.onCancel) { Text(stringResource(R.string.export_cancel)) } },
         )
     }
 }

@@ -67,6 +67,24 @@ class ListChangesTest :
             changes.classify("l2", other, RENAME, null) shouldBe DeniedWrite.AccessLost
         }
 
+        // trace: M2-322
+        test("a denied change of a list the server never answered for is rejected, not lost, unless superseded") {
+            val changes = ListChanges()
+            val create = changes.note("l1", CREATE.name)
+            val early = changes.note("l1", RENAME.name)
+            changes.createAnswered("l1", denied = true)
+            changes.classify("l1", create, CREATE, null, answered = false) shouldBe DeniedWrite.Rejected
+            // Left to the create, which is sent again under that name or told of.
+            changes.classify("l1", early, RENAME, null, answered = false) shouldBe DeniedWrite.Superseded
+            val rename = changes.note("l2", RENAME.name)
+            changes.classify("l2", rename, RENAME, null, answered = false) shouldBe DeniedWrite.Rejected
+            changes.note("l2", "Films")
+            changes.classify("l2", rename, RENAME, null, answered = false) shouldBe DeniedWrite.Superseded
+            listOf("l1", "l2").forEach { changes.note(it, null) }
+            changes.classify("l1", create, CREATE, null, answered = false) shouldBe DeniedWrite.Superseded
+            changes.classify("l2", rename, RENAME, null, answered = false) shouldBe DeniedWrite.Superseded
+        }
+
         // trace: M2-128.4.1
         test("a list is deleted here from its delete on, and only that list, also when its create is denied later") {
             val changes = ListChanges()

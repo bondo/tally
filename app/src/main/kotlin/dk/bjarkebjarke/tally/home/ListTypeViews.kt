@@ -93,8 +93,9 @@ internal fun NoListOfType(
     onShowAll: () -> Unit,
     modifier: Modifier = Modifier,
     height: Int? = null,
+    followed: Boolean = false,
 ) {
-    CentredMessage(modifier, height) {
+    CentredMessage(modifier, height, followed) {
         val message =
             when (filter) {
                 ListTypeFilter.ALL -> R.string.lists_empty_title

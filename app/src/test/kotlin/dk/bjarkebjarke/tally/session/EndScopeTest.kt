@@ -33,6 +33,8 @@ class EndScopeTest {
 
         override suspend fun awaitPendingWrites() = true
 
+        override suspend fun awaitRefusedChanges() = Unit
+
         override fun unsentChangesSeen() = false
 
         override suspend fun clear(): Boolean =

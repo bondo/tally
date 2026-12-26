@@ -97,7 +97,7 @@ class Unparsable(Exception):
     """Kotlin source the scanner cannot read with confidence; the check reports it instead of guessing."""
 
 
-def _strip(text, blank_strings=False):
+def _strip(text: str, blank_strings: bool = False) -> str:
     """Kotlin source without // and (nested) /* */ comments, each block comment replaced by one space so tokens never glue.
 
     String and char literal contents become spaces if blank_strings, one space per character; the code inside a `${ }`
@@ -108,19 +108,20 @@ def _strip(text, blank_strings=False):
     its non-word characters replaced, so a quote or brace in it is not syntax.
     Raises Unparsable on an unterminated string, raw string, template or backtick identifier, a newline in a plain string, a
     multi-dollar string ($$"...") and a backtick short template ("$`a`"). Block comments nest."""
-    out, n = [], len(text)
+    out: list[str] = []
+    n = len(text)
 
-    def literal(chunk):
+    def literal(chunk: str) -> None:
         out.append(" " * len(chunk) if blank_strings else chunk)
 
-    def template(i):
+    def template(i: int) -> int:
         """text[i:i+2] is `${`; returns the index after the matching `}`."""
         out.append("${")
         i = code(i + 2, in_template=True)
         out.append("}")
         return i + 1
 
-    def string(i):
+    def string(i: int) -> int:
         out.append('"')
         i += 1
         while i < n:
@@ -141,7 +142,7 @@ def _strip(text, blank_strings=False):
                 i += 1
         raise Unparsable("unterminated string")
 
-    def raw_string(i):
+    def raw_string(i: int) -> int:
         out.append('"""')
         i += 3
         while i < n:
@@ -159,7 +160,7 @@ def _strip(text, blank_strings=False):
                 i += 1
         raise Unparsable("unterminated raw string")
 
-    def code(i, in_template=False):
+    def code(i: int, in_template: bool = False) -> int:
         """Scans code; inside a template it stops at the `}` that closes it and returns that index, else returns n."""
         depth = 0
         while i < n:
@@ -212,7 +213,7 @@ def _strip(text, blank_strings=False):
     return "".join(out)
 
 
-def _body(text, open_brace):
+def _body(text: str, open_brace: int) -> str | None:
     """Body of the block whose `{` is at open_brace, or None if unbalanced."""
     depth, i = 1, open_brace + 1
     while i < len(text) and depth:
@@ -221,9 +222,10 @@ def _body(text, open_brace):
     return text[open_brace + 1 : i - 1] if depth == 0 else None
 
 
-def _spans(text, name):
+def _spans(text: str, name: str) -> list[tuple[int, int]]:
     """(start, end) of the body of every top-level-in-text `name { ... }` block, in order."""
-    spans, pos = [], 0
+    spans: list[tuple[int, int]] = []
+    pos = 0
     pattern = re.compile(r"\b" + re.escape(name) + r"(\(\))?\s*\{")
     while (m := pattern.search(text, pos)) is not None:
         body = _body(text, m.end() - 1)
@@ -234,7 +236,7 @@ def _spans(text, name):
     return spans
 
 
-def _top_spans(text, name):
+def _top_spans(text: str, name: str) -> list[tuple[int, int]]:
     """Like _spans, but only the `name { ... }` blocks that are not nested inside another block of text."""
     spans = []
     for m in re.finditer(r"\b" + re.escape(name) + r"(\(\))?\s*\{", text):
@@ -246,13 +248,13 @@ def _top_spans(text, name):
     return spans
 
 
-def _block(text, name):
+def _block(text: str, name: str) -> str | None:
     """Body of the first `name { ... }` block, or None."""
     spans = _spans(text, name)
     return text[spans[0][0] : spans[0][1]] if spans else None
 
 
-def _filtered(repos, call):
+def _filtered(repos: str, call: re.Match[str]) -> bool:
     """True if the google() call at match `call` has a content { include...(...) } filter."""
     brace = re.compile(r"\s*\{").match(repos, call.end())
     body = _body(repos, brace.end() - 1) if brace else None
@@ -260,7 +262,7 @@ def _filtered(repos, call):
     return content is not None and INCLUDE.search(content) is not None
 
 
-def _exclusive(repos):
+def _exclusive(repos: str) -> list[tuple[int, int]]:
     """Spans of forRepository { } bodies that are exactly google() in exclusiveContent blocks whose own filter { } has an
     include...() rule. Gradle applies the filter only to the repository the lambda returns, so any other repository or
     statement in the body (google(); maven(...), maven { google() }) is not covered."""
@@ -272,7 +274,7 @@ def _exclusive(repos):
     return spans
 
 
-def _enclosing_brace(text, pos):
+def _enclosing_brace(text: str, pos: int) -> int | None:
     """Index of the `{` of the innermost block of text that contains pos, or None at top level."""
     depth = 0
     for i in range(pos - 1, -1, -1):
@@ -285,7 +287,7 @@ def _enclosing_brace(text, pos):
     return None
 
 
-def _on_own_repositories(outer, maven):
+def _on_own_repositories(outer: str, maven: int) -> bool:
     """True if the maven call starting at index `maven` of outer (a block's body) is a direct statement of a top-level
     `repositories { }`, `repositories() { }` or `this.repositories { }` body of that block: the form main counts too.
     A dotted call (repositories.maven(...)) never counts: whether `repositories` is the block's own handler and whether the
@@ -300,7 +302,7 @@ def _on_own_repositories(outer, maven):
     return own is not None and not outer[: own.start()].rstrip().endswith(".")
 
 
-def _mirror_start(outer, outer_kept):
+def _mirror_start(outer: str, outer_kept: str) -> int:
     """Index of the first mirror URL that declares a repository of the block (outer is its code, outer_kept the same with strings), or -1."""
     for lit in MIRROR_LITERAL.finditer(outer_kept):
         before = outer[: lit.start()]
@@ -313,7 +315,7 @@ def _mirror_start(outer, outer_kept):
     return -1
 
 
-def _repositories(blanked, kept, name):
+def _repositories(blanked: str, kept: str, name: str) -> tuple[str | None, str | None]:
     """Every repositories { } body inside every `name { }` block, joined in order (Gradle adds them all up).
 
     blanked and kept are the same code with string contents blanked or kept (same length); returns both joined texts."""
@@ -326,12 +328,12 @@ def _repositories(blanked, kept, name):
     return "\n".join(blanked[a:b] for a, b in parts), "\n".join(kept[a:b] for a, b in parts)
 
 
-def _declared_urls(blanked, kept, url):
+def _declared_urls(blanked: str, kept: str, url: str) -> list[tuple[int, int, int | None]]:
     """(start, end, brace) of every string literal matching the url pattern that declares a repository: maven("<url>"),
     maven(url = "<url>"), maven(uri("<url>")) (brace None), or a url = / setUrl( statement in a maven { } block (brace is that
     block's `{`). blanked and kept are the same code with string contents blanked or kept. Unlike the mirror, a declaration counts
     wherever it is written, so a URL in repositories.maven(...) or a stray block cannot hide: this is for what must not be missed."""
-    found = []
+    found: list[tuple[int, int, int | None]] = []
     for lit in re.finditer(r"\"+" + url + r"\"+", kept, re.I):
         before = blanked[: lit.start()]
         if CALL_HEAD.search(before) is not None:
@@ -343,7 +345,7 @@ def _declared_urls(blanked, kept, url):
     return found
 
 
-def _url_filtered(blanked, end, brace):
+def _url_filtered(blanked: str, end: int, brace: int | None) -> bool:
     """True if the maven repository of a URL declaration (see _declared_urls) has a content { include...(...) } filter."""
     if brace is None:
         lam = CALL_LAMBDA.match(blanked, end)
@@ -354,7 +356,7 @@ def _url_filtered(blanked, end, brace):
     return content is not None and INCLUDE.search(content) is not None
 
 
-def _unfiltered_google(blanked, kept, blocks=BLOCKS):
+def _unfiltered_google(blanked: str, kept: str, blocks: tuple[str, ...] = BLOCKS) -> set[str | None]:
     """Names of the blocks (BLOCKS by default) whose text holds a google() without a content filter, plus None if one sits outside all of them.
 
     The whole file is searched, not only braced repositories { } bodies, so repositories.google(), with(repositories) { google() }
@@ -363,7 +365,7 @@ def _unfiltered_google(blanked, kept, blocks=BLOCKS):
     maven block."""
     exclusive = _exclusive(blanked)
     owners = [(name, a, b) for name in blocks for a, b in _spans(blanked, name)]
-    bad = set()
+    bad: set[str | None] = set()
     # A qualified call (this.google(), foo.google()) counts too, and so does any other use of the name (google as a value).
     for call in re.finditer(r"(?<!\w)google\b`?\s*(\(\s*\))?", blanked):  # `google` in backticks is the same name
         if _filtered(blanked, call) or any(a <= call.start() < b for a, b in exclusive):
@@ -375,13 +377,13 @@ def _unfiltered_google(blanked, kept, blocks=BLOCKS):
     return bad
 
 
-def _outer(blanked, kept, name):
+def _outer(blanked: str, kept: str, name: str) -> tuple[str, str, list[tuple[int, int]]]:
     """The `name { }` bodies joined in order (blanked, kept), and the (start, end) spans of those bodies in the whole text."""
     spans = _spans(blanked, name)
     return "\n".join(blanked[a:b] for a, b in spans), "\n".join(kept[a:b] for a, b in spans), spans
 
 
-def check_settings(text, blocks=BLOCKS):
+def check_settings(text: str, blocks: tuple[str, ...] = BLOCKS) -> list[str]:
     """Problems with a settings.gradle.kts. blocks are the outer blocks that must list the mirror and mavenCentral():
     both for the root and build-logic, pluginManagement alone for the licensee fixture, which resolves its artifacts from repo/."""
     try:
@@ -389,7 +391,8 @@ def check_settings(text, blocks=BLOCKS):
     except Unparsable as e:
         return [f"settings.gradle.kts: cannot parse ({e}), so the repositories cannot be checked"]
     unfiltered = _unfiltered_google(blanked, kept, blocks)
-    problems, inside = [], []
+    problems: list[str] = []
+    inside: list[tuple[int, int]] = []
     for name in blocks:
         repos, _ = _repositories(blanked, kept, name)
         outer, outer_kept, spans = _outer(blanked, kept, name)
@@ -431,15 +434,15 @@ def check_settings(text, blocks=BLOCKS):
     where = " and ".join(blocks)
     if None in unfiltered:
         problems.append(f"settings.gradle.kts: google() outside {where} needs a content filter")
-    central = [m.start() for m in re.finditer(r"(?<!\w)mavenCentral\b", blanked)] + [s for s, _, _ in _declared_urls(blanked, kept, CENTRAL_URL)]
-    if any(not any(a <= s < b for a, b in inside) for s in central):
+    every_central = [m.start() for m in re.finditer(r"(?<!\w)mavenCentral\b", blanked)] + [s for s, _, _ in _declared_urls(blanked, kept, CENTRAL_URL)]
+    if any(not any(a <= s < b for a, b in inside) for s in every_central):
         problems.append(f"settings.gradle.kts: mavenCentral() outside {where} cannot be ordered after the mirror")
     if _applies_script(blanked):
         problems.append("settings.gradle.kts: apply(from = ...) applies a script this check does not read, so its repositories cannot be checked")
     return problems
 
 
-def _applies_script(blanked):
+def _applies_script(blanked: str) -> bool:
     """True if the code may apply another script: apply(from = ...), apply(mapOf("from" to ...)), apply { ...from(...)... }.
     Only apply(plugin = ...) without a `from` is let through; an unbalanced call counts, so this fails closed."""
     for m in APPLY.finditer(blanked):
@@ -458,8 +461,8 @@ def _applies_script(blanked):
     return False
 
 
-def check_properties(text, name="gradle.properties"):
-    props = {}
+def check_properties(text: str, name: str = "gradle.properties") -> list[str]:
+    props: dict[str, str] = {}
     for line in text.splitlines():
         line = line.strip()
         if line and not line.startswith("#") and "=" in line:
@@ -467,11 +470,11 @@ def check_properties(text, name="gradle.properties"):
             props[key.strip()] = value.strip()
     problems = []
     for key, minimum in ((TENTATIVES, MIN_TENTATIVES), (BACKOFF, MIN_BACKOFF_MS)):
-        value = props.get(key)
-        if value is None or not value.isdigit():
+        found = props.get(key)
+        if found is None or not found.isdigit():
             problems.append(f"{name}: {key} missing or not a number")
-        elif int(value) < minimum:
-            problems.append(f"{name}: {key}={value} is below {minimum}")
+        elif int(found) < minimum:
+            problems.append(f"{name}: {key}={found} is below {minimum}")
     return problems
 
 
@@ -479,12 +482,13 @@ VERIFICATION_PROP = "org.gradle.dependency.verification"
 META = "verification-metadata.xml"
 
 
-def check_verification(meta, props_text, verify_text=""):
+def check_verification(meta: str | None, props_text: str, verify_text: str = "") -> list[str]:
     """Problems with the dependency verification metadata (text, or None if the file is missing) and gradle.properties."""
     problems = []
     # Gradle reads gradle.properties with java.util.Properties (key ends at =, : or whitespace) and the mode case-insensitively.
     prop = re.compile(r"\s*" + re.escape(VERIFICATION_PROP) + r"(?:\s*[=:]\s*|\s+)(\S+)")
-    lines, joined = [], ""
+    lines: list[str] = []
+    joined = ""
     for raw in props_text.splitlines():  # a non-comment line ending in an odd number of backslashes continues on the next line
         line = joined + (raw.lstrip() if joined else raw)
         cont = not line.lstrip().startswith(("#", "!")) and (len(line) - len(line.rstrip("\\"))) % 2 == 1
@@ -505,7 +509,7 @@ def check_verification(meta, props_text, verify_text=""):
     except ET.ParseError:
         return [f"{META} is not well-formed XML"] + problems
 
-    def tag(el):
+    def tag(el: ET.Element) -> str:
         return el.tag.rsplit("}", 1)[-1]
 
     elements = list(root.iter())
@@ -538,11 +542,11 @@ LICENSEE = ("app.cash.licensee", "licensee-gradle-plugin")
 GATE_OFF = re.compile(r"dependency[-.]verification|\"-F")  # "-F" alone or attached ("-Flenient")
 
 
-def _relabel(problems, old, new):
+def _relabel(problems: list[str], old: str, new: str) -> list[str]:
     return [new + p[len(old) :] if p.startswith(old) else p for p in problems]
 
 
-def check_fixture_metadata(meta, licensee_version):
+def check_fixture_metadata(meta: str | None, licensee_version: str) -> list[str]:
     """Problems with the licensee fixture build's verification metadata (text, or None if missing).
 
     The fixture is a separate build run by testLicenseeGate, so the root metadata does not cover it. The file must pass the same
@@ -560,7 +564,7 @@ def check_fixture_metadata(meta, licensee_version):
     return problems
 
 
-def check_gate_command(build_text):
+def check_gate_command(build_text: str) -> list[str]:
     """The root build.gradle.kts starts the fixture builds (testLicenseeGate); none of its code may switch verification off."""
     code = (ln for ln in build_text.splitlines() if not ln.lstrip().startswith("//"))
     if any(GATE_OFF.search(ln) for ln in code):
@@ -574,15 +578,15 @@ GATE_BLOCK = re.compile(r"(?m)^val testLicenseeGate =.*\n(?:(?:[ \t].*)?\n)*")
 COORDINATE = re.compile(r"(?<![\w.-])([A-Za-z][\w.-]*:[A-Za-z][\w.-]*):\d[\w.+-]*")  # group:artifact:version
 
 
-def _coordinates(code):
+def _coordinates(code: str) -> set[str]:
     """The group:artifact of every versioned coordinate outside whole-line comments."""
     return {name for ln in code.splitlines() if not ln.lstrip().startswith("//") for name in COORDINATE.findall(ln)}
 
 
-def declared_dependencies(root):
+def declared_dependencies(root: Path) -> set[str]:
     """The group:artifact names Dependabot has a real version update for: catalog libraries with a version (not those a BoM
     versions, which Dependabot skips) and versioned coordinates written into a build script outside the licence gate."""
-    names = set()
+    names: set[str] = set()
     for entry in tomllib.loads(_read(root / "gradle" / "libs.versions.toml") or "").get("libraries", {}).values():
         if isinstance(entry, str):
             names.add(":".join(entry.split(":")[:2]))
@@ -593,11 +597,11 @@ def declared_dependencies(root):
         plugin_code = Path(folder).relative_to(root).parts[:1] == ("build-logic",)
         for name in files:
             if name.endswith((".gradle", ".gradle.kts")) or (plugin_code and name.endswith(".kt")):
-                names |= _coordinates(GATE_BLOCK.sub("", _read(Path(folder) / name)))
+                names |= _coordinates(GATE_BLOCK.sub("", (Path(folder) / name).read_text(encoding="utf-8")))
     return names
 
 
-def check_gate_data_ignores(dependabot_text, build_text, declared):
+def check_gate_data_ignores(dependabot_text: str | None, build_text: str, declared: set[str]) -> list[str]:
     """Dependabot reads the licence gate's test coordinates as declarations and proposes false updates of them (#702, #703, #705).
     An ignore with a name only is the one that covers them. A declared (versioned) dependency must never have one (it would stop every
     update, security updates too); limit such an ignore by `versions` or `update-types`, as the PIT one is."""
@@ -622,18 +626,18 @@ def check_gate_data_ignores(dependabot_text, build_text, declared):
     return problems
 
 
-def _read(path):
+def _read(path: Path) -> str | None:
     return path.read_text(encoding="utf-8") if path.is_file() else None
 
 
-def _nested_settings(root, rel, blocks):
+def _nested_settings(root: Path, rel: str, blocks: tuple[str, ...]) -> list[str]:
     text = _read(root / rel)
     if text is None:
         return [f"{rel} missing"]
     return [f"{rel}: {p.removeprefix('settings.gradle.kts: ')}" for p in check_settings(text, blocks)]
 
 
-def _other_settings(root, rel):
+def _other_settings(root: Path, rel: str) -> list[str]:
     """Gradle selects settings.gradle over settings.gradle.kts in the same directory, so one beside the checked file means the check
     reads a file Gradle ignores (os.path.lexists: a directory or a broken symlink of that name counts too)."""
     rel = f"{rel}settings.gradle"
@@ -642,7 +646,7 @@ def _other_settings(root, rel):
     return []
 
 
-def main(root):
+def main(root: str | Path) -> int:
     root = Path(root)
     problems = check_settings((root / "settings.gradle.kts").read_text(encoding="utf-8"))
     for rel in ("", "build-logic/", f"{FIXTURE}/"):

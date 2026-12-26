@@ -1,9 +1,13 @@
 package dk.bjarkebjarke.tally.session
 
 import android.app.Activity
+import androidx.activity.ComponentActivity
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import dk.bjarkebjarke.tally.data.session.ForegroundActivity
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.first
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -24,7 +28,16 @@ class StartedActivity
         @Volatile
         private var started: Activity? = null
 
+        private val newIntents =
+            MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+
         override fun current(): Activity? = started
+
+        override suspend fun closedOver() = newIntents.first()
+
+        override fun onCreate(owner: LifecycleOwner) {
+            (owner as? ComponentActivity)?.addOnNewIntentListener { newIntents.tryEmit(Unit) }
+        }
 
         override fun onStart(owner: LifecycleOwner) {
             started = owner as? Activity

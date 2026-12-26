@@ -31,6 +31,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.DpRect
 import dk.bjarkebjarke.tally.NoOpDeleteActions
 import dk.bjarkebjarke.tally.NoOpExportActions
 import dk.bjarkebjarke.tally.Sizes
@@ -315,6 +316,36 @@ class AccountScreenTest {
         compose.onNodeWithText("Gør sletningen færdig").assertExists()
         compose.onNodeWithText("Log ud alligevel").assertExists()
         compose.onNodeWithText("Annuller").assertExists()
+    }
+
+    /**
+     * M2-133: finishing the deletion leads "Sign out anyway". The dialog's button flow decides which of the confirm
+     * slot's buttons that is (material3 1.5.0 turned it around). Native graphics measures the text, so it can wrap.
+     */
+    private fun unfinishedQuestionButtons(
+        finish: String,
+        signOut: String,
+    ): Pair<DpRect, DpRect> {
+        show(AccountUiState(profile, question = SignOutQuestion.DeletionUnfinished))
+        return compose.onNodeWithText(finish).getUnclippedBoundsInRoot() to
+            compose.onNodeWithText(signOut).getUnclippedBoundsInRoot()
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(qualifiers = "w411dp-h891dp")
+    fun finishingTheDeletionLeadsSigningOutOnOneRow() {
+        val (finish, signOut) = unfinishedQuestionButtons("Finish deletion", "Sign out anyway")
+        finish.top shouldBe signOut.top
+        (finish.left >= signOut.right) shouldBe true
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(qualifiers = "da-w320dp-h640dp", fontScale = 2f)
+    fun finishingTheDeletionLeadsSigningOutWhenTheyWrap() {
+        val (finish, signOut) = unfinishedQuestionButtons("Gør sletningen færdig", "Log ud alligevel")
+        (finish.bottom <= signOut.top) shouldBe true
     }
 
     /** M2-133: with no unfinished deletion the question offers none. */

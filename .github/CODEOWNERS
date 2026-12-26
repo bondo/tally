@@ -23,6 +23,7 @@
 /docs/ORCHESTRATION.md       @bondo
 /docs/orchestrator-state.md  @bondo
 /docs/tasks.toml             @bondo
+/docs/tasks-done/            @bondo
 /docs/FOLLOW-UPS.md          @bondo
 # Also covered by /scripts/; kept explicit so test_tasks_wiring.py can assert it
 /scripts/tasks.py            @bondo

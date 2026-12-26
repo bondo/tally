@@ -217,7 +217,7 @@ class HouseholdsEmulatorTest : HouseholdsEmulatorFixture() {
             assertEquals(HouseholdNameCopy("away", "Away"), names.copy())
             assertEquals(Membership.Member(home), households.join(second))
             val all = listOf(HouseholdMember(ann, "Ann"), HouseholdMember(bob, "Bob"), HouseholdMember(cat, "Cat"))
-            assertEquals(all.sortedBy { it.uid }, details.members(home).first { it?.size == 3 })
+            assertEquals(all.sortedBy { it.uid }, details.members(home).first { it?.size == 3 }?.withoutTimes())
 
             signIn("Ann")
             session
@@ -273,7 +273,7 @@ class HouseholdsEmulatorTest : HouseholdsEmulatorFixture() {
                     .await()
             assertEquals(setOf(toCat), left.documents.map { it.id }.toSet()) // the expired ones are deleted
             val annAndBob = listOf(HouseholdMember(ann, "Ann"), HouseholdMember(bob, "Bob")).sortedBy { it.uid }
-            assertEquals(annAndBob, details.members(home).first { it?.size == 2 })
+            assertEquals(annAndBob, details.members(home).first { it?.size == 2 }?.withoutTimes())
 
             val cat = signIn("Cat") // not a member
             assertNull(details.openInvites(home))
@@ -575,3 +575,6 @@ class HouseholdsEmulatorTest : HouseholdsEmulatorFixture() {
         const val OVER_THE_BATCH = 9
     }
 }
+
+/** The members without their `joinedAt`, the server's time, which [MemberNamesEmulatorTest] checks. */
+private fun List<HouseholdMember>.withoutTimes() = map { it.copy(joinedAt = null) }

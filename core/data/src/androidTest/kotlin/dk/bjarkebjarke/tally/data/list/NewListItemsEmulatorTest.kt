@@ -1,7 +1,9 @@
 package dk.bjarkebjarke.tally.data.list
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.google.android.gms.tasks.Task
 import com.google.android.gms.tasks.TaskCompletionSource
+import com.google.android.gms.tasks.Tasks
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.FirebaseFirestoreException.Code
 import com.google.firebase.firestore.Source
@@ -44,6 +46,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 // trace: M2-128.4.1 SYNC-02.6
 // trace: M2-128.4
 // trace: M2-128.4.2
+// trace: M2-322
 
 /**
  * M2-128.4.1 on the emulators: Ann makes a list offline and adds items to it, and comes back online under rules that
@@ -67,10 +70,16 @@ class NewListItemsEmulatorTest {
     private val late = TaskCompletionSource<Unit>()
     private var holding = false
 
-    @Volatile private var readBacks = 0 // of items
+    /** How often the server was read for an item change; each such read waits for [checks]. */
+    @Volatile internal var readBacks = 0
+        private set
+    internal var checks: Task<Unit> = Tasks.forResult(Unit)
     internal val items by lazy {
-        val readBack: ReadBack = { db, list, item -> on.session.serverView(db, list, item).also { readBacks++ } }
-        val seams = CommitSeams(readBack, gate = { late.task.takeIf { holding } })
+        val readBack: ReadBack = { db, list, item ->
+            readBacks++
+            checks.onSuccessTask { on.session.serverView(db, list, item) }
+        }
+        val seams = CommitSeams(readBack, gate = { late.task.takeIf { holding } }, checkSeconds = CHECK_S)
         FirestoreItems(on.session, on.auth, { YEAR }, FirestoreFormerMembers(on.session, on.auth), seams) {
             kinds.trySend(it)
         }
@@ -184,13 +193,26 @@ class NewListItemsEmulatorTest {
             assertEquals(1, readBacks) // the list may hold it already
         }
 
-    @Test // the item's own read-back still tells of the loss
-    fun theItemOfANewListWhoseReadBackFailsIsFollowedOnItsOwn() =
+    // M2-322, finding 1 of the second code review (#1207): the connection drops while the server is read.
+    @Test
+    fun aNewListWhoseReadBackLosesTheConnectionLandsWithItsItemsOnceItIsBack() =
+        refusedTillReadBack { id, answer ->
+            back = true
+            refused(id) { listOf("Eggs", "Bread").forEach { add(id, it) } }
+            answer.setException(OFFLINE)
+            assertEquals(DeniedWrite.Rejected, withTimeout(WAIT_MS) { kinds.receive() }) // and sent again
+            settled()
+            assertThere(id, listOf("Milk", "Eggs", "Bread"), have = 0)
+        }
+
+    @Test // M2-322: told of beside its item, as a new list refused twice
+    fun aNewListWhoseReadBacksAllFailIsToldOfWithItsItem() =
         refusedTillReadBack { id, answer ->
             val milk = refused(id)
             answer.setException(OFFLINE)
+            assertEquals(DeniedWrite.Rejected, withTimeout(WAIT_MS) { kinds.receive() })
             settled()
-            assertEquals(listOf(ItemDenial(id, milk, DeniedWrite.AccessLost)), told)
+            assertEquals(listOf(null, milk).map { ItemDenial(id, it, DeniedWrite.Rejected) }, told)
         }
 
     // S1-02 of #1393: the delete came before the first denial, so only the list's changes know of it.
@@ -199,6 +221,7 @@ class NewListItemsEmulatorTest {
         refusedTillReadBack { id, answer ->
             refused(id, deleted = true)
             answer.setException(OFFLINE)
+            assertEquals(DeniedWrite.Superseded, withTimeout(WAIT_MS) { kinds.receive() })
             settled()
             assertEquals(emptyList<ItemDenial>(), told)
         }
@@ -237,13 +260,17 @@ class NewListItemsEmulatorTest {
 
     internal lateinit var refusing: ListCommits
 
+    /** The connection is back once the first read-back failed: those that follow read the server. */
+    private var back = false
+
     /** [block] with a new list's id; the read-back of [refusing] waits for the answer it is given. */
     internal fun refusedTillReadBack(block: suspend (String, TaskCompletionSource<Unit>) -> Unit) =
         signedIn {
             val answer = TaskCompletionSource<Unit>()
             refusing =
                 ListCommits(on.session, on.auth, { kinds.trySend(it) }) { db, id ->
-                    answer.task.onSuccessTask { on.session.serverList(db, id) }
+                    val first = answer.task.takeUnless { back && it.isComplete } ?: Tasks.forResult(Unit)
+                    first.onSuccessTask { on.session.serverList(db, id) }
                 }
             block(newId(), answer)
         }
@@ -347,6 +374,7 @@ class NewListItemsEmulatorTest {
     internal companion object {
         private const val WAIT_MS = 10_000L
         private const val QUIET_MS = 3_000L
+        private const val CHECK_S = 20L // longer than a test holds one
         private const val YEAR = 2026
         private const val MANY = 80
         private val LONG = "M".repeat(FirebaseEmulator.SHORT_ITEM_NAME + 1) // a name only the stricter rules deny

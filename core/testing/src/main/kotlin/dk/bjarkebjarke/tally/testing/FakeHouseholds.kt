@@ -23,6 +23,9 @@ class FakeCurrentMembership : CurrentMembership {
     private val flow = MutableStateFlow<CurrentUser?>(CurrentUser("sam", null))
     var user: CurrentUser? by flow::value
 
+    /** How many listen to [current] now. */
+    val listeners: Int get() = flow.subscriptionCount.value
+
     override fun current(): Flow<CurrentUser?> = flow
 }
 

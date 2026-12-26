@@ -13,13 +13,16 @@ interface Households {
     /** HH-01: a household named [name], trimmed (the screen checked it with `Validation.name`), owned by the caller. */
     suspend fun create(name: String): Membership
 
-    /** HH-02: a new single-use invite to the caller's household [householdId]: its code, the limit or a failure. */
+    /** HH-02: a new single-use invite to [householdId], the caller's household: code, limit, refusal or failure. */
     suspend fun createInvite(householdId: String): InviteResult
 
     /** HH-03: the invite [code] from a link as the join screen shows it, with its own household name (P2). */
     suspend fun invite(code: String): InviteLookup
 
-    /** HH-03: joins the household of the invite [code] in one batch that uses the invite up (PLAN 3.1 Join). */
+    /**
+     * HH-03: joins the household of the invite [code] in one batch that uses the invite up (PLAN 3.1 Join). A caller
+     * who is a member of it already is [Membership.Member] too, and the invite stays (M2-315).
+     */
     suspend fun join(code: String): Membership
 
     /**
@@ -144,7 +147,10 @@ sealed interface Membership {
         val householdId: String,
     ) : Membership
 
-    /** One household per user (PLAN 3): the caller's `householdId` is set, stale or not, so nothing was written. */
+    /**
+     * One household per user (PLAN 3): the caller's `householdId` is set, stale or not, and is not the household this
+     * call made or joins as a member ([Member], M2-315), so nothing was written.
+     */
     data object AlreadyInHousehold : Membership
 
     /** HH-03: the invite is expired, used, revoked or never made, its creator left, or its household was deleted. */
@@ -386,6 +392,12 @@ sealed interface InviteResult {
     data class LimitReached(
         val resetsAtMs: Long,
     ) : InviteResult
+
+    /**
+     * The rules refused the invite's write and the limit is not the reason: the app may be too old for them (HH-02.4).
+     * A refused read is [Failed].
+     */
+    data object Refused : InviteResult
 
     data object Failed : InviteResult
 }

@@ -12,6 +12,7 @@ import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputFiles
 import org.gradle.api.tasks.Internal
 import org.gradle.api.tasks.JavaExec
+import org.gradle.api.tasks.Optional
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.kotlin.dsl.getByType
@@ -42,6 +43,46 @@ fun looksLikePitHistory(file: File): Boolean =
     } catch (_: IOException) {
         false
     }
+
+/** The Gradle property `i/n` that makes a run mutate one part of the classes (M2-309); without it, every class. */
+private const val PART_PROPERTY = "tally.pitest.part"
+
+/**
+ * Part [part] (`i/n`, i from 1 to n) of the classes under [classDirs] that [globs] match, as PIT class globs: each
+ * outer class and its nested classes. A class goes to the part its outer name hashes to, so the n parts share no class
+ * and miss none, and a new class moves no other one. Java specifies String.hashCode: every runner makes the same parts.
+ */
+private fun classesOfPart(
+    part: String,
+    classDirs: Iterable<File>,
+    globs: List<String>,
+): List<String> {
+    val numbers = Regex("([0-9]{1,3})/([0-9]{1,3})").matchEntire(part)?.destructured
+    val (index, count) = numbers?.let { (i, n) -> i.toInt() to n.toInt() } ?: (0 to 0)
+    require(index in 1..count) { "$PART_PROPERTY must be i/n with i from 1 to n, not '$part'" }
+    val wanted = globs.map { glob -> Regex(glob.split("*").joinToString(".*") { Regex.escape(it) }) }
+    val names =
+        classDirs
+            .flatMap { root ->
+                root
+                    .walkTopDown()
+                    .filter { it.isFile && it.extension == "class" }
+                    .map {
+                        it
+                            .relativeTo(root)
+                            .invariantSeparatorsPath
+                            .removeSuffix(".class")
+                            .replace('/', '.')
+                    }.toList()
+            }.filter { name -> wanted.any { it.matches(name) } }
+            .map { it.substringBefore('$') }
+            .toSortedSet()
+            .filter { it.hashCode().mod(count) == index - 1 }
+    require(
+        names.isNotEmpty(),
+    ) { "$PART_PROPERTY=$part has no class to mutate: PIT would pass without testing anything" }
+    return names.flatMap { listOf(it, "$it$*") }
+}
 
 private fun hasKindsInOrder(
     lines: Iterator<String>,
@@ -74,6 +115,9 @@ abstract class PitestExtension {
 /** The PIT command line, built from the extension and the module's own source sets (no other project is read). */
 internal abstract class PitestArguments : CommandLineArgumentProvider {
     @get:Input abstract val targetClasses: ListProperty<String>
+
+    @get:Input @get:Optional
+    abstract val part: Property<String>
 
     @get:Input abstract val targetTests: ListProperty<String>
 
@@ -143,7 +187,7 @@ internal abstract class PitestArguments : CommandLineArgumentProvider {
     override fun asArguments(): Iterable<String> =
         listOf(
             "--reportDir=${reportDir.get().asFile}",
-            "--targetClasses=${targetClasses.get().joinToString(",")}",
+            "--targetClasses=${mutatedClasses().joinToString(",")}",
             "--targetTests=${targetTests.get().joinToString(",")}",
             "--sourceDirs=${sourceDirs.files.filter { it.exists() }.joinToString(",")}",
             "--classPath=${classpath.files.joinToString(",")}",
@@ -156,6 +200,10 @@ internal abstract class PitestArguments : CommandLineArgumentProvider {
             "--threads=$THREADS",
             "--historyOutputLocation=${historyFile.get().asFile}",
         ) + historyInput()
+
+    /** Every class of targetClasses, or one part of them ([PART_PROPERTY]). */
+    private fun mutatedClasses(): List<String> =
+        part.orNull?.let { classesOfPart(it, mutableCode.files, targetClasses.get()) } ?: targetClasses.get()
 
     /** The history prepareHistory chose, if any: on a pull request, tests unchanged, in the shape PIT reads. */
     private fun historyInput(): List<String> = historyInput?.let { listOf("--historyInputLocation=$it") }.orEmpty()
@@ -171,6 +219,7 @@ internal abstract class PitestArguments : CommandLineArgumentProvider {
  * Gradle's isolated projects mode rejects (M1-98), and it has no switch for that. PIT itself (pitest-command-line and
  * the JUnit 5 plugin, in the version catalog) runs in its own JVM; the task fails the build when the mutation score
  * is below mutationThreshold. The module configures the `pitest { }` block; scripts/check_pit_config.py pins it.
+ * With -Ptally.pitest.part=i/n a run mutates one part of the classes and holds the threshold on that part (M2-309).
  * Tested by scripts/test_pit_task.py.
  */
 class PitestPlugin : Plugin<Project> {
@@ -195,6 +244,7 @@ class PitestPlugin : Plugin<Project> {
             mainClass.set("org.pitest.mutationtest.commandline.MutationCoverageReport")
             val arguments = target.objects.newInstance(PitestArguments::class.java)
             arguments.targetClasses.set(extension.targetClasses)
+            arguments.part.set(target.providers.gradleProperty(PART_PROPERTY))
             arguments.targetTests.set(extension.targetTests)
             arguments.mutators.set(extension.mutators)
             arguments.mutationThreshold.set(extension.mutationThreshold)

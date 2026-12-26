@@ -104,6 +104,11 @@ fun JoinScreen(
                     ToLists(actions.onClose)
                 }
 
+                JoinUiState.OwnHousehold -> {
+                    Stop(R.drawable.ic_home, R.string.join_member_title)
+                    ToLists(actions.onClose)
+                }
+
                 JoinUiState.NeedsConnection -> {
                     Stop(R.drawable.ic_cloud_off, R.string.join_needs_connection)
                     Retry(actions)

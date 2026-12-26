@@ -1,8 +1,12 @@
 package dk.bjarkebjarke.tally.domain.list
 
+import dk.bjarkebjarke.tally.domain.list.HistoryChange.Add
 import dk.bjarkebjarke.tally.domain.list.HistoryChange.Edit
+import dk.bjarkebjarke.tally.domain.list.HistoryChange.Remove
 import dk.bjarkebjarke.tally.domain.list.HistoryChange.SetHave
+import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
 import io.kotest.property.Arb
 import io.kotest.property.arbitrary.long
@@ -12,6 +16,18 @@ import kotlin.random.Random
 
 // ITEM-07.3 in part: the fold takes my entries only, so someone else's change cannot end my redo.
 // trace: M3-02 ITEM-06.2 ITEM-06.4 ITEM-07.2 ITEM-07.3 ITEM-07.4
+// trace: M3-27 SYNC-04.1 SYNC-04.4
+
+private const val ME = "me"
+private const val ANNA = "anna"
+private const val MILK = "Milk"
+private const val OAT = "Oat milk"
+private const val SKIMMED = "Skimmed"
+
+private fun rename(
+    from: String,
+    to: String,
+) = Edit(ItemFields(from), ItemFields(to))
 
 /** An entry on Milk or Bread by the change it is about: `a` on Milk, `b` and `c` on Bread. */
 private fun entry(
@@ -71,6 +87,53 @@ private class Editor(
     }
 }
 
+/** [entry] on this list too, with its id and time; false if its item is gone, or is there already for an add. */
+private fun World.land(
+    who: String,
+    entry: HistoryEntry,
+): Boolean {
+    if ((entry.change is Add) == (entry.itemId in items)) return false
+    clock = entry.at!!.toEpochMilli().toInt() - 1
+    by(who, entry.itemId, entry.change) { entry }
+    return true
+}
+
+/** Anna and two phones of mine that are offline at times: each changes, undoes and redoes what it knows of. */
+private fun twoPhones(rnd: Random): World {
+    val world = World()
+    val seen = arrayOfNulls<Instant>(2)
+    val own = List(2) { mutableSetOf<String>() }
+    repeat(rnd.nextInt(4, 20)) {
+        val phone = rnd.nextInt(3) // 2: Anna
+        if (phone == 2) return@repeat world.randomChange(ANNA, rnd)
+        if (rnd.nextInt(3) == 0) seen[phone] = Instant.ofEpochMilli(world.clock.toLong())
+        val base = seen[phone]
+        val view = World()
+        listOf(ME to world.mine, ANNA to world.annas)
+            .flatMap { (who, log) -> log.map { entry -> who to entry } }
+            .filter { (_, entry) -> entry.id in own[phone] || (base != null && entry.at!! <= base) }
+            .sortedBy { (_, entry) -> entry.at }
+            .forEach { (who, entry) -> view.land(who, entry) }
+        val known = view.mine.size
+        if (rnd.nextBoolean()) view.tap(undo = rnd.nextInt(3) > 0) else view.randomChange(ME, rnd)
+        val made = view.mine.drop(known).singleOrNull() ?: return@repeat
+        val id = "${world.clock + 1}"
+        val landed = world.land(ME, made.copy(id = id, at = Instant.ofEpochMilli(id.toLong()), base = base))
+        if (landed) own[phone] += id
+    }
+    return world
+}
+
+/** Not a tick, and an add only if one of [entries] undid it. */
+private fun HistoryEntry.canConflict(entries: List<HistoryEntry>) =
+    change !is SetHave && (change !is Add || entries.any { it.undoes == id })
+
+/** What this step takes back, beside its entries: of an edit only the fields that it changes. */
+private fun HistoryStep?.means(): Any? {
+    val edit = this?.change as? Edit ?: return this
+    return copy(reverses = null) to edit.fields.map { Triple(it, edit.before[it], edit.after[it]) }
+}
+
 class HistoryTest :
     FunSpec({
         test("the stacks: a new change ends the redo, a double Undo or Redo counts once, no entries: both empty") {
@@ -122,12 +185,82 @@ class HistoryTest :
         }
 
         // The newest entries of a longer log (H7, M3-16): all of them undone, older ones still to undo.
-        test("the newest entries alone give the redo, and no undo does not say that nothing is left") {
+        test("the newest entries of ticks give the redo, and no undo does not say that nothing is left") {
             val log = listOf(entry("a", 1), entry("b", 2), entry("u", 3, undoes = "b"))
             stacksOf(*log.toTypedArray()) shouldBe listOf("a", "b")
             stacksOf(log[1], log[2]) shouldBe listOf("", "b")
             History.stacks(log.drop(1)).unknown shouldBe emptySet()
             History.stacks(log.drop(2)).unknown shouldBe setOf("b")
+        }
+
+        // The base of the late change is the older tick: the newest 22 entries go back to it, 21 are one too few.
+        test("20 ticks after a change of mine, a late one of my other phone: Undo is right back to its base") {
+            val milk = World().values(MILK)
+            val (toOat, skimmed) = rename(MILK, OAT) to rename(MILK, SKIMMED)
+            for ((first, late, right) in listOf(
+                Triple(toOat, skimmed, rename(OAT, SKIMMED)),
+                Triple(SetHave(true), Remove(milk, mine = false), Remove(milk.copy(have = true), mine = false)),
+            )) {
+                val others = List(20) { "$it" }
+                val world = World(MILK, "Bread", *others.toTypedArray())
+                world.by(ME, "Bread", SetHave(true))
+                val base = world.clock
+                world.by(ME, MILK, first)
+                others.forEach { world.by(ME, it, SetHave(true)) }
+                world.by(ME, MILK, late, base)
+                for ((count, change) in listOf(20 to late, 21 to late, 22 to right, 23 to right)) {
+                    val stacks = History.stacks(world.mine.takeLast(count), others = emptyMap())
+                    withClue("the newest $count") { stacks.next(redo = false)?.change shouldBe change }
+                    stacks.unknown shouldBe emptySet()
+                }
+            }
+        }
+
+        test("a later change that is undone counts too: my other phone's removal, taken back unseen, hides its step") {
+            val world = World(MILK, "Bread")
+            val milk = world.values(MILK)
+            world.by(ME, MILK, rename(MILK, OAT))
+            world.by(ME, "Bread", SetHave(true))
+            world.offline(Add(milk), undoes = world.offline(Remove(milk, mine = false)))
+            val next = { count: Int -> History.stacks(world.mine.takeLast(count), others = emptyMap()).next(false) }
+            next(3)?.change shouldBe SetHave(true)
+            next(4)?.change shouldBe rename(OAT, MILK)
+        }
+
+        test("Redo needs it too: both my phones wrote the same, one wrote on, and the other undid its own unseen") {
+            val world = World()
+            world.offline(rename(MILK, OAT))
+            val mine = world.offline(rename(MILK, OAT))
+            world.offline(rename(OAT, SKIMMED))
+            world.offline(rename(OAT, MILK), undoes = mine)
+            val next = { count: Int -> History.stacks(world.mine.takeLast(count), others = emptyMap()).next(true) }
+            next(3)?.change shouldBe rename(OAT, MILK)
+            next(4)?.change shouldBe rename(SKIMMED, MILK)
+        }
+
+        test(
+            "random: the newest entries of two phones give the next Undo and Redo of the whole log, back to the bases",
+        ) {
+            var (right, wrong) = 0 to 0
+            checkAll(5000, Arb.long()) { seed ->
+                val world = twoPhones(Random(seed))
+                val others = mapOf(ANNA to world.annas)
+                val whole = History.stacks(world.mine, others = others).let { listOf(it.next(false), it.next(true)) }
+                for (count in 1..<world.mine.size) {
+                    val (older, newest) = world.mine.dropLast(count) to world.mine.takeLast(count)
+                    val stacks = History.stacks(newest, others = others)
+                    val undo = stacks.next(redo = false)
+                    if (undo == null || stacks.unknown.isNotEmpty()) continue
+                    val about = newest.dropWhile { it.id != undo.id }.map { it.undoes ?: it.redoes ?: it.id }.toSet()
+                    val bases = newest.filter { it.id in about && it.canConflict(newest) }.map { it.base }
+                    val far = older.none { entry -> bases.any { it == null || entry.at!! > it } }
+                    val same = listOf(undo, stacks.next(redo = true)).map { it.means() } == whole.map { it.means() }
+                    withClue("$count of ${world.mine} ${world.annas}") { (same || !far) shouldBe true }
+                    if (far && undo.half != null) right++
+                    if (!same) wrong++
+                }
+            }
+            listOf(right, wrong).forEach { it shouldBeGreaterThan 50 } // about 150 and 270
         }
 
         test("an edit's fields are those whose value it changes") {

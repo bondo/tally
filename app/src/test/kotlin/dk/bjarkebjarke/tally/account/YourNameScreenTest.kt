@@ -181,4 +181,15 @@ class YourNameScreenTest {
         field().assert(SemanticsMatcher.expectValue(SemanticsProperties.IsEditable, false)) // typing would be ignored
         compose.onNode(hasSetTextAction()).assertDoesNotExist()
     }
+
+    // trace: M2-314
+    @Test
+    @Config(qualifiers = "en")
+    fun theFieldsErrorForTalkBackIsTheReason() {
+        editing(NameEdit("", error = NameError.Empty))
+        compose
+            .onNode(
+                hasSetTextAction(),
+            ).assert(SemanticsMatcher.expectValue(SemanticsProperties.Error, "Enter your name"))
+    }
 }

@@ -1,5 +1,6 @@
 package dk.bjarkebjarke.tally.domain.list
 
+import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeQueuedChangeStore
 import dk.bjarkebjarke.tally.testing.FakeServerCopy
 import io.kotest.core.spec.style.FunSpec
@@ -9,12 +10,21 @@ import io.kotest.property.arbitrary.boolean
 import io.kotest.property.arbitrary.element
 import io.kotest.property.arbitrary.list
 import io.kotest.property.checkAll
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeout
 import java.time.Instant
 
 // trace: M2-213.1 SYNC-02.5
@@ -31,6 +41,7 @@ private class Phone(
 ) {
     val store = FakeQueuedChangeStore()
     val server = FakeServerCopy()
+    val network = FakeConnectivity()
     var told = 0
     private var runs = 0
     lateinit var record: QueuedRecord
@@ -38,7 +49,7 @@ private class Phone(
 
     fun start() {
         record = QueuedRecord(store, scope.backgroundScope, "run${runs++}")
-        lost = LostAfterRestart(record, server)
+        lost = LostAfterRestart(record, server, network)
         lost.found.onEach { told++ }.launchIn(scope.backgroundScope)
     }
 
@@ -133,7 +144,7 @@ class LostAfterRestartTest :
             phone.queued(edit)
             phone.record.dropped("l")
             phone.record.queued("b", "lost", Wanted())
-            phone.record.dropped("b", "lost") // M2-213.2: an add denied, and told of
+            phone.record.refused("b", "lost")() // M2-213.2: an add denied, and told of
             runCurrent()
             phone.store.changes.map { it.itemId } shouldBe listOf("j")
         }
@@ -177,6 +188,92 @@ class LostAfterRestartTest :
             }
         }
 
+        // trace: M2-213.4.1 SYNC-02.7
+        listOf(true, false).forEach { shown ->
+            phoneTest("a refused tick is told of at the next start: ${!shown}, its message shown: $shown") { phone ->
+                val forget = phone.record.refused(setOf(phone.queued(tick)))
+                phone.queued(edit, was = BEFORE) // made after it: without its have, or it reads as lost too
+                phone.store.changes.map { it.wanted } shouldBe listOf(Wanted(have = true), Wanted(was = BEFORE))
+                if (shown) forget()
+                phone.start()
+                phone.server.lists["l"] = mapOf(null to LIST, "i" to Held(false, NOW)) // the edit landed
+                phone.check() shouldBe if (shown) 0 else 1
+                phone.store.changes.map { it.wanted } shouldBe if (shown) emptyList() else listOf(Wanted(have = true))
+            }
+        }
+
+        // trace: M2-213.4.1 SYNC-02.7
+        phoneTest("a refused rename or edit is told of whatever was written or is changed since") { phone ->
+            val rename = phone.record.queued("l", null, Wanted(was = BEFORE))
+            val forget = phone.record.refused(setOf(rename, phone.queued(edit)))
+            phone.start()
+            phone.queued(tick) // beside the edit, though another process noted that
+            phone.server.lists["l"] = mapOf(null to LIST, "i" to Held(true, NOW)) // as if both had landed
+            phone.check() to phone.server.reads shouldBe (1 to 0) // the server is not asked again
+            phone.lost.told()
+            forget() // the first process's, too late: nothing more goes
+            runCurrent()
+            phone.store.changes.map { it.wanted } shouldBe listOf(Wanted(have = true))
+        }
+
+        // trace: M2-213.4.1
+        phoneTest("only the refused change is marked, and forgotten once its message was shown") { phone ->
+            val other = phone.record.queued("l", "j", Wanted())
+            val forget = phone.record.refused(setOf(phone.queued(tick)))
+            runCurrent()
+            phone.store.changes.map { it.refused } shouldBe listOf(false, true)
+            forget()
+            runCurrent()
+            phone.store.changes.map { it.id } shouldBe listOf(other)
+        }
+
+        // trace: M2-213.4.1 SYNC-02.7
+        phoneTest("a loss found but not shown is told of again without a network") { phone ->
+            phone.queued(tick)
+            phone.start()
+            phone.check() shouldBe 1
+            phone.network.online = false
+            backgroundScope.launch { phone.lost.run() }
+            runCurrent()
+            phone.told shouldBe 2
+        }
+
+        // trace: M2-213.4.1
+        phoneTest("a message of a lost add or list forgets what was queued before, and nothing since") { phone ->
+            phone.queued(create)
+            phone.record.queued("l", "j", Wanted())
+            val item = phone.record.refused("l", "i")
+            val again = phone.queued(create) // its Undo, or a Redo
+            val other = phone.record.queued("b", "i", Wanted())
+            item()
+            runCurrent()
+            phone.store.changes
+                .drop(1)
+                .map { it.id } shouldBe listOf(again, other)
+            val list = phone.record.refused("l", null)
+            val late = phone.record.queued("l", null, Wanted())
+            list()
+            runCurrent()
+            phone.store.changes.map { it.id } shouldBe listOf(other, late)
+        }
+
+        // trace: M2-213.4.1 SYNC-02.7
+        phoneTest("a check begun offline waits for the network, also when it goes between two tries") { phone ->
+            phone.queued(tick)
+            phone.start()
+            phone.network.online = false
+            phone.server.unanswered += 1
+            phone.server.onRead = { if (phone.server.reads == 1) phone.network.online = false }
+            backgroundScope.launch { phone.lost.run() }
+            repeat(2) { reads ->
+                advanceTimeBy(600_000)
+                phone.server.reads to phone.told shouldBe (reads to 0)
+                phone.network.online = true
+                runCurrent()
+            }
+            phone.server.reads to phone.told shouldBe (2 to 1)
+        }
+
         phoneTest("a message not shown before the process ended is told of again at the next start") { phone ->
             phone.queued(tick)
             repeat(2) {
@@ -205,6 +302,38 @@ class LostAfterRestartTest :
             phone.store.changes shouldBe emptyList()
             phone.store.writeFails = true
             phone.record.clear() shouldBe false
+        }
+
+        // trace: M2-213
+        // R4-01 of #1496: a sign-out's clear cannot be cancelled, so one that waits for what no longer runs never ends.
+        listOf("no end", "an end after it", "an end before it").forEach { end ->
+            test("a check and a clear wait for a change being written and work, with $end of the record's scope") {
+                runTest {
+                    val store = FakeQueuedChangeStore()
+                    store.changes = listOf(QueuedChange("earlier/1", "l", "i", Wanted()))
+                    val slow =
+                        object : QueuedChangeStore by store {
+                            var writing = 5L // the first write is the slow one
+
+                            override suspend fun update(change: (List<QueuedChange>) -> List<QueuedChange>): Boolean {
+                                delay(writing.also { writing = 1 })
+                                return store.update(change)
+                            }
+                        }
+                    val scope = CoroutineScope(StandardTestDispatcher(testScheduler))
+                    val record = QueuedRecord(slow, scope)
+                    record.queued("l", "i", Wanted()) // in place of the earlier one
+                    runCurrent() // it is being written, and what follows waits for it
+                    if (end == "an end before it") scope.cancel()
+                    val left = async(start = CoroutineStart.UNDISPATCHED) { withTimeout(9) { record.left() } }
+                    val cleared = async(start = CoroutineStart.UNDISPATCHED) { withTimeout(9) { record.clear() } }
+                    if (end == "an end after it") scope.cancel()
+                    left.await().map { it.id } shouldBe if (end == "no end") emptyList() else listOf("earlier/1")
+                    cleared.await() shouldBe true
+                    delay(5) // a change that did not go first would be written by now
+                    store.changes shouldBe emptyList()
+                }
+            }
         }
 
         test("property: over any restarts, what lands is silent, and what the server refused is told of") {

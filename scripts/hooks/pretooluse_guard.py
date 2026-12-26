@@ -83,8 +83,19 @@ WRAPPER_PREFIX = re.compile(r"(^|/)(" + "|".join(map(re.escape, PINNED_WRAPPERS)
 MERGE_READY_FILES = ("merge_ready.py", "repo_slug.py")
 PINNED_PATHS = tuple("scripts/" + n for n in (*PINNED_WRAPPERS, *MERGE_READY_FILES))  # guard.pins holds one line for each, and no other
 MERGE_KINDS = ("working-draft-docs", "tasks-sync", "dependabot", "general")  # merge_ready.KINDS without owner-batch, which takes --approval
-MERGE_READY_WHOLE = re.compile(r"python3 -I scripts/merge_ready\.py(?: --wait)?(?: --approval [1-9][0-9]{0,19} " + PR_NUMBER.pattern + " "
-                               + HEX40.pattern + r" owner-batch| " + PR_NUMBER.pattern + " " + HEX40.pattern + " (?:" + "|".join(MERGE_KINDS) + "))")
+MERGE_READY_WHOLE = re.compile(
+    r"python3 -I scripts/merge_ready\.py(?: --wait)?(?: --approval [1-9][0-9]{0,19} "
+    + PR_NUMBER.pattern
+    + " "
+    + HEX40.pattern
+    + r" owner-batch| "
+    + PR_NUMBER.pattern
+    + " "
+    + HEX40.pattern
+    + " (?:"
+    + "|".join(MERGE_KINDS)
+    + "))"
+)
 MERGE_READY_NAME = re.compile(r"(^|/)merge_ready\.py")  # the start of the name, as WRAPPER_PREFIX: `merge_ready.py""<backslash-newline>12` runs too
 # R1-01 of #387: what Python could import as repo_slug from scripts/ (a package, an extension, a cache file) is a process file to write; the run
 # check (merge_ready_shadow) is the real control, because writes cannot all be caught by name.
@@ -102,13 +113,37 @@ ASSIGN_PARTS = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*)(\+?)=(.*)$", re.S)
 INDEXED = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*\[")  # bash never applies NAME[k]=v in front of a command, but still runs the command
 SHELLS = {"bash", "sh", "zsh", "dash", "ksh", "ash"}
 INTERPRETERS = re.compile(r"^(python[0-9.]*|node|nodejs|ruby|perl|php|deno|bun)$")
-RESERVED = {"if", "then", "else", "elif", "fi", "do", "done", "while", "until", "for", "in", "case", "esac", "!", "{", "}", "function",
-            "select", "coproc"}
+RESERVED = {"if", "then", "else", "elif", "fi", "do", "done", "while", "until", "for", "in", "case", "esac", "!", "{", "}", "function", "select", "coproc"}
 # name -> (options that take a value, number of leading positional arguments to skip)
 WRAPPERS = {
     "env": ({"-u", "-C", "--unset", "--chdir", "-S", "--split-string"}, 0),
-    "sudo": ({"-u", "-g", "-h", "-p", "-C", "-U", "-r", "-t", "-D", "-R", "-T", "--user", "--group", "--host", "--close-from", "--chdir", "--prompt",
-             "--chroot", "--role", "--type", "--other-user", "--command-timeout"}, 0),
+    "sudo": (
+        {
+            "-u",
+            "-g",
+            "-h",
+            "-p",
+            "-C",
+            "-U",
+            "-r",
+            "-t",
+            "-D",
+            "-R",
+            "-T",
+            "--user",
+            "--group",
+            "--host",
+            "--close-from",
+            "--chdir",
+            "--prompt",
+            "--chroot",
+            "--role",
+            "--type",
+            "--other-user",
+            "--command-timeout",
+        },
+        0,
+    ),
     "doas": ({"-u", "-C"}, 0),
     "nice": ({"-n", "--adjustment"}, 0),
     "ionice": ({"-c", "-n", "-p", "-P", "-u", "--class", "--classdata", "--pid", "--pgid", "--uid"}, 0),  # -t (ignore) takes no value
@@ -125,8 +160,27 @@ WRAPPERS = {
     "busybox": (set(), 0),
     "watch": ({"-n", "-q", "--interval", "--equexit"}, 0),  # -d takes no separate value; without -x the words run with sh -c (unwrap)
     "flock": ({"-w", "-E", "--timeout", "--conflict-exit-code"}, 1),
-    "xargs": ({"-I", "-n", "-P", "-d", "-E", "-L", "-s", "-a", "-R", "-S", "--arg-file", "--max-args", "--max-procs", "--max-chars", "--delimiter",
-              "--process-slot-var"}, 0),
+    "xargs": (
+        {
+            "-I",
+            "-n",
+            "-P",
+            "-d",
+            "-E",
+            "-L",
+            "-s",
+            "-a",
+            "-R",
+            "-S",
+            "--arg-file",
+            "--max-args",
+            "--max-procs",
+            "--max-chars",
+            "--delimiter",
+            "--process-slot-var",
+        },
+        0,
+    ),
     "time": ({"-f", "-o", "--format", "--output"}, 0),
     "strace": ({"-o", "-e", "-p", "-s", "-u", "-E", "-a", "-b", "-I", "-P", "-X", "-O", "-S"}, 0),
     "ltrace": ({"-o", "-e", "-p", "-s", "-u", "-a", "-n", "-l"}, 0),
@@ -135,14 +189,55 @@ WRAPPERS = {
     "caffeinate": ({"-t", "-w"}, 0),
     # #283: runners that exec a program (-c/--command strings are read by command_strings)
     "su": ({"-g", "-G", "-s", "-w", "-c", "--group", "--supp-group", "--shell", "--whitelist-environment", "--command", "--session-command"}, 0),
-    "runuser": ({"-u", "-g", "-G", "-s", "-w", "-c", "--user", "--group", "--supp-group", "--shell", "--whitelist-environment", "--command",
-                 "--session-command"}, 0),
+    "runuser": (
+        {"-u", "-g", "-G", "-s", "-w", "-c", "--user", "--group", "--supp-group", "--shell", "--whitelist-environment", "--command", "--session-command"},
+        0,
+    ),
     "chroot": ({"--userspec", "--groups"}, 1),
-    "setpriv": ({"--reuid", "--regid", "--groups", "--ruid", "--euid", "--rgid", "--egid", "--inh-caps", "--bounding-set", "--ambient-caps",
-                 "--securebits", "--pdeathsig", "--selinux-label", "--apparmor-profile", "--landlock-access", "--landlock-rule", "--ptracer"}, 0),
+    "setpriv": (
+        {
+            "--reuid",
+            "--regid",
+            "--groups",
+            "--ruid",
+            "--euid",
+            "--rgid",
+            "--egid",
+            "--inh-caps",
+            "--bounding-set",
+            "--ambient-caps",
+            "--securebits",
+            "--pdeathsig",
+            "--selinux-label",
+            "--apparmor-profile",
+            "--landlock-access",
+            "--landlock-rule",
+            "--ptracer",
+        },
+        0,
+    ),
     "nsenter": ({"-t", "-S", "-G", "--target", "--setuid", "--setgid"}, 0),
-    "unshare": ({"-S", "-G", "-R", "-w", "--setuid", "--setgid", "--root", "--wd", "--propagation", "--setgroups", "--map-user", "--map-group",
-                 "--map-users", "--map-groups", "--monotonic", "--boottime"}, 0),
+    "unshare": (
+        {
+            "-S",
+            "-G",
+            "-R",
+            "-w",
+            "--setuid",
+            "--setgid",
+            "--root",
+            "--wd",
+            "--propagation",
+            "--setgroups",
+            "--map-user",
+            "--map-group",
+            "--map-users",
+            "--map-groups",
+            "--monotonic",
+            "--boottime",
+        },
+        0,
+    ),
 }
 # short options of a wrapper whose value is optional and attached (nsenter -m/tmp/t): the rest of the cluster is the value, the next word is the program
 OPT_ARG = {"nsenter": "muinpCTUrw", "unshare": "muinpUCT"}
@@ -154,11 +249,58 @@ MAIN_OPTS = {  # R5-03: main's option tables where this PR changed them; the flo
     "watch": {"-n", "-d"},
     "xargs": {"-I", "-n", "-P", "-d", "-E", "-L", "-s", "-a", "-R", "-S", "--arg-file"},
 }
-GIT_COMMON = {"send-pack", "checkout-index", "status", "log", "diff", "add", "commit", "push", "fetch", "pull", "branch", "checkout", "switch",
-              "restore", "reset", "show", "merge", "rebase", "stash", "clean", "rm", "mv", "config", "remote", "tag", "cherry-pick", "am", "apply",
-              "blame", "grep",
-              "ls-files", "rev-parse", "init", "clone", "describe", "worktree", "update-ref", "read-tree", "symbolic-ref", "ls-remote",
-              "reflog", "shortlog", "bisect", "archive", "show-ref", "for-each-ref", "cat-file", "merge-base", "rev-list", "notes"}
+GIT_COMMON = {
+    "send-pack",
+    "checkout-index",
+    "status",
+    "log",
+    "diff",
+    "add",
+    "commit",
+    "push",
+    "fetch",
+    "pull",
+    "branch",
+    "checkout",
+    "switch",
+    "restore",
+    "reset",
+    "show",
+    "merge",
+    "rebase",
+    "stash",
+    "clean",
+    "rm",
+    "mv",
+    "config",
+    "remote",
+    "tag",
+    "cherry-pick",
+    "am",
+    "apply",
+    "blame",
+    "grep",
+    "ls-files",
+    "rev-parse",
+    "init",
+    "clone",
+    "describe",
+    "worktree",
+    "update-ref",
+    "read-tree",
+    "symbolic-ref",
+    "ls-remote",
+    "reflog",
+    "shortlog",
+    "bisect",
+    "archive",
+    "show-ref",
+    "for-each-ref",
+    "cat-file",
+    "merge-base",
+    "rev-list",
+    "notes",
+}
 RISKY_CONFIG = re.compile(r"(?i)^(core\.hookspath|extensions\.|alias\.|include(if\..*)?\.path|remote\..*\.(push|mirror)|push\.default)")
 RISKY_CONFIG_ANY = re.compile(r"(?i)(core\.hookspath|extensions\.|alias\.|include(if\..*)?\.path|remote\..*\.(push|mirror)|push\.default)")  # in a value
 CONFIG_FILE_VARS = {"GIT_CONFIG", "GIT_CONFIG_GLOBAL", "GIT_CONFIG_SYSTEM"}
@@ -167,7 +309,8 @@ ALL_ARGS_MUTATORS = {"rm", "rmdir", "unlink", "touch", "truncate", "chmod", "cho
 DEST_LAST_MUTATORS = {"cp", "ln", "install", "rsync"}
 CODE_WRITES = re.compile(
     r"open\s*\([^,)]+,\s*(?:mode\s*=\s*)?['\"][rwxabt+]*[wax+][rwxabt+]*['\"]|write_text|write_bytes|writeFile|File\.write"
-    r"|(?<!stdout)(?<!stderr)\.write\s*\(|\bFileUtils\.")
+    r"|(?<!stdout)(?<!stderr)\.write\s*\(|\bFileUtils\."
+)
 PROCESS_CALLS = re.compile(r"subprocess|os\.system|os\.popen|popen|execSync|execFileSync|child_process|spawn|\bsystem\s*\(|\bexec\s*\(|%x")
 SENSITIVE_SUBS = {"send-pack", "checkout-index", "worktree", "reset", "push", "checkout", "restore", "clean", "stash", "commit", "config", "switch", "rm"}
 # M1-94: TALLY_TASK only; the old name from before M1-91 no longer makes a session a tooling one.
@@ -180,6 +323,7 @@ def deny(msg):
 
 
 # ---------------------------------------------------------------- git helpers
+
 
 def git_out(cwd, *args):
     try:
@@ -199,6 +343,7 @@ def branch(cwd):
 
 
 # ---------------------------------------------------------------- protected paths
+
 
 def project_roots(cwd, extra=()):
     roots = []
@@ -269,8 +414,12 @@ def segments_match(pats, comps):
         return not comps
     if pats[0] == "**":
         return any(segments_match(pats[1:], comps[j:]) for j in range(len(comps) + 1) if not any(c.startswith(".") for c in comps[:j]))
-    return (bool(comps) and (not comps[0].startswith(".") or pats[0].startswith(".")) and fnmatch.fnmatchcase(comps[0], pats[0])
-            and segments_match(pats[1:], comps[1:]))
+    return (
+        bool(comps)
+        and (not comps[0].startswith(".") or pats[0].startswith("."))
+        and fnmatch.fnmatchcase(comps[0], pats[0])
+        and segments_match(pats[1:], comps[1:])
+    )
 
 
 def globstar_hits(path, cwd):
@@ -306,7 +455,7 @@ def protection(path, cwd):
     home = os.path.expanduser("~")
     path = path.replace("${HOME}", home).replace("$HOME", home)
     if (m := TILDE_DIR.match(path)) and m.end() > 1:  # expanduser does not know ~+ and ~-; any other directory is unknown, so it reads as an expansion
-        path = (cwd if m.group(1) != "-" and int(m.group(2) or 0) == 0 else "$OLDPWD") + path[m.end():]
+        path = (cwd if m.group(1) != "-" and int(m.group(2) or 0) == 0 else "$OLDPWD") + path[m.end() :]
     if path.startswith("~"):
         path = os.path.expanduser(path)
     if globbed:
@@ -325,8 +474,13 @@ def protection(path, cwd):
             if kinds - {None}:
                 return "always" if "always" in kinds else "process"
         loose = re.sub(r"\$\{[^}]*\}|\$\([^)]*\)", "", bare)  # R4-07: ${x#{} and $(: '(') hold a { or (, so the loop above leaves them
-        kinds = {_suffix_kind(path), _suffix_kind(bare), _suffix_kind(loose), _suffix_kind(re.split(r"[)}'\"\\`]", path)[-1]),
-                 "process" if re.search(r"\$[({]", bare) else None}  # an expansion the guard cannot strip may split any protected name
+        kinds = {
+            _suffix_kind(path),
+            _suffix_kind(bare),
+            _suffix_kind(loose),
+            _suffix_kind(re.split(r"[)}'\"\\`]", path)[-1]),
+            "process" if re.search(r"\$[({]", bare) else None,
+        }  # an expansion the guard cannot strip may split any protected name
         return "always" if "always" in kinds else "process" if "process" in kinds else None
     abs_ = os.path.normpath(os.path.join(cwd, path))
     if HOME_GIT.search(os.path.realpath(abs_)):
@@ -356,11 +510,14 @@ def guard_path(path, cwd, what="write to"):
     if k == "always":
         deny(f"{what} {path}: git config and hooks must not be edited (hooks are installed by scripts/install-hooks.sh)")
     if k == "process" and not TOOLING:
-        deny(f"{what} {path}: it is a process file (CLAUDE.md, REVIEW.md, agents/, .claude/, .github/, hooks). "
-             "Only sessions started with TALLY_TASK=tooling may edit it; ask the owner.")
+        deny(
+            f"{what} {path}: it is a process file (CLAUDE.md, REVIEW.md, agents/, .claude/, .github/, hooks). "
+            "Only sessions started with TALLY_TASK=tooling may edit it; ask the owner."
+        )
 
 
 # ---------------------------------------------------------------- shell tokeniser
+
 
 class Cmd:
     def __init__(self):
@@ -467,11 +624,11 @@ def extract_subs(text):
             i += 2
         elif text.startswith("$(", i):
             j = find_close(text, i + 2)
-            subs.append(text[i + 2:j])
+            subs.append(text[i + 2 : j])
             i = j + 1
         elif text[i] == "`":
             j = find_backtick(text, i + 1)
-            subs.append(text[i + 1:j])
+            subs.append(text[i + 1 : j])
             i = j + 1
         else:
             i += 1
@@ -481,8 +638,21 @@ def extract_subs(text):
 def ansi_c(s, strict=False):
     def rep(m):
         t = m.group(1)
-        simple = {"n": "\n", "t": "\t", "r": "\r", "\\": "\\", "'": "'", '"': '"', "e": "\x1b", "E": "\x1b", "a": "\a", "b": "\b", "f": "\f", "v": "\v",
-                  "?": "?"}
+        simple = {
+            "n": "\n",
+            "t": "\t",
+            "r": "\r",
+            "\\": "\\",
+            "'": "'",
+            '"': '"',
+            "e": "\x1b",
+            "E": "\x1b",
+            "a": "\a",
+            "b": "\b",
+            "f": "\f",
+            "v": "\v",
+            "?": "?",
+        }
         if t in simple:
             return simple[t]
         if t[0] == "c" and len(t) == 2:
@@ -499,6 +669,7 @@ def ansi_c(s, strict=False):
                     raise
                 return m.group(0)  # out of range: bash keeps the text, and the lexer must not fail where bash does not
         return chr(int(t, 8) & 0xFF)
+
     return re.sub(r"\\(x[0-9a-fA-F]{1,2}|u[0-9a-fA-F]{1,4}|U[0-9a-fA-F]{1,8}|[0-7]{1,3}|c.|.)", rep, s)
 
 
@@ -535,7 +706,7 @@ def lex(src, floor=False):
         tail = "".join(word)
         m = re.search(r"\$([A-Za-z_][A-Za-z0-9_]*)$", tail)
         if m and not floor:  # R1-08, R2-04: $A"ce" and "$A"ce are $A followed by ce, not a variable named Ace (main read $Ace)
-            word[:] = [tail[:m.start()] + "${" + m.group(1) + "}"]
+            word[:] = [tail[: m.start()] + "${" + m.group(1) + "}"]
 
     def qmark():
         nonlocal qs
@@ -581,7 +752,7 @@ def lex(src, floor=False):
             if j < 0:
                 raise ValueError("unterminated quote")
             qmark()
-            put(src[i + 1:j])
+            put(src[i + 1 : j])
             in_word = quoted = True
             i = j + 1
         elif c == '"':
@@ -604,13 +775,13 @@ def lex(src, floor=False):
                         i += 1
                 elif src.startswith("$(", i):
                     j = find_close(src, i + 2)
-                    cur.subs.append(src[i + 2:j])
-                    put(src[i:j + 1])
+                    cur.subs.append(src[i + 2 : j])
+                    put(src[i : j + 1])
                     i = j + 1
                 elif c == "`":
                     j = find_backtick(src, i + 1)
-                    cur.subs.append(src[i + 1:j])
-                    put(src[i:j + 1])
+                    cur.subs.append(src[i + 1 : j])
+                    put(src[i : j + 1])
                     i = j + 1
                 else:
                     put(c)
@@ -624,27 +795,27 @@ def lex(src, floor=False):
             if j >= n:
                 raise ValueError("unterminated quote")
             qmark()
-            put(ansi_c(src[i + 2:j], floor))
+            put(ansi_c(src[i + 2 : j], floor))
             in_word = quoted = True
             i = j + 1
         elif src.startswith("$(", i):
             j = find_close(src, i + 2)
-            cur.subs.append(src[i + 2:j])
-            word.append(src[i:j + 1])
+            cur.subs.append(src[i + 2 : j])
+            word.append(src[i : j + 1])
             in_word = uq = True
             i = j + 1
         elif c == "`":
             j = find_backtick(src, i + 1)
-            cur.subs.append(src[i + 1:j])
-            word.append(src[i:j + 1])
+            cur.subs.append(src[i + 1 : j])
+            word.append(src[i : j + 1])
             in_word = uq = True
             i = j + 1
         elif src.startswith("${", i):
             j = src.find("}", i)
             if j < 0:
                 raise ValueError("unterminated ${")
-            word.append(src[i:j + 1])
-            cur.subs.extend(extract_subs(src[i:j + 1]))
+            word.append(src[i : j + 1])
+            cur.subs.extend(extract_subs(src[i : j + 1]))
             in_word = ud = uq = True
             i = j + 1
         elif c in " \t\r":
@@ -731,6 +902,7 @@ def lex(src, floor=False):
 
 # ---------------------------------------------------------------- option helpers
 
+
 def opt(arg, name, minlen=4):
     """True if arg is the long option `name` or an abbreviation of it (git accepts unambiguous prefixes)."""
     if not arg.startswith("--"):
@@ -744,7 +916,7 @@ def split_args(args):
     flags, pos = [], []
     for k, a in enumerate(args):
         if a == "--":
-            pos.extend(args[k + 1:])
+            pos.extend(args[k + 1 :])
             break
         (flags if a.startswith("-") and len(a) > 1 else pos).append(a)
     return flags, pos
@@ -775,7 +947,7 @@ def push_positionals(args):
     while k < len(args):
         a = args[k]
         if a == "--":
-            out.extend(args[k + 1:])
+            out.extend(args[k + 1 :])
             break
         if a in ("-o", "--push-option", "--repo", "--receive-pack", "--exec"):
             k += 1
@@ -788,8 +960,24 @@ def push_positionals(args):
 # #282: git subcommand -> (short options that take a value, long options that take one, long options with an optional =value)
 GIT_VALUE_OPTS = {
     "push": ("o", ("--push-option", "--repo", "--receive-pack", "--exec"), ("--force-with-lease", "--recurse-submodules", "--signed")),
-    "commit": ("mFcCt", ("--message", "--file", "--author", "--date", "--reuse-message", "--reedit-message", "--fixup", "--squash", "--template",
-                         "--trailer", "--cleanup", "--pathspec-from-file"), ("--untracked-files", "--gpg-sign")),
+    "commit": (
+        "mFcCt",
+        (
+            "--message",
+            "--file",
+            "--author",
+            "--date",
+            "--reuse-message",
+            "--reedit-message",
+            "--fixup",
+            "--squash",
+            "--template",
+            "--trailer",
+            "--cleanup",
+            "--pathspec-from-file",
+        ),
+        ("--untracked-files", "--gpg-sign"),
+    ),
     "merge": ("mFsX", ("--message", "--file", "--strategy", "--strategy-option", "--into-name"), ("--gpg-sign",)),
     "am": ("p", ("--directory", "--exclude", "--include", "--whitespace", "--patch-format", "--resolvemsg", "--empty"), ("--gpg-sign",)),
     "cherry-pick": ("m", ("--mainline", "--strategy", "--strategy-option"), ("--gpg-sign",)),
@@ -844,6 +1032,7 @@ def norm_ref(ref):
 
 # ---------------------------------------------------------------- git checks
 
+
 def check_git(words, state, assigns_dirty=False):
     cwd = state["cwd"]
     i, gcwd, cfg, custom = 1, cwd, [], assigns_dirty
@@ -876,10 +1065,10 @@ def check_git(words, state, assigns_dirty=False):
             deny("this -c override can bypass the git hooks, hide a blocked command in an alias, or change what push targets")
     if i >= len(words):
         return
-    sub, args = words[i], words[i + 1:]
+    sub, args = words[i], words[i + 1 :]
     if "$" in sub or "`" in sub:
         deny("the git subcommand is built from a variable or substitution; write it out")
-    if any(getattr(w, "glob", False) and re.search(r"[*?\[]", w) for w in words[1:i + 1]):  # R4-03: git pu* is git push with a file named push
+    if any(getattr(w, "glob", False) and re.search(r"[*?\[]", w) for w in words[1 : i + 1]):  # R4-03: git pu* is git push with a file named push
         deny("a glob in git's options or subcommand can expand into another word (a file named push or core.hooksPath=x); write it out")
     if any(a.startswith("-") and getattr(a, "glob", False) and re.search(r"[*?\[]", a) for a in args):  # R1-06: -* may be --force when a file is named so
         deny(f"git {sub} has an option with an unquoted glob (*, ?, [), which can expand into a flag; write the option out")
@@ -890,12 +1079,12 @@ def check_git(words, state, assigns_dirty=False):
     key = repo_key(gcwd)  # R1-02 of #942: the whole repository, so cd sub and git -C sub see the move too
     cur = curs[key] if curs is not None and key in curs else branch(gcwd)
     if sub in GIT_VALUE_OPTS and not state.get("floor") and (bad := unexpanded_word(sub, args)):
-        deny(f"git {sub} {bad}: a variable or substitution the guard cannot expand may be a flag; write it out (the value of an option such as "
-             "-m may hold one)")
+        deny(
+            f"git {sub} {bad}: a variable or substitution the guard cannot expand may be a flag; write it out (the value of an option such as -m may hold one)"
+        )
     if sub == "send-pack":
         deny("git send-pack pushes without running the pre-push hook (the checks of scripts/verify.sh); use git push")
-    if sub == "worktree" and args and args[0] == "remove" and any(
-            re.fullmatch(r"-[a-zA-Z]*f[a-zA-Z]*", f) or opt(f, "--force", 4) for f in flags):
+    if sub == "worktree" and args and args[0] == "remove" and any(re.fullmatch(r"-[a-zA-Z]*f[a-zA-Z]*", f) or opt(f, "--force", 4) for f in flags):
         deny("git worktree remove --force deletes a worktree with uncommitted or locked work; commit first and remove it without --force")
     if state.get("xargs") and sub in SENSITIVE_SUBS:
         deny(f"git {sub} gets its arguments from xargs, which cannot be checked; write the arguments out")
@@ -915,7 +1104,8 @@ def check_git(words, state, assigns_dirty=False):
             return
 
     if sub in ("commit", "push", "merge", "am", "cherry-pick", "rebase") and (
-            any(opt(f, "--no-verify", 6) for f in flags) or (sub in ("commit", "am") and has_short(args, "n", "mFCctS"))):
+        any(opt(f, "--no-verify", 6) for f in flags) or (sub in ("commit", "am") and has_short(args, "n", "mFCctS"))
+    ):
         deny(f"git {sub} --no-verify skips the hooks; fix what the hook reports instead")
     if sub == "config":
         read_only = any(opt(f, n, 4) for f in raw for n in ("--get", "--get-all", "--get-regexp", "--list", "--get-urlmatch")) or "-l" in raw
@@ -923,8 +1113,10 @@ def check_git(words, state, assigns_dirty=False):
         if any(re.match(r"(?i)core\.hookspath", a) for a in args):
             deny("changing or querying core.hooksPath is not allowed (hooks are installed by scripts/install-hooks.sh)")
         if not read_only and any(RISKY_CONFIG.match(a) for a in pos):
-            deny("changing core.hooksPath, aliases, include.path or push targets in git config can disable the hooks or hide a blocked "
-                 "command (hooks are installed by scripts/install-hooks.sh)")
+            deny(
+                "changing core.hooksPath, aliases, include.path or push targets in git config can disable the hooks or hide a blocked "
+                "command (hooks are installed by scripts/install-hooks.sh)"
+            )
     if sub == "push":
         if any(opt(f, "--force", 4) or opt(f, "--mirror", 4) or re.fullmatch(r"-[a-zA-Z]*f[a-zA-Z]*", f) for f in flags):
             deny("git push --force is not allowed (use --force-with-lease on your own branch if you must)")
@@ -945,8 +1137,7 @@ def check_git(words, state, assigns_dirty=False):
                 if dst == UNKNOWN_BRANCH:
                     deny("an earlier git switch or checkout on this line moves to a branch the guard cannot read, so HEAD may be main; write the branch out")
             raw = r.split(":")[-1]  # globs match full ref names: refs/h* reaches refs/heads/main although norm_ref shortens it
-            glob = re.search(r"[*?\[]", raw) and any(
-                fnmatch.fnmatch(full, pat) for sh in SHARED for full in (sh, "refs/heads/" + sh) for pat in (raw, dst))
+            glob = re.search(r"[*?\[]", raw) and any(fnmatch.fnmatch(full, pat) for sh in SHARED for full in (sh, "refs/heads/" + sh) for pat in (raw, dst))
             if dst in SHARED or dst == "*" or glob:
                 deny("pushing to main/master is not allowed; open a PR from your branch")
         if not refspecs:
@@ -963,8 +1154,20 @@ def check_git(words, state, assigns_dirty=False):
         creating = any(f in ("-b", "-B") or opt(f, "--orphan", 4) for f in raw)
         if not creating:
             _, cpos = split_args(args)
-            if (any(f == "-f" or opt(f, "--force", 4) or f == "-p" or opt(f, "--patch", 4) or opt(f, "--ours", 4) or opt(f, "--theirs", 4)
-                    or opt(f, "--pathspec-from-file", 4) for f in flags) or "--" in args or len(cpos) >= 2):
+            if (
+                any(
+                    f == "-f"
+                    or opt(f, "--force", 4)
+                    or f == "-p"
+                    or opt(f, "--patch", 4)
+                    or opt(f, "--ours", 4)
+                    or opt(f, "--theirs", 4)
+                    or opt(f, "--pathspec-from-file", 4)
+                    for f in flags
+                )
+                or "--" in args
+                or len(cpos) >= 2
+            ):
                 destructive = True
             elif len(cpos) == 1:
                 t = cpos[0]
@@ -981,7 +1184,8 @@ def check_git(words, state, assigns_dirty=False):
         if not staged or worktree:
             destructive = True
     elif (sub == "clean" and any(re.fullmatch(r"-[a-zA-Z]*[fx][a-zA-Z]*", f) or opt(f, "--force", 4) for f in flags)) or (
-            sub == "rm" and any(f == "-f" or opt(f, "--force", 4) for f in flags)):
+        sub == "rm" and any(f == "-f" or opt(f, "--force", 4) for f in flags)
+    ):
         destructive = True
     elif sub == "stash" and not (args and args[0] in ("list", "show", "apply", "branch")):
         if args and args[0] in ("drop", "clear"):
@@ -989,12 +1193,14 @@ def check_git(words, state, assigns_dirty=False):
         destructive = True
     elif (sub == "update-ref" and "-d" in args) or (sub == "read-tree" and any(opt(f, "--reset", 4) for f in flags)):
         destructive = True
-    if (not destructive and sub in ("reset", "checkout", "restore", "clean", "stash", "switch", "rm", "checkout-index")
-            and any(a.startswith(("$", "`")) for a in args)):
+    if (
+        not destructive
+        and sub in ("reset", "checkout", "restore", "clean", "stash", "switch", "rm", "checkout-index")
+        and any(a.startswith(("$", "`")) for a in args)
+    ):
         destructive = True  # an option may hide in the expansion (git reset $(echo --hard)); only matters when there is work to lose
     if destructive and (custom or dirty(gcwd)):
-        deny(f"git {sub} with uncommitted changes can lose work (a previous session did). "
-             "Commit first (a WIP commit is fine), then retry.")
+        deny(f"git {sub} with uncommitted changes can lose work (a previous session did). Commit first (a WIP commit is fine), then retry.")
 
     if sub in ("checkout", "restore", "rm", "mv", "switch", "clean", "clone", "worktree"):
         for a in args:
@@ -1054,8 +1260,12 @@ def moved_to(sub, args, gcwd):
         if not pos:
             return None
         target = pos[0]
-        if sub == "checkout" and not re.search(r"[$`*?\[~^@:-]", target) and git_out(gcwd, "rev-parse", "--verify", "-q", target + "^{commit}") is None \
-                and os.path.exists(os.path.join(gcwd, target)):
+        if (
+            sub == "checkout"
+            and not re.search(r"[$`*?\[~^@:-]", target)
+            and git_out(gcwd, "rev-parse", "--verify", "-q", target + "^{commit}") is None
+            and os.path.exists(os.path.join(gcwd, target))
+        ):
             return None  # not a ref but an existing path
     if re.search(r"[$`*?\[~^@:]", target) or target == "-" or target.startswith("-"):
         return UNKNOWN_BRANCH
@@ -1063,6 +1273,7 @@ def moved_to(sub, args, gcwd):
 
 
 # ---------------------------------------------------------------- command checks
+
 
 def is_assign(w, mode):
     """mode "shell": the shell takes a word as an assignment only when its name and the = are unquoted ("FOO=x" and FOO\\=x are command
@@ -1104,7 +1315,7 @@ def command_strings(args):
         if opt(a, "--command", 3) or opt(a, "--session-command", 4):
             out.append(a.split("=", 1)[1] if "=" in a else nxt)
         elif a.startswith("-") and not a.startswith("--") and "c" in a[1:]:
-            rest = a[a.index("c", 1) + 1:]
+            rest = a[a.index("c", 1) + 1 :]
             out.append(rest or nxt)
     return [c for c in out if c is not None]
 
@@ -1145,8 +1356,10 @@ def shell_string(args):
         for j, ch in enumerate(values, 1):
             val = args[k + j] if k + j < len(args) else ""
             if ch == "O" and a[0] == "-" and (val in GLOB_OPTS or re.search(r"[$`*?\[]", val)):
-                deny("bash -O extglob, nocaseglob and dotglob change how patterns expand in ways the guard cannot see (nor can it read an option "
-                     "name built from an expansion)")
+                deny(
+                    "bash -O extglob, nocaseglob and dotglob change how patterns expand in ways the guard cannot see (nor can it read an option "
+                    "name built from an expansion)"
+                )
             if ch == "O" and a[0] == "-" and val == "globstar":
                 GLOBSTAR["on"] = True
         k += 1 + len(values)
@@ -1297,8 +1510,9 @@ def write_targets(prog, args):
         return pos[-1:] if len(pos) >= 2 else []
     if prog == "dd":
         return [a[3:] for a in args if a.startswith("of=")]
-    if prog == "tar" and (any(a in ("--extract", "--get") or re.fullmatch(r"-[A-Za-z]*x[A-Za-z]*", a) for a in args)
-                          or (args and re.fullmatch(r"[A-Za-z]*x[A-Za-z]*", args[0]))):
+    if prog == "tar" and (
+        any(a in ("--extract", "--get") or re.fullmatch(r"-[A-Za-z]*x[A-Za-z]*", a) for a in args) or (args and re.fullmatch(r"[A-Za-z]*x[A-Za-z]*", args[0]))
+    ):
         return dest_dirs(args, ("-C", "--directory")) or ["."]  # extracts into -C DIR, else the current directory
     if prog == "unzip" and not any(re.fullmatch(r"-[A-Za-z]*[lptvZ][A-Za-z]*", a) for a in args):
         return dest_dirs(args, ("-d",)) or ["."]
@@ -1321,6 +1535,7 @@ def child(state, **extra):
 
 def expand(w, state):
     """Substitute variables assigned earlier in the same command line (H=--hard; git reset $H) and a few known values."""
+
     def rep(m):
         name = m.group(1) or m.group(2)
         if name in state["vars"]:
@@ -1330,6 +1545,7 @@ def expand(w, state):
         if name == "CLAUDE_PROJECT_DIR" and os.environ.get("CLAUDE_PROJECT_DIR"):
             return os.environ["CLAUDE_PROJECT_DIR"]
         return m.group(0)
+
     for q in BRANCH_SUBS:
         if q in w:
             w = w.replace(q, branch(state["cwd"]) or q)
@@ -1346,8 +1562,13 @@ def check_command_string(command, state, depth=0):
         cmds = lex(command, bool(state.get("floor")))
     except ValueError:
         flat = re.sub(r"\\\r?\n|['\"\\$]", "", command)  # quotes and continuations hide a name from the raw text (R3-03 of #237)
-        if "$" in command or "`" in command or re.search(  # R4-05: an expansion or $'\xHH' can spell any name
-                r"\bgit\b|CLAUDE\.md|REVIEW\.md|\.claude|\.github|\.githooks|agents/|scripts/|\.git/|mark-ready|update-branch", command + " " + flat):
+        if (
+            "$" in command
+            or "`" in command
+            or re.search(  # R4-05: an expansion or $'\xHH' can spell any name
+                r"\bgit\b|CLAUDE\.md|REVIEW\.md|\.claude|\.github|\.githooks|agents/|scripts/|\.git/|mark-ready|update-branch", command + " " + flat
+            )
+        ):
             deny("could not parse this command (unbalanced quote or substitution); simplify it")
         return
     stack, case, floor = [], any("case" in c.words for c in cmds), state.get("floor")  # R3-02, R4-12: a case pattern's ) pops a subshell's entry
@@ -1492,8 +1713,10 @@ def read_pins() -> dict[str, str] | None:
 def require_pins():
     pins = read_pins()
     if pins is None:
-        deny("scripts/hooks/guard.pins is missing, unreadable or malformed (merge conflict markers?), so no call it pins can run; it must hold "
-             "one `<sha256>  <path>` line for each pinned file, and only a tooling session may change it")
+        deny(
+            "scripts/hooks/guard.pins is missing, unreadable or malformed (merge conflict markers?), so no call it pins can run; it must hold "
+            "one `<sha256>  <path>` line for each pinned file, and only a tooling session may change it"
+        )
     return pins
 
 
@@ -1522,17 +1745,30 @@ def check_mark_ready(cmd, assigns, words, wrappers, state):
     # R4-01: the hash below is taken before anything else in the line runs
     whole = re.compile(re.escape(call) + "".join(" " + p.pattern for p in arg_patterns))
     if whole.fullmatch(state.get("whole", "").strip(" \t\n")) is None:
-        deny(f"run the wrapper only as the whole command, exactly {shape}: nothing before, after or beside it "
-             "(no ; && || | & newline, group, subshell, wrapper or nesting), because the guard checks the script before the rest of the line runs")
-    exact = (words[0] == call and len(words) == len(arg_patterns) + 1 and all(p.fullmatch(w) for p, w in zip(arg_patterns, words[1:], strict=True))
-             and not assigns and not wrappers and not (cmd.writes or cmd.heredocs or cmd.subs)
-             and state["known"] and here in project_roots(state["cwd"]))
+        deny(
+            f"run the wrapper only as the whole command, exactly {shape}: nothing before, after or beside it "
+            "(no ; && || | & newline, group, subshell, wrapper or nesting), because the guard checks the script before the rest of the line runs"
+        )
+    exact = (
+        words[0] == call
+        and len(words) == len(arg_patterns) + 1
+        and all(p.fullmatch(w) for p, w in zip(arg_patterns, words[1:], strict=True))
+        and not assigns
+        and not wrappers
+        and not (cmd.writes or cmd.heredocs or cmd.subs)
+        and state["known"]
+        and here in project_roots(state["cwd"])
+    )
     if not exact:
-        deny(f"run the wrapper only as exactly {shape} from the project root: no other path, no cd or env prefix, "
-             "no wrapper, redirect or substitution (the project allow rule approves that text, so the guard narrows it)")
+        deny(
+            f"run the wrapper only as exactly {shape} from the project root: no other path, no cd or env prefix, "
+            "no wrapper, redirect or substitution (the project allow rule approves that text, so the guard narrows it)"
+        )
     if not wrapper_is_pinned(here, require_pins(), name):
-        deny(f"{call} is missing, a symlink, or not the pinned version (SHA-256 in scripts/hooks/guard.pins); "
-             "only a tooling session may change the wrapper, together with the pin")
+        deny(
+            f"{call} is missing, a symlink, or not the pinned version (SHA-256 in scripts/hooks/guard.pins); "
+            "only a tooling session may change the wrapper, together with the pin"
+        )
 
 
 def runs_merge_ready(words):
@@ -1553,10 +1789,12 @@ def runs_merge_ready(words):
     return False
 
 
-SAME_CODE = ("import importlib.util, marshal, sys\n"  # run in a child process, so a malformed cache file that crashes marshal cannot crash the guard
-             "src, data = open(sys.argv[1], 'rb').read(), open(sys.argv[2], 'rb').read()\n"
-             "same = data[:4] == importlib.util.MAGIC_NUMBER and marshal.loads(data[16:]) == compile(src, sys.argv[1], 'exec', dont_inherit=True)\n"
-             "print('same' if same else 'different')\n")
+SAME_CODE = (
+    "import importlib.util, marshal, sys\n"  # run in a child process, so a malformed cache file that crashes marshal cannot crash the guard
+    "src, data = open(sys.argv[1], 'rb').read(), open(sys.argv[2], 'rb').read()\n"
+    "same = data[:4] == importlib.util.MAGIC_NUMBER and marshal.loads(data[16:]) == compile(src, sys.argv[1], 'exec', dont_inherit=True)\n"
+    "print('same' if same else 'different')\n"
+)
 
 
 def cached_is_pinned_source(source, cached):
@@ -1620,8 +1858,10 @@ def merge_ready_checkout_problem(root):
     `git status --porcelain` is empty, untracked files included. Whether the ref is fresh is the caller's `git fetch origin main`."""
     main = git_out(root, "rev-parse", "--verify", "-q", "refs/remotes/origin/main^{commit}")
     if not main or git_out(root, "rev-parse", "--verify", "-q", "HEAD^{commit}") != main:
-        return ("HEAD is not the commit of refs/remotes/origin/main; run `git fetch origin main`, then `git checkout -q --detach origin/main` "
-                "(as their own commands)")
+        return (
+            "HEAD is not the commit of refs/remotes/origin/main; run `git fetch origin main`, then `git checkout -q --detach origin/main` "
+            "(as their own commands)"
+        )
     if dirty(root):
         return "the checkout is not clean (`git status --porcelain` is not empty); keep files such as comment bodies outside it"
     return None
@@ -1631,25 +1871,41 @@ def check_merge_ready(cmd, assigns, words, wrappers, state):
     """The exact merge agent call only (owner request, 2026-11-24), as the whole command, from the project root, with the pinned files. Raw words
     are judged, so $(...), backticks, $VAR, globs and braces never match."""
     here = os.path.realpath(state["cwd"])
-    shape = ("`python3 -I scripts/merge_ready.py [--wait] [--approval <comment id>] <PR number> <40-hex sha> <kind>` "
-             "(--approval with kind owner-batch and only with it)")
+    shape = (
+        "`python3 -I scripts/merge_ready.py [--wait] [--approval <comment id>] <PR number> <40-hex sha> <kind>` "
+        "(--approval with kind owner-batch and only with it)"
+    )
     if MERGE_READY_WHOLE.fullmatch(state.get("whole", "").strip(" \t\n")) is None:
-        deny(f"run merge_ready.py only as the whole command, exactly {shape}: nothing before, after or beside it "
-             "(no ; && || | & newline, group, subshell, wrapper, env prefix, redirect or nesting), because the guard checks the files before the rest "
-             "of the line runs")
-    exact = (MERGE_READY_WHOLE.fullmatch(" ".join(words)) is not None and not any(re.search(r"\s", w) for w in words)
-             and not assigns and not wrappers and not (cmd.writes or cmd.heredocs or cmd.subs)
-             and state["known"] and here in project_roots(state["cwd"]))
+        deny(
+            f"run merge_ready.py only as the whole command, exactly {shape}: nothing before, after or beside it "
+            "(no ; && || | & newline, group, subshell, wrapper, env prefix, redirect or nesting), because the guard checks the files before the rest "
+            "of the line runs"
+        )
+    exact = (
+        MERGE_READY_WHOLE.fullmatch(" ".join(words)) is not None
+        and not any(re.search(r"\s", w) for w in words)
+        and not assigns
+        and not wrappers
+        and not (cmd.writes or cmd.heredocs or cmd.subs)
+        and state["known"]
+        and here in project_roots(state["cwd"])
+    )
     if not exact:
-        deny(f"run merge_ready.py only as exactly {shape} from the project root: no other path or interpreter, no cd or env prefix, "
-             "no wrapper, redirect or substitution (the project allow rule approves that text, so the guard narrows it)")
+        deny(
+            f"run merge_ready.py only as exactly {shape} from the project root: no other path or interpreter, no cd or env prefix, "
+            "no wrapper, redirect or substitution (the project allow rule approves that text, so the guard narrows it)"
+        )
     if not merge_ready_is_pinned(here, require_pins()):
-        deny("scripts/merge_ready.py or scripts/repo_slug.py is missing, a symlink, or not the pinned version (SHA-256 in scripts/hooks/guard.pins); "
-             "only a tooling session may change them, together with the pins")
+        deny(
+            "scripts/merge_ready.py or scripts/repo_slug.py is missing, a symlink, or not the pinned version (SHA-256 in scripts/hooks/guard.pins); "
+            "only a tooling session may change them, together with the pins"
+        )
     shadow = merge_ready_shadow(here)
     if shadow:
-        deny(f"scripts/{shadow} could be imported in place of a standard library module or the pinned repo_slug.py (merge_ready.py puts scripts/ "
-             "first on sys.path); remove it (a stale cache file: remove scripts/__pycache__)")
+        deny(
+            f"scripts/{shadow} could be imported in place of a standard library module or the pinned repo_slug.py (merge_ready.py puts scripts/ "
+            "first on sys.path); remove it (a stale cache file: remove scripts/__pycache__)"
+        )
     problem = merge_ready_checkout_problem(here)
     if problem:
         deny(f"run merge_ready.py only from a clean checkout of origin/main (owner decision 7412178313 item 1): {problem}")
@@ -1667,7 +1923,7 @@ def split_value(v, ifs):
     delim = re.compile(f"{wc}*{oc}{wc}*|{wc}+")
     fields, pos, ms = [], 0, list(delim.finditer(v))
     for m in ms:
-        fields.append(v[pos:m.start()])
+        fields.append(v[pos : m.start()])
         pos = m.end()
     fields.append(v[pos:])
     lead = bool(ms) and ms[0].start() == 0 and not re.search(oc, ms[0].group())  # R4-11: after a leading IFS character the empty field joins the text before
@@ -1692,10 +1948,11 @@ def expand_fields(w, state):
         if open_:
             out.append(cur)
         cur, open_ = "", False
+
     for m in re.finditer(r"\$\{(\w+)\}|\$(\w+)", w):
         name = m.group(1) or m.group(2)
         val = state["vars"].get(name, state["cwd"] if name == "PWD" else os.environ.get("CLAUDE_PROJECT_DIR") if name == "CLAUDE_PROJECT_DIR" else None)
-        lit = w[pos:m.start()]
+        lit = w[pos : m.start()]
         cur, open_, pos = cur + lit, open_ or bool(lit), m.end()
         if val is None:
             cur, open_ = cur + m.group(0), True
@@ -1739,7 +1996,7 @@ def sets_ifs(cmd, prog, args):
     k = 0
     while k < len(cmd.words) and (cmd.words[k] in RESERVED - {"for", "select"} or cmd.words[k] in ("time", "-p")):
         k += 2 if cmd.words[k] == "function" else 1  # time -p and function NAME come before the loop too (R4-14)
-    if cmd.words[k:k + 2] in (["for", "IFS"], ["select", "IFS"]) or any(re.search(r"\$\{IFS:?=", w) for w in cmd.words):
+    if cmd.words[k : k + 2] in (["for", "IFS"], ["select", "IFS"]) or any(re.search(r"\$\{IFS:?=", w) for w in cmd.words):
         return "unknown"
     if prog in ("eval", "let"):
         return "unknown" if re.search(r"\bIFS\b", " ".join(args)) else None
@@ -1836,9 +2093,9 @@ def brace_expand(s, left=None):
         if not commas and close - i > 64:  # a sequence such as {1..5000} is short; do not slice a long body that cannot be one
             continue
         cuts = [i] + commas + [close]
-        items = [s[a + 1:b] for a, b in zip(cuts, cuts[1:], strict=False)] if commas else brace_sequence(s[i + 1:close])
+        items = [s[a + 1 : b] for a, b in zip(cuts, cuts[1:], strict=False)] if commas else brace_sequence(s[i + 1 : close])
         if items is not None:
-            return [r for it in items for r in brace_expand(s[:i] + it + s[close + 1:], left)]
+            return [r for it in items for r in brace_expand(s[:i] + it + s[close + 1 :], left)]
     left[0] -= 1
     if left[0] < 0:
         raise ValueError("brace expansion too large")
@@ -1935,8 +2192,10 @@ def check_simple(cmd, state, depth):
         GLOBSTAR["on"] = True
     expands = any(re.search(r"[$`]", a) or (getattr(a, "glob", False) and re.search(r"[*?\[]", a)) for a in args)  # shopt dotglo? names dotglob
     if prog == "shopt" and ({"extglob", "nocaseglob", "dotglob"} & set(args) or expands):
-        deny("shopt extglob, nocaseglob and dotglob change how patterns expand in ways the guard cannot see (nor can it read a shopt word built "
-             "from an expansion)")
+        deny(
+            "shopt extglob, nocaseglob and dotglob change how patterns expand in ways the guard cannot see (nor can it read a shopt word built "
+            "from an expansion)"
+        )
     if prog in ("cd", "pushd"):
         tgt = [a for a in args if not a.startswith("-")]
         t = tgt[-1] if tgt else "~"
@@ -1973,8 +2232,10 @@ def check_simple(cmd, state, depth):
                 for n in pairs:
                     forget(n, state)
         if any(GIT_CONFIG_NAME.match(a) or a in GLOB_VARS for a in names):
-            deny("a GIT_CONFIG_* variable, GLOBIGNORE, BASHOPTS or SHELLOPTS set this way (read, printf -v, export without a value) cannot be checked; "
-                 "assign it with NAME=value")
+            deny(
+                "a GIT_CONFIG_* variable, GLOBIGNORE, BASHOPTS or SHELLOPTS set this way (read, printf -v, export without a value) cannot be checked; "
+                "assign it with NAME=value"
+            )
     if prog in ("export", "declare", "typeset", "readonly", "local"):
         return
     texts = stdin_texts(cmd)
@@ -1983,7 +2244,7 @@ def check_simple(cmd, state, depth):
         if (string := shell_string(args)) is not None:  # a new shell starts with the default IFS
             check_command_string(string, child(state, ifs=None, ifs_unknown=bool(state.get("ifs_taint"))), depth + 1)
             ran_c = True
-        for body in (cmd.heredocs if ran_c else texts):
+        for body in cmd.heredocs if ran_c else texts:
             check_command_string(body, child(state), depth + 1)
         return
     if prog == "eval":  # R2-01 of #768: eval runs in this shell, so what it assigns, traps and namerefs holds after it (the floor kept main's child)
@@ -2036,8 +2297,10 @@ def check_simple(cmd, state, depth):
 def guard_target(path, state, what="write to"):
     """guard_path, but after a cd whose target could not be resolved a relative path cannot be judged: deny it."""
     if not state["known"] and path and not os.path.isabs(path) and not path.startswith(("~", "$")):
-        deny(f"{what} {path}: an earlier cd target is built from a variable or substitution, or a ) on a line with a case may end the wrong "
-             "subshell; write the directory out")
+        deny(
+            f"{what} {path}: an earlier cd target is built from a variable or substitution, or a ) on a line with a case may end the wrong "
+            "subshell; write the directory out"
+        )
     guard_path(path, state["cwd"], what)
 
 

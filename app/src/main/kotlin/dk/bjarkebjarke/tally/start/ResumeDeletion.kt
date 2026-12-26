@@ -35,8 +35,9 @@ sealed interface ResumeState {
 }
 
 /**
- * The start's finish of an account deletion the marker says is unfinished (M1-32.8, AUTH-04), before the start gates:
- * [DeleteAccount.resume] once per start. It asks for the recent sign-in when Firebase wants one (the password prompt,
+ * The start's finish of an account deletion the marker says is unfinished (M1-32.8, AUTH-04), after the update gate
+ * (M2-369) and before the other start gates: [DeleteAccount.resume] once per start, and only once no update is needed.
+ * It asks for the recent sign-in when Firebase wants one (the password prompt,
  * or the confirm that opens the Google picker), offline or failed it shows the error with the message that the
  * deletion finishes at the next start and a retry. None of it can be cancelled: going on to the gates would let the
  * name gate (AUTH-12) make a new users doc that the next start deletes again. Transfer first goes on to the gates and
@@ -105,7 +106,7 @@ class ResumeDeletion
         fun dismissed() {
             val ui = (state.value as? ResumeState.Blocked)?.ui ?: return
             if (ui.busy || ui.step != DeleteAccountStep.None || ui.error == null) return
-            val blocked = ui.copy(busy = true)
+            val blocked = ui.copy(busy = true, deleting = true)
             state.value = ResumeState.Blocked(blocked)
             steps.run(blocked) { deleteAccount.resume() }
         }
@@ -160,5 +161,5 @@ private fun signInAgain(
     submitted: DeleteAccountUiState,
 ): DeleteAccountUiState {
     val step = if (profiles.current().hasPassword) DeleteAccountStep.Password else DeleteAccountStep.Confirm
-    return submitted.copy(busy = false, step = step, error = null, passwordWrong = false)
+    return submitted.copy(busy = false, deleting = false, step = step, error = null, passwordWrong = false)
 }

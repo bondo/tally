@@ -309,6 +309,23 @@ class DeleteAccountTest :
             }
         }
 
+        // trace: M2-316 AUTH-04.4
+        test("the caller is told that the deletion starts only once the sign-in has passed") {
+            runTest {
+                val phone = DeletingPhone(Server(), backgroundScope)
+                phone.delete(PASSWORD) { phone.steps += "deleting" }
+                phone.steps.take(3) shouldBe listOf("reauthenticate", "deleting", "saveMarker")
+                val wrong = DeletingPhone(Server(), backgroundScope)
+                wrong.passwords.reauthenticateAnswer = PasswordAnswer.Refused
+                wrong.delete(PASSWORD) { wrong.steps += "deleting" }
+                wrong.steps shouldBe listOf("reauthenticate")
+                val closed = DeletingPhone(Server(), backgroundScope)
+                closed.google.answer = GoogleIdToken.Cancelled
+                closed.delete(RecentSignIn.Google) { closed.steps += "deleting" }
+                closed.steps shouldBe listOf("idToken")
+            }
+        }
+
         test("AUTH-04.4, AUTH-09.3: after the code the deletion runs from the marker on, with no sign-in again") {
             runTest {
                 scenarios.forEach { (name, start) ->

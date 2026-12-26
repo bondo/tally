@@ -8,6 +8,7 @@ import dk.bjarkebjarke.tally.domain.list.ListTypeFilter
 import dk.bjarkebjarke.tally.domain.list.Lists
 import dk.bjarkebjarke.tally.domain.list.PinnedLists
 import dk.bjarkebjarke.tally.domain.list.TallyList
+import dk.bjarkebjarke.tally.testing.FakeArchivedLists
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeCurrentMembership
 import dk.bjarkebjarke.tally.testing.FakeEmailVerification
@@ -60,7 +61,7 @@ class ListsViewModelPinsTest {
         pinned: PinnedLists = pins,
     ) = ListsViewModel(
         source,
-        ListViewSources(FakeLastOpenedStore(), FakeListSortStore(), pinned),
+        ListViewSources(FakeLastOpenedStore(), FakeListSortStore(), pinned, FakeArchivedLists()),
         ListsAccount(FakeCurrentMembership().apply { user = CurrentUser("sam", "h1") }, FakeEmailVerification()),
         FakeHouseholdDetails(),
         DeviceBannerUpdates(FakeConnectivity()) { lists.unsent.updates },
@@ -112,6 +113,8 @@ class ListsViewModelPinsTest {
             seen.pinnedRows() shouldBe listOf("a" to true, "b" to false)
         }
 
+    // trace: M4-05 LIST-05.6
+    // "gone" also stands for a pinned list of a type this app does not know, which the overview leaves out (M4.md K12)
     @Test
     fun pinsMadeElsewhereShowAtTheStartAndUnknownIdsShowNothing() =
         runTest {

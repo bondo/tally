@@ -79,7 +79,7 @@ internal class DeleteAccountSteps(
     fun secondFactorDone() {
         val submitted = host.dialog ?: return
         if (!awaitingCode || submitted.busy) return
-        launchBusy(submitted) { deleteAccount.afterCode() }
+        launchBusy(submitted, deleting = true) { deleteAccount.afterCode() }
     }
 
     /**
@@ -114,14 +114,15 @@ internal class DeleteAccountSteps(
     private fun signIn(
         signIn: RecentSignIn,
         submitted: DeleteAccountUiState,
-    ) = launchBusy(submitted) { deleteAccount(signIn) }
+    ) = launchBusy(submitted) { deleteAccount(signIn) { host.edit { it.copy(deleting = true) } } }
 
     private fun launchBusy(
         submitted: DeleteAccountUiState,
+        deleting: Boolean = false,
         work: suspend () -> DeleteAccountRun,
     ) {
         forgetCode()
-        host.edit { it.copy(busy = true, passwordWrong = false, error = null) }
+        host.edit { it.copy(busy = true, deleting = deleting, passwordWrong = false, error = null) }
         run(submitted, work)
     }
 }

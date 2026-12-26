@@ -6,7 +6,7 @@ body check (state_body.py validate), the ready, review and drift lists (tasks.py
 (collab_inbox.py), per open PR its draft or ready state, head SHA, check-run conclusions and mergeable state, and the light
 accident check (a) to (e) (accident_check.py), and a `## PR next` section: one `#N NEXT: <step>` line per open PR from pr_next.py
 (M1-263.1; files and the reviewed..head compare come from the `follow` api: unknown offline, so a ready PR is
-then a full reviewer).
+then a full reviewer; so is whether a batch approval of an older head stands).
 It calls those scripts and copies none of their logic. It only reports: no revert, no label or branch change.
 A NEXT line knows the last review round of its PR (M2-292): for an open PR with no round comment since `Inbox since:`, all of that PR's
 comments are read (`## PR results` stays with the comments since the cursor). An accident hit prints first, as `ACCIDENT:` lines, and the exit status is 3.
@@ -31,7 +31,8 @@ the tasks ref (tasks.toml and tasks.py are read from it, as in 4.3) and the
 is a fetch error naming the call (`PROBLEM: FETCH FAILED: ...`, exit 1), never no items. The one exception: a collaborators
 list the proxy refuses (HTTP 403) is a `NOTE:` while the repo is user-owned (7.6 item 1: the inbox is then filtered by
 author_association).
-Files in DIR: state.md, tasks.toml, issues.json, prs.json, followups.json (search results, `gh api --paginate --slurp`; prs.json past the
+Files in DIR: state.md, tasks.toml, tasks-done/ (the finished rows' files, if any), issues.json, prs.json, followups.json
+(search results, `gh api --paginate --slurp`; prs.json past the
 search cap of 1000 results is read in `merged:A..B` date windows, each counted, #948),
 inbox-issues.json, inbox-comments.json, inbox-review-comments.json, inbox-reviews.json (lists of REST pages, read one page per call with
 gh_pages.fetch, #949), pr-history.json ({PR number: every comment of it} for each open PR with no round comment in inbox-comments.json; a PR
@@ -56,6 +57,7 @@ import argparse
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -230,6 +232,14 @@ def fetch(dest, run, slug):
         raise FetchError(f"git fetch -q origin {ref} failed ({(p.stderr or '').strip()[:200]})")
     for src, name in (("docs/tasks.toml", "tasks.toml"), ("scripts/tasks.py", "tasks.py")):
         (dest / name).write_text(_need(run, ["git", "show", f"origin/{ref}:{src}"]), encoding="utf-8")
+    listing = ["git", "ls-tree", "--full-tree", "--name-only", f"origin/{ref}", "--", merge_ready.TASKS_DONE]
+    listed = run(listing)
+    if listed.returncode != 0:  # an empty answer is no moved rows yet
+        raise FetchError(f"{' '.join(listing)} failed ({(listed.stderr or '').strip()[:200]})")
+    shutil.rmtree(dest / "tasks-done", ignore_errors=True)  # an earlier fetch's files would be rows twice
+    (dest / "tasks-done").mkdir()
+    for src in listed.stdout.split():
+        (dest / "tasks-done" / Path(src).name).write_text(_need(run, ["git", "show", f"origin/{ref}:{src}"]), encoding="utf-8")
 
     since = block.get("inbox_since")
     try:
@@ -767,8 +777,9 @@ def _ci(runs, draft=False):
 
 
 def _only_main(follow, number, reviewed, head):
-    """Whether every commit after `reviewed` is an update-branch merge of main by merge_ready's rule (git's automatic merge, nothing added), the
-    rule `spawn_msg.py recheck` takes such a head by (M2-295). False without a merge_tree_for; an unreadable answer raises."""
+    """Whether every commit after `reviewed` (the reviewed or the approved commit) is an update-branch merge of main by merge_ready's rule (git's
+    automatic merge, nothing added), the rule `spawn_msg.py recheck` takes such a head by (M2-295). False without a merge_tree_for; an unreadable
+    answer raises."""
     api, repo = follow["api"], follow["repo"]
     if not follow.get("merge_tree_for"):
         return False
@@ -778,6 +789,17 @@ def _only_main(follow, number, reviewed, head):
         return False
     merge_tree = follow["merge_tree_for"](number)
     return not merge_ready.update_branch_problems(api, repo, merge_ready.BASE, head, approved[0], commits, merge_tree)
+
+
+def _stands(follow, number, body, approved, head):
+    """Whether the batch approval `body`, of the commit `approved`, stands for the later `head` (ORCHESTRATION 7.5 D2). False for the head itself (the
+    record names it), offline, when a read fails, and for the orchestrator's own low-risk record: merge_ready.py runs its facts at `approved`, where the
+    round of the re-check no longer passes."""
+    if any(merge_ready.LOW_RISK_NOTE_RE.fullmatch(x) for x in merge_ready.approval_notes(body)):
+        return False
+    if not (follow or {}).get("api") or len(approved) < 7 or head.startswith(approved):
+        return False
+    return bool(_try(lambda: _only_main(follow, number, approved, head)))
 
 
 def _delta(follow, number, reviewed, head):
@@ -847,7 +869,8 @@ def pr_facts(pr, comments, checks, state, state_comments, follow, history):
     """The FACTS of pr_next.py for one open PR (M1-263.1): the comment-side ones from results_parts of the window's `comments`, or of the
     PR's `history` when the window has no round (_with_history); ci from `checks` (pr-checks.json),
     the holder (a running session of the branch row) and the row's reviewed_through from the state body `state`, the `batch approval:`
-    records of the state comments, and from the `follow` api (null offline, so a full reviewer) the PR's files and the reviewed..head compare."""
+    records of the state comments, and from the `follow` api (null offline, so a full reviewer and no record of an older head stands) the PR's
+    files, the reviewed..head compare and whether each record of an older head stands (D2)."""
     _, facts = results_parts(pr, comments)
     if facts["round"] is None:
         facts = _with_history(pr, facts, history)
@@ -855,13 +878,14 @@ def pr_facts(pr, comments, checks, state, state_comments, follow, history):
     row = next((b for b in state.get("branches", []) if b.get("pr") == n or b.get("name") == ref), {})
     running = {s.get("id") for s in state.get("sessions", []) if s.get("status") == "running"}
     reviewed = facts["reviewed"] or (None if facts["round"] else row.get("reviewed_through"))
-    approvals = [
-        {"id": c["id"], "head": sha}
+    records = [
+        (c, sha)
         for c in state_comments
         if isinstance(c, dict) and c.get("author_association") == "OWNER" and isinstance(c.get("id"), int) and isinstance(c.get("body"), str)
         for num, sha in merge_ready.approval_entries(c["body"])
         if num == n
     ]
+    approvals = [{"id": c["id"], "head": sha, "stands": _stands(follow, n, c["body"], sha, head)} for c, sha in records]
     api, repo = (follow or {}).get("api"), (follow or {}).get("repo")
     files = _try(lambda: api.pages(f"repos/{repo}/pulls/{n}/files")) if api else None
     delta = _try(lambda: _delta(follow, n, reviewed, head)) if api and facts["round"] and reviewed and not head.startswith(reviewed) else None

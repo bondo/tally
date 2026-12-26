@@ -42,17 +42,21 @@ object Export {
     fun toCsv(lists: List<ExportedList>): String =
         buildString {
             append(UTF8_BOM).append(CSV_HEADER).append("\r\n")
-            for (exported in lists) {
-                for (item in exported.items) {
-                    append(csvField(exported.list.name)).append(',')
-                    append(kindName(exported.list)).append(',')
-                    append(csvField(item.name)).append(',')
-                    append(item.have).append(',')
-                    append(item.releaseYear?.toString().orEmpty()).append(',')
-                    append(item.reReleaseYear?.toString().orEmpty()).append("\r\n")
-                }
-            }
+            for (exported in lists) appendRows(exported)
         }
+
+    /** One row per item; a list without items has one row with the item's columns empty, as the JSON keeps it too. */
+    private fun StringBuilder.appendRows(exported: ExportedList) {
+        val listCells = "${csvField(exported.list.name)},${kindName(exported.list)},"
+        if (exported.items.isEmpty()) append(listCells).append(",,,\r\n")
+        for (item in exported.items) {
+            append(listCells)
+            append(csvField(item.name)).append(',')
+            append(item.have).append(',')
+            append(item.releaseYear?.toString().orEmpty()).append(',')
+            append(item.reReleaseYear?.toString().orEmpty()).append("\r\n")
+        }
+    }
 
     private fun kindName(list: TallyList): String = list.kind.name.lowercase()
 

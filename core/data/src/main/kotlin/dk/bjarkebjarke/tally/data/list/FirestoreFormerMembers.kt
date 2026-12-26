@@ -30,11 +30,11 @@ import kotlinx.coroutines.tasks.await
  * That failure is benign (no SYNC-02 message, the page held nothing the user wrote): the list doc, the page's items
  * and their former uids' member docs are read again in one transaction ([reread]), and the pass goes on with the items
  * not sent yet, [PASSES] passes at most (PLAN 3.2). Any other failure (offline, signed out, the instance a sign-out
- * terminated), or a read again that finds the list gone, being deleted or shared otherwise, ends it: the next open
- * tries again. A page sent when the connection drops stays in the write queue and its wait suspends till the server
- * answers; cancelling the caller leaves it queued, and the rules check it when it is sent, so the caller must not wait
- * on this call. [beforeRead] (with the path) and [beforePage] (with the page's item ids) run before each server read
- * and each page: the tests' hooks.
+ * terminated), or a read again that finds the list gone, being deleted, shared otherwise or read-only for this version
+ * (LIST-01.8), ends it: the next open tries again. A page sent when the connection drops stays in the write queue and
+ * its wait suspends till the server answers; cancelling the caller leaves it queued, and the rules check it when it is
+ * sent, so the caller must not wait on this call. [beforeRead] (with the path) and [beforePage] (with the page's item
+ * ids) run before each server read and each page: the tests' hooks.
  */
 internal class FirestoreFormerMembers(
     private val session: FirestoreSession,

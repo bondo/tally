@@ -67,6 +67,9 @@ sealed interface ServerView {
     /** The list is gone, being deleted (L4) or no longer readable (stop sharing, removal, household deleted). */
     data object Unreadable : ServerView
 
+    /** The server gave no answer, however often it was asked (M2-322): nothing is known of the list or the item. */
+    data object Unanswered : ServerView
+
     /**
      * The list's stored [itemCount] and the item's `have`, null when the item does not exist. Not [editable]: the
      * list's `schemaVersion` is newer than this app knows (LIST-01.8, [ListSchema.editable]), so nothing more is sent.
@@ -95,8 +98,8 @@ enum class DeniedWrite {
 
     /**
      * A delete counted a have the server no longer holds (another phone ticked or unticked the item since): plan it
-     * again on the server state ([CountedWrites.batch]) and send it. Never on a list read-only for this app, where it
-     * is [Rejected].
+     * again on the server state ([CountedWrites.batch]) and send it, but not the delete of an Undo or Redo: that is
+     * told of (M3-26). Never on a list read-only for this app, where it is [Rejected].
      */
     Stale,
 
@@ -106,6 +109,8 @@ enum class DeniedWrite {
      * server state and send it, an Undo with `createdBy` null (L5); if that is denied again, drop it and tell the user
      * (V4 of docs/TESTING.md section 10): the listener shows the server's state. On a list read-only for this app
      * ([ServerView.Readable.editable], #1137) also a delete that would be [Stale]; it is dropped and told of at once.
+     * So is a change the server never explained ([ServerView.Unanswered], M2-322), and the delete of an Undo or
+     * Redo (M3-26).
      */
     Rejected,
 
@@ -142,7 +147,7 @@ enum class AfterDenial {
 
     /**
      * Tell the user (SYNC-02, PLAN 3.2): an [ItemDenial] on [Items.denials] (M2-20.2.1), which M2-33 shows; for a
-     * [Rejected] change, that it was dropped (M2-79).
+     * [Rejected] change, that it was dropped (M2-79); for a [Stale] Undo or Redo, that someone else changed the item.
      */
     Show,
 }
@@ -237,17 +242,24 @@ object CountedWrites {
      * What follows a denial classified as [kind] of a batch sent [sends] times (M2.md L2): [Benign] and [Superseded]
      * nothing; [ItemRemoved], [ListFull] and [AccessLost] a message; [Stale] a resend while [sends] < [MAX_SENDS];
      * [Rejected] one resend, after its first send only, then a message that the change was dropped (M2-79, V4). On a
-     * list not [editable] by this app ([ServerView.Readable.editable]) nothing is resent (LIST-01.8, #1137).
+     * list not [editable] by this app ([ServerView.Readable.editable]) nothing is resent (LIST-01.8, #1137). [late]:
+     * the change, if not read back at once (M2-322): another phone may have taken back a [Rejected] tick or delete.
+     * [stepped]: the delete of an Undo or Redo: [Stale] or [Rejected], it is told of and not sent again, so an item
+     * that someone else ticked stays (M3-26; M3.md H4, Refused).
      */
     fun after(
         kind: DeniedWrite,
         sends: Int,
         editable: Boolean,
+        late: ItemChange? = null,
+        stepped: Boolean = false,
     ): AfterDenial =
         when (kind) {
             Benign, Superseded -> AfterDenial.Drop
             ItemRemoved, ListFull, AccessLost -> AfterDenial.Show
+            Stale if stepped -> AfterDenial.Show
             Stale -> if (editable && sends < MAX_SENDS) AfterDenial.Resend else AfterDenial.Drop
+            Rejected if (stepped || late is ItemChange.SetHave || late is ItemChange.Delete) -> AfterDenial.Show
             Rejected -> if (editable && sends == 1) AfterDenial.Resend else AfterDenial.Show
         }
 
@@ -330,8 +342,12 @@ object CountedWrites {
         server: ServerView,
         later: LaterChanges,
     ): DeniedWrite {
-        if (server !is ServerView.Readable) return AccessLost
-        val kind = byCounts(batch, server)
+        val kind =
+            when (server) {
+                ServerView.Unreadable -> return AccessLost
+                ServerView.Unanswered -> Rejected
+                is ServerView.Readable -> byCounts(batch, server)
+            }
         val change = batch.change
         val restated =
             later.deleted ||

@@ -29,8 +29,15 @@ class Context(unittest.TestCase):
         env = ctx_env(TMPDIR=tmp)
 
         def status(pct):
-            return subprocess.run(["bash", STATUS], input=json.dumps({"session_id": "s9", "context_window": {"used_percentage": pct},
-                "model": {"display_name": "M"}, "workspace": {"current_dir": tmp}}), env=env, capture_output=True, text=True).stdout
+            return subprocess.run(
+                ["bash", STATUS],
+                input=json.dumps(
+                    {"session_id": "s9", "context_window": {"used_percentage": pct}, "model": {"display_name": "M"}, "workspace": {"current_dir": tmp}}
+                ),
+                env=env,
+                capture_output=True,
+                text=True,
+            ).stdout
 
         def hook():
             r = subprocess.run([sys.executable, "-I", GUARD], input=json.dumps({"session_id": "s9"}), env=env, capture_output=True, text=True)
@@ -54,12 +61,12 @@ class Context(unittest.TestCase):
         env = ctx_env(TMPDIR=tmp)
 
         def status(pct):
-            subprocess.run(["bash", STATUS], input=json.dumps({"session_id": "s8", "context_window": {"used_percentage": pct}}),
-                           env=env, capture_output=True, text=True)
+            subprocess.run(
+                ["bash", STATUS], input=json.dumps({"session_id": "s8", "context_window": {"used_percentage": pct}}), env=env, capture_output=True, text=True
+            )
 
         def hook():
-            return subprocess.run([sys.executable, "-I", GUARD], input=json.dumps({"session_id": "s8"}), env=env, capture_output=True,
-                                  text=True).stdout
+            return subprocess.run([sys.executable, "-I", GUARD], input=json.dumps({"session_id": "s8"}), env=env, capture_output=True, text=True).stdout
 
         status(65)
         self.assertIn("next step boundary", hook())
@@ -71,8 +78,15 @@ class Context(unittest.TestCase):
 
 def assistant(total_tokens, model="claude-sonnet-5-5", mid="m", sidechain=False):
     """Assistant record whose context size (input + cache) is total_tokens."""
-    rec = {"type": "assistant", "uuid": mid, "message": {"id": mid, "model": model, "usage": {
-        "input_tokens": 5, "cache_creation_input_tokens": 1000, "cache_read_input_tokens": total_tokens - 1005, "output_tokens": 0}}}
+    rec = {
+        "type": "assistant",
+        "uuid": mid,
+        "message": {
+            "id": mid,
+            "model": model,
+            "usage": {"input_tokens": 5, "cache_creation_input_tokens": 1000, "cache_read_input_tokens": total_tokens - 1005, "output_tokens": 0},
+        },
+    }
     if sidechain:
         rec["isSidechain"] = True
     return rec
@@ -93,8 +107,13 @@ class Headless(unittest.TestCase):
 
     def hook(self, sid="h1", env=None, tp="default"):
         e = ctx_env(TMPDIR=self.tmp, **(env or {}))
-        r = subprocess.run([sys.executable, "-I", GUARD], input=json.dumps(
-            {"session_id": sid, "transcript_path": self.tp if tp == "default" else tp}), env=e, capture_output=True, text=True)
+        r = subprocess.run(
+            [sys.executable, "-I", GUARD],
+            input=json.dumps({"session_id": sid, "transcript_path": self.tp if tp == "default" else tp}),
+            env=e,
+            capture_output=True,
+            text=True,
+        )
         self.assertEqual(r.returncode, 0, r.stderr)
         return r.stdout
 
@@ -118,8 +137,16 @@ class Headless(unittest.TestCase):
         self.assertEqual(self.hook(env={"TALLY_CONTEXT_WINDOW": "200000"}), "")
 
     def test_uses_the_last_main_thread_usage_and_skips_noise(self):
-        self.write([assistant(150000, mid="a"), {"type": "user"}, assistant(190000, mid="s", sidechain=True), "not json",
-                    assistant(40000, mid="b"), {"type": "assistant", "message": {"id": "x"}}])
+        self.write(
+            [
+                assistant(150000, mid="a"),
+                {"type": "user"},
+                assistant(190000, mid="s", sidechain=True),
+                "not json",
+                assistant(40000, mid="b"),
+                {"type": "assistant", "message": {"id": "x"}},
+            ]
+        )
         self.assertEqual(self.hook(env={"TALLY_CONTEXT_WINDOW": "200000"}), "")  # last real main record is 20%
 
     def test_window_and_threshold_come_from_env_or_model(self):
@@ -136,8 +163,7 @@ class Headless(unittest.TestCase):
         self.assertEqual(self.hook(tp="/nonexistent/x.jsonl"), "")
         self.write([])
         self.assertEqual(self.hook(sid="e"), "")
-        r = subprocess.run([sys.executable, "-I", GUARD], input=json.dumps({"session_id": "h2"}), capture_output=True, text=True,
-                           env=ctx_env(TMPDIR=self.tmp))
+        r = subprocess.run([sys.executable, "-I", GUARD], input=json.dumps({"session_id": "h2"}), capture_output=True, text=True, env=ctx_env(TMPDIR=self.tmp))
         self.assertEqual((r.returncode, r.stdout), (0, ""))
 
     # Default window is 1,000,000 (the models used here); a 200k default fired the reminder at ~100k tokens.
@@ -267,8 +293,7 @@ class Headless(unittest.TestCase):
     # its 40% stage, so the percent rule alone never re-arms it. The SessionStart hook with matcher "compact" does.
     def session_start(self, sid, source="compact", env=None, **extra):
         data = dict({"session_id": sid, "hook_event_name": "SessionStart", "source": source, "transcript_path": self.tp}, **extra)
-        r = subprocess.run([sys.executable, "-I", GUARD], input=json.dumps(data), env=ctx_env(TMPDIR=self.tmp, **(env or {})),
-                           capture_output=True, text=True)
+        r = subprocess.run([sys.executable, "-I", GUARD], input=json.dumps(data), env=ctx_env(TMPDIR=self.tmp, **(env or {})), capture_output=True, text=True)
         self.assertEqual((r.returncode, r.stderr), (0, ""))
         return r.stdout
 
@@ -328,7 +353,8 @@ class Headless(unittest.TestCase):
         compact = [e for e in settings["hooks"]["SessionStart"] if e.get("matcher") == "compact"]
         self.assertEqual(len(compact), 1)
         self.assertEqual(
-            compact[0]["hooks"], [{"type": "command", "command": 'python3 -I "$CLAUDE_PROJECT_DIR/scripts/hooks/context_guard.py"', "timeout": 30}])
+            compact[0]["hooks"], [{"type": "command", "command": 'python3 -I "$CLAUDE_PROJECT_DIR/scripts/hooks/context_guard.py"', "timeout": 30}]
+        )
 
     def test_with_the_threshold_env_the_single_stage_re_arms_below_half_of_itself(self):
         e = {"TALLY_CONTEXT_THRESHOLD": "50"}
@@ -396,9 +422,13 @@ class Headless(unittest.TestCase):
         """R10-59: '²'.isdigit() is True but int('²') raises."""
         self.write([assistant(600000)])
         for bad in ("\u00b2", "\u0663"):
-            r = subprocess.run([sys.executable, "-I", GUARD], input=json.dumps({"session_id": "u" + str(ord(bad)), "transcript_path": self.tp}),
-                               env=ctx_env(TMPDIR=self.tmp, TALLY_CONTEXT_THRESHOLD=bad, TALLY_CONTEXT_WINDOW=bad),
-                               capture_output=True, text=True)
+            r = subprocess.run(
+                [sys.executable, "-I", GUARD],
+                input=json.dumps({"session_id": "u" + str(ord(bad)), "transcript_path": self.tp}),
+                env=ctx_env(TMPDIR=self.tmp, TALLY_CONTEXT_THRESHOLD=bad, TALLY_CONTEXT_WINDOW=bad),
+                capture_output=True,
+                text=True,
+            )
             self.assertEqual(r.stderr, "", bad)
             self.assertIn("60%", r.stdout, bad)  # both fall back to the 1M defaults (soft stage at 60%)
 
@@ -413,8 +443,9 @@ class Headless(unittest.TestCase):
 
     def test_statusline_threshold_follows_env(self):
         env = ctx_env(TMPDIR=self.tmp, TALLY_CONTEXT_THRESHOLD="80")
-        out = subprocess.run(["bash", STATUS], input=json.dumps({"session_id": "s1", "context_window": {"used_percentage": 60}}),
-                             env=env, capture_output=True, text=True).stdout
+        out = subprocess.run(
+            ["bash", STATUS], input=json.dumps({"session_id": "s1", "context_window": {"used_percentage": 60}}), env=env, capture_output=True, text=True
+        ).stdout
         self.assertNotIn("HANDOFF", out)
 
     def status(self, pct, thr=None, window=None, env_window=None):
@@ -426,8 +457,7 @@ class Headless(unittest.TestCase):
         cw = {"used_percentage": pct}
         if window is not None:
             cw["context_window_size"] = window
-        return subprocess.run(["bash", STATUS], input=json.dumps({"session_id": "s2", "context_window": cw}), env=env,
-                              capture_output=True, text=True).stdout
+        return subprocess.run(["bash", STATUS], input=json.dumps({"session_id": "s2", "context_window": cw}), env=env, capture_output=True, text=True).stdout
 
     def test_statusline_default_1m_stages(self):
         self.assertNotIn("HANDOFF", self.status(59))
@@ -454,8 +484,7 @@ class Headless(unittest.TestCase):
         if window is not None:
             cw["context_window_size"] = window
         env = ctx_env(TMPDIR=self.tmp)
-        return subprocess.run(["bash", STATUS], input=json.dumps({"session_id": sid, "context_window": cw}), env=env,
-                              capture_output=True, text=True).stdout
+        return subprocess.run(["bash", STATUS], input=json.dumps({"session_id": sid, "context_window": cw}), env=env, capture_output=True, text=True).stdout
 
     def test_a_200k_session_at_65_percent_gets_the_hard_reminder_like_its_status_line_says(self):
         self.assertIn("HANDOFF NOW", self.record(65, 200000))
@@ -537,14 +566,24 @@ class Names(unittest.TestCase):
             f.write(json.dumps(assistant(130000)) + "\n")  # 65% of a 200k window, 13% of the 1M default
 
     def hook(self, sid, **env):
-        r = subprocess.run([sys.executable, "-I", GUARD], input=json.dumps({"session_id": sid, "transcript_path": self.tp}),
-                           env=ctx_env(TMPDIR=self.tmp, **env), capture_output=True, text=True)
+        r = subprocess.run(
+            [sys.executable, "-I", GUARD],
+            input=json.dumps({"session_id": sid, "transcript_path": self.tp}),
+            env=ctx_env(TMPDIR=self.tmp, **env),
+            capture_output=True,
+            text=True,
+        )
         self.assertEqual(r.returncode, 0, r.stderr)
         return r.stdout
 
     def status(self, pct, sid="n1", **env):
-        return subprocess.run(["bash", STATUS], input=json.dumps({"session_id": sid, "context_window": {"used_percentage": pct}}),
-                              env=ctx_env(TMPDIR=self.tmp, **env), capture_output=True, text=True).stdout
+        return subprocess.run(
+            ["bash", STATUS],
+            input=json.dumps({"session_id": sid, "context_window": {"used_percentage": pct}}),
+            env=ctx_env(TMPDIR=self.tmp, **env),
+            capture_output=True,
+            text=True,
+        ).stdout
 
     def test_hook_reads_the_tally_names(self):
         self.assertIn("Do not start new work", self.hook("a1", TALLY_CONTEXT_WINDOW="200000"))
@@ -567,11 +606,9 @@ class Names(unittest.TestCase):
         self.assertFalse(os.path.exists(os.path.join(self.tmp, "listicles-ctx")))
         os.makedirs(os.path.join(self.tmp, "listicles-ctx"))
         Path(self.tmp, "listicles-ctx", "c2").write_text("90")  # a file at the old place is not read
-        r = subprocess.run([sys.executable, "-I", GUARD], input=json.dumps({"session_id": "c2"}), env=ctx_env(TMPDIR=self.tmp),
-                           capture_output=True, text=True)
+        r = subprocess.run([sys.executable, "-I", GUARD], input=json.dumps({"session_id": "c2"}), env=ctx_env(TMPDIR=self.tmp), capture_output=True, text=True)
         self.assertEqual((r.returncode, r.stdout), (0, ""))
-        r = subprocess.run([sys.executable, "-I", GUARD], input=json.dumps({"session_id": "c1"}), env=ctx_env(TMPDIR=self.tmp),
-                           capture_output=True, text=True)
+        r = subprocess.run([sys.executable, "-I", GUARD], input=json.dumps({"session_id": "c1"}), env=ctx_env(TMPDIR=self.tmp), capture_output=True, text=True)
         self.assertIn("70%", r.stdout)  # the hook reads what the status line wrote
 
 

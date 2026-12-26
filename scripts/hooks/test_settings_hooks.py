@@ -33,8 +33,11 @@ def problems(settings: dict[str, Any]) -> list[str]:
         out.append(f"PreToolUse has {len(pre)} entries, expected exactly one")
     else:
         matcher = pre[0].get("matcher")
-        if not isinstance(matcher, str) or set(matcher.split("|")) != set(pretooluse_guard.GUARDED_TOOLS) or matcher.count("|") + 1 != len(
-                pretooluse_guard.GUARDED_TOOLS):
+        if (
+            not isinstance(matcher, str)
+            or set(matcher.split("|")) != set(pretooluse_guard.GUARDED_TOOLS)
+            or matcher.count("|") + 1 != len(pretooluse_guard.GUARDED_TOOLS)
+        ):
             out.append(f"PreToolUse matcher {matcher!r} is not exactly {'|'.join(pretooluse_guard.GUARDED_TOOLS)}")
         cmds = [h.get("command", "") for h in pre[0].get("hooks", [])]
         if len(cmds) != 1 or "scripts/hooks/pretooluse_guard.py" not in cmds[0]:
@@ -49,7 +52,7 @@ def problems(settings: dict[str, Any]) -> list[str]:
                 elif event == "PreToolUse" and t < GUARD_MIN_TIMEOUT:
                     out.append(f"{label} timeout {t} is below {GUARD_MIN_TIMEOUT}")
                 if event == "PreToolUse" and h.get("onFailure") != "block":  # R1-01 of #942: a guard that times out must block, not let the call run
-                    out.append(f"{label} needs onFailure \"block\", has {h.get('onFailure')!r}")
+                    out.append(f'{label} needs onFailure "block", has {h.get("onFailure")!r}')
     return out
 
 
@@ -66,11 +69,22 @@ class SettingsHooks(unittest.TestCase):
         return problems(s)
 
     def test_a_matcher_that_drops_a_tool_or_adds_one_is_a_problem(self) -> None:
-        for matcher in ("Bash|Edit|Write|MultiEdit", "Bash|Edit|Write|NotebookEdit", "Edit|Write|MultiEdit|NotebookEdit", "Bash", "",
-                        "Bash|Edit|Write|MultiEdit|NotebookEdit|Read", "Bash|Bash|Edit|Write|MultiEdit", "*", None):
+        for matcher in (
+            "Bash|Edit|Write|MultiEdit",
+            "Bash|Edit|Write|NotebookEdit",
+            "Edit|Write|MultiEdit|NotebookEdit",
+            "Bash",
+            "",
+            "Bash|Edit|Write|MultiEdit|NotebookEdit|Read",
+            "Bash|Bash|Edit|Write|MultiEdit",
+            "*",
+            None,
+        ):
             with self.subTest(matcher=matcher):
+
                 def edit(s: dict[str, Any], m: str | None = matcher) -> None:
                     s["hooks"]["PreToolUse"][0]["matcher"] = m
+
                 self.assertTrue(self.broken(edit))
 
     def test_a_missing_or_second_pretooluse_entry_is_a_problem(self) -> None:
@@ -82,6 +96,7 @@ class SettingsHooks(unittest.TestCase):
 
         def other(s: dict[str, Any]) -> None:
             s["hooks"]["PreToolUse"][0]["hooks"][0]["command"] = "true"
+
         for edit in (drop, twice, other):
             with self.subTest(edit=edit.__name__):
                 self.assertTrue(self.broken(edit))
@@ -89,30 +104,36 @@ class SettingsHooks(unittest.TestCase):
     def test_a_missing_or_odd_timeout_is_a_problem(self) -> None:
         for t in (None, 0, -1, 1.5, "60", True, MAX_TIMEOUT + 1, GUARD_MIN_TIMEOUT - 1):
             with self.subTest(timeout=t):
+
                 def edit(s: dict[str, Any], v: object = t) -> None:
                     h = s["hooks"]["PreToolUse"][0]["hooks"][0]
                     if v is None:
                         h.pop("timeout", None)
                     else:
                         h["timeout"] = v
+
                 self.assertTrue(self.broken(edit))
 
     def test_a_guard_that_can_time_out_without_blocking_is_a_problem(self) -> None:
         for v in (None, "continue", "", "Block", True):
             with self.subTest(onFailure=v):
+
                 def edit(s: dict[str, Any], x: object = v) -> None:
                     h = s["hooks"]["PreToolUse"][0]["hooks"][0]
                     if x is None:
                         h.pop("onFailure", None)
                     else:
                         h["onFailure"] = x
+
                 self.assertTrue(self.broken(edit))
 
     def test_every_event_needs_its_timeout(self) -> None:
         for event in load()["hooks"]:
             with self.subTest(event=event):
+
                 def edit(s: dict[str, Any], ev: str = event) -> None:
                     s["hooks"][ev][-1]["hooks"][-1].pop("timeout", None)
+
                 self.assertTrue(self.broken(edit))
 
 

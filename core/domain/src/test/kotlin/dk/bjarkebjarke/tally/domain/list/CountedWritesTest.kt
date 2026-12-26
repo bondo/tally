@@ -29,6 +29,7 @@ import io.kotest.property.checkAll
 // trace: M2-06
 // trace: M2-79.1
 // trace: M2-177 LIST-01.8
+// trace: M2-322 SYNC-02.6
 
 private val anyChange: Arb<ItemChange> =
     Arb.choice(
@@ -88,6 +89,20 @@ class CountedWritesTest :
                 CountedWrites.classify(batch, ServerView.Unreadable, LaterChanges.of(later)) shouldBe AccessLost
                 CountedWrites.classify(batch, ServerView.Readable(count, have), LaterChanges.of(later)) shouldNotBe
                     AccessLost
+            }
+        }
+
+        // M2-322, property: nothing is known of the list or the item, so it is as if the item was still as planned on,
+        // which explains no denial: Rejected, unless superseded.
+        test("a denial the server never explained is followed as one that nothing explains") {
+            checkAll(anyChange, Arb.boolean().orNull(), Arb.list(anyChange, 0..3)) { change, planned, laters ->
+                CountedWrites.batch(change, planned)?.let { batch ->
+                    val unexplained = CountedWrites.classify(batch, ServerView.Readable(0, planned), laterOf(laters))
+                    withClue("$batch, later: $laters") {
+                        CountedWrites.classify(batch, ServerView.Unanswered, laterOf(laters)) shouldBe unexplained
+                        if (laters.isEmpty()) unexplained shouldBe Rejected
+                    }
+                }
             }
         }
 

@@ -14,18 +14,25 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import dk.bjarkebjarke.tally.AppDispatchers
 import dk.bjarkebjarke.tally.ApplicationScope
+import dk.bjarkebjarke.tally.data.list.FirestoreArchivedLists
 import dk.bjarkebjarke.tally.data.list.FirestoreItems
 import dk.bjarkebjarke.tally.data.list.FirestoreLists
 import dk.bjarkebjarke.tally.data.list.FirestorePinnedLists
+import dk.bjarkebjarke.tally.data.list.FirestoreServerCopy
 import dk.bjarkebjarke.tally.data.list.FirestoreServerListIds
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.domain.connectivity.ConnectivityUpdates
 import dk.bjarkebjarke.tally.domain.household.SelfHealNotices
+import dk.bjarkebjarke.tally.domain.list.ArchivedLists
 import dk.bjarkebjarke.tally.domain.list.Items
 import dk.bjarkebjarke.tally.domain.list.LastOpenedPrune
 import dk.bjarkebjarke.tally.domain.list.LastOpenedStore
 import dk.bjarkebjarke.tally.domain.list.ListSortStore
 import dk.bjarkebjarke.tally.domain.list.Lists
+import dk.bjarkebjarke.tally.domain.list.LostAfterRestart
 import dk.bjarkebjarke.tally.domain.list.PinnedLists
+import dk.bjarkebjarke.tally.domain.list.QueuedChangeStore
+import dk.bjarkebjarke.tally.domain.list.QueuedRecord
 import dk.bjarkebjarke.tally.domain.list.ServerListIds
 import dk.bjarkebjarke.tally.household.RefusalCheckedLists
 import kotlinx.coroutines.CoroutineScope
@@ -60,6 +67,10 @@ object ListModule {
 
     @Provides
     @Singleton
+    fun archivedLists(session: FirestoreSession): ArchivedLists = FirestoreArchivedLists(session)
+
+    @Provides
+    @Singleton
     fun lastOpenedStore(
         @ApplicationContext context: Context,
         dispatchers: AppDispatchers,
@@ -82,12 +93,24 @@ object ListModule {
                 context.preferencesDataStoreFile("list_sort")
             },
         )
+
+    @Provides
+    @Singleton
+    fun queuedChangeStore(
+        @ApplicationContext context: Context,
+        dispatchers: AppDispatchers,
+    ): QueuedChangeStore =
+        DataStoreQueuedChangeStore(
+            lastOpenedDataStore(CoroutineScope(dispatchers.io + SupervisorJob())) {
+                context.preferencesDataStoreFile("queued_changes")
+            },
+        )
 }
 
 /** A module of its own: the instrumented tests replace [ListModule], and these need nothing of theirs (M2-175). */
 @Module
 @InstallIn(SingletonComponent::class)
-object LastOpenedPruneModule {
+object ListStartModule {
     @Provides
     fun serverListIds(session: FirestoreSession): ServerListIds = FirestoreServerListIds(session)
 
@@ -96,6 +119,21 @@ object LastOpenedPruneModule {
         lists: ServerListIds,
         store: LastOpenedStore,
     ) = LastOpenedPrune(lists, store)
+
+    @Provides
+    @Singleton
+    fun queuedRecord(
+        store: QueuedChangeStore,
+        @ApplicationScope scope: CoroutineScope,
+    ) = QueuedRecord(store, scope)
+
+    @Provides
+    @Singleton
+    fun lostAfterRestart(
+        record: QueuedRecord,
+        session: FirestoreSession,
+        network: ConnectivityUpdates,
+    ) = LostAfterRestart(record, FirestoreServerCopy(session), network)
 }
 
 /**

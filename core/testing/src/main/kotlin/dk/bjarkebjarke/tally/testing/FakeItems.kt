@@ -54,9 +54,10 @@ class FakeItems(
     fun seed(
         list: TallyList,
         items: List<ListItem> = emptyList(),
+        unconfirmed: Set<String> = emptySet(),
     ) {
         steps.of(list.id)?.seen { ids -> items.filter { it.id in ids } } // before the list shows it
-        stored.write(OpenList.Open(list, items))
+        stored.write(OpenList.Open(list, items, unconfirmed))
     }
 
     private fun visible(listId: String) = stored.value[listId]?.takeUnless { it.list.deleting }
@@ -217,7 +218,7 @@ class FakeItems(
         val edit = HistoryChange.Edit(opened.fields, fields.copy(name = ListValidation.normalizedItemName(fields.name)))
         val changes = listOfNotNull(edit.takeIf { changed.isNotEmpty() }, flip?.let { HistoryChange.SetHave(it.have) })
         steps.of(list.id).noted(item.id, item, changes) {
-            stored.write(OpenList.Open(list, open.items.map { if (it.id == item.id) edited else it }))
+            stored.write(open.copy(list = list, items = open.items.map { if (it.id == item.id) edited else it }))
         }
     }
 }
@@ -253,5 +254,13 @@ internal fun counted(
             haveCount = open.list.haveCount + has - had,
             updatedAt = now,
         )
-    return OpenList.Open(list, items)
+    return open.copy(
+        list = list,
+        items = items,
+        unconfirmed =
+            open.unconfirmed
+                .filter {
+                    after != null || it != id
+                }.toSet(),
+    )
 }

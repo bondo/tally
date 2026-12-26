@@ -4,8 +4,6 @@ import android.app.Activity
 import android.app.Instrumentation.ActivityResult
 import android.content.Context
 import android.content.Intent
-import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
 import android.net.Uri
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
@@ -17,11 +15,16 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.intent.Intents
 import androidx.test.espresso.intent.matcher.IntentMatchers.hasAction
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import com.google.firebase.auth.FirebaseAuth
+import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
+import dagger.hilt.android.testing.UninstallModules
+import dk.bjarkebjarke.tally.connectivity.ConnectivityModule
+import dk.bjarkebjarke.tally.domain.connectivity.Connectivity
+import dk.bjarkebjarke.tally.domain.connectivity.ConnectivityUpdates
 import dk.bjarkebjarke.tally.home.HOME_TAG
+import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -38,10 +41,12 @@ import java.util.UUID
  * M2-58 (owner decision 7576375018 item 1, F12): Account's Export lists (M2.md L17, OQ-38) on the emulator with two
  * users in one household. The system file picker's answer is stubbed with Espresso-Intents: a file Uri the test owns.
  * The JSON file has format tally-export, version 1, the user's own list and the list B shared, with their items; the
- * CSV has one row per item. Neither holds a uid or an email. A cancelled picker writes nothing and says nothing;
- * offline the row says it needs a connection and no picker opens.
+ * CSV has one row per item and one per empty list. Neither holds a uid or an email. A cancelled picker writes nothing
+ * and says nothing;
+ * offline the row says it needs a connection and no picker opens. Offline is faked (#1651).
  */
 @HiltAndroidTest
+@UninstallModules(ConnectivityModule::class)
 @RunWith(AndroidJUnit4::class)
 class ExportListsTest {
     @get:Rule(order = 0)
@@ -50,12 +55,21 @@ class ExportListsTest {
     @get:Rule(order = 1)
     val compose = createAndroidComposeRule<MainActivity>()
 
+    private val network = FakeConnectivity(online = true)
+
+    @BindValue
+    @JvmField
+    val connectivity: Connectivity = network
+
+    @BindValue
+    @JvmField
+    val connectivityUpdates: ConnectivityUpdates = network
+
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val steps =
         JourneySteps(compose, context) { intent ->
             compose.activityRule.scenario.onActivity {
-                val view = intent.setClass(it, MainActivity::class.java)
-                it.startActivity(view.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP))
+                it.startActivity(intent.setClass(it, MainActivity::class.java))
             }
         }
     private val account = AccountSteps(compose, context, steps)
@@ -73,7 +87,6 @@ class ExportListsTest {
     @After
     fun tearDown() {
         Intents.release()
-        setNetwork(true)
         files.forEach { it.delete() }
         FirebaseAuth.getInstance().signOut()
     }
@@ -187,17 +200,13 @@ class ExportListsTest {
 
     private fun offlineTheRowNeedsAConnection() {
         val before = pickers()
-        setNetwork(false)
-        try {
-            account.openAccount()
-            steps.text(R.string.account_export).performScrollTo().performClick()
-            steps.awaitText(R.string.export_title)
-            account.dialogButton(R.string.export_json).performClick()
-            steps.awaitText(R.string.needs_connection)
-            assertEquals("No picker opens offline", before, pickers())
-        } finally {
-            setNetwork(true)
-        }
+        network.online = false
+        account.openAccount()
+        steps.text(R.string.account_export).performScrollTo().performClick()
+        steps.awaitText(R.string.export_title)
+        account.dialogButton(R.string.export_json).performClick()
+        steps.awaitText(R.string.needs_connection)
+        assertEquals("No picker opens offline", before, pickers())
     }
 
     private fun stubPicker(
@@ -209,29 +218,6 @@ class ExportListsTest {
     }
 
     private fun pickers() = Intents.getIntents().count { it.action == Intent.ACTION_CREATE_DOCUMENT }
-
-    /** Wi-Fi and mobile data on or off for the device; on waits until Android has validated the network again. */
-    private fun setNetwork(on: Boolean) {
-        val state = if (on) "enable" else "disable"
-        listOf("svc wifi $state", "svc data $state").forEach { shell(it) }
-        val manager = context.getSystemService(ConnectivityManager::class.java)
-        val deadline = System.currentTimeMillis() + JourneySteps.TIMEOUT_MS
-        while (System.currentTimeMillis() < deadline) {
-            val capabilities = manager.getNetworkCapabilities(manager.activeNetwork)
-            val validated = capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
-            if (validated == on) return
-            Thread.sleep(POLL_MS)
-        }
-        throw AssertionError("The network did not turn ${if (on) "on" else "off"}")
-    }
-
-    private fun shell(command: String) {
-        InstrumentationRegistry
-            .getInstrumentation()
-            .uiAutomation
-            .executeShellCommand(command)
-            .use { descriptor -> java.io.FileInputStream(descriptor.fileDescriptor).readBytes() }
-    }
 
     /** Assertions run no accessibility check; only actions do, so run them on the whole screen. */
     private fun checkScreen() = compose.onAllNodes(isRoot()).tryPerformAccessibilityChecks()
@@ -246,6 +232,5 @@ class ExportListsTest {
         const val ITEM_COLLECTION = "Kind of Blue"
         const val ITEM_PLAIN = "Oat milk"
         const val RELEASE_YEAR = 1959
-        const val POLL_MS = 250L
     }
 }

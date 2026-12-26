@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.filterNot
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
+import java.time.Instant
 
 /**
  * [HouseholdDetails] over Firestore (M1-101): the reads of PLAN 3.1 Reads (M1-83's rules), the revoke and the expired
@@ -54,7 +55,12 @@ class FirestoreHouseholdDetails(
             .filterNot { it.isEmpty && it.metadata.isFromCache } // a live household has a member: the caller
             .map<QuerySnapshot, List<HouseholdMember>?> { snapshot ->
                 snapshot.documents.mapNotNull { doc ->
-                    doc.getString("displayName")?.let { HouseholdMember(doc.id, it) }
+                    val joined =
+                        doc
+                            .getTimestamp(
+                                "joinedAt",
+                            )?.let { Instant.ofEpochSecond(it.seconds, it.nanoseconds.toLong()) }
+                    doc.getString("displayName")?.let { HouseholdMember(doc.id, it, joined) }
                 }
             }.catch { error -> if (error is FirebaseFirestoreException) emit(null) else throw error }
 

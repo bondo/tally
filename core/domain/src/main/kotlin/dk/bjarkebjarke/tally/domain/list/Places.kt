@@ -22,6 +22,16 @@ internal object Places {
 
     fun valid(place: String): Boolean = VALID.matches(place)
 
+    /** [place] as a number of all its 50 digits, to compare the room between places without making any. */
+    fun whole(place: String): BigInteger = number(place, MAX_LENGTH)
+
+    /** Whether [between] has room for [count] places between two [whole] places; null is an open end. */
+    fun fits(
+        low: BigInteger?,
+        high: BigInteger?,
+        count: Int,
+    ): Boolean = count == 0 || (high ?: END) - (low ?: BigInteger.ZERO) > count.toBigInteger()
+
     /** The place of the item at [index] in `start` (K2). */
     fun ofStart(index: Int): String = "G" + padded(BigInteger.valueOf(index.toLong()), START_LENGTH) + "V"
 
@@ -76,8 +86,8 @@ internal object Places {
         high: String?,
         count: Int,
     ): List<String>? {
-        val from = low?.let { number(it, MAX_LENGTH) } ?: BigInteger.ZERO
-        val to = high?.let { number(it, MAX_LENGTH) } ?: END
+        val from = low?.let(::whole) ?: BigInteger.ZERO
+        val to = high?.let(::whole) ?: END
         val parts = (count + 1).toBigInteger()
         for (length in 1..MAX_LENGTH) {
             val unit = BASE.pow(MAX_LENGTH - length)

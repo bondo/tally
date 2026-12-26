@@ -186,4 +186,26 @@ class PayloadsTest {
         ItemPayloads.counts(delete, "i") shouldBe
             mapOf("itemCount" to Sentinel.Increment(-1), "countedItem" to "i", "updatedAt" to now)
     }
+
+    // trace: M2-270.6
+    @Test
+    fun `the start of My order holds every id in one text, and no place`() {
+        val (one, two) = "Vt7KpX3sNy5HdJ1wGe9A" to "2bQfM6zUr8LcS4kTa0EW"
+        OrderPayloads.start(listOf(two, one)) shouldBe
+            mapOf("start" to two + one, "startedAt" to now, "placed" to emptyMap<String, Any?>())
+        OrderPayloads.start(emptyList()) shouldBe
+            mapOf("start" to "", "startedAt" to now, "placed" to emptyMap<String, Any?>())
+        ListPayloads.sort("HAND") shouldBe mapOf("sort" to "HAND", "updatedAt" to now)
+        ListPayloads.sort("KIND") shouldBe mapOf("sort" to "KIND", "updatedAt" to now)
+    }
+
+    // trace: M2-270.6
+    @Test
+    fun `a move names the path of each place it sets or takes out, never the map placed`() {
+        OrderPayloads.move(mapOf("a" to "G")) shouldBe mapOf("placed.a" to "G")
+        OrderPayloads.move(mapOf("a" to "G", "2b" to "0001")) shouldBe mapOf("placed.a" to "G", "placed.2b" to "0001")
+        OrderPayloads.move(mapOf("a" to "G"), takeOut = setOf("b", "c")) shouldBe
+            mapOf("placed.a" to "G", "placed.b" to Sentinel.Delete, "placed.c" to Sentinel.Delete)
+        OrderPayloads.move(emptyMap(), takeOut = setOf("a")) shouldBe mapOf("placed.a" to Sentinel.Delete)
+    }
 }

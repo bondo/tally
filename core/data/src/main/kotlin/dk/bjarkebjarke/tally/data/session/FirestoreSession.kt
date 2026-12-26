@@ -1,23 +1,28 @@
 package dk.bjarkebjarke.tally.data.session
 
+import com.google.android.gms.tasks.Task
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import dk.bjarkebjarke.tally.data.list.HeldChange
+import dk.bjarkebjarke.tally.data.list.ListDelete
 import dk.bjarkebjarke.tally.data.list.UnansweredListens
 import dk.bjarkebjarke.tally.domain.list.DeniedLists
 import dk.bjarkebjarke.tally.domain.list.ItemDenial
+import dk.bjarkebjarke.tally.domain.list.KeptLists
 import dk.bjarkebjarke.tally.domain.list.OpenHistories
 import dk.bjarkebjarke.tally.domain.list.QueuedRecord
 import dk.bjarkebjarke.tally.domain.list.UnsentChanges
 import dk.bjarkebjarke.tally.domain.list.UnsentUpdates
 import dk.bjarkebjarke.tally.domain.list.detachUntilSent
 import dk.bjarkebjarke.tally.domain.session.LocalUserData
+import dk.bjarkebjarke.tally.domain.session.OpenFollowUps
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 
@@ -27,16 +32,17 @@ import kotlinx.coroutines.withContext
  * deletes its cache and write queue, and the first [firestore] call after that makes a new instance with [newInstance],
  * because a terminated one allows nothing but `clearPersistence`. [newInstance] is the app's only way to an instance:
  * while [clear] runs, [firestore] still answers the terminated one, so nothing opens the files again before they are
- * deleted. `SignOut` calls [awaitPendingWrites] and [clear] in turn; a second sign-out can start while the first one's
- * [clear] still runs, and [awaitPendingWrites] meanwhile answers a failed wait. `SignedOutCleanup` also calls [clear]
- * whenever nobody is signed in (M1-89), also when no screen asked (Firebase signed out by itself), so a repository can
- * get the terminated instance at any time: its Firestore calls then throw `IllegalStateException`, and a `get()` in
- * flight when it is terminated never answers, so a read has a time limit (the update gate's, M1-82) and the gate's read
- * goes once more to the new instance when [holds] says the clear has ended (#407). After `SignOut`'s
- * clear that one works on a new, empty instance; while another runs, on the same one (terminating it again is a no-op).
+ * deleted. `SignOut` calls [awaitPendingWrites], [awaitRefusedChanges] and [clear] in turn; a second sign-out can start
+ * while the first one's [clear] still runs, and [awaitPendingWrites] meanwhile answers a failed wait.
+ * `SignedOutCleanup` also calls [clear] whenever nobody is signed in (M1-89), also when no screen asked (Firebase
+ * signed out by itself), so a repository can get the terminated instance at any time: its Firestore calls then throw
+ * `IllegalStateException`, and a `get()` in flight when it is terminated never answers, so a read has a time limit (the
+ * update gate's, M1-82) and the gate's read goes once more to the new instance when [holds] says the clear has ended
+ * (#407). After `SignOut`'s clear that one works on a new, empty instance; while another runs, on the same one
+ * (terminating it again is a no-op).
  */
 class FirestoreSession(
-    private val settling: CoroutineScope = CoroutineScope(SupervisorJob()),
+    internal val settling: CoroutineScope = CoroutineScope(SupervisorJob()),
     /** The unanswered writes, kept over a restart (M2-213); [clear] forgets them. Null: none are noted. */
     internal val queued: QueuedRecord? = null,
     private val newInstance: () -> FirebaseFirestore,
@@ -82,6 +88,39 @@ class FirestoreSession(
         }
     }
 
+    private val followUps = OpenFollowUps()
+
+    /** Apart from [awaitPendingWrites], which the open list and others wait on for what Firestore itself has queued. */
+    override suspend fun awaitRefusedChanges() = followUps.awaitNone()
+
+    /**
+     * [handle] gets the answer of [task]: a write's, or a check's after a refusal. A sign-out waits till it has
+     * returned, and so for each step that it follows this way in turn (M2-323); [clear] forgets them all.
+     */
+    internal fun <T> awaitedAtSignOut(
+        task: Task<T>,
+        handle: (Task<T>) -> Unit,
+    ) {
+        val step = followUps.begin()
+        task.addOnCompleteListener { done ->
+            try {
+                handle(done)
+            } finally {
+                followUps.end(step)
+            }
+        }
+    }
+
+    /** As [awaitedAtSignOut], for a [block] that suspends, from now till it has ended. */
+    internal suspend fun <T> awaitedAtSignOut(block: suspend () -> T): T {
+        val step = followUps.begin()
+        return try {
+            block()
+        } finally {
+            followUps.end(step)
+        }
+    }
+
     /** What the list and item listeners saw (M2.md L19): each reports its snapshot's `hasPendingWrites` here. */
     internal val unsent = UnsentChanges()
 
@@ -92,6 +131,19 @@ class FirestoreSession(
     /** The item changes denied behind a new list's denied create (M2-128.4.1); [clear] forgets them. */
     @Volatile internal var deniedLists = DeniedLists<HeldChange>()
         private set
+
+    /**
+     * What is kept of a new list the server refused (M2-128.4.2.2.1), till all of it was sent again and an open screen
+     * read it so; [clear] forgets it.
+     */
+    @Volatile internal var keptLists = KeptLists()
+        private set
+
+    /**
+     * The lists whose delete is still followed ([ListDelete]): the overview leaves them out, also while a refused one
+     * is checked, so that nobody changes a list that the second send deletes (R1-01 of #1623); [clear] forgets them.
+     */
+    internal val deletes = MutableStateFlow<Set<String>>(emptySet())
 
     /**
      * The lost changes the user is told of (SYNC-02), of every repository on this session (M2-128.3): `Items.denials`.
@@ -120,8 +172,11 @@ class FirestoreSession(
             withContext(NonCancellable) {
                 unsent.clear()
                 instance.terminate().await()
+                followUps.clear() // a terminated instance may never answer
                 unanswered = UnansweredListens(settling)
                 deniedLists = DeniedLists()
+                keptLists = KeptLists()
+                deletes.value = emptySet()
                 histories.clear()
                 instance.clearPersistence().await()
                 queued?.clear() ?: true

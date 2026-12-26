@@ -81,8 +81,8 @@ object GateModule {
 }
 
 /**
- * M2-79: the one [UpdateRechecks] of the app: the open list asks it, [GateModule]'s update gate reads again. Its own
- * module, so tests that replace the gates keep it.
+ * M2-79: the one [UpdateRechecks] of the app: the open list and the household screen ask it, and [GateModule]'s update
+ * gate reads again. Its own module, so tests that replace the gates keep it.
  */
 @Module
 @InstallIn(SingletonComponent::class)

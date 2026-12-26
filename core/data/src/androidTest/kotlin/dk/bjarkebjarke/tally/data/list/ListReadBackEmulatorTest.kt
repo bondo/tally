@@ -32,10 +32,12 @@ import org.junit.runner.RunWith
 import java.util.concurrent.CopyOnWriteArrayList
 
 // trace: M2-128.2.1 SYNC-02.6
+// trace: M2-322
 
 /**
  * When [ListCommits] follows a denial (S1-02 and R1-03 of #1344), on the emulators: only for the user who made the
- * change, on the instance it was queued on, once the read of the list worked or was denied itself; and what it notes
+ * change, on the instance it was queued on, once the read of the list worked, was denied itself or failed each time
+ * it was made again (M2-322); and what it notes
  * of a new list refused before it was found there, so that a later rename of it, lost with the list, is told of.
  */
 @RunWith(AndroidJUnit4::class)
@@ -72,9 +74,31 @@ class ListReadBackEmulatorTest {
             answer.setResult(null)
         }
 
-    @Test
-    fun aReadBackThatFailsWithoutADenialIsNotFollowed() =
-        notFollowed { answer.setException(FirebaseFirestoreException("offline", Code.UNAVAILABLE)) }
+    @Test // M2-322: the connection dropped while the list was read, and is back
+    fun aRenameWhoseReadBackFailsWithoutADenialIsReadBackAgainAndLands() = readBackOffline(held, "Movies", emptyList())
+
+    @Test // M2-322: not saved, and not a lost list, of which nothing is known
+    fun aRenameWhoseReadBacksAllFailWithoutADenialIsToldOfAsNotSaved() =
+        readBackOffline({ _, _ -> answer.task.also { asked.complete(Unit) } }, "Films", listOf(DeniedWrite.Rejected))
+
+    /** Ann's denied rename of Films to Movies, its [readBack] failing: the list is then [named], the rename [lost]. */
+    private fun readBackOffline(
+        readBack: ListReadBack,
+        named: String,
+        lost: List<DeniedWrite>,
+    ) = signedIn { uid ->
+        val id = newId()
+        val commits = ListCommits(on.session, on.auth, { kinds.trySend(it) }, readBack)
+        commits.commit(id, FILMS, uid)
+        db.waitForPendingWrites().await()
+        deniedAndAsked { commits.commit(id, ListChange("Movies"), uid) }
+        answer.setException(FirebaseFirestoreException("offline", Code.UNAVAILABLE))
+        assertEquals(DeniedWrite.Rejected, next()) // and sent again, if it was answered
+        db.waitForPendingWrites().await()
+        assertNull(withTimeoutOrNull(QUIET_MS) { kinds.receive() })
+        assertEquals(named, on.read("lists/$id").getString("name"))
+        assertEquals(lost.map { ItemDenial(id, null, it) }, told)
+    }
 
     // The new list landed, its answer was lost and the SDK sent it again: denied, but found by the read-back.
     @Test

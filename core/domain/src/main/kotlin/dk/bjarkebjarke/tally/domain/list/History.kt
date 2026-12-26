@@ -65,8 +65,8 @@ data class HistoryEntry(
  * really took. An edit in conflict has two steps, and the next Undo or Redo names the [half] too (M3.md H5); the Undo
  * of [ConflictHalf.Other] shows what [by] wrote, as far as their logs are there. A removal in conflict has only that
  * step, or two of it, for the name and the check, once an early Undo brought the item back. [reverses]: what the next
- * step reverses when that is not [last]'s change. [first]: the change in conflict, of a removal its last Redo; null
- * when [last] wrote the whole item and no conflict is found.
+ * step reverses when that is not [last]'s change. [first]: the change in conflict, or its last Redo as a whole;
+ * null when [last] wrote the whole item and no conflict is found.
  */
 data class HistoryStep(
     val id: String,
@@ -79,7 +79,7 @@ data class HistoryStep(
     val change: HistoryChange get() = reverses ?: last.change
 
     /**
-     * What others wrote from here on stops the step (H4): for a half of a conflict from the change on, also after an
+     * What others wrote from here on stops the step (H4): for a half of a conflict from [first] on, also after an
      * Undo or Redo of it, which may have landed on a newer value of theirs unseen. So those need a lookup, or notes.
      */
     val since: Instant? get() = (first ?: last).at
@@ -93,8 +93,12 @@ data class HistoryStep(
  * an Undo or Redo names and that are not among the entries, so older ones must be read before the stacks are right.
  * Such a change may be nowhere, when the server refused it but not its Undo: once the whole log is read, there is
  * nothing more to read for it, and the stacks leave it out.
- * From the newest entries of a longer log with nothing unknown, [redo] and the last of [undo] are right, but an empty
- * [undo] says only that older entries must be read.
+ * From the newest entries of a longer log an empty [undo] says only that older ones must be read. If it is not empty,
+ * take the change that its last step is about, and each one that an entry after that change is about, also an undone
+ * one, but no tick, and an add only if it was undone. With nothing unknown, the last of [undo] and of [redo] are right
+ * once the entries go back to the [HistoryEntry.base] of all of these (null: all entries), as my other phone's change
+ * can have replaced one of mine from that far back unseen. Look again after reading more: another change can be the
+ * last then.
  */
 data class HistoryStacks(
     val undo: List<HistoryStep>,
@@ -124,11 +128,11 @@ object History {
      * out till a newer entry of mine that counts (not a second Undo or Redo) writes the change again.
      *
      * [others]: the other members' logs of the list by uid, at least from the base of each edit or removal to it, and
-     * for a removal on to its last Redo; null when nobody has looked: then no conflict is found, not with my other
+     * on to its last Redo as a whole; null when nobody has looked: then no conflict is found, not with my other
      * phone either, but one that an Undo of mine has shown. What an edit of mine replaced unseen is a step above it,
      * and below that one the step to the value from before both; for a removal it is its own step (H5). For
-     * M3-11.1.1.1: what an Undo of mine showed only in part, or an older version of. For M3-11.1.3: what a late Undo
-     * or Redo of mine replaced.
+     * M3-11.1.1.2: what an Undo of a removal showed only in part. For M3-11.1.3: what a late Undo or Redo of mine
+     * replaced.
      */
     fun stacks(
         entries: Collection<HistoryEntry>,

@@ -51,7 +51,8 @@ class FakeAuthentication(
 
 /**
  * A [LocalUserData] whose server acknowledges the pending writes [acknowledgeAfterMs] after the wait starts (`null`:
- * never, as offline). Under `runTest` the delay is virtual time. [clearGate], when set, holds [clear] open.
+ * never, as offline), and what was refused is sent again and saved [refusedAfterMs] after that wait starts (`null`:
+ * never). Under `runTest` the delays are virtual time. [clearGate], when set, holds [clear] open.
  */
 class FakeLocalUserData(
     var acknowledgeAfterMs: Long? = 0,
@@ -61,6 +62,7 @@ class FakeLocalUserData(
     val steps: MutableList<String> = mutableListOf(),
 ) : LocalUserData {
     var clearGate: CompletableDeferred<Unit>? = null
+    var refusedAfterMs: Long? = 0
 
     /** The next this many clears fail, then they work: a failure that a retry cures. */
     var failNextClears: Int = 0
@@ -70,6 +72,8 @@ class FakeLocalUserData(
         delay(acknowledgeAfterMs ?: awaitCancellation())
         return !waitFails
     }
+
+    override suspend fun awaitRefusedChanges() = delay(refusedAfterMs ?: awaitCancellation())
 
     override fun unsentChangesSeen(): Boolean = unsentChangesSeen
 

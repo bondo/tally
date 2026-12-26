@@ -2,6 +2,7 @@ package dk.bjarkebjarke.tally.data.list
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.android.gms.tasks.TaskCompletionSource
+import com.google.android.gms.tasks.Tasks
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
@@ -60,6 +61,7 @@ import java.time.Year
 import java.time.ZoneOffset
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 
 // trace: M2-20.1 SYNC-02.2
@@ -69,6 +71,7 @@ import java.util.concurrent.atomic.AtomicReference
 // trace: M2-20.4.2
 // trace: M2-79.1
 // trace: M2-155
+// trace: M2-322 SYNC-02.6
 
 /**
  * M2-20.1 (#207) on the emulators (`ui` job) with the project's rules: two phones race M2-20's counted writes offline,
@@ -495,11 +498,16 @@ class CountedRacesEmulatorTest {
             assertEquals(emptyList<ItemDenial>(), told.value)
         }
 
-    // M2-20.4.1 (S1-01, R1-01 of #957): Ann's Undo is denied, Bob's restore having landed first; its read-back fails
-    // (no connection), so her create is lost. Her tick of Bob's item, queued before the loss and sent after it, is
-    // denied once Bob deletes the item: classified ItemRemoved, but not told of, as her own create of it was lost.
+    // M2-20.4.1 (S1-01, R1-01 of #957): Ann's Undo is denied, Bob's restore having landed first; none of its
+    // read-backs is answered (M2-322), so her create is lost and told of. Her tick of Bob's item, denied as Bob deleted
+    // the item, is answered after that: classified ItemRemoved, but not told of, as her own create of it was lost.
     @Test
-    fun aTickMadeBeforeItsCreateWasLostIsNotToldOfAsRemoved() =
+    fun aTickMadeBeforeItsCreateWasLostIsNotToldOfAsRemoved() = tickOfALostCreate(tickReadBack = true)
+
+    @Test
+    fun aTickMadeBeforeItsCreateWasLostIsNotToldOfWhenItsOwnReadBacksAllFail() = tickOfALostCreate(tickReadBack = false)
+
+    private fun tickOfALostCreate(tickReadBack: Boolean) =
         shared { listId ->
             val id = added(listId, "Milk")
             val deleted = (ann.items.delete(listId, id) as ItemDelete.Deleted).item
@@ -508,11 +516,15 @@ class CountedRacesEmulatorTest {
             val kinds = Channel<DeniedWrite>(Channel.UNLIMITED)
             val asked = CompletableDeferred<Unit>()
             val gate = TaskCompletionSource<ServerView>()
+            val lost = TaskCompletionSource<Unit>() // the create; the tick's answer reaches the phone's code then
             val held = { db: FirebaseFirestore, list: String, item: String ->
-                if (asked.complete(Unit)) gate.task else on.session.serverView(db, list, item)
+                asked.complete(Unit)
+                if (tickReadBack && lost.task.isComplete) on.session.serverView(db, list, item) else gate.task
             }
+            val answers = { batch: ItemBatch -> lost.task.takeIf { batch.change is ItemChange.SetHave } }
             val former = FirestoreFormerMembers(on.session, on.auth)
-            val items = FirestoreItems(on.session, on.auth, { YEAR }, former, CommitSeams(held)) { kinds.trySend(it) }
+            val items =
+                FirestoreItems(on.session, on.auth, { YEAR }, former, CommitSeams(held, answers)) { kinds.trySend(it) }
             val told = MutableStateFlow<List<ItemDenial>>(emptyList())
             val telling = collectToldOf(items, told)
             ann.offline()
@@ -524,17 +536,16 @@ class CountedRacesEmulatorTest {
             ann.shows { it.singleOrNull()?.id == id } // Bob's item
             ann.offline()
             assertEquals(ItemTick.Queued, items.setHave(listId, id, true))
-            val lost = CompletableDeferred<Unit>() // runs after ItemCommits' listener, which loses the create
-            gate.task.addOnCompleteListener { lost.complete(Unit) }
-            gate.setException(FirebaseFirestoreException("offline", FirebaseFirestoreException.Code.UNAVAILABLE))
-            withTimeout(WAIT_MS) { lost.await() }
+            gate.setException(unavailable())
             assertEquals(ItemDelete.Deleted::class, bob.items.delete(listId, id)::class)
             bob.synced()
             ann.synced()
+            assertEquals(DeniedWrite.Rejected, withTimeout(WAIT_MS) { kinds.receive() })
+            lost.setResult(Unit)
             assertEquals(DeniedWrite.ItemRemoved, withTimeout(WAIT_MS) { kinds.receive() })
             assertNull(withTimeoutOrNull(QUIET_MS) { kinds.receive() })
             telling.cancel()
-            assertEquals(emptyList<ItemDenial>(), told.value)
+            assertEquals(listOf(ItemDenial(listId, id, DeniedWrite.Rejected)), told.value) // the Undo
             on.assertCountsEqualARecount(listId, 0, 0)
         }
 
@@ -727,7 +738,7 @@ class CountedRacesEmulatorTest {
         }
 
     /**
-     * What a [heldReadBack] classified within [QUIET_MS], what its items told of, of the item [id], and what they had
+     * What a [heldReadBack] classified in its time, what its items told of, of the item [id], and what they had
      * told of when the denial was classified ([toldWhenClassified], null when nothing was).
      */
     private class Held(
@@ -760,6 +771,8 @@ class CountedRacesEmulatorTest {
     private suspend fun heldReadBack(
         listId: String,
         between: suspend () -> Unit = {},
+        waitMs: Long = QUIET_MS,
+        failed: Int = 0, // so many reads fail before the one held
         answer: (TaskCompletionSource<ServerView>) -> Unit = { it.setResult(ServerView.Readable(1, false)) },
     ): Held =
         coroutineScope {
@@ -767,7 +780,11 @@ class CountedRacesEmulatorTest {
             val kinds = LinkedBlockingQueue<DeniedWrite>()
             val asked = CompletableDeferred<Unit>()
             val gate = TaskCompletionSource<ServerView>()
-            val held = { _: FirebaseFirestore, _: String, _: String -> gate.task.also { asked.complete(Unit) } }
+            val fail = AtomicInteger(failed)
+            val held = { _: FirebaseFirestore, _: String, _: String ->
+                val offline = Tasks.forException<ServerView>(unavailable())
+                if (fail.getAndDecrement() > 0) offline else gate.task.also { asked.complete(Unit) }
+            }
             val former = FirestoreFormerMembers(phone2.session, phone2.auth)
             val told = MutableStateFlow<List<ItemDenial>>(emptyList())
             // What was told of at the classification: a denial classified before it is told of shows here (R1-01).
@@ -785,7 +802,7 @@ class CountedRacesEmulatorTest {
             withTimeout(WAIT_MS) { asked.await() } // the tick was denied and its read-back asked for (S3-01)
             between()
             answer(gate)
-            val kind = kinds.poll(QUIET_MS, TimeUnit.MILLISECONDS) // a denial is told of before it is classified
+            val kind = kinds.poll(waitMs, TimeUnit.MILLISECONDS) // a denial is told of before it is classified
             telling.cancel()
             on.assertCountsEqualARecount(listId, 1, 0)
             Held(id, kind, told.value, toldWhenClassified.get())
@@ -804,12 +821,14 @@ class CountedRacesEmulatorTest {
     fun aReadBackAnsweredOnAClearedInstanceForTheSameUserClassifiesNothing() =
         shared { listId -> heldReadBack(listId, { check(phone2.session.clear()) }).nothing() }
 
-    // R3-01: only a denied read-back is an unreadable list; one that fails otherwise (no connection) says nothing.
+    // R3-01: only a denied read-back is an unreadable list. M2-322: one that fails otherwise (no connection) each time
+    // it is made says nothing of the list, so the change is told of as not saved, once.
     @Test
-    fun aReadBackThatFailsUnavailableClassifiesNothing() =
+    fun aTickWhoseReadBacksAllFailUnavailableIsToldOfAsNotSaved() =
         shared { listId ->
-            val offline = FirebaseFirestoreException("offline", FirebaseFirestoreException.Code.UNAVAILABLE)
-            heldReadBack(listId) { it.setException(offline) }.nothing()
+            val held = heldReadBack(listId, waitMs = WAIT_MS) { it.setException(unavailable()) }
+            val dropped = listOf(ItemDenial(listId, held.id, DeniedWrite.Rejected))
+            assertEquals(DeniedWrite.Rejected to dropped, held.kind to held.told)
         }
 
     @Test
@@ -818,6 +837,13 @@ class CountedRacesEmulatorTest {
             val held = heldReadBack(listId)
             // R1-02: told of at the first classification; the denied resend is told of after it (M2-79.1)
             assertEquals(DeniedWrite.Rejected to emptyList<ItemDenial>(), held.kind to held.toldWhenClassified)
+        }
+
+    // M2-322: also when that read is the second one, as the connection dropped during the first.
+    @Test
+    fun aReadBackMadeAgainAndDeniedAfterASignOutTellsOfNothing() =
+        shared { listId ->
+            heldReadBack(listId, { phone2.auth.signOut() }, failed = 1) { it.setException(denied()) }.nothing()
         }
 
     // S1-01, R1-02: a denied read-back is a lost list, told of for its user only, never for whoever signed in since.
@@ -834,6 +860,8 @@ class CountedRacesEmulatorTest {
             assertEquals(lost, held.toldWhenClassified) // told of before it is classified
             assertEquals(lost, held.told) // and once
         }
+
+    private fun unavailable() = FirebaseFirestoreException("offline", FirebaseFirestoreException.Code.UNAVAILABLE)
 
     private fun denied() = FirebaseFirestoreException("denied", FirebaseFirestoreException.Code.PERMISSION_DENIED)
 

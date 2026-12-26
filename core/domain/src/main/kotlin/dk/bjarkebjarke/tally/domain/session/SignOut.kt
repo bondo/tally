@@ -8,7 +8,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 /**
  * Sign out (AUTH-03; OQ-13, decided 2026-11-17; docs/milestones/M1.md, M1-14), in this order:
  * 1. online ([Connectivity]), wait at most [pendingWritesTimeoutMs] for the server to acknowledge every pending write.
- *    Whenever that wait does not complete (offline, timeout or a failed wait), ask first
+ *    A refusal is an answer too, so then wait, within the same time, till each refused change is checked and sent
+ *    again or given up (M2-323). Whenever a wait does not complete (offline, timeout or a failed wait), ask first
  *    ([SignOutResult.ConfirmUnsentChanges]): the write queue survives without any listener, so what listeners saw
  *    picks only the wording;
  * 2. and 3. [LocalUserData.clear]: Firestore `terminate`, then `clearPersistence`;
@@ -31,11 +32,13 @@ class SignOut(
     private val externalScope: CoroutineScope,
     private val pendingWritesTimeoutMs: Long = PENDING_WRITES_TIMEOUT_MS,
 ) {
-    /** "Sign out": steps 1 to 6, or the question when the pending writes were not all acknowledged in time. */
+    /** "Sign out": steps 1 to 6, or the question when not every change was saved, or given up, in time. */
     suspend operator fun invoke(): SignOutResult {
         val allSent =
             connectivity.isOnline() &&
-                withTimeoutOrNull(pendingWritesTimeoutMs) { userData.awaitPendingWrites() } == true
+                withTimeoutOrNull(pendingWritesTimeoutMs) {
+                    userData.awaitPendingWrites().also { if (it) userData.awaitRefusedChanges() }
+                } == true
         if (allSent) return discardingUnsentChanges()
         return SignOutResult.ConfirmUnsentChanges(userData.unsentChangesSeen())
     }
@@ -69,6 +72,12 @@ class SignOut(
 interface LocalUserData {
     /** Suspends until the server has acknowledged every write made before the call; false when the wait failed. */
     suspend fun awaitPendingWrites(): Boolean
+
+    /**
+     * Suspends until what follows each write's answer is done (M2-323): a change the server refused is checked there,
+     * then sent again and answered, or given up. Apart from [awaitPendingWrites], to which a refusal is an answer.
+     */
+    suspend fun awaitRefusedChanges()
 
     /** Whether an active listener's latest snapshot had a write not yet sent. Picks the question's wording only. */
     fun unsentChangesSeen(): Boolean

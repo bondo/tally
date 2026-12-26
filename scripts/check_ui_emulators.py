@@ -119,6 +119,11 @@ EXPECTED_PART = {
             "run": "python3 -I scripts/ui_halves.py ${{ matrix.outputs }}",
         },
         {
+            "name": "what the time of the app part went on (M2-260.1.2)",
+            "if": "steps.scope.outputs.emulator != 'skip' && matrix.part == 'app'",
+            "run": "python3 -I scripts/ui_halves.py --times ${{ matrix.outputs }}",
+        },
+        {
             "name": ":core:data coverage of this half (M2-260)",
             "if": "steps.scope.outputs.emulator != 'skip' && matrix.part != 'app'",
             "uses": "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9",

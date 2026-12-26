@@ -25,9 +25,9 @@ import kotlinx.coroutines.withTimeoutOrNull
 /**
  * [ProfileRepository] over Firestore (M1-39.1, M1-39.3): `users/{uid}.name` (P9) of the user Firebase Auth has signed
  * in, on [session]'s instance. [saveName] reads the doc from the phone's cache only and queues one set it never waits
- * for, so it returns offline too and never throws (the interface's rule, R2-01 of M1-136); a write the rules refuse is
- * undone on the phone and leaves the name step in place. [rename] needs a connection and waits for the server.
- * [savedName] follows the doc (M1-39.4).
+ * for (a new doc first asks about the account, with a time limit), so it returns offline too and never throws (the
+ * interface's rule, R2-01 of M1-136); a write the rules refuse is undone on the phone and leaves the name step in
+ * place. [rename] needs a connection and waits for the server. [savedName] follows the doc (M1-39.4).
  */
 class FirestoreProfileRepository(
     private val session: FirestoreSession,
@@ -45,6 +45,11 @@ class FirestoreProfileRepository(
      * is cached. After an offline first start with nothing cached (M1-39.5) the gate shows it over a doc the phone does
      * not know: one that holds a household refuses the write and the typed name is lost, and a stale `householdId` is
      * cleared before the self-heal raises its notice.
+     *
+     * A new doc can be one for an account deleted on another phone while this one showed the name step, and the rules
+     * take the write for as long as the token lives. So Firebase is asked about the account first, and nothing is
+     * written for one that is gone (M2-315.1). Still open: a save between the deletion's two steps, and one made with
+     * no connection.
      */
     override suspend fun saveName(name: String) {
         val uid = auth.currentUser?.uid ?: return
@@ -54,9 +59,14 @@ class FirestoreProfileRepository(
             } catch (expected: IllegalStateException) {
                 return // a terminated instance: a sign-out is under way, nothing to save for
             }
-        val fields = if (cached(doc)) UserPayloads.userName(name) else UserPayloads.newUser(name)
+        val fields =
+            when {
+                cached(doc) -> UserPayloads.userName(name)
+                auth.stillSignedInAfter { it.reload().await() } -> UserPayloads.newUser(name)
+                else -> null
+            }
         // queued locally; the server's answer is not awaited
-        started { doc.set(fields.toFirestore(), SetOptions.merge()) }
+        fields?.let { started { doc.set(it.toFirestore(), SetOptions.merge()) } }
     }
 
     /**

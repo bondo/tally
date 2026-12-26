@@ -1,11 +1,16 @@
 package dk.bjarkebjarke.tally.home
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.NameError
 import dk.bjarkebjarke.tally.domain.list.ListKind
@@ -51,7 +56,7 @@ class CreateListDialogTest {
         compose.onNodeWithText("Collection").assertIsNotSelected()
         compose.onNodeWithText("Items with a name, sorted by name").assertIsDisplayed()
         compose.onNodeWithText("Items with release and re-release year, sorted by year").assertIsDisplayed()
-        compose.onNodeWithText("The type cannot be changed later.").assertIsDisplayed()
+        compose.onNodeWithText("The type cannot be changed later.").performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -92,5 +97,16 @@ class CreateListDialogTest {
         compose.onNodeWithText("Typen kan ikke ændres senere.").assertExists()
         compose.onNodeWithText("Opret").assertIsDisplayed()
         compose.onNodeWithText("Annuller").assertIsDisplayed()
+    }
+
+    // trace: M2-314
+    @Test
+    @Config(qualifiers = "en")
+    fun theFieldsErrorForTalkBackIsTheReason() {
+        show(CreateListDraft("", ListKind.PLAIN, NameError.Empty))
+        compose
+            .onNode(
+                hasSetTextAction(),
+            ).assert(SemanticsMatcher.expectValue(SemanticsProperties.Error, "Enter a name"))
     }
 }

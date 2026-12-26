@@ -10,7 +10,7 @@ sealed interface ItemStep {
         val name: String,
     ) : ItemStep
 
-    /** Someone else changed the item, last seen as [name], since: nothing written, and the next tap goes on. */
+    /** The item, last seen as [name], was changed since, or my change refused: nothing written; the next goes on. */
     data class ChangedSince(
         val name: String,
     ) : ItemStep
@@ -21,10 +21,10 @@ sealed interface ItemStep {
     /** The list's `schemaVersion` is newer than this app knows (M2-80): nothing written. */
     data object ReadOnly : ItemStep
 
-    /** There is no such change. */
+    /** There is no such change, or only one made while the tap waited. */
     data object Nothing : ItemStep
 
-    /** Nobody is signed in, the list is not in the phone's copy, or the instance a sign-out terminated. */
+    /** Nobody is signed in, the copy has no such list or was terminated, or what follows a refused change took long. */
     data object Failed : ItemStep
 }
 
@@ -36,7 +36,7 @@ interface ItemSteps {
     /**
      * Takes back the newest change of [listId] that still stands, per field and never over what someone else wrote
      * since, written as [Items] writes such a change. Taps go one at a time, each on what the one before left. An edit
-     * goes back to the item as its sheet opened it.
+     * goes back to the item as its sheet opened it. A tap may wait a few seconds for what follows a refused change.
      */
     suspend fun undo(listId: String): ItemStep
 

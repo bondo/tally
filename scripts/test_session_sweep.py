@@ -10,13 +10,16 @@ import sys
 import unittest
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import trace_check  # noqa: E402  # justified: must follow the sys.path insert above
+
 ROOT = Path(__file__).resolve().parent.parent
 SWEEP = "agents/prompts/session-sweep.md"
 ROUTINE = "A routine result (status done, needs_owner none) sends no message: post the WORKER-RESULT on the PR and stop."
 
 
 def read(path):
-    return (ROOT / path).read_text(encoding="utf-8")
+    return trace_check.task_text(ROOT) if path == "docs/tasks.toml" else (ROOT / path).read_text(encoding="utf-8")
 
 
 def section(text, start, end):

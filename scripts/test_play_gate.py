@@ -26,6 +26,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ci_jobs  # noqa: E402  # justified: must follow the sys.path insert above
 import play_gate as g  # noqa: E402  # justified: must follow the sys.path insert above
+import trace_check  # noqa: E402  # justified: must follow the sys.path insert above
 import yaml_load  # noqa: E402  # justified: must follow the sys.path insert above
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -174,7 +175,7 @@ class Messages(unittest.TestCase):
         )
 
     def test_the_owner_todos_are_owner_rows_in_tasks_toml(self) -> None:
-        rows = {t["id"]: t for t in tomllib.loads((ROOT / "docs" / "tasks.toml").read_text(encoding="utf-8"))["task"]}
+        rows = {t["id"]: t for t in tomllib.loads(trace_check.task_text(ROOT))["task"]}
         for todo in sorted(set(TODO.values())):
             with self.subTest(todo=todo):
                 self.assertIn(todo, rows)

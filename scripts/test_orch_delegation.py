@@ -11,6 +11,9 @@ import sys
 import unittest
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import trace_check  # noqa: E402  # justified: must follow the sys.path insert above
+
 ROOT = Path(__file__).resolve().parent.parent
 ROLES = {  # role -> (prompt, models the role may use)
     "ci-red-check": ("agents/prompts/ci-red-check.md", ("haiku", "sonnet")),
@@ -211,7 +214,7 @@ class WiringTests(unittest.TestCase):
         self.assertIn("python3 -I scripts/test_orch_delegation.py", read(".github/workflows/ci.yml"))
 
     def test_the_task_row_is_there(self) -> None:
-        row = read("docs/tasks.toml").partition('id = "M1-255"')[2].partition("[[task]]")[0]
+        row = trace_check.task_text(ROOT).partition('id = "M1-255"')[2].partition("[[task]]")[0]
         self.assertIn('assignee = "implementer"', row)
         self.assertIn("Environment: tooling", row)
         self.assertIn("7778294128", row)

@@ -162,6 +162,28 @@ class JoinScreenTest {
         closed shouldBe 1
     }
 
+    // trace: M2-316
+    @Test
+    @Config(qualifiers = "en")
+    fun theLinkOfMyOwnHouseholdSaysIAmAMemberAndLeadsToTheLists() {
+        show(JoinUiState.OwnHousehold)
+        text("You are already a member of this household").assert(isHeading()).assert(announced)
+        text("Leave it first to join another.").assertDoesNotExist()
+        text("Join household").assertDoesNotExist()
+        text("Go to my lists").performClick()
+        closed shouldBe 1
+    }
+
+    // trace: M2-316
+    @Test
+    @Config(qualifiers = "da")
+    fun danishTheLinkOfMyOwnHouseholdSaysIAmAMember() {
+        show(JoinUiState.OwnHousehold)
+        text("Du er allerede medlem af denne husstand").assert(isHeading())
+        text("Forlad den først for at blive medlem af en anden.").assertDoesNotExist()
+        text("Gå til mine lister").assertExists()
+    }
+
     @Test
     @Config(qualifiers = "en")
     fun offlineReadOffersTryAgainAndAWayOut() {

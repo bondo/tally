@@ -20,7 +20,7 @@ import org.junit.Assert.assertTrue
 internal class LinkedPhone(
     val link: SlowLink,
     val session: FirestoreSession,
-    auth: FirebaseAuth,
+    val auth: FirebaseAuth,
 ) {
     val names = HouseholdsEmulatorFixture.MemoryNameStore()
     val households = FirestoreHouseholds(session, auth, names)

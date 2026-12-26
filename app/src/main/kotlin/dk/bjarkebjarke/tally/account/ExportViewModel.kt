@@ -1,5 +1,7 @@
 package dk.bjarkebjarke.tally.account
 
+import android.database.SQLException
+import android.os.OperationCanceledException
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -10,6 +12,7 @@ import dk.bjarkebjarke.tally.domain.export.ExportFile
 import dk.bjarkebjarke.tally.domain.export.ExportFormat
 import dk.bjarkebjarke.tally.domain.export.ExportOutcome
 import dk.bjarkebjarke.tally.domain.session.SessionState
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -35,8 +38,9 @@ data class ExportUiState(
 )
 
 /**
- * Account's "Export lists" (OQ-38, M2.md L17, M2-28): the choice, the server read, the picker's answer. A plain Back
- * keeps all of it; a sign-out drops it, so none of it reaches the next account (ADR 0005, M2-180.3).
+ * Account's "Export lists" (OQ-38, M2.md L17, M2-28): the choice, the server read, the picker's answer. Leaving
+ * Account keeps all of it (Back on the reading dialog cancels the read); a sign-out drops it, so none of it reaches
+ * the next account (ADR 0005, M2-180.3).
  */
 @HiltViewModel
 class ExportViewModel
@@ -71,7 +75,11 @@ class ExportViewModel
         /** The "Export lists" row: the JSON or CSV choice opens. Nothing happens while a read runs. */
         fun start() = state.update { if (it.working) it else it.copy(choosing = true, message = null) }
 
-        fun cancel() = state.update { it.copy(choosing = false) }
+        /** Cancel or Back, on the choice or on the read, which then stops: nothing is said and no picker opens. */
+        fun cancel() {
+            reading?.cancel()
+            state.update { it.copy(choosing = false, working = false, ready = null, message = null) }
+        }
 
         /** Reads the lists once (needs a connection); the file is then ready for the picker. */
         fun choose(format: ExportFormat) {
@@ -130,6 +138,7 @@ class ExportViewModel
             }
         }
 
+        /** A provider can also refuse the file with a runtime exception; each is named, so no other one is hidden. */
         private fun write(
             open: () -> OutputStream?,
             content: String,
@@ -138,6 +147,20 @@ class ExportViewModel
                 open()?.use { it.write(content.toByteArray(Charsets.UTF_8)) } != null
             } catch (expected: IOException) {
                 false
+            } catch (expected: SecurityException) {
+                false
+            } catch (expected: IllegalArgumentException) {
+                false
+            } catch (cancelled: CancellationException) {
+                throw cancelled // on the JVM an IllegalStateException
+            } catch (expected: IllegalStateException) {
+                false
+            } catch (expected: UnsupportedOperationException) {
+                false
+            } catch (expected: SQLException) {
+                false
+            } catch (expected: OperationCanceledException) {
+                false // the provider's own cancel, not a coroutine's
             }
 
         fun messageShown() = state.update { it.copy(message = null) }

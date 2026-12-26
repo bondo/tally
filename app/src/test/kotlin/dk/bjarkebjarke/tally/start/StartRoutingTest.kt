@@ -95,7 +95,7 @@ class StartRoutingTest {
                 LaterGates(email, name, notices, AndroidSectionTracer),
                 applicationScope,
                 ResumeDeletion(idleDeleteAccount(), FakeAccountProfiles()),
-                StartListDeletes(FakeLists("me"), noPrune(), applicationScope),
+                StartListDeletes(FakeLists("me"), noPrune(), noneLost(), applicationScope),
             )
         compose.setContent { TallyAppNoOps(viewModel) }
         return viewModel
@@ -203,6 +203,20 @@ class StartRoutingTest {
         session.signedIn = true
         email.isVerified = false
         val viewModel = start()
+        compose.onNodeWithText(text(R.string.verify_title)).assertExists()
+        compose.onNodeWithText(home).assertDoesNotExist()
+        viewModel.uiState.value shouldBe StartUiState.Ready(StartStep.VerifyEmail)
+    }
+
+    // trace: M2-342 AUTH-06.6
+    // A start with an expired token can draw the home before the new token says that the email is not verified.
+    @Test
+    fun anEmailThatTurnsOutNotVerifiedLeavesTheHomeForTheVerifyStep() {
+        session.signedIn = true
+        val viewModel = start()
+        compose.onNodeWithText(home).assertExists()
+        email.isVerified = false
+        compose.waitForIdle()
         compose.onNodeWithText(text(R.string.verify_title)).assertExists()
         compose.onNodeWithText(home).assertDoesNotExist()
         viewModel.uiState.value shouldBe StartUiState.Ready(StartStep.VerifyEmail)

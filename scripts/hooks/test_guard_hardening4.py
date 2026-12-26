@@ -100,8 +100,13 @@ class Round4(Base):
         self.allow(["rm notes.md"])
 
     def test_r4_11_an_empty_field_at_a_leading_ifs_character_joins_the_text_before_it(self) -> None:
-        self.deny(["IFS=,; A=,core.hooksPath=/x; git -c$A commit -m x", "IFS=,; A=,alias.st=push; git -c$A st --force origin work",
-                   'E=; M="a -- b"; git commit -m "$M"$E$(git branch --show-current) --no-verify'])
+        self.deny(
+            [
+                "IFS=,; A=,core.hooksPath=/x; git -c$A commit -m x",
+                "IFS=,; A=,alias.st=push; git -c$A st --force origin work",
+                'E=; M="a -- b"; git commit -m "$M"$E$(git branch --show-current) --no-verify',
+            ]
+        )
         self.allow(["IFS=,; A=,b; echo x$A"])
 
     def test_r4_11_the_splitter_gives_the_fields_bash_gives(self) -> None:
@@ -123,8 +128,13 @@ class Round4(Base):
                 self.assertEqual(pretooluse_guard.expand_fields(w, {"cwd": self.d, "vars": {"A": val}, "ifs": ifs}), want)  # type: ignore[no-untyped-call]  # justified: pretooluse_guard is not typed yet
 
     def test_r4_13_a_nameref_without_a_literal_target_is_denied(self) -> None:
-        self.deny([f'declare -n R; R=GIT_CONFIG_PARAMETERS; export R="{P}"; git commit -m x', "declare -n R; R=IFS; R=_; P=--force_origin_work; git push $P",
-                   f'declare -n R=$X; export R="{P}"; git commit -m x'])
+        self.deny(
+            [
+                f'declare -n R; R=GIT_CONFIG_PARAMETERS; export R="{P}"; git commit -m x',
+                "declare -n R; R=IFS; R=_; P=--force_origin_work; git push $P",
+                f'declare -n R=$X; export R="{P}"; git commit -m x',
+            ]
+        )
         self.allow(["declare -n r=x; git status"])
 
     def test_r4_14_ifs_set_by_let_arithmetic_a_default_expansion_a_name_variable_or_a_late_for_loop(self) -> None:
@@ -142,9 +152,19 @@ class Round4(Base):
         )
 
     def test_r4_15_unset_ifs_export_ifs_and_a_message_that_names_ifs_are_allowed(self) -> None:
-        self.allow(["unset IFS; git status", "IFS=,; set -- a,b; unset IFS; git status", "unset IFS; git commit -m x", "export IFS; git status",
-                    "printf 'the IFS\\n'; git status", "unset IFS; D=docs; ls $D", "OLDIFS=$IFS; IFS=,; IFS=$OLDIFS; git status", "unset -v IFS; git status",
-                    "readonly IFS; git status"])
+        self.allow(
+            [
+                "unset IFS; git status",
+                "IFS=,; set -- a,b; unset IFS; git status",
+                "unset IFS; git commit -m x",
+                "export IFS; git status",
+                "printf 'the IFS\\n'; git status",
+                "unset IFS; D=docs; ls $D",
+                "OLDIFS=$IFS; IFS=,; IFS=$OLDIFS; git status",
+                "unset -v IFS; git status",
+                "readonly IFS; git status",
+            ]
+        )
         self.deny(["IFS=_; unset IFS; P='--force origin'; git push $P work"])  # unset gives the default IFS, which splits on blanks
         self.deny(["IFS=_; unset -f IFS; P=--force_origin_work; git push $P", "IFS=_; declare IFS; P=--force_origin_work; git push $P"])
 
@@ -154,7 +174,7 @@ class Round4(Base):
         self.deny([f"IFS=_; D=_--_; P=_--no-verify; git commit -m x {q}$P" for q in quoted])
         self.deny(
             [
-                "Q=; P=\" --no-verify\"; git commit -m 'x'$P\"$Q\"",
+                'Q=; P=" --no-verify"; git commit -m \'x\'$P"$Q"',
                 "X=x; P='--force work'; git push origin \"$X\" $P",
                 'env -S"`echo git push` --force origin work"',
                 "watch echo `printf '%s' 'x; git push --force origin work'`",
@@ -245,8 +265,12 @@ class Round4(Base):
 
     def test_r5_04_a_nameref_target_built_from_a_substitution_is_denied_without_the_ifs_rule(self) -> None:
         # git run by another program (gh pr create pushes) reads the exported GIT_CONFIG_PARAMETERS, so the R4-13 deny matters by itself
-        self.deny([f'X=$(echo GIT_CONFIG_PARAMETERS); declare -n R=$X; export R="{P}"; gh pr create --fill',
-                   f'declare -n R=`echo GIT_CONFIG_PARAMETERS`; export R="{P}"; gh pr create --fill'])
+        self.deny(
+            [
+                f'X=$(echo GIT_CONFIG_PARAMETERS); declare -n R=$X; export R="{P}"; gh pr create --fill',
+                f'declare -n R=`echo GIT_CONFIG_PARAMETERS`; export R="{P}"; gh pr create --fill',
+            ]
+        )
 
     def test_r4_14_arithmetic_naming_ifs_select_time_and_function_loops(self) -> None:
         self.deny(
@@ -264,13 +288,21 @@ class Round4(Base):
 
     def test_witnesses_of_round_5_s_mutants(self) -> None:
         # main's option tables in the floor pass: an option that takes a value there hides the next word, as on main (bash runs no git here)
-        opts = {"sudo": "-u -g -h -p -C -U -r -t -D -R --user --group --host", "ionice": "-c -n -p", "watch": "-n",
-                "xargs": "-I -n -P -d -E -L -s -a -R -S --arg-file"}
+        opts = {
+            "sudo": "-u -g -h -p -C -U -r -t -D -R --user --group --host",
+            "ionice": "-c -n -p",
+            "watch": "-n",
+            "xargs": "-I -n -P -d -E -L -s -a -R -S --arg-file",
+        }
         self.allow([f"{w} {o} git push --force origin work" for w, os_ in opts.items() for o in os_.split()])
         self.allow(["env -S", "(( MYIFS = 1 )); git status", "(( IFSX = 1 )); git status"])
-        self.deny(["sudo -T git push --force origin work",  # -T takes no value in main's table, so main reads git as the program
-                   "env -S $'git status\\ngit push --force origin work'",  # main checks the -S string as a command line
-                   "(( IFS = 1 )); false && IFS=' '; P=--force1origin1work; git push $P"])  # bash: [--force][origin][work]
+        self.deny(
+            [
+                "sudo -T git push --force origin work",  # -T takes no value in main's table, so main reads git as the program
+                "env -S $'git status\\ngit push --force origin work'",  # main checks the -S string as a command line
+                "(( IFS = 1 )); false && IFS=' '; P=--force1origin1work; git push $P",
+            ]
+        )  # bash: [--force][origin][work]
 
     def test_r6_01_witnesses_of_round_6_s_surviving_mutants(self) -> None:
         # main and head deny each; bash or the tool runs a force push (prlimit runs its arguments, -t/-d take no value, xargs -in is -i n)
@@ -285,8 +317,13 @@ class Round4(Base):
             ]
         )
         # floor pins: main denies these, so the floor keeps them denied although the tools run no force push
-        self.deny(["watch git push '#' --force origin work", "xargs --max-args git push --force origin work",
-                   "env --split-string $'git status\\ngit push --force origin work'"])
+        self.deny(
+            [
+                "watch git push '#' --force origin work",
+                "xargs --max-args git push --force origin work",
+                "env --split-string $'git status\\ngit push --force origin work'",
+            ]
+        )
         self.allow(["( x; (( IFS = 1 )) ); git status"])  # the (( IFS rule runs in the model only
 
     def test_the_floor_keeps_main_s_denials_that_the_model_alone_would_allow(self) -> None:

@@ -22,11 +22,15 @@ import dk.bjarkebjarke.tally.domain.list.GivenBack
 import dk.bjarkebjarke.tally.domain.list.ItemBatch
 import dk.bjarkebjarke.tally.domain.list.ItemChange
 import dk.bjarkebjarke.tally.domain.list.ItemDenial
+import dk.bjarkebjarke.tally.domain.list.ItemField
 import dk.bjarkebjarke.tally.domain.list.ItemWrite
+import dk.bjarkebjarke.tally.domain.list.KeptLists
 import dk.bjarkebjarke.tally.domain.list.LaterChanges
 import dk.bjarkebjarke.tally.domain.list.ListDenial
+import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListSchema
 import dk.bjarkebjarke.tally.domain.list.OpenHistory
+import dk.bjarkebjarke.tally.domain.list.RefusedStep
 import dk.bjarkebjarke.tally.domain.list.ServerView
 import dk.bjarkebjarke.tally.domain.list.UndoAdder
 import dk.bjarkebjarke.tally.domain.list.UpdateDenial
@@ -42,7 +46,7 @@ internal typealias CommitGate = (ItemBatch) -> Task<Unit>?
 
 /**
  * [ItemCommits]' test seams: the server's state after a denial ([readBack]), a commit's answer held ([gate]), how long
- * a give-back waits for its check of the list ([checkSeconds]).
+ * a give-back waits for its check of the list, and a tap on Undo for what follows a refused change ([checkSeconds]).
  */
 internal class CommitSeams(
     val readBack: ReadBack? = null,
@@ -52,12 +56,14 @@ internal class CommitSeams(
 
 /**
  * What goes with a write: [was], as [Wanted.was], and its note [id] in the [history] of its open list, if any, which is
- * told when the write failed, also when it is then sent again, and of that (M3-04.2).
+ * told when the write failed, also when it is then sent again, and of that (M3-04.2). [step]: the Undo or Redo that it
+ * is, if its denial is to be told of as such: when it deletes the item (M3-26).
  */
 internal class Noted(
     val was: Instant?,
     private val history: OpenHistory? = null,
     private val id: String = "",
+    val step: RefusedStep? = null,
 ) {
     /** It was queued for the [time]th time, the first time 1. */
     fun queued(time: Int) {
@@ -68,8 +74,25 @@ internal class Noted(
         if (!landed) history?.denied(id)
     }
 
+    /**
+     * It was denied, and what follows is not known till [checked]: the server is read, or it is held behind its item's
+     * or its list's denied create. An Undo waits for that (M2-321, M2-321.1).
+     */
+    fun checking() {
+        history?.waits?.checking(id)
+    }
+
+    fun checked() {
+        history?.waits?.checked(id)
+    }
+
     fun refused(kind: DeniedWrite) {
         if (kind == DeniedWrite.ListFull) history?.denied(id, full = true)
+    }
+
+    /** The user is told that it is lost, so not once more by the next tap on Undo or Redo. */
+    fun told() {
+        if (step != null) history?.denied(id, stepped = true)
     }
 }
 
@@ -84,19 +107,22 @@ internal class Noted(
  * the ticks and edits queued before are answered. #1137: a denied write whose read-back finds the list read-only for
  * this app (LIST-01.8) is not resent and gives nothing back; what is dropped so is told of. #1326, #1327: a give-back
  * that comes later than such a read-back reads the list again first ([checkedBack]). M2-128.4.1: whatever is denied
- * while this client's create of its list is denied is held first ([DeniedLists], [HeldChange]). Only while the process
- * lives: a write queued before a restart is resent by Firestore, unseen here, and checked at the next start (M2-213):
- * the session's record holds it till it landed or what follows its denial is done. [classified], [seams]: the tests'
- * seams.
+ * while this client's create of its list is denied is held first ([DeniedLists], [HeldChange]). M2-128.4.2.2.1: the
+ * session's [KeptLists] is told of every change and of its end. Only while the process lives: a write queued before a
+ * restart is resent by Firestore, unseen here, and checked at the next start (M2-213): the session's record holds it
+ * till it landed or what follows its denial is done. [classified], [seams]: the tests' seams.
  */
 internal class ItemCommits(
     private val session: FirestoreSession,
     private val auth: FirebaseAuth,
     private val classified: (DeniedWrite) -> Unit,
-    private val seams: CommitSeams = CommitSeams(),
+    val seams: CommitSeams = CommitSeams(),
 ) {
-    private val record = ChangeRecord()
-    private val creates = DeniedCreates<Sent>()
+    val record = ChangeRecord()
+    private val creates = DeniedCreates<Sent> { it.noted.checked() }
+
+    /** Whether the item of a list, by their ids, waits for its add ([DeniedCreates.waiting]). */
+    val waiting: (String, String) -> Boolean = creates::waiting
 
     /**
      * The item write of [batch] on its item with [fields], stamped by [uid], and, when it counts something, the list's
@@ -112,6 +138,7 @@ internal class ItemCommits(
     ) {
         val number = record.note(listId, batch.change)
         session.deniedLists.changed(number)
+        session.keptLists.changed(listId, number, batch.change, itemOf(batch.change, fields, uid))
         when (batch.write) {
             ItemWrite.Create -> creates.sent(listId, batch.change.itemId, number)
             ItemWrite.Update -> creates.updateSent(listId, number, batch.change)
@@ -142,8 +169,9 @@ internal class ItemCommits(
         sent.entry = session.queued?.queued(sent.listId, batch.change.itemId, Wanted.by(batch.change, sent.noted.was))
         sent.noted.queued(sent.sends)
         val gate = seams.gate?.invoke(batch)
-        (gate?.continueWithTask { commit } ?: commit).addOnCompleteListener { done ->
+        session.awaitedAtSignOut(gate?.continueWithTask { commit } ?: commit) { done ->
             sent.noted.answered(done.isSuccessful)
+            if (done.isSuccessful) session.keptLists.settled(sent.listId, sent.number, landed = true)
             if (done.isSuccessful && batch.write == ItemWrite.Delete) session.followed(sent.entry)
             when {
                 done.isSuccessful -> (batch.change as? ItemChange.Create)?.let { back(sent, db, it.have) }
@@ -167,7 +195,10 @@ internal class ItemCommits(
                 override fun back(landed: Boolean) = follow(sent, db, landed)
 
                 override fun lost() = lostWithList(sent, db)
+
+                override fun dropped() = sent.noted.checked()
             }
+        sent.noted.checking()
         when (session.deniedLists.changeDenied(sent.listId, sent.number, held)) {
             ListDenial.Held -> Unit
             ListDenial.Lost -> held.lost()
@@ -195,7 +226,8 @@ internal class ItemCommits(
     /**
      * [sent], denied: the server's state read and classified with this client's later change of its item, then what
      * [CountedWrites.after] says: a Show is told of ([FirestoreSession.told]) before it is [classified]. A denied read
-     * is a list this client cannot read. Nothing unless [follows] says so. M2-20.4.1: a create's denial is noted first;
+     * is a list this client cannot read; one that fails otherwise (no connection) is made again, and when it is never
+     * answered, the change is told of as not saved ([readBack], M2-322). M2-20.4.1: a create's denial is noted first;
      * a held tick or edit is not read back ([DeniedCreates.updateDenied]). M2-128.4.1: nor is anything on a new list
      * that just [landed], known to be empty: each read-back is a transaction on the one list doc that the resends keep
      * changing, and most items of a long list were lost, unseen (R1-03 of #1393).
@@ -227,50 +259,55 @@ internal class ItemCommits(
             }
         if (landed) {
             if (session.current(auth, sent.uid, db)) classified(answer(sent, NEW_LIST, db, quiet)) else lost(sent)
-            return
+            return sent.noted.checked()
         }
         val readBack = seams.readBack ?: session::serverView
-        started { readBack(db, sent.listId, itemId) }.addOnCompleteListener { read ->
-            if (session.follows(read, auth, sent.uid, db)) {
-                val server = if (read.isSuccessful) read.result else ServerView.Unreadable
-                classified(answer(sent, server, db, quiet))
-            } else {
+        session.readBack(auth, sent.uid, db, { readBack(db, sent.listId, itemId) }) { read, late ->
+            if (read == null) {
                 lost(sent)
+            } else {
+                classified(answer(sent, seen(read, quiet), db, quiet, sent.batch.change.takeIf { late }))
             }
+            sent.noted.checked() // once it was sent again: a tap that waits may go on in place
         }
     }
 
     /**
      * [sent], denied, classified on [server] and followed as [CountedWrites.after] says; an ItemRemoved is not told of
-     * when [quiet]. A denied create whose item is there (Benign) is found ([DeniedCreates.found]): it gives back what
-     * it held at once, or once the ticks and edits it waits for are answered, or, on a list read-only for this app,
-     * drops it; one not resent is [lost]. What is followed so leaves the record, a resend having its own entry;
-     * not one not told of as its add was lost: that add, once told of, takes it along.
+     * when [quiet]. The delete of an Undo or Redo ([Noted.step]) is told of, not sent again (M3-26). A denied create
+     * whose item is there (Benign) is found ([DeniedCreates.found]): it gives back what it held at once, or once the
+     * ticks and edits it waits for are answered, or, on a list read-only for this app, drops it; one not resent is
+     * [lost]. What is followed so leaves the record, a resend having its own entry.
      */
     private fun answer(
         sent: Sent,
         server: ServerView,
         db: FirebaseFirestore,
         quiet: Boolean,
+        late: ItemChange? = null,
     ): DeniedWrite {
         val itemId = sent.batch.change.itemId
         val later = record.after(sent.listId, itemId, sent.number)
         val kind = CountedWrites.classify(sent.batch, server, later)
         sent.noted.refused(kind)
         val readable = server as? ServerView.Readable
+        val step = sent.noted.step
         val resent =
-            when (CountedWrites.after(kind, sent.sends, readable?.editable == true)) {
+            when (CountedWrites.after(kind, sent.sends, readable?.editable == true, late, step != null)) {
                 AfterDenial.Drop -> {
                     false
                 }
 
                 AfterDenial.Show -> {
+                    sent.noted.told()
                     if (!quiet ||
                         kind != DeniedWrite.ItemRemoved
                     ) {
-                        session.told.tryEmit(ItemDenial(sent.listId, itemId, kind))
+                        val stale = step.takeIf { kind == DeniedWrite.Stale }
+                        session.told.tryEmit(ItemDenial(sent.listId, itemId, kind, stale))
                     }
-                    session.queued?.takeIf { sent.batch.write == ItemWrite.Create }?.dropped(sent.listId, itemId)
+                    val lost = session.queued?.takeIf { sent.batch.write == ItemWrite.Create }
+                    lost?.refused(sent.listId, itemId)?.invoke() // at once, not after its message, until M2-213.4
                     false
                 }
 
@@ -278,12 +315,13 @@ internal class ItemCommits(
                     readable?.let { resend(sent, it.have, later) } ?: false
                 }
             }
+        session.keptLists.denied(sent.listId, sent.number, sent.batch.change, kind.takeUnless { resent })
         when {
             sent.batch.write != ItemWrite.Create || resent -> Unit
             kind != DeniedWrite.Benign || readable == null -> lost(sent)
             else -> back(sent, db, readable.have, readable.editable)
         }
-        session.followed(sent.entry.takeUnless { quiet && kind == DeniedWrite.ItemRemoved })
+        session.followed(sent.entry)
         return kind
     }
 
@@ -332,7 +370,7 @@ internal class ItemCommits(
         val backs = listOf(GivenBack(have, held))
         if (editable == null) return checkedBack(create, db, backs, create.entry)
         giveBack(create, db, backs, editable)
-        held.forEach { (sent, _) -> session.followed(sent.entry) }
+        held.forEach { (sent, _) -> sent.followed(session) }
     }
 
     /**
@@ -342,7 +380,8 @@ internal class ItemCommits(
      * undo another phone's. When the read fails or takes over [CHECK_SECONDS] (no connection) the phone's copy of the
      * list decides, as for any change made offline, and such a tick may be told of; with no copy, or on a list being
      * deleted, they are sent, and the denial tells of the lost list. Till then they are in memory only, as while held:
-     * not shown, not queued, nor seen by a sign-out, but still in the record, as is [own], the entry of [by] if landed.
+     * not shown, not queued, but waited for by a sign-out (M2-323) and still in the record, as is [own], the entry of
+     * [by] if landed.
      */
     private fun checkedBack(
         by: Sent,
@@ -350,15 +389,22 @@ internal class ItemCommits(
         backs: List<GivenBack<Sent>>,
         own: String? = null,
     ) {
-        val entries = backs.flatMap { it.changes }.map { (sent, _) -> sent.entry } + own
+        val followed = {
+            backs.flatMap { it.changes }.forEach { (sent, _) -> sent.followed(session) }
+            session.followed(own)
+        }
         val due = CountedWrites.replayed(backs).map { (sent, _) -> sent }
-        if (due.isEmpty() || !session.current(auth, by.uid, db)) return entries.forEach(session::followed)
+        session.keptLists.leftOut(
+            by.listId,
+            backs.flatMap { it.changes }.map { it.first.number },
+            due.map { it.number },
+        )
+        if (due.isEmpty() || !session.current(auth, by.uid, db)) return followed()
         val readBack = seams.readBack ?: session::serverView
         val check = started { readBack(db, by.listId, by.batch.change.itemId) }
         var now = backs
-        Tasks
-            .withTimeout(check, seams.checkSeconds, TimeUnit.SECONDS)
-            .continueWithTask { read ->
+        val editable =
+            Tasks.withTimeout(check, seams.checkSeconds, TimeUnit.SECONDS).continueWithTask { read ->
                 if (read.isSuccessful) {
                     val server = read.result as? ServerView.Readable
                     server?.have?.let { have ->
@@ -369,10 +415,11 @@ internal class ItemCommits(
                     started { session.list(by.listId).get(Source.CACHE) }
                         .continueWith { !it.isSuccessful || ListSchema.editable(ListDocs.schemaVersion(it.result)) }
                 }
-            }.addOnCompleteListener {
-                giveBack(by, db, now, editable = it.result)
-                entries.forEach(session::followed) // each queued again has an entry of its own
             }
+        session.awaitedAtSignOut(editable) {
+            giveBack(by, db, now, editable = it.result)
+            followed() // each queued again has an entry of its own
+        }
     }
 
     /**
@@ -391,6 +438,11 @@ internal class ItemCommits(
     ) {
         val (listId, itemId) = by.listId to by.batch.change.itemId
         val planned = CountedWrites.replayed(backs) { record.after(listId, itemId, it.number) }
+        session.keptLists.leftOut(
+            listId,
+            backs.flatMap { it.changes }.map { it.first.number },
+            planned.map { it.first.number },
+        )
         if (planned.isEmpty() || !session.current(auth, by.uid, db)) return
         planned.forEach { (sent, batch) ->
             val edit = batch.change as? ItemChange.Edit
@@ -398,15 +450,18 @@ internal class ItemCommits(
                 edit?.fields?.map { it.key }?.let { keys -> sent.fields.filterKeys { it in keys } } ?: sent.fields
             if (!editable) {
                 session.told.tryEmit(ItemDenial(listId, itemId, DeniedWrite.Rejected))
+                lost(sent)
             } else if (!queued { queue(sent.copy(batch = batch, fields = fields, sends = sent.sends + 1)) }) {
                 return
             }
         }
     }
 
-    /** [sent], when a create: it will not be sent again and its item is not there by it, so what it held is dropped. */
+    /** [sent] will not be sent again; when a create, its item is not there by it, so what it held is dropped. */
     private fun lost(sent: Sent) {
+        session.keptLists.lost(sent.listId, sent.number, sent.batch.change)
         if (sent.batch.write == ItemWrite.Create) creates.gone(sent.listId, sent.batch.change.itemId, sent.number)
+        sent.noted.checked()
     }
 
     /** One batch as queued: its change's [number] in the [record] and how often it was sent, the first time 1. */
@@ -420,28 +475,83 @@ internal class ItemCommits(
         val noted: Noted,
     ) {
         var entry: String? = null // in the session's record, once queued; a copy sent again gets its own
+
+        /** It was held and is sent again or left out now: it leaves the record, and no Undo waits for it. */
+        fun followed(session: FirestoreSession) {
+            session.followed(entry)
+            noted.checked()
+        }
     }
 }
 
 /**
- * Whether [ItemCommits] and [ListCommits] follow the denial of a write [uid] made on [db], once [read], the read-back
- * after it, is answered. Not when another user signed in or a sign-out came between (the instance of the read is no
- * longer the session's), nor when the read failed otherwise than denied (no connection): there is nothing to classify
- * on, and the listener shows the server's state.
+ * Whether [read], made for [uid] on [db], says what the server holds: it was [answered], and no other user signed in
+ * nor did a sign-out come between (the instance of the read is no longer the session's).
  */
 internal fun FirestoreSession.follows(
     read: Task<*>,
     auth: FirebaseAuth,
     uid: String,
     db: FirebaseFirestore,
-): Boolean = (read.isSuccessful || read.exception.isDenial()) && current(auth, uid, db)
+): Boolean = read.answered() && current(auth, uid, db)
 
 /** Whether [uid] is still signed in, on the same instance [db]: no sign-out came between. */
-private fun FirestoreSession.current(
+internal fun FirestoreSession.current(
     auth: FirebaseAuth,
     uid: String,
     db: FirebaseFirestore,
 ): Boolean = auth.currentUser?.uid == uid && holds(db)
+
+/** The item of [change] as [KeptLists.changed] takes it: with what [fields], the write's, set; [uid] made it now. */
+private fun itemOf(
+    change: ItemChange,
+    fields: Map<String, Any?>,
+    uid: String,
+): ListItem {
+    val now = Instant.now()
+    return ListItem(
+        id = change.itemId,
+        name = (fields[ItemField.Name.key] as? String).orEmpty(),
+        have = fields[HAVE] == true,
+        releaseYear = fields[ItemField.ReleaseYear.key] as? Int,
+        reReleaseYear = fields[ItemField.ReReleaseYear.key] as? Int,
+        createdBy = fields[CREATED_BY] as? String,
+        createdAt = fields[CREATED_AT] as? Instant ?: now,
+        updatedAt = now,
+        updatedBy = uid,
+    )
+}
+
+/** Tells [KeptLists] of the end of [change], numbered [number] and denied as [kind]; null: it is sent again. */
+private fun KeptLists.denied(
+    listId: String,
+    number: Long,
+    change: ItemChange,
+    kind: DeniedWrite?,
+) = when (kind) {
+    null -> Unit
+    DeniedWrite.Benign, DeniedWrite.Superseded -> settled(listId, number, landed = false)
+    else -> lost(listId, number, change)
+}
+
+/** Tells [KeptLists] that the changes numbered [held], but for [due], are not needed. */
+private fun KeptLists.leftOut(
+    listId: String,
+    held: List<Long>,
+    due: List<Long>,
+) = (held - due.toSet()).forEach { settled(listId, it, landed = false) }
+
+/** What the last [read]-back says; [quiet]: the add before it was lost, so when unanswered its item is not there. */
+private fun seen(
+    read: Task<ServerView>,
+    quiet: Boolean,
+): ServerView =
+    when {
+        read.isSuccessful -> read.result
+        read.exception.isDenial() -> ServerView.Unreadable
+        quiet -> NEW_LIST
+        else -> ServerView.Unanswered
+    }
 
 /** Whether [write] queued; false on the instance a sign-out terminated (nothing in it suspends). */
 private inline fun queued(write: () -> Unit): Boolean =
@@ -451,6 +561,9 @@ private inline fun queued(write: () -> Unit): Boolean =
     } catch (expected: IllegalStateException) {
         false
     }
+
+/** Whether the server answered [this] read, with a denial too; not when it failed otherwise (no connection). */
+internal fun Task<*>.answered() = isSuccessful || exception.isDenial()
 
 internal fun Exception?.isDenial() = this is FirebaseFirestoreException && code == Code.PERMISSION_DENIED
 

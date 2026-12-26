@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithText
 import dk.bjarkebjarke.tally.HomeScreenNoOps
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.ListValidation
+import dk.bjarkebjarke.tally.domain.list.RefusedStep
 import dk.bjarkebjarke.tally.openlist.HomeNotice
 import dk.bjarkebjarke.tally.openlist.OpenListNotice
 import io.kotest.matchers.shouldBe
@@ -25,6 +26,7 @@ import org.robolectric.annotation.Config
 // trace: M2-33 SYNC-02.4 SYNC-02.5
 // trace: M2-128.1 SYNC-02.4 SYNC-02.5 SYNC-02.6
 // trace: M2-266 SYNC-02.3
+// trace: M3-26 ITEM-06.3
 
 /** M2-33: the home says why the open list was left, once; M2-128: and which changes were lost on lists not open. */
 @RunWith(RobolectricTestRunner::class)
@@ -85,6 +87,22 @@ class HomeListGoneMessageTest {
         compose.onNodeWithText("2 ændringer kunne ikke gemmes").assertIsDisplayed()
     }
 
+    // trace: M2-213 SYNC-02.7
+    @Test
+    @Config(qualifiers = "en")
+    fun changesLostOverARestartAreToldInOneGeneralMessageInEnglish() {
+        show(OpenListNotice.ChangesLost)
+        compose.onNodeWithText("Some changes could not be saved").assertIsDisplayed()
+        compose.onNodeWithText("Undo").assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "da")
+    fun changesLostOverARestartAreToldInOneGeneralMessageInDanish() {
+        show(OpenListNotice.ChangesLost)
+        compose.onNodeWithText("Nogle ændringer kunne ikke gemmes").assertIsDisplayed()
+    }
+
     /** The message is on screen and TalkBack is told of it: it sits in a live region. */
     private fun said(text: String) {
         compose.onNodeWithText(text).assertIsDisplayed()
@@ -117,6 +135,44 @@ class HomeListGoneMessageTest {
     fun aFullListIsNamedInDanish() {
         show(OpenListNotice.NamedListFull("Indkøb"))
         said("Indkøb er fuld")
+    }
+
+    private fun counted(
+        list: String,
+        one: String,
+        many: String,
+    ) {
+        var notice by mutableStateOf(HomeNotice(OpenListNotice.MoreItemsRemoved(1, list)) {})
+        compose.setContent { TallyTheme(false) { HomeScreenNoOps(notice = notice) } }
+        said(one)
+        notice = HomeNotice(OpenListNotice.MoreItemsRemoved(12, list)) {}
+        said(many)
+    }
+
+    // trace: M2-370 SYNC-02.3
+    @Test
+    @Config(qualifiers = "en")
+    fun moreRemovedItemsAreCountedInEnglish() =
+        counted("Groceries", "1 more item was removed from Groceries", "12 more items were removed from Groceries")
+
+    // trace: M2-370 SYNC-02.3
+    @Test
+    @Config(qualifiers = "da")
+    fun moreRemovedItemsAreCountedInDanish() =
+        counted("Indkøb", "1 anden ting er fjernet fra Indkøb", "12 andre ting er fjernet fra Indkøb")
+
+    @Test
+    @Config(qualifiers = "en")
+    fun aRefusedUndoIsToldInEnglish() {
+        show(OpenListNotice.NotStepped(RefusedStep("Milk", redo = false)))
+        said("Not undone: someone else changed “Milk”")
+    }
+
+    @Test
+    @Config(qualifiers = "da")
+    fun aRefusedRedoIsToldInDanish() {
+        show(OpenListNotice.NotStepped(RefusedStep("Mælk", redo = true)))
+        said("Ikke gentaget: en anden har ændret »Mælk«")
     }
 
     @Test

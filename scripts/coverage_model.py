@@ -57,8 +57,7 @@ def flow_stories(root: Path) -> list[str]:
 
 
 def rows_of(root: Path) -> list[dict[str, Any]]:
-    path = root / trace.TASKS
-    raw = tomllib.loads(path.read_text(encoding="utf-8")).get("task", []) if path.is_file() else []
+    raw = tomllib.loads(trace.task_text(root)).get("task", []) if (root / trace.TASKS).is_file() else []
     return [t for t in raw if isinstance(t.get("id"), str)]
 
 

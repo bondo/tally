@@ -20,6 +20,7 @@ PROCESS_DOCS = (
     "docs/ORCHESTRATION.md",
     "docs/orchestrator-state.md",
     "docs/tasks.toml",
+    "docs/tasks-done/",  # M2-303.1.2: the finished rows
     "docs/FOLLOW-UPS.md",
     "scripts/tasks.py",
 )

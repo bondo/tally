@@ -105,7 +105,7 @@ object EmulatorRest {
     }
 
     /**
-     * As [seedDocument], with typed [fields]: a String, Boolean, Long or Int, a [Date] (a timestamp) or null. Any other
+     * As [seedDocument], with typed [fields]: a String, Boolean, Long, Int, [Date], [List] of these or null. Any other
      * type fails the test, so a seeded shape never holds a value this helper guessed at.
      */
     fun seedFields(
@@ -132,6 +132,7 @@ object EmulatorRest {
             is Int -> JSONObject().put("integerValue", value.toString())
             is Long -> JSONObject().put("integerValue", value.toString())
             is Date -> JSONObject().put("timestampValue", timestamp(value))
+            is List<*> -> arrayOfTyped(value.map(::typed))
             else -> error("Cannot seed a ${value::class.java.simpleName}")
         }
 
@@ -276,3 +277,6 @@ private fun prepare(
     connection.doOutput = hasBody
     return connection
 }
+
+private fun arrayOfTyped(values: List<JSONObject>) =
+    JSONObject().put("arrayValue", JSONObject().put("values", JSONArray(values)))

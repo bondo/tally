@@ -14,6 +14,9 @@ class FirestoreServerCopy(
     private val session: FirestoreSession,
     private val auth: FirebaseAuth,
 ) : ServerCopy {
+    /** The app's: on the default Firebase app's Auth, the session's. */
+    constructor(session: FirestoreSession) : this(session, FirebaseAuth.getInstance())
+
     override suspend fun sent(): Boolean = session.awaitPendingWrites()
 
     /** A denied read is of a list not readable; any other failure, or a sign-out meanwhile, is no answer. */

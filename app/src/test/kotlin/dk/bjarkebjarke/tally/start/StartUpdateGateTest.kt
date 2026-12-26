@@ -84,7 +84,7 @@ class StartUpdateGateTest {
                 LaterGates(FakeEmailVerification(), FakeNameState(), notices, AndroidSectionTracer),
                 backgroundScope,
                 ResumeDeletion(idleDeleteAccount(), FakeAccountProfiles()),
-                StartListDeletes(FakeLists("me"), noPrune(), backgroundScope),
+                StartListDeletes(FakeLists("me"), noPrune(), noneLost(), backgroundScope),
             )
         viewModel.uiState.launchIn(backgroundScope)
         runCurrent()

@@ -114,6 +114,11 @@ script, the same PR removes it from this file and adds the doc to the pointer li
   heads where it failed and passed on re-run; its fix task starts at the next spawn, first in order, one implementer per
   flake, outside the M2 and pacing caps; the one re-run per head (MG6) may still unblock a PR but never replaces the fix.
   (7797500111 items 1-3, confirmed by 7797993108.)
+* **MG9 Merge without asking.** The orchestrator merges every PR with clean reviews, green checks and its record without
+  asking the owner, and later orchestrators do not ask either, while `veto #N` still stops a merge and a PR on the
+  owner-retained list still goes to the owner; written into ORCHESTRATION §1.1, §5.2, §7.5 (**Auto-mode refusals**), §9
+  F20 and the orchestrator card.
+  (8088970830.)
 
 ## Owner questions
 

@@ -32,8 +32,20 @@ HELPERS = {
 # A key outside this set (mcpServers, permissionMode, hooks, disallowedTools, ...) can widen what a helper does.
 KEYS = ("name", "description", "model", "effort", "tools")
 # What no definition of the repository may name, whatever its job: messages, interrupts, triggers, new sessions and agents.
-FORBIDDEN = ("send_message", "interrupt_session", "create_trigger", "update_trigger", "delete_trigger", "fire_trigger", "send_later",
-             "create_session", "SendMessage", "Agent", "Task", "Workflow")
+FORBIDDEN = (
+    "send_message",
+    "interrupt_session",
+    "create_trigger",
+    "update_trigger",
+    "delete_trigger",
+    "fire_trigger",
+    "send_later",
+    "create_session",
+    "SendMessage",
+    "Agent",
+    "Task",
+    "Workflow",
+)
 
 
 def read(path: str) -> str:
@@ -145,8 +157,7 @@ class DefinitionTests(unittest.TestCase):
 
 
 class NegativeTests(unittest.TestCase):
-    GOOD = ("---\nname: section-lookup\ndescription: d\nmodel: haiku\neffort: medium\ntools: Bash, Read, Grep\n---\n"
-            "Follow `agents/prompts/section-lookup.md`.\n")
+    GOOD = "---\nname: section-lookup\ndescription: d\nmodel: haiku\neffort: medium\ntools: Bash, Read, Grep\n---\nFollow `agents/prompts/section-lookup.md`.\n"
 
     def problems(self, old: str, new: str) -> list[str]:
         self.assertIn(old, self.GOOD)
@@ -203,9 +214,11 @@ class NamingTests(unittest.TestCase):
         card = read("agents/prompts/orchestrator-card.md")
         step = re.search(r"^12\. .*?(?=^\d+\. |^## )", card, re.S | re.M)
         doc = read("docs/ORCHESTRATION.md")
-        for place, text in (("card step 12", step.group(0) if step else ""),
-                            ("ORCHESTRATION 6.1", section(doc, "### 6.1 ")),
-                            ("ORCHESTRATION 7.4", section(doc, "### 7.4 "))):
+        for place, text in (
+            ("card step 12", step.group(0) if step else ""),
+            ("ORCHESTRATION 6.1", section(doc, "### 6.1 ")),
+            ("ORCHESTRATION 7.4", section(doc, "### 7.4 ")),
+        ):
             with self.subTest(place=place):
                 self.assertIn("`session-archive`", text)
 

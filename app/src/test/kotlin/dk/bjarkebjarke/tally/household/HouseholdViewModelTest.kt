@@ -12,18 +12,24 @@ import dk.bjarkebjarke.tally.domain.household.Membership
 import dk.bjarkebjarke.tally.domain.household.OpenInvite
 import dk.bjarkebjarke.tally.domain.household.Removal
 import dk.bjarkebjarke.tally.domain.household.Transfer
+import dk.bjarkebjarke.tally.domain.start.UpdateGate
+import dk.bjarkebjarke.tally.domain.start.UpdateRechecks
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeCurrentMembership
 import dk.bjarkebjarke.tally.testing.FakeHouseholdDetails
 import dk.bjarkebjarke.tally.testing.FakeHouseholds
+import dk.bjarkebjarke.tally.testing.FakeSessionState
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -42,8 +48,11 @@ class HouseholdViewModelTest {
     private val details = FakeHouseholdDetails()
     private val connectivity = FakeConnectivity()
     private val joins = JoinProgress()
+    private val rechecks = UpdateRechecks()
     private val viewModel by lazy {
-        HouseholdViewModel(membership, households, details, connectivity, joins, PhoneState(SavedStateHandle()) { now })
+        val phone = PhoneState(SavedStateHandle(), FakeSessionState(true)) { now }
+        HouseholdViewModel(membership, households, details, connectivity, AppSignals(joins, rechecks), phone)
+            .also { screen.launch { it.uiState.collect {} } } // as the screen does
     }
     private val state get() = viewModel.uiState.value
 
@@ -52,8 +61,13 @@ class HouseholdViewModelTest {
     @Before
     fun mainDispatcher() = Dispatchers.setMain(dispatcher)
 
+    private val screen = CoroutineScope(dispatcher)
+
     @After
-    fun resetDispatcher() = Dispatchers.resetMain()
+    fun resetDispatcher() {
+        screen.cancel()
+        Dispatchers.resetMain()
+    }
 
     private fun inHousehold() {
         membership.user = CurrentUser("sam", "h1")
@@ -156,6 +170,31 @@ class HouseholdViewModelTest {
         details.openedFor shouldBe listOf("h1", "h1", "h1", "h1")
     }
 
+    // trace: M2-316
+    @Test
+    fun aNewOwnerReadsTheInvitesAgainSoNoneStaysThatCannotBeRevoked() {
+        inHousehold()
+        details.invites = listOf(invite("c1"), OpenInvite("c2", "anna", now + 1000))
+        state.invites.map { it.code } shouldBe listOf("c1", "c2")
+        details.invites = listOf(invite("c1")) // a plain member lists their own only
+        details.household.value = HouseholdState.Live("Vestergade 12", "anna")
+        state.invites.map { it.code } shouldBe listOf("c1")
+        details.invites = listOf(invite("c1"), OpenInvite("c2", "anna", now + 1000))
+        details.household.value = HouseholdState.Live("Vestergade 12", "sam") // and the new owner lists them all
+        state.invites.map { it.code } shouldBe listOf("c1", "c2")
+    }
+
+    // trace: M2-316
+    @Test
+    fun aRenameOrARefusalWithTheSameOwnerReadsTheInvitesNoMoreOften() {
+        inHousehold()
+        viewModel
+        details.household.value = HouseholdState.Live("Nygade 1", "sam")
+        details.household.value = HouseholdState.Gone
+        details.household.value = HouseholdState.Live("Nygade 1", "sam")
+        details.openedFor shouldBe listOf("h1")
+    }
+
     @Test
     fun aMemberListWithTheSameMembersReadsTheInvitesNoMoreOften() {
         inHousehold()
@@ -218,7 +257,7 @@ class HouseholdViewModelTest {
         viewModel.invite()
         households.invitesMade shouldBe listOf("h1")
         (state.shareCode to state.invites) shouldBe (code to listOf(InviteRow(code, 1)))
-        viewModel.shared()
+        viewModel.used(OneOff.ShareCode)
         state.shareCode shouldBe null
         connectivity.online = false
         viewModel.invite()
@@ -227,6 +266,35 @@ class HouseholdViewModelTest {
         households.inviteResult = InviteResult.Failed
         viewModel.invite()
         (state.message to state.shareCode) shouldBe (HouseholdMessage.InviteFailed to null)
+    }
+
+    // trace: M2-378 HH-02.4
+    @Test
+    fun onlyARefusedInviteAsksTheUpdateGateToReadAgainAndSaysItFailed() {
+        var reads = 0
+        val gate =
+            UpdateGate {
+                flow {
+                    reads++
+                    emit(false)
+                }
+            }
+        val observer = CoroutineScope(dispatcher)
+        observer.launch { rechecks.rechecked(gate).updateRequired().collect {} }
+        inHousehold()
+        connectivity.online = false
+        viewModel.invite()
+        connectivity.online = true
+        for (other in listOf(InviteResult.Failed, InviteResult.LimitReached(1L), InviteResult.Created("h1_secret"))) {
+            households.inviteResult = other
+            viewModel.invite()
+        }
+        reads shouldBe 1 // the first read only
+        households.inviteResult = InviteResult.Refused
+        viewModel.invite()
+        reads shouldBe 2
+        (state.message to state.busy) shouldBe (HouseholdMessage.InviteFailed to false)
+        observer.cancel()
     }
 
     @Test

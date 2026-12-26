@@ -32,6 +32,7 @@ import androidx.compose.ui.text.TextStyle
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.session.PasswordAccount
 import dk.bjarkebjarke.tally.domain.session.PasswordAnswer
+import dk.bjarkebjarke.tally.drawnText
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakePasswordAuthentication
 import dk.bjarkebjarke.tally.testing.NothingToClear
@@ -114,16 +115,19 @@ class ChangePasswordScreenTest {
     @Config(qualifiers = "en")
     fun bothPasswordsAreHiddenUntilShown() {
         show(ChangePasswordUiState(currentPassword = "old secret", newPassword = "new secret"))
-        // The semantics keep the typed text of a masked field too; the password flag says it is masked.
-        compose.onAllNodes(hasSetTextAction()).assertCountEquals(2).assertAll(isPasswordField)
+        // The semantics keep the typed text of a masked field too; what is drawn says it is masked.
+        val fields = compose.onAllNodes(hasSetTextAction())
+        fields.assertCountEquals(2).assertAll(isPasswordField)
+        fields[0].drawnText() shouldBe "\u2022".repeat("old secret".length)
+        fields[1].drawnText() shouldBe "\u2022".repeat("new secret".length)
     }
 
     @Test
     @Config(qualifiers = "en")
     fun eachShownPasswordShowsOnlyItself() {
         show(ChangePasswordUiState(currentPassword = "old secret", newPassword = "new secret", newVisible = true))
-        compose.onAllNodes(hasSetTextAction())[0].assert(isPasswordField)
-        compose.onAllNodes(hasSetTextAction())[1].assert(!isPasswordField)
+        compose.onAllNodes(hasSetTextAction())[0].drawnText() shouldBe "\u2022".repeat("old secret".length)
+        compose.onAllNodes(hasSetTextAction())[1].drawnText() shouldBe "new secret"
         compose.onNodeWithContentDescription("Show current password").assertExists()
         compose.onNodeWithContentDescription("Hide new password").assertExists()
         compose.onAllNodesWithContentDescription("Hide current password").assertCountEquals(0)

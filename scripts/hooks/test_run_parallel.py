@@ -40,6 +40,37 @@ def say(text, stream=None):
     print(text, file=stream or sys.stdout, flush=True)
 """
 
+# Runs the runner and raises a signal on a thread other than the main one, once the main thread waits for a command: the signal's
+# flag is set and the main thread's wait is not interrupted, as when the signal lands just before that wait begins.
+SIGNAL_BESIDE_THE_WAIT = """import os, signal, sys, threading, time
+runner, first, number, sent = sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.argv[4]
+sys.path.insert(0, os.path.dirname(runner))
+import run_parallel
+
+def main_waits_for_a_command():
+    frame = sys._current_frames()[threading.main_thread().ident]
+    if (frame.f_code.co_filename, frame.f_code.co_name) != (threading.__file__, "wait"):
+        return False
+    while frame and not frame.f_code.co_filename.endswith(os.path.join("concurrent", "futures", "_base.py")):
+        frame = frame.f_back
+    return frame is not None
+
+def signal_beside_the_wait():
+    end = time.time() + 10
+    while not (os.path.exists(first) and main_waits_for_a_command()):
+        if time.time() > end:
+            print("the main thread never waited", flush=True)
+            os._exit(3)
+        time.sleep(0.01)
+    time.sleep(0.3)  # the frame is seen just before the wait blocks
+    with open(sent, "w", encoding="utf-8") as f:
+        f.write(str(time.time()))
+    signal.pthread_kill(threading.get_ident(), number)
+
+threading.Thread(target=signal_beside_the_wait, daemon=True).start()
+sys.exit(run_parallel.main(["run_parallel.py", "--jobs", "1"]))
+"""
+
 
 class Fixture(unittest.TestCase):
     def setUp(self) -> None:
@@ -57,8 +88,9 @@ class Fixture(unittest.TestCase):
         return os.path.exists(os.path.join(self.dir, name))
 
     def run_list(self, lines: Sequence[str], *options: str) -> tuple[int, str]:
-        r = subprocess.run([sys.executable, "-I", RUNNER, *options], input="".join(f"{ln}\n" for ln in lines), capture_output=True, text=True,
-                           cwd=self.dir, timeout=60)
+        r = subprocess.run(
+            [sys.executable, "-I", RUNNER, *options], input="".join(f"{ln}\n" for ln in lines), capture_output=True, text=True, cwd=self.dir, timeout=60
+        )
         return r.returncode, r.stdout + r.stderr
 
     def block(self, out: str, command: str) -> list[str]:
@@ -280,8 +312,14 @@ class NeverStarted(Fixture):
                 for name in ("first", "pid"):
                     if self.has(name):
                         os.remove(os.path.join(self.dir, name))
-                p = subprocess.Popen([sys.executable, "-I", RUNNER, "--jobs", "1"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                     stderr=subprocess.STDOUT, text=True, cwd=self.dir)
+                p = subprocess.Popen(
+                    [sys.executable, "-I", RUNNER, "--jobs", "1"],
+                    stdin=subprocess.PIPE,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.STDOUT,
+                    text=True,
+                    cwd=self.dir,
+                )
                 assert p.stdin is not None and p.stdout is not None
                 p.stdin.write(f"{first}\n{second}\n")
                 p.stdin.close()
@@ -297,6 +335,40 @@ class NeverStarted(Fixture):
                 self.assertFalse(self.has("second"), out)
                 with open(pid_file, encoding="utf-8") as f:
                     self.assert_dies(int(f.read()))
+
+
+class SignalTheWaitMisses(Fixture):
+    """trace: M2-224.4"""
+
+    def test_a_cancel_that_does_not_interrupt_the_wait_stops_the_run_before_the_command_ends(self) -> None:
+        for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+            with self.subTest(sig=sig.name):
+                for name in ("first", "pid"):
+                    if self.has(name):
+                        os.remove(os.path.join(self.dir, name))
+                first = self.command("first", "open(os.path.join(D, 'pid'), 'w').write(str(os.getpid())); mark('first'); time.sleep(20)\n")
+                second = self.command("second", "mark('second')\n")
+                sent = os.path.join(self.dir, "sent")
+                argv = [sys.executable, "-I", "-c", SIGNAL_BESIDE_THE_WAIT, RUNNER, os.path.join(self.dir, "first"), str(int(sig)), sent]
+                r = subprocess.run(argv, input=f"{first}\n{second}\n", capture_output=True, text=True, cwd=self.dir, timeout=60)
+                ended = time.time()
+                out = r.stdout + r.stderr
+                self.assertEqual(r.returncode, 1, out)
+                self.assertIn(f"stopped by {sig.name}: {first}", out)
+                self.assertIn(f"never started: {second}", out)
+                self.assertFalse(self.has("second"), out)
+                with open(sent, encoding="utf-8") as f:
+                    self.assertLess(ended - float(f.read()), 5, out)  # at once, with room for a loaded machine
+                with open(os.path.join(self.dir, "pid"), encoding="utf-8") as f:
+                    self.assert_dies(int(f.read()))
+
+    def test_waking_while_no_command_has_ended_neither_cancels_nor_repeats_a_report(self) -> None:
+        commands = [self.command(f"c{i}", "time.sleep(1)\n") for i in range(3)]
+        rc, out = self.run_list(commands, "--jobs", "2")
+        self.assertEqual(rc, 0, out)
+        for command in commands:
+            self.assertEqual(sum(ln.startswith("::group::") and ln.endswith(command) for ln in out.splitlines()), 1, out)
+        self.assertIn("3 commands, all passed", out)
 
 
 if __name__ == "__main__":
