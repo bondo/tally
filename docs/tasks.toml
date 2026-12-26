@@ -9146,6 +9146,17 @@ depends_on = []
 notes = "Proposal 11 of the CI speed review (7973387338 on #1207), owner yes 7996694984 on #1088: every test kept; accepted that a failure no longer says which of the two git settings (GIT_DIR, hostile global config) caused it. The normal run stays. Tooling env"
 
 [[task]]
+id = "M2-323"
+title = "Sign-out waits for refused changes that are still being followed, and asks before it drops them"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-128.4.1", "M2-213"]
+notes = "area:sync-merge. Finding 2 of the second code review (comment 8075952607 on #1207). A refusal is an answer, so Firestore has nothing pending while the app checks a refused change and sends it again; sign-out then cleared the phone and the change was lost unseen. The session counts the steps after each write (its answer, a check, a resend), and sign-out waits for them in a wait of its own, within its 5 seconds, else it asks. Not awaitPendingWrites, which the open list uses too. A check that fails with no connection still gives the change up: finding 1, M2-322, whose wait for the connection has to count as such a step"
+
+[[task]]
 id = "M2-243"
 title = "Tests: the parts of the record of queued writes that nothing fails without (follow-up #1432)"
 milestone = "M2"
