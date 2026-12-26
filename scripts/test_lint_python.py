@@ -387,7 +387,7 @@ class Config(unittest.TestCase):
         self.assertGreater(len(locked), 3)  # the tools and what they pull in (ruff, mypy, types-PyYAML and their dependencies)
 
     def test_the_wiring_never_runs_ruff_format_itself(self) -> None:
-        """The format check is scripts/test_ruff_format.py, which only passes --check; a direct call here could rewrite files."""
+        """The format check has its own test script, which only passes --check; a direct call here could rewrite files."""
         for rel in (("scripts", "verify.sh"), ("scripts", "lint_python.sh"), (".github", "workflows", "ci.yml")):
             self.assertNotRegex(read(*rel), r"ruff\s+format", rel)
 
