@@ -28,7 +28,7 @@ Expected new files, all in `app/src/test/screenshots/`, and no other change: `Ex
 `da_dark`, `da_light_font200`, `en_dark_font200` (`.png`). Tests: `ExportDialogScreenshotTest`, the `reading*` cases.
 
 ## Facts that save time
-- "Number of loaded files in snapshots differs" from Gradle: `./gradlew --stop`, then delete `app/build/kspCaches`.
+- "Number of loaded files in snapshots differs" from Gradle: `./gradlew --stop`, then delete the KSP cache folder under the build folder of `app`.
 
 ## Waiting on the owner
 - none
