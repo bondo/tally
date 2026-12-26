@@ -15,7 +15,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-// trace: M1-31.4 M2-347 HH-06.3
+// trace: M1-31.4 HH-06.3
 
 /**
  * M1-31.4 against the Auth and Firestore emulators (`ui` job) with the project's rules: Transfer ownership (PLAN 3.1)
