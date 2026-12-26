@@ -54,6 +54,8 @@ nobody uses a version the data no longer fits (M1-27).
 * Given the app has not yet read a minimum above its version, when it starts, then it may show the home, or sign-in
   when I am signed out, for about one round trip (signed out, about half a second longer) before the "Update the app"
   screen replaces it. <!-- ac: START-01.5 M2 -->
+* Given a deletion of my account that is not finished (AUTH-04) and a version below the minimum, when the app starts, then
+  "Update the app" shows and not the dialog of the deletion; the deletion goes on after the update. <!-- ac: START-01.6 M2 -->
 
 **AUTH-01 Sign in.** As a new user, I want to sign in with my Google account, or with an email and password if I
 prefer, so that my lists follow me to a new phone.
@@ -73,6 +75,10 @@ prefer, so that my lists follow me to a new phone.
 **AUTH-02 Stay signed in.** As a user, I want to stay signed in when I close the app, so that I can open a list at
 once.
 * Given I am signed in, when I restart the app (also with no network), then I see my lists without signing in again. <!-- ac: AUTH-02.1 M1 -->
+* Given my session ended and I did not end it on this phone (for example my password was reset on another one), then the sign-in
+  screen says "You were signed out. Sign in again." / "Du er blevet logget ud. Log ind igen." until someone signs in (draft until M2-O6). <!-- ac: AUTH-02.2 M2 -->
+* Given that, and changes that the phone had not sent, then it also says "Changes that were not sent are lost." /
+  "Ændringer, der ikke var sendt, er gået tabt." (draft until M2-O6). <!-- ac: AUTH-02.3 M2 -->
 
 **AUTH-03 Sign out.** As a user, I want to sign out, so that someone else can use this phone without seeing my lists.
 * Given I am signed in and the wait for my pending changes finishes (online, everything sent), when I sign out, then I
@@ -113,9 +119,12 @@ I want to create an account with my email and a password, so that I can use Tall
 * Given a password shorter than 12 characters, when I confirm, then nothing is created and the field shows an error;
   there are no other password rules (no required digits, symbols or capitals, OQ-26). <!-- ac: AUTH-05.4 M1 -->
 * Given the email is not a valid address, when I confirm, then nothing is created and the field shows an error. <!-- ac: AUTH-05.5 M1 -->
-* Given the email already has an account (either method), when I confirm, then no second account is created, no email
+* Given the email already has an account (either method) and the password is not the password of that account, when I confirm, then no second account is created, no email
   is sent, and I see the same "check your email" screen as for a new account (AUTH-10). <!-- ac: AUTH-05.6 M1 -->
 * Given there is no network, when I confirm, then I see a message that this needs a connection. <!-- ac: AUTH-05.7 M1 -->
+* Given the email already has an account and I enter the password of that account, when I confirm, then no second account is created and
+  I am signed in as in AUTH-07.1; if the email is not verified yet, a verification email is sent. A name that is already
+  saved stays; the one I typed is saved only when there is none (owner decision 8089093813 on #1589). <!-- ac: AUTH-05.8 M2 -->
 
 **AUTH-06 Verify my email.** As a user who created a password account, I want to confirm my email, so that only the
 owner of the address can use the account.
@@ -131,6 +140,12 @@ owner of the address can use the account.
 * Given I tap "Send again" many times, then I see "Try again later" instead of a new email. <!-- ac: AUTH-06.5 M1 -->
 * Given my email is not verified, when I sign in again later, then I see this screen again at every start, and the
   server refuses to read or change any data of mine except my own account record (rules allow and deny tests). <!-- ac: AUTH-06.6 M1 -->
+* Given I opened the link in the email but never tapped "Continue", and have used the app online since, when I start it
+  with no network, then I see my lists and not this screen. <!-- ac: AUTH-06.7 M2 -->
+* Given the account was created but the email could not be sent, when I tap "Send again", then it is sent at once, with no
+  "Try again later" (AUTH-06.5 counts only emails that went out). <!-- ac: AUTH-06.8 M2 -->
+* Given that, then the screen says "The email could not be sent. Tap Send again." / "E-mailen kunne ikke sendes. Tryk på
+  Send igen." and not that a link was sent, until "Send again" has worked or the app is started again (draft until M2-O6). <!-- ac: AUTH-06.9 M2 -->
 
 **AUTH-07 Sign in with email and password.** As a user with a password account, I want to sign in with my email and
 password, so that I reach my lists on any phone.
@@ -142,6 +157,10 @@ password, so that I reach my lists on any phone.
   It is the same for every failed sign-in, also for an email that only has a Google account. <!-- ac: AUTH-07.2 M1 -->
 * Given many failed attempts, when I try again, then I see "Too many attempts, try again later". <!-- ac: AUTH-07.3 M1 -->
 * Given there is no network, when I confirm, then I see a message that the first sign-in needs a connection. <!-- ac: AUTH-07.4 M1 -->
+* Given the sign-in worked and the app is still getting ready, then what I typed stays and the button stays off until the next screen
+  shows (the same for "Continue with Google" and "Create account"); after a sign-out the form is empty. <!-- ac: AUTH-07.5 M2 -->
+* Given I tap "Sign in" or pick a Google account, then "Signing in…" / "Logger ind…" shows until the next screen or an error
+  (draft until M2-O6). <!-- ac: AUTH-07.6 M2 -->
 
 **AUTH-08 Reset my password.** As a user who forgot my password, I want a reset email, so that I can get back in.
 * Given I enter an email and confirm, then I always see "If an account exists for this email, we sent an email with a
@@ -150,6 +169,8 @@ password, so that I reach my lists on any phone.
   old password no longer works. <!-- ac: AUTH-08.2 M1 -->
 * Given the link is expired or already used, when I open it, then I see a message saying so and can ask again. <!-- ac: AUTH-08.3 M1 -->
 * Given two-step verification is on (AUTH-09), then after a reset I still need a code to sign in. <!-- ac: AUTH-08.4 M2 -->
+* Given I typed my email on the sign-in form, when I tap "Forgot password?", then it is filled in there; when I go back, the
+  sign-in form has the email I used for the reset. <!-- ac: AUTH-08.5 M2 -->
 
 **AUTH-09 Two-step verification (optional).** Depends on the owner's check that the Identity Platform upgrade needs no
 billing (OQ-25 verification). As a password user, I want to add a code from an authenticator app, so that a stolen
@@ -178,11 +199,11 @@ password alone is not enough.
 **AUTH-10 Same email, another method.** As a user who signed up one way, I want a clear way back when I use the other
 way, so that I never get two accounts or lose my lists.
 * Email-enumeration protection is on, so the app cannot tell which method an email used, and no screen or message of
-  the app reveals whether an account exists for an email. Whether Firebase's own sign-up service still reports an
+  the app reveals whether an account exists for an email to someone who does not have its password (AUTH-05.8). Whether Firebase's own sign-up service still reports an
   existing email to someone who calls it directly, outside the app, is checked in M1 (OQ-34); if it does, sign-up
   reveals that an account exists to such a caller; the owner accepted that for v1 (OQ-34(d), section 10; App Check,
   M1-26, makes scripted calls harder).
-* Given one email with an account (either method) and one without, when I create a password account with each, then
+* Given one email with an account (either method) and one without, when I create a password account with each (with a password that is not the one of the existing account), then
   both end on the same "check your email" screen (AUTH-05, AUTH-06) with the same text and buttons, and tapping
   "Continue" (link not opened: "not verified yet") or "Send again" shows the same messages for both; only the email
   without an account gets an account and an email. <!-- ac: AUTH-10.1 M1 -->
@@ -229,6 +250,11 @@ people I live with.
 * Given I am a member, when I tap "Invite", then the app makes a single-use link and opens the Android share sheet. <!-- ac: HH-02.1 M1 -->
 * Given an invite link, then it stops working after 7 days, after one use, or when it is revoked (PLAN section 3.1). <!-- ac: HH-02.2 M1 -->
 * Given I created an invite (or I am the household owner), when I revoke it, then the link no longer works. <!-- ac: HH-02.3 M1 -->
+* Given the server refuses to make an invite and the invite limit is not the reason, then the app checks its required version again, so an app
+  too old for the rules shows "Update the app" (START-01). <!-- ac: HH-02.4 M2 -->
+* Given that, and an app that is not too old, then I see "The invite could not be made. Check that your phone's date and time are
+  right, then try again." / "Invitationen kunne ikke oprettes. Tjek, at telefonens dato og klokkeslæt er rigtige, og prøv
+  igen." (draft until M2-O6). <!-- ac: HH-02.5 M2 -->
 
 **HH-03 Join a household.** As an invited person, I want to open the link and join, so that I see the household's shared
 lists.
@@ -241,6 +267,8 @@ lists.
 * Given the link is expired, used or revoked, when I open it, then I see a message saying so and join nothing. <!-- ac: HH-03.5 M1 -->
 * Given I am already in another household, when I open a link, then the app tells me to leave that household first. <!-- ac: HH-03.6 M1 -->
 * Given there is no network, when I confirm, then I see a message that joining needs a connection. <!-- ac: HH-03.7 M1 -->
+* Given Tally is already open, when I tap an invite link in another app, then the join screen shows in the Tally that is open, and
+  Back never leads to a second copy of the app. <!-- ac: HH-03.8 M2 -->
 
 **HH-04 See who is in my household.** As a member, I want to see the members, so that I know who can see my shared lists.
 * Given I am a member, when I open the household screen, then I see each member's display name and who is the household owner, and never an email address (AUTH-12). <!-- ac: HH-04.1 M1 -->
@@ -299,7 +327,7 @@ ownership or delete the household, so that the household stays under control.
   first also when sorted by name (LIST-05.1). <!-- ac: LIST-01.7 M2 -->
 * Given a list whose stored schemaVersion is newer than this app knows, then it opens read-only: every edit control is
   hidden or disabled, the screen says "Update the app to edit this list" with the Play link, the Lists screen marks it
-  read-only, and no write to it is sent (rename, delete, share, stop sharing, add, edit, remove, check); a list at the
+  read-only, and no write to it is sent (rename, delete, share, stop sharing, add, edit, remove, check), nor one that the app makes by itself when the list is opened; a list at the
   known, an older or no version keeps every control (owner decision 7578582042). A read-only list can still be pinned
   and unpinned, archived and brought back, as that writes nothing to the list (LIST-05, LIST-06). <!-- ac: LIST-01.8 M2 -->
 * Given my own lists or the lists shared with my household could not be read, and the other read gives at least one list,
@@ -594,6 +622,12 @@ bad connection never stops me.
 * Given I made changes offline, when the network returns, then the changes are saved and other members get them, with
   nothing for me to do. <!-- ac: SYNC-01.3 M2 -->
 * Given there is no network, then a small banner says "Offline: changes are sent when you are online again" (OQ-14). <!-- ac: SYNC-01.4 M2 -->
+* Given the phone has no storage left for a change to an item, or for a list that I make, rename or delete, when I make it, then the app stays open, the change is not shown, and a
+  message says that it could not be saved. <!-- ac: SYNC-01.5 M2 -->
+* Given that, then the message is "Your phone is out of storage. The change was not saved." / "Din telefon har ikke mere
+  lagerplads. Ændringen blev ikke gemt." (draft until M2-O6). <!-- ac: SYNC-01.6 M2 -->
+* Given the same, when I pin or archive a list, share it or stop sharing it, or save my name at the name step, then the app stays open
+  too, nothing changes, and I see that message. <!-- ac: SYNC-01.7 M2 -->
 
 **SYNC-02 See changes from others.** As a member of a shared list, I want changes from others to appear by themselves,
 so that we never work on an old copy.
