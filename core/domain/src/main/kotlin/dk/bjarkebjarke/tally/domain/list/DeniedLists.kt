@@ -112,14 +112,12 @@ class DeniedLists<T : Any> {
     fun lost(listId: String): List<T> = end(listId, ListDenial.Lost)
 
     /**
-     * [listId] is deleted here: what its denied create held is dropped. Before the first denial of the create nothing
-     * is noted: the changes denied behind it are held till the caller, who knows of the delete, says so again.
+     * [listId] is deleted here: what its denied create held is dropped, and given once to say so. Before the first
+     * denial of the create nothing is noted: the changes denied behind it are held till the caller, who knows of the
+     * delete, says so again.
      */
     @Synchronized
-    fun gone(listId: String): List<T> {
-        end(listId, ListDenial.Dropped)
-        return emptyList()
-    }
+    fun gone(listId: String): List<T> = end(listId, ListDenial.Dropped)
 
     private fun end(
         listId: String,
