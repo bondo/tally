@@ -57,7 +57,7 @@ class ArchivedScreenTest {
     }
 
     @Test
-    fun aListIsArchivedOpenedTickedAndBroughtBack() {
+    fun anArchivedListIsBehindTheArchivedRowAndOpensFromThere() {
         scenario = ActivityScenario.launch(MainActivity::class.java)
         val email = "archived-${UUID.randomUUID()}@example.com"
         steps.createAccount(email, PASSWORD, NAME)
