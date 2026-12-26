@@ -72,6 +72,26 @@ class StepWaitsTest :
             undo.lost shouldBe "Milk"
         }
 
+        // S2-01 of #1620
+        test("a tap is of a change that was refused for good though my Undo of it, and my Redo, landed") {
+            refused(removal)
+            back()
+            val redo = StepTap(history, redo = true)
+            change(milk, Remove(milk.kept(Instant.EPOCH), mine = true), null, removal)
+            val undo = StepTap(history, redo = false)
+            checked(removal, false)
+            listOf(redo, undo).map { it.known to it.lost } shouldBe List(2) { true to "Milk" }
+        }
+
+        // R2-01 of #1620
+        test("an Undo that waits leaves a Redo tapped after it, and a Redo what the snackbar's Undo brought back") {
+            val redo = StepTap(history, redo = true)
+            back()
+            val undo = StepTap(history, redo = false)
+            change(milk, Remove(milk.kept(Instant.EPOCH), mine = true), null, removal)
+            listOf(redo.next, undo.next) shouldBe listOf(null, null)
+        }
+
         // R1-02 and S1-02 of #1620
         test("a change made after the tap is not taken back, but the step that an Undo since gave to a Redo is") {
             val tap = StepTap(history, redo = false)
@@ -175,8 +195,12 @@ class StepWaitsTest :
                         taps += StepTap(random, redo) to if (redo) whole.redo else whole.undo
                     }
                     if (op == 7 && step != null) {
-                        val refused = saw.filter { it.last.id in random.denied - checking && it.last.id > step.last.id }
-                        refused shouldBe emptyList()
+                        val refused = random.denied - checking
+                        saw
+                            .filter {
+                                it.last.id > step.last.id
+                            }.none { it.id in refused || it.last.id in refused } shouldBe
+                            true
                         val undo = step.id.takeIf { !tap.redo }
                         unsettled += random.note("0", null, SetHave(false), undo, step.id.takeIf { tap.redo })
                         taken++

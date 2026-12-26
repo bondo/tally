@@ -387,7 +387,7 @@ class ItemStepsEmulatorTest {
             on.assertCountsEqualARecount(listId, 2, 1) // the removal is given up
         }
 
-    // trace: M2-321 ITEM-07.3
+    // trace: M2-321
     @Test // R1-01 and S1-01 of #1620: it removed Alien once more
     fun aRedoWhileARefusedUndoIsCheckedLeavesTheStepBeforeIt() {
         val undone: suspend Screen.(String) -> Unit = { alien ->
