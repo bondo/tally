@@ -972,7 +972,13 @@ const NARROWED: [string, string, string, string, string[]][] = [
         "return list.sharedWith == null ? list.createdBy == request.auth.uid : inLiveHousehold(list.sharedWith);",
         ORDERS,
     ],
-    ["of an empty list", "to lists with an item", "{20})*')\n", "{20})+')\n", ["order.start"]],
+    [
+        "of an empty list",
+        "to lists with an item",
+        "start.matches('([A-Za-z0-9]{20})*')",
+        "start.matches('([A-Za-z0-9]{20})+')",
+        ["order.start"],
+    ],
     ["of a full list", "to 1,999 items", "size() <= 40000", "size() <= 39980", ["order.start"]],
     [
         "to today's order",

@@ -19,6 +19,9 @@ internal object WriteShapes {
     private const val INVITE = "invites/{code}"
     private const val LIST = "lists/{listId}"
     private const val ITEM = "$LIST/items/{itemId}"
+    private const val ORDER = "$LIST/order/hand"
+    private const val MOVED = "{itemId}"
+    private const val OTHER = "{otherItemId}"
     private val years = ItemFields("n", 1999, 2000)
     private val counted = ItemBatch(ItemChange.Create("i", true), ItemWrite.Create, 1, 1)
     private val created = ItemBatch(ItemChange.Create("i", false), ItemWrite.Create, 1, 0)
@@ -196,6 +199,13 @@ internal object WriteShapes {
             WriteShape("list.flagDeleting", Method.Update, LIST, "creator", null, ListPayloads.deleting()),
             WriteShape("list.deleteItem", Method.Delete, ITEM, "creator", "list.delete.items"),
             WriteShape("list.delete", Method.Delete, LIST, "creator", null),
+            WriteShape("order.start", Method.Set, ORDER, "member", "order.start", OrderPayloads.start(listOf("i"))),
+            WriteShape("order.start.list", Method.Update, LIST, "member", "order.start", ListPayloads.sort("s")),
+            WriteShape("list.sort", Method.Update, LIST, "member", null, ListPayloads.sort("s")),
+            move("order.move", listOf(MOVED)),
+            move("order.move.several", listOf(MOVED, OTHER)),
+            move("order.move.takeOut", listOf(MOVED), setOf(OTHER)),
+            move("order.move.back", emptyList(), setOf(MOVED)),
             WriteShape("item.create", Method.Set, ITEM, "member", "item.create", itemCreate()),
             WriteShape(
                 "item.create.list",
@@ -269,6 +279,13 @@ internal object WriteShapes {
                 ItemPayloads.anonymised(createdBy = true, updatedBy = true),
             ),
         )
+
+    /** An update() of `order/hand`; the item ids stay placeholders, as they are part of the field names. */
+    private fun move(
+        id: String,
+        places: List<String>,
+        takeOut: Set<String> = emptySet(),
+    ) = WriteShape(id, Method.Update, ORDER, "member", null, OrderPayloads.move(places.associateWith { "p" }, takeOut))
 
     private fun itemCreate(have: Boolean = false) =
         ItemPayloads.item(NewItem("n", have, "u", Sentinel.ServerTimestamp, years.releaseYear, years.reReleaseYear)) +
