@@ -11,7 +11,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M1 | Accounts and households | 353/355 (99%) | 2 |
 | M2 | Inventory lists | 465/512 (90%) | 47 |
 | M3 | Undo, redo and a log of changes | 37/74 (50%) | 37 |
-| M4 | Packing lists and trips | 5/29 (17%) | 24 |
+| M4 | Packing lists and trips | 6/29 (20%) | 23 |
 | M5 | Barcode scanning | not planned yet | 0 |
 | M6 | Release | 62/66 (93%) | 4 |
 | MO | Owner backlog | 21/35 (60%) | 14 |
@@ -1386,7 +1386,7 @@ flowchart LR
 
 (After M3.) Packing lists, and trips made from one, with the numbers worked out by nights and people.
 
-**Progress:** 5/29 done (17%), 24 open.
+**Progress:** 6/29 done (20%), 23 open.
 
 ### Tasks
 
@@ -1400,7 +1400,7 @@ flowchart LR
 | M4-04 | PLAN and stories follow the M4 plan and the answers&#58; data model, rules rows, sync, cost, stori… | done | M4-O1 | implementer |  |
 | M4-04.1 | The M4 plan, PLAN and the stories follow what M3 really built, with the measured reads (docs) | blocked | M4-02, M4-04 | implementer |  |
 | M4-05 | Test&#58; a list of a type this app does not know harms nothing | done | none | implementer |  |
-| M4-05.1 | Domain&#58; how many of each thing a trip needs | in progress | M4-04 | implementer | [#1607](https://github.com/bondo/tally/issues/1607) |
+| M4-05.1 | Domain&#58; how many of each thing a trip needs | done | M4-04 | implementer |  |
 | M4-05.2 | Test&#58; the history of a list of a type this app does not know harms nothing | blocked | M4-02, M4-05 | implementer |  |
 | M4-06 | Rules 1&#58; the items of packing lists and trips, with their number fields | blocked | M4-04.1, M4-05 | implementer |  |
 | M4-06.1 | Rules 2&#58; creating a packing list and a trip | blocked | M4-05.2, M4-06 | implementer |  |
@@ -1431,79 +1431,76 @@ flowchart LR
     n0["M4-02 Start gate: M3 is done and the review… (blocked)"]:::blocked
     n1["M4-O2 Approve the packing and trip wirefram… (owner to-do)"]:::owner
     n2["M4-04.1 The M4 plan, PLAN and the stories foll… (blocked)"]:::blocked
-    n3["M4-05.1 Domain: how many of each thing a tri… (in progress)"]:::progress
-    n4["M4-05.2 Test: the history of a list of a type t… (blocked)"]:::blocked
-    n5["M4-06 Rules 1: the items of packing lists an… (blocked)"]:::blocked
-    n6["M4-06.1 Rules 2: creating a packing list and a … (blocked)"]:::blocked
-    n7["M4-07 Rules 3: the number fields in the hist… (blocked)"]:::blocked
-    n8["M4-08 Data 1: packing lists, trips and their … (blocked)"]:::blocked
-    n9["M4-08.1 Data 2: the write shapes of packing li… (blocked)"]:::blocked
-    n10["M4-08.2 Data 3: create a packing list, and add,… (blocked)"]:::blocked
-    n11["M4-09 Data: undo and redo of a number (blocked)"]:::blocked
-    n12["M4-10 Data: start a trip from a packing list (blocked)"]:::blocked
-    n13["M4-11 UI: a packing list on the open list and… (blocked)"]:::blocked
-    n14["M4-12 UI: a trip on the open list and the Lis… (blocked)"]:::blocked
-    n15["M4-13 UI: start a trip, and offer both types (blocked)"]:::blocked
-    n16["M4-14 Export: packing lists and trips with t… (blocked)"]:::blocked
-    n17["M4-15 Privacy text en and da: packing lists a… (blocked)"]:::blocked
-    n18["M4-16 Done-when: from a packing list to a p… (blocked)"]:::blocked
-    n19["M4-O3 R10 device notes for M4 (docs/reviews… (owner to-do)"]:::owner
-    n20["M4-17 R12 screens vs wireframes for M4 (is… (blocked)"]:::blocked
-    n21["M4-18 R8 milestone quality review for M4 (… (blocked)"]:::blocked
-    n22["M4-FU Follow-up burn-down for M4 (blocked)"]:::blocked
-    n23["M4-27 Tooling: drop the actionlint ignore for… (blocked)"]:::blocked
-    n24["all of M3"]:::ext
-    n24 --> n0
+    n3["M4-05.2 Test: the history of a list of a type t… (blocked)"]:::blocked
+    n4["M4-06 Rules 1: the items of packing lists an… (blocked)"]:::blocked
+    n5["M4-06.1 Rules 2: creating a packing list and a … (blocked)"]:::blocked
+    n6["M4-07 Rules 3: the number fields in the hist… (blocked)"]:::blocked
+    n7["M4-08 Data 1: packing lists, trips and their … (blocked)"]:::blocked
+    n8["M4-08.1 Data 2: the write shapes of packing li… (blocked)"]:::blocked
+    n9["M4-08.2 Data 3: create a packing list, and add,… (blocked)"]:::blocked
+    n10["M4-09 Data: undo and redo of a number (blocked)"]:::blocked
+    n11["M4-10 Data: start a trip from a packing list (blocked)"]:::blocked
+    n12["M4-11 UI: a packing list on the open list and… (blocked)"]:::blocked
+    n13["M4-12 UI: a trip on the open list and the Lis… (blocked)"]:::blocked
+    n14["M4-13 UI: start a trip, and offer both types (blocked)"]:::blocked
+    n15["M4-14 Export: packing lists and trips with t… (blocked)"]:::blocked
+    n16["M4-15 Privacy text en and da: packing lists a… (blocked)"]:::blocked
+    n17["M4-16 Done-when: from a packing list to a p… (blocked)"]:::blocked
+    n18["M4-O3 R10 device notes for M4 (docs/reviews… (owner to-do)"]:::owner
+    n19["M4-17 R12 screens vs wireframes for M4 (is… (blocked)"]:::blocked
+    n20["M4-18 R8 milestone quality review for M4 (… (blocked)"]:::blocked
+    n21["M4-FU Follow-up burn-down for M4 (blocked)"]:::blocked
+    n22["M4-27 Tooling: drop the actionlint ignore for… (blocked)"]:::blocked
+    n23["all of M3"]:::ext
+    n23 --> n0
     n0 --> n2
-    n0 --> n4
-    n2 --> n5
-    n4 --> n6
+    n0 --> n3
+    n2 --> n4
+    n3 --> n5
+    n4 --> n5
     n5 --> n6
-    n6 --> n7
-    n2 --> n8
-    n7 --> n9
+    n2 --> n7
+    n6 --> n8
+    n7 --> n8
     n8 --> n9
     n9 --> n10
-    n10 --> n11
-    n3 --> n12
+    n9 --> n11
     n10 --> n12
-    n11 --> n13
-    n1 --> n13
+    n1 --> n12
+    n12 --> n13
+    n11 --> n14
     n13 --> n14
-    n12 --> n15
-    n14 --> n15
-    n16 --> n15
-    n17 --> n15
-    n8 --> n16
-    n2 --> n17
-    n15 --> n18
-    n15 --> n19
+    n15 --> n14
+    n16 --> n14
+    n7 --> n15
+    n2 --> n16
+    n14 --> n17
+    n14 --> n18
+    n14 --> n19
     n15 --> n20
+    n17 --> n20
+    n19 --> n20
+    n0 --> n21
+    n2 --> n21
+    n3 --> n21
+    n4 --> n21
+    n5 --> n21
+    n6 --> n21
+    n7 --> n21
+    n8 --> n21
+    n9 --> n21
+    n10 --> n21
+    n11 --> n21
+    n12 --> n21
+    n13 --> n21
+    n14 --> n21
+    n15 --> n21
     n16 --> n21
-    n18 --> n21
+    n17 --> n21
+    n19 --> n21
     n20 --> n21
-    n0 --> n22
-    n2 --> n22
-    n3 --> n22
-    n4 --> n22
-    n5 --> n22
-    n6 --> n22
-    n7 --> n22
-    n8 --> n22
-    n9 --> n22
-    n10 --> n22
-    n11 --> n22
-    n12 --> n22
-    n13 --> n22
-    n14 --> n22
-    n15 --> n22
-    n16 --> n22
-    n17 --> n22
-    n18 --> n22
-    n20 --> n22
-    n21 --> n22
+    n22 --> n21
     n23 --> n22
-    n24 --> n23
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1706,14 +1703,14 @@ flowchart LR
 | M1 | 73 | 6 | 0 | Accounts and households |
 | M2 | 102 | 1 | 17 | Inventory lists |
 | M3 | 27 | 0 | 10 | Undo, redo and a log of changes |
-| M4 | 0 | 0 | 21 | Packing lists and trips |
+| M4 | 2 | 0 | 19 | Packing lists and trips |
 
 ### Done rows by risk class
 
 | Class | Covered | Not covered |
 |---|---|---|
 | Class A | 100 | 28 |
-| Class B | 74 | 12 |
+| Class B | 75 | 12 |
 | Class C | 89 | 111 |
 
 Apart, in no slice: 474 done rows without a class, 14 docs-only rows.
@@ -1733,7 +1730,7 @@ Apart, in no slice: 474 done rows without a class, 14 docs-only rows.
 
 | Stories | System level | Only below | Untraced |
 |---|---|---|---|
-| Stories | 9 | 35 | 4 |
+| Stories | 9 | 36 | 3 |
 
 ## Blockers
 
@@ -1751,7 +1748,8 @@ Apart, in no slice: 474 done rows without a class, 14 docs-only rows.
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
-- **PR to merge** [#1607](https://github.com/bondo/tally/issues/1607): M4-05.1&#58; Domain&#58; how many of each thing a trip needs
+- **PR to merge** [#1615](https://github.com/bondo/tally/issues/1615): M2-307&#58; a script that repeats a pair of emulator tests (part 1 of 2)
+- **PR to merge** [#1626](https://github.com/bondo/tally/issues/1626): M2-325&#58; the owner's updates keep the household's invite count whole (rules)
 - **PR to merge** [#1635](https://github.com/bondo/tally/issues/1635): M6-05.1.14&#58; mypy --strict, step 2y (three modules)
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
