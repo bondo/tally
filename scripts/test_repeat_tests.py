@@ -256,7 +256,9 @@ class Loop(unittest.TestCase):
             out = self.out / name
             outcome = r.loop(self.config, FakeAdb(first, FAILED), out, clock=lambda: 0.0)
             self.assertEqual((outcome.passed, outcome.broken, outcome.stopped_in_warmup), (0, False, False), name)
-            self.assertIn("Caught a failure in repeat 1", r.summary(self.config, outcome), name)
+            summary = r.summary(self.config, outcome)
+            self.assertIn("Caught a failure in repeat 1", summary, name)
+            self.assertEqual("warm-up failed" in summary, first != PASSED, name)
             self.assertEqual((out / "instrument.txt").read_text(), FAILED, name)
             self.assertEqual((out / "warm-up").is_dir(), first != PASSED, name)
 
@@ -278,7 +280,9 @@ class Loop(unittest.TestCase):
         outcome = r.loop(self.config, adb, self.out, clock=lambda: 0.0)
         self.assertEqual((outcome.passed, outcome.broken, len(adb.instrumented())), (0, False, 1))
         self.assertIn("did not end", str(outcome.problem))
-        self.assertIn("Caught a failure in the warm-up", r.summary(self.config, outcome))
+        summary = r.summary(self.config, outcome)
+        self.assertIn("Caught a failure in the warm-up", summary)
+        self.assertIn("folder `warm-up`", summary)
         self.assertTrue((self.out / "warm-up" / "logcat.txt").is_file())
 
     def test_a_log_that_cannot_be_cleared_before_the_warm_up_is_no_verdict(self) -> None:  # M2-380
@@ -292,6 +296,19 @@ class Loop(unittest.TestCase):
         outcome = r.loop(self.config, hangs_on_the_clear, self.out, clock=lambda: 0.0)
         self.assertEqual((outcome.passed, outcome.broken, fake.instrumented()), (0, True, []))
         self.assertIn("the warm-up could not run", r.summary(self.config, outcome))
+
+    def test_a_failed_warm_up_is_named_when_repeat_1_cannot_start(self) -> None:  # M2-380
+        fake = FakeAdb(FAILED, PASSED)
+
+        def hangs_on_the_second_clear(args: list[str], timeout: int) -> tuple[int, bytes]:
+            if args[-1] == "-c" and fake.instrumented():
+                raise subprocess.TimeoutExpired(args, timeout)
+            return fake(args, timeout)
+
+        outcome = r.loop(self.config, hangs_on_the_second_clear, self.out, clock=lambda: 0.0)
+        summary = r.summary(self.config, outcome)
+        self.assertIn("warm-up failed", summary)
+        self.assertIn("No verdict, repeat 1 could not run", summary)
 
     def test_the_summary_says_how_far_it_got(self) -> None:
         self.assertIn("2 of 3", r.summary(self.config, r.Outcome(2, None)))
