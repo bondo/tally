@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 469/515 (91%) | 46 |
+| M2 | Inventory lists | 470/516 (91%) | 46 |
 | M3 | Undo, redo and a log of changes | 37/74 (50%) | 37 |
 | M4 | Packing lists and trips | 6/29 (20%) | 23 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 469/515 done (91%), 46 open.
+**Progress:** 470/516 done (91%), 46 open.
 
 ### Tasks
 
@@ -766,6 +766,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-132 | The crash-report choice ends at sign-out and account deletion (review P-02) | done | none | implementer |  |
 | M2-132.1 | Privacy text says the crash-report choice ends when you are signed out (docs) | done | M2-132 | implementer |  |
 | M2-182 | Rules compat suite&#58; the rarer forms and writes at a limit (#1281, #1282) | done | M2-150 | implementer |  |
+| M2-322 | A refused change is checked again when the connection drops during its check, and told of when it… | done | M2-213 | implementer |  |
 | M2-303 | docs/tasks.toml back under the 1 MB guard&#58; long notes of done rows become one line (docs) | done | none | implementer | [#1576](https://github.com/bondo/tally/issues/1576) |
 | M2-303.1 | Tooling&#58; docs/tasks.toml stops growing towards the 1 MB guard (finished rows move out, or an … | done | M2-303 | implementer | [#1592](https://github.com/bondo/tally/issues/1592) |
 | M2-303.1.1 | Tooling&#58; tasks.py reads finished rows from docs/tasks-done/ too (moves nothing) | done | M2-303.1 | implementer |  |
@@ -1709,7 +1710,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 102 | 28 |
+| Class A | 103 | 28 |
 | Class B | 76 | 12 |
 | Class C | 89 | 113 |
 
@@ -1748,10 +1749,7 @@ Apart, in no slice: 474 done rows without a class, 14 docs-only rows.
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
-- **PR to merge** [#1599](https://github.com/bondo/tally/issues/1599): M3-11.1.1.1&#58; an other version that an Undo of an edit showed only in part
 - **PR to merge** [#1621](https://github.com/bondo/tally/issues/1621): M2-312&#58; Household&#58; errors in sight, full dialogs at 200 % text, and invites that can be told apart
-- **PR to merge** [#1622](https://github.com/bondo/tally/issues/1622): M2-322&#58; A refused change is checked again when the connection drops during its check, and told of…
-- **PR to merge** [#1627](https://github.com/bondo/tally/issues/1627): M2-213.4.1&#58; a denial carries what forgets it, run once its message was shown (domain and app)
 - **PR to merge** [#1628](https://github.com/bondo/tally/issues/1628): M2-316&#58; the own household's link, invites after a new owner, and a running account deletion
 - **PR to merge** [#1637](https://github.com/bondo/tally/issues/1637): M2-224.4&#58; run_parallel.py acts on a cancel at once (tooling)
 - **task** M2-78.1: waits on MO-O8, MO-O22
