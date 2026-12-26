@@ -33,32 +33,76 @@ SCRIPT = ROOT / "scripts" / "ci_scope.py"
 DEBUG_APK_IF = "github.event_name == 'push' && github.ref == 'refs/heads/main'"
 TEST_REPORTS_IF = "failure()"
 CLEANUP_IF = f"always() && {DEBUG_APK_IF}"
-REQUIRED_JOBS = ("wrapper", "static", "selftests", "unit", "pit", "firebase", "ui", "screenshots", "release-smoke", "guards", "secrets", "tasks",
-                 "python-lint", "workflow-lint", "firebase-tooling")
+REQUIRED_JOBS = (
+    "wrapper",
+    "static",
+    "selftests",
+    "unit",
+    "pit",
+    "firebase",
+    "ui",
+    "screenshots",
+    "release-smoke",
+    "guards",
+    "secrets",
+    "tasks",
+    "python-lint",
+    "workflow-lint",
+    "firebase-tooling",
+)
 # 7956734919 (M2-165): these run only on a ready PR and on a push to main, by exactly this job-level `if`; merge_ready.py wants a real success.
 DRAFT_IF = "github.event_name != 'pull_request' || github.event.pull_request.draft != true"
-# M2-260: `ui` waits for the job `ui-part` and must run when a part failed: GitHub counts a skipped required check as passed.
-SLOW_IFS = dict.fromkeys(merge_ready.SLOW_JOBS, DRAFT_IF) | {"ui": f"always() && ({DRAFT_IF})"}
-NEEDS = {"ui": "[ui-part]"}
+# M2-260, M2-309: `ui` and `pit` wait for their parts and must run when a part failed: GitHub counts a skipped required check as passed.
+SLOW_IFS = dict.fromkeys(merge_ready.SLOW_JOBS, DRAFT_IF) | dict.fromkeys(("ui", "pit"), f"always() && ({DRAFT_IF})")
+NEEDS = {"ui": "[ui-part]", "pit": "[pit-part]"}
 # The one required check outside ci.yml: it reads the PR's labels, so a label change runs only it.
 CANONICAL = {name: "ci.yml" for name in REQUIRED_JOBS} | {"guards": "guards.yml"}
 
 
 class Classify(unittest.TestCase):
     def test_prose_and_tooling_paths_skip(self):
-        for p in ("docs/PLAN.md", "handoff/x.md", "agents/prompts/reviewer.md", "firebase/test/rules.test.ts", "firebase/firestore.rules",
-                  "scripts/tasks.py", ".githooks/pre-push", ".claude/settings.json", "CLAUDE.md", "README.md", "app/src/main/kotlin/A.kt",
-                  "core/domain/src/test/kotlin/B.kt", "app/src/main/res/values-da/strings.xml",
-                  "app/src/debug/kotlin/dk/bjarkebjarke/tally/A.kt"):  # debug code is not a gate input; its manifest and res/ are (M2-50.2)
+        for p in (
+            "docs/PLAN.md",
+            "handoff/x.md",
+            "agents/prompts/reviewer.md",
+            "firebase/test/rules.test.ts",
+            "firebase/firestore.rules",
+            "scripts/tasks.py",
+            ".githooks/pre-push",
+            ".claude/settings.json",
+            "CLAUDE.md",
+            "README.md",
+            "app/src/main/kotlin/A.kt",
+            "core/domain/src/test/kotlin/B.kt",
+            "app/src/main/res/values-da/strings.xml",
+            "app/src/debug/kotlin/dk/bjarkebjarke/tally/A.kt",
+        ):  # debug code is not a gate input; its manifest and res/ are (M2-50.2)
             self.assertEqual(ci_scope.gradle_selftests([p]), "skip", p)
 
     def test_every_gradle_input_runs(self):
-        for p in ("build.gradle.kts", "settings.gradle.kts", "app/build.gradle.kts", "core/domain/build.gradle.kts", "gradle/libs.versions.toml",
-                  "gradle/verification-metadata.xml", "gradle/wrapper/gradle-wrapper.properties", "gradle.properties", "gradlew",
-                  "config/licensee/fixture/build.gradle.kts", "config/detekt/detekt.yml", "buildSrc/src/main/kotlin/x.kt",
-                  "scripts/test_warnings_gate.py", "scripts/test_jdk_release_gate.py", "scripts/ci_scope.py", ".github/workflows/ci.yml",
-                  "app/src/main/build.gradle.kts", "app/src/benchmark/AndroidManifest.xml", "firebase/firebase.json",  # M2-42 reads both
-                  "app/src/debug/AndroidManifest.xml", "app/src/debug/res/xml/debug_network_security_config.xml"):  # M2-50.2 reads both
+        for p in (
+            "build.gradle.kts",
+            "settings.gradle.kts",
+            "app/build.gradle.kts",
+            "core/domain/build.gradle.kts",
+            "gradle/libs.versions.toml",
+            "gradle/verification-metadata.xml",
+            "gradle/wrapper/gradle-wrapper.properties",
+            "gradle.properties",
+            "gradlew",
+            "config/licensee/fixture/build.gradle.kts",
+            "config/detekt/detekt.yml",
+            "buildSrc/src/main/kotlin/x.kt",
+            "scripts/test_warnings_gate.py",
+            "scripts/test_jdk_release_gate.py",
+            "scripts/ci_scope.py",
+            ".github/workflows/ci.yml",
+            "app/src/main/build.gradle.kts",
+            "app/src/benchmark/AndroidManifest.xml",
+            "firebase/firebase.json",  # M2-42 reads both
+            "app/src/debug/AndroidManifest.xml",
+            "app/src/debug/res/xml/debug_network_security_config.xml",
+        ):  # M2-50.2 reads both
             self.assertEqual(ci_scope.gradle_selftests([p]), "run", p)
 
     def test_unknown_paths_run(self):
@@ -71,8 +115,9 @@ class Classify(unittest.TestCase):
 
 
 def git(cwd, *args):
-    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", *args], cwd=cwd, check=True,
-                   capture_output=True, text=True)
+    subprocess.run(
+        ["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", *args], cwd=cwd, check=True, capture_output=True, text=True
+    )
 
 
 def merge_repo(path_to_change):
@@ -83,8 +128,13 @@ def merge_repo(path_to_change):
     full = Path(d, path_to_change)
     full.parent.mkdir(parents=True, exist_ok=True)
     full.write_text("x\n", encoding="utf-8")
-    for args in (("add", "-A"), ("commit", "-q", "-m", "change"), ("checkout", "-q", "main"), ("commit", "-q", "--allow-empty", "-m", "moved"),
-                 ("merge", "-q", "--no-ff", "-m", "merge", "pr")):
+    for args in (
+        ("add", "-A"),
+        ("commit", "-q", "-m", "change"),
+        ("checkout", "-q", "main"),
+        ("commit", "-q", "--allow-empty", "-m", "moved"),
+        ("merge", "-q", "--no-ff", "-m", "merge", "pr"),
+    ):
         git(d, *args)
     return d
 
@@ -92,8 +142,13 @@ def merge_repo(path_to_change):
 def rename_merge_repo(old, new):
     """Like merge_repo, but the PR renames `old` (present on main) to `new`."""
     d = merge_repo(old)
-    for args in (("checkout", "-q", "-b", "pr2"), ("mv", old, new), ("commit", "-q", "-m", "rename"), ("checkout", "-q", "main"),
-                 ("merge", "-q", "--no-ff", "-m", "merge", "pr2")):
+    for args in (
+        ("checkout", "-q", "-b", "pr2"),
+        ("mv", old, new),
+        ("commit", "-q", "-m", "rename"),
+        ("checkout", "-q", "main"),
+        ("merge", "-q", "--no-ff", "-m", "merge", "pr2"),
+    ):
         git(d, *args)
     return d
 
@@ -170,9 +225,15 @@ class Selftests(unittest.TestCase):
     def test_the_default_scripts_are_the_warnings_jdk_and_java_api_gate_tests(self):
         self.assertEqual(
             ci_scope.SELFTESTS,
-            ("scripts/test_warnings_gate.py", "scripts/test_jdk_release_gate.py", "scripts/test_java_api_level_gate.py",
-             "scripts/test_google_services_release_gate.py", "scripts/test_test_settings_gate.py", "scripts/test_spotless_gate.py",
-             "scripts/test_release_build_gate.py"),
+            (
+                "scripts/test_warnings_gate.py",
+                "scripts/test_jdk_release_gate.py",
+                "scripts/test_java_api_level_gate.py",
+                "scripts/test_google_services_release_gate.py",
+                "scripts/test_test_settings_gate.py",
+                "scripts/test_spotless_gate.py",
+                "scripts/test_release_build_gate.py",
+            ),
         )
         for p in ci_scope.SELFTESTS:
             self.assertTrue((ROOT / p).is_file(), p)
@@ -223,36 +284,49 @@ TASKS_STEP = "      - name: listed scripts/test_tasks.py\n"  # M2-224: a listed 
 PIT_CACHE_USES = "actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0"
 PIT_GRADLE_STEP = "mutation tests"
 PIT_TASK = ":core:domain:pitest"
-PIT_RUN = f"./gradlew -q --console=plain {PIT_TASK}"
+# M2-309: each of the three `pit-part` jobs mutates a third of the classes, by name, and holds the threshold on its third.
+PIT_RUN = f"./gradlew -q --console=plain {PIT_TASK} -Ptally.pitest.part=${{{{ matrix.part }}}}/3"
+PIT_STRATEGY = {"fail-fast": False, "matrix": {"part": [1, 2, 3]}}
+# The whole required `pit` job (parsed), as check_ui_emulators.py freezes `ui`: it passes only when every part succeeded.
+EXPECTED_PIT = {
+    "name": "pit",
+    "if": SLOW_IFS["pit"],
+    "needs": ["pit-part"],
+    "runs-on": "ubuntu-latest",
+    "timeout-minutes": 5,
+    "steps": [
+        {"name": "every part passed (M2-309)", "env": {"PARTS": "${{ needs.pit-part.result }}"}, "run": 'echo "pit-part: $PARTS"\ntest "$PARTS" = success\n'}
+    ],
+}
 UNIT_RUN_END = f"koverVerify :app:assembleDebug :app:assembleDebugAndroidTest -x {PIT_TASK}"
 
 
 def pit_history_problems(text):
-    """M1-213.4, M1-213.5: the pit job restores PIT's history of main and saves the new one, in one actions/cache step with no `if:`.
+    """M1-213.4, M1-213.5, M2-309: each pit part restores main's PIT history of its part and saves the new one, in one actions/cache step with no `if:`.
 
     The key is new on every run (cache entries are immutable, so a fixed key would keep the first history for ever) and the restore key
     is the prefix, so a run finds the latest entry of its own ref, then the base branch's, then main's. GitHub scopes caches by ref: a pull
     request reads main's entries but main never reads a pull request's, so a PR's history cannot reach the full run on main. The step
     sits before the Gradle step that runs PIT, and its path is the file PitestPlugin.kt writes (core/domain/build/pit-history).
     """
-    pit = job_in(text, "pit") or ""
+    pit = job_in(text, "pit-part") or ""
     steps = [st for st in re.split(r"(?m)^(?=      - )", pit.split("    steps:\n", 1)[-1]) if "actions/cache" in st]
     if len(steps) != 1:
-        return [f"pit: {len(steps)} actions/cache steps, want 1"]
+        return [f"pit-part: {len(steps)} actions/cache steps, want 1"]
     step = steps[0]
     problems = []
     if f"uses: {PIT_CACHE_USES}\n" not in step:
-        problems.append("pit: cache step is not the pinned actions/cache")
+        problems.append("pit-part: cache step is not the pinned actions/cache")
     if not re.search(r"(?m)^          path: core/domain/build/pit-history$", step):
-        problems.append("pit: cache path is not core/domain/build/pit-history")
-    if not re.search(r"(?m)^          key: pit-history-\$\{\{ github\.run_id \}\}$", step):
-        problems.append("pit: cache key is not pit-history-${{ github.run_id }}")
-    if not re.search(r"(?m)^          restore-keys: pit-history-$", step):
-        problems.append("pit: cache restore-keys is not pit-history-")
+        problems.append("pit-part: cache path is not core/domain/build/pit-history")
+    if not re.search(r"(?m)^          key: pit-history-\$\{\{ matrix\.part \}\}-\$\{\{ github\.run_id \}\}$", step):
+        problems.append("pit-part: cache key is not pit-history-${{ matrix.part }}-${{ github.run_id }}")
+    if not re.search(r"(?m)^          restore-keys: pit-history-\$\{\{ matrix\.part \}\}-$", step):
+        problems.append("pit-part: cache restore-keys is not pit-history-${{ matrix.part }}-")
     if re.search(r"(?m)^\s*(?:-\s+)?(?:if|continue-on-error):", step):
-        problems.append("pit: cache step has if or continue-on-error")
+        problems.append("pit-part: cache step has if or continue-on-error")
     if pit.find("actions/cache") > pit.find(f"- name: {PIT_GRADLE_STEP}") or pit.find(f"- name: {PIT_GRADLE_STEP}") < 0:
-        problems.append("pit: cache step is not before the Gradle step that runs PIT")
+        problems.append("pit-part: cache step is not before the Gradle step that runs PIT")
     return problems
 
 
@@ -277,37 +351,43 @@ def pit_skip_problems(pit):
     gradle = [i for i, st in enumerate(steps) if PIT_RUN in st]
     problems = []
     if len(scope) != 1 or not gradle or scope[0] > gradle[0]:
-        problems.append("pit: no scope step before the Gradle step")
+        problems.append("pit-part: no scope step before the Gradle step")
     if not gradle or f"        if: {PIT_IF}\n" not in steps[gradle[0]]:
-        problems.append("pit: the Gradle step does not depend on the scope answer")
+        problems.append("pit-part: the Gradle step does not depend on the scope answer")
     if "fetch-depth: 2" not in pit:
-        problems.append("pit: no two-commit checkout")
+        problems.append("pit-part: no two-commit checkout")
     return problems
 
 
 def pit_job_problems(text):
-    """M1-213.5: PIT runs in the pit job and nowhere else; the unit job leaves it out of koverVerify with `-x`, and only that job does."""
+    """M1-213.5, M2-309: PIT runs in the pit-part jobs and nowhere else; `pit` is the frozen job that waits for them; the unit job leaves
+    PIT out of koverVerify with `-x`, and only that job does."""
     problems = []
-    pit = uncommented(job_in(text, "pit") or "")
+    jobs = (yaml_load.safe_load(text) or {}).get("jobs", {})
+    if jobs.get("pit") != EXPECTED_PIT:
+        problems.append("pit: the job is not EXPECTED_PIT")
+    pit = uncommented(job_in(text, "pit-part") or "")
+    if (jobs.get("pit-part") or {}).get("strategy") != PIT_STRATEGY:
+        problems.append("pit-part: the matrix is not the parts 1 to 3 with fail-fast off")
     if not re.search(rf"(?m)^        run: {re.escape(PIT_RUN)}$(?!\n {{9}})", pit):
-        problems.append(f"pit: does not run {PIT_RUN}")
-    conditions = re.findall(r"(?m)^\s*(?:-\s+)?if:.*$", without_draft_if(pit))
+        problems.append(f"pit-part: does not run {PIT_RUN}")
+    conditions = re.findall(r"(?m)^\s*(?:-\s+)?if:.*$", without_draft_if(pit, "pit-part"))
     if conditions not in ([], [f"        if: {PIT_IF}"]) or "continue-on-error" in pit:
-        problems.append("pit: if or continue-on-error")
+        problems.append("pit-part: if or continue-on-error")
     problems += pit_skip_problems(pit)
-    if re.search(r"(?m)^    (?:permissions|env|container|services|defaults|strategy|outputs):", pit):
-        problems.append("pit: job-level key other than name, runs-on, timeout-minutes and steps")
+    if re.search(r"(?m)^    (?:permissions|env|container|services|defaults|needs|outputs):", pit):
+        problems.append("pit-part: job-level key other than name, if, strategy, runs-on, timeout-minutes and steps")
     if "-x " in pit:
-        problems.append("pit: excludes a task")
+        problems.append("pit-part: excludes a task")
     unit = uncommented(job_in(text, "unit") or "")
     if not re.search(rf"(?m)^          \./gradlew [^\n]*testDebugUnitTest [^\n]*{re.escape(UNIT_RUN_END)}$(?!\n {{11}})", unit):
         problems.append(f"unit: the Gradle step does not end with `{UNIT_RUN_END}`")
     if "actions/cache" in unit:
-        problems.append("unit: has a cache step (PIT's history belongs to the pit job)")
+        problems.append("unit: has a cache step (PIT's history belongs to the pit-part job)")
     for name in job_names(text):
         body = uncommented(job_in(text, name) or "")
-        if name != "pit" and PIT_TASK in body and not (name == "unit" and body.count(PIT_TASK) == 1):
-            problems.append(f"{name}: names {PIT_TASK} (only the pit job runs it, and the unit job excludes it once)")
+        if name != "pit-part" and PIT_TASK in body and not (name == "unit" and body.count(PIT_TASK) == 1):
+            problems.append(f"{name}: names {PIT_TASK} (only the pit-part job runs it, and the unit job excludes it once)")
         if name != "unit" and f"-x {PIT_TASK}" in body:
             problems.append(f"{name}: excludes {PIT_TASK} (only the unit job may)")
     return problems
@@ -451,7 +531,7 @@ class CheckNameStandIns(unittest.TestCase):
         for name in REQUIRED_JOBS:
             for label, file, job in (
                 ("same file, name override", CANONICAL[name], f"  {name}-api35:\n    name: {name}\n    needs: [{name}]\n    if: always()\n{step}"),
-                ("same file, quoted name", CANONICAL[name], f"  copy:\n    name: \"{name}\"\n{step}"),
+                ("same file, quoted name", CANONICAL[name], f'  copy:\n    name: "{name}"\n{step}'),
                 ("same file, single-quoted name with comment", CANONICAL[name], f"  copy:\n    name: '{name}'  # stand-in\n{step}"),
                 ("other file, same id and name", "extra.yml", f"  {name}:\n    name: {name}\n{step}"),
                 ("other file, unnamed job with the id", "extra.yml", f"  {name}:\n{step}"),
@@ -467,7 +547,7 @@ class CheckNameStandIns(unittest.TestCase):
         for label, text in (
             ("jobs indented four spaces", f"on: push\njobs:\n    ui:\n        {step}"),
             ("job id with a trailing comment", f"on: push\njobs:\n  ui:  # c\n    {step}"),
-            ("quoted job id", f"on: push\njobs:\n  \"ui\":\n    {step}"),
+            ("quoted job id", f'on: push\njobs:\n  "ui":\n    {step}'),
             ("name from an expression", f"on: push\njobs:\n  copy:\n    name: ${{{{ 'ui' }}}}\n    {step}"),
             ("flow mapping", "on: push\njobs: {ui: {runs-on: ubuntu-latest, steps: []}}\n"),
         ):
@@ -478,8 +558,11 @@ class CheckNameStandIns(unittest.TestCase):
 
     def test_unrelated_names_and_the_canonical_job_pass(self):
         step = "    runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n"
-        for file, job in (("ci.yml", f"  extra:\n    name: extra\n{step}"), ("extra.yml", f"  uiish:\n    name: ui-like\n{step}"),
-                          ("extra.yml", f"  build:\n{step}")):
+        for file, job in (
+            ("ci.yml", f"  extra:\n    name: extra\n{step}"),
+            ("extra.yml", f"  uiish:\n    name: ui-like\n{step}"),
+            ("extra.yml", f"  build:\n{step}"),
+        ):
             self.assertEqual(check_name_problems(self.with_job(file, job)), [], (file, job))
 
     def test_a_canonical_job_that_lost_its_name_is_flagged(self):
@@ -509,7 +592,7 @@ class TriggerShape(unittest.TestCase):
     def test_exactly_the_slow_jobs_are_skipped_on_a_draft(self):
         jobs = yaml_load.safe_load(ci_text())["jobs"]
         self.assertEqual(merge_ready.SLOW_JOBS, ("firebase", "pit", "release-smoke", "screenshots", "ui"))
-        self.assertEqual({k: v["if"] for k, v in jobs.items() if "if" in v and k != "play-wake"}, SLOW_IFS | {"ui-part": DRAFT_IF})
+        self.assertEqual({k: v["if"] for k, v in jobs.items() if "if" in v and k != "play-wake"}, SLOW_IFS | {"ui-part": DRAFT_IF, "pit-part": DRAFT_IF})
 
     # trace: M2-193
     def test_the_guards_workflow_runs_on_labels_and_holds_only_the_guards_job(self):
@@ -518,8 +601,9 @@ class TriggerShape(unittest.TestCase):
         self.assertEqual((list(data["jobs"]), data["permissions"]), (["guards", "play-wake"], {"contents": "read"}))  # M2-208: the wake job is frozen elsewhere
         job = data["jobs"]["guards"]
         self.assertEqual((job["name"], "if" in job, "needs" in job), ("guards", False, False))
-        self.assertEqual(data["concurrency"], {"group": "guards-${{ github.ref }}",
-                                               "cancel-in-progress": "${{ github.event_name == 'pull_request' }}"})  # M2-193, as ci.yml
+        self.assertEqual(
+            data["concurrency"], {"group": "guards-${{ github.ref }}", "cancel-in-progress": "${{ github.event_name == 'pull_request' }}"}
+        )  # M2-193, as ci.yml
         self.assertNotEqual(data["concurrency"]["group"], workflow("ci.yml")[0]["concurrency"]["group"])  # it never cancels a full run
 
     def test_the_guards_job_reads_the_labels_and_runs_the_hook_tests(self):
@@ -554,10 +638,14 @@ class CiWiring(unittest.TestCase):
     def test_every_mutation_is_flagged(self):
         step = "      - name: gradle repos check tests"
         cases = [
-            *[(f"{n}: job-level if", f"  {n}:\n    name: {n}\n", f"  {n}:\n    name: {n}\n    if: github.event_name == 'push'\n")
-              for n in REQUIRED_JOBS if CANONICAL[n] == "ci.yml" and n not in merge_ready.SLOW_JOBS],
+            *[
+                (f"{n}: job-level if", f"  {n}:\n    name: {n}\n", f"  {n}:\n    name: {n}\n    if: github.event_name == 'push'\n")
+                for n in REQUIRED_JOBS
+                if CANONICAL[n] == "ci.yml" and n not in merge_ready.SLOW_JOBS
+            ],
             *[(f"{n}: not skipped on a draft only", f"    name: {n}\n    if: {SLOW_IFS[n]}\n", f"    name: {n}\n") for n in merge_ready.SLOW_JOBS],
-            ("ui: not skipped on a draft only", f"    if: {SLOW_IFS['ui']}\n", f"    if: {DRAFT_IF}\n"),  # skipped, so green, after a failed part
+            # skipped, so green, after a failed part
+            ("ui: not skipped on a draft only", f"    name: ui\n    if: {SLOW_IFS['ui']}\n", f"    name: ui\n    if: {DRAFT_IF}\n"),
             ("ui: needs", "    needs: [ui-part]\n", ""),
             ("ui: needs", "    needs: [ui-part]\n", "    needs: [pit]\n"),
             *[(f"{n}: needs", f"  {n}:\n    name: {n}\n", f"  {n}:\n    name: {n}\n    needs: [wrapper]\n") for n in REQUIRED_JOBS if CANONICAL[n] == "ci.yml"],
@@ -571,9 +659,16 @@ class CiWiring(unittest.TestCase):
             ("static: calls scripts/test_warnings_gate.py directly", step, "      - run: python3 -I scripts/test_warnings_gate.py\n" + step),
             ("ci.yml does not run test_ci_scope.py", "python3 -I scripts/test_ci_scope.py", "python3 -I scripts/test_nothing.py"),
             ("selftests: does not run ci_scope.py selftests", "ci_scope.py selftests\n", "ci_scope.py selftests\n          || true\n"),
-            *[("workflow-lint: does not run check_action_pins.py", PINS_RUN, new) for new in
-              ("", "        # " + PINS_RUN.strip() + "\n",
-               PINS_RUN.rstrip() + " || true\n", PINS_RUN + "          || true\n", PINS_RUN + "          --help\n")],
+            *[
+                ("workflow-lint: does not run check_action_pins.py", PINS_RUN, new)
+                for new in (
+                    "",
+                    "        # " + PINS_RUN.strip() + "\n",
+                    PINS_RUN.rstrip() + " || true\n",
+                    PINS_RUN + "          || true\n",
+                    PINS_RUN + "          --help\n",
+                )
+            ],
         ]
         for job, cmd, _source in CI_STEPS:
             run = f"        run: {cmd}\n"
@@ -623,15 +718,24 @@ class CiWiring(unittest.TestCase):
         self.assertIn(differ, self.mutated_in("static", "fetch-depth: 2\n", "fetch-depth: 2\n          lfs: true\n"))
         # Job-level keys (as static's job-level permissions in test_check_gradle_repos.py): only name, runs-on, timeout-minutes and steps.
         keys = "selftests: job-level key other than name, runs-on, timeout-minutes and steps"
-        for extra in ("    permissions:\n      contents: write\n", "    env:\n      GRADLE_OPTS: -Xmx1g\n", "    container: ubuntu:24.04\n",
-                      "    services:\n      db:\n        image: redis\n", "    defaults:\n      run:\n        shell: sh\n"):
+        for extra in (
+            "    permissions:\n      contents: write\n",
+            "    env:\n      GRADLE_OPTS: -Xmx1g\n",
+            "    container: ubuntu:24.04\n",
+            "    services:\n      db:\n        image: redis\n",
+            "    defaults:\n      run:\n        shell: sh\n",
+        ):
             with self.subTest(extra=extra):
                 self.assertIn(keys, self.mutated_in("selftests", "    timeout-minutes: 45\n", "    timeout-minutes: 45\n" + extra))
         self.assertIn(keys, self.mutated_in("selftests", "    runs-on: ubuntu-latest\n", ""))
         # PR 629 R1-01: YAML also takes job keys after the step list.
         run = "        run: python3 -I scripts/ci_scope.py selftests\n"
-        for extra in ("    permissions:\n      contents: write\n", "    env:\n      GRADLE_OPTS: -Xmx1g\n", "    container: ubuntu:24.04\n",
-                      "    strategy:\n      fail-fast: false\n"):
+        for extra in (
+            "    permissions:\n      contents: write\n",
+            "    env:\n      GRADLE_OPTS: -Xmx1g\n",
+            "    container: ubuntu:24.04\n",
+            "    strategy:\n      fail-fast: false\n",
+        ):
             with self.subTest(after_steps=extra):
                 self.assertIn(keys, self.mutated_in("selftests", run, run + extra))
         self.assertIn("selftests: job missing", self.mutated("  selftests:\n    name: selftests\n", "  selftest:\n    name: selftest\n"))
@@ -642,72 +746,125 @@ class CiWiring(unittest.TestCase):
         step = "      - uses: " + PIT_CACHE_USES + "\n"
         self.assertTrue(check_ci_hardening.unit_conditions_ok(ci_text()))
         path = "          path: core/domain/build/pit-history\n"
-        key = "          key: pit-history-${{ github.run_id }}\n"
-        restore = "          restore-keys: pit-history-\n"
+        key = "          key: pit-history-${{ matrix.part }}-${{ github.run_id }}\n"
+        restore = "          restore-keys: pit-history-${{ matrix.part }}-\n"
         cases = [
-            ("pit: 0 actions/cache steps, want 1", step, ""),
-            ("pit: cache step is not the pinned actions/cache", PIT_CACHE_USES, "actions/cache@v5"),
-            ("pit: cache step is not the pinned actions/cache", "# v6.1.0", "# v6.0.0"),
-            ("pit: cache path is not core/domain/build/pit-history", path, "          path: core/domain/build\n"),
-            ("pit: cache path is not core/domain/build/pit-history", path, "          path: build/pit-history\n"),
-            ("pit: cache key is not pit-history-${{ github.run_id }}", key, "          key: pit-history\n"),
-            ("pit: cache key is not pit-history-${{ github.run_id }}", key, "          key: pit-history-${{ github.sha }}\n"),
-            ("pit: cache restore-keys is not pit-history-", restore, ""),
-            ("pit: cache restore-keys is not pit-history-", restore, "          restore-keys: other-\n"),
-            ("pit: cache step has if or continue-on-error", step, "      - if: github.event_name == 'pull_request'\n        uses: " + PIT_CACHE_USES + "\n"),
-            ("pit: cache step has if or continue-on-error", restore, restore + "        continue-on-error: true\n"),
-            ("pit: if or continue-on-error", restore, restore + "        if: github.event_name == 'pull_request'\n"),
+            ("pit-part: 0 actions/cache steps, want 1", step, ""),
+            ("pit-part: cache step is not the pinned actions/cache", PIT_CACHE_USES, "actions/cache@v5"),
+            ("pit-part: cache step is not the pinned actions/cache", "# v6.1.0", "# v6.0.0"),
+            ("pit-part: cache path is not core/domain/build/pit-history", path, "          path: core/domain/build\n"),
+            ("pit-part: cache path is not core/domain/build/pit-history", path, "          path: build/pit-history\n"),
+            ("pit-part: cache key is not pit-history-${{ matrix.part }}-${{ github.run_id }}", key, "          key: pit-history\n"),
+            ("pit-part: cache key is not pit-history-${{ matrix.part }}-${{ github.run_id }}", key, "          key: pit-history-${{ github.sha }}\n"),
+            ("pit-part: cache restore-keys is not pit-history-${{ matrix.part }}-", restore, ""),
+            ("pit-part: cache restore-keys is not pit-history-${{ matrix.part }}-", restore, "          restore-keys: pit-history-\n"),
+            ("pit-part: cache restore-keys is not pit-history-${{ matrix.part }}-", restore, "          restore-keys: other-\n"),
+            (
+                "pit-part: cache step has if or continue-on-error",
+                step,
+                "      - if: github.event_name == 'pull_request'\n        uses: " + PIT_CACHE_USES + "\n",
+            ),
+            ("pit-part: cache step has if or continue-on-error", restore, restore + "        continue-on-error: true\n"),
+            ("pit-part: if or continue-on-error", restore, restore + "        if: github.event_name == 'pull_request'\n"),
         ]
         for problem, old, new in cases:
             with self.subTest(problem=problem, old=old[:40], new=new[:40]):
-                self.assertIn(problem, self.mutated_in("pit", old, new))
+                self.assertIn(problem, self.mutated_in("pit-part", old, new))
         # Placed after the Gradle step it would restore the history only after PIT ran.
         text = ci_text()
-        body = job_in(text, "pit")
+        body = job_in(text, "pit-part")
         start = body.index(step)
-        block = body[start:body.index("      - name: ", start + 1) if "      - name: " in body[start + 1:] else len(body)]
+        block = body[start : body.index("      - name: ", start + 1) if "      - name: " in body[start + 1 :] else len(body)]
         moved = body.replace(block, "", 1).rstrip("\n") + "\n" + block
-        self.assertIn("pit: cache step is not before the Gradle step that runs PIT", wiring_problems(text.replace(body, moved, 1)))
+        self.assertIn("pit-part: cache step is not before the Gradle step that runs PIT", wiring_problems(text.replace(body, moved, 1)))
 
+    # trace: M2-309
     def test_pit_runs_in_its_own_job_and_the_unit_job_leaves_it_out(self):
         # M1-213.5: PIT moved from the unit job (koverVerify depends on it) to the pit job; every way of putting it back or losing it is flagged.
         text = ci_text()
         self.assertEqual(pit_job_problems(text), [])
         self.assertIn(UNIT_RUN_END, job_in(text, "unit") or "")
-        self.assertIn(PIT_RUN, job_in(text, "pit") or "")
+        self.assertIn(PIT_RUN, job_in(text, "pit-part") or "")
         run = f"        run: {PIT_RUN}\n"
-        gone = f"pit: does not run {PIT_RUN}"
+        gone = f"pit-part: does not run {PIT_RUN}"
         unit_gone = f"unit: the Gradle step does not end with `{UNIT_RUN_END}`"
         cases = [
-            ("pit", gone, run, ""),
-            ("pit", gone, run, f"        # run: {PIT_RUN}\n"),
-            ("pit", gone, run, run.rstrip() + " || true\n"),
-            ("pit", gone, run, run + "          || true\n"),
-            ("pit", gone, PIT_TASK, ":core:domain:test"),
-            ("pit", "pit: if or continue-on-error", run, run + "        if: github.event_name == 'push'\n"),
-            ("pit", "pit: if or continue-on-error", run, run + "        continue-on-error: true\n"),
-            ("pit", "pit: if or continue-on-error", "    steps:\n", "    steps:\n      - if: false\n        run: 'true'\n"),
-            ("pit", "pit: excludes a task", run, run.rstrip() + " -x detekt\n"),
-            ("pit", "pit: the Gradle step does not depend on the scope answer", PIT_IF, "steps.scope.outputs.pit == 'run'"),
-            ("pit", "pit: if or continue-on-error", PIT_IF, f"{PIT_IF} && false"),
-            ("pit", "pit: no scope step before the Gradle step", PIT_SCOPE_RUN, ""),
-            ("pit", "pit: no scope step before the Gradle step", PIT_SCOPE_RUN, PIT_SCOPE_RUN.replace("ci_scope.py pit", "ci_scope.py hooks")),
-            ("pit", "pit: no scope step before the Gradle step", PIT_SCOPE_RUN, PIT_SCOPE_RUN.replace('"$GITHUB_OUTPUT"', '"$GITHUB_ENV"')),
-            ("pit", "pit: no two-commit checkout", "fetch-depth: 2", "fetch-depth: 1"),
-            ("pit", "pit: job-level key other than name, runs-on, timeout-minutes and steps", "    timeout-minutes: 30\n",
-             "    timeout-minutes: 30\n    env:\n      GRADLE_OPTS: -Xmx1g\n"),
+            ("pit-part", gone, run, ""),
+            ("pit-part", gone, run, f"        # run: {PIT_RUN}\n"),
+            ("pit-part", gone, run, run.rstrip() + " || true\n"),
+            ("pit-part", gone, run, run + "          || true\n"),
+            ("pit-part", gone, PIT_TASK, ":core:domain:test"),
+            ("pit-part", "pit-part: if or continue-on-error", run, run + "        if: github.event_name == 'push'\n"),
+            ("pit-part", "pit-part: if or continue-on-error", run, run + "        continue-on-error: true\n"),
+            ("pit-part", "pit-part: if or continue-on-error", "    steps:\n", "    steps:\n      - if: false\n        run: 'true'\n"),
+            ("pit-part", "pit-part: excludes a task", run, run.rstrip() + " -x detekt\n"),
+            ("pit-part", "pit-part: the Gradle step does not depend on the scope answer", PIT_IF, "steps.scope.outputs.pit == 'run'"),
+            ("pit-part", "pit-part: if or continue-on-error", PIT_IF, f"{PIT_IF} && false"),
+            ("pit-part", "pit-part: no scope step before the Gradle step", PIT_SCOPE_RUN, ""),
+            ("pit-part", "pit-part: no scope step before the Gradle step", PIT_SCOPE_RUN, PIT_SCOPE_RUN.replace("ci_scope.py pit", "ci_scope.py hooks")),
+            ("pit-part", "pit-part: no scope step before the Gradle step", PIT_SCOPE_RUN, PIT_SCOPE_RUN.replace('"$GITHUB_OUTPUT"', '"$GITHUB_ENV"')),
+            ("pit-part", "pit-part: no two-commit checkout", "fetch-depth: 2", "fetch-depth: 1"),
+            (
+                "pit-part",
+                "pit-part: job-level key other than name, if, strategy, runs-on, timeout-minutes and steps",
+                "    timeout-minutes: 30\n",
+                "    timeout-minutes: 30\n    env:\n      GRADLE_OPTS: -Xmx1g\n",
+            ),
+            ("pit-part", gone, "-Ptally.pitest.part=${{ matrix.part }}/3", "-Ptally.pitest.part=1/3"),  # every run the same third
+            ("pit-part", gone, "}}/3\n", "}}/4\n"),  # a quarter of the classes is never mutated
+            *[
+                ("pit-part", "pit-part: the matrix is not the parts 1 to 3 with fail-fast off", old, new)
+                for old, new in (
+                    ("part: [1, 2, 3]", "part: [1, 2]"),
+                    ("part: [1, 2, 3]", "part: [1, 2, 2]"),
+                    ("fail-fast: false", "fail-fast: true"),
+                    ("        part: [1, 2, 3]\n", "        part: [1, 2, 3]\n        exclude: [{ part: 3 }]\n"),
+                )
+            ],
+            *[
+                ("pit", "pit: the job is not EXPECTED_PIT", old, new)
+                for old, new in (
+                    (f"    if: {SLOW_IFS['pit']}\n", f"    if: {DRAFT_IF}\n"),  # skipped, so green, after a failed part
+                    ("    needs: [pit-part]\n", ""),
+                    ("    needs: [pit-part]\n", "    needs: [ui-part]\n"),
+                    ('test "$PARTS" = success', 'test "$PARTS" != failure'),
+                    ('test "$PARTS" = success', 'test "$PARTS" = success || true'),
+                    ("${{ needs.pit-part.result }}", "success"),
+                    ("    timeout-minutes: 5\n", "    timeout-minutes: 5\n    continue-on-error: true\n"),
+                )
+            ],
             ("unit", unit_gone, f" -x {PIT_TASK}", ""),
             ("unit", unit_gone, f"-x {PIT_TASK}", "-x :core:domain:test"),
-            ("unit", f"unit: names {PIT_TASK} (only the pit job runs it, and the unit job excludes it once)", "      - name: coverage impact tests",
-             f"      - run: ./gradlew {PIT_TASK}\n      - name: coverage impact tests"),
-            ("unit", "unit: has a cache step (PIT's history belongs to the pit job)", "      - name: coverage impact tests",
-             f"      - uses: {PIT_CACHE_USES}\n      - name: coverage impact tests"),
-            ("static", f"static: names {PIT_TASK} (only the pit job runs it, and the unit job excludes it once)", "      - name: gradle repos check tests",
-             f"      - run: ./gradlew {PIT_TASK}\n      - name: gradle repos check tests"),
-            ("static", f"static: excludes {PIT_TASK} (only the unit job may)", "      - name: gradle repos check tests",
-             f"      - run: ./gradlew test -x {PIT_TASK}\n      - name: gradle repos check tests"),
-            ("tasks", f"tasks: names {PIT_TASK} (only the pit job runs it, and the unit job excludes it once)", TASKS_STEP,
-             f"      - run: ./gradlew {PIT_TASK}\n{TASKS_STEP}"),
+            (
+                "unit",
+                f"unit: names {PIT_TASK} (only the pit-part job runs it, and the unit job excludes it once)",
+                "      - name: coverage impact tests",
+                f"      - run: ./gradlew {PIT_TASK}\n      - name: coverage impact tests",
+            ),
+            (
+                "unit",
+                "unit: has a cache step (PIT's history belongs to the pit-part job)",
+                "      - name: coverage impact tests",
+                f"      - uses: {PIT_CACHE_USES}\n      - name: coverage impact tests",
+            ),
+            (
+                "static",
+                f"static: names {PIT_TASK} (only the pit-part job runs it, and the unit job excludes it once)",
+                "      - name: gradle repos check tests",
+                f"      - run: ./gradlew {PIT_TASK}\n      - name: gradle repos check tests",
+            ),
+            (
+                "static",
+                f"static: excludes {PIT_TASK} (only the unit job may)",
+                "      - name: gradle repos check tests",
+                f"      - run: ./gradlew test -x {PIT_TASK}\n      - name: gradle repos check tests",
+            ),
+            (
+                "tasks",
+                f"tasks: names {PIT_TASK} (only the pit-part job runs it, and the unit job excludes it once)",
+                TASKS_STEP,
+                f"      - run: ./gradlew {PIT_TASK}\n{TASKS_STEP}",
+            ),
         ]
         for name, problem, old, new in cases:
             with self.subTest(job=name, problem=problem, new=new[:50]):
@@ -719,8 +876,11 @@ class CiWiring(unittest.TestCase):
     def test_the_gate_selftests_run_in_no_other_job(self):
         # M1-198: back in the static job they would again leave too little of its 30 minutes for spotless, detekt and lint.
         step = "      - name: Gradle gate self-tests\n        run: python3 -I scripts/ci_scope.py selftests\n"
-        for name, before in (("static", "      - name: gradle wrapper checksum check tests"), ("tasks", TASKS_STEP),
-                             ("unit", "      - name: PIT task fixture tests")):
+        for name, before in (
+            ("static", "      - name: gradle wrapper checksum check tests"),
+            ("tasks", TASKS_STEP),
+            ("unit", "      - name: PIT task fixture tests"),
+        ):
             with self.subTest(name):
                 self.assertIn(f"{name}: runs ci_scope.py selftests (only the selftests job may)", self.mutated_in(name, before, step + before))
 
@@ -749,8 +909,16 @@ class CiWiring(unittest.TestCase):
         step = f"      - name: upload\n        if: {TEST_REPORTS_IF}\n        run: 'true'\n"
         in_static = ci_text().replace("      - name: gradle wrapper checksum check tests", step + "      - name: gradle wrapper checksum check tests", 1)
         self.assertIn("static: if or continue-on-error", wiring_problems(in_static))
-        for other in ("always()", "success()", "cancelled()", f"{TEST_REPORTS_IF} || true", f"{TEST_REPORTS_IF} && github.event_name == 'push'",
-                      "failure() || always()", "github.event_name == 'pull_request'", "true"):
+        for other in (
+            "always()",
+            "success()",
+            "cancelled()",
+            f"{TEST_REPORTS_IF} || true",
+            f"{TEST_REPORTS_IF} && github.event_name == 'push'",
+            "failure() || always()",
+            "github.event_name == 'pull_request'",
+            "true",
+        ):
             with self.subTest(other):
                 text = ci_text().replace(f"        if: {TEST_REPORTS_IF}\n", f"        if: {other}\n", 1)
                 self.assertIn("unit: if or continue-on-error", wiring_problems(text))
@@ -814,8 +982,14 @@ OWNER_INPUTS = {
     "gate scripts": ("scripts/test_warnings_gate.py", "scripts/test_jdk_release_gate.py", "scripts/ci_scope.py"),
     "gate code": ("build.gradle.kts",),
     "their fixtures": ("config/licensee/fixture/build.gradle.kts", "config/licensee/fixture/approved-a1.txt", "config/detekt/fixtures/clean/A.kt"),
-    "build-logic": ("build-logic/src/main/kotlin/X.kt", "buildSrc/build.gradle.kts", "settings.gradle.kts", "gradle.properties",
-                    "core/domain/build.gradle.kts", "gradle/patched-dependencies.properties"),
+    "build-logic": (
+        "build-logic/src/main/kotlin/X.kt",
+        "buildSrc/build.gradle.kts",
+        "settings.gradle.kts",
+        "gradle.properties",
+        "core/domain/build.gradle.kts",
+        "gradle/patched-dependencies.properties",
+    ),
     "Gradle wrapper": ("gradlew", "gradlew.bat", "gradle/wrapper/gradle-wrapper.properties", "gradle/wrapper/gradle-wrapper.jar"),
 }
 
@@ -929,21 +1103,40 @@ class LocalScope(unittest.TestCase):
         """Owner rule 7060652618, amended (#455): a cut that HEAD or origin/main reaches must be an ancestor of the merge base."""
         # A branch that merged main, cloned with limited depth: cuts p2 (the branch's own, above the merge base) and m3.
         src = tempfile.mkdtemp(prefix="ci-scope-origin-")
-        for args in (("init", "-q", "-b", "main"), ("commit", "-q", "--allow-empty", "-m", "m0"), ("commit", "-q", "--allow-empty", "-m", "m1"),
-                     ("checkout", "-q", "-b", "pr"), ("commit", "-q", "--allow-empty", "-m", "p1"), ("commit", "-q", "--allow-empty", "-m", "p2"),
-                     ("checkout", "-q", "main"), ("commit", "-q", "--allow-empty", "-m", "m2"), ("commit", "-q", "--allow-empty", "-m", "m3"),
-                     ("checkout", "-q", "pr"), ("merge", "-q", "--no-ff", "-m", "update", "main"), ("commit", "-q", "--allow-empty", "-m", "p3"),
-                     ("commit", "-q", "--allow-empty", "-m", "p4")):
+        for args in (
+            ("init", "-q", "-b", "main"),
+            ("commit", "-q", "--allow-empty", "-m", "m0"),
+            ("commit", "-q", "--allow-empty", "-m", "m1"),
+            ("checkout", "-q", "-b", "pr"),
+            ("commit", "-q", "--allow-empty", "-m", "p1"),
+            ("commit", "-q", "--allow-empty", "-m", "p2"),
+            ("checkout", "-q", "main"),
+            ("commit", "-q", "--allow-empty", "-m", "m2"),
+            ("commit", "-q", "--allow-empty", "-m", "m3"),
+            ("checkout", "-q", "pr"),
+            ("merge", "-q", "--no-ff", "-m", "update", "main"),
+            ("commit", "-q", "--allow-empty", "-m", "p3"),
+            ("commit", "-q", "--allow-empty", "-m", "p4"),
+        ):
             git(src, *args)
         above_base = tempfile.mkdtemp(prefix="ci-scope-clone-")
         git(above_base, "clone", "-q", "--depth", "4", "--branch", "pr", f"file://{src}", ".")
         git(above_base, "fetch", "-q", "origin", "main:refs/remotes/origin/main")
         # main merged the branch's p2; full branch history, main fetched with depth 2: cut m2 (on main), merge base p2.
         src2 = tempfile.mkdtemp(prefix="ci-scope-origin-")
-        for args in (("init", "-q", "-b", "main"), ("commit", "-q", "--allow-empty", "-m", "m0"), ("checkout", "-q", "-b", "pr"),
-                     ("commit", "-q", "--allow-empty", "-m", "p1"), ("commit", "-q", "--allow-empty", "-m", "p2"), ("checkout", "-q", "main"),
-                     ("commit", "-q", "--allow-empty", "-m", "m1"), ("commit", "-q", "--allow-empty", "-m", "m2"),
-                     ("merge", "-q", "--no-ff", "-m", "m3 merges p2", "pr"), ("checkout", "-q", "pr"), ("commit", "-q", "--allow-empty", "-m", "p3")):
+        for args in (
+            ("init", "-q", "-b", "main"),
+            ("commit", "-q", "--allow-empty", "-m", "m0"),
+            ("checkout", "-q", "-b", "pr"),
+            ("commit", "-q", "--allow-empty", "-m", "p1"),
+            ("commit", "-q", "--allow-empty", "-m", "p2"),
+            ("checkout", "-q", "main"),
+            ("commit", "-q", "--allow-empty", "-m", "m1"),
+            ("commit", "-q", "--allow-empty", "-m", "m2"),
+            ("merge", "-q", "--no-ff", "-m", "m3 merges p2", "pr"),
+            ("checkout", "-q", "pr"),
+            ("commit", "-q", "--allow-empty", "-m", "p3"),
+        ):
             git(src2, *args)
         on_main = tempfile.mkdtemp(prefix="ci-scope-clone-")
         git(on_main, "clone", "-q", "--branch", "pr", f"file://{src2}", ".")
@@ -1034,19 +1227,23 @@ SKIPPED=0
 echo "EXCLUDE ${gate_exclude[*]:-}"
 echo "SKIPPED $SKIPPED"
 """
-GATE_STEPS = ("step warnings-gate-tests python3 -I scripts/test_warnings_gate.py",
-              "step jdk-release-gate-tests python3 -I scripts/test_jdk_release_gate.py",
-              "step java-api-level-gate-tests python3 -I scripts/test_java_api_level_gate.py",
-              "step google-services-release-gate-tests python3 -I scripts/test_google_services_release_gate.py",
-              "step test-settings-gate-tests python3 -I scripts/test_test_settings_gate.py",
-              "step spotless-gate-tests python3 -I scripts/test_spotless_gate.py",
-              "step release-build-gate-tests python3 -I scripts/test_release_build_gate.py")
+GATE_STEPS = (
+    "step warnings-gate-tests python3 -I scripts/test_warnings_gate.py",
+    "step jdk-release-gate-tests python3 -I scripts/test_jdk_release_gate.py",
+    "step java-api-level-gate-tests python3 -I scripts/test_java_api_level_gate.py",
+    "step google-services-release-gate-tests python3 -I scripts/test_google_services_release_gate.py",
+    "step test-settings-gate-tests python3 -I scripts/test_test_settings_gate.py",
+    "step spotless-gate-tests python3 -I scripts/test_spotless_gate.py",
+    "step release-build-gate-tests python3 -I scripts/test_release_build_gate.py",
+)
 
 
 def gate_block(verify):
     """The top-level lines from `gate_exclude=()` through the `fi` that closes the ci_scope.py if, or None."""
-    head = ('gate_exclude=()\ngate_scope=\nverify_run python3 -I scripts/ci_scope.py local-scope >"$LOG_DIR/ci-scope.out" 2>/dev/null && '
-            'IFS= read -r -d \'\' gate_scope <"$LOG_DIR/ci-scope.out"\nif [ "${gate_scope%$\'\\n\'}" = skip ]; then\n')
+    head = (
+        'gate_exclude=()\ngate_scope=\nverify_run python3 -I scripts/ci_scope.py local-scope >"$LOG_DIR/ci-scope.out" 2>/dev/null && '
+        "IFS= read -r -d '' gate_scope <\"$LOG_DIR/ci-scope.out\"\nif [ \"${gate_scope%$'\\n'}\" = skip ]; then\n"
+    )
     m = re.search(rf"(?ms)^{re.escape(head)}.*?^fi$", verify)
     return m.group(0) if m else None
 
@@ -1067,17 +1264,28 @@ def verify_gate_problems(verify):
     if block is None:
         return ["verify.sh has no top-level ci_scope.py local-scope block"]
     problems = []
-    run_all = ["RAN warnings-gate-tests", "RAN jdk-release-gate-tests", "RAN java-api-level-gate-tests", "RAN google-services-release-gate-tests",
-               "RAN test-settings-gate-tests", "RAN spotless-gate-tests", "RAN release-build-gate-tests",
-               "EXCLUDE ", "SKIPPED 0"]
+    run_all = [
+        "RAN warnings-gate-tests",
+        "RAN jdk-release-gate-tests",
+        "RAN java-api-level-gate-tests",
+        "RAN google-services-release-gate-tests",
+        "RAN test-settings-gate-tests",
+        "RAN spotless-gate-tests",
+        "RAN release-build-gate-tests",
+        "EXCLUDE ",
+        "SKIPPED 0",
+    ]
     for stdout, code in (("run", 0), ("", 0), ("skip\nskip", 0), ("skip ", 0), ("Skip", 0), ("skip", 1), ("", 1)):
         if run_gate_block(block, stdout, code) != run_all:
             problems.append(f"does not run the self-tests for scope output {stdout!r}, exit {code}")
-    if run_gate_block(block, "skip") != ["skip  warnings-gate-tests, jdk-release-gate-tests, java-api-level-gate-tests, "
-                                         "google-services-release-gate-tests, test-settings-gate-tests, spotless-gate-tests, release-build-gate-tests, "
-                                         "testLicenseeGate "
-                                         "(no gate input changed since the merge base with origin/main; scripts/ci_scope.py)",
-                                         "EXCLUDE -x testLicenseeGate", "SKIPPED 1"]:
+    if run_gate_block(block, "skip") != [
+        "skip  warnings-gate-tests, jdk-release-gate-tests, java-api-level-gate-tests, "
+        "google-services-release-gate-tests, test-settings-gate-tests, spotless-gate-tests, release-build-gate-tests, "
+        "testLicenseeGate "
+        "(no gate input changed since the merge base with origin/main; scripts/ci_scope.py)",
+        "EXCLUDE -x testLicenseeGate",
+        "SKIPPED 1",
+    ]:
         problems.append("does not skip the self-tests and testLicenseeGate for `skip`")
     for line in GATE_STEPS:
         if verify.count(line) != 1 or not re.search(rf"(?m)^  {re.escape(line)}$", block):
@@ -1101,8 +1309,8 @@ class VerifyGateWiring(unittest.TestCase):
     def test_mutations_are_flagged(self):
         verify = self.verify()
         cases = [
-            ('2>/dev/null && IFS=', '2>/dev/null; IFS='),
-            ('[ "${gate_scope%$\'\\n\'}" = skip ]', '[ "${gate_scope%$\'\\n\'}" != run ]'),
+            ("2>/dev/null && IFS=", "2>/dev/null; IFS="),
+            ("[ \"${gate_scope%$'\\n'}\" = skip ]", "[ \"${gate_scope%$'\\n'}\" != run ]"),
             ("  gate_exclude=(-x testLicenseeGate)\n", "  gate_exclude=(-x testLicenseeGate -x testDetektRules)\n"),
             ("  SKIPPED=1\n", ""),
             (f"  {GATE_STEPS[0]}\n", ""),
@@ -1123,10 +1331,13 @@ class LicenseeGateInputs(unittest.TestCase):
 
     @staticmethod
     def problems(build):
-        m = re.search(r'(?ms)^val testLicenseeGate =\n.*?^    }$', build)
+        m = re.search(r"(?ms)^val testLicenseeGate =\n.*?^    }$", build)
         body = m.group(0) if m else ""
-        wanted = ('val pluginVersion = libs.versions.licensee.get()', 'inputs.property("licenseeVersion", pluginVersion)',
-                  'inputs.dir(layout.projectDirectory.dir("config/licensee"))')
+        wanted = (
+            "val pluginVersion = libs.versions.licensee.get()",
+            'inputs.property("licenseeVersion", pluginVersion)',
+            'inputs.dir(layout.projectDirectory.dir("config/licensee"))',
+        )
         return [w for w in wanted if not re.search(rf"(?m)^        {re.escape(w)}$", body)]
 
     def test_the_real_task_declares_the_version_and_the_config(self):
@@ -1147,16 +1358,37 @@ SLOW = ("hook-tests", "firebase-rules")
 ONLY_HOOKS = ("hook-tests",)
 ONLY_FIREBASE = ("firebase-rules",)
 SLOW_CASES = (
-    ("docs/product/wireframes.md", SLOW), ("docs/milestones/M2.md", SLOW), ("handoff/x.md", SLOW), ("app/src/main/kotlin/A.kt", SLOW),
-    ("core/domain/src/test/kotlin/B.kt", SLOW), ("app/src/main/res/values-da/strings.xml", SLOW), ("gradle/libs.versions.toml", SLOW),
-    ("config/detekt/detekt.yml", SLOW), ("build.gradle.kts", SLOW), ("site/index.html", SLOW), ("README.md", SLOW),
-    (".github/workflows/ci.yml", ONLY_FIREBASE), ("docs/PLAN.md", ONLY_HOOKS),
-    ("firebase/firestore.rules", ONLY_HOOKS), ("firebase/test/rules.test.ts", ONLY_HOOKS), ("firebase/package-lock.json", ONLY_HOOKS),
-    ("firebase/firebase.json", ONLY_HOOKS), ("firebase/test/spike.rules", ONLY_HOOKS), ("firebase/jest.config.cjs", ONLY_HOOKS),
-    (".githooks/pre-push", ONLY_FIREBASE), (".claude/settings.json", ONLY_FIREBASE), (".gitattributes", ONLY_FIREBASE),
-    ("scripts/hooks/pretooluse_guard.py", ONLY_FIREBASE), ("scripts/guards.sh", ONLY_FIREBASE), ("scripts/tasks.py", ONLY_FIREBASE),
-    ("agents/roles.yaml", ONLY_FIREBASE), ("docs/ORCHESTRATION.md", SLOW), ("docs/tasks.toml", SLOW), ("REVIEW.md", ONLY_FIREBASE),
-    ("scripts/verify.sh", ()), ("scripts/ci_scope.py", ()),
+    ("docs/product/wireframes.md", SLOW),
+    ("docs/milestones/M2.md", SLOW),
+    ("handoff/x.md", SLOW),
+    ("app/src/main/kotlin/A.kt", SLOW),
+    ("core/domain/src/test/kotlin/B.kt", SLOW),
+    ("app/src/main/res/values-da/strings.xml", SLOW),
+    ("gradle/libs.versions.toml", SLOW),
+    ("config/detekt/detekt.yml", SLOW),
+    ("build.gradle.kts", SLOW),
+    ("site/index.html", SLOW),
+    ("README.md", SLOW),
+    (".github/workflows/ci.yml", ONLY_FIREBASE),
+    ("docs/PLAN.md", ONLY_HOOKS),
+    ("firebase/firestore.rules", ONLY_HOOKS),
+    ("firebase/test/rules.test.ts", ONLY_HOOKS),
+    ("firebase/package-lock.json", ONLY_HOOKS),
+    ("firebase/firebase.json", ONLY_HOOKS),
+    ("firebase/test/spike.rules", ONLY_HOOKS),
+    ("firebase/jest.config.cjs", ONLY_HOOKS),
+    (".githooks/pre-push", ONLY_FIREBASE),
+    (".claude/settings.json", ONLY_FIREBASE),
+    (".gitattributes", ONLY_FIREBASE),
+    ("scripts/hooks/pretooluse_guard.py", ONLY_FIREBASE),
+    ("scripts/guards.sh", ONLY_FIREBASE),
+    ("scripts/tasks.py", ONLY_FIREBASE),
+    ("agents/roles.yaml", ONLY_FIREBASE),
+    ("docs/ORCHESTRATION.md", SLOW),
+    ("docs/tasks.toml", SLOW),
+    ("REVIEW.md", ONLY_FIREBASE),
+    ("scripts/verify.sh", ()),
+    ("scripts/ci_scope.py", ()),
 )
 
 
@@ -1178,8 +1410,11 @@ def firebase_literal_reads(rel, text):
         parts = re.findall(r""""([^"\n]*)"|'([^'\n]*)'""", m.group(1))
         reads.append(posixpath.normpath(posixpath.join(posixpath.dirname(rel), *(a or b for a, b in parts))))
         explained.append(range(m.start(), m.end()))
-    unexplained = [("a quoted .. segment: " if m.group(0)[0] in "\"'" else "a ../ segment: ") + m.group(0) for m in DOT_DOT.finditer(text)
-                   if not any(m.start() in r for r in explained)]
+    unexplained = [
+        ("a quoted .. segment: " if m.group(0)[0] in "\"'" else "a ../ segment: ") + m.group(0)
+        for m in DOT_DOT.finditer(text)
+        if not any(m.start() in r for r in explained)
+    ]
     return reads, unexplained
 
 
@@ -1189,8 +1424,7 @@ class SlowSteps(unittest.TestCase):
             self.assertEqual(ci_scope.slow_steps_to_skip([p]), list(skippable), p)
 
     def test_one_relevant_path_among_unrelated_ones_runs_its_step(self):
-        self.assertEqual(ci_scope.slow_steps_to_skip(["docs/product/a.md", "firebase/firestore.rules", "app/src/main/kotlin/A.kt"]),
-                         ["hook-tests"])
+        self.assertEqual(ci_scope.slow_steps_to_skip(["docs/product/a.md", "firebase/firestore.rules", "app/src/main/kotlin/A.kt"]), ["hook-tests"])
         self.assertEqual(ci_scope.slow_steps_to_skip(["firebase/firestore.rules", "agents/roles.yaml", "scripts/guards.sh"]), [])
         self.assertEqual(ci_scope.slow_steps_to_skip(["docs/a.md", "scripts/verify.sh"]), [])
 
@@ -1207,11 +1441,23 @@ class SlowSteps(unittest.TestCase):
             import prepush_scope
         finally:
             sys.path.remove(hooks_dir)
-        for p in ("docs/PLAN.md", "docs/x.md", "app/src/androidTest/kotlin/dk/bjarkebjarke/tally/TallyAppTest.kt", "app/src/main/kotlin/A.kt",
-                  "core/data/build.gradle.kts", "core/data/src/main/kotlin/A.kt", "scripts/x.py", "app/x.py", ".gitattributes", ".gitmodules",
-                  "firebase/firestore.rules", "CLAUDE.md", "README.md", "metrics/x.json"):
+        for p in (
+            "docs/PLAN.md",
+            "docs/x.md",
+            "app/src/androidTest/kotlin/dk/bjarkebjarke/tally/TallyAppTest.kt",
+            "app/src/main/kotlin/A.kt",
+            "core/data/build.gradle.kts",
+            "core/data/src/main/kotlin/A.kt",
+            "scripts/x.py",
+            "app/x.py",
+            ".gitattributes",
+            ".gitmodules",
+            "firebase/firestore.rules",
+            "CLAUDE.md",
+            "README.md",
+            "metrics/x.json",
+        ):
             self.assertEqual("hook-tests" in ci_scope.slow_steps_to_skip([p]), prepush_scope.hook_tests_scope([p]) == "skip", p)
-
 
     def test_firebase_reads_only_files_that_run_its_step(self):
         """firebase-rules skips when nothing it reads changed (R1-01): every repo file a tracked firebase/ source reads through a literal
@@ -1253,7 +1499,7 @@ class SlowSteps(unittest.TestCase):
         old = signal.signal(signal.SIGALRM, too_slow)
         signal.alarm(10)
         try:
-            for text in ('read(' + '"" ' * 40, "read(" + "'' ," * 40 + " x", 'path.join(__dirname, ' + '"a"  ' * 40, "read(" + '"a"' * 40 + ")"):
+            for text in ("read(" + '"" ' * 40, "read(" + "'' ," * 40 + " x", "path.join(__dirname, " + '"a"  ' * 40, "read(" + '"a"' * 40 + ")"):
                 firebase_literal_reads("firebase/test/x.ts", text)
             reads, unexplained = firebase_literal_reads("firebase/test/x.ts", 'read("..", "x", )')  # a trailing comma is still one literal call
             self.assertEqual((reads, unexplained), (["firebase/x"], []))
@@ -1280,8 +1526,13 @@ class SlowSteps(unittest.TestCase):
 
 def local_steps(cwd, **env):
     drop = ("GIT_DIR", "GITHUB_EVENT_NAME", "GITHUB_ACTIONS", "CI")
-    r = subprocess.run([sys.executable, "-I", str(SCRIPT), "local-steps"], cwd=cwd, capture_output=True, text=True,
-                       env={**{k: v for k, v in os.environ.items() if k not in drop}, **env})
+    r = subprocess.run(
+        [sys.executable, "-I", str(SCRIPT), "local-steps"],
+        cwd=cwd,
+        capture_output=True,
+        text=True,
+        env={**{k: v for k, v in os.environ.items() if k not in drop}, **env},
+    )
     return r.stdout.strip() if r.returncode == 0 else f"exit {r.returncode}: {r.stdout.strip()}"
 
 
@@ -1386,8 +1637,12 @@ class LocalSteps(unittest.TestCase):
         _src, repo = local_repo()
         write(repo, "docs/x.md")
         self.assertEqual(local_steps(repo), ALL_SKIP)
-        for env in ({"GITHUB_ACTIONS": "true"}, {"GITHUB_ACTIONS": "true", "GITHUB_EVENT_NAME": "push"},
-                    {"GITHUB_ACTIONS": "true", "GITHUB_EVENT_NAME": "pull_request"}, {"CI": "true"}):
+        for env in (
+            {"GITHUB_ACTIONS": "true"},
+            {"GITHUB_ACTIONS": "true", "GITHUB_EVENT_NAME": "push"},
+            {"GITHUB_ACTIONS": "true", "GITHUB_EVENT_NAME": "pull_request"},
+            {"CI": "true"},
+        ):
             self.assertEqual(local_steps(repo, **env), "run", env)
 
     def test_unknown_arguments_fail(self):
@@ -1407,8 +1662,10 @@ verify_run() { "$@"; }  # verify.sh runs an external command in the background u
 for name in hook-tests firebase-rules guards; do step "$name" true; done
 echo "SKIPPED $SKIPPED"
 """
-SLOW_STEP_LINES = ("step_launch hook-tests python3 -I scripts/hooks/run_hook_tests.py --jobs 4",
-                   "step_launch firebase-rules bash -c 'cd firebase && npm test --silent'")
+SLOW_STEP_LINES = (
+    "step_launch hook-tests python3 -I scripts/hooks/run_hook_tests.py --jobs 4",
+    "step_launch firebase-rules bash -c 'cd firebase && npm test --silent'",
+)
 SLOW_SKIP_LINE = "skip  %s (nothing they read changed since the merge base with origin/main; scripts/ci_scope.py)"
 
 
@@ -1446,9 +1703,22 @@ def verify_slow_problems(verify):
     if "$(" in parts[1] or "`" in parts[1]:  # no command substitution once the signal traps are set (R2-01)
         problems.append("the block runs a command substitution")
     run_all = ["RAN hook-tests", "RAN firebase-rules", "RAN guards", "SKIPPED 0"]
-    for stdout, code in (("run", 0), ("", 0), ("skip", 0), ("skip ", 0), ("Skip hook-tests", 0), ("skip hook-tests", 1), ("run hook-tests", 0),
-                         ("skip-hook-tests", 0), ("skiphook-tests", 0), ("skip hook-testsx", 0), ("skip guards", 0), ("skip unknown-step", 0), ("", 1),
-                         ("skip " + " ".join(SLOW), 2)):
+    for stdout, code in (
+        ("run", 0),
+        ("", 0),
+        ("skip", 0),
+        ("skip ", 0),
+        ("Skip hook-tests", 0),
+        ("skip hook-tests", 1),
+        ("run hook-tests", 0),
+        ("skip-hook-tests", 0),
+        ("skiphook-tests", 0),
+        ("skip hook-testsx", 0),
+        ("skip guards", 0),
+        ("skip unknown-step", 0),
+        ("", 1),
+        ("skip " + " ".join(SLOW), 2),
+    ):
         if run_slow_parts(parts, stdout, code) != run_all:
             problems.append(f"does not run every step for scope output {stdout!r}, exit {code}")
     for skipped in (SLOW, ("hook-tests",), ("firebase-rules",), ("firebase-rules", "hook-tests")):
@@ -1468,14 +1738,14 @@ class VerifySlowWiring(unittest.TestCase):
     def test_mutations_are_flagged(self):
         verify = self.verify()
         cases = [
-            ('2>/dev/null && read -r slow_scope', '2>/dev/null; read -r slow_scope'),
+            ("2>/dev/null && read -r slow_scope", "2>/dev/null; read -r slow_scope"),
             ('  case "$slow_skip" in *" $name "*) return 0 ;; esac', ""),
             (SLOW_STEP_LINES[0], "# " + SLOW_STEP_LINES[0]),
             (SLOW_STEP_LINES[1], SLOW_STEP_LINES[1] + " || true"),
             (SLOW_STEP_LINES[1], SLOW_STEP_LINES[0]),
             ('  "skip "*)', '  "skip"*)'),
             ('slow_skip="$slow_skip$slow_name "', 'slow_skip="$slow_skip"'),
-            ('hook-tests firebase-rules; do', 'hook-tests firebase-rules guards; do'),
+            ("hook-tests firebase-rules; do", "hook-tests firebase-rules guards; do"),
             ("; SKIPPED=1\nfi", "\nfi"),
             ('[ -n "$slow_names" ]', '[ -z "$slow_names" ]'),
         ]
@@ -1507,7 +1777,7 @@ class WarmDaemonWiring(unittest.TestCase):
         lines = text.splitlines(keepends=True)
         for tok in reversed([t for t in tokenize.generate_tokens(io.StringIO(text).readline) if t.type == tokenize.COMMENT]):
             row, col = tok.start
-            lines[row - 1] = lines[row - 1][:col] + lines[row - 1][col + len(tok.string):]
+            lines[row - 1] = lines[row - 1][:col] + lines[row - 1][col + len(tok.string) :]
         return "".join(lines)
 
     @classmethod
@@ -1546,11 +1816,7 @@ class WarmDaemonWiring(unittest.TestCase):
         for script in ("scripts/test_pit_task.py", "scripts/test_spotless_gate.py", "scripts/test_release_build_gate.py"):
             self.assertIn(script, self.SCRIPTS)
 
-    GOOD = (
-        "import os\n" + DAEMON_DEF + "\n"
-        "def gradle(*args):\n"
-        '    cmd = [os.path.join(ROOT, "gradlew"), "-q", "--console=plain", *DAEMON, *args]\n'
-    )
+    GOOD = "import os\n" + DAEMON_DEF + '\ndef gradle(*args):\n    cmd = [os.path.join(ROOT, "gradlew"), "-q", "--console=plain", *DAEMON, *args]\n'
 
     def test_a_fixture_script_that_is_right_passes(self):
         self.assertEqual(self.python_problems(self.GOOD), [])
@@ -1588,7 +1854,7 @@ class WarmDaemonWiring(unittest.TestCase):
             '                        "-Dorg.gradle.daemon.idletimeout=60000",\n',
             '                        "--daemon",\n',
             '                        // "--daemon",\n                        // "-Dorg.gradle.daemon.idletimeout=60000",\n',
-            '                        /*\n' + flags + '                        */\n',
+            "                        /*\n" + flags + "                        */\n",
             '                        /* "--daemon", */\n                        "-Dorg.gradle.daemon.idletimeout=60000",\n',
         ]
         for new in cases:
@@ -1597,8 +1863,20 @@ class WarmDaemonWiring(unittest.TestCase):
 
 
 # M2-121 (review T-04 on #1207): the `ui` job skips its emulator only when every changed path is on a short list of safe places.
-EMULATOR_SAFE = ("docs/PLAN.md", "docs/tasks.toml", "handoff/x.md", "agents/prompts/reviewer.md", "scripts/tasks.py", "scripts/verify.sh",
-                 "scripts/hooks/pretooluse_guard.py", ".claude/settings.json", ".githooks/pre-push", "README.md", "CLAUDE.md", "REVIEW.md")
+EMULATOR_SAFE = (
+    "docs/PLAN.md",
+    "docs/tasks.toml",
+    "handoff/x.md",
+    "agents/prompts/reviewer.md",
+    "scripts/tasks.py",
+    "scripts/verify.sh",
+    "scripts/hooks/pretooluse_guard.py",
+    ".claude/settings.json",
+    ".githooks/pre-push",
+    "README.md",
+    "CLAUDE.md",
+    "REVIEW.md",
+)
 # M2-207.3: the settings of the Python linters, at the root. The python-lint job reads them, and it has no skip.
 LINT_CONFIGS = ("mypy.ini", "ruff.toml")
 
@@ -1611,13 +1889,35 @@ class EmulatorScope(unittest.TestCase):
         self.assertEqual(ci_scope.emulator_scope(list(EMULATOR_SAFE)), "skip")
 
     def test_app_core_gradle_firebase_and_workflow_paths_run_it(self):
-        for p in ("app/src/main/kotlin/A.kt", "app/src/androidTest/kotlin/A.kt", "app/src/test/kotlin/A.kt", "app/build.gradle.kts",
-                  "app/src/main/res/values-da/strings.xml", "core/domain/src/main/kotlin/A.kt", "core/data/src/androidTest/kotlin/A.kt",
-                  "core/testing-android/src/main/kotlin/A.kt", "processdeath/src/main/kotlin/A.kt", "build-logic/src/main/kotlin/A.kt",
-                  "gradle/libs.versions.toml", "gradle/verification-metadata.xml", "gradlew", "gradlew.bat", "settings.gradle.kts",
-                  "build.gradle.kts", "gradle.properties", "config/detekt/detekt.yml", "config/licensee/policy.gradle", "design/tokens.json",
-                  "firebase/firestore.rules", "firebase/firebase.json", "firebase/package-lock.json", "firebase/test/rules.test.ts",
-                  ".github/workflows/ci.yml", ".github/workflows/startup.yml", ".github/dependabot.yml"):
+        for p in (
+            "app/src/main/kotlin/A.kt",
+            "app/src/androidTest/kotlin/A.kt",
+            "app/src/test/kotlin/A.kt",
+            "app/build.gradle.kts",
+            "app/src/main/res/values-da/strings.xml",
+            "core/domain/src/main/kotlin/A.kt",
+            "core/data/src/androidTest/kotlin/A.kt",
+            "core/testing-android/src/main/kotlin/A.kt",
+            "processdeath/src/main/kotlin/A.kt",
+            "build-logic/src/main/kotlin/A.kt",
+            "gradle/libs.versions.toml",
+            "gradle/verification-metadata.xml",
+            "gradlew",
+            "gradlew.bat",
+            "settings.gradle.kts",
+            "build.gradle.kts",
+            "gradle.properties",
+            "config/detekt/detekt.yml",
+            "config/licensee/policy.gradle",
+            "design/tokens.json",
+            "firebase/firestore.rules",
+            "firebase/firebase.json",
+            "firebase/package-lock.json",
+            "firebase/test/rules.test.ts",
+            ".github/workflows/ci.yml",
+            ".github/workflows/startup.yml",
+            ".github/dependabot.yml",
+        ):
             self.assertEqual(ci_scope.emulator_scope([p]), "run", p)
 
     def test_the_mistake_of_1004_a_module_source_is_not_unrelated(self):
@@ -1628,14 +1928,36 @@ class EmulatorScope(unittest.TestCase):
             self.assertEqual(ci_scope.emulator_scope([p]), "run", p)
 
     def test_a_script_the_job_or_the_build_reads_runs_it(self):
-        for p in ("scripts/ci_scope.py", "scripts/requirements-ci.txt", "scripts/failing_tests.py", "scripts/check_java_api_level.py",
-                  "scripts/check_test_results.py", "scripts/emulator_retries.py", "scripts/new.gradle.kts", "scripts/x.gradle",
-                  "docs/x.properties"):
+        for p in (
+            "scripts/ci_scope.py",
+            "scripts/requirements-ci.txt",
+            "scripts/failing_tests.py",
+            "scripts/check_java_api_level.py",
+            "scripts/check_test_results.py",
+            "scripts/emulator_retries.py",
+            "scripts/new.gradle.kts",
+            "scripts/x.gradle",
+            "docs/x.properties",
+        ):
             self.assertEqual(ci_scope.emulator_scope([p]), "run", p)
 
     def test_unknown_and_odd_paths_run_it(self):
-        for p in ("new-folder/x", "new-folder/docs/x.md", "newmodule/src/main/A.kt", "site/index.html", "metrics/x.csv", "Makefile",
-                  ".gitignore", "docs", "docsx/a.md", "Docs/a.md", "docs/../app/A.kt", "docs/./a.md", "/docs/a.md", ""):
+        for p in (
+            "new-folder/x",
+            "new-folder/docs/x.md",
+            "newmodule/src/main/A.kt",
+            "site/index.html",
+            "metrics/x.csv",
+            "Makefile",
+            ".gitignore",
+            "docs",
+            "docsx/a.md",
+            "Docs/a.md",
+            "docs/../app/A.kt",
+            "docs/./a.md",
+            "/docs/a.md",
+            "",
+        ):
             self.assertEqual(ci_scope.emulator_scope([p]), "run", repr(p))
 
     def test_an_empty_or_unknown_list_and_one_other_path_among_safe_ones_run_it(self):
@@ -1662,8 +1984,22 @@ class LintConfigScope(unittest.TestCase):
                 self.assertEqual(decide([*LINT_CONFIGS, p]), "run", (decide.__name__, p))
 
     def test_only_those_two_names_at_the_root(self):
-        for p in ("pyproject.toml", "setup.cfg", "tox.ini", ".editorconfig", ".ruff.toml", ".mypy.ini", "Mypy.ini", "mypy.ini.bak",
-                  "ruff.toml.orig", "new-folder/mypy.ini", "newmodule/ruff.toml", "mypy.ini/x", "./ruff.toml", "/mypy.ini"):
+        for p in (
+            "pyproject.toml",
+            "setup.cfg",
+            "tox.ini",
+            ".editorconfig",
+            ".ruff.toml",
+            ".mypy.ini",
+            "Mypy.ini",
+            "mypy.ini.bak",
+            "ruff.toml.orig",
+            "new-folder/mypy.ini",
+            "newmodule/ruff.toml",
+            "mypy.ini/x",
+            "./ruff.toml",
+            "/mypy.ini",
+        ):
             self.assertEqual(ci_scope.emulator_scope([p]), "run", p)
             self.assertEqual(ci_scope.pit_scope([p]), "run", p)
         self.assertEqual(ci_scope.emulator_scope(["core/domain/ruff.toml"]), "run")
@@ -1704,8 +2040,22 @@ class LintConfigGradleScope(unittest.TestCase):
             self.assertEqual(ci_scope.gradle_selftests([*LINT_CONFIGS, other]), "run", other)
 
     def test_only_those_two_names_at_the_root(self):
-        for p in ("pyproject.toml", "setup.cfg", "tox.ini", ".editorconfig.bak", ".ruff.toml", ".mypy.ini", "Mypy.ini", "mypy.ini.bak",
-                  "ruff.toml.orig", "new-folder/mypy.ini", "core/domain/ruff.toml", "mypy.ini/x", "./ruff.toml", "/mypy.ini"):
+        for p in (
+            "pyproject.toml",
+            "setup.cfg",
+            "tox.ini",
+            ".editorconfig.bak",
+            ".ruff.toml",
+            ".mypy.ini",
+            "Mypy.ini",
+            "mypy.ini.bak",
+            "ruff.toml.orig",
+            "new-folder/mypy.ini",
+            "core/domain/ruff.toml",
+            "mypy.ini/x",
+            "./ruff.toml",
+            "/mypy.ini",
+        ):
             self.assertEqual(ci_scope.gradle_selftests([p]), "run", p)
 
     def test_the_ci_commands_skip_and_a_rename_away_does_not(self):
@@ -1728,11 +2078,18 @@ class LintConfigGradleScope(unittest.TestCase):
     def gate_inputs(self):
         """The tracked files that run the gates by the rule itself; the workflows are read job by job."""
         tracked = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split("\0")
-        return [p for p in tracked if p and p != "scripts/ci_scope.py" and not p.startswith(".github/")
-                and (p in ci_scope.RUN_FILES or p.endswith(ci_scope.RUN_SUFFIXES) or p.startswith(ci_scope.RUN_PREFIXES))]
+        return [
+            p
+            for p in tracked
+            if p
+            and p != "scripts/ci_scope.py"
+            and not p.startswith(".github/")
+            and (p in ci_scope.RUN_FILES or p.endswith(ci_scope.RUN_SUFFIXES) or p.startswith(ci_scope.RUN_PREFIXES))
+        ]
 
     def lint_config_reads(self, jobs):
         """(file or job, name) for every lint config named by a gate input, a CI step that runs a gate or a script one of those names."""
+
         def places(path, text):
             return places_in(text) if path.endswith((".kts", ".gradle", ".kt", ".java", ".py")) else places_in_plain(text)
 
@@ -1750,14 +2107,19 @@ class LintConfigGradleScope(unittest.TestCase):
 
     def test_no_gate_input_and_no_gate_step_names_them(self):
         inputs = self.gate_inputs()
-        for p in ("build.gradle.kts", "app/build.gradle.kts", "build-logic/src/main/kotlin/ModuleChecks.kt", "config/detekt/detekt.yml",
-                  "gradle/libs.versions.toml", *ci_scope.SELFTESTS):
+        for p in (
+            "build.gradle.kts",
+            "app/build.gradle.kts",
+            "build-logic/src/main/kotlin/ModuleChecks.kt",
+            "config/detekt/detekt.yml",
+            "gradle/libs.versions.toml",
+            *ci_scope.SELFTESTS,
+        ):
             self.assertIn(p, inputs)
         self.assertEqual(self.lint_config_reads(yaml_load.safe_load(ci_text())["jobs"]), set())
 
     def test_a_gate_step_that_names_one_is_seen(self):
-        for job, run, name in (("selftests", "mypy --config-file mypy.ini x", "mypy.ini"),
-                               ("static", "./gradlew -PlintSettings=ruff.toml check", "ruff.toml")):
+        for job, run, name in (("selftests", "mypy --config-file mypy.ini x", "mypy.ini"), ("static", "./gradlew -PlintSettings=ruff.toml check", "ruff.toml")):
             with self.subTest(job):
                 jobs = yaml_load.safe_load(ci_text())["jobs"]
                 jobs[job]["steps"].append({"run": run})
@@ -1778,8 +2140,12 @@ class LintConfigGradleScope(unittest.TestCase):
 def empty_merge_repo():
     """A pull_request checkout whose merge changes no file."""
     d = merge_repo("docs/x.md")
-    for args in (("checkout", "-q", "-b", "pr2"), ("commit", "-q", "--allow-empty", "-m", "nothing"), ("checkout", "-q", "main"),
-                 ("merge", "-q", "--no-ff", "-m", "merge", "pr2")):
+    for args in (
+        ("checkout", "-q", "-b", "pr2"),
+        ("commit", "-q", "--allow-empty", "-m", "nothing"),
+        ("checkout", "-q", "main"),
+        ("merge", "-q", "--no-ff", "-m", "merge", "pr2"),
+    ):
         git(d, *args)
     return d
 
@@ -1885,28 +2251,45 @@ class EmulatorInputs(unittest.TestCase):
         self.assertTrue([p for p in files if "/src/androidTest/" in p])
 
     def test_every_spelling_of_a_path_is_seen(self):
-        for source, place in (('file("scripts/a.py")', "scripts/a.py"), ("apply from: file('scripts/a.gradle')", "scripts/a.gradle"),
-                              ('file("$rootDir/scripts/a.py")', "scripts/a.py"), ('file("./docs/x.json")', "docs/x.json"),
-                              ('file("../../docs/x.json")', "docs/x.json"), ('commandLine("python3 scripts/a.py")', "scripts/a.py"),
-                              ('dir("docs")', "docs"), ('"--file=README.md"', "README.md")):
+        for source, place in (
+            ('file("scripts/a.py")', "scripts/a.py"),
+            ("apply from: file('scripts/a.gradle')", "scripts/a.gradle"),
+            ('file("$rootDir/scripts/a.py")', "scripts/a.py"),
+            ('file("./docs/x.json")', "docs/x.json"),
+            ('file("../../docs/x.json")', "docs/x.json"),
+            ('commandLine("python3 scripts/a.py")', "scripts/a.py"),
+            ('dir("docs")', "docs"),
+            ('"--file=README.md"', "README.md"),
+        ):
             with self.subTest(source):
                 self.assertEqual(places_in(source), {place})
 
     def test_comments_and_look_alikes_are_not_paths(self):
-        for source in ("// see scripts/a.py", " * reads \"docs/x.json\"", 'val url = "$docs/projects/x"', 'named("descriptions")',
-                       'file("myscripts/a.py")', "val scripts = 1"):
+        for source in (
+            "// see scripts/a.py",
+            ' * reads "docs/x.json"',
+            'val url = "$docs/projects/x"',
+            'named("descriptions")',
+            'file("myscripts/a.py")',
+            "val scripts = 1",
+        ):
             with self.subTest(source):
                 self.assertEqual(places_in(source), set())
 
     def test_every_spelling_of_a_path_in_the_ui_job_is_seen(self):
-        for step, place in (({"run": "../scripts/a.py"}, "scripts/a.py"), ({"run": "./scripts/a.py"}, "scripts/a.py"),
-                            ({"run": "python3 $GITHUB_WORKSPACE/scripts/a.py"}, "scripts/a.py"),
-                            ({"run": "python3 ${{ github.workspace }}/scripts/a.py"}, "scripts/a.py"),
-                            ({"with": {"script": "cd firebase && ../scripts/a.sh"}}, "scripts/a.sh"),
-                            ({"run": "echo \u00e9\nscripts/a.py"}, "scripts/a.py"),  # a dump escapes the line break to `\n`
-                            ({"working-directory": "scripts", "run": "./a.sh"}, "scripts"), ({"env": {"F": "docs/x.json"}}, "docs/x.json"),
-                            ({"run": "cat README.md."}, "README.md"),
-                            ({"with": {"name": "docs/x.json"}}, "docs/x.json"), ({"env": {"name": "scripts/a.py"}}, "scripts/a.py")):
+        for step, place in (
+            ({"run": "../scripts/a.py"}, "scripts/a.py"),
+            ({"run": "./scripts/a.py"}, "scripts/a.py"),
+            ({"run": "python3 $GITHUB_WORKSPACE/scripts/a.py"}, "scripts/a.py"),
+            ({"run": "python3 ${{ github.workspace }}/scripts/a.py"}, "scripts/a.py"),
+            ({"with": {"script": "cd firebase && ../scripts/a.sh"}}, "scripts/a.sh"),
+            ({"run": "echo \u00e9\nscripts/a.py"}, "scripts/a.py"),  # a dump escapes the line break to `\n`
+            ({"working-directory": "scripts", "run": "./a.sh"}, "scripts"),
+            ({"env": {"F": "docs/x.json"}}, "docs/x.json"),
+            ({"run": "cat README.md."}, "README.md"),
+            ({"with": {"name": "docs/x.json"}}, "docs/x.json"),
+            ({"env": {"name": "scripts/a.py"}}, "scripts/a.py"),
+        ):
             with self.subTest(step):
                 self.assertEqual(places_in_job({"steps": [step]}), {place})
         self.assertEqual(places_in_job({"env": {"F": "scripts/a.py"}, "steps": []}), {"scripts/a.py"})  # outside the steps too
@@ -1922,12 +2305,20 @@ class EmulatorInputs(unittest.TestCase):
 
 
 # M2-278 (owner decision 7996694984, proposal 13): `screenshots` and `release-smoke` skip their work only for a PR that changes documents.
-DOCUMENTS = ("docs/PLAN.md", "docs/tasks.toml", "docs/adr/x.md", "docs/metrics/coverage.csv", "handoff/x.md", "agents/prompts/reviewer.md",
-             "README.md", "CLAUDE.md", "REVIEW.md")
+DOCUMENTS = (
+    "docs/PLAN.md",
+    "docs/tasks.toml",
+    "docs/adr/x.md",
+    "docs/metrics/coverage.csv",
+    "handoff/x.md",
+    "agents/prompts/reviewer.md",
+    "README.md",
+    "CLAUDE.md",
+    "REVIEW.md",
+)
 DOCUMENTS_JOBS = ("release-smoke", "screenshots")
 DOCUMENTS_IF = "steps.scope.outputs.documents != 'skip'"
-DOCUMENTS_STEP = {"name": "does this change need this job? (M2-278)", "id": "scope",
-                  "run": 'python3 -I scripts/ci_scope.py documents >> "$GITHUB_OUTPUT"'}
+DOCUMENTS_STEP = {"name": "does this change need this job? (M2-278)", "id": "scope", "run": 'python3 -I scripts/ci_scope.py documents >> "$GITHUB_OUTPUT"'}
 
 
 def is_document(place):
@@ -1963,12 +2354,37 @@ class DocumentsScope(unittest.TestCase):
 
     def test_everything_that_is_no_document_runs(self):
         # Also the places the `ui` job's safe list holds that are not documents: these two jobs run scripts from there.
-        for p in ("scripts/screenshots.sh", "scripts/release_launch.py", "scripts/tasks.py", ".claude/settings.json", ".githooks/pre-push",
-                  "app/src/main/kotlin/A.kt", "app/src/test/screenshots/a.png", "core/domain/src/main/kotlin/A.kt", "design/tokens.json",
-                  "gradle/libs.versions.toml", "build.gradle.kts", "config/detekt/detekt.yml", "firebase/firestore.rules",
-                  ".github/workflows/ci-slow.yml", "site/index.html", "metrics/x.csv", "app/README.md", "notes.md", "new-folder/docs/x.md",
-                  "docs", "docsx/a.md", "Docs/a.md", "docs/../app/A.kt", "docs/./a.md", "/docs/a.md", "docs/x.properties",
-                  "docs/x.gradle", "docs/x.gradle.kts", ""):
+        for p in (
+            "scripts/screenshots.sh",
+            "scripts/release_launch.py",
+            "scripts/tasks.py",
+            ".claude/settings.json",
+            ".githooks/pre-push",
+            "app/src/main/kotlin/A.kt",
+            "app/src/test/screenshots/a.png",
+            "core/domain/src/main/kotlin/A.kt",
+            "design/tokens.json",
+            "gradle/libs.versions.toml",
+            "build.gradle.kts",
+            "config/detekt/detekt.yml",
+            "firebase/firestore.rules",
+            ".github/workflows/ci-slow.yml",
+            "site/index.html",
+            "metrics/x.csv",
+            "app/README.md",
+            "notes.md",
+            "new-folder/docs/x.md",
+            "docs",
+            "docsx/a.md",
+            "Docs/a.md",
+            "docs/../app/A.kt",
+            "docs/./a.md",
+            "/docs/a.md",
+            "docs/x.properties",
+            "docs/x.gradle",
+            "docs/x.gradle.kts",
+            "",
+        ):
             self.assertEqual(ci_scope.documents_scope([p]), "run", repr(p))
 
     def test_a_missing_answer_or_one_other_path_runs(self):
@@ -1990,17 +2406,19 @@ class DocumentsCommand(unittest.TestCase):
         unreadable = merge_repo("docs/x.md")
         shutil.rmtree(Path(unreadable, ".git", "objects"))
         Path(unreadable, ".git", "objects").mkdir()
-        cases = [("app PR", merge_repo("app/src/main/kotlin/A.kt"), "pull_request"),
-                 ("scripts PR", merge_repo("scripts/a.py"), "pull_request"),
-                 ("rename into a document", rename_merge_repo("Main.kt", "README.md"), "pull_request"),
-                 ("rename out of the documents", rename_merge_repo("docs/x.md", "moved.md"), "pull_request"),
-                 ("not a merge commit", single_commit_repo(), "pull_request"),
-                 ("no changed file", empty_merge_repo(), "pull_request"),
-                 ("a file name that is not UTF-8", merge_repo(os.fsdecode(b"docs/\xff.md")), "pull_request"),
-                 ("unreadable objects", unreadable, "pull_request"),
-                 ("push to main", merge_repo("docs/x.md"), "push"),
-                 ("no event", merge_repo("docs/x.md"), None),
-                 ("not a repository", tempfile.mkdtemp(prefix="ci-scope-nogit-"), "pull_request")]
+        cases = [
+            ("app PR", merge_repo("app/src/main/kotlin/A.kt"), "pull_request"),
+            ("scripts PR", merge_repo("scripts/a.py"), "pull_request"),
+            ("rename into a document", rename_merge_repo("Main.kt", "README.md"), "pull_request"),
+            ("rename out of the documents", rename_merge_repo("docs/x.md", "moved.md"), "pull_request"),
+            ("not a merge commit", single_commit_repo(), "pull_request"),
+            ("no changed file", empty_merge_repo(), "pull_request"),
+            ("a file name that is not UTF-8", merge_repo(os.fsdecode(b"docs/\xff.md")), "pull_request"),
+            ("unreadable objects", unreadable, "pull_request"),
+            ("push to main", merge_repo("docs/x.md"), "push"),
+            ("no event", merge_repo("docs/x.md"), None),
+            ("not a repository", tempfile.mkdtemp(prefix="ci-scope-nogit-"), "pull_request"),
+        ]
         for what, repo, event in cases:
             with self.subTest(what):
                 self.assertEqual(run_documents(repo, event), (0, "documents=run\n", ""))
@@ -2063,8 +2481,13 @@ class DocumentsInputs(unittest.TestCase):
         named |= {(name, m) for name in DOCUMENTS_JOBS for m in places_in_job(jobs[name])}
         # The scripts are those that the jobs and the build name, and the ones those lead to; no list to keep up.
         scripts = scripts_run({m for _, m in named if m.startswith("scripts/")}, read_script)
-        for p in ("scripts/release_launch.py", "scripts/screenshots.sh", "scripts/failing_tests.py", "scripts/check_test_results.py",
-                  "scripts/check_java_api_level.py"):
+        for p in (
+            "scripts/release_launch.py",
+            "scripts/screenshots.sh",
+            "scripts/failing_tests.py",
+            "scripts/check_test_results.py",
+            "scripts/check_java_api_level.py",
+        ):
             self.assertIn(p, scripts)
         named |= {(p, m) for p in scripts - NAMES_DOCUMENTS_ONLY for m in scan(p, read_script(p))}
         return {(p, m) for p, m in named if is_document(m)} - IN_A_MESSAGE
@@ -2080,8 +2503,13 @@ class DocumentsInputs(unittest.TestCase):
                 self.assertIn(("scripts/tasks.py", "docs/tasks.toml"), self.document_reads(jobs))
 
     def test_a_script_named_or_imported_by_a_run_script_is_run_too(self):
-        texts = {"scripts/a.sh": "python3 -I scripts/b.py", "scripts/b.py": "import os\nimport c\n", "scripts/c.py": "from d import x\n",
-                 "scripts/d.py": "", "scripts/unused.py": ""}
+        texts = {
+            "scripts/a.sh": "python3 -I scripts/b.py",
+            "scripts/b.py": "import os\nimport c\n",
+            "scripts/c.py": "from d import x\n",
+            "scripts/d.py": "",
+            "scripts/unused.py": "",
+        }
         self.assertEqual(scripts_run({"scripts/a.sh"}, texts.get), {"scripts/a.sh", "scripts/b.py", "scripts/c.py", "scripts/d.py"})
 
 
@@ -2212,12 +2640,17 @@ class HiltGraph(unittest.TestCase):
     def test_every_file_of_the_real_graph_is_seen(self):
         self.assertIn(ci_scope.RELEASE_GATE, ci_scope.SELFTESTS)
         marked = re.compile(r"(?m)^\s*@(Module|HiltAndroidApp|AndroidEntryPoint|HiltViewModel|Provides|Binds\w*|EntryPoint)\b|@Inject constructor")
-        tracked = subprocess.run(["git", "ls-files", "-z", "*/src/main/*.kt", "*/src/release/*.kt", "*/src/benchmark/*.kt"], cwd=ROOT,
-                                 capture_output=True, text=True, check=True).stdout.split("\0")
+        tracked = subprocess.run(
+            ["git", "ls-files", "-z", "*/src/main/*.kt", "*/src/release/*.kt", "*/src/benchmark/*.kt"], cwd=ROOT, capture_output=True, text=True, check=True
+        ).stdout.split("\0")
         graph = [p for p in tracked if p and marked.search((ROOT / p).read_text(encoding="utf-8"))]
         app = "app/src/main/kotlin/dk/bjarkebjarke/tally/"
-        for p in (app + "MainActivity.kt", app + "TallyApplication.kt", app + "session/SessionModule.kt",
-                  "app/src/release/kotlin/dk/bjarkebjarke/tally/appcheck/AppCheckFactoryModule.kt"):
+        for p in (
+            app + "MainActivity.kt",
+            app + "TallyApplication.kt",
+            app + "session/SessionModule.kt",
+            "app/src/release/kotlin/dk/bjarkebjarke/tally/appcheck/AppCheckFactoryModule.kt",
+        ):
             self.assertIn(p, graph)
         for p in graph:
             with self.subTest(p):
@@ -2244,16 +2677,52 @@ class HiltGraph(unittest.TestCase):
 
 HOOKS_IF = "steps.scope.outputs.hooks != 'skip'"
 # M2-207.1 (owner decision 7985599125): paths of no PIT input.
-PIT_SKIPS = ("docs/PLAN.md", "handoff/x.md", "agents/roles.yaml", "scripts/tasks.py", ".claude/settings.json", ".githooks/pre-push",
-             "firebase/firestore.rules", "design/tokens.json", "metrics/x.csv", "site/index.html", "README.md", "CLAUDE.md", "REVIEW.md",
-             "app/src/main/kotlin/A.kt", "app/src/main/res/values-da/strings.xml", "core/data/src/main/kotlin/A.kt",
-             "core/testing-android/src/main/kotlin/A.kt", "processdeath/src/main/kotlin/A.kt", "mypy.ini", "ruff.toml")
-PIT_RUNS = ("core/domain/src/main/kotlin/A.kt", "core/domain/src/test/kotlin/B.kt", "core/domain/build.gradle.kts",
-            "core/testing/src/main/kotlin/A.kt", "core/testing/build.gradle.kts", "build-logic/src/main/kotlin/PitestPlugin.kt",
-            "gradle/libs.versions.toml", "gradle/verification-metadata.xml", "gradle/wrapper/gradle-wrapper.jar", "config/licensee/policy.gradle",
-            "settings.gradle.kts", "build.gradle.kts", "app/build.gradle.kts", "gradle.properties", "gradlew", "gradlew.bat",
-            ".github/workflows/ci.yml", ".github/workflows/ci-slow.yml", "scripts/ci_scope.py", "scripts/requirements-ci.txt",
-            "scripts/check_java_api_level.py", "firebase/firebase.json")
+PIT_SKIPS = (
+    "docs/PLAN.md",
+    "handoff/x.md",
+    "agents/roles.yaml",
+    "scripts/tasks.py",
+    ".claude/settings.json",
+    ".githooks/pre-push",
+    "firebase/firestore.rules",
+    "design/tokens.json",
+    "metrics/x.csv",
+    "site/index.html",
+    "README.md",
+    "CLAUDE.md",
+    "REVIEW.md",
+    "app/src/main/kotlin/A.kt",
+    "app/src/main/res/values-da/strings.xml",
+    "core/data/src/main/kotlin/A.kt",
+    "core/testing-android/src/main/kotlin/A.kt",
+    "processdeath/src/main/kotlin/A.kt",
+    "mypy.ini",
+    "ruff.toml",
+)
+PIT_RUNS = (
+    "core/domain/src/main/kotlin/A.kt",
+    "core/domain/src/test/kotlin/B.kt",
+    "core/domain/build.gradle.kts",
+    "core/testing/src/main/kotlin/A.kt",
+    "core/testing/build.gradle.kts",
+    "build-logic/src/main/kotlin/PitestPlugin.kt",
+    "gradle/libs.versions.toml",
+    "gradle/verification-metadata.xml",
+    "gradle/wrapper/gradle-wrapper.jar",
+    "config/licensee/policy.gradle",
+    "settings.gradle.kts",
+    "build.gradle.kts",
+    "app/build.gradle.kts",
+    "gradle.properties",
+    "gradlew",
+    "gradlew.bat",
+    ".github/workflows/ci.yml",
+    ".github/workflows/ci-slow.yml",
+    "scripts/ci_scope.py",
+    "scripts/requirements-ci.txt",
+    "scripts/check_java_api_level.py",
+    "firebase/firebase.json",
+)
 
 
 # trace: M2-207.1
@@ -2271,24 +2740,59 @@ class PitScope(unittest.TestCase):
     def test_unknown_odd_and_missing_answers_run_it(self):
         for paths in (None, []):
             self.assertEqual(ci_scope.pit_scope(paths), "run", paths)
-        for p in ("new-folder/x", "newmodule/src/main/A.kt", "core/new/src/main/A.kt", "core/x.kt", ".gitattributes", "Makefile", "docs",
-                  "docsx/a.md", "docs/../core/domain/A.kt", "docs/./a.md", "/docs/a.md", ""):
+        for p in (
+            "new-folder/x",
+            "newmodule/src/main/A.kt",
+            "core/new/src/main/A.kt",
+            "core/x.kt",
+            ".gitattributes",
+            "Makefile",
+            "docs",
+            "docsx/a.md",
+            "docs/../core/domain/A.kt",
+            "docs/./a.md",
+            "/docs/a.md",
+            "",
+        ):
             self.assertEqual(ci_scope.pit_scope(["docs/a.md", p]), "run", repr(p))
 
 
 # trace: M2-207.1
 class HookScope(unittest.TestCase):
     def test_paths_no_hook_test_reads_skip_them(self):
-        paths = ("app/src/main/kotlin/A.kt", "core/domain/src/main/kotlin/A.kt", "docs/product/x.md", "docs/tasks.toml", "docs/PLAN.md",
-                 "docs/ORCHESTRATION.md", "handoff/x.md", "firebase/firestore.rules", "gradle/libs.versions.toml", "site/index.html")
+        paths = (
+            "app/src/main/kotlin/A.kt",
+            "core/domain/src/main/kotlin/A.kt",
+            "docs/product/x.md",
+            "docs/tasks.toml",
+            "docs/PLAN.md",
+            "docs/ORCHESTRATION.md",
+            "handoff/x.md",
+            "firebase/firestore.rules",
+            "gradle/libs.versions.toml",
+            "site/index.html",
+        )
         for p in paths:
             self.assertEqual(ci_scope.hook_scope([p]), "skip", p)
         self.assertEqual(ci_scope.hook_scope(list(paths)), "skip")
 
     def test_every_hook_input_runs_them(self):
-        for p in ("scripts/guards.sh", "scripts/hooks/prepush_scope.py", "scripts/ci_scope.py", "scripts/requirements-ci.txt",
-                  ".githooks/pre-push", ".claude/settings.json", ".github/workflows/guards.yml", "agents/roles.yaml", "CLAUDE.md",
-                  "REVIEW.md", ".gitignore", "core/domain/build.gradle.kts", "handoff/TEMPLATE.md", "app/gen.py"):
+        for p in (
+            "scripts/guards.sh",
+            "scripts/hooks/prepush_scope.py",
+            "scripts/ci_scope.py",
+            "scripts/requirements-ci.txt",
+            ".githooks/pre-push",
+            ".claude/settings.json",
+            ".github/workflows/guards.yml",
+            "agents/roles.yaml",
+            "CLAUDE.md",
+            "REVIEW.md",
+            ".gitignore",
+            "core/domain/build.gradle.kts",
+            "handoff/TEMPLATE.md",
+            "app/gen.py",
+        ):
             self.assertEqual(ci_scope.hook_scope(["docs/product/x.md", p]), "run", p)
 
     def test_unknown_odd_and_missing_answers_run_them(self):
@@ -2357,8 +2861,10 @@ class SkipCommands(unittest.TestCase):
 PIT_MODULES = ("core/domain", "core/testing")
 # Ways a test or a helper reads a file; the mutation tests have none, so they read nothing outside their classpath. The architecture tests
 # do (Konsist among them) and are no mutation tests, so nothing else may use their helpers.
-FILE_READ = re.compile(r"(?<!\w)(?:File|FileInputStream|FileReader|RandomAccessFile|Path)\s*\(|Path\.of\(|Paths\.get|FileSystems|"
-                       r"get(?:System)?Resource|user\.dir|tally\.architecture\b|Konsist")
+FILE_READ = re.compile(
+    r"(?<!\w)(?:File|FileInputStream|FileReader|RandomAccessFile|Path)\s*\(|Path\.of\(|Paths\.get|FileSystems|"
+    r"get(?:System)?Resource|user\.dir|tally\.architecture\b|Konsist"
+)
 # Places the PIT build files name that the PIT task does not read, as (file, place): messages, a package name, modules that the build files only
 # include or configure, and the inputs of the domain module's `test` task.
 NAMED_NOT_READ_BY_PIT = {
@@ -2369,8 +2875,10 @@ NAMED_NOT_READ_BY_PIT = {
 }
 
 MUTATION_SOURCES = r"^core/domain/src/(?!test/kotlin/dk/bjarkebjarke/tally/architecture/)|^core/testing/src/"
-PIT_PLACE = r"(?:(?:docs|handoff|agents|scripts|\.claude|\.githooks|firebase|app|core/data|core/testing-android|processdeath|design"\
-            r"|metrics|site)(?:/[\w./*-]*)?|README\.md|CLAUDE\.md|REVIEW\.md|mypy\.ini|ruff\.toml)"
+PIT_PLACE = (
+    r"(?:(?:docs|handoff|agents|scripts|\.claude|\.githooks|firebase|app|core/data|core/testing-android|processdeath|design"
+    r"|metrics|site)(?:/[\w./*-]*)?|README\.md|CLAUDE\.md|REVIEW\.md|mypy\.ini|ruff\.toml)"
+)
 PIT_NAMED = re.compile(rf"(?<![\w.$-])({PIT_PLACE})(?![\w-])")
 
 
@@ -2405,29 +2913,51 @@ class PitInputs(unittest.TestCase):
 
     def test_the_mutation_tests_read_no_file(self):
         self.assertIn('targetTests.set(listOf("dk.bjarkebjarke.tally.domain.*"))', self.read("core/domain/build.gradle.kts"))
-        for p, scanned in (("core/domain/src/test/kotlin/dk/bjarkebjarke/tally/support/Repo.kt", True), ("core/testing/src/main/kotlin/A.kt", True),
-                           ("core/domain/src/test/kotlin/dk/bjarkebjarke/tally/architecture/A.kt", False), ("core/data/src/main/kotlin/A.kt", False)):
+        for p, scanned in (
+            ("core/domain/src/test/kotlin/dk/bjarkebjarke/tally/support/Repo.kt", True),
+            ("core/testing/src/main/kotlin/A.kt", True),
+            ("core/domain/src/test/kotlin/dk/bjarkebjarke/tally/architecture/A.kt", False),
+            ("core/data/src/main/kotlin/A.kt", False),
+        ):
             self.assertEqual(bool(re.search(MUTATION_SOURCES, p)), scanned, p)
         sources = self.tracked(MUTATION_SOURCES)
         self.assertGreater(len(sources), 40)
         self.assertEqual([p for p in sources if FILE_READ.search(self.read(p))], [])
-        for line in ('val f = File("../../app/x")', 'java.io.File("../../app/x")', 'Path("../../docs/x").readText()', "RandomAccessFile(n, m)",
-                     "Paths.get(name)", "javaClass.getResource(n)", "ClassLoader.getSystemResource(n)", "FileSystems.getDefault().getPath(n)",
-                     'System.getProperty("user.dir")', "import dk.bjarkebjarke.tally.architecture.sourcesOf",
-                     'Konsist.scopeFromDirectory("app/src")'):
+        for line in (
+            'val f = File("../../app/x")',
+            'java.io.File("../../app/x")',
+            'Path("../../docs/x").readText()',
+            "RandomAccessFile(n, m)",
+            "Paths.get(name)",
+            "javaClass.getResource(n)",
+            "ClassLoader.getSystemResource(n)",
+            "FileSystems.getDefault().getPath(n)",
+            'System.getProperty("user.dir")',
+            "import dk.bjarkebjarke.tally.architecture.sourcesOf",
+            'Konsist.scopeFromDirectory("app/src")',
+        ):
             self.assertRegex(line, FILE_READ)
         for line in ('ExportFile("a.json", "b", c)', "val profile = load()"):
             self.assertNotRegex(line, FILE_READ)
 
     def build_files(self):
-        return self.tracked(r"^(build-logic/)?(settings|build)\.gradle\.kts$|^build-logic/src/|^core/(domain|testing)/build\.gradle\.kts$"
-                            r"|^config/licensee/policy\.gradle$")
+        return self.tracked(
+            r"^(build-logic/)?(settings|build)\.gradle\.kts$|^build-logic/src/|^core/(domain|testing)/build\.gradle\.kts$"
+            r"|^config/licensee/policy\.gradle$"
+        )
 
     def test_the_scan_reads_every_build_file_that_can_change_the_pit_run(self):
         files = self.build_files()
-        for p in ("settings.gradle.kts", "build.gradle.kts", "build-logic/settings.gradle.kts", "build-logic/build.gradle.kts",
-                  "build-logic/src/main/kotlin/PitestPlugin.kt", "core/domain/build.gradle.kts", "core/testing/build.gradle.kts",
-                  "config/licensee/policy.gradle"):
+        for p in (
+            "settings.gradle.kts",
+            "build.gradle.kts",
+            "build-logic/settings.gradle.kts",
+            "build-logic/build.gradle.kts",
+            "build-logic/src/main/kotlin/PitestPlugin.kt",
+            "core/domain/build.gradle.kts",
+            "core/testing/build.gradle.kts",
+            "config/licensee/policy.gradle",
+        ):
             with self.subTest(p):
                 self.assertIn(p, files)
 
@@ -2438,7 +2968,7 @@ class PitInputs(unittest.TestCase):
         self.assertEqual(pit_places("build-logic/src/main/kotlin/PitestPlugin.kt", 'dir("app")'), {"app"})
 
     def test_every_file_the_pit_job_and_its_build_name_runs_it_and_no_exception_is_stale(self):
-        job = places_in_job(yaml_load.safe_load(ci_text())["jobs"]["pit"], PIT_NAMED)
+        job = places_in_job(yaml_load.safe_load(ci_text())["jobs"]["pit-part"], PIT_NAMED)
         found = {m for p in self.build_files() for m in pit_places(p, self.read(p))}
         self.assertEqual(found | job, set(ci_scope.PIT_READS) - {"firebase/firebase.json"})
         # no stale exception
@@ -2477,8 +3007,11 @@ class HookSkipWiring(unittest.TestCase):
             ("guards: no scope step before the hook tests", '>> "$GITHUB_OUTPUT"', ""),
             ("guards: the hook tests do not depend on the scope answer", "id: scope", "id: other"),
             ("guards: the hook tests do not depend on the scope answer", HOOKS_IF, "steps.scope.outputs.hooks == 'run'"),
-            ("guards: another step or the job is conditional", "        run: ./scripts/guards.sh\n",
-             f"        if: {HOOKS_IF}\n        run: ./scripts/guards.sh\n"),
+            (
+                "guards: another step or the job is conditional",
+                "        run: ./scripts/guards.sh\n",
+                f"        if: {HOOKS_IF}\n        run: ./scripts/guards.sh\n",
+            ),
             ("guards: guards.sh does not run", "run: ./scripts/guards.sh\n", "run: 'true'\n"),
         ]
         for problem, old, new in cases:
@@ -2542,10 +3075,12 @@ class ReleaseGateFiles(unittest.TestCase):
     def test_beside_another_change_the_scope_is_the_wider_one(self):
         repo = self.pr("app/src/main" + self.NAME, None, self.XML)
         self.assertEqual(self.ran(repo, event="push"), ["gate", "other"])
-        for paths, answer in ((["docs/a.md", "app/src/main" + self.NAME], "release-gate"),
-                              (["app/src/main/kotlin/A.kt", "app/src/release/res/raw/a.txt"], "release-gate"),
-                              (["app/src/main" + self.NAME, "build.gradle.kts"], "run"),
-                              (["app/src/debug" + self.NAME], "run")):  # M2-50.2: the gate reads it, and it runs every self-test
+        for paths, answer in (
+            (["docs/a.md", "app/src/main" + self.NAME], "release-gate"),
+            (["app/src/main/kotlin/A.kt", "app/src/release/res/raw/a.txt"], "release-gate"),
+            (["app/src/main" + self.NAME, "build.gradle.kts"], "run"),
+            (["app/src/debug" + self.NAME], "run"),
+        ):  # M2-50.2: the gate reads it, and it runs every self-test
             changed = mock.patch.object(ci_scope, "changed_paths", return_value=paths)
             with self.subTest(paths=paths), changed, mock.patch.object(ci_scope, "hilt_in", return_value=False):
                 self.assertEqual(ci_scope.scope(), answer)
@@ -2555,12 +3090,10 @@ class ReleaseGateFiles(unittest.TestCase):
 
     def test_the_manifests_of_every_real_module_are_covered(self):
         settings = (ROOT / "settings.gradle.kts").read_text(encoding="utf-8")
-        modules = [m.strip(":").replace(":", "/") for line in re.findall(r"(?m)^include\((.*)\)$", settings)
-                   for m in re.findall(r'"([^"]+)"', line)]
+        modules = [m.strip(":").replace(":", "/") for line in re.findall(r"(?m)^include\((.*)\)$", settings) for m in re.findall(r'"([^"]+)"', line)]
         self.assertIn("app", modules)
         self.assertIn("core/data", modules)
-        tracked = subprocess.run(["git", "ls-files", "-z", "*AndroidManifest.xml"], cwd=ROOT, capture_output=True, text=True,
-                                 check=True).stdout.split("\0")
+        tracked = subprocess.run(["git", "ls-files", "-z", "*AndroidManifest.xml"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split("\0")
         planned = [f"{m}/src/{s}{self.NAME}" for m in modules for s in ("main", "release", "benchmark")]
         real = [p for p in tracked if p and p.split("/")[-2] not in ("debug", "test", "androidTest")]
         self.assertIn("app/src/main" + self.NAME, real)

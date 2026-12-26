@@ -723,6 +723,21 @@ export const FORMS: Form[] = [
         groups: ["user.pin"],
         world: { [P.alice]: { pinned: PINS_499 } },
     },
+    // An installed app that knows no order writes to a list someone else put in My order (M2.md K15). Its delete of the
+    // list leaves the order document behind.
+    {
+        name: "on a list in My order",
+        groups: [
+            ...["list.rename", "list.share", "list.stopSharing", "list.unshare"],
+            ...["list.flagDeleting", "list.delete.items", "list.delete"],
+            ...["item.create", "item.create.had", "item.undo", "item.edit", "item.edit.clearYear"],
+            ...["item.tick", "item.delete", ...NULLED],
+        ],
+        world: {
+            [P.list]: { sort: "HAND" },
+            [`${P.list}/order/hand`]: { start: ITEM, startedAt: T0, placed: { [ITEM]: "V" } },
+        },
+    },
     {
         name: "onto 499 archived lists, the last the limit allows",
         groups: ["user.archive"],

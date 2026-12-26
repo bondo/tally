@@ -105,7 +105,7 @@ class ResumeDeletion
         fun dismissed() {
             val ui = (state.value as? ResumeState.Blocked)?.ui ?: return
             if (ui.busy || ui.step != DeleteAccountStep.None || ui.error == null) return
-            val blocked = ui.copy(busy = true)
+            val blocked = ui.copy(busy = true, deleting = true)
             state.value = ResumeState.Blocked(blocked)
             steps.run(blocked) { deleteAccount.resume() }
         }
@@ -160,5 +160,5 @@ private fun signInAgain(
     submitted: DeleteAccountUiState,
 ): DeleteAccountUiState {
     val step = if (profiles.current().hasPassword) DeleteAccountStep.Password else DeleteAccountStep.Confirm
-    return submitted.copy(busy = false, step = step, error = null, passwordWrong = false)
+    return submitted.copy(busy = false, deleting = false, step = step, error = null, passwordWrong = false)
 }

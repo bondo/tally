@@ -14,6 +14,7 @@ import java.time.Instant
 private val QUEUED_KEY = stringPreferencesKey("queued")
 private const val NONE = "-"
 private const val IDS = 3 // of the change, the list and the item, before what is wanted
+private const val REFUSED = 6 // after what is wanted
 
 /**
  * The unanswered changes (M2-213) in an app-private [DataStore]: one line per change, its ids and what it wants, never
@@ -41,7 +42,7 @@ class DataStoreQueuedChangeStore(
 private fun Preferences.changes(): List<QueuedChange> = this[QUEUED_KEY].orEmpty().lines().mapNotNull(::change)
 
 private fun line(change: QueuedChange): String =
-    with(change) { listOf(id, listId, itemId, wanted.there, wanted.have, wanted.was) }
+    with(change) { listOf(id, listId, itemId, wanted.there, wanted.have, wanted.was, refused) }
         .joinToString(" ") { it?.toString() ?: NONE }
 
 private fun change(line: String): QueuedChange? =
@@ -50,5 +51,6 @@ private fun change(line: String): QueuedChange? =
         val (id, listId, itemId) = parts
         val (there, have, was) = parts.drop(IDS)
         val wanted = Wanted(checkNotNull(there).toBooleanStrict(), have?.toBooleanStrict(), was?.let(Instant::parse))
-        QueuedChange(checkNotNull(id), checkNotNull(listId), itemId, wanted)
+        val refused = parts.getOrNull(REFUSED).toBoolean() // a line from before M2-213.4 has none
+        QueuedChange(checkNotNull(id), checkNotNull(listId), itemId, wanted, refused)
     }.getOrNull()

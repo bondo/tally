@@ -58,6 +58,7 @@ test.each([
     ["households/{hid}", "hid", "createsHousehold(hid)"],
     ["lists/{lid}", "lid", "createsList(lid)"],
     ["lists/{lid}/items/{iid}", "iid", "createsItem(lid, iid)"],
+    ["lists/{lid}/history/{log}", "log", "makesLog(log, get(listDoc(lid)).data)"],
 ])(
     "a create of %s that checks only the id turns the deny suite red",
     async (template, id, check) => {

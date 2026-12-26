@@ -15,12 +15,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -61,11 +57,7 @@ internal fun EditItemSheet(
     state: EditItemSheetState,
     actions: EditItemSheetActions,
 ) {
-    val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) {
-        withFrameNanos {} // the sheet's window attaches its content first
-        focus.requestFocus()
-    }
+    val focus = rememberItemFocus()
     ItemSheet(stringResource(R.string.item_sheet_edit_title), actions.onCancel) {
         Column(
             Modifier

@@ -97,7 +97,12 @@ private fun ErrorDialog(
         onDismissRequest = actions.onCancel,
         modifier = Modifier.testTag(DELETE_ACCOUNT_ERROR_TAG),
         title = { Text(stringResource(R.string.account_delete)) },
-        text = { DialogText { Messages(state) } },
+        text = {
+            DialogText {
+                // A retry keeps the error it follows, which would contradict the running line.
+                if (state.running) DeleteAccountRunning() else Messages(state)
+            }
+        },
         confirmButton = {
             // The start's finish of a deletion (M1-32.8) cannot be dismissed: its button tries again.
             val label = if (state.required) R.string.delete_account_try_again else R.string.delete_account_ok
@@ -117,7 +122,7 @@ private fun DeleteAccountConfirmDialog(
         title = { Text(stringResource(R.string.delete_account_title)) },
         text = {
             DialogText {
-                Text(stringResource(R.string.delete_account_body))
+                if (state.running) DeleteAccountRunning() else Text(stringResource(R.string.delete_account_body))
                 Messages(state)
             }
         },
@@ -138,9 +143,14 @@ private fun PasswordDialog(
         title = { Text(stringResource(R.string.delete_account_title)) },
         text = {
             DialogText {
-                // An error takes the note's place at every font size: with both, a large one hides the last line. It
-                // stays away while typing clears the error, so that the field does not move under the user.
-                if (!state.hasFailed && state.error == null) Text(stringResource(R.string.delete_account_password_note))
+                // The running line, or an error, takes the note's place at every font size: with both, a large one
+                // hides the last line. It stays away while typing clears the error, so that the field does not move
+                // under the user.
+                if (state.running) {
+                    DeleteAccountRunning()
+                } else if (!state.hasFailed && state.error == null) {
+                    Text(stringResource(R.string.delete_account_password_note))
+                }
                 // The label sits above the field: inside the narrow dialog it never finished measuring at a large font.
                 val label = stringResource(R.string.change_password_current)
                 Text(label, Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.labelLarge)
@@ -226,6 +236,8 @@ private fun Messages(state: DeleteAccountUiState) {
         }
     }
 }
+
+private val DeleteAccountUiState.running get() = busy && deleting
 
 @StringRes
 private fun DeleteAccountError.text(): Int =
