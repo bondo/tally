@@ -167,19 +167,27 @@ enum class ItemUndo {
     Failed,
 }
 
+/** An Undo, or a [redo], of an add or a removal: it deleted the item, last seen here as [name] (M3-26). */
+data class RefusedStep(
+    val name: String,
+    val redo: Boolean,
+)
+
 /**
  * A lost change the user is told of (SYNC-02, PLAN 3.2; M2-33 shows it), denied by the server or a Save of an item no
  * longer there ([gone], M2-128.3): [kind] is [DeniedWrite.ItemRemoved], [DeniedWrite.ListFull],
  * [DeniedWrite.AccessLost] or [DeniedWrite.Rejected] (dropped after its resend, M2-79, or not resent as the
  * list is read-only for this app, #1137), the kinds [CountedWrites.after] shows, of [itemId] on [listId], or of the
- * list itself, a new list, a rename or its delete, when [itemId] is null (M2-128.2, M2-324). Whoever shows its message
- * runs [onShown] once that was shown to its end, so what was lost is told of at the next start if it never is
+ * list itself, a new list, a rename or its delete, when [itemId] is null (M2-128.2, M2-324); or [DeniedWrite.Stale]
+ * with the [step], an Undo or Redo that is not sent again as someone else changed the item (M3-26). Whoever shows its
+ * message runs [onShown] once that was shown to its end, so what was lost is told of at the next start if it never is
  * (M2-213.4).
  */
 data class ItemDenial(
     val listId: String,
     val itemId: String?,
     val kind: DeniedWrite,
+    val step: RefusedStep? = null,
 ) {
     /** Outside the equality, as two denials that say the same are equal, and not in a copy. */
     var onShown: () -> Unit = {}

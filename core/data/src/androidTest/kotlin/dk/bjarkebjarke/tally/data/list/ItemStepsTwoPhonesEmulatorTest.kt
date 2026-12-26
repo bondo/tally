@@ -7,8 +7,10 @@ import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest
 import dk.bjarkebjarke.tally.data.household.inviteCode
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.domain.list.DeniedWrite
 import dk.bjarkebjarke.tally.domain.list.ItemAdd
 import dk.bjarkebjarke.tally.domain.list.ItemDelete
+import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.ItemFields
 import dk.bjarkebjarke.tally.domain.list.ItemSave
 import dk.bjarkebjarke.tally.domain.list.ItemStep
@@ -18,12 +20,15 @@ import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.domain.list.OpenList
+import dk.bjarkebjarke.tally.domain.list.RefusedStep
 import dk.bjarkebjarke.tally.domain.list.StepsOffered
 import dk.bjarkebjarke.tally.domain.list.kept
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.cancelChildren
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
@@ -37,6 +42,7 @@ import org.junit.runner.RunWith
 // trace: M3-02.1
 // trace: M3-04
 // trace: M3-04.2.1 ITEM-06.3 ITEM-06.6 ITEM-07.3
+// trace: M3-26 ITEM-06.3 ITEM-07.1
 
 /**
  * Undo and Redo beside a second phone, against the Auth and Firestore emulators (`ui` job) with the project's rules
@@ -73,7 +79,14 @@ class ItemStepsTwoPhonesEmulatorTest {
         private val shown = MutableStateFlow<OpenList>(OpenList.Loading)
         private val db get() = session.firestore()
 
-        suspend fun open() = items.open(listId).collect(shown)
+        /** What this phone was told of, in order. */
+        val told = MutableStateFlow<List<ItemDenial>>(emptyList())
+
+        suspend fun open() =
+            coroutineScope {
+                launch { items.denials.collect { denial -> told.update { it + denial } } }
+                items.open(listId).collect(shown)
+            }
 
         private suspend fun until(test: (OpenList.Open) -> Boolean) =
             withTimeout(WAIT_MS) { shown.first { it is OpenList.Open && test(it) } as OpenList.Open }
@@ -101,6 +114,8 @@ class ItemStepsTwoPhonesEmulatorTest {
         suspend fun undo() = items.steps.undo(listId)
 
         suspend fun redo() = items.steps.redo(listId)
+
+        fun leave() = items.steps.close(listId)
 
         suspend fun offered() = items.steps.offered(listId).first()
 
@@ -257,6 +272,72 @@ class ItemStepsTwoPhonesEmulatorTest {
             assertTrue(ann.undo() is ItemStep.Done) // the tick
             assertEquals(ItemStep.ChangedSince("Dune: Part One"), ann.undo())
             both(film("Dune: Part One"))
+        }
+
+    @Test // U-01 of code review 4: Alien was gone for both, and nothing said so
+    fun whatHeTickedUnseenStaysWhenIUndoMyAdd() =
+        refusedStep(redo = false) {
+            ann.tick("Dune")
+            ann.add("Alien")
+        }
+
+    @Test
+    fun whatHeTickedUnseenStaysWhenIRedoMyRemoval() =
+        refusedStep(redo = true) {
+            ann.add("Alien")
+            ann.tick("Dune")
+            ann.remove("Alien")
+            assertTrue(ann.undo() is ItemStep.Done)
+        }
+
+    @Test
+    fun whatHeTickedUnseenStaysAlsoWhenILeftTheListAfterMyUndo() =
+        refusedStep(redo = false, leaves = true) {
+            ann.tick("Dune")
+            ann.add("Alien")
+        }
+
+    /** M3.md H4, Refused: after [mine] Ann is offline, Bob ticks "Alien", and her Undo or [redo] removes it. */
+    private fun refusedStep(
+        redo: Boolean,
+        leaves: Boolean = false,
+        mine: suspend () -> Unit,
+    ) = onTwoPhones {
+        mine()
+        both(film("Dune", have = true), film("Alien", 1984))
+        ann.offline()
+        bob.tick("Alien")
+        bob.sent()
+        assertTrue((if (redo) ann.redo() else ann.undo()) is ItemStep.Done)
+        ann.sees(film("Dune", have = true))
+        if (leaves) ann.leave()
+        ann.sent()
+        withTimeout(WAIT_MS) { ann.told.first { it.isNotEmpty() } }
+        both(film("Dune", have = true), film("Alien", have = true))
+        if (!leaves) {
+            assertTrue(ann.undo() is ItemStep.Done) // the change before: the tick of Dune
+            both(film("Dune"), film("Alien", have = true))
+        }
+        val steps = ann.told.value.map { it.kind to it.step }
+        assertEquals(listOf(DeniedWrite.Stale to RefusedStep("Alien", redo)), steps)
+        assertEquals(emptyList<ItemDenial>(), bob.told.value)
+    }
+
+    @Test
+    fun myOwnRemovalIsSentAgainOverHisTickAlsoWhenIUndidAnotherChangeSince() =
+        onTwoPhones {
+            ann.add("Alien")
+            both(film("Dune"), film("Alien"))
+            ann.offline()
+            bob.tick("Alien")
+            bob.sent()
+            ann.remove("Alien")
+            ann.tick("Dune")
+            assertTrue(ann.undo() is ItemStep.Done)
+            ann.sent()
+            bob.sees(film("Dune"))
+            both(film("Dune"))
+            assertEquals(emptyList<ItemDenial>(), ann.told.value)
         }
 
     private companion object {

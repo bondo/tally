@@ -15,6 +15,7 @@ import dk.bjarkebjarke.tally.domain.list.DeniedWrite
 import dk.bjarkebjarke.tally.domain.list.HistoryChange
 import dk.bjarkebjarke.tally.domain.list.ItemAdd
 import dk.bjarkebjarke.tally.domain.list.ItemDelete
+import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.ItemFields
 import dk.bjarkebjarke.tally.domain.list.ItemSave
 import dk.bjarkebjarke.tally.domain.list.ItemStep
@@ -25,6 +26,7 @@ import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListSchema
 import dk.bjarkebjarke.tally.domain.list.OpenList
+import dk.bjarkebjarke.tally.domain.list.RefusedStep
 import dk.bjarkebjarke.tally.domain.list.StepsOffered
 import dk.bjarkebjarke.tally.domain.list.kept
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
@@ -66,6 +68,7 @@ import kotlin.coroutines.CoroutineContext
 // trace: M3-04.2
 // trace: M3-04.3
 // trace: M3-04.4 ITEM-06.1 ITEM-06.4 ITEM-06.5 ITEM-06.7 ITEM-06.8 ITEM-07.1 ITEM-07.2 ITEM-07.4
+// trace: M3-26 ITEM-06.3
 
 /**
  * Undo and Redo of one phone's own changes against the Auth and Firestore emulators (`ui` job) with the project's
@@ -129,11 +132,14 @@ class ItemStepsEmulatorTest {
 
         suspend fun stored(id: String = this.id): DocumentSnapshot = on.read("lists/$listId/items/$id")
 
-        /** "Dune"'s have as another phone counts it. */
-        fun elsewhere(have: Boolean) {
+        /** The have of "Dune", or of [item], as another phone counts it, with no other item ticked. */
+        fun elsewhere(
+            have: Boolean,
+            item: String = id,
+        ) {
             val ticked = "have" to JSONObject().put("booleanValue", have)
             EmulatorRest.commitAsAdmin(
-                update("lists/$listId/items/$id", ticked, "updatedBy" to str("bob")),
+                update("lists/$listId/items/$item", ticked, "updatedBy" to str("bob")),
                 update("lists/$listId", "haveCount" to int(if (have) 1 else 0)),
             )
         }
@@ -416,6 +422,35 @@ class ItemStepsEmulatorTest {
             on.assertCountsEqualARecount(listId, 1, 1)
         }
 
+    @Test
+    fun anUndoWhileARefusedUndoIsCheckedGoesToTheChangeBefore() =
+        whileUndoChecked({}) { ItemDenial(listId, it, DeniedWrite.Stale, RefusedStep("Alien", redo = false)) }
+
+    @Test // the read shows nothing of the other phone's untick any more
+    fun anUndoGoesToTheChangeBeforeAlsoWhenTheOtherPhoneTookItsChangeBack() =
+        whileUndoChecked({ elsewhere(have = true, it) }) { ItemDenial(listId, it, DeniedWrite.Rejected) }
+
+    /** My Undo removes "Alien", unticked unseen. I tap again while that is checked, and [then] it is answered. */
+    private fun whileUndoChecked(
+        then: Screen.(alien: String) -> Unit,
+        told: Screen.(alien: String) -> ItemDenial,
+    ) = whileChecked({
+        undo() // the untick
+        db.waitForPendingWrites().await()
+        db.disableNetwork().await()
+        undo() // the add
+    }, { elsewhere(have = false, it) }) { alien, check ->
+        coroutineScope {
+            val denial = async(start = CoroutineStart.UNDISPATCHED) { items.denials.first() }
+            val tapped = waits(check, meanwhile = { then(alien) }) { undo() }
+            assertEquals("Dune", (tapped as ItemStep.Done).name)
+            assertEquals(told(alien), withTimeout(WAIT_MS) { denial.await() })
+        }
+        db.waitForPendingWrites().await()
+        val ticked = stored(alien)["have"] as Boolean // null, were it removed
+        on.assertCountsEqualARecount(listId, 1, if (ticked) 1 else 0)
+    }
+
     @Test // S3-01 of #1620: the tick is noted once it has read the phone's copy, so after the tap
     fun anUndoTappedRightAfterATickTakesTheTickBack() =
         withOpen {
@@ -458,14 +493,14 @@ class ItemStepsEmulatorTest {
             db.disableNetwork().await()
             items.delete(listId, id)
         },
-        theirs: Screen.() -> Unit = { elsewhere(have = true) },
+        theirs: Screen.(alien: String) -> Unit = { elsewhere(have = true) },
         block: suspend Screen.(alien: String, check: TaskCompletionSource<Unit>) -> Unit,
     ) = withOpen {
         val alien = add("Alien")
         items.setHave(listId, alien, false)
         db.waitForPendingWrites().await()
         mine(alien)
-        theirs()
+        theirs(alien)
         val checking = CompletableDeferred<Unit>()
         val check = TaskCompletionSource<Unit>()
         onCheck = { check.task.also { checking.complete(Unit) } }
