@@ -234,7 +234,7 @@ object UndoAdder {
         createdBy: String?,
         caller: String,
         sends: Int = 1,
-    ): String? = if (sends == 0) TODO() else createdBy?.takeIf { it == caller }
+    ): String? = createdBy?.takeIf { it == caller || sends == 0 }
 }
 
 /**

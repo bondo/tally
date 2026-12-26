@@ -165,13 +165,16 @@ enum class UndoStart {
 
     /** It writes nothing. */
     Nothing,
+
+    /** It writes nothing, and says that the list is full. */
+    Full,
 }
 
 /**
  * This client's changes of each item, numbered in the order it made them (M2-20.2): the later change of a denied one,
  * which [CountedWrites.classify] takes, is the last change of its item noted after it. Kept for the instance's life:
- * the last change of each item and the numbers of its last tick, delete and edit of each field (M2-79.1, [after]),
- * all that [CountedWrites.classify] reads. A resend keeps its number.
+ * the last change of each item and the numbers of its last tick, delete, create (M2-379, [removed]) and edit of each
+ * field (M2-79.1, [after]), all that [CountedWrites.classify] and [CountedWrites.undo] read. A resend keeps its number.
  */
 class ChangeRecord {
     private var count = 0L
@@ -191,7 +194,7 @@ class ChangeRecord {
             is ItemChange.SetHave -> at[HAVE] = count
             is ItemChange.Edit -> change.fields.forEach { at[it.name] = count }
             is ItemChange.Delete -> at[DELETE] = count
-            is ItemChange.Create -> Unit
+            is ItemChange.Create -> at[CREATE] = count
         }
         return count
     }
@@ -209,7 +212,7 @@ class ChangeRecord {
     fun removed(
         listId: String,
         itemId: String,
-    ): Boolean = TODO("$listId $itemId")
+    ): Boolean = slots[listId to itemId].orEmpty().let { (it[DELETE] ?: 0L) > (it[CREATE] ?: 0L) }
 
     /** This client's changes of [itemId] on [listId] noted after the change numbered [number]. */
     @Synchronized
@@ -227,6 +230,7 @@ class ChangeRecord {
     private companion object {
         const val HAVE = "have"
         const val DELETE = "delete"
+        const val CREATE = "create"
     }
 }
 
@@ -268,6 +272,7 @@ object CountedWrites {
      * the change, if not read back at once (M2-322): another phone may have taken back a [Rejected] tick or delete.
      * [stepped]: the delete of an Undo or Redo: [Stale] or [Rejected], it is told of and not sent again, so an item
      * that someone else ticked stays (M3-26; M3.md H4, Refused).
+     * An Undo that was only checked ([UndoStart.Check], M2-379) was sent 0 times: [Rejected], it is sent now.
      */
     fun after(
         kind: DeniedWrite,
@@ -282,7 +287,7 @@ object CountedWrites {
             Stale if stepped -> AfterDenial.Show
             Stale -> if (editable && sends < MAX_SENDS) AfterDenial.Resend else AfterDenial.Drop
             Rejected if (stepped || late is ItemChange.SetHave || late is ItemChange.Delete) -> AfterDenial.Show
-            Rejected -> if (editable && sends == 1) AfterDenial.Resend else AfterDenial.Show
+            Rejected -> if (editable && sends <= 1) AfterDenial.Resend else AfterDenial.Show
         }
 
     /**
@@ -290,13 +295,20 @@ object CountedWrites {
      * already ([undone]) or the phone's copy has the item: then this phone or another put it [back], and nothing is
      * written. But when this client [removed] it last, the server refused that, also as the item was gone already, as
      * when the removal landed and its answer was lost. The copy has the item again till the listener has caught up, so
-     * only the server can tell.
+     * only the server can tell, also whether the list is [full].
      */
     fun undo(
         back: Boolean,
         undone: Boolean,
         removed: Boolean,
-    ): UndoStart = TODO("$back $undone $removed")
+        full: Boolean,
+    ): UndoStart =
+        when {
+            undone -> UndoStart.Nothing
+            !back -> if (full) UndoStart.Full else UndoStart.Send
+            removed -> UndoStart.Check
+            else -> UndoStart.Nothing
+        }
 
     /** The add item UI says the list is full instead of adding (L8). */
     fun isFull(itemCount: Int): Boolean = itemCount >= MAX_ITEMS

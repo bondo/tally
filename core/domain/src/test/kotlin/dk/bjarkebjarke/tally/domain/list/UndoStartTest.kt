@@ -9,14 +9,20 @@ import io.kotest.matchers.shouldBe
 /** The Undo of a removal's snackbar: what it does at the tap, and once it has read the server. */
 class UndoStartTest :
     FunSpec({
-        test("an Undo sends, checks the server first or writes nothing") {
-            val back = listOf(false, true)
-            for (undone in back) {
-                for (removed in back) {
-                    val start = { there: Boolean -> CountedWrites.undo(there, undone, removed) }
-                    withClue("undone: $undone, removed: $removed") {
-                        start(false) shouldBe if (undone) UndoStart.Nothing else UndoStart.Send
-                        start(true) shouldBe if (removed && !undone) UndoStart.Check else UndoStart.Nothing
+        test("an Undo sends, checks the server first or writes nothing, and only one that sends finds the list full") {
+            val either = listOf(false, true)
+            for (back in either) {
+                for (removed in either) {
+                    for (full in either) {
+                        val expected =
+                            when {
+                                back -> if (removed) UndoStart.Check else UndoStart.Nothing
+                                else -> if (full) UndoStart.Full else UndoStart.Send
+                            }
+                        withClue("back: $back, removed: $removed, full: $full") {
+                            CountedWrites.undo(back, undone = false, removed, full) shouldBe expected
+                            CountedWrites.undo(back, undone = true, removed, full) shouldBe UndoStart.Nothing
+                        }
                     }
                 }
             }
