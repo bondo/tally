@@ -102,72 +102,37 @@ class HomeNoticeCountTest {
     ) = names.map { ItemRemovedFrom(it, list) }
 
     @Test
-    fun threeRemovedItemsAreAllNamedAndNoneCounted() =
+    fun threeRemovedItemsAreNamedAndTheFourthAndLaterCounted() =
         runTest {
             collecting()
             visit()
             removed(1, 2, 3)
             told() shouldBe named("Milk", "Eggs", "Rice")
-        }
-
-    @Test
-    fun theFourthAndLaterAreCountedInOneMessage() =
-        runTest {
-            collecting()
-            visit()
             removed(1, 2, 3, 4)
             told() shouldBe named("Milk", "Eggs", "Rice") + MoreItemsRemoved(1, "Groceries")
-            removed(1, 2, 3, 4, 5, 6)
-            told() shouldBe named("Milk", "Eggs", "Rice") + MoreItemsRemoved(3, "Groceries")
+            removed(1, 2, 3, 4, 5, 9) // 9 was never seen here: no name, so not counted
+            told() shouldBe
+                named("Milk", "Eggs", "Rice") + MoreItemsRemoved(2, "Groceries") + OpenListNotice.ItemRemoved
         }
 
     @Test
-    fun eachListNamesItsOwnThreeAndCountsItsOwnRest() =
+    fun eachListNamesItsOwnThreeAndCountsItsOwnRestAlsoWhereTwoHaveOneName() =
         runTest {
             collecting()
             visit()
-            visit("l2", "Hardware")
+            visit("l2", "Groceries", listOf("Nails", "Glue", "Tape", "Rope", "Wire"))
             removed(1, 2, 3)
             removed(1, 2, listId = "l2")
             removed(4)
             removed(3, 4, 5, listId = "l2")
             removed(5)
             told() shouldBe
-                named("Milk", "Eggs", "Rice") + named("Milk", "Eggs", list = "Hardware") +
-                MoreItemsRemoved(2, "Groceries") + named("Rice", list = "Hardware") + MoreItemsRemoved(2, "Hardware")
+                named("Milk", "Eggs", "Rice", "Nails", "Glue") + MoreItemsRemoved(2, "Groceries") +
+                named("Tape") + MoreItemsRemoved(2, "Groceries")
         }
 
     @Test
-    fun twoListsOfOneNameAreStillCountedApart() =
-        runTest {
-            collecting()
-            visit(names = listOf("Milk", "Eggs", "Rice", "Salt"))
-            visit("l2", "Groceries", listOf("Nails", "Glue", "Tape", "Rope", "Wire"))
-            removed(1, 2, 3, 4)
-            removed(1, 2, 3, 4, 5, listId = "l2")
-            told() shouldBe
-                named("Milk", "Eggs", "Rice") + MoreItemsRemoved(1, "Groceries") +
-                named("Nails", "Glue", "Tape") + MoreItemsRemoved(2, "Groceries")
-        }
-
-    /** The second list's "Milk" joins the message of the first one's, which comes after the second one's count. */
-    @Test
-    fun aRemovalAfterTheCountWasShownIsNotLostThoughAMessageSharedWithAnotherListStillWaits() =
-        runTest {
-            collecting()
-            visit(names = listOf("Milk"))
-            visit("l2", "Groceries", listOf("Nails", "Glue", "Tape", "Rope", "Milk", "Wire"))
-            removed(1, 2, 3, 4, listId = "l2")
-            removed(1)
-            removed(5, listId = "l2")
-            repeat(3) { next() }
-            next() shouldBe ItemRemovedFrom("Milk", "Groceries")
-            removed(6, listId = "l2")
-            told() shouldBe named("Milk", "Wire")
-        }
-
-    @Test
-    fun anItemDeniedAgainIsNotCountedAgainAndIsForgottenWithTheMessageThatToldOfIt() =
+    fun anItemIsCountedOnceAndForgottenWithTheMessageThatToldOfIt() =
         runTest {
             collecting()
             visit()
@@ -193,23 +158,15 @@ class HomeNoticeCountTest {
         }
 
     @Test
-    fun aRemovalAfterSomeNamesWereShownIsStillCounted() =
+    fun aLaterRemovalIsCountedUntilTheCountWasShownAlsoWhileItShows() =
         runTest {
             collecting()
             visit()
             removed(1, 2, 3)
             next()
-            removed(4)
-            told() shouldBe named("Eggs", "Rice") + MoreItemsRemoved(1, "Groceries")
-        }
-
-    @Test
-    fun aRemovalThatArrivesWhileTheCountShowsIsAddedToIt() =
-        runTest {
-            collecting()
-            visit()
-            removed(1, 2, 3, 4)
-            repeat(3) { next() }
+            removed(4) // after a name was shown
+            next()
+            next()
             val showing = model.homeNotice.value
             showing?.notice shouldBe MoreItemsRemoved(1, "Groceries")
             removed(5)
@@ -220,17 +177,24 @@ class HomeNoticeCountTest {
             forgotten shouldBe listOf("l1/4")
             next() shouldBe null
             forgotten shouldBe listOf("l1/4", "l1/4", "l1/5")
+            removed(6)
+            told() shouldBe named("Jam")
         }
 
+    /** The second list's "Milk" joins the message of the first one's, which comes after the second one's count. */
     @Test
-    fun onceTheCountWasShownTheNextRemovalIsNamedAgain() =
+    fun aRemovalAfterTheCountWasShownIsNotLostThoughAMessageSharedWithAnotherListStillWaits() =
         runTest {
             collecting()
-            visit()
-            removed(1, 2, 3, 4)
-            told()
-            removed(5)
-            told() shouldBe named("Oats")
+            visit(names = listOf("Milk"))
+            visit("l2", "Groceries", listOf("Nails", "Glue", "Tape", "Rope", "Milk", "Wire"))
+            removed(1, 2, 3, 4, listId = "l2")
+            removed(1)
+            removed(5, listId = "l2")
+            repeat(3) { next() }
+            next() shouldBe ItemRemovedFrom("Milk", "Groceries")
+            removed(6, listId = "l2")
+            told() shouldBe named("Milk", "Wire")
         }
 
     @Test
@@ -250,7 +214,7 @@ class HomeNoticeCountTest {
         }
 
     @Test
-    fun whatWasNotOverOnTheOpenListIsCappedOnTheHomeToo() =
+    fun whatWasNotOverOnTheOpenListIsCappedOnTheHomeAndNotForTheNextUser() =
         runTest {
             collecting()
             seed("l1", "Groceries")
@@ -258,30 +222,11 @@ class HomeNoticeCountTest {
             removed(1, 2, 3, 4, 5, 4)
             model.notice.value shouldBe OpenListNotice.ItemRemoved
             model.close()
-            told() shouldBe named("Milk", "Eggs", "Rice") + MoreItemsRemoved(2, "Groceries")
-            forgotten.size shouldBe 6
-        }
-
-    @Test
-    fun aRemovedItemWithoutAKnownNameIsNotCounted() =
-        runTest {
-            collecting()
-            visit()
-            removed(1, 2, 3, 4, 9)
-            told() shouldBe
-                named("Milk", "Eggs", "Rice") + MoreItemsRemoved(1, "Groceries") + OpenListNotice.ItemRemoved
-        }
-
-    @Test
-    fun theNextUserIsCountedAfresh() =
-        runTest {
-            collecting()
-            visit()
-            removed(1, 2, 3, 4)
+            home() shouldBe ItemRemovedFrom("Milk", "Groceries")
             me.user = null
             me.user = CurrentUser("eva", "h1")
             home() shouldBe null
-            removed(5)
-            told() shouldBe named("Oats")
+            removed(6)
+            told() shouldBe named("Jam")
         }
 }

@@ -117,17 +117,9 @@ internal class LostElsewhere(
             }
         val before = same?.notice
         when {
-            same == null -> {
-                waiting.update { it.withNew(waiting.entry(notice, onShown)) }
-            }
-
-            notice is OpenListNotice.ChangesDropped && before is OpenListNotice.ChangesDropped -> {
-                waiting.replace(same, notice.copy(count = before.count + notice.count), onShown)
-            }
-
-            else -> {
-                same.join(onShown)
-            }
+            same == null -> add(notice, onShown)
+            notice !is OpenListNotice.ChangesDropped || before !is OpenListNotice.ChangesDropped -> same.join(onShown)
+            else -> add(notice.copy(count = before.count + notice.count), onShown, same)
         }
     }
 
@@ -141,34 +133,28 @@ internal class LostElsewhere(
         val told =
             removals[listId]?.takeIf { it.waits(waiting.value) }
                 ?: Removals().also { removals[listId] = it }
-        val rest = told.rest
-        if (itemId in told.counted && rest != null) return rest.join(onShown)
-        val same = waiting.value.firstOrNull { it.notice == notice }
+        val counted = itemId in told.counted
+        val message = if (counted) told.rest else waiting.value.firstOrNull { it.notice == notice }
         when {
-            same != null -> {
-                same.join(onShown)
-                told.name(itemId, same)
+            message != null -> {
+                message.join(onShown)
+                if (!counted) told.named[itemId] = message
             }
 
             itemId in told.named -> {
                 onShown() // its message was shown
             }
 
-            told.names.size < NAMED -> {
-                val added = waiting.entry(notice, onShown)
-                waiting.update { it.withNew(added) }
-                told.name(itemId, added)
+            told.named.values
+                .distinct()
+                .size < NAMED -> {
+                told.named[itemId] = add(notice, onShown)
             }
 
             else -> {
                 told.counted += itemId
                 val more = OpenListNotice.MoreItemsRemoved(told.counted.size, notice.list)
-                told.rest =
-                    if (rest == null) {
-                        waiting.entry(more, onShown).also { added -> waiting.update { it.withNew(added) } }
-                    } else {
-                        waiting.replace(rest, more, onShown)
-                    }
+                told.rest = add(more, onShown, told.rest)
             }
         }
     }
@@ -177,10 +163,31 @@ internal class LostElsewhere(
     val overRestart: Flow<HomeNotice?> = waiting.map { it.ofRestart() }
 
     /** SYNC-02.7: changes an earlier process left were refused; found again until told, but said once. [over]: told. */
-    fun lostAfterRestart(over: () -> Unit) =
-        waiting.update { if (it.ofRestart() == null) it + waiting.entry(OpenListNotice.ChangesLost, over) else it }
+    fun lostAfterRestart(over: () -> Unit) {
+        if (waiting.value.ofRestart() == null) add(OpenListNotice.ChangesLost, over)
+    }
 
     private fun List<HomeNotice>.ofRestart() = firstOrNull { it.notice == OpenListNotice.ChangesLost }
+
+    /**
+     * [notice] as a new message of the queue, which it leaves once it is over; [over] runs then. In place of [old] it
+     * takes that one's turn and tells of what [old] told of too.
+     */
+    private fun add(
+        notice: OpenListNotice,
+        over: () -> Unit,
+        old: HomeNotice? = null,
+    ): HomeNotice {
+        lateinit var told: HomeNotice
+        told =
+            HomeNotice(notice) {
+                waiting.update { it - told }
+                (old?.onOver ?: over)()
+            }
+        if (old != null) told.join(over)
+        waiting.update { now -> if (old == null) now.withNew(told) else now.map { if (it == old) told else it } }
+        return told
+    }
 
     /**
      * The next user is not told of this one's changes: signed out, none waits. [me] is read only while one does; it
@@ -199,51 +206,18 @@ internal class LostElsewhere(
             }
 }
 
-/** A message of [this] queue, which it leaves once it is over; [over] runs then. */
-private fun MutableStateFlow<List<HomeNotice>>.entry(
-    notice: OpenListNotice,
-    over: () -> Unit,
-): HomeNotice {
-    lateinit var told: HomeNotice
-    told =
-        HomeNotice(notice) {
-            update { it - told }
-            over()
-        }
-    return told
-}
-
-/** [old] says [notice] from now, in its turn, and tells of what [old] told of and of what [onShown] is for. */
-private fun MutableStateFlow<List<HomeNotice>>.replace(
-    old: HomeNotice,
-    notice: OpenListNotice,
-    onShown: () -> Unit,
-): HomeNotice {
-    val new = entry(notice, old.onOver).also { it.join(onShown) }
-    update { now -> now.map { if (it == old) new else it } }
-    return new
-}
-
 /** How many of a list's removed items are named one by one before the rest are counted (owner, 8087343121). */
 private const val NAMED = 3
 
 /** The removed items of one list that are told of together: by name, then in the count of the [rest] (M2-370). */
 private class Removals {
-    val named = mutableSetOf<String>()
-    val names = mutableSetOf<HomeNotice>()
+    /** The message that names each item, by its id. */
+    val named = mutableMapOf<String, HomeNotice>()
     val counted = mutableSetOf<String>()
     var rest: HomeNotice? = null
 
     /** Whether [queue] still tells of these: until the count was over, or the last name where none is counted. */
-    fun waits(queue: List<HomeNotice>): Boolean = rest?.let { it in queue } ?: names.any { it in queue }
-
-    fun name(
-        itemId: String,
-        message: HomeNotice,
-    ) {
-        named += itemId
-        names += message
-    }
+    fun waits(queue: List<HomeNotice>): Boolean = rest?.let { it in queue } ?: named.values.any { it in queue }
 }
 
 /**
