@@ -67,11 +67,13 @@ lists/{lid}                      { kind: PLAIN|COLLECTION, name, createdBy, shar
                                    schemaVersion, createdAt, updatedAt,   // lid: Firestore auto-id; no updatedBy (M2 plan L3)
                                    itemCount, haveCount,                  // stored counters (section 3.3)
                                    countedItem?, deleting?,               // counter rule, two-phase delete (section 3.1)
-                                   sort?: HAND|KIND }                     // the order everyone sees; missing or unknown = KIND (M2.md 9.2)
+                                   sort?: HAND|KIND,                      // the order everyone sees; missing or unknown = KIND (M2.md 9.2)
+                                   historyFrom? }                         // the start of the history (M3); missing = none
 lists/{lid}/items/{iid}          { name, have: bool, releaseYear?, reReleaseYear?,   // years: COLLECTION only
                                    createdBy|null, createdAt, updatedAt, updatedBy|null }  // null = anonymised (proposal, OQ-18)
 lists/{lid}/order/hand           { start, startedAt, placed }          // My order (M2.md 9.2): the item ids of the day it was first chosen,
                                                                        // in one text; placed: { item id: place } of the items moved since
+lists/{lid}/history/{log}        { uid|null, since, until? }           // a person's log (M3); closed: uid null, until set
 config/app                       { minVersionCode }                    // anyone reads, even signed out; owner edits in the console
 ```
 
@@ -96,9 +98,9 @@ opened on this device follow `updatedAt`. The overview progress counts (OQ-9) ar
 `haveCount` (M2 plan L2, `docs/milestones/M2.md`; section 3.3). `updatedAt` is the list's "last change" (LIST-01): it moves with a share
 change, a rename, a choice of order and every counted item write, not with an item's name or year edit (but when that edit is the first change of a list's history, M3, the list update that starts the history moves it once).
 
-**The history of a list (M3; not built yet).** Undo, Redo and the log of changes read a history in Firestore: one log per person in
-each list ([M3](milestones/M3.md) H1 to H22, [ADR 0006](adr/0006-history-logs.md)). M3-08 and M3-08.1 add its two paths to the block above together with their rules, because the
-default-deny tests read that block; until then they are here only:
+**The history of a list (M3; so far only the rules of its start and its logs).** Undo, Redo and the log of changes read a history in Firestore: one log per person in
+each list ([M3](milestones/M3.md) H1 to H22, [ADR 0006](adr/0006-history-logs.md)). M3-08 added the path of a log to the block above with its rules, because the
+default-deny tests read that block; M3-08.1 adds that of an entry, which until then is here only:
 * **A log,** `lists/{lid}/history/{log}`: `{ uid, since, until? }`. `{log}` is 20 random letters or digits, never made from the account id, which is
   in `uid` and nowhere else in the history (H7, H8). `since` is when it was made. A *closed* log has `uid: null` and `until`, and stays that way (H9). One person can have two open logs, when two phones each made one offline: both are read, and new entries go to the older.
 * **An entry,** `changes/{cid}` in a log: `{ item, before, after, at, base, name?, undoes? | redoes?, step?, mine? }`, written in the batch of its change and never edited. `before` is
@@ -140,7 +142,9 @@ markers are owner-only (no recursive member read rule over the household).
 created with `householdId: null` (first sign-in, or before the first household action), and no write may drop
 the field. Deleting the doc is allowed only when `householdId` is `null`, never while it holds a value, live or stale
 (P5, #210 item 1; account deletion leaves or self-heals first):
-* `name` may be missing (the start gate then shows the name step, AUTH-12); when written it is a string of 1-50 code
+* `name` may be missing (the start gate then shows the name step, AUTH-12; with no doc at all it first asks Firebase about
+  the account, which signs out a phone whose account was deleted on another, and asks again 5 s later, as the deletion
+  takes the doc before the account; a save that makes a new doc asks first too, M2-315.1); when written it is a string of 1-50 code
   points, not blank (P4, field validation below). The own-doc exception for unverified users (above, Signed in) covers it, so create account
   saves the name before verification. It is not the Auth profile `displayName`, which Google sign-in fills in. The
   member doc's `displayName` is a copy: set from `name` in the create-household and join batches (M1-18) and changed

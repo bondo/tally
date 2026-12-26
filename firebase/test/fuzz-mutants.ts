@@ -58,10 +58,10 @@ const PLACE = "'[0-9A-Za-z]{0,49}[1-9A-Za-z](,[0-9A-Za-z]{0,49}[1-9A-Za-z])*'";
 // seed 1 an empty text for a list 2678, an id with a _ 951, ids of 19 and 21 characters 510, two
 // ids in one entry 240, 501 ids 1.
 // M2-199's archived lists (three more variants): its mutant 254 on seed 1; of the older ones only M1-90's moved, 133 to 679.
-// M2-270.3's My order (ORDERS in fuzz.ts; an order beside some of the other cases): its 30 on seed 1 within 5268 (a move
-// that changes start too; then a start while deleting 4088, the rest within 2778); of the older ones none past the
-// 8327 of the join batch, which did not move. The rarest seven, counted on the model alone in 9000 cases of each of
-// seeds 1 to 20, have at least one case each; with two places in ITEMS (fuzz.ts) instead of three, two had none (R1-03).
+// M2-270.3's My order (ORDERS in fuzz.ts; an order beside some of the other cases), measured on the merge with M3-08:
+// its 30 on seed 1 within 2778, but a move that changes start too 5268; of the older ones none past the 8327 of the
+// join batch, which did not move. The rarest seven, counted on the model alone in 9000 cases of each of seeds 1 to
+// 20, have at least two cases each; with two places in ITEMS (fuzz.ts) instead of three, two once had none (R1-03).
 // A new or renamed mutant has no number in fuzz-cases.json yet: `npm run renew-fuzz-cases` adds it.
 export const MUTANTS: [string, string, string][] = [
     ["Signed in without a verified email", "token.email_verified == true", "token != null"],
@@ -504,6 +504,20 @@ export const MUTANTS: [string, string, string][] = [
         "deletesOrder(get(listDoc(lid)).data)",
         "(deletesOrder(get(listDoc(lid)).data) || deletesOrder(getAfter(listDoc(lid)).data))",
     ],
+    ["History: started a second time (H7)", " || 'historyFrom' in before", ""],
+    ["History: started at another time (H10)", "after.historyFrom == request.time", "true"],
+    ["History: started on a deleting list (H13)", "deleting(before) || ", ""],
+    ["History: started with a rename (P4)", "(['historyFrom',", "(['name', 'historyFrom',"],
+    ["History: started by anyone", "request.time && followsList(before)", "request.time"],
+    ["Log: an id of another shape (H8)", "log.matches('^[A-Za-z0-9]{20}$')", "true"],
+    ["Log: another's uid, or none (H8)", "doc.uid == request.auth.uid && ", ""],
+    ["Log: a since of the phone's own (H9)", " && doc.since == request.time", ""],
+    ["Log: with an until (H9)", "doc.keys().hasOnly(['uid', 'since'])", "true"],
+    ["Log: on a list without a history (H13)", "'historyFrom' in list && ", ""],
+    ["Log: on a deleting list (H11)", "&& !deleting(list) && 'historyFrom'", "&& 'historyFrom'"],
+    ["Log: made by anyone", "in list && followsList(list);", "in list;"],
+    ["Logs: found without a start (H10)", "resource.data.since >= list.createdAt && ", ""],
+    ["Logs: found by anyone (H10)", "list.createdAt && followsList(list);", "list.createdAt;"],
 ];
 
 export type Mutant = (typeof MUTANTS)[number];

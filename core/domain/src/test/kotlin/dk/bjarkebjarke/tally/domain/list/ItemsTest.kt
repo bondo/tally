@@ -363,6 +363,15 @@ class ItemsTest :
             }
         }
 
+        // trace: M2-213.4.1
+        test("a denial carries what to do once its message was shown, outside its equality") {
+            var shown = 0
+            val denial = ItemDenial("l1", "i1", DeniedWrite.ItemRemoved) { shown++ }
+            denial shouldBe ItemDenial("l1", "i1", DeniedWrite.ItemRemoved)
+            denial.onShown()
+            shown shouldBe 1
+        }
+
         test("denials are hot: one given while nobody collects is not kept for a later collector") {
             runTest {
                 val items = FakeItems("me")

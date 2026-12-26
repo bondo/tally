@@ -18,6 +18,7 @@ rules_version = '2';
 // M2-13: the anonymise of former members' uids (Q1 A). M1-35.2: a creator's list and delete of
 // their own invites under a tombstone (#281). M2-197: the pinned lists in the users doc; M2-199: the archived.
 // M2-270.2: a list's sort and its order document (My order); M2-270.2.1: the moves in it.
+// M3-08: the start of a list's history, and its logs.
 // Every later allow statement starts `if signedIn() && ...` (rules.test.ts checks it), and its
 // allow tests go through verifiedOnly (firebase/test/harness.ts), which fails unless an unverified
 // token is denied.
@@ -454,6 +455,8 @@ service cloud.firestore {
     // Shape (5), the order (M2-270.2, M2.md K7, K8): sort, HAND or KIND, and updatedAt, by the people of
     // shape (1), never while the list is deleting. A list without sort gets it only with its order
     // document there after the batch (the start, startsOrder); one that has it has the document too.
+    // Shape (6), the start of the list's history (M3-08, M3.md H7, H13): historyFrom, at the request
+    // time, and updatedAt, by the people of shape (1), once and never while the list is deleting.
     function updatesList(lid) {
       let before = resource.data;
       let after = request.resource.data;
@@ -473,7 +476,10 @@ service cloud.firestore {
             && followsList(before))
           || (!deleting(before) && changed.hasOnly(['sort', 'updatedAt'])
             && after.sort in ['HAND', 'KIND']
-            && ('sort' in before || existsAfter(orderDoc(lid))) && followsList(before)));
+            && ('sort' in before || existsAfter(orderDoc(lid))) && followsList(before))
+          || (changed.hasOnly(['historyFrom', 'updatedAt'])
+            && !(deleting(before) || 'historyFrom' in before)
+            && after.historyFrom == request.time && followsList(before)));
     }
 
     // The owner's unshare in Remove member (PLAN 3.1 Remove member, OQ-5; M2-14): sharedWith from
@@ -706,6 +712,24 @@ service cloud.firestore {
       return deleting(list) && followsList(list);
     }
 
+    // Make a log of one's own changes in a list (M3-08, M3.md H7, H8): its id is 20 letters or digits, which
+    // no account id is (28), with one's own uid and the request time and nothing else; a second one passes too,
+    // as two phones, both offline, each make one. `list` has a history and is not deleting. One call, two
+    // more for a member.
+    function makesLog(log, list) {
+      let doc = request.resource.data;
+      return log.matches('^[A-Za-z0-9]{20}$') && doc.keys().hasOnly(['uid', 'since'])
+        && doc.uid == request.auth.uid && doc.since == request.time
+        && !deleting(list) && 'historyFrom' in list && followsList(list);
+    }
+
+    // Find the logs of a list (M3-08, M3.md H10), closed ones too, by the people of the list read: those not
+    // older than the list, which is all of them. So a list made again under the id of a deleted one shows
+    // nobody another's log that was left behind. Rules are not filters: a query must start at createdAt or later.
+    function findsLogs(list) {
+      return resource.data.since >= list.createdAt && followsList(list);
+    }
+
     match /users/{uid} {
       allow get: if isCaller(uid);
       allow create: if isCaller(uid) && validUser(request.resource.data)
@@ -791,6 +815,15 @@ service cloud.firestore {
         allow update: if signedIn() && movesItems(resource.data, request.resource.data,
           get(listDoc(lid)).data);
         allow delete: if signedIn() && deletesOrder(get(listDoc(lid)).data);
+      }
+
+      // The history's logs (M3-08), one a person or more: whose it is, is only in the document. One's own are
+      // found by uid, with no call and no start (a phone leaves its unsent ones out of a query with one),
+      // also after leaving. No update or delete until M3-09.
+      match /history/{log} {
+        allow get, list: if signedIn()
+          && (resource.data.uid == request.auth.uid || findsLogs(get(listDoc(lid)).data));
+        allow create: if signedIn() && makesLog(log, get(listDoc(lid)).data);
       }
     }
 

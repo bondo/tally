@@ -158,6 +158,17 @@ const flagged = (lid: string): Record<string, m.Doc> => ({
     [list(lid)]: { ...ITEMED[list(lid)], deleting: true },
 });
 const FLAG: m.Doc = { deleting: true, updatedAt: m.NOW };
+// Logs (M3-08): the item world with a history in `lid`, `more` on it, and logs of carol, alice and nobody.
+const [G1, G2, G3] = ["Gd4RtY7uKp2WsX9zQb6N", "Hf6MjL3cVe8NaT5rBw1S", "Jk9PoU1xZg5CiD7yFm3E"];
+const LOG_IDS = [G1, G2, G3, G1.slice(1), `${G1}x`, `${G1.slice(1)}_`];
+const log = (lid: string, id = G1): string => `${list(lid)}/history/${id}`;
+const logged = (lid: string, more: m.Doc = {}): Record<string, m.Doc> => ({
+    ...ITEMED,
+    [list(lid)]: { ...ITEMED[list(lid)], historyFrom: m.T0, ...more },
+    [log(lid, G1)]: { uid: CAROL, since: m.T0 },
+    [log(lid, G2)]: { uid: ALICE, since: m.T0 },
+    [log(lid, G3)]: { uid: null, since: m.T0, until: OPENED },
+});
 
 // My order (M2-270.2, M2.md K14): a list's stored order document; the writes of its start, sort and moves.
 const PLACED = new m.Places({ [I1]: "G" });
@@ -730,6 +741,44 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
             ? draft(uid, world, ...made)
             : { ...draft(uid, world), read: made };
     },
+    // M3-08, the start of a list's history (Update list shape 6): by writer(n); by (n >> 2) % 6: the start
+    // (0); a second one (1); at another time (2); with a rename (3); without updatedAt (4); deleting (5).
+    "list: history": (n) => {
+        const [uid, lid] = writer(n);
+        const v = (n >> 2) % 6;
+        const start: m.Doc = { historyFrom: m.NOW, updatedAt: m.NOW };
+        const wrong: m.Doc[] = [{ historyFrom: OPENED }, { name: "Fish" }, { updatedAt: m.T0 }];
+        const world = v === 1 ? logged(lid) : v === 5 ? flagged(lid) : ITEMED;
+        return draft(uid, world, up(list(lid), { ...start, ...wrong[v - 2] }));
+    },
+    // M3-08, make a log: by writer(n); by (n >> 2) % 9: one's own (0); an id of 21 characters (1); bob's
+    // uid (2); a uid of null (3); another since (4); with an until (5); the list without a history (6) or
+    // deleting (7); over a stored log of carol's (8).
+    "log: make": (n) => {
+        const [uid, lid] = writer(n);
+        const v = (n >> 2) % 9;
+        const wrong: m.Doc[] = [{ uid: BOB }, { uid: null }, { since: m.T0 }, { until: m.NOW }];
+        const id = v === 1 ? `${I2}x` : v === 8 ? G1 : I2;
+        const world = v === 6 ? ITEMED : logged(lid, v === 7 ? { deleting: true } : {});
+        return draft(uid, world, set(log(lid, id), { uid, since: m.NOW, ...wrong[v - 2] }));
+    },
+    // M3-08, find logs: each user (n % 4), of each list; by (n >> 4) % 8: from the list's createdAt on (0), 1 ms
+    // earlier (1), without a start (2), carol's by uid (3), alice's from there on (4), a get of carol's (5), of the
+    // closed one (6) or of none (7). By (n >> 7) % 4 the list was made again since (3).
+    "log: read": (n) => {
+        const lid = [L2, L2, L1, L3][(n >> 2) % 4] ?? L2;
+        const again: m.Doc = (n >> 7) % 4 === 3 ? { createdAt: OPENED } : {};
+        const path = `${list(lid)}/history`;
+        const read = [
+            { op: "list" as const, path, from: m.T0 },
+            { op: "list" as const, path, from: new Date(-1) },
+            { op: "list" as const, path },
+            { op: "list" as const, path, where: { uid: CAROL } },
+            { op: "list" as const, path, where: { uid: ALICE }, from: m.T0 },
+            ...[G1, G3, I9].map((id) => ({ op: "get" as const, path: log(lid, id) })),
+        ][(n >> 4) % 8];
+        return { ...draft([CAROL, ALICE, BOB, DAN][n % 4] ?? CAROL, logged(lid, again)), read };
+    },
 };
 export const EXTENSIONS = Object.keys(TEMPLATES).filter((t) => t.startsWith("M1-"));
 
@@ -771,9 +820,10 @@ const KEYS: Record<string, string[]> = {
     households: [...Object.keys(LIVE), "inviteWindow", "invitesInWindow", "countedInvite"],
     members: [...Object.keys(MEMBER), "viaInvite"],
     invites: Object.keys(ASKED),
-    lists: [...m.LIST_KEYS, "countedItem", "deleting", "sort", "updatedBy"],
+    lists: [...m.LIST_KEYS, "countedItem", "deleting", "sort", "updatedBy", "historyFrom"],
     items: [...m.ITEM_KEYS, ...m.YEARS],
     order: Object.keys(ORDER),
+    history: ["uid", "since", "until"],
 };
 
 const KINDS = "value value value field field field rename rename clone clone drop extra op id omit";
@@ -788,11 +838,11 @@ const tweak = fc.record({
 type Tweak = typeof tweak extends fc.Arbitrary<infer T> ? T : never;
 
 const pick = <T>(items: readonly T[], i: number): T | undefined => items[i % items.length];
-// Another id of the same kind (a uid, a household, list or item id, or a code); the ids of a path;
+// Another id of the same kind (a uid, a household, list, item or log id, or a code); the ids of a path;
 // one id swapped, in an invite's path also as its code's prefix, so a renamed household keeps its
 // invites (P3).
 const other = (id: string, i: number): string =>
-    pick([HIDS, IIDS, CODES].find((kind) => kind.includes(id)) ?? UIDS, i) ?? ALICE;
+    pick([HIDS, IIDS, LOG_IDS, CODES].find((kind) => kind.includes(id)) ?? UIDS, i) ?? ALICE;
 const ids = (path: string): string[] => path.split("/").filter((_, i) => i % 2 === 1);
 const swap = (path: string, from: string, to: string): string =>
     `/${path}/`.replace(`/${from}/`, `/${to}/`).replace(`/${from}_`, `/${to}_`).slice(1, -1);
@@ -855,11 +905,14 @@ function change(d: Draft, t: Tweak, paths: string[]): void {
 // M2-07's and M2-15's templates are rows of their own (fuzz.test.ts: the reach). M2-09's item
 // templates take one case in 8 by a value drawn last, so every other case is drawn as before them;
 // M2-11's list delete templates take two of the other values, one case in 16; M2-17's Undo and
-// anonymise two more; M2-270.2's order three more, for its many variants (fuzz-mutants.ts
-// has their reach). M2-270.3's `order`, drawn after it, puts an order beside some of the other cases (besides).
+// anonymise two more; M2-270.2's order three more, for its many variants (fuzz-mutants.ts has their reach); M3-08's
+// start and logs three more. M2-270.3's `order`, drawn after it, puts an order beside some of the other cases (besides).
 const ITEMS = [
     "list: order",
     "list: order",
+    "list: history",
+    "log: make",
+    "log: read",
     "list: order",
     "item: undo",
     "item: anonymise",
@@ -891,7 +944,7 @@ export const cases = fc
         item: fc.noBias(fc.nat(31)),
         order: fc.noBias(fc.nat(15)),
     })
-    .map(({ item, ...c }) => ({ ...c, template: ITEMS[item - 21] ?? c.template }));
+    .map(({ item, ...c }) => ({ ...c, template: ITEMS[item - 18] ?? c.template }));
 type Drawn = typeof cases extends fc.Arbitrary<infer T> ? T : never;
 export type Case = Omit<Drawn, "order"> & { order?: number };
 const base = (template: string): Case => ({ template, n: 0, tweaks: [], background: [] });
@@ -948,6 +1001,7 @@ function send(db: h.Db, r: m.Request): Promise<unknown> {
         if (r.op === "get") return db.doc(r.path).get();
         let query: Query = db.collection(r.path);
         for (const [k, v] of Object.entries(r.where ?? {})) query = query.where(k, "==", v);
+        if (r.from) query = query.where("since", ">=", r.from);
         return query.get();
     }
     const batch = db.batch();

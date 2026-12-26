@@ -260,26 +260,29 @@ class OpenListViewModel(
                 if (denial.listId != request.value?.id) return@collect elsewhere.denied(denial)
                 when (denial.kind) {
                     DeniedWrite.ItemRemoved -> {
-                        forHome.say(info, OpenListNotice.ItemRemoved, seenNames.notice(denial))
+                        forHome.say(info, OpenListNotice.ItemRemoved, seenNames.notice(denial), denial.onShown)
                     }
 
                     DeniedWrite.ListFull -> {
-                        forHome.say(info, OpenListNotice.ListFull, seenNames.notice(denial))
+                        forHome.say(info, OpenListNotice.ListFull, seenNames.notice(denial), denial.onShown)
                     }
 
                     DeniedWrite.AccessLost -> {
                         // The shown list can no longer be read: leave it and say so (SYNC-02.4, SYNC-02.5)
                         lost.value = request.value?.n
                         info.value = OpenListNotice.ListGone
-                        elsewhere.lost(denial.listId)
+                        elsewhere.lost(denial.listId, denial.onShown)
                     }
 
                     DeniedWrite.Rejected -> {
                         // Dropped after its resend (SYNC-02.6): one message, counting those that come while it shows;
                         // a pending ListGone stays, the list is already left (SYNC-02.4, SYNC-02.5)
-                        if (info.value == OpenListNotice.ListGone) return@collect
+                        if (info.value == OpenListNotice.ListGone) {
+                            return@collect elsewhere.lost(denial.listId, denial.onShown)
+                        }
                         val shown = (info.value as? OpenListNotice.ChangesDropped)?.count ?: 0
-                        info.value = OpenListNotice.ChangesDropped(shown + 1)
+                        val one = OpenListNotice.ChangesDropped(1) // the home counts them again
+                        forHome.say(info, OpenListNotice.ChangesDropped(shown + 1), one, denial.onShown)
                     }
 
                     else -> {
@@ -318,12 +321,15 @@ class OpenListViewModel(
         }
     }
 
-    /** Clears [over], the message that was shown, and no newer one: a message over an Undo brings the Undo back. */
+    /**
+     * Clears [over], the message that was shown, and no newer one: a message over an Undo brings the Undo back. The
+     * phone's record then forgets the lost changes it told of (M2-213.4).
+     */
     fun dismissNotice(over: OpenListNotice? = notice.value) {
         when (over) {
             OpenListNotice.ChangesLost -> overRestart.value?.onOver?.invoke()
             is OpenListNotice.Removed -> undoable.compareAndSet(over.item, null)
-            else -> info.compareAndSet(over, null)
+            else -> if (info.compareAndSet(over, null)) forHome.of(over).forEach { it.onOver() }
         }
     }
 
@@ -344,7 +350,7 @@ class OpenListViewModel(
         undoable.value = null
         info.value?.takeIf { it != OpenListNotice.ListGone }?.let {
             info.value = null
-            if (it !is OpenListNotice.Here) forHome.of(it).forEach(elsewhere::tell)
+            forHome.of(it).forEach { told -> elsewhere.tell(told.notice, told.onOver) }
         }
     }
 
