@@ -21,7 +21,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.TallyTheme
@@ -83,9 +82,10 @@ internal fun HiddenLists(
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val screen = constraints.maxHeight
         // room under the Archived row, so that it starts clear of the Create list button and can scroll above it
-        val below = if (archived == 0) 0.dp else Sizes.fab * 2
-        val taken = card + if (archived == 0) 0 else row + with(LocalDensity.current) { below.roundToPx() }
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = below)) {
+        val below = with(LocalDensity.current) { (Sizes.fab * 2).roundToPx() }
+        val taken = card + if (archived == 0) 0 else row + below
+        val padding = if (archived == 0) PaddingValues() else PaddingValues(bottom = Sizes.fab * 2)
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
             if (notice != null) {
                 item(key = NOTICE_KEY) {
                     val around = Modifier.padding(horizontal = Spacing.l, vertical = Spacing.s)

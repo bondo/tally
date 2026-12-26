@@ -57,7 +57,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import dk.bjarkebjarke.tally.EmptyStateBubble
 import dk.bjarkebjarke.tally.EmptyStateIcon
 import dk.bjarkebjarke.tally.R
@@ -93,12 +92,12 @@ fun HomeScreen(
     actions: ListsActions,
     onOpenList: (String) -> Unit,
     onHousehold: () -> Unit,
+    onOpenArchive: () -> Unit,
     modifier: Modifier = Modifier,
     state: ListsUiState = ListsUiState.Loaded(emptyList()),
     avatarInitial: String = "",
     onAccount: (() -> Unit)? = null,
     notice: HomeNotice? = null,
-    onOpenArchive: () -> Unit = {},
 ) {
     val accountDescription = stringResource(R.string.account_open)
     val snackbar = remember { SnackbarHostState() }
@@ -361,8 +360,9 @@ internal fun CentredMessage(
         modifier
             .then(frame)
             .centredAboveButton(
-                if (followed) 0.dp else Sizes.fab,
-                if (followed) 0.dp else Sizes.fab * 2 - Spacing.xl,
+                Sizes.fab,
+                Sizes.fab * 2 - Spacing.xl,
+                followed,
             ).padding(horizontal = Spacing.xxl, vertical = Spacing.xl),
         verticalArrangement = Arrangement.spacedBy(Spacing.m),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -378,13 +378,17 @@ internal fun CentredMessage(
 private fun Modifier.centredAboveButton(
     clearance: Dp,
     room: Dp,
+    followed: Boolean,
 ): Modifier =
     layout { measurable, constraints ->
         val viewport = constraints.minHeight
         val content = measurable.measure(constraints.copy(minHeight = 0))
         val centred = ((viewport - content.height) / 2f).roundToInt()
-        val top = minOf(centred, viewport - content.height - clearance.roundToPx()).coerceAtLeast(0)
-        layout(content.width, maxOf(viewport, top + content.height + room.roundToPx())) {
+        // [followed]: the button's room is the caller's to leave
+        val clear = if (followed) 0 else clearance.roundToPx()
+        val spare = if (followed) 0 else room.roundToPx()
+        val top = minOf(centred, viewport - content.height - clear).coerceAtLeast(0)
+        layout(content.width, maxOf(viewport, top + content.height + spare)) {
             content.place(0, top)
         }
     }
@@ -394,7 +398,7 @@ private fun Modifier.centredAboveButton(
 @PreviewFontScale
 @Composable
 private fun HomeScreenPreview() {
-    TallyTheme { HomeScreen(actions = ListsActions({}, {}, {}, {}, {}), onOpenList = {}, onHousehold = {}) }
+    TallyTheme { HomeScreen(ListsActions({}, {}, {}, {}, {}), onOpenList = {}, onHousehold = {}, onOpenArchive = {}) }
 }
 
 @Preview(locale = "da")
@@ -414,6 +418,7 @@ private fun HomeScreenListsPreview() {
             actions = ListsActions({}, {}, {}, {}, {}),
             onOpenList = {},
             onHousehold = {},
+            onOpenArchive = {},
         )
     }
 }

@@ -48,12 +48,12 @@ fun HomeScreenNoOps(
     ListsActions(onCreateList, onSort, onRetry, onShowType, {}, heard),
     onOpenList,
     onHousehold,
+    onOpenArchive,
     modifier,
     state,
     avatarInitial,
     onAccount,
     notice,
-    onOpenArchive,
 )
 
 @Composable

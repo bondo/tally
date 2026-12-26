@@ -19,7 +19,7 @@ The Archived row on the Lists screen (M2.md 8.5, LIST-06.2). M2-199.3 is split i
 
 ## Decisions made
 - Split at the size limit (the whole task was 800 counted lines); implementer, per the split point in the task row.
-- `onOpenArchive` stays unwired until M2-199.3.2: no build can archive before M2-199.3.3.
+- `TallyApp` passes `onOpenArchive = {}` until M2-199.3.2: no build can archive before M2-199.3.3.
 
 ## Facts that save time
 - Gradle's KSP sometimes fails with "Number of loaded files in snapshots differs": `rm -rf app/build` and run again.
