@@ -311,8 +311,6 @@
         <item quantity="one">Du kan højst fastgøre <xliff:g id="max" example="500">%1$d</xliff:g> liste</item>
         <item quantity="other">Du kan højst fastgøre <xliff:g id="max" example="500">%1$d</xliff:g> lister</item>
     </plurals>
-    <string name="open_list_archive">Arkivér liste</string>
-    <string name="open_list_bring_back">Hent tilbage</string>
     <string name="home_list_archived">»<xliff:g id="list_name" example="Board games">%1$s</xliff:g>« er flyttet til Arkiveret</string>
     <string name="open_list_brought_back">Listen er hentet tilbage</string>
     <plurals name="open_list_archive_full">

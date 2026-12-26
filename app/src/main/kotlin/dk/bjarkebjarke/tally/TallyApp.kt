@@ -3,6 +3,7 @@ package dk.bjarkebjarke.tally
 import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -74,7 +75,7 @@ fun TallyApp(
     avatarInitial: () -> String = { "" },
     lists: ListsUiState = ListsUiState.Loaded(emptyList()),
     createList: @Composable (onCreated: (String) -> Unit) -> Unit = {},
-    openList: @Composable (id: String, onBack: () -> Unit, onShowLists: () -> Unit) -> Unit = { _, _, _ -> },
+    openList: @Composable (id: String, onBack: () -> Unit) -> Unit = { _, _ -> },
     homeNotice: HomeNotice? = null,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -150,7 +151,7 @@ fun TallyApp(
     avatarInitial: () -> String = { "" },
     lists: ListsUiState = ListsUiState.Loaded(emptyList()),
     createList: @Composable (onCreated: (String) -> Unit) -> Unit = {},
-    openList: @Composable (id: String, onBack: () -> Unit, onShowLists: () -> Unit) -> Unit = { _, _, _ -> },
+    openList: @Composable (id: String, onBack: () -> Unit) -> Unit = { _, _ -> },
     homeNotice: HomeNotice? = null,
     homeWait: HomeWait = remember { HomeWait() },
 ) {
@@ -208,7 +209,7 @@ fun TallyApp(
                             entry<ArchivedKey> {
                                 ArchivedRoute(lists, listsActions, homeNotice, show) { close(Opened.Archived) }
                             }
-                            entry<OpenListKey> { key -> OpenListEntry(openList, key.id, close) { openedList = null } }
+                            entry<OpenListKey> { key -> openList(key.id) { openedList = null } }
                             entry<HouseholdKey> { household { close(Opened.Household) } }
                             entry<JoinKey> { key -> join(key.code, onInviteClose) }
                             entry<AccountKey> { AccountEntry(account, { close(Opened.Account) }, open) }
@@ -219,18 +220,6 @@ fun TallyApp(
             }
         }
     }
-}
-
-/** The open list, left through [onClose]; after an archive the Archived screen under it closes too (LIST-06.1). */
-@Composable
-private fun OpenListEntry(
-    openList: @Composable (id: String, onBack: () -> Unit, onShowLists: () -> Unit) -> Unit,
-    id: String,
-    close: (Opened) -> Unit,
-    onClose: () -> Unit,
-) = openList(id, onClose) {
-    onClose()
-    close(Opened.Archived)
 }
 
 /**
@@ -284,6 +273,15 @@ private fun AccountEntry(
         { open(Opened.TotpEnrol) },
         { open(Opened.Household) },
     )
+}
+
+/** Says that a Lists screen shows while this is on screen (M3-24.6). */
+@Composable
+internal fun ReportShown(report: (Boolean) -> Unit) {
+    DisposableEffect(report) {
+        report(true)
+        onDispose { report(false) }
+    }
 }
 
 /** The home with the create-list screen over it; the open list's stamp moves it up only when no open animation runs. */

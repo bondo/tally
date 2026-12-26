@@ -69,7 +69,6 @@ fun OpenListScreenNoOps(
     onDelete: (String, Int) -> Unit = { _, _ -> },
     onShare: (ShareKind, String) -> Unit = { _, _ -> },
     onPin: (Boolean) -> Unit = {},
-    onArchive: (Boolean) -> Unit = {},
     onUndo: () -> Unit = {},
     onDismissNotice: () -> Unit = {},
     banner: BannerState = BannerState.None,
@@ -86,7 +85,6 @@ fun OpenListScreenNoOps(
     onDelete,
     onShare,
     onPin,
-    onArchive,
     onUndo,
     onDismissNotice,
     modifier,
@@ -149,7 +147,7 @@ fun TallyAppNoOps(
     onListsShowing: (Boolean) -> Unit = {},
     homeNotice: HomeNotice? = null,
     createList: @Composable (onCreated: (String) -> Unit) -> Unit = {},
-    openList: @Composable (id: String, onBack: () -> Unit, onShowLists: () -> Unit) -> Unit = { _, _, _ -> },
+    openList: @Composable (id: String, onBack: () -> Unit) -> Unit = { _, _ -> },
 ) = TallyApp(
     state,
     onInviteClose = onInviteClose,
@@ -215,7 +213,7 @@ fun TallyAppNoOps(
     avatarInitial: () -> String = { "" },
     lists: ListsUiState = ListsUiState.Loaded(emptyList()),
     createList: @Composable (onCreated: (String) -> Unit) -> Unit = {},
-    openList: @Composable (id: String, onBack: () -> Unit, onShowLists: () -> Unit) -> Unit = { _, _, _ -> },
+    openList: @Composable (id: String, onBack: () -> Unit) -> Unit = { _, _ -> },
 ) = TallyApp(
     viewModel,
     onInviteClose = {},

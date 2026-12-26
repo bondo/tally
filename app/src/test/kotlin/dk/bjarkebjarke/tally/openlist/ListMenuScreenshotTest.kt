@@ -23,7 +23,6 @@ import org.robolectric.annotation.GraphicsMode
  * M2-34 goldens of the open list's menu (wireframe 10): in no household (Share disabled with the reason, screen
  * ListMenuNoHousehold) and Stop sharing for the creator of a shared list (ListMenuShared); each light and dark in
  * English and Danish and Danish light at 200 % font scale (owner decision Q3 A).
- * M2-199.3.3: an archived list's menu, with Bring back and no Pin (screen ListMenuArchived).
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -111,62 +110,6 @@ class ListMenuScreenshotTest {
             fontScale = FONT_SCALE_200,
         )
 
-    @Test
-    @Config(qualifiers = "en-$DEVICE")
-    fun archivedEnglishLight() =
-        capture(
-            "ListMenuArchived_en_light.png",
-            MenuCase("List menu", Sharing.Private, null, archived = true),
-            dark = false,
-        )
-
-    @Test
-    @Config(qualifiers = "en-$DEVICE")
-    fun archivedEnglishDark() =
-        capture(
-            "ListMenuArchived_en_dark.png",
-            MenuCase("List menu", Sharing.Private, null, archived = true),
-            dark = true,
-        )
-
-    @Test
-    @Config(qualifiers = "da-$DEVICE")
-    fun archivedDanishLight() =
-        capture(
-            "ListMenuArchived_da_light.png",
-            MenuCase("Listemenu", Sharing.Private, null, archived = true),
-            dark = false,
-        )
-
-    @Test
-    @Config(qualifiers = "da-$DEVICE")
-    fun archivedDanishDark() =
-        capture(
-            "ListMenuArchived_da_dark.png",
-            MenuCase("Listemenu", Sharing.Private, null, archived = true),
-            dark = true,
-        )
-
-    @Test
-    @Config(qualifiers = "da-$DEVICE")
-    fun archivedDanishLightAt200PercentFontScale() =
-        capture(
-            "ListMenuArchived_da_light_font200.png",
-            MenuCase("Listemenu", Sharing.Private, null, archived = true),
-            dark = false,
-            fontScale = FONT_SCALE_200,
-        )
-
-    @Test
-    @Config(qualifiers = "en-$DEVICE")
-    fun archivedEnglishDarkAt200PercentFontScale() =
-        capture(
-            "ListMenuArchived_en_dark_font200.png",
-            MenuCase("List menu", Sharing.Private, null, archived = true),
-            dark = true,
-            fontScale = FONT_SCALE_200,
-        )
-
     private fun capture(
         fileName: String,
         menu: MenuCase,
@@ -187,7 +130,6 @@ class ListMenuScreenshotTest {
                         empty = false,
                         mine = true,
                         household = menu.household,
-                        archived = menu.archived,
                     ),
                 )
             }
@@ -202,7 +144,6 @@ class ListMenuScreenshotTest {
         val description: String,
         val sharing: Sharing,
         val household: String?,
-        val archived: Boolean = false,
     )
 
     private companion object {

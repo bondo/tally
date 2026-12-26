@@ -379,10 +379,7 @@
         <item quantity="one">You cannot pin more than <xliff:g id="max" example="500">%1$d</xliff:g> list</item>
         <item quantity="other">You cannot pin more than <xliff:g id="max" example="500">%1$d</xliff:g> lists</item>
     </plurals>
-    <!-- Entries of the list's menu: put the list away for me only, or, on an archived list, bring it back. -->
-    <string name="open_list_archive">Archive list</string>
-    <string name="open_list_bring_back">Bring back</string>
-    <!-- Short messages after Bring back in the list's menu, after Archive on the Lists screen (%1$s is the list's name,
+    <!-- Short messages after a list is brought back, after it is archived on the Lists screen (%1$s is the list's name,
          Archived the row there), and at the limit of archived lists (%1$d is that limit). -->
     <string name="home_list_archived">“<xliff:g id="list_name" example="Board games">%1$s</xliff:g>” moved to Archived</string>
     <string name="open_list_brought_back">List brought back</string>

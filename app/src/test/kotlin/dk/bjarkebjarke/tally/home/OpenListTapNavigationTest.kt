@@ -31,7 +31,7 @@ class OpenListTapNavigationTest {
             TallyAppNoOps(
                 StartUiState.Ready(StartStep.Home),
                 lists = ListsUiState.Loaded(listOf(ListRow("l1", "Groceries", Progress(1, 2), Sharing.Private))),
-                openList = { id, _, _ ->
+                openList = { id, _ ->
                     Text("Open list $id")
                 },
             )

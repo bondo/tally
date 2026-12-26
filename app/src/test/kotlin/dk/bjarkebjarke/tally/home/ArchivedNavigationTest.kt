@@ -1,7 +1,6 @@
 package dk.bjarkebjarke.tally.home
 
 import androidx.activity.ComponentActivity
-import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,7 +31,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 // trace: M2-199.3.2 LIST-06.2 LIST-06.4 SYNC-01.4 SYNC-02.4
-// trace: M2-199.3.3 LIST-06.1
 
 private val AWAY = ListRow("b", "Summer trip", Progress(1, 2), Sharing.Private)
 
@@ -53,12 +51,7 @@ class ArchivedNavigationTest {
             StartUiState.Ready(StartStep.Home),
             lists = lists,
             homeNotice = notice,
-            openList = { id, onBack, onShowLists ->
-                Column {
-                    Button(onBack) { Text("open $id") }
-                    Button(onShowLists) { Text("archive $id") }
-                }
-            },
+            openList = { id, onBack -> Button(onBack) { Text("open $id") } },
         )
 
     private fun openArchived() {
@@ -187,27 +180,5 @@ class ArchivedNavigationTest {
         lists = ListsUiState.Loaded(emptyList(), archived = listOf(AWAY))
         compose.waitForIdle()
         compose.onNodeWithText("Summer trip").assertExists()
-    }
-
-    /** LIST-06.1: a list archived from under the Archived screen (brought back, then archived again) goes to Lists. */
-    @Test
-    fun archivingAListOpenedFromTheArchivedScreenGoesToLists() {
-        compose.setContent { App() }
-        openArchived()
-        compose.onNodeWithText("Summer trip").performClick()
-        compose.onNodeWithText("archive b").performClick()
-        compose.waitForIdle()
-        assertOnLists()
-    }
-
-    /** A message that waits is only text: it closes nothing. */
-    @Test
-    fun theMessageOfAnArchivedListClosesNoScreen() {
-        compose.setContent { App() }
-        openArchived()
-        notice = HomeNotice(OpenListNotice.ListArchived("l1", "Board games")) {}
-        compose.waitForIdle()
-        compose.onNodeWithText("Summer trip").assertExists()
-        compose.onNodeWithText("Create list").assertDoesNotExist()
     }
 }

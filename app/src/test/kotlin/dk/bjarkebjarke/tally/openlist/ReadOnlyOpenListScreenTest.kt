@@ -91,15 +91,14 @@ class ReadOnlyOpenListScreenTest {
     }
 
     // trace: M2-197.5 LIST-05.1 LIST-01.8
-    // trace: M2-199.3.3 LIST-06.1 LIST-01.8
     @Test
     @Config(qualifiers = "en")
-    fun aReadOnlyListsMenuHasPinAndArchiveAlone() = menuHasAlone("Pin list", state(true))
+    fun aReadOnlyListsMenuHasPinAlone() = menuHasAlone("Pin list", state(true))
 
     // trace: M2-197.5 LIST-05.2 LIST-01.8
     @Test
     @Config(qualifiers = "en")
-    fun aPinnedReadOnlyListsMenuHasUnpinAndArchiveAlone() = menuHasAlone("Unpin list", state(true).copy(pinned = true))
+    fun aPinnedReadOnlyListsMenuHasUnpinAlone() = menuHasAlone("Unpin list", state(true).copy(pinned = true))
 
     private fun menuHasAlone(
         entry: String,
@@ -108,7 +107,6 @@ class ReadOnlyOpenListScreenTest {
         show(true, state)
         compose.onNodeWithContentDescription("List menu").performClick()
         compose.onNodeWithText(entry).assertIsDisplayed()
-        compose.onNodeWithText("Archive list").assertIsDisplayed()
         listOf("Rename list", "Share with household", "Stop sharing", "Delete list").forEach {
             compose.onAllNodesWithText(it).assertCountEquals(0)
         }

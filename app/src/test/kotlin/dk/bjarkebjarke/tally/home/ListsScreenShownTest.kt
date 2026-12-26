@@ -43,7 +43,7 @@ class ListsScreenShownTest {
                 state,
                 lists = lists,
                 onListsShowing = { shown += if (it) 1 else -1 },
-                openList = { id, _, _ -> Text("Open list $id") },
+                openList = { id, _ -> Text("Open list $id") },
                 household = { Text("Household screen") },
             )
         }
