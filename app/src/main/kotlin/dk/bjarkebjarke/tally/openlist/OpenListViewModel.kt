@@ -65,7 +65,7 @@ sealed interface OpenListUiState {
     /** A read answered that this phone does not hold the list: it needs the server (M2-116). */
     data object NotOnPhone : OpenListUiState
 
-    /** The list is gone or no longer readable (SYNC-02): the screen leaves it. */
+    /** The list is gone, no longer readable (SYNC-02) or just archived (LIST-06.1): the screen leaves it. */
     data object Gone : OpenListUiState
 
     /**
@@ -275,7 +275,9 @@ class OpenListViewModel(
     // A SYNC-02 message is shown over a pending Undo and the Undo comes back after it (OQ-39, R1-02).
     private val undoable = MutableStateFlow<ListItem?>(null)
     private val info = MutableStateFlow<OpenListNotice?>(null)
-    private val lost = MutableStateFlow<Int?>(null)
+
+    /** The open that the screen is to leave: its list is lost, or was archived from its menu. */
+    private val leaving = MutableStateFlow<Int?>(null)
     private val seenNames = SeenNames()
     private val forHome = ForHome()
 
@@ -316,7 +318,7 @@ class OpenListViewModel(
 
                     DeniedWrite.AccessLost -> {
                         // The shown list can no longer be read: leave it and say so (SYNC-02.4, SYNC-02.5)
-                        lost.value = request.value?.n
+                        leaving.value = request.value?.n
                         info.value = OpenListNotice.ListGone
                         elsewhere.lost(denial.listId, denial.onShown)
                     }
@@ -408,15 +410,20 @@ class OpenListViewModel(
         viewModelScope.launch { lastOpened.saveFilter(id, filter) }
     }
 
-    /** Pins or unpins the list shown (LIST-05), also a read-only one: nothing is written to the list. */
-    fun setPinned(pinned: Boolean) {
+    /** Makes [change] to the list shown and says what came of it; an archived list is left (LIST-06.1). */
+    fun mark(change: ListMark) {
         val asked = request.value ?: return
+        val name = (uiState.value as? OpenListUiState.Loaded)?.name.orEmpty()
         viewModelScope.launch {
-            val result = if (pinned) work.pins.pin(asked.id) else work.pins.unpin(asked.id)
-            val said = result.notice(pinned)
-            if (said == null || request.value != asked) return@launch
-            // A message of something lost is not replaced by it (SYNC-02), so this one is then not said.
-            info.update { if (it == null || it is OpenListNotice.OfPin) said else it }
+            val said = work.make(change, asked.id, name)
+            // The home says where an archived list is, also when it was left before the answer came
+            if (said is OpenListNotice.ListArchived) {
+                elsewhere.tell(said) {}
+                if (request.value == asked) leaving.value = asked.n
+            } else if (said is OpenListNotice.OfMyRecord && request.value == asked) {
+                // A message of something lost is not replaced by it (SYNC-02), so this one is then not said.
+                info.update { if (it == null || it is OpenListNotice.OfMyRecord) said else it }
+            }
         }
     }
 
@@ -441,8 +448,8 @@ class OpenListViewModel(
                 flowOf(OpenListUiState.Loading)
             } else {
                 shown(request.id)
-                    .combine(lost) { state, lostRequest ->
-                        if (lostRequest ==
+                    .combine(leaving) { state, left ->
+                        if (left ==
                             request.n
                         ) {
                             OpenListUiState.Gone
@@ -493,16 +500,11 @@ class OpenListViewModel(
                             .map { members -> members.orEmpty().associate { it.uid to it.displayName } }
                             .onStart { emit(emptyMap()) } // rows at once (offline, no cached members); names fill in
                     } ?: flowOf(emptyMap())
-                // Rows at once: the pin only picks the menu's entry
-                val pinned =
-                    work.pins
-                        .pinned()
-                        .map { id in it }
-                        .onStart { emit(false) }
-                        .distinctUntilChanged()
+                // Rows at once: the marks only pick the menu's entries
+                val marks = work.marks(id)
                 // Waits for the stored filter, so the whole list is not drawn before it is read
                 val filter = flow { emit(lastOpened.filter(id)) }.combine(chosen) { stored, now -> now ?: stored }
-                combine(open, names, filter, householdName, pinned, ::Inputs)
+                combine(open, names, filter, householdName, marks, ::Inputs)
                     .conflate() // while a sort runs, only the newest of what arrives is sorted next
                     .map {
                         withContext(work.background) {
@@ -515,9 +517,56 @@ class OpenListViewModel(
     }
 }
 
-/** Archives the list shown, or brings it back (LIST-06). */
-internal fun OpenListViewModel.setArchived(archived: Boolean): Boolean =
-    archived && uiState.value is OpenListUiState.Loaded
+/** A change of my own record from the list's menu; nothing is written to the list. */
+sealed interface ListMark {
+    /** Pin, or Unpin (LIST-05). */
+    data class Pin(
+        val on: Boolean,
+    ) : ListMark
+
+    /** Archive, or Bring back (LIST-06). */
+    data class Archive(
+        val on: Boolean,
+    ) : ListMark
+}
+
+/** Pins or unpins the list shown (LIST-05), also a read-only one. */
+fun OpenListViewModel.setPinned(pinned: Boolean) = mark(ListMark.Pin(pinned))
+
+/** Archives the list shown, which is then left, or brings it back (LIST-06), also a read-only one. */
+fun OpenListViewModel.setArchived(archived: Boolean) = mark(ListMark.Archive(archived))
+
+/** Makes [change] to the list [listId], named [name]: what to say of it, null for nothing. */
+private suspend fun OpenListWork.make(
+    change: ListMark,
+    listId: String,
+    name: String,
+): OpenListNotice? =
+    when (change) {
+        is ListMark.Pin -> {
+            (if (change.on) pins.pin(listId) else pins.unpin(listId)).notice(change.on)
+        }
+
+        is ListMark.Archive -> {
+            if (change.on) {
+                when (archive.archive(listId)) {
+                    Archiving.Sent -> OpenListNotice.ListArchived(name)
+                    Archiving.Full -> OpenListNotice.ArchiveFull
+                    Archiving.Failed -> null
+                }
+            } else {
+                OpenListNotice.BroughtBack.takeIf { archive.unarchive(listId) == Archiving.Sent }
+            }
+        }
+    }
+
+/** Whether I pinned and whether I archived the list [id], false until read. */
+private fun OpenListWork.marks(id: String): Flow<Marks> =
+    combine(
+        pins.pinned().map { id in it }.onStart { emit(false) },
+        archive.archived().map { id in it }.onStart { emit(false) },
+        ::Marks,
+    ).distinctUntilChanged()
 
 private fun state(
     read: OpenList,
@@ -550,13 +599,18 @@ private fun state(
         }
     }
 
-/** What is the user's own about the list: that they made it, their household and their pin. */
+/** What is the user's own about the list: that they made it, their household, their pin and archive mark. */
 private fun OpenListUiState.withOwn(
     inputs: Inputs,
     myUid: String,
 ): OpenListUiState =
     if (this is OpenListUiState.Loaded && inputs.read is OpenList.Open) {
-        copy(mine = inputs.read.list.createdBy == myUid, household = inputs.household, pinned = inputs.pinned)
+        copy(
+            mine = inputs.read.list.createdBy == myUid,
+            household = inputs.household,
+            pinned = inputs.marks.pinned,
+            archived = inputs.marks.archived,
+        )
     } else {
         this
     }
@@ -576,7 +630,13 @@ private data class Inputs(
     val names: Map<String, String>,
     val filter: ItemFilter,
     val household: String?,
+    val marks: Marks,
+)
+
+/** My marks of one list. */
+private data class Marks(
     val pinned: Boolean,
+    val archived: Boolean,
 )
 
 /** One [OpenListViewModel.open]: [n] tells two opens of the same list apart. */

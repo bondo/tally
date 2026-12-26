@@ -39,7 +39,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -87,7 +86,8 @@ const val OPEN_LIST_ITEMS_TAG = "open_list_items"
  * another task. An empty list shows wireframe 13 (M2-31.3), and a filter that hides every item says why the list
  * shows nothing (M2-170). A [notice] is a snackbar (wireframe 09): a remove's stays with its Undo
  * ([onUndo]) until acted on or dismissed ([onDismissNotice], OQ-39); the SYNC-02 messages go by themselves.
- * [banner] shows the offline or waiting bar above the summary (SYNC-01). The menu pins or unpins through [onPin].
+ * [banner] shows the offline or waiting bar above the summary (SYNC-01). The menu pins or unpins through [onPin]
+ * and archives or brings back through [onArchive].
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -207,9 +207,9 @@ private fun Body(
 }
 
 /**
- * The list's menu (wireframe 10): Pin or Unpin (LIST-05), rename, Share (disabled with the reason while in no
- * household, OQ-20) or, for the creator of a shared list, Stop sharing (VIS-04; never offered to others), and delete.
- * A read-only list has Pin or Unpin alone, as that writes nothing to it (LIST-01.8).
+ * The list's menu (wireframe 10): Pin or Unpin (LIST-05), Archive or Bring back (LIST-06), rename, Share (disabled with
+ * the reason while in no household, OQ-20) or, for the creator of a shared list, Stop sharing (VIS-04; never offered to
+ * others), and delete. A read-only list has the first two alone, as they write nothing to it (LIST-01.8).
  */
 @Composable
 private fun ListMenu(
@@ -220,17 +220,13 @@ private fun ListMenu(
     onPin: (Boolean) -> Unit,
     onArchive: (Boolean) -> Unit,
 ) {
-    SideEffect { if (list.archived && !list.readOnly) onArchive.hashCode() }
     var open by remember { mutableStateOf(false) }
     Box {
         IconButton({ open = true }) {
             Icon(painterResource(R.drawable.ic_more_vert), stringResource(R.string.open_list_menu))
         }
         DropdownMenu(open, { open = false }) {
-            PinEntry(list.pinned) {
-                open = false
-                onPin(!list.pinned)
-            }
+            MarkEntries(list.pinned, list.archived, { open = false }, onPin, onArchive)
             if (list.readOnly) return@DropdownMenu
             DropdownMenuItem(
                 { Text(stringResource(R.string.open_list_rename)) },

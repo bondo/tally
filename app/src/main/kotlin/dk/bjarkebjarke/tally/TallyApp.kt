@@ -176,7 +176,7 @@ fun TallyApp(
                 val invite = pendingInvite?.takeIf { state.route is StartStep.Home }
                 TransferFirstAfterResume(state, onDismissTransferFirst) { open(Opened.Household) }
                 // LIST-06.4: the Archived screen with no list left closes, also from under an open list
-                CloseWhenNoneArchived(opened == Opened.Archived, lists) { close(Opened.Archived) }
+                CloseWhenNoneArchived(opened == Opened.Archived, lists, homeNotice) { close(Opened.Archived) }
                 NavDisplay(
                     backStack = backStackOf(state.route, account != null, opened, openedList, invite),
                     onBack = {

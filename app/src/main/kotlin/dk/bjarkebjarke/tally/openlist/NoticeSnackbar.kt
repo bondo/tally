@@ -20,6 +20,7 @@ import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.TallyTheme
+import dk.bjarkebjarke.tally.domain.list.MAX_ARCHIVED
 import dk.bjarkebjarke.tally.domain.list.MAX_PINS
 
 /**
@@ -103,7 +104,7 @@ private fun namedText(notice: OpenListNotice.Named): String =
         }
 
         is OpenListNotice.ListArchived -> {
-            ""
+            stringResource(R.string.home_list_archived, notice.list)
         }
 
         is OpenListNotice.NamedListFull -> {
@@ -116,7 +117,7 @@ private fun namedText(notice: OpenListNotice.Named): String =
 private fun hereText(notice: OpenListNotice.Here): String? =
     when (notice) {
         is OpenListNotice.OfPin -> pinText(notice)
-        is OpenListNotice.OfArchive -> null
+        is OpenListNotice.OfArchive -> archiveText(notice)
         is OpenListNotice.Stepped -> stepText(notice)
     }
 
@@ -127,6 +128,19 @@ private fun pinText(notice: OpenListNotice.OfPin): String =
         OpenListNotice.Pinned -> stringResource(R.string.open_list_pinned)
         OpenListNotice.Unpinned -> stringResource(R.string.open_list_unpinned)
         OpenListNotice.PinsFull -> pluralStringResource(R.plurals.open_list_pins_full, MAX_PINS, MAX_PINS)
+    }
+
+@Composable
+@ReadOnlyComposable
+private fun archiveText(notice: OpenListNotice.OfArchive): String =
+    when (notice) {
+        OpenListNotice.BroughtBack -> {
+            stringResource(R.string.open_list_brought_back)
+        }
+
+        OpenListNotice.ArchiveFull -> {
+            pluralStringResource(R.plurals.open_list_archive_full, MAX_ARCHIVED, MAX_ARCHIVED)
+        }
     }
 
 /** The open list's two snackbar hosts: [shared], for the share messages, and [notices], for [NoticeSnackbar]. */
