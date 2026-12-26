@@ -1754,7 +1754,6 @@ Apart, in no slice: 474 done rows without a class, 14 docs-only rows.
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
-- **PR to merge** [#1613](https://github.com/bondo/tally/issues/1613): M2-303.1.1&#58; tasks.py reads finished rows from docs/tasks-done/ with the task file (tooling)
 - **PR to merge** [#1615](https://github.com/bondo/tally/issues/1615): M2-307&#58; a script that repeats a pair of emulator tests (part 1 of 2)
 - **PR to merge** [#1626](https://github.com/bondo/tally/issues/1626): M2-325&#58; the owner's updates keep the household's invite count whole (rules)
 - **task** M2-78.1: waits on MO-O8, MO-O22
