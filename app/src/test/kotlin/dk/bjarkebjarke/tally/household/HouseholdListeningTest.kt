@@ -94,6 +94,30 @@ class HouseholdListeningTest {
     }
 
     @Test
+    fun aNewVisitAfterTheListenersStoppedReadsTheInvitesOnce() {
+        val shown = show()
+        viewModel.visits.opened()
+        shown.cancel()
+        viewModel.visits.closed()
+        after(5_001)
+        viewModel.visits.opened()
+        show()
+        details.openedFor shouldBe listOf("h1", "h1")
+    }
+
+    @Test
+    fun aNewVisitWhileTheListenersStillRunReadsTheInvitesAgain() {
+        val shown = show()
+        viewModel.visits.opened()
+        shown.cancel()
+        viewModel.visits.closed()
+        after(1_000)
+        viewModel.visits.opened()
+        show()
+        details.openedFor shouldBe listOf("h1", "h1")
+    }
+
+    @Test
     fun aJoinDoneWhileNoScreenShowsItStartsNoListener() {
         membership.user = CurrentUser("sam", null)
         val shown = show()

@@ -10,6 +10,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -64,6 +65,28 @@ class YourNameViewModelTest {
         dispatcher.scheduler.advanceTimeBy(2)
         dispatcher.scheduler.runCurrent()
         profiles.name.subscriptionCount.value shouldBe 0
+    }
+
+    // trace: M2-343
+    @Test
+    fun anOpenDialogStaysOverAStopAndASignOutMeanwhileClosesItWhenShownAgain() {
+        val viewModel = YourNameViewModel(profiles, connectivity, SavedStateHandle())
+
+        fun stop(shown: Job) {
+            shown.cancel()
+            dispatcher.scheduler.advanceTimeBy(5_001)
+            dispatcher.scheduler.runCurrent()
+        }
+        var shown = screen.launch { viewModel.uiState.collect {} }
+        viewModel.edit()
+        viewModel.nameChanged("Sammy")
+        stop(shown)
+        shown = screen.launch { viewModel.uiState.collect {} }
+        viewModel.uiState.value.editing shouldBe NameEdit("Sammy")
+        stop(shown)
+        profiles.name.value = null
+        screen.launch { viewModel.uiState.collect {} }
+        viewModel.uiState.value shouldBe YourNameUiState()
     }
 
     @Test
