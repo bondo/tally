@@ -32,7 +32,8 @@ VERIFY_STEPS = (f"step emulator-jdk-tests {TESTS_CMD}", f"step emulator-jdk {CHE
 PATH_STEP_NAME = "the emulators run on the JDK firebase-tools asks for; Gradle keeps JAVA_HOME (M2-382)"
 PATH_RUN = 'test -x "$JAVA_HOME_25_X64/bin/java" && echo "$JAVA_HOME_25_X64/bin" >> "$GITHUB_PATH"'
 EMULATORS = re.compile(r"\bemulators:(?:exec|start)\b")
-NPM = re.compile(r"\bnpm(?:\s+-\S+)*\s+(?:(?:test|t)\b|run(?:-script)?(?:\s+-\S+)*\s+([\w:-]+))")
+NPM_OPTIONS = r"(?:\s+(?:(?:--prefix|--workspace|-C|-w)(?:\s+|=)\S+|-\S+))*"  # an option may take its value as the next word
+NPM = re.compile(rf"\bnpm{NPM_OPTIONS}\s+(?:(?:test|t)\b|run(?:-script)?{NPM_OPTIONS}\s+([\w:-]+))")
 
 
 def _commands(step: dict[str, Any]) -> str:
@@ -100,6 +101,8 @@ def job_problems(name: str, steps: list[dict[str, Any]], scripts: set[str]) -> l
     if _versions(steps[java[0]]) != want:
         lines = f"the lines {' and '.join(want)}" if gradle else EMULATOR_JDK
         out.append(f"{where}: java-version must be {lines}, not {_versions(steps[java[0]])} (runs the emulators)")
+    if java[0] > first:
+        out.append(f"{where}: actions/setup-java must come before the first emulator step")
     on_path = any(s.get("run") == PATH_RUN and set(s) <= {"name", "run"} for s in steps[java[0] + 1 : first])
     if gradle and not on_path:
         out.append(f"{where}: needs the step `{PATH_RUN}` (no `if`) after setup-java and before the first emulator step")
