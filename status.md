@@ -958,7 +958,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-217 | Tooling&#58; CI runs the release-gate self-test on a PR that changes the Hilt graph (#1004) | done | none | implementer |  |
 | M2-217.1 | Tooling&#58; CI runs the release-gate self-test on a change of a manifest that release or benchmark … | done | M2-217 | implementer |  |
 | M2-307 | Tooling&#58; a hand-started workflow that repeats a pair of emulator tests | done | M2-302 | implementer |  |
-| M2-338 | What is typed while an item is being added is kept | ready | none | implementer |  |
+| M2-338 | What is typed while an item is being added is kept | in progress | none | implementer | [#1673](https://github.com/bondo/tally/issues/1673) |
 | M2-348 | Rules tests&#58; a tick or a choice of order that also sets schemaVersion is denied | in progress | M2-270.3 | implementer | [#1663](https://github.com/bondo/tally/issues/1663) |
 | M2-308 | Rules&#58; the anonymise shape checks that an item's years stay whole numbers | done | M2-13 | implementer |  |
 | M2-298 | Tooling&#58; retire the empty cost ledger | done | none | implementer |  |
@@ -1081,7 +1081,7 @@ flowchart LR
     n34["M2-337 Line breaks in a pasted name become s… (ready)"]:::ready
     n35["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
     n36["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
-    n37["M2-338 What is typed while an item is being… (ready)"]:::ready
+    n37["M2-338 What is typed while an item is being… (in progress)"]:::progress
     n38["M2-348 Rules tests: a tick or a choice of orde… (in progress)"]:::progress
     n39["M2-128.4.2.2.1 Data: an item added to a refused new … (in progress)"]:::progress
     n40["M2-128.4.2.2.2 Data: the items of a refused new list… (blocked)"]:::blocked
@@ -1248,7 +1248,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-24.8 | Plan&#58; when someone leaves, their changes stay in the log without a name (docs) | done | M3-24 | planner |  |
 | M3-24.9 | Spike, part 3&#58; logs under a random id that one write closes, in the rules block and the script | done | M3-06.1, M3-24.8 | implementer |  |
 | M3-26 | Data&#58; an Undo or Redo that the server refuses does not delete an item that someone else has ticked | parked | M3-04.2 | implementer |  |
-| M3-27 | Domain&#58; how much of my own log the next Undo needs (KDoc and tests) | ready | none | implementer |  |
+| M3-27 | Domain&#58; how much of my own log the next Undo needs (KDoc and tests) | in progress | none | implementer | [#1672](https://github.com/bondo/tally/issues/1672) |
 | M3-28 | One tap on Undo or Redo passes over all changes with nothing left to take back, with one message | blocked | M3-05.2, M3-26, M3-O13 | implementer |  |
 | M3-O13 | Approve the message for the changes that one tap on Undo or Redo skips (en, da), or say what to c… | owner to-do | none | owner |  |
 | M3-FU | Follow-up burn-down for M3 | blocked | M3-01, M3-02, M3-02.1, M3-03, M3-04, M3-04.1, M3-04.1.1, M3-04.3, M3-04.4, M3-04.2, M3-04.2.1, M3-05, M3-05.1, M3-05.2, M3-06, M3-06.1, M3-07, M3-08, M3-08.1, M3-09, M3-10, M3-11, M3-11.1, M3-11.1.2, M3-11.1.1, M3-11.1.1.1, M3-11.1.1.2, M3-11.1.3, M3-11.2, M3-12, M3-13, M3-14, M3-14.1, M3-15, M3-15.1, M3-16, M3-17, M3-17.1, M3-18, M3-19, M3-19.1, M3-20, M3-21, M3-22, M3-23, M3-24, M3-24.1, M3-24.2, M3-24.2.1, M3-24.2.2, M3-24.3, M3-24.3.1, M3-24.4, M3-24.4.2, M3-24.4.3, M3-24.4.1, M3-24.5, M3-24.6, M3-24.7, M3-24.8, M3-24.9, M3-26, M3-27, M3-28, M3-25, M3-25.1, M3-25.2 | implementer |  |
@@ -1295,7 +1295,7 @@ flowchart LR
     n29["M3-24.5 UI: the screen of the log of changes (blocked)"]:::blocked
     n30["M3-24.7 UI: open the log of changes from a lis… (blocked)"]:::blocked
     n31["M3-26 Data: an Undo or Redo that the server r… (parked)"]:::parked
-    n32["M3-27 Domain: how much of my own log the… (ready)"]:::ready
+    n32["M3-27 Domain: how much of my own log the… (in progress)"]:::progress
     n33["M3-28 One tap on Undo or Redo passes over all… (blocked)"]:::blocked
     n34["M3-O13 Approve the message for the changes th… (owner to-do)"]:::owner
     n35["M3-FU Follow-up burn-down for M3 (blocked)"]:::blocked
