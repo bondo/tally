@@ -25,6 +25,7 @@ import org.robolectric.annotation.Config
 // trace: M2-33 SYNC-02.4 SYNC-02.5
 // trace: M2-128.1 SYNC-02.4 SYNC-02.5 SYNC-02.6
 // trace: M2-266 SYNC-02.3
+// trace: M2-370 SYNC-02.3
 
 /** M2-33: the home says why the open list was left, once; M2-128: and which changes were lost on lists not open. */
 @RunWith(RobolectricTestRunner::class)
@@ -133,6 +134,38 @@ class HomeListGoneMessageTest {
     fun aFullListIsNamedInDanish() {
         show(OpenListNotice.NamedListFull("Indkøb"))
         said("Indkøb er fuld")
+    }
+
+    // trace: M2-370 SYNC-02.3
+    @Test
+    @Config(qualifiers = "en")
+    fun oneMoreRemovedItemIsCountedInEnglish() {
+        show(OpenListNotice.MoreItemsRemoved(1, "Groceries"))
+        said("1 more item was removed from Groceries")
+    }
+
+    // trace: M2-370 SYNC-02.3
+    @Test
+    @Config(qualifiers = "en")
+    fun moreRemovedItemsAreCountedInEnglish() {
+        show(OpenListNotice.MoreItemsRemoved(12, "Groceries"))
+        said("12 more items were removed from Groceries")
+    }
+
+    // trace: M2-370 SYNC-02.3
+    @Test
+    @Config(qualifiers = "da")
+    fun oneMoreRemovedItemIsCountedInDanish() {
+        show(OpenListNotice.MoreItemsRemoved(1, "Indkøb"))
+        said("1 anden ting er fjernet fra Indkøb")
+    }
+
+    // trace: M2-370 SYNC-02.3
+    @Test
+    @Config(qualifiers = "da")
+    fun moreRemovedItemsAreCountedInDanish() {
+        show(OpenListNotice.MoreItemsRemoved(12, "Indkøb"))
+        said("12 andre ting er fjernet fra Indkøb")
     }
 
     @Test

@@ -126,16 +126,25 @@ sealed interface OpenListNotice {
     /** An add or Undo found the list full (L8). */
     data object ListFull : OpenListNotice
 
+    /** Said on the home only, with the names of what it is about. */
+    sealed interface Named : OpenListNotice
+
     /** [ItemRemoved] on the home, where it says which [item] of which [list] (M2-266). */
     data class ItemRemovedFrom(
         val item: String,
         val list: String,
-    ) : OpenListNotice
+    ) : Named
+
+    /** [count] more items removed from [list] than those the home names one by one (M2-370). */
+    data class MoreItemsRemoved(
+        val count: Int,
+        val list: String,
+    ) : Named
 
     /** [ListFull] on the home, where it says which [list] (M2-266). */
     data class NamedListFull(
         val list: String,
-    ) : OpenListNotice
+    ) : Named
 
     /** Changes not answered when the app last ended were refused since (SYNC-02.7): one message, whatever they were. */
     data object ChangesLost : OpenListNotice
