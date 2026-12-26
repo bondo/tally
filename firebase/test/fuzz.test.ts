@@ -132,30 +132,48 @@ test("the model on My order: every variant, and the same by someone who cannot s
     for (let v = 0; v < STRANGERS; v++) expect([v, decided(4 * v + 1)]).toEqual([v, "denied"]);
 });
 
-// Not vacuous (M2-270.3): the random batches hold a write of the order beside each of these, allowed and denied.
+// M2-270.3: what the generator puts beside another case (besides in fuzz.ts), pinned, as the random cases draw each
+// rarely: with `order` 12 to 15 a move, another sort, the document's delete and the start, each in carol's batch.
 // trace: M2-270.3
-test("in a sample of the cases the order is written beside items, shares and deletes", () => {
-    const met = new Set<string>();
-    for (const c of fc.sample(cases, { seed: 1, numRuns: 9000 })) {
-        const { world, caller, request } = build(c);
-        const writes = request.op === "commit" ? request.writes : [];
-        const order = writes.find((w) => w.path.endsWith("/order/hand"));
-        if (!order) continue;
-        for (const w of writes) {
-            const of = w.path.includes("/items/") ? "item" : "list";
-            const what = w.op !== "delete" && "sharedWith" in w.data ? "share" : w.op;
-            if (w !== order && w.path.startsWith("lists/"))
-                met.add(`${order.op} beside ${of} ${what}: ${m.decide(world, caller, request)}`);
-        }
-    }
-    const beside = ["item set", "item update", "item delete", "list share"].flatMap((w) => [
-        `update beside ${w}: allowed`,
-        `update beside ${w}: denied`,
-    ]);
-    const deletes = ["item delete", "list delete"].map((w) => `delete beside ${w}: allowed`);
-    const starts = ["set beside item update: allowed", "set beside list update: allowed"];
-    const want = [...beside, ...deletes, ...starts];
-    expect(want.filter((w) => !met.has(w))).toEqual([]);
+test.each<[string, string, number, string]>([
+    ["an item's rename", "item: update", 4, "allowed allowed denied allowed"],
+    ["a counted tick", "item: update", 0, "allowed denied denied denied"],
+    ["an item's create", "item: create", 0, "allowed denied denied denied"],
+    ["an item's delete", "item: delete", 0, "allowed denied denied denied"],
+    ["a stop-share", "list: rename", 8, "allowed denied denied denied"],
+    ["a page of a list's delete", "list: delete", 4, "denied denied allowed denied"],
+    // The list's delete stands in for its other sort: a request writes a document once.
+    ["the list's delete with its items", "list: delete", 12, "denied allowed allowed denied"],
+])("the model on a write of the order beside %s", (_what, template, n, want) => {
+    const verdicts = [12, 13, 14, 15].map((order) => {
+        const { world, caller, request } = build({
+            template,
+            n,
+            tweaks: [],
+            background: [],
+            order,
+        });
+        return m.decide(world, caller, request);
+    });
+    expect(verdicts.join(" ")).toBe(want);
+});
+
+// An older app's writes also pass on a list in My order and on one back in today's order (K7, K15).
+// trace: M2-270.3 ITEM-08.6
+test.each<[number, string | undefined]>([
+    [0, undefined],
+    [8, "KIND"],
+    [9, "HAND"],
+    [14, "HAND"],
+    [15, undefined],
+])("the lists beside a case with order %i are stored with sort %s", (order, sort) => {
+    const { world } = build({
+        ...{ template: "item: update", n: 4, tweaks: [], background: [], order },
+    });
+    const lists = [...world].filter(([path]) => /^lists\/[^/]+$/.test(path));
+    expect(lists).toHaveLength(3);
+    for (const [path, doc] of lists)
+        expect([doc.sort, world.has(`${path}/order/hand`)]).toEqual([sort, sort !== undefined]);
 });
 
 // R1-01: an Undo variant whose adder only addedBy's creator operand admits: the list's creator,
