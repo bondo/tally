@@ -12,6 +12,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -154,6 +155,18 @@ class OpenListAccessibilityTest {
         shown = state(readOnly = true)
         compose.onNodeWithText("Opdater appen for at redigere denne liste").assertIsDisplayed()
         compose.onNodeWithText("Ting 1").assertIsDisplayed()
+    }
+
+    // only a list that turns read-only goes to the top
+    @Test
+    @Config(qualifiers = "da")
+    fun aReadOnlyListKeepsItsPlaceOverARestore() {
+        val restore = StateRestorationTester(compose)
+        restore.setContent { TallyTheme(false) { OpenListScreenNoOps(state(readOnly = true)) } }
+        compose.onNodeWithTag(OPEN_LIST_ITEMS_TAG).performScrollToNode(hasText("Ting 20"))
+        restore.emulateSavedInstanceStateRestore()
+        compose.onNodeWithText("Ting 20").assertIsDisplayed()
+        compose.onNodeWithText("Opdater appen for at redigere denne liste").assertDoesNotExist()
     }
 
     @Test
