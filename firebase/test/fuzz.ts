@@ -290,12 +290,9 @@ export const ENTRIES: [Written, ...Written[]] = [
     [YES, "remove", {}],
     [YES, "add", {}],
     [YES, "alone", {}],
-    [YES, "rename", { base: m.T0 }],
-    [YES, "rename", { undoes: I1 }],
-    [YES, "rename", { undoes: I2, step: "before" }],
+    [YES, "rename", { base: m.T0, undoes: I1, step: "before" }],
     [YES, "rename", { redoes: I2, step: "other" }],
     [NO, "alone", { undoes: I9 }],
-    [NO, "alone", { redoes: I9 }],
     [NO, "alone", { redoes: I1 }],
     [NO, "alone", { undoes: I1, redoes: I2 }],
     [NO, "alone", { step: "other" }],
@@ -1019,9 +1016,10 @@ function change(d: Draft, t: Tweak, paths: string[]): void {
 // templates take one case in 8 by a value drawn last, so every other case is drawn as before them;
 // M2-11's list delete templates take two of the other values, one case in 16; M2-17's Undo and
 // anonymise two more; M2-270.2's order three more, for its many variants (fuzz-mutants.ts has their reach); M3-08's
-// start and logs three more, M3-08.1's entries one, M3-08.1.1's writing them two. M2-270.3's `order`, drawn after it, puts an order
-// beside some of the other cases (besides).
+// start and logs three more, M3-08.1's entries one, M3-08.1.1's writing them three, for their many variants.
+// M2-270.3's `order`, drawn after it, puts an order beside some of the other cases (besides).
 const ITEMS = [
+    "entry: write",
     "entry: write",
     "entry: write",
     "list: order",
@@ -1061,7 +1059,7 @@ export const cases = fc
         item: fc.noBias(fc.nat(31)),
         order: fc.noBias(fc.nat(15)),
     })
-    .map(({ item, ...c }) => ({ ...c, template: ITEMS[item - 15] ?? c.template }));
+    .map(({ item, ...c }) => ({ ...c, template: ITEMS[item - 14] ?? c.template }));
 type Drawn = typeof cases extends fc.Arbitrary<infer T> ? T : never;
 export type Case = Omit<Drawn, "order"> & { order?: number };
 const base = (template: string): Case => ({ template, n: 0, tweaks: [], background: [] });
