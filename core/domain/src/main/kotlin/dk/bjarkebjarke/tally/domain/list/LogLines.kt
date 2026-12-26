@@ -60,6 +60,9 @@ data class LogLine(
     val what: LineWhat,
 )
 
+/** The kinds of change of which many in a row are one line (H21). */
+enum class RunKind { Ticked, Unticked, Added, Removed }
+
 /** A row of the log, top to bottom. */
 sealed interface LogRow {
     /** The heading of the day in the phone's time zone; null: not sent yet. */
@@ -75,6 +78,14 @@ sealed interface LogRow {
     data class Single(
         val who: Who,
         val line: LogLine,
+    ) : LogRow
+
+    /** Three or more in a row, newest first; [complete] false: older ones may still belong to it. */
+    data class Run(
+        val who: Who,
+        val kind: RunKind,
+        val lines: List<LogLine>,
+        val complete: Boolean,
     ) : LogRow
 }
 
@@ -102,6 +113,9 @@ data class LogText(
 
 /** The lines of the log of changes, from the changes a page shows (M3.md H17 to H21). */
 object LogLines {
+    /** The fewest changes that are one line. */
+    private const val RUN = 3
+
     /**
      * [historyPrivate]: the list had recorded changes when it was shared; [firstRecord]: the earliest `since` of the
      * list's logs, null when there is none.
@@ -116,34 +130,93 @@ object LogLines {
         // A move is never a line (H12).
         val changes = page.shown.filter { it.entry.what != LoggedWhat.Move }
         return LogText(
-            rows(changes, viewer, zone),
+            rows(changes, page.older, viewer, zone),
             end(page.copy(shown = changes), viewer, historyPrivate, firstRecord, zone),
         )
     }
 
     private fun rows(
         changes: List<LoggedChange>,
+        older: Boolean,
         viewer: LogViewer,
         zone: ZoneId,
     ): List<LogRow> {
         // Where the creator's divider goes: the share of a list that is shared now.
         val share = viewer.historyFrom.takeIf { viewer.me == viewer.creator && viewer.members.isNotEmpty() }
-        val rows = mutableListOf<LogRow>()
-        var day: LocalDate? = null
-        var divided = false
-        changes.forEachIndexed { i, change ->
-            val at = change.entry.at
-            val old = share != null && at != null && at < share
-            if (old && !divided) {
-                rows += LogRow.OnlyYou(share.atZone(zone).toLocalDate())
-                divided = true
+        val placed =
+            changes.map { change ->
+                val at = change.entry.at
+                Placed(change, at?.atZone(zone)?.toLocalDate(), share != null && at != null && at < share)
             }
-            val date = at?.atZone(zone)?.toLocalDate()
-            if (i == 0 || date != day) rows += LogRow.Day(date)
-            day = date
-            rows += LogRow.Single(change.who, line(change))
+        val rows = mutableListOf<LogRow>()
+        var start = 0
+        while (start < placed.size) {
+            val first = placed[start]
+            val previous = placed.getOrNull(start - 1)
+            if (share != null && first.beforeShare && previous?.beforeShare != true) {
+                rows += LogRow.OnlyYou(share.atZone(zone).toLocalDate())
+            }
+            if (previous == null || previous.day != first.day) rows += LogRow.Day(first.day)
+            var end = start + 1
+            while (end < placed.size && placed[end].joins(first)) end++
+            rows += sameRows(placed.subList(start, end), complete = end < placed.size || !older)
+            start = end
         }
         return rows
+    }
+
+    /** The rows of [same], neighbours that may be one line: that line from [RUN] on, else one each. */
+    private fun sameRows(
+        same: List<Placed>,
+        complete: Boolean,
+    ): List<LogRow> {
+        val kind = same.first().kind
+        return if (kind != null && same.size >= RUN) {
+            listOf(LogRow.Run(same.first().change.who, kind, same.map { line(it.change) }, complete))
+        } else {
+            same.map { LogRow.Single(it.change.who, line(it.change)) }
+        }
+    }
+
+    private class Placed(
+        val change: LoggedChange,
+        val day: LocalDate?,
+        val beforeShare: Boolean,
+    ) {
+        val kind: RunKind? = runKind(change.entry)
+
+        fun joins(first: Placed) =
+            kind != null &&
+                kind == first.kind &&
+                change.who == first.change.who &&
+                day == first.day &&
+                beforeShare == first.beforeShare
+    }
+
+    /** The kind of run [entry] can be part of; an Undo or a Redo is in none. */
+    private fun runKind(entry: LogEntry): RunKind? {
+        if (entry.mark != null) return null
+        return when (val what = entry.what) {
+            is LoggedWhat.Add -> {
+                RunKind.Added
+            }
+
+            is LoggedWhat.Removal -> {
+                RunKind.Removed
+            }
+
+            is LoggedWhat.Check -> {
+                when {
+                    entry.itemName == null -> null
+                    what.have -> RunKind.Ticked
+                    else -> RunKind.Unticked
+                }
+            }
+
+            else -> {
+                null
+            }
+        }
     }
 
     private fun line(change: LoggedChange): LogLine {

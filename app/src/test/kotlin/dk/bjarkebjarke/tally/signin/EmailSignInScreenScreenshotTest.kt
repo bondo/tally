@@ -121,6 +121,44 @@ class EmailSignInScreenScreenshotTest {
     fun tooManyEnglishDarkAt200PercentFontScale() =
         capture("EmailSignInTooMany_en_dark_font200.png", TOO_MANY, dark = true, fontScale = FONT_SCALE_200)
 
+    // trace: M2-314 AUTH-09.3
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun codeStepEndedEnglishLight() = capture("EmailSignInCodeStepEnded_en_light.png", CODE_STEP_ENDED, dark = false)
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun codeStepEndedEnglishDark() = capture("EmailSignInCodeStepEnded_en_dark.png", CODE_STEP_ENDED, dark = true)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun codeStepEndedDanishLight() = capture("EmailSignInCodeStepEnded_da_light.png", CODE_STEP_ENDED, dark = false)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun codeStepEndedDanishDark() = capture("EmailSignInCodeStepEnded_da_dark.png", CODE_STEP_ENDED, dark = true)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun codeStepEndedDanishLightAt200PercentFontScale() =
+        capture(
+            "EmailSignInCodeStepEnded_da_light_font200.png",
+            CODE_STEP_ENDED,
+            dark = false,
+            fontScale = FONT_SCALE_200,
+        )
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun codeStepEndedEnglishDarkAt200PercentFontScale() =
+        capture(
+            "EmailSignInCodeStepEnded_en_dark_font200.png",
+            CODE_STEP_ENDED,
+            dark = true,
+            fontScale = FONT_SCALE_200,
+        )
+
     private fun capture(
         fileName: String,
         state: EmailSignInUiState,
@@ -173,5 +211,7 @@ class EmailSignInScreenScreenshotTest {
                 password = "secret",
                 error = EmailSignInError.TooManyAttempts,
             )
+        val CODE_STEP_ENDED =
+            EmailSignInUiState(email = "sam@example.com", error = EmailSignInError.CodeStepEnded)
     }
 }
