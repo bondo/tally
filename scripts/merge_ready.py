@@ -534,7 +534,7 @@ def tasks_problems(api: Api, repo: str, base: str, sha: str, files: Files) -> li
 class _NoDoctype(ET.TreeBuilder):
     """A tree builder that refuses any DOCTYPE: expat skips declarations after a parameter-entity reference, and AGP applies them (R7-06, round 10)."""
 
-    def doctype(self, name: str, pubid: str, system: str) -> None:
+    def doctype(self, name: str, pubid: str | None, system: str | None) -> None:
         raise ValueError("DOCTYPE")
 
 

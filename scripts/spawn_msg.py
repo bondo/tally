@@ -690,7 +690,7 @@ def profile_line(a: argparse.Namespace, dest: Path | None, values: Mapping[str, 
     env, why = pick_environment(notes, paths)
     spec = read_profile(a, name)
     effort = spec["effort"]
-    if name == "reviewer" and set(pr_labels(cast(Path, dest))) & set(MAX_EFFORT_LABELS) and first_reviewer_round(a, cast(Path, dest), values):
+    if name == "reviewer" and dest is not None and set(pr_labels(dest)) & set(MAX_EFFORT_LABELS) and first_reviewer_round(a, dest, values):
         effort = "max"  # roles.yaml reviewer.max_effort_when: the first reviewer of a security-rules or sync-merge PR, round 1 of a batch
     if name == "implementer-sonnet" and (env == "tooling" or any(str(rows[t].get("title", "")).startswith("Tooling") for t in a.task if t in rows)):
         effort = "high"  # roles.yaml high_effort_when: the task is tooling
