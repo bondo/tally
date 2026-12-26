@@ -12,6 +12,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
@@ -66,6 +70,22 @@ internal fun BringNoneIntoView(
         val line = info.visibleItemsInfo.find { it.key == NONE_KEY }
         val inView = line != null && line.offset + line.size <= info.viewportEndOffset
         if (list.firstVisibleItemIndex > 0 || !inView) list.scrollToItem(HEADER_INDEX)
+    }
+}
+
+/**
+ * A list that turns read-only while open keeps its first row in place, which would leave the new prompt above the
+ * screen and not composed (LIST-01.8): go to the top. Not on a return or a rotation, which keep the place.
+ */
+@Composable
+internal fun ShowNewPrompt(
+    list: LazyListState,
+    prompt: Boolean,
+) {
+    var had by remember { mutableStateOf(prompt) }
+    LaunchedEffect(prompt) {
+        if (prompt && !had) list.scrollToItem(0)
+        had = prompt
     }
 }
 

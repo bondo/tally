@@ -188,6 +188,7 @@ private fun Body(
         Message(none, modifier)
     } else {
         val list = rememberLazyListState()
+        ShowNewPrompt(list, top != null)
         if (top != null) BringNoneIntoView(list, loaded.rows.isEmpty(), loaded.filter)
         LazyColumn(
             modifier.fillMaxWidth().testTag(OPEN_LIST_ITEMS_TAG),
