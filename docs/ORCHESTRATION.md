@@ -312,6 +312,10 @@ A row whose work records screenshot goldens words that step as "recorded and com
 A `milestone:` dependency is satisfied only when the milestone has at least one task and all of
 them are done, dropped or parked (§4.3). A milestone with no tasks yet (not planned) blocks its dependents.
 
+**Finished rows (M2-303.1).** `done` and `dropped` rows move to `docs/tasks-done/<milestone>.toml`, in data-only PRs that the owner's
+approval merges. `scripts/tasks.py` and every other reader take them together with `docs/tasks.toml`; a row is in one file, and
+open rows stay in `docs/tasks.toml`.
+
 **Tasks ref (one canonical location).** `docs/tasks.toml` exists, and is edited, on **exactly one
 ref at a time**, named by the state block's `tasks_ref` field:
 * `claude/orchestration-review` (PR #16) until the owner merges PR #16 (task M0-O8);
@@ -396,6 +400,8 @@ One-off renumbering (old ids appear only in earlier commits, review comments and
 | M0-10 (single tooling task) | M0-10 and M0-11 | Split into tooling session A (CI, CODEOWNERS, pre-push) and B (REVIEW.md, role prompts, hook fixes) |
 | M0-11 (follow-ups branch) | M0-12 | Follow-ups process |
 | M0-O8 (follow-ups branch) | M0-O10 | Create the follow-up labels |
+
+A status changes only in `docs/tasks.toml`: a row in `docs/tasks-done/<milestone>.toml` (§4.2) is finished.
 
 `scripts/tasks.py drift --issues … --prs … --followups …` reports:
 * closed owner issues whose task is still `todo`

@@ -18,6 +18,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import agent_metrics as am  # noqa: E402  # justified: must follow the sys.path insert above
+import trace_check  # noqa: E402  # justified: must follow the sys.path insert above
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -585,7 +586,7 @@ class ReviewRowDocsTests(unittest.TestCase):
         self.assertIn("filter by `row_type`", flat)
 
     def test_task_notes_say_r1_to_r12_except_r2(self):
-        tasks = tomllib.loads(self.text("docs/tasks.toml"))["task"]
+        tasks = tomllib.loads(trace_check.task_text(ROOT))["task"]
         notes = next(t for t in tasks if t["id"] == "M0.5-24")["notes"]
         self.assertIn("review_id (R1..R12 except R2, README 5.1)", notes)
         self.assertNotIn("review_id (R1..R12)", notes)
@@ -1755,7 +1756,7 @@ class HandoverMetricsFixRound1Tests(unittest.TestCase):
         return (ROOT / name).read_text(encoding="utf-8")
 
     def test_the_rerun_of_the_analysis_is_a_task_that_depends_on_m1_210_and_m1_210_names_it(self):
-        tasks = {t["id"]: t for t in tomllib.loads(self.doc("docs/tasks.toml"))["task"]}
+        tasks = {t["id"]: t for t in tomllib.loads(trace_check.task_text(ROOT))["task"]}
         rerun = [
             t for t in tasks.values() if "orchestrator-handover-point" in t.get("notes", "") and t["id"] != "M1-210" and "M1-210" in t.get("depends_on", [])
         ]

@@ -30,6 +30,7 @@ import merge_ready  # noqa: E402  # justified: must follow the sys.path insert a
 import repo_slug  # noqa: E402  # justified: must follow the sys.path insert above
 import pretooluse_guard  # noqa: E402  # justified: its PROTECTED list is the source of the process files (R1-03)
 import approve_facts  # noqa: E402  # justified: must follow the sys.path insert above
+import trace_check  # noqa: E402  # justified: must follow the sys.path insert above
 import test_approve_facts as approve_world  # noqa: E402  # justified: its passing low-risk PR ties the parser to the real output
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -3706,7 +3707,7 @@ class WiringTests(unittest.TestCase):
     """The tests and the script must run in verify.sh and CI, and the process docs must tell the merge agent to run only the script."""
 
     def read(self, rel):
-        return (ROOT / rel).read_text(encoding="utf-8")
+        return trace_check.task_text(ROOT) if rel == "docs/tasks.toml" else (ROOT / rel).read_text(encoding="utf-8")
 
     def active(self, text):
         return [ln.strip() for ln in text.splitlines() if ln.strip() and not ln.strip().startswith("#")]

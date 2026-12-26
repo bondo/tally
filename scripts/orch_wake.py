@@ -31,7 +31,7 @@ the tasks ref (tasks.toml and tasks.py are read from it, as in 4.3) and the
 is a fetch error naming the call (`PROBLEM: FETCH FAILED: ...`, exit 1), never no items. The one exception: a collaborators
 list the proxy refuses (HTTP 403) is a `NOTE:` while the repo is user-owned (7.6 item 1: the inbox is then filtered by
 author_association).
-Files in DIR: state.md, tasks.toml, issues.json, prs.json, followups.json (search results, `gh api --paginate --slurp`; prs.json past the
+Files in DIR: state.md, tasks.toml, tasks-done/ (the finished rows' files, if any), issues.json, prs.json, followups.json (search results, `gh api --paginate --slurp`; prs.json past the
 search cap of 1000 results is read in `merged:A..B` date windows, each counted, #948),
 inbox-issues.json, inbox-comments.json, inbox-review-comments.json, inbox-reviews.json (lists of REST pages, read one page per call with
 gh_pages.fetch, #949), pr-history.json ({PR number: every comment of it} for each open PR with no round comment in inbox-comments.json; a PR
@@ -56,6 +56,7 @@ import argparse
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -230,6 +231,14 @@ def fetch(dest, run, slug):
         raise FetchError(f"git fetch -q origin {ref} failed ({(p.stderr or '').strip()[:200]})")
     for src, name in (("docs/tasks.toml", "tasks.toml"), ("scripts/tasks.py", "tasks.py")):
         (dest / name).write_text(_need(run, ["git", "show", f"origin/{ref}:{src}"]), encoding="utf-8")
+    listing = ["git", "ls-tree", "--full-tree", "--name-only", f"origin/{ref}", "--", merge_ready.TASKS_DONE]
+    listed = run(listing)
+    if listed.returncode != 0:  # an empty answer is no moved rows yet
+        raise FetchError(f"{' '.join(listing)} failed ({(listed.stderr or '').strip()[:200]})")
+    shutil.rmtree(dest / "tasks-done", ignore_errors=True)  # an earlier fetch's files would be rows twice
+    (dest / "tasks-done").mkdir()
+    for src in listed.stdout.split():
+        (dest / "tasks-done" / Path(src).name).write_text(_need(run, ["git", "show", f"origin/{ref}:{src}"]), encoding="utf-8")
 
     since = block.get("inbox_since")
     try:

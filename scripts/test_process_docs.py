@@ -11,14 +11,17 @@ import re
 import sys
 import unittest
 from collections.abc import Callable
+from pathlib import Path
 from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(HERE, "hooks"))
+sys.path.insert(0, HERE)
 
 import pretooluse_guard  # noqa: E402  # justified: its PROTECTED list is the source of the process files
 import run_hook_tests  # noqa: E402  # justified: the same skip gate as the hook suite (R12-04)
+import trace_check  # noqa: E402  # justified: must follow the sys.path insert above
 from test_guard_pins import RECOVERY  # noqa: E402  # justified: the command its tests run is the one the document must quote
 from test_settings_permissions import ADD_REPO_RULE, MERGE_RULE, PINNED_DENY, WRAPPER_RULE, named_in  # noqa: E402  # justified: one source for the rules
 
@@ -28,6 +31,8 @@ TASKS = "docs/tasks.toml"
 
 
 def read(*parts: str) -> str:
+    if "/".join(parts) == TASKS:  # with the finished rows of docs/tasks-done/ (M2-303.1.2)
+        return trace_check.task_text(Path(ROOT))
     with open(os.path.join(ROOT, *parts), encoding="utf-8") as f:
         return f.read()
 
