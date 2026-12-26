@@ -803,8 +803,8 @@ service cloud.firestore {
 
     // An Undo or Redo (M3-08.1.1.1) names the step before it of the same change, in the same log: the change itself,
     // else its last Undo or Redo (H2). So when a step was refused, those after it are too, and overwrite nobody. A
-    // Redo thus never names a change. Accepted: that both are of one change is the writer's word. One call, which also
-    // bounds the name: nothing but the id of an entry finds one.
+    // Redo thus never names a change. Accepted: that both are of one change, and that the one named is its latest
+    // step, is the writer's word. One call, which also bounds the name: nothing but the id of an entry finds one.
     function followsStep(lid, log, entry) {
       return 'undoes' in entry ? !('redoes' in entry) && exists(entryDoc(lid, log, entry.undoes))
         : !('redoes' in entry)

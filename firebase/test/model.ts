@@ -359,7 +359,8 @@ function writesEntry(x: At, lid: string, log: string, cid: string): boolean {
     const nameless = edit && !("name" in next);
     const named = nameless ? validName(d.name, 200) : !("name" in d);
     const backs = ["undoes", "redoes"].filter((k) => k in d);
-    const prior = x.before.get(`${path}/changes/${String(d[backs[0] ?? ""])}`);
+    const to = d[backs[0] ?? ""];
+    const prior = typeof to === "string" && x.before.get(`${path}/changes/${to}`);
     const back = !!prior && ("undoes" in d || "undoes" in prior || "redoes" in prior);
     const steps = backs.length === 0 ? !("step" in d) : backs.length === 1 && back;
     const half = !("step" in d) || step === "other" || step === "before";
