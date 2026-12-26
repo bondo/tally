@@ -23,10 +23,12 @@ import dk.bjarkebjarke.tally.account.IdleServer
 import dk.bjarkebjarke.tally.account.idleDeleteAccount
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
 import dk.bjarkebjarke.tally.domain.account.DeletionAnswer
+import dk.bjarkebjarke.tally.domain.account.DeletionMarker
 import dk.bjarkebjarke.tally.domain.session.PasswordAnswer
 import dk.bjarkebjarke.tally.domain.session.SecondFactor
 import dk.bjarkebjarke.tally.domain.session.TotpAnswer
 import dk.bjarkebjarke.tally.domain.start.StartStep
+import dk.bjarkebjarke.tally.domain.start.UpdateGate
 import dk.bjarkebjarke.tally.secondfactor.SECOND_FACTOR_CODE_TAG
 import dk.bjarkebjarke.tally.secondfactor.SECOND_FACTOR_TITLE_TAG
 import dk.bjarkebjarke.tally.secondfactor.SECOND_FACTOR_VERIFY_TAG
@@ -50,6 +52,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import org.junit.After
 import org.junit.Rule
@@ -61,6 +65,7 @@ import org.robolectric.Shadows.shadowOf
 // trace: M1-32.8 AUTH-04.2 AUTH-04.4
 // trace: M2-49.3.4 AUTH-04.4 AUTH-09.3
 // trace: M2-49.5.6 AUTH-04.4 AUTH-09.3
+// trace: M2-369 START-01.1 START-01.6 AUTH-04.4
 
 /** M1-32.8 (AUTH-04): the start finishes an unfinished account deletion before any start gate shows. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -73,11 +78,19 @@ class StartResumeRoutingTest {
     private val name = FakeNameState()
     private val connectivity = FakeConnectivity()
     private val marker = FakeDeletionMarker(saved = "me")
+    private var markerReads = 0
+
+    /** [marker], counting the reads: every start of the deletion reads it first. */
+    private val readMarker =
+        object : DeletionMarker by marker {
+            override suspend fun uid() = marker.uid().also { markerReads++ }
+        }
     private var profile = AccountProfile("Sam", "sam@example.com", hasPassword = true)
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val scope = CoroutineScope(SupervisorJob() + UnconfinedTestDispatcher())
     private val home = context.getString(R.string.lists_empty_title)
     private val householdScreen = "the household screen"
+    private val update = FakeUpdateGate()
     private val resolver = FakeSecondFactorResolver()
     private val secondFactor = SecondFactorViewModel(SecondFactor(connectivity, resolver))
 
@@ -102,12 +115,13 @@ class StartResumeRoutingTest {
         ownerWithMembers: Boolean = false,
         hold: CompletableDeferred<Unit>? = null,
         reauthAnswer: PasswordAnswer = PasswordAnswer.Done,
+        gate: UpdateGate = update,
     ): StartViewModel {
         val deleteAccount =
-            idleDeleteAccount(connectivity, IdleServer(ownerWithMembers, authAnswer, hold), marker, reauthAnswer)
+            idleDeleteAccount(connectivity, IdleServer(ownerWithMembers, authAnswer, hold), readMarker, reauthAnswer)
         val viewModel =
             StartViewModel(
-                FakeUpdateGate(),
+                gate,
                 session,
                 LaterGates(FakeEmailVerification(), name, FakeHouseholdNotices(), AndroidSectionTracer),
                 scope,
@@ -343,6 +357,80 @@ class StartResumeRoutingTest {
         awaitReady(viewModel)
         viewModel.uiState.value shouldBe StartUiState.Ready(StartStep.Home)
         compose.onNodeWithText(home).assertExists()
+    }
+
+    /** START-01.1: "Update the app" and no dialog. */
+    private fun assertTheUpdateScreenAlone(viewModel: StartViewModel) {
+        compose.waitForIdle()
+        viewModel.uiState.value shouldBe StartUiState.Ready(StartStep.Update)
+        compose.onNodeWithText(text(R.string.gate_update_title)).assertExists()
+        compose.onNodeWithText(text(R.string.delete_account_password_note)).assertDoesNotExist()
+        compose.onNodeWithText(text(R.string.delete_account_try_again)).assertDoesNotExist()
+    }
+
+    @Test
+    fun aVersionTooOldShowsUpdateInsteadOfADeletionThatWouldFail() {
+        update.required = true
+        connectivity.online = false
+        assertTheUpdateScreenAlone(start())
+    }
+
+    @Test
+    fun aVersionTooOldShowsUpdateInsteadOfTheSignInTheDeletionWants() {
+        update.required = true
+        assertTheUpdateScreenAlone(start(DeletionAnswer.RecentSignInRequired))
+    }
+
+    /** The resume is not started at all: an old version may lack what the deletion needs. */
+    @Test
+    fun aVersionTooOldDoesNotStartTheDeletion() {
+        update.required = true
+        assertTheUpdateScreenAlone(start())
+        markerReads shouldBe 0
+        marker.saved shouldBe "me"
+    }
+
+    @Test
+    fun aVersionTooOldShowsUpdateWhileTheDeletionIsStillBeingChecked() {
+        val hold = CompletableDeferred<Unit>()
+        val answer = MutableStateFlow(false)
+        val viewModel = start(hold = hold, gate = { answer })
+        viewModel.uiState.value shouldBe StartUiState.Loading
+        answer.value = true
+        compose.waitForIdle()
+        viewModel.uiState.value shouldBe StartUiState.Ready(StartStep.Update)
+        compose.onNodeWithText(text(R.string.gate_update_title)).assertExists()
+    }
+
+    @Test
+    fun aMinimumThatArrivesWhileTheDialogShowsReplacesItWithUpdate() {
+        val viewModel = start(DeletionAnswer.RecentSignInRequired)
+        compose.onNodeWithText(text(R.string.delete_account_password_note)).assertExists()
+        update.required = true
+        assertTheUpdateScreenAlone(viewModel)
+    }
+
+    @Test
+    fun theDeletionWaitsForTheFirstAnswerOfTheUpdateGate() {
+        val answer = MutableSharedFlow<Boolean>(replay = 1)
+        val viewModel = start(gate = { answer })
+        viewModel.uiState.value shouldBe StartUiState.Loading
+        markerReads shouldBe 0
+        answer.tryEmit(false)
+        awaitReady(viewModel)
+        viewModel.uiState.value shouldBe StartUiState.Ready(StartStep.Home)
+        (markerReads > 0) shouldBe true
+    }
+
+    /** The version is new enough (the update was done, or no minimum is known): the deletion goes on. */
+    @Test
+    fun theDeletionGoesOnWhenTheUpdateIsNoLongerRequired() {
+        update.required = true
+        val viewModel = start(DeletionAnswer.RecentSignInRequired)
+        assertTheUpdateScreenAlone(viewModel)
+        update.required = false
+        compose.waitForIdle()
+        compose.onNodeWithText(text(R.string.delete_account_password_note)).assertExists()
     }
 
     private companion object {
