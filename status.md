@@ -712,7 +712,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-270.4 | Domain&#58; places, My order and moves | done | M2-270.1, M2-270.4.1 | implementer |  |
 | M2-270.4.1 | Domain&#58; places and the order of My order | done | M2-270.1 | implementer |  |
 | M2-270.5 | Data&#58; read a list's sort and its order | ready | M2-270.2.1, M2-270.4 | implementer |  |
-| M2-270.6 | Data&#58; the write shapes of a list's order | ready | M2-270.3 | implementer |  |
+| M2-270.6 | Data&#58; the write shapes of a list's order | in progress | M2-270.3 | implementer | [#1666](https://github.com/bondo/tally/issues/1666) |
 | M2-270.6.1 | Data&#58; choose My order or today's order, also offline | blocked | M2-270.5, M2-270.6 | implementer |  |
 | M2-270.6.2 | Data&#58; move an item, also offline and on two phones | blocked | M2-270.6.1 | implementer |  |
 | M2-270.7 | Data&#58; a deleted list takes its order along, and the export follows it | blocked | M2-270.5 | implementer |  |
@@ -1041,7 +1041,7 @@ flowchart LR
     n6["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
     n7["M2-120.1 Tooling: the ui job reaches the Firebas… (parked)"]:::parked
     n8["M2-270.5 Data: read a list's sort and its order (ready)"]:::ready
-    n9["M2-270.6 Data: the write shapes of a list's ord… (ready)"]:::ready
+    n9["M2-270.6 Data: the write shapes of a list's ord… (in progress)"]:::progress
     n10["M2-270.6.1 Data: choose My order or today's order… (blocked)"]:::blocked
     n11["M2-270.6.2 Data: move an item, also offline and … (blocked)"]:::blocked
     n12["M2-270.7 Data: a deleted list takes its order al… (blocked)"]:::blocked
