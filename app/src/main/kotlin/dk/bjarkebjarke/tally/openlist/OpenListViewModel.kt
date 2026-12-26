@@ -23,6 +23,7 @@ import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.PinnedLists
 import dk.bjarkebjarke.tally.domain.list.Pinning
 import dk.bjarkebjarke.tally.domain.list.Progress
+import dk.bjarkebjarke.tally.domain.list.RefusedStep
 import dk.bjarkebjarke.tally.domain.list.Sharing
 import dk.bjarkebjarke.tally.domain.list.filterItems
 import dk.bjarkebjarke.tally.domain.list.progress
@@ -126,16 +127,24 @@ sealed interface OpenListNotice {
     /** An add or Undo found the list full (L8). */
     data object ListFull : OpenListNotice
 
+    /** It says a name: on the home, a lost list and dropped changes go ahead of it. */
+    sealed interface Named : OpenListNotice
+
     /** [ItemRemoved] on the home, where it says which [item] of which [list] (M2-266). */
     data class ItemRemovedFrom(
         val item: String,
         val list: String,
-    ) : OpenListNotice
+    ) : Named
 
     /** [ListFull] on the home, where it says which [list] (M2-266). */
     data class NamedListFull(
         val list: String,
-    ) : OpenListNotice
+    ) : Named
+
+    /** The server refused my Undo or Redo [step], as someone else changed the item it would delete (M3-26). */
+    data class NotStepped(
+        val step: RefusedStep,
+    ) : Named
 
     /** Changes not answered when the app last ended were refused since (SYNC-02.7): one message, whatever they were. */
     data object ChangesLost : OpenListNotice
