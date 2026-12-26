@@ -2198,6 +2198,15 @@ class ArchiveTest(TwoPlaces):
         self.assertLessEqual(counted, 60)
         self.assertIn(f"{counted} counted lines", out)
 
+    def test_the_row_with_more_bytes_per_line_goes_before_the_longer_row_with_more_bytes(self):
+        # trace: M2-303.1.1.1
+        # M0-02 frees more bytes in all, but over many short lines; the limit has room for one of the two.
+        many_lines = 'notes = """\n' + ("n" * 20 + "\n") * 30 + '"""\n'
+        self.write(done_row("M0-01", notes="n" * 500) + "\n" + done_row("M0-02") + many_lines + "\n")
+        code, _, err = self.run_cli("--max-lines", "85", "archive")
+        self.assertEqual(code, 0, err)
+        self.assertEqual(self.ids("tasks-done/M0.toml"), ["M0-01"])
+
     def test_a_family_that_does_not_fit_is_passed_over_for_a_smaller_one(self):
         # trace: M2-303.1.1.1
         # M0-01's family frees more bytes per line, but has four rows.
