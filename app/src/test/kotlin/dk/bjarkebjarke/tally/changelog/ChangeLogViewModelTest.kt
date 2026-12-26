@@ -17,6 +17,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -67,10 +68,22 @@ class ChangeLogViewModelTest {
     @After
     fun resetDispatcher() = Dispatchers.resetMain()
 
-    private fun test(body: suspend TestScope.() -> Unit) = runTest(dispatcher) { body() }
+    /** A shared list with [lines] changes of the other member. */
+    private fun test(
+        lines: Int = 1,
+        body: suspend TestScope.() -> Unit,
+    ) = runTest(dispatcher) {
+        world.share()
+        repeat(lines) { world.write(world.creator, LoggedWhat.Check(it % 2 == 0), "i$it") }
+        body()
+    }
+
+    /** As the screen collects the state. */
+    private fun TestScope.screen(model: ChangeLogViewModel) = backgroundScope.launch { model.uiState.collect {} }
 
     private fun TestScope.opened(): ChangeLogViewModel {
         val model = ChangeLogViewModel(counted, ConnectivityUpdates { network })
+        screen(model)
         model.open("l1", ZoneOffset.UTC)
         runCurrent()
         return model
@@ -82,18 +95,13 @@ class ChangeLogViewModelTest {
         runCurrent()
     }
 
-    private suspend fun ticks(count: Int) =
-        repeat(count) { world.write(world.creator, LoggedWhat.Check(it % 2 == 0), "i$it") }
-
     private fun ChangeLogViewModel.shown() = uiState.value.shouldBeInstanceOf<ChangeLogUiState.Shown>()
 
     private fun ChangeLogViewModel.lines() = shown().text.rows.filterIsInstance<LogRow.Single>()
 
     @Test
     fun loadsThenShowsTheLines() =
-        test {
-            world.share()
-            ticks(2)
+        test(lines = 2) {
             val model = opened()
             model.lines().size shouldBe 2
             model.shown().offline shouldBe false
@@ -108,10 +116,27 @@ class ChangeLogViewModelTest {
         }
 
     @Test
+    fun theLogStopsFollowingTheNetworkFiveSecondsAfterItsScreenIsGone() =
+        test {
+            val model = ChangeLogViewModel(counted, ConnectivityUpdates { network })
+            val shown = screen(model)
+            model.open("l1", ZoneOffset.UTC)
+            runCurrent()
+            shown.cancel()
+            advanceTimeBy(5_001)
+            network.subscriptionCount.value shouldBe 0
+            online(false)
+            online(true)
+            reads shouldBe 1
+            screen(model)
+            runCurrent()
+            network.subscriptionCount.value shouldBe 1
+            model.lines().size shouldBe 1
+        }
+
+    @Test
     fun offlineWithNothingOnThePhoneLoadsByItselfWhenOnline() =
         test {
-            world.share()
-            ticks(1)
             world.online(me, false)
             network.emit(false)
             val model = opened()
@@ -123,8 +148,6 @@ class ChangeLogViewModelTest {
     @Test
     fun backOnlineReadsTheFirstPageOnceNotOncePerChangeOfTheNetwork() =
         test {
-            world.share()
-            ticks(1)
             val model = opened()
             online(false)
             model.shown().offline shouldBe true
@@ -146,8 +169,7 @@ class ChangeLogViewModelTest {
 
     @Test
     fun anUnsentLineGetsItsTimeWhenSentAndARefusedOneGoes() =
-        test {
-            world.share()
+        test(lines = 0) {
             val sent = world.unsent(me, LoggedWhat.Check(true), "Sent")
             val refused = world.unsent(me, LoggedWhat.Check(false), "Refused")
             val model = opened()
@@ -164,8 +186,6 @@ class ChangeLogViewModelTest {
     @Test
     fun aFirstPageThatCannotBeReadIsTheFullErrorUntilRetryWorks() =
         test {
-            world.share()
-            ticks(1)
             world.failReads(world.creator, true)
             val model = opened()
             model.uiState.value shouldBe ChangeLogUiState.Failed(offline = false, retrying = false)
@@ -185,8 +205,6 @@ class ChangeLogViewModelTest {
     @Test
     fun aFailedReadAfterBeingOfflineKeepsTheUnsentLinesUnderANotice() =
         test {
-            world.share()
-            ticks(1)
             world.unsent(me, LoggedWhat.Check(true), "Unsent")
             val model = opened()
             // Only the network flow: the fake would send the change when its phone is back.
@@ -220,8 +238,7 @@ class ChangeLogViewModelTest {
 
     @Test
     fun aFailedReadOfAnEmptyLogIsNeverShownAsEmpty() =
-        test {
-            world.share()
+        test(lines = 0) {
             val model = opened()
             model.shown().text.rows shouldBe emptyList()
             online(false)
@@ -232,9 +249,7 @@ class ChangeLogViewModelTest {
 
     @Test
     fun showOlderOfflineOrFailedSaysSoAndKeepsTheLines() =
-        test {
-            world.share()
-            ticks(ChangeLog.PAGE + 1)
+        test(lines = ChangeLog.PAGE + 1) {
             val model = opened()
             online(false)
             model.showOlder()
