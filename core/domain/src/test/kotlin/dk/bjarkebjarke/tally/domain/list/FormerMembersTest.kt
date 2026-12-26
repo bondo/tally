@@ -96,6 +96,27 @@ class FormerMembersTest :
             }
         }
 
+        // trace: M2-377 LIST-01.8
+        // Property: the pages and the members read of a list are as above up to the known version, and none past it.
+        test("a list that is read-only for this version has no pages and needs no members") {
+            val versions = Arb.element(null, 0L, ListSchema.KNOWN_VERSION.toLong(), ListSchema.KNOWN_VERSION + 1L, 99L)
+            checkAll(lists, versions, currents, itemLists) { list, version, current, items ->
+                val stored = list.copy(schemaVersion = version)
+                val known = version == null || version <= ListSchema.KNOWN_VERSION
+                FormerMembers.pages(stored, current, items) shouldBe
+                    if (known) FormerMembers.pages(list, current, items) else emptyList()
+                FormerMembers.needsMembers(stored, "cat", items) shouldBe
+                    (known && FormerMembers.needsMembers(list, "cat", items))
+            }
+            val bobs = listOf(item("0", "bob", "bob"))
+            val newer = home.copy(schemaVersion = ListSchema.KNOWN_VERSION + 1L)
+            FormerMembers.pages(newer, setOf("ann"), bobs) shouldBe emptyList()
+            FormerMembers.needsMembers(newer, "ann", bobs) shouldBe false
+            val equal = home.copy(schemaVersion = ListSchema.KNOWN_VERSION.toLong())
+            FormerMembers.pages(equal, setOf("ann"), bobs) shouldBe listOf(listOf(Anonymise("0", true, true)))
+            FormerMembers.needsMembers(equal, "ann", bobs) shouldBe true
+        }
+
         // Property (PLAN 3.3, M2-25.1's read cost): the members are read only when they can change the pages; when not,
         // the caller alone gives the same pages as any member set holding the caller.
         test("the members are needed exactly when a uid on a shared list is neither the creator's nor the caller's") {

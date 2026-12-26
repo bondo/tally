@@ -359,6 +359,62 @@ class ExportViewModelTest {
         viewModel.picked { ByteArrayOutputStream() }
         viewModel.uiState.value shouldBe ExportUiState(message = ExportMessage.Saved)
     }
+
+    // trace: M2-340
+
+    /** M2-340: the cancel stops the read; its late answer asks for no picker and nothing is said. */
+    @Test
+    fun cancellingTheReadSaysNothingAndALateAnswerAsksForNoPicker() {
+        for (answer in listOf(source.answer, ExportRead.Failed)) {
+            val gate = CompletableDeferred<Unit>()
+            source.gate = gate
+            source.answer = answer
+            val viewModel = viewModel()
+            viewModel.choose(ExportFormat.Json)
+            viewModel.cancel()
+            viewModel.uiState.value shouldBe ExportUiState()
+            gate.complete(Unit)
+            viewModel.uiState.value shouldBe ExportUiState()
+        }
+    }
+
+    /** M2-340: the read can end while the Cancel is on its way; then nothing is said and no picker opens. */
+    @Test
+    fun aCancelThatMeetsAFinishedReadStillOpensNoPicker() {
+        for (answer in listOf(source.answer, ExportRead.Failed)) {
+            source.answer = answer
+            val viewModel = viewModel()
+            viewModel.choose(ExportFormat.Json)
+            viewModel.cancel()
+            viewModel.uiState.value shouldBe ExportUiState()
+        }
+    }
+
+    @Test
+    fun aCancelThatMeetsTheOfflineAnswerSaysNothing() {
+        connectivity.online = false
+        val viewModel = viewModel()
+        viewModel.choose(ExportFormat.Json)
+        viewModel.cancel()
+        viewModel.uiState.value shouldBe ExportUiState()
+    }
+
+    /** M2-340: the next export reads anew, and only its own answer counts. */
+    @Test
+    fun afterACancelTheNextExportReadsAgain() {
+        val first = CompletableDeferred<Unit>()
+        source.gate = first
+        val viewModel = viewModel()
+        viewModel.choose(ExportFormat.Json)
+        viewModel.cancel()
+        source.gate = null
+        viewModel.start()
+        viewModel.choose(ExportFormat.Csv)
+        first.complete(Unit)
+        source.reads shouldBe 2
+        viewModel.uiState.value.ready
+            ?.name shouldBe "tally-export.csv"
+    }
 }
 
 /** M2-28: an [ExportViewModel] over an empty server answer, for the Account route's and host's tests. */
