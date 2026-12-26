@@ -36,7 +36,7 @@ private val now = Sentinel.ServerTimestamp
  * Every payload the app writes, as pure builders (M2-76): no Firebase type in a result, so a JVM test can compare the
  * shapes with a fixture (M2-76.3, M2-76.4). [toFirestore] turns a result into what the SDK takes. This object holds the
  * users doc and the member doc's name copy; [HouseholdPayloads] the households';
- * [ListPayloads] and [ItemPayloads] the lists' and items'.
+ * [ListPayloads], [OrderPayloads] and [ItemPayloads] the lists', their orders' and items'.
  */
 internal object UserPayloads {
     fun userName(name: String) = mapOf("name" to name)
@@ -135,6 +135,29 @@ internal object ListPayloads {
     fun sharedWith(householdId: String?) = mapOf("sharedWith" to householdId, "updatedAt" to now)
 
     fun deleting() = mapOf("deleting" to true, "updatedAt" to now)
+
+    /** The order everyone sees (M2.md K7): HAND (My order; the first time with [OrderPayloads.start]) or KIND. */
+    fun sort(sort: String) = mapOf("sort" to sort, "updatedAt" to now)
+}
+
+/** My order of a list, the document `order/hand` (M2.md 9.2). */
+internal object OrderPayloads {
+    /** The start, once, in one batch with [ListPayloads.sort] (K8): [ids] of every item, in today's order. */
+    fun start(ids: List<String>) =
+        mapOf("start" to ids.joinToString(""), "startedAt" to now, "placed" to emptyMap<String, Any?>())
+
+    /**
+     * A move (K10), for an `update()`: the [places] it sets and the entries it takes out, each by its own path, so the
+     * places another phone set stay. No id is in both, as in a `HandMove`.
+     */
+    fun move(
+        places: Map<String, String>,
+        takeOut: Set<String> = emptySet(),
+    ): Map<String, Any?> =
+        places.mapKeys { (id, _) -> placeOf(id) } + takeOut.associate { placeOf(it) to Sentinel.Delete }
+
+    /** The path of [id]'s place, as `update()` reads a key with a dot; an item id has none (the rules check it). */
+    private fun placeOf(id: String) = "placed.$id"
 }
 
 /** A new item as an add or an Undo creates it; [createdAt] is the server's time or the deleted item's own. */
