@@ -99,7 +99,7 @@ class TwoClientSyncTest {
     fun tearDown() {
         scenario?.close()
         scope.cancel()
-        runCatching { runBlocking { sessionA.clear() } }
+        runCatching { runBlocking { sessionA.clear() } }.let {}
         authA.signOut()
         FirebaseAuth.getInstance().signOut()
     }

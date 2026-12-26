@@ -61,7 +61,7 @@ class JoinScreenTest {
 
     private fun colourOf(value: String): Color {
         val layouts = mutableListOf<TextLayoutResult>()
-        text(value).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        text(value).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) shouldBe true }
         return layouts
             .single()
             .layoutInput.style.color

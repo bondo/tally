@@ -231,6 +231,7 @@ class ExportListsTest {
             .uiAutomation
             .executeShellCommand(command)
             .use { descriptor -> java.io.FileInputStream(descriptor.fileDescriptor).readBytes() }
+            .let {}
     }
 
     /** Assertions run no accessibility check; only actions do, so run them on the whole screen. */

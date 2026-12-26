@@ -75,7 +75,7 @@ class LargeTextScrollTest {
     private fun SemanticsNodeInteraction.shouldBeWhole() {
         val node = fetchSemanticsNode()
         val layouts = mutableListOf<TextLayoutResult>()
-        node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts) shouldBe true
         // boundsInRoot is clipped, so a text that is squeezed or partly off screen is shorter than its lines.
         layouts.single().multiParagraph.height shouldBeLessThanOrEqual node.boundsInRoot.height + 1
     }

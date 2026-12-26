@@ -14,6 +14,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import dk.bjarkebjarke.tally.NoOpDeleteActions
 import dk.bjarkebjarke.tally.TallyTheme
+import io.kotest.matchers.shouldBe
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -61,7 +62,10 @@ class DeleteAccountDialogsOverflowTest {
         show(DeleteAccountUiState(step = DeleteAccountStep.TransferFirst))
         compose.onNodeWithTag(MORE_BELOW).assertExists()
         // The one paragraph is taller than what is shown, so scroll by distance: scrolling to the node would not.
-        compose.onNode(hasScrollAction()).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, FAR) }
+        compose
+            .onNode(
+                hasScrollAction(),
+            ).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, FAR) shouldBe true }
         compose.onNodeWithTag(MORE_ABOVE).assertExists()
         compose.onNodeWithTag(MORE_BELOW).assertDoesNotExist()
     }
