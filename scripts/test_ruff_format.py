@@ -1,0 +1,181 @@
+#!/usr/bin/env python3
+"""M2-294.10 (issue 40): every tracked .py file is ruff-formatted, except the two named in EXCEPTIONS, and the check is wired into
+verify.sh and CI. Needs the pinned ruff on PATH: pip install --require-hashes -r scripts/requirements-lint.txt
+Run: python3 -I scripts/test_ruff_format.py"""
+
+import re
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts" / "hooks"))
+import gitenv  # noqa: E402, F401  # justified: imported to drop the git variables a hook exports
+
+# The only files the check leaves out, each with the task that formats it (and then drops its entry). They are named here and not in
+# ruff.toml, so no other tool or setting widens the list.
+EXCEPTIONS = {
+    "scripts/test_check_build_guards.py": "M6-05.1.1.6",
+    "scripts/test_check_pit_config.py": "M6-05.1.1.5",
+}
+COMMAND = "python3 -I scripts/test_ruff_format.py"
+INSTALL = "pip install --require-hashes -r scripts/requirements-lint.txt"
+UNFORMATTED = "x = {  'a':1 }\n"
+FORMATTED = 'x = {"a": 1}\n'
+
+
+def tracked_python(root: Path) -> list[str]:
+    out = subprocess.run(["git", "ls-files", "-z", "--", "*.py"], capture_output=True, text=True, check=True, cwd=root).stdout
+    return [path for path in out.split("\0") if path]
+
+
+def format_problems(root: Path) -> str:
+    """Empty when every tracked .py file of `root` but the EXCEPTIONS is formatted. Files are passed by name, so ruff's default
+    excludes (build, node_modules and others) leave none out."""
+    files = [path for path in tracked_python(root) if path not in EXCEPTIONS]
+    if not files:
+        return "no tracked .py file to check"
+    command = ["ruff", "format", "--config", str(ROOT / "ruff.toml"), "--check", "--no-cache", "--", *files]
+    result = subprocess.run(command, capture_output=True, text=True, cwd=root)
+    return "" if result.returncode == 0 else result.stdout + result.stderr
+
+
+def exception_problems(exceptions: dict[str, str], tracked: list[str]) -> list[str]:
+    """Why a list of exceptions is not the agreed one: exactly the two files, each still tracked."""
+    agreed = {"scripts/test_check_build_guards.py", "scripts/test_check_pit_config.py"}
+    problems = [f"{path} is not an agreed exception" for path in sorted(set(exceptions) - agreed)]
+    problems += [f"{path} is excepted but not tracked" for path in sorted(set(exceptions) - set(tracked))]
+    return problems
+
+
+def job(text: str, name: str) -> str | None:
+    m = re.search(rf"^  {re.escape(name)}:\n(.*?)(?=^  [A-Za-z][\w-]*:\n|\Z)", text, re.S | re.M)
+    return m.group(1) if m else None
+
+
+def run_lines(body: str) -> list[str]:
+    """The commands of the active `run:` lines of a job, in order (a commented-out line does not count)."""
+    return [m.group(1) for m in re.finditer(r"^\s*(?:-\s+)?run:\s+(.*?)\s*$", body, re.M)]
+
+
+def step_problems(body: str) -> list[str]:
+    """Why a job body does not run the format check after the lint-lock install; empty when it is wired."""
+    cmds = run_lines(body)
+    if COMMAND not in cmds:
+        return ["the format check is not run"]
+    if cmds.count(COMMAND) > 1:
+        return ["the format check is run more than once"]
+    if INSTALL not in cmds:
+        return ["the lint-lock install is missing"]
+    problems = []
+    if cmds.index(COMMAND) < cmds.index(INSTALL):
+        problems.append("the format check runs before ruff is installed")
+    step = re.search(rf"^      - name:[^\n]*\n(?:        [^\n]*\n)*?        run: {re.escape(COMMAND)}\n(?:        [^\n]*\n)*", body, re.M)
+    if step is None:
+        problems.append("the format check is not its own step")
+    elif re.search(r"(?m)^\s*(?:if:|continue-on-error)", step.group(0)):
+        problems.append("the format check step is conditional or may fail")
+    return problems
+
+
+class TreeIsFormatted(unittest.TestCase):
+    def test_every_tracked_python_file_is_formatted(self) -> None:
+        self.assertGreater(len(tracked_python(ROOT)), 200)
+        self.assertEqual(format_problems(ROOT), "")
+
+    def test_the_exceptions_are_the_two_agreed_files(self) -> None:
+        self.assertEqual(exception_problems(EXCEPTIONS, tracked_python(ROOT)), [])
+
+    def test_a_third_exception_fails(self) -> None:
+        tracked = tracked_python(ROOT)
+        third = {**EXCEPTIONS, "scripts/tasks.py": "M0-00"}
+        self.assertEqual(exception_problems(third, tracked), ["scripts/tasks.py is not an agreed exception"])
+
+    def test_an_exception_for_a_file_that_is_gone_fails(self) -> None:
+        self.assertEqual(len(exception_problems(EXCEPTIONS, [])), 2)
+
+
+class CheckIsNotVacuous(unittest.TestCase):
+    def setUp(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.repo = Path(tmp.name)
+        subprocess.run(["git", "init", "-q"], cwd=self.repo, check=True)
+
+    def put(self, path: str, text: str, *, track: bool = True) -> None:
+        target = self.repo / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(text, encoding="utf-8")
+        if track:
+            subprocess.run(["git", "add", "-f", "--", path], cwd=self.repo, check=True)
+
+    def test_a_formatted_tree_passes(self) -> None:
+        self.put("scripts/good.py", FORMATTED)
+        self.assertEqual(format_problems(self.repo), "")
+
+    def test_an_unformatted_file_fails_wherever_it_is(self) -> None:
+        for path in ("bad.py", "scripts/bad.py", "scripts/hooks/bad.py", "firebase/tools/bad.py", "build/bad.py", "node_modules/bad.py"):
+            with self.subTest(path=path):
+                self.put(path, UNFORMATTED)
+                self.assertIn(path, format_problems(self.repo))
+                self.put(path, FORMATTED)
+
+    def test_only_the_named_paths_are_left_out(self) -> None:
+        self.put("scripts/good.py", FORMATTED)
+        for path in EXCEPTIONS:
+            self.put(path, UNFORMATTED)
+        self.assertEqual(format_problems(self.repo), "")
+        self.put("other/test_check_pit_config.py", UNFORMATTED)
+        self.assertIn("other/test_check_pit_config.py", format_problems(self.repo))
+
+    def test_an_untracked_file_is_not_checked(self) -> None:
+        self.put("scripts/good.py", FORMATTED)
+        self.put("scratch.py", UNFORMATTED, track=False)
+        self.assertEqual(format_problems(self.repo), "")
+
+    def test_no_file_to_check_fails(self) -> None:
+        self.assertTrue(format_problems(self.repo))
+
+
+class Wiring(unittest.TestCase):
+    GOOD = f"    steps:\n      - uses: actions/checkout@x\n      - name: ruff and mypy\n        run: {INSTALL}\n      - name: format\n        run: {COMMAND}\n"
+
+    def test_ci_runs_the_check_in_the_python_lint_job_after_the_install(self) -> None:
+        body = job((ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"), "python-lint")
+        self.assertIsNotNone(body, "ci.yml needs a python-lint job")
+        self.assertEqual(step_problems(body or ""), [])
+
+    def test_verify_sh_runs_it_even_in_fast_mode(self) -> None:
+        verify = (ROOT / "scripts" / "verify.sh").read_text(encoding="utf-8")
+        self.assertRegex(verify, rf"(?m)^step ruff-format-tests {re.escape(COMMAND)}$")
+
+    def test_wiring_check_accepts_the_good_shape(self) -> None:
+        self.assertEqual(step_problems(self.GOOD), [])
+
+    def test_wiring_check_rejects_a_missing_step(self) -> None:
+        self.assertTrue(step_problems(self.GOOD.replace(COMMAND, "true")))
+
+    def test_wiring_check_rejects_a_commented_out_step(self) -> None:
+        self.assertTrue(step_problems(self.GOOD.replace(f"        run: {COMMAND}", f"        # run: {COMMAND}")))
+
+    def test_wiring_check_rejects_the_step_before_the_install(self) -> None:
+        swapped = f"    steps:\n      - name: format\n        run: {COMMAND}\n      - name: lint\n        run: {INSTALL}\n"
+        self.assertTrue(step_problems(swapped))
+
+    def test_wiring_check_rejects_a_conditional_step(self) -> None:
+        self.assertTrue(step_problems(self.GOOD + "        if: false\n"))
+
+    def test_wiring_check_rejects_continue_on_error(self) -> None:
+        self.assertTrue(step_problems(self.GOOD + "        continue-on-error: true\n"))
+
+    def test_wiring_check_rejects_a_duplicated_step(self) -> None:
+        self.assertTrue(step_problems(self.GOOD + f"      - name: again\n        run: {COMMAND}\n"))
+
+    def test_wiring_check_rejects_a_missing_install(self) -> None:
+        self.assertTrue(step_problems(self.GOOD.replace(INSTALL, "true")))
+
+
+if __name__ == "__main__":
+    unittest.main()
