@@ -366,9 +366,7 @@ class Main(unittest.TestCase):
 
     ARGS = ["--apk", "h.apk", "--proxy-auth-port", "19099", "--proxy-firestore-port", "18080"]
 
-    def run_main(
-        self, argv: list[str], outcome: dict[str, dict[str, Any]] | Exception
-    ) -> tuple[int, str, mock.MagicMock, dict[str, mock.MagicMock]]:
+    def run_main(self, argv: list[str], outcome: dict[str, dict[str, Any]] | Exception) -> tuple[int, str, mock.MagicMock, dict[str, mock.MagicMock]]:
         """(exit code, stderr, the mocks); `outcome` is the result dict measure_frames returns, or the exception it raises."""
         mocks = {}
         with contextlib.ExitStack() as stack:
