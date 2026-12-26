@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -86,6 +87,9 @@ class HouseholdViewModel(
     private var watching: Job? = null
     private var inviteReads = 0
 
+    /** The household listeners run; when they start, they read the invites too. */
+    private var listening = false
+
     /**
      * A create of the user's own is in flight. Its local write shows the new `householdId` before the batch commits,
      * so the listeners start early and the rules refuse them (#724): what they show meanwhile is dropped, and they
@@ -100,7 +104,8 @@ class HouseholdViewModel(
     val visits =
         ScreenVisits {
             state.update { it.copy(message = null, nameError = null, inviteLimitResetsAt = null, shareCode = null) }
-            if (!settling) retryInvites() // a create or join still open reads them when it is done
+            // A create or join still open reads them when it is done, stopped listeners when they start again.
+            if (!settling && listening) retryInvites()
         }
 
     init {
@@ -158,6 +163,8 @@ class HouseholdViewModel(
             viewModelScope.launch {
                 shown.whileShown {
                     coroutineScope {
+                        listening = true
+                        coroutineContext.job.invokeOnCompletion { listening = false }
                         launch {
                             // A new owner changes which invites this user may list and revoke, so they are read again
                             // (M2-316).

@@ -21,7 +21,8 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * Account's "Your name" (AUTH-12, wireframe 43, M1-39.4): the saved name, followed live, and its edit dialog. "Save"
+ * Account's "Your name" (AUTH-12, wireframe 43, M1-39.4): the saved name, followed live while a screen shows it
+ * and for 5 seconds after (M2-343), and its edit dialog. "Save"
  * checks the name as create account does (wireframe 26) and runs [ProfileRepository.rename] only with a connection
  * (SYNC-03); the dialog closes once the rename is done and stays open with a message when it is not. An open
  * dialog and its typed name survive process death in the saved state (#866).

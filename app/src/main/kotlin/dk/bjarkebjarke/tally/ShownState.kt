@@ -13,7 +13,7 @@ private const val STOP_TIMEOUT_MS = 5_000L
  * Runs [listen] while a screen collects this state, and for a short while after, as the lists are listened to
  * (M2-343). The view model's own collectors are not counted as long as they collect another flow than this one.
  */
-suspend fun MutableStateFlow<*>.whileShown(listen: suspend () -> Unit) {
+internal suspend fun MutableStateFlow<*>.whileShown(listen: suspend () -> Unit) {
     val commands: Flow<SharingCommand> = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS).command(subscriptionCount)
     commands.map { it == SharingCommand.START }.collectLatest { if (it) listen() }
 }
