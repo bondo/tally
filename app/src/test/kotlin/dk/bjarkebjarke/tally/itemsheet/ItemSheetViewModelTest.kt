@@ -400,4 +400,109 @@ class ItemSheetViewModelTest {
             m.add() // the guard was reset
             names() shouldBe listOf("Milk", "Bread")
         }
+
+    /** A model whose add answers when [gate] completes, with the add sheet of list l1 open. */
+    private fun heldBack(
+        gate: CompletableDeferred<Unit>,
+        kind: ListKind = ListKind.COLLECTION,
+    ) = ItemSheetViewModel(gated(gate), { NOW_2026 }, SavedStateHandle()).apply { openAdd("l1", kind, emptyList()) }
+
+    private fun ItemSheetViewModel.typed() = state().let { listOf(it.name, it.releaseYear, it.reReleaseYear) }
+
+    private fun ItemSheetViewModel.type(
+        name: String,
+        releaseYear: String,
+        reReleaseYear: String,
+    ) {
+        setName(name)
+        setReleaseYear(releaseYear)
+        setReReleaseYear(reReleaseYear)
+    }
+
+    // trace: M2-338 ITEM-01.8 ITEM-01.10
+    @Test
+    fun aNameTypedWhileTheAddIsOnItsWayIsKeptAndTheRestIsEmptied() =
+        runTest {
+            fake.seed(list(ListKind.COLLECTION))
+            val gate = CompletableDeferred<Unit>()
+            val m = heldBack(gate)
+            m.type("Alien", "1979", "2003")
+            m.setHave(true)
+            m.add()
+            m.setName("Aliens")
+            gate.complete(Unit)
+            names() shouldBe listOf("Alien")
+            m.typed() shouldBe listOf("Aliens", "", "")
+            m.state().have shouldBe false
+            m.state().addedName shouldBe "Alien"
+            m.state().addedCount shouldBe 1
+            m.state().duplicateHint shouldBe false
+        }
+
+    // trace: M2-338 ITEM-01.8 ITEM-01.10
+    @Test
+    fun yearsAndTheHaveBoxChangedWhileTheAddIsOnItsWayAreKept() =
+        runTest {
+            fake.seed(list(ListKind.COLLECTION))
+            val gate = CompletableDeferred<Unit>()
+            val m = heldBack(gate)
+            m.type("Alien", "1979", "2003")
+            m.add()
+            m.setReleaseYear("1986")
+            m.setReReleaseYear("2010")
+            m.setHave(true)
+            gate.complete(Unit)
+            m.typed() shouldBe listOf("", "1986", "2010")
+            m.state().have shouldBe true
+        }
+
+    // trace: M2-338 ITEM-01.8
+    @Test
+    fun anAddThatAnswersLeavesAnotherItemsSheetAsItIs() =
+        runTest {
+            fake.seed(list())
+            val gate = CompletableDeferred<Unit>()
+            val m = heldBack(gate, ListKind.PLAIN)
+            m.setName("Milk")
+            m.add()
+            m.close()
+            m.openEdit("l1", ListKind.PLAIN, item("2", "Bread", have = true), emptyList())
+            val opened = m.state()
+            gate.complete(Unit)
+            names() shouldBe listOf("Milk")
+            m.state() shouldBe opened
+        }
+
+    // trace: M2-338 ITEM-01.8
+    @Test
+    fun anAddThatAnswersLeavesALaterAddSheetAsItIsAlsoWithTheSameText() =
+        runTest {
+            fake.seed(list())
+            val gate = CompletableDeferred<Unit>()
+            val m = heldBack(gate, ListKind.PLAIN)
+            m.setName("Milk")
+            m.add()
+            m.close()
+            m.openAdd("l1", ListKind.PLAIN, emptyList())
+            m.setName("Milk")
+            gate.complete(Unit)
+            m.state().name shouldBe "Milk"
+            m.state().addedName shouldBe null
+            m.state().addedCount shouldBe 0
+        }
+
+    // trace: M2-338 ITEM-01.8
+    @Test
+    fun aFullListAnswerIsNotShownOnALaterSheet() =
+        runTest {
+            fake.seed(list(count = 2_000), List(2_000) { item("i$it", "n$it") })
+            val gate = CompletableDeferred<Unit>()
+            val m = heldBack(gate, ListKind.PLAIN)
+            m.setName("One more")
+            m.add()
+            m.close()
+            m.openAdd("l2", ListKind.PLAIN, emptyList())
+            gate.complete(Unit)
+            m.state().listFull shouldBe false
+        }
 }
