@@ -88,6 +88,13 @@ class Workflow(unittest.TestCase):
         self.flagged(lambda w: w["jobs"]["deploy"]["steps"].remove(step(w, "deploy", c.AUTH)), "steps")
         self.flagged(lambda w: w["jobs"]["test"]["steps"].insert(0, copy.deepcopy(step(w, "deploy", c.AUTH))), "steps")
 
+    # trace: M2-382
+    def test_the_rules_tests_run_on_the_jdk_firebase_tools_asks_for(self):
+        self.assertEqual(c.WITH["actions/setup-java@"]["java-version"], 25)
+        for version in (21, "25\n21", "latest"):
+            with self.subTest(version):
+                self.flagged(lambda w, v=version: step(w, "test", "actions/setup-java@")["with"].update({"java-version": v}), "with")
+
     def test_no_secret_is_read(self):
         w = copy.deepcopy(self.wf)
         self.assertTrue(any("secret" in p for p in c.workflow_problems(w, self.text + "\n# ${{ secrets.GITHUB_TOKEN }}\n")))
