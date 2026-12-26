@@ -15,8 +15,9 @@ import kotlinx.coroutines.flow.update
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * A message the home shows ([OpenListViewModel.homeNotice]); [onOver] once it was shown to its end: one cut off by
- * leaving the home is shown again. Two are equal only when they are the same one, so an equal text is shown again.
+ * A message the home or the Archived screen shows ([OpenListViewModel.homeNotice]); [onOver] once it was shown to its
+ * end: one cut off by leaving the screen is shown again. Two are equal only when they are the same one, so an equal
+ * text is shown again.
  */
 class HomeNotice(
     val notice: OpenListNotice,

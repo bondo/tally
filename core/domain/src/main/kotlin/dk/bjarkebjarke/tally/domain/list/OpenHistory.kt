@@ -34,7 +34,7 @@ class OpenHistory(
     /** Whether Undo and Redo have a step to take: their buttons are on. */
     val offered: StateFlow<StepsOffered> = steps.asStateFlow()
 
-    /** What the next tap waits for: the writes not [settled], and the [denied] ones being checked. */
+    /** What the next tap waits for: the writes not [settled], and the [denied] ones in [StepWaits.checks]. */
     val waits = StepWaits(this)
 
     /** Whether every write noted is [settled]. */

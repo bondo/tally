@@ -9,4 +9,7 @@ internal interface HeldChange {
 
     /** The list was refused for good. */
     fun lost()
+
+    /** The list was deleted here: the change is not sent again and not told of. */
+    fun dropped()
 }

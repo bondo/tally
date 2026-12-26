@@ -145,6 +145,7 @@ fun TallyAppNoOps(
     onDismissTransferFirst: () -> Unit = {},
     onCreateList: () -> Unit = {},
     onListsShowing: (Boolean) -> Unit = {},
+    homeNotice: HomeNotice? = null,
     createList: @Composable (onCreated: (String) -> Unit) -> Unit = {},
     openList: @Composable (id: String, onBack: () -> Unit) -> Unit = { _, _ -> },
 ) = TallyApp(
@@ -168,6 +169,7 @@ fun TallyAppNoOps(
     finishSecondFactor = finishSecondFactor,
     avatarInitial = avatarInitial,
     lists = lists,
+    homeNotice = homeNotice,
     createList = createList,
     openList = openList,
 )
