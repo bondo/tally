@@ -1755,6 +1755,7 @@ Apart, in no slice: 474 done rows without a class, 14 docs-only rows.
 - **PR to merge** [#1598](https://github.com/bondo/tally/issues/1598): M2-304&#58; Lists rows&#58; a dot wraps with the part after it at 200 % font (#769)
 - **PR to merge** [#1615](https://github.com/bondo/tally/issues/1615): M2-307&#58; a script that repeats a pair of emulator tests (part 1 of 2)
 - **PR to merge** [#1626](https://github.com/bondo/tally/issues/1626): M2-325&#58; the owner's updates keep the household's invite count whole (rules)
+- **PR to merge** [#1629](https://github.com/bondo/tally/issues/1629): M2-309&#58; PIT runs as three parts behind the required check &#96;pit&#96; (tooling)
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
