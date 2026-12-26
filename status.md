@@ -10,7 +10,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
 | M2 | Inventory lists | 480/521 (92%) | 41 |
-| M3 | Undo, redo and a log of changes | 38/74 (51%) | 36 |
+| M3 | Undo, redo and a log of changes | 39/75 (52%) | 36 |
 | M4 | Packing lists and trips | 6/29 (20%) | 23 |
 | M5 | Barcode scanning | not planned yet | 0 |
 | M6 | Release | 63/67 (94%) | 4 |
@@ -1152,7 +1152,7 @@ flowchart LR
 
 Undo and redo of my own changes in each list, also after a conflict, and a log of who changed what.
 
-**Progress:** 38/74 done (51%), 36 open.
+**Progress:** 39/75 done (52%), 36 open.
 
 ### Tasks
 
@@ -1191,8 +1191,9 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-11.1 | Domain&#58; the two steps of Undo and Redo through a conflict of an edit | done | M3-11 | implementer |  |
 | M3-11.1.2 | Domain&#58; Undo and Redo taken before the other version was seen, and a later name without an entry | done | M3-11.1 | implementer |  |
 | M3-11.1.1 | Domain&#58; a removal through a conflict | done | M3-11.1.2 | implementer |  |
-| M3-11.1.1.1 | Domain&#58; an other version that an Undo showed only in part, and an Undo or Redo tapped too early | in progress | M3-11.1.1 | implementer | [#1599](https://github.com/bondo/tally/issues/1599) |
-| M3-11.1.3 | Domain&#58; a late Undo and a late Redo through a conflict | blocked | M3-11.1.1.1 | implementer |  |
+| M3-11.1.1.1 | Domain&#58; an other version that an Undo of an edit showed only in part, and an Undo or Redo of one … | done | M3-11.1.1 | implementer |  |
+| M3-11.1.1.2 | Domain&#58; an other version that an Undo of a removal showed only in part | ready | M3-11.1.1.1 | implementer |  |
+| M3-11.1.3 | Domain&#58; a late Undo and a late Redo through a conflict | blocked | M3-11.1.1.2 | implementer |  |
 | M3-11.2 | Domain&#58; the several-phones simulation with undo and redo | blocked | M3-11.1.3 | implementer |  |
 | M3-12 | Data&#58; deleting a list clears its logs within a daily budget, sharing hides the earlier ones | blocked | M3-09 | implementer |  |
 | M3-13 | Data&#58; a person who leaves, is removed or deletes their account is taken out of their changes | blocked | M3-12, M3-O4 | implementer |  |
@@ -1227,7 +1228,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-24.7 | UI&#58; open the log of changes from a list, with a test on two phones | blocked | M3-17.1, M3-19.1, M3-24.4.1, M3-24.5, M3-24.6 | implementer |  |
 | M3-24.8 | Plan&#58; when someone leaves, their changes stay in the log without a name (docs) | done | M3-24 | planner |  |
 | M3-24.9 | Spike, part 3&#58; logs under a random id that one write closes, in the rules block and the script | done | M3-06.1, M3-24.8 | implementer |  |
-| M3-FU | Follow-up burn-down for M3 | blocked | M3-01, M3-02, M3-02.1, M3-03, M3-04, M3-04.1, M3-04.1.1, M3-04.3, M3-04.4, M3-04.2, M3-04.2.1, M3-05, M3-05.1, M3-05.2, M3-06, M3-06.1, M3-07, M3-08, M3-08.1, M3-09, M3-10, M3-11, M3-11.1, M3-11.1.2, M3-11.1.1, M3-11.1.1.1, M3-11.1.3, M3-11.2, M3-12, M3-13, M3-14, M3-14.1, M3-15, M3-15.1, M3-16, M3-17, M3-17.1, M3-18, M3-19, M3-19.1, M3-20, M3-21, M3-22, M3-23, M3-24, M3-24.1, M3-24.2, M3-24.2.1, M3-24.2.2, M3-24.3, M3-24.3.1, M3-24.4, M3-24.4.2, M3-24.4.3, M3-24.4.1, M3-24.5, M3-24.6, M3-24.7, M3-24.8, M3-24.9, M3-25, M3-25.1, M3-25.2 | implementer |  |
+| M3-FU | Follow-up burn-down for M3 | blocked | M3-01, M3-02, M3-02.1, M3-03, M3-04, M3-04.1, M3-04.1.1, M3-04.3, M3-04.4, M3-04.2, M3-04.2.1, M3-05, M3-05.1, M3-05.2, M3-06, M3-06.1, M3-07, M3-08, M3-08.1, M3-09, M3-10, M3-11, M3-11.1, M3-11.1.2, M3-11.1.1, M3-11.1.1.1, M3-11.1.1.2, M3-11.1.3, M3-11.2, M3-12, M3-13, M3-14, M3-14.1, M3-15, M3-15.1, M3-16, M3-17, M3-17.1, M3-18, M3-19, M3-19.1, M3-20, M3-21, M3-22, M3-23, M3-24, M3-24.1, M3-24.2, M3-24.2.1, M3-24.2.2, M3-24.3, M3-24.3.1, M3-24.4, M3-24.4.2, M3-24.4.3, M3-24.4.1, M3-24.5, M3-24.6, M3-24.7, M3-24.8, M3-24.9, M3-25, M3-25.1, M3-25.2 | implementer |  |
 | M3-O10 | Approve the words on the history of a list in the privacy text (M3-14), or say what to change | owner to-do | M3-14 | owner |  |
 | M3-25 | Undo and Redo of a move while the list is open | blocked | M2-270.9, M3-04.2 | implementer |  |
 | M3-25.1 | Rules&#58; a move in the stored history | blocked | M3-25, M3-19 | implementer |  |
@@ -1247,7 +1248,7 @@ flowchart LR
     n5["M3-08.1 Rules 1b: write and read the entries o… (ready)"]:::ready
     n6["M3-09 Rules 2: the logs when a list is share… (blocked)"]:::blocked
     n7["M3-10 Rules 3: the fuzz model covers the his… (blocked)"]:::blocked
-    n8["M3-11.1.1.1 Domain: an other version that an Undo … (in progress)"]:::progress
+    n8["M3-11.1.1.2 Domain: an other version that an Undo … (ready)"]:::ready
     n9["M3-11.1.3 Domain: a late Undo and a late Redo th… (blocked)"]:::blocked
     n10["M3-11.2 Domain: the several-phones simulation… (blocked)"]:::blocked
     n11["M3-12 Data: deleting a list clears its logs … (blocked)"]:::blocked
@@ -1703,7 +1704,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 104 | 29 |
+| Class A | 104 | 30 |
 | Class B | 79 | 14 |
 | Class C | 89 | 117 |
 
@@ -1742,8 +1743,8 @@ Apart, in no slice: 474 done rows without a class, 14 docs-only rows.
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
-- **PR to merge** [#1599](https://github.com/bondo/tally/issues/1599): M3-11.1.1.1&#58; an other version that an Undo of an edit showed only in part
 - **PR to merge** [#1621](https://github.com/bondo/tally/issues/1621): M2-312&#58; Household&#58; errors in sight, full dialogs at 200 % text, and invites that can be told apart
+- **PR to merge** [#1633](https://github.com/bondo/tally/issues/1633): M2-270.3&#58; the rules fuzz knows a list's order; older write shapes pass on a list in My order
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
