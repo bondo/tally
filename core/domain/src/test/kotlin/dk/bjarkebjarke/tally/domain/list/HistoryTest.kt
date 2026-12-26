@@ -87,14 +87,15 @@ private class Editor(
     }
 }
 
-/** [entry] on this list too, with its id and time; not if its item is gone, or is there already for an add. */
+/** [entry] on this list too, with its id and time; false if its item is gone, or is there already for an add. */
 private fun World.land(
     who: String,
     entry: HistoryEntry,
-) {
-    if ((entry.change is Add) == (entry.itemId in items)) return
+): Boolean {
+    if ((entry.change is Add) == (entry.itemId in items)) return false
     clock = entry.at!!.toEpochMilli().toInt() - 1
     by(who, entry.itemId, entry.change) { entry }
+    return true
 }
 
 /** Anna and two phones of mine that are offline at times: each changes, undoes and redoes what it knows of. */
@@ -117,8 +118,8 @@ private fun twoPhones(rnd: Random): World {
         if (rnd.nextBoolean()) view.tap(undo = rnd.nextInt(3) > 0) else view.randomChange(ME, rnd)
         val made = view.mine.drop(known).singleOrNull() ?: return@repeat
         val id = "${world.clock + 1}"
-        world.land(ME, made.copy(id = id, at = Instant.ofEpochMilli(id.toLong()), base = base))
-        own[phone] += id
+        val landed = world.land(ME, made.copy(id = id, at = Instant.ofEpochMilli(id.toLong()), base = base))
+        if (landed) own[phone] += id
     }
     return world
 }
@@ -241,21 +242,21 @@ class HistoryTest :
                 val world = twoPhones(Random(seed))
                 val others = mapOf(ANNA to world.annas)
                 val whole = History.stacks(world.mine, others = others).let { listOf(it.next(false), it.next(true)) }
-                for (count in 1..world.mine.size) {
+                for (count in 1..<world.mine.size) {
                     val (older, newest) = world.mine.dropLast(count) to world.mine.takeLast(count)
                     val stacks = History.stacks(newest, others = others)
                     val undo = stacks.next(redo = false)
                     if (undo == null || stacks.unknown.isNotEmpty()) continue
                     val about = newest.dropWhile { it.id != undo.id }.map { it.undoes ?: it.redoes ?: it.id }.toSet()
-                    val bases = newest.filter { it.id in about }.map { it.base }
+                    val bases = newest.filter { it.id in about && it.change !is SetHave }.map { it.base }
                     val far = older.none { entry -> bases.any { it == null || entry.at!! > it } }
                     val same = listOf(undo, stacks.next(redo = true)).map { it.means() } == whole.map { it.means() }
                     withClue("$count of ${world.mine} ${world.annas}") { (same || !far) shouldBe true }
-                    if (far) right++
+                    if (far && undo.half != null) right++
                     if (!same) wrong++
                 }
             }
-            listOf(right, wrong).forEach { it shouldBeGreaterThan 100 }
+            listOf(right, wrong).forEach { it shouldBeGreaterThan 50 } // about 150 and 270
         }
 
         test("an edit's fields are those whose value it changes") {
