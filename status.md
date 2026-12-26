@@ -10,7 +10,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
 | M2 | Inventory lists | 491/536 (91%) | 45 |
-| M3 | Undo, redo and a log of changes | 39/79 (49%) | 40 |
+| M3 | Undo, redo and a log of changes | 40/80 (50%) | 40 |
 | M4 | Packing lists and trips | 6/29 (20%) | 23 |
 | M5 | Barcode scanning | not planned yet | 0 |
 | M6 | Release | 64/68 (94%) | 4 |
@@ -1171,7 +1171,7 @@ flowchart LR
 
 Undo and redo of my own changes in each list, also after a conflict, and a log of who changed what.
 
-**Progress:** 39/79 done (49%), 40 open.
+**Progress:** 40/80 done (50%), 40 open.
 
 ### Tasks
 
@@ -1238,9 +1238,10 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-24.2.2 | Domain&#58; the log of changes a page at a time | done | M3-24.2.1 | implementer |  |
 | M3-24.3 | Domain&#58; the lines of the log&#58; kinds, days, where it starts | done | M3-24.2.2, M3-O9 | implementer |  |
 | M3-24.3.1 | Domain&#58; the lines of the log&#58; many checks in a row | done | M3-24.3 | implementer |  |
-| M3-24.4 | Domain and fake&#58; the port of the log of changes, with its contract tests | in progress | M3-24.3.1, M3-24.4.2 | implementer | [#1657](https://github.com/bondo/tally/issues/1657) |
+| M3-24.4 | Domain and fake&#58; the port of the log of changes, with its contract tests | done | M3-24.3.1, M3-24.4.2 | implementer |  |
 | M3-24.4.2 | Domain and data&#58; a household member comes with their joinedAt | done | M3-24.2 | implementer |  |
-| M3-24.4.3 | Domain and fake&#58; the log of changes a page at a time, offline and when a read fails | blocked | M3-24.4 | implementer |  |
+| M3-24.4.4 | Domain and fake&#58; the log of changes after a stop, a leave and a come-back | ready | M3-24.4 | implementer |  |
+| M3-24.4.3 | Domain and fake&#58; the log of changes a page at a time, offline and when a read fails | blocked | M3-24.4.4 | implementer |  |
 | M3-24.4.1 | Data&#58; read the log of changes from Firestore | blocked | M3-16, M3-24.4.3 | implementer |  |
 | M3-24.5 | UI&#58; the screen of the log of changes | blocked | M3-24.4.3, M3-O9 | implementer |  |
 | M3-24.6 | UI&#58; the Lists screen stops listening while a list is open | done | M3-24 | implementer |  |
@@ -1251,7 +1252,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-27 | Domain&#58; how much of my own log the next Undo needs (KDoc and tests) | in progress | none | implementer | [#1672](https://github.com/bondo/tally/issues/1672) |
 | M3-28 | One tap on Undo or Redo passes over all changes with nothing left to take back, with one message | blocked | M3-05.2, M3-26, M3-O13 | implementer |  |
 | M3-O13 | Approve the message for the changes that one tap on Undo or Redo skips (en, da), or say what to c… | owner to-do | none | owner |  |
-| M3-FU | Follow-up burn-down for M3 | blocked | M3-01, M3-02, M3-02.1, M3-03, M3-04, M3-04.1, M3-04.1.1, M3-04.3, M3-04.4, M3-04.2, M3-04.2.1, M3-05, M3-05.1, M3-05.2, M3-06, M3-06.1, M3-07, M3-08, M3-08.1, M3-09, M3-10, M3-11, M3-11.1, M3-11.1.2, M3-11.1.1, M3-11.1.1.1, M3-11.1.1.2, M3-11.1.3, M3-11.2, M3-12, M3-13, M3-14, M3-14.1, M3-15, M3-15.1, M3-16, M3-17, M3-17.1, M3-18, M3-19, M3-19.1, M3-20, M3-21, M3-22, M3-23, M3-24, M3-24.1, M3-24.2, M3-24.2.1, M3-24.2.2, M3-24.3, M3-24.3.1, M3-24.4, M3-24.4.2, M3-24.4.3, M3-24.4.1, M3-24.5, M3-24.6, M3-24.7, M3-24.8, M3-24.9, M3-26, M3-27, M3-28, M3-25, M3-25.1, M3-25.2 | implementer |  |
+| M3-FU | Follow-up burn-down for M3 | blocked | M3-01, M3-02, M3-02.1, M3-03, M3-04, M3-04.1, M3-04.1.1, M3-04.3, M3-04.4, M3-04.2, M3-04.2.1, M3-05, M3-05.1, M3-05.2, M3-06, M3-06.1, M3-07, M3-08, M3-08.1, M3-09, M3-10, M3-11, M3-11.1, M3-11.1.2, M3-11.1.1, M3-11.1.1.1, M3-11.1.1.2, M3-11.1.3, M3-11.2, M3-12, M3-13, M3-14, M3-14.1, M3-15, M3-15.1, M3-16, M3-17, M3-17.1, M3-18, M3-19, M3-19.1, M3-20, M3-21, M3-22, M3-23, M3-24, M3-24.1, M3-24.2, M3-24.2.1, M3-24.2.2, M3-24.3, M3-24.3.1, M3-24.4, M3-24.4.2, M3-24.4.4, M3-24.4.3, M3-24.4.1, M3-24.5, M3-24.6, M3-24.7, M3-24.8, M3-24.9, M3-26, M3-27, M3-28, M3-25, M3-25.1, M3-25.2 | implementer |  |
 | M3-O10 | Approve the words on the history of a list in the privacy text (M3-14), or say what to change | owner to-do | M3-14 | owner |  |
 | M3-25 | Undo and Redo of a move while the list is open | blocked | M2-270.9, M3-04.2 | implementer |  |
 | M3-25.1 | Rules&#58; a move in the stored history | blocked | M3-25, M3-19 | implementer |  |
@@ -1289,7 +1290,7 @@ flowchart LR
     n23["M3-21 R12 screens vs wireframes for M3 (is… (blocked)"]:::blocked
     n24["M3-22 R8 milestone quality review for M3 (… (blocked)"]:::blocked
     n25["M3-23 A monthly look at the stored size (doc… (blocked)"]:::blocked
-    n26["M3-24.4 Domain and fake: the port of the log o… (in progress)"]:::progress
+    n26["M3-24.4.4 Domain and fake: the log of changes af… (ready)"]:::ready
     n27["M3-24.4.3 Domain and fake: the log of changes a … (blocked)"]:::blocked
     n28["M3-24.4.1 Data: read the log of changes from Fir… (blocked)"]:::blocked
     n29["M3-24.5 UI: the screen of the log of changes (blocked)"]:::blocked
@@ -1741,7 +1742,7 @@ flowchart LR
 | Class | Covered | Not covered |
 |---|---|---|
 | Class A | 107 | 31 |
-| Class B | 81 | 14 |
+| Class B | 82 | 14 |
 | Class C | 89 | 122 |
 
 Apart, in no slice: 474 done rows without a class, 14 docs-only rows.

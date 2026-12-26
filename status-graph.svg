@@ -92,10 +92,10 @@
 <path d="M1786 1243 H1791 V1274 H1801" class="edge s1" data-from="M3-21" data-to="M3-22" marker-end="url(#ah1)"/>
 <path d="M1946 1278 H1959" class="edge s4" data-from="M3-22" data-to="M3-FU" marker-end="url(#ah4)"/>
 <path d="M1147 1347 H1151 V1326 H1792 V1286 H1801" class="edge s2" data-from="M3-23" data-to="M3-22" marker-end="url(#ah2)"/>
-<path d="M178 1202 H195" class="edge s1" data-from="M3-24.4" data-to="M3-24.4.3" marker-end="url(#ah1)"/>
 <path d="M1306 1243 H1310 V1258 H1469 V1240 H1481" class="edge s5" data-from="M3-24.4.1" data-to="M3-24.7" marker-end="url(#ah5)"/>
 <path d="M340 1203 H345 V1218 H1151 V1238 H1161" class="edge s3" data-from="M3-24.4.3" data-to="M3-24.4.1" marker-end="url(#ah3)"/>
 <path d="M340 1202 H357" class="edge s3" data-from="M3-24.4.3" data-to="M3-24.5" marker-end="url(#ah3)"/>
+<path d="M178 1202 H195" class="edge s1" data-from="M3-24.4.4" data-to="M3-24.4.3" marker-end="url(#ah1)"/>
 <path d="M502 1203 H506 V1222 H1469 V1236 H1481" class="edge s4" data-from="M3-24.5" data-to="M3-24.7" marker-end="url(#ah4)"/>
 <path d="M1626 1242 H1641" class="edge s3" data-from="M3-24.7" data-to="M3-21" marker-end="url(#ah3)"/>
 <path d="M1626 1243 H1630 V1274 H1641" class="edge s3" data-from="M3-24.7" data-to="M3-O7" marker-end="url(#ah3)"/>
@@ -149,7 +149,7 @@
 <path d="M2104 1529 H2109 V1490 H2118" class="edge s2 crit" data-from="M4-18" data-to="M4-FU" marker-end="url(#ac2)"/>
 <text x="34" y="140" class="fg h">M1 Accounts and households: 353/355 done, 2 open</text>
 <text x="34" y="242" class="fg h">M2 Inventory lists: 491/536 done, 45 open</text>
-<text x="34" y="1112" class="fg h">M3 Undo, redo and a log of changes: 39/79 done, 40 open</text>
+<text x="34" y="1112" class="fg h">M3 Undo, redo and a log of changes: 40/80 done, 40 open</text>
 <text x="34" y="1394" class="fg h">M4 Packing lists and trips: 6/29 done, 23 open</text>
 <text x="34" y="1604" class="fg h">M6 Release: 64/68 done, 4 open</text>
 <text x="34" y="1736" class="fg h">MO Owner backlog: 21/36 done, 15 open</text>
@@ -226,7 +226,7 @@
 <g data-id="M3-21" data-state="blocked"><title>M3-21: R12 screens vs wireframes for M3 (issue 65 review catalogue) (blocked)</title><rect x="1642" y="1230" width="144" height="24" rx="4" class="nd-blocked"/><rect x="1648" y="1238" width="8" height="8" class="warn mk-blocked"/><text x="1662" y="1247" class="fg n">M3-21</text></g>
 <g data-id="M3-22" data-state="blocked"><title>M3-22: R8 milestone quality review for M3 (issue 65 review catalogue) (blocked)</title><rect x="1802" y="1266" width="144" height="24" rx="4" class="nd-blocked"/><rect x="1808" y="1274" width="8" height="8" class="warn mk-blocked"/><text x="1822" y="1283" class="fg n">M3-22</text></g>
 <g data-id="M3-23" data-state="blocked"><title>M3-23: A monthly look at the stored size (docs) (blocked)</title><rect x="1003" y="1334" width="144" height="24" rx="4" class="nd-blocked"/><rect x="1009" y="1342" width="8" height="8" class="warn mk-blocked"/><text x="1023" y="1351" class="fg n">M3-23</text></g>
-<g data-id="M3-24.4" data-state="review"><title>M3-24.4: Domain and fake: the port of the log of changes, with its contract tests (in progress)</title><rect x="34" y="1190" width="144" height="24" rx="4" class="nd-review"/><polygon points="39,1206 49,1206 44,1197" class="info mk-progress"/><text x="54" y="1207" class="fg n">M3-24.4</text></g>
+<g data-id="M3-24.4.4" data-state="ready"><title>M3-24.4.4: Domain and fake: the log of changes after a stop, a leave and a come-back (ready)</title><rect x="34" y="1190" width="144" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="1202" r="4.5" class="ok mk-ready"/><text x="54" y="1207" class="fg n">M3-24.4.4</text></g>
 <g data-id="M3-24.4.3" data-state="blocked"><title>M3-24.4.3: Domain and fake: the log of changes a page at a time, offline and when a read fails (blocked)</title><rect x="196" y="1190" width="144" height="24" rx="4" class="nd-blocked"/><rect x="202" y="1198" width="8" height="8" class="warn mk-blocked"/><text x="216" y="1207" class="fg n">M3-24.4.3</text></g>
 <g data-id="M3-24.4.1" data-state="blocked"><title>M3-24.4.1: Data: read the log of changes from Firestore (blocked)</title><rect x="1162" y="1230" width="144" height="24" rx="4" class="nd-blocked"/><rect x="1168" y="1238" width="8" height="8" class="warn mk-blocked"/><text x="1182" y="1247" class="fg n">M3-24.4.1</text></g>
 <g data-id="M3-24.5" data-state="blocked"><title>M3-24.5: UI: the screen of the log of changes (blocked)</title><rect x="358" y="1190" width="144" height="24" rx="4" class="nd-blocked"/><rect x="364" y="1198" width="8" height="8" class="warn mk-blocked"/><text x="378" y="1207" class="fg n">M3-24.5</text></g>
