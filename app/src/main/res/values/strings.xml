@@ -425,6 +425,11 @@
     <string name="open_list_item_gone">This item was removed</string>
     <!-- On the Lists screen, which shows neither: %1$s and %2$s are the names (M2-266). -->
     <string name="home_item_removed_from">“<xliff:g id="item_name" example="Milk">%1$s</xliff:g>” was removed from <xliff:g id="list_name" example="Groceries">%2$s</xliff:g></string>
+    <!-- After three removed items were named (M2-370): %1$d is how many more, %2$s the name of the list. -->
+    <plurals name="home_more_items_removed">
+        <item quantity="one"><xliff:g id="item_count" example="1">%1$d</xliff:g> more item was removed from <xliff:g id="list_name" example="Groceries">%2$s</xliff:g></item>
+        <item quantity="other"><xliff:g id="item_count" example="12">%1$d</xliff:g> more items were removed from <xliff:g id="list_name" example="Groceries">%2$s</xliff:g></item>
+    </plurals>
     <string name="home_list_full"><xliff:g id="list_name" example="Groceries">%1$s</xliff:g> is full</string>
     <string name="open_list_gone">This list is no longer available</string>
     <string name="open_list_changes_lost">Some changes could not be saved</string>

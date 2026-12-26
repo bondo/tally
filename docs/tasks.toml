@@ -7493,6 +7493,17 @@ risk_class = "B"
 depends_on = ["M2-360"]
 notes = "Part 2 of M2-360. When the end of a flow test times out again, its message names the step, the connections in SYN_SENT and the busy Firestore and gRPC threads. Find from them why the connect is not answered, reproduce it test-first and fix it: not a longer wait, a retry or a caught error"
 
+[[task]]
+id = "M2-370"
+title = "The Lists screen names three removed items of a list and counts the rest (#1494)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-266"]
+notes = "Follow-up #1494 (R1-02 of PR #1489); wording by owner decision 8087343121 on #1589. Of the items removed elsewhere the first three of a list are named as before, then one message per list counts the rest; a lost list and dropped changes do not wait behind them"
+
 # slot 1
 
 [[task]]
