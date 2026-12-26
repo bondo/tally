@@ -148,7 +148,7 @@ internal object OrderPayloads {
 
     /**
      * A move (K10), for an `update()`: the [places] it sets and the entries it takes out, each by its own path, so the
-     * places another phone set stay.
+     * places another phone set stay. No id is in both, as in a `HandMove`.
      */
     fun move(
         places: Map<String, String>,

@@ -352,6 +352,7 @@ const NAMED = [
 const MOVES = ["order.move", "order.move.several", "order.move.takeOut", "order.move.back"];
 const ORDERS = ["order.start", "list.sort", ...MOVES];
 const FULL = Array.from({ length: 2000 }, (_x, i) => `full${String(i).padStart(16, "0")}`);
+const PLACES_3999 = Array.from({ length: 3999 }, (_x, i) => `gone${String(i).padStart(16, "0")}`);
 const CLEANED = { [P.home]: TOMB, [`households/${HOME}/members/${BOB}`]: null };
 export const FORMS: Form[] = [
     {
@@ -783,6 +784,11 @@ export const FORMS: Form[] = [
         name: "to places of 50 characters, the longest",
         groups: ["order.move"],
         values: { "order.move": { "placed.{itemId}": "z".repeat(50) } },
+    },
+    {
+        name: "as the last of 4,000 places",
+        groups: ["order.move"],
+        world: { [P.order]: { placed: Object.fromEntries(PLACES_3999.map((id) => [id, "V"])) } },
     },
     {
         name: "onto 499 archived lists, the last the limit allows",

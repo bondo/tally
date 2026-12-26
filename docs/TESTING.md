@@ -238,7 +238,7 @@ name, count or year at its limit), each an allowed row too (M2-150, M2-182); a n
 `firebase/test/compat/floor.json` (`shapeSet` and `versionCode`, null until the owner records the first Play build that wrote the shape set, row MO-O21). A floor lower than main's, or a raise of the
 shape set that keeps main's version code, is refused by a test that reads main's file (locally; in CI from M2-77.1). The app's current writes must equal the newest fixture, so a shape change without a new fixture fails (M2-76).
 The write shapes are built by `core/data/src/main/kotlin/dk/bjarkebjarke/tally/data/shape/Payloads.kt` and listed in
-`WriteShapes`, which so far covers the users, household create, join and leave, and invite writes (the rest follow in M2-76.5 and M2-76.6, which also adds the scan that no payload is built at a call site). A shape change in what it covers makes `:core:data:testDebugUnitTest` fail naming the write and the field; the change then ships a new
+`WriteShapes` (a scan, `InlinePayloadTest`, checks that no payload is built at a call site). A shape change in what it covers makes `:core:data:testDebugUnitTest` fail naming the write and the field; the change then ships a new
 fixture, `TALLY_WRITE_FIXTURE=compat-2 ./gradlew :core:data:testDebugUnitTest --rerun` (it writes the next compat-N file in `firebase/test/compat` from the builders), and keeps
 `compat-1.json` as it was. The path templates in `WriteShapes` are listed by hand, not read from the call sites. A field name with a dot, such as
 `placed.{itemId}`, is a path of an `update()`: only that place changes (M2-270.6).

@@ -307,7 +307,9 @@ test(
             ["hasOnly(['placed']) &&", "hasOnly(['placed']) && false &&", MOVES],
         ] as const) {
             expect(h.RULES.split(needle)).toHaveLength(2);
-            const failures = await c.runCompat(h.RULES.replace(needle, off), sets, { only });
+            const failures = await c.runCompat(h.RULES.replace(needle, off), sets, {
+                only: [...groups],
+            });
             const rows = sets
                 .flatMap((s) => c.groups(s))
                 .filter((g) => groups.some((x) => x === g.key))
@@ -999,6 +1001,13 @@ const NARROWED: [string, string, string, string, string[]][] = [
         "to 49",
         "'[0-9A-Za-z]{0,49}[1-9A-Za-z](,",
         "'[0-9A-Za-z]{0,48}[1-9A-Za-z](,",
+        ["order.move"],
+    ],
+    [
+        "as the last of 4,000 places",
+        "to 3,999 places",
+        "placed.size() <= 4000",
+        "placed.size() <= 3999",
         ["order.move"],
     ],
 ];
