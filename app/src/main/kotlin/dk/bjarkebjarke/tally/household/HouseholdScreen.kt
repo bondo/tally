@@ -69,6 +69,7 @@ import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.NameError
 import dk.bjarkebjarke.tally.domain.household.HouseholdMember
 import dk.bjarkebjarke.tally.domain.household.HouseholdState
+import dk.bjarkebjarke.tally.rememberOneLineField
 import dk.bjarkebjarke.tally.submitOnDone
 
 const val CREATE_HOUSEHOLD_BUTTON_TAG = "create_household_button"
@@ -190,9 +191,10 @@ private fun CreateForm(
             textAlign = TextAlign.Center,
         )
         val nameError = state.nameError?.let { stringResource(it.text()) }
+        val field = rememberOneLineField(state.newName, actions.onName)
         OutlinedTextField(
-            state.newName,
-            actions.onName,
+            field.value,
+            field.onValueChange,
             // TalkBack reads this error in place of Material's general "Invalid input".
             Modifier.fillMaxWidth().semantics { if (nameError != null) error(nameError) },
             label = { Text(stringResource(R.string.household_name_label)) },
