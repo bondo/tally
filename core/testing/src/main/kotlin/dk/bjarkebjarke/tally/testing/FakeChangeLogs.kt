@@ -84,17 +84,11 @@ class FakeChangeLogs(
         val id = clock.id()
         server.add(uid, LogEntry(id, null, what, itemName, null))
         return object : ChangeLogWorld.Unsent {
-            override suspend fun send() {
-                online(uid, true)
-                server.update { state ->
-                    val (sent, others) = state.written.partition { it.entry.id == id }
-                    state.copy(written = others + sent.map { it.copy(entry = it.entry.copy(at = clock.now())) })
-                }
-            }
+            override suspend fun send() = online(uid, true)
 
             override suspend fun refuse() {
-                online(uid, true)
                 server.update { state -> state.copy(written = state.written.filter { it.entry.id != id }) }
+                online(uid, true)
             }
         }
     }
@@ -103,7 +97,16 @@ class FakeChangeLogs(
         uid: String,
         online: Boolean,
     ) {
-        if (online) offline -= uid else offline.getOrPut(uid) { server.value }
+        if (!online) {
+            offline.getOrPut(uid) { server.value }
+            return
+        }
+        offline -= uid
+        // The phone sends what it holds, which gets its time on the server.
+        server.update { state ->
+            val (unsent, sent) = state.written.partition { it.uid == uid && it.entry.at == null }
+            state.copy(written = sent + unsent.map { it.copy(entry = it.entry.copy(at = clock.now())) })
+        }
     }
 
     override suspend fun failReads(
