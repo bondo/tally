@@ -293,8 +293,16 @@ class MainActivity : ComponentActivity() {
             signInModel.screenLeft()
             emailSignInModel.screenLeft()
             createAccountModel.screenLeft()
+            resetPasswordModel.screenLeft()
         }
         SignInFlow(
+            carryEmail = { toReset ->
+                if (toReset) {
+                    resetPasswordModel.carried(emailSignInModel.uiState.value.email)
+                } else {
+                    emailSignInModel.carried(resetPasswordModel.uiState.value.email)
+                }
+            },
             signIn = { onEmail -> SignInRoute(signInModel, onEmail) },
             emailSignIn = { onBack, onCreate, onForgot ->
                 EmailSignInRoute(
