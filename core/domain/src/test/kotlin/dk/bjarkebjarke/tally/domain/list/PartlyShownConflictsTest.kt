@@ -301,9 +301,9 @@ class PartlyShownConflictsTest :
             ),
             TapCase(
                 "H5: my other phone's name that still stands is shown, also after I undid a later change of mine",
-                "Anna Milk>Soy; 1 Milk>Rye; 2 Soy>-; 2 ->Soy U4; 2 Soy>Mine",
-                "Soy, Rye, Soy, Milk",
-                "Mine",
+                "Anna Milk>Soy; 1 Milk>Rye/1985; 2 Soy>-; 2 ->Soy U4; 2 Soy>Mine/1985",
+                "Soy, Rye/1985, Soy/1985, Milk",
+                "Mine/1985",
             ),
         ).forEach { case ->
             test(case.name) {
@@ -358,6 +358,28 @@ class PartlyShownConflictsTest :
         test("H2: two phones undo the removal, she renames it in between: Redo says once that it was changed") {
             val world = World().play("Anna Milk>Soy; 1 Milk>-; 1 ->Milk U3; Anna Milk>Rye; 3 ->Soy U3 Other")
             world.all(undo = false) shouldBe listOf("${StepPlan.ChangedSince}")
+        }
+
+        test("H4: my other phone's name is undone after she had written the same herself: hers is still shown") {
+            val hers = "Anna Milk>Oat; 2 Oat>Rye; Anna Rye>Soy; Anna Soy>Rye"
+            World().play("$hers; 1 Milk>-; 1 ->Milk U6; 3 Rye>Oat U3").all() shouldBe listOf("Rye")
+        }
+
+        // That Rye comes back, though it was undone, is for M3-11.1.3.
+        test("H5: I undo my first rename and the removal: my other phone's second rename is still shown") {
+            val world = World().play("1 Milk>Rye; 2 Rye>Mine; 2 Rye>-; 2 ->Rye U4; 2 Rye>Milk U2")
+            world.all() shouldBe listOf("Mine", "Rye")
+            world.all(undo = false).last() shouldBe "(removed)"
+            world.all().last() shouldBe "Rye"
+        }
+
+        test("H5: a Redo of the removal after one of her tick alone: her name is again shown first, then her tick") {
+            val taps = "6 Oat>Oat+ U4 Other; 7 Oat+>Oat R4 Other; 7 Oat+>- R4 Other; 1 ->Milk U4"
+            val world = World().play("$TICKED; 1 ->Milk U4; 5 Milk>Oat U4 Other; $taps")
+            world.tap()
+            world.text() shouldBe "Oat"
+            world.tap()
+            world.text() shouldBe "Oat+"
         }
 
         test("H5: the tick of her version was shown, not her name: an Undo after a Redo of that takes the Redo back") {

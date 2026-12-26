@@ -109,9 +109,9 @@ internal class StackFold(
             conflict.undone(tap)
         } else if (conflict.redone(entry, logs.getValue(entry.itemId).takeWhile { it.second != entry })) {
             val only = entry.part().takeIf { entry.half != null && it != Part.Before && !conflict.gone }
-            val parts = undoable.filterKeys { it.id == id && (only == null || it.part == only) }
-            undoable -= parts.keys
-            undoable += parts
+            for (key in conflict.parts.filter { only == null || it == only }.map { Key(id, it) }) {
+                undoable.remove(key)?.let { undoable[key] = it }
+            }
         }
         val undos = conflict.undos.associate { Key(id, undo = it.step.last.id) to it.step }
         redoable -= redoable.keys.filter { it.id == id && it !in undos }.toSet()
@@ -354,12 +354,14 @@ private class Conflict(
         }
     }
 
-    /** My Undo of [other] made [change]: what that had put there before this removal is not to be shown any more. */
+    /** My Undo of [other] made [change]: what is shown of [other], from before this removal, is not any more. */
     fun tookBack(
         other: HistoryEntry,
         change: HistoryChange,
     ) {
-        if (edit == null && other in before) shows -= change.written().intersect(side.mine)
+        val its = side.item.after(other.change)
+        if (edit != null || other !in before) return
+        shows -= change.written().filter { it in side.mine && its[it] == side.item[it] }.toSet()
     }
 
     /** Someone wrote [fields] after the other version, null for the check: that is not to be shown any more. */
