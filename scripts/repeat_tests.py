@@ -161,6 +161,7 @@ def loop(config: Config, adb: Adb, out: Path, clock: Callable[[], float] = time.
         except subprocess.TimeoutExpired:
             return Outcome(passed, "adb did not answer the clearing of the log", broken=True)
         broken = False
+        captures = _capture(out, passed + 1)
         try:
             output = adb(command, RUN_S)[1]
             text = output.decode(errors="replace")
@@ -170,6 +171,7 @@ def loop(config: Config, adb: Adb, out: Path, clock: Callable[[], float] = time.
                 problem = f"am instrument did not run: {text.strip()[-200:]!r}"
         except subprocess.TimeoutExpired as e:
             output, problem = e.output or b"", f"the run did not end within {RUN_S} s"
+        _end_capture(captures, adb, out, passed + 1)
         if problem:
             broken = broken or _device_gone(adb)
             _evidence(adb, out, output)
@@ -177,6 +179,35 @@ def loop(config: Config, adb: Adb, out: Path, clock: Callable[[], float] = time.
         passed += 1
         print(f"repeat {passed} of {config.repeats} passed", flush=True)
     return Outcome(passed, None)
+
+
+# TEMPORARY (M2-360.2), reverted before review: SYN, FIN and RST of each repeat, in the guest and on the runner's loopback.
+GUEST_PCAP = "/data/local/tmp/guest.pcap"
+
+
+def _capture(out: Path, n: int) -> list[subprocess.Popen]:
+    if os.environ.get("GITHUB_ACTIONS") != "true":
+        return []
+    out.mkdir(parents=True, exist_ok=True)
+    filt = "(tcp port 8080 or tcp port 9099) and tcp[tcpflags] & (tcp-syn|tcp-fin|tcp-rst) != 0"
+    guest = ["adb", "shell", f"tcpdump -i any -nn -s 96 -U -w {GUEST_PCAP} '{filt}'"]
+    host = ["sudo", "timeout", "-s", "INT", str(RUN_S), "tcpdump", "-i", "lo", "-nn", "-s", "96", "-U", "-w", str(out / f"host-{n}.pcap"), filt]
+    procs = [subprocess.Popen(c, stdout=subprocess.DEVNULL, stderr=(out / n).open("wb")) for c, n in ((guest, "guest.err"), (host, "host.err"))]
+    time.sleep(1)
+    return procs
+
+
+def _end_capture(procs: list[subprocess.Popen], adb: Adb, out: Path, n: int) -> None:
+    if not procs:
+        return
+    adb(["shell", "pkill -INT tcpdump"], EVIDENCE_S)
+    subprocess.run(["sudo", "pkill", "-INT", "tcpdump"], check=False)
+    for p in procs:
+        try:
+            p.wait(EVIDENCE_S)
+        except subprocess.TimeoutExpired:
+            p.kill()
+    adb(["pull", GUEST_PCAP, str(out / f"guest-{n}.pcap")], EVIDENCE_S)
 
 
 def summary(config: Config, outcome: Outcome) -> str:
@@ -206,6 +237,9 @@ def _run(config: Config, adb: Adb, out: Path, summary_file: Path) -> int:
             print(f"repeat_tests: adb install {apk} failed: {output.decode(errors='replace')}")
             return 2
     adb(["logcat", "-b", "main,system,crash,events", "-G", "16M"], RUN_S)  # so a long repeat does not lose its start
+    if os.environ.get("GITHUB_ACTIONS") == "true":
+        adb(["root"], EVIDENCE_S)
+        adb(["wait-for-device"], EVIDENCE_S)
     outcome = loop(config, adb, out)
     _report(summary(config, outcome), summary_file)
     return 2 if outcome.broken else 1 if outcome.problem else 0
