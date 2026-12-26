@@ -35,9 +35,6 @@ class StepWaitsTest :
         }
         val tick = change(bread, SetHave(true), null, null)
         val removal = change(milk, Remove(milk.kept(Instant.EPOCH), mine = true), null, null)
-        val next = { history.stacks().next(redo = false)?.id }
-
-        val step = { history.stacks().undo.last() }
         val back = { change(milk, Add(milk.kept(Instant.EPOCH)), removal, null) }
         val refused = { id: String ->
             history.denied(id)
@@ -58,7 +55,7 @@ class StepWaitsTest :
                     history.waits.checks.first { tap.known }
                     tapped = tap.next?.id
                 }
-                next() shouldBe tick
+                history.stacks().undo.map { it.id } shouldBe listOf(tick)
                 history.resent(removal)
                 tapped shouldBe null // what follows the denial is not done yet
                 history.waits.checked(removal)
@@ -129,7 +126,7 @@ class StepWaitsTest :
         }
 
         test("a tap goes to the step that a refused Undo gave back") {
-            val before = step()
+            val before = history.stacks().undo.last()
             val undo = back()
             refused(undo)
             val tap = StepTap(history, redo = false)
@@ -142,20 +139,15 @@ class StepWaitsTest :
         test("a tap that waits goes on when the list is closed or the user signs out, as no answer may come") {
             for (ended in listOf<OpenHistories.() -> Unit>({ end("l1") }, { clear() })) {
                 val all = OpenHistories()
-                val open = listOf("l1", "l2").map { all.begin(ME, it) }
-                val ids = open.map { it.note("Milk", milk, SetHave(true)) }
-                open.first().waits.checking(ids.first())
+                val (history, other) = listOf("l1", "l2").map { all.begin(ME, it) }
+                val (id, _) = listOf(history, other).map { it.note("Milk", milk, SetHave(true)) }
+                history.waits.checking(id)
                 all.ended()
-                open.map { it.quiet.value } shouldBe listOf(true, all.of(ME, "l2") == null) // open still: it waits
-                open
-                    .first()
-                    .waits.checks.value shouldBe emptySet()
-                open.first().settled(ids.first()) // late, with the check still to come
-                open.first().quiet.value shouldBe true
-                open.first().waits.checking(ids.first())
-                open
-                    .first()
-                    .waits.checks.value shouldBe emptySet()
+                history.run { quiet.value to waits.checks.value } shouldBe (true to emptySet())
+                other.quiet.value shouldBe (all.of(ME, "l2") == null) // open still: it waits
+                history.settled(id) // late
+                history.waits.checking(id)
+                history.run { quiet.value to waits.checks.value } shouldBe (true to emptySet())
             }
         }
 

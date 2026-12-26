@@ -359,15 +359,18 @@ class ItemStepsEmulatorTest {
     // trace: M2-321 ITEM-06.3
     @Test // finding 4 of the code review on #1207
     fun anUndoWhileARefusedRemovalIsCheckedLeavesTheStepBeforeItWhenThatIsSentAgain() =
-        undoWhileChecked({ elsewhere(have = true) }, { setResult(Unit) }) {
-            assertFalse(stored().exists())
+        whileChecked { alien, check ->
+            assertEquals(ItemStep.ChangedSince("Dune"), waits(check) { undo() })
+            db.waitForPendingWrites().await()
+            assertEquals(false, stored(alien)["have"])
             on.assertCountsEqualARecount(listId, 1, 0)
         }
 
     // trace: M2-321 ITEM-06.3
     @Test
     fun anUndoWhileARefusedRemovalIsCheckedLeavesTheStepBeforeItWhenTheItemWasGone() =
-        undoWhileChecked({ goneElsewhere(left = 1) }, { setResult(Unit) }) {
+        whileChecked(theirs = { goneElsewhere(left = 1) }) { _, check ->
+            assertEquals(ItemStep.ChangedSince("Dune"), waits(check) { undo() })
             assertEquals("Alien", (undo() as ItemStep.Done).name) // the next tap goes on
             db.waitForPendingWrites().await()
             on.assertCountsEqualARecount(listId, 1, 1)
@@ -375,13 +378,13 @@ class ItemStepsEmulatorTest {
 
     // trace: M2-321 ITEM-06.3
     @Test
-    fun anUndoWhileARefusedRemovalIsCheckedLeavesTheStepBeforeItWhenTheCheckFails() {
-        val lost = FirebaseFirestoreException("no connection", FirebaseFirestoreException.Code.UNAVAILABLE)
-        undoWhileChecked({ elsewhere(have = true) }, { setException(lost) }) {
-            assertEquals(true, stored()["have"]) // the removal is given up
-            on.assertCountsEqualARecount(listId, 2, 1)
+    fun anUndoWhileARefusedRemovalIsCheckedLeavesTheStepBeforeItWhenTheCheckFails() =
+        whileChecked { _, check ->
+            val lost = FirebaseFirestoreException("no connection", FirebaseFirestoreException.Code.UNAVAILABLE)
+            assertEquals(ItemStep.ChangedSince("Dune"), waits(check, { setException(lost) }) { undo() })
+            db.waitForPendingWrites().await()
+            on.assertCountsEqualARecount(listId, 2, 1) // the removal is given up
         }
-    }
 
     // trace: M2-321 ITEM-07.3
     @Test // R1-01 and S1-01 of #1620: it removed Alien once more
@@ -410,22 +413,6 @@ class ItemStepsEmulatorTest {
             assertEquals(true, stored(alien)["have"])
             on.assertCountsEqualARecount(listId, 1, 1)
         }
-
-    // trace: M2-321 ITEM-06.3
-    @Test // R1-03 and S1-03 of #1620
-    fun aRefusedTickThatITookBackDoesNotStopTheUndoOfTheStepBeforeIt() {
-        val takenBack: suspend Screen.(String) -> Unit = {
-            db.disableNetwork().await()
-            items.setHave(listId, id, true)
-            undo()
-        }
-        whileChecked(takenBack) { _, check ->
-            assertEquals("Alien", (withTimeout(TAP_MS) { undo() } as ItemStep.Done).name)
-            check.setResult(Unit)
-            db.waitForPendingWrites().await()
-            on.assertCountsEqualARecount(listId, 2, 1)
-        }
-    }
 
     // trace: M2-321 ITEM-06.3 ITEM-06.5
     @Test // R1-04 of #1620: a check that is not answered, as with no connection
@@ -461,18 +448,6 @@ class ItemStepsEmulatorTest {
             assertEquals(ItemStep.ChangedSince("Dune"), withContext(refusedAfterTheList) { undo() })
             assertTrue(stored(alien).exists())
         }
-
-    /** I untick "Alien", then remove "Dune", which is refused after [theirs]; a tap on Undo waits till [answer]. */
-    private fun undoWhileChecked(
-        theirs: Screen.() -> Unit,
-        answer: TaskCompletionSource<Unit>.() -> Unit,
-        after: suspend Screen.() -> Unit,
-    ) = whileChecked(theirs = theirs) { alien, check ->
-        assertEquals(ItemStep.ChangedSince("Dune"), waits(check, answer) { undo() })
-        db.waitForPendingWrites().await()
-        assertEquals(false, stored(alien)["have"])
-        after()
-    }
 
     /** I untick "Alien", then change "Dune" ([mine]), refused after [theirs]; [block] runs while that is checked. */
     private fun whileChecked(

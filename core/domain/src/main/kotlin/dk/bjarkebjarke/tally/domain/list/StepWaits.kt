@@ -52,13 +52,7 @@ class StepTap(
     private val history: OpenHistory,
     val redo: Boolean,
 ) {
-    private val newest =
-        synchronized(history) {
-            history.entries
-                .lastOrNull()
-                ?.id
-                .orEmpty()
-        }
+    private val before = synchronized(history) { history.entries.toSet() }
     private val aim = whole()
 
     /** Whether the next step is the same whatever follows the denials being checked, so there is no need to wait. */
@@ -74,8 +68,8 @@ class StepTap(
     /** The step to take, once [known]. Null when there is none, also when that is a change I made after the tap. */
     val next: HistoryStep?
         get() =
-            history.stacks().next(redo)?.takeUnless {
-                it.last.id > newest && it.last.undoes == null && it.last.redoes == null
+            history.stacks().next(redo)?.takeIf {
+                it.last in before || it.last.undoes != null || it.last.redoes != null
             }
 
     private fun whole() =

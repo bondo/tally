@@ -7741,7 +7741,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-04.2"]
-notes = "area:sync-merge. Finding 4 of the code review, comment 8075952607 on #1207; before M3-05.2 (#1606), which adds the button. While the server is read after a denial (ItemCommits), a tap on Undo or Redo waits as for a write that is not settled (OpenHistory.quiet), so it does not take back the step before the refused change. A list that is closed or a sign-out ends the wait. ITEM-06.3. Held ticks: M2-321.1"
+notes = "area:sync-merge. Finding 4 of the code review, comment 8075952607 on #1207; before M3-05.2 (#1606), which adds the button. While the server is read after a denial (ItemCommits), a tap on Undo or Redo is of the step there was at the tap (StepTap), never of the one before the refused change. It waits only while the check can change that step, for 3 s at most; a list that is closed or a sign-out ends the wait. Works beside M2-322 (#1622), whose check can last till the connection is back. ITEM-06.3. Held ticks: M2-321.1"
 
 [[task]]
 id = "M2-321.1"
