@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
 import java.io.IOException
 
-// trace: M2-322 SYNC-02.6
+// trace: M2-322
 
 /**
  * The read-back of a refused change, made again when the connection dropped during it. Firestore's own exceptions need

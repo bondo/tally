@@ -92,21 +92,15 @@ class CountedWritesTest :
             }
         }
 
-        // M2-322, property: nothing is known of the list or the item, so a change still wanted is Rejected.
-        test("a denial the server never explained is Rejected, unless superseded") {
+        // M2-322, property: nothing is known of the list or the item, so it is as if the item was still as planned on,
+        // which explains no denial: Rejected, unless superseded.
+        test("a denial the server never explained is followed as one that nothing explains") {
             checkAll(anyChange, Arb.boolean().orNull(), Arb.list(anyChange, 0..3)) { change, planned, laters ->
                 CountedWrites.batch(change, planned)?.let { batch ->
-                    val later = laterOf(laters)
-                    val restated =
-                        when (change) {
-                            is SetHave -> later.have || later.deleted
-                            is Edit -> later.deleted || later.fields.containsAll(change.fields)
-                            is Delete -> laters.isNotEmpty()
-                            is Create -> laters.lastOrNull() is Delete
-                        }
+                    val unexplained = CountedWrites.classify(batch, ServerView.Readable(0, planned), laterOf(laters))
                     withClue("$batch, later: $laters") {
-                        CountedWrites.classify(batch, ServerView.Unanswered, later) shouldBe
-                            if (restated) Superseded else Rejected
+                        CountedWrites.classify(batch, ServerView.Unanswered, laterOf(laters)) shouldBe unexplained
+                        if (laters.isEmpty()) unexplained shouldBe Rejected
                     }
                 }
             }
