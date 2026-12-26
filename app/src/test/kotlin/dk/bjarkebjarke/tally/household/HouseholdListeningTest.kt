@@ -6,6 +6,7 @@ import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeCurrentMembership
 import dk.bjarkebjarke.tally.testing.FakeHouseholdDetails
 import dk.bjarkebjarke.tally.testing.FakeHouseholds
+import dk.bjarkebjarke.tally.testing.FakeSessionState
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -28,6 +29,7 @@ class HouseholdListeningTest {
     private val membership = FakeCurrentMembership().apply { user = CurrentUser("sam", "h1") }
     private val details = FakeHouseholdDetails()
     private val joins = JoinProgress()
+    private val session = FakeSessionState(true)
     private val dispatcher = UnconfinedTestDispatcher()
     private val screen = CoroutineScope(dispatcher)
     private val viewModel by lazy {
@@ -37,7 +39,7 @@ class HouseholdListeningTest {
             details,
             FakeConnectivity(),
             joins,
-            SavedStateHandle(),
+            PhoneState(SavedStateHandle(), session),
         )
     }
     private val state get() = viewModel.uiState.value
@@ -103,5 +105,17 @@ class HouseholdListeningTest {
         listeners() shouldBe listOf(0, 0, 0)
         show()
         listeners() shouldBe listOf(1, 1, 1)
+    }
+
+    @Test
+    fun aSignOutWhileNoScreenShowsItForgetsTheTypedNameAndTheHousehold() {
+        membership.user = CurrentUser("sam", null)
+        val shown = show()
+        viewModel.nameChanged("Vestergade 12")
+        shown.cancel()
+        after(5_001)
+        session.signedIn = false
+        (state.loaded to state.householdId) shouldBe (false to null)
+        state.newName shouldBe ""
     }
 }

@@ -11,6 +11,7 @@ import dk.bjarkebjarke.tally.domain.account.Renaming
 import dk.bjarkebjarke.tally.domain.connectivity.ConnectionResult
 import dk.bjarkebjarke.tally.domain.connectivity.Connectivity
 import dk.bjarkebjarke.tally.domain.connectivity.whenOnline
+import dk.bjarkebjarke.tally.whileShown
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -35,7 +36,10 @@ class YourNameViewModel
     ) : ViewModel() {
         private val state =
             MutableStateFlow(YourNameUiState(editing = savedState.get<String>(NAME_KEY)?.let(::NameEdit)))
-        val uiState: StateFlow<YourNameUiState> = state.asStateFlow()
+
+        /** [state] as the screen gets it: who collects it says whether the name is shown. */
+        private val shown = MutableStateFlow(state.value)
+        val uiState: StateFlow<YourNameUiState> = shown.asStateFlow()
         private var renaming: Job? = null
 
         init {
@@ -43,13 +47,16 @@ class YourNameViewModel
                 state.collect {
                     val typed = it.editing?.name
                     if (typed == null) savedState.remove<String>(NAME_KEY) else savedState[NAME_KEY] = typed
+                    shown.value = it
                 }
             }
             viewModelScope.launch {
-                profiles.savedName().collect { name ->
-                    // No name: signed out (the view model outlives a sign-out in its activity), so the dialog goes.
-                    if (name == null) renaming?.cancel()
-                    state.update { it.copy(saved = name, editing = if (name == null) null else it.editing) }
+                shown.whileShown {
+                    profiles.savedName().collect { name ->
+                        // No name: signed out (the view model outlives a sign-out in its activity), so the dialog goes.
+                        if (name == null) renaming?.cancel()
+                        state.update { it.copy(saved = name, editing = if (name == null) null else it.editing) }
+                    }
                 }
             }
         }
