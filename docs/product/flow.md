@@ -839,12 +839,12 @@ TalkBack reads each one when it appears.
 | | English | Danish | Where | Row |
 |---|---|---|---|---|
 | 1 | Fetching the items… | Henter tingene… | Open list, where the items will be: from one second after it was opened until they show or the connection is lost (ITEM-05.11). The list's name shows at once (ITEM-05.10) | M2-384.1 |
-| 2, one | The list is full: 1 item was not added | Listen er fuld: 1 ting blev ikke tilføjet | The short message on the open list, in place of "This list is full", when the list became full while I was offline (SYNC-02.9) | M2-386 |
+| 2, one | The list is full: 1 item was not added | Listen er fuld: 1 ting blev ikke tilføjet | The short message on the open list, in place of "This list is full", when the server refuses items that I added, for example offline (SYNC-02.9) | M2-386 |
 | 2, more | The list is full: 6 items were not added | Listen er fuld: 6 ting blev ikke tilføjet | The same | M2-386 |
-| 3, one | Groceries is full: 1 item was not added | Indkøb er fuld: 1 ting blev ikke tilføjet | The same on Lists, with the list's name, in place of "Groceries is full" | M2-386 |
+| 3, one | Groceries is full: 1 item was not added | Indkøb er fuld: 1 ting blev ikke tilføjet | The same on Lists, with the list's name, in place of "Groceries is full", which stays for an Undo refused at the tap | M2-386 |
 | 3, more | Groceries is full: 6 items were not added | Indkøb er fuld: 6 ting blev ikke tilføjet | The same | M2-386 |
 
-TalkBack reads each one when it appears. "This list is full" stays on the add sheet and for Undo and Redo, where nothing is lost.
+TalkBack reads each one when it appears. "This list is full" stays where the phone knows it at the tap: on the add sheet and for Undo and Redo, also the Undo in the message about a removal. Texts 2 and 3 are for what the server refuses afterwards, an item that an Undo or Redo made offline was to bring back too.
 
 **Privacy text** (`docs/privacy`, M2-387). Those files stay as they are until the approval.
 
