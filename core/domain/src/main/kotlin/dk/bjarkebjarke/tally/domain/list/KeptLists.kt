@@ -18,9 +18,10 @@ data class ListCopy(
 /**
  * M2-128.4.2.2: what is shown of a new list the server refused, and what a change of it is planned on, till all of it
  * was sent again. Its items leave the phone's copy one by one meanwhile. One shown before stays while the list's create
- * is denied ([DeniedLists.creates]) or its own is ([DeniedCreates.waiting]), and then till the copy has it or the
- * server's items were read since with no change of it open; not one removed here or [lost]. One in the copy is shown as
- * it is there, but for what an open change made here set: its add may be sent again behind that change, or before it.
+ * is denied ([DeniedLists.creates]) or its own is ([DeniedCreates.waiting]), but for one whose add here is open no
+ * more, and then till the copy has it or the server's items were read since with no change of it open; not one removed
+ * here or [lost]. One in the copy is shown as it is there, but for what an open change made here set: its add may be
+ * sent again behind that change, or before it.
  *
  * It is told of each state of the copy ([seen]); of each refusal of a list, also when no screen listens ([refused]); of
  * each change made here, before it is queued or held ([changed]); and once that is open no more, also after it was sent
@@ -73,7 +74,7 @@ class KeptLists {
                 }
         }
 
-        /** Whether [id]'s last add here is open no more: it was on the server by then, though it may still wait. */
+        /** Whether [id]'s last add here is open no more: the server had it, or an older add still open brings it. */
         fun added(id: String) = (entries[id]?.created ?: 0L).let { it > 0 && it !in open }
 
         /** Whether [copy], read from the server, is all there is to show, with nothing open nor [waiting]. */
