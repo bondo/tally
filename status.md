@@ -917,7 +917,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-205 | Tooling&#58; merge_ready.py merges without an update when only documents overlap with newer main | done | none | implementer |  |
 | M2-O5 | Approve My order&#58; the wireframes, the texts in English and Danish, the stories and the privacy l… | done | M2-270.1 | owner |  |
 | M2-336 | A phone that has not read any lists yet does not say that there are none | blocked | M2-326, M2-312, M2-324, M2-270.5 | implementer |  |
-| M2-346 | Rules&#58; handing over a household may also empty createdBy | ready | M2-270.3, M2-324, M3-08.1 | implementer |  |
+| M2-346 | Rules&#58; handing over a household may also empty createdBy | in progress | M2-270.3, M2-324, M3-08.1 | implementer | [#1697](https://github.com/bondo/tally/issues/1697) |
 | M2-O6 | Approve the new texts of code review 4 (en, da), or say what to change | owner to-do | none | owner |  |
 | M2-376 | A refused invite points to the date and time of the phone (en, da) | blocked | M2-O6, M2-378 | implementer |  |
 | M2-366 | A confirmed email is remembered on the phone, also when Continue was never tapped | in progress | none | implementer | [#1683](https://github.com/bondo/tally/issues/1683) |
@@ -1119,7 +1119,7 @@ flowchart LR
     n38["M2-375 A change that a full phone could not ke… (blocked)"]:::blocked
     n39["M2-365 A tapped invite link opens in the Tally… (in progress)"]:::progress
     n40["M2-336 A phone that has not read any lists yet… (blocked)"]:::blocked
-    n41["M2-346 Rules: handing over a household may al… (ready)"]:::ready
+    n41["M2-346 Rules: handing over a household may al… (in progress)"]:::progress
     n42["M2-O6 Approve the new texts of code review … (owner to-do)"]:::owner
     n43["M2-376 A refused invite points to the date and… (blocked)"]:::blocked
     n44["M2-366 A confirmed email is remembered on … (in progress)"]:::progress
@@ -1352,7 +1352,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-24.7 | UI&#58; open the log of changes from a list, with a test on two phones | blocked | M3-17.1, M3-19.1, M3-24.4.1, M3-24.5, M3-24.6 | implementer |  |
 | M3-24.8 | Plan&#58; when someone leaves, their changes stay in the log without a name (docs) | done | M3-24 | planner |  |
 | M3-24.9 | Spike, part 3&#58; logs under a random id that one write closes, in the rules block and the script | done | M3-06.1, M3-24.8 | implementer |  |
-| M3-26 | Data&#58; an Undo or Redo that the server refuses does not delete an item that someone else has ticked | ready | M3-04.2, M2-321 | implementer |  |
+| M3-26 | Data&#58; an Undo or Redo that the server refuses does not delete an item that someone else has ticked | in progress | M3-04.2, M2-321 | implementer | [#1696](https://github.com/bondo/tally/issues/1696) |
 | M3-27 | Domain&#58; how much of my own log the next Undo needs (KDoc and tests) | done | none | implementer |  |
 | M3-28 | One tap on Undo or Redo passes over all changes with nothing left to take back, with one message | blocked | M3-05.2, M3-26, M3-O13 | implementer |  |
 | M3-O13 | Approve the message for the changes that one tap on Undo or Redo skips (en, da), or say what to c… | owner to-do | none | owner |  |
@@ -1398,7 +1398,7 @@ flowchart LR
     n27["M3-24.4.1 Data: read the log of changes from Fir… (blocked)"]:::blocked
     n28["M3-24.5 UI: the screen of the log of changes (blocked)"]:::blocked
     n29["M3-24.7 UI: open the log of changes from a lis… (blocked)"]:::blocked
-    n30["M3-26 Data: an Undo or Redo that the server r… (ready)"]:::ready
+    n30["M3-26 Data: an Undo or Redo that the server r… (in progress)"]:::progress
     n31["M3-28 One tap on Undo or Redo passes over all… (blocked)"]:::blocked
     n32["M3-O13 Approve the message for the changes th… (owner to-do)"]:::owner
     n33["M3-FU Follow-up burn-down for M3 (blocked)"]:::blocked
@@ -1887,7 +1887,9 @@ Apart, in no slice: 474 done rows without a class, 14 docs-only rows.
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
 - **PR to merge** [#1659](https://github.com/bondo/tally/issues/1659): M2-128.4.2.2.1&#58; what is kept of a refused new list is told of every state, change and end
 - **PR to merge** [#1668](https://github.com/bondo/tally/issues/1668): M2-270.5&#58; Data&#58; a list's sort, its order's parser and unconfirmed adds
+- **PR to merge** [#1681](https://github.com/bondo/tally/issues/1681): M2-367&#58; The sign-in forms stay as they are until the app leaves them
 - **PR to merge** [#1689](https://github.com/bondo/tally/issues/1689): M2-365&#58; a tapped invite link opens in the Tally that is already open
+- **PR to merge** [#1690](https://github.com/bondo/tally/issues/1690): M2-199.3.2.1&#58; TallyApp refactor with GateEntries, ahead of the Archived screen
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
