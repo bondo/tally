@@ -80,6 +80,9 @@ object ReadEstimate {
     /** At most the rules' read of the list doc and, on a shared list, the household's two, per document read. */
     private fun rulesPerDoc(shared: Boolean): Int = 1 + ITEMS_LIST_READ + if (shared) SHARED_RULES_READS else 0
 
+    /** The order document of a list in My order (M2.md 9.5): the document itself and the rules' reads of the list. */
+    fun openOrder(shared: Boolean): Int = if (shared) 0 else 0
+
     /** The anonymise's members query of [members] docs, with the household's two rules reads; none when 0. */
     private fun membersQuery(members: Int): Int = if (members > 0) members + SHARED_RULES_READS else 0
 
