@@ -7,7 +7,7 @@ Source: the [v1 user stories](stories.md) and the owner decisions they record (Q
 OQ-23 to OQ-33, the two list types; state issue #15). This document adds no product decision: every step names the story it comes from, and anything still
 open is marked **OQ-n** as in [stories section 11](stories.md#11-open-questions). New questions this flow raised are in
 [section 10](#10-new-open-questions).
-Parts marked **M3** (undo and redo, section 5.1; an account deletion that takes days) come after v1; **owner-approved 2026-12-24** (M3-O4, comment 8029096135 on #1430).
+Parts marked **M3** (undo and redo, section 5.1; an account deletion that takes days) come after v1; **owner-approved 2026-12-24** (M3-O4, comment 8029096135 on #1430), but the words for changes that one tap skips, a draft until M3-O13.
 The log of changes, also M3 (section 5.2), is a draft until M3-O9.
 Parts marked **M4** (packing lists and trips, sections 4.1 and 5.4) are **a draft until the owner approves them** (M4-O2).
 
@@ -347,7 +347,9 @@ flowchart TD
     any -- "yes, tap Undo" --> known{"Can the phone tell whether someone else<br>changed the same thing since?"}
     known -- "no, offline" --> conn["Nothing changes, the step stays: needs a connection<br>ITEM-06.5, wireframe 50"]
     known -- "yes" --> left{"Anything of my change<br>left to take back?"}
-    left -- "no" --> since["Nothing changes, the step is skipped: someone else changed it<br>ITEM-06.3, wireframe 49"]
+    left -- "no" --> older{"An older change of mine?"}
+    older -- "yes: the same tap goes on to it" --> known
+    older -- "no" --> since["Nothing changes, and the message says that someone else changed it<br>ITEM-06.3, wireframe 49"]
     left -- "yes, but the list is full" --> full["Nothing changes, the step stays: this list is full<br>ITEM-06.8"]
     left -- "yes" --> conflict{"Did my change replace a version<br>I had not seen?"}
     conflict -- "no, or it has been shown" --> undone["Taken back at once, also offline; the message says what<br>ITEM-06.1, wireframe 47"]
@@ -363,6 +365,9 @@ flowchart TD
 * **The message about the other version of an edit** (wireframe 48) has a button, "Redo", which does the same as the Redo button: it is the way back to my own
   version. It stays until I act, dismiss it or leave the list, like the one after a removal (owner, 2026-12-24, 8029096135; OQ-39).
 * **The snackbar after a removal** (wireframe 09) stays as it is. Its Undo and the Undo button take back the same removal, once, and either one closes it.
+* **Changes with nothing left to take back:** one tap passes over all of them and takes back the first one that can be (owner, 8087500540). The message is that of the change taken back, with the
+  line "… changes skipped" below it. The two lines are two whole strings, each on a line of its own. The same line goes below any other message such a tap ends with (another version, a full list, needs a connection),
+  and stands alone when nothing could be taken back. Only when that was a single change does the message name it, as in wireframe 49. Redo does the same. Not drawn as a wireframe.
 * **The list does not scroll and the filter stays** when a step changes an item that is out of sight; the message names the item.
 * **Offline, when older changes are not on the phone:** Undo stays on, and a tap says "This needs a connection".
 
@@ -388,7 +393,8 @@ Redo is **"Gentag"** in Danish (owner, 2026-12-24, 8026746539).
 | Redo after the second Undo | the conflict message again, with its button | konfliktbeskeden igen, med dens knap |
 | Conflict, I had removed the item | “Oat milk” is back, with the changes from Anna | »Havremælk« er tilbage med ændringerne fra Anna |
 | any conflict message, no name known | … from someone else | … fra en anden |
-| Someone else changed it since | Not undone: someone else changed “Dove” | Ikke fortrudt: en anden har ændret »Dove« |
+| One tap skipped changes that someone else has changed since, Undo or Redo (ITEM-06.3; draft, M3-O13) | 1 change skipped: someone else changed the same thing; 30 changes skipped: someone else changed the same things | 1 ændring sprunget over: en anden har ændret det samme; 30 ændringer sprunget over: en anden har ændret det samme |
+| Someone else changed it since, and nothing else is left to undo | Not undone: someone else changed “Dove” | Ikke fortrudt: en anden har ændret »Dove« |
 | the same at Redo | Not redone: someone else changed “Dove” | Ikke gentaget: en anden har ændret »Dove« |
 | Someone else renamed the list since (ITEM-06.11) | Not undone: someone else renamed the list | Ikke fortrudt: en anden har omdøbt listen |
 | the same at Redo | Not redone: someone else renamed the list | Ikke gentaget: en anden har omdøbt listen |
@@ -697,7 +703,7 @@ sequenceDiagram
     end
 ```
 
-If A changes the name again before B taps Undo, B's step is skipped with a message: Undo never writes over someone else's later change (ITEM-06.3).
+If A changes the name again before B taps Undo, B's Undo passes over that change and says so: Undo never writes over someone else's later change (ITEM-06.3).
 
 ## 7. Language
 
