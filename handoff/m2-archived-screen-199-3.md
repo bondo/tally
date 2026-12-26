@@ -14,8 +14,7 @@ The Archived row on the Lists screen (M2.md 8.5, LIST-06.2). M2-199.3 is split i
   No existing golden should change.
 
 ## Next (in order)
-1. Push, draft PR, record the goldens, commit them last. The pre-push guard then refuses the push without `golden-update`:
-   post WORKER-RESULT blocked, do not work around it.
+1. Round 1 fixed. After a clean re-check the orchestrator sets `golden-update` and asks for the goldens push (local branch `local/goldens-199-3`, d8045ca; if lost, record again).
 
 ## Decisions made
 - Split at the size limit (the whole task was 800 counted lines); implementer, per the split point in the task row.

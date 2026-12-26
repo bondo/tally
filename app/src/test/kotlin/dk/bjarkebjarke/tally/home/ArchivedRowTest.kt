@@ -94,12 +94,15 @@ class ArchivedRowTest {
     fun whenThePartialNoticeGoesTheRowStandsWhereItDoesWithoutOne() {
         val plain =
             ListsUiState.Loaded(emptyList(), type = ListTypeFilter.COLLECTION, allHidden = true, archived = AWAY)
-        var state by mutableStateOf(plain.copy(partialNotice = PartialNotice(1)))
+        var state by mutableStateOf(plain)
         compose.setContent { TallyTheme(false) { HomeScreenNoOps(state = state) } }
-        val withNotice = compose.onNodeWithText("Archived (2)").getUnclippedBoundsInRoot().top
+
+        fun top() = compose.onNodeWithText("Archived (2)").getUnclippedBoundsInRoot().top
+        val never = top()
+        state = plain.copy(partialNotice = PartialNotice(1))
+        compose.waitForIdle()
         state = plain
-        val after = compose.onNodeWithText("Archived (2)").getUnclippedBoundsInRoot().top
-        after shouldBe withNotice
+        top() shouldBe never
     }
 
     @Test

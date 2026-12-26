@@ -12047,7 +12047,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M2-199.1", "M2-199.2", "M2-197.5", "MO-O35"]
-notes = "First part of M2-199.3 (its row has the details). The Archived row last on the Lists screen, also under a type filter or after a half read, and alone when all lists are archived; its tap is wired in M2-199.3.2. No build can archive before M2-199.3.3, so no user meets the row yet. About 350 counted lines"
+notes = "First part of M2-199.3 (its row has the details). The Archived row last on the Lists screen, also under a type filter or after a half read, and alone when all lists are archived; its tap is wired in M2-199.3.2. No build can archive before M2-199.3.3, so no user meets the row yet. About 480 counted lines"
 
 [[task]]
 id = "M2-199.3.2"
@@ -12058,7 +12058,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M2-199.3.1"]
-notes = "The screen with the same rows and Back, its place on the back stack (a list opened there goes back there), closing when no archived list is left (LIST-06.4), ArchivedScreenTest on the M2-57 harness, goldens. Written and tested at 3bb3bb1 on m2/archived-screen-199-3 (keep that branch): ArchivedListsScreen.kt, ArchivedRoute.kt, TallyApp.kt, GateEntries.kt, ArchivedNavigationTest, ArchivedScreenTest, ScreenCoverage.kt. From its self-review: test that the open screen counts as a Lists screen showing (ListsScreenShownTest) and shows its banner and notice; use TallyApp's ReportShown instead of the copy; import Composable in ArchivedNavigationTest. About 450 counted lines"
+notes = "The screen with the same rows and Back, its place on the back stack (a list opened there goes back there), closing when no archived list is left (LIST-06.4), ArchivedScreenTest on the M2-57 harness, goldens. Written and tested at 3bb3bb1: after the squash merge of #1660 run `git fetch origin refs/pull/1660/head` first. The reverse of 7c1e20e lists what to bring back (the screen, its route and navigation, their tests, its screenshot test, the title string); ArchivedRow stays in ArchivedRow.kt. From its self-review: test that the open screen counts as a Lists screen showing (ListsScreenShownTest) and shows its banner and notice; use TallyApp's ReportShown instead of the copy; import Composable in ArchivedNavigationTest. About 450 counted lines; if it passes 500, split the device test off"
 
 [[task]]
 id = "M2-199.3.3"
