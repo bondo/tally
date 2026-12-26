@@ -311,6 +311,24 @@ class PartlyShownConflictsTest :
                 "Oat",
                 "Milk",
             ),
+            TapCase(
+                "H5: the same with a tick of hers too",
+                "1 Milk>-; 2 ->Milk U2; Anna Milk>Oat; Anna Oat>Oat+; 3 Milk>-; 2 ->Milk U2",
+                "Oat, Oat+",
+                "Milk",
+            ),
+            TapCase(
+                "H5: the same, then a late Undo of the newer removal: Redo removes the item again",
+                "1 Milk>-; 2 ->Milk U2; Anna Milk>Oat; 3 Milk>-; 2 ->Milk U2; 3 ->Milk U5",
+                "Oat",
+                "-",
+            ),
+            TapCase(
+                "H5: my other phone renames an item of mine before my removal: undoing my add too leaves it removed",
+                "1 ->Milk; 2 Milk>Oat; 2 Milk>-",
+                "Oat, Milk, -",
+                "-",
+            ),
         ).forEach { case ->
             test(case.name) {
                 val world = World().play(case.history)
