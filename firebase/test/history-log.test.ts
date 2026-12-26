@@ -10,8 +10,8 @@ import * as h from "./harness";
 // M3-08 (PLAN 3.1, the History rows; M3.md H7, H8, H10, H13): the people of Update list start a list's
 // history, once, and each makes logs of their own, whose document holds their uid and the request time.
 // They find a list's logs by a query from its createdAt on, and anyone their own by uid. M3-08.1 (H10): they
-// read the entries of a log. Writing one is M3-08.1.1's, closing a log M3-09's. Each test seeds its world with
-// rules off.
+// read the entries of a log. M3-08.1.1 (H7 to H9, H18): each writes entries into their own, with the change.
+// Closing a log is M3-09's. Each test seeds its world with rules off.
 // trace: M3-08
 type Fields = Record<string, unknown>;
 type Query = firebase.firestore.Query;
@@ -468,5 +468,239 @@ describe("reading the entries of a log", () => {
                 await assertFails(doc.update(data));
             await assertFails(doc.delete());
         }
+    });
+});
+
+// trace: M3-08.1.1 ITEM-06.6
+describe("writing an entry with its change", () => {
+    const cid = (n: number): string => `${String(n).padStart(8, "0")}${"x".repeat(12)}`;
+    const itemDoc = (lid: string, iid = id("item")): string => `${listDoc(lid)}/items/${iid}`;
+    const DELETE = firebase.firestore.FieldValue.delete();
+    const MILK: Fields = { name: "Milk", have: false, releaseYear: 1999, createdAt: at(0) };
+    const NEW: Fields = { ...MILK, createdAt: NOW };
+    const BARE_TICK: Fields = { before: { have: false }, after: { have: true } };
+    const TICK: Fields = { ...BARE_TICK, name: "Milk" };
+    const RENAME: Fields = { before: { name: "Milk" }, after: { name: "Oat milk" } };
+    const GONE: Fields = { before: MILK, after: null };
+    // A change of the item: what is written to it (null: its delete; `add`: a new one) with the counts it moves (no
+    // count: an edit), and its entry. ALONE has no item write: a removal of an item that is not there, which only the
+    // entry's own rule judges.
+    type Change = { item?: Fields | null; counts?: [number, number]; add?: true; entry: Fields };
+    const RENAMED: Change = { item: { name: "Oat milk" }, entry: RENAME };
+    const TICKED: Change = { item: { have: true }, counts: [2, 1], entry: TICK };
+    const REMOVED: Change = { item: null, counts: [1, 0], entry: GONE };
+    const ADDED: Change = {
+        ...{ item: NEW, counts: [3, 0], add: true },
+        entry: { before: null, after: NEW },
+    };
+    const ALONE: Change = { entry: { ...GONE, item: id("gone") } };
+    const CLEARED: Change = {
+        item: { releaseYear: DELETE },
+        entry: { before: { releaseYear: 1999 }, after: {}, name: "Milk" },
+    };
+    const own = (uid: string): string => (uid === ALICE ? "alice" : uid);
+    const write =
+        (
+            uid: string,
+            change: Change,
+            more: Fields = {},
+            lid = "shared",
+            log = own(uid),
+            n = cid(9),
+        ) =>
+        async (db: h.Db): Promise<void> => {
+            const iid = id(change.add ? "new" : "item");
+            const by = { updatedAt: NOW, updatedBy: uid };
+            const batch = db.batch();
+            const doc = db.doc(itemDoc(lid, iid));
+            if (change.item === null) batch.delete(doc);
+            else if (change.add) batch.set(doc, { ...change.item, ...by, createdBy: uid });
+            else if (change.item) batch.update(doc, { ...change.item, ...by });
+            const [itemCount, haveCount] = change.counts ?? [];
+            if (change.counts)
+                batch.update(db.doc(listDoc(lid)), {
+                    ...{ itemCount, haveCount, countedItem: iid, updatedAt: NOW },
+                });
+            const entry = { item: iid, at: NOW, base: null, ...change.entry, ...more };
+            batch.set(db.doc(`${logDoc(lid, id(log))}/changes/${n}`), entry);
+            await batch.commit();
+        };
+    const stored = async (path: string): Promise<unknown> =>
+        (await c(ALICE).verified.doc(path).get()).data();
+    const collection = (more: Fields = {}): Promise<void> =>
+        seedLists({ historyFrom: at(3), kind: "COLLECTION", ...more });
+    // Each list has the item and LOGS, eve's and dan's too; each log an entry 1, a change, and 2, its Undo.
+    beforeEach(async () => {
+        await collection();
+        const logs = {
+            ...LOGS,
+            [id("eve")]: { uid: EVE, since: at(5) },
+            [id("dan")]: { uid: DAN, since: at(5) },
+        };
+        for (const lid of Object.keys(LISTS)) {
+            await seed({
+                [itemDoc(lid)]: { ...MILK, createdBy: ALICE, updatedAt: at(0), updatedBy: ALICE },
+            });
+            for (const [log, data] of Object.entries(logs))
+                await seed({
+                    [logDoc(lid, log)]: data,
+                    [`${logDoc(lid, log)}/changes/${cid(1)}`]: { ...RENAME, at: at(5) },
+                    [`${logDoc(lid, log)}/changes/${cid(2)}`]: { ...RENAME, undoes: cid(1) },
+                });
+        }
+    });
+
+    test.each<[string, Change, Fields]>([
+        ["an add", ADDED, {}],
+        ["a rename, its base a time", RENAMED, { base: at(5) }],
+        ["a tick", TICKED, {}],
+        ["a tick under a name the item no longer has", TICKED, { name: "Oat milk" }],
+        ["a removal", REMOVED, {}],
+        ["a removal of an item I had added", REMOVED, { mine: true }],
+        ["a cleared year", CLEARED, { name: "Oat milk" }],
+        ["an Undo", RENAMED, { undoes: cid(1) }],
+        ["the second Undo of a conflict", RENAMED, { undoes: cid(2), step: "before" }],
+        ["a Redo", RENAMED, { redoes: cid(2), step: "other" }],
+    ])("verified only: %s, by a member and by a list's creator", async (_, change, more) => {
+        await h.verifiedOnly(c(BOB), write(BOB, change, more));
+        await h.verifiedOnly(c(ALICE), write(ALICE, change, more, "private"));
+        expect(await stored(`${logDoc("shared", id("bob"))}/changes/${cid(9)}`)).toBeDefined();
+    });
+
+    // Each differs from an allowed one of the test above in one thing.
+    test.each<[string, Change, Fields]>([
+        ["another time", RENAMED, { at: at(9) }],
+        ["an unknown key, a move's", RENAMED, { move: true }],
+        ["a base that is no time", RENAMED, { base: "now" }],
+        ["another key in before", RENAMED, { before: { name: "Milk", color: "red" } }],
+        ["createdAt in before", RENAMED, { before: { name: "Milk", createdAt: at(0) } }],
+        ["a before that is a text", RENAMED, { before: "Milk" }],
+        ["a name of 201 characters in before", RENAMED, { before: { name: "a".repeat(201) } }],
+        ["a have in before that is no bool", TICKED, { before: { have: 0 } }],
+        ["a year of 1899 in before", CLEARED, { before: { releaseYear: 1899 } }],
+        ["a re-release year that is a text", CLEARED, { before: { reReleaseYear: "1999" } }],
+        ["createdBy in after", RENAMED, { after: { name: "Oat milk", createdBy: ALICE } }],
+        ["updatedBy in after", RENAMED, { after: { name: "Oat milk", updatedBy: BOB } }],
+        ["an after the item does not hold", RENAMED, { after: { name: "Skimmed milk" } }],
+        ["an after of null while the item stays", RENAMED, GONE],
+        ["neither before nor after", REMOVED, { before: null }],
+        [
+            "a year cleared that the item still has",
+            RENAMED,
+            { before: { name: "Milk", releaseYear: 1999 } },
+        ],
+        ["an item with a /", ALONE, { item: "a/items/b" }],
+        ["an item of 1,501 characters", ALONE, { item: "a".repeat(1501) }],
+        ["an item that is a number", ALONE, { item: 7 }],
+        ["an item that did not change", { entry: { ...TICK, after: { have: false } } }, {}],
+        ["an add without createdAt", ADDED, { after: { name: "Milk", have: false } }],
+        ["a removal without have", REMOVED, { before: { name: "Milk", createdAt: at(0) } }],
+        ["a createdAt that is no time", REMOVED, { before: { ...MILK, createdAt: 0 } }],
+        ["no name on a tick", { ...TICKED, entry: BARE_TICK }, {}],
+        ["a blank name on a tick", TICKED, { name: " " }],
+        ["a name of 201 characters on a tick", TICKED, { name: "a".repeat(201) }],
+        ["a name that is no text on a tick", TICKED, { name: 7 }],
+        ["a name on a rename", RENAMED, { name: "Milk" }],
+        ["a name on an add", ADDED, { name: "Milk" }],
+        ["a name on a removal", REMOVED, { name: "Milk" }],
+        ["mine on a rename", RENAMED, { mine: true }],
+        ["a mine of false", REMOVED, { mine: false }],
+        ["a step without an Undo or Redo", RENAMED, { step: "other" }],
+        ["another step", RENAMED, { undoes: cid(1), step: "both" }],
+        ["both an Undo and a Redo", RENAMED, { undoes: cid(1), redoes: cid(2) }],
+        ["an Undo of null", RENAMED, { undoes: null }],
+        ["a Redo of null", RENAMED, { redoes: null }],
+        ["an Undo and a Redo of null", RENAMED, { undoes: cid(1), redoes: null }],
+        ["an Undo of an entry its log does not hold", RENAMED, { undoes: cid(3) }],
+        ["a Redo of an entry its log does not hold", RENAMED, { redoes: cid(3) }],
+        ["a Redo of a change, not of its Undo", RENAMED, { redoes: cid(1) }],
+    ])("denied, with its change: %s", async (_, change, more) => {
+        await assertFails(write(BOB, change, more)(c(BOB).verified));
+        expect(await stored(itemDoc("shared"))).toMatchObject(MILK);
+    });
+
+    test("an id of 19 or 21 characters or with a _ is denied; an item's of 1,500 characters is not", async () => {
+        for (const n of [cid(9).slice(1), `${cid(9)}x`, `${cid(9).slice(1)}_`])
+            await assertFails(write(BOB, RENAMED, {}, "shared", BOB, n)(c(BOB).verified));
+        await assertSucceeds(write(BOB, ALONE, { item: "a".repeat(1500) })(c(BOB).verified));
+    });
+
+    test("denied, with its change: in another's log, a closed one or one that is not there", async () => {
+        for (const log of ["alice", "closed", "none"])
+            await assertFails(write(BOB, RENAMED, {}, "shared", log)(c(BOB).verified));
+        await assertFails(write(ALICE, RENAMED, {}, "shared", "bob")(c(ALICE).verified));
+        expect(await stored(itemDoc("shared"))).toMatchObject(MILK);
+    });
+
+    // H9: bob's log is from 5 ms, alice's from 0; hers, on her own list, always counts.
+    test("denied: in my log from before the last share or my return, but not on my own list", async () => {
+        const joined = (ms: number): Promise<void> =>
+            seed({
+                [`households/${HOME}/members/${ALICE}`]: { role: "member", joinedAt: at(ms) },
+                [`households/${HOME}/members/${BOB}`]: { role: "member", joinedAt: at(ms) },
+            });
+        await joined(6);
+        await assertFails(write(BOB, RENAMED)(c(BOB).verified));
+        await assertSucceeds(write(ALICE, RENAMED)(c(ALICE).verified));
+        await joined(5);
+        await collection({ historyFrom: at(6) });
+        await assertFails(write(BOB, TICKED)(c(BOB).verified));
+        await collection({ historyFrom: at(5) });
+        await assertSucceeds(write(BOB, TICKED)(c(BOB).verified));
+    });
+
+    test("denied: on a list without a history, a deleting one, or one whose sharedWith is a number", async () => {
+        await seed({
+            "households/42": { name: "Home", ownerUid: EVE, deleted: false },
+            [`households/42/members/${BOB}`]: { role: "member", joinedAt: at(0) },
+        });
+        const numbered = { ...LISTS.shared, historyFrom: at(3), sharedWith: 42 };
+        const none = { ...LISTS.shared };
+        for (const list of [none, { ...none, historyFrom: at(3), deleting: true }]) {
+            await seed({ [listDoc("shared")]: list });
+            for (const uid of [ALICE, BOB]) await assertFails(write(uid, ALONE)(c(uid).verified));
+        }
+        await seed({ [listDoc("shared")]: numbered });
+        await assertFails(write(BOB, ALONE)(c(BOB).verified));
+        await assertSucceeds(write(ALICE, ALONE)(c(ALICE).verified));
+    });
+
+    test.each(OTHERS)("denied: by %s, into their own log", async (_, uid, lid) => {
+        await seed({ [logDoc(lid, id("carol"))]: { uid: CAROL, since: at(5) } });
+        await assertFails(write(uid, ALONE, {}, lid)(c(uid).verified));
+    });
+
+    test("denied: by a tombstone member", () => onlyWhileLive(write(DAN, ALONE, {}, "toms")));
+
+    // Ruling 7978532697 on #1299: a step names the entry before it of the same change, so once one is refused, those
+    // after it are too, and nobody's later change is overwritten.
+    test("after a refused tick, Undo or Redo of mine, the next step is refused too", async () => {
+        const untick: Change = {
+            ...{ item: { have: false }, counts: [2, 0] },
+            entry: { before: { have: true }, after: { have: false }, name: "Milk" },
+        };
+        const step = (uid: string, change: Change, n: number, more: Fields = {}): Promise<void> =>
+            write(uid, change, more, "shared", own(uid), cid(n))(c(uid).verified);
+        await step(ALICE, TICKED, 3);
+        await assertFails(step(BOB, TICKED, 3)); // a second tick (#207)
+        await assertFails(step(BOB, untick, 4, { undoes: cid(3) }));
+        await step(BOB, untick, 5);
+        await step(ALICE, TICKED, 4);
+        await assertFails(step(BOB, TICKED, 6, { undoes: cid(5) }));
+        await assertFails(step(BOB, untick, 7, { redoes: cid(6) }));
+        await step(BOB, untick, 8);
+        await step(BOB, TICKED, 9, { undoes: cid(8) });
+        await step(ALICE, untick, 5);
+        await assertFails(step(BOB, untick, 10, { redoes: cid(9) }));
+        await assertFails(step(BOB, TICKED, 11, { undoes: cid(10) }));
+        expect(await stored(itemDoc("shared"))).toMatchObject({ have: false, updatedBy: ALICE });
+    });
+
+    // Accepted limits: an older version writes no entries (H13); an entry alone, of an item that is gone, is the
+    // writer's word, as before is.
+    test("a change without an entry passes, and a removal's entry of an item that is gone", async () => {
+        await assertSucceeds(write(BOB, ALONE)(c(BOB).verified));
+        const tea = { name: "Tea", updatedAt: NOW, updatedBy: BOB };
+        await assertSucceeds(c(BOB).verified.doc(itemDoc("shared")).update(tea));
     });
 });
