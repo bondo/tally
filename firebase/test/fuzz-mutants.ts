@@ -72,13 +72,13 @@ export const MUTANTS: [string, string, string][] = [
     ],
     [
         "Pins: ids of 19 and 21 characters (N1)",
-        "'[A-Za-z0-9]{20}(,[A-Za-z0-9]{20})*'",
-        "'[A-Za-z0-9]{19,21}(,[A-Za-z0-9]{19,21})*'",
+        "ids.join(',').matches('[A-Za-z0-9]{20}(,[A-Za-z0-9]{20})*'",
+        "ids.join(',').matches('[A-Za-z0-9]{19,21}(,[A-Za-z0-9]{19,21})*'",
     ],
     [
         "Pins: an id with a _ (N1)",
-        "'[A-Za-z0-9]{20}(,[A-Za-z0-9]{20})*'",
-        "'[A-Za-z0-9_]{20}(,[A-Za-z0-9_]{20})*'",
+        "ids.join(',').matches('[A-Za-z0-9]{20}(,[A-Za-z0-9]{20})*'",
+        "ids.join(',').matches('[A-Za-z0-9_]{20}(,[A-Za-z0-9_]{20})*'",
     ],
     [
         "Archived lists: a list of anything (N1, M2-199)",

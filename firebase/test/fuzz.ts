@@ -647,7 +647,7 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
     },
     // M2-270.2, My order: by writer(n); by (n >> 2) % 10: the start (0), without sort (1) or without the
     // document (2), a second one (3); back to today's order (4); the document's get (5), its delete
-    // with the list not deleting (6) and deleting (7 to 9).
+    // with the list not deleting (6) and deleting (7); M2-270.2.1's move (8), to a place that ends in 0 (9).
     "list: order": (n) => {
         const [uid, lid] = writer(n);
         const v = (n >> 2) % 10;
@@ -656,15 +656,21 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
         const sort = (to: string): m.Write => up(list(lid), { sort: to, updatedAt: m.NOW });
         const both = [start, sort("HAND")];
         const drop = [del(m.order(lid))];
-        const writes = [both, [start], [sort("HAND")], both, [sort("KIND")], []][v];
-        const stored = v > 6 ? flagged(lid) : ITEMED;
+        const move = (place: string): m.Write[] => [
+            up(m.order(lid), { placed: new m.Places({ [I1]: place }) }),
+        ];
+        const writes = [
+            ...[both, [start], [sort("HAND")], both, [sort("KIND")], []],
+            ...[drop, drop, move("G001V"), move("G0")],
+        ][v];
+        const stored = v === 7 ? flagged(lid) : ITEMED;
         const world: Record<string, m.Doc> = {
             ...stored,
             [list(lid)]: { ...stored[list(lid)], sort: "HAND" },
             [m.order(lid)]: { start: I1, startedAt: m.T0, placed },
         };
         const read: m.Request = { op: "get", path: m.order(lid) };
-        const d = draft(uid, v < 3 ? ITEMED : world, ...(writes ?? drop));
+        const d = draft(uid, v < 3 ? ITEMED : world, ...(writes ?? []));
         return v === 5 ? { ...d, read } : d;
     },
     // M3-08, the start of a list's history (Update list shape 6): by writer(n); by (n >> 2) % 6: the start

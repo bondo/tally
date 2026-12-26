@@ -1,8 +1,12 @@
 package dk.bjarkebjarke.tally.home
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -92,5 +96,16 @@ class CreateListDialogTest {
         compose.onNodeWithText("Typen kan ikke ændres senere.").assertExists()
         compose.onNodeWithText("Opret").assertIsDisplayed()
         compose.onNodeWithText("Annuller").assertIsDisplayed()
+    }
+
+    // trace: M2-314
+    @Test
+    @Config(qualifiers = "en")
+    fun theFieldsErrorForTalkBackIsTheReason() {
+        show(CreateListDraft("", ListKind.PLAIN, NameError.Empty))
+        compose
+            .onNode(
+                hasSetTextAction(),
+            ).assert(SemanticsMatcher.expectValue(SemanticsProperties.Error, "Enter a name"))
     }
 }
