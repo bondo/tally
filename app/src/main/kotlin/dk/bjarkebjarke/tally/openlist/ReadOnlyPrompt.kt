@@ -5,11 +5,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
@@ -19,6 +22,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.TallyTheme
+import dk.bjarkebjarke.tally.domain.list.ItemFilter
 import dk.bjarkebjarke.tally.update.openPlayListing
 
 /** The list's schemaVersion is newer than this app knows (M2-80.3): why nothing can be edited, and the way out. */
@@ -35,6 +39,33 @@ internal fun ReadOnlyPrompt() {
             style = MaterialTheme.typography.bodyLarge,
         )
         OutlinedButton({ openPlayListing(uriHandler) }) { Text(stringResource(R.string.gate_update_button)) }
+    }
+}
+
+/** The key of the line that takes the rows' place in a list [promptAndHeader] begins. */
+internal const val NONE_KEY = "none"
+
+/** The header's place in such a list: after the prompt. */
+private const val HEADER_INDEX = 1
+
+/**
+ * When [filter] leaves no rows and the line saying so is not wholly in view, the prompt is scrolled away: a lazy line
+ * below the fold is not there for TalkBack to read out (issue #1207, A-09).
+ */
+@Composable
+internal fun BringNoneIntoView(
+    list: LazyListState,
+    none: Boolean,
+    filter: ItemFilter,
+) {
+    LaunchedEffect(none, filter) {
+        if (!none) return@LaunchedEffect
+        // the list is measured after this effect starts
+        withFrameNanos {}
+        val info = list.layoutInfo
+        val line = info.visibleItemsInfo.find { it.key == NONE_KEY }
+        val inView = line != null && line.offset + line.size <= info.viewportEndOffset
+        if (list.firstVisibleItemIndex > 0 || !inView) list.scrollToItem(HEADER_INDEX)
     }
 }
 

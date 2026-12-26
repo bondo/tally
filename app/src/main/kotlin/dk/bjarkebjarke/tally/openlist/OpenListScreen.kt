@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -149,8 +150,8 @@ fun OpenListScreen(
             Column(Modifier.fillMaxSize().padding(padding)) {
                 if (banner != BannerState.None) OfflineBanner(banner)
                 // On a read-only list with items the update prompt scrolls away with the rows, or they get almost no
-                // room with large text or sideways (issue #1207, A-10). The same for no rows under a filter, so a
-                // chip keeps its focus
+                // room with large text or sideways (issue #1207, A-10). The chips stay in that LazyColumn when a filter
+                // leaves no rows, so a focused chip is not composed anew
                 val scrolls = loaded.readOnly && !loaded.empty
                 if (!scrolls) {
                     if (loaded.readOnly) ReadOnlyPrompt()
@@ -186,12 +187,15 @@ private fun Body(
     } else if (loaded.rows.isEmpty() && top == null) {
         Message(none, modifier)
     } else {
+        val list = rememberLazyListState()
+        if (top != null) BringNoneIntoView(list, loaded.rows.isEmpty(), loaded.filter)
         LazyColumn(
             modifier.fillMaxWidth().testTag(OPEN_LIST_ITEMS_TAG),
+            state = list,
             contentPadding = PaddingValues(bottom = Sizes.fab * 2),
         ) {
             top?.invoke(this)
-            if (loaded.rows.isEmpty()) item { Message(none) }
+            if (loaded.rows.isEmpty()) item(NONE_KEY) { Message(none) }
             items(loaded.rows, key = { it.id }) { row ->
                 ItemRow(row, loaded.kind == ListKind.COLLECTION, !loaded.readOnly, onSetHave, onEditItem)
             }
