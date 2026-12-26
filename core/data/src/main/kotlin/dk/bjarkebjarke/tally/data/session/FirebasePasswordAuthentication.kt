@@ -133,7 +133,7 @@ class FirebasePasswordAuthentication internal constructor(
      * The `email_verified` claim of the signed-in user's ID token, which the rules check, so the gate never opens
      * before they would allow the user's writes; false while nobody is signed in. Firebase calls the listener at every
      * sign-in, sign-out and new token. Offline with an expired token the claim cannot be read: then the email as last
-     * read.
+     * read. A claim that says verified before the email as last read does reloads the user, beside the gate (M2-366).
      */
     override fun verified(): Flow<Boolean> =
         callbackFlow {
@@ -144,7 +144,13 @@ class FirebasePasswordAuthentication internal constructor(
 
     private suspend fun tokenVerified(): Boolean {
         val user = auth.currentUser ?: return false
-        return claimOrLastRead({ user.getIdToken(false).await().claims["email_verified"] }) { user.isEmailVerified }
+        return claimOrLastRead({
+            val claim = user.getIdToken(false).await().claims["email_verified"]
+            // M2-366: not awaited, so the start never waits. A lost connection leaves it to the
+            // next token; an account that is disabled or gone is signed out by the SDK, as at a token refresh.
+            rememberVerified(claim, user.isEmailVerified) { user.reload() }
+            claim
+        }) { user.isEmailVerified }
     }
 }
 
@@ -187,6 +193,18 @@ internal suspend fun claimOrLastRead(
 private class ClaimRead(
     val value: Any?,
 )
+
+/**
+ * M2-366: [reload] when the token says verified and the email as last read does not, so a later start that cannot read
+ * a token finds it verified. Only the JSON boolean counts, as at the gate.
+ */
+internal fun rememberVerified(
+    claim: Any?,
+    lastRead: Boolean,
+    reload: () -> Unit,
+) {
+    if (claim == true && !lastRead) reload()
+}
 
 /** As the update gate's fetch (MinVersion.kt): a stalled token refresh holds the start no longer than this. */
 internal const val TOKEN_TIMEOUT_MS = 5_000L

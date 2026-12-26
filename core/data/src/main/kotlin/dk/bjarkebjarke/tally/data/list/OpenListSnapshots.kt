@@ -3,7 +3,10 @@ package dk.bjarkebjarke.tally.data.list
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.DocumentSnapshot.ServerTimestampBehavior
 import com.google.firebase.firestore.QuerySnapshot
+import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.list.DeniedLists
+import dk.bjarkebjarke.tally.domain.list.KeptLists
+import dk.bjarkebjarke.tally.domain.list.ListCopy
 import dk.bjarkebjarke.tally.domain.list.ListDenial
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.OpenList
@@ -52,6 +55,24 @@ internal fun shownState(
         create == ListDenial.Held && state !is OpenList.Open -> null
         else -> state
     }
+
+/**
+ * Tells the session what the phone's copy of the open list [listId] is now, [state] ([openState]) and its items [snap]
+ * ([KeptLists.seen]); [synced]: as [ListCopy.synced], [waiting]: by the ids of a list and an item. How this phone's own
+ * create of the list stands, as it was told of too.
+ */
+internal fun FirestoreSession.seen(
+    listId: String,
+    state: OpenList,
+    snap: QuerySnapshot,
+    synced: Boolean,
+    waiting: (String, String) -> Boolean,
+): ListDenial? {
+    val create = deniedLists.creates.value[listId]
+    val items = (state as? OpenList.Open)?.items ?: snap.documents.mapNotNull(::item)
+    keptLists.seen(listId, ListCopy(state, items, synced), create) { waiting(listId, it) }
+    return create
+}
 
 /** The items of [snapshot] without one this phone has a write of unsent: what the server holds (a read shows both). */
 internal fun serverItems(snapshot: QuerySnapshot): List<ListItem> =

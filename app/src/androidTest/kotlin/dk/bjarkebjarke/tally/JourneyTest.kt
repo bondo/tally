@@ -46,9 +46,9 @@ class JourneyTest {
     private val steps = JourneySteps(compose, context, ::viewLink)
 
     private fun viewLink(intent: Intent) {
-        // Single top: the running MainActivity gets the link in onNewIntent, as a tapped link reaches it.
+        // The manifest's singleTask hands it to the running MainActivity in onNewIntent, as a tapped link.
         compose.activityRule.scenario.onActivity {
-            it.startActivity(intent.setClass(it, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP))
+            it.startActivity(intent.setClass(it, MainActivity::class.java))
         }
     }
 
