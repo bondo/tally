@@ -1,0 +1,94 @@
+name: Repeat emulator tests
+
+# M2-307 (#1567): runs a pair of instrumented tests again and again on runner emulators, to catch a flake that shows about once in a
+# thousand launches. Started by hand only, so no PR gets slower: no secrets and a read-only token. The first failure on an emulator stops
+# it and uploads that run's logcat, screen and dumps. scripts/repeat_tests.py holds the loop and the upper limit on the repeats;
+# scripts/check_repeat_workflow.py freezes this file.
+on:
+  workflow_dispatch:
+    inputs:
+      module:
+        description: the module the two tests are in
+        required: true
+        type: choice
+        options: [processdeath, app, core-data]
+        default: processdeath
+      first:
+        description: the test run first, package.Class#method (for a launch flake, one that kills the app)
+        required: true
+        type: string
+        default: dk.bjarkebjarke.tally.processdeath.CreateListSurvivalTest#theNameAndTypeSurviveProcessDeath
+      second:
+        description: the test run right after it, package.Class#method
+        required: true
+        type: string
+        default: dk.bjarkebjarke.tally.processdeath.CreateAccountSurvivalTest#theNameAndEmailSurviveProcessDeath
+      repeats:
+        description: repeats on each of the four emulators, at most 500 (none starts after 90 minutes, about 200 processdeath pairs)
+        required: true
+        type: number
+        default: 500
+
+permissions:
+  contents: read
+
+env:
+  GRADLE_OPTS: -Dorg.gradle.daemon=false
+
+jobs:
+  repeat:
+    name: repeat
+    strategy:
+      fail-fast: false
+      matrix:
+        emulator: [1, 2, 3, 4]
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      MODULE: ${{ inputs.module }}
+      FIRST: ${{ inputs.first }}
+      SECOND: ${{ inputs.second }}
+      REPEATS: ${{ inputs.repeats }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "3.13" }
+      - name: the inputs are two tests and a number of repeats within the limit
+        run: python3 -I scripts/repeat_tests.py check
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: firebase/package-lock.json
+      - name: install the Firebase CLI (the Auth and Firestore emulators the tests talk to)
+        working-directory: firebase
+        run: npm ci --ignore-scripts --silent
+      - name: enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: build the module's APKs, once
+        run: python3 -I scripts/repeat_tests.py build
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        # M2-190.1 (#1209), as in ui-part: the Auth emulator keeps an idle connection open longer than Android does.
+        env:
+          NODE_OPTIONS: --require=${{ github.workspace }}/firebase/emulator-keepalive.cjs
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          script: cd firebase && npx --no-install firebase emulators:exec --only auth,firestore --project demo-tally "cd .. && python3 -I scripts/repeat_tests.py run --out $RUNNER_TEMP/repeat --summary $GITHUB_STEP_SUMMARY"
+      - name: the logcat, screen and dumps of the caught failure
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: repeat-failure-${{ matrix.emulator }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/repeat
+          if-no-files-found: ignore
+          retention-days: 14
