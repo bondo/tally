@@ -158,8 +158,15 @@ test.each<[string, string, number, string]>([
     expect(verdicts.join(" ")).toBe(want);
 });
 
-// An older app's writes also pass on a list in My order and on one back in today's order (K7, K15).
-// trace: M2-270.3 ITEM-08.6
+// The random cases draw every value of `order`, so what besides puts beside a case is drawn too (R2-01).
+// trace: M2-270.3
+test("the random cases draw each order beside them", () => {
+    const drawn = new Set(fc.sample(cases, { seed: 1, numRuns: 500 }).map((c) => c.order));
+    expect([...drawn].sort((a, b) => Number(a) - Number(b))).toEqual([...Array(16).keys()]);
+});
+
+// The lists the generator stores beside a case: as they were, back in today's order (K7) or in My order.
+// trace: M2-270.3
 test.each<[number, string | undefined]>([
     [0, undefined],
     [8, "KIND"],
