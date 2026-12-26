@@ -229,6 +229,14 @@ describe("Choose the order again", () => {
     ])("denied: sort with %s", async (_what, data) => {
         await assertFails(choose("aliceShared", data)(c(CAROL).verified));
     });
+
+    // A raised schemaVersion would make the shared list read-only in everyone's app.
+    // trace: M2-348
+    test("denied: sort with another schemaVersion; allowed without it", async () => {
+        const data: Fields = { ...HAND, sort: "KIND" };
+        await assertFails(choose("aliceShared", { ...data, schemaVersion: 2 })(c(CAROL).verified));
+        await h.verifiedOnly(c(CAROL), choose("aliceShared", data));
+    });
 });
 
 describe("Move an item", () => {

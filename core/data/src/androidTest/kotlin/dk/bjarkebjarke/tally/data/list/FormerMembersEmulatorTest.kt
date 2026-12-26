@@ -16,6 +16,7 @@ import dk.bjarkebjarke.tally.domain.list.Items
 import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
+import dk.bjarkebjarke.tally.domain.list.ListSchema
 import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
@@ -44,7 +45,8 @@ import java.time.ZoneOffset
  * after a removal, a leave and a stop sharing, and keeps a current member's and the creator's; the members come from
  * the server, never the phone's copy, and are not read when no uid is anyone's but the creator's and the caller's
  * (PLAN 3.3); a page that fails because an item changed or went in between is read again and sent once more, three
- * passes at most; an open list runs it on its first state read from the server, never on one from the copy alone.
+ * passes at most; an open list runs it on its first state read from the server, never on one from the copy alone, nor
+ * on a list that is read-only for this version (M2-377).
  * Ann owns the household Home, which Bob, Cat and Dan join, and her list is shared with it; the users are
  * [HouseholdsEmulatorTest]'s.
  */
@@ -157,6 +159,8 @@ class FormerMembersEmulatorTest {
     /** Each item's `createdBy` and `updatedBy` as [state] shows them, by id; null when it is not Open. */
     private fun uids(state: OpenList): Map<String, List<String?>>? =
         (state as? OpenList.Open)?.items?.associate { it.id to listOf(it.createdBy, it.updatedBy) }
+
+    private fun names(state: OpenList): List<String>? = (state as? OpenList.Open)?.items?.map { it.name }
 
     // trace: M2-76
     @Test
@@ -371,6 +375,29 @@ class FormerMembersEmulatorTest {
             assertEquals(mapOf(kept to listOf(bob, bob)), stored(listId)) // the next open nulls them
         }
 
+    // trace: M2-377 LIST-01.8
+    @Test
+    fun aReadAgainThatFindsTheListReadOnlyForThisVersionEndsThePass() =
+        on.emulatorTest {
+            val (home, listId) = home()
+            add("Bob", listId, "B1", "B2") // one page
+            on.signIn("Ann")
+            val bob = uid.getValue("Bob")
+            on.removeMember(home, bob)
+            val read = read(listId)
+            val (gone, kept) = read.second.map { it.id }
+            val pages = mutableListOf<List<String>>()
+            // a newer app raises the version and deletes an item just before the page: its update() of that item fails
+            anonymise(read) { page ->
+                pages += page
+                seed("lists/$listId", mapOf("schemaVersion" to ListSchema.KNOWN_VERSION + 1L))
+                seed("lists/$listId/items/$gone", null)
+            }
+            synced()
+            assertEquals(listOf(listOf(gone, kept)), pages) // no pass on the list read again
+            assertEquals(mapOf(kept to listOf(bob, bob)), stored(listId))
+        }
+
     @Test
     fun aPageThatFailsOnEveryPassEndsAfterThreePasses() =
         on.emulatorTest {
@@ -462,6 +489,40 @@ class FormerMembersEmulatorTest {
             assertEquals(mapOf(b1 to nulled, b2 to listOf(null, uid.getValue("Bob"))), stored(listId))
         }
 
+    // trace: M2-377 LIST-01.8
+    @Test
+    fun anOpenListWithANewerSchemaVersionWritesNothingAndAtTheKnownVersionNullsARemovedMembersUids() =
+        on.emulatorTest {
+            val (home, listId) = home()
+            val (b1) = add("Bob", listId, "B1")
+            on.signIn("Ann")
+            on.removeMember(home, uid.getValue("Bob"))
+            seed("lists/$listId", mapOf("schemaVersion" to ListSchema.KNOWN_VERSION + 1L))
+            val path = "lists/$listId/items/$b1"
+            val before = checkNotNull(on.read(path).data) + ("name" to "Dune")
+            val reads = mutableListOf<String>()
+            val former = FirestoreFormerMembers(on.session, on.auth, { reads += it })
+            val nulled = mapOf(b1 to listOf<String?>(null, null))
+            opened(listId, FirestoreItems(on.session, on.auth, { Year.now(ZoneOffset.UTC).value }, former)) { shown ->
+                // another phone's rename, past this client: only a state read from the server shows it
+                val name = JSONObject().put("name", EmulatorRest.document(path)).put("fields", field("name", "Dune"))
+                EmulatorRest.commitAsAdmin(JSONObject().put("update", name).put("updateMask", mask("name")))
+                val state = withTimeout(WAIT_MS) { shown.first { names(it) == listOf("Dune") } }
+                assertEquals(false, (state as OpenList.Open).list.editable)
+                delay(QUIET_MS)
+                synced()
+                assertEquals(before, on.read(path).data)
+                assertEquals(emptyList<String>(), reads)
+
+                // editable in the same open: the state that was read-only did not use up its one pass
+                seed("lists/$listId", mapOf("schemaVersion" to ListSchema.KNOWN_VERSION.toLong()))
+                withTimeout(WAIT_MS) { shown.first { uids(it) == nulled } }
+            }
+            synced()
+            assertEquals(nulled, stored(listId))
+            assertEquals(listOf("households/$home/members"), reads)
+        }
+
     @Test
     fun theCallersOwnEditAfterTheReadKeepsItsUpdatedBy() =
         on.emulatorTest {
@@ -522,6 +583,11 @@ class FormerMembersEmulatorTest {
 
     private companion object {
         fun str(value: String): JSONObject = JSONObject().put("stringValue", value)
+
+        fun field(
+            name: String,
+            value: String,
+        ): JSONObject = JSONObject().put(name, str(value))
 
         fun mask(vararg fields: String): JSONObject = JSONObject().put("fieldPaths", JSONArray(fields.toList()))
 

@@ -11,14 +11,17 @@ import re
 import sys
 import unittest
 from collections.abc import Callable
+from pathlib import Path
 from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(HERE, "hooks"))
+sys.path.insert(0, HERE)
 
 import pretooluse_guard  # noqa: E402  # justified: its PROTECTED list is the source of the process files
 import run_hook_tests  # noqa: E402  # justified: the same skip gate as the hook suite (R12-04)
+import trace_check  # noqa: E402  # justified: must follow the sys.path insert above
 from test_guard_pins import RECOVERY  # noqa: E402  # justified: the command its tests run is the one the document must quote
 from test_settings_permissions import ADD_REPO_RULE, MERGE_RULE, PINNED_DENY, WRAPPER_RULE, named_in  # noqa: E402  # justified: one source for the rules
 
@@ -28,6 +31,8 @@ TASKS = "docs/tasks.toml"
 
 
 def read(*parts: str) -> str:
+    if "/".join(parts) == TASKS:  # with the finished rows of docs/tasks-done/ (M2-303.1.2)
+        return trace_check.task_text(Path(ROOT))
     with open(os.path.join(ROOT, *parts), encoding="utf-8") as f:
         return f.read()
 
@@ -75,6 +80,13 @@ class RoleRows(Has):
         plan = next(line for line in read(PLAN).splitlines() if line.startswith("| **Merge agent**"))
         self.assertIn("except for update-branch merge commits of main", orch)
         self.assertIn("once the approver's `batch approval:` record is on the state issue", plan)
+
+
+class FinishedRows(Has):
+    def test_the_schema_and_status_sections_say_where_finished_rows_are(self) -> None:  # M2-303.1.2
+        text = read(ORCHESTRATION)
+        for start, end in (("### 4.2 ", "### 4.3"), ("### 4.4 ", "### 4.5")):
+            self.has(text.partition(start)[2].partition(end)[0], "docs/tasks-done/<milestone>.toml")
 
 
 class PlanRules(Has):
@@ -280,6 +292,7 @@ BROKEN = {
     "test_plan_describes_the_pre_push_scope_skip": [(PLAN, drop("skips the gradle unit tests"))],
     "test_status_exception_no_longer_lists_m0_11": [(ORCHESTRATION, drop("Exception: tasks whose PR branch is the tasks ref"))],
     "test_delivered_m0_11_notes_say_so": [(TASKS, drop("Delivered by PR #80."))],
+    "test_the_schema_and_status_sections_say_where_finished_rows_are": [(ORCHESTRATION, drop("docs/tasks-done/"))],
     "test_orchestration_documents_the_wrapper_and_who_merges": [(ORCHESTRATION, drop("**Marking a PR ready:**"))],
     "test_both_wrapper_bullets_name_the_planted_gh_and_the_injected_environment": [(ORCHESTRATION, drop("shell snapshot"))],
     "test_merge_call_bullet_names_the_merge_ready_rule_and_its_limits": [(ORCHESTRATION, drop("`refs/remotes/origin/main`"))],

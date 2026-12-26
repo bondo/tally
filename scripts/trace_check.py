@@ -66,6 +66,12 @@ BLOCK_MARKS = re.compile(r"/\*|\*/")
 QUOTED = re.compile(r""""(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|`[^`\n]*`?""")
 
 
+def task_text(root: Path) -> str:
+    """docs/tasks.toml, then the finished rows of docs/tasks-done/ (tasks.py, M2-303.1.1): together still one TOML document."""
+    live = root / TASKS
+    return "".join(p.read_text(encoding="utf-8") + "\n" for p in (live, *sorted(live.with_name("tasks-done").glob("*.toml"))))
+
+
 def milestones(root: Path) -> list[str]:
     return list(tomllib.loads((root / TASKS).read_text(encoding="utf-8")).get("milestones", []))
 
@@ -149,8 +155,8 @@ def scan_stories(root: Path) -> tuple[list[str], dict[str, tuple[str, int]]]:
 
 
 def task_rows(root: Path) -> list[tuple[str, str, str]]:
-    """(id, milestone, status) of every row of docs/tasks.toml."""
-    raw = tomllib.loads((root / TASKS).read_text(encoding="utf-8")).get("task", [])
+    """(id, milestone, status) of every row of docs/tasks.toml and docs/tasks-done/."""
+    raw = tomllib.loads(task_text(root)).get("task", [])
     return [(t["id"], t["milestone"], t["status"]) for t in raw if all(isinstance(t.get(k), str) for k in ("id", "milestone", "status"))]
 
 

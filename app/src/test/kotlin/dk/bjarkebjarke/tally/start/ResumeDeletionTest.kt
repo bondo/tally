@@ -121,7 +121,7 @@ private class Server :
 // trace: M1-32.8 AUTH-04.4
 // trace: M2-49.3.4 AUTH-04.4 AUTH-09.3
 
-/** M1-32.8 (AUTH-04): the start finishes a deletion the marker says is unfinished, before the start gates. */
+/** M1-32.8 (AUTH-04): the start finishes a deletion the marker says is unfinished, after the update gate (M2-369). */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ResumeDeletionTest {
     private val connectivity = FakeConnectivity()

@@ -10,6 +10,7 @@ open is marked **OQ-n** as in [stories section 11](stories.md#11-open-questions)
 Parts marked **M3** (undo and redo, section 5.1; an account deletion that takes days) come after v1; **owner-approved 2026-12-24** (M3-O4, comment 8029096135 on #1430), but the words for changes that one tap skips, a draft until M3-O13.
 The log of changes, also M3 (section 5.2), is a draft until M3-O9.
 Parts marked **M4** (packing lists and trips, sections 4.1 and 5.4) are **a draft until the owner approves them** (M4-O2).
+The six texts of [section 8.1](#81-texts-of-code-review-4) are **a draft until the owner approves them** (M2-O6).
 
 ## How to read this
 
@@ -71,7 +72,8 @@ flowchart TD
 ```
 
 The start-up gates run in this order, and every step is skipped once it is passed (M1.md section 5, P10): update gate
-(START-01), signed in (AUTH-02), email verified (AUTH-06), name saved (AUTH-12), then the home. The household notices
+(START-01), signed in (AUTH-02), email verified (AUTH-06), name saved (AUTH-12), then the home. The dialog that goes on
+with an unfinished account deletion (AUTH-04) comes after the update gate and before the others (START-01.6). The household notices
 (the removed member and household deleted dialogs, HH-06) do not hold the start back: they are checked behind the home
 and show over it, at once when one is already known. A signed-in user whose email is not verified sees the
 Verify email screen (27) at every start until verified; its "Sign out" leaves (owner decision on #15, comment
@@ -96,6 +98,7 @@ flowchart TD
     known -- "no, new account" --> nm["Your name, filled in from Google, required<br>AUTH-12, wireframe 42"] --> home["Lists, empty state with Create list<br>LIST-01"]
     known -- "yes, for example a new phone" --> mine["Lists with my lists<br>AUTH-01, LIST-01"]
     home -. "later starts, also offline" .-> home2["Lists without signing in again<br>AUTH-02"]
+    home2 -. "the session ended, not on this phone" .-> ended["Line: signed out, and unsent changes are lost if there were any<br>AUTH-02.2, AUTH-02.3, section 8.1"] --> si
     acc["Account"] -- "Sign out" --> unsent{"Wait for pending<br>changes finished?"}
     unsent -- "yes" --> wipe["Local copy removed (OQ-13)<br>AUTH-03"] --> si
     unsent -- "no, offline or timeout" --> unc["Always confirm: changes not yet sent will be lost<br>(wording A if an unsent change is known, B if not)<br>AUTH-03, M1-14, wireframes 39, 45"]
@@ -122,13 +125,15 @@ flowchart TD
 
 Every Firestore read and write except my own account record needs a verified email (`email_verified`); no rule relies on a two-step claim (stories
 section 1). Password: at least 12 characters, no other rules (OQ-26). Each step needs a connection (SYNC-03).
+A form keeps what was typed, with its button off, until the next screen shows (AUTH-07.5), and the email goes along to and from "Forgot password" (AUTH-08.5).
 
 ```mermaid
 flowchart TD
     si["Sign-in screen<br>AUTH-01"] -- "Use email and password" --> es["Email sign-in<br>AUTH-07"]
     es -- "Create account" --> ca["Your name, email and password<br>AUTH-05, AUTH-12"]
     ca -- "empty name, invalid email or password under 12" --> caerr["Field error, nothing created<br>AUTH-05, AUTH-12, OQ-26"] --> ca
-    ca -- "valid, with or without an existing account" --> ve["Verify email: Continue, Send again, Sign out;<br>same screen and same line about an existing account for everyone<br>AUTH-06, AUTH-10, wireframe 27"]
+    ca -- "valid: a new account, or the email has one with another password" --> ve["Verify email: Continue, Send again, Sign out;<br>same screen and same line about an existing account for everyone;<br>says so if the email could not be sent (section 8.1)<br>AUTH-06, AUTH-10, wireframe 27"]
+    ca -- "valid, and the password of the account that the email has: signed in to it<br>AUTH-05.8" --> ok
     ve -- "Continue, link not opened yet" --> vnot["Message: not verified yet<br>AUTH-06"] --> ve
     ve -- "Continue, link opened" --> home["Lists, or Join if I came from an invite<br>AUTH-06, HH-03"]
     es -- "email and password" --> ok{"Right?"}
@@ -175,9 +180,12 @@ flowchart TD
 ```
 
 Leaving, removing a member, transferring ownership and deleting the household need a connection
-([OQ-22](#10-new-open-questions)).
+([OQ-22](#10-new-open-questions)). When the server refuses an invite and the limit is not the reason, the app checks its
+required version again (HH-02.4) and otherwise points to the phone's date and time (HH-02.5, section 8.1).
 
 ### Joining with an invite link
+
+In a Tally that is already open the join screen shows there, not in a second copy (HH-03.8).
 
 ```mermaid
 flowchart TD
@@ -826,6 +834,21 @@ Items I changed that others removed are named outside their list, one message ea
 No error is shown when the account picker is cancelled (AUTH-01). Danish text must fit on every screen (LANG-01) and
 30 or more items must scroll with nothing cut off (ITEM-05).
 
+### 8.1 Texts of code review 4
+
+**A draft until the owner approves it** (M2-O6; 8089093813 on #1589).
+
+| | English | Danish | Where | Row |
+|---|---|---|---|---|
+| 1 | Signing in… | Logger ind… | A line under the button on Sign-in and Email sign-in, from the tap (with Google: once the account is picked) until the next screen or an error (AUTH-07.6) | M2-373 |
+| 2 | The email could not be sent. Tap Send again. | E-mailen kunne ikke sendes. Tryk på Send igen. | Verify email, in place of "We sent a link to …", until "Send again" has worked or the app is started again (AUTH-06.9) | M2-373 |
+| 3 | You were signed out. Sign in again. | Du er blevet logget ud. Log ind igen. | A line above the buttons of Sign-in, until someone signs in (AUTH-02.2) | M2-374 |
+| 4 | Changes that were not sent are lost. | Ændringer, der ikke var sendt, er gået tabt. | After text 3, only when the phone knew of such changes (AUTH-02.3) | M2-374 |
+| 5 | Your phone is out of storage. The change was not saved. | Din telefon har ikke mere lagerplads. Ændringen blev ikke gemt. | The short message at the bottom, on the open list and Lists (SYNC-01.6), and where a list is shared or the name is saved (SYNC-01.7) | M2-375, M2-372.1 |
+| 6 | The invite could not be made. Check that your phone's date and time are right, then try again. | Invitationen kunne ikke oprettes. Tjek, at telefonens dato og klokkeslæt er rigtige, og prøv igen. | The short message on Household, when the server refused the invite, the limit is not the reason and the app is not too old (HH-02.5) | M2-376 |
+
+TalkBack reads each one when it appears.
+
 ## 9. Story coverage
 
 Every v1 story appears in at least one diagram above. Each row lists every story id its section cites.
@@ -839,7 +862,7 @@ Every v1 story appears in at least one diagram above. Each row lists every story
 | 5. Items | ITEM-01, ITEM-02, ITEM-03, ITEM-04, ITEM-05, ITEM-08; M3: ITEM-06, ITEM-07, LIST-08, SYNC-02, SYNC-04; M4: PACK-01, TRIP-01, TRIP-02 |
 | 6. Offline and sync | ITEM-08, SYNC-01, SYNC-02, SYNC-03; M3: ITEM-06, SYNC-04; M4: TRIP-01 |
 | 7. Language | LANG-01, LANG-02 |
-| 8. Empty and error states | AUTH-01, AUTH-05, AUTH-06, AUTH-07, AUTH-08, AUTH-09, AUTH-10, HH-01, HH-03, HH-06, LIST-01, LIST-02, LIST-03, LIST-04, ITEM-01, ITEM-02, ITEM-05, SYNC-02, SYNC-03, LANG-01; M3: ITEM-06, ITEM-07, LIST-08, SYNC-04; M4: PACK-01, TRIP-01, TRIP-02 |
+| 8. Empty and error states | AUTH-01, AUTH-02, AUTH-05, AUTH-06, AUTH-07, AUTH-08, AUTH-09, AUTH-10, HH-01, HH-02, HH-03, HH-06, LIST-01, LIST-02, LIST-03, LIST-04, ITEM-01, ITEM-02, ITEM-05, SYNC-01, SYNC-02, SYNC-03, LANG-01; M3: ITEM-06, ITEM-07, LIST-08, SYNC-04; M4: PACK-01, TRIP-01, TRIP-02 |
 
 The questions that blocked M0.5-03 (OQ-8, OQ-9, OQ-10, OQ-14, OQ-20) are decided and drawn in sections 1 and 4 to 6.
 

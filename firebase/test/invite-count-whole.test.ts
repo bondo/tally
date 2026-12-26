@@ -2,6 +2,7 @@ import { initializeTestEnvironment, type RulesTestEnvironment } from "@firebase/
 import firebase from "firebase/compat/app";
 import * as h from "./harness";
 import { countedInvite } from "./model";
+import { commit as restCommit, token, type Rest, type Write } from "./rest";
 
 // M2-325 (PLAN 3.1 Whole after every update): invitesInWindow, the household's one whole number, stays
 // whole in the owner's two updates, the transfer and the soft delete. affectedKeys() takes an int resent
@@ -9,9 +10,6 @@ import { countedInvite } from "./model";
 // later +1 (increment) of its window. The JS SDK sends 5.0 as an int, so these writes go over REST, with the token of
 // rules-unit-testing's mock users; what the app sends goes through h.verifiedOnly.
 // trace: M2-325
-type Fields = Record<string, unknown>;
-type Rest = Record<string, Record<string, unknown>>;
-type Write = { path: string; fields: Rest };
 let env: RulesTestEnvironment;
 let bob: Record<h.Client, h.Db>;
 let carol: Record<h.Client, h.Db>;
@@ -40,34 +38,15 @@ const softDelete = (more: Rest): Write[] => [
 ];
 const SHAPES: [string, (more: Rest) => Write[]][] = [
     ["transfer", transfer],
+    [
+        "transfer that empties createdBy",
+        (more) => transfer({ createdBy: { nullValue: null }, ...more }),
+    ], // trace: M2-346
     ["soft delete", softDelete],
 ];
 
-// The status of one commit that updates exactly these fields, with this bearer token ("owner": rules off).
-async function commit(bearer: string, writes: Write[]): Promise<number> {
-    const { host, port } = env.emulators.firestore ?? { host: "", port: 0 };
-    const docs = `projects/${h.PROJECT}/databases/(default)/documents`;
-    const body = JSON.stringify({
-        writes: writes.map(({ path, fields }) => ({
-            update: { name: `${docs}/${path}`, fields },
-            updateMask: { fieldPaths: Object.keys(fields) },
-            currentDocument: { exists: true },
-        })),
-    });
-    const headers = { Authorization: `Bearer ${bearer}`, "Content-Type": "application/json" };
-    const url = `http://${host}:${String(port)}/v1/${docs}:commit`;
-    return (await fetch(url, { method: "POST", headers, body })).status;
-}
-function token(uid: string, verified = true): string {
-    const part = (v: Fields): string => Buffer.from(JSON.stringify(v)).toString("base64url");
-    const claims = {
-        ...{ iss: `https://securetoken.google.com/${h.PROJECT}`, aud: h.PROJECT },
-        ...{ iat: 0, exp: 3600, auth_time: 0, sub: uid, user_id: uid },
-        ...{ email: `${uid}@example.com`, email_verified: verified },
-        ...{ firebase: { sign_in_provider: "password", identities: {} } },
-    };
-    return `${part({ alg: "none", type: "JWT" })}.${part(claims)}.`;
-}
+const commit = (bearer: string, writes: Write[]): Promise<number> =>
+    restCommit(env, bearer, writes);
 // The app's +1 of the invite count (Payloads.kt).
 const plusOne = (db: h.Db): Promise<void> =>
     db.doc(HOME).update({
@@ -145,4 +124,16 @@ describe.each(SHAPES)("The invite count in the owner's %s", (_what, shape) => {
         expect(await commit("owner", [{ path: HOME, fields: double }])).toBe(200);
         expect(await commit(token(BOB), shape(int))).toBe(200);
     });
+});
+
+// The +1's own check of the type: 6.0 == 5 + 1, so without it a member could store the count as a double.
+// trace: M2-348
+test("denied: a member's +1 whose count is a double; allowed as a whole number", async () => {
+    const to = (count: Rest[string]): Write[] => {
+        const hash = { stringValue: countedInvite("the next code") };
+        return [{ path: HOME, fields: { invitesInWindow: count, countedInvite: hash } }];
+    };
+    expect(await commit(token(CAROL), to({ doubleValue: COUNT + 1 }))).toBe(403);
+    expect(await commit(token(CAROL, false), to({ integerValue: String(COUNT + 1) }))).toBe(403);
+    expect(await commit(token(CAROL), to({ integerValue: String(COUNT + 1) }))).toBe(200);
 });

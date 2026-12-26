@@ -24,6 +24,8 @@ import javax.inject.Singleton
  * signed-in value run them again, for whoever signs in next; every switch of user passes through it.
  * The update gate answers from the stored minimum before it has read the live one (M2-45), so an app below a newer
  * minimum can start the resume in that round trip; the update gate that follows does not end it.
+ * So does the email gate after a start with an expired token (M2-342): the new token can say not verified after the
+ * home was drawn. A resume it refused then counts as run, and the next process runs it.
  * Values that change nothing: loading, the update gate, the verify and name steps, the finish of an account deletion.
  * The resume: one complete run per process ([FinishedDeletes.complete]), so a later home (a warm start) does not run it
  * again: a list flagged since waits for the next process. A run the server did not answer (a start offline with nothing

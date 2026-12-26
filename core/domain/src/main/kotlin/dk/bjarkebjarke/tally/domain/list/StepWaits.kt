@@ -1,0 +1,110 @@
+package dk.bjarkebjarke.tally.domain.list
+
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+/**
+ * What a tap on Undo or Redo of one [OpenHistory] waits for: each write noted, till it is settled, and the refused ones
+ * till it is known what follows (M2-321), if its step depends on that ([StepTap.known]): the server is read, or they
+ * are held till the refused add of their item, or their refused new list, is there (M2-321.1). Under the lock of its
+ * [history], as who waits may be resumed in place and then asks that.
+ */
+class StepWaits internal constructor(
+    private val history: OpenHistory,
+) {
+    private val unsettled = mutableSetOf<String>()
+    private var closed = false
+
+    /** How many taps were made, and which of them wrote an entry ([StepTap.wrote]). */
+    internal var taps = 0
+    internal val tapped = mutableMapOf<String, Int>()
+    private val changed = MutableStateFlow(0)
+    private val settled = MutableStateFlow(true)
+    private val checked = MutableStateFlow<Set<String>>(emptySet())
+
+    /** Whether every write noted is settled. */
+    val quiet: StateFlow<Boolean> = settled.asStateFlow()
+
+    /** The refused writes, checked or held, till it is known what follows: each is a step again if it is sent again. */
+    val checks: StateFlow<Set<String>> = checked.asStateFlow()
+
+    /** Counts what changes: with each, a tap that waits asks again whether it is [StepTap.known]. */
+    val changes: StateFlow<Int> get() = changed
+
+    internal fun noted(id: String) = update { unsettled += id }
+
+    internal fun settled(id: String) = update { unsettled -= id }
+
+    /** What follows the denial of the write noted as [id] is not known till [checked]. */
+    fun checking(id: String) = update { checked.value += id }
+
+    /** What follows that denial is done: the write was sent again ([OpenHistory.resent]), or will not be. */
+    fun checked(id: String) = update { checked.value -= id }
+
+    /** The history is not used any more: a tap goes on, as a sign-out may leave what it waits for unanswered. */
+    internal fun end() = update { closed = true }
+
+    private fun update(change: () -> Unit) =
+        synchronized(history) {
+            change()
+            if (closed) checked.value = emptySet()
+            settled.value = closed || unsettled.isEmpty()
+            changed.value++
+        }
+}
+
+/**
+ * One tap on Undo or Redo ([redo]) of [history], from when it was made: what it is of is told by the steps there were
+ * then, or when it began to wait ([waiting]), a refused change counted as one while it is not known what follows
+ * ([StepWaits.checks]). Of taps made at once, each is of the step below the one before it, or like that one when that
+ * takes no step.
+ */
+class StepTap(
+    private val history: OpenHistory,
+    val redo: Boolean,
+) {
+    private val number = synchronized(history) { ++history.waits.taps }
+    private var before: Set<HistoryEntry>? = null
+    private var steps = whole()
+
+    /** Whether it is known what the tap comes to, whatever follows the denials in [StepWaits.checks]. */
+    val known: Boolean
+        get() = synchronized(history) { lost != null || whole().lastOrNull() == history.stacks().next(redo) }
+
+    /** The name of the item whose change the tap was of, when that was refused and is not sent again: it takes none. */
+    val lost: String?
+        get() =
+            synchronized(history) {
+                val refused = history.denied - history.waits.checks.value
+                val whole = whole()
+                val step = steps.lastOrNull { it in whole || it.id in refused || it.last.id in refused }
+                step?.takeUnless { it in whole }?.let { history.name(it.last.itemId) }
+            }
+
+    /** The step to take, once [known]. Null also when a later tap wrote it last, or, since [waiting], no tap at all. */
+    val next: HistoryStep?
+        get() =
+            synchronized(history) {
+                history.stacks().next(redo)?.takeIf { step ->
+                    history.waits.tapped[step.last.id]?.let { it < number } ?: (before?.contains(step.last) != false)
+                }
+            }
+
+    /** It waits till [known], and leaves alone what is noted from now on: also what I did just before the tap. */
+    fun waiting() =
+        synchronized(history) {
+            if (before == null) {
+                before = history.entries.toSet()
+                steps = (steps + whole()).distinct().sortedBy { it.last.id } // an older one may have come back
+            }
+        }
+
+    /** What this tap did was noted as [id]. */
+    fun wrote(id: String) = synchronized(history) { history.waits.tapped[id] = number }
+
+    private fun whole() =
+        synchronized(history) {
+            history.stacks(history.denied - history.waits.checks.value).let { if (redo) it.redo else it.undo }
+        }
+}

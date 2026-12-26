@@ -45,15 +45,15 @@ internal suspend fun <T> readAgain(
         delay(READ_AGAIN_MS)
         var there: Boolean? = null
         while (there == null && follows()) there = withTimeoutOrNull(LOOK_MS) { reached() }
-        last = if (there == true && follows()) read().also { it.ended() } else null
+        last = if (there == true && follows()) read().ended() else null
     }
-    return last
+    return last.takeIf { follows() }
 }
 
-/** Returns once [this] ended, however it did. */
-private suspend fun Task<*>.ended() =
+/** [this], once it ended, however it did. */
+internal suspend fun <T> Task<T>.ended(): Task<T> =
     suspendCancellableCoroutine { waiting ->
-        addOnCompleteListener(Runnable::run) { waiting.resume(Unit) }
+        addOnCompleteListener(Runnable::run) { waiting.resume(it) }
     }
 
 /**
@@ -76,12 +76,27 @@ internal fun <T> FirestoreSession.readBack(
         } else {
             val last = TaskCompletionSource<Task<T>?>()
             awaitedAtSignOut(last.task) { then(it.result.takeIf { current() }, true) }
-            settling.launch {
-                last.setResult(readAgain(first, current, { it.answered() }, { reached(db, uid) }) { started(read) })
-            }
+            settling.launch { last.setResult(againFrom(first, current, uid, db, read)) }
         }
     }
 }
+
+/** As the other [readBack], for a caller that suspends, and that a sign-out waits for itself ([ListDelete]). */
+internal suspend fun <T> FirestoreSession.readBack(
+    auth: FirebaseAuth,
+    uid: String,
+    db: FirebaseFirestore,
+    read: () -> Task<T>,
+): Task<T>? = againFrom(started(read).ended(), { current(auth, uid, db) }, uid, db, read)
+
+/** [readAgain] of [read] on [db], each time the server answers for [uid]. */
+private suspend fun <T> againFrom(
+    first: Task<T>,
+    current: () -> Boolean,
+    uid: String,
+    db: FirebaseFirestore,
+    read: () -> Task<T>,
+): Task<T>? = readAgain(first, current, { it.answered() }, { reached(db, uid) }) { started(read) }
 
 /**
  * Waits until the server answers for the user's own doc, which the app listens to anyway: at once with a connection.

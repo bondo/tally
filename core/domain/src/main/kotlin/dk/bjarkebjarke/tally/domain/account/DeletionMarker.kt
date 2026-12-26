@@ -6,9 +6,10 @@ import kotlinx.coroutines.withContext
 
 /**
  * The app-private marker of an account deletion that may have written (M1-32.4): the uid whose deletion the next start
- * finishes before the start gates ([DeleteAccount.resume]), so a crash after the `users/{uid}` delete does not leave an
- * Auth user that the name gate (AUTH-12) gives a new users doc. The sign-out steps delete it with the rest of the
- * phone's data ([DeletionMarkerLocalUserData]). An implementation throws nothing but `CancellationException`.
+ * finishes after the update gate, before the other start gates ([DeleteAccount.resume]), so a crash after the
+ * `users/{uid}` delete does not leave an Auth user that the name gate (AUTH-12) gives a new users doc. The sign-out
+ * steps delete it with the rest of the phone's data ([DeletionMarkerLocalUserData]). An implementation throws nothing
+ * but `CancellationException`.
  */
 interface DeletionMarker {
     /** The marked uid, or null when there is none. */

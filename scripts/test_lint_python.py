@@ -153,7 +153,7 @@ STRICT_MODULES = [
     "play_upload",
     "test_gh_pages",
     "check_rules_deploy",
-    "test_ruff_format_chunk6",
+    "test_ruff_format",
     "test_check_startup_workflow",
     "test_design_tokens",
     "test_guard_hardening5",
@@ -238,6 +238,15 @@ STRICT_MODULES = [
     "test_status_publish",
     "test_lint_python",
     "test_startup_measure_sets",
+    "test_guards_runner_options",
+    "test_prepush_hook",
+    "test_pr_size",
+    "test_check_repeat_workflow",
+    "test_findings",
+    "test_frame_budget",
+    "test_moved_rows",
+    "test_build_site",
+    "test_defer",
 ]
 
 
@@ -386,7 +395,8 @@ class Config(unittest.TestCase):
         self.assertEqual([n for n, (_, count) in locked.items() if count == 0], [])
         self.assertGreater(len(locked), 3)  # the tools and what they pull in (ruff, mypy, types-PyYAML and their dependencies)
 
-    def test_no_ruff_format_anywhere_in_the_wiring(self) -> None:
+    def test_the_wiring_never_runs_ruff_format_itself(self) -> None:
+        """The format check has its own test script, which only passes --check; a direct call here could rewrite files."""
         for rel in (("scripts", "verify.sh"), ("scripts", "lint_python.sh"), (".github", "workflows", "ci.yml")):
             self.assertNotRegex(read(*rel), r"ruff\s+format", rel)
 
