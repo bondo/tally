@@ -146,9 +146,9 @@ class FirebasePasswordAuthentication internal constructor(
         val user = auth.currentUser ?: return false
         return claimOrLastRead({
             val claim = user.getIdToken(false).await().claims["email_verified"]
-            // M2-366: remembered for a start that cannot read a token. Not awaited. A lost connection leaves it to the
+            // M2-366: not awaited, so the start never waits. A lost connection leaves it to the
             // next token; an account that is disabled or gone is signed out by the SDK, as at a token refresh.
-            if (claim == true && !user.isEmailVerified) user.reload()
+            rememberVerified(claim, user.isEmailVerified) { user.reload() }
             claim
         }) { user.isEmailVerified }
     }
@@ -194,13 +194,16 @@ private class ClaimRead(
     val value: Any?,
 )
 
-/** M2-366: whether the gate's token read calls [reload]; a placeholder that decides wrongly, until the next commit. */
+/**
+ * M2-366: [reload] when the token says verified and the email as last read does not, so a later start that cannot read
+ * a token finds it verified. Only the JSON boolean counts, as at the gate.
+ */
 internal fun rememberVerified(
     claim: Any?,
     lastRead: Boolean,
     reload: () -> Unit,
 ) {
-    if (claim != null && lastRead) reload()
+    if (claim == true && !lastRead) reload()
 }
 
 /** As the update gate's fetch (MinVersion.kt): a stalled token refresh holds the start no longer than this. */
