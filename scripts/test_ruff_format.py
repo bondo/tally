@@ -50,6 +50,11 @@ def exception_problems(exceptions: dict[str, str], tracked: list[str]) -> list[s
     return problems
 
 
+def stale_exceptions(root: Path) -> list[str]:
+    """The excepted files tracked in `root` that the formatter would leave as they are: their entries must go."""
+    return []
+
+
 def job(text: str, name: str) -> str | None:
     m = re.search(rf"^  {re.escape(name)}:\n(.*?)(?=^  [A-Za-z][\w-]*:\n|\Z)", text, re.S | re.M)
     return m.group(1) if m else None
@@ -87,6 +92,9 @@ class TreeIsFormatted(unittest.TestCase):
 
     def test_the_exceptions_are_the_two_agreed_files(self) -> None:
         self.assertEqual(exception_problems(EXCEPTIONS, tracked_python(ROOT)), [])
+
+    def test_every_exception_still_needs_to_be_one(self) -> None:
+        self.assertEqual(stale_exceptions(ROOT), [])
 
     def test_a_third_exception_fails(self) -> None:
         tracked = tracked_python(ROOT)
@@ -129,6 +137,12 @@ class CheckIsNotVacuous(unittest.TestCase):
         self.assertEqual(format_problems(self.repo), "")
         self.put("other/test_check_pit_config.py", UNFORMATTED)
         self.assertIn("other/test_check_pit_config.py", format_problems(self.repo))
+
+    def test_an_exception_that_is_formatted_is_stale(self) -> None:
+        formatted, unformatted = sorted(EXCEPTIONS)
+        self.put(formatted, FORMATTED)
+        self.put(unformatted, UNFORMATTED)
+        self.assertEqual(stale_exceptions(self.repo), [f"{formatted} is formatted: drop its entry"])
 
     def test_an_untracked_file_is_not_checked(self) -> None:
         self.put("scripts/good.py", FORMATTED)
