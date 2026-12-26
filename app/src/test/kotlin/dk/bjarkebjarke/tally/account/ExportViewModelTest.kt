@@ -378,9 +378,21 @@ class ExportViewModelTest {
         }
     }
 
-    /** M2-340: the read can end while the Cancel is on its way; its file must not reach the picker then. */
+    /** M2-340: the read can end while the Cancel is on its way; then nothing is said and no picker opens. */
     @Test
     fun aCancelThatMeetsAFinishedReadStillOpensNoPicker() {
+        for (answer in listOf(source.answer, ExportRead.Failed)) {
+            source.answer = answer
+            val viewModel = viewModel()
+            viewModel.choose(ExportFormat.Json)
+            viewModel.cancel()
+            viewModel.uiState.value shouldBe ExportUiState()
+        }
+    }
+
+    @Test
+    fun aCancelThatMeetsTheOfflineAnswerSaysNothing() {
+        connectivity.online = false
         val viewModel = viewModel()
         viewModel.choose(ExportFormat.Json)
         viewModel.cancel()
