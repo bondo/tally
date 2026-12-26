@@ -7,9 +7,11 @@ import dk.bjarkebjarke.tally.domain.list.ChangeLogs
 import dk.bjarkebjarke.tally.domain.list.LogAnswer
 import dk.bjarkebjarke.tally.domain.list.LogText
 import dk.bjarkebjarke.tally.domain.list.OpenChangeLog
+import dk.bjarkebjarke.tally.whileShown
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -47,7 +49,10 @@ sealed interface ChangeLogUiState {
     ) : ChangeLogUiState
 }
 
-/** The log of changes of one list on the screen (M3.md H20, H22), for as long as it is open. */
+/**
+ * The log of changes of one list on the screen (M3.md H20, H22), for as long as it is open. Its state is reset by
+ * [close], which the screen calls when it leaves.
+ */
 class ChangeLogViewModel(
     private val logs: ChangeLogs,
     private val network: ConnectivityUpdates,
@@ -106,19 +111,25 @@ class ChangeLogViewModel(
         private var waiting = false
         private var latest: Job? = null
 
+        /** The log and the network are followed while the screen collects the state (ADR 0005). */
         fun start() {
-            scope.launch { combine(log.lines, flags, ::shown).collect { state.value = it } }
-            scope.launch { followNetwork() }
+            scope.launch {
+                state.whileShown {
+                    coroutineScope {
+                        launch { combine(log.lines, flags, ::shown).collect { state.value = it } }
+                        launch { followNetwork() }
+                    }
+                }
+            }
             readFirst()
         }
 
         /** Back online the first page is read once more. */
         private suspend fun followNetwork() {
-            var wasOffline = false
             network.updates().distinctUntilChanged().collect { online ->
+                val back = online && flags.value.offline
                 flags.update { it.copy(offline = !online) }
-                if (online && wasOffline) readFirst()
-                wasOffline = !online
+                if (back) readFirst()
             }
         }
 
