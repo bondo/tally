@@ -4,6 +4,7 @@ import com.google.android.gms.tasks.Task
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.data.shape.ListPayloads
@@ -20,6 +21,8 @@ import kotlinx.coroutines.tasks.await
  * [uid]'s delete of [list] (M2.md L4): update list shape 4 queued, then [ListDeletePass]. A flag the server refused on
  * a list that is still there is followed as [ListCommits] does a rename (M2-324, SYNC-02.6): sent once more, but not
  * on a list a newer app wrote (LIST-01.8), then told of on the session's denials; neither once a sign-out came between.
+ * With no connection the list is read again once there is one, and a flag whose check is never answered is told of as
+ * not saved (M2-371, [readBack]).
  * [after] runs after each [PassStep], and [read] reads the list after a denial (tests).
  */
 internal class ListDelete(
@@ -44,19 +47,29 @@ internal class ListDelete(
     private suspend fun send(sends: Int): ListDeletion {
         val flag = flag() ?: return ListDeletion.Failed
         after(PassStep.FLAG)
-        val ended = ListDeletePass(list, after, read).run { flag.await() }
+        val pass = ListDeletePass(list, after, read)
+        val failure = flag.failure()
+        val check = if (failure.isDenial()) session.readBack(auth, uid, list.firestore, read) else null
+        val ended =
+            when {
+                failure == null -> pass.run()
+                check == null -> ListDeletion.Left
+                !check.answered() -> ListDeletion.Failed
+                else -> pass.ended(check) ?: pass.run() // null: flagged by another phone meanwhile
+            }
         val refused = ended == ListDeletion.Failed || ended == ListDeletion.ReadOnly
         if (refused) after(PassStep.REFUSED)
-        return if (refused && again(ended, sends)) send(sends + 1) else ended
+        val editable = ended != ListDeletion.ReadOnly && check?.answered() != false
+        return if (refused && again(sends, editable)) send(sends + 1) else ended
     }
 
-    /** Whether the flag, refused after [sends] sends, is sent again; if it is given up, the user is told. */
+    /** Whether the flag, refused after [sends] sends, is sent again (if known [editable]); else it is told of. */
     private fun again(
-        ended: ListDeletion,
         sends: Int,
+        editable: Boolean,
     ): Boolean {
         if (!session.current(auth, uid, list.firestore)) return false
-        val next = CountedWrites.after(DeniedWrite.Rejected, sends, editable = ended != ListDeletion.ReadOnly)
+        val next = CountedWrites.after(DeniedWrite.Rejected, sends, editable)
         if (next == AfterDenial.Show) session.told.tryEmit(ItemDenial(list.id, null, DeniedWrite.Rejected))
         return next == AfterDenial.Resend
     }
@@ -68,5 +81,14 @@ internal class ListDelete(
             list.update(ListPayloads.deleting().toFirestore())
         } catch (expected: IllegalStateException) {
             null
+        }
+
+    /** Why this write failed; null once the server holds it. */
+    private suspend fun Task<*>.failure(): FirebaseFirestoreException? =
+        try {
+            await()
+            null
+        } catch (e: FirebaseFirestoreException) {
+            e
         }
 }
