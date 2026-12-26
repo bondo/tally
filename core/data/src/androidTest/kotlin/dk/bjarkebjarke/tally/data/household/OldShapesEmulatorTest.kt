@@ -15,6 +15,7 @@ import dk.bjarkebjarke.tally.domain.household.HouseholdFacts
 import dk.bjarkebjarke.tally.domain.household.HouseholdState
 import dk.bjarkebjarke.tally.domain.household.Invites
 import dk.bjarkebjarke.tally.domain.household.Leaving
+import dk.bjarkebjarke.tally.domain.household.Transfer
 import dk.bjarkebjarke.tally.domain.list.Archiving
 import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.Pinning
@@ -87,6 +88,23 @@ class OldShapesEmulatorTest {
             assertEquals(Renaming.Renamed, profiles.rename("Robert"))
             assertEquals(mapOf(ann to listOf("owner", "Ann"), bob to listOf("member", "Robert")), members(home))
             assertEquals(Leaving.Left, households.leave(home))
+        }
+
+    // trace: M2-347 HH-06.3
+    @Test
+    fun aHandedOverHouseholdThatKeepsItsCreatorReadsLiveAndTheNextHandOverEmptiesIt() =
+        fixture {
+            val former = signIn("Cat")
+            val bob = signIn("Bob")
+            val ann = signIn("Ann")
+            val home = hid()
+            handedOverKeepingCreator(home, ann, former, bob).seed()
+
+            assertEquals(HouseholdFacts.InHousehold(home, true, HouseholdDoc.Live(ann)), start.read(ann))
+            assertEquals(Transfer.Transferred, households.transferOwnership(home, bob))
+            val handed = read("households/$home")
+            assertEquals(bob, handed["ownerUid"])
+            assertNull(handed["createdBy"])
         }
 
     @Test
@@ -242,6 +260,7 @@ class OldShapesEmulatorTest {
             listOf(
                 noCapKeys("h", "a"),
                 tombstoneKeepingCreator("h", "a", "b"),
+                handedOverKeepingCreator("h", "a", "b", "c"),
                 userWithoutName("h", "a"),
                 removedMarker("h", "a", "b"),
                 wrongTypeDeleted("h", "a"),

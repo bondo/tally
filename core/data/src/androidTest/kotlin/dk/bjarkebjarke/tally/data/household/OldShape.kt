@@ -42,6 +42,34 @@ internal fun noCapKeys(
         ),
 )
 
+/** A household [former] made and handed to [owner] before M2-347: `createdBy` still names [former], who has left. */
+internal fun handedOverKeepingCreator(
+    hid: String,
+    owner: String,
+    former: String,
+    member: String,
+) = OldShape(
+    id = "handed-over-household-keeping-created-by",
+    since = "before M2-347",
+    docs =
+        mapOf(
+            "households/$hid" to
+                mapOf(
+                    "name" to "Home",
+                    "createdBy" to former,
+                    "createdAt" to EPOCH,
+                    "ownerUid" to owner,
+                    "deleted" to false,
+                ),
+            "households/$hid/members/$owner" to
+                mapOf("role" to "owner", "displayName" to "Ann", "joinedAt" to EPOCH),
+            "households/$hid/members/$member" to
+                mapOf("role" to "member", "displayName" to "Bob", "joinedAt" to EPOCH),
+            "users/$owner" to mapOf("householdId" to hid, "name" to "Ann"),
+            "users/$member" to mapOf("householdId" to hid, "name" to "Bob"),
+        ),
+)
+
 /** A tombstone of before M2-16: it keeps `createdBy`; [member] still has a member doc and the stale `householdId`. */
 internal fun tombstoneKeepingCreator(
     hid: String,

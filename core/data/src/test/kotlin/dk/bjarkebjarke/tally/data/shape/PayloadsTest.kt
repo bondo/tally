@@ -60,7 +60,7 @@ class PayloadsTest {
         HouseholdPayloads.joinMember("Bo", "code") shouldBe
             mapOf("role" to "member", "displayName" to "Bo", "joinedAt" to now, "viaInvite" to "code")
         HouseholdPayloads.removedMarker() shouldBe mapOf("removedAt" to now)
-        HouseholdPayloads.ownerUid("u") shouldBe mapOf("ownerUid" to "u")
+        HouseholdPayloads.ownerUid("u") shouldBe mapOf("ownerUid" to "u", "createdBy" to null)
         HouseholdPayloads.role("owner") shouldBe mapOf("role" to "owner")
         HouseholdPayloads.tombstone() shouldBe mapOf("deleted" to true, "name" to "", "createdBy" to null)
     }

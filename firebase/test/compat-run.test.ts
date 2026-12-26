@@ -326,6 +326,33 @@ test(
     h.SETUP_TIMEOUT,
 );
 
+// trace: M2-347 HH-06.3
+test(
+    "compat-5's hand-over is sent, and rules from before M2-346 fail each row that empties createdBy",
+    async () => {
+        const sets = ALL.filter((s) => s.shapeSet === "compat-5");
+        const only = ["household.transfer"];
+        expect(sets.flatMap((s) => c.sentWrites(s))).toContain("household.transfer.household");
+        expect(await c.runCompat(h.RULES, sets, { only })).toEqual([]);
+        const emptied = `
+                || (after.createdBy == null && changed.hasOnly(['ownerUid', 'createdBy'])))`;
+        expect(h.RULES.split(emptied)).toHaveLength(2);
+        const failures = await c.runCompat(h.RULES.replace(emptied, ")"), sets, { only });
+        const rows = sets
+            .flatMap((s) => c.groups(s))
+            .filter((g) => g.key === "household.transfer")
+            .flatMap((g) => [
+                `compat-5 ${g.name} as its actor`,
+                ...c.FORMS.filter((f) => f.groups.includes(g.key) && f.name !== EMPTIED).map(
+                    (f) => `compat-5 ${g.name} ${f.name}`,
+                ),
+            ]);
+        expect(rows.length).toBeGreaterThan(1);
+        expect(failures.map((f) => f.split(": expected allowed")[0])).toEqual(rows);
+    },
+    h.SETUP_TIMEOUT,
+);
+
 // trace: M2-150
 // One rule narrowed for one other form an installed app sends a write in (#1210): the rows of that form fail, each
 // naming the write and the form, and no other row does, so the write's first form alone would not show it.
@@ -341,6 +368,7 @@ const ADDER = `|| uid == list.createdBy
           && exists(memberDoc(list.sharedWith, uid)))`;
 const GONE = "of a doc already gone";
 const HANDED = "by an owner who did not create the household";
+const EMPTIED = "of a household that no longer names its creator";
 const FOUNDERS = "of the member doc of a creator who handed the household over";
 const NO_INVITE = "of a household that made no invite";
 const LIMIT = "with a name at the limit";
@@ -591,6 +619,13 @@ const NARROWED: [string, string, string, string, string[]][] = [
         "allow delete: if signedIn() && deletesMember(hid, uid);",
         "allow delete: if signedIn() && resource != null && deletesMember(hid, uid);",
         ["household.cleanup.members", "household.selfHeal.member"],
+    ],
+    [
+        EMPTIED,
+        "to households that still name their creator",
+        "&& exists(memberDoc(hid, after.ownerUid)) &&",
+        "&& before.createdBy != null && exists(memberDoc(hid, after.ownerUid)) &&",
+        ["household.transfer"],
     ],
     [
         HANDED,
