@@ -406,6 +406,23 @@ export const MUTANTS: [string, string, string][] = [
     ["Log: made by anyone", "in list && followsList(list);", "in list;"],
     ["Logs: found without a start (H10)", "resource.data.since >= list.createdAt && ", ""],
     ["Logs: found by anyone (H10)", "list.createdAt && followsList(list);", "list.createdAt;"],
+    [
+        "Entries: another's open log read whole (H10)",
+        "get(logDoc(lid, log)).data.uid == request.auth.uid",
+        "get(logDoc(lid, log)).data.uid != null",
+    ],
+    ["Entries: read without a start (H10)", "resource.data.at >= start && ", ""],
+    [
+        "Entries: a member's from before historyFrom (H10)",
+        "? list.createdAt : list.historyFrom",
+        "? list.createdAt : list.createdAt",
+    ],
+    [
+        "Entries: the creator's from before createdAt (H10)",
+        "? list.createdAt : list.historyFrom",
+        "? timestamp.value(0) : list.historyFrom",
+    ],
+    ["Entries: read by anyone (H10)", "at >= start && followsList(list);", "at >= start;"],
 ];
 
 export type Mutant = (typeof MUTANTS)[number];

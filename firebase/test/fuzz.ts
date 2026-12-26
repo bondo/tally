@@ -711,6 +711,32 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
         ][(n >> 4) % 8];
         return { ...draft([CAROL, ALICE, BOB, DAN][n % 4] ?? CAROL, logged(lid, again)), read };
     },
+    // M3-08.1, read entries: each user (n % 4), of each list; by (n >> 4) % 8: carol's log from historyFrom on (0),
+    // from createdAt on (1), without a start (2); alice's from historyFrom on (3), without a start (4); the closed
+    // one's from there on (5); a get of its entry from before historyFrom (6) or after it (7). By (n >> 7) % 4 the
+    // list was made again since (3), after the first entry and before the second.
+    "entry: read": (n) => {
+        const lid = [L2, L2, L1, L3][(n >> 2) % 4] ?? L2;
+        const from = new Date(OPENED.getTime() - 1000);
+        const again: m.Doc = (n >> 7) % 4 === 3 ? { createdAt: from } : {};
+        const entries = (id: string): string => `${log(lid, id)}/changes`;
+        const read = [
+            { op: "list" as const, path: entries(G1), from },
+            { op: "list" as const, path: entries(G1), from: m.T0 },
+            { op: "list" as const, path: entries(G1) },
+            { op: "list" as const, path: entries(G2), from },
+            { op: "list" as const, path: entries(G2) },
+            { op: "list" as const, path: entries(G3), from },
+            ...[I1, I2].map((cid) => ({ op: "get" as const, path: `${entries(G3)}/${cid}` })),
+        ][(n >> 4) % 8];
+        const world: Record<string, m.Doc> = logged(lid, { historyFrom: from, ...again });
+        for (const id of [G1, G2, G3]) {
+            world[`${entries(id)}/${I1}`] = { item: I1, at: m.T0 };
+            world[`${entries(id)}/${I2}`] = { item: I1, at: OPENED };
+        }
+        const uid = [CAROL, ALICE, BOB, DAN][n % 4] ?? CAROL;
+        return { ...draft(uid, world), read };
+    },
 };
 export const EXTENSIONS = Object.keys(TEMPLATES).filter((t) => t.startsWith("M1-"));
 
@@ -833,11 +859,12 @@ function change(d: Draft, t: Tweak, paths: string[]): void {
 // M2-07's and M2-15's templates are rows of their own (fuzz.test.ts: the reach). M2-09's item
 // templates take one case in 8 by a value drawn last, so every other case is drawn as before them;
 // M2-11's list delete templates take two of the other values, one case in 16; M2-17's Undo and
-// anonymise two more; M2-270.2's order one more; M3-08's start and logs three more.
+// anonymise two more; M2-270.2's order one more; M3-08's start and logs three more, M3-08.1's entries one.
 const ITEMS = [
     "list: history",
     "log: make",
     "log: read",
+    "entry: read",
     "list: order",
     "item: undo",
     "item: anonymise",
@@ -868,7 +895,7 @@ export const cases = fc
         background: fc.array(fc.tuple(fc.constantFrom(...DOCS), fc.nat()), { maxLength: 12 }),
         item: fc.noBias(fc.nat(31)),
     })
-    .map(({ item, ...c }) => ({ ...c, template: ITEMS[item - 20] ?? c.template }));
+    .map(({ item, ...c }) => ({ ...c, template: ITEMS[item - 19] ?? c.template }));
 export type Case = typeof cases extends fc.Arbitrary<infer T> ? T : never;
 const base = (template: string): Case => ({ template, n: 0, tweaks: [], background: [] });
 export const BASES = Object.keys(TEMPLATES).map(base);
@@ -900,7 +927,8 @@ function send(db: h.Db, r: m.Request): Promise<unknown> {
         if (r.op === "get") return db.doc(r.path).get();
         let query: Query = db.collection(r.path);
         for (const [k, v] of Object.entries(r.where ?? {})) query = query.where(k, "==", v);
-        if (r.from) query = query.where("since", ">=", r.from);
+        const time = r.path.endsWith("/changes") ? "at" : "since";
+        if (r.from) query = query.where(time, ">=", r.from);
         return query.get();
     }
     const batch = db.batch();

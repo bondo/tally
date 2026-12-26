@@ -117,12 +117,17 @@ test.each<["allowed" | "denied", number[]]>([
     }
 });
 
-// M3-08's variants (fuzz.ts), pinned for carol in L2; "log: read" from 384 on is of the list made again.
+// M3-08's variants (fuzz.ts), pinned for carol in L2; "log: read" from 384 on is of the list made again. M3-08.1's
+// entries: also bob, its creator (n + 2), and alice, removed from H1 (n + 1); from 384 on made again too.
 // trace: M3-08
+// trace: M3-08.1
 test.each<[string, number[], number[]]>([
     ["list: history", [0], [4, 8, 12, 16, 20]],
     ["log: make", [0], [4, 8, 12, 16, 20, 24, 28, 32]],
     ["log: read", [0, 48, 64, 80, 96, 432], [16, 32, 112, 384, 448, 480]],
+    ["entry: read", [0, 16, 32, 48, 80, 112], [64, 96]],
+    ["entry: read", [2, 18, 50, 82, 98, 114, 386, 498], [34, 66, 402, 482]],
+    ["entry: read", [49, 65], [1, 17, 33, 81, 97, 113]],
 ])("the model on the variants of %s", (template, allowed, denied) => {
     const got = [...allowed, ...denied].filter((n) => {
         const { world, caller, request } = build({ template, n, tweaks: [], background: [] });
