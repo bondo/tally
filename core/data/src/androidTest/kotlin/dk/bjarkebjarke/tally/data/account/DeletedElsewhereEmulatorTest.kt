@@ -6,13 +6,16 @@ import com.google.firebase.auth.FirebaseUser
 import dk.bjarkebjarke.tally.data.SecondPhone
 import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorFixture
 import dk.bjarkebjarke.tally.domain.account.DeletionAnswer
+import dk.bjarkebjarke.tally.testing.android.EmulatorAdminReads
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -62,8 +65,10 @@ class DeletedElsewhereEmulatorTest {
         on.emulatorTest {
             val ann = on.signIn("Ann")
             tablet.signIn("Ann")
-            val following = launch { FirestoreNameState(tablet.session, tablet.auth).saved().collect() }
+            val followed = MutableStateFlow<Boolean?>(null)
+            val following = launch { FirestoreNameState(tablet.session, tablet.auth).saved().collect(followed) }
             assertTrue(deletion.deleteUserDoc(ann))
+            followed.first { it == false } // it has asked once, and the account was there
             assertEquals(false, FirestoreNameState(tablet.session, tablet.auth).saved().first { !it })
             assertEquals(ann, tablet.auth.currentUser?.uid) // the account is there still
 
@@ -72,6 +77,21 @@ class DeletedElsewhereEmulatorTest {
             // Into the test's timeout when it is never asked again.
             while (tablet.auth.currentUser != null) delay(POLL_MS)
             following.cancel()
+        }
+
+    /** The name step can still be open when the account goes: a save then must not put a users doc back. */
+    @Test
+    fun aNameSavedAfterTheAccountWasDeletedElsewhereStoresNoUsersDoc() =
+        on.emulatorTest {
+            val ann = on.signIn("Ann")
+            tablet.signIn("Ann")
+            assertTrue(deletion.deleteUserDoc(ann))
+            assertEquals(DeletionAnswer.Done, deletion.deleteAuthUser())
+
+            FirestoreProfileRepository(tablet.session, tablet.auth).saveName("Ann")
+
+            assertNull(tablet.auth.currentUser)
+            assertFalse(EmulatorAdminReads.exists("users/$ann"))
         }
 
     @Test
