@@ -790,8 +790,7 @@ service cloud.firestore {
 
     // The fields of an item in before or after, each as on an item; `whole`: an add's or a removal's.
     function validFields(fields, whole) {
-      return fields is map
-        && fields.keys().hasOnly(['name', 'have', 'releaseYear', 'reReleaseYear'].concat(whole ? ['createdAt'] : []))
+      return fields.keys().hasOnly(['name', 'have', 'releaseYear', 'reReleaseYear'].concat(whole ? ['createdAt'] : []))
         && (!whole || (fields.keys().hasAll(['name', 'have']) && fields.createdAt is timestamp))
         && validItemName(fields.get('name', '-')) && fields.get('have', true) is bool
         && validYear(fields.get('releaseYear', 1900)) && validYear(fields.get('reReleaseYear', 1900));
@@ -806,10 +805,10 @@ service cloud.firestore {
           || get(entryDoc(lid, log, entry.redoes)).data.keys().hasAny(['undoes', 'redoes']);
     }
 
-    // `item`, the item after the batch: written in it by the caller, holding all of `after`, and no field of
-    // `before` that `after` lacks (a cleared year). Makes no call.
+    // `item`, the item after the batch: changed in it (by the caller, as every item write has it), holding all of
+    // `after`, and no field of `before` that `after` lacks (a cleared year). Makes no call.
     function leftAs(entry, item) {
-      return item.updatedAt == request.time && item.updatedBy == request.auth.uid
+      return item.updatedAt == request.time
         && item.diff(entry.after).unchangedKeys().hasAll(entry.after.keys())
         && (entry.before == null
           || !item.keys().hasAny(entry.before.keys().removeAll(entry.after.keys())));

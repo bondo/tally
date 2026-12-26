@@ -484,6 +484,10 @@ describe("writing an entry with its change", () => {
     const TICK: Fields = { ...BARE_TICK, name: "Milk" };
     const RENAME: Fields = { before: { name: "Milk" }, after: { name: "Oat milk" } };
     const GONE: Fields = { before: MILK, after: null };
+    const WITH_CREATED: Fields = {
+        before: { name: "Milk", createdAt: at(0) },
+        after: { name: "Oat milk", createdAt: at(0) },
+    };
     // A change of the item: what is written to it (null: its delete; `add`: a new one) with the counts it moves (no
     // count: an edit), and its entry. ALONE has no item write: a removal of an item that is not there, which only the
     // entry's own rule judges.
@@ -561,7 +565,7 @@ describe("writing an entry with its change", () => {
         ["an unknown key, a move's", RENAMED, { move: true }],
         ["a base that is no time", RENAMED, { base: "now" }],
         ["another key in before", RENAMED, { before: { name: "Milk", color: "red" } }],
-        ["createdAt in before", RENAMED, { before: { name: "Milk", createdAt: at(0) } }],
+        ["createdAt on a rename", RENAMED, WITH_CREATED],
         ["a before that is a text", RENAMED, { before: "Milk" }],
         ["a name of 201 characters in before", RENAMED, { before: { name: "a".repeat(201) } }],
         ["a have in before that is no bool", TICKED, { before: { have: 0 } }],

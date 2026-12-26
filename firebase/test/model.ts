@@ -16,7 +16,14 @@ export class Places {
         return JSON.stringify(this.of);
     }
 }
-export type Value = Entry | Date | typeof NOW | readonly Entry[] | Places;
+// The fields of an item in before and after of a log's entry (M3-08.1.1), unwrapped the same way.
+export class Fields {
+    constructor(readonly of: Doc) {}
+    toString(): string {
+        return JSON.stringify(this.of);
+    }
+}
+export type Value = Entry | Date | typeof NOW | readonly Entry[] | Places | Fields;
 export type Doc = Readonly<Record<string, Value>>;
 export type World = ReadonlyMap<string, Doc>;
 export type Caller = {
@@ -324,6 +331,54 @@ function writesItem(x: Ctx, d: Doc, lid: string): boolean {
     const by = d.updatedAt === NOW && d.updatedBy === x.uid;
     return values && by && years && !deleting(list) && follows(x, lid);
 }
+// before or after of an entry (M3-08.1.1): a name, have and years as on an item, no other key; `whole` (an add's or a
+// removal's) all but the years, and createdAt.
+const time = (v: Value | undefined): boolean => v === NOW || v instanceof Date;
+function itemFields(v: Value | undefined, whole: boolean): boolean {
+    if (!(v instanceof Fields)) return false;
+    const [d, all] = [v.of, whole ? ["name", "have", "createdAt"] : []];
+    const keys = all.every((k) => k in d) && (!whole || time(d.createdAt));
+    const known = Object.keys(d).every((k) => ["name", "have", ...YEARS, ...all].includes(k));
+    const name = !("name" in d) || validName(d.name, 200);
+    const have = !("have" in d) || typeof d.have === "boolean";
+    return keys && known && name && have && YEARS.every((k) => !(k in d) || year(d[k]));
+}
+// Write an entry (M3-08.1.1, H7 to H9, H18), one line each: its id and keys; its types; name, only where neither
+// before nor after tells it; the step it names, in the same log, a Redo one that is itself an Undo or Redo; step and
+// mine; the caller's log that counts, on a list with a history; the item after the request, changed in it.
+const ENTRY = ["item", "before", "after", "at", "base", "name", "undoes", "redoes", "step", "mine"];
+function writesEntry(x: At, lid: string, log: string, cid: string): boolean {
+    const [d, path] = [x.doc, `lists/${lid}/history/${log}`];
+    const { item, before, after, step, mine } = d;
+    const edit = before !== null && after !== null;
+    const next = after instanceof Fields ? after.of : {};
+    const keys = /^[A-Za-z0-9]{20}$/.test(cid) && Object.keys(d).every((k) => ENTRY.includes(k));
+    const id = typeof item === "string" && /^[^/]{1,1500}$/.test(item);
+    const whole = itemFields(before === null ? after : before, true);
+    const fields = edit ? itemFields(before, false) && itemFields(after, false) : whole;
+    const types = id && fields && d.at === NOW && (d.base === null || time(d.base));
+    const nameless = edit && !("name" in next);
+    const named = nameless ? validName(d.name, 200) : !("name" in d);
+    const backs = ["undoes", "redoes"].filter((k) => k in d);
+    const prior = x.before.get(`${path}/changes/${String(d[backs[0] ?? ""])}`);
+    const back = !!prior && ("undoes" in d || "undoes" in prior || "redoes" in prior);
+    const steps = backs.length === 0 ? !("step" in d) : backs.length === 1 && back;
+    const half = !("step" in d) || step === "other" || step === "before";
+    const marks = half && (!("mine" in d) || (mine === true && after === null));
+    const [list, own] = [x.before.get(`lists/${lid}`), x.before.get(path)];
+    const since = (v?: Value): boolean =>
+        v instanceof Date && own?.since instanceof Date && own.since.getTime() >= v.getTime();
+    const home = member(String(list?.sharedWith), x.uid);
+    const joined = shares(x, list?.sharedWith) && since(x.before.get(home)?.joinedAt);
+    const mineOrLate = list?.createdBy === x.uid || (joined && since(list?.historyFrom));
+    const open = !!list && "historyFrom" in list && !deleting(list) && own?.uid === x.uid;
+    const left = x.after.get(`lists/${lid}/items/${String(item)}`);
+    const same = Object.keys(next).every((k) => left?.[k] === next[k]);
+    const gone = before instanceof Fields ? Object.keys(before.of).filter((k) => !(k in next)) : [];
+    const changed = left?.updatedAt === NOW && same;
+    const holds = after === null ? !left : changed && !gone.some((k) => k in left);
+    return x.signedIn && keys && types && named && steps && marks && open && mineOrLate && holds;
+}
 // A count as the rules add it: anything but a number (a missing field, the request time) fails.
 const num = (v: Value | undefined): number => (typeof v === "number" ? v : NaN);
 // The count of an item write (M2-10, L2): the list after the request names the item as countedItem
@@ -629,11 +684,12 @@ export const ROWS: Readonly<Record<string, Partial<Record<Method, Row>>>> = {
         list: (x, lid) => x.signedIn && (x.where.uid === x.uid || seesLogs(x, lid, x.from)),
         create: makesLog,
     },
-    // The entries of a log (M3-08.1, readsEntry); a get of one that is not there, in one's own log too. None is
-    // written until M3-08.1.1.
+    // The entries of a log (M3-08.1, readsEntry); a get of one that is not there, in one's own log too. Written
+    // with their change (M3-08.1.1, writesEntry), never changed.
     "lists/{lid}/history/{log}/changes/{cid}": {
         get: (x, lid, log) => readsEntry(x, lid, log, x.old?.at),
         list: (x, lid, log) => readsEntry(x, lid, log, x.from),
+        create: writesEntry,
     },
     // Anyone, even signed out (START-01); no client writes.
     "config/app": { get: () => true },
