@@ -6,7 +6,7 @@ body check (state_body.py validate), the ready, review and drift lists (tasks.py
 (collab_inbox.py), per open PR its draft or ready state, head SHA, check-run conclusions and mergeable state, and the light
 accident check (a) to (e) (accident_check.py), and a `## PR next` section: one `#N NEXT: <step>` line per open PR from pr_next.py
 (M1-263.1; files and the reviewed..head compare come from the `follow` api: unknown offline, so a ready PR is
-then a full reviewer).
+then a full reviewer; so is whether a batch approval of an older head stands).
 It calls those scripts and copies none of their logic. It only reports: no revert, no label or branch change.
 A NEXT line knows the last review round of its PR (M2-292): for an open PR with no round comment since `Inbox since:`, all of that PR's
 comments are read (`## PR results` stays with the comments since the cursor). An accident hit prints first, as `ACCIDENT:` lines, and the exit status is 3.
@@ -766,16 +766,49 @@ def _ci(runs, draft=False):
     return "pending" if len(done) < len(latest) or not draft and merge_ready.slow_unrun(latest) else "green"
 
 
-def _delta(api, repo, reviewed, head):
-    """{lines, files, merge} of reviewed..head from the compare; None when it is not a plain run of commits ahead of the reviewed head."""
-    c = api.get(f"repos/{repo}/compare/{reviewed}...{head}")
+def _only_main(follow, number, reviewed, head):
+    """Whether every commit after `reviewed` (the reviewed or the approved commit) is an update-branch merge of main by merge_ready's rule (git's
+    automatic merge, nothing added), the rule `spawn_msg.py recheck` takes such a head by (M2-295). False without a merge_tree_for; an unreadable
+    answer raises."""
+    api, repo = follow["api"], follow["repo"]
+    if not follow.get("merge_tree_for"):
+        return False
+    commits = api.pages(f"repos/{repo}/pulls/{number}/commits")
+    approved = [c["sha"] for c in commits if c["sha"].startswith(reviewed)]
+    if len(approved) != 1:
+        return False
+    merge_tree = follow["merge_tree_for"](number)
+    return not merge_ready.update_branch_problems(api, repo, merge_ready.BASE, head, approved[0], commits, merge_tree)
+
+
+def _stands(follow, number, body, approved, head):
+    """Whether the batch approval `body`, of the commit `approved`, stands for the later `head` (ORCHESTRATION 7.5 D2). False for the head itself (the
+    record names it), offline, when a read fails, and for the orchestrator's own low-risk record: merge_ready.py runs its facts at `approved`, where the
+    round of the re-check no longer passes."""
+    if any(merge_ready.LOW_RISK_NOTE_RE.fullmatch(x) for x in merge_ready.approval_notes(body)):
+        return False
+    if not (follow or {}).get("api") or len(approved) < 7 or head.startswith(approved):
+        return False
+    return bool(_try(lambda: _only_main(follow, number, approved, head)))
+
+
+def _delta(follow, number, reviewed, head):
+    """{lines, files, merge, only_main} of reviewed..head; None when it is not a run of commits ahead of the reviewed head that can be told:
+    a compare that is cut (main brought too much) still counts when the head only took main, and then its lines and files are not all of it."""
+    c = follow["api"].get(f"repos/{follow['repo']}/compare/{reviewed}...{head}")
     commits, files = c["commits"], c["files"]
-    if c["status"] not in ("ahead", "identical") or c["total_commits"] != len(commits) or len(files) >= 300:  # 300 files: the list is cut
+    if c["status"] not in ("ahead", "identical"):
+        return None
+    cut = c["total_commits"] != len(commits) or len(files) >= 300  # 300 files: the list is cut
+    merge = any(len(m.get("parents", [])) > 1 for m in commits)
+    only_main = (merge or cut) and bool(_try(lambda: _only_main(follow, number, reviewed, head)))  # a failed read is new work
+    if cut and not only_main:
         return None
     return {
         "lines": sum(f["additions"] + f["deletions"] for f in files),
         "files": [f["filename"] for f in files],
-        "merge": any(len(m.get("parents", [])) > 1 for m in commits),
+        "merge": merge,
+        "only_main": only_main,
     }
 
 
@@ -826,7 +859,8 @@ def pr_facts(pr, comments, checks, state, state_comments, follow, history):
     """The FACTS of pr_next.py for one open PR (M1-263.1): the comment-side ones from results_parts of the window's `comments`, or of the
     PR's `history` when the window has no round (_with_history); ci from `checks` (pr-checks.json),
     the holder (a running session of the branch row) and the row's reviewed_through from the state body `state`, the `batch approval:`
-    records of the state comments, and from the `follow` api (null offline, so a full reviewer) the PR's files and the reviewed..head compare."""
+    records of the state comments, and from the `follow` api (null offline, so a full reviewer and no record of an older head stands) the PR's
+    files, the reviewed..head compare and whether each record of an older head stands (D2)."""
     _, facts = results_parts(pr, comments)
     if facts["round"] is None:
         facts = _with_history(pr, facts, history)
@@ -834,16 +868,17 @@ def pr_facts(pr, comments, checks, state, state_comments, follow, history):
     row = next((b for b in state.get("branches", []) if b.get("pr") == n or b.get("name") == ref), {})
     running = {s.get("id") for s in state.get("sessions", []) if s.get("status") == "running"}
     reviewed = facts["reviewed"] or (None if facts["round"] else row.get("reviewed_through"))
-    approvals = [
-        {"id": c["id"], "head": sha}
+    records = [
+        (c, sha)
         for c in state_comments
         if isinstance(c, dict) and c.get("author_association") == "OWNER" and isinstance(c.get("id"), int) and isinstance(c.get("body"), str)
         for num, sha in merge_ready.approval_entries(c["body"])
         if num == n
     ]
+    approvals = [{"id": c["id"], "head": sha, "stands": _stands(follow, n, c["body"], sha, head)} for c, sha in records]
     api, repo = (follow or {}).get("api"), (follow or {}).get("repo")
     files = _try(lambda: api.pages(f"repos/{repo}/pulls/{n}/files")) if api else None
-    delta = _try(lambda: _delta(api, repo, reviewed, head)) if api and facts["round"] and reviewed and not head.startswith(reviewed) else None
+    delta = _try(lambda: _delta(follow, n, reviewed, head)) if api and facts["round"] and reviewed and not head.startswith(reviewed) else None
     labels = [x["name"] for x in pr.get("labels") or [] if isinstance(x, dict) and isinstance(x.get("name"), str)]
     return {
         **facts,

@@ -112,6 +112,8 @@ class ListsViewModelPinsTest {
             seen.pinnedRows() shouldBe listOf("a" to true, "b" to false)
         }
 
+    // trace: M4-05 LIST-05.6
+    // "gone" also stands for a pinned list of a type this app does not know, which the overview leaves out (M4.md K12)
     @Test
     fun pinsMadeElsewhereShowAtTheStartAndUnknownIdsShowNothing() =
         runTest {
