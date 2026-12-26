@@ -54,7 +54,7 @@ class FakeChangeLogs(
             it.copy(
                 members = mapOf(creator to now, member to now),
                 historyFrom = now,
-                historyPrivate = it.written.any { written -> written.entry.at != null },
+                historyPrivate = it.written.isNotEmpty(),
             )
         }
 
@@ -178,7 +178,7 @@ class FakeChangeLogs(
             first: Boolean,
         ): LogAnswer {
             val held = state.written.filter { it.uid == uid || it.entry.id in read[uid].orEmpty() }
-            val page = ChangeLog.page(viewer, readable(viewer, held))
+            val page = ChangeLog.page(viewer, readable(viewer, held), held.size)
             if (page.shown.isEmpty()) return LogAnswer.NothingHeld
             if (first) give(viewer, state, page.copy(older = true))
             return LogAnswer.Gaps
