@@ -24,6 +24,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.Dp
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.TallyTheme
+import dk.bjarkebjarke.tally.drawnText
 import io.kotest.matchers.floats.plusOrMinus
 import io.kotest.matchers.shouldBe
 import org.junit.Rule
@@ -116,14 +117,15 @@ class EmailSignInScreenTest {
     @Test
     fun theHiddenPasswordIsMaskedAndTheShownOneIsNot() {
         show(EmailSignInUiState(password = "hunter2hunter2"))
-        compose.onNode(isPasswordField).assertExists()
+        compose.onNode(isPasswordField).drawnText() shouldBe "\u2022".repeat("hunter2hunter2".length)
         compose.onNodeWithContentDescription("Show password").assertExists()
     }
 
     @Test
     fun theShownPasswordIsReadableAndOffersHide() {
         show(EmailSignInUiState(password = "hunter2hunter2", passwordVisible = true))
-        compose.onNode(isPasswordField).assertDoesNotExist()
+        // OutlinedSecureTextField keeps the password flag while the text shows.
+        compose.onNode(isPasswordField).drawnText() shouldBe "hunter2hunter2"
         compose.onNodeWithContentDescription("Hide password").assertExists()
     }
 

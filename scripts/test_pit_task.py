@@ -15,6 +15,7 @@ import tempfile
 import time
 import unittest
 from collections.abc import Mapping
+from xml.etree import ElementTree
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 # M1-213.1 (check-speed item 1): one warm daemon for every build of this test; a cold --no-daemon build is 11 to 22 s, a warm one 1.4 s.
@@ -253,9 +254,9 @@ class Fixture:
     def trust(self) -> str:
         return os.path.join(self.dir, "build", "pit-history", "history.tests.sha256")
 
-    def run(self, event: str | None) -> tuple[int, str, int]:
+    def run(self, event: str | None, *args: str) -> tuple[int, str, int]:
         # Not quiet: PIT's own log line says how many mutations the history removed. --rerun: Gradle would skip an unchanged task.
-        rc, out = gradle(":fakes:pitest", "--rerun", init=self.init, env=ci_env(event), quiet=False)
+        rc, out = gradle(":fakes:pitest", "--rerun", *args, init=self.init, env=ci_env(event), quiet=False)
         reduced = sum(int(n) for n in REDUCED.findall(out))
         return rc, out, reduced
 
@@ -336,6 +337,101 @@ class PitHistoryTest(unittest.TestCase):
         got = dict(re.findall(r"^SHAPE (\S+)=(true|false)$", out, re.M))
         for name, (ok, _text) in shapes.items():
             self.assertEqual(got.get(name), "true" if ok else "false", f"{name}: the plugin's verdict on this history file\n" + out)
+
+
+# M2-309: a second file of main classes. Java's hash puts fixture.Box (with its nested Lid) in part 1 of 2 and fixture.MainKt in part 2.
+BOX = """package fixture
+
+class Box(private val size: Int) {
+    fun fits(x: Int): Boolean = x <= size
+
+    class Lid(private val n: Int) {
+        fun twiceN(): Int = n * 2
+    }
+}
+"""
+# Kills every mutant of BOX; STRONG_TEST kills MainKt's.
+BOX_STRONG = """package fixture
+
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+
+class BoxTest {
+    @Test
+    fun boundary() {
+        assertTrue(Box(3).fits(3))
+        assertFalse(Box(3).fits(4))
+        assertEquals(6, Box.Lid(3).twiceN())
+    }
+}
+"""
+BOX_WEAK = """package fixture
+
+import org.junit.jupiter.api.Test
+
+class BoxTest {
+    @Test
+    fun runs() {
+        Box(3).fits(3)
+        Box.Lid(3).twiceN()
+    }
+}
+"""
+
+
+# trace: M2-309
+class PitPartTest(unittest.TestCase):
+    """M2-309: `-Ptally.pitest.part=i/n` mutates part i of n of the classes, so CI runs the parts side by side. A class belongs to the
+    part its outer class's name hashes to, so the parts share no mutant and together they are the whole run's."""
+
+    def setUp(self) -> None:
+        self.f = Fixture(STRONG_TEST)
+        self.addCleanup(self.f.close)
+        write(os.path.join(self.f.dir, "src", "main", "kotlin", "fixture", "Box.kt"), BOX)
+        self.box_tests(BOX_STRONG)
+
+    def box_tests(self, source: str) -> None:
+        write(os.path.join(self.f.dir, "src", "test", "kotlin", "fixture", "BoxTest.kt"), source)
+
+    def part(self, value: str | None) -> tuple[int, str, set[tuple[str, ...]]]:
+        xml = os.path.join(self.f.dir, "build", "reports", "pitest", "mutations.xml")
+        shutil.rmtree(os.path.dirname(xml), ignore_errors=True)
+        rc, out, _ = self.f.run(None, *([f"-Ptally.pitest.part={value}"] if value is not None else []))
+        if not os.path.isfile(xml):
+            return rc, out, set()
+        fields = ("mutatedClass", "mutatedMethod", "lineNumber", "mutator", "index")
+        return rc, out, {tuple(m.findtext(n, "") for n in fields) for m in ElementTree.parse(xml).getroot()}
+
+    def test_the_parts_share_no_mutant_and_together_they_are_the_whole_run(self) -> None:
+        rc, out, whole = self.part(None)
+        self.assertEqual(rc, 0, out)
+        rc, out, first = self.part("1/2")
+        self.assertEqual(rc, 0, out)
+        rc, out, second = self.part("2/2")
+        self.assertEqual(rc, 0, out)
+        self.assertEqual({m[0] for m in first}, {"fixture.Box", "fixture.Box$Lid"})  # a nested class goes with its outer class
+        self.assertEqual({m[0] for m in second}, {"fixture.MainKt"})
+        self.assertEqual(first & second, set())
+        self.assertEqual(first | second, whole)
+
+    def test_the_threshold_holds_in_each_part(self) -> None:
+        self.box_tests(BOX_WEAK)
+        rc, out, _ = self.part("1/2")
+        self.assertNotEqual(rc, 0, out)
+        self.assertIn("threshold", out.lower())
+        rc, out, _ = self.part("2/2")
+        self.assertEqual(rc, 0, out)
+
+    def test_a_part_that_is_not_one_of_the_parts_or_holds_no_class_fails(self) -> None:
+        for value, why in (("3/2", "tally.pitest.part"), ("0/2", "tally.pitest.part"), ("1/2/3", "tally.pitest.part"), ("", "tally.pitest.part"),
+                           ("1/999", "no class")):
+            with self.subTest(value=value):
+                rc, out, mutants = self.part(value)
+                self.assertNotEqual(rc, 0, out)
+                self.assertIn(why, out)
+                self.assertEqual(mutants, set())
 
 
 class DomainWiring(unittest.TestCase):

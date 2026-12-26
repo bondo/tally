@@ -71,7 +71,7 @@ internal class ListCommits(
                 return false
             }
         val entry = session.queued?.queued(listId, null, Wanted(was = sent.was))
-        write.addOnCompleteListener { done ->
+        session.awaitedAtSignOut(write) { done ->
             val denied = done.exception.isDenial()
             if (kind != null) {
                 changes.createAnswered(listId, denied)
@@ -94,7 +94,7 @@ internal class ListCommits(
         entry: String?,
     ) {
         val new = sent.change.kind != null
-        started { readBack(db, sent.listId) }.addOnCompleteListener { read ->
+        session.awaitedAtSignOut(started { readBack(db, sent.listId) }) { read ->
             if (session.follows(read, auth, sent.uid, db)) {
                 val server = if (read.isSuccessful) read.result?.takeIf { !it.deleting } else null
                 if (server != null) changes.createAnswered(sent.listId, denied = false)
