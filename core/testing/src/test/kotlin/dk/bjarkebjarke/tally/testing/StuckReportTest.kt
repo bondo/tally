@@ -50,7 +50,15 @@ class StuckReportTest {
                 frame("jdk.internal.misc.Unsafe", "park"),
                 frame("java.util.concurrent.CountDownLatch", "await"),
                 frame("io.grpc.internal.ManagedChannelImpl", "awaitTermination", 813),
+                frame("io.grpc.internal.ForwardingManagedChannel", "awaitTermination", 57),
+                frame("io.grpc.android.AndroidChannelBuilder\$AndroidChannel", "awaitTermination", 272),
                 frame("com.google.firebase.firestore.remote.GrpcCallProvider", "shutdown", 186),
+            )
+    private val reading =
+        "grpc-okhttp-0" to
+            arrayOf(
+                frame("libcore.io.Linux", "recvfrom"),
+                frame("io.grpc.okhttp.OkHttpClientTransport\$4", "run", 784),
             )
     private val unrelated = "main" to arrayOf(frame("android.os.MessageQueue", "nativePollOnce"))
 
@@ -75,15 +83,22 @@ class StuckReportTest {
     }
 
     @Test
-    fun namesTheBusyFirestoreAndGrpcThreadsTheShutdownFirst() {
-        val report = stuckReport(netstat, listOf(idle, connecting, unrelated, shuttingDown))
+    fun namesTheBusyThreadsTheShutdownFirstAndTheConnectNext() {
+        val report = stuckReport(netstat, listOf(idle, reading, connecting, unrelated, shuttingDown))
 
         report.lines().drop(1) shouldBe
             listOf(
                 "FirestoreWorker: Unsafe.park:1 < ManagedChannelImpl.awaitTermination:813 < " +
                     "GrpcCallProvider.shutdown:186",
                 "grpc-okhttp-4: Linux.connect:1 < OkHttpClientTransport\$3.run:726",
+                "grpc-okhttp-0: Linux.recvfrom:1 < OkHttpClientTransport\$4.run:784",
             )
+    }
+
+    // executeShellCommand hands on the output only: a command that fails leaves it empty.
+    @Test
+    fun anEmptyOutputSaysThatItIsEmpty() {
+        stuckReport("", emptyList()) shouldBe "connecting: netstat not read: no output"
     }
 
     @Test

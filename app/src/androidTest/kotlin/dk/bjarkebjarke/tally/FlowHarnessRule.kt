@@ -153,12 +153,7 @@ class FlowHarnessRule(
     private fun seenWhenStuck(): String {
         // The threads first: the shell command takes a while.
         val threads = Thread.getAllStackTraces().map { (thread, stack) -> thread.name to stack }
-        val netstat =
-            ParcelFileDescriptor
-                .AutoCloseInputStream(
-                    InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand("netstat -tn"),
-                ).use { it.readBytes().decodeToString() }
-        return stuckReport(netstat, threads)
+        return stuckReport(tcpConnections(), threads)
     }
 
     private companion object {
@@ -167,3 +162,10 @@ class FlowHarnessRule(
         const val CLEAR_MILLIS = 30_000L
     }
 }
+
+/** The device's TCP connections, read as the shell: an app may not read them itself. */
+internal fun tcpConnections(): String =
+    ParcelFileDescriptor
+        .AutoCloseInputStream(
+            InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand("netstat -tn"),
+        ).use { it.readBytes().decodeToString() }
