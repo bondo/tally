@@ -753,7 +753,8 @@ service cloud.firestore {
 
     // Write an entry with its change (M3-08.1.1, M3.md H7 to H9, H18): in one's own log that counts, now, on a list
     // with a history that is not deleting. Five calls: the log's document, the list, a member's two, the item after
-    // the batch; an Undo or Redo one more. Accepted: before, base and name are the writer's word, so a removal's entry of a gone item passes.
+    // the batch; an Undo or Redo one more. Accepted: before, base and name are the writer's word, so a removal's entry
+    // of a gone item passes.
     function createsEntry(lid, log, cid) {
       let entry = request.resource.data;
       return cid.matches('^[A-Za-z0-9]{20}$') && entry.at == request.time && validEntry(entry)

@@ -521,7 +521,8 @@ describe("writing an entry with its change", () => {
         (await c(ALICE).verified.doc(path).get()).data();
     const films = (from = 3): Promise<void> =>
         seedLists({ historyFrom: at(from), kind: "COLLECTION" });
-    // Each list has the item and LOGS, eve's and dan's too; each log an entry 1, a change, and 2, its Undo.
+    // Each list has the item and LOGS, eve's and dan's too; each log an entry 1, a change, 2, its Undo, and 0,
+    // a Redo.
     beforeEach(async () => {
         await films();
         const logs = { ...LOGS };
@@ -533,6 +534,7 @@ describe("writing an entry with its change", () => {
                 docs[logDoc(lid, log)] = data;
                 docs[`${logDoc(lid, log)}/changes/${cid(1)}`] = { ...RENAME, at: at(5) };
                 docs[`${logDoc(lid, log)}/changes/${cid(2)}`] = { ...RENAME, undoes: cid(1) };
+                docs[`${logDoc(lid, log)}/changes/${cid(0)}`] = { ...RENAME, redoes: cid(2) };
             }
         }
         await seed(docs);
@@ -548,7 +550,8 @@ describe("writing an entry with its change", () => {
         ["a cleared year", CLEARED, { name: "Oat milk" }],
         ["an Undo", RENAMED, { undoes: cid(1) }],
         ["the second Undo of a conflict", RENAMED, { undoes: cid(2), step: "before" }],
-        ["a Redo", RENAMED, { redoes: cid(2), step: "other" }],
+        ["a Redo", RENAMED, { redoes: cid(2), step: "before" }],
+        ["the second Redo of a conflict", RENAMED, { redoes: cid(0), step: "other" }],
     ])("verified only: %s, by a member and by a list's creator", async (_, change, more) => {
         await h.verifiedOnly(c(BOB), write(BOB, change, more));
         await h.verifiedOnly(c(ALICE), write(ALICE, change, more, "private"));
