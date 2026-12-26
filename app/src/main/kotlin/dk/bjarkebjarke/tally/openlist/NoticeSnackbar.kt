@@ -65,6 +65,10 @@ internal fun NoticeSnackbar(
                 pluralStringResource(R.plurals.open_list_changes_dropped, notice.count, notice.count)
             }
 
+            OpenListNotice.ChangesLost -> {
+                stringResource(R.string.open_list_changes_lost)
+            }
+
             OpenListNotice.ListGone -> {
                 stringResource(R.string.open_list_gone)
             }
@@ -82,7 +86,7 @@ internal fun NoticeSnackbar(
         val result =
             snackbar.showSnackbar(
                 text,
-                if (removed) undo else null,
+                undo.takeIf { removed },
                 withDismissAction = removed,
                 duration = if (removed) SnackbarDuration.Indefinite else SnackbarDuration.Short,
             )

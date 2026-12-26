@@ -25,6 +25,7 @@ import dk.bjarkebjarke.tally.domain.household.HouseholdLocalUserData
 import dk.bjarkebjarke.tally.domain.household.SelfHealNotices
 import dk.bjarkebjarke.tally.domain.list.LastOpenedLocalUserData
 import dk.bjarkebjarke.tally.domain.list.LastOpenedStore
+import dk.bjarkebjarke.tally.domain.list.QueuedRecord
 import dk.bjarkebjarke.tally.domain.session.Authentication
 import dk.bjarkebjarke.tally.domain.session.ClearBeforeSignIn
 import dk.bjarkebjarke.tally.domain.session.GoogleCredentials
@@ -89,7 +90,8 @@ object SessionModule {
     fun firestoreSession(
         emulator: Optional<FirestoreEmulator>,
         @ApplicationScope scope: CoroutineScope,
-    ): FirestoreSession = FirestoreSession(emulator.orElse(null), scope)
+        queued: QueuedRecord,
+    ): FirestoreSession = FirestoreSession(emulator.orElse(null), scope, queued)
 
     /**
      * M1-186: the sign-out's clear also deletes the household-name copy and the notice; M2-26: then the last-opened

@@ -268,6 +268,14 @@ function startsOrder(x: At, lid: string): boolean {
     const keys = keysAre(x.doc, ["start", "startedAt", "placed"]);
     return keys && ids && startedAt === NOW && none && hand;
 }
+// The places after a move (M2-270.2.1, M2.md K1, K14): at most 4,000, each 1-50 letters or digits and no 0 at
+// the end, under an item id. (The rules also take true as a place; no case here writes one.)
+function validPlaces(placed: Value | undefined): boolean {
+    const places = placed instanceof Places ? Object.entries(placed.of) : undefined;
+    const valid = ([iid, place]: [string, string]): boolean =>
+        /^[A-Za-z0-9]{20}$/.test(iid) && /^[0-9A-Za-z]{0,49}[1-9A-Za-z]$/.test(place);
+    return !!places && places.length <= 4000 && places.every(valid);
+}
 export const ITEM_KEYS = ["name", "have", "createdBy", "createdAt", "updatedAt", "updatedBy"];
 export const YEARS = ["releaseYear", "reReleaseYear"];
 // A year (OQ-6, OQ-19): a whole number from 1900 to the request's year + 50.
@@ -326,7 +334,8 @@ function former(x: At, uid: Value | undefined, list: Doc | undefined): boolean {
 }
 // The anonymise (M2-12, M2-13, L6, AUTH-04): only createdBy and updatedBy change, each kept, or
 // set to null from the caller's own uid or a former member's (a missing one fails, as its read
-// does in the rules), by someone who follows the list, never while it is deleting.
+// does in the rules), by someone who follows the list, never while it is deleting; a whole year
+// stays whole (M2-308), as only() takes -0 for 0.
 function anonymises(x: At, lid: string): boolean {
     const list = x.before.get(`lists/${lid}`);
     const nulls = (k: string): boolean =>
@@ -336,7 +345,9 @@ function anonymises(x: At, lid: string): boolean {
         (x.doc[k] === x.old[k] ||
             (x.doc[k] === null && (x.old[k] === x.uid || former(x, x.old[k], list))));
     const keys = only(x.old, x.doc, ["createdBy", "updatedBy"]);
-    return keys && nulls("createdBy") && nulls("updatedBy") && !deleting(list) && follows(x, lid);
+    const years = YEARS.every((k) => whole(x.doc[k]) || !whole(x.old?.[k]));
+    const uids = nulls("createdBy") && nulls("updatedBy");
+    return keys && years && uids && !deleting(list) && follows(x, lid);
 }
 // The list's counter write (M2-10, Update list shape 3): the item countedItem names changes in the
 // request, created (itemCount +1, haveCount +1 when it is had), deleted (the same down, for the
@@ -558,11 +569,17 @@ export const ROWS: Readonly<Record<string, Partial<Record<Method, Row>>>> = {
             return follows(x, lid) && (flagged || counted);
         },
     },
-    // The order of a list (M2-270.2, K14): read by whoever follows the list, no query; the start, no
-    // update; deleted only while the list is deleting, also when missing.
+    // The order of a list (M2-270.2, K14): read by whoever follows the list, no query; the start; a move
+    // (M2-270.2.1) changes placed alone, never while the list is deleting; deleted only while it is, also
+    // when missing.
     "lists/{lid}/order/hand": {
         get: follows,
         create: startsOrder,
+        update: (x, lid) =>
+            only(x.old, x.doc, ["placed"]) &&
+            validPlaces(x.doc.placed) &&
+            !deleting(x.before.get(`lists/${lid}`)) &&
+            follows(x, lid),
         delete: (x, lid) => deleting(x.before.get(`lists/${lid}`)) && follows(x, lid),
     },
     // Anyone, even signed out (START-01); no client writes.

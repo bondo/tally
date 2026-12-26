@@ -9,12 +9,19 @@ import io.kotest.property.arbitrary.boolean
 import io.kotest.property.arbitrary.element
 import io.kotest.property.arbitrary.list
 import io.kotest.property.checkAll
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeout
 import java.time.Instant
 
 // trace: M2-213.1 SYNC-02.5
@@ -205,6 +212,38 @@ class LostAfterRestartTest :
             phone.store.changes shouldBe emptyList()
             phone.store.writeFails = true
             phone.record.clear() shouldBe false
+        }
+
+        // trace: M2-213
+        // R4-01 of #1496: a sign-out's clear cannot be cancelled, so one that waits for what no longer runs never ends.
+        listOf("no end", "an end after it", "an end before it").forEach { end ->
+            test("a check and a clear wait for a change being written and work, with $end of the record's scope") {
+                runTest {
+                    val store = FakeQueuedChangeStore()
+                    store.changes = listOf(QueuedChange("earlier/1", "l", "i", Wanted()))
+                    val slow =
+                        object : QueuedChangeStore by store {
+                            var writing = 5L // the first write is the slow one
+
+                            override suspend fun update(change: (List<QueuedChange>) -> List<QueuedChange>): Boolean {
+                                delay(writing.also { writing = 1 })
+                                return store.update(change)
+                            }
+                        }
+                    val scope = CoroutineScope(StandardTestDispatcher(testScheduler))
+                    val record = QueuedRecord(slow, scope)
+                    record.queued("l", "i", Wanted()) // in place of the earlier one
+                    runCurrent() // it is being written, and what follows waits for it
+                    if (end == "an end before it") scope.cancel()
+                    val left = async(start = CoroutineStart.UNDISPATCHED) { withTimeout(9) { record.left() } }
+                    val cleared = async(start = CoroutineStart.UNDISPATCHED) { withTimeout(9) { record.clear() } }
+                    if (end == "an end after it") scope.cancel()
+                    left.await().map { it.id } shouldBe if (end == "no end") emptyList() else listOf("earlier/1")
+                    cleared.await() shouldBe true
+                    delay(5) // a change that did not go first would be written by now
+                    store.changes shouldBe emptyList()
+                }
+            }
         }
 
         test("property: over any restarts, what lands is silent, and what the server refused is told of") {
