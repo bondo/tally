@@ -75,7 +75,7 @@ class ItemStepsEmulatorTest {
     private val on = HouseholdsEmulatorTest()
     private val lists by lazy { FirestoreLists(on.session, on.auth, FirestoreCurrentMembership(on.session, on.auth)) }
     private var onCommit = {}
-    private var tapMillis = 2 * WAIT_MS // no answer after a wait that long
+    private var checkSeconds = 20L // longer than any test waits
 
     /** The read of the server after a denial waits for this task. */
     private var onCheck: () -> Task<Unit> = { Tasks.forResult(Unit) }
@@ -83,7 +83,7 @@ class ItemStepsEmulatorTest {
         val readBack: ReadBack = { store, list, item ->
             onCheck().onSuccessTask { _ -> on.session.serverView(store, list, item) }
         }
-        val seams = CommitSeams(readBack, gate = { onCommit().let { null } }, tapMillis = tapMillis)
+        val seams = CommitSeams(readBack, { onCommit().let { null } }, checkSeconds)
         FirestoreItems(on.session, on.auth, { 2026 }, FirestoreFormerMembers(on.session, on.auth), seams)
     }
     private val db get() = on.session.firestore()
@@ -389,20 +389,18 @@ class ItemStepsEmulatorTest {
 
     // trace: M2-321
     @Test // R1-01 and S1-01 of #1620: it removed Alien once more
-    fun aRedoWhileARefusedUndoIsCheckedLeavesTheStepBeforeIt() {
-        val undone: suspend Screen.(String) -> Unit = { alien ->
+    fun aRedoWhileARefusedUndoIsCheckedLeavesTheStepBeforeIt() =
+        whileChecked({ alien ->
             items.setHave(listId, id, true)
             items.delete(listId, alien)
             undo()
             db.waitForPendingWrites().await()
             db.disableNetwork().await()
             undo()
-        }
-        whileChecked(undone, { goneElsewhere(left = 1) }) { alien, check ->
+        }, { goneElsewhere(left = 1) }) { alien, check ->
             assertEquals(ItemStep.ChangedSince("Dune"), waits(check) { redo() })
             assertTrue(stored(alien).exists())
         }
-    }
 
     // trace: M2-321 ITEM-06.3
     @Test // R1-02 and S1-02 of #1620; it goes on at once, with no answer of the check
@@ -421,17 +419,14 @@ class ItemStepsEmulatorTest {
     @Test
     fun aTapThatWaitsEndsWhenTheListIsClosedAlsoWhenItIsOpenedAgain() =
         whileChecked { _, check ->
-            val again = {
-                items.steps.close(listId)
-                on.session.histories.begin(uid, listId)
-            }
-            assertEquals(ItemStep.Nothing, waits(check, {}, { again() }) { undo() })
+            val again = suspend { items.steps.close(listId).also { on.session.histories.begin(uid, listId) } }
+            assertEquals(ItemStep.Nothing, waits(check, {}, again) { undo() })
         }
 
     // trace: M2-321 ITEM-06.3 ITEM-06.5
     @Test // R1-04 of #1620: a check that is not answered, as with no connection
     fun aStepAfterTheRefusedChangeIsUndoneAtOnceAndTheWaitForThatChangeHasAnEnd() {
-        tapMillis = TAP_MS
+        checkSeconds = 1
         whileChecked { alien, check ->
             items.setHave(listId, alien, true)
             assertEquals("Alien", (undo() as ItemStep.Done).name)

@@ -42,20 +42,17 @@ internal typealias CommitGate = (ItemBatch) -> Task<Unit>?
 
 /**
  * [ItemCommits]' test seams: the server's state after a denial ([readBack]), a commit's answer held ([gate]), how long
- * a give-back waits for its check of the list ([checkSeconds]), and a tap on Undo for that of a refused change, which
- * has no end of its own without a connection ([tapMillis]).
+ * a give-back waits for its check of the list, and a tap on Undo for that of a refused change ([checkSeconds]).
  */
 internal class CommitSeams(
     val readBack: ReadBack? = null,
     val gate: CommitGate? = null,
     val checkSeconds: Long = CHECK_SECONDS,
-    val tapMillis: Long = TAP_MILLIS,
 )
 
 /**
  * What goes with a write: [was], as [Wanted.was], and its note [id] in the [history] of its open list, if any, which is
- * told when the write failed, also when it is then sent again, and of that (M3-04.2), and while the server is read to
- * tell which, as an Undo waits for that (M2-321).
+ * told when the write failed, also when it is then sent again, and of that (M3-04.2).
  */
 internal class Noted(
     val was: Instant?,
@@ -71,14 +68,10 @@ internal class Noted(
         if (!landed) history?.denied(id)
     }
 
-    /** The server is read to tell what follows its denial, till [checked]. */
-    fun checking() {
-        history?.waits?.checking(id)
-    }
+    /** The server is read to tell what follows its denial, till [checked]: an Undo waits for that (M2-321). */
+    fun checking() = history?.waits?.checking(id)
 
-    fun checked() {
-        history?.waits?.checked(id)
-    }
+    fun checked() = history?.waits?.checked(id)
 
     fun refused(kind: DeniedWrite) {
         if (kind == DeniedWrite.ListFull) history?.denied(id, full = true)
@@ -476,8 +469,6 @@ private const val ITEM_COUNT = "itemCount"
 
 /** R1-01 of #1363: how long a give-back waits for its check; a transaction with no connection retries for some 8 s. */
 private const val CHECK_SECONDS = 3L
-
-private const val TAP_MILLIS = 3_000L
 
 /**
  * The list's `itemCount`, whether this app may write it (its `schemaVersion`, #1137) and the item's `have` in one

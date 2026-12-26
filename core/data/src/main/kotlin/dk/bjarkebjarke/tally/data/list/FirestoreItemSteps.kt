@@ -28,10 +28,11 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeoutOrNull
 import java.time.Instant
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * What a write does: [change] of [item], the phone's copy it was planned on (null: not there), which [undoes] or
- * [redoes] a step; [was]: as [Wanted.was], for an edit.
+ * [redoes] a step, by a [tap] if any; [was]: as [Wanted.was], for an edit.
  */
 internal class Made(
     val item: ListItem?,
@@ -39,6 +40,7 @@ internal class Made(
     val was: Instant? = null,
     val undoes: String? = null,
     val redoes: String? = null,
+    val tap: StepTap? = null,
 )
 
 /**
@@ -81,6 +83,7 @@ internal class FirestoreItemSteps(
         if (history == null) return commits.commit(listId, batch, fields, uid, Noted(made.was))
         val itemId = batch.change.itemId
         val id = history.note(itemId, made.item, made.change, made.undoes, made.redoes)
+        made.tap?.wrote(id)
         try {
             commits.commit(listId, batch, fields, uid, Noted(made.was, history, id))
             val copy = session.items(listId).document(itemId).get(Source.CACHE)
@@ -105,8 +108,8 @@ internal class FirestoreItemSteps(
 
     /**
      * One step, planned again when a write of mine, or the denial of one, came while the copy was read. It waits for a
-     * denied write being checked only while that can change which step is next, and [CommitSeams.tapMillis] at most
-     * each time (M2-321).
+     * denied write being checked only while that can change which step is next, and [CommitSeams.checkSeconds] at
+     * most each time (M2-321).
      */
     private suspend fun tap(
         listId: String,
@@ -117,7 +120,7 @@ internal class FirestoreItemSteps(
         val tap = history?.let { StepTap(it, redo) }
         var answer: ItemStep? = null
         while (answer == null) {
-            val ready = tap == null || history.ready(tap, commits.seams.tapMillis)
+            val ready = tap == null || history.ready(tap, commits.seams.checkSeconds)
             val list = uid?.let { session.cachedList(listId) }
             answer =
                 when {
@@ -164,13 +167,13 @@ internal class FirestoreItemSteps(
                     // as [started] answers for the instance a sign-out terminated
                     (copy.exception as? FirebaseFirestoreException)?.code == Code.ABORTED -> ItemStep.Failed
 
-                    else -> take(step, tap.redo, list, doc, uid)
+                    else -> take(step, tap, list, doc, uid)
                 }
             }.await()
 
     private fun OpenHistory.take(
         step: HistoryStep,
-        redo: Boolean,
+        tap: StepTap,
         list: TallyList,
         doc: DocumentSnapshot?,
         uid: String,
@@ -180,7 +183,7 @@ internal class FirestoreItemSteps(
         val name = name(step.last.itemId)
         val was = doc?.let(ListDocs::written)
         val sent = { write: StepPlan.Write ->
-            val made = Made(item, write.change, was, step.id.takeIf { !redo }, step.id.takeIf { redo })
+            val made = Made(item, write.change, was, step.id.takeIf { !tap.redo }, step.id.takeIf { tap.redo }, tap)
             queued(ItemStep.Done(write.change, name), ItemStep.Failed) {
                 commit(list.id, write.batch, payload(write), uid, made)
             }
@@ -197,10 +200,10 @@ internal class FirestoreItemSteps(
 /** Waits till every write is settled and the step of [tap] is known; false when a check takes too long for that. */
 private suspend fun OpenHistory.ready(
     tap: StepTap,
-    limitMs: Long,
+    limit: Long,
 ): Boolean {
     quiet.first { it }
-    return tap.known || withTimeoutOrNull(limitMs) { waits.changes.first { tap.known } } != null
+    return tap.known || withTimeoutOrNull(limit.seconds) { waits.changes.first { tap.known } } != null
 }
 
 private fun payload(write: StepPlan.Write): Map<String, Any?> =

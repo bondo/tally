@@ -10,10 +10,7 @@ sealed interface ItemStep {
         val name: String,
     ) : ItemStep
 
-    /**
-     * Someone else changed the item, last seen as [name], since, or my change of it was refused while the tap waited
-     * and is not sent again: nothing written, and the next tap goes on.
-     */
+    /** The item, last seen as [name], was changed since, or my change refused: nothing written; the next goes on. */
     data class ChangedSince(
         val name: String,
     ) : ItemStep
@@ -27,10 +24,7 @@ sealed interface ItemStep {
     /** There is no such change, or only one made while the tap waited. */
     data object Nothing : ItemStep
 
-    /**
-     * Nobody is signed in, the list is not in the phone's copy, the instance a sign-out terminated, or the check of a
-     * refused change took too long: nothing written.
-     */
+    /** Nobody is signed in, the copy has no such list or was terminated, or the check of a refused change took long. */
     data object Failed : ItemStep
 }
 

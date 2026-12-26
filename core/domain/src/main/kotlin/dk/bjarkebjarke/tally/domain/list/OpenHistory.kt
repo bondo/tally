@@ -19,8 +19,7 @@ import java.time.Instant
  *
  * The caller [note]s a write, sends it and at once asks the phone's copy for the item; that answer is [settled]. It
  * passes the snapshots and those answers in the order the copy gave them, and [plan]s the next step once all are
- * settled ([quiet]) and no denied one being checked can change which that is ([StepTap]). When a write cannot be sent
- * (signed out) the whole history goes ([OpenHistories.end]).
+ * settled ([quiet]). When a write cannot be sent (signed out) the whole history goes ([OpenHistories.end]).
  * Thread-safe.
  */
 class OpenHistory(

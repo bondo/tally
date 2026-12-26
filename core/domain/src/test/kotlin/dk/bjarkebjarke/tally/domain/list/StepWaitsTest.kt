@@ -93,10 +93,11 @@ class StepWaitsTest :
         }
 
         // R1-02 and S1-02 of #1620
-        test("a change made after the tap is not taken back, but the step that an Undo since gave to a Redo is") {
+        test("a change made after the tap is not taken back, but the step that an Undo tapped before gave a Redo is") {
+            val undo = StepTap(history, redo = false)
             val tap = StepTap(history, redo = false)
             val redo = StepTap(history, redo = true)
-            back()
+            undo.wrote(back())
             tap.next?.id shouldBe tick // the tap after another one
             redo.next?.id shouldBe removal
             change(bread, SetHave(false), null, null)
@@ -114,12 +115,10 @@ class StepWaitsTest :
         }
 
         // R1-04 of #1620
-        test("a change newer than the refused one is taken back without a wait, and the next tap waits") {
+        test("a change newer than the refused one is taken back without a wait") {
             refused(removal)
             val newer = change(bread, SetHave(false), null, null)
             StepTap(history, redo = false).let { it.known to it.next?.id } shouldBe (true to newer)
-            change(bread, SetHave(true), newer, null)
-            StepTap(history, redo = false).known shouldBe false
         }
 
         test("a tap goes to the step that a refused Undo gave back") {
@@ -140,11 +139,11 @@ class StepWaitsTest :
                 val (id, _) = listOf(history, other).map { it.note("Milk", milk, SetHave(true)) }
                 history.waits.checking(id)
                 all.ended()
-                history.run { quiet.value to waits.checks.value } shouldBe (true to emptySet())
                 other.quiet.value shouldBe (all.of(ME, "l2") == null) // open still: it waits
-                history.settled(id) // late
-                history.waits.checking(id)
-                history.run { quiet.value to waits.checks.value } shouldBe (true to emptySet())
+                repeat(2) {
+                    history.run { quiet.value to waits.checks.value } shouldBe (true to emptySet())
+                    history.waits.checking(id) // late
+                }
             }
         }
 
@@ -165,10 +164,6 @@ class StepWaitsTest :
             val tap = StepTap(history, redo = false)
             checked(removal, false)
             (tap.known to tap.lost) shouldBe (true to "Milk")
-            val next = StepTap(history, redo = false)
-            next.known shouldBe false
-            checked(tick, true)
-            next.next?.id shouldBe tick
         }
 
         test("random changes, answers and taps: no tap takes a step older than one it saw that was refused since") {
@@ -202,7 +197,8 @@ class StepWaitsTest :
                             }.none { it.id in refused || it.last.id in refused } shouldBe
                             true
                         val undo = step.id.takeIf { !tap.redo }
-                        unsettled += random.note("0", null, SetHave(false), undo, step.id.takeIf { tap.redo })
+                        val id = random.note("0", null, SetHave(false), undo, step.id.takeIf { tap.redo })
+                        unsettled += id.also(tap::wrote)
                         taken++
                     }
                     if (tap?.lost != null) lost++

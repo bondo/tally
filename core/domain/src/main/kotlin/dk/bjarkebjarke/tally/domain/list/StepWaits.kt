@@ -14,6 +14,10 @@ class StepWaits internal constructor(
 ) {
     private val unsettled = mutableSetOf<String>()
     private var closed = false
+
+    /** How many taps were made, and which of them wrote an entry ([StepTap.wrote]). */
+    internal var taps = 0
+    internal val tapped = mutableMapOf<String, Int>()
     private val changed = MutableStateFlow(0)
     private val settled = MutableStateFlow(true)
     private val checked = MutableStateFlow<Set<String>>(emptySet())
@@ -52,12 +56,13 @@ class StepWaits internal constructor(
 /**
  * One tap on Undo or Redo ([redo]) of [history], from when it was made: what it is of is told by the steps there were
  * then, a refused change being checked counted as one ([StepWaits.checks]), and not by what is left after a wait. Of
- * taps made at once, each is of the step below the one before it.
+ * taps made at once, each is of the step below the one before it, or like that one when that takes no step.
  */
 class StepTap(
     private val history: OpenHistory,
     val redo: Boolean,
 ) {
+    private val number = synchronized(history) { ++history.waits.taps }
     private val before = synchronized(history) { history.entries.toSet() }
     private val steps = whole()
 
@@ -71,15 +76,24 @@ class StepTap(
             synchronized(history) {
                 val refused = history.denied - history.waits.checks.value
                 val whole = whole()
-                steps.lastOrNull { it in whole || it.last.id in refused }?.takeUnless { it in whole }
-            }?.let { history.name(it.last.itemId) }
+                val step = steps.lastOrNull { it in whole || it.id in refused || it.last.id in refused }
+                step?.takeUnless { it in whole }?.let { history.name(it.last.itemId) }
+            }
 
-    /** The step to take, once [known]. Null when there is none, also when that is a change I made after the tap. */
+    /**
+     * The step to take, once [known]. Null when there is none, also when I made that after the tap, be it a change, a
+     * later tap or the Undo of a snackbar; what a tap made before this one wrote is no such step.
+     */
     val next: HistoryStep?
         get() =
-            history.stacks().next(redo)?.takeIf {
-                it.last in before || it.last.undoes != null || it.last.redoes != null
+            synchronized(history) {
+                history.stacks().next(redo)?.takeIf {
+                    it.last in before || (history.waits.tapped[it.last.id] ?: number) < number
+                }
             }
+
+    /** What this tap did was noted as [id]. */
+    fun wrote(id: String) = synchronized(history) { history.waits.tapped[id] = number }
 
     private fun whole() =
         synchronized(history) {

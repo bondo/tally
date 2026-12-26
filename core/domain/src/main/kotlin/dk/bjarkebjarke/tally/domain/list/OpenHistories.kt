@@ -37,7 +37,6 @@ class OpenHistories {
         all.getAndUpdate { it - listId }[listId]?.waits?.end()
     }
 
-    /** [end] of every history. */
     fun clear() {
         all.getAndUpdate { emptyMap() }.values.forEach { it.waits.end() }
     }
