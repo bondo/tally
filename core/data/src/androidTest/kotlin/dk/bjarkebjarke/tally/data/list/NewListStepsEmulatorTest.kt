@@ -56,7 +56,6 @@ class NewListStepsEmulatorTest {
         then: (String, TaskCompletionSource<Unit>) -> Unit,
         end: suspend (String) -> Unit = {},
     ) = new.refusedTillReadBack { id, answer ->
-        new.checkSeconds = 20 // longer than the test waits
         coroutineScope {
             val shown = MutableStateFlow<OpenList>(OpenList.Loading)
             val opened =

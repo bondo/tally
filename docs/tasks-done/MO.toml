@@ -1,0 +1,63 @@
+# Finished rows, moved out of docs/tasks.toml by `scripts/tasks.py archive` and read together with it. Do not edit.
+
+[[task]]
+id = "MO-O10"
+title = "Create the Play upload key (owner-held, never committed) and add it to the play-internal environment secrets"
+milestone = "MO"
+status = "done"
+assignee = "owner"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7436548042. keytool -genkeypair: PKCS12, RSA 4096 (Play's minimum is 2048 bits), alias tally-upload (the literal M6-01 and M6-03 use), validity of 25 years or more, one password for store and key. Kept by the owner with a backup outside the repo; never committed, never pasted in an issue or chat. A third key, separate from the GitHub release key (MO-O6) and the CI test key (M1-153), so a leak touches one channel only; with Play App Signing (MO-O11) a lost or leaked upload key can be reset through Play support, and the app signing key stays with Google. GitHub, Settings, Environments: create play-internal with deployment branches main only and no required reviewer (the owner decided on an upload on every merge to main), and add the environment secrets PLAY_UPLOAD_KEYSTORE_B64 (base64 of the .p12) and PLAY_UPLOAD_KEYSTORE_PASSWORD. Environment secrets, not repository secrets: no pull-request run can read them. The names are this plan's; a rename is the owner's call on M6-03's PR. Setting both turns on the signed build of M6-03 (the upload stays off until MO-O12). was M6-O6 (7453732821)"
+
+[[task]]
+id = "MO-O12"
+title = "Play upload service account with testing-track release rights only, reached from CI by Workload Identity Federation"
+milestone = "MO"
+status = "done"
+assignee = "owner"
+risk = "normal"
+depends_on = ["MO-O11", "MO-O14", "M1-O19"]
+issue = 687
+notes = "Owner decision 7436548042; keyless, set up like the rules deploy (M1-O19). Google Cloud project tally-c1a15: enable the Google Play Android Developer API; a new service account (for example play-upload) with no IAM role on the project; a roles/iam.workloadIdentityUser binding on that account for the single subject principal://iam.googleapis.com/projects/1094840243106/locations/global/workloadIdentityPools/github/subject/repo:bondo@815615/tally@1452924413:environment:play-internal (a job in an environment has that sub, in GitHub's immutable format: the old repo:bondo/tally:environment:<env> form never matches and the upload fails with iam.serviceAccounts.getAccessToken denied, log 7489175207 on #663; M1-O19 already maps google.subject=assertion.sub), not M1-O19's repository-wide principalSet, so no job of another workflow on main (pages, rules deploy) can impersonate it; no JSON key is created or stored. If the provider's attribute condition has #426's optional clause assertion.environment=='firebase-prod', widen it to allow play-internal too, or the upload fails. Play Console, Users and permissions: invite the service account's email with access to Tally only and the app permission to release to testing tracks (no production release, no store listing, no financial data). GitHub: two play-internal environment variables (environment variables reach only jobs in their environment, so firebase-prod's copy is not visible there): WIF_PROVIDER, the same value as in firebase-prod (#426 step 4), and PLAY_WIF_SERVICE_ACCOUNT = the account's email. Setting both turns the upload of M6-03 on; set them after the first manual release has rolled out (MO-O11, MO-O14): the API accepts only draft releases while the app is a draft app. Owner decision 7452274390 item 2: before setting them, change M1-O19's binding of the Firebase rules service account from the repository-wide principalSet to the single subject principal://iam.googleapis.com/projects/1094840243106/locations/global/workloadIdentityPools/github/subject/repo:bondo@815615/tally@1452924413:environment:firebase-prod (no separate pool): the upload job runs repository code with an OIDC token (sub ...:environment:play-internal), which must not reach the rules account (R1-01 and S1-01 on #626). was M6-O8 (7453732821)"
+
+[[task]]
+id = "MO-O13"
+title = "Register the Play app signing key's SHA-1/SHA-256 in Firebase and App Check; post the SHA-256 for assetlinks.json"
+milestone = "MO"
+status = "done"
+assignee = "owner"
+risk = "normal"
+depends_on = ["MO-O11"]
+issue = 683
+notes = "Owner decision 7436548042. After MO-O11, Play Console (Test and release, App integrity, App signing) shows the app signing key's certificate. With a quantum-ready key the page shows only the two hybrid certificates; Play signs installs with a third, deployment_cert.der in the page's Download certificates zip (shown only in the Digital Asset Links JSON): register every certificate in that zip, at least deployment_cert.der (MO-05, #695 7520780779; README, Play internal track). Firebase console, project settings, Android app dk.bjarkebjarke.tally: add its SHA-1 and SHA-256 (Google sign-in in Play builds; App Check's Play Integrity provider, MO-O8). Play Console, App integrity: link the Google Cloud project tally-c1a15 for the Play Integrity API (MO-O1 enables the API). Post both fingerprints (public values) on this to-do's issue: assetlinks.json is a repo file, which MO-02 writes with that SHA-256 (decision B: it lists every release key). The upload key's fingerprints are not registered: only the key that signs what users install counts. was M6-O9 (7453732821)"
+
+[[task]]
+id = "MO-O17"
+title = "API keys, step 1: record both Firebase keys' settings and 30-day traffic per API, and which key the Auth email links carry"
+milestone = "MO"
+status = "done"
+assignee = "owner"
+risk = "normal"
+depends_on = ["MO-O11"]
+notes = "docs/milestones/M1.md R8 (owner request of 2026-12-08). The baseline for every later key step and its rollback; changes nothing. Google Cloud console, project tally-c1a15: (1) APIs and Services, Credentials, API keys: for 'Android key (auto created by Firebase)' and 'Browser key (auto created by Firebase)' open each key and screenshot its Application restrictions and the full list of 25 APIs under API restrictions (the rollback copy). (2) APIs and Services, Enabled APIs and services, range 30 days: for each API with traffic open it, Metrics, filter Credentials to each key, and note requests and 4xx per API and key (if the page offers no Credentials filter, note what it offers). (3) Firebase console, Project settings, General: note the last 4 characters of the Web API key. (4) On the Play internal build: request a password reset and sign up a fresh email; in each email link note the last 4 characters of the apiKey parameter and which key they match (Credentials, Show key). Post the table (key, API, requests, 4xx), the screenshots and the link answer on this to-do's issue, with key values reduced to their last 4 characters (public values, but short is enough). Decides MO-O19 (it is skipped if the links carry the Android key) and MO-O20. Done by owner decision 7626559196 with the readout on #812 (7626511500); the per-key split and the email-link check were dropped"
+
+[[task]]
+id = "MO-O19"
+title = "API keys, step 3: restrict the Android key to dk.bjarkebjarke.tally and the three Play signing SHA-1s (checked on the Play build)"
+milestone = "MO"
+status = "dropped"
+assignee = "owner"
+risk = "high"
+depends_on = ["MO-O18", "M1-217"]
+notes = "docs/milestones/M1.md R8. Skipped if MO-O17 found the Android key in the Auth email links (the browser action page sends no Android headers, so every verification and reset link would fail): then this row's status becomes dropped with that reason in its notes, through a status-sync PR (an issue closed as not planned does not finish an owner task), which frees MO-07. Waits for the CI debug APK drop (owner decision 7522837739 item 2): the test key D7:6D:7F:... is not listed, so the main-push debug APK would be refused. The drop is M1-217 (in depends_on), so the first step here is a check: the latest push to main has no tally-debug-<sha> artifact (Actions, the ci run of that push); if it has one, stop. Google Cloud console, tally-c1a15, APIs and Services, Credentials, 'Android key (auto created by Firebase)', Application restrictions: Android apps; Add an item three times, each with package name dk.bjarkebjarke.tally and one SHA-1: 10:81:0D:F1:EB:36:CA:2F:07:2A:BD:B1:40:A0:D2:FF:8D:4D:FA:C7 (deployment certificate, signs installs today), DB:42:6C:11:42:71:36:14:2C:BE:8F:EB:5F:10:D6:10:05:30:16:B3 and 04:29:8E:64:70:DD:99:1A:A5:22:9A:CE:D3:58:31:1A:4A:33:3E:F9 (hybrid certificates Play may switch to; #695 comment 7520780779); Save. Wait 10 minutes, then run the R8 check (a) to (f) on the Play internal build installed from Play (a sideloaded or local build is refused by design) and post the result; a failed check is rolled back the same day. When Play rotates or adds a signing certificate, its SHA-1 is added here first. Done before App Check enforcement (M6). Dropped by owner decision 7626559196 item 3: with no step 4 check the Auth email links are assumed to carry the Android key, and the browser action page sends no Android headers; the Android key stays unrestricted by application, API-limited by MO-O18"
+
+[[task]]
+id = "MO-05"
+title = "Release build: Google sign-in returns no session in the Play build"
+milestone = "MO"
+status = "done"
+assignee = "implementer"
+risk = "high"
+depends_on = ["MO-O16"]
+notes = "From owner decision 7488933223 on #663. Release area: second reviewer. Settings only, no app code change: the certificate Play signs installs with, deployment_cert.der of the quantum-ready app signing key (SHA-1 10:81:0D:F1:EB:36:CA:2F:07:2A:BD:B1:40:A0:D2:FF:8D:4D:FA:C7), was not registered as an Android OAuth client; only the key's two hybrid certificates were (7520780779), so Google's token server refused the sign-in with UNREGISTERED_ON_API_CONSOLE (#695 comments 7520167082, 7520218415, 7520357827); adding it in Firebase fixed it (7520425390). R8 was ruled out first (PR 694: the release build keeps every class and member on the path, and the dex catches the three exception types separately). The refusal reached the app as a silent cancel because credentials-play-services-auth 1.6.0 turns any RESULT_CANCELED from Google's sign-in activity into GetCredentialCancellationException before it reads the returned Status. PR 694 adds the README note: register every certificate in the key's Download certificates zip, and how to read the one an install carries; and (R1-02) site/.well-known/assetlinks.json lists the deployment certificate's SHA-256 first, so App Links verify on Play installs"

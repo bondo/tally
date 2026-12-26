@@ -1,6 +1,7 @@
 package dk.bjarkebjarke.tally.data.list
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.google.android.gms.tasks.Task
 import com.google.android.gms.tasks.TaskCompletionSource
 import com.google.android.gms.tasks.Tasks
 import com.google.firebase.firestore.FirebaseFirestoreException
@@ -69,11 +70,16 @@ class NewListItemsEmulatorTest {
     private val late = TaskCompletionSource<Unit>()
     private var holding = false
 
-    @Volatile private var readBacks = 0 // of items
-    internal var checkSeconds = 3L // as in the app; set before [items] is used
+    /** How often the server was read for an item change; each such read waits for [checks]. */
+    @Volatile internal var readBacks = 0
+        private set
+    internal var checks: Task<Unit> = Tasks.forResult(Unit)
     internal val items by lazy {
-        val readBack: ReadBack = { db, list, item -> on.session.serverView(db, list, item).also { readBacks++ } }
-        val seams = CommitSeams(readBack, { late.task.takeIf { holding } }, checkSeconds)
+        val readBack: ReadBack = { db, list, item ->
+            readBacks++
+            checks.onSuccessTask { on.session.serverView(db, list, item) }
+        }
+        val seams = CommitSeams(readBack, gate = { late.task.takeIf { holding } }, checkSeconds = CHECK_S)
         FirestoreItems(on.session, on.auth, { YEAR }, FirestoreFormerMembers(on.session, on.auth), seams) {
             kinds.trySend(it)
         }
@@ -368,6 +374,7 @@ class NewListItemsEmulatorTest {
     internal companion object {
         private const val WAIT_MS = 10_000L
         private const val QUIET_MS = 3_000L
+        private const val CHECK_S = 20L // longer than a test holds one
         private const val YEAR = 2026
         private const val MANY = 80
         private val LONG = "M".repeat(FirebaseEmulator.SHORT_ITEM_NAME + 1) // a name only the stricter rules deny

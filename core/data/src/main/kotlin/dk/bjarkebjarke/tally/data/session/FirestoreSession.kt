@@ -8,6 +8,7 @@ import dk.bjarkebjarke.tally.data.list.ListDelete
 import dk.bjarkebjarke.tally.data.list.UnansweredListens
 import dk.bjarkebjarke.tally.domain.list.DeniedLists
 import dk.bjarkebjarke.tally.domain.list.ItemDenial
+import dk.bjarkebjarke.tally.domain.list.KeptLists
 import dk.bjarkebjarke.tally.domain.list.OpenHistories
 import dk.bjarkebjarke.tally.domain.list.QueuedRecord
 import dk.bjarkebjarke.tally.domain.list.UnsentChanges
@@ -132,6 +133,13 @@ class FirestoreSession(
         private set
 
     /**
+     * What is kept of a new list the server refused (M2-128.4.2.2.1), till all of it was sent again and an open screen
+     * read it so; [clear] forgets it.
+     */
+    @Volatile internal var keptLists = KeptLists()
+        private set
+
+    /**
      * The lists whose delete is still followed ([ListDelete]): the overview leaves them out, also while a refused one
      * is checked, so that nobody changes a list that the second send deletes (R1-01 of #1623); [clear] forgets them.
      */
@@ -167,6 +175,7 @@ class FirestoreSession(
                 followUps.clear() // a terminated instance may never answer
                 unanswered = UnansweredListens(settling)
                 deniedLists = DeniedLists()
+                keptLists = KeptLists()
                 deletes.value = emptySet()
                 histories.clear()
                 instance.clearPersistence().await()
