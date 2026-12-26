@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 480/521 (92%) | 41 |
+| M2 | Inventory lists | 481/522 (92%) | 41 |
 | M3 | Undo, redo and a log of changes | 39/75 (52%) | 36 |
 | M4 | Packing lists and trips | 6/29 (20%) | 23 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 480/521 done (92%), 41 open.
+**Progress:** 481/522 done (92%), 41 open.
 
 ### Tasks
 
@@ -766,6 +766,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-132 | The crash-report choice ends at sign-out and account deletion (review P-02) | done | none | implementer |  |
 | M2-132.1 | Privacy text says the crash-report choice ends when you are signed out (docs) | done | M2-132 | implementer |  |
 | M2-182 | Rules compat suite&#58; the rarer forms and writes at a limit (#1281, #1282) | done | M2-150 | implementer |  |
+| M2-312 | Household&#58; errors in sight, full dialogs at 200 % text, and invites that can be told apart | done | none | implementer |  |
 | M2-322 | A refused change is checked again when the connection drops during its check, and told of when it… | done | M2-213 | implementer |  |
 | M2-303 | docs/tasks.toml back under the 1 MB guard&#58; long notes of done rows become one line (docs) | done | none | implementer | [#1576](https://github.com/bondo/tally/issues/1576) |
 | M2-303.1 | Tooling&#58; docs/tasks.toml stops growing towards the 1 MB guard (finished rows move out, or an … | done | M2-303 | implementer | [#1592](https://github.com/bondo/tally/issues/1592) |
@@ -1705,7 +1706,7 @@ flowchart LR
 | Class | Covered | Not covered |
 |---|---|---|
 | Class A | 104 | 30 |
-| Class B | 79 | 14 |
+| Class B | 80 | 14 |
 | Class C | 89 | 117 |
 
 Apart, in no slice: 474 done rows without a class, 14 docs-only rows.
@@ -1743,6 +1744,9 @@ Apart, in no slice: 474 done rows without a class, 14 docs-only rows.
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
+- **PR to merge** [#1633](https://github.com/bondo/tally/issues/1633): M2-270.3&#58; the rules fuzz knows a list's order; older write shapes pass on a list in My order
+- **PR to merge** [#1647](https://github.com/bondo/tally/issues/1647): M2-128.4.2.2.4&#58; a property test of what is shown of a refused new list, and a removed item le…
+- **PR to merge** [#1648](https://github.com/bondo/tally/issues/1648): M2-307&#58; a hand-started workflow that repeats a pair of emulator tests (part 2 of 2)
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
