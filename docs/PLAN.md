@@ -570,7 +570,7 @@ v1 domain code is sorting (OQ-33), filtering and validation of lists and items. 
 All arithmetic uses whole numbers (`Int`/`Long`). No floating point anywhere in the domain.
 
 **The numbers of a trip (M4).** Input: the lines of one packing list, the nights and the people. Output: one line of the trip for each, in the same order, with the
-same name and its number. Every step uses `Long` with `Math.addExact`/`multiplyExact`, and inputs are bounded by validation (`nights` 1 to 365, `people` 1 to 50,
+same name and its number. The number is a `Long` product, and inputs are bounded by validation (`nights` 1 to 365, `people` 1 to 50,
 `amount` 1 to 999, `perNights` 1 to 365), so nothing overflows before the cap. A day trip is 1 night; 0 is refused:
 
 1. **Base**: without `perNights` → `amount`; with it → `amount * ceilDiv(nights, perNights)`,
