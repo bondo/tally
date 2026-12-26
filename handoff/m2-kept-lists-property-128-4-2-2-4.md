@@ -6,7 +6,7 @@ Delete this file in the PR's final commit.
 A reliable property test of `KeptLists` on a simulated phone and server (the row in `docs/tasks.toml`).
 
 ## Done
-- 8984883 failing example and the property (`KeptListsPropertyTest`, model `RefusedPhone`), 36a9fa3 the fix in `KeptLists.seen`, 010ce37 the rows (.4 done, a rule for .2), 48728fc the fixes of the self-review.
+- 8984883 failing example and the property (`KeptListsPropertyTest`, model `RefusedPhone`), 36a9fa3 the fix in `KeptLists.seen`, 010ce37 the rows (.4 done, a rule for .2), 48728fc the fixes of the self-review; after that only four blank lines went, for size.
 - Full `scripts/verify.sh` on 48728fc: `verify: all steps passed (some skipped)`, 36 min (mutation 919 s, on a loaded container).
 
 ## Next (in order)
@@ -33,7 +33,7 @@ scripts/install-hooks.sh
 
 ## Facts that save time
 - Do not kill a running Gradle: it damages the KSP cache of `app/build` ("Number of loaded files in snapshots differs"); then delete `app/build`.
-- Size: 502 counted lines against 562ffc8 without this file; against main it counts #1590 too until that is merged.
+- Size: 498 counted lines against 562ffc8 without this file; against main it counts #1590 too until that is merged.
 
 ## Waiting on the owner
 - none

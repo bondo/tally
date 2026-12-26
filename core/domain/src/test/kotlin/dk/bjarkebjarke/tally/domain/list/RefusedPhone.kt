@@ -62,21 +62,17 @@ internal class RefusedPhone {
      * after the items were read without its item, or an add is lost after its Undo, or not needed after its removal.
      */
     private val late = mutableSetOf<String>()
-
     private val removed = LinkedHashMap<String, ListItem>()
     private val undos = mutableSetOf<Long>()
     private val created = HashMap<String, Long>() // the last add or Undo of each item
     private val open = HashMap<Long, String>() // the items of the open changes
-
     private val kept = KeptLists()
     private val lists = DeniedLists<RefusedWrite>()
     private val creates = DeniedCreates<RefusedWrite>()
     private val record = ChangeRecord()
-
     private var queue = listOf(RefusedWrite(0, null, keptItem("list")))
     private val checks = ArrayList<(Boolean) -> Unit>() // the read-backs on their way, told whether they are answered
     private var server: Map<String, ListItem>? = null
-
     private val read = LinkedHashMap<String, ListItem>() // the items as last read, and what landed since
     private var reads = 0 // of the items
     private var count: Int? = null // the list's, as last read or landed; null: the copy has at most a queued list
