@@ -42,6 +42,13 @@ suspend fun ChangeLogWorld.anUnsentLineIsSent() {
     log.shows("me Checked New", "me Checked Sent before")
 }
 
+/** The phone sends what it holds as soon as it is online. */
+suspend fun ChangeLogWorld.anUnsentLineIsSentOnceBackOnline() {
+    val (log, _) = withAnUnsentLine()
+    online(member, true)
+    log.shows("me Checked New", "me Checked Sent before")
+}
+
 suspend fun ChangeLogWorld.anUnsentLineIsRefused() {
     val (log, change) = withAnUnsentLine()
     change.refuse()

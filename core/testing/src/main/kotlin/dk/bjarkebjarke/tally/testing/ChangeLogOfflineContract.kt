@@ -3,8 +3,6 @@ package dk.bjarkebjarke.tally.testing
 import dk.bjarkebjarke.tally.domain.list.ChangeLog
 import dk.bjarkebjarke.tally.domain.list.LogAnswer
 import dk.bjarkebjarke.tally.domain.list.LoggedWhat
-import dk.bjarkebjarke.tally.domain.list.OpenChangeLog
-import kotlinx.coroutines.flow.first
 import java.time.ZoneOffset
 
 /*
@@ -60,13 +58,15 @@ suspend fun ChangeLogWorld.offlineWithOnlyWhatIMayNoLongerSee() {
     write(member, LoggedWhat.Check(true), "Mine")
     stopSharing()
     share()
+    val logs = logs(member)
+    opened(member, logs)
     online(member, false)
-    val log = logs(member).open(LIST, ZoneOffset.UTC)
+    val log = logs.open(LIST, ZoneOffset.UTC)
     log.answers(LogAnswer.NothingHeld, log.open())
     expect(log.text() == null) { "lines with nothing held" }
 }
 
-/** A log that was only ever read offline has nothing to go on from: nothing shown is lost. */
+/** "Show older" on a log that was only ever read offline reads it, and the line shown stays. */
 suspend fun ChangeLogWorld.olderAfterAFirstReadOffline() {
     share()
     write(creator, LoggedWhat.Check(true), "Read")
@@ -96,6 +96,8 @@ suspend fun ChangeLogWorld.aFailedReadBringsNoNewLinesToShowOlder() {
 /** A log with nothing in it still has to be read: the page never says then that there are no changes. */
 suspend fun ChangeLogWorld.aFailedReadOfAnEmptyLogIsNoEmptyLog() {
     share()
+    // A log with no line in it: there is something to read, and nothing to show.
+    write(creator, LoggedWhat.Move, "Milk")
     failReads(creator, true)
     val log = logs(member).open(LIST, ZoneOffset.UTC)
     log.answers(LogAnswer.Unread, log.open())

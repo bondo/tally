@@ -45,6 +45,11 @@ interface ChangeLogWorld {
         itemName: String?,
     ): Unsent
 
+    /**
+     * Offline, [uid]'s phone knows the list and the others' changes as they were when it lost the network. Back online
+     * it sends what it holds. This returns once it has the server's answer, and so do [Unsent.send] and
+     * [Unsent.refuse].
+     */
     suspend fun online(
         uid: String,
         online: Boolean,

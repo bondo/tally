@@ -8,7 +8,7 @@ import dk.bjarkebjarke.tally.domain.list.StepMark
 
 /*
  * The rest of the contract, a page and its lines: each function is one test, on a new world. A failed expectation
- * throws. Tests that run them name LIST-08.1 to .3 and .6 to .12.
+ * throws. Tests that run them name LIST-08.2, .4, .6, .10 and .11.
  */
 
 /** An earlier line keeps the name the item had for its writer. */

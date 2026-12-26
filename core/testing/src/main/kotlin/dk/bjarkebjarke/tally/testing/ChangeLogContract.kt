@@ -21,6 +21,7 @@ val changeLogContract: Map<String, suspend ChangeLogWorld.() -> Unit> =
         "offline with only what I may no longer see" to { offlineWithOnlyWhatIMayNoLongerSee() },
         "back online, Show older after a first read offline" to { olderAfterAFirstReadOffline() },
         "an unsent line is sent" to { anUnsentLineIsSent() },
+        "an unsent line is sent once back online" to { anUnsentLineIsSentOnceBackOnline() },
         "an unsent line is refused" to { anUnsentLineIsRefused() },
         "Show older keeps a line that was sent since the log opened" to { olderKeepsALineSentSinceTheLogOpened() },
         "Show older drops a line that was refused since the log opened" to
