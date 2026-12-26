@@ -28,7 +28,11 @@ class StartedActivityTest {
             it.get().lifecycle.addObserver(started)
         }
 
-    /** singleTask closes what is over the activity before it delivers a new intent (a link, the launcher icon). */
+    /**
+     * trace: M2-365
+     *
+     * singleTask closes what is over the activity before it delivers a new intent (a link, the launcher icon).
+     */
     @Test
     fun aNewIntentEndsTheWaitForWhatWasOpenedOverTheActivity() {
         val activity = observed().setup()

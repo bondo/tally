@@ -28,6 +28,8 @@ import org.junit.runner.RunWith
 import java.util.UUID
 
 /**
+ * trace: M2-365 HH-03.8
+ *
  * HH-03 on the emulator: a link as another app sends it. The shell, a different app to Android, starts the VIEW intent
  * with no component and no flag of Tally's own choosing (`am start` adds only NEW_TASK), so the manifest alone decides
  * whether the Tally that is open takes it. The package is named because an emulator has not verified the App Link and

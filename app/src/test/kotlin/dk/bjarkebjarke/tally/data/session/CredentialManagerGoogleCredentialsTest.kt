@@ -132,7 +132,11 @@ class CredentialManagerGoogleCredentialsTest {
         answer shouldBe null
     }
 
-    /** A tapped link or icon closes what is over MainActivity, and Credential Manager then never answers. */
+    /**
+     * trace: M2-365
+     *
+     * A tapped link or icon closes what is over MainActivity, and Credential Manager then never answers.
+     */
     @Test
     fun aPickerClosedFromOutsideAnswersCancelledAndEndsTheRequest() {
         val closedOver = CompletableDeferred<Unit>()
