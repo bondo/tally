@@ -4,6 +4,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Source
+import dk.bjarkebjarke.tally.data.FirebaseEmulator
 import dk.bjarkebjarke.tally.data.SecondPhone
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest
@@ -59,6 +60,7 @@ class ItemOrdersEmulatorTest {
 
     @After
     fun tearDown() {
+        FirebaseEmulator.restoreProjectRules()
         second?.tearDown()
         on.tearDown()
     }
@@ -125,7 +127,7 @@ class ItemOrdersEmulatorTest {
 
             start()
 
-            assertEquals(ItemOrder.HAND, until { it.list.sort == ItemOrder.HAND }.list.sort)
+            until { it.list.sort == ItemOrder.HAND }
             untilSorted("c", "b", "a")
             move(ids.first())
             untilSorted("a", "c", "b")
@@ -175,6 +177,19 @@ class ItemOrdersEmulatorTest {
 
             db.enableNetwork().await()
             untilSorted("c", "b", "a")
+        }
+
+    @Test
+    fun a_denied_listen_of_the_document_is_todays_order() =
+        onAnnsList {
+            openList()
+            start()
+            until { it.list.sort == ItemOrder.HAND }
+            FirebaseEmulator.loadSubcollectionsUnreadableRules()
+
+            openOrder()
+
+            untilOrder { it == OpenOrder.NoDocument }
         }
 
     @Test

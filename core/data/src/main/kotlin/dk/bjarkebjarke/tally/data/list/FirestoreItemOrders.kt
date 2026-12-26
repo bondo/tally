@@ -13,6 +13,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
@@ -30,7 +31,7 @@ class FirestoreItemOrders(
 ) : ItemOrders {
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun open(listId: String): Flow<OpenOrder> =
-        flow {
+        flow<OpenOrder> {
             val local = UnsentSince(listId)
             snapshots<DocumentSnapshot>(seen = { local.seen(it.metadata.hasPendingWrites()) }) {
                 listenTo(session.list(listId), ListenSource.CACHE, it)
@@ -38,7 +39,7 @@ class FirestoreItemOrders(
                 .distinctUntilChanged()
                 .flatMapLatest { sort ->
                     if (sort == ItemOrder.HAND) byHand(listId, local) else flowOf(OpenOrder.Today)
-                }.collect { emit(it) }
+                }.let { emitAll(it) }
         }.catch { error ->
             if (error !is FirebaseFirestoreException) throw error // the list's own listeners tell of a list lost
         }

@@ -27,7 +27,9 @@ interface ItemOrders {
     /**
      * [listId]'s order with pending local writes, till the collector stops. It follows the list's `sort` in the
      * phone's copy, which [Items.open] keeps, so collect it beside that; nothing is emitted while the copy has no list.
-     * The order document is listened to only while the list is in My order.
+     * The order document is listened to only while the list is in My order. It runs apart from [Items.open]:
+     * [OpenOrder.Today] beside a list whose sort is HAND means [OpenOrder.Loading], and a collector that combines the
+     * two gives this one a start value.
      */
     fun open(listId: String): Flow<OpenOrder>
 }
