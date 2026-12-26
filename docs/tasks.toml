@@ -5752,12 +5752,12 @@ notes = "Not in the security-rules, sync-merge or release area. M3.md H21, flow.
 id = "M3-24.4"
 title = "Domain and fake: the port of the log of changes, with its contract tests"
 milestone = "M3"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M3-24.3.1", "M3-24.4.2"]
-notes = "Not in the security-rules, sync-merge or release area. M3.md H19, H20, H22. Part 1 of the port: the port in core/domain (open and older, with the lines of M3-24.3 and M3-24.3.1, and typed answers: offline with gaps, offline with nothing on the phone, the list lost, a page that could not be read), the world and expectations of its contract tests, the sharing contract and the fake in core/testing online (several members' logs, a share, a stop, a new share, someone who leaves and comes back, H19). The page, offline and failed-read cases are M3-24.4.3. Source, written and verified: commit 46994e80c3b0c3cf93a5abfcbdca1e260ac3da5c (in PR #1630; after its squash merge: git fetch origin refs/pull/1630/head); take ChangeLogs.kt, ChangeLogWorld.kt, ChangeLogExpectations.kt, ChangeLogSharingContract.kt, FakeChangeLogs.kt and their part of ChangeLogContract.kt and ChangeLogsTest.kt, and give told() a branch for LogRow.Run. Keep it under 500 counted lines. ChangeLogWorld leaves online, unsent and failReads to M3-24.4.3, which adds them. Split point, above 400 lines: first the port, the world, the expectations and the fake with write and share, with their two sharing cases; then stop, leave and come back with the other sharing cases. LIST-08.1, .3, .7, .8, and .2 for a rename. About 490 lines"
+notes = "Not in the security-rules, sync-merge or release area. M3.md H19, H20, H22. Part 1 of the port: the port in core/domain (open and older, with the lines of M3-24.3 and M3-24.3.1, and typed answers: offline with gaps, offline with nothing on the phone, the list lost, a page that could not be read), the world and expectations of its contract tests, the sharing contract and the fake in core/testing online (several members' logs, a share, a stop, a new share, someone who leaves and comes back, H19). The page, offline and failed-read cases are M3-24.4.3. Source, written and verified: commit 46994e80c3b0c3cf93a5abfcbdca1e260ac3da5c (in PR #1630; after its squash merge: git fetch origin refs/pull/1630/head); take ChangeLogs.kt, ChangeLogWorld.kt, ChangeLogExpectations.kt, ChangeLogSharingContract.kt, FakeChangeLogs.kt and their part of ChangeLogContract.kt and ChangeLogsTest.kt, and give told() a branch for LogRow.Run. Keep it under 500 counted lines. ChangeLogWorld leaves online, unsent and failReads to M3-24.4.3, which adds them. Split point, above 400 lines: first the port, the world, the expectations and the fake with write and share, with their two sharing cases; then stop, leave and come back with the other sharing cases. LIST-08.1, .3, .7, .8, and .2 for a rename. About 490 lines. Split at the split point: stop, leave and come back are M3-24.4.4"
 
 
 [[task]]
@@ -5773,6 +5773,18 @@ notes = "Not in the security-rules, sync-merge or release area: it writes nothin
 
 
 [[task]]
+id = "M3-24.4.4"
+title = "Domain and fake: the log of changes after a stop, a leave and a come-back"
+milestone = "M3"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M3-24.4"]
+notes = "Not in the security-rules, sync-merge or release area. M3.md H19. Second part of M3-24.4: stopSharing, leave and comeBack on ChangeLogWorld and FakeChangeLogs (share again after stopSharing), with their sharing cases. Source: commit 46994e80c3b0c3cf93a5abfcbdca1e260ac3da5c (git fetch origin refs/pull/1630/head), the last two cases of ChangeLogSharingContract.kt. LIST-08.3, .7, .8. About 60 lines"
+
+
+[[task]]
 id = "M3-24.4.3"
 title = "Domain and fake: the log of changes a page at a time, offline and when a read fails"
 milestone = "M3"
@@ -5780,7 +5792,7 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M3-24.4"]
+depends_on = ["M3-24.4.4"]
 notes = "Not in the security-rules, sync-merge or release area. M3.md H20, H22. On M3-24.4: online, unsent and failReads on ChangeLogWorld, the page and offline contract cases and the fake offline, with unsent changes then sent or refused (the line, and no other, follows while the log is open) and a log whose read fails, which never takes lines away. Source, written and verified: commit 46994e80c3b0c3cf93a5abfcbdca1e260ac3da5c (in PR #1630; after its squash merge: git fetch origin refs/pull/1630/head), the rest of the files M3-24.4 names, ChangeLogPhoneContract.kt and ChangeLogOfflineContract.kt. LIST-08.2 for a removed item, .4, .6, .9 to .12. M3-24.4.1 runs the whole contract against Firestore. About 270 lines"
 
 
@@ -5793,7 +5805,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M3-16", "M3-24.4.3"]
-notes = "Not in the security-rules, sync-merge or release area: it writes nothing, and the rules of M3-08 and M3-08.1 decide what a member can read. M3.md H19, H20, H22. My log from what M3-16 loaded, then older ones; every other log, closed ones too, from historyFrom on, for the creator from the list's createdAt on (all of it; the rule asks for that start), in one-time reads of 10, no listener; from the phone's copy without a connection; historyFrom read again once when a read is denied; a page fails as a whole when one log is denied again, fails, or has no answer in 10 seconds with the phone online, and the lines given before stay (H20); my unsent changes followed by the listener of M3-16, which stays on while the log is open, no read of its own (H22). The PLAN 3.3 row and ReadEstimate: per open and per tap, moves too. An entry marked move is a move and left out (seeded by the test, as no version writes one yet); any other that cannot be read becomes an unknown kind, never a crash. Emulator tests: the contract tests of M3-24.4 and M3-24.4.3; two members' changes in one order; a member gets nothing from before the share and the creator does; a removed item's name; all changes of a member who left are there without a name, before and after the log is closed, and of one who came back the older ones without, the newer with; shared, stopped and shared again: the creator sees everything, the other member's older changes without a name, and that member only what came after the new share; a closed log is not read before the page is down to its until (count the documents); a list's rename (seeded); offline before and after a first read; shared again while the log is open; a tap reads one page (count the documents) and stops after five reads of a log full of moves. LIST-08.1 to .3, .6 to .12. About 400 lines. Split point, above 400: first my log and the others' with a connection, then offline, shared again while the log is open, and the limit of five reads"
+notes = "Not in the security-rules, sync-merge or release area: it writes nothing, and the rules of M3-08 and M3-08.1 decide what a member can read. M3.md H19, H20, H22. My log from what M3-16 loaded, then older ones; every other log, closed ones too, from historyFrom on, for the creator from the list's createdAt on (all of it; the rule asks for that start), in one-time reads of 10, no listener; from the phone's copy without a connection; historyFrom read again once when a read is denied; a page fails as a whole when one log is denied again, fails, or has no answer in 10 seconds with the phone online, and the lines given before stay (H20); my unsent changes followed by the listener of M3-16, which stays on while the log is open, no read of its own (H22). The PLAN 3.3 row and ReadEstimate: per open and per tap, moves too. An entry marked move is a move and left out (seeded by the test, as no version writes one yet); any other that cannot be read becomes an unknown kind, never a crash. Emulator tests: the contract tests of M3-24.4, M3-24.4.4 and M3-24.4.3; two members' changes in one order; a member gets nothing from before the share and the creator does; a removed item's name; all changes of a member who left are there without a name, before and after the log is closed, and of one who came back the older ones without, the newer with; shared, stopped and shared again: the creator sees everything, the other member's older changes without a name, and that member only what came after the new share; a closed log is not read before the page is down to its until (count the documents); a list's rename (seeded); offline before and after a first read; shared again while the log is open; a tap reads one page (count the documents) and stops after five reads of a log full of moves. LIST-08.1 to .3, .6 to .12. About 400 lines. Split point, above 400: first my log and the others' with a connection, then offline, shared again while the log is open, and the limit of five reads"
 
 
 [[task]]
@@ -7248,6 +7260,17 @@ notes = "docs/FOLLOW-UPS.md section 8"
 # slot 0
 
 [[task]]
+id = "M2-340"
+title = "Fetching the lists for an export can be cancelled"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-339"]
+notes = "E-06 (minor). Items review of code review 3 (comment 8080693268 on #1207). The dialog Fetching your lists gets a Cancel button (the text exists), and Back does the same: the read stops and nothing is said or saved. A late answer opens no file picker. After M2-339, which changes the same view model. No acceptance line: tag the task id alone. About 20 lines with a test"
+
+[[task]]
 id = "M3-O10"
 title = "Approve the words on the history of a list in the privacy text (M3-14), or say what to change"
 milestone = "M3"
@@ -7811,7 +7834,7 @@ notes = "Merge after the owner approved the deploys of M2-270.2 and M2-270.2.1. 
 id = "M2-270.6"
 title = "Data: the write shapes of a list's order"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
@@ -7909,6 +7932,28 @@ pr = 1614
 notes = "Docs only (ORCHESTRATION 1.1, 5.1, 7.5, 9 and the orchestrator card): no ask before a merge the rules allow; after an auto-mode refusal, one question naming the PRs and asking for a standing yes; the handover names refused PRs. No change to who may merge or approve. Source: #1589 comments 8072720867 and 8074962021 (the refusals) and 8075312329. Tooling env"
 
 # slot 1
+
+[[task]]
+id = "M2-341"
+title = "The CSV export has a row for a list without items"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "E-08 (minor). Items review of code review 3 (comment 8080693268 on #1207). One row with the list's name and type, the other columns empty; the JSON file has such lists already. Write it into M2.md L17, which says one row per item. The separator stays a comma: E-09 is not in (owner decision 8087044782 on #1589). No acceptance line: tag the task id alone. About 5 lines and a test"
+
+[[task]]
+id = "M2-361"
+title = "Numbers in names sort as numbers: Bind 2 before Bind 10"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-326"]
+notes = "E-10 (minor). Items review of code review 3 (comment 8080693268 on #1207); owner decision 8087324179 on #1589. Holds wherever names are sorted by this rule: the open list, a collection within one release year, the Lists screen and the export. In nameSortKey and KEY_ORDER (ListOrder.kt): a run of the digits 0 to 9 compares as one number of any length, never through an Int; 02 and 2 are equal there, and the ties of today decide. The hint for a name already in the list stays as it is. Property tests in core/domain: a total order, numbers by value, names without digits sorted as before. Write it into M2.md L12; the product docs (OQ-33) are in M2-326. No golden or export test was found that shows a series without leading zeros: look again, and add an export test. Tag ITEM-05.1, ITEM-05.2, LIST-01.7. About 30 lines with tests"
 
 [[task]]
 id = "M2-311"
@@ -8286,6 +8331,17 @@ depends_on = []
 notes = "Finding C-09 of the code review on #1207 (comment 7929133630). account/DeleteAccountSteps.kt holds the confirm, password, code step and run for both; the dialog that can be cancelled (Account) and the one that cannot (the start) differ in the host it is given. One wanted change of behaviour: typing a new password clears the old error at the start of the app too. DeleteAccountViewModel.errorShown (dead, see M2-175.1) is removed"
 
 # slot 2
+
+[[task]]
+id = "M2-342"
+title = "A start with an expired sign-in token shows the lists at once"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = []
+notes = "R-01 (major). Reads review of code review 3 (comment 8081253063 on #1207). When the token has run out and the phone already knows that the email is verified, the start goes on at once and checks the new token behind the screen; if that says otherwise, the verify step comes then. Only for a start with an expired token: a token that still holds is read on the phone as today, and right after the email was verified the gate still waits for the claim (M1-129), as the rules refuse everything before it. High because a mistake here locks people out. Integration test on the Auth emulator; before and after times in the PR. Row C of the first analysis on #713. Tag AUTH-02.1, AUTH-06.2, AUTH-06.6. About 15 lines and tests"
 
 [[task]]
 id = "M2-302"
@@ -8676,6 +8732,17 @@ depends_on = ["M2-213"]
 notes = "area:sync-merge. Finding 1 of the second code review of held and refused changes (comment 8075952607 on #1207). When the read of the server after a denial fails without a denial (no connection), ItemCommits and ListCommits gave the change up without a word. Now readAgain makes it again once the server answers, 5 times in all, for the same user only, and what is never answered is told of as not saved (SYNC-02.6). Finding 2, a sign-out meanwhile, is M2-323"
 
 # slot 3
+
+[[task]]
+id = "M2-343"
+title = "The user's name and the household are listened to only while a screen shows them"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-312"]
+notes = "R-02 (minor). Reads review of code review 3 (comment 8081253063 on #1207). YourNameViewModel and HouseholdViewModel listen for as long as the app lives, which keeps the server connection open. Listen while a screen shows them and 5 seconds after, as the lists do. Still working: the household screen after a join or create (joins.joining), the name dialog after a rotation, a sign-out that closes it. Update ADR 0005 if its text on the household listener no longer holds. After #1621, which changes HouseholdViewModel.kt. Tag HH-04.1, AUTH-12.4. About 25 lines and tests"
 
 [[task]]
 id = "M2-303"
@@ -9369,6 +9436,17 @@ depends_on = ["M2-313"]
 notes = "Findings A-09 and A-10 of the accessibility review on #1207. Split from M2-313 for size. Built test-first and passing at commit 54cbfa4 of PR #1616 (git fetch origin pull/1616/head): take OpenListScreen.kt, ReadOnlyPrompt.kt and OpenListAccessibilityTest.kt from there, on top of what main holds then (M3-05.2 also changes the open list). UI task: scripts/verify.sh --fast"
 
 # slot 4
+
+[[task]]
+id = "M2-344"
+title = "A tick reads, sorts and redraws an open list less often"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M3-05.2", "M2-361"]
+notes = "R-03 (minor). Reads review of code review 3 (comment 8081253063 on #1207). Keep the items while only the list itself changed, keep each name's sort key, and give the rows one lasting edit action. The order stays exactly the same (property test against the plain sort). Tests count the redraws and the sorts, not milliseconds; before and after figures in the PR. After #1606, which changes OpenListRoute.kt, and M2-361, which changes the sort key. M2-270.5 reads a list's order in the same places: the later one merges main. Tag ITEM-04.1, ITEM-05.1, ITEM-05.2. About 40 lines and tests"
 
 [[task]]
 id = "M2-324"
@@ -10472,6 +10550,17 @@ notes = "Design sign-off of M2-270.1 (M2.md section 9; 8038637539: screens and t
 # slot 6
 
 [[task]]
+id = "M2-326"
+title = "Stories: what code review 3 changes for the person using the app (docs)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Stories and flow.md only, as a feature PR changes no docs/product. New or changed lines with ids, milestone M2, for: a ticked row stays in its place under Missing or Have until 2 seconds after the last tap (E-01, ITEM-05.6; owner decision 8087044782 on #1589); the filter goes off when it hides the item just added (E-03, as LIST-07.5); deleting a shared list needs a connection, a private one does not (L-01, LIST-04, SYNC-03.1; the same decision); a phone that has not read any lists yet does not say that there are none (L-05, LIST-01.3); numbers in names sort as numbers (E-10, owner decision 8087324179 on #1589: OQ-33, ITEM-05.1, ITEM-05.2, LIST-01.7); of many items removed elsewhere three are named and the rest counted (owner decision 8087343121 on #1589, SYNC-02.3). Findings: comments 8080693268 (E) and 8080930716 (L) on #1207"
+
+[[task]]
 id = "MO-O36"
 title = "Approve the privacy text on refused changes the phone keeps until they are told of (en, da)"
 milestone = "MO"
@@ -10890,6 +10979,29 @@ depends_on = []
 notes = "H-03, H-05 and H-06 of the code review in #1207 (comment 8075672231). The screen for one's own household's link, the invites read again when the owner changes, and a line while an account deletion runs"
 
 # slot 7
+
+[[task]]
+id = "M2-327"
+title = "A list that is at its top stays there when its first row changes (Lists screen and open list)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M3-05.2", "M2-313.1"]
+notes = "L-02 (major). Lists review of code review 3 (comment 8080930716 on #1207); and E-04, the same fault on an open list (comment 8080693268). One fix for both: at the top, stay at the top, as Rows in NoticedRows.kt does for the partial-read notice. Lists screen: sort by name, a list shared with me, a list I made, a type filter turned off. Open list: a new first item, the Undo of a removed first item. Scrolled down, the place stays. flow.md 5.1 stands: the list does not scroll for Undo and Redo. After #1606 and M2-313.1, which change Body in OpenListScreen.kt. Tag LIST-01.4, LIST-01.6, LIST-07.2, ITEM-01.1, ITEM-03.1. About 30 lines with tests"
+
+[[task]]
+id = "M2-337"
+title = "Line breaks in a pasted name become spaces"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-312"]
+notes = "E-02 (minor). Items review of code review 3 (comment 8080693268 on #1207). The fields for the names of items, lists, households and people: a run of line breaks (also CR LF) becomes one space as it is typed or pasted, so the field shows all of it and the hint that a name is already in the list works. One shared helper, not a copy per field. Not one item per line: that is an idea in docs/proposals/ai-features.md. Opening an item stored with line breaks changes nothing by itself. After #1621, which changes HouseholdScreen.kt. Tag ITEM-01.1, ITEM-01.9, LIST-02.1, LIST-03.1. The finding says about 15 lines for the item field; the others add to it"
+
 [[task]]
 id = "M2-297"
 title = "M2-FU batch: merge_ready.py re-checks the task-row, round and golden-note facts of a low-risk record (#897)"
@@ -11191,7 +11303,7 @@ notes = "Fails under -Werror on an unused return value in core/domain SignOutTes
 id = "M2-127.2"
 title = "Dependency bump left out of M2-127: Compose BOM 2026.12.00"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
@@ -11431,6 +11543,28 @@ issue = 1567
 notes = "To catch a flake that shows about once in 1,000 launches: repeat-tests.yml (workflow_dispatch only, no secrets) loops two tests on four emulators and keeps the logcat of the first failure. M2-302.1 fixes #1567 from what it shows. Also for #1258, #1279 and #1466. Tooling env"
 
 # slot 8
+
+[[task]]
+id = "M2-338"
+title = "What is typed while an item is being added is kept"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "E-05 (minor). Items review of code review 3 (comment 8080693268 on #1207). ItemSheetViewModel.add empties the fields when the add answers: only if they still hold what was added and the same sheet is still open. Checked on main after #1616 merged: still so. Tests with a held-back add: a new name typed meanwhile, and the sheet of another item open. The line that says what was added (#1616) stays right. Tag ITEM-01.8, ITEM-01.10. About 10 lines with tests"
+
+[[task]]
+id = "M2-348"
+title = "Rules tests: a tick or a choice of order that also sets schemaVersion is denied"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-270.3"]
+notes = "area:security-rules. R-03 (minor). Rules review of code review 3 (comment 8081657265 on #1207). Tests only, today's rules are right. Four denied tests, each with the same write allowed without the fault: the counter write and the choice of order that also set schemaVersion; a year sent as a double along with a tick, and an invite count sent as a double in the +1 (both over REST, as in M2-308 and M2-325, whose tests cover other writes). Show each one failing on rules loosened for it. After #1633, which adds the order to the random tests: read first whether it covers a part. Best before M3-08.1, which changes the same rules. Tag the task id alone. About 40 lines"
 
 [[task]]
 id = "M2-308"
@@ -11938,6 +12072,17 @@ depends_on = ["M2-218.1"]
 notes = "Wireframe 01 and flow.md section 8 (M2-218.1, owner decision 8008704582 on #1088). SignInScreen still sends every SignInMessage to its snackbar; NeedsConnection becomes a line in the error colour above the buttons, announced as a live region. It stays until the next try (continueWithGoogle already resets the message), so it must not be spent by messageShown, which the screen calls at once today; view-model test. The other sign-in messages (no account, email has a password, failed) are unchanged. Compose test and goldens SignInMessageNeedsConnection_*"
 
 # slot 9
+
+[[task]]
+id = "M2-339"
+title = "An export that cannot be saved says so instead of closing the app"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "E-07 (minor). Items review of code review 3 (comment 8080693268 on #1207). ExportViewModel.write catches IOException only; opening the file can also be refused with a SecurityException and the like. Catch those refusals by name, not every exception, and never a cancellation. Then the message Could not save the file, which exists. No acceptance line: tag the task id alone. About 5 lines and a test"
 
 [[task]]
 id = "M2-299"

@@ -11,6 +11,7 @@ import firebase from "firebase/compat/app";
 import * as h from "./harness";
 // M2-77 (docs/TESTING.md section 10): the checked-in write-shape sets (compat-N.json, from M2-76) and the supported
 // floor (floor.json): which set is the oldest the rules must still accept, and the version code that first shipped it.
+// A field name with an item id in it (placed.{itemId}) is a path of update(), as a move sends it.
 // M2-77.2: the write parser, the seeded world and a scenario for every write. M2-77.3: runCompat sends each group as
 // its actor (allowed), as a non-member and as an unverified token (denied); only an actor in UIDS can send.
 export interface Write {
@@ -172,6 +173,7 @@ const FV = firebase.firestore.FieldValue;
 const HOME = "household00000000001";
 const LIST = "list0000000000000001";
 const ITEM = "item0000000000000001";
+const OTHER_ITEM = "2tem0000000000000002"; // a digit first, as an id may have
 const CODE = `${HOME}_-_${"s".repeat(20)}`;
 const T0 = new Date(0);
 const FUTURE = new Date(Date.now() + 3 * 86_400_000);
@@ -219,11 +221,17 @@ const P = {
     marker: `households/${HOME}/removed/${BOB}`,
     list: `lists/${LIST}`,
     item: `lists/${LIST}/items/${ITEM}`,
+    order: `lists/${LIST}/order/hand`,
     alice: `users/${ALICE}`,
     bob: `households/${HOME}/members/${BOB}`,
 };
 const listPatch = (extra: Fields): Fields => ({ ...BASE[P.list], ...extra });
 const NO_ITEM = { [P.item]: null, [P.list]: listPatch({ itemCount: 0, haveCount: 0 }) };
+// The list as after a start of My order, with these places.
+const ordered = (placed: Fields = {}): Record<string, Fields> => ({
+    [P.list]: listPatch({ sort: "HAND" }),
+    [P.order]: { start: ITEM, startedAt: T0, placed },
+});
 
 // A patch is a document to add or replace (null removes it); its key is the group: the batch, or the write id.
 export const SCENARIOS: Record<string, Record<string, Fields | null>> = {
@@ -265,6 +273,12 @@ export const SCENARIOS: Record<string, Record<string, Fields | null>> = {
     "list.flagDeleting": {},
     "list.delete.items": { [P.list]: listPatch({ deleting: true }) },
     "list.delete": { [P.list]: listPatch({ deleting: true }) },
+    "order.start": {},
+    "list.sort": { ...ordered(), [P.list]: listPatch({ sort: "KIND" }) },
+    "order.move": ordered(),
+    "order.move.several": ordered({ [ITEM]: "V" }),
+    "order.move.takeOut": ordered({ [OTHER_ITEM]: "V" }),
+    "order.move.back": ordered({ [ITEM]: "V" }),
     "item.create": NO_ITEM,
     "item.create.had": NO_ITEM,
     "item.undo": NO_ITEM,
@@ -335,6 +349,10 @@ const NAMED = [
     ...[...USER_NAMES, "household.join", "list.create", "list.rename"],
     ...[...ADDS, "item.undo", "item.edit", "item.edit.clearYear"],
 ];
+const MOVES = ["order.move", "order.move.several", "order.move.takeOut", "order.move.back"];
+const ORDERS = ["order.start", "list.sort", ...MOVES];
+const FULL = Array.from({ length: 2000 }, (_x, i) => `full${String(i).padStart(16, "0")}`);
+const PLACES_3999 = Array.from({ length: 3999 }, (_x, i) => `gone${String(i).padStart(16, "0")}`);
 const CLEANED = { [P.home]: TOMB, [`households/${HOME}/members/${BOB}`]: null };
 export const FORMS: Form[] = [
     {
@@ -346,7 +364,7 @@ export const FORMS: Form[] = [
         name: "on a PLAIN list",
         groups: [
             ...["list.rename", "list.share", "list.stopSharing", "list.unshare"],
-            ...["list.flagDeleting", "item.undo"],
+            ...["list.flagDeleting", "item.undo", ...ORDERS],
         ],
         world: { [P.list]: { kind: "PLAIN" } },
     },
@@ -372,7 +390,7 @@ export const FORMS: Form[] = [
         name: "on a list with a countedItem",
         groups: [
             ...["list.rename", "list.share", "list.stopSharing", "list.unshare"],
-            ...["list.flagDeleting", "item.undo", "item.tick", "item.delete"],
+            ...["list.flagDeleting", "item.undo", "item.tick", "item.delete", ...ORDERS],
         ],
         world: { [P.list]: { countedItem: ITEM } },
     },
@@ -387,7 +405,7 @@ export const FORMS: Form[] = [
         groups: [
             ...["list.rename", "list.flagDeleting", "list.delete.items", "list.delete"],
             ...["item.create", "item.create.had", "item.undo", "item.edit", "item.edit.clearYear"],
-            ...["item.tick", "item.delete", "item.anonymise.former"],
+            ...["item.tick", "item.delete", "item.anonymise.former", ...ORDERS],
         ],
         as: ALICE,
         world: { [P.list]: { sharedWith: null } },
@@ -531,7 +549,7 @@ export const FORMS: Form[] = [
         groups: [
             ...["list.rename", "list.flagDeleting", "list.delete.items", "list.delete"],
             ...["item.create", "item.create.had", "item.undo", "item.edit", "item.edit.clearYear"],
-            ...["item.tick", "item.delete"],
+            ...["item.tick", "item.delete", ...ORDERS],
         ],
         as: BOB,
         world: { ...CLEANED, [P.list]: { createdBy: BOB } },
@@ -735,8 +753,42 @@ export const FORMS: Form[] = [
         ],
         world: {
             [P.list]: { sort: "HAND" },
-            [`${P.list}/order/hand`]: { start: ITEM, startedAt: T0, placed: { [ITEM]: "V" } },
+            [P.order]: { start: ITEM, startedAt: T0, placed: { [ITEM]: "V" } },
         },
+    },
+    {
+        name: "of an empty list",
+        groups: ["order.start"],
+        world: NO_ITEM,
+        values: { "order.start": { start: "" } },
+    },
+    {
+        name: "of a full list",
+        groups: ["order.start"],
+        world: { [P.list]: { itemCount: 2000 } },
+        values: { "order.start": { start: FULL.join("") } },
+    },
+    {
+        name: "to today's order",
+        groups: ["list.sort"],
+        world: { [P.list]: { sort: "HAND" } },
+        values: { "list.sort": { sort: "KIND" } },
+    },
+    // A move made offline lands after someone else chose today's order again.
+    {
+        name: "on a list back in today's order",
+        groups: MOVES,
+        world: { [P.list]: { sort: "KIND" } },
+    },
+    {
+        name: "to places of 50 characters, the longest",
+        groups: ["order.move"],
+        values: { "order.move": { "placed.{itemId}": "z".repeat(50) } },
+    },
+    {
+        name: "as the last of 4,000 places",
+        groups: ["order.move"],
+        world: { [P.order]: { placed: Object.fromEntries(PLACES_3999.map((id) => [id, "V"])) } },
     },
     {
         name: "onto 499 archived lists, the last the limit allows",
@@ -795,6 +847,12 @@ const OVERRIDES: Record<string, Fields> = {
     "household.delete": { deleted: true, name: "" },
     "list.create": { itemCount: 0, haveCount: 0 },
     "list.flagDeleting": { deleting: true },
+    "order.start": { start: ITEM },
+    "order.start.list": { sort: "HAND" },
+    "list.sort": { sort: "HAND" },
+    "order.move": { "placed.{itemId}": "G001V" },
+    "order.move.several": { "placed.{itemId}": "Fz", "placed.{otherItemId}": "0001" },
+    "order.move.takeOut": { "placed.{itemId}": "G001V" },
     "item.create": { reReleaseYear: 2001 },
     "item.create.had": { have: true },
     "item.undo": { have: true },
@@ -836,6 +894,8 @@ function valueOf(
     switch (type) {
         case "null":
             return null;
+        case "emptyMap":
+            return {};
         case "bool":
             return false;
         case "serverTimestamp":
@@ -881,6 +941,7 @@ function idsOf(w: Write, caller: string | null): Record<string, string> {
         targetUid: BOB,
         code: CODE,
         itemId: ITEM,
+        otherItemId: OTHER_ITEM,
         householdId: fresh ? NEW_HOME : HOME,
         listId: w.id === "list.create" ? NEW_LIST : LIST,
     };
@@ -962,7 +1023,7 @@ export async function runCompat(
                             const data: Fields = { ...form?.adds?.[w.id] };
                             for (const [f, t] of Object.entries(w.fields))
                                 if (!(f in values) || values[f] !== undefined)
-                                    data[f] = valueOf(w, f, t, ids, form);
+                                    data[resolve(f, ids)] = valueOf(w, f, t, ids, form);
                             if (w.method === "delete") batch.delete(ref);
                             else if (w.method === "update") batch.update(ref, data);
                             else
