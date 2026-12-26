@@ -11360,7 +11360,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M2-199.3.2"]
-notes = "First part of the rest of M2-199.3 (its row has the details), split for size. The open list's view model archives and brings back, the messages after each and at the limit of 500, en and da, and their tests; no menu entry yet. Under 500 counted lines"
+notes = "First part of the rest of M2-199.3 (its row has the details), split for size. The open list's view model archives and brings back, the messages after each and at the limit of 500, en and da, and their tests; no menu entry yet. About 560 counted lines"
 
 [[task]]
 id = "M2-199.3.3.1"
