@@ -7076,12 +7076,23 @@ notes = "area:sync-merge. Finding 4 of the code review, comment 8075952607 on #1
 id = "M2-321.1"
 title = "Undo waits while a refused tick or edit is held behind its item's refused add"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-321"]
 notes = "area:sync-merge. Left out of M2-321, which covers the read of the server after a denial. A tick or edit that DeniedCreates holds, till its item's add is sent again and answered, and while ItemCommits.checkedBack reads the list, is no step either, so an Undo can go to an older change of another item. Rare: an add or an Undo of a removal refused, another item changed between it and the tick. So is what DeniedLists holds behind a new list's refused create: Undo answers Nothing, though it is sent later. Offline the add is not answered, so a wait there must not stop the Undo of newer changes. Also left: a change made some ms before a tap that waits is noted after it, so the tap leaves it alone and answers Nothing; the next tap takes it back. ITEM-06.3"
+
+[[task]]
+id = "M2-321.1.1"
+title = "An Undo that waits takes back a change made just before the tap"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-321.1"]
+notes = "area:sync-merge. Left out of M2-321 and M2-321.1. A change reads the phone's copy first and is noted some ms later (FirestoreItems). When the tap comes in between and has to wait for a refused change (StepTap.waiting), the change is noted once the wait began and looks like one made during it, so the tap leaves it alone and answers Nothing; the next tap takes it back. Nothing is lost. A fix has to tell the history when a change starts, not only when it is noted. ITEM-06.3"
 
 [[task]]
 id = "M2-341"
