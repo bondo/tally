@@ -7,6 +7,8 @@ import dk.bjarkebjarke.tally.AppDispatchers
 import dk.bjarkebjarke.tally.domain.household.CurrentMembership
 import dk.bjarkebjarke.tally.domain.household.HouseholdDetails
 import dk.bjarkebjarke.tally.domain.household.HouseholdState
+import dk.bjarkebjarke.tally.domain.list.ArchivedLists
+import dk.bjarkebjarke.tally.domain.list.Archiving
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite
 import dk.bjarkebjarke.tally.domain.list.ItemDelete
 import dk.bjarkebjarke.tally.domain.list.ItemDenial
@@ -88,6 +90,8 @@ sealed interface OpenListUiState {
         val readOnly: Boolean = false,
         /** The user pinned the list: the menu offers Unpin (LIST-05.2). */
         val pinned: Boolean = false,
+        /** The user archived the list: the menu offers Bring back and no Pin (LIST-06.3, LIST-06.4). */
+        val archived: Boolean = false,
     ) : OpenListUiState
 }
 
@@ -104,8 +108,14 @@ sealed interface OpenListNotice {
     /** Said on the open list only, never on the home. */
     sealed interface Here : OpenListNotice
 
+    /** What came of the list menu's Pin or Archive, said over the list: each takes the place of the one before. */
+    sealed interface OfMyRecord : Here
+
     /** What came of a pin or an unpin (LIST-05). */
-    sealed interface OfPin : Here
+    sealed interface OfPin : OfMyRecord
+
+    /** What came of an archive that stays on the list, or of a bring back (LIST-06). */
+    sealed interface OfArchive : OfMyRecord
 
     /** What a tap on Undo or Redo came to (M3-05): [n] tells two alike apart. */
     data class Stepped(
@@ -123,11 +133,22 @@ sealed interface OpenListNotice {
     /** No more lists can be pinned (LIST-05.7). */
     data object PinsFull : OfPin
 
+    /** The list shown is on the Lists screen again (LIST-06.4). */
+    data object BroughtBack : OfArchive
+
+    /** No more lists can be archived (LIST-06.6). */
+    data object ArchiveFull : OfArchive
+
     /** An add or Undo found the list full (L8). */
     data object ListFull : OpenListNotice
 
     /** Said on the home only, with the names of what it is about. */
     sealed interface Named : OpenListNotice
+
+    /** [list] was archived in its menu: says where it is (LIST-06.1). */
+    data class ListArchived(
+        val list: String,
+    ) : Named
 
     /** [ItemRemoved] on the home, where it says which [item] of which [list] (M2-266). */
     data class ItemRemovedFrom(
@@ -161,24 +182,30 @@ sealed interface OpenListNotice {
     ) : OpenListNotice
 }
 
-/** What the open list asks besides its list: the update gate's [rechecks], my [pins], and what a restart [lost]. */
+/**
+ * What the open list asks besides its list: the update gate's [rechecks], my [pins] and [archive], and what a restart
+ * [lost].
+ */
 class OpenListAsks
     @Inject
     constructor(
         val rechecks: UpdateRechecks,
         val pins: PinnedLists,
+        val archive: ArchivedLists,
         val lost: LostAfterRestart,
     )
 
 /**
  * What the open list's state asks of others: [rechecks] of the update gate, [background] to run its work on, my
- * [pins], and [lost], a value when changes were lost over a restart ([LostAfterRestart.found]), [told] once shown.
+ * [pins] and [archive], and [lost], a value when changes were lost over a restart ([LostAfterRestart.found]),
+ * [told] once shown.
  */
 class OpenListWork(
     val rechecks: UpdateRechecks = UpdateRechecks(),
     val background: CoroutineContext = EmptyCoroutineContext,
     val pins: PinnedLists = NoPins,
     val lost: Flow<Unit> = emptyFlow(),
+    val archive: ArchivedLists = NoArchive,
     val told: () -> Unit = {},
 )
 
@@ -189,6 +216,15 @@ private object NoPins : PinnedLists {
     override suspend fun pin(listId: String) = Pinning.Failed
 
     override suspend fun unpin(listId: String) = Pinning.Failed
+}
+
+/** For the tests of what archives nothing; the app's model always gets the real ones. */
+private object NoArchive : ArchivedLists {
+    override fun archived() = flowOf(emptySet<String>())
+
+    override suspend fun archive(listId: String) = Archiving.Failed
+
+    override suspend fun unarchive(listId: String) = Archiving.Failed
 }
 
 /**
@@ -220,7 +256,7 @@ class OpenListViewModel(
         lastOpened,
         me,
         details,
-        OpenListWork(asks.rechecks, dispatchers.default, asks.pins, asks.lost.found, asks.lost::told),
+        OpenListWork(asks.rechecks, dispatchers.default, asks.pins, asks.lost.found, asks.archive, asks.lost::told),
         System::currentTimeMillis,
     )
 
@@ -478,6 +514,10 @@ class OpenListViewModel(
         }
     }
 }
+
+/** Archives the list shown, or brings it back (LIST-06). */
+internal fun OpenListViewModel.setArchived(archived: Boolean): Boolean =
+    archived && uiState.value is OpenListUiState.Loaded
 
 private fun state(
     read: OpenList,

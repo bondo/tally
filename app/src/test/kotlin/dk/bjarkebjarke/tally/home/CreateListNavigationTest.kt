@@ -20,6 +20,7 @@ import dk.bjarkebjarke.tally.openlist.OpenListRoute
 import dk.bjarkebjarke.tally.openlist.OpenListViewModel
 import dk.bjarkebjarke.tally.start.StartUiState
 import dk.bjarkebjarke.tally.start.noneLost
+import dk.bjarkebjarke.tally.testing.FakeArchivedLists
 import dk.bjarkebjarke.tally.testing.FakeCurrentMembership
 import dk.bjarkebjarke.tally.testing.FakeHouseholdDetails
 import dk.bjarkebjarke.tally.testing.FakeItems
@@ -56,7 +57,7 @@ class CreateListNavigationTest {
             FakeLastOpenedStore(),
             FakeCurrentMembership().apply { user = CurrentUser("sam", null) },
             FakeHouseholdDetails(),
-            OpenListAsks(UpdateRechecks(), FakePinnedLists(), noneLost()),
+            OpenListAsks(UpdateRechecks(), FakePinnedLists(), FakeArchivedLists(), noneLost()),
             AppDispatchers(default = UnconfinedTestDispatcher()),
         )
 

@@ -13,6 +13,7 @@ import dk.bjarkebjarke.tally.domain.list.QueuedRecord
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.domain.list.Wanted
 import dk.bjarkebjarke.tally.domain.start.UpdateRechecks
+import dk.bjarkebjarke.tally.testing.FakeArchivedLists
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeCurrentMembership
 import dk.bjarkebjarke.tally.testing.FakeHouseholdDetails
@@ -234,7 +235,7 @@ class OpenListDispatcherTest {
                     opened,
                     me,
                     details,
-                    OpenListAsks(UpdateRechecks(), pins, lost),
+                    OpenListAsks(UpdateRechecks(), pins, FakeArchivedLists(), lost),
                     AppDispatchers(default = background),
                 )
             val seen = states(model)

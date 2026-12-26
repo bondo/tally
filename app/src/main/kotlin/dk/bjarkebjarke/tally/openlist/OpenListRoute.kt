@@ -85,6 +85,7 @@ fun OpenListRoute(
         banner = banner,
         onShare = onShare,
         onPin = model::setPinned,
+        onArchive = model::setArchived,
         snackbar = snackbar,
     )
     ItemSheetRoute(

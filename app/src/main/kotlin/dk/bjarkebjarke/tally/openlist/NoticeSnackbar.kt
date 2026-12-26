@@ -102,6 +102,10 @@ private fun namedText(notice: OpenListNotice.Named): String =
             pluralStringResource(R.plurals.home_more_items_removed, notice.count, notice.count, notice.list)
         }
 
+        is OpenListNotice.ListArchived -> {
+            ""
+        }
+
         is OpenListNotice.NamedListFull -> {
             stringResource(R.string.home_list_full, notice.list)
         }
@@ -112,6 +116,7 @@ private fun namedText(notice: OpenListNotice.Named): String =
 private fun hereText(notice: OpenListNotice.Here): String? =
     when (notice) {
         is OpenListNotice.OfPin -> pinText(notice)
+        is OpenListNotice.OfArchive -> null
         is OpenListNotice.Stepped -> stepText(notice)
     }
 

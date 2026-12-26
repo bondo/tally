@@ -181,4 +181,15 @@ class ArchivedNavigationTest {
         compose.waitForIdle()
         compose.onNodeWithText("Summer trip").assertExists()
     }
+
+    /** LIST-06.1: a list archived from under the Archived screen (brought back, then archived again) goes to Lists. */
+    @Test
+    fun theMessageOfAnArchivedListGoesBackToLists() {
+        compose.setContent { App() }
+        openArchived()
+        notice = HomeNotice(OpenListNotice.ListArchived("Board games")) {}
+        compose.waitForIdle()
+        assertOnLists()
+        compose.onNodeWithText("“Board games” moved to Archived").assertIsDisplayed()
+    }
 }

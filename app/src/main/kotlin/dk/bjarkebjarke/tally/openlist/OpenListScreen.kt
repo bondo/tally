@@ -39,6 +39,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -101,6 +102,7 @@ fun OpenListScreen(
     onDelete: (String, Int) -> Unit,
     onShare: (ShareKind, String) -> Unit,
     onPin: (Boolean) -> Unit,
+    onArchive: (Boolean) -> Unit,
     onUndo: () -> Unit,
     onDismissNotice: () -> Unit,
     modifier: Modifier = Modifier,
@@ -130,7 +132,7 @@ fun OpenListScreen(
                         Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.open_list_back))
                     }
                 },
-                actions = { loaded?.let { ListMenu(it, onRename, onDelete, onShare, onPin) } },
+                actions = { loaded?.let { ListMenu(it, onRename, onDelete, onShare, onPin, onArchive) } },
             )
         },
         snackbarHost = { SnackbarHosts(snackbar, notices) },
@@ -216,7 +218,9 @@ private fun ListMenu(
     onDelete: (String, Int) -> Unit,
     onShare: (ShareKind, String) -> Unit,
     onPin: (Boolean) -> Unit,
+    onArchive: (Boolean) -> Unit,
 ) {
+    SideEffect { if (list.archived && !list.readOnly) onArchive.hashCode() }
     var open by remember { mutableStateOf(false) }
     Box {
         IconButton({ open = true }) {
@@ -512,6 +516,7 @@ private fun OpenListScreenPreview() {
             onDelete = { _, _ -> },
             onShare = { _, _ -> },
             onPin = {},
+            onArchive = {},
             onUndo = {},
             onDismissNotice = {},
         )
