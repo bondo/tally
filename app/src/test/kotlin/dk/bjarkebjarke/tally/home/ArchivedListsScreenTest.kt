@@ -47,4 +47,11 @@ class ArchivedListsScreenTest {
         tapped shouldBe listOf("c")
         back shouldBe 1
     }
+
+    @Test
+    @Config(qualifiers = "da")
+    fun theTitleIsInDanishToo() {
+        compose.setContent { TallyTheme(false) { ArchivedListsScreen(AWAY, {}, {}) } }
+        compose.onNodeWithText("Arkiveret").assertIsDisplayed()
+    }
 }

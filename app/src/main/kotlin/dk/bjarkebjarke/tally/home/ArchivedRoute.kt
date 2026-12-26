@@ -30,7 +30,10 @@ internal fun ArchivedRoute(
     )
 }
 
-/** LIST-06.4: while the Archived screen is [open] (also under a list) with no archived list left, [onClose]. */
+/**
+ * LIST-06.4: while the Archived screen is [open] (also under a list) with no archived list left, [onClose]; also when a
+ * read that failed gives none, as the Lists screen then offers to try again.
+ */
 @Composable
 internal fun CloseWhenNoneArchived(
     open: Boolean,

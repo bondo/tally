@@ -7,6 +7,7 @@ import dk.bjarkebjarke.tally.GoldenCase
 import dk.bjarkebjarke.tally.GoldenCases
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.captureGolden
+import dk.bjarkebjarke.tally.domain.connectivity.BannerState
 import dk.bjarkebjarke.tally.domain.list.ListRow
 import dk.bjarkebjarke.tally.domain.list.Progress
 import dk.bjarkebjarke.tally.domain.list.Sharing
@@ -18,7 +19,7 @@ import org.robolectric.ParameterizedRobolectricTestRunner.Parameters
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.GraphicsMode
 
-// trace: M2-199.3.2 LIST-06.2
+// trace: M2-199.3.2 LIST-06.2 SYNC-01.4
 
 private val AWAY =
     listOf(
@@ -46,11 +47,15 @@ class ArchivedListsScreenshotTest(
     }
 
     @Test
-    fun theArchivedScreen() = capture("ArchivedLists") { ArchivedListsScreen(AWAY, {}, {}) }
+    fun theArchivedScreen() =
+        capture("ArchivedLists") {
+            val banner = if (case.offline) BannerState.Offline else BannerState.None
+            ArchivedListsScreen(AWAY, {}, {}, banner = banner)
+        }
 
     companion object {
         @JvmStatic
         @Parameters(name = "{0}")
-        fun parameters(): List<Array<Any>> = GoldenCases.online.map { arrayOf(it) }
+        fun parameters(): List<Array<Any>> = GoldenCases.withOffline.map { arrayOf(it) }
     }
 }
