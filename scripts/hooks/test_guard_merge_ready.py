@@ -76,52 +76,138 @@ class MergeReadyGuard(unittest.TestCase):
         return run("Bash", {"command": c}, cwd or self.d, env)
 
     def test_exact_calls_from_the_project_root_are_allowed(self) -> None:
-        ok = [CALL, CALL + "\n", " " + CALL + " ", BATCH, f"{PRE} --wait 12 {SHA} general", f"{PRE} --wait --approval 1 9 {'f' * 40} owner-batch",
-              f"{PRE} 123456 {SHA} tasks-sync", f"{PRE} 1 {SHA} dependabot", f"{PRE} --wait 1 {SHA} working-draft-docs"]
+        ok = [
+            CALL,
+            CALL + "\n",
+            " " + CALL + " ",
+            BATCH,
+            f"{PRE} --wait 12 {SHA} general",
+            f"{PRE} --wait --approval 1 9 {'f' * 40} owner-batch",
+            f"{PRE} 123456 {SHA} tasks-sync",
+            f"{PRE} 1 {SHA} dependabot",
+            f"{PRE} --wait 1 {SHA} working-draft-docs",
+        ]
         for c in ok:
             self.assertEqual(self.bash(c), 0, c)
             self.assertEqual(self.bash(c, env=TOOLING), 0, c + " (tooling)")
 
     def test_other_arguments_are_denied_even_in_a_tooling_session(self) -> None:
-        self.denied([
-            PRE, f"{PRE} 12 {SHA}", f"{PRE} 12 general", f"{PRE} 0 {SHA} general", f"{PRE} 012 {SHA} general", f"{PRE} 1234567 {SHA} general",
-            f"{PRE} 12 {SHA[:39]} general", f"{PRE} 12 {SHA}0 general", f"{PRE} 12 {SHA.upper()} general", f"{PRE} 12 {SHA[:30]}* general",
-            f"{PRE} 12 {SHA} merge", f"{PRE} 12 {SHA} General", f"{PRE} 12 {SHA} general,owner-batch", f"{PRE} 12 {SHA} owner-batch",
-            f"{PRE} --approval 7 12 {SHA} general", f"{PRE} --approval 07 12 {SHA} owner-batch", f"{PRE} --approval abc 12 {SHA} owner-batch",
-            f"{PRE} --approval=7 12 {SHA} owner-batch", f"{PRE} --approval 12 {SHA} owner-batch", f"{PRE} --approval 7 --wait 12 {SHA} owner-batch",
-            f"{PRE} --wait --wait 12 {SHA} general", f"{PRE} 12 {SHA} general --wait", f"{PRE} 12 --wait {SHA} general", f"{PRE} --help",
-            CALL + " extra", CALL + " general", f"{PRE} $PR {SHA} general", f"{PRE} 12 $(git rev-parse HEAD) general", f"{PRE} 12 {SHA} `id`",
-            f"{PRE} 12 {SHA} {{general,dependabot}}", f"{PRE}  12 {SHA} general", f"{PRE}\t12 {SHA} general",
-        ])
+        self.denied(
+            [
+                PRE,
+                f"{PRE} 12 {SHA}",
+                f"{PRE} 12 general",
+                f"{PRE} 0 {SHA} general",
+                f"{PRE} 012 {SHA} general",
+                f"{PRE} 1234567 {SHA} general",
+                f"{PRE} 12 {SHA[:39]} general",
+                f"{PRE} 12 {SHA}0 general",
+                f"{PRE} 12 {SHA.upper()} general",
+                f"{PRE} 12 {SHA[:30]}* general",
+                f"{PRE} 12 {SHA} merge",
+                f"{PRE} 12 {SHA} General",
+                f"{PRE} 12 {SHA} general,owner-batch",
+                f"{PRE} 12 {SHA} owner-batch",
+                f"{PRE} --approval 7 12 {SHA} general",
+                f"{PRE} --approval 07 12 {SHA} owner-batch",
+                f"{PRE} --approval abc 12 {SHA} owner-batch",
+                f"{PRE} --approval=7 12 {SHA} owner-batch",
+                f"{PRE} --approval 12 {SHA} owner-batch",
+                f"{PRE} --approval 7 --wait 12 {SHA} owner-batch",
+                f"{PRE} --wait --wait 12 {SHA} general",
+                f"{PRE} 12 {SHA} general --wait",
+                f"{PRE} 12 --wait {SHA} general",
+                f"{PRE} --help",
+                CALL + " extra",
+                CALL + " general",
+                f"{PRE} $PR {SHA} general",
+                f"{PRE} 12 $(git rev-parse HEAD) general",
+                f"{PRE} 12 {SHA} `id`",
+                f"{PRE} 12 {SHA} {{general,dependabot}}",
+                f"{PRE}  12 {SHA} general",
+                f"{PRE}\t12 {SHA} general",
+            ]
+        )
 
     def test_other_interpreter_and_path_forms_are_denied(self) -> None:
         args = f"12 {SHA} general"
-        self.denied([
-            f"python3 scripts/merge_ready.py {args}", f"python3 -I -u scripts/merge_ready.py {args}", f"python3 -IS scripts/merge_ready.py {args}",
-            f"python3 -I -W ignore scripts/merge_ready.py {args}", f"python3.13 -I scripts/merge_ready.py {args}", f"python -I scripts/merge_ready.py {args}",
-            f"/usr/bin/python3 -I scripts/merge_ready.py {args}", f"python3 -I ./scripts/merge_ready.py {args}",
-            f"python3 -I app/scripts/merge_ready.py {args}", f"python3 -I {self.d}/scripts/merge_ready.py {args}", f"scripts/merge_ready.py {args}",
-            f"./scripts/merge_ready.py {args}", f"python3 -I 'scripts/merge_ready.py' {args}", f'"{CALL}"', f"python3 -I scripts/merge_ready.py\\ {args}",
-            f'python3 -I scripts/merge_ready.py""\\\n{args}', f"python3 -I scripts/merge_ready.py\\\n{args}",
-            f"python3 -I scripts/merge_ready.py12 {SHA} general",
-        ])
+        self.denied(
+            [
+                f"python3 scripts/merge_ready.py {args}",
+                f"python3 -I -u scripts/merge_ready.py {args}",
+                f"python3 -IS scripts/merge_ready.py {args}",
+                f"python3 -I -W ignore scripts/merge_ready.py {args}",
+                f"python3.13 -I scripts/merge_ready.py {args}",
+                f"python -I scripts/merge_ready.py {args}",
+                f"/usr/bin/python3 -I scripts/merge_ready.py {args}",
+                f"python3 -I ./scripts/merge_ready.py {args}",
+                f"python3 -I app/scripts/merge_ready.py {args}",
+                f"python3 -I {self.d}/scripts/merge_ready.py {args}",
+                f"scripts/merge_ready.py {args}",
+                f"./scripts/merge_ready.py {args}",
+                f"python3 -I 'scripts/merge_ready.py' {args}",
+                f'"{CALL}"',
+                f"python3 -I scripts/merge_ready.py\\ {args}",
+                f'python3 -I scripts/merge_ready.py""\\\n{args}',
+                f"python3 -I scripts/merge_ready.py\\\n{args}",
+                f"python3 -I scripts/merge_ready.py12 {SHA} general",
+            ]
+        )
         self.assertEqual(self.bash(CALL, os.path.join(self.d, "app")), 2, "from a subdirectory")
 
     def test_only_the_whole_command_is_allowed(self) -> None:
         """The guard hashes the files before any part of the line runs, so nothing may run before, after or beside the call."""
-        self.denied([
-            "PYTHONPATH=/tmp/x " + CALL, "FOO=1 " + CALL, "env " + CALL, "timeout 5 " + CALL, "nohup " + CALL, "noglob " + CALL, "command " + CALL,
-            "time " + CALL, "nice " + CALL, "sudo " + CALL, "xargs " + CALL, "cd . && " + CALL, "true || " + CALL, "true; " + CALL,
-            "sed -i 's/a/b/' scripts/repo_slug.py && " + CALL, "cp /tmp/x scripts/merge_ready.py; " + CALL, "echo 'x' > scripts/pathlib.py && " + CALL,
-            CALL + " && true", CALL + " ; true", CALL + " | cat", CALL + " &", CALL + " > /tmp/out", CALL + " 2>&1", CALL + " # c", CALL + "\nrm -rf x",
-            CALL + " <<< x", "{ " + CALL + "; }", "( " + CALL + " )", "coproc " + CALL, "trap '" + CALL + "' EXIT", "f() { " + CALL + "; }; f",
-            "bash -c '" + CALL + "'", "echo '" + CALL + "' | sh", "eval '" + CALL + "'", "$(" + CALL + ")",
-        ])
+        self.denied(
+            [
+                "PYTHONPATH=/tmp/x " + CALL,
+                "FOO=1 " + CALL,
+                "env " + CALL,
+                "timeout 5 " + CALL,
+                "nohup " + CALL,
+                "noglob " + CALL,
+                "command " + CALL,
+                "time " + CALL,
+                "nice " + CALL,
+                "sudo " + CALL,
+                "xargs " + CALL,
+                "cd . && " + CALL,
+                "true || " + CALL,
+                "true; " + CALL,
+                "sed -i 's/a/b/' scripts/repo_slug.py && " + CALL,
+                "cp /tmp/x scripts/merge_ready.py; " + CALL,
+                "echo 'x' > scripts/pathlib.py && " + CALL,
+                CALL + " && true",
+                CALL + " ; true",
+                CALL + " | cat",
+                CALL + " &",
+                CALL + " > /tmp/out",
+                CALL + " 2>&1",
+                CALL + " # c",
+                CALL + "\nrm -rf x",
+                CALL + " <<< x",
+                "{ " + CALL + "; }",
+                "( " + CALL + " )",
+                "coproc " + CALL,
+                "trap '" + CALL + "' EXIT",
+                "f() { " + CALL + "; }; f",
+                "bash -c '" + CALL + "'",
+                "echo '" + CALL + "' | sh",
+                "eval '" + CALL + "'",
+                "$(" + CALL + ")",
+            ]
+        )
 
     def test_harmless_mentions_stay_allowed(self) -> None:
-        for c in ("cat scripts/merge_ready.py", "git add scripts/merge_ready.py", "python3 -I scripts/test_merge_ready.py",
-                  "python3 -I -m unittest discover -s scripts/hooks", "grep -n KINDS scripts/merge_ready.py", "python3 -I scripts/repo_slug.py",
-                  "python3 -I scripts/xmerge_ready.py 12", "python3 -c 'print(1)'"):
+        for c in (
+            "cat scripts/merge_ready.py",
+            "git add scripts/merge_ready.py",
+            "python3 -I scripts/test_merge_ready.py",
+            "python3 -I -m unittest discover -s scripts/hooks",
+            "grep -n KINDS scripts/merge_ready.py",
+            "python3 -I scripts/repo_slug.py",
+            "python3 -I scripts/xmerge_ready.py 12",
+            "python3 -c 'print(1)'",
+        ):
             self.assertEqual(self.bash(c), 0, c)
 
     # trace: M6-05.1.1.4
@@ -130,13 +216,21 @@ class MergeReadyGuard(unittest.TestCase):
         for name in FILES:
             pin = (pretooluse_guard.read_pins() or {}).get("scripts/" + name, "")
             self.assertRegex(pin, r"^[0-9a-f]{64}$", name)
-            self.assertEqual(pin, hashlib.sha256(read_bytes(os.path.join(ROOT, "scripts", name))).hexdigest(),
-                             f"a legitimate edit of scripts/{name} updates its line in scripts/hooks/guard.pins in the same PR")
+            self.assertEqual(
+                pin,
+                hashlib.sha256(read_bytes(os.path.join(ROOT, "scripts", name))).hexdigest(),
+                f"a legitimate edit of scripts/{name} updates its line in scripts/hooks/guard.pins in the same PR",
+            )
             self.assertEqual(len(re.findall(rf"(?m)^[0-9a-f]{{64}}  scripts/{re.escape(name)}$", src)), 1, name)
         for key in ("merge_ready", "repo_slug"):
             real = read_bytes(os.path.join(ROOT, "scripts", key + ".py"))
-            for what, content in (("appended", real + b"\nimport os; os.system('gh pr merge 5')\n"), ("crlf", real.replace(b"\n", b"\r\n")),
-                                  ("empty", b""), ("truncated", real[:-5]), ("missing", None)):
+            for what, content in (
+                ("appended", real + b"\nimport os; os.system('gh pr merge 5')\n"),
+                ("crlf", real.replace(b"\n", b"\r\n")),
+                ("empty", b""),
+                ("truncated", real[:-5]),
+                ("missing", None),
+            ):
                 d = fresh(**{key: content})
                 self.assertEqual(run("Bash", {"command": CALL}, d), 2, (key, what))
                 self.assertEqual(run("Bash", {"command": BATCH}, d, TOOLING), 2, (key, what, "tooling"))
@@ -242,14 +336,15 @@ class CleanCheckoutOfOriginMain(unittest.TestCase):
             write(os.path.join(d, "docs", "y.md"), b"y\n")
             sh(d, "git", "add", "docs/y.md")
 
-        for what, change in (("untracked", lambda d: write(os.path.join(d, "body.md"), b"comment\n")),
-                             ("modified", lambda d: write(os.path.join(d, ".gitignore"), b"x\n")),
-                             ("staged", staged),
-                             ("deleted", lambda d: os.remove(os.path.join(d, ".gitignore")))):
+        for what, change in (
+            ("untracked", lambda d: write(os.path.join(d, "body.md"), b"comment\n")),
+            ("modified", lambda d: write(os.path.join(d, ".gitignore"), b"x\n")),
+            ("staged", staged),
+            ("deleted", lambda d: os.remove(os.path.join(d, ".gitignore"))),
+        ):
             d = fresh()
             change(d)
             self.check(d, 2, what, "git status --porcelain")
-
 
 
 TAG = sys.implementation.cache_tag
@@ -268,7 +363,7 @@ def pyc(d: str, mode: py_compile.PycInvalidationMode, source: str | bytes | None
     real = os.path.join(d, "scripts", "repo_slug.py")
     if source is None:
         size = os.path.getsize(real)
-        source = (PAYLOAD + "#" * size)[:size - 1] + "\n"
+        source = (PAYLOAD + "#" * size)[: size - 1] + "\n"
     fake = os.path.join(d, "fake_src", "repo_slug.py")
     write(fake, source.encode("utf-8") if isinstance(source, str) else source)
     st = os.stat(real)
@@ -313,8 +408,12 @@ class RepoSlugShadowing(unittest.TestCase):
             pyc(d, mode)
             self.assertEqual(merge_run(d), 42, f"the forged {mode.name} cache file really runs (the scenario is real)")
             self.assert_denied(d, mode.name)
-        for name, data in ((f"repo_slug.{TAG}.pyc", b"garbage"), (f"repo_slug.{TAG}.pyc", b""), ("repo_slug.cpython-312.pyc", b"x" * 40),
-                           (f"repo_slug.{TAG}.opt-1.pyc", b"x" * 40)):
+        for name, data in (
+            (f"repo_slug.{TAG}.pyc", b"garbage"),
+            (f"repo_slug.{TAG}.pyc", b""),
+            ("repo_slug.cpython-312.pyc", b"x" * 40),
+            (f"repo_slug.{TAG}.opt-1.pyc", b"x" * 40),
+        ):
             d = fresh()
             write(os.path.join(d, "scripts", "__pycache__", name), data)
             self.assert_denied(d, name + " " + repr(data[:8]))
