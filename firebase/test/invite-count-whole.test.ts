@@ -2,8 +2,7 @@ import { initializeTestEnvironment, type RulesTestEnvironment } from "@firebase/
 import firebase from "firebase/compat/app";
 import * as h from "./harness";
 import { countedInvite } from "./model";
-import * as rest from "./rest";
-import { token, type Rest, type Write } from "./rest";
+import { commit as restCommit, token, type Rest, type Write } from "./rest";
 
 // M2-325 (PLAN 3.1 Whole after every update): invitesInWindow, the household's one whole number, stays
 // whole in the owner's two updates, the transfer and the soft delete. affectedKeys() takes an int resent
@@ -43,7 +42,7 @@ const SHAPES: [string, (more: Rest) => Write[]][] = [
 ];
 
 const commit = (bearer: string, writes: Write[]): Promise<number> =>
-    rest.commit(env, bearer, writes);
+    restCommit(env, bearer, writes);
 // The app's +1 of the invite count (Payloads.kt).
 const plusOne = (db: h.Db): Promise<void> =>
     db.doc(HOME).update({
