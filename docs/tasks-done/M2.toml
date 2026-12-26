@@ -268,3 +268,409 @@ assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-96"]
 notes = "Part 2 of M2-96 (issue #966; split by orchestrator #148). A sort icon in the Lists top bar before the household icon opens a menu with Last opened and Name, the current one marked and selected (LIST-01.6); the choice goes to ListsViewModel.sortBy. ListsActions bundles onCreate and onSort for HomeScreen and TallyApp (keeps TallyApp and MainActivity.onCreate under detekt's LongMethod). Strings in values/ and values-da/, HomeScreenSortTest in en and da, the ten goldens (ListsScreen_* and TallyApp_*, five each) in their own commit kept local until a review round judges them. Work exists on branch m2/list-order-choice-96-2 (full M2-96 as first built); continue there after the first PR merges: merge main with a merge commit, drop the part 1 files it already has, own PR. Overlap: #959 (M2-92) holds the order during the open transition; must work with either order. Profile implementer-sonnet"
+
+[[task]]
+id = "M2-02"
+title = "Brainstorm AI features Tally could add, possibly only for whitelisted or paying users: a proposal doc for the owner"
+milestone = "M2"
+status = "done"
+assignee = "planner"
+risk = "normal"
+depends_on = []
+pr = 634
+notes = "Owner decision 7453732821 item 2 on #593: no longer waits for milestone:M1, so the M2 tasks exist before M1 code runs dry. Owner decision in issue 490 (comment 7352122080). Output is docs/proposals/ai-features.md in its own docs PR for the owner's batch approval; nothing is built, and ideas the owner adopts become tasks (and a PLAN amendment) later. The proposal must take into account: PLAN.md's current AI-at-runtime line (no AI code and no LLM or cloud AI calls), which the owner decides whether to change; the Firebase Spark backend with no Cloud Functions, so how an API key would be kept off the device and how gating (a whitelist, or paying users via Google Play Billing) would be enforced server-side; privacy (docs/privacy, no Analytics, what household data would leave the device, and the en and da privacy text); cost per user and abuse limits; English and Danish. For each idea: user value, how it would work, cost, privacy, effort, and what it needs from the owner."
+
+[[task]]
+id = "M2-O3"
+title = "Decide the #713 startup fixes from the CI before figures: gate semantics for fixes 2a and 2b, and whether optional fixes 3 and 5 go ahead"
+milestone = "M2"
+status = "done"
+assignee = "owner"
+risk = "normal"
+depends_on = ["M2-44"]
+issue = 1184
+notes = "Owner decision 7517172417 on #663 and result 7517137672 on #713; docs/milestones/M2.md section 6. After M2-44's first main run posts the before figures on #713, the owner decides: M2-45 (fix 2a, update gate: a below-minimum app with a stale stored minimum can show the home for about one round trip before the Update screen; START-01 and P10 wording), M2-46 (fix 2b, self-heal off the first frame: the removal or deletion notice appears over a home that has already rendered; HH-06 and P10 wording), and whether the optional M2-47 (fix 3, SplashScreen) and M2-48 (fix 5) go ahead; a fix the owner declines is dropped. Fix 2c is M2-23 (#574, owner decision 7325527346). Fix 4 (Baseline and Startup Profiles) stays in M6 (M2-39 notes). The orchestrator opens the owner-todo issue. Decided 2026-12-21 (decision comment 7927807530 on #713, https://github.com/bondo/tally/issues/713#issuecomment-7927807530): 2a, 2b and 3 go ahead, 5 (M2-48) is dropped"
+
+[[task]]
+id = "M2-08"
+title = "Rules: share, stop sharing, members' access and the sharedWith query (lists 2; spike d)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M2-07"]
+notes = "area:security-rules. VIS-01..04: the creator shares (null -> own household, M(uid), LIVE) and stops sharing (-> null, always); a member of sharedWith reads, queries (sharedWith == hid) and renames; deny a member's stop-share, any change of createdBy, sharedWith or kind by a member, a non-member's read and query, a removed member, a list shared with another household, a read under a tombstone, a member's rename plus a sharedWith change, a rename by a non-member and by a removed member, a tombstone member (member doc still there after the soft delete, seeded with rules off, a batch allowed under a live household, so only LIVE denies it): their rename and a creator's share into that household, and the end-to-end case (tombstone deleted with rules off, id re-created, read a list still shared: deny). Moves spike block (d) into firestore.rules and deletes spike.rules and its insertion (ADR 0002 decision)"
+
+[[task]]
+id = "M2-11"
+title = "Rules: two-phase list delete (deleting flag; #208)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M2-10"]
+notes = "M2.md L4, area:security-rules. Allow: setting deleting: true (only it and updatedAt), item deletes without counters while it is set (also of an item already gone: the rule has the caller check of Update list and reads the list, never the item), the list delete while it is set. Deny: the list delete without the flag, the flag back to false, a non-member's item delete and list delete while it is set, an item create or update while it is set, a counted write while it is set, the flag set by a non-member, a tombstone member's flag, flagged item delete and list delete (seeded with rules off, so only LIVE denies them). The #199 trap's list-doc delete stays among the denied keys (KEYS) in firebase/test/items.test.ts: under the trap the flagged item delete allows it only where M2-11's list delete allows it too, so no world has the trap allow it and the rules deny it. Closes #208"
+
+[[task]]
+id = "M2-32"
+title = "Add and edit item (ITEM-01, ITEM-02; wireframes 07, 08, 23)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-31", "M2-19.1", "M2-19.1.1", "M2-32.1", "M2-32.2", "M2-32.3", "M2-32.4"]
+notes = "ItemSheetRoute in the open-list route: add and edit sheets, the hint over all items and not only the shown ones. The edit sheet passes the item as it was opened to Items.save (M2-19.1). Parts: M2-32.1 to M2-32.5; Remove and the SYNC-02 messages are M2-33. Full notes: git show c84a3a576e4c:docs/tasks.toml"
+
+[[task]]
+id = "M2-32.1"
+title = "Add and edit item 1, domain: the sheet's draft check, per-field name and year errors from the typed text (part 1 of M2-32)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-04", "M2-19"]
+notes = "Split from M2-32 before any implementer started. Pure Kotlin in core/domain, whole numbers only. The draft as the sheet holds it (name, release year and re-release year as typed text) checked for a list kind and an injected current year: a name error (ListValidation.itemName: empty, too long), and each year field on its own (so both can show an error at once): blank text is no year (ITEM-01.6; a cleared year saves as none, ITEM-02.3), otherwise ASCII digits in 1900 to the current year plus 50 (OQ-6), anything else (letters, a sign, a number too large for an Int) the out-of-range error; no rule between the two years (OQ-19); a plain list has no year fields, so its year text is ignored and its fields carry none (ITEM-01.2); ItemFields only when nothing is wrong. The largest year for the error's format argument (L15, #198 item 4) from ListValidation, not written twice. Property tests: a draft the check accepts is accepted by ListValidation.itemName and years (what Items.add and save check), so the sheet never sends what they refuse; every digit string is accepted exactly when its value is in range; blank year text gives a null year; the two years checked independently, in any order. Out: the duplicate hint, which is M2-05's hasDuplicateName (with ignoreId for the edited item) and needs no change; the view model (M2-32.2)"
+
+[[task]]
+id = "M2-32.2"
+title = "Add and edit item 2: the item sheet view model, add with the input left open, the edit's Save, list full (part 2 of M2-32)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-32.1", "M2-19.1.1"]
+notes = "ItemSheetViewModel: add keeps the sheet open, an invalid draft writes nothing, list full keeps the text, Save passes the item as opened (M2-19.1); text typed but not added is dropped on Done (planner decision). Full notes: git show c84a3a576e4c:docs/tasks.toml"
+
+[[task]]
+id = "M2-32.3"
+title = "Add and edit item 3: the add sheet of wireframes 07 and 23 and the shared name and year fields (part 3 of M2-32)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-32.1"]
+notes = "Split from M2-32 before any implementer started. A stateless ModalBottomSheet over plain parameters (the list kind, the typed text, M2-32.1's errors, the hint and list-full flags, the largest year) and callbacks, so it needs no view model: title Add item, the shared item fields composable (Name; on a collection Release year and Re-release year side by side, Optional below each, a number keyboard, the error text and icon under the field), Already in this list as quiet supporting text under the name (not the error colour, Add stays enabled), This list is full, Done and Add; the name has focus when the sheet opens; the last field's keyboard action is Add; a swipe down is Done. Strings en and da (Danish as wireframe 07 and 23: Tilføj ting, Navn, Udgivelsesår, Genudgivelsesår, Valgfrit, Færdig, Tilføj), the year error with the smallest and the largest year as format arguments, never fixed numbers (L15, #198 item 4). Compose tests per criterion in en and da: a plain list asks only for the name (ITEM-01.2), a collection shows both years marked optional (ITEM-01.3), the year error names the largest year from the argument (ITEM-01.5), the hint is shown and Add is enabled (ITEM-01.9), the full message (L8), Add and Done call back, a long Danish error wraps. Out: the edit sheet (M2-32.4), goldens (M2-32.5)"
+
+[[task]]
+id = "M2-32.4"
+title = "Add and edit item 4: the edit sheet of wireframe 08 with I have it, Cancel and Save, without Remove (part 4 of M2-32)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-32.3"]
+notes = "Split from M2-32 before any implementer started. A stateless ModalBottomSheet over plain parameters as M2-32.3's: title Edit item (Rediger ting), M2-32.3's shared item fields filled from the item (no years on a plain list, wireframe 23's note), the I have it box with its label (Jeg har den; ITEM-04.4), Cancel and Save (Annuller, Gem); a swipe down is Cancel. Strings en and da. Compose tests per criterion in en and da: the fields show the item's name and years, a plain list shows no years, a cleared name shows the error on Save (ITEM-02.2, the view model keeps the old name), a cleared year field is shown empty with no error (ITEM-02.3), the have box calls back, Save and Cancel call back. Out: Remove on this sheet (M2-33, wireframe 08), goldens (M2-32.5)"
+
+[[task]]
+id = "M2-32.5"
+title = "Add and edit item 5: goldens of the add sheets and the edit sheet over the open list (part 5 of M2-32)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-32.3", "M2-32.4"]
+notes = "Split from M2-32 before any implementer started. Goldens over OpenListScreen (M2-31.2) in en, da, light, dark and Danish light at 200 % font scale (owner decision Q3 A), as CreateListDialogScreenshotTest: AddItemCollectionError (wireframe 07: a re-release year of 1890 with the year error), AddItemPlain (wireframe 23) and EditItem (wireframe 08 without Remove). The sheet is a window of its own, so the 200 % golden sets the system font scale (RuntimeEnvironment.setFontScale), not LocalDensity. The PR needs the golden-update label. Out: any change to the sheets beyond what a golden shows wrong (a fix of a sheet goes in this PR only when small)"
+
+[[task]]
+id = "M2-50"
+title = "Flow tests 1: :core:testing-android, the Firebase emulator REST helpers shared by both androidTest source sets"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7576210653 item 1 (docs/milestones/M2.md section 7, F5); split for size (R1-03 and R2-01 of PR 772: the harness is M2-50.3, the debug cleartext M2-50.2). Normal env (core/, settings.gradle.kts; no process file). A new Android library :core:testing-android (settings include, build file on the existing Android library convention, manifest) gets the emulator half of :core:data's androidTest FirebaseEmulator: the Auth and Firestore emulator REST calls (oobCodes, openVerificationLink, resetPassword, accounts, accountExists, disableUser, emailPrivacy, rules loading) (the admin seeding write is M2-50.4). The Context, FirebaseApp and Firestore half stays in :core:data; :core:testing stays a JVM module (org.json belongs in an APK only). Moved, not copied: :core:data's androidTest uses the module, and every :core:data emulator test keeps passing in the ui job. Tests first: the module is a move, so every :core:data emulator test keeps passing in the ui job. About 435 counted lines (a move counts as a delete and an add; the seeding write was split out for size, PR 782)"
+
+[[task]]
+id = "M2-50.4"
+title = "Flow tests 1e: an admin seeding write in :core:testing-android, a Firestore document written past the rules"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-50"]
+notes = "Split from M2-50 for size (PR 782 was 551 counted lines). Owner decision 7576210653 item 1 (M2.md section 7, F5). Normal env (core/testing-android, core/data androidTest). EmulatorRest.seedDocument(path, fields, port): the Firestore emulator's REST write with `Authorization: Bearer owner`, which skips the rules, for seeding what a flow test starts from; a refused connection fails naming the service (as requireReachable). Tests first: an emulator test in :core:data shows a doc written past the rules (allowed, read back under allow-all rules), and negative cases: the same write as a signed-in user is denied (PERMISSION_DENIED), and a REST call to a stopped port fails with 'Firestore emulator is not reachable'. The first commit may hold a stub that throws so the test compiles and fails for the right reason. About 120 changed lines"
+
+[[task]]
+id = "M2-50.2"
+title = "Flow tests 1a: cleartext to 10.0.2.2 for the debug app, the build guard's exception and the release checks"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Split from M2-50 for size (R2-01 of PR 772). Owner decision 7576210653 item 1 (M2.md section 7, F2). Normal env (app/, scripts/check_build_guards.py and its tests; no process file). The app process uses the app APK's network security config, not the test APK's, so app/src/debug gets one that allows 10.0.2.2 alone (the Auth emulator speaks plain HTTP). scripts/check_build_guards.py extends its M2-42 exception (top-level domain-config naming 10.0.2.2 alone, no subdomains, no nested domain-config) from app/src/benchmark to app/src/debug. Tests first in scripts/test_check_build_guards.py, negative cases: another host, includeSubdomains, base-config cleartext, a nested domain-config, and the same file in src/main or src/release each fail (R1-01 of PR 772). Release checks (extend M2-42's): release's merged manifest has no networkSecurityConfig and no cleartext allowance. About 200 changed lines"
+
+[[task]]
+id = "M2-50.3"
+title = "Flow tests 1c: the Hilt androidTest harness that runs the real app against the emulator suite, and a signed-out launch test"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-50", "M2-50.2"]
+notes = "The Hilt androidTest harness runs the real MainActivity and graph against the emulator suite; release's dex holds no test module or emulator host (tests). Unique emails per run, no global wipe. Owner decision 7576210653 item 1; M2.md section 7, F2 to F4. Full notes: git show c84a3a576e4c:docs/tasks.toml"
+
+[[task]]
+id = "M2-50.1"
+title = "Flow tests 1d: sign-up smoke through the real UI against the Auth emulator"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-50.3"]
+notes = "Split from M2-50 for size (R1-03 of PR 772). Owner decision 7576210653 item 1 (M2.md section 7, F2, F4, F5). Normal env. :app androidTest on M2-50.3's harness, ATF checks on (P15), nodes by string resources and tags, every test signs out at the end. (1) Create account through the real email screens with a fresh email shows Check your email, and accounts:lookup on the Auth emulator finds that email (the app talks to the emulator, not production). Negative cases: (2) Create account again with the same email lands on the same Check your email screen as a new account, with no field error (AUTH-05, AUTH-10: no screen reveals whether an account exists; R1-02 of PR 772), and accounts:lookup still finds exactly one account for it; (3) a password below the minimum shows the password field error and no account exists on the emulator for that email. Test-only row (M2.md F11). The PR body gives the ui job's duration before and after. About 150 changed lines"
+
+[[task]]
+id = "M2-53"
+title = "Tooling: the ui job prints the :app androidTest result XML on failure, as it does for :core:data"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7576210653 item 1 (M2.md section 7, F10). Tooling env (TALLY_TASK=tooling: .github/workflows/ci.yml), owner merge. Gradle's log names no failing instrumented test; the ui job's fallback prints only core/data's result XML, so a failing journey (M2-50 to M2-52) or M2-36 would show nothing readable. The fallback also prints :app's connected test results (app/build/outputs, the androidTest-results XML), size-capped like today's. Test first: scripts/test_check_ui_emulators.py expects the new EXPECTED_UI and fails on today's job; negative cases: a fallback that drops core/data's XML, one that prints app's only, and one that swallows the failure (no `false`) each fail check_ui_emulators.py. Nothing else in the ui job changes (the 45-minute timeout stays unless M2-50 to M2-52's figures show it is needed; that is then this row's or a later tooling row's change). About 40 changed lines"
+
+[[task]]
+id = "M2-57"
+title = "Device coverage 3: list screens beyond the journey on the emulator (rename, delete, remove with Undo, stop sharing, offline banner)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-52", "M2-30.3", "M2-33", "M2-35"]
+notes = "Owner decision 7576375018 item 1 (M2.md section 7, F12). Normal env. :app androidTest on M2-50.3's harness with M2-52's helpers, ATF checks on. Rename (LIST-03: the new name on the server; negative: an empty name keeps the old one), delete (LIST-04: the confirm names the list and its item count; the list and its items are gone from the emulator; negative: Cancel keeps both), remove with Undo (ITEM-03: Undo brings the item back as it was, same have and years; negative: after the snackbar is dismissed the item is gone on the server), stop sharing (VIS-04: the member's Lists screen no longer shows the list after their next sign-in; negative: a member is offered no stop sharing), offline banner (SYNC-01: the device's network off with `svc wifi disable` and `svc data disable` shows the banner and a tick still shows at once; network on: the banner goes and the tick is on the server). Not M2-36's live two-client case (F3). Test-only row (F11). About 350 changed lines"
+
+[[task]]
+id = "M2-57.1"
+title = "Find why a second item added to one list hangs on the add sheet's Done in the ui job (found by M2-57, #1062 R1-01)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-57"]
+notes = "On the ui job (run 50247365605, head 5b687dd6) ListScreensTest timed out at JourneySteps.addItem waiting for the add sheet's Done to go, on the second add to one list, with no snackbar shown; JourneyTest adds one item to each of two lists and passes. Cause unknown (an app bug on the add sheet, or a step defect: Done clicked under the keyboard, or an exit animation). M2-57 avoids it by one add per list. Test first: a minimal androidTest that adds two items to one list, with and without a tick between, on the emulator; if it is an app bug, fix it in its own PR. A failure of addItem should print the semantics tree. About 100 changed lines"
+
+[[task]]
+id = "M2-48"
+title = "Optional: create the account view models only on the Account screen, and apply the stored crash-report choice off the main thread (#713 fix 5)"
+milestone = "M2"
+status = "dropped"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-44", "M2-O3"]
+notes = "#713 fix 5, optional: M2-O3 decides whether it goes ahead (dropped otherwise). MainActivity creates AccountScreens' four view models (Account, YourName, DeleteAccount, ChangePassword) only inside the Account entry, so YourNameViewModel's listener no longer starts in onCreate; TallyApplication runs crashReports.applyStored() off the main thread, still before any report can be sent (privacy Q3: a test that nothing is sent before the stored choice is applied). Tests first. Measure before and after with the M2-44 startup job; the expected saving is tens of ms, so use a 30-run set or the Perfetto MainActivity.onCreate slice and say if it is within noise; figures in the PR body (owner rule 7517126875). About 150 changed lines. Dropped by the owner 2026-12-21 (M2-O3, decision comment 7927807530 on #713, https://github.com/bondo/tally/issues/713#issuecomment-7927807530)"
+
+[[task]]
+id = "M2-70"
+title = "risk_class on task rows: A, B or C, validated by scripts/tasks.py"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7576740539 (docs/TESTING.md section 3, T5). Risk class B. Normal env (scripts/tasks.py, scripts/test_tasks.py, the header comment of docs/tasks.toml, and the field list of docs/ORCHESTRATION.md section 4 if it lists fields). A new optional field `risk_class = \"A\" | \"B\" | \"C\"`. Test first in scripts/test_tasks.py, each test failing before the code: a row with each value validates; negative cases, each an error naming the row: another value (\"a\", \"D\", 1); the field on a row whose assignee is not implementer; class A with risk normal; risk high with class B or C (class A is exactly risk high, so reviewers and approvals do not change). The task dicts of `--json` carry risk_class (null when absent), for M2-73. Existing rows without the field still validate (M2-71 makes it required). About 150 changed lines"
+
+[[task]]
+id = "M2-77"
+title = "Compat 2a: a supported floor in the repository, and the refusal to lower it"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-76"]
+notes = "Owner decision 7577984652 item 1 (docs/TESTING.md section 10). Risk class A, area security-rules (first reviewer at max effort, second reviewer, #65-R7). Normal env (firebase/test). A floor file beside the fixtures names the oldest supported shape set and the version code that first shipped it (null until the owner records it in row MO-O21, through a PR). The floor file, its parser, the choice of the shape sets from the floor up and the test that reads main's floor are this row (test first, negative cases: a floor naming a missing shape set fails, lowering the floor below main's value is refused, as the guards compare floors). Split in review rounds 1 and 3: the parser, world and scenarios are M2-77.2, the runner is M2-77.3. About 200 changed lines"
+
+[[task]]
+id = "M2-77.2"
+title = "Compat 2b: the write parser, the seeded world and the scenarios of every write-shape fixture"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-77"]
+notes = "Second part of M2-77 (owner decision 7577984652 item 1, docs/TESTING.md section 10), split in review rounds 1 and 3 so each part stays near 400 counted lines. Risk class A, area security-rules (first reviewer at max effort, second reviewer, #65-R7). Normal env (firebase/test). The code is on branch m2/compat-runner-77.2 (= 24b7370 of m2/compat-floor-77): firebase/test/compat.ts lines 18-25 (Write), 48-81 (METHODS, ACTORS, toWrite and loadShapeSets mapping the writes through it) and lines 124-245 (the world, SCENARIOS, uncovered) and 327-353 (groups, sentWrites) without ZED, NEW_HOME, NEW_LIST, FV and SELF_SERVICE, and with no crypto or firebase import: only M2-77.3's code reads them. Open it from main after M2-77 merges, not stacked. Test first, offline (no emulator), each failing before the code: every write of every set from the floor up has a scenario (uncovered); every write is sent in some scenario, alternatives included, with a hand-made set of two alternatives (sentWrites). Negative cases for the parser, each naming the write: an unknown method, an unknown actor and a field type that is not a string fail loading. About 240 changed lines"
+
+[[task]]
+id = "M2-77.3"
+title = "Compat 2c: every supported write-shape fixture runs against the current rules"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-77.2"]
+notes = "Third part of M2-77 (see M2-77.2). Risk class A, area security-rules (first reviewer at max effort, second reviewer, #65-R7). Normal env (firebase/test). runCompat and connectAs of branch m2/compat-runner-77.2 (24b7370), with what only they read (lines 247-325: OVERRIDES, YEARS, valueOf, idsOf, resolve; UIDS (lines 125-126, typed by the actors; M2-77.2 left it out, since its uncovered no longer reads it), ZED, NEW_HOME, NEW_LIST, FV and SELF_SERVICE; the crypto, firebase, rules-unit-testing and harness imports) and the emulator suite: every fixture from the floor up runs as its actor (allowed), as a non-member (on the actor's documents and on its own uid) and as an unverified token (denied). Test first: compat-1 passes on today's rules; negative cases on a copy of the rules made in the test, each naming fixture and write: a dropped field, a dropped membership check (followsList), a dropped null adder and a signedIn() without the email_verified check each fail their row; the same copy passes when the floor is above that fixture; a fixture below the floor is not run; a rule opened to everyone fails the deny rows. Runs in the firebase job and the verify.sh firebase-rules step. About 300 changed lines"
+
+[[task]]
+id = "M2-77.1"
+title = "The firebase CI job fetches main, so the floor-lowering test of M2-77 runs there"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-77"]
+notes = "Found in M2-77. Risk class A, area security-rules (first reviewer at max effort, second reviewer, #65-R7). The compat suite refuses a lowered floor by reading firebase/test/compat/floor.json on $GUARD_BASE (default origin/main), as guards.sh does; the firebase job checks out one commit, so there the read finds no main and the test passes without comparing. Tooling env (TALLY_TASK=tooling, the ci.yml workflow): fetch the base ref in the firebase job, and with CI=true make a missing base fail the test instead of passing it. About 30 changed lines"
+
+[[task]]
+id = "M2-79"
+title = "Queued offline writes rejected after a rules change: an emulator test and what the user sees"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-20.2", "M2-33"]
+notes = "Owner decision 7577984652 item 4 (docs/TESTING.md section 10, V4). Risk class A, area sync-merge (first reviewer at max effort, second reviewer). Normal env. An emulator androidTest in :core:data: client A, offline, queues an item rename and an item create on a shared list; the test loads a stricter ruleset into the Firestore emulator that denies that rename shape (the emulator's rules endpoint), then A reconnects. Asserts: M2-06's DeniedWrite classifies both as rejected (not benign, stale or item removed), each is resent once and then dropped, A's cache then equals the server, and A's repository emits one rejected-change event. The test restores the real rules in a finally block (the suite is shared, F4). Negative cases: a queued write the stricter rules still allow goes through; a write denied because the list was deleted meanwhile gives SYNC-02's removed message, not this event. App: on that event the open screen shows one short message (en and da, a plural when several changes were dropped) and the update gate reads config/app again, so an app below the live minVersionCode lands on Update the app; Robolectric tests with fakes for both, and goldens of the message light/dark, en/da. The wording goes into docs/product/stories.md as a new SYNC-02 line marked for the owner in the PR body. About 400 changed lines"
+
+[[task]]
+id = "M2-79.1"
+title = "Data: a queued write the live rules reject is resent once, dropped and told of; the emulator test with stricter rules (part 1 of M2-79)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-20.2", "M2-33"]
+notes = "Split from M2-79 before review (section 7.1; orchestrator #159). area:sync-merge. CountedWrites.after shows a Rejected change once its resend is denied again, so ItemCommits emits one ItemDenial(Rejected) per dropped change on Items.denials. QueuedWritesRulesEmulatorTest: the project's rules made stricter (item names of at most 20 code points) while a rename and an add are queued offline, restored in a finally; both Rejected, resent once, dropped, told of once each, the cache equals the server; negative cases: an allowed tick and add land untold, a rename on a list being deleted tells of AccessLost. Round 1 (R1-01, S1-01): a Rejected tick is Superseded only by a later tick or delete, a Rejected edit only by a later delete or edits of all its fields (ChangeRecord.after, LaterChanges), and is resent less the fields edited again since; so a rename saved with 'I have it' is told of while the tick lands. About 500 changed lines (above 400 after round 1)"
+
+[[task]]
+id = "M2-79.2"
+title = "App: the open list tells of dropped changes in one plural message and the update gate reads config/app again (part 2 of M2-79)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-79.1"]
+notes = "Split from M2-79 before review (section 7.1; orchestrator #159); stays on PR #1053 (branch m2/queued-writes-rules-79) and sets M2-79 done. UpdateRechecks (core/domain) reads a gate again at each ask; GateModule's update gate is rechecked; OpenListViewModel shows ChangesDropped(count) (plurals en and da) and asks on each Rejected denial. Robolectric tests, goldens OpenListDropped light/dark en/da, the SYNC-02.6 line in docs/product/stories.md. About 350 changed lines"
+
+[[task]]
+id = "M2-101"
+title = "Bug #1051: a second household invite shows invite failed although the invite was written"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-15", "M2-56"]
+notes = "Owner decision 7829945878 item 3: fix now, over the caps. Normal env. Found by M2-56's test (#1037), which retries once with '// Works around #1051'. Test first: a JVM test of the invite count with a fake wire whose commit reaches the server and then throws a non-denial error (session restart or lost answer): the invite must be reported created, since the invite exists on the server. Negative cases: a denial is still tried with the other shape and still ends in the limit or failed, a failed commit that wrote nothing is still Failed, a failed check of the invite is Failed. Then the fix in FirestoreInviteCount, and remove the retry from HouseholdManagementTest. A held invite is also created when both shapes are denied (the SDK sent a taken batch again: denied as an update). Emulator tests (ui job) cover the real wire. About 250 changed lines"
+
+[[task]]
+id = "M2-182"
+title = "Rules compat suite: the rarer forms and writes at a limit (#1281, #1282)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-150"]
+notes = "Follow-ups #1281 and #1282 of PR #1273 (R1-02, S1-03). Risk class A, area security-rules (first reviewer at max effort, second reviewer, #65-R7). Normal env (firebase/test), tests only. More FORMS in firebase/test/compat.ts, each with a rule narrowed on a copy that fails exactly its rows: deletes of a doc already gone, an owner who did not create the household, and forms with other fields than the fixture's (an add or an edit without years or with one, an edit of one field, an anonymise of one uid, a delete or an Undo of an item not had, an Undo with years). At a limit: names of 1 and of 50, 80 and 200 code points, the 20th invite, the 2,000th item, the first and last year. From review rounds 1 to 3: the household has made an invite and its member joined by one, a form has a household that made none, a founder's member doc has no viaInvite, users docs have a name, with a form each for one without a name and one without a household; and the invite, join, leave and adderless item forms such households send."
+
+[[task]]
+id = "M2-103"
+title = "Fix the flaky AccountFlowTest Firestore internal-error crash (#1074)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "Issue #1074; owner decisions 7797500111 and 7797993108. Cause (artifact connected-test-reports of run 50297231648): the panic is Caused by SQLiteReadOnlyDatabaseException SQLITE_READONLY_DBMOVED in SQLiteMutationQueue.start of a NEW FirestoreClient. A test's @After signs out, SignedOutCleanup terminates the instance and clearPersistence deletes its SQLite files (NonCancellable, outliving the test's application scope), and the next test's FlowHarnessRule asked the registry for an instance (a new one on the same files) while the delete ran. Fix: FlowHarnessRule ends each test by signing out, clearing and waiting for the clear before it stops the watcher and before the next test starts. FlowHarnessClearTest (a device test, red before the harness change) shows it: when a flow test ends the Firestore files are gone; the ui job runs it. PR 1076 added the Caused by lines to failing_tests.py. Normal env, test code only"
+
+[[task]]
+id = "M2-94"
+title = "Plan: testing animations and transitions (docs/proposals/animation-testing.md and rows M2-94.1 to M2-94.6)"
+milestone = "M2"
+status = "done"
+assignee = "planner"
+risk = "normal"
+depends_on = []
+pr = 961
+notes = "Owner decision 7744157087 on #910, after bugs #956 (M2-92) and #958 (M2-93). Motion decisions in pure, sans-IO state machines in core/domain (package domain.motion), unit- and property-tested; platform timing in frame-stepped Compose tests (mainClock.autoAdvance = false) and, only for the real keyboard, emulator tests that sample geometry per real frame. M2-92 and M2-93 ship their fixes first; M2-94.3, M2-94.6 and M2-94.4 follow them up. Docs only"
+
+[[task]]
+id = "M2-94.1"
+title = "Shared frame-stepped Compose test helper with self-tests, and a docs/TESTING.md paragraph"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "docs/proposals/animation-testing.md section 2. One helper in app/src/test (Robolectric) over the compose rule's mainClock with autoAdvance off: step one frame at a time, sample a value per frame until a condition holds or a frame limit passes (fails with the frame count), and assertions over the samples (never changes, changes at most once, monotone, settles within N frames). Test-first: the helper's self-tests are the first commit, with negative cases: a known tween settles in the expected frame count; a value that jumps, a list reordered mid-transition and a value that never settles each fail with a readable message. Move HomeNavigationTest.aDoubleTapOnBackLeavesTheHomeOnTheStack and StartListDeletesTest.theResumeWaitsForTheFrameAfterTheHome onto it only if each stays a few lines (else leave them). A short docs/TESTING.md paragraph: motion is asserted per frame with the helper, never with a mid-animation golden. No product code. Normal env. About 200 changed lines"
+
+[[task]]
+id = "M2-94.2"
+title = "OrderHold: a pure state machine that holds a list order during a transition, with property tests (core/domain)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "docs/proposals/animation-testing.md section 1 (bug #956). core/domain, package dk.bjarkebjarke.tally.domain.motion, generic over the row key: events Arrived(order), MotionStarted, MotionSettled; state the shown order. No clock, coroutine, Flow, Compose or Android type. Test-first, Kotest property tests over generated event sequences: (1) while a motion runs, the order of keys already shown never changes; (2) the shown keys always equal the latest arrival's keys (a new key goes last until the hold ends; a removed key leaves at once); (3) after MotionSettled the shown order equals the latest arrival; (4) with no motion the latest order shows at once; plus unit cases for a settle with nothing pending and a second start before a settle. Not wired into any screen here (M2-94.3). PIT applies as for the rest of core/domain. Normal env. About 200 changed lines"
+
+[[task]]
+id = "M2-94.3"
+title = "Lists screen holds its order through the open transition by OrderHold, with a frame-stepped #956 test (follow-up of M2-92)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-94.1", "M2-94.2"]
+notes = "docs/proposals/animation-testing.md sections 1 and 3 (bug #956). Starts only after M2-92's PR (#959) merges: on 2026-12-15 M2-92's row is not in this file yet (its PR adds it), so the orchestrator adds M2-92 to depends_on when that row lands. M2-92 holds two things with one class, app/.../transition/HeldWhileRunning.kt (whole state frozen while isTransitioning()): the Lists screen behind the transition (TallyApp) and the open list (OpenListRoute, M2-94.6). This row moves the Lists screen only: TallyApp turns isTransitioning() changes into MotionStarted and MotionSettled and renders OrderHold's shown order. Behaviour change against M2-92 (planner decision, in the PR text): only the order is held, so a renamed row or a new count shows at once, an added row shows last and a removed row leaves at once. Test-first on the M2-94.1 helper: tap a list with a fake last-opened store that emits at once, step every frame of the transition, assert the Lists rows' order never changes, then the new order after it settles; plus a list added mid-transition shows last. With OrderHold bypassed the test fails. M2-92's ListsOrderDuringOpenTransitionTest moves onto the helper with its assertions kept (none dropped). HeldWhileRunning stays for OpenListRoute until M2-94.6. Normal env. About 250 changed lines"
+
+[[task]]
+id = "M2-94.4"
+title = "Add item sheet: frame-stepped test of focus and sheet timing on the helper; SheetLift state machine only if M2-93's fix holds a decision (follow-up of M2-93)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-94.1", "M2-93"]
+pr = 988
+notes = "AddItemSheetFramesTest: focus is requested once while the sheet slides, and the sheet follows a stepped fake IME inset upwards only (Robolectric delivers it). No SheetLift state machine: M2-93.1 holds no timing decision. Bug #958. Full notes: git show c84a3a576e4c:docs/tasks.toml"
+
+[[task]]
+id = "M2-94.5"
+title = "Emulator frame-capture test: the Add item sheet rises once with the keyboard and is never covered by it (bug #958)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-94.4"]
+notes = "Emulator test for bug #958: real clock, no Compose test rule, the IME inset and the sheet's bounds sampled per frame; the sheet only moves up, never sits still under the keyboard and ends above it. The host is a plain ComponentActivity. The test turns the animation scales on itself. docs/proposals/animation-testing.md. Full notes: git show c84a3a576e4c:docs/tasks.toml"
+
+[[task]]
+id = "M2-94.6"
+title = "Open list holds its order through the open transition by OrderHold, with a frame-stepped #956 test; HeldWhileRunning deleted (follow-up of M2-92)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-94.3"]
+notes = "docs/proposals/animation-testing.md sections 1 and 3 (bug #956, the open list re-ordering its own items, the reported symptom). Split from M2-94.3 (review R1-01 on #961) to keep each under about 400 lines. OpenListRoute turns isTransitioning() changes into MotionStarted and MotionSettled and renders OrderHold's shown order of the items, so the cache snapshot's order holds until the transition settles and then the server's applies. HeldWhileRunning and its test are deleted (OpenListRoute is its last user); isTransitioning() stays, it is the Compose-to-event translation. The same behaviour change as M2-94.3 (only the order is held: an item's have or name shows at once, an added item shows last, a removed item leaves at once), in the PR text. Test-first on the M2-94.1 helper: a fake list store emits the cache order, then the server order, while the transition is stepped frame by frame; the items' order never changes until it settles, then it is the server's; an item added by the server snapshot shows last mid-transition. With OrderHold bypassed the test fails. M2-92's OpenListTransitionOrderTest moves onto the helper with its assertions kept. Normal env. About 250 changed lines"
+
+[[task]]
+id = "M2-95"
+title = "Add item: the I have it box on the add sheet (ITEM-01.10)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-32.3", "M2-32.2", "M2-32"]
+notes = "Owner request in orchestrator #148's session (2026-12-15), issue #965 and decision comment 7749933155 on #910. ITEM-01.1 changed (a new item is unchecked unless the box is ticked) and ITEM-01.10 added; wireframes 07 and 23 notes and render show the box. The add sheet shows M2-32.4's box (shared HaveBox, label I have it / Jeg har den, ITEM-04.4), unchecked, reset to unchecked after each add while the sheet stays open (ITEM-01.8). Items.add takes have (default false) and passes it to the counted create, so itemCount and haveCount both count it; the rules already count a had create, no rules change. Compose tests in en and da, view model tests, an emulator test of a had create. Goldens of the add sheet regenerated in their own commit, kept local until a review round judges them (golden-update label). Overlap: M2-93 (#963) changes the same add sheet; take main in with a merge commit when it merges"
+
+[[task]]
+id = "M2-139"
+title = "Report more when an Auth emulator request is dropped (diagnostics for the flake of #1209)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Issue #1209. Diagnostics only: the cause is not shown, so #1209 stays open. Not the connect fault of M2-120: the request was dropped after its connection opened. One candidate, not shown: the Auth emulator closes an idle connection (it announces Keep-Alive: timeout=5; Node may take about a second more) and the phone reuses it at that moment. The failed test ran 1.5 s, so an idle close fits only an early request of it. A drop that reaches a test as the Auth SDK's own exception now says how long ago Auth last answered and whether a new connection opens (AuthDropReport), not one that a data class turns into a result, which fails the test with no such text. Wrapped: the tests on HouseholdsEmulatorFixture.emulatorTest, PasswordEmulatorTest, SameAccountEmulatorTest and SessionEmulatorTest; not the Totp and SecondFactor tests, EmulatorSmokeTest, AdminSeedEmulatorTest, :app or :processdeath. At the next failure: an idle time well under 5 s makes the candidate unlikely, unless an older pooled connection was reused."
