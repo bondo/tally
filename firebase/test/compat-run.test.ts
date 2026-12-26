@@ -287,6 +287,43 @@ test(
     h.SETUP_TIMEOUT,
 );
 
+// trace: M2-270.6
+test(
+    "compat-4's start, sort and moves are sent, and rules without one of them fail each of its rows",
+    async () => {
+        const sets = ALL.filter((s) => s.shapeSet === "compat-4");
+        const only = ORDERS;
+        expect(sets.flatMap((s) => c.sentWrites(s))).toEqual(
+            expect.arrayContaining([...only, "order.start.list"]),
+        );
+        expect(await c.runCompat(h.RULES, sets, { only })).toEqual([]);
+        for (const [needle, off, groups] of [
+            ["&& after.sort in ['HAND', 'KIND']", "&& false", ["order.start", "list.sort"]],
+            [
+                "return order.keys().hasAll(",
+                "return false && order.keys().hasAll(",
+                ["order.start"],
+            ],
+            ["hasOnly(['placed']) &&", "hasOnly(['placed']) && false &&", MOVES],
+        ] as const) {
+            expect(h.RULES.split(needle)).toHaveLength(2);
+            const failures = await c.runCompat(h.RULES.replace(needle, off), sets, { only });
+            const rows = sets
+                .flatMap((s) => c.groups(s))
+                .filter((g) => groups.some((x) => x === g.key))
+                .flatMap((g) => [
+                    `compat-4 ${g.name} as its actor`,
+                    ...c.FORMS.filter((f) => f.groups.includes(g.key)).map(
+                        (f) => `compat-4 ${g.name} ${f.name}`,
+                    ),
+                ]);
+            expect(rows.length).toBeGreaterThan(groups.length);
+            expect(failures.map((f) => f.split(": expected allowed")[0])).toEqual(rows);
+        }
+    },
+    h.SETUP_TIMEOUT,
+);
+
 // trace: M2-150
 // One rule narrowed for one other form an installed app sends a write in (#1210): the rows of that form fail, each
 // naming the write and the form, and no other row does, so the write's first form alone would not show it.
@@ -315,6 +352,8 @@ const ITEM_NAMES = [...MADE, "item.edit", "item.edit.clearYear"];
 const ORDERED = "on a list in My order";
 const NULLED = ["item.anonymise.account", "item.anonymise.former"];
 const YEARS = "['releaseYear', 'reReleaseYear']";
+const MOVES = ["order.move", "order.move.several", "order.move.takeOut", "order.move.back"];
+const ORDERS = ["order.start", "list.sort", ...MOVES];
 const NARROWED: [string, string, string, string, string[]][] = [
     [
         "a PLAIN list, the default kind",
@@ -902,6 +941,59 @@ const NARROWED: [string, string, string, string, string[]][] = [
         "allow delete: if signedIn() && deletesList();",
         "allow delete: if signedIn() && !existsAfter(orderDoc(lid)) && deletesList();",
         ["list.delete"],
+    ],
+    // trace: M2-270.6
+    // The order's own writes (compat-4), in the forms of any write of a list and in those only they have.
+    [
+        PLAIN,
+        "to COLLECTION lists, on the order",
+        FOLLOWS,
+        FOLLOWS.replace("return ", "return list.kind == 'COLLECTION' && (").replace(";", ");"),
+        ORDERS,
+    ],
+    [
+        "on a list with a countedItem",
+        "to lists that never counted an item, on the order",
+        FOLLOWS,
+        FOLLOWS.replace("return ", "return !('countedItem' in list) && (").replace(";", ");"),
+        ORDERS,
+    ],
+    [
+        PRIVATE,
+        "to shared lists, on the order",
+        FOLLOWS,
+        FOLLOWS.replace("return ", "return list.sharedWith is string && (").replace(";", ");"),
+        ORDERS,
+    ],
+    [
+        ORPHANED,
+        "to the live household's members, on the order",
+        FOLLOWS,
+        "return list.sharedWith == null ? list.createdBy == request.auth.uid : inLiveHousehold(list.sharedWith);",
+        ORDERS,
+    ],
+    ["of an empty list", "to lists with an item", "{20})*')\n", "{20})+')\n", ["order.start"]],
+    ["of a full list", "to 1,999 items", "size() <= 40000", "size() <= 39980", ["order.start"]],
+    [
+        "to today's order",
+        "to My order",
+        "after.sort in ['HAND', 'KIND']",
+        "after.sort in ['HAND']",
+        ["list.sort"],
+    ],
+    [
+        "on a list back in today's order",
+        "to lists in My order",
+        "hasOnly(['placed']) &&",
+        "hasOnly(['placed']) && list.sort == 'HAND' &&",
+        MOVES,
+    ],
+    [
+        "to places of 50 characters, the longest",
+        "to 49",
+        "'[0-9A-Za-z]{0,49}[1-9A-Za-z](,",
+        "'[0-9A-Za-z]{0,48}[1-9A-Za-z](,",
+        ["order.move"],
     ],
 ];
 // A later fixture's writes of the order itself are no older shape, so that fixture's groups of them are left out.

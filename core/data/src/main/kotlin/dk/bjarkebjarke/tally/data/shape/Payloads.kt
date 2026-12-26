@@ -135,6 +135,24 @@ internal object ListPayloads {
     fun sharedWith(householdId: String?) = mapOf("sharedWith" to householdId, "updatedAt" to now)
 
     fun deleting() = mapOf("deleting" to true, "updatedAt" to now)
+
+    /** The order everyone sees (M2.md K7): HAND (My order; the first time with [OrderPayloads.start]) or KIND. */
+    fun sort(sort: String): Map<String, Any?> = mapOf("sort" to sort)
+}
+
+/** My order of a list, the document `order/hand` (M2.md 9.2). */
+internal object OrderPayloads {
+    /** The start, once, in one batch with [ListPayloads.sort] (K8): [ids] of every item, in today's order. */
+    fun start(ids: List<String>): Map<String, Any?> = mapOf("start" to ids)
+
+    /**
+     * A move (K10), for an `update()`: the [places] it sets and the entries it takes out, each by its own path, so the
+     * places another phone set stay.
+     */
+    fun move(
+        places: Map<String, String>,
+        takeOut: Set<String> = emptySet(),
+    ): Map<String, Any?> = mapOf("placed" to places - takeOut)
 }
 
 /** A new item as an add or an Undo creates it; [createdAt] is the server's time or the deleted item's own. */
