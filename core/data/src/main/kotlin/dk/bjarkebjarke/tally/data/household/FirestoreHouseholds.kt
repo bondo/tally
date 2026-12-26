@@ -66,8 +66,10 @@ class FirestoreHouseholds(
     /**
      * One transaction over `users/{uid}`: the household under a Firestore auto-id (P3), the caller's owner member doc
      * (P1) with the `displayName` copied from `users/{uid}.name` (P9), and `users/{uid}` set to it (the one-household
-     * check), as [membershipRefusal] allows. A create that is not made logs why (M2-228, #1453): the screen says only
-     * that it failed.
+     * check), as [membershipRefusal] allows. What the phone has queued is sent first
+     * ([FirestoreSession.queuedSent]): the name of the name step can still be on its way (M2-228). A create that is not
+     * made logs why (M2-228, #1453): the screen says only that it failed. One whose answer was lost is run again by
+     * Firestore (up to 5 times, about 8 s) and finds the user in this very household: it is made (M2-315).
      */
     override suspend fun create(name: String): Membership {
         val uid = auth.currentUser?.uid
@@ -78,7 +80,10 @@ class FirestoreHouseholds(
         val db = session.firestore()
         return try {
             val household = db.collection(HOUSEHOLDS).document()
-            userTransaction(db, uid) { tx, user ->
+            val created = Membership.Member(household.id)
+            val unsent: () -> Unit = { Log.w(LOG_TAG, "create household: queued writes not sent") }
+            userTransaction(db, uid, unsent) { tx, user ->
+                if (user.stringOrNull(HOUSEHOLD_ID) == household.id) return@userTransaction created
                 val refusal = membershipRefusal(user.stringOrNull(HOUSEHOLD_ID), user.stringOrNull("name"))
                 refusal?.also { Log.w(LOG_TAG, "create household: refused before writing: $it") } ?: run {
                     val displayName = checkNotNull(user.stringOrNull("name"))
@@ -88,7 +93,7 @@ class FirestoreHouseholds(
                         HouseholdPayloads.ownerMember(displayName).toFirestore(),
                     )
                     tx.update(user.reference, UserPayloads.userHousehold(household.id).toFirestore())
-                    Membership.Member(household.id)
+                    created
                 }
             }
         } catch (expected: FirebaseFirestoreException) {
@@ -155,7 +160,10 @@ class FirestoreHouseholds(
      * One transaction (PLAN 3.1 Join): the caller's member doc (P1) with `viaInvite` the code and the `displayName`
      * copied from `users/{uid}.name` (P9), the invite's delete (single use), and `users/{uid}` set to its household
      * (the one-household check), as [membershipRefusal] allows. The rules deny it for an expired, used, revoked or
-     * never-made invite, one whose creator left, and under a tombstone: then nothing was written.
+     * never-made invite, one whose creator left, and under a tombstone: then nothing was written. What the phone has
+     * queued is sent first, as before a [create]. A user already in the invite's household, with a member doc there,
+     * has joined, and nothing is written: Firestore runs a join whose answer was lost again (M2-315). Without that doc
+     * the `householdId` is one a removal or a deletion left.
      */
     override suspend fun join(code: String): Membership {
         val uid = auth.currentUser?.uid
@@ -172,17 +180,18 @@ class FirestoreHouseholds(
     ): Membership {
         val db = session.firestore()
         val householdId = Invites.householdId(code)
+        val joined = Membership.Member(householdId)
         return try {
             userTransaction(db, uid) { tx, user ->
-                membershipRefusal(user.stringOrNull(HOUSEHOLD_ID), user.stringOrNull("name")) ?: run {
+                val current = user.stringOrNull(HOUSEHOLD_ID)
+                val member = db.document(memberPath(householdId, uid))
+                if (current == householdId && tx.get(member).exists()) return@userTransaction joined
+                membershipRefusal(current, user.stringOrNull("name")) ?: run {
                     val displayName = checkNotNull(user.stringOrNull("name"))
-                    tx.set(
-                        db.document("$HOUSEHOLDS/$householdId/members/$uid"),
-                        HouseholdPayloads.joinMember(displayName, code).toFirestore(),
-                    )
+                    tx.set(member, HouseholdPayloads.joinMember(displayName, code).toFirestore())
                     tx.delete(db.document("$INVITES/$code"))
                     tx.update(user.reference, UserPayloads.userHousehold(householdId).toFirestore())
-                    Membership.Member(householdId)
+                    joined
                 }
             }
         } catch (expected: FirebaseFirestoreException) {
@@ -193,8 +202,15 @@ class FirestoreHouseholds(
     private suspend fun userTransaction(
         db: FirebaseFirestore,
         uid: String,
+        onUnsent: () -> Unit = {},
         write: (Transaction, DocumentSnapshot) -> Membership,
-    ): Membership = serverTransaction(db, uid) { tx -> write(tx, tx.get(db.document("users/$uid"))) }
+    ): Membership =
+        if (session.queuedSent()) {
+            serverTransaction(db, uid) { tx -> write(tx, tx.get(db.document("users/$uid"))) }
+        } else {
+            onUnsent()
+            Membership.Failed
+        }
 
     /**
      * PLAN 3.1 Leave, in [writeTries]: a denied write re-reads the household and the invites and tries again. Once
@@ -205,7 +221,8 @@ class FirestoreHouseholds(
      * The unshares and the batch are of the membership read first ([notJoinedAgain], M2-156.1.1): a phone that lost the
      * connection undoes no rejoin, new household or share made on another device. It ends [Leaving.Failed], also when
      * the batch landed and only its answer was lost (the users-doc listener shows it). They go past the write queue, so
-     * what it holds is sent first, in [QUEUED_MS]: after the Leave the rules deny a change to another's list.
+     * what it holds is sent first ([FirestoreSession.queuedSent]): after the Leave the rules deny a change to
+     * another's list.
      */
     override suspend fun leave(householdId: String): Leaving {
         val uid = auth.currentUser?.uid ?: return Leaving.Failed
@@ -213,7 +230,7 @@ class FirestoreHouseholds(
         return try {
             val member = started { db.document(memberPath(householdId, uid)).get(Source.SERVER) }.await()
             val meant = notJoinedAgain(uid, householdId, member)
-            val sent = withTimeoutOrNull(QUEUED_MS) { session.awaitPendingWrites() } ?: false
+            val sent = session.queuedSent()
             val outcome =
                 writeTries(Leaving.Failed) { if (sent) leaveOnce(uid, householdId, meant) else Leaving.Failed }
             if (outcome == Leaving.Left) {
@@ -274,6 +291,13 @@ class FirestoreHouseholds(
 
 private const val MESSAGE_CHARS = 200
 private const val QUEUED_MS = 5_000L
+
+/**
+ * Whether what the phone has queued reached the server within [QUEUED_MS], before a write that goes past the queue:
+ * false with no connection and something queued.
+ */
+private suspend fun FirestoreSession.queuedSent(): Boolean =
+    withTimeoutOrNull(QUEUED_MS) { awaitPendingWrites() } ?: false
 
 internal const val INVITE_WINDOW = "inviteWindow"
 internal const val INVITES_IN_WINDOW = "invitesInWindow"
