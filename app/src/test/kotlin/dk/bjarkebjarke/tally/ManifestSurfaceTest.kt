@@ -111,6 +111,13 @@ class ManifestSurfaceTest {
     }
 
     @Test
+    fun anInviteLinkOpensInTheTallyThatIsAlreadyOpen() {
+        // HH-03: without it, each link from another app opens one more MainActivity on top of the open one.
+        val main = elements("activity").single { it.android("name") == "dk.bjarkebjarke.tally.MainActivity" }
+        main.android("launchMode") shouldBe "singleTask"
+    }
+
+    @Test
     fun crashReportsAreOffUntilTheUserTurnsThemOn() {
         // M1-122 (privacy Q3): Crashlytics reads this before anything else; the Send crash reports switch turns it on.
         val flags =

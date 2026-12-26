@@ -54,8 +54,7 @@ class ExportListsTest {
     private val steps =
         JourneySteps(compose, context) { intent ->
             compose.activityRule.scenario.onActivity {
-                val view = intent.setClass(it, MainActivity::class.java)
-                it.startActivity(view.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP))
+                it.startActivity(intent.setClass(it, MainActivity::class.java))
             }
         }
     private val account = AccountSteps(compose, context, steps)
