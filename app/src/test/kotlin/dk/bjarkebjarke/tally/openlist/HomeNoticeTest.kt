@@ -241,6 +241,29 @@ class HomeNoticeTest {
             next() to forgotten shouldBe (null to emptyList<String>())
         }
 
+    // trace: M2-213.4.1 SYNC-02.5
+    @Test
+    fun aListWhoseLossWasCutOffIsToldOfAgainByItsNextRefusedChangeUnlessItWasDeletedHere() =
+        runTest {
+            openList()
+            model.elsewhere.deletedHere("l2")
+            items.seed(list().copy(deleting = true))
+            model.close()
+            home() shouldBe OpenListNotice.ListGone
+            me.user = null // a failed read of the membership gives null too
+            me.user = CurrentUser("sam", "h1")
+            refused(DeniedWrite.AccessLost, "deleted here", "l2")
+            home() to forgotten shouldBe (null to listOf("deleted here"))
+            refused(DeniedWrite.AccessLost, "a")
+            home() to forgotten.size shouldBe (OpenListNotice.ListGone to 1)
+            next() to forgotten.drop(1) shouldBe (null to listOf("a"))
+            refused(DeniedWrite.Rejected, "b", "l3")
+            me.user = null
+            me.user = CurrentUser("sam", "h1")
+            refused(DeniedWrite.AccessLost, "c") // that message was shown to its end
+            home() to forgotten.drop(2) shouldBe (null to listOf("c"))
+        }
+
     @Test
     fun aMessageThatIsOverLeavesTheNewerOne() =
         runTest {

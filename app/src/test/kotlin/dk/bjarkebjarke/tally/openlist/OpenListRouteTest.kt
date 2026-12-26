@@ -547,13 +547,15 @@ class OpenListRouteTest {
     }
 
     // trace: M2-213 SYNC-02.7
+    // trace: M2-213.4.1
     @Test
-    fun whatARestartLostWaitsUntilNoSheetOrDialogIsOverTheList() {
+    fun whatWasLostWaitsUntilNoSheetOrDialogIsOverTheList() {
         items.seed(list("l1"), listOf(item("1", "Milk")))
         show()
         compose.waitForIdle()
         compose.onNodeWithText("Milk").performClick()
         lost.tryEmit(Unit)
+        items.denials.tryEmit(ItemDenial("l1", "1", DeniedWrite.ItemRemoved) { told++ })
         compose.mainClock.advanceTimeBy(20_000)
         told shouldBe 0
         covered = true
@@ -564,7 +566,7 @@ class OpenListRouteTest {
         covered = false
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(20_000)
-        told shouldBe 1
+        told shouldBe 2
     }
 
     @Test
