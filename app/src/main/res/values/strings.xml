@@ -379,6 +379,14 @@
         <item quantity="one">You cannot pin more than <xliff:g id="max" example="500">%1$d</xliff:g> list</item>
         <item quantity="other">You cannot pin more than <xliff:g id="max" example="500">%1$d</xliff:g> lists</item>
     </plurals>
+    <!-- Short messages after a list is brought back, after it is archived on the Lists screen (%1$s is the list's name,
+         Archived the row there), and at the limit of archived lists (%1$d is that limit). -->
+    <string name="home_list_archived">“<xliff:g id="list_name" example="Board games">%1$s</xliff:g>” moved to Archived</string>
+    <string name="open_list_brought_back">List brought back</string>
+    <plurals name="open_list_archive_full">
+        <item quantity="one">You cannot archive more than <xliff:g id="max" example="500">%1$d</xliff:g> list</item>
+        <item quantity="other">You cannot archive more than <xliff:g id="max" example="500">%1$d</xliff:g> lists</item>
+    </plurals>
     <string name="open_list_rename">Rename list</string>
     <string name="rename_list_confirm">Rename</string>
     <string name="open_list_delete">Delete list</string>

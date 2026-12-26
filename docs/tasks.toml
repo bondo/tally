@@ -10580,8 +10580,8 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M2-199.1", "M2-199.2", "M2-197.5", "MO-O35", "M2-199.3.1", "M2-199.3.2.1", "M2-199.3.2", "M2-199.3.3"]
-notes = "Split into M2-199.3.1 (the Archived row), M2-199.3.2 (its screen) and M2-199.3.3 (the menu entries and messages); done when M2-199.3.3 merges. M2.md 8, N12 to N14. Archive in the menu goes back to the Lists screen with a message that says where the list is; the Archived row with its number is last, absent at 0, and the only row when all lists are archived (no empty state); its screen has the same rows and Back; the menu of an archived list has Bring back and no Pin; a read-only list has Archive or Bring back too (N14). Number as plurals where a sentence needs it, en and da, TalkBack. An androidTest step on the M2-57 harness: archive, open, tick, bring back. Wireframes 03, 10 and 53; a message at the limit of 500, and one after Bring back (LIST-06.4). Goldens as in M2-197.5. About 400 changed lines; split point: the archived screen first"
+depends_on = ["M2-199.1", "M2-199.2", "M2-197.5", "MO-O35", "M2-199.3.1", "M2-199.3.2.1", "M2-199.3.2", "M2-199.3.3", "M2-199.3.3.1"]
+notes = "Split into M2-199.3.1 (the Archived row), M2-199.3.2 (its screen), M2-199.3.3 (the view model and messages) and M2-199.3.3.1 (the menu entries); done when M2-199.3.3.1 merges. M2.md 8, N12 to N14. Archive in the menu goes back to the Lists screen with a message that says where the list is; the Archived row with its number is last, absent at 0, and the only row when all lists are archived (no empty state); its screen has the same rows and Back; the menu of an archived list has Bring back and no Pin; a read-only list has Archive or Bring back too (N14). Number as plurals where a sentence needs it, en and da, TalkBack. An androidTest step on the M2-57 harness: archive, open, tick, bring back. Wireframes 03, 10 and 53; a message at the limit of 500, and one after Bring back (LIST-06.4). Goldens as in M2-197.5. About 400 changed lines; split point: the archived screen first"
 
 [[task]]
 id = "M2-199.3.1"
@@ -10618,14 +10618,25 @@ notes = "First part of M2-199.3.2, behaviour-neutral: the start-up gates' entrie
 
 [[task]]
 id = "M2-199.3.3"
-title = "UI: Archive and Bring back in the list's menu, with their messages"
+title = "UI: Archive and Bring back, the view model and their messages"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-199.3.2"]
+notes = "First part of the rest of M2-199.3 (its row has the details), split for size. The open list's view model archives and brings back, the messages after each and at the limit of 500, en and da, and their tests; no menu entry yet. About 560 counted lines"
+
+[[task]]
+id = "M2-199.3.3.1"
+title = "UI: Archive and Bring back in the list's menu"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M2-199.3.2"]
-notes = "The rest of M2-199.3 (its row has the details). Archive (no Pin on an archived list) and Bring back in the menu, also read-only; Archive goes back to the Lists screen with a message on the home; a message after Bring back and at the limit of 500; en and da; extend ArchivedScreenTest with archive, open, tick, bring back through the UI; goldens of the menu. This PR sets M2-199.3 done. About 400 changed lines"
+depends_on = ["M2-199.3.3"]
+notes = "The menu part of M2-199.3.3, on m2/archive-menu-199-3-3-1 (its handoff has what is left). Archive (no Pin on an archived list) and Bring back in the menu, also read-only; an archive leads to the Lists screen; goldens of the menu; ArchivedScreenTest archives, opens, ticks and brings back, run on a device. Closes LIST-06.1 to .4. Sets M2-199.3 done. About 400 changed lines"
 
 [[task]]
 id = "M2-159"

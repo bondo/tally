@@ -7,6 +7,8 @@ import dk.bjarkebjarke.tally.AppDispatchers
 import dk.bjarkebjarke.tally.domain.household.CurrentMembership
 import dk.bjarkebjarke.tally.domain.household.HouseholdDetails
 import dk.bjarkebjarke.tally.domain.household.HouseholdState
+import dk.bjarkebjarke.tally.domain.list.ArchivedLists
+import dk.bjarkebjarke.tally.domain.list.Archiving
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite
 import dk.bjarkebjarke.tally.domain.list.ItemDelete
 import dk.bjarkebjarke.tally.domain.list.ItemDenial
@@ -66,6 +68,9 @@ sealed interface OpenListUiState {
     /** The list is gone or no longer readable (SYNC-02): the screen leaves it. */
     data object Gone : OpenListUiState
 
+    /** The list was just archived from its menu: the screen goes to the Lists screen (LIST-06.1). */
+    data object Archived : OpenListUiState
+
     /**
      * [rows] are in the ITEM-05 order, only those [filter] lets through; [progress] counts all items.
      * [items]: all of them, in listener order, for the add and edit sheets' duplicate hint (M2-32).
@@ -88,10 +93,12 @@ sealed interface OpenListUiState {
         val readOnly: Boolean = false,
         /** The user pinned the list: the menu offers Unpin (LIST-05.2). */
         val pinned: Boolean = false,
+        /** The user archived the list: the menu offers Bring back and no Pin (LIST-06.3, LIST-06.4). */
+        val archived: Boolean = false,
     ) : OpenListUiState
 }
 
-/** A message over the open list (M2-33): the Undo of a remove, a SYNC-02 message, or what came of a pin (LIST-05). */
+/** A message over the open list (M2-33): a remove's Undo, a SYNC-02 message, or what came of Pin or Archive. */
 sealed interface OpenListNotice {
     /** [item] was removed from this phone: shown with Undo. */
     data class Removed(
@@ -104,8 +111,14 @@ sealed interface OpenListNotice {
     /** Said on the open list only, never on the home. */
     sealed interface Here : OpenListNotice
 
+    /** What came of the list menu's Pin or Archive, said over the list: each takes the place of the one before. */
+    sealed interface OfMyRecord : Here
+
     /** What came of a pin or an unpin (LIST-05). */
-    sealed interface OfPin : Here
+    sealed interface OfPin : OfMyRecord
+
+    /** What came of an archive that stays on the list, or of a bring back (LIST-06). */
+    sealed interface OfArchive : OfMyRecord
 
     /** What a tap on Undo or Redo came to (M3-05): [n] tells two alike apart. */
     data class Stepped(
@@ -123,11 +136,23 @@ sealed interface OpenListNotice {
     /** No more lists can be pinned (LIST-05.7). */
     data object PinsFull : OfPin
 
+    /** The list shown is on the Lists screen again (LIST-06.4). */
+    data object BroughtBack : OfArchive
+
+    /** No more lists can be archived (LIST-06.6). */
+    data object ArchiveFull : OfArchive
+
     /** An add or Undo found the list full (L8). */
     data object ListFull : OpenListNotice
 
     /** Said on the home only, with the names of what it is about. */
     sealed interface Named : OpenListNotice
+
+    /** [list] was archived in its menu: says where it is (LIST-06.1). */
+    data class ListArchived(
+        val listId: String,
+        val list: String,
+    ) : Named
 
     /** [ItemRemoved] on the home, where it says which [item] of which [list] (M2-266). */
     data class ItemRemovedFrom(
@@ -161,24 +186,30 @@ sealed interface OpenListNotice {
     ) : OpenListNotice
 }
 
-/** What the open list asks besides its list: the update gate's [rechecks], my [pins], and what a restart [lost]. */
+/**
+ * What the open list asks besides its list: the update gate's [rechecks], my [pins] and [archive], and what a restart
+ * [lost].
+ */
 class OpenListAsks
     @Inject
     constructor(
         val rechecks: UpdateRechecks,
         val pins: PinnedLists,
+        val archive: ArchivedLists,
         val lost: LostAfterRestart,
     )
 
 /**
  * What the open list's state asks of others: [rechecks] of the update gate, [background] to run its work on, my
- * [pins], and [lost], a value when changes were lost over a restart ([LostAfterRestart.found]), [told] once shown.
+ * [pins] and [archive], and [lost], a value when changes were lost over a restart ([LostAfterRestart.found]),
+ * [told] once shown.
  */
 class OpenListWork(
     val rechecks: UpdateRechecks = UpdateRechecks(),
     val background: CoroutineContext = EmptyCoroutineContext,
     val pins: PinnedLists = NoPins,
     val lost: Flow<Unit> = emptyFlow(),
+    val archive: ArchivedLists = NoArchive,
     val told: () -> Unit = {},
 )
 
@@ -189,6 +220,15 @@ private object NoPins : PinnedLists {
     override suspend fun pin(listId: String) = Pinning.Failed
 
     override suspend fun unpin(listId: String) = Pinning.Failed
+}
+
+/** For the tests of what archives nothing; the app's model always gets the real ones. */
+private object NoArchive : ArchivedLists {
+    override fun archived() = flowOf(emptySet<String>())
+
+    override suspend fun archive(listId: String) = Archiving.Failed
+
+    override suspend fun unarchive(listId: String) = Archiving.Failed
 }
 
 /**
@@ -220,7 +260,7 @@ class OpenListViewModel(
         lastOpened,
         me,
         details,
-        OpenListWork(asks.rechecks, dispatchers.default, asks.pins, asks.lost.found, asks.lost::told),
+        OpenListWork(asks.rechecks, dispatchers.default, asks.pins, asks.lost.found, asks.archive, asks.lost::told),
         System::currentTimeMillis,
     )
 
@@ -239,7 +279,9 @@ class OpenListViewModel(
     // A SYNC-02 message is shown over a pending Undo and the Undo comes back after it (OQ-39, R1-02).
     private val undoable = MutableStateFlow<ListItem?>(null)
     private val info = MutableStateFlow<OpenListNotice?>(null)
-    private val lost = MutableStateFlow<Int?>(null)
+
+    /** The open that the screen is to leave: its list is lost, or was archived from its menu. */
+    private val leaving = MutableStateFlow<Leaving?>(null)
     private val seenNames = SeenNames()
     private val forHome = ForHome()
 
@@ -256,7 +298,7 @@ class OpenListViewModel(
             message ?: lost?.notice ?: removed?.let { OpenListNotice.Removed(it) }
         }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    /** What the home says of lost changes (#964): that the open list is gone, and those of the lists not open. */
+    /** What the home says: that a list is gone or archived, and the changes lost on lists not open (#964). */
     val homeNotice: StateFlow<HomeNotice?> = elsewhere.first.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     init {
@@ -280,7 +322,7 @@ class OpenListViewModel(
 
                     DeniedWrite.AccessLost -> {
                         // The shown list can no longer be read: leave it and say so (SYNC-02.4, SYNC-02.5)
-                        lost.value = request.value?.n
+                        leaving.value = request.value?.let { Leaving(it.n, OpenListUiState.Gone) }
                         info.value = OpenListNotice.ListGone
                         elsewhere.lost(denial.listId, denial.onShown)
                     }
@@ -372,15 +414,21 @@ class OpenListViewModel(
         viewModelScope.launch { lastOpened.saveFilter(id, filter) }
     }
 
-    /** Pins or unpins the list shown (LIST-05), also a read-only one: nothing is written to the list. */
-    fun setPinned(pinned: Boolean) {
+    /** Makes [change] to the list shown and says what came of it; an archived list is left (LIST-06.1). */
+    fun mark(change: ListMark) {
         val asked = request.value ?: return
+        val name = (uiState.value as? OpenListUiState.Loaded)?.name.orEmpty()
         viewModelScope.launch {
-            val result = if (pinned) work.pins.pin(asked.id) else work.pins.unpin(asked.id)
-            val said = result.notice(pinned)
-            if (said == null || request.value != asked) return@launch
-            // A message of something lost is not replaced by it (SYNC-02), so this one is then not said.
-            info.update { if (it == null || it is OpenListNotice.OfPin) said else it }
+            val said = work.make(change, asked.id, name)
+            if (said == OpenListNotice.BroughtBack) elsewhere.broughtBack(asked.id)
+            // The home says where an archived list is, also when it was left before the answer came
+            if (said is OpenListNotice.ListArchived) {
+                elsewhere.tell(said) {}
+                if (request.value == asked) leaving.value = Leaving(asked.n, OpenListUiState.Archived)
+            } else if (said is OpenListNotice.OfMyRecord && request.value == asked) {
+                // A message of something lost is not replaced by it (SYNC-02), so this one is then not said.
+                info.update { if (it == null || it is OpenListNotice.OfMyRecord) said else it }
+            }
         }
     }
 
@@ -405,19 +453,15 @@ class OpenListViewModel(
                 flowOf(OpenListUiState.Loading)
             } else {
                 shown(request.id)
-                    .combine(lost) { state, lostRequest ->
-                        if (lostRequest ==
-                            request.n
-                        ) {
-                            OpenListUiState.Gone
-                        } else {
-                            state
-                        }
+                    .combine(leaving) { state, left ->
+                        if (left?.n == request.n) left.to else state
                     }.onStart { emit(OpenListUiState.Loading) }
                     // Back after 5 s in the background: what was last shown stays, with its scroll position, until
                     // the list is read again (M2-116)
-                    .filter { loaded != request || it is OpenListUiState.Loaded || it is OpenListUiState.Gone }
-                    .onEach { if (it is OpenListUiState.Loaded) loaded = request }
+                    .filter {
+                        loaded != request || it is OpenListUiState.Loaded || it is OpenListUiState.Gone ||
+                            it is OpenListUiState.Archived
+                    }.onEach { if (it is OpenListUiState.Loaded) loaded = request }
             }
         }
 
@@ -457,16 +501,11 @@ class OpenListViewModel(
                             .map { members -> members.orEmpty().associate { it.uid to it.displayName } }
                             .onStart { emit(emptyMap()) } // rows at once (offline, no cached members); names fill in
                     } ?: flowOf(emptyMap())
-                // Rows at once: the pin only picks the menu's entry
-                val pinned =
-                    work.pins
-                        .pinned()
-                        .map { id in it }
-                        .onStart { emit(false) }
-                        .distinctUntilChanged()
+                // Rows at once: the marks only pick the menu's entries
+                val marks = work.marks(id)
                 // Waits for the stored filter, so the whole list is not drawn before it is read
                 val filter = flow { emit(lastOpened.filter(id)) }.combine(chosen) { stored, now -> now ?: stored }
-                combine(open, names, filter, householdName, pinned, ::Inputs)
+                combine(open, names, filter, householdName, marks, ::Inputs)
                     .conflate() // while a sort runs, only the newest of what arrives is sorted next
                     .map {
                         withContext(work.background) {
@@ -478,6 +517,57 @@ class OpenListViewModel(
         }
     }
 }
+
+/** A change of my own record from the list's menu; nothing is written to the list. */
+sealed interface ListMark {
+    /** Pin, or Unpin (LIST-05). */
+    data class Pin(
+        val on: Boolean,
+    ) : ListMark
+
+    /** Archive, or Bring back (LIST-06). */
+    data class Archive(
+        val on: Boolean,
+    ) : ListMark
+}
+
+/** Pins or unpins the list shown (LIST-05), also a read-only one. */
+fun OpenListViewModel.setPinned(pinned: Boolean) = mark(ListMark.Pin(pinned))
+
+/** Archives the list shown, which is then left, or brings it back (LIST-06), also a read-only one. */
+fun OpenListViewModel.setArchived(archived: Boolean) = mark(ListMark.Archive(archived))
+
+/** Makes [change] to the list [listId], named [name]: what to say of it, null for nothing. */
+private suspend fun OpenListWork.make(
+    change: ListMark,
+    listId: String,
+    name: String,
+): OpenListNotice? =
+    when (change) {
+        is ListMark.Pin -> {
+            (if (change.on) pins.pin(listId) else pins.unpin(listId)).notice(change.on)
+        }
+
+        is ListMark.Archive -> {
+            if (change.on) {
+                when (archive.archive(listId)) {
+                    Archiving.Sent -> OpenListNotice.ListArchived(listId, name)
+                    Archiving.Full -> OpenListNotice.ArchiveFull
+                    Archiving.Failed -> null
+                }
+            } else {
+                OpenListNotice.BroughtBack.takeIf { archive.unarchive(listId) == Archiving.Sent }
+            }
+        }
+    }
+
+/** Whether I pinned and whether I archived the list [id], false until read. */
+private fun OpenListWork.marks(id: String): Flow<Marks> =
+    combine(
+        pins.pinned().map { id in it }.onStart { emit(false) },
+        archive.archived().map { id in it }.onStart { emit(false) },
+        ::Marks,
+    ).distinctUntilChanged()
 
 private fun state(
     read: OpenList,
@@ -510,13 +600,18 @@ private fun state(
         }
     }
 
-/** What is the user's own about the list: that they made it, their household and their pin. */
+/** What is the user's own about the list: that they made it, their household, their pin and archive mark. */
 private fun OpenListUiState.withOwn(
     inputs: Inputs,
     myUid: String,
 ): OpenListUiState =
     if (this is OpenListUiState.Loaded && inputs.read is OpenList.Open) {
-        copy(mine = inputs.read.list.createdBy == myUid, household = inputs.household, pinned = inputs.pinned)
+        copy(
+            mine = inputs.read.list.createdBy == myUid,
+            household = inputs.household,
+            pinned = inputs.marks.pinned,
+            archived = inputs.marks.archived,
+        )
     } else {
         this
     }
@@ -536,7 +631,19 @@ private data class Inputs(
     val names: Map<String, String>,
     val filter: ItemFilter,
     val household: String?,
+    val marks: Marks,
+)
+
+/** My marks of one list. */
+private data class Marks(
     val pinned: Boolean,
+    val archived: Boolean,
+)
+
+/** The open [n] is to be left, showing [to]: its list is gone, or was archived. */
+private data class Leaving(
+    val n: Int,
+    val to: OpenListUiState,
 )
 
 /** One [OpenListViewModel.open]: [n] tells two opens of the same list apart. */
