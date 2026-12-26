@@ -6562,12 +6562,23 @@ notes = "Done: test_status_publish, test_lint_python, test_startup_measure_sets.
 id = "M6-05.1.16"
 title = "mypy --strict, step 2za: the next three modules, one per-module section each (issue 40; about 410 errors)"
 milestone = "M6"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M6-05.1.15"]
-notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.15: re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts` and take the next smallest modules (test_build_site 134, hooks/test_guards_runner_options 135, hooks/test_prepush_hook 145); about 400 changed lines or fewer. Leave out modules changed or deleted by open PRs. hooks/test_guards_mentions, hooks/test_guards_yaml_fold and hooks/test_guards_rewrap are strict already; the errors the global --strict run still shows there (6, 4 and 4 lines) go when test_guards_sh is typed. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row under the first free M6-05.1.x id (checked against docs/tasks.toml and the open PRs); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task)"
+notes = "Done: hooks/test_guards_runner_options, hooks/test_prepush_hook, test_pr_size."
+
+[[task]]
+id = "M6-05.1.17"
+title = "mypy --strict, step 2zb: the next three modules, one per-module section each (issue 40; about 430 errors)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M6-05.1.16"]
+notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.16: re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts` and take the next smallest modules (test_build_site 134, test_findings 148, test_defer 151); about 400 changed lines or fewer. Leave out modules changed or deleted by open PRs. hooks/test_guards_mentions, hooks/test_guards_yaml_fold, hooks/test_guards_rewrap and hooks/test_guards_runner_options are strict already; the errors the global --strict run still shows there (6, 4, 4 and 8 lines) go when test_guards_sh is typed. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row under the first free M6-05.1.x id (checked against docs/tasks.toml and the open PRs); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task)"
 
 [[task]]
 id = "M6-05.19"
