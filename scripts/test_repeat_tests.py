@@ -172,6 +172,7 @@ class Loop(unittest.TestCase):
             "no test": output(),
             "the other order": output((SECOND, 0), (FIRST, 0)),
             "an ignored test": output((FIRST, 0), (SECOND, -3)),
+            "a class that is not in the APK": output((f"{PKG}.NoSuchTest#initializationError", -2), (SECOND, 0)),  # R4-01
         }
         for name, text in cases.items():
             self.assertTrue(r.loop(self.config, FakeAdb(text), self.out, clock=lambda: 0.0).broken, name)
@@ -180,7 +181,8 @@ class Loop(unittest.TestCase):
 
     def test_a_crash_or_a_failed_test_stays_a_caught_failure(self) -> None:  # R1-01
         crash = "INSTRUMENTATION_RESULT: shortMsg=Process crashed.\nINSTRUMENTATION_CODE: 0\n"
-        for text in (crash, status(FIRST, 1) + crash, output((FIRST, -2)), output((SECOND, 0), (FIRST, -1))):
+        named = output((f"{PKG}.Other#initializationErrorIsShown", -2))  # R4-01: only the runner's own name is no verdict
+        for text in (crash, status(FIRST, 1) + crash, output((FIRST, -2)), output((SECOND, 0), (FIRST, -1)), named):
             outcome = r.loop(self.config, FakeAdb(text), self.out, clock=lambda: 0.0)
             self.assertEqual((outcome.broken, outcome.problem is None), (False, False), text)
 
