@@ -182,8 +182,10 @@ class ItemSheetViewModel(
         write {
             // The item as the sheet opened it, never the open list's item now (M2-19.1).
             val saved = items.save(target.listId, target.opened, fields, sheet.have)
-            // Saved, Removed (told of on Items.denials) and Failed close; a refusal the draft check rules out does not
-            if (saved !is ItemSave.InvalidName && saved !is ItemSave.InvalidYears) close()
+            // Saved, Removed (told of on Items.denials) and Failed close; a refusal the draft check rules out does not,
+            // and neither closes a sheet opened since (M2-338)
+            val refused = saved is ItemSave.InvalidName || saved is ItemSave.InvalidYears
+            if (!refused && state.value.target === target) close()
         }
     }
 
@@ -243,7 +245,7 @@ private fun ItemSheetUiState.emptied(
     sent: ItemSheetUiState,
     name: String,
 ) = copy(
-    name = this.name.takeIf { it != sent.name }.orEmpty(),
+    name = this.name.takeIf { it.trim() != name }.orEmpty(),
     releaseYear = releaseYear.takeIf { it != sent.releaseYear }.orEmpty(),
     reReleaseYear = reReleaseYear.takeIf { it != sent.reReleaseYear }.orEmpty(),
     have = have && !sent.have,
