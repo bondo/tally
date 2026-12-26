@@ -99,7 +99,7 @@ private fun namedText(notice: OpenListNotice.Named): String? =
         }
 
         is OpenListNotice.MoreItemsRemoved -> {
-            null
+            pluralStringResource(R.plurals.home_more_items_removed, notice.count, notice.count, notice.list)
         }
 
         is OpenListNotice.NamedListFull -> {

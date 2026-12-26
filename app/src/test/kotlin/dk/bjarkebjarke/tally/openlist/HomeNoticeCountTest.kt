@@ -150,6 +150,22 @@ class HomeNoticeCountTest {
                 named("Nails", "Glue", "Tape") + MoreItemsRemoved(2, "Groceries")
         }
 
+    /** The second list's "Milk" joins the message of the first one's, which comes after the second one's count. */
+    @Test
+    fun aRemovalAfterTheCountWasShownIsNotLostThoughAMessageSharedWithAnotherListStillWaits() =
+        runTest {
+            collecting()
+            visit(names = listOf("Milk"))
+            visit("l2", "Groceries", listOf("Nails", "Glue", "Tape", "Rope", "Milk", "Wire"))
+            removed(1, 2, 3, 4, listId = "l2")
+            removed(1)
+            removed(5, listId = "l2")
+            repeat(3) { next() }
+            next() shouldBe ItemRemovedFrom("Milk", "Groceries")
+            removed(6, listId = "l2")
+            told() shouldBe named("Milk", "Wire")
+        }
+
     @Test
     fun anItemDeniedAgainIsNotCountedAgainAndIsForgottenWithTheMessageThatToldOfIt() =
         runTest {
