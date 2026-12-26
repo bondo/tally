@@ -9686,6 +9686,28 @@ notes = "Found by M2-260.1.2. test_run_parallel.py's test_a_cancelled_run_stops_
 # slot 5
 
 [[task]]
+id = "M2-315"
+title = "A join or create whose answer was lost says that it worked"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "H-01 of code review 2 (comment 8075672231 on #1207): Firestore runs the transaction again when its answer is lost, and the second run took the household the first one set for another one. H-04 is M2-315.1 (size)"
+
+[[task]]
+id = "M2-315.1"
+title = "A second phone cannot bring a deleted account back"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-315"]
+notes = "H-04 of code review 2 (comment 8075672231 on #1207). Built test-first in fc65275 (tests) and 2e82e23 (fix) of M2-315's PR, taken out for size (171 lines): git fetch origin pull/1611/head, then cherry-pick both. The name gate asks Firebase about the account before the name step, which signs the phone out when it is gone, and asks again 5 s later, because the deletion takes the users doc before the account. 5 of 5 tests passed on the emulators under Robolectric; not run on an Android emulator yet"
+
+[[task]]
 id = "M2-305"
 title = "Tooling: startup_measure.py taps Sign in only when the button has stopped moving"
 milestone = "M2"
