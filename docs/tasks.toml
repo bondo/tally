@@ -12379,3 +12379,16 @@ risk = "normal"
 risk_class = "C"
 depends_on = []
 notes = "The one pit job ran 989 to 1742 s of PIT on main and was cancelled at 30 minutes (#1594, main run 51830300412). Its restored history reused no result in the runs read (the test classes differ on almost every run that reaches PIT). PIT now runs as three parts (job pit-part), each mutating a third of the classes, by name, with the threshold on it; the required check pit waits for all. Tooling env"
+
+[[task]]
+id = "M2-360"
+title = "Fix the flaky ListWaitReportTest: a 30 s timeout, then a locked Firestore database in the next test (#1651)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+issue = 1651
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "Flaky test #1651 (MG8). The run's report artifact shows that the end of the first test gave up after 30 s while a Firestore client was still in terminate(): the SDK waits up to 60 s for its gRPC channel, a socket connect on it was still unanswered, and the next test's client found the database locked. Not shown: where that connect went and why it was not answered. This row makes a timed-out end of session say the step, the connections in SYN_SENT and the busy Firestore and gRPC threads; #1651 stays open for the cause"
+
