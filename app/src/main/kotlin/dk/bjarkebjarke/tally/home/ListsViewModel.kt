@@ -360,8 +360,8 @@ private class Sources(
 
 /**
  * Nothing until the first values of the overview and the [view] (signed out: nothing); the view waits for the pins and
- * the archive too, so rows do not jump at every start. Then the rows of [ListRows], again at every change
- * of the lists, the household's members, who is signed in, the [view] or the banner (offline, or changes waiting).
+ * the archive too, so rows do not jump at every start. Then the rows of [ListRows], again at every change of the lists,
+ * the household's members, who is signed in, the [view] or the banner (offline, or changes waiting).
  * While the lists are not listened to (M3-24.6), the rows of the last read, still ordered by the [view].
  */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -390,7 +390,7 @@ private fun listsState(
                 if (read == null) {
                     ListsUiState.Loading
                 } else {
-                    val (current, put) = read.lists.orEmpty().byArchive(picked.archived)
+                    val (current, away) = read.lists.orEmpty().byArchive(picked.archived)
 
                     fun rows(lists: List<TallyList>) = ListRows.of(lists, picked.opened, user.uid, byUid, picked.sort)
                     ListsUiState.Loaded(
@@ -402,7 +402,7 @@ private fun listsState(
                         allHidden = hidesEveryList(current, picked.type),
                         stale = read.stale,
                         partialNotice = notice.takeUnless { read.lists == null },
-                        archived = rows(put),
+                        archived = rows(away),
                     )
                 }
             }

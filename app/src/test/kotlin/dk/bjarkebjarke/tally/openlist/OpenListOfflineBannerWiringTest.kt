@@ -187,8 +187,7 @@ class OpenListOfflineBannerWiringTest {
     @BindValue @JvmField
     val pinnedLists: PinnedLists = FakePinnedLists()
 
-    @BindValue
-    @JvmField
+    @BindValue @JvmField
     val archivedLists: ArchivedLists = FakeArchivedLists()
 
     @BindValue @JvmField

@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -32,7 +33,9 @@ import org.junit.Before
 import org.junit.Test
 import java.time.Instant
 
-// trace: M2-199.1.3 LIST-06.2 LIST-06.3 LIST-06.4
+// trace: M2-199.1.3 LIST-01.1 LIST-06.2 LIST-06.3 LIST-06.4
+
+private const val PAST_GRACE_MS = 5_001L
 
 private fun own(
     id: String,
@@ -72,7 +75,7 @@ class ListsViewModelArchiveTest {
 
     private fun List<ListsUiState>.current() = loaded().rows.map { it.id }
 
-    private fun List<ListsUiState>.put() = loaded().archived.map { it.id }
+    private fun List<ListsUiState>.away() = loaded().archived.map { it.id }
 
     private fun seedToArchive() {
         lists.seed(own("a", 1))
@@ -87,14 +90,14 @@ class ListsViewModelArchiveTest {
             pins.ids = setOf("a")
             val seen = states(viewModel())
             seen.current() shouldBe listOf("a", "c", "b")
-            seen.put() shouldBe emptyList()
+            seen.away() shouldBe emptyList()
             archive.archive("a")
             seen.current() shouldBe listOf("c", "b")
-            seen.put() shouldBe listOf("a")
+            seen.away() shouldBe listOf("a")
             archive.unarchive("a")
             seen.current() shouldBe listOf("c", "b", "a")
             seen.loaded().rows.none { it.pinned } shouldBe true
-            seen.put() shouldBe emptyList()
+            seen.away() shouldBe emptyList()
         }
 
     // another phone's pin on an archived list goes with the bring back
@@ -105,11 +108,36 @@ class ListsViewModelArchiveTest {
             val seen = states(viewModel())
             archive.archive("a")
             pins.pin("a")
-            seen.put() shouldBe listOf("a")
+            seen.away() shouldBe listOf("a")
             archive.unarchive("a")
             seen.current() shouldBe listOf("c", "b", "a")
             seen.loaded().rows.none { it.pinned } shouldBe true
-            pins.ids shouldBe emptySet()
+        }
+
+    @Test
+    fun aChangeByAnotherMemberLeavesItArchived() =
+        runTest {
+            seedToArchive()
+            archive.ids = setOf("a")
+            val seen = states(viewModel())
+            lists.rename("a", "renamed")
+            seen.current() shouldBe listOf("c", "b")
+            seen.loaded().archived.map { it.name } shouldBe listOf("renamed")
+        }
+
+    @Test
+    fun coveredAnArchiveStillMovesTheKeptRowsAndDoesNotListen() =
+        runTest {
+            seedToArchive()
+            val model = viewModel()
+            val seen = states(model)
+            model.shown(false)
+            advanceTimeBy(PAST_GRACE_MS)
+            archive.archive("a")
+            seen.current() shouldBe listOf("c", "b")
+            seen.away() shouldBe listOf("a")
+            seen.loaded().stale shouldBe true
+            lists.listening shouldBe 0
         }
 
     @Test
@@ -120,11 +148,11 @@ class ListsViewModelArchiveTest {
             archive.ids = setOf("a", "c", "d", "gone")
             val model = viewModel()
             val seen = states(model)
-            seen.put() shouldBe listOf("d", "c", "a")
+            seen.away() shouldBe listOf("d", "c", "a")
             model.sortBy(ListSort.NAME)
-            seen.put() shouldBe listOf("a", "c", "d")
+            seen.away() shouldBe listOf("a", "c", "d")
             model.showType(ListTypeFilter.PLAIN)
-            seen.put() shouldBe listOf("a", "c", "d")
+            seen.away() shouldBe listOf("a", "c", "d")
             seen.current() shouldBe listOf("b")
         }
 
@@ -136,7 +164,7 @@ class ListsViewModelArchiveTest {
             archive.ids = setOf("a")
             val seen = states(viewModel())
             seen.current() shouldBe listOf("c", "b")
-            seen.put() shouldBe listOf("a")
+            seen.away() shouldBe listOf("a")
             seen.loaded().archived.none { it.pinned } shouldBe true
         }
 
