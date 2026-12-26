@@ -12501,8 +12501,19 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
+depends_on = ["M2-199.3.1", "M2-199.3.2.1"]
+notes = "The screen with the same rows and Back, its place on the back stack (a list opened there goes back there), closing when no archived list is left (LIST-06.4), ArchivedScreenTest on the M2-57 harness, goldens. Written and tested at 3bb3bb1: after the squash merge of #1660 run `git fetch origin refs/pull/1660/head` first. The reverse of 7c1e20e lists what to bring back (the screen, its route and navigation, their tests, its screenshot test, the title string); ArchivedRow stays in ArchivedRow.kt. From its self-review: test that the open screen counts as a Lists screen showing (ListsScreenShownTest) and shows its banner and notice; use TallyApp's ReportShown instead of the copy; import Composable in ArchivedNavigationTest. About 450 counted lines; the device test cannot be split off (without it the screen fails ScreenCoverageTest), so a PR above 500 takes `big-pr` from the orchestrator"
+
+[[task]]
+id = "M2-199.3.2.1"
+title = "UI: TallyApp refactor before the Archived screen, with GateEntries"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
 depends_on = ["M2-199.3.1"]
-notes = "The screen with the same rows and Back, its place on the back stack (a list opened there goes back there), closing when no archived list is left (LIST-06.4), ArchivedScreenTest on the M2-57 harness, goldens. Written and tested at 3bb3bb1: after the squash merge of #1660 run `git fetch origin refs/pull/1660/head` first. The reverse of 7c1e20e lists what to bring back (the screen, its route and navigation, their tests, its screenshot test, the title string); ArchivedRow stays in ArchivedRow.kt. From its self-review: test that the open screen counts as a Lists screen showing (ListsScreenShownTest) and shows its banner and notice; use TallyApp's ReportShown instead of the copy; import Composable in ArchivedNavigationTest. About 450 counted lines; if it passes 500, split the device test off"
+notes = "First part of M2-199.3.2, behaviour-neutral: the start-up gates' entries move to GateEntries.kt, and TallyApp's home gets one onOpen for what it opens. No new test: the existing app tests cover it. About 60 to 80 counted lines"
 
 [[task]]
 id = "M2-199.3.3"
