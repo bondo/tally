@@ -479,7 +479,7 @@ describe("writing an entry with its change", () => {
     const itemDoc = (lid: string, iid = id("item")): string => `${listDoc(lid)}/items/${iid}`;
     const plus = (n: number): unknown => firebase.firestore.FieldValue.increment(n);
     const MILK: Fields = { name: "Milk", have: false, releaseYear: 1999, createdAt: at(0) };
-    const NEW: Fields = { ...MILK, createdAt: NOW };
+    const NEW: Fields = { ...MILK, reReleaseYear: 2009, createdAt: NOW };
     const BARE_TICK: Fields = { before: { have: false }, after: { have: true } };
     const TICK: Fields = { ...BARE_TICK, name: "Milk" };
     const RENAME: Fields = { before: { name: "Milk" }, after: { name: "Oat milk" } };
@@ -537,8 +537,8 @@ describe("writing an entry with its change", () => {
         ["an add", ADDED, {}],
         ["a rename, its base a time", RENAMED, { base: at(5) }],
         ["a tick", TICKED, {}],
-        ["a tick under a name the item no longer has", TICKED, { name: "Oat milk" }],
-        ["a removal", REMOVED, {}],
+        ["a tick under a name the item no longer has", TICKED, { name: "a".repeat(200) }],
+        ["a removal", REMOVED, { before: { ...MILK, name: "a".repeat(200), createdAt: NOW } }],
         ["a removal of an item I had added", REMOVED, { mine: true }],
         ["a cleared year", CLEARED, { name: "Oat milk" }],
     ])("verified only: %s, by a member and by a list's creator", async (_, change, more) => {
@@ -561,7 +561,7 @@ describe("writing an entry with its change", () => {
         ["a name of 201 characters in before", RENAMED, { before: { name: "a".repeat(201) } }],
         ["a have in before that is no bool", TICKED, { before: { have: 0 } }],
         ["a year of 1899 in before", CLEARED, { before: { releaseYear: 1899 } }],
-        ["a re-release year that is a text", CLEARED, { before: { reReleaseYear: "1999" } }],
+        ["a re-release year of 1899", CLEARED, { before: { reReleaseYear: 1899 } }],
         ["createdBy in after", RENAMED, { after: { name: "Oat milk", createdBy: ALICE } }],
         ["updatedBy in after", RENAMED, { after: { name: "Oat milk", updatedBy: BOB } }],
         ["an after the item does not hold", RENAMED, { after: { name: "Skimmed milk" } }],
@@ -575,6 +575,7 @@ describe("writing an entry with its change", () => {
         ["an item that did not change", { entry: { ...TICK, after: { have: false } } }, {}],
         ["an add without createdAt", ADDED, { after: { name: "Milk", have: false } }],
         ["a removal without have", REMOVED, { before: { name: "Milk", createdAt: at(0) } }],
+        ["a removal without a name", REMOVED, { before: { have: false, createdAt: at(0) } }],
         ["a createdAt that is no time", REMOVED, { before: { ...MILK, createdAt: 0 } }],
         ["no name on a tick", { ...TICKED, entry: BARE_TICK }, {}],
         ["a blank name on a tick", TICKED, { name: " " }],
@@ -641,8 +642,7 @@ describe("writing an entry with its change", () => {
 
     test("denied: by a tombstone member", () => onlyWhileLive(write(DAN, ALONE, {}, "toms")));
 
-    // Accepted limits: an older version writes no entries (H13); an entry alone, of an item that is gone, is the
-    // writer's word, as before is.
+    // Accepted limits: an older version writes no entries (H13); a removal's entry of a gone item is the writer's word.
     test("a change without an entry passes, and a removal's entry of an item that is gone", async () => {
         await assertSucceeds(write(BOB, ALONE)(c(BOB).verified));
         const tea = { name: "Tea", updatedAt: NOW, updatedBy: BOB };
