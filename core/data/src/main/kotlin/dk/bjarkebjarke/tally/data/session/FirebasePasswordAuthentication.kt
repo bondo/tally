@@ -194,6 +194,15 @@ private class ClaimRead(
     val value: Any?,
 )
 
+/** M2-366: whether the gate's token read calls [reload]; a placeholder that decides wrongly, until the next commit. */
+internal fun rememberVerified(
+    claim: Any?,
+    lastRead: Boolean,
+    reload: () -> Unit,
+) {
+    if (claim != null && lastRead) reload()
+}
+
 /** As the update gate's fetch (MinVersion.kt): a stalled token refresh holds the start no longer than this. */
 internal const val TOKEN_TIMEOUT_MS = 5_000L
 
