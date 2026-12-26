@@ -9,6 +9,7 @@ import dk.bjarkebjarke.tally.domain.connectivity.Connectivity
 import dk.bjarkebjarke.tally.domain.household.CurrentMembership
 import dk.bjarkebjarke.tally.domain.household.CurrentUser
 import dk.bjarkebjarke.tally.domain.household.HouseholdDetails
+import dk.bjarkebjarke.tally.domain.list.ArchivedLists
 import dk.bjarkebjarke.tally.domain.list.LastOpenedStore
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListRow
@@ -66,6 +67,8 @@ sealed interface ListsUiState {
         val stale: Boolean = false,
         /** Some lists could not be loaded (LIST-01.9): the notice above the rows, if it is to show. */
         val partialNotice: PartialNotice? = null,
+        /** The archived lists, in the chosen order and whatever their type (LIST-06.2). */
+        val archived: List<ListRow> = emptyList(),
     ) : ListsUiState
 }
 
@@ -84,6 +87,7 @@ class ListViewSources
         val lastOpened: LastOpenedStore,
         val choices: ListSortStore,
         val pins: PinnedLists,
+        val archive: ArchivedLists,
     )
 
 /** What the partial-read notice needs beside the lists: a pending household notice and the network (LIST-01.10). */

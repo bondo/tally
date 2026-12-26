@@ -14,6 +14,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import dk.bjarkebjarke.tally.AppDispatchers
 import dk.bjarkebjarke.tally.ApplicationScope
+import dk.bjarkebjarke.tally.data.list.FirestoreArchivedLists
 import dk.bjarkebjarke.tally.data.list.FirestoreItems
 import dk.bjarkebjarke.tally.data.list.FirestoreLists
 import dk.bjarkebjarke.tally.data.list.FirestorePinnedLists
@@ -21,6 +22,7 @@ import dk.bjarkebjarke.tally.data.list.FirestoreServerCopy
 import dk.bjarkebjarke.tally.data.list.FirestoreServerListIds
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.household.SelfHealNotices
+import dk.bjarkebjarke.tally.domain.list.ArchivedLists
 import dk.bjarkebjarke.tally.domain.list.Items
 import dk.bjarkebjarke.tally.domain.list.LastOpenedPrune
 import dk.bjarkebjarke.tally.domain.list.LastOpenedStore
@@ -61,6 +63,10 @@ object ListModule {
     @Provides
     @Singleton
     fun pinnedLists(session: FirestoreSession): PinnedLists = FirestorePinnedLists(session)
+
+    @Provides
+    @Singleton
+    fun archivedLists(session: FirestoreSession): ArchivedLists = FirestoreArchivedLists(session)
 
     @Provides
     @Singleton

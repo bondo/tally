@@ -1,0 +1,172 @@
+package dk.bjarkebjarke.tally.home
+
+import dk.bjarkebjarke.tally.connectivity.DeviceBannerUpdates
+import dk.bjarkebjarke.tally.domain.household.CurrentUser
+import dk.bjarkebjarke.tally.domain.list.ArchivedLists
+import dk.bjarkebjarke.tally.domain.list.ListKind
+import dk.bjarkebjarke.tally.domain.list.ListSort
+import dk.bjarkebjarke.tally.domain.list.ListTypeFilter
+import dk.bjarkebjarke.tally.domain.list.TallyList
+import dk.bjarkebjarke.tally.testing.FakeArchivedLists
+import dk.bjarkebjarke.tally.testing.FakeConnectivity
+import dk.bjarkebjarke.tally.testing.FakeCurrentMembership
+import dk.bjarkebjarke.tally.testing.FakeEmailVerification
+import dk.bjarkebjarke.tally.testing.FakeHouseholdDetails
+import dk.bjarkebjarke.tally.testing.FakeHouseholdNotices
+import dk.bjarkebjarke.tally.testing.FakeLastOpenedStore
+import dk.bjarkebjarke.tally.testing.FakeListSortStore
+import dk.bjarkebjarke.tally.testing.FakeLists
+import dk.bjarkebjarke.tally.testing.FakePinnedLists
+import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Before
+import org.junit.Test
+import java.time.Instant
+
+// trace: M2-199.1.3 LIST-06.2 LIST-06.3 LIST-06.4
+
+private fun own(
+    id: String,
+    updated: Long,
+) = TallyList(id, ListKind.PLAIN, "n$id", "sam", null, Instant.EPOCH, Instant.ofEpochSecond(updated), 30, 12)
+
+/** M2-199.1.3 (LIST-06): archived lists on the Lists screen's view model, with fakes. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class ListsViewModelArchiveTest {
+    private val lists = FakeLists("sam", "h1")
+    private val pins = FakePinnedLists()
+    private val archive = FakeArchivedLists(pins = pins)
+
+    @Before
+    fun mainDispatcher() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
+    @After
+    fun resetDispatcher() = Dispatchers.resetMain()
+
+    private fun viewModel(archived: ArchivedLists = archive) =
+        ListsViewModel(
+            lists,
+            ListViewSources(FakeLastOpenedStore(), FakeListSortStore(), pins, archived),
+            ListsAccount(FakeCurrentMembership().apply { user = CurrentUser("sam", "h1") }, FakeEmailVerification()),
+            FakeHouseholdDetails(),
+            DeviceBannerUpdates(FakeConnectivity()) { lists.unsent.updates },
+            PartialNoticeSources(FakeHouseholdNotices(), FakeConnectivity()),
+        ).also { it.shown(true) }
+
+    private fun TestScope.states(model: ListsViewModel): List<ListsUiState> {
+        val seen = mutableListOf<ListsUiState>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.uiState.collect { seen += it } }
+        return seen
+    }
+
+    private fun List<ListsUiState>.loaded() = last() as ListsUiState.Loaded
+
+    private fun List<ListsUiState>.current() = loaded().rows.map { it.id }
+
+    private fun List<ListsUiState>.put() = loaded().archived.map { it.id }
+
+    private fun seedToArchive() {
+        lists.seed(own("a", 1))
+        lists.seed(own("b", 2))
+        lists.seed(own("c", 3))
+    }
+
+    @Test
+    fun anArchivedListLeavesTheRowsAndBringBackPutsItBackUnpinned() =
+        runTest {
+            seedToArchive()
+            pins.ids = setOf("a")
+            val seen = states(viewModel())
+            seen.current() shouldBe listOf("a", "c", "b")
+            seen.put() shouldBe emptyList()
+            archive.archive("a")
+            seen.current() shouldBe listOf("c", "b")
+            seen.put() shouldBe listOf("a")
+            archive.unarchive("a")
+            seen.current() shouldBe listOf("c", "b", "a")
+            seen.loaded().rows.none { it.pinned } shouldBe true
+            seen.put() shouldBe emptyList()
+        }
+
+    // another phone's pin on an archived list goes with the bring back
+    @Test
+    fun bringBackTakesOffAPinSetWhileTheListWasArchived() =
+        runTest {
+            seedToArchive()
+            val seen = states(viewModel())
+            archive.archive("a")
+            pins.pin("a")
+            seen.put() shouldBe listOf("a")
+            archive.unarchive("a")
+            seen.current() shouldBe listOf("c", "b", "a")
+            seen.loaded().rows.none { it.pinned } shouldBe true
+            pins.ids shouldBe emptySet()
+        }
+
+    @Test
+    fun theArchivedRowsAreInTheChosenOrderAndUnfiltered() =
+        runTest {
+            seedToArchive()
+            lists.seed(own("d", 4).copy(kind = ListKind.COLLECTION))
+            archive.ids = setOf("a", "c", "d", "gone")
+            val model = viewModel()
+            val seen = states(model)
+            seen.put() shouldBe listOf("d", "c", "a")
+            model.sortBy(ListSort.NAME)
+            seen.put() shouldBe listOf("a", "c", "d")
+            model.showType(ListTypeFilter.PLAIN)
+            seen.put() shouldBe listOf("a", "c", "d")
+            seen.current() shouldBe listOf("b")
+        }
+
+    @Test
+    fun archivedWinsOverPinned() =
+        runTest {
+            seedToArchive()
+            pins.ids = setOf("a")
+            archive.ids = setOf("a")
+            val seen = states(viewModel())
+            seen.current() shouldBe listOf("c", "b")
+            seen.put() shouldBe listOf("a")
+            seen.loaded().archived.none { it.pinned } shouldBe true
+        }
+
+    @Test
+    fun aFilterHidesEveryListOnlyAmongThoseNotArchived() =
+        runTest {
+            lists.seed(own("a", 1))
+            lists.seed(own("b", 2).copy(kind = ListKind.COLLECTION))
+            val model = viewModel()
+            val seen = states(model)
+            model.showType(ListTypeFilter.COLLECTION)
+            archive.archive("b")
+            seen.loaded().allHidden shouldBe true
+            archive.archive("a")
+            seen.loaded().allHidden shouldBe false
+            seen.current() shouldBe emptyList()
+        }
+
+    @Test
+    fun noRowsShowUntilTheArchiveIsKnown() =
+        runTest {
+            seedToArchive()
+            val known = MutableSharedFlow<Set<String>>(replay = 1)
+            val late =
+                object : ArchivedLists by archive {
+                    override fun archived() = known
+                }
+            val seen = states(viewModel(late))
+            seen.last() shouldBe ListsUiState.Loading
+            known.emit(setOf("a"))
+            seen.current() shouldBe listOf("c", "b")
+        }
+}
