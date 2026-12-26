@@ -137,15 +137,7 @@ class FakeChangeLogs(
 
         override suspend fun open() = page(before = 0, first = true)
 
-        override suspend fun older() =
-            page(
-                before =
-                    given.value
-                        ?.page
-                        ?.shown
-                        ?.size ?: 0,
-                first = false,
-            )
+        override suspend fun older() = page(before = given.value?.count ?: 0, first = false)
 
         private fun page(
             before: Int,
@@ -252,7 +244,9 @@ private class Given(
     val page: ChangeLogPage,
     val historyPrivate: Boolean,
     val firstRecord: Instant?,
-)
+) {
+    val count = page.shown.size
+}
 
 private data class Written(
     val uid: String,
