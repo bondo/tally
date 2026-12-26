@@ -79,6 +79,7 @@ class AccountFlowTest {
         assertEquals(emptyList<String>(), AuthEmulator.oobCodes(unknown, PASSWORD_RESET))
     }
 
+    // trace: M2-127.2.1 AUTH-07.2 AUTH-11.1
     @Test
     fun aChangedPasswordSignsInAgainAndTheOldOneNoLonger() {
         account.signUpVerified(email, PASSWORD, NAME)

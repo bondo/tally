@@ -42,7 +42,7 @@ class FirestoreCurrentMembership(
     /** The app's membership (M1-19.3): on the default Firebase app's Auth, the session's. */
     constructor(session: FirestoreSession) : this(session, FirebaseAuth.getInstance())
 
-    // distinct: the users doc also holds what the lists do not depend on (a name, the pins), and every screen that
+    // distinct: the users doc also holds what the lists do not depend on (a name, my list ids), and every screen that
     // follows the membership starts its listeners again at a new value (M2.md N11).
     override fun current(): Flow<CurrentUser?> =
         usersDoc(session, auth) { uid, doc -> CurrentUser(uid, doc.stringOrNull(HOUSEHOLD_ID)) }
@@ -55,7 +55,7 @@ class FirestoreCurrentMembership(
  * terminated the instance, the rules refuse). A doc the cache holds as not existing waits [OFFLINE_FIRST_START_MS] for
  * the server (M1-39.5). Shared by [FirestoreCurrentMembership], [dk.bjarkebjarke.tally.data.account.FirestoreNameState]
  * (M1-39.1), the saved name of [dk.bjarkebjarke.tally.data.account.FirestoreProfileRepository] (M1-39.4)
- * and the pins of [dk.bjarkebjarke.tally.data.list.FirestorePinnedLists] (M2-197.1.2).
+ * and the list ids of [dk.bjarkebjarke.tally.data.list.MyListMarks] (M2-197.1.2, M2-199.1).
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 internal fun <T : Any> usersDoc(

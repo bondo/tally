@@ -34,6 +34,7 @@ PD_TEST = "processdeath/src/main/kotlin/dk/bjarkebjarke/tally/processdeath/Creat
 SELF_INSTRUMENTING = 'experimentalProperties["android.experimental.self-instrumenting"] = true'
 PD_TASK = ":processdeath:connectedBenchmarkAndroidTest"
 ARG = "-Pandroid.testInstrumentationRunnerArguments."
+TIMES_IF = "        if: steps.scope.outputs.emulator != 'skip' && matrix.part == 'app'\n"
 EXEC = "firebase emulators:exec --only auth,firestore --project demo-tally"
 
 
@@ -179,6 +180,11 @@ class Wiring(unittest.TestCase):
             "a half without coverage passes": ("          if-no-files-found: error\n", "          if-no-files-found: ignore\n"),
             "the coverage of another module": ("path: core/data/build/outputs/code_coverage", "path: app/build/outputs/code_coverage"),
             "a re-run cannot replace its coverage": ("          overwrite: true\n", ""),
+            # M2-260.1.2: the app part prints what its tests' time went on.
+            "no times of the app part": ("scripts/ui_halves.py --times", "scripts/nothing.py --times"),
+            "the times of nothing": ("--times ${{ matrix.outputs }}", "--times"),
+            "the times are for the data halves": (TIMES_IF, TIMES_IF.replace("==", "!=")),
+            "the times are read also on a skip": (TIMES_IF, "        if: matrix.part == 'app'\n"),
             "no ui-part job": ("  ui-part:\n    name: ui-part\n", "  ui2:\n    name: ui-part\n"),
         }
         for name, (old, new) in mutations.items():

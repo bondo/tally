@@ -3,8 +3,6 @@ package dk.bjarkebjarke.tally.account
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -13,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import dk.bjarkebjarke.tally.TallyTheme
+import dk.bjarkebjarke.tally.drawnText
 import io.kotest.matchers.shouldBe
 import org.junit.Rule
 import org.junit.Test
@@ -112,8 +111,16 @@ class DeleteAccountDialogsTest {
     @Config(qualifiers = "en")
     fun thePasswordIsHiddenUntilShown() {
         show(DeleteAccountUiState(step = DeleteAccountStep.Password, password = "x"))
-        compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.Password)).assertExists()
+        compose.onNode(hasSetTextAction()).drawnText() shouldBe "\u2022"
         compose.onNodeWithContentDescription("Show current password").assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun theShownPasswordIsReadable() {
+        show(DeleteAccountUiState(step = DeleteAccountStep.Password, password = "x", passwordShown = true))
+        compose.onNode(hasSetTextAction()).drawnText() shouldBe "x"
+        compose.onNodeWithContentDescription("Hide current password").assertExists()
     }
 
     @Test
