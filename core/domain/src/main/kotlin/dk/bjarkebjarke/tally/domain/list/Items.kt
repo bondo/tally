@@ -46,9 +46,14 @@ sealed interface OpenList {
     /** Nothing read yet: the phone's copy holds neither the list nor, for a list with items, any of its items. */
     data object Loading : OpenList
 
+    /**
+     * [unconfirmed] holds the ids of the items whose `createdAt` is still this phone's estimate: adds the server has
+     * not confirmed, which My order keeps last ([HandOrder], M2.md K5).
+     */
     data class Open(
         val list: TallyList,
         val items: List<ListItem>,
+        val unconfirmed: Set<String> = emptySet(),
     ) : OpenList
 
     /**
