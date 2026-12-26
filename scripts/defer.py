@@ -107,7 +107,7 @@ def task_risk(task_id: str | None, title: str | None, tasks_file: str | Path) ->
             raise Refused(f"the PR title {title!r} does not start with a task id: pass --task ID (the risk of the task is never guessed)")
         tid = m.group(1)
     try:
-        graph = tasks.parse(Path(tasks_file).read_text(encoding="utf-8"), burn_down=False)
+        graph = tasks.parse(Path(tasks_file).read_text(encoding="utf-8"), burn_down=False, done=tasks.read_done(str(tasks_file), None))
     except (OSError, tasks.TaskFileError) as e:
         raise Refused(f"{tasks_file}: cannot read the tasks ({e})") from None
     if tid not in graph.by_id:

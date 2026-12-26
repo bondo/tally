@@ -24,6 +24,7 @@ def milestone_tables(*ids):
 
 
 HEADER = 'milestones = ["M0", "M1"]\n\n' + milestone_tables("M0", "M1")
+DONE = tasks.read_done(None, None)  # M2-303.1.2: the repository's moved rows, parsed with its task file
 
 
 def task(tid, milestone="M0", status="todo", assignee="implementer", deps=(), risk="normal", **extra):
@@ -73,7 +74,7 @@ class MilestoneNamesTest(unittest.TestCase):
 
     def test_repository_milestones_have_human_friendly_names(self):
         path = Path(__file__).resolve().parent.parent / tasks.DEFAULT_FILE
-        g = tasks.parse(path.read_text(encoding="utf-8"))
+        g = tasks.parse(path.read_text(encoding="utf-8"), done=DONE)
         self.assertEqual(list(g.info), g.milestones)
         self.assertEqual(g.info["M0"].title, "Foundation and process")
         for info in g.info.values():
@@ -126,7 +127,7 @@ class MilestoneNamesTest(unittest.TestCase):
 class ValidateTest(unittest.TestCase):
     def test_repository_task_file_is_valid(self):
         path = Path(__file__).resolve().parent.parent / tasks.DEFAULT_FILE
-        g = tasks.parse(path.read_text(encoding="utf-8"))  # strict: burn-down tasks required
+        g = tasks.parse(path.read_text(encoding="utf-8"), done=DONE)  # strict: burn-down tasks required
         self.assertGreater(len(g.tasks), 0)
 
     def test_agent_ids_take_two_or_three_digits(self):
@@ -1127,22 +1128,28 @@ class RetroTaskTests(unittest.TestCase):
         self.assertIn("milestone:M0.5", graph.by_id["M1-01"].depends_on)
 
     def test_the_invariants_hold_for_the_repository_file(self):
-        self.invariants(tasks.parse(self.TEXT))
+        self.invariants(tasks.parse(self.TEXT, done=DONE))
 
     def test_the_invariants_hold_when_tasks_are_marked_done_as_work_progresses(self):
-        every = [t.id for t in tasks.parse(self.TEXT).tasks if t.milestone == "M0.5"]
+        every = [t.id for t in tasks.parse(self.TEXT, done=DONE).tasks if t.milestone == "M0.5"]
         for done in (["M0.5-03", "M0.5-26"], ["M0.5-03", "M0.5-26", "M0.5-28"], every):
             with self.subTest(done=done[:3], n=len(done)):
-                self.invariants(tasks.parse(self.mark_done(self.TEXT, done)))
+                self.invariants(tasks.parse(self.mark_done(self.TEXT, done), done=DONE))
 
     def test_the_invariants_still_catch_a_missing_dependency_and_a_missing_retro(self):
-        at = self.TEXT.index('id = "M0.5-28"')
-        text = self.TEXT[:at] + self.TEXT[at:].replace('"M0.5-27", ', "", 1)  # a done task must stay listed too
-        self.assertNotEqual(text, self.TEXT)
-        with self.assertRaises(AssertionError):
-            self.invariants(tasks.parse(text))
-        with self.assertRaises(AssertionError):
-            self.invariants(tasks.parse(self.TEXT.replace('assignee = "retro"', 'assignee = "implementer"', 1)))
+        retro = next(t.id for t in tasks.parse(self.TEXT, done=DONE).tasks if t.milestone == "M0.5" and t.assignee == "retro")
+        for tid, old, new in (
+            ("M0.5-28", '"M0.5-27", ', ""),  # a done task must stay listed too
+            (retro, 'assignee = "retro"', 'assignee = "implementer"'),
+        ):
+            files = {None: self.TEXT, **DONE}  # the row is in the task file or a moved one (M2-303.1.2)
+            name = next(n for n, t in files.items() if f'id = "{tid}"' in t)
+            at = files[name].index(f'id = "{tid}"')
+            changed = files[name][:at] + files[name][at:].replace(old, new, 1)
+            self.assertNotEqual(changed, files[name])
+            files[name] = changed
+            with self.assertRaises(AssertionError):
+                self.invariants(tasks.parse(files.pop(None), done=files))
 
 
 class StateBodyTest(unittest.TestCase):
@@ -1382,7 +1389,8 @@ class SlotTest(unittest.TestCase):
     def test_the_repository_file_has_the_slot_area(self):
         text = REPO_FILE.read_text(encoding="utf-8")
         self.assertEqual([ln for ln in text.splitlines() if ln.startswith("# slot ")], [f"# slot {n}" for n in range(10)])
-        self.assertIn('id = "M1-184"', text.split("# slot 4\n", 1)[1].split("# slot 5\n", 1)[0])
+        slot = text.split("# slot 4\n", 1)[1].split("# slot 5\n", 1)[0]
+        self.assertIn('id = "M1-184"', slot if 'id = "M1-184"' in text else "".join(DONE.values()))  # or moved (M2-303.1.2)
 
 
 class SlotMergeTest(unittest.TestCase):
@@ -1390,7 +1398,7 @@ class SlotMergeTest(unittest.TestCase):
 
     def setUp(self):
         self.base = REPO_FILE.read_text(encoding="utf-8")
-        g = tasks.parse(self.base)
+        g = tasks.parse(self.base, done=DONE)
 
         def can_finish(t):  # done must not depend on a todo agent task (validate), so pick rows whose deps are finished
             return (
@@ -1415,7 +1423,7 @@ class SlotMergeTest(unittest.TestCase):
             pr_b = flip(add_row(self.base, b, self.row(new_b)), self.todo[1])
             clean, merged = merge(self.base, pr_a, pr_b)
             self.assertTrue(clean, (a, b))
-            g = tasks.parse(merged)
+            g = tasks.parse(merged, done=DONE)
             self.assertTrue({new_a, new_todo, new_b} <= set(g.by_id))
             self.assertEqual([g.by_id[t].status for t in self.todo], ["done", "done"])
 
@@ -1424,10 +1432,10 @@ class SlotMergeTest(unittest.TestCase):
         base = add_row(self.base, 7, self.row(first, "todo"))
         clean, merged = merge(base, flip(base, first), add_row(base, 7, self.row(second)))
         self.assertTrue(clean)
-        self.assertEqual(tasks.parse(merged).by_id[first].status, "done")
+        self.assertEqual(tasks.parse(merged, done=DONE).by_id[first].status, "done")
 
     def test_branches_on_planned_rows_with_one_last_digit_add_derived_rows_without_conflict(self):
-        g = tasks.parse(self.base)
+        g = tasks.parse(self.base, done=DONE)
         rows = [t.id for t in g.tasks if t.status == "todo" and t.assignee != "owner" and not tasks.is_burn_down(t)]
         a, b = next((x, y) for x in rows for y in rows if x < y and x[-1] == y[-1])
 
@@ -1439,10 +1447,10 @@ class SlotMergeTest(unittest.TestCase):
 
         clean, merged = merge(self.base, below(self.base, a, tasks.next_id(g, a)), below(self.base, b, tasks.next_id(g, b)))
         self.assertTrue(clean, (a, b))
-        self.assertTrue({f"{a}.1", f"{b}.1"} <= set(tasks.parse(merged).by_id))
+        self.assertTrue({f"{a}.1", f"{b}.1"} <= set(tasks.parse(merged, done=DONE).by_id))
 
     def test_parallel_branches_that_each_add_an_owner_row_from_the_allocator_merge_cleanly(self):
-        g = tasks.parse(self.base)
+        g = tasks.parse(self.base, done=DONE)
         first = tasks.new_id(g, "M1", [], owner=True)
         second = tasks.new_id(g, "M1", [first], owner=True)  # the orchestrator records the first id in flight (§4.4)
         self.assertNotEqual(first, second)
@@ -1452,7 +1460,7 @@ class SlotMergeTest(unittest.TestCase):
             rows.append(add_row(self.base, tasks.id_key(tid)[0] % 10, row))
         clean, merged = merge(self.base, *rows)
         self.assertTrue(clean, (first, second))
-        self.assertTrue({first, second} <= set(tasks.parse(merged).by_id))
+        self.assertTrue({first, second} <= set(tasks.parse(merged, done=DONE).by_id))
 
     def test_two_prs_that_pick_the_same_id_conflict_instead_of_merging_silently(self):
         clean, _ = merge(self.base, add_row(self.base, 7, self.row("M1-907")), add_row(self.base, 7, self.row("M1-907", "todo")))
