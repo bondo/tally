@@ -2291,6 +2291,34 @@ class ArchiveTest(TwoPlaces):
         self.assertIn("nothing written", err)
         self.assertEqual(self.files(), first)
 
+    def test_a_stop_between_the_two_writes_loses_no_row(self):
+        # trace: M2-303.1.1.1
+        self.write(done_row("M0-01") + "\n")
+        before = set(self.rows())
+        write, writes = Path.write_text, []
+
+        def stop_at_the_second(path, *args, **kwargs):
+            writes.append(path.name)
+            if len(writes) == 2:
+                raise OSError("stopped")
+            return write(path, *args, **kwargs)
+
+        with mock.patch.object(Path, "write_text", stop_at_the_second), self.assertRaises(OSError):
+            self.run_cli("archive")
+        found = {row["id"] for text in self.files().values() for row in tomllib.loads(text).get("task", [])}
+        self.assertEqual(found, before)
+        self.assertEqual(self.run_cli("validate")[0], 1)  # the row is in two places until one copy goes
+
+    def test_a_limit_equal_to_the_count_of_the_move_still_moves_it(self):
+        # trace: M2-303.1.1.1
+        self.write(done_row("M0-01") + "\n")
+        first = self.file.read_text(encoding="utf-8")
+        out = self.run_cli("archive")[1]
+        count = out.rsplit("(", 1)[1].split()[0]
+        self.file.write_text(first, encoding="utf-8")
+        shutil.rmtree(self.dir / "tasks-done")
+        self.assertEqual(self.run_cli("--max-lines", count, "archive")[1], out)
+
     def test_the_repository_file_moves_without_changing_a_row(self):
         # trace: M2-303.1.1.1
         root = Path(__file__).resolve().parent.parent
