@@ -256,7 +256,8 @@ export const ORDERS: [Variant, ...Variant[]] = [
 // not there, without a write, so that only the entry's own rule judges it.
 const fields = (of: m.Doc): m.Fields => new m.Fields(of);
 const MILK = fields({ name: "Milk", have: false, createdAt: m.T0 });
-const CHANGES: Record<string, (uid: string, lid: string) => [m.Write[], m.Doc]> = {
+type Edit = (uid: string, lid: string) => [m.Write[], m.Doc];
+const CHANGES: Record<"tick" | "rename" | "remove" | "add" | "alone", Edit> = {
     tick: (uid, lid) => [
         [
             up(item(lid), { have: true, updatedAt: m.NOW, updatedBy: uid }),
@@ -282,14 +283,13 @@ const CHANGES: Record<string, (uid: string, lid: string) => [m.Write[], m.Doc]> 
 // Each variant of "entry: write": the model's verdict for a member, the change, what its entry has instead, and the
 // log, the entry's id, the keys of the list and the member's joinedAt when not the usual ones.
 type Around = { log?: string; cid?: string; list?: m.Doc; joinedAt?: Date; none?: true };
-export const ENTRIES: [Variant[1], string, m.Doc, Around?][] = [
-    ...["tick", "remove", "add", "alone"].map((c): [Variant[1], string, m.Doc] => [YES, c, {}]),
-    [YES, "rename", { undoes: I1, base: m.T0 }],
-    [YES, "rename", { redoes: I2, step: "before" }],
-    [NO, "alone", { undoes: I9 }],
-    [NO, "alone", { redoes: I1 }],
-    [NO, "alone", { undoes: I1, redoes: I2 }],
-    [NO, "alone", { step: "other" }],
+type Written = [Variant[1], keyof typeof CHANGES, m.Doc, Around?];
+export const ENTRIES: [Written, ...Written[]] = [
+    [YES, "tick", {}],
+    [YES, "remove", {}],
+    [YES, "add", {}],
+    [YES, "alone", {}],
+    [YES, "rename", { base: m.T0 }],
     [NO, "alone", { at: m.T0 }],
     [NO, "alone", { name: "Milk" }],
     [NO, "alone", { item: `${I9}/x/y` }],
@@ -861,21 +861,15 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
         const uid = [CAROL, ALICE, BOB, DAN][n % 4] ?? CAROL;
         return { ...draft(uid, world), read };
     },
-    // M3-08.1.1, write an entry with its change: ENTRIES by n >> 2, by writer(n), into their own log, G1, whose
-    // entries are I1, a change, and I2, its Undo; G2 is bob's here.
+    // M3-08.1.1, write an entry with its change: ENTRIES by n >> 2, by writer(n), into their own log, G1; G2
+    // is bob's here.
     "entry: write": (n) => {
         const [uid, lid] = writer(n);
-        const [, change, more, around = {}] = ENTRIES[(n >> 2) % ENTRIES.length] ?? [
-            NO,
-            "tick",
-            {},
-        ];
-        const [writes, entry] = CHANGES[change]?.(uid, lid) ?? [[], {}];
+        const [, change, more, around = {}] = ENTRIES[(n >> 2) % ENTRIES.length] ?? ENTRIES[0];
+        const [writes, entry] = CHANGES[change](uid, lid);
         const world = around.none ? { ...ITEMED } : logged(lid, around.list);
         world[log(lid, G1)] = { uid, since: m.T0 };
         world[log(lid, G2)] = { uid: BOB, since: m.T0 };
-        world[`${log(lid)}/changes/${I1}`] = { item: I1, at: m.T0 };
-        world[`${log(lid)}/changes/${I2}`] = { item: I1, at: m.T0, undoes: I1 };
         if (around.joinedAt) world[m.member(H1, uid)] = { ...MEMBER, joinedAt: around.joinedAt };
         const data: m.Doc = { item: I1, at: m.NOW, base: null, ...entry, ...more };
         const path = `${log(lid, around.log)}/changes/${around.cid ?? I3}`;
@@ -926,7 +920,7 @@ const KEYS: Record<string, string[]> = {
     items: [...m.ITEM_KEYS, ...m.YEARS],
     order: Object.keys(ORDER),
     history: ["uid", "since", "until"],
-    changes: ["item", "before", "after", "at", "base", "name", "undoes", "redoes", "step", "mine"],
+    changes: ["item", "before", "after", "at", "base", "name", "mine"],
 };
 
 const KINDS = "value value value field field field rename rename clone clone drop extra op id omit";
@@ -1009,17 +1003,17 @@ function change(d: Draft, t: Tweak, paths: string[]): void {
 // templates take one case in 8 by a value drawn last, so every other case is drawn as before them;
 // M2-11's list delete templates take two of the other values, one case in 16; M2-17's Undo and
 // anonymise two more; M2-270.2's order three more, for its many variants (fuzz-mutants.ts has their reach); M3-08's
-// start and logs three more, M3-08.1's entries one, M3-08.1.1's writing them two. M2-270.3's `order`, drawn after it, puts an order beside some of
-// the other cases (besides).
+// start and logs three more, M3-08.1's entries one, M3-08.1.1's writing them two. M2-270.3's `order`, drawn after it, puts an order
+// beside some of the other cases (besides).
 const ITEMS = [
+    "entry: write",
+    "entry: write",
     "list: order",
     "list: order",
     "list: history",
     "log: make",
     "log: read",
     "entry: read",
-    "entry: write",
-    "entry: write",
     "list: order",
     "item: undo",
     "item: anonymise",
@@ -1048,10 +1042,10 @@ export const cases = fc
         ),
         // The background: documents of the planned paths, each a variant; the template's replace it.
         background: fc.array(fc.tuple(fc.constantFrom(...DOCS), fc.nat()), { maxLength: 12 }),
-        item: fc.noBias(fc.nat(33)),
+        item: fc.noBias(fc.nat(31)),
         order: fc.noBias(fc.nat(15)),
     })
-    .map(({ item, ...c }) => ({ ...c, template: ITEMS[item - 17] ?? c.template }));
+    .map(({ item, ...c }) => ({ ...c, template: ITEMS[item - 15] ?? c.template }));
 type Drawn = typeof cases extends fc.Arbitrary<infer T> ? T : never;
 export type Case = Omit<Drawn, "order"> & { order?: number };
 const base = (template: string): Case => ({ template, n: 0, tweaks: [], background: [] });

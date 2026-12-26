@@ -73,10 +73,6 @@ service cloud.firestore {
       return /databases/$(database)/documents/lists/$(lid)/history/$(log);
     }
 
-    function entryDoc(lid, log, cid) {
-      return /databases/$(database)/documents/lists/$(lid)/history/$(log)/changes/$(cid);
-    }
-
     // A name (PLAN 3.1 field validation, P4): 1-50 code points, not blank. The first regex counts
     // them (`.` is one code point; (?s) lets it match a line break too). Not size(): on the emulator it
     // counts UTF-16 units, 100 for 50 non-BMP characters (option A, #15 comment 7083518706).
@@ -749,13 +745,12 @@ service cloud.firestore {
 
     // Write an entry with its change (M3-08.1.1, M3.md H7 to H9, H18): in one's own log that counts, now, on a
     // list with a history that is not deleting. Five calls: the log's document, the list, a member's two, the item
-    // after the batch; an Undo or Redo one more. Accepted: before, base and name are the writer's word, so a
+    // after the batch. An Undo or Redo is M3-08.1.2's. Accepted: before, base and name are the writer's word, so a
     // removal's entry also passes alone when the item is gone already.
     function createsEntry(lid, log, cid) {
       let entry = request.resource.data;
       return cid.matches('^[A-Za-z0-9]{20}$') && entry.at == request.time && validEntry(entry)
         && takesEntries(get(logDoc(lid, log)).data, get(listDoc(lid)).data)
-        && followsStep(lid, log, entry)
         && (entry.after == null ? !existsAfter(itemDoc(lid, entry.item))
           : leftAs(entry, getAfter(itemDoc(lid, entry.item)).data));
     }
@@ -764,7 +759,8 @@ service cloud.firestore {
     // before the last share or one's own return (H9), which the member's document tells, read in place of an
     // exists(). sharedWith as in inLiveHousehold.
     function takesEntries(log, list) {
-      return log.uid == request.auth.uid && 'historyFrom' in list && !deleting(list)
+      return log.uid == request.auth.uid && !deleting(list)
+        && 'historyFrom' in list
         && (list.createdBy == request.auth.uid
           || (list.sharedWith is string && log.since >= list.historyFrom
             && log.since >= get(memberDoc(list.sharedWith, request.auth.uid)).data.joinedAt
@@ -777,14 +773,12 @@ service cloud.firestore {
     // with the item: a tick made offline after an unseen rename would be refused. Makes no call.
     function validEntry(entry) {
       let edit = entry.before != null && entry.after != null;
-      return entry.keys().hasOnly(['item', 'before', 'after', 'at', 'base', 'name', 'undoes', 'redoes', 'step', 'mine'])
+      return entry.keys().hasOnly(['item', 'before', 'after', 'at', 'base', 'name', 'mine'])
         && entry.item is string && entry.item.size() <= 1500 && !entry.item.matches('(?s).*/.*')
         && (edit ? validFields(entry.before, false) && validFields(entry.after, false)
           : validFields(entry.before == null ? entry.after : entry.before, true))
         && (entry.base == null || entry.base is timestamp)
         && ('name' in entry) == (edit && !('name' in entry.after)) && validItemName(entry.get('name', '-'))
-        && (!('step' in entry)
-          || (entry.step in ['other', 'before'] && entry.keys().hasAny(['undoes', 'redoes'])))
         && (!('mine' in entry) || (entry.mine == true && entry.after == null));
     }
 
@@ -794,15 +788,6 @@ service cloud.firestore {
         && (!whole || (fields.keys().hasAll(['name', 'have']) && fields.createdAt is timestamp))
         && validItemName(fields.get('name', '-')) && fields.get('have', true) is bool
         && validYear(fields.get('releaseYear', 1900)) && validYear(fields.get('reReleaseYear', 1900));
-    }
-
-    // An Undo or Redo names the step before it of the same change, in the same log: the change itself, else its
-    // last Undo or Redo (H2). So when a step was refused, those after it are too, and overwrite nobody. A Redo
-    // thus never names a change.
-    function followsStep(lid, log, entry) {
-      return 'undoes' in entry ? !('redoes' in entry) && exists(entryDoc(lid, log, entry.undoes))
-        : !('redoes' in entry)
-          || get(entryDoc(lid, log, entry.redoes)).data.keys().hasAny(['undoes', 'redoes']);
     }
 
     // `item`, the item after the batch: changed in it (by the caller, as every item write has it), holding all of

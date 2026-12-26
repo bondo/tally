@@ -525,7 +525,7 @@ describe("writing an entry with its change", () => {
         (await c(ALICE).verified.doc(path).get()).data();
     const collection = (more: Fields = {}): Promise<void> =>
         seedLists({ historyFrom: at(3), kind: "COLLECTION", ...more });
-    // Each list has the item and LOGS, eve's and dan's too; each log an entry 1, a change, and 2, its Undo.
+    // Each list has the item and LOGS, eve's and dan's too.
     beforeEach(async () => {
         await collection();
         const logs = { ...LOGS };
@@ -533,11 +533,7 @@ describe("writing an entry with its change", () => {
         const docs: Record<string, Fields> = {};
         for (const lid of Object.keys(LISTS)) {
             docs[itemDoc(lid)] = { ...MILK, createdBy: ALICE, updatedAt: at(0), updatedBy: ALICE };
-            for (const [log, data] of Object.entries(logs)) {
-                docs[logDoc(lid, log)] = data;
-                docs[`${logDoc(lid, log)}/changes/${cid(1)}`] = { ...RENAME, at: at(5) };
-                docs[`${logDoc(lid, log)}/changes/${cid(2)}`] = { ...RENAME, undoes: cid(1) };
-            }
+            for (const [log, data] of Object.entries(logs)) docs[logDoc(lid, log)] = data;
         }
         await seed(docs);
     });
@@ -550,9 +546,6 @@ describe("writing an entry with its change", () => {
         ["a removal", REMOVED, {}],
         ["a removal of an item I had added", REMOVED, { mine: true }],
         ["a cleared year", CLEARED, { name: "Oat milk" }],
-        ["an Undo", RENAMED, { undoes: cid(1) }],
-        ["the second Undo of a conflict", RENAMED, { undoes: cid(2), step: "before" }],
-        ["a Redo", RENAMED, { redoes: cid(2), step: "other" }],
     ])("verified only: %s, by a member and by a list's creator", async (_, change, more) => {
         await h.verifiedOnly(c(BOB), write(BOB, change, more));
         await h.verifiedOnly(c(ALICE), write(ALICE, change, more, "private"));
@@ -563,6 +556,7 @@ describe("writing an entry with its change", () => {
     test.each<[string, Change, Fields]>([
         ["another time", RENAMED, { at: at(9) }],
         ["an unknown key, a move's", RENAMED, { move: true }],
+        ["undoes, until M3-08.1.2", RENAMED, { undoes: cid(1) }],
         ["a base that is no time", RENAMED, { base: "now" }],
         ["another key in before", RENAMED, { before: { name: "Milk", color: "red" } }],
         ["createdAt on a rename", RENAMED, WITH_CREATED],
@@ -597,15 +591,6 @@ describe("writing an entry with its change", () => {
         ["a name on a removal", REMOVED, { name: "Milk" }],
         ["mine on a rename", RENAMED, { mine: true }],
         ["a mine of false", REMOVED, { mine: false }],
-        ["a step without an Undo or Redo", RENAMED, { step: "other" }],
-        ["another step", RENAMED, { undoes: cid(1), step: "both" }],
-        ["both an Undo and a Redo", RENAMED, { undoes: cid(1), redoes: cid(2) }],
-        ["an Undo of null", RENAMED, { undoes: null }],
-        ["a Redo of null", RENAMED, { redoes: null }],
-        ["an Undo and a Redo of null", RENAMED, { undoes: cid(1), redoes: null }],
-        ["an Undo of an entry its log does not hold", RENAMED, { undoes: cid(3) }],
-        ["a Redo of an entry its log does not hold", RENAMED, { redoes: cid(3) }],
-        ["a Redo of a change, not of its Undo", RENAMED, { redoes: cid(1) }],
     ])("denied, with its change: %s", async (_, change, more) => {
         await assertFails(write(BOB, change, more)(c(BOB).verified));
         expect(await stored(itemDoc("shared"))).toMatchObject(MILK);
@@ -663,30 +648,6 @@ describe("writing an entry with its change", () => {
     });
 
     test("denied: by a tombstone member", () => onlyWhileLive(write(DAN, ALONE, {}, "toms")));
-
-    // Ruling 7978532697 on #1299: a step names the entry before it of the same change, so once one is refused, those
-    // after it are too, and nobody's later change is overwritten.
-    test("after a refused tick, Undo or Redo of mine, the next step is refused too", async () => {
-        const untick: Change = {
-            ...{ item: { have: false }, counts: [0, -1] },
-            entry: { before: { have: true }, after: { have: false }, name: "Milk" },
-        };
-        const step = (uid: string, change: Change, n: number, more: Fields = {}): Promise<void> =>
-            write(uid, change, more, "shared", uid, cid(n))(c(uid).verified);
-        await step(ALICE, TICKED, 3);
-        await assertFails(step(BOB, TICKED, 3)); // a second tick (#207)
-        await assertFails(step(BOB, untick, 4, { undoes: cid(3) }));
-        await step(BOB, untick, 5);
-        await step(ALICE, TICKED, 4);
-        await assertFails(step(BOB, TICKED, 6, { undoes: cid(5) }));
-        await assertFails(step(BOB, untick, 7, { redoes: cid(6) }));
-        await step(BOB, untick, 8);
-        await step(BOB, TICKED, 9, { undoes: cid(8) });
-        await step(ALICE, untick, 5);
-        await assertFails(step(BOB, untick, 10, { redoes: cid(9) }));
-        await assertFails(step(BOB, TICKED, 11, { undoes: cid(10) }));
-        expect(await stored(itemDoc("shared"))).toMatchObject({ have: false, updatedBy: ALICE });
-    });
 
     // Accepted limits: an older version writes no entries (H13); an entry alone, of an item that is gone, is the
     // writer's word, as before is.

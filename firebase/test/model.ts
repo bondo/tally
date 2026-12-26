@@ -344,12 +344,11 @@ function itemFields(v: Value | undefined, whole: boolean): boolean {
     return keys && known && name && have && YEARS.every((k) => !(k in d) || year(d[k]));
 }
 // Write an entry (M3-08.1.1, H7 to H9, H18), one line each: its id and keys; its types; name, only where neither
-// before nor after tells it; the step it names, in the same log, a Redo one that is itself an Undo or Redo; step and
-// mine; the caller's log that counts, on a list with a history; the item after the request, changed in it.
-const ENTRY = ["item", "before", "after", "at", "base", "name", "undoes", "redoes", "step", "mine"];
+// before nor after tells it; mine; the caller's log that counts, on a list with a history; the item, changed by it.
+const ENTRY = ["item", "before", "after", "at", "base", "name", "mine"];
 function writesEntry(x: At, lid: string, log: string, cid: string): boolean {
-    const [d, path] = [x.doc, `lists/${lid}/history/${log}`];
-    const { item, before, after, step, mine } = d;
+    const d = x.doc;
+    const { item, before, after, mine } = d;
     const edit = before !== null && after !== null;
     const next = after instanceof Fields ? after.of : {};
     const keys = /^[A-Za-z0-9]{20}$/.test(cid) && Object.keys(d).every((k) => ENTRY.includes(k));
@@ -359,13 +358,8 @@ function writesEntry(x: At, lid: string, log: string, cid: string): boolean {
     const types = id && fields && d.at === NOW && (d.base === null || time(d.base));
     const nameless = edit && !("name" in next);
     const named = nameless ? validName(d.name, 200) : !("name" in d);
-    const backs = ["undoes", "redoes"].filter((k) => k in d);
-    const prior = x.before.get(`${path}/changes/${String(d[backs[0] ?? ""])}`);
-    const back = !!prior && ("undoes" in d || "undoes" in prior || "redoes" in prior);
-    const steps = backs.length === 0 ? !("step" in d) : backs.length === 1 && back;
-    const half = !("step" in d) || step === "other" || step === "before";
-    const marks = half && (!("mine" in d) || (mine === true && after === null));
-    const [list, own] = [x.before.get(`lists/${lid}`), x.before.get(path)];
+    const marks = !("mine" in d) || (mine === true && after === null);
+    const [list, own] = ["", `/history/${log}`].map((p) => x.before.get(`lists/${lid}${p}`));
     const since = (v?: Value): boolean =>
         v instanceof Date && own?.since instanceof Date && own.since.getTime() >= v.getTime();
     const home = member(String(list?.sharedWith), x.uid);
@@ -377,7 +371,7 @@ function writesEntry(x: At, lid: string, log: string, cid: string): boolean {
     const gone = before instanceof Fields ? Object.keys(before.of).filter((k) => !(k in next)) : [];
     const changed = left?.updatedAt === NOW && same;
     const holds = after === null ? !left : changed && !gone.some((k) => k in left);
-    return x.signedIn && keys && types && named && steps && marks && open && mineOrLate && holds;
+    return x.signedIn && keys && types && named && marks && open && mineOrLate && holds;
 }
 // A count as the rules add it: anything but a number (a missing field, the request time) fails.
 const num = (v: Value | undefined): number => (typeof v === "number" ? v : NaN);
