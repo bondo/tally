@@ -254,5 +254,13 @@ internal fun counted(
             haveCount = open.list.haveCount + has - had,
             updatedAt = now,
         )
-    return open.copy(list = list, items = items, unconfirmed = open.unconfirmed.filter { it != id }.toSet())
+    return open.copy(
+        list = list,
+        items = items,
+        unconfirmed =
+            open.unconfirmed
+                .filter {
+                    after != null || it != id
+                }.toSet(),
+    )
 }

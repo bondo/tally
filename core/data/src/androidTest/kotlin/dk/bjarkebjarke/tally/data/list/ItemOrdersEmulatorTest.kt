@@ -207,6 +207,29 @@ class ItemOrdersEmulatorTest {
         }
 
     @Test
+    fun an_unsent_write_of_the_order_document_counts_as_unsent() =
+        onAnnsList {
+            start()
+            openList()
+            openOrder()
+            untilSorted("c", "b", "a")
+            sent()
+            on.session
+                .firestore()
+                .disableNetwork()
+                .await()
+
+            ownHand.update("placed.${ids.first()}", "1") // not awaited: offline, it stays unsent
+
+            withTimeout(WAIT_MS) { on.session.updates().first { it } }
+            on.session
+                .firestore()
+                .enableNetwork()
+                .await()
+            withTimeout(WAIT_MS) { on.session.updates().first { !it } }
+        }
+
+    @Test
     fun a_list_read_only_for_this_app_is_still_read_in_my_order() =
         onAnnsList {
             start()

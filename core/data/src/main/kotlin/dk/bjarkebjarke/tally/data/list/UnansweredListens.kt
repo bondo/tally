@@ -79,7 +79,7 @@ internal class UnansweredListens(
         private var left = false
 
         /**
-         * The list's other listener was denied, or its household lost, so a denial of this one may be on its way: no
+         * Another listener of the list was denied, or its household lost, so a denial of this one may be on its way: no
          * snapshot answers it.
          */
         private var suspect = false
