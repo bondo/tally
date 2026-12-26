@@ -43,8 +43,8 @@ def say(text, stream=None):
 # Runs the runner and raises a signal on a thread other than the main one, once the main thread waits for a command: the signal's
 # flag is set and the main thread's wait is not interrupted, as when the signal lands just before that wait begins.
 SIGNAL_BESIDE_THE_WAIT = """import os, signal, sys, threading, time
-here, first, number, sent = sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.argv[4]
-sys.path.insert(0, here)
+runner, first, number, sent = sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.argv[4]
+sys.path.insert(0, os.path.dirname(runner))
 import run_parallel
 
 def main_waits_for_a_command():
@@ -342,7 +342,7 @@ class SignalTheWaitMisses(Fixture):
                 first = self.command("first", "open(os.path.join(D, 'pid'), 'w').write(str(os.getpid())); mark('first'); time.sleep(20)\n")
                 second = self.command("second", "mark('second')\n")
                 sent = os.path.join(self.dir, "sent")
-                argv = [sys.executable, "-I", "-c", SIGNAL_BESIDE_THE_WAIT, HERE, os.path.join(self.dir, "first"), str(int(sig)), sent]
+                argv = [sys.executable, "-I", "-c", SIGNAL_BESIDE_THE_WAIT, RUNNER, os.path.join(self.dir, "first"), str(int(sig)), sent]
                 r = subprocess.run(argv, input=f"{first}\n{second}\n", capture_output=True, text=True, cwd=self.dir, timeout=60)
                 ended = time.time()
                 out = r.stdout + r.stderr
