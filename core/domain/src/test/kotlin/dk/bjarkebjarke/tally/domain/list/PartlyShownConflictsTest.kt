@@ -39,7 +39,7 @@ private fun World.play(history: String): World {
 }
 
 /** After [history], Undo all shows [shown], the last one being the end, and Redo all ends on [mine]. */
-private data class Case(
+private data class TapCase(
     val name: String,
     val history: String,
     val shown: String,
@@ -56,126 +56,126 @@ private const val EARLY = "Anna Milk>Oat; 1 Milk>Mine/1980; 1 Mine/1980>Milk U3"
 class PartlyShownConflictsTest :
     FunSpec({
         listOf(
-            Case("H5: an Undo wrote an older name", "$OLDER; 2 Mine>Oat U4 Other", "Soy/1980, Milk"),
-            Case("H5: the same after an early one", "$OLDER; 1 Mine/1980>Milk U4; 2 Mine>Oat U4 Other", "Soy, Milk"),
-            Case("H5: an Undo wrote only her name, on two phones", "$PART; 2 Mine>Oat U4 Other", "Oat/1979, Milk"),
-            Case(
+            TapCase("H5: an Undo wrote an older name", "$OLDER; 2 Mine>Oat U4 Other", "Soy/1980, Milk"),
+            TapCase("H5: the same after an early one", "$OLDER; 1 Mine/1980>Milk U4; 2 Mine>Oat U4 Other", "Soy, Milk"),
+            TapCase("H5: an Undo wrote only her name, on two phones", "$PART; 2 Mine>Oat U4 Other", "Oat/1979, Milk"),
+            TapCase(
                 "H5: both steps were undone, knowing only her name",
                 "$PART; 2 Oat/1980>Milk U4 Before",
                 "Milk/1979, Milk",
             ),
-            Case(
+            TapCase(
                 "H2: her name and year were shown in two Undos, and two phones redo at once",
                 TWICE,
                 "Oat/1979, Milk",
             ),
-            Case(
+            TapCase(
                 "H5: two edits of mine before I saw her two",
                 "Anna Milk>Oat/1979; 1 Milk>A/1980; Anna A>Soy; 1 A>Mine",
                 "Soy/1980, A/1980, A/1979, A",
             ),
-            Case(
+            TapCase(
                 "H4: an early Undo and Redo, her name was shown, and she renames it again",
                 "$EARLY; 1 Milk>Mine/1980 R3; 5 Mine>Oat U3 Other; Anna Oat>Soy",
                 "Soy",
                 "Soy/1980",
             ),
             // That her second name is shown first is for M3-11.1.3.
-            Case("H4: she writes again before an early Redo", "$EARLY; Anna Milk>Soy; 1 Milk>Mine/1980 R3", "Milk"),
-            Case(
+            TapCase("H4: she writes again before an early Redo", "$EARLY; Anna Milk>Soy; 1 Milk>Mine/1980 R3", "Milk"),
+            TapCase(
                 "H5: a phone redoes my name after the other one has undone both steps",
                 "Anna Milk>Soy; 1 Milk>Mine/1980; 3 Mine>Soy U3 Other; 4 Soy/1980>Milk U3 Before; 4 Soy>Mine R3 Other",
                 "Soy, Milk",
             ),
-            Case(
+            TapCase(
                 "H5: a phone undoes and redoes my name after the other one has redone the year",
                 "Anna Milk>Milk/1979; 1 Milk>Mine/1980; 3 Mine/1980>Mine/1979 U3 Other; " +
                     "4 Mine/1979>Mine/1980 R3 Other; 4 Mine/1979>Milk U3 Before; 4 Milk>Mine/1979 R3 Before",
                 "Milk",
             ),
             // That Mine stays, though my other phone has undone it, is for M3-11.1.3.
-            Case(
+            TapCase(
                 "H5: an early Undo of my other phone's name lands on mine: Redo goes back over it",
                 "Anna Milk>Oat; 2 Oat>Mine; 1 Milk>B; 3 Mine>Oat U3",
                 "Mine",
                 "Mine",
             ),
-            Case(
+            TapCase(
                 "H5: my other phone edits it too, then her year is shown",
                 "Anna Milk>Milk/1985; 1 Milk>A/1980; 3 A>Mine; 3 A/1980>A/1985 U3 Other",
                 "A/1985, Milk",
             ),
-            Case(
+            TapCase(
                 "H5: a Redo of the whole edit writes over what was shown: that is shown again",
                 "Anna Milk>Soy; 2 Soy>A; 2 Soy>Mine; 2 Mine>Soy U4; 3 A>Soy U3; 3 Soy>A R3; 5 Soy>A U4 Other",
                 "Soy",
                 "Mine",
             ),
-            Case(
+            TapCase(
                 "H4: both steps were dropped, then Redo puts my year on again: the next Undo takes that off",
                 "Anna Milk>Oat; 1 Milk>Mine/1980; 3 Mine>Oat U3 Other; 4 Oat/1980>Milk U3 Before; " +
                     "Anna Milk>Soy; 4 Oat>Mine R3 Other",
                 "Mine, Mine",
             ),
-            Case(
+            TapCase(
                 "H1: I rename it after both steps were undone, then my other phone's Redo of one lands: Redo stays off",
                 "Anna Milk>Oat; 1 Milk>Mine; 3 Mine>Oat U3 Other; 4 Oat>Milk U3 Before; 5 Milk>Rye; " +
                     "5 Milk>Oat R3 Before",
                 "Milk, Milk",
                 "Oat",
             ),
-            Case(
+            TapCase(
                 "H5: my other phone's name was shown, then my early Undo and Redo land: mine can be undone",
                 "1 Milk>Rye; 1 Milk>Mine; 3 Mine>Rye U3 Other; 3 Mine>Milk U3; 3 Milk>Mine R3",
                 "Rye, Milk",
                 "Mine",
             ),
-            Case(
+            TapCase(
                 "H5: both steps were undone, knowing an older name, and one redone: her last name comes first",
                 "$OLDER; 2 Mine>Oat U4 Other; 2 Oat/1980>Milk U4 Before; 2 Milk>Oat/1980 R4 Before",
                 "Soy/1980, Milk",
             ),
-            Case(
+            TapCase(
                 "H2: the same Redo from my other phone lands after my next change: that one is undone first",
                 "Anna Milk>Oat; 1 Milk>Mine; 3 Mine>Oat U3 Other; 4 Oat>Mine R3 Other; 5 Mine>Mine/1980; " +
                     "4 Oat>Mine R3 Other",
                 "Mine, Oat, Milk",
             ),
-            Case(
+            TapCase(
                 "H5: my other phone redoes the lower step after I had redone all: Redo still brings mine",
                 "Anna Milk>Oat; 1 Milk>Mine/1980; 3 Mine>Oat U3 Other; 4 Oat/1980>Milk U3 Before; " +
                     "5 Milk>Oat/1980 R3 Before; 6 Oat>Mine R3 Other; 5 Mine>Oat R3 Before",
                 "Milk",
             ),
-            Case(
+            TapCase(
                 "H5: offline I undo and redo the other version: the next Undo shows it again",
                 "Anna Milk>Oat; 1 Milk>Mine/1980; 3 Mine>Oat U3 Other; 3 Oat>Mine R3 Other",
                 "Oat/1980, Milk",
             ),
-            Case(
+            TapCase(
                 "H5: her name was shown, then my other phone undoes and redoes the whole edit: it is shown again",
                 "Anna Milk>Oat; 1 Milk>Mine/1980; 3 Mine>Oat U3 Other; 3 Mine/1980>Milk U3; 5 Milk>Mine/1980 R3",
                 "Oat/1980, Milk",
             ),
-            Case(
+            TapCase(
                 "H5: my other phone undoes the year without having seen my Redo: my name can still be undone",
                 "Anna Milk>Milk/1979; 1 Milk>Mine/1980; 1 Mine/1980>Milk U3; 4 Milk>Milk/1979 U3 Other; " +
                     "4 Milk>Mine/1980 R3; 5 Milk/1979>Milk U3 Before",
                 "Milk",
             ),
-            Case(
+            TapCase(
                 "H4: she renames it away and back after an Undo showed her name: a Redo of my year leaves it hers",
                 "$EARLY; 4 Milk>Oat U3 Other; Anna Oat>Soy; Anna Soy>Oat",
                 "Oat",
                 "Oat/1980",
             ),
-            Case(
+            TapCase(
                 "H4: she writes her name again before my Undo to it lands: it stays hers",
                 "$EARLY; Anna Milk>Oat; 4 Milk>Oat U3 Other",
                 "Oat",
                 "Oat/1980",
             ),
-            Case(
+            TapCase(
                 "H5: offline both my phones change it and undo that: Redo all brings my newest each time",
                 "Anna Milk>Oat/1979; 1 Milk>Rye; 1 Milk>Mine/1980; 1 Mine/1980>Milk U4; 1 Rye>Milk U3",
                 "Rye/1979, Rye, Oat, Milk",
