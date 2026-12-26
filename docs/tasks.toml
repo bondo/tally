@@ -11232,6 +11232,18 @@ risk_class = "C"
 depends_on = ["M2-217"]
 notes = "Found in M2-217. test_google_services_release_gate.py also asserts on the release and benchmark merged manifests (cleartext, network security config, debuggable), but ci_scope.py still skips the AndroidManifest.xml of module source sets that a release or benchmark build merges: app/src/main, app/src/release and library modules such as core/data/src/main (app/src/benchmark already runs). Also app/src/release files that are not Kotlin or Java. Test first in scripts/test_ci_scope.py"
 
+[[task]]
+id = "M2-307"
+title = "Tooling: a hand-started workflow that repeats a pair of emulator tests"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-302"]
+issue = 1567
+notes = "To catch a flake that shows about once in 1,000 launches: repeat-tests.yml (workflow_dispatch only, no secrets) loops two tests on four emulators and keeps the logcat of the first failure. M2-302.1 fixes #1567 from what it shows. Also for #1258, #1279 and #1466. Tooling env"
+
 # slot 8
 
 [[task]]
