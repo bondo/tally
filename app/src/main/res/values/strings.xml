@@ -196,6 +196,8 @@
     <string name="household_invite_failed">The invite could not be made. Try again.</string>
     <!-- Error on the Household screen; %1$s is a clock time. -->
     <string name="household_invite_limit">The invite limit for this household is reached. You can invite again at <xliff:g id="time" example="14:30">%1$s</xliff:g>.</string>
+    <!-- The same when that time is on the next day. -->
+    <string name="household_invite_limit_tomorrow">The invite limit for this household is reached. You can invite again tomorrow at <xliff:g id="time" example="14:30">%1$s</xliff:g>.</string>
     <string name="household_invite_limit_unknown">The invite limit for this household is reached. Try again later.</string>
     <string name="household_revoke_failed">The invite could not be revoked. Try again.</string>
     <!-- Under the household name on the Household screen. -->
@@ -217,6 +219,16 @@
     </plurals>
     <!-- Button on an open invite that makes its link stop working. -->
     <string name="household_revoke">Revoke</string>
+    <!-- Read by TalkBack on the Revoke button of the only open invite, with the days until its link expires. -->
+    <plurals name="household_revoke_description">
+        <item quantity="one">Revoke invite link, expires in <xliff:g id="days_left" example="1">%d</xliff:g> day</item>
+        <item quantity="other">Revoke invite link, expires in <xliff:g id="days_left" example="5">%d</xliff:g> days</item>
+    </plurals>
+    <!-- The same when several invites are open: the invite's number in the list and how many there are. -->
+    <plurals name="household_revoke_description_numbered">
+        <item quantity="one">Revoke invite link <xliff:g id="number" example="1">%2$d</xliff:g> of <xliff:g id="count" example="2">%3$d</xliff:g>, expires in <xliff:g id="days_left" example="1">%1$d</xliff:g> day</item>
+        <item quantity="other">Revoke invite link <xliff:g id="number" example="1">%2$d</xliff:g> of <xliff:g id="count" example="2">%3$d</xliff:g>, expires in <xliff:g id="days_left" example="5">%1$d</xliff:g> days</item>
+    </plurals>
     <!-- Button that makes an invite link, and the title of the phone's share sheet. -->
     <string name="household_invite">Invite someone</string>
     <!-- The message sent to the invited person; %1$s is the invite link. -->

@@ -5,14 +5,19 @@ import android.text.format.DateFormat
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -31,13 +36,22 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.time.LocalDate
+import java.time.ZoneId
 import java.util.Date
 
-private const val LIMIT_END = 1_800_000_000_000L
+private const val SNACKBAR_GONE_MS = 30_000L
+
+/** The last minute of today and the first of tomorrow: the message of the second says so. */
+private val TOMORROW = LocalDate.now().plusDays(1).atStartOfDay(ZoneId.systemDefault())
+private val LIMIT_END = TOMORROW.minusMinutes(1).toInstant().toEpochMilli()
+private val LIMIT_END_TOMORROW = TOMORROW.toInstant().toEpochMilli()
 
 // trace: M1-19.2 HH-01.2 HH-01.3 HH-02.3 HH-04.1 HH-06.3 LANG-01.1
 
 // trace: M1-48.2 AUTH-12.5
+
+// trace: M2-312 HH-02.3
 
 /** M1-19.2 and M1-19.4 (HH-01, HH-02, HH-04, wireframes 14 and 15): the household screen in English and Danish. */
 @RunWith(RobolectricTestRunner::class)
@@ -60,7 +74,7 @@ class HouseholdScreenTest {
                     HouseholdActions({}, { names += it }, { created++ }, { invited++ }, {
                         revoked +=
                             it
-                    }, { shared += it }, { retried++ }, NoOpManageActions),
+                    }, { shared += it }, { retried++ }, NoOpManageActions, {}),
                 )
             }
         }
@@ -107,6 +121,16 @@ class HouseholdScreenTest {
     fun aTooLongNameShowsItsError() {
         show(HouseholdUiState(loaded = true, nameError = NameError.TooLong))
         compose.onNodeWithText("Use at most 50 characters").assertExists()
+    }
+
+    /** M2-312 (A-06): TalkBack reads the field's error, not Material's general "Invalid input". */
+    @Test
+    @Config(qualifiers = "da")
+    fun theNameFieldsErrorForTalkBackIsTheShownText() {
+        show(HouseholdUiState(loaded = true, nameError = NameError.TooLong))
+        compose
+            .onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.Error))
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Error, "Brug højst 50 tegn"))
     }
 
     @Test
@@ -206,6 +230,32 @@ class HouseholdScreenTest {
         compose.onNodeWithText("Prøv igen", substring = true).assertDoesNotExist()
     }
 
+    /** M2-312 (A-08): the window runs 24 hours, so its end can be a time of day that has already passed today. */
+    @Test
+    @Config(qualifiers = "en")
+    fun theEnglishInviteLimitMessageSaysTomorrowWhenTheWindowEndsThen() {
+        show(limitReached(LIMIT_END_TOMORROW))
+        compose
+            .onNodeWithText(
+                "The invite limit for this household is reached. " +
+                    "You can invite again tomorrow at ${timeOf(LIMIT_END_TOMORROW)}.",
+            ).assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "da")
+    fun theDanishInviteLimitMessageSaysTomorrowWhenTheWindowEndsThen() {
+        show(limitReached(LIMIT_END_TOMORROW))
+        compose
+            .onNodeWithText(
+                "Husstandens grænse for invitationer er nået. " +
+                    "Du kan invitere igen i morgen kl. ${timeOf(LIMIT_END_TOMORROW)}.",
+            ).assertExists()
+    }
+
+    private fun limitReached(resetsAt: Long) =
+        live.copy(message = HouseholdMessage.InviteLimitReached, inviteLimitResetsAt = resetsAt)
+
     private fun timeOf(ms: Long): String =
         DateFormat.getTimeFormat(ApplicationProvider.getApplicationContext<Application>()).format(Date(ms))
 
@@ -277,6 +327,34 @@ class HouseholdScreenTest {
         revoked shouldBe listOf("c1")
     }
 
+    /** M2-312 (A-07): two invites of the same day are told apart by their place, and each button ends its own. */
+    @Test
+    @Config(qualifiers = "en")
+    fun eachRevokeButtonSaysWhichInviteItEnds() {
+        show(live.copy(invites = listOf(InviteRow("c1", 6), InviteRow("c2", 6))))
+        compose
+            .onNodeWithContentDescription("Revoke invite link 2 of 2, expires in 6 days")
+            .performScrollTo()
+            .performClick()
+        compose.onNodeWithContentDescription("Revoke invite link 1 of 2, expires in 6 days").assertExists()
+        revoked shouldBe listOf("c2")
+    }
+
+    @Test
+    @Config(qualifiers = "da")
+    fun theDanishRevokeButtonOfTheOnlyInviteHasNoNumber() {
+        show(live.copy(invites = listOf(InviteRow("c1", 1))))
+        compose.onNodeWithContentDescription("Tilbagekald invitationslink, udløber om 1 dag").assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "da")
+    fun theDanishRevokeButtonsOfTwoInvitesAreNumbered() {
+        show(live.copy(invites = listOf(InviteRow("c1", 3), InviteRow("c2", 1))))
+        compose.onNodeWithContentDescription("Tilbagekald invitationslink 1 af 2, udløber om 3 dage").assertExists()
+        compose.onNodeWithContentDescription("Tilbagekald invitationslink 2 af 2, udløber om 1 dag").assertExists()
+    }
+
     @Test
     fun aNewInviteCodeIsHandedToTheShareSheetOnce() {
         show(live.copy(shareCode = "c9"))
@@ -295,6 +373,38 @@ class HouseholdScreenTest {
     fun aMessageShowsUnderTheMembers() {
         show(live.copy(message = HouseholdMessage.NeedsConnection))
         compose.onNodeWithText("This needs a connection").assertExists()
+    }
+
+    /** M2-312 (A-02): with a household of four the end of the page is off screen; the error must still be seen. */
+    @Test
+    @Config(qualifiers = "en-w360dp-h640dp-xhdpi")
+    fun anErrorOfAFullHouseholdIsOnTheScreenWithoutScrolling() {
+        val others = listOf(HouseholdMember("mikkel", "Mikkel"), HouseholdMember("bo", "Bo"))
+        show(
+            live.copy(
+                members = live.members + others,
+                invites = listOf(InviteRow("c1", 6), InviteRow("c2", 1)),
+                message = HouseholdMessage.RevokeFailed,
+            ),
+        )
+        compose.onNodeWithText("The invite could not be revoked. Try again.").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun aHouseholdMessageIsReportedShownWhenItsSnackbarIsGoneAndTheCreateFormsStays() {
+        var shown = 0
+        var state by mutableStateOf(HouseholdUiState(loaded = true, message = HouseholdMessage.CreateFailed))
+        compose.setContent {
+            TallyTheme(false) { HouseholdScreen(state, noOpHouseholdActions().copy(onMessageShown = { shown++ })) }
+        }
+        compose.mainClock.advanceTimeBy(SNACKBAR_GONE_MS)
+        shown shouldBe 0
+        state = live.copy(message = HouseholdMessage.ManageFailed)
+        compose.waitForIdle()
+        shown shouldBe 0
+        compose.mainClock.advanceTimeBy(SNACKBAR_GONE_MS)
+        shown shouldBe 1
     }
 
     @Test
@@ -328,7 +438,7 @@ class HouseholdScreenTest {
             TallyTheme(false) {
                 HouseholdScreen(
                     live,
-                    HouseholdActions({}, {}, {}, {}, {}, {}, {}, ManageActions({ asked += it }, {}, {})),
+                    HouseholdActions({}, {}, {}, {}, {}, {}, {}, ManageActions({ asked += it }, {}, {}), {}),
                 )
             }
         }
@@ -368,7 +478,7 @@ class HouseholdScreenTest {
             TallyTheme(false) {
                 HouseholdScreen(
                     state,
-                    HouseholdActions({}, {}, {}, {}, {}, {}, {}, ManageActions({}, { confirmed++ }, { cancelled++ })),
+                    noOpHouseholdActions().copy(manage = ManageActions({}, { confirmed++ }, { cancelled++ })),
                 )
             }
         }
@@ -399,7 +509,7 @@ class HouseholdScreenTest {
             TallyTheme(false) {
                 HouseholdScreen(
                     live,
-                    HouseholdActions({}, {}, {}, {}, {}, {}, {}, ManageActions({ asked = it }, {}, {})),
+                    HouseholdActions({}, {}, {}, {}, {}, {}, {}, ManageActions({ asked = it }, {}, {}), {}),
                 )
             }
         }
@@ -416,7 +526,7 @@ class HouseholdScreenTest {
             TallyTheme(false) {
                 HouseholdScreen(
                     live.copy(myUid = "anna"),
-                    HouseholdActions({}, {}, {}, {}, {}, {}, {}, ManageActions({ asked = it }, {}, {})),
+                    HouseholdActions({}, {}, {}, {}, {}, {}, {}, ManageActions({ asked = it }, {}, {}), {}),
                 )
             }
         }

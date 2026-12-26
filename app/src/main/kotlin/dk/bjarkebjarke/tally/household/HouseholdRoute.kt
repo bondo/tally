@@ -41,10 +41,11 @@ fun HouseholdRoute(
             viewModel::revoke,
             { code ->
                 shareInvite(context, code)
-                viewModel.shared()
+                viewModel.used(OneOff.ShareCode)
             },
             viewModel::retryInvites,
             ManageActions(viewModel::ask, viewModel::confirm) { viewModel.ask(null) },
+            { viewModel.used(OneOff.Message) },
         ),
         modifier,
     )
