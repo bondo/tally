@@ -24,6 +24,7 @@ import dk.bjarkebjarke.tally.domain.list.Items
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.OpenList
+import dk.bjarkebjarke.tally.domain.list.RefusedStep
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.itemsheet.ItemSheetViewModel
 import dk.bjarkebjarke.tally.testing.FakeCurrentMembership
@@ -34,6 +35,7 @@ import dk.bjarkebjarke.tally.testing.FakePinnedLists
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
@@ -74,7 +76,8 @@ class UndoRedoScreenTest {
 
     private val items = FakeItems("sam")
     private val me = FakeCurrentMembership().apply { user = CurrentUser("sam", "h1") }
-    private val work = OpenListWork(pins = FakePinnedLists())
+    private val restartLoss = MutableSharedFlow<Unit>(replay = 1)
+    private val work = OpenListWork(pins = FakePinnedLists(), lost = restartLoss)
 
     /** Holds an Undo back until a test completes it; completed for every other test. */
     private var gate = CompletableDeferred(Unit)
@@ -257,6 +260,36 @@ class UndoRedoScreenTest {
         compose.waitForIdle()
         tap("Undo")
         says("Not undone: someone else changed “Milk”")
+    }
+
+    @Test
+    fun aStepDoesNotCoverTheMessageOfChangesLostOverARestart() {
+        show()
+        tick()
+        restartLoss.tryEmit(Unit)
+        compose.waitForIdle()
+        model.notice.value shouldBe OpenListNotice.ChangesLost
+        tap("Undo")
+        model.notice.value shouldBe OpenListNotice.ChangesLost
+        redo().assertIsEnabled() // the step was taken, and is not said
+    }
+
+    @Test
+    fun theMessageOfARefusedStepReplacesTheStepsAndNoTapReplacesIt() {
+        show()
+        tick()
+        tap("Undo")
+        val refused = RefusedStep("Milk", redo = false)
+        items.denials.tryEmit(ItemDenial("l1", "1", DeniedWrite.Stale, step = refused))
+        compose.waitForIdle()
+        says("Not undone: someone else changed “Milk”")
+        gate = CompletableDeferred() // a tap that waits for the check of a refused change
+        tap("Redo")
+        model.notice.value shouldBe OpenListNotice.NotStepped(refused)
+        tap("Undo")
+        gate.complete(Unit)
+        compose.waitForIdle()
+        model.notice.value shouldBe OpenListNotice.NotStepped(refused)
     }
 
     @Test
