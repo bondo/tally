@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 511/573 (89%) | 62 |
+| M2 | Inventory lists | 512/573 (89%) | 61 |
 | M3 | Undo, redo and a log of changes | 43/81 (53%) | 38 |
 | M4 | Packing lists and trips | 6/29 (20%) | 23 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 511/573 done (89%), 62 open.
+**Progress:** 512/573 done (89%), 61 open.
 
 ### Tasks
 
@@ -985,7 +985,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-217.1 | Tooling&#58; CI runs the release-gate self-test on a change of a manifest that release or benchmark … | done | M2-217 | implementer |  |
 | M2-307 | Tooling&#58; a hand-started workflow that repeats a pair of emulator tests | done | M2-302 | implementer |  |
 | M2-328 | With Missing or Have on, a ticked row stays in its place until 2 seconds after the last tap | blocked | M2-326, M3-05.2, M2-324 | implementer |  |
-| M2-378 | A refused invite checks whether the app is too old | in progress | none | implementer | [#1692](https://github.com/bondo/tally/issues/1692) |
+| M2-378 | A refused invite checks whether the app is too old | done | none | implementer |  |
 | M2-368 | Create account with the right password of my own account signs me in, and an email that never… | blocked | M2-367 | implementer |  |
 | M2-338 | What is typed while an item is being added is kept | done | none | implementer |  |
 | M2-348 | Rules tests&#58; a tick or a choice of order that also sets schemaVersion is denied | done | M2-270.3 | implementer |  |
@@ -1132,23 +1132,22 @@ flowchart LR
     n48["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
     n49["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
     n50["M2-328 With Missing or Have on, a ticked ro… (blocked)"]:::blocked
-    n51["M2-378 A refused invite checks whether the ap… (in progress)"]:::progress
-    n52["M2-368 Create account with the right passwor… (blocked)"]:::blocked
-    n53["M2-128.4.2.2.5 Data: an item added to a refused new … (ready)"]:::ready
-    n54["M2-128.4.2.2.6 Data: an untick of an item whose tick… (blocked)"]:::blocked
-    n55["M2-128.4.2.2.2 Data: the items of a refused new list… (blocked)"]:::blocked
-    n56["M2-128.4.2.2.3 Data: a refused new list can be renam… (blocked)"]:::blocked
-    n57["M2-329 An item added while the filter hides … (blocked)"]:::blocked
-    n58["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
-    n59["M2-199.3.2 UI: the Archived screen, opened by the … (in progress)"]:::progress
-    n60["M2-199.3.3 UI: Archive and Bring back in the list'… (blocked)"]:::blocked
-    n61["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
-    n62["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n63["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
-    n64["M3-05.2 UI, step 1: Undo and Redo on the open l… (in progress)"]:::ext
-    n65["MO-O36 Approve the privacy text on refused cha… (owner to-do)"]:::ext
+    n51["M2-368 Create account with the right passwor… (blocked)"]:::blocked
+    n52["M2-128.4.2.2.5 Data: an item added to a refused new … (ready)"]:::ready
+    n53["M2-128.4.2.2.6 Data: an untick of an item whose tick… (blocked)"]:::blocked
+    n54["M2-128.4.2.2.2 Data: the items of a refused new list… (blocked)"]:::blocked
+    n55["M2-128.4.2.2.3 Data: a refused new list can be renam… (blocked)"]:::blocked
+    n56["M2-329 An item added while the filter hides … (blocked)"]:::blocked
+    n57["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
+    n58["M2-199.3.2 UI: the Archived screen, opened by the … (in progress)"]:::progress
+    n59["M2-199.3.3 UI: Archive and Bring back in the list'… (blocked)"]:::blocked
+    n60["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
+    n61["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n62["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n63["M3-05.2 UI, step 1: Undo and Redo on the open l… (in progress)"]:::ext
+    n64["MO-O36 Approve the privacy text on refused cha… (owner to-do)"]:::ext
+    n61 --> n1
     n62 --> n1
-    n63 --> n1
     n3 --> n2
     n2 --> n4
     n4 --> n5
@@ -1206,7 +1205,6 @@ flowchart LR
     n57 --> n6
     n58 --> n6
     n59 --> n6
-    n60 --> n6
     n43 --> n7
     n10 --> n7
     n10 --> n11
@@ -1214,7 +1212,7 @@ flowchart LR
     n10 --> n13
     n11 --> n14
     n13 --> n14
-    n64 --> n14
+    n63 --> n14
     n12 --> n15
     n14 --> n15
     n15 --> n16
@@ -1225,38 +1223,37 @@ flowchart LR
     n31 --> n27
     n41 --> n28
     n46 --> n28
-    n52 --> n28
+    n51 --> n28
     n29 --> n30
     n32 --> n31
-    n65 --> n31
+    n64 --> n31
     n31 --> n33
     n27 --> n33
     n41 --> n34
-    n64 --> n35
+    n63 --> n35
     n19 --> n35
     n26 --> n36
-    n64 --> n36
+    n63 --> n36
     n10 --> n37
     n41 --> n38
     n22 --> n38
     n43 --> n39
     n10 --> n39
     n41 --> n42
-    n51 --> n42
     n40 --> n45
-    n64 --> n47
+    n63 --> n47
     n48 --> n49
     n43 --> n50
-    n64 --> n50
-    n46 --> n52
+    n63 --> n50
+    n46 --> n51
+    n52 --> n53
     n53 --> n54
-    n54 --> n55
-    n53 --> n56
-    n43 --> n57
-    n50 --> n57
-    n59 --> n58
-    n60 --> n58
-    n59 --> n60
+    n52 --> n55
+    n43 --> n56
+    n50 --> n56
+    n58 --> n57
+    n59 --> n57
+    n58 --> n59
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1829,7 +1826,7 @@ flowchart LR
 | Milestone | Traced | Charter-only | Untraced | Name |
 |---|---|---|---|---|
 | M1 | 73 | 6 | 0 | Accounts and households |
-| M2 | 105 | 1 | 30 | Inventory lists |
+| M2 | 106 | 1 | 29 | Inventory lists |
 | M3 | 27 | 0 | 10 | Undo, redo and a log of changes |
 | M4 | 2 | 0 | 19 | Packing lists and trips |
 
@@ -1838,7 +1835,7 @@ flowchart LR
 | Class | Covered | Not covered |
 |---|---|---|
 | Class A | 116 | 31 |
-| Class B | 92 | 15 |
+| Class B | 93 | 15 |
 | Class C | 92 | 124 |
 
 Apart, in no slice: 474 done rows without a class, 14 docs-only rows.
@@ -1879,7 +1876,6 @@ Apart, in no slice: 474 done rows without a class, 14 docs-only rows.
 - **PR to merge** [#1668](https://github.com/bondo/tally/issues/1668): M2-270.5&#58; Data&#58; a list's sort, its order's parser and unconfirmed adds
 - **PR to merge** [#1681](https://github.com/bondo/tally/issues/1681): M2-367&#58; The sign-in forms stay as they are until the app leaves them
 - **PR to merge** [#1687](https://github.com/bondo/tally/issues/1687): M2-340&#58; fetching the lists for an export can be cancelled
-- **PR to merge** [#1692](https://github.com/bondo/tally/issues/1692): M2-378&#58; a refused invite checks whether the app is too old
 - **PR to merge** [#1693](https://github.com/bondo/tally/issues/1693): M2-321.1&#58; an Undo waits while a refused tick or edit is held
 - **PR to merge** [#1697](https://github.com/bondo/tally/issues/1697): M2-346&#58; handing over a household may also empty createdBy (rules)
 - **PR to merge** [#1698](https://github.com/bondo/tally/issues/1698): M2-360.1&#58; the app's flow tests fake offline instead of cutting the emulator's network (#1651)
@@ -1891,7 +1887,7 @@ Apart, in no slice: 474 done rows without a class, 14 docs-only rows.
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
-- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +51
+- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +50
 - **task** M2-330: waits on M2-326, M2-270.5
 - **task** M2-270.6.1: waits on M2-270.5
 - **task** M2-270.6.2: waits on M2-270.6.1
@@ -1913,7 +1909,7 @@ Apart, in no slice: 474 done rows without a class, 14 docs-only rows.
 - **task** M2-345: waits on M2-270.5
 - **task** M2-375: waits on M2-O6, M2-372
 - **task** M2-336: waits on M2-326, M2-270.5
-- **task** M2-376: waits on M2-O6, M2-378
+- **task** M2-376: waits on M2-O6
 - **task** M2-347: waits on M2-346
 - **task** M2-327: waits on M3-05.2
 - **task** M2-127.4: waits on M2-127.1
