@@ -325,7 +325,10 @@ private fun NoticeOverHome(
     HouseholdNoticeDialog(notice) { onAcknowledge(notice) }
 }
 
-/** Wireframe 38 after the start's finish of a deletion (M1-32.8); Go to household opens it over the home. */
+/**
+ * Wireframe 38 after the start's finish of a deletion (M1-32.8), only when [state] asks for it and only on the home; Go
+ * to household opens the household screen over the home.
+ */
 @Composable
 private fun TransferFirstAfterResume(
     state: StartUiState.Ready,
