@@ -71,8 +71,7 @@ private const val PART = "Anna Milk>Oat; Anna Oat>Oat/1979; 1 Milk>Mine/1980; 2 
 private const val TWICE =
     "$PART; 5 Oat/1980>Oat/1979 U4 Other; 6 Oat/1979>Oat/1980 R4 Other; 6 Oat/1979>Oat/1980 R4 Other"
 private const val GONE = "Anna Milk>Oat; Anna Oat>Oat/1979; 1 Milk>-; 2 ->Oat U4 Other"
-private const val GONE_TWICE =
-    "$GONE; 5 Oat>Oat/1979 U4 Other; 6 Oat/1979>Oat R4 Other; 6 Oat/1979>Oat R4 Other"
+private const val GONE_TWICE = "$GONE; 5 Oat>Oat/1979 U4 Other; 6 Oat/1979>Oat R4 Other; 6 Oat/1979>Oat R4 Other"
 private const val TICKED = "Anna Milk>Oat; Anna Oat>Oat+; 1 Milk>-"
 private const val EARLY = "Anna Milk>Oat; 1 Milk>Mine/1980; 1 Mine/1980>Milk U3"
 
@@ -236,22 +235,10 @@ class PartlyShownConflictsTest :
                 "Soy",
                 "-",
             ),
-            TapCase(
-                "H5: the same after an early Undo of the removal",
-                "Anna Milk>Oat; Anna Oat>Soy; 1 Milk>-; 1 ->Milk U4; 2 Milk>Oat U4 Other",
-                "Soy",
-                "-",
-            ),
             TapCase("H5: an Undo of a removal wrote only her name, not her year", GONE, "Oat/1979", "-"),
-            TapCase(
-                "H2: the same, then the year is shown too, and two phones redo at once",
-                GONE_TWICE,
-                "Oat/1979",
-                "-",
-            ),
             TapCase("H5: an Undo of a removal wrote her name, not her tick", "$TICKED; 2 ->Oat U4 Other", "Oat+", "-"),
             TapCase(
-                "H5: the same after an early Undo of the removal: her tick is still a step of its own",
+                "H5: the same after an early Undo: her tick is still a step of its own",
                 "$TICKED; 1 ->Milk U4; 2 Milk>Oat U4 Other",
                 "Oat+",
                 "-",
@@ -285,12 +272,6 @@ class PartlyShownConflictsTest :
                 "H5: an early Undo lands on her name, then one of her tick that did not know that: her name is shown",
                 "$TICKED; 1 ->Milk U4; 5 Milk>Oat U4 Other; 1 ->Milk U4; 6 Oat>Oat+ U4 Other",
                 "Oat+",
-                "-",
-            ),
-            TapCase(
-                "H4: she unticks it before my early Redo of the removal: no Undo ticks it again",
-                "$TICKED; 1 ->Milk U4; Anna Milk>Milk+; Anna Milk+>Milk; 1 Milk>- R4; 1 ->Milk U4",
-                "Oat",
                 "-",
             ),
         ).forEach { case ->

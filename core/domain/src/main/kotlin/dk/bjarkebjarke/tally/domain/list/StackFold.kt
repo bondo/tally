@@ -45,13 +45,8 @@ internal class StackFold(
     val undo: List<HistoryStep>
         get() =
             undoable.mapNotNull { (key, step) ->
-                if (key.part ==
-                    null
-                ) {
-                    step
-                } else {
-                    conflicts.getValue(key.id).undo(key.part, left.getValue(step.last.itemId))
-                }
+                val item = left.getValue(step.last.itemId)
+                if (key.part == null) step else conflicts.getValue(key.id).undo(key.part, item)
             }
 
     val redo: List<HistoryStep>
