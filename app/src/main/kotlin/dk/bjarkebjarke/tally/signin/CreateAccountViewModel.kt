@@ -23,8 +23,8 @@ import javax.inject.Inject
  * [PasswordAccount.createAccount] with the name saved through [ProfileRepository] as its saveName step, so only a new
  * account saves one (R1-02).
  * Editing a field clears its error. [CreateAccountUiState.checkYourEmail] is set for a new account and for an email
- * that has one alike (AUTH-10), with the form emptied, as the sign-in view model does, because the view model
- * outlives this entry; the "check your email" screen (M1-17) reads it and calls [checkYourEmailShown]. The typed name
+ * that has one alike (AUTH-10), with the form emptied, because the view model outlives this entry; the "check your
+ * email" screen (M1-17) reads it and calls [checkYourEmailShown]. The typed name
  * and email survive process death in [savedState]; the password never does (R1-02). A signed-in session leaves the form
  * until the app leaves sign-in ([screenLeft]) or the session ends, and [opened] drops all of it but the email (ADR
  * 0005).

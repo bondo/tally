@@ -19,6 +19,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
 import com.google.firebase.FirebaseApp
 import dagger.hilt.android.testing.BindValue
@@ -70,10 +72,16 @@ import dk.bjarkebjarke.tally.signin.CREATE_ACCOUNT_BUTTON_TAG
 import dk.bjarkebjarke.tally.signin.CREATE_ACCOUNT_EMAIL_TAG
 import dk.bjarkebjarke.tally.signin.CREATE_ACCOUNT_NAME_TAG
 import dk.bjarkebjarke.tally.signin.CREATE_ACCOUNT_PASSWORD_TAG
+import dk.bjarkebjarke.tally.signin.CreateAccountUiState
+import dk.bjarkebjarke.tally.signin.CreateAccountViewModel
 import dk.bjarkebjarke.tally.signin.EMAIL_FIELD_TAG
+import dk.bjarkebjarke.tally.signin.EmailSignInUiState
+import dk.bjarkebjarke.tally.signin.EmailSignInViewModel
 import dk.bjarkebjarke.tally.signin.PASSWORD_FIELD_TAG
 import dk.bjarkebjarke.tally.signin.ResetPasswordViewModel
 import dk.bjarkebjarke.tally.signin.SIGN_IN_BUTTON_TAG
+import dk.bjarkebjarke.tally.signin.SignInUiState
+import dk.bjarkebjarke.tally.signin.SignInViewModel
 import dk.bjarkebjarke.tally.testing.FakeAccountProfiles
 import dk.bjarkebjarke.tally.testing.FakeAuthentication
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
@@ -499,6 +507,7 @@ class SignedOutStartTest {
         compose.onNodeWithTag(SIGN_IN_BUTTON_TAG).assertIsNotEnabled()
 
         leaveForTheNameStep()
+        model<EmailSignInViewModel>().uiState.value shouldBe EmailSignInUiState() // before any sign-out
         signedIn(false)
         openEmailScreen()
         assertTheEmailFormIsFresh()
@@ -515,7 +524,7 @@ class SignedOutStartTest {
         assertTheEmailFormIsFresh()
     }
 
-    // trace: M2-367 AUTH-01.3
+    // trace: M2-367 AUTH-07.5
 
     @Test
     fun continueWithGoogleStaysOffUntilTheAppLeavesSignIn() {
@@ -526,6 +535,7 @@ class SignedOutStartTest {
         compose.onNodeWithText(google).assertIsNotEnabled()
 
         leaveForTheNameStep()
+        model<SignInViewModel>().uiState.value shouldBe SignInUiState() // before any sign-out
         signedIn(false)
         compose.onNodeWithText(google).assertIsEnabled()
     }
@@ -539,7 +549,7 @@ class SignedOutStartTest {
         compose.onNodeWithText(compose.activity.getString(R.string.signin_google)).assertIsEnabled()
     }
 
-    // trace: M2-367 AUTH-05.1
+    // trace: M2-367 AUTH-07.5
 
     /** A new account is signed in before create account answers: the form stays meanwhile. */
     @Test
@@ -553,6 +563,7 @@ class SignedOutStartTest {
         compose.onNodeWithTag(CREATE_ACCOUNT_BUTTON_TAG).assertIsNotEnabled()
 
         leaveForTheNameStep()
+        model<CreateAccountViewModel>().uiState.value shouldBe CreateAccountUiState() // before any sign-out
         signedIn(false)
         openEmailScreen()
         compose.onNodeWithText(compose.activity.getString(R.string.email_signin_create)).performClick()
@@ -570,6 +581,8 @@ class SignedOutStartTest {
         compose.onNodeWithTag(CREATE_ACCOUNT_EMAIL_TAG).assert(hasText(""))
         compose.onNodeWithTag(CREATE_ACCOUNT_BUTTON_TAG).assertIsEnabled()
     }
+
+    private inline fun <reified T : ViewModel> model(): T = ViewModelProvider(compose.activity)[T::class.java]
 
     private fun openEmailScreen() {
         gateAnswers.complete(Unit)

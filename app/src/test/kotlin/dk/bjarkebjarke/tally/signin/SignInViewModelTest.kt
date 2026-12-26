@@ -211,7 +211,7 @@ class SignInViewModelTest {
         authentication.googleIdTokens shouldBe listOf("t")
     }
 
-    // trace: M2-367 AUTH-01.3
+    // trace: M2-367 AUTH-07.5
     @Test
     fun anAnswerAfterTheScreenWasLeftChangesNothing() {
         val gate = CompletableDeferred<GoogleIdToken>()

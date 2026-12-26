@@ -332,7 +332,8 @@ class MainActivity : ComponentActivity() {
 
 /**
  * Calls [left] when the app leaves the sign-in step (M2-367); a recreated activity (a rotation) has not left it. One
- * that is recreated while the step animates away calls nothing: the forms then empty when the session ends.
+ * recreated while the step animates away, or after the gates passed in the background, calls nothing: the forms then
+ * empty when the session ends.
  */
 @Composable
 private fun OnSignInLeft(left: () -> Unit) {

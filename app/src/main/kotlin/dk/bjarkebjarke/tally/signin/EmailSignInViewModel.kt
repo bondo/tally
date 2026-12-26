@@ -133,7 +133,7 @@ data class EmailSignInUiState(
     val email: String = "",
     val password: String = "",
     val passwordVisible: Boolean = false,
-    /** Firebase is working: "Sign in" waits. */
+    /** Firebase is working, or the sign-in worked and the screen is not left yet: "Sign in" waits. */
     val busy: Boolean = false,
     val error: EmailSignInError? = null,
     /** The password was right and two-step verification is on: the code step follows (AUTH-09, wireframe 31). */

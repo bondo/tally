@@ -102,7 +102,7 @@ class SignInViewModel
     }
 
 data class SignInUiState(
-    /** The picker or Firebase is working: the Google button waits. */
+    /** The picker or Firebase is working, or signed in and not left yet: the Google button waits. */
     val busy: Boolean = false,
     val message: SignInMessage? = null,
     /** Google was right and two-step verification is on: the code step follows (AUTH-09.3, wireframe 31). */
