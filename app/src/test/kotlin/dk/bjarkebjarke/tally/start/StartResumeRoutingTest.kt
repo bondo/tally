@@ -65,9 +65,9 @@ import org.robolectric.Shadows.shadowOf
 // trace: M1-32.8 AUTH-04.2 AUTH-04.4
 // trace: M2-49.3.4 AUTH-04.4 AUTH-09.3
 // trace: M2-49.5.6 AUTH-04.4 AUTH-09.3
-// trace: M2-369 START-01.1 START-01.6 AUTH-04.4
+// trace: M1-32.8 START-01.1 AUTH-04.4
 
-/** M1-32.8 (AUTH-04): the start finishes an unfinished account deletion before any start gate shows. */
+/** M1-32.8 (AUTH-04): the start finishes an unfinished account deletion after the update gate, before the others. */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 class StartResumeRoutingTest {
@@ -162,7 +162,9 @@ class StartResumeRoutingTest {
 
     @Test
     fun aFinishedDeletionGoesOnToTheGates() {
-        start().uiState.value shouldBe StartUiState.Ready(StartStep.Home)
+        val viewModel = start()
+        awaitReady(viewModel)
+        viewModel.uiState.value shouldBe StartUiState.Ready(StartStep.Home)
     }
 
     @Test
@@ -390,16 +392,37 @@ class StartResumeRoutingTest {
         marker.saved shouldBe "me"
     }
 
+    /** The run already going is not cancelled: it goes on behind the update screen. */
     @Test
     fun aVersionTooOldShowsUpdateWhileTheDeletionIsStillBeingChecked() {
         val hold = CompletableDeferred<Unit>()
         val answer = MutableStateFlow(false)
-        val viewModel = start(hold = hold, gate = { answer })
+        val viewModel = start(DeletionAnswer.RecentSignInRequired, hold = hold, gate = { answer })
         viewModel.uiState.value shouldBe StartUiState.Loading
         answer.value = true
         compose.waitForIdle()
         viewModel.uiState.value shouldBe StartUiState.Ready(StartStep.Update)
-        compose.onNodeWithText(text(R.string.gate_update_title)).assertExists()
+        val before = markerReads
+        hold.complete(Unit)
+        compose.waitUntil(AWAIT_MS) {
+            shadowOf(Looper.getMainLooper()).idle()
+            markerReads > before
+        }
+        assertTheUpdateScreenAlone(viewModel)
+    }
+
+    /** Each new answer that needs no update leaves the one run as it is. */
+    @Test
+    fun aMinimumRaisedAndLoweredAgainDoesNotStartTheDeletionTwice() {
+        start(DeletionAnswer.RecentSignInRequired)
+        compose.onNodeWithText(text(R.string.delete_account_password_note)).assertExists()
+        val before = markerReads
+        update.required = true
+        compose.waitForIdle()
+        update.required = false
+        compose.waitForIdle()
+        compose.onNodeWithText(text(R.string.delete_account_password_note)).assertExists()
+        markerReads shouldBe before
     }
 
     @Test
