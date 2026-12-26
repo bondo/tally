@@ -7942,13 +7942,60 @@ depends_on = []
 pr = 1614
 notes = "Docs only (ORCHESTRATION 1.1, 5.1, 7.5, 9 and the orchestrator card): no ask before a merge the rules allow; after an auto-mode refusal, one question naming the PRs and asking for a standing yes; the handover names refused PRs. No change to who may merge or approve. Source: #1589 comments 8072720867 and 8074962021 (the refusals) and 8075312329. Tooling env"
 
+[[task]]
+id = "M2-360"
+title = "Flaky ListWaitReportTest (#1651): a timed-out end of a flow test says what was stuck"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+issue = 1651
+risk = "normal"
+risk_class = "B"
+depends_on = []
+pr = 1665
+notes = "Flaky test #1651 (MG8). The run's report artifact shows that the end of the first test gave up after 30 s while a Firestore client was still in terminate(): the SDK waits up to 60 s for its gRPC channel, a socket connect on it was still unanswered, and the next test's client found the database locked. Not shown: where that connect went and why it was not answered. This row makes a timed-out end of session say the step, the connections in SYN_SENT and the busy Firestore and gRPC threads; #1651 stays open for the cause"
+
+[[task]]
+id = "M2-360.1"
+title = "Fix the cause of the flaky ListWaitReportTest timeout (#1651) from the stuck report"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+issue = 1651
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-360"]
+notes = "Part 2 of M2-360. When the end of a flow test times out again, its message names the step, the connections in SYN_SENT and the busy Firestore and gRPC threads. Find from them why the connect is not answered, reproduce it test-first and fix it: not a longer wait, a retry or a caught error"
+
 # slot 1
+
+[[task]]
+id = "M2-321"
+title = "Undo waits while a refused change is being checked"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M3-04.2"]
+notes = "area:sync-merge. Finding 4 of the code review, comment 8075952607 on #1207; before M3-05.2 (#1606), which adds the button. While the server is read after a denial (ItemCommits), a tap on Undo or Redo is of the step there was at the tap (StepTap), never of the one before the refused change. It waits only while the check can change that step, for 3 s at most; a list that is closed or a sign-out ends the wait. Works beside M2-322 (#1622), whose check can last till the connection is back. ITEM-06.3. Held ticks: M2-321.1"
+
+[[task]]
+id = "M2-321.1"
+title = "Undo waits while a refused tick or edit is held behind its item's refused add"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-321"]
+notes = "area:sync-merge. Left out of M2-321, which covers the read of the server after a denial. A tick or edit that DeniedCreates holds, till its item's add is sent again and answered, and while ItemCommits.checkedBack reads the list, is no step either, so an Undo can go to an older change of another item. Rare: an add or an Undo of a removal refused, another item changed between it and the tick. So is what DeniedLists holds behind a new list's refused create: Undo answers Nothing, though it is sent later. Offline the add is not answered, so a wait there must not stop the Undo of newer changes. Also left: a change made some ms before a tap that waits is noted after it, so the tap leaves it alone and answers Nothing; the next tap takes it back. ITEM-06.3"
 
 [[task]]
 id = "M2-341"
 title = "The CSV export has a row for a list without items"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
@@ -9472,7 +9519,7 @@ notes = "Findings A-04 and A-05 of the accessibility review on #1207. After an a
 id = "M2-313.1"
 title = "Open list: the filtered-empty message is read out, and a read-only list gives its items room"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
@@ -11701,7 +11748,7 @@ notes = "SI-03 (minor) and the half of SI-04 (minor) that needs no text; the lin
 id = "M2-338"
 title = "What is typed while an item is being added is kept"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
@@ -11712,7 +11759,7 @@ notes = "E-05 (minor). Items review of code review 3 (comment 8080693268 on #120
 id = "M2-348"
 title = "Rules tests: a tick or a choice of order that also sets schemaVersion is denied"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
@@ -12241,7 +12288,7 @@ notes = "RA-02 (minor). Review of the released app (comment 8088501320 on #1207)
 id = "M2-339"
 title = "An export that cannot be saved says so instead of closing the app"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
@@ -12432,8 +12479,41 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
+depends_on = ["M2-199.1", "M2-199.2", "M2-197.5", "MO-O35", "M2-199.3.1", "M2-199.3.2", "M2-199.3.3"]
+notes = "Split into M2-199.3.1 (the Archived row), M2-199.3.2 (its screen) and M2-199.3.3 (the menu entries and messages); done when M2-199.3.3 merges. M2.md 8, N12 to N14. Archive in the menu goes back to the Lists screen with a message that says where the list is; the Archived row with its number is last, absent at 0, and the only row when all lists are archived (no empty state); its screen has the same rows and Back; the menu of an archived list has Bring back and no Pin; a read-only list has Archive or Bring back too (N14). Number as plurals where a sentence needs it, en and da, TalkBack. An androidTest step on the M2-57 harness: archive, open, tick, bring back. Wireframes 03, 10 and 53; a message at the limit of 500, and one after Bring back (LIST-06.4). Goldens as in M2-197.5. About 400 changed lines; split point: the archived screen first"
+
+[[task]]
+id = "M2-199.3.1"
+title = "UI: the Archived row on the Lists screen"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
 depends_on = ["M2-199.1", "M2-199.2", "M2-197.5", "MO-O35"]
-notes = "M2.md 8, N12 to N14. Archive in the menu goes back to the Lists screen with a message that says where the list is; the Archived row with its number is last, absent at 0, and the only row when all lists are archived (no empty state); its screen has the same rows and Back; the menu of an archived list has Bring back and no Pin; a read-only list has Archive or Bring back too (N14). Number as plurals where a sentence needs it, en and da, TalkBack. An androidTest step on the M2-57 harness: archive, open, tick, bring back. Wireframes 03, 10 and 53; a message at the limit of 500, and one after Bring back (LIST-06.4). Goldens as in M2-197.5. About 400 changed lines; split point: the archived screen first"
+notes = "First part of M2-199.3 (its row has the details). The Archived row last on the Lists screen, also under a type filter or after a half read, and alone when all lists are archived; its tap is wired in M2-199.3.2. No build can archive before M2-199.3.3, so no user meets the row yet. About 480 counted lines"
+
+[[task]]
+id = "M2-199.3.2"
+title = "UI: the Archived screen, opened by the Archived row"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-199.3.1"]
+notes = "The screen with the same rows and Back, its place on the back stack (a list opened there goes back there), closing when no archived list is left (LIST-06.4), ArchivedScreenTest on the M2-57 harness, goldens. Written and tested at 3bb3bb1: after the squash merge of #1660 run `git fetch origin refs/pull/1660/head` first. The reverse of 7c1e20e lists what to bring back (the screen, its route and navigation, their tests, its screenshot test, the title string); ArchivedRow stays in ArchivedRow.kt. From its self-review: test that the open screen counts as a Lists screen showing (ListsScreenShownTest) and shows its banner and notice; use TallyApp's ReportShown instead of the copy; import Composable in ArchivedNavigationTest. About 450 counted lines; if it passes 500, split the device test off"
+
+[[task]]
+id = "M2-199.3.3"
+title = "UI: Archive and Bring back in the list's menu, with their messages"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-199.3.2"]
+notes = "The rest of M2-199.3 (its row has the details). Archive (no Pin on an archived list) and Bring back in the menu, also read-only; Archive goes back to the Lists screen with a message on the home; a message after Bring back and at the limit of 500; en and da; extend ArchivedScreenTest with archive, open, tick, bring back through the UI; goldens of the menu. This PR sets M2-199.3 done. About 400 changed lines"
 
 [[task]]
 id = "M2-159"
