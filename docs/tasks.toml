@@ -9507,6 +9507,7 @@ id = "M2-294.10"
 title = "Check ruff format on the whole tree in CI (issue 40)"
 milestone = "M2"
 status = "done"
+pr = 1677
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
