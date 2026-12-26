@@ -29,6 +29,8 @@ def output(*results: tuple[str, int], end: str = "INSTRUMENTATION_CODE: -1\n") -
 
 
 PASSED = output((FIRST, 0), (SECOND, 0))
+FAILED = output((FIRST, 0), (SECOND, -2))
+EVIDENCE = ["activities.txt", "instrument.txt", "logcat.txt", "screen.png", "window.txt"]
 
 
 class FakeAdb:
@@ -132,34 +134,35 @@ class Loop(unittest.TestCase):
         outcome = r.loop(self.config, adb, self.out, clock=lambda: 0.0)
         self.assertEqual((outcome.passed, outcome.problem), (3, None))
         want = ["shell", "am", "instrument", "-w", "-r", "-e", "class", f"{FIRST},{SECOND}", f"{PKG}/androidx.test.runner.AndroidJUnitRunner"]
-        self.assertEqual(adb.instrumented(), [want] * 3)
-        self.assertEqual(adb.calls.count(["logcat", "-b", "all", "-c"]), 3)
+        self.assertEqual(adb.instrumented(), [want] * 4)  # the warm-up and 3 repeats
+        self.assertEqual([c for c in adb.calls if c in (want, ["logcat", "-b", "all", "-c"])], [["logcat", "-b", "all", "-c"], want] * 4)
+        self.assertIsNone(outcome.warmup)
         self.assertFalse(self.out.exists())
 
     def test_it_stops_at_the_first_failure_and_keeps_the_evidence(self) -> None:
-        adb = FakeAdb(PASSED, output((FIRST, 0), (SECOND, -2)), PASSED)
+        adb = FakeAdb(PASSED, PASSED, FAILED, PASSED)
         outcome = r.loop(self.config, adb, self.out, clock=lambda: 0.0)
         self.assertEqual(outcome.passed, 1)
         self.assertIsNotNone(outcome.problem)
-        self.assertEqual(len(adb.instrumented()), 2)
-        self.assertEqual(sorted(p.name for p in self.out.iterdir()), ["activities.txt", "instrument.txt", "logcat.txt", "screen.png", "window.txt"])
+        self.assertEqual(len(adb.instrumented()), 3)
+        self.assertEqual(sorted(p.name for p in self.out.iterdir()), EVIDENCE)
         self.assertIn(b"logcat -b all -d", (self.out / "logcat.txt").read_bytes())
         self.assertIn("INSTRUMENTATION_STATUS_CODE: -2", (self.out / "instrument.txt").read_text())
 
     def test_a_hung_run_is_a_failure(self) -> None:
-        adb = FakeAdb(subprocess.TimeoutExpired("adb", 1))
+        adb = FakeAdb(PASSED, subprocess.TimeoutExpired("adb", 1))
         outcome = r.loop(self.config, adb, self.out, clock=lambda: 0.0)
         self.assertEqual(outcome.passed, 0)
         self.assertIn("did not end", str(outcome.problem))
         self.assertTrue((self.out / "logcat.txt").is_file())
 
     def test_a_hung_run_keeps_what_it_had_printed(self) -> None:
-        adb = FakeAdb(subprocess.TimeoutExpired("adb", 1, output=status(FIRST, 1).encode()))
+        adb = FakeAdb(PASSED, subprocess.TimeoutExpired("adb", 1, output=status(FIRST, 1).encode()))
         r.loop(self.config, adb, self.out, clock=lambda: 0.0)
         self.assertIn("class=", (self.out / "instrument.txt").read_text())
 
     def test_output_without_any_instrumentation_line_is_a_broken_run_not_a_flake(self) -> None:
-        outcome = r.loop(self.config, FakeAdb("adb: no devices/emulators found\n"), self.out, clock=lambda: 0.0)
+        outcome = r.loop(self.config, FakeAdb(PASSED, "adb: no devices/emulators found\n"), self.out, clock=lambda: 0.0)
         self.assertTrue(outcome.broken)
         self.assertNotIn("Caught", r.summary(self.config, outcome))
         self.assertIn("No verdict", r.summary(self.config, outcome))
@@ -175,20 +178,20 @@ class Loop(unittest.TestCase):
             "a class that is not in the APK": output((f"{PKG}.NoSuchTest#initializationError", -2), (SECOND, 0)),  # R4-01
         }
         for name, text in cases.items():
-            self.assertTrue(r.loop(self.config, FakeAdb(text), self.out, clock=lambda: 0.0).broken, name)
-        gone = FakeAdb(status(FIRST, 1), state=1)
+            self.assertTrue(r.loop(self.config, FakeAdb(PASSED, text), self.out, clock=lambda: 0.0).broken, name)
+        gone = FakeAdb(PASSED, status(FIRST, 1), state=1)
         self.assertTrue(r.loop(self.config, gone, self.out, clock=lambda: 0.0).broken)
 
     def test_a_crash_or_a_failed_test_stays_a_caught_failure(self) -> None:  # R1-01
         crash = "INSTRUMENTATION_RESULT: shortMsg=Process crashed.\nINSTRUMENTATION_CODE: 0\n"
         named = output((f"{PKG}.Other#initializationErrorIsShown", -2))  # R4-01: only the runner's own name is no verdict
         for text in (crash, status(FIRST, 1) + crash, output((FIRST, -2)), output((SECOND, 0), (FIRST, -1)), named):
-            outcome = r.loop(self.config, FakeAdb(text), self.out, clock=lambda: 0.0)
+            outcome = r.loop(self.config, FakeAdb(PASSED, text), self.out, clock=lambda: 0.0)
             self.assertEqual((outcome.broken, outcome.problem is None), (False, False), text)
 
     def test_an_adb_that_hangs_during_the_evidence_costs_minutes_and_keeps_the_failure(self) -> None:  # R1-02
         waits: list[int] = []
-        fake = FakeAdb(output((FIRST, -2)))
+        fake = FakeAdb(PASSED, output((FIRST, -2)))
 
         def silent_after_the_run(args: list[str], timeout: int) -> tuple[int, bytes]:
             if args[0] in ("exec-out", "shell", "logcat") and args[-1] != "-c" and args[:3] != ["shell", "am", "instrument"]:
@@ -204,16 +207,16 @@ class Loop(unittest.TestCase):
     def test_a_hung_log_clear_keeps_the_count_of_passed_repeats(self) -> None:  # R1-03
         fake = FakeAdb()
 
-        def hangs_on_the_second_clear(args: list[str], timeout: int) -> tuple[int, bytes]:
-            if args[-1] == "-c" and fake.instrumented():
+        def hangs_on_the_third_clear(args: list[str], timeout: int) -> tuple[int, bytes]:
+            if args[-1] == "-c" and len(fake.instrumented()) == 2:
                 raise subprocess.TimeoutExpired(args, timeout)
             return fake(args, timeout)
 
-        outcome = r.loop(self.config, hangs_on_the_second_clear, self.out, clock=lambda: 0.0)
+        outcome = r.loop(self.config, hangs_on_the_third_clear, self.out, clock=lambda: 0.0)
         self.assertEqual((outcome.passed, outcome.broken), (1, True))
 
     def test_a_hung_run_whose_state_check_hangs_too_is_broken_and_keeps_the_count_and_the_evidence(self) -> None:  # R2-02
-        fake = FakeAdb(PASSED, subprocess.TimeoutExpired("adb", 1))
+        fake = FakeAdb(PASSED, PASSED, subprocess.TimeoutExpired("adb", 1))
 
         def silent_state(args: list[str], timeout: int) -> tuple[int, bytes]:
             if args == ["get-state"]:
@@ -231,7 +234,64 @@ class Loop(unittest.TestCase):
             now[0] += 3600
 
         outcome = r.loop(self.config, FakeAdb(on_run=takes_an_hour), self.out, clock=lambda: now[0])
-        self.assertEqual((outcome.passed, outcome.problem), (2, None))
+        self.assertEqual((outcome.passed, outcome.problem), (1, None))  # the warm-up takes its share of the 90 minutes
+
+    def test_a_failed_warm_up_does_not_stop_the_loop_and_is_never_hidden(self) -> None:  # M2-380
+        crash = status(FIRST, 1) + "INSTRUMENTATION_RESULT: shortMsg=Process crashed.\nINSTRUMENTATION_CODE: 0\n"
+        for name, text, problem in (("a failed test", FAILED, "(status -2)"), ("a crash", crash, "did not finish")):
+            out = self.out / name
+            adb = FakeAdb(text, PASSED)
+            outcome = r.loop(self.config, adb, out, clock=lambda: 0.0)
+            self.assertEqual((outcome.passed, outcome.problem, outcome.broken), (3, None, False), name)
+            self.assertEqual(len(adb.instrumented()), 4, name)
+            self.assertEqual([p.name for p in out.iterdir()], ["warm-up"], name)
+            self.assertEqual(sorted(p.name for p in (out / "warm-up").iterdir()), EVIDENCE, name)
+            self.assertEqual((out / "warm-up" / "instrument.txt").read_text(), text, name)
+            summary = r.summary(self.config, outcome)
+            for want in ("warm-up failed", problem, "`warm-up`", "3 of 3"):
+                self.assertIn(want, summary, name)
+
+    def test_a_failure_in_repeat_1_is_still_repeat_1_with_its_own_evidence(self) -> None:  # M2-380
+        for name, first in (("after a good warm-up", PASSED), ("after a failed warm-up", output((FIRST, -1), (SECOND, 0)))):
+            out = self.out / name
+            outcome = r.loop(self.config, FakeAdb(first, FAILED), out, clock=lambda: 0.0)
+            self.assertEqual((outcome.passed, outcome.broken, outcome.stopped_in_warmup), (0, False, False), name)
+            self.assertIn("Caught a failure in repeat 1", r.summary(self.config, outcome), name)
+            self.assertEqual((out / "instrument.txt").read_text(), FAILED, name)
+            self.assertEqual((out / "warm-up").is_dir(), first != PASSED, name)
+
+    def test_a_warm_up_that_never_ran_the_pair_or_lost_the_device_is_no_verdict(self) -> None:  # M2-380
+        cases = {
+            "no am instrument": FakeAdb("error: closed\n", PASSED),
+            "no test": FakeAdb(output(), PASSED),
+            "the other order": FakeAdb(output((SECOND, 0), (FIRST, 0)), PASSED),
+            "a failed test and no device after it": FakeAdb(FAILED, PASSED, state=1),
+            "a hang and no device after it": FakeAdb(subprocess.TimeoutExpired("adb", 1), PASSED, state=1),
+        }
+        for name, adb in cases.items():
+            outcome = r.loop(self.config, adb, self.out, clock=lambda: 0.0)
+            self.assertEqual((outcome.passed, outcome.broken, len(adb.instrumented())), (0, True, 1), name)
+            self.assertIn("No verdict, the warm-up could not run", r.summary(self.config, outcome), name)
+
+    def test_a_warm_up_that_hangs_ends_the_run(self) -> None:  # M2-380
+        adb = FakeAdb(subprocess.TimeoutExpired("adb", 1), PASSED)
+        outcome = r.loop(self.config, adb, self.out, clock=lambda: 0.0)
+        self.assertEqual((outcome.passed, outcome.broken, len(adb.instrumented())), (0, False, 1))
+        self.assertIn("did not end", str(outcome.problem))
+        self.assertIn("Caught a failure in the warm-up", r.summary(self.config, outcome))
+        self.assertTrue((self.out / "warm-up" / "logcat.txt").is_file())
+
+    def test_a_log_that_cannot_be_cleared_before_the_warm_up_is_no_verdict(self) -> None:  # M2-380
+        fake = FakeAdb()
+
+        def hangs_on_the_clear(args: list[str], timeout: int) -> tuple[int, bytes]:
+            if args[-1] == "-c":
+                raise subprocess.TimeoutExpired(args, timeout)
+            return fake(args, timeout)
+
+        outcome = r.loop(self.config, hangs_on_the_clear, self.out, clock=lambda: 0.0)
+        self.assertEqual((outcome.passed, outcome.broken, fake.instrumented()), (0, True, []))
+        self.assertIn("the warm-up could not run", r.summary(self.config, outcome))
 
     def test_the_summary_says_how_far_it_got(self) -> None:
         self.assertIn("2 of 3", r.summary(self.config, r.Outcome(2, None)))
@@ -259,7 +319,7 @@ class Main(unittest.TestCase):
         self.assertIn("3 of 3", self.summary.read_text())
 
     def test_a_caught_failure_fails_the_job(self) -> None:
-        self.assertEqual(r.main(self.args, ENV, adb=FakeAdb(output((FIRST, -2), (SECOND, 0)))), 1)
+        self.assertEqual(r.main(self.args, ENV, adb=FakeAdb(PASSED, output((FIRST, -2), (SECOND, 0)))), 1)
         self.assertIn("repeat 1", self.summary.read_text())
 
     def test_a_broken_run_or_an_adb_that_does_not_answer_exits_2(self) -> None:
@@ -270,6 +330,10 @@ class Main(unittest.TestCase):
 
         self.assertEqual(r.main(self.args, ENV, adb=silent), 2)
         self.assertIn("No verdict", self.summary.read_text())
+
+    def test_a_failed_warm_up_does_not_change_the_exit_code(self) -> None:  # M2-380
+        self.assertEqual(r.main(self.args, ENV, adb=FakeAdb(FAILED, PASSED)), 0)
+        self.assertIn("warm-up failed", self.summary.read_text())
 
     def test_the_log_buffers_that_name_a_launch_are_enlarged(self) -> None:
         adb = FakeAdb()
