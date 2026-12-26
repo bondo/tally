@@ -281,6 +281,30 @@ class PartlyShownConflictsTest :
                 "Oat+",
                 "-",
             ),
+            TapCase(
+                "H5: my other phone's name from before the removal, undone after it, does not come back",
+                "Anna Milk>Oat; 2 Oat>Rye; 1 Milk>-; 2 ->Oat U4 Other; 2 Rye>Oat U3; 2 Oat>Rye R3",
+                "Oat",
+                "-",
+            ),
+            TapCase(
+                "H5: the same with a tick of my other phone",
+                "Anna Milk>Oat; 2 Oat>Oat+; 1 Milk>-; 2 ->Oat U4 Other; 2 Oat+>Oat U3; 2 Oat>Oat+ R3",
+                "Oat",
+                "-",
+            ),
+            TapCase(
+                "H5: my other phone ticked it before the removal, and both are undone: the tick is not shown again",
+                "Anna Milk>Oat; 2 Oat>Oat+; 1 Milk>-; 4 ->Oat+ U4 Other",
+                "Oat",
+                "-",
+            ),
+            TapCase(
+                "H5: my other phone's name that still stands is shown, also after I undid a later change of mine",
+                "Anna Milk>Soy; 1 Milk>Rye; 2 Soy>-; 2 ->Soy U4; 2 Soy>Mine",
+                "Soy, Rye, Soy, Milk",
+                "Mine",
+            ),
         ).forEach { case ->
             test(case.name) {
                 val world = World().play(case.history)
@@ -334,6 +358,13 @@ class PartlyShownConflictsTest :
         test("H2: two phones undo the removal, she renames it in between: Redo says once that it was changed") {
             val world = World().play("Anna Milk>Soy; 1 Milk>-; 1 ->Milk U3; Anna Milk>Rye; 3 ->Soy U3 Other")
             world.all(undo = false) shouldBe listOf("${StepPlan.ChangedSince}")
+        }
+
+        test("H5: the tick of her version was shown, not her name: an Undo after a Redo of that takes the Redo back") {
+            val world = World().play("Anna Milk>Milk+; Anna Milk+>Soy+; 1 Milk>-; 1 ->Milk U4; 2 Milk>Milk+ U4 Other")
+            world.tap(undo = false)
+            world.tap()
+            world.text() shouldBe "Milk+"
         }
 
         test("H4: the step for her name is dropped after an early Undo: a Redo of her tick does not bring it back") {
