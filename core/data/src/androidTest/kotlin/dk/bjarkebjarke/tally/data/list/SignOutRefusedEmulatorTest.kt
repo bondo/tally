@@ -3,6 +3,7 @@ package dk.bjarkebjarke.tally.data.list
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.android.gms.tasks.Task
 import com.google.android.gms.tasks.TaskCompletionSource
+import com.google.android.gms.tasks.Tasks
 import dk.bjarkebjarke.tally.data.FirebaseEmulator
 import dk.bjarkebjarke.tally.data.session.FirebaseAuthentication
 import dk.bjarkebjarke.tally.domain.list.ItemAdd
@@ -35,6 +36,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 // trace: M2-323 AUTH-03.1 AUTH-03.2
+// trace: M2-322
 
 /**
  * M2-323 on the emulators, with the steps of [NewListItemsEmulatorTest]: Ann signs out while a change the server
@@ -98,6 +100,13 @@ class SignOutRefusedEmulatorTest {
     @Test
     fun whileARefusedDeleteIsCheckedSignOutAsksAndSignsOutOnceItIsSent() =
         asksUntil { done -> CommitSeams({ db, list, id -> done.onSuccessTask { session.serverView(db, list, id) } }) }
+
+    @Test // M2-322: the connection dropped during the first check
+    fun whileARefusedDeleteIsCheckedAgainSignOutAsksAndSignsOutOnceItIsSent() =
+        asksUntil { done ->
+            val checks = mutableListOf(Tasks.forException<Unit>(NewListItemsEmulatorTest.OFFLINE), done)
+            CommitSeams({ db, list, id -> checks.removeAt(0).onSuccessTask { session.serverView(db, list, id) } })
+        }
 
     @Test // Firestore had the refusal, the phone's code not yet: nothing is checked so far
     fun aRefusalThePhoneHasNotFollowedYetMakesSignOutAsk() = asksUntil { done -> CommitSeams(gate = { done }) }

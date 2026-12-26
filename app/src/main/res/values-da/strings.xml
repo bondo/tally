@@ -124,6 +124,7 @@
     <string name="change_password_button">Skift adgangskode</string>
     <string name="change_password_wrong">Forkert adgangskode.</string>
     <string name="change_password_failed">Kunne ikke ændre adgangskoden. Prøv igen.</string>
+    <string name="second_factor_expired_sign_in">Totrinsbekræftelsen blev ikke afsluttet. Log ind igen.</string>
     <string name="second_factor_expired_change_password">Totrinsbekræftelsen blev ikke afsluttet, så din adgangskode blev ikke ændret. Prøv igen.</string>
     <string name="second_factor_expired_delete_account">Totrinsbekræftelsen blev ikke afsluttet, så sletningen fortsatte ikke. Prøv igen.</string>
     <string name="second_factor_title">Skriv koden</string>
@@ -283,6 +284,7 @@
     <string name="item_sheet_duplicate">Findes allerede på listen</string>
     <string name="item_sheet_full">Listen er fuld</string>
     <string name="item_sheet_close">Luk arket</string>
+    <string name="item_sheet_added">»%1$s« er tilføjet</string>
     <string name="item_sheet_done">Færdig</string>
     <string name="item_sheet_add">Tilføj</string>
     <string name="open_list_menu">Listemenu</string>

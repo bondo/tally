@@ -6,7 +6,9 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.View
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -61,7 +63,10 @@ import dk.bjarkebjarke.tally.secondfactor.SECOND_FACTOR_TITLE_TAG
 import dk.bjarkebjarke.tally.secondfactor.SECOND_FACTOR_VERIFY_TAG
 import dk.bjarkebjarke.tally.session.SessionModule
 import dk.bjarkebjarke.tally.session.StartedActivity
+import dk.bjarkebjarke.tally.signin.EMAIL_FIELD_TAG
+import dk.bjarkebjarke.tally.signin.PASSWORD_FIELD_TAG
 import dk.bjarkebjarke.tally.signin.ResetPasswordViewModel
+import dk.bjarkebjarke.tally.signin.SIGN_IN_BUTTON_TAG
 import dk.bjarkebjarke.tally.testing.FakeAccountProfiles
 import dk.bjarkebjarke.tally.testing.FakeAuthentication
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
@@ -393,6 +398,69 @@ class SignedOutStartTest {
         }
     }
 
+    // trace: M2-314 AUTH-09.3
+
+    /**
+     * M2-314: Firebase keeps the waiting sign-in only in memory, so after a process death the code step is brought back
+     * with nothing to answer it. The email form says so and keeps the email, never the password; the message goes with
+     * the next visit.
+     */
+    @Test
+    fun aCodeStepWithNothingWaitingSendsAPasswordSignInBackWithTheEmailAndAMessage() {
+        (passwordAuthentication as FakePasswordAuthentication).signInAnswer = PasswordAnswer.SecondFactorRequired
+        (secondFactorResolver as FakeSecondFactorResolver).answer = TotpAnswer.NotSignedIn
+        gateAnswers.complete(Unit)
+        val useEmail = compose.activity.getString(R.string.signin_email)
+        compose.waitUntil(START_TIMEOUT_MS) { compose.onAllNodesWithText(useEmail).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText(useEmail).performClick()
+        compose.onNodeWithTag(EMAIL_FIELD_TAG).performTextInput("sam@example.com")
+        compose.onNodeWithTag(PASSWORD_FIELD_TAG).performTextInput("hunter2")
+        compose.onNodeWithTag(SIGN_IN_BUTTON_TAG).performClick()
+        compose.onNodeWithTag(SECOND_FACTOR_CODE_TAG).performTextInput("482193")
+        compose.onNodeWithTag(SECOND_FACTOR_VERIFY_TAG).performClick()
+
+        compose.onNodeWithTag(SECOND_FACTOR_TITLE_TAG).assertDoesNotExist()
+        compose.onNodeWithText(CODE_STEP_ENDED).assertExists()
+        compose.onNodeWithTag(EMAIL_FIELD_TAG).assert(hasText("sam@example.com"))
+        compose.onNodeWithText("hunter2").assertDoesNotExist()
+        compose.onNodeWithText("•••••••").assertDoesNotExist()
+
+        compose.onNodeWithContentDescription(compose.activity.getString(R.string.account_back)).performClick()
+        compose.onNodeWithText(useEmail).performClick()
+        compose.onNodeWithText(CODE_STEP_ENDED).assertDoesNotExist()
+    }
+
+    // trace: M2-314 AUTH-09.3
+
+    /** M2-314: the same after Google, on the sign-in screen, until the email screen is opened. */
+    @Test
+    fun aCodeStepWithNothingWaitingSendsAGoogleSignInBackWithAMessage() {
+        fakeAuthentication.googleResult = GoogleSignInResult.SecondFactorNeeded
+        (secondFactorResolver as FakeSecondFactorResolver).answer = TotpAnswer.NotSignedIn
+        continueWithGoogle()
+        compose.onNodeWithTag(SECOND_FACTOR_CODE_TAG).performTextInput("482193")
+        compose.onNodeWithTag(SECOND_FACTOR_VERIFY_TAG).performClick()
+
+        compose.onNodeWithText(compose.activity.getString(R.string.signin_google)).assertExists()
+        compose.onNodeWithText(CODE_STEP_ENDED).assertExists()
+
+        compose.onNodeWithText(compose.activity.getString(R.string.signin_email)).performClick()
+        compose.onNodeWithText(CODE_STEP_ENDED).assertDoesNotExist()
+        compose.onNodeWithContentDescription(compose.activity.getString(R.string.account_back)).performClick()
+        compose.onNodeWithText(CODE_STEP_ENDED).assertDoesNotExist()
+    }
+
+    // trace: M2-314 AUTH-09.3
+
+    /** M2-314: leaving the code step with Back is the user's own choice: no message. */
+    @Test
+    fun leavingTheCodeStepWithBackShowsNoMessage() {
+        fakeAuthentication.googleResult = GoogleSignInResult.SecondFactorNeeded
+        continueWithGoogle()
+        compose.onNodeWithContentDescription(compose.activity.getString(R.string.account_back)).performClick()
+        compose.onNodeWithText(CODE_STEP_ENDED).assertDoesNotExist()
+    }
+
     private fun continueWithGoogle() {
         gateAnswers.complete(Unit)
         val button = compose.activity.getString(R.string.signin_google)
@@ -537,4 +605,5 @@ class SignedOutStartTest {
     }
 }
 
+private const val CODE_STEP_ENDED = "Two-step verification was not finished. Sign in again."
 private const val CODE = "Kq3ZtW9xLm2RbV7nPc4D_Zx8Qw1Er5Ty3Ui7Op9As2D"

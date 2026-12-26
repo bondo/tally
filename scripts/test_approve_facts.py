@@ -32,8 +32,15 @@ STATE_LIST = f"repos/{REPO}/issues?labels=orchestrator-state&state=all&per_page=
 def state_issue(number, day=None):
     """An item of the issues list by label: open, or closed (and last updated) on this day of December."""
     at = None if day is None else f"2026-12-{day:02d}T10:00:00Z"
-    return {"number": number, "state": "open" if day is None else "closed", "closed_at": at, "updated_at": at or "2026-12-20T10:00:00Z",
-            "user": {"login": "bondo"}, "author_association": "OWNER", "labels": [{"name": "orchestrator-state"}]}
+    return {
+        "number": number,
+        "state": "open" if day is None else "closed",
+        "closed_at": at,
+        "updated_at": at or "2026-12-20T10:00:00Z",
+        "user": {"login": "bondo"},
+        "author_association": "OWNER",
+        "labels": [{"name": "orchestrator-state"}],
+    }
 
 
 def state_pages(*items):
@@ -70,27 +77,42 @@ class FakeApi:
 
 def findings_comment(cid, rnd, rng, found=(), verdict="ready_nits_only", role="reviewer"):
     data = {"round": rnd, "reviewed_range": rng, "findings": list(found), "verdict": verdict}
-    return {"id": cid, "author_association": "OWNER", "created_at": "2026-12-01T10:00:00Z",
-            "body": "```json\n" + json.dumps(data) + f"\n```\nWORKER-RESULT\nstatus: done\nrole: {role}\nsession: session_r\n"}
+    return {
+        "id": cid,
+        "author_association": "OWNER",
+        "created_at": "2026-12-01T10:00:00Z",
+        "body": "```json\n" + json.dumps(data) + f"\n```\nWORKER-RESULT\nstatus: done\nrole: {role}\nsession: session_r\n",
+    }
 
 
 def slow_runs(**conclusions):
     """One finished run of each slow job (7956734919), a success unless named otherwise."""
-    return [{"id": 10 + i, "name": n, "status": "completed", "conclusion": conclusions.get(n, "success"), "app": {"id": 15368}}
-            for i, n in enumerate(merge_ready.SLOW_JOBS)]
+    return [
+        {"id": 10 + i, "name": n, "status": "completed", "conclusion": conclusions.get(n, "success"), "app": {"id": 15368}}
+        for i, n in enumerate(merge_ready.SLOW_JOBS)
+    ]
 
 
 def world(**over):
     """A PR 7 that passes every mechanical item; keyword arguments replace entries."""
-    pr = {"head": {"sha": HEAD}, "base": {"ref": "main", "sha": BASE}, "title": "M1-1: a thing", "body": "see issue 5", "author_association": "OWNER",
-          "created_at": "2026-12-19T00:00:00Z"}
+    pr = {
+        "head": {"sha": HEAD},
+        "base": {"ref": "main", "sha": BASE},
+        "title": "M1-1: a thing",
+        "body": "see issue 5",
+        "author_association": "OWNER",
+        "created_at": "2026-12-19T00:00:00Z",
+    }
     d = {
         f"repos/{REPO}/pulls/7": pr,
         f"repos/{REPO}/pulls/7/commits": [
             {"sha": C1, "parents": [{"sha": BASE}], "commit": {"message": "test first"}},
-            {"sha": HEAD, "parents": [{"sha": C1}], "commit": {"message": "code"}}],
-        f"repos/{REPO}/pulls/7/files": [{"filename": "scripts/test_x.py", "additions": 50, "deletions": 0},
-                                        {"filename": "scripts/x.py", "additions": 40, "deletions": 10}],
+            {"sha": HEAD, "parents": [{"sha": C1}], "commit": {"message": "code"}},
+        ],
+        f"repos/{REPO}/pulls/7/files": [
+            {"filename": "scripts/test_x.py", "additions": 50, "deletions": 0},
+            {"filename": "scripts/x.py", "additions": 40, "deletions": 10},
+        ],
         f"repos/{REPO}/commits/{C1}": {"files": [{"filename": "scripts/test_x.py"}]},
         f"repos/{REPO}/commits/{HEAD}": {"files": [{"filename": "scripts/x.py"}]},
         f"repos/{REPO}/compare/main...{HEAD}": {"merge_base_commit": {"sha": BASE}},
@@ -162,10 +184,17 @@ class Fetches(unittest.TestCase):  # #1021
 
     def test_the_commit_lookups_of_one_pr_overlap_and_keep_their_order(self):
         self.assertEqual(fact(approve_facts.facts(Counting(world(), threading.Barrier(2)), REPO, 7, HEAD, None), "3", "test-first")[0], "PASS")
-        code_first = [{"sha": C1, "parents": [{"sha": BASE}], "commit": {"message": "code"}},
-                      {"sha": HEAD, "parents": [{"sha": C1}], "commit": {"message": "test"}}]
-        d = world(**{f"repos/{REPO}/pulls/7/commits": code_first, f"repos/{REPO}/commits/{C1}": {"files": [{"filename": "scripts/x.py"}]},
-                     f"repos/{REPO}/commits/{HEAD}": {"files": [{"filename": "scripts/test_x.py"}]}})
+        code_first = [
+            {"sha": C1, "parents": [{"sha": BASE}], "commit": {"message": "code"}},
+            {"sha": HEAD, "parents": [{"sha": C1}], "commit": {"message": "test"}},
+        ]
+        d = world(
+            **{
+                f"repos/{REPO}/pulls/7/commits": code_first,
+                f"repos/{REPO}/commits/{C1}": {"files": [{"filename": "scripts/x.py"}]},
+                f"repos/{REPO}/commits/{HEAD}": {"files": [{"filename": "scripts/test_x.py"}]},
+            }
+        )
         status, text = fact(approve_facts.facts(Counting(d, threading.Barrier(2)), REPO, 7, HEAD, None), "3", "test-first")
         self.assertEqual(status, "FAIL", text)  # the order of the commits still decides
         self.assertIn(C1[:7], text)
@@ -210,8 +239,11 @@ class StateIssuesByLabel(unittest.TestCase):
 
     def test_a_state_issue_that_cannot_be_told_is_a_problem_never_a_pass(self):
         pr = {k: v for k, v in world()[f"repos/{REPO}/pulls/7"].items() if k != "created_at"}
-        cases = {"none open": state_pages(state_issue(PREVIOUS, 18)), "two open": state_pages(state_issue(CURRENT), state_issue(PREVIOUS)),
-                 "no creation time of the PR": {f"repos/{REPO}/pulls/7": pr}}
+        cases = {
+            "none open": state_pages(state_issue(PREVIOUS, 18)),
+            "two open": state_pages(state_issue(CURRENT), state_issue(PREVIOUS)),
+            "no creation time of the PR": {f"repos/{REPO}/pulls/7": pr},
+        }
         for name, over in cases.items():
             with self.subTest(name):
                 out, err = io.StringIO(), io.StringIO()
@@ -266,8 +298,12 @@ class Items(unittest.TestCase):
 
         big = [{"filename": "a.kt", "additions": 300, "deletions": 201}]
         self.assertEqual(sized(big), "FAIL")
-        ok = [{"filename": "a.kt", "additions": 300, "deletions": 200}, {"filename": "x.png", "additions": 9000, "deletions": 0},
-              {"filename": "gradle/wrapper/g.jar", "additions": 9, "deletions": 0}, {"filename": "app/a.lock", "additions": 9000, "deletions": 0}]
+        ok = [
+            {"filename": "a.kt", "additions": 300, "deletions": 200},
+            {"filename": "x.png", "additions": 9000, "deletions": 0},
+            {"filename": "gradle/wrapper/g.jar", "additions": 9, "deletions": 0},
+            {"filename": "app/a.lock", "additions": 9000, "deletions": 0},
+        ]
         self.assertEqual(sized(ok), "PASS")
         with self.assertRaises(gh_pages.PageError):  # a files list shorter than changed_files is never counted as small
             facts(world(**{f"repos/{REPO}/pulls/7": dict(world()[f"repos/{REPO}/pulls/7"], changed_files=9)}))
@@ -280,28 +316,46 @@ class Items(unittest.TestCase):
         self.assertIs(approve_facts.SIZE_EXCLUDES, pr_size.EXCLUDES)
 
     def test_test_first(self):
-        code_first = [{"sha": C1, "parents": [{"sha": BASE}], "commit": {"message": "code"}},
-                      {"sha": HEAD, "parents": [{"sha": C1}], "commit": {"message": "test"}}]
-        d = world(**{f"repos/{REPO}/pulls/7/commits": code_first, f"repos/{REPO}/commits/{C1}": {"files": [{"filename": "scripts/x.py"}]},
-                     f"repos/{REPO}/commits/{HEAD}": {"files": [{"filename": "scripts/test_x.py"}]}})
+        code_first = [
+            {"sha": C1, "parents": [{"sha": BASE}], "commit": {"message": "code"}},
+            {"sha": HEAD, "parents": [{"sha": C1}], "commit": {"message": "test"}},
+        ]
+        d = world(
+            **{
+                f"repos/{REPO}/pulls/7/commits": code_first,
+                f"repos/{REPO}/commits/{C1}": {"files": [{"filename": "scripts/x.py"}]},
+                f"repos/{REPO}/commits/{HEAD}": {"files": [{"filename": "scripts/test_x.py"}]},
+            }
+        )
         self.assertEqual(fact(facts(d), "3", "test-first")[0], "FAIL")
         self.assertIn("scripts/x.py", fact(facts(d), "3", "test-first")[1])
 
     def test_test_first_one_commit_with_both_fails_and_docs_only_passes(self):
-        both = {f"repos/{REPO}/pulls/7/commits": [{"sha": HEAD, "parents": [{"sha": BASE}], "commit": {"message": "m"}}],
-                f"repos/{REPO}/commits/{HEAD}": {"files": [{"filename": "scripts/x.py"}, {"filename": "scripts/test_x.py"}]}}
+        both = {
+            f"repos/{REPO}/pulls/7/commits": [{"sha": HEAD, "parents": [{"sha": BASE}], "commit": {"message": "m"}}],
+            f"repos/{REPO}/commits/{HEAD}": {"files": [{"filename": "scripts/x.py"}, {"filename": "scripts/test_x.py"}]},
+        }
         self.assertEqual(next(f[2] for f in facts(world(**both)) if f[1] == "test-first"), "FAIL")
-        docs = {f"repos/{REPO}/pulls/7/files": [{"filename": "docs/a.md", "additions": 1, "deletions": 0}], **both,
-                f"repos/{REPO}/commits/{HEAD}": {"files": [{"filename": "docs/a.md"}]}}
+        docs = {
+            f"repos/{REPO}/pulls/7/files": [{"filename": "docs/a.md", "additions": 1, "deletions": 0}],
+            **both,
+            f"repos/{REPO}/commits/{HEAD}": {"files": [{"filename": "docs/a.md"}]},
+        }
         self.assertEqual(next(f[2] for f in facts(world(**docs)) if f[1] == "test-first"), "PASS")
 
     def test_test_first_accepts_a_compile_stub_in_the_failing_test_commit(self):  # owner decision 7688187519 item 1 on #910
         def run(stub_files, later_files, tail=()):
-            commits = [{"sha": C1, "parents": [{"sha": BASE}], "commit": {"message": "failing tests and a stub"}},
-                       {"sha": HEAD, "parents": [{"sha": C1}], "commit": {"message": "real code"}}]
-            d = {f"repos/{REPO}/pulls/7/commits": commits, f"repos/{REPO}/commits/{C1}": {"files": [{"filename": n} for n in stub_files]},
-                 f"repos/{REPO}/commits/{HEAD}": {"files": [{"filename": n} for n in later_files]}}
+            commits = [
+                {"sha": C1, "parents": [{"sha": BASE}], "commit": {"message": "failing tests and a stub"}},
+                {"sha": HEAD, "parents": [{"sha": C1}], "commit": {"message": "real code"}},
+            ]
+            d = {
+                f"repos/{REPO}/pulls/7/commits": commits,
+                f"repos/{REPO}/commits/{C1}": {"files": [{"filename": n} for n in stub_files]},
+                f"repos/{REPO}/commits/{HEAD}": {"files": [{"filename": n} for n in later_files]},
+            }
             return fact(facts(world(**d)), "3", "test-first")
+
         status, text = run(["scripts/test_x.py", "scripts/x.py"], ["scripts/x.py"])
         self.assertEqual(status, "PASS", text)
         self.assertIn("stub", text)
@@ -324,8 +378,14 @@ class Items(unittest.TestCase):
         key = f"repos/{REPO}/commits/{HEAD}/check-runs"
 
         def ui(wf, rid, conclusion="success"):
-            return {"id": rid, "name": "ui", "status": "completed", "conclusion": conclusion, "app": {"id": 15368},
-                    "details_url": f"https://github.com/{REPO}/actions/runs/{wf}/job/{rid}"}
+            return {
+                "id": rid,
+                "name": "ui",
+                "status": "completed",
+                "conclusion": conclusion,
+                "app": {"id": 15368},
+                "details_url": f"https://github.com/{REPO}/actions/runs/{wf}/job/{rid}",
+            }
 
         base = [r for r in world()[key] if r["name"] != "ui"]
         status, text = fact(facts(world(**{key: [*base, ui(101, 10), ui(100, 99, "skipped")]})), "5", "checks")
@@ -353,25 +413,56 @@ class Items(unittest.TestCase):
             d = world(**{f"repos/{REPO}/issues/{issue}/comments": [{"id": 9, "body": "veto #7"}]})
             self.assertEqual(fact(facts(d), "6", "veto")[0], "FAIL", issue)
         fails = ("\n veto #5, #7: hold", "> **veto #7**", "**Veto** #7: holding this", "veto: #7", "- veto #7", "veto #5 and #7")
-        fails += ("veto PR #7", "veto of #7", "**Veto** of PR #7", "veto PRs #5, #7", "veto #5, and #7", "veto #5 or #7", "veto #5, or #7",  # #888
-                  "veto PR #5 and PR #7", "veto of: #7")
-        for body, want in [(b, "FAIL") for b in fails] + [(b, "PASS") for b in ("veto #70, veto #17", "Basis: no `veto #7` on #15", "veto #12 until #7 merges",
-                           f"batch approval: #7@{HEAD} (approver session s)\nno veto #7", "I will not write veto #7\nveto #7", "veto #12, see #7 for why",
-                           "veto PR #70", "veto of #70 or #17", "veto #12, and see #7", "veto #12 or wait for #7", "vetoof #7", "veto offer #7",
-                           "veto Prague #7", "no veto of #7", "veto #12 orbit #7")]:
+        fails += (
+            "veto PR #7",
+            "veto of #7",
+            "**Veto** of PR #7",
+            "veto PRs #5, #7",
+            "veto #5, and #7",
+            "veto #5 or #7",
+            "veto #5, or #7",  # #888
+            "veto PR #5 and PR #7",
+            "veto of: #7",
+        )
+        for body, want in [(b, "FAIL") for b in fails] + [
+            (b, "PASS")
+            for b in (
+                "veto #70, veto #17",
+                "Basis: no `veto #7` on #15",
+                "veto #12 until #7 merges",
+                f"batch approval: #7@{HEAD} (approver session s)\nno veto #7",
+                "I will not write veto #7\nveto #7",
+                "veto #12, see #7 for why",
+                "veto PR #70",
+                "veto of #70 or #17",
+                "veto #12, and see #7",
+                "veto #12 or wait for #7",
+                "vetoof #7",
+                "veto offer #7",
+                "veto Prague #7",
+                "no veto of #7",
+                "veto #12 orbit #7",
+            )
+        ]:
             d = world(**{f"repos/{REPO}/issues/{CURRENT}/comments": [{"id": 9, "body": body}]})
             self.assertEqual(fact(facts(d), "6", "veto")[0], want, f"a veto comment's first line is `veto` and a list of PRs: {body!r}")
 
 
-def deferral_world(labels=("follow-up", "severity:minor", "target:M1"), decision=True, link=True,
-                   source="**Finding:** R1-01\n**Source:** PR #7, review round 1", **finding):
+def deferral_world(
+    labels=("follow-up", "severity:minor", "target:M1"), decision=True, link=True, source="**Finding:** R1-01\n**Source:** PR #7, review round 1", **finding
+):
     found = [{"id": "R1-01", "severity": "minor", "title": "t", "status": "deferred", **finding}]
     comments = [findings_comment(1, 1, f"{BASE[:7]}..{HEAD[:7]}", found)]
     if decision:
         comments.append({"id": 2, "author_association": "OWNER", "body": "decision: defer R1-01 -> #52 (target M1)"})
     pr = dict(world()[f"repos/{REPO}/pulls/7"], body="### Deferred follow-ups\n- R1-01 minor -> #52 (target M1)\n" if link else "x")
-    return world(**{f"repos/{REPO}/issues/7/comments": comments, f"repos/{REPO}/pulls/7": pr,
-                    f"repos/{REPO}/issues/52": {"number": 52, "labels": [{"name": n} for n in labels], "body": source}})
+    return world(
+        **{
+            f"repos/{REPO}/issues/7/comments": comments,
+            f"repos/{REPO}/pulls/7": pr,
+            f"repos/{REPO}/issues/52": {"number": 52, "labels": [{"name": n} for n in labels], "body": source},
+        }
+    )
 
 
 class Rounds(unittest.TestCase):
@@ -417,9 +508,13 @@ class Rounds(unittest.TestCase):
         self.assertEqual(next(f[2] for f in facts(deferral_world()) if f[1] == "deferral R1-01"), "PASS")
 
     def test_deferral_matches_only_a_follow_up_that_names_this_pr(self):  # #919: R1-02 matched #908, PR #904's R1-02
-        for name, source in (("another PR", "**Source:** PR #904, review round 1"), ("a longer number", "**Source:** PR #70"), ("none", ""),
-                             ("PR named off the Source line", "**Source:** PR #904, review round 1\n**Problem:** same gap as PR #7 had"),
-                             ("Source not at a line start", "see **Source:** PR #7")):
+        for name, source in (
+            ("another PR", "**Source:** PR #904, review round 1"),
+            ("a longer number", "**Source:** PR #70"),
+            ("none", ""),
+            ("PR named off the Source line", "**Source:** PR #904, review round 1\n**Problem:** same gap as PR #7 had"),
+            ("Source not at a line start", "see **Source:** PR #7"),
+        ):
             with self.subTest(name):
                 fs = facts(deferral_world(source=source))
                 self.assertEqual(fact(fs, "4", "deferral R1-01")[0], "FAIL")
@@ -450,8 +545,7 @@ class Rounds(unittest.TestCase):
     def state_decision(self, header, **finding):
         """deferral_world with no PR-side link, and the deferral only in a decision comment on the current state issue (#917)."""
         d = deferral_world(link=False, decision=False, **finding)
-        d[f"repos/{REPO}/issues/{CURRENT}/comments"] = [
-            {"id": 9, "author_association": "OWNER", "body": f"{header}\ndefer R1-01 -> #52\n"}]
+        d[f"repos/{REPO}/issues/{CURRENT}/comments"] = [{"id": 9, "author_association": "OWNER", "body": f"{header}\ndefer R1-01 -> #52\n"}]
         return d
 
     def test_a_state_issue_decision_for_another_pr_is_not_this_prs_deferral(self):  # #917: #894's `defer R1-01 -> #897` matched #913's R1-01
@@ -485,8 +579,12 @@ class Rounds(unittest.TestCase):
     def test_one_comment_with_two_headers_scopes_each_group(self):
         d = deferral_world(link=False, decision=False)
         d[f"repos/{REPO}/issues/{CURRENT}/comments"] = [
-            {"id": 9, "author_association": "OWNER",
-             "body": "decision: deferrals of #894:\ndefer R1-01 -> #897\n\ndecision: deferrals of #7:\ndefer R1-01 -> #52\n"}]
+            {
+                "id": 9,
+                "author_association": "OWNER",
+                "body": "decision: deferrals of #894:\ndefer R1-01 -> #897\n\ndecision: deferrals of #7:\ndefer R1-01 -> #52\n",
+            }
+        ]
         fs = facts(d)
         self.assertEqual(fact(fs, "4", "deferral R1-01")[0], "PASS")
         self.assertIn("-> #52", fact(fs, "4", "deferral R1-01")[1])
@@ -498,12 +596,17 @@ class Rounds(unittest.TestCase):
 
     def test_deferral_severity_rules(self):
         """FOLLOW-UPS 2: a blocker is never deferred; a major or protected-area deferral carries `owner-ok`; the severity label matches."""
+
         def got(labels, **finding):
             return fact(facts(deferral_world(labels, **finding)), "4", "deferral R1-01")
+
         base = ("follow-up", "target:M1")
-        for labels, finding, want in (((*base, "severity:blocker", "owner-ok"), {"severity": "blocker"}, "blocker"),
-                                      ((*base, "severity:major"), {"severity": "major"}, "owner-ok"), ((*base, "severity:major"), {}, "severity:minor"),
-                                      ((*base, "severity:minor"), {"area": "Sync-merge"}, "owner-ok, area:sync-merge")):
+        for labels, finding, want in (
+            ((*base, "severity:blocker", "owner-ok"), {"severity": "blocker"}, "blocker"),
+            ((*base, "severity:major"), {"severity": "major"}, "owner-ok"),
+            ((*base, "severity:major"), {}, "severity:minor"),
+            ((*base, "severity:minor"), {"area": "Sync-merge"}, "owner-ok, area:sync-merge"),
+        ):
             with self.subTest(finding=finding):
                 self.assertEqual((got(labels, **finding)[0], want in got(labels, **finding)[1]), ("FAIL", True), got(labels, **finding))
         self.assertEqual(got((*base, "severity:major", "owner-ok"), severity="major")[0], "PASS")
@@ -721,8 +824,7 @@ class Record(unittest.TestCase):
     ENTRIES = [(7, HEAD), (8, "9" * 40)]
 
     def test_line(self):
-        self.assertEqual(approve_facts.record_line(self.ENTRIES, SESSION, ENV),
-                         f"batch approval: #7@{HEAD}, #8@{'9' * 40} (approver session {SESSION})")
+        self.assertEqual(approve_facts.record_line(self.ENTRIES, SESSION, ENV), f"batch approval: #7@{HEAD}, #8@{'9' * 40} (approver session {SESSION})")
 
     def test_session_must_match_environment_and_entries_must_exist(self):
         with self.assertRaises(approve_facts.RecordError):
@@ -741,17 +843,19 @@ class Record(unittest.TestCase):
         self.assertEqual(merge_ready.approval_entries(approve_facts.record_line(self.ENTRIES, SESSION, ENV)), [(7, HEAD), (8, "9" * 40)])
 
 
-
 KT = "kotlin/dk/bjarkebjarke/tally"
 LR_CODE, LR_TEST = f"core/testing/src/main/{KT}/testing/Fake.kt", f"core/testing/src/test/{KT}/testing/FakeTest.kt"
 
 
 def tasks_at(base, head):
     """The contents API answers for docs/tasks.toml at the merge base and the head; rows are id -> (assignee, status, depends_on)."""
+
     def toml(rows):
-        text = "".join(f'[[task]]\nid = "{i}"\nmilestone = "M1"\nstatus = "{st}"\nassignee = "{a}"\ndepends_on = {json.dumps(d)}\n\n'
-                       for i, (a, st, d) in rows.items())
+        text = "".join(
+            f'[[task]]\nid = "{i}"\nmilestone = "M1"\nstatus = "{st}"\nassignee = "{a}"\ndepends_on = {json.dumps(d)}\n\n' for i, (a, st, d) in rows.items()
+        )
         return {"content": base64.b64encode(text.encode()).decode()}
+
     return {f"repos/{REPO}/contents/docs/tasks.toml?ref={BASE}": toml(base), f"repos/{REPO}/contents/docs/tasks.toml?ref={HEAD}": toml(head)}
 
 
@@ -761,13 +865,23 @@ NEW_ROWS = {**ROWS, "M1-300": ("implementer", "todo", ["M1-5"])}
 
 def lr_world(files=(), labels=(), comments=None, state=(), **over):
     """A PR 7 that passes every low-risk fact: a core/testing change, test first, a clean round through the head; `files` are added."""
-    files = [{"filename": LR_TEST, "additions": 20, "deletions": 0, "patch": "+fun t() = 1"},
-             {"filename": LR_CODE, "additions": 20, "deletions": 0, "patch": "+fun f() = 1"}, *files]
+    files = [
+        {"filename": LR_TEST, "additions": 20, "deletions": 0, "patch": "+fun t() = 1"},
+        {"filename": LR_CODE, "additions": 20, "deletions": 0, "patch": "+fun f() = 1"},
+        *files,
+    ]
     pr = dict(world()[f"repos/{REPO}/pulls/7"], changed_files=len(files), labels=[{"name": n} for n in labels])
-    return world(**{f"repos/{REPO}/pulls/7": pr, f"repos/{REPO}/pulls/7/files": files,
-                    f"repos/{REPO}/commits/{C1}": {"files": [{"filename": LR_TEST}]}, f"repos/{REPO}/commits/{HEAD}": {"files": [{"filename": LR_CODE}]},
-                    f"repos/{REPO}/issues/{CURRENT}/comments": list(state),
-                    **({f"repos/{REPO}/issues/7/comments": comments} if comments is not None else {}), **over})
+    return world(
+        **{
+            f"repos/{REPO}/pulls/7": pr,
+            f"repos/{REPO}/pulls/7/files": files,
+            f"repos/{REPO}/commits/{C1}": {"files": [{"filename": LR_TEST}]},
+            f"repos/{REPO}/commits/{HEAD}": {"files": [{"filename": LR_CODE}]},
+            f"repos/{REPO}/issues/{CURRENT}/comments": list(state),
+            **({f"repos/{REPO}/issues/7/comments": comments} if comments is not None else {}),
+            **over,
+        }
+    )
 
 
 def lr(data):
@@ -791,20 +905,48 @@ class LowRisk(unittest.TestCase):
         self.assertFalse([f for f in facts(lr_world()) if f[1].startswith("low-risk")], "the approver's run has no low-risk lines")
 
     def test_scope_passes_low_risk_owner_only_paths(self):
-        for name in ("app/src/main/kotlin/other/pkg/A.kt", "app/src/test/screenshots/A_en_light.png", "docs/diagram.svg", "docs/tasks.toml",
-                     f"core/testing/src/main/{KT}/testing/More.kt", f"app/src/main/{KT}/ui/Screen.kt"):
+        for name in (
+            "app/src/main/kotlin/other/pkg/A.kt",
+            "app/src/test/screenshots/A_en_light.png",
+            "docs/diagram.svg",
+            "docs/tasks.toml",
+            f"core/testing/src/main/{KT}/testing/More.kt",
+            f"app/src/main/{KT}/ui/Screen.kt",
+        ):
             with self.subTest(name):
                 self.assertEqual(fact(lr(lr_world([entry(name, "+val x = 1")], labels=("golden-update",))), "2", "low-risk scope")[0], "PASS")
 
     def test_scope_fails_process_files_tooling_gates_and_protected_paths(self):  # product, privacy, design docs: DECISIONS.md RA1
-        for name in ("scripts/x.py", ".claude/settings.json", "docs/ORCHESTRATION.md", "agents/prompts/approver.md", "CLAUDE.md", "REVIEW.md",
-                     ".github/workflows/ci.yml", f"app/src/test/{KT}/architecture/LayersTest.kt", "app/build.gradle.kts", "core/testing/build.gradle.kts",
-                     "app/src/main/res/xml/backup_rules.xml", "docs/privacy/policy.md", "firebase/firestore.rules", f"app/src/test/{KT}/ProjectConfig.kt",
-                     "docs/reviews/r.md", "design/tokens.json", "docs/product/flows.md", "docs/SECURITY.md", "gradle/libs.versions.toml",
-                     "docs/FOLLOW-UPS.md", f"app/src/test/{KT}/NoNetworkTest.kt",
-                     "app/src/test/screenshots/../../../../scripts/x.py", "config/licensee/google-sdk-terms.txt",
-                     f"core/testing/src/test/{KT}/testing/architecture/LayersTest.kt", f"core/testing/src/test/{KT}/testing/NoNetworkTest.kt",
-                     f"core/testing/src/main/{KT}/testing/BlockingSelectorProvider.kt", "docs/tools/run.sh", "docs/.claude/settings.json"):
+        for name in (
+            "scripts/x.py",
+            ".claude/settings.json",
+            "docs/ORCHESTRATION.md",
+            "agents/prompts/approver.md",
+            "CLAUDE.md",
+            "REVIEW.md",
+            ".github/workflows/ci.yml",
+            f"app/src/test/{KT}/architecture/LayersTest.kt",
+            "app/build.gradle.kts",
+            "core/testing/build.gradle.kts",
+            "app/src/main/res/xml/backup_rules.xml",
+            "docs/privacy/policy.md",
+            "firebase/firestore.rules",
+            f"app/src/test/{KT}/ProjectConfig.kt",
+            "docs/reviews/r.md",
+            "design/tokens.json",
+            "docs/product/flows.md",
+            "docs/SECURITY.md",
+            "gradle/libs.versions.toml",
+            "docs/FOLLOW-UPS.md",
+            f"app/src/test/{KT}/NoNetworkTest.kt",
+            "app/src/test/screenshots/../../../../scripts/x.py",
+            "config/licensee/google-sdk-terms.txt",
+            f"core/testing/src/test/{KT}/testing/architecture/LayersTest.kt",
+            f"core/testing/src/test/{KT}/testing/NoNetworkTest.kt",
+            f"core/testing/src/main/{KT}/testing/BlockingSelectorProvider.kt",
+            "docs/tools/run.sh",
+            "docs/.claude/settings.json",
+        ):
             with self.subTest(name):
                 status, text = fact(lr(lr_world([entry(name, "+val x = 1")])), "2", "low-risk scope")
                 self.assertEqual(status, "FAIL")
@@ -815,29 +957,43 @@ class LowRisk(unittest.TestCase):
         self.assertIn("REVIEW.md", fact(lr(lr_world([moved])), "2", "low-risk scope")[1])
 
     def test_kotest_project_config_or_an_unreadable_kotlin_diff_fails(self):  # merge_ready.py checks this content for `general` only
-        for name, f in (("config", entry(f"app/src/test/{KT}/Config.kt", "+object Config : AbstractProjectConfig()")),
-                        ("no patch", entry(f"app/src/main/{KT}/ui/Big.kt"))):
+        for name, f in (
+            ("config", entry(f"app/src/test/{KT}/Config.kt", "+object Config : AbstractProjectConfig()")),
+            ("no patch", entry(f"app/src/main/{KT}/ui/Big.kt")),
+        ):
             with self.subTest(name):
                 self.assertEqual(fact(lr(lr_world([f])), "2", "low-risk scope")[0], "FAIL")
 
     def test_generals_content_checks_fail_the_scope(self):  # R2-01 of #894: the record merges as owner-batch, which skips them
         alias = entry("app/src/main/res/values/aliases.xml", "+<item/>")
-        xml = {f"repos/{REPO}/contents/{alias['filename']}?ref={HEAD}": {
-            "content": base64.b64encode(b'<resources><item name="r" type="xml">@xml/open</item></resources>').decode()}}
+        xml = {
+            f"repos/{REPO}/contents/{alias['filename']}?ref={HEAD}": {
+                "content": base64.b64encode(b'<resources><item name="r" type="xml">@xml/open</item></resources>').decode()
+            }
+        }
         self.assertEqual(fact(lr(lr_world([alias], **xml)), "2", "low-risk scope")[0], "FAIL")
         draft = entry("docs/PLAN.md", "@@ -1,2 +1 @@\n-Status: working draft; not owner-approved (see issue #15).\n # Plan")
         self.assertIn("working draft", fact(lr(lr_world([draft])), "2", "low-risk scope")[1])
 
     def test_labels_risk_high_and_the_three_areas_fail(self):
-        for labels, want in ((("risk:high",), "FAIL"), (("area:security-rules",), "FAIL"), (("area:sync-merge",), "FAIL"), (("area:release",), "FAIL"),
-                             (("area:ui", "golden-update"), "PASS"), ((), "PASS")):
+        for labels, want in (
+            (("risk:high",), "FAIL"),
+            (("area:security-rules",), "FAIL"),
+            (("area:sync-merge",), "FAIL"),
+            (("area:release",), "FAIL"),
+            (("area:ui", "golden-update"), "PASS"),
+            ((), "PASS"),
+        ):
             with self.subTest(labels):
                 self.assertEqual(fact(lr(lr_world(labels=labels)), "2", "low-risk labels")[0], want)
 
     def test_round_must_cover_the_head_with_nothing_open_above_nit(self):
         open_minor = [{"id": "R1-01", "severity": "minor", "title": "t", "status": "open"}]
-        for name, comments in (("not through the head", [findings_comment(1, 2, f"{C1[:7]}..{C2[:7]}")]), ("no round", []),
-                               ("open minor", [findings_comment(1, 1, f"{BASE[:7]}..{HEAD[:7]}", open_minor, "changes_requested")])):
+        for name, comments in (
+            ("not through the head", [findings_comment(1, 2, f"{C1[:7]}..{C2[:7]}")]),
+            ("no round", []),
+            ("open minor", [findings_comment(1, 1, f"{BASE[:7]}..{HEAD[:7]}", open_minor, "changes_requested")]),
+        ):
             with self.subTest(name):
                 self.assertEqual(fact(lr(lr_world(comments=comments)), "4", "round")[0], "FAIL")
         nit = [{"id": "R1-01", "severity": "nit", "title": "t", "status": "open"}]
@@ -854,20 +1010,27 @@ class LowRisk(unittest.TestCase):
     def test_goldens_need_the_label_and_the_note_naming_this_pr_and_head(self):
         golden = [entry("app/src/test/screenshots/A_en_light.png")]
         note = {"id": 5, "author_association": "OWNER", "body": f"golden-update: #7 at {HEAD[:7]}, round 1: goldens intended"}
-        for name, labels, state, want in (("no label", (), [note], "FAIL"), ("no note", ("golden-update",), [], "FAIL"),
-                                          ("note for another head", ("golden-update",), [dict(note, body=f"golden-update: #7 at {C1[:7]}")], "FAIL"),
-                                          ("note for another PR", ("golden-update",), [dict(note, body=f"golden-update: #70 at {HEAD[:7]}")], "FAIL"),
-                                          ("note names no round", ("golden-update",), [dict(note, body=f"golden-update: #7 at {HEAD[:7]}")], "FAIL"),
-                                          ("not the owner's account", ("golden-update",), [dict(note, author_association="NONE")], "FAIL"),
-                                          ("label and note", ("golden-update",), [note], "PASS")):
+        for name, labels, state, want in (
+            ("no label", (), [note], "FAIL"),
+            ("no note", ("golden-update",), [], "FAIL"),
+            ("note for another head", ("golden-update",), [dict(note, body=f"golden-update: #7 at {C1[:7]}")], "FAIL"),
+            ("note for another PR", ("golden-update",), [dict(note, body=f"golden-update: #70 at {HEAD[:7]}")], "FAIL"),
+            ("note names no round", ("golden-update",), [dict(note, body=f"golden-update: #7 at {HEAD[:7]}")], "FAIL"),
+            ("not the owner's account", ("golden-update",), [dict(note, author_association="NONE")], "FAIL"),
+            ("label and note", ("golden-update",), [note], "PASS"),
+        ):
             with self.subTest(name):
                 self.assertEqual(fact(lr(lr_world(golden, labels=labels, state=state)), "2", "goldens")[0], want)
 
     def test_a_golden_renamed_away_needs_the_label_and_the_note(self):  # trace: M2-300 (#899)
         moved = [dict(entry("docs/screens/home.png"), status="renamed", previous_filename="app/src/test/screenshots/Home_light.png")]
         note = {"id": 5, "author_association": "OWNER", "body": f"golden-update: #7 at {HEAD[:7]}, round 1: goldens intended"}
-        for name, labels, state, want in (("neither", (), [], "FAIL"), ("no label", (), [note], "FAIL"), ("no note", ("golden-update",), [], "FAIL"),
-                                          ("label and note", ("golden-update",), [note], "PASS")):
+        for name, labels, state, want in (
+            ("neither", (), [], "FAIL"),
+            ("no label", (), [note], "FAIL"),
+            ("no note", ("golden-update",), [], "FAIL"),
+            ("label and note", ("golden-update",), [note], "PASS"),
+        ):
             with self.subTest(name):
                 found = fact(lr(lr_world(moved, labels=labels, state=state)), "2", "goldens")
                 self.assertEqual(found[0], want)
@@ -877,8 +1040,11 @@ class LowRisk(unittest.TestCase):
         golden = [entry("app/src/test/screenshots/A_en_light.png")]
         note = {"id": 6, "author_association": "OWNER", "body": f"golden-update: #7 at {HEAD[:7]}, round 1: goldens intended"}
         clean = findings_comment(1, 1, f"{BASE[:7]}..{HEAD[:7]}")
-        for name, extra, want in (("on the PR", note, "PASS"), ("another account", dict(note, author_association="NONE"), "FAIL"),
-                                  ("edited", dict(note, created_at="a", updated_at="b"), "FAIL")):
+        for name, extra, want in (
+            ("on the PR", note, "PASS"),
+            ("another account", dict(note, author_association="NONE"), "FAIL"),
+            ("edited", dict(note, created_at="a", updated_at="b"), "FAIL"),
+        ):
             with self.subTest(name):
                 self.assertEqual(fact(lr(lr_world(golden, labels=("golden-update",), comments=[clean, extra])), "2", "goldens")[0], want)
 
@@ -887,9 +1053,13 @@ class LowRisk(unittest.TestCase):
         note = {"id": 6, "author_association": "OWNER", "body": "big-pr: #7, one concern"}
         clean = findings_comment(1, 1, f"{BASE[:7]}..{HEAD[:7]}")
         for name, on_pr, on_state, want in (
-            ("on the PR", [note], [], "PASS"), ("on the state issue", [], [dict(note, body="big-pr on #7")], "PASS"), ("none", [], [], "FAIL"),
-            ("another account", [dict(note, author_association="NONE")], [], "FAIL"), ("edited", [dict(note, created_at="a", updated_at="b")], [], "FAIL"),
-            ("only a mention", [dict(note, body="R1-01: the big-pr label on #7")], [], "FAIL")):
+            ("on the PR", [note], [], "PASS"),
+            ("on the state issue", [], [dict(note, body="big-pr on #7")], "PASS"),
+            ("none", [], [], "FAIL"),
+            ("another account", [dict(note, author_association="NONE")], [], "FAIL"),
+            ("edited", [dict(note, created_at="a", updated_at="b")], [], "FAIL"),
+            ("only a mention", [dict(note, body="R1-01: the big-pr label on #7")], [], "FAIL"),
+        ):
             with self.subTest(name):
                 data = lr_world(big, labels=("big-pr",), comments=[clean, *on_pr], state=on_state)
                 self.assertEqual(fact(lr(data), "3", "size")[0], want)
@@ -900,12 +1070,14 @@ class LowRisk(unittest.TestCase):
 
     # trace: M2-154
     def test_the_real_forms_of_a_golden_note_pass(self):  # #983: the forms on #1012 and #1088
-        for body in (f"golden-update: #7 at {HEAD}, round 5 (reviewer session_r, comment 9): every golden intended",
-                     f"golden-update: #7 at {HEAD}, re-note after own head move (MG7, owner decision 1 item 3): round 3 (x) intended",
-                     f"golden-update: #7 @ {HEAD}, round 2 recheck: judged intended; re-note after a head move from {C1[:7]}",
-                     f"golden-update: #7 at {HEAD[:8]}, round 3 (recheck): intended",
-                     f"golden-update: #7@{HEAD[:7]}, round 1, goldens intended\r\n\r\n---\r\n_footer_",
-                     f"golden-update: #7 at {HEAD}, R2: intended\n\n---\n_footer_"):
+        for body in (
+            f"golden-update: #7 at {HEAD}, round 5 (reviewer session_r, comment 9): every golden intended",
+            f"golden-update: #7 at {HEAD}, re-note after own head move (MG7, owner decision 1 item 3): round 3 (x) intended",
+            f"golden-update: #7 @ {HEAD}, round 2 recheck: judged intended; re-note after a head move from {C1[:7]}",
+            f"golden-update: #7 at {HEAD[:8]}, round 3 (recheck): intended",
+            f"golden-update: #7@{HEAD[:7]}, round 1, goldens intended\r\n\r\n---\r\n_footer_",
+            f"golden-update: #7 at {HEAD}, R2: intended\n\n---\n_footer_",
+        ):
             with self.subTest(body):
                 self.assertEqual(self.goldens(body)[0], "PASS", body)
 
@@ -961,11 +1133,13 @@ class LowRisk(unittest.TestCase):
         self.assertEqual(self.rows(NEW_ROWS, [rnd, dict(named, author_association="CONTRIBUTOR")])[0], "FAIL", "not the owner's account")
 
     def test_existing_rows_may_only_flip_an_agent_task_from_todo_to_done(self):  # R1-02 of #894: merge_ready.tasks_problems' rule
-        for name, head, want in (("agent todo to done", {**ROWS, "M1-5": ("implementer", "done", [])}, "PASS"),
-                                 ("owner task", {**ROWS, "M1-O4": ("owner", "done", [])}, "FAIL"),
-                                 ("done to todo", {**ROWS, "M1-5": ("implementer", "todo", [])}, "FAIL"),
-                                 ("another field", {**ROWS, "M1-5": ("implementer", "todo", ["M1-1"])}, "FAIL"),
-                                 ("a row removed", {"M1-5": ROWS["M1-5"]}, "FAIL")):
+        for name, head, want in (
+            ("agent todo to done", {**ROWS, "M1-5": ("implementer", "done", [])}, "PASS"),
+            ("owner task", {**ROWS, "M1-O4": ("owner", "done", [])}, "FAIL"),
+            ("done to todo", {**ROWS, "M1-5": ("implementer", "todo", [])}, "FAIL"),
+            ("another field", {**ROWS, "M1-5": ("implementer", "todo", ["M1-1"])}, "FAIL"),
+            ("a row removed", {"M1-5": ROWS["M1-5"]}, "FAIL"),
+        ):
             with self.subTest(name):
                 base = {**ROWS, "M1-5": ("implementer", "done", [])} if name == "done to todo" else ROWS
                 self.assertEqual(self.rows(head, base=base)[0], want)
@@ -978,9 +1152,12 @@ class LowRisk(unittest.TestCase):
         self.assertEqual(fact(lr(data), "3", "size")[0], "PASS")
         self.assertIn("big-pr", fact(lr(data), "3", "size")[1])
         self.assertEqual(fact(facts(data), "3", "size")[0], "PASS", "the approver reads big-pr too (REVIEW.md, 7710221310)")
-        for name, d in (("no label", lr_world(big, state=record)), ("no record", lr_world(big, labels=("big-pr",))),
-                        ("record for another PR", lr_world(big, labels=("big-pr",), state=[dict(record[0], body="big-pr: #70")])),
-                        ("record not by the owner", lr_world(big, labels=("big-pr",), state=[dict(record[0], author_association="CONTRIBUTOR")]))):
+        for name, d in (
+            ("no label", lr_world(big, state=record)),
+            ("no record", lr_world(big, labels=("big-pr",))),
+            ("record for another PR", lr_world(big, labels=("big-pr",), state=[dict(record[0], body="big-pr: #70")])),
+            ("record not by the owner", lr_world(big, labels=("big-pr",), state=[dict(record[0], author_association="CONTRIBUTOR")])),
+        ):
             with self.subTest(name):
                 self.assertEqual(fact(lr(d), "3", "size")[0], "FAIL")
                 self.assertEqual(fact(facts(d), "3", "size")[0], "FAIL")
