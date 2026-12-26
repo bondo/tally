@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 484/523 (92%) | 39 |
+| M2 | Inventory lists | 486/524 (92%) | 38 |
 | M3 | Undo, redo and a log of changes | 39/75 (52%) | 36 |
 | M4 | Packing lists and trips | 6/29 (20%) | 23 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 484/523 done (92%), 39 open.
+**Progress:** 486/524 done (92%), 38 open.
 
 ### Tasks
 
@@ -813,6 +813,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-243 | Tests&#58; the parts of the record of queued writes that nothing fails without (follow-up #1432) | done | M2-213.2 | implementer |  |
 | M2-313 | Item sheets&#58; focus after an add and a rotation, and the added item read out | done | none | implementer |  |
 | M2-313.1 | Open list&#58; the filtered-empty message is read out, and a read-only list gives its items room | in progress | M2-313 | implementer | [#1658](https://github.com/bondo/tally/issues/1658) |
+| M2-324 | A refused delete of a whole list is sent once more, and told of when it is not saved | done | M2-128.2 | implementer |  |
 | M2-314 | Sign-in says why the code step ended after a restart, and forms read out their real error | done | none | implementer |  |
 | M2-294 | Tooling&#58; format the remaining Python files in about ten mechanical PRs, then check it in CI (iss… | done | none | implementer |  |
 | M2-294.1 | ruff format, PR 1 of 9 (issue 40) | done | M2-294 | implementer |  |
@@ -947,7 +948,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-157 | The name typed on the create-household form survives process death (#1266) | done | none | implementer |  |
 | M2-217 | Tooling&#58; CI runs the release-gate self-test on a PR that changes the Hilt graph (#1004) | done | none | implementer |  |
 | M2-217.1 | Tooling&#58; CI runs the release-gate self-test on a change of a manifest that release or benchmark … | done | M2-217 | implementer |  |
-| M2-307 | Tooling&#58; a hand-started workflow that repeats a pair of emulator tests | in progress | M2-302 | implementer | [#1648](https://github.com/bondo/tally/issues/1648) |
+| M2-307 | Tooling&#58; a hand-started workflow that repeats a pair of emulator tests | done | M2-302 | implementer |  |
 | M2-308 | Rules&#58; the anonymise shape checks that an item's years stay whole numbers | done | M2-13 | implementer |  |
 | M2-298 | Tooling&#58; retire the empty cost ledger | done | none | implementer |  |
 | M2-288 | Tooling&#58; from review round 2 on, the first reviewer of a sync-merge or security-rules PR runs a… | done | none | implementer |  |
@@ -1064,18 +1065,17 @@ flowchart LR
     n30["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
     n31["M2-127.2 Dependency bump left out of M2-127: C… (in progress)"]:::progress
     n32["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
-    n33["M2-307 Tooling: a hand-started workflow that… (in progress)"]:::progress
-    n34["M2-128.4.2.2.1 Data: an item added to a refused new … (in progress)"]:::progress
-    n35["M2-128.4.2.2.2 Data: the items of a refused new list… (blocked)"]:::blocked
-    n36["M2-128.4.2.2.3 Data: a refused new list can be renam… (blocked)"]:::blocked
-    n37["M2-199.3 UI: Archive, the Archived row with it… (ready)"]:::ready
-    n38["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
-    n39["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n40["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
-    n41["M3-05.2 UI, step 1: Undo and Redo on the open l… (in progress)"]:::ext
-    n42["MO-O36 Approve the privacy text on refused cha… (owner to-do)"]:::ext
+    n33["M2-128.4.2.2.1 Data: an item added to a refused new … (in progress)"]:::progress
+    n34["M2-128.4.2.2.2 Data: the items of a refused new list… (blocked)"]:::blocked
+    n35["M2-128.4.2.2.3 Data: a refused new list can be renam… (blocked)"]:::blocked
+    n36["M2-199.3 UI: Archive, the Archived row with it… (ready)"]:::ready
+    n37["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
+    n38["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n39["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n40["M3-05.2 UI, step 1: Undo and Redo on the open l… (in progress)"]:::ext
+    n41["MO-O36 Approve the privacy text on refused cha… (owner to-do)"]:::ext
+    n38 --> n1
     n39 --> n1
-    n40 --> n1
     n3 --> n2
     n2 --> n4
     n4 --> n5
@@ -1111,14 +1111,13 @@ flowchart LR
     n34 --> n6
     n35 --> n6
     n36 --> n6
-    n37 --> n6
     n8 --> n10
     n9 --> n10
     n10 --> n11
     n8 --> n12
     n10 --> n13
     n12 --> n13
-    n41 --> n13
+    n40 --> n13
     n11 --> n14
     n13 --> n14
     n14 --> n15
@@ -1126,12 +1125,12 @@ flowchart LR
     n19 --> n21
     n21 --> n22
     n24 --> n23
-    n42 --> n23
+    n41 --> n23
     n26 --> n28
     n27 --> n28
     n30 --> n32
-    n34 --> n35
-    n34 --> n36
+    n33 --> n34
+    n33 --> n35
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1696,9 +1695,9 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 105 | 31 |
+| Class A | 106 | 31 |
 | Class B | 80 | 14 |
-| Class C | 89 | 117 |
+| Class C | 89 | 118 |
 
 Apart, in no slice: 474 done rows without a class, 14 docs-only rows.
 
@@ -1735,9 +1734,7 @@ Apart, in no slice: 474 done rows without a class, 14 docs-only rows.
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
-- **PR to merge** [#1648](https://github.com/bondo/tally/issues/1648): M2-307&#58; a hand-started workflow that repeats a pair of emulator tests (part 2 of 2)
 - **PR to merge** [#1649](https://github.com/bondo/tally/issues/1649): Code review 3&#58; task rows for its findings (docs)
-- **PR to merge** [#1650](https://github.com/bondo/tally/issues/1650): M2-303.1.1.1&#58; tasks.py archive moves finished rows to docs/tasks-done/ (tooling)
 - **PR to merge** [#1652](https://github.com/bondo/tally/issues/1652): M3&#58; task rows and plan changes for code review 4, undo and history (docs)
 - **PR to merge** [#1653](https://github.com/bondo/tally/issues/1653): M2-294.9&#58; ruff format, PR 9 of 9 (issue 40)
 - **PR to merge** [#1654](https://github.com/bondo/tally/issues/1654): M2-294.8&#58; ruff format, PR 8 of 9, second half of test_guards_sh.py (tooling)
@@ -1746,7 +1743,7 @@ Apart, in no slice: 474 done rows without a class, 14 docs-only rows.
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
-- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +29
+- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +28
 - **task** M2-270.6.1: waits on M2-270.5, M2-270.6
 - **task** M2-270.6.2: waits on M2-270.6.1
 - **task** M2-270.7: waits on M2-270.5
