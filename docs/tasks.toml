@@ -4066,11 +4066,11 @@ notes = "No M4 work but M4-03, M4-04, M4-05 and M4-05.1 (8069065022) starts befo
 id = "M4-O2"
 title = "Approve the packing and trip wireframes (M4-03), their Danish words, the stories PACK-01, TRIP-01 and TRIP-02, and the M4 drafts LIST-07.6, LIST-02.1 and OQ-7"
 milestone = "M4"
-status = "todo"
+status = "done"
 assignee = "owner"
 risk = "normal"
 depends_on = ["M4-03", "M4-04"]
-notes = "Design sign-off: wireframes 87 to 114 and flow.md 4.1 and 5.4 (M4-03), and the stories, which are drafts until then"
+notes = "Design sign-off: wireframes 87 to 114 and flow.md 4.1 and 5.4 (M4-03), and the stories, which are drafts until then. Done: the owner approved, with the sharing line and private start (comment 8104247596 on #1704)"
 
 [[task]]
 id = "M4-04"
@@ -9559,11 +9559,11 @@ notes = "area:security-rules. R-02 (minor), part 1. Rules review of code review 
 id = "M2-O6"
 title = "Approve the new texts of code review 4 (en, da), or say what to change"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "owner"
 risk = "normal"
 depends_on = []
-notes = "Six texts in flow.md 8.1, a draft until then, with where each one shows: Signing in; the email could not be sent; you were signed out; unsent changes are lost; the phone is out of storage; an invite refused because of the clock. The owner sees new texts before they are built (8089093813 on #1589); M2-373 to M2-376 wait for this, the other rows of the review do not. Record the decision by comment id; the PR that does so takes out the draft marks in flow.md and stories.md. The orchestrator creates the issue (4.5)"
+notes = "Six texts in flow.md 8.1, a draft until then, with where each one shows: Signing in; the email could not be sent; you were signed out; unsent changes are lost; the phone is out of storage; an invite refused because of the clock. The owner sees new texts before they are built (8089093813 on #1589); M2-373 to M2-376 wait for this, the other rows of the review do not. Record the decision by comment id; the PR that does so takes out the draft marks in flow.md and stories.md. The orchestrator creates the issue (4.5). Done: the owner approved all six texts, en and da (comment 8103976316 on #1704)"
 
 [[task]]
 id = "M2-376"
