@@ -383,6 +383,14 @@ describe("reading the entries of a log", () => {
         },
     );
 
+    test("the delete pass reads the entries of a deleting list too (H11): the creator, a member", async () => {
+        await seedLists({ historyFrom: at(3), deleting: true });
+        for (const log of ["closed", "rita", "bob"]) {
+            expect(await read(from(entries(c(ALICE).verified, log), 0))).toEqual([1, 2, 3, 4]);
+            expect(await read(from(entries(c(CAROL).verified, log), 3))).toEqual([3, 4]);
+        }
+    });
+
     test("denied: a member, on a list without historyFrom; my own open log still", async () => {
         await seedLists({});
         await assertFails(from(entries(c(CAROL).verified, "alice"), 3).get());
@@ -435,6 +443,22 @@ describe("reading the entries of a log", () => {
                 }
         },
     );
+
+    // The limit of the test above: M3-09 decides whether it stays (S1-01 on #1656). No rule deletes a log until then.
+    test("whoever makes a log again under its id reads the entries left behind in it", async () => {
+        await seed({
+            [listDoc("shared")]: { ...LISTS.shared, createdAt: at(6), historyFrom: at(7) },
+        });
+        await remove(logDoc("shared", id("bob")));
+        const left = entries(c(CAROL).verified, "bob");
+        await assertFails(left.get());
+        await assertSucceeds(
+            c(CAROL)
+                .verified.doc(logDoc("shared", id("bob")))
+                .set({ uid: CAROL, since: NOW }),
+        );
+        expect(await read(left)).toEqual([1, 2, 3, 4]);
+    });
 
     test("denied: any change or delete of an entry, also of my own", async () => {
         for (const uid of [ALICE, BOB]) {
