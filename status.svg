@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="3338" viewBox="0 0 880 3338" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">9 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 353/355; M2 Inventory lists 514/574; M3 Undo, redo and a log of changes 43/81; M4 Packing lists and trips 6/29; M5 Barcode scanning 0/0; M6 Release 66/70; MO Owner backlog 21/36), 13 PRs waiting, 57 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="3338" class="bg"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="3338" viewBox="0 0 880 3338" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">9 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 353/355; M2 Inventory lists 515/574; M3 Undo, redo and a log of changes 43/81; M4 Packing lists and trips 6/29; M5 Barcode scanning 0/0; M6 Release 67/71; MO Owner backlog 21/36), 10 PRs waiting, 54 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="3338" class="bg"/>
 <text x="24" y="36" class="fg t">Tally status</text>
-<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-26 20:05 UTC</text>
+<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-26 20:06 UTC</text>
 <text x="24" y="56" class="muted s">Checked every 30 minutes; the picture is rewritten only when something changes. Open follow-ups: 9. Outside questions: 0.</text>
 <text x="24" y="90" class="fg h">Milestones</text>
 <line x1="24" y1="98" x2="856" y2="98" class="rule"/>
@@ -38,13 +38,13 @@
 <text x="262" y="458" class="fg">TalkBack on a device: what is heard after Change password ends in a field err…</text>
 <rect x="24" y="482" width="832" height="470" rx="6" class="card"/>
 <text x="40" y="506" class="fg h">M2 Inventory lists</text>
-<text x="840" y="506" class="fg" text-anchor="end">89%  514/574</text>
+<text x="840" y="506" class="fg" text-anchor="end">89%  515/574</text>
 <text x="840" y="524" class="info s" text-anchor="end">current</text>
 <text x="40" y="524" class="muted s">Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.</text>
 <rect x="40" y="536" width="640" height="8" rx="3" class="track"/>
-<rect x="40" y="536" width="573" height="8" rx="3" class="bar"/>
+<rect x="40" y="536" width="574" height="8" rx="3" class="bar"/>
 <polyline points="40,564 43,567 48,560" class="tick mk-done"/>
-<text x="60" y="568" class="ok">514 done</text>
+<text x="60" y="568" class="ok">515 done</text>
 <polygon points="39,584 44,579 49,584 44,589" class="bad mk-owner"/>
 <text x="60" y="588" class="bad">owner to-do</text>
 <text x="180" y="588" class="fg h">M2-O2</text>
@@ -77,7 +77,7 @@
 <text x="60" y="764" class="warn">blocked</text>
 <text x="180" y="764" class="fg h">M2-FU</text>
 <text x="262" y="764" class="fg">Follow-up burn-down for M2</text>
-<text x="262" y="778" class="muted s">waits on M2-78.1, M2-49, M2-38 +49</text>
+<text x="262" y="778" class="muted s">waits on M2-78.1, M2-49, M2-38 +48</text>
 <rect x="40" y="790" width="8" height="8" class="warn mk-blocked"/>
 <text x="60" y="798" class="warn">blocked</text>
 <text x="180" y="798" class="fg h">M2-330</text>
@@ -101,7 +101,7 @@
 <text x="180" y="906" class="fg h">M2-270.6…</text>
 <text x="262" y="906" class="fg">Data: move an item, also offline and on two phones</text>
 <text x="262" y="920" class="muted s">waits on M2-270.6.1</text>
-<text x="60" y="940" class="muted">+48 more open tasks</text>
+<text x="60" y="940" class="muted">+47 more open tasks</text>
 <rect x="24" y="964" width="832" height="498" rx="6" class="card"/>
 <text x="40" y="988" class="fg h">M3 Undo, redo and a log of changes</text>
 <text x="840" y="988" class="fg" text-anchor="end">53%  43/81</text>
@@ -243,12 +243,12 @@
 <text x="40" y="2040" class="muted s">(After v1.) Camera scanning, product lookup with a fallback to manual entry, duplicate warning.</text>
 <rect x="24" y="2076" width="832" height="192" rx="6" class="card"/>
 <text x="40" y="2100" class="fg h">M6 Release</text>
-<text x="840" y="2100" class="fg" text-anchor="end">94%  66/70</text>
+<text x="840" y="2100" class="fg" text-anchor="end">94%  67/71</text>
 <text x="40" y="2118" class="muted s">Play internal track from main once CI is green; App Check enforcement after the monitoring period.</text>
 <rect x="40" y="2130" width="640" height="8" rx="3" class="track"/>
 <rect x="40" y="2130" width="603" height="8" rx="3" class="bar"/>
 <polyline points="40,2158 43,2161 48,2154" class="tick mk-done"/>
-<text x="60" y="2162" class="ok">66 done</text>
+<text x="60" y="2162" class="ok">67 done</text>
 <rect x="39" y="2177" width="10" height="3" class="muted mk-parked"/>
 <text x="60" y="2182" class="muted">parked</text>
 <text x="180" y="2182" class="fg h">M6-05.1.…</text>
@@ -257,15 +257,15 @@
 <text x="60" y="2202" class="muted">parked</text>
 <text x="180" y="2202" class="fg h">M6-05.1.…</text>
 <text x="262" y="2202" class="fg">ruff format scripts/test_check_build_guards.py once the pre-push guard accepts…</text>
-<polygon points="39,2222 49,2222 44,2213" class="info mk-progress"/>
-<text x="60" y="2222" class="info">in progress #1700</text>
+<circle cx="44" cy="2218" r="4.5" class="ok mk-ready"/>
+<text x="60" y="2222" class="ok">ready</text>
 <text x="180" y="2222" class="fg h">M6-05.1.…</text>
-<text x="262" y="2222" class="fg">mypy --strict, step 2zc: the next three modules, one per-module section each…</text>
+<text x="262" y="2222" class="fg">mypy --strict, step 2zd: the next three modules, one per-module section each…</text>
 <rect x="40" y="2234" width="8" height="8" class="warn mk-blocked"/>
 <text x="60" y="2242" class="warn">blocked</text>
 <text x="180" y="2242" class="fg h">M6-FU</text>
 <text x="262" y="2242" class="fg">Follow-up burn-down for M6</text>
-<text x="262" y="2256" class="muted s">waits on M6-05.1.18</text>
+<text x="262" y="2256" class="muted s">waits on M6-05.1.19</text>
 <rect x="24" y="2280" width="832" height="414" rx="6" class="card"/>
 <text x="40" y="2304" class="fg h">MO Owner backlog</text>
 <text x="840" y="2304" class="fg" text-anchor="end">58%  21/36</text>
@@ -335,7 +335,7 @@
 <text x="856" y="2760" class="ok" text-anchor="end">CI passing</text>
 <text x="24" y="2782" class="fg h">#1336</text>
 <text x="80" y="2782" class="fg">Bump detekt from 2.0.0-alpha.6 to 2.0.0-alpha.8</text>
-<text x="856" y="2782" class="bad" text-anchor="end">CI failing</text>
+<text x="856" y="2782" class="bad" text-anchor="end">CI failing  merge state unknown</text>
 <text x="24" y="2804" class="fg h">#1339</text>
 <text x="80" y="2804" class="fg">Bump hono from 4.13.17 to 4.13.28 in /firebase</text>
 <text x="856" y="2804" class="ok" text-anchor="end">CI passing</text>
@@ -344,19 +344,19 @@
 <text x="856" y="2826" class="bad" text-anchor="end">CI failing</text>
 <text x="24" y="2848" class="fg h">#1681</text>
 <text x="80" y="2848" class="fg">M2-367: The sign-in forms stay as they are until the app …</text>
-<text x="856" y="2848" class="ok" text-anchor="end">CI passing</text>
+<text x="856" y="2848" class="warn" text-anchor="end">CI passing  merge state unknown</text>
 <text x="24" y="2870" class="fg h">#1693</text>
 <text x="80" y="2870" class="fg">M2-321.1: an Undo waits while a refused tick or edit is …</text>
 <text x="856" y="2870" class="ok" text-anchor="end">CI passing</text>
-<text x="24" y="2892" class="fg h">#1695</text>
-<text x="80" y="2892" class="fg">M2-303.1.3 part 2: more finished rows move to docs/task…</text>
-<text x="856" y="2892" class="bad" text-anchor="end">CI failing  merge state unknown</text>
-<text x="24" y="2914" class="fg h">#1697</text>
-<text x="80" y="2914" class="fg">M2-346: handing over a household may also empty createdB…</text>
+<text x="24" y="2892" class="fg h">#1698</text>
+<text x="80" y="2892" class="fg">M2-360.1: the app&apos;s flow tests fake offline instead of cu…</text>
+<text x="856" y="2892" class="ok" text-anchor="end">CI passing</text>
+<text x="24" y="2914" class="fg h">#1699</text>
+<text x="80" y="2914" class="fg">M3-24.4.3: the log of changes a page at a time, offline a…</text>
 <text x="856" y="2914" class="ok" text-anchor="end">CI passing</text>
-<text x="24" y="2936" class="muted">+5 more</text>
+<text x="24" y="2936" class="muted">+2 more</text>
 <text x="24" y="2970" class="fg h">BLOCKERS</text>
-<text x="856" y="2970" class="muted s" text-anchor="end">57 open</text>
+<text x="856" y="2970" class="muted s" text-anchor="end">54 open</text>
 <line x1="24" y1="2978" x2="856" y2="2978" class="rule"/>
 <text x="24" y="3002" class="bad">owner to-do</text>
 <text x="120" y="3002" class="fg h">#688</text>
@@ -412,5 +412,5 @@
 <text x="24" y="3288" class="info">PR to merge</text>
 <text x="120" y="3288" class="fg h">#1339</text>
 <text x="190" y="3288" class="fg">Bump hono from 4.13.17 to 4.13.28 in /firebase</text>
-<text x="24" y="3310" class="muted">+43 more</text>
+<text x="24" y="3310" class="muted">+40 more</text>
 </svg>
