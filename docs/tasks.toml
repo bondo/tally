@@ -7197,7 +7197,7 @@ notes = "#1434, after M2-220. Test only: JourneySteps.shareList waits for pendin
 
 [[task]]
 id = "M2-281"
-title = "Fix the cause of the flaky release-smoke launch check: the app process died, with no crash in logcat (#1481)"
+title = "release-smoke says why the app process is gone (#1481)"
 milestone = "M2"
 status = "done"
 assignee = "implementer"
@@ -7221,13 +7221,13 @@ notes = "#1481, the small gap of the study's section 4. A wait for the sign-in s
 id = "M2-281.2"
 title = "Fix the cause of the flaky release-smoke launch check from its report (#1481)"
 milestone = "M2"
-status = "todo"
+status = "parked"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M2-281"]
 issue = 1481
-notes = "Starts when the launch check again says the app process died or could not be checked (#1481 stays open until then): read the report of M2-281, reproduce that cause test-first and fix it, not with a longer wait or a retry of the launch. A real death at launch still fails the check. Not proved: the system ends the app just after the boot; pidof misses a living process once; low memory"
+notes = "Starts when the launch check again says the app process died or could not be checked (#1481 stays open until then): read the report of M2-281, reproduce that cause test-first and fix it, not with a longer wait or a retry of the launch. A real death at launch still fails the check. Not proved: the system ends the app just after the boot; pidof misses a living process once; low memory. Parked by owner decision 8103990520 on #1704 until the launch check fails that way again"
 
 [[task]]
 id = "M2-221"
@@ -9926,13 +9926,13 @@ notes = "Issue #1587 (MG8). The one failed run (51619836799) holds only `inset 0
 id = "M2-306.1"
 title = "Fix the cause of the flaky AddItemSheetKeyboardTest warm-up (#1587) from its report"
 milestone = "M2"
-status = "todo"
+status = "parked"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M2-306"]
 issue = 1587
-notes = "Starts when the warm-up fails again (#1587 stays open until then): read the report of M2-306, reproduce that cause test-first and fix it, not with a longer wait or a retry. Not proved: the field asks for focus before the window has it, so the show request is dropped; another window (a not-responding dialog) holds the focus; the keyboard process does not start"
+notes = "Starts when the warm-up fails again (#1587 stays open until then): read the report of M2-306, reproduce that cause test-first and fix it, not with a longer wait or a retry. Not proved: the field asks for focus before the window has it, so the show request is dropped; another window (a not-responding dialog) holds the focus; the keyboard process does not start. Parked by owner decision 8103990520 on #1704 until the warm-up fails again"
 
 [[task]]
 id = "M2-316"
