@@ -124,7 +124,18 @@ class Base(unittest.TestCase):
         return run("implementer", "--offline", str(self.dir), "--orchestrator", orchestrator, "--tasks-toml", str(self.dir / "tasks.toml"), *extra)
 
 
+MOVED_ROW = '[[task]]\nid = "M1-7"\ntitle = "Tooling: a moved row"\nmilestone = "M1"\nstatus = "done"\nnotes = "n"\n'
+
+
 class ImplementerTest(Base):
+    # trace: M2-303.1.2
+    def test_a_row_in_tasks_done_is_a_row(self):
+        (self.dir / "tasks-done").mkdir()
+        (self.dir / "tasks-done" / "M1.toml").write_text(MOVED_ROW, encoding="utf-8")
+        code, out, err = self.spawn("--task", "M1-7", "--inputs", "x")
+        self.assertEqual((code, err), (0, ""), out)
+        self.assertIn('M1-7 "Tooling: a moved row"', out)
+
     def test_fills_the_implementer_message(self):
         code, out, err = self.spawn("--task", "M1-9", "--task", "M1-10", "--inputs", "the notes of the rows")
         self.assertEqual((code, err), (0, ""), out)
@@ -325,6 +336,17 @@ class TasksRefTest(Base):
         code, out, err = self.spawn_ref(self.make_repo(), "--task", "M1-208", "--inputs", "x")
         self.assertEqual((code, err), (0, ""), out)
         self.assertIn('Tasks: M1-208 "Tooling: a row only the branch has" (docs/tasks.toml).', out)
+
+    # trace: M2-303.1.2
+    def test_the_ref_s_tasks_done_rows_are_rows_too(self):
+        repo = self.make_repo()
+        (repo / "docs" / "tasks-done").mkdir()
+        (repo / "docs" / "tasks-done" / "M1.toml").write_text(MOVED_ROW, encoding="utf-8")
+        env = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.com", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.com"}
+        for argv in (["add", "."], ["commit", "-q", "-m", "moved"], ["update-ref", "refs/remotes/origin/m1/pacing-208", "HEAD"]):
+            subprocess.run(["git", "-C", str(repo), *argv], check=True, env={**env, "PATH": "/usr/bin:/bin:/usr/local/bin", "HOME": str(self.dir)})
+        code, out, err = self.spawn_ref(repo, "--task", "M1-7", "--inputs", "x")
+        self.assertEqual((code, err), (0, ""), out)
 
     def test_rows_of_the_ref_are_used_for_every_task_not_the_local_file(self):
         code, out, _ = self.spawn_ref(self.make_repo(), "--task", "M1-9", "--task", "M1-208", "--inputs", "x")
@@ -565,6 +587,13 @@ class ReviewerTest(Base):
         code, out, err = self.review(files=[{"filename": "docs/tasks.toml"}])
         self.assertEqual((code, out), (1, ""))
         self.assertIn("files.json", err)
+
+    # trace: M2-303.1.2
+    def test_a_move_of_finished_rows_too_large_for_a_patch_is_read(self):
+        code, out, err = self.review(files=[{"filename": "docs/tasks.toml"}, {"filename": "docs/tasks-done/M1.toml"}])
+        self.assertEqual((code, err), (0, ""), out)
+        self.assertIn("Tasks this PR claims to finish: unread (GitHub gives no patch for docs/tasks.toml: read its diff).", out)
+        self.assertIn("Task rows", out)
 
     def test_missing_merge_base_is_an_error(self):
         code, out, err = self.review(compare=False)

@@ -1193,6 +1193,16 @@ class GeneralKindTests(unittest.TestCase):
             with self.subTest(name):
                 self.refused(tasks_api(new), r"tasks\.toml")
 
+    # trace: M2-303.1.2
+    def test_a_moved_row_set_back_to_todo_is_named_by_the_row_check(self):
+        name = "docs/tasks-done/M1.toml"
+        row = 'id = "M1-02"\nstatus = "done"\nassignee = "implementer"\n'
+        live = 'milestones = ["M1"]\n'
+        api = make_api(files=[file_entry(name)])
+        with_contents(api, "docs/tasks.toml", base=live, head=live)
+        with_contents(api, name, base="[[task]]\n" + row, head="[[task]]\n" + row.replace('"done"', '"todo"'))
+        self.refused(api, r"task M1-02 is an owner task, or its status changes")
+
     def test_an_unreadable_tasks_toml_refuses(self):  # fail closed
         class Broken(FakeApi):
             def get(self, path):
@@ -3231,6 +3241,19 @@ class TasksTomlMergeGitTests(unittest.TestCase):
     def test_a_clean_valid_merge_has_no_problems(self):
         head = self.pr_branch(self.row("M0-01", title="changed"), self.row("M0-02"), self.row("M0-FU"))
         tip = self.main_branch(self.row("M0-01"), self.row("M0-02"), self.row("M0-FU"), self.row("M0-03"))
+        self.assertEqual(self.problems(head, tip), [])
+
+    # trace: M2-303.1.2
+    def test_the_merged_tree_s_checks_see_a_row_main_moved_to_tasks_done(self):
+        moved = self.row("M0-03").replace('"todo"', '"done"')
+        rows = (self.row("M0-01"), self.row("M0-02"), self.row("M0-03"), self.row("M0-FU"))
+        self.git(self.work, "switch", "-q", "main")
+        self.tasks(*rows)
+        self.base2 = self.commit_all("three rows")
+        head = self.pr_branch(self.row("M0-01", title="changed"), *rows[1:])
+        (self.work / "docs" / "tasks-done").mkdir()
+        tag = "# trace" + ": M0-03\n"  # built from pieces so that no line of this file is a tag
+        tip = self.branch("mainx", (rows[0], rows[1], rows[3]), {"docs/tasks-done/M0.toml": moved, "scripts/test_x.py": tag})
         self.assertEqual(self.problems(head, tip), [])
 
     def test_a_conflict_refuses(self):

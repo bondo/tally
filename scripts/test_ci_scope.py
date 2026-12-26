@@ -1386,6 +1386,7 @@ SLOW_CASES = (
     ("agents/roles.yaml", ONLY_FIREBASE),
     ("docs/ORCHESTRATION.md", SLOW),
     ("docs/tasks.toml", SLOW),
+    ("docs/tasks-done/M1.toml", SLOW),  # M2-303.1.2: as docs/tasks.toml
     ("REVIEW.md", ONLY_FIREBASE),
     ("scripts/verify.sh", ()),
     ("scripts/ci_scope.py", ()),
@@ -1866,6 +1867,7 @@ class WarmDaemonWiring(unittest.TestCase):
 EMULATOR_SAFE = (
     "docs/PLAN.md",
     "docs/tasks.toml",
+    "docs/tasks-done/M1.toml",
     "handoff/x.md",
     "agents/prompts/reviewer.md",
     "scripts/tasks.py",
@@ -2308,6 +2310,7 @@ class EmulatorInputs(unittest.TestCase):
 DOCUMENTS = (
     "docs/PLAN.md",
     "docs/tasks.toml",
+    "docs/tasks-done/M1.toml",
     "docs/adr/x.md",
     "docs/metrics/coverage.csv",
     "handoff/x.md",

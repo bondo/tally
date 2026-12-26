@@ -147,6 +147,17 @@ class DeferTest(unittest.TestCase):
                 code = defer.main(argv, run=gh)
         return code, out.getvalue(), err.getvalue(), gh
 
+    # trace: M2-303.1.2
+    def test_a_row_moved_to_tasks_done_gives_its_risk(self):
+        moved = TASKS.partition('[[task]]\nid = "M1-04"')
+        done = ('[[task]]\nid = "M1-04"' + moved[2]).replace('status = "todo"', 'status = "done"')
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            (d / "tasks.toml").write_text(moved[0], encoding="utf-8")
+            (d / "tasks-done").mkdir()
+            (d / "tasks-done" / "M1.toml").write_text(done, encoding="utf-8")
+            self.assertEqual(defer.task_risk("M1-04", None, d / "tasks.toml"), ("M1-04", "high"))
+
     def test_a_minor_is_deferred_with_the_issue_labels_and_the_decision_text(self):
         comments = [comment(1, 1, f"{R0}..{R1}", [finding("R1-01", "major", "fixed"), finding("R1-02")])]
         code, out, err, gh = self.run_defer(comments)

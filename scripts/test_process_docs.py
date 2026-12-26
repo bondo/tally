@@ -77,6 +77,13 @@ class RoleRows(Has):
         self.assertIn("once the approver's `batch approval:` record is on the state issue", plan)
 
 
+class FinishedRows(Has):
+    def test_the_schema_and_status_sections_say_where_finished_rows_are(self) -> None:  # M2-303.1.2
+        text = read(ORCHESTRATION)
+        for start, end in (("### 4.2 ", "### 4.3"), ("### 4.4 ", "### 4.5")):
+            self.has(text.partition(start)[2].partition(end)[0], "docs/tasks-done/<milestone>.toml")
+
+
 class PlanRules(Has):
     def test_deescalation_allows_an_owner_decision_and_the_roles_header_names_the_exception(self) -> None:  # R1-06
         self.assertIn("only through the metrics retro (section 9.4) or an owner decision", " ".join(read(PLAN).split()))
@@ -280,6 +287,7 @@ BROKEN = {
     "test_plan_describes_the_pre_push_scope_skip": [(PLAN, drop("skips the gradle unit tests"))],
     "test_status_exception_no_longer_lists_m0_11": [(ORCHESTRATION, drop("Exception: tasks whose PR branch is the tasks ref"))],
     "test_delivered_m0_11_notes_say_so": [(TASKS, drop("Delivered by PR #80."))],
+    "test_the_schema_and_status_sections_say_where_finished_rows_are": [(ORCHESTRATION, drop("docs/tasks-done/"))],
     "test_orchestration_documents_the_wrapper_and_who_merges": [(ORCHESTRATION, drop("**Marking a PR ready:**"))],
     "test_both_wrapper_bullets_name_the_planted_gh_and_the_injected_environment": [(ORCHESTRATION, drop("shell snapshot"))],
     "test_merge_call_bullet_names_the_merge_ready_rule_and_its_limits": [(ORCHESTRATION, drop("`refs/remotes/origin/main`"))],

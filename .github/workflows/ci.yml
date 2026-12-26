@@ -262,6 +262,7 @@ jobs:
           python3 -I scripts/test_check_prompt_labels.py
           python3 -I scripts/check_prompt_labels.py
           python3 -I scripts/test_process_docs.py
+          python3 -I scripts/test_moved_rows.py
           python3 -I scripts/test_docs_check.py
           python3 -I scripts/docs_check.py
           python3 -I scripts/test_trace_check.py
