@@ -8,12 +8,10 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** The names of the open list's listeners: the list doc [listId], its items and its order; alike but the last part. */
+/** The names of the open list's listeners, on the list doc [listId] and its items: alike but after the last dot. */
 internal fun listKey(listId: String) = "open.$listId.list"
 
 internal fun itemsKey(listId: String) = "open.$listId.items"
-
-internal fun orderKey(listId: String) = "open.$listId.order"
 
 /**
  * The server listeners on the open list's queries, and which it has not answered (M2-176.1), one per instance. The
@@ -79,7 +77,7 @@ internal class UnansweredListens(
         private var left = false
 
         /**
-         * Another listener of the list was denied, or its household lost, so a denial of this one may be on its way: no
+         * The list's other listener was denied, or its household lost, so a denial of this one may be on its way: no
          * snapshot answers it.
          */
         private var suspect = false

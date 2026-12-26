@@ -33,12 +33,6 @@ class ReadEstimateTest :
             ReadEstimate.openList(items = 300, shared = true) shouldBe 1 + 300 + 3
         }
 
-        // trace: M2-270.5 ITEM-08.2
-        test("a list in My order adds its order document and the rules' reads of the list, a list in today's none") {
-            ReadEstimate.openOrder(shared = false) shouldBe 1 + 1
-            ReadEstimate.openOrder(shared = true) shouldBe 1 + 3
-        }
-
         test("the anonymise of a shared list adds its members query, each page's rules reads and each nulled uid's") {
             val base = ReadEstimate.openList(items = 300, shared = true)
             ReadEstimate.openList(300, true, AnonymiseRun(members = 4, pages = 2, nulled = 3)) shouldBe
