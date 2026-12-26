@@ -84,7 +84,7 @@ internal class FirestoreItemSteps(
         made: Made,
     ) {
         val history = session.histories.of(uid, listId)
-        if (history == null) return commits.commit(listId, batch, fields, uid, Noted(made.was))
+        if (history == null) return commits.commit(listId, batch, fields, uid, Noted(made.was, step = made.step))
         val itemId = batch.change.itemId
         val id =
             synchronized(history) {

@@ -345,7 +345,7 @@ class OpenListViewModel(
         when (over) {
             OpenListNotice.ChangesLost -> overRestart.value?.onOver?.invoke()
             is OpenListNotice.Removed -> undoable.compareAndSet(over.item, null)
-            else -> if (info.compareAndSet(over, null)) forHome.of(over).forEach { it.onOver() }
+            else -> if (info.compareAndSet(over, null)) forHome.over(over, info)
         }
     }
 

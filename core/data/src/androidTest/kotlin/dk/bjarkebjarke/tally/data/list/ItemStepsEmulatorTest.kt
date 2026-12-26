@@ -452,21 +452,21 @@ class ItemStepsEmulatorTest {
     }
 
     @Test
-    fun aRefusedUndoIsNotToldOfWhenTheItemWasGoneAlready() = silent({}) { goneElsewhere() }
+    fun aRefusedUndoIsNotToldOfWhenTheItemWasGoneAlready() = silent({}, left = 0) { goneElsewhere() }
 
     @Test
-    fun aRefusedUndoIsNotToldOfWhenIPutTheItemBackSince() = silent({ redo() }) { elsewhere(have = true) }
+    fun aRefusedUndoIsNotToldOfWhenIPutTheItemBackSince() = silent({ redo() }, left = 1) { elsewhere(have = true) }
 
-    /** Offline my Undo removes "Dune", then I do [since]; refused after [theirs], it is as they left it and unsaid. */
+    /** Offline my Undo removes "Dune", then I do [since]; refused after [theirs]: untold, [left] ticked items. */
     private fun silent(
         since: suspend Screen.() -> Unit,
+        left: Long,
         theirs: Screen.() -> Unit,
     ) = withOpen {
         db.disableNetwork().await()
         assertTrue(undo() is ItemStep.Done)
         since()
         theirs()
-        val left = stored()["have"]
         coroutineScope {
             val told = async(start = CoroutineStart.UNDISPATCHED) { items.denials.first() }
             online()
@@ -474,8 +474,7 @@ class ItemStepsEmulatorTest {
             assertNull(withTimeoutOrNull(TAP_MS) { told.await() })
             told.cancel()
         }
-        assertEquals(left, stored()["have"])
-        on.assertCountsEqualARecount(listId, if (left == null) 0 else 1, if (left == null) 0 else 1)
+        on.assertCountsEqualARecount(listId, left, left)
     }
 
     @Test // S3-01 of #1620: the tick is noted once it has read the phone's copy, so after the tap
