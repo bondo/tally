@@ -657,8 +657,9 @@ so that we never work on an old copy.
 * Given I edited an item offline and another member deleted it meanwhile, when the network returns, then the item stays
   deleted and I see a short message that it was removed (PLAN section 3.2). <!-- ac: SYNC-02.3 M2 -->
 * Given more than three items I changed in one list were removed by others, and the messages name them (outside that
-  list), then the first three are named, each in its own message, and one more message counts the rest, for example
-  "12 more items were removed from Groceries". The count is per list (owner decision 8087343121). <!-- ac: SYNC-02.8 M2 -->
+  list), then the first three names each get a message (items of one name share it), and one more message counts the
+  items after them, for example "12 more items were removed from Groceries". The count is per list (owner decision
+  8087343121). Once it has been shown (or the last name, when nothing is counted), a later removal is named again. <!-- ac: SYNC-02.8 M2 -->
 * Given a list I have open is deleted, stops being shared, or leaves the household with its creator (HH-05, HH-06),
   then I leave it and see a short message. <!-- ac: SYNC-02.4 M2 -->
 * Given I edited a list offline and lost access to it meanwhile (the cases above, or I was removed), when the network

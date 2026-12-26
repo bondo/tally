@@ -823,7 +823,7 @@ While the server has not answered and the phone holds none of my lists, the List
 |---|---|
 | No lists on this phone yet. Tally looks again when you are online. | Ingen lister på denne telefon endnu. Tally ser efter igen, når du er online. |
 
-Items I changed that others removed are named outside their list, one message each, at most three per list; one more message counts the rest
+Items I changed that others removed are named outside their list, one message for each name, at most three per list; one more message counts the items after them
 (SYNC-02.8, owner decision 8087343121 on #1589). It is a plural in each language, with the count and the list's name:
 
 | | One | Other |
