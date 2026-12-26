@@ -93,5 +93,5 @@ fun AuthEmulator.unverifyEmail(uid: String) =
         adminAuth("accounts:update"),
         JSONObject().put("localId", uid).put("emailVerified", false),
         "Unverifying the email",
-        authorization = "Bearer owner",
+        authorization = ADMIN,
     )
