@@ -1,4 +1,5 @@
-# ruff check only (no ruff format: deferred, D6). Owner-controlled; see .github/CODEOWNERS.
+# ruff check (scripts/lint_python.sh, scripts/) and ruff format (scripts/test_ruff_format.py, every tracked .py file). Exceptions to
+# the format check are named there, never excluded here. Owner-controlled; see .github/CODEOWNERS.
 # 160 columns: the longest existing Python lines (docstrings, long asserts) are about 190, almost all under 120.
 line-length = 160
 target-version = "py312"
