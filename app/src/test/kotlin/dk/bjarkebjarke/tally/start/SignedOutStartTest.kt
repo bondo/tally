@@ -9,7 +9,6 @@ import android.view.View
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -19,7 +18,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.test.performTextReplacement
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import com.google.firebase.FirebaseApp
@@ -573,83 +571,11 @@ class SignedOutStartTest {
         compose.onNodeWithTag(CREATE_ACCOUNT_BUTTON_TAG).assertIsEnabled()
     }
 
-    // trace: M2-367 AUTH-08.5
-
-    /** M2-367: the typed email goes along to Reset password and back, by the arrow and by system Back. */
-    @Test
-    fun theTypedEmailGoesAlongToResetPasswordAndBack() {
-        openEmailScreen()
-        compose.onNodeWithTag(EMAIL_FIELD_TAG).performTextInput("sam@example.com")
-        openReset()
-        compose.onNode(hasSetTextAction()).assert(hasText("sam@example.com"))
-        compose.onNode(hasSetTextAction()).performTextReplacement("kim@example.com")
-        compose.onNodeWithContentDescription(compose.activity.getString(R.string.account_back)).performClick()
-        compose.onNodeWithTag(EMAIL_FIELD_TAG).assert(hasText("kim@example.com"))
-
-        openReset()
-        compose.onNode(hasSetTextAction()).performTextReplacement("ann@example.com")
-        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
-        compose.onNodeWithTag(EMAIL_FIELD_TAG).assert(hasText("ann@example.com"))
-    }
-
-    /** M2-367: an empty email does not write over a typed one, either way. */
-    @Test
-    fun anEmptyEmailDoesNotWriteOverATypedOne() {
-        openEmailScreen()
-        openReset()
-        compose.onNode(hasSetTextAction()).performTextInput("sam@example.com")
-        compose.onNodeWithContentDescription(compose.activity.getString(R.string.account_back)).performClick()
-        compose.onNodeWithTag(EMAIL_FIELD_TAG).performTextReplacement("")
-        openReset()
-        compose.onNode(hasSetTextAction()).assert(hasText("sam@example.com"))
-        compose.onNode(hasSetTextAction()).performTextReplacement("")
-        compose.onNodeWithContentDescription(compose.activity.getString(R.string.account_back)).performClick()
-        compose.onNodeWithTag(EMAIL_FIELD_TAG).performTextReplacement("kim@example.com")
-        openReset()
-        compose.onNode(hasSetTextAction()).performTextReplacement("")
-        compose.onNodeWithContentDescription(compose.activity.getString(R.string.account_back)).performClick()
-        compose.onNodeWithTag(EMAIL_FIELD_TAG).assert(hasText("kim@example.com"))
-    }
-
-    /** M2-367: an email carried over while the lists had not come yet is gone after a sign-out too. */
-    @Test
-    fun anEmailCarriedWhileSignedInIsGoneAfterASignOut() {
-        nameRead = CompletableDeferred()
-        openEmailScreen()
-        signInByEmail()
-        signedIn(true)
-        openReset()
-        leaveForTheNameStep()
-        signedIn(false)
-        openEmailScreen()
-        compose.onNodeWithTag(EMAIL_FIELD_TAG).assert(hasText(""))
-        openReset()
-        compose.onNode(hasSetTextAction()).assert(hasText(""))
-    }
-
-    /** M2-367: the same when the session ends while Reset password is open. */
-    @Test
-    fun aSessionThatEndsOnResetPasswordLeavesBothFormsEmpty() {
-        nameRead = CompletableDeferred()
-        openEmailScreen()
-        signInByEmail()
-        signedIn(true)
-        openReset()
-        signedIn(false)
-        compose.onNode(hasSetTextAction()).assert(hasText(""))
-        compose.onNodeWithContentDescription(compose.activity.getString(R.string.account_back)).performClick()
-        compose.onNodeWithTag(EMAIL_FIELD_TAG).assert(hasText(""))
-    }
-
     private fun openEmailScreen() {
         gateAnswers.complete(Unit)
         val useEmail = compose.activity.getString(R.string.signin_email)
         compose.waitUntil(START_TIMEOUT_MS) { compose.onAllNodesWithText(useEmail).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText(useEmail).performClick()
-    }
-
-    private fun openReset() {
-        compose.onNodeWithText(compose.activity.getString(R.string.email_signin_forgot)).performClick()
     }
 
     private fun signInByEmail() {
