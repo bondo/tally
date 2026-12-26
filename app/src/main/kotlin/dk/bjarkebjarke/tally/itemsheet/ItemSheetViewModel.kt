@@ -245,7 +245,7 @@ private fun ItemSheetUiState.emptied(
     sent: ItemSheetUiState,
     name: String,
 ) = copy(
-    name = this.name.takeIf { it.trim() != name }.orEmpty(),
+    name = this.name.takeIf { ListValidation.normalizedItemName(it) != name }.orEmpty(),
     releaseYear = releaseYear.takeIf { it != sent.releaseYear }.orEmpty(),
     reReleaseYear = reReleaseYear.takeIf { it != sent.reReleaseYear }.orEmpty(),
     have = have && !sent.have,
