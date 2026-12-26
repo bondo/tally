@@ -7052,7 +7052,7 @@ notes = "Follow-up #1494 (R1-02 of PR #1489); wording by owner decision 80873431
 
 [[task]]
 id = "M2-381"
-title = "When a connect hangs, sign-out stays on Account for about a minute: find out whether the app can do better"
+title = "When a connect hangs, sign-out stays on Account for about a minute: find out whether the app can do better (docs)"
 milestone = "M2"
 status = "done"
 assignee = "implementer"
