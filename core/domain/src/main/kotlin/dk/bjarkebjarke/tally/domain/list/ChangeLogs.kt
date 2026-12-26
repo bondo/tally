@@ -24,7 +24,8 @@ enum class LogAnswer {
 /** The log of changes of one list, for one time on the screen. */
 interface OpenChangeLog {
     /**
-     * The lines given, null while there are none and after [LogAnswer.ListLost]. Besides [open], which goes back to the
+     * The lines given, null until a page is given and after [LogAnswer.ListLost]; a log without changes has a
+     * [LogText] without rows. Besides [open], which goes back to the
      * first page, and [older], only an unsent change of mine moves them: sent, its line gets its time; refused, it goes
      * (H22).
      */

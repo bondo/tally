@@ -70,18 +70,25 @@ class FakeChangeLogs(
         /** The lines the pages given so far show. */
         private var shown = 0
 
+        /** What the server held when the log was opened: "Show older" pages over it (H20). */
+        private var opened = Server()
+
         override val lines: Flow<LogText?> = given
 
-        override suspend fun open() = page(before = 0)
+        override suspend fun open(): LogAnswer {
+            opened = server.value
+            return page(before = 0)
+        }
 
         override suspend fun older() = page(before = shown)
 
         private fun page(before: Int): LogAnswer {
-            val state = server.value
-            if (uid != creator && uid !in state.members) {
+            if (uid != creator && uid !in server.value.members) {
+                shown = 0
                 given.value = null
                 return LogAnswer.ListLost
             }
+            val state = opened
             val viewer = LogViewer(uid, creator, state.historyFrom, state.members)
             val page = ChangeLog.page(viewer, readable(viewer, state), before)
             shown = page.shown.size
