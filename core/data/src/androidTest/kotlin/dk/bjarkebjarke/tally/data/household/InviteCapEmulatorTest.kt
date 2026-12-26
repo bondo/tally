@@ -81,8 +81,8 @@ class InviteCapEmulatorTest {
         fixture {
             signIn("Ann")
             val home = member(households.create("Home"))
-            // 61 minutes ahead: the invite would expire more than the 7 days the rules take from now
-            val ahead = FirestoreHouseholds(session, auth, names) { System.currentTimeMillis() + 61 * 60_000L }
+            // past the 1-hour expiry margin: the invite would expire more than the 7 days the rules take from now
+            val ahead = FirestoreHouseholds(session, auth, names) { System.currentTimeMillis() + 4 * SKEW_MS }
             assertEquals(InviteResult.Refused, ahead.createInvite(home))
             assertEquals(emptySet<String>(), invitesOf(home))
         }

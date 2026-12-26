@@ -109,9 +109,9 @@ internal class FirestoreInviteCount(
     private suspend fun deniedTwice(
         householdId: String,
         code: String,
-    ): InviteResult = if (wire.written(code) == true) InviteResult.Created(code) else limitOrFailed(householdId)
+    ): InviteResult = if (wire.written(code) == true) InviteResult.Created(code) else limitOrRefused(householdId)
 
-    private suspend fun limitOrFailed(householdId: String): InviteResult {
+    private suspend fun limitOrRefused(householdId: String): InviteResult {
         val window = wire.window(householdId)
         val resetsAt = Invites.limitResetsAt(window.invitesInWindow, window.startMs, clock())
         return if (resetsAt == null) InviteResult.Refused else InviteResult.LimitReached(resetsAt)

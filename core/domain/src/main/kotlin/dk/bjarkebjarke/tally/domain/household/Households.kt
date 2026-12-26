@@ -393,7 +393,10 @@ sealed interface InviteResult {
         val resetsAtMs: Long,
     ) : InviteResult
 
-    /** The rules refused the invite and the limit is not the reason: the app may be too old for them (HH-02.4). */
+    /**
+     * The rules refused the invite's write and the limit is not the reason: the app may be too old for them (HH-02.4).
+     * A refused read is [Failed].
+     */
     data object Refused : InviteResult
 
     data object Failed : InviteResult
