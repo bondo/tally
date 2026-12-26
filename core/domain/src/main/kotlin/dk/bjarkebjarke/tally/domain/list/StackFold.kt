@@ -46,7 +46,8 @@ internal class StackFold(
         get() =
             undoable.mapNotNull { (key, step) ->
                 val item = left.getValue(step.last.itemId)
-                if (key.part == null) step else conflicts.getValue(key.id).undo(key.part, item)
+                val away = last[step.last.itemId to null]?.change is HistoryChange.Remove
+                if (key.part == null) step else conflicts.getValue(key.id).undo(key.part, item, away)
             }
 
     val redo: List<HistoryStep>
@@ -214,20 +215,24 @@ private class Conflict(
         start = null
     }
 
-    /** The step of [part] on the item as I [left] it; null: there is nothing in it. */
+    /**
+     * The step of [part] on the item as I [left] it, [away] if my last entry removed it: an Undo of another removal may
+     * have brought it back. Null: there is nothing in it.
+     */
     fun undo(
         part: Part,
         left: ItemValues,
+        away: Boolean,
     ): HistoryStep? {
         val rest = side.copy(changed = shows.filterNotNull().toSet(), have = side.have.takeIf { null in shows })
-        val removal = (from.change as? HistoryChange.Remove).takeIf { gone }
+        val removal = (from.change as? HistoryChange.Remove).takeIf { away }
         val back =
             if (part == Part.Before && edit != null) {
                 HistoryChange.Edit(now.fields.with(there - side.mine, edit.before), now.fields)
             } else {
                 Conflicts.back(left, removal, rest, part == Part.Check)
             }
-        val plain = gone && side.isEmpty // nothing of the other version is left to show
+        val plain = removal != null && side.isEmpty // nothing of the other version is left to show
         val half = if (part == Part.Before) ConflictHalf.Before else ConflictHalf.Other.takeIf { !plain }
         val by = if (half == ConflictHalf.Other) side.by else emptySet()
         return back?.let { HistoryStep(write.id, lasts.getValue(part), half, it, from, by) }
