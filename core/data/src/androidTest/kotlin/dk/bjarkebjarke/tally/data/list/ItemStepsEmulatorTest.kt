@@ -12,6 +12,7 @@ import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest
 import dk.bjarkebjarke.tally.domain.list.CountedWrites
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite
+import dk.bjarkebjarke.tally.domain.list.HistoryChange
 import dk.bjarkebjarke.tally.domain.list.ItemAdd
 import dk.bjarkebjarke.tally.domain.list.ItemDelete
 import dk.bjarkebjarke.tally.domain.list.ItemFields
@@ -74,6 +75,7 @@ import kotlin.coroutines.CoroutineContext
 class ItemStepsEmulatorTest {
     private val on = HouseholdsEmulatorTest()
     private val lists by lazy { FirestoreLists(on.session, on.auth, FirestoreCurrentMembership(on.session, on.auth)) }
+    private val noConnection = FirebaseFirestoreException("lost", FirebaseFirestoreException.Code.UNAVAILABLE)
     private var onCommit = {}
     private var checkSeconds = 20L // longer than any test waits
 
@@ -384,8 +386,7 @@ class ItemStepsEmulatorTest {
     @Test
     fun anUndoWhileARefusedRemovalIsCheckedLeavesTheStepBeforeItWhenTheCheckFails() =
         whileChecked { _, check ->
-            val lost = FirebaseFirestoreException("no connection", FirebaseFirestoreException.Code.UNAVAILABLE)
-            assertEquals(ItemStep.ChangedSince("Dune"), waits(check, { setException(lost) }) { undo() })
+            assertEquals(ItemStep.ChangedSince("Dune"), waits(check, { setException(noConnection) }) { undo() })
             db.waitForPendingWrites().await()
             on.assertCountsEqualARecount(listId, 2, 1) // the removal is given up
         }
@@ -418,6 +419,14 @@ class ItemStepsEmulatorTest {
             on.assertCountsEqualARecount(listId, 1, 1)
         }
 
+    // trace: M2-321 ITEM-06.3
+    @Test // S3-01 of #1620: the tick reads the phone's copy, and is noted after the tap
+    fun anUndoTappedRightAfterATickTakesTheTickBack() =
+        withOpen {
+            val both = coroutineScope { awaitAll(async { items.setHave(listId, id, true) }, async { undo() }) }
+            assertEquals(ItemStep.Done(HistoryChange.SetHave(false), "Dune"), both.last())
+        }
+
     // trace: M2-321
     @Test
     fun aTapThatWaitsEndsWhenTheListIsClosedAlsoWhenItIsOpenedAgain() =
@@ -434,7 +443,11 @@ class ItemStepsEmulatorTest {
             items.setHave(listId, alien, true)
             assertEquals("Alien", (undo() as ItemStep.Done).name)
             assertEquals(ItemStep.Failed, withTimeout(WAIT_MS) { undo() })
-            check.setResult(Unit)
+            db.disableNetwork().await() // M2-322: the check goes on once the connection is back
+            onCheck = { Tasks.forResult(Unit) }
+            check.setException(noConnection)
+            assertEquals(ItemStep.Failed, withTimeout(WAIT_MS) { undo() })
+            db.enableNetwork().await()
             steps(count = 4) // sent again
             assertEquals(ItemStep.ChangedSince("Dune"), undo())
             db.waitForPendingWrites().await()

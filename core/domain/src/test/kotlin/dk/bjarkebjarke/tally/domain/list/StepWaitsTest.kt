@@ -106,6 +106,12 @@ class StepWaitsTest :
             tap.next shouldBe null
         }
 
+        test("a tap is of the change I made just before it, though that is noted only after the tap") {
+            val tap = StepTap(history, redo = false)
+            val late = change(bread, SetHave(false), null, null)
+            tap.next?.id shouldBe late // S3-01 of #1620: it was null
+        }
+
         // R1-03 and S1-03 of #1620
         test("a refused change that I took back already does not hold up the step before it") {
             back()
