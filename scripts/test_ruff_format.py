@@ -2,6 +2,7 @@
 """M2-294.10 (issue 40): every tracked .py file is ruff-formatted, except the two named in EXCEPTIONS, and the check is wired into
 verify.sh and CI. Needs the pinned ruff on PATH: pip install --require-hashes -r scripts/requirements-lint.txt
 Run: python3 -I scripts/test_ruff_format.py"""
+# trace: M2-294.10
 
 import re
 import subprocess
@@ -31,19 +32,23 @@ def tracked_python(root: Path) -> list[str]:
     return [path for path in out.split("\0") if path]
 
 
+def ruff_format_check(root: Path, files: list[str]) -> subprocess.CompletedProcess[str]:
+    """Files are passed by name, so ruff's default excludes (build, node_modules and others) leave none out."""
+    command = ["ruff", "format", "--config", str(ROOT / "ruff.toml"), "--check", "--no-cache", "--", *files]
+    return subprocess.run(command, capture_output=True, text=True, cwd=root)
+
+
 def format_problems(root: Path) -> str:
-    """Empty when every tracked .py file of `root` but the EXCEPTIONS is formatted. Files are passed by name, so ruff's default
-    excludes (build, node_modules and others) leave none out."""
+    """Empty when every tracked .py file of `root` but the EXCEPTIONS is formatted."""
     files = [path for path in tracked_python(root) if path not in EXCEPTIONS]
     if not files:
         return "no tracked .py file to check"
-    command = ["ruff", "format", "--config", str(ROOT / "ruff.toml"), "--check", "--no-cache", "--", *files]
-    result = subprocess.run(command, capture_output=True, text=True, cwd=root)
+    result = ruff_format_check(root, files)
     return "" if result.returncode == 0 else result.stdout + result.stderr
 
 
 def exception_problems(exceptions: dict[str, str], tracked: list[str]) -> list[str]:
-    """Why a list of exceptions is not the agreed one: exactly the two files, each still tracked."""
+    """Why a list of exceptions is not the agreed one: at most the two agreed files, each still tracked."""
     agreed = {"scripts/test_check_build_guards.py", "scripts/test_check_pit_config.py"}
     problems = [f"{path} is not an agreed exception" for path in sorted(set(exceptions) - agreed)]
     problems += [f"{path} is excepted but not tracked" for path in sorted(set(exceptions) - set(tracked))]
@@ -52,7 +57,8 @@ def exception_problems(exceptions: dict[str, str], tracked: list[str]) -> list[s
 
 def stale_exceptions(root: Path) -> list[str]:
     """The excepted files tracked in `root` that the formatter would leave as they are: their entries must go."""
-    return []
+    excepted = [path for path in tracked_python(root) if path in EXCEPTIONS]
+    return [f"{path} is formatted: drop its entry" for path in excepted if ruff_format_check(root, [path]).returncode == 0]
 
 
 def job(text: str, name: str) -> str | None:
