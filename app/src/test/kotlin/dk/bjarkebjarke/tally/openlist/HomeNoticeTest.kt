@@ -175,7 +175,7 @@ class HomeNoticeTest {
             home() to told shouldBe (null to 2)
         }
 
-    // trace: M2-213.4.1 SYNC-02.4 SYNC-02.6
+    // trace: M2-213.4.1 SYNC-02.5 SYNC-02.6
     @Test
     fun aRefusedChangeIsForgottenOnceTheHomeHasShownItsMessageToTheEnd() =
         runTest {
@@ -195,7 +195,7 @@ class HomeNoticeTest {
             home() to forgotten.drop(6) shouldBe (null to listOf("g", "h"))
         }
 
-    // trace: M2-213.4.1 SYNC-02.3 SYNC-02.6
+    // trace: M2-213.4.1 SYNC-02.6
     @Test
     fun aRefusedChangeOfTheOpenListIsForgottenOnceItsMessageWasShownThereOrOnTheHome() =
         runTest {

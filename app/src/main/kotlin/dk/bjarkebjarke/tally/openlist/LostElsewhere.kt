@@ -49,9 +49,10 @@ internal class LostElsewhere(
 
     /**
      * The lists whose loss needs no message (any more). A change needs the list open, so a loss after the next
-     * [opened] is a new one, also for the next user.
+     * [opened] is a new one, also for the next user. True while its message still waits: cut off, the loss is told of
+     * again with the next change that is denied (M2-213.4).
      */
-    private val known = mutableSetOf<String>()
+    private val known = mutableMapOf<String, Boolean>()
 
     fun opened(listId: String) {
         known -= listId
@@ -61,7 +62,14 @@ internal class LostElsewhere(
     fun lost(
         listId: String,
         onShown: () -> Unit = {},
-    ) = if (known.add(listId)) tell(OpenListNotice.ListGone, onShown) else toldWithLost(onShown)
+    ) {
+        if (listId in known) return toldWithLost(onShown)
+        known[listId] = true
+        tell(OpenListNotice.ListGone) {
+            known.replaceAll { _, _ -> false } // one message for all the lists lost
+            onShown()
+        }
+    }
 
     /** A change that the message of a lost list tells of too: [onShown] goes with it, or runs now if none waits. */
     fun toldWithLost(onShown: () -> Unit) {
@@ -71,7 +79,7 @@ internal class LostElsewhere(
 
     /** The user deletes the list [listId] here: its loss is not told of, but other late denials are (#920). */
     fun deletedHere(listId: String) {
-        known += listId
+        known[listId] = false
     }
 
     fun denied(denial: ItemDenial) {
@@ -143,7 +151,11 @@ internal class LostElsewhere(
             .map { it.isNotEmpty() }
             .distinctUntilChanged()
             .flatMapLatest { if (it) me.current() else emptyFlow() }
-            .collect { if (it == null) waiting.value = emptyList() }
+            .collect {
+                if (it != null) return@collect
+                waiting.value = emptyList()
+                known.values.removeAll { waits -> waits }
+            }
 }
 
 /**
