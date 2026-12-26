@@ -88,6 +88,14 @@ class Checker(unittest.TestCase):
             (self.root / WORKFLOW).write_text(head + jobs)
             self.assertReported(c.problems(self.root), "frozen")
 
+    def test_an_extra_input_is_refused(self) -> None:  # R1-01
+        extra = "      extra:\n        type: string\n      repeats:\n"
+        self.assertReported(self.mutated("      repeats:\n", extra), "inputs must be exactly")
+
+    def test_an_extra_workflow_level_env_is_refused(self) -> None:  # R1-01
+        extra = "-Dorg.gradle.daemon=false\n  NODE_OPTIONS: --require=./x.js\n"
+        self.assertReported(self.mutated("-Dorg.gradle.daemon=false\n", extra), "top-level")
+
     def test_the_wiring_is_checked(self) -> None:
         verify = "step repeat-workflow python3 -I scripts/check_repeat_workflow.py"
         self.assertReported(self.mutated(verify, f"# {verify}", "scripts/verify.sh"), "verify.sh")
