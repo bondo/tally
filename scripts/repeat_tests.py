@@ -1,7 +1,11 @@
 """M2-307: runs a pair of instrumented tests again and again on one emulator, to catch a flake, and stops at the first failure.
 
 `.github/workflows/repeat-tests.yml` (started by hand only) calls it. The module's APKs are built and installed once; each repeat is one
-`am instrument` of both tests, so the second runs right after the first in the same process, as in a whole connected run. A failure
+`am instrument` of both tests, so the second runs right after the first in the same process, as in a whole connected run.
+M2-380: before repeat 1 the pair runs once as a warm-up that is not counted, as a cold emulator is slower than any test allows for. A
+test that fails in it is in the summary, with its evidence in --out/warm-up, but does not stop the loop or change the exit code. A
+warm-up that hangs, never ran the pair or lost the device ends the run like a repeat.
+A failure
 leaves the run's output and the logcat of that repeat in --out: they hold the failure. The screen and the activity and window dumps
 beside them are taken after the run has ended, so after the tests' clean-up, and help only for a hang. The inputs come from the
 environment (MODULE, FIRST, SECOND, REPEATS), never from a shell line.
@@ -68,6 +72,8 @@ class Outcome(NamedTuple):
     passed: int
     problem: str | None
     broken: bool = False  # the problem is adb's or the emulator's, not a test's
+    warmup: str | None = None  # a test failed in the warm-up and the loop went on
+    stopped_in_warmup: bool = False  # `problem` is the warm-up's: no repeat ran
 
 
 # adb's arguments and a timeout in seconds, to its exit code and output.
@@ -155,12 +161,14 @@ def loop(config: Config, adb: Adb, out: Path, clock: Callable[[], float] = time.
     command = ["shell", "am", "instrument", "-w", "-r", "-e", "class", f"{config.first},{config.second}", MODULES[config.module].instrumentation]
     started = clock()
     passed = 0
-    while passed < config.repeats and clock() - started < BUDGET_S:
+    warming = True
+    warmup = None
+    while warming or (passed < config.repeats and clock() - started < BUDGET_S):
         try:
             adb(["logcat", "-b", "all", "-c"], RUN_S)
         except subprocess.TimeoutExpired:
-            return Outcome(passed, "adb did not answer the clearing of the log", broken=True)
-        broken = False
+            return Outcome(passed, "adb did not answer the clearing of the log", True, warmup, warming)
+        broken = hung = False
         try:
             output = adb(command, RUN_S)[1]
             text = output.decode(errors="replace")
@@ -169,22 +177,30 @@ def loop(config: Config, adb: Adb, out: Path, clock: Callable[[], float] = time.
             if "INSTRUMENTATION_" not in text:
                 problem = f"am instrument did not run: {text.strip()[-200:]!r}"
         except subprocess.TimeoutExpired as e:
-            output, problem = e.output or b"", f"the run did not end within {RUN_S} s"
+            output, problem, hung = e.output or b"", f"the run did not end within {RUN_S} s", True
         if problem:
             broken = broken or _device_gone(adb)
-            _evidence(adb, out, output)
-            return Outcome(passed, problem, broken)
-        passed += 1
-        print(f"repeat {passed} of {config.repeats} passed", flush=True)
-    return Outcome(passed, None)
+            _evidence(adb, out / "warm-up" if warming else out, output)
+            if not warming or broken or hung:
+                return Outcome(passed, problem, broken, warmup, warming)
+            warmup = problem
+            print(f"the warm-up failed, not counted: {problem}", flush=True)
+        elif not warming:
+            passed += 1
+            print(f"repeat {passed} of {config.repeats} passed", flush=True)
+        warming = False
+    return Outcome(passed, None, warmup=warmup)
 
 
 def summary(config: Config, outcome: Outcome) -> str:
     lines = [f"`{config.module}`: `{config.first}` then `{config.second}`", "", f"{outcome.passed} of {config.repeats} repeats passed."]
+    if outcome.warmup:
+        lines.append(f"**The warm-up failed (not counted):** {outcome.warmup}. Its logcat is in the folder `warm-up` of the run's artifact.")
+    which = "the warm-up" if outcome.stopped_in_warmup else f"repeat {outcome.passed + 1}"
     if outcome.broken:
-        lines.append(f"**No verdict, repeat {outcome.passed + 1} could not run:** {outcome.problem}")
+        lines.append(f"**No verdict, {which} could not run:** {outcome.problem}")
     elif outcome.problem:
-        lines.append(f"**Caught a failure in repeat {outcome.passed + 1}:** {outcome.problem}. The logcat is in the run's artifact.")
+        lines.append(f"**Caught a failure in {which}:** {outcome.problem}. The logcat is in the run's artifact.")
     elif outcome.passed < config.repeats:
         lines.append(f"Stopped at the time budget of {BUDGET_S // 60} minutes; no failure.")
     return "\n".join(lines) + "\n"
