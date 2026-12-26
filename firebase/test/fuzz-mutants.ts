@@ -540,6 +540,38 @@ export const MUTANTS: [string, string, string][] = [
         "? timestamp.value(0) : list.historyFrom",
     ],
     ["Entries: read by anyone (H10)", "at >= start && followsList(list);", "at >= start;"],
+    [
+        "Entry: in another's log or a closed one (H8)",
+        "return log.uid == request.auth.uid && ",
+        "return ",
+    ],
+    [
+        "Entry: on a deleting list (H11)",
+        "auth.uid && !deleting(list)\n        && 'hist",
+        "auth.uid && 'hist",
+    ],
+    ["Entry: on a list without a history (H13)", "\n        && 'historyFrom' in list\n", "\n"],
+    ["Entry: in a log from before the share (H9)", "log.since >= list.historyFrom", "true"],
+    [
+        "Entry: in a log from before my return (H9)",
+        " >= get(memberDoc(list.sharedWith, request.auth.uid)).data.joinedAt",
+        " is timestamp && exists(memberDoc(list.sharedWith, request.auth.uid))",
+    ],
+    [
+        "Entry: under a tombstone (LIVE)",
+        "joinedAt\n            && get(householdDoc(list.sharedWith)).data.deleted == false",
+        "joinedAt",
+    ],
+    [
+        "Entry: another after than the item's (H7)",
+        "item.diff(entry.after).unchangedKeys().hasAll(entry.after.keys())",
+        "true",
+    ],
+    [
+        "Entry: of a change not made (H7)",
+        "return item.updatedAt == request.time\n        && ",
+        "return ",
+    ],
 ];
 
 export type Mutant = (typeof MUTANTS)[number];
