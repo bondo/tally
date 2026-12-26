@@ -145,7 +145,7 @@ owner of the address can use the account.
 * Given the account was created but the email could not be sent, when I tap "Send again", then it is sent at once, with no
   "Try again later" (AUTH-06.5 counts only emails that went out). <!-- ac: AUTH-06.8 M2 -->
 * Given that, then the screen says "The email could not be sent. Tap Send again." / "E-mailen kunne ikke sendes. Tryk på
-  Send igen." and not that a link was sent, until "Send again" has worked (draft until M2-O6). <!-- ac: AUTH-06.9 M2 -->
+  Send igen." and not that a link was sent, until "Send again" has worked or the app is started again (draft until M2-O6). <!-- ac: AUTH-06.9 M2 -->
 
 **AUTH-07 Sign in with email and password.** As a user with a password account, I want to sign in with my email and
 password, so that I reach my lists on any phone.
@@ -622,10 +622,12 @@ bad connection never stops me.
 * Given I made changes offline, when the network returns, then the changes are saved and other members get them, with
   nothing for me to do. <!-- ac: SYNC-01.3 M2 -->
 * Given there is no network, then a small banner says "Offline: changes are sent when you are online again" (OQ-14). <!-- ac: SYNC-01.4 M2 -->
-* Given the phone has no storage left for a change, when I make it, then the app stays open, the change is not shown, and a
+* Given the phone has no storage left for a change to an item, or for a list that I make, rename or delete, when I make it, then the app stays open, the change is not shown, and a
   message says that it could not be saved. <!-- ac: SYNC-01.5 M2 -->
 * Given that, then the message is "Your phone is out of storage. The change was not saved." / "Din telefon har ikke mere
   lagerplads. Ændringen blev ikke gemt." (draft until M2-O6). <!-- ac: SYNC-01.6 M2 -->
+* Given the same, when I pin or archive a list, share it or stop sharing it, or save my name at the name step, then the app stays open
+  too, nothing changes, and I see that message. <!-- ac: SYNC-01.7 M2 -->
 
 **SYNC-02 See changes from others.** As a member of a shared list, I want changes from others to appear by themselves,
 so that we never work on an old copy.
