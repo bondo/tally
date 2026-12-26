@@ -3,10 +3,11 @@ package dk.bjarkebjarke.tally.testing
 import dk.bjarkebjarke.tally.domain.list.LogAnswer
 import dk.bjarkebjarke.tally.domain.list.LogEnd
 import dk.bjarkebjarke.tally.domain.list.LoggedWhat
+import java.time.ZoneOffset
 
 /*
  * The contract of the port of the log of changes: each function is one test, on a new world. A failed expectation
- * throws. Tests that run them name LIST-08.1 to .3, .5, .7 and .8.
+ * throws. Tests that run them name LIST-08.1 to .3, .5 and .7.
  */
 
 suspend fun ChangeLogWorld.twoMembersChangesComeInOneOrder() {
@@ -22,6 +23,8 @@ suspend fun ChangeLogWorld.twoMembersChangesComeInOneOrder() {
         "me Checked Milk",
         "$creator Added Milk",
     )
+    // What others write while the log is open shows when it is opened again (H20), not with "Show older".
+    write(creator, LoggedWhat.Check(false), "Milk")
     log.answers(LogAnswer.Read, log.older())
     log.shows(
         "me Renamed Milk>Oat milk",
@@ -32,6 +35,9 @@ suspend fun ChangeLogWorld.twoMembersChangesComeInOneOrder() {
 }
 
 suspend fun ChangeLogWorld.aMemberSeesNothingFromBeforeTheShare() {
+    val lost = logs(member).open(LIST, ZoneOffset.UTC)
+    lost.answers(LogAnswer.ListLost, lost.open())
+    expect(lost.text() == null) { "lines of a lost list" }
     write(creator, LoggedWhat.Check(true), "Old")
     share()
     write(creator, LoggedWhat.Check(true), "New")
@@ -46,5 +52,5 @@ suspend fun ChangeLogWorld.aMemberSeesNothingFromBeforeTheShare() {
 suspend fun ChangeLogWorld.threeChecksInARowAreOneLine() {
     share()
     listOf("Milk", "Eggs", "Bread").forEach { write(member, LoggedWhat.Check(true), it) }
-    opened(creator).shows("$member Ticked 3")
+    opened(creator).shows("$member Ticked Checked Bread, Checked Eggs, Checked Milk")
 }

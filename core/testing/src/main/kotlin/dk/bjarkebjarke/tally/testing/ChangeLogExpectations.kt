@@ -71,7 +71,8 @@ private fun told(text: LogText?): List<String>? =
             }
 
             is LogRow.Run -> {
-                "${name(row.who)} ${row.kind} ${row.lines.size}"
+                val more = if (row.complete) "" else " and more"
+                "${name(row.who)} ${row.kind} ${row.lines.joinToString { words(it.what) }}$more"
             }
         }
     }
