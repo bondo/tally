@@ -904,19 +904,30 @@ const NARROWED: [string, string, string, string, string[]][] = [
         ["list.delete"],
     ],
 ];
-// A later fixture's writes of the order itself are no older shape, so they are left out.
+// A later fixture's writes of the order itself are no older shape, so that fixture's groups of them are left out.
 // trace: M2-270.3
+const olderOnLists = (sets: c.ShapeSet[]): string[] => [
+    ...new Set(
+        sets.flatMap(({ writes }) => {
+            const groupsOf = (only: (w: c.Write) => boolean): string[] =>
+                writes.filter(only).map((w) => w.batch ?? w.id);
+            const newer = groupsOf((w) => w.path.includes("/order/") || "sort" in w.fields);
+            return groupsOf((w) => w.path.startsWith("lists/") && w.id !== "list.create").filter(
+                (g) => !newer.includes(g),
+            );
+        }),
+    ),
+];
 test("the writes on a list in My order are all of a list or its items that a fixture has, but its create", () => {
     const sets = c.setsFrom(ALL, FLOOR.shapeSet);
-    const writes = sets.flatMap((s) => s.writes);
-    const groupsOf = (only: (w: c.Write) => boolean): string[] =>
-        writes.filter(only).map((w) => w.batch ?? w.id);
-    const newer = groupsOf((w) => w.path.includes("/order/") || "sort" in w.fields);
-    const onLists = groupsOf((w) => w.path.startsWith("lists/") && w.id !== "list.create").filter(
-        (g) => !newer.includes(g),
-    );
     const ordered = c.FORMS.filter((f) => f.name === ORDERED).flatMap((f) => f.groups);
-    expect(ordered.sort()).toEqual([...new Set(onLists)].sort());
+    expect(ordered.sort()).toEqual(olderOnLists(sets).sort());
+    // A later fixture whose list delete takes the order along, in one batch of the same name (M2.md K19).
+    const deletes = FIRST.flatMap((s) => s.writes).filter((w) => w.id === "list.delete");
+    const both = deletes.flatMap((w) => [w, { ...w, path: `${w.path}/order/hand` }]);
+    const later: c.ShapeSet = { shapeSet: "compat-99", writes: both };
+    expect(olderOnLists([later])).toEqual([]);
+    expect(olderOnLists([...sets, later]).sort()).toEqual(ordered);
 });
 
 test("every form names groups, writes and fields that exist, and has a narrowed rule for each group", () => {
