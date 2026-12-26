@@ -11165,6 +11165,17 @@ notes = "Found in M2-217. test_google_services_release_gate.py also asserts on t
 # slot 8
 
 [[task]]
+id = "M2-308"
+title = "Rules: the anonymise shape checks that an item's years stay whole numbers"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-13"]
+notes = "Follow-up #1602 (beside R1-01 of #1584). area:security-rules. affectedKeys() takes an int resent as a double of the same value for no change, so an anonymise could store releaseYear or reReleaseYear as a double, and every later tick of the item was denied. The shape now refuses a whole year that becomes a double. A double already stored may stay, so it blocks no account deletion (AUTH-04). Deny tests send the doubles over REST, as the JS SDK cannot"
+
+[[task]]
 id = "M2-298"
 title = "Tooling: retire the empty cost ledger"
 milestone = "M2"
