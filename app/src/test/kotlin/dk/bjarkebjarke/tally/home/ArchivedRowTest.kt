@@ -1,5 +1,8 @@
 package dk.bjarkebjarke.tally.home
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertContentDescriptionContains
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
@@ -23,7 +26,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-// trace: M2-199.3.1 LIST-06.2
+// trace: M2-199.3.1 LIST-06.2 LIST-01.13 LIST-07.4
 
 private fun row(
     id: String,
@@ -84,6 +87,19 @@ class ArchivedRowTest {
         )
         val button = compose.onNodeWithText("Create list").getUnclippedBoundsInRoot()
         compose.onNodeWithText("Archived (2)").getUnclippedBoundsInRoot().bottom shouldBeLessThanOrEqualTo button.top
+    }
+
+    /** R1-01: the notice's height is counted only while it shows. */
+    @Test
+    fun whenThePartialNoticeGoesTheRowStandsWhereItDoesWithoutOne() {
+        val plain =
+            ListsUiState.Loaded(emptyList(), type = ListTypeFilter.COLLECTION, allHidden = true, archived = AWAY)
+        var state by mutableStateOf(plain.copy(partialNotice = PartialNotice(1)))
+        compose.setContent { TallyTheme(false) { HomeScreenNoOps(state = state) } }
+        val withNotice = compose.onNodeWithText("Archived (2)").getUnclippedBoundsInRoot().top
+        state = plain
+        val after = compose.onNodeWithText("Archived (2)").getUnclippedBoundsInRoot().top
+        after shouldBe withNotice
     }
 
     @Test
