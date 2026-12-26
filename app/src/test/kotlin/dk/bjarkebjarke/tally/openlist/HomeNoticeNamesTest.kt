@@ -238,6 +238,38 @@ class HomeNoticeNamesTest {
                 )
         }
 
+    /** On the open list, with each in turn the message till it is over. */
+    private fun toldHere(): List<OpenListNotice> =
+        generateSequence { model.notice.value?.also { model.dismissNotice(it) } }.toList()
+
+    @Test // two Undos made offline are refused one right after the other
+    fun aRefusedUndoWaitsForTheMessageBeforeItAndIsNotCutOffByAnother() =
+        runTest {
+            val (milk, eggs) = listOf("Milk", "Eggs").map { RefusedStep(it, redo = false) }
+            collecting()
+            items.seed(list("l1", "Groceries"), listOf(item("1", "Milk"), item("2", "Eggs")))
+            items.seed(list("l2", "Hardware"))
+            model.open("l1")
+            val refuse = {
+                listOf("1" to milk, "2" to eggs, "2" to eggs).forEach { (id, step) ->
+                    denied(DeniedWrite.Stale, "l1", id, step)
+                }
+                denied(DeniedWrite.Rejected, "l1", "3")
+                denied(DeniedWrite.Rejected, "l1", "4") // counted, as ever
+            }
+            refuse()
+            val all = listOf(OpenListNotice.ChangesDropped(2)) + listOf(milk, eggs).map(OpenListNotice::NotStepped)
+            toldHere() shouldBe all
+            refuse()
+            model.close()
+            told().toSet() shouldBe all.toSet()
+            model.open("l1")
+            refuse()
+            model.open("l2") // cut off, as any message is
+            denied(DeniedWrite.Rejected, "l2", "1")
+            toldHere() shouldBe listOf(OpenListNotice.ChangesDropped(1))
+        }
+
     @Test
     fun aLostListAndDroppedChangesGoAheadOfTheNamedMessagesNotShowingYet() =
         runTest {

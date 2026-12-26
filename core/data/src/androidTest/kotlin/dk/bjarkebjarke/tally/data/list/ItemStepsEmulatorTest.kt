@@ -451,6 +451,33 @@ class ItemStepsEmulatorTest {
         on.assertCountsEqualARecount(listId, 1, if (ticked) 1 else 0)
     }
 
+    @Test
+    fun aRefusedUndoIsNotToldOfWhenTheItemWasGoneAlready() = silent({}) { goneElsewhere() }
+
+    @Test
+    fun aRefusedUndoIsNotToldOfWhenIPutTheItemBackSince() = silent({ redo() }) { elsewhere(have = true) }
+
+    /** Offline my Undo removes "Dune", then I do [since]; refused after [theirs], it is as they left it and unsaid. */
+    private fun silent(
+        since: suspend Screen.() -> Unit,
+        theirs: Screen.() -> Unit,
+    ) = withOpen {
+        db.disableNetwork().await()
+        assertTrue(undo() is ItemStep.Done)
+        since()
+        theirs()
+        val left = stored()["have"]
+        coroutineScope {
+            val told = async(start = CoroutineStart.UNDISPATCHED) { items.denials.first() }
+            online()
+            withTimeout(WAIT_MS) { on.session.awaitRefusedChanges() }
+            assertNull(withTimeoutOrNull(TAP_MS) { told.await() })
+            told.cancel()
+        }
+        assertEquals(left, stored()["have"])
+        on.assertCountsEqualARecount(listId, if (left == null) 0 else 1, if (left == null) 0 else 1)
+    }
+
     @Test // S3-01 of #1620: the tick is noted once it has read the phone's copy, so after the tap
     fun anUndoTappedRightAfterATickTakesTheTickBack() =
         withOpen {
