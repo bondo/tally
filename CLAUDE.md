@@ -47,10 +47,11 @@ lists app: Kotlin, Compose, Firebase (Firestore + Auth), no Cloud Functions, Eng
 ## Merging (owner decisions 7379631488, 7412178313, 8088970830)
 - Only the orchestrator session that holds the lock merges, and only with `python3 -I scripts/merge_ready.py`, from a clean
   checkout of `origin/main`. Every other session never merges.
-- A PR with clean reviews and green checks is merged without asking the owner, also when no human has reviewed it: separate
-  reviewer agents do the reviews, and an owner-only PR also needs its approval record.
+- Except as the next bullet says, a PR with clean reviews and green checks is merged without asking the owner, also when no
+  human has reviewed it: separate reviewer agents do the reviews, and an owner-only PR also needs its `batch approval:` record.
 - A PR that touches `.claude/`, a network allowlist or a licence or permission acceptance still needs the owner's own
-  approval. `veto #N` stops a merge. Details: `docs/ORCHESTRATION.md` §1.1 and §7.5.
+  approval. `veto #N` stops a merge. A merge the auto-mode check refuses is not made another way.
+  Details: `docs/ORCHESTRATION.md` §1.1 and §7.5.
 
 ## Reviews
 - Process and finding format: `REVIEW.md`. Every round is a fresh reviewer with the whole PR diff. Max 4 rounds per batch (a one-batch PR: per PR).
