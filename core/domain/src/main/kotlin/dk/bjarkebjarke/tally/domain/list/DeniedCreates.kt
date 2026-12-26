@@ -37,7 +37,9 @@ data class GivenBack<T>(
  * [answered] (S1-01 of #957, R4-01 of #667); till then a later create's give-back does not forget it, and each found
  * create done waiting gives back, the oldest first (S1-01 of #973). Only while the process lives.
  */
-class DeniedCreates<T : Any> {
+class DeniedCreates<T : Any>(
+    private val dropped: (T) -> Unit = {},
+) {
     private val creates = HashMap<Pair<String, String>, TreeMap<Long, Create<T>>>()
     private var latest = 0L // the largest number noted by [sent] or [updateSent], in whatever order (S2-01 of #926)
 
@@ -184,7 +186,9 @@ class DeniedCreates<T : Any> {
         val create = creates[listId to itemId]?.get(number) ?: return
         create.state = State.Gone
         create.lostAt = latest
+        val held = create.held.values.map { it.first }
         create.held.clear()
+        held.forEach(dropped)
     }
 
     /**

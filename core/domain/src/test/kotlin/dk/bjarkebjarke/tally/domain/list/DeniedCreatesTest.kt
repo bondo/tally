@@ -25,6 +25,7 @@ import io.kotest.property.checkAll
 // trace: M2-20.4
 // trace: M2-20.4.2
 // trace: M2-128.4.2.2
+// trace: M2-321.1 ITEM-06.3
 
 private const val RUNS = 2000
 
@@ -325,6 +326,38 @@ class DeniedCreatesTest :
             creates.answered("l", "x", 22) shouldBe listOf(GivenBack(false, listOf("rename" to Edit("x", setOf(Name)))))
         }
 
+        // M2-321.1: a tap on Undo waits while its step is held, so it must hear of one that is never given back.
+        test("what is held and not given back is told of as dropped: set again later, lost, or of a forgotten create") {
+            val dropped = mutableListOf<String>()
+            val creates = DeniedCreates<String>(dropped::add)
+            val hold = { number: Long, change: ItemChange, name: String ->
+                creates.updateSent("l", number, change)
+                creates.updateDenied("l", number, change, name) shouldBe Held
+            }
+            creates.sent("l", "x", 1)
+            creates.denied("l", "x", 1)
+            hold(2, SetHave("x", true), "tick")
+            hold(3, Edit("x", setOf(Name, ReleaseYear)), "rename, year")
+            hold(4, SetHave("x", false), "untick")
+            creates.updateSent("l", 5, Edit("x", setOf(Name)))
+            dropped shouldBe emptyList() // held yet
+            creates.back("l", "x", 1).map { it.first } shouldBe listOf("rename, year", "untick")
+            dropped shouldBe listOf("tick")
+            creates.sent("l", "x", 11)
+            creates.denied("l", "x", 11)
+            hold(12, SetHave("x", true), "of the older add")
+            creates.sent("l", "x", 13)
+            creates.denied("l", "x", 13)
+            hold(14, SetHave("x", true), "of the newer add")
+            creates.back("l", "x", 13).map { it.first } shouldBe listOf("of the newer add")
+            dropped shouldBe listOf("tick", "of the older add")
+            creates.sent("l", "x", 21)
+            creates.denied("l", "x", 21)
+            hold(22, SetHave("x", true), "lost")
+            repeat(2) { creates.gone("l", "x", 21) }
+            dropped shouldBe listOf("tick", "of the older add", "lost")
+        }
+
         // R1-03 of #1502: a Save of an item missing from the phone's copy as its create was refused is not told of as
         // "this item was removed". Negative: an item not created here, of another list, landed or lost; and one created
         // again since (an Undo), which the copy shows.
@@ -355,7 +388,8 @@ class DeniedCreatesTest :
         // with ticks and edits queued between them and denied or landed in a random order, each answered once, each
         // denial is answered as the oracle says, and an answered or found create gives back what the oracle does,
         // then or once the last change queued before its find is answered (M2-20.4.2). After each step the item waits
-        // as the oracle's last create does (R1-03 of #1502).
+        // as the oracle's last create does (R1-03 of #1502), and each change held till then is held yet, or was given
+        // back or told of as dropped, once (M2-321.1).
         test("each denied tick or edit is held, quiet or classified as its create's state says") {
             val step =
                 Arb.bind(
@@ -365,7 +399,10 @@ class DeniedCreatesTest :
                 ) { op, pick, change -> Triple(op, pick, change) }
             val seen = mutableSetOf<Any>()
             checkAll(RUNS, Arb.list(step, 10..60)) { steps ->
-                val creates = DeniedCreates<Long>()
+                val dropped = mutableListOf<Long>()
+                val creates = DeniedCreates<Long>(dropped::add)
+                val back = mutableListOf<Long>()
+                val held = mutableSetOf<Long>()
                 val oracle = Oracle()
                 val made = mutableListOf<Long>()
                 val noted = mutableListOf<Pair<Long, ItemChange>>()
@@ -387,14 +424,14 @@ class DeniedCreatesTest :
 
                         op == 2 && noted.isNotEmpty() -> {
                             val (n, c) = noted.removeAt(pick % noted.size)
-                            withClue("$n after $steps") {
-                                creates.updateDenied("l", n, c, n) shouldBe oracle.denied(n, c).also(seen::add)
-                            }
-                            answered(creates, oracle, n, seen, steps)
+                            val expected = oracle.denied(n, c).also(seen::add)
+                            withClue("$n after $steps") { creates.updateDenied("l", n, c, n) shouldBe expected }
+                            if (expected == Held) held += n
+                            back += answered(creates, oracle, n, seen, steps)
                         }
 
                         op == 6 && noted.isNotEmpty() -> {
-                            answered(creates, oracle, noted.removeAt(pick % noted.size).first, seen, steps)
+                            back += answered(creates, oracle, noted.removeAt(pick % noted.size).first, seen, steps)
                         }
 
                         op == 7 && create != null -> {
@@ -403,6 +440,7 @@ class DeniedCreatesTest :
                             withClue("found $create after $steps") {
                                 creates.found("l", "x", create, have) shouldBe expected
                             }
+                            back += expected.map { it.first }
                             if (oracle.creates[create]?.state == "found") seen += "waits"
                             if (expected.size > 1) seen += "given back"
                         }
@@ -416,6 +454,7 @@ class DeniedCreatesTest :
                             val cuts = oracle.cuts
                             val expected = oracle.back(create)
                             withClue("back $create after $steps") { creates.back("l", "x", create) shouldBe expected }
+                            back += expected.map { it.first }
                             if (expected.size > 1) seen += "given back"
                             if (oracle.cuts > cuts) seen += "cut"
                         }
@@ -429,6 +468,10 @@ class DeniedCreatesTest :
                         val last = oracle.creates.values.lastOrNull()
                         creates.waiting("l", "x") shouldBe (last?.state in setOf("denied", "found"))
                     }
+                    withClue("held, given back $back or dropped after $steps") {
+                        (back + dropped + oracle.creates.values.flatMap { it.held.keys }).sorted() shouldBe
+                            held.sorted()
+                    }
                 }
             }
             // The runs reach each answer, a create giving back more than one change and one giving back less for a
@@ -437,16 +480,17 @@ class DeniedCreatesTest :
         }
     })
 
-/** The answer of the change numbered [number]: what the code gives back is what the [oracle] does. */
+/** The answer of the change numbered [number]: what the code gives back is what the [oracle] does; the numbers. */
 private fun answered(
     creates: DeniedCreates<Long>,
     oracle: Oracle,
     number: Long,
     seen: MutableSet<Any>,
     steps: Any,
-) {
+): List<Long> {
     val expected = oracle.answered(number)
     withClue("answered $number after $steps") { creates.answered("l", "x", number) shouldBe expected }
     if (expected.any { it.changes.isNotEmpty() }) seen += "given back late"
     if (expected.any { it.changes.size > 1 }) seen += "given back"
+    return expected.flatMap { it.changes }.map { it.first }
 }

@@ -116,8 +116,9 @@ class DeniedLists<T : Any> {
      * is noted: the changes denied behind it are held till the caller, who knows of the delete, says so again.
      */
     @Synchronized
-    fun gone(listId: String) {
+    fun gone(listId: String): List<T> {
         end(listId, ListDenial.Dropped)
+        return emptyList()
     }
 
     private fun end(
