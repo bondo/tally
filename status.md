@@ -9,12 +9,12 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 476/518 (91%) | 42 |
+| M2 | Inventory lists | 477/520 (91%) | 43 |
 | M3 | Undo, redo and a log of changes | 37/74 (50%) | 37 |
 | M4 | Packing lists and trips | 6/29 (20%) | 23 |
 | M5 | Barcode scanning | not planned yet | 0 |
 | M6 | Release | 63/67 (94%) | 4 |
-| MO | Owner backlog | 21/35 (60%) | 14 |
+| MO | Owner backlog | 21/36 (58%) | 15 |
 
 ## M0 Foundation and process
 
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 476/518 done (91%), 42 open.
+**Progress:** 477/520 done (91%), 43 open.
 
 ### Tasks
 
@@ -781,7 +781,9 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-213.1 | Domain half of M2-213&#58; keep what the server has not answered, and tell at the next start what … | done | M2-128 | implementer |  |
 | M2-213.2 | Data layer of M2-213&#58; note each queued write on the record, and read back what landed | done | M2-213.1 | implementer |  |
 | M2-213.3 | Stories line SYNC-02.7 and the privacy text for the record of unsettled changes, part of M2-213 (d… | done | M2-213.2 | implementer |  |
-| M2-213.4 | A refused change stays on the record until its message was shown, so one never shown is told at… | ready | M2-213, M2-128.4.2 | implementer |  |
+| M2-213.4 | A refused change stays on the record until its message was shown, so one never shown is told at… | blocked | M2-213, M2-128.4.2, M2-213.4.1, M2-213.4.2, MO-O36 | implementer |  |
+| M2-213.4.1 | Domain and app half of M2-213.4&#58; a denial carries what forgets it, run once its message was sh… | done | M2-213, M2-128.4.2 | implementer |  |
+| M2-213.4.2 | Privacy text&#58; the record also keeps a refused change until its message was shown (docs) | ready | M2-213.4.1 | implementer |  |
 | M2-203 | CI&#58; the Gradle dependency list is submitted on main only, when build files change | done | none | implementer |  |
 | M2-183 | Rules tests&#58; try each mutant's known case first | done | none | implementer |  |
 | M2-183.1 | Tooling&#58; verify.sh shows the mutants' case numbers that are out of date | done | M2-183 | implementer |  |
@@ -1049,30 +1051,32 @@ flowchart LR
     n20["M2-303.1.2 Tooling: every other reader of the task… (ready)"]:::ready
     n21["M2-303.1.3 docs/tasks.toml: the first finished ro… (blocked)"]:::blocked
     n22["M2-303.1.3.1 docs/tasks.toml: the rest of the finis… (blocked)"]:::blocked
-    n23["M2-213.4 A refused change stays on the record un… (ready)"]:::ready
-    n24["M2-313.1 Open list: the filtered-empty message… (ready)"]:::ready
-    n25["M2-294.8 ruff format, PR 8 of 9 (issue 40) (ready)"]:::ready
-    n26["M2-294.9 ruff format, PR 9 of 9 (issue 40) (ready)"]:::ready
-    n27["M2-294.10 Check ruff format on the whole tree i… (blocked)"]:::blocked
-    n28["M2-306.1 Fix the cause of the flaky AddItemShee… (ready)"]:::ready
-    n29["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
-    n30["M2-127.2 Dependency bump left out of M2-127: C… (in progress)"]:::progress
-    n31["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
-    n32["M2-307 Tooling: a hand-started workflow that… (in progress)"]:::progress
-    n33["M2-128.4.2.2.4 Tests: a property test of what is sho… (in progress)"]:::progress
-    n34["M2-128.4.2.2.1 Data: an item added to a refused new … (blocked)"]:::blocked
-    n35["M2-128.4.2.2.2 Data: the items of a refused new list… (blocked)"]:::blocked
-    n36["M2-128.4.2.2.3 Data: a refused new list can be renam… (blocked)"]:::blocked
-    n37["M2-199.1 Data: archive a list and bring it back (blocked)"]:::blocked
-    n38["M2-199.1.3 Data: the Lists screen's rows leave ou… (in progress)"]:::progress
-    n39["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
-    n40["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
-    n41["M2-219.1.3 Tooling: approve_facts.py follows help… (ready)"]:::ready
-    n42["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n43["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
-    n44["M3-05.2 UI, step 1: Undo and Redo on the open l… (in progress)"]:::ext
-    n42 --> n1
+    n23["M2-213.4 A refused change stays on the record un… (blocked)"]:::blocked
+    n24["M2-213.4.2 Privacy text: the record also keeps a r… (ready)"]:::ready
+    n25["M2-313.1 Open list: the filtered-empty message… (ready)"]:::ready
+    n26["M2-294.8 ruff format, PR 8 of 9 (issue 40) (ready)"]:::ready
+    n27["M2-294.9 ruff format, PR 9 of 9 (issue 40) (ready)"]:::ready
+    n28["M2-294.10 Check ruff format on the whole tree i… (blocked)"]:::blocked
+    n29["M2-306.1 Fix the cause of the flaky AddItemShee… (ready)"]:::ready
+    n30["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
+    n31["M2-127.2 Dependency bump left out of M2-127: C… (in progress)"]:::progress
+    n32["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
+    n33["M2-307 Tooling: a hand-started workflow that… (in progress)"]:::progress
+    n34["M2-128.4.2.2.4 Tests: a property test of what is sho… (in progress)"]:::progress
+    n35["M2-128.4.2.2.1 Data: an item added to a refused new … (blocked)"]:::blocked
+    n36["M2-128.4.2.2.2 Data: the items of a refused new list… (blocked)"]:::blocked
+    n37["M2-128.4.2.2.3 Data: a refused new list can be renam… (blocked)"]:::blocked
+    n38["M2-199.1 Data: archive a list and bring it back (blocked)"]:::blocked
+    n39["M2-199.1.3 Data: the Lists screen's rows leave ou… (in progress)"]:::progress
+    n40["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
+    n41["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
+    n42["M2-219.1.3 Tooling: approve_facts.py follows help… (ready)"]:::ready
+    n43["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n44["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n45["M3-05.2 UI, step 1: Undo and Redo on the open l… (in progress)"]:::ext
+    n46["MO-O36 Approve the privacy text on refused cha… (owner to-do)"]:::ext
     n43 --> n1
+    n44 --> n1
     n3 --> n2
     n2 --> n4
     n4 --> n5
@@ -1116,6 +1120,7 @@ flowchart LR
     n39 --> n6
     n40 --> n6
     n41 --> n6
+    n42 --> n6
     n8 --> n10
     n9 --> n11
     n10 --> n11
@@ -1123,21 +1128,23 @@ flowchart LR
     n9 --> n13
     n11 --> n14
     n13 --> n14
-    n44 --> n14
+    n45 --> n14
     n12 --> n15
     n14 --> n15
     n15 --> n16
     n20 --> n21
     n19 --> n21
     n21 --> n22
-    n25 --> n27
-    n26 --> n27
-    n29 --> n31
-    n33 --> n34
+    n24 --> n23
+    n46 --> n23
+    n26 --> n28
+    n27 --> n28
+    n30 --> n32
     n34 --> n35
-    n34 --> n36
-    n38 --> n37
-    n37 --> n39
+    n35 --> n36
+    n35 --> n37
+    n39 --> n38
+    n38 --> n40
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1606,7 +1613,7 @@ flowchart LR
 
 Owner to-dos and the agent tasks waiting on them, kept out of the feature milestones so those can finish.
 
-**Progress:** 21/35 done (60%), 14 open.
+**Progress:** 21/36 done (58%), 15 open.
 
 ### Tasks
 
@@ -1644,6 +1651,7 @@ Owner to-dos and the agent tasks waiting on them, kept out of the feature milest
 | MO-O35 | Approve the archived-list words of the privacy text (en, da) | done | M2-199.2 | owner |  |
 | MO-05 | Release build&#58; Google sign-in returns no session in the Play build | done | MO-O16 | implementer |  |
 | MO-O15 | Approve section 10 of the privacy text (users aged 13 to 17, MO-04), or say what to change | owner to-do | MO-04 | owner |  |
+| MO-O36 | Approve the privacy text on refused changes the phone keeps until they are told of (en, da) | owner to-do | M2-213.4.2 | owner |  |
 | MO-O26 | Approve the screen and texts of the notice that some lists could not be loaded (M2-269) | done | M2-269 | owner |  |
 | MO-O16 | Read why Google sign-in stops on the Play build&#58; logcat status and the installed APK's signing cer… | done | none | owner |  |
 | MO-06 | Docs&#58; the immutable OIDC subject in MO-O12, M1-O19 and the README | done | MO-O12 | implementer |  |
@@ -1668,6 +1676,8 @@ flowchart LR
     n11["MO-O21 Record in floor.json the version code o… (owner to-do)"]:::owner
     n12["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::owner
     n13["MO-O15 Approve section 10 of the privacy text … (owner to-do)"]:::owner
+    n14["MO-O36 Approve the privacy text on refused cha… (owner to-do)"]:::owner
+    n15["M2-213.4.2 Privacy text: the record also keeps a r… (ready)"]:::ext
     n2 --> n5
     n13 --> n6
     n7 --> n9
@@ -1675,6 +1685,7 @@ flowchart LR
     n5 --> n10
     n6 --> n10
     n9 --> n10
+    n15 --> n14
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1700,7 +1711,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 103 | 28 |
+| Class A | 103 | 29 |
 | Class B | 77 | 13 |
 | Class C | 89 | 117 |
 
@@ -1740,13 +1751,11 @@ Apart, in no slice: 474 done rows without a class, 14 docs-only rows.
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
 - **PR to merge** [#1621](https://github.com/bondo/tally/issues/1621): M2-312&#58; Household&#58; errors in sight, full dialogs at 200 % text, and invites that can be told apart
-- **PR to merge** [#1627](https://github.com/bondo/tally/issues/1627): M2-213.4.1&#58; a denial carries what forgets it, run once its message was shown (domain and app)
-- **PR to merge** [#1646](https://github.com/bondo/tally/issues/1646): M2-199.1.3&#58; the Lists screen's rows leave out my archived lists
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
-- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +36
+- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +37
 - **task** M2-270.6: waits on M2-270.3
 - **task** M2-270.6.1: waits on M2-270.5, M2-270.6
 - **task** M2-270.6.2: waits on M2-270.6.1
@@ -1756,6 +1765,7 @@ Apart, in no slice: 474 done rows without a class, 14 docs-only rows.
 - **task** M2-270.10: waits on M2-270.9
 - **task** M2-303.1.3: waits on M2-303.1.2, M2-303.1.1.1
 - **task** M2-303.1.3.1: waits on M2-303.1.3
+- **task** M2-213.4: waits on M2-213.4.2, MO-O36
 - **task** M2-294.10: waits on M2-294.8, M2-294.9
 - **task** M2-127.4: waits on M2-127.1
 - **task** M2-128.4.2.2.1: waits on M2-128.4.2.2.4
