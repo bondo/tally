@@ -11,6 +11,7 @@ Parts marked **M3** (undo and redo, section 5.1; an account deletion that takes 
 The log of changes, also M3 (section 5.2), is a draft until M3-O9.
 Parts marked **M4** (packing lists and trips, sections 4.1 and 5.4) are **a draft until the owner approves them** (M4-O2).
 The six texts of [section 8.1](#81-texts-of-code-review-4) are **a draft until the owner approves them** (M2-O6).
+The texts and privacy words of [section 8.2](#82-texts-of-code-review-5) are **a draft until the owner approves them** (M2-O8).
 
 ## How to read this
 
@@ -213,6 +214,7 @@ flowchart TD
     ftype -- "no" --> fshown["Only that type, pinned first; a chip names it<br>LIST-07"] -- "tap the chip" --> lists
     ftype -- "yes" --> fnone["'No collections' or 'No plain lists', with Show all<br>LIST-07"] -- "Show all" --> lists
     lists["Lists<br>LIST-01"] -- "Create list" --> name["Enter name; type Plain (default) or Collection,<br>in M4 also Packing list or Trip,<br>cannot be changed in v1 (OQ-32)<br>LIST-02"]
+    name -- "Done on the keyboard: closes it, makes no list" --> name
     name -- "type Trip, Next" --> strip["Start a trip: section 4.1<br>TRIP-01, M4"]
     open -- "Start a trip, on a packing list" --> strip
     name -- "confirm" --> nvalid{"Empty or<br>only spaces?"}
@@ -829,6 +831,57 @@ No error is shown when the account picker is cancelled (AUTH-01). Danish text mu
 | 6 | The invite could not be made. Check that your phone's date and time are right, then try again. | Invitationen kunne ikke oprettes. Tjek, at telefonens dato og klokkeslæt er rigtige, og prøv igen. | The short message on Household, when the server refused the invite, the limit is not the reason and the app is not too old (HH-02.5) | M2-376 |
 
 TalkBack reads each one when it appears.
+
+### 8.2 Texts of code review 5
+
+**A draft until the owner approves it** (M2-O8; 8103932019 on #1704). First what the screens say, then changes to the privacy text.
+
+| | English | Danish | Where | Row |
+|---|---|---|---|---|
+| 1 | Fetching the items… | Henter tingene… | Open list, where the items will be: from one second after it was opened until they show or the connection is lost (ITEM-05.11). The list's name shows at once (ITEM-05.10) | M2-384.1 |
+| 2, one | The list is full: 1 item was not added | Listen er fuld: 1 ting blev ikke tilføjet | The short message on the open list, in place of "This list is full", when the list became full while I was offline (SYNC-02.9) | M2-386 |
+| 2, more | The list is full: 6 items were not added | Listen er fuld: 6 ting blev ikke tilføjet | The same | M2-386 |
+| 3, one | Groceries is full: 1 item was not added | Indkøb er fuld: 1 ting blev ikke tilføjet | The same on Lists, with the list's name, in place of "Groceries is full" | M2-386 |
+| 3, more | Groceries is full: 6 items were not added | Indkøb er fuld: 6 ting blev ikke tilføjet | The same | M2-386 |
+
+TalkBack reads each one when it appears. "This list is full" stays on the add sheet and for Undo and Redo, where nothing is lost.
+
+**Privacy text** (`docs/privacy`, M2-387). Those files stay as they are until the approval.
+
+**P1. When an account id goes from items** (section 7, "Items you added to other people's lists …"). In place of "the app then removes it":
+
+* English: the app then starts to remove it. On a long list that can take some minutes; if the app is closed before it is done, it goes on when someone who can see the list next opens it.
+* Danish, in place of "så fjerner appen det": så begynder appen at fjerne det. På en lang liste kan det tage nogle minutter; lukkes appen, før den er færdig, fortsætter den, næste gang en, der kan se listen, åbner den.
+
+**P2. What a deleted household keeps** (section 7, "A deleted household is kept …"). The whole point becomes:
+
+* English: A deleted household is kept as a record without its name and its members. It still holds the random account id of its last owner (it is needed to clean the household up), when the household was made and, if it had invites, what section 2 says is kept about them. Other ids of people who are no longer members are removed from it when the household is deleted, and the app starts to remove them from items on lists when someone who can see the list next opens it. Your own name and email address are not kept with these ids.
+* Danish: En slettet husstand gemmes som en post uden navn og medlemmer. Den indeholder stadig det tilfældige konto-id for den sidste ejer (det skal bruges til at rydde husstanden op), hvornår husstanden blev oprettet, og, hvis den har haft invitationer, det, som afsnit 2 siger gemmes om dem. Andre id'er for folk, der ikke længere er medlemmer, fjernes fra den, når husstanden slettes, og appen begynder at fjerne dem fra tingene på listerne, når en, der kan se listen, næste gang åbner den. Dit eget navn og din e-mailadresse gemmes ikke sammen med disse id'er.
+
+**P3. The same for the history of a list** (section 7; these words also wait for M3-O10). In place of "Otherwise it is removed at the latest when … it stays":
+
+* English: Otherwise the app starts to remove it at the latest when someone who can see the list next opens it, and on a long list that can take some minutes. On a list that nobody opens, it stays.
+* Danish, in place of "Ellers fjernes det senest, når … bliver det stående": Ellers begynder appen at fjerne det, senest når en, der kan se listen, næste gang åbner den, og på en lang liste kan det tage nogle minutter. På en liste, ingen åbner, bliver det stående.
+
+**P4. Who can read an invite** (section 3, a new point after "Your household"):
+
+* English: **Someone who has an invite link** to your household and is signed in to Tally can read the household's name, the random account id of the member who made the invite, and when it was made and expires, without joining. That ends when the invite is used, revoked or cleaned up after it has expired. The app shows them only the household's name.
+* Danish: **En, der har et invitationslink** til din husstand og er logget ind i Tally, kan læse husstandens navn, det tilfældige konto-id for det medlem, der lavede invitationen, og hvornår den blev lavet og udløber, uden at blive medlem. Det gælder, indtil invitationen er brugt, trukket tilbage eller ryddet op, efter at den er udløbet. Appen viser dem kun husstandens navn.
+
+**P5. What is kept about invites** (section 2, a new point after "your household"):
+
+* English: about your household's invites, so that nobody can make too many: how many were made in the latest period of 24 hours, when that period began, and a fingerprint of the latest invite's code (a number worked out from the code, which cannot be turned back into it). This stays when the invites themselves are gone;
+* Danish: om husstandens invitationer, så ingen kan lave for mange: hvor mange der blev lavet i den seneste periode på 24 timer, hvornår perioden begyndte, og et fingeraftryk af den seneste invitations kode (et tal, der er regnet ud fra koden og ikke kan regnes tilbage til den). Det bliver liggende, når selve invitationerne er væk;
+
+**P6. What stays on the phone** (section 2, "On your phone", after the sentence on the Missing or Have filter):
+
+* English: It also remembers how you sort the Lists screen and which type of list it shows. These two choices are not tied to your account, so they stay on the phone when you sign out or delete your account; they go when the app is uninstalled.
+* Danish: Den husker også, hvordan du sorterer skærmen Lister, og hvilken type lister den viser. De to valg er ikke knyttet til din konto, så de bliver på telefonen, når du logger ud eller sletter din konto; de forsvinder, når appen afinstalleres.
+
+**P7. The export file** (section 2, "Export"). In place of "the file holds list names, … and years":
+
+* English: the file holds list names, list types and each item's name, "I have it" and years; the JSON file also says whether a list is shared.
+* Danish, in place of "filen indeholder listernes navne … og årstal": filen indeholder listernes navne og typer og hver tings navn, "Jeg har den" og årstal; i JSON-filen står der også, om en liste er delt.
 
 ## 9. Story coverage
 
