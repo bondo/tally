@@ -31,6 +31,7 @@ import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -56,7 +57,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.CoroutineContext
 
-// trace: M2-321
+// trace: M2-321 ITEM-06.3
 // trace: M3-02
 // trace: M3-02.1
 // trace: M3-04
@@ -362,7 +363,6 @@ class ItemStepsEmulatorTest {
             on.assertCountsEqualARecount(listId, 0, 0)
         }
 
-    // trace: M2-321 ITEM-06.3
     @Test // finding 4 of the code review on #1207
     fun anUndoWhileARefusedRemovalIsCheckedLeavesTheStepBeforeItWhenThatIsSentAgain() =
         whileChecked { alien, check ->
@@ -372,7 +372,6 @@ class ItemStepsEmulatorTest {
             on.assertCountsEqualARecount(listId, 1, 0)
         }
 
-    // trace: M2-321 ITEM-06.3
     @Test
     fun anUndoWhileARefusedRemovalIsCheckedLeavesTheStepBeforeItWhenTheItemWasGone() =
         whileChecked(theirs = { goneElsewhere(left = 1) }) { _, check ->
@@ -382,7 +381,6 @@ class ItemStepsEmulatorTest {
             on.assertCountsEqualARecount(listId, 1, 1)
         }
 
-    // trace: M2-321 ITEM-06.3
     @Test
     fun anUndoWhileARefusedRemovalIsCheckedLeavesTheStepBeforeItWhenTheCheckFails() =
         whileChecked { _, check ->
@@ -391,7 +389,6 @@ class ItemStepsEmulatorTest {
             on.assertCountsEqualARecount(listId, 2, 1) // the removal is given up
         }
 
-    // trace: M2-321
     @Test // R1-01 and S1-01 of #1620: it removed Alien once more
     fun aRedoWhileARefusedUndoIsCheckedLeavesTheStepBeforeIt() =
         whileChecked({ alien ->
@@ -406,7 +403,6 @@ class ItemStepsEmulatorTest {
             assertTrue(stored(alien).exists())
         }
 
-    // trace: M2-321 ITEM-06.3
     @Test // R1-02 and S1-02 of #1620; it goes on at once, with no answer of the check
     fun anUndoThatWaitsLeavesAChangeMadeAfterTheTap() =
         whileChecked { alien, check ->
@@ -419,15 +415,16 @@ class ItemStepsEmulatorTest {
             on.assertCountsEqualARecount(listId, 1, 1)
         }
 
-    // trace: M2-321 ITEM-06.3
-    @Test // S3-01 of #1620: the tick reads the phone's copy, and is noted after the tap
+    @Test // S3-01 of #1620: the tick is noted once it has read the phone's copy, so after the tap
     fun anUndoTappedRightAfterATickTakesTheTickBack() =
         withOpen {
-            val both = coroutineScope { awaitAll(async { items.setHave(listId, id, true) }, async { undo() }) }
-            assertEquals(ItemStep.Done(HistoryChange.SetHave(false), "Dune"), both.last())
+            val tick = suspend { items.setHave(listId, id, true) }
+            val taps = withContext(Dispatchers.Main) { awaitAll(async { tick() }, async { undo() }) }
+            assertEquals(ItemStep.Done(HistoryChange.SetHave(false), "Dune"), taps.last())
+            db.waitForPendingWrites().await()
+            on.assertCountsEqualARecount(listId, 1, 0)
         }
 
-    // trace: M2-321
     @Test
     fun aTapThatWaitsEndsWhenTheListIsClosedAlsoWhenItIsOpenedAgain() =
         whileChecked { _, check ->
@@ -435,7 +432,6 @@ class ItemStepsEmulatorTest {
             assertEquals(ItemStep.Nothing, waits(check, {}, again) { undo() })
         }
 
-    // trace: M2-321 ITEM-06.3
     @Test // R1-04 of #1620: a check that is not answered, as with no connection
     fun aStepAfterTheRefusedChangeIsUndoneAtOnceAndTheWaitForThatChangeHasAnEnd() {
         checkSeconds = 1

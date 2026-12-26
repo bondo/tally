@@ -20,9 +20,7 @@ private const val ME = "me"
 class StepWaitsTest :
     FunSpec({
         val (bread, milk) =
-            listOf("Bread", "Milk").map {
-                ListItem(it, it, false, null, null, ME, Instant.EPOCH, Instant.EPOCH, ME)
-            }
+            listOf("Bread", "Milk").map { ListItem(it, it, false, null, null, ME, Instant.EPOCH, Instant.EPOCH, ME) }
         val history = OpenHistory(ME)
         val change = { item: ListItem, change: HistoryChange, undoes: String?, redoes: String? ->
             history.note(item.id, item, change, undoes, redoes).also(history::settled)
@@ -55,24 +53,19 @@ class StepWaitsTest :
             }
         }
 
-        // R1-01 and S1-01 of #1620
         test("a Redo is not of the step before a refused Undo, and an Undo not of the one before a refused Redo") {
             back()
-            val untick = change(bread, SetHave(false), tick, null)
-            refused(untick)
+            val untick = change(bread, SetHave(false), tick, null).also { refused(it) }
             val redo = StepTap(history, redo = true)
             checked(untick, false)
-            redo.next?.id shouldBe removal
-            redo.lost shouldBe "Bread"
+            (redo.next?.id to redo.lost) shouldBe (removal to "Bread")
             val again = change(milk, Remove(milk.kept(Instant.EPOCH), mine = true), null, removal)
             refused(again)
             val undo = StepTap(history, redo = false)
             checked(again, false)
-            undo.next?.id shouldBe tick
-            undo.lost shouldBe "Milk"
+            (undo.next?.id to undo.lost) shouldBe (tick to "Milk")
         }
 
-        // S2-01 of #1620
         test("a tap is of a change that was refused for good though my Undo of it, and my Redo, landed") {
             refused(removal)
             back()
@@ -83,9 +76,8 @@ class StepWaitsTest :
             listOf(redo, undo).map { it.known to it.lost } shouldBe List(2) { true to "Milk" }
         }
 
-        // R2-01 of #1620
         test("an Undo that waits leaves a Redo tapped after it, and a Redo what the snackbar's Undo brought back") {
-            val redo = StepTap(history, redo = true)
+            val redo = StepTap(history, redo = true).also { it.waiting() }
             back()
             redo.next shouldBe null
             val undo = StepTap(history, redo = false)
@@ -94,7 +86,6 @@ class StepWaitsTest :
             undo.next shouldBe null
         }
 
-        // R1-02 and S1-02 of #1620
         test("a change made after the tap is not taken back, but the step that an Undo tapped before gave a Redo is") {
             val undo = StepTap(history, redo = false)
             val tap = StepTap(history, redo = false)
@@ -102,7 +93,9 @@ class StepWaitsTest :
             undo.wrote(back())
             tap.next?.id shouldBe tick // the tap after another one
             redo.next?.id shouldBe removal
+            tap.waiting()
             change(bread, SetHave(false), null, null)
+            tap.waiting()
             tap.next shouldBe null
         }
 
@@ -110,9 +103,12 @@ class StepWaitsTest :
             val tap = StepTap(history, redo = false)
             val late = change(bread, SetHave(false), null, null)
             tap.next?.id shouldBe late // S3-01 of #1620: it was null
+            refused(late)
+            tap.waiting()
+            checked(late, false)
+            tap.lost shouldBe "Bread"
         }
 
-        // R1-03 and S1-03 of #1620
         test("a refused change that I took back already does not hold up the step before it") {
             back()
             refused(removal)
@@ -124,13 +120,11 @@ class StepWaitsTest :
 
         test("a tap goes to the step that a refused Undo gave back") {
             val before = history.stacks().undo.last()
-            val undo = back()
-            refused(undo)
+            val undo = back().also { refused(it) }
             val tap = StepTap(history, redo = false)
             tap.known shouldBe false
             checked(undo, false)
-            tap.next shouldBe before
-            tap.lost shouldBe null
+            (tap.next to tap.lost) shouldBe (before to null)
         }
 
         test("a tap that waits goes on when the list is closed or the user signs out, as no answer may come") {
@@ -180,6 +174,7 @@ class StepWaitsTest :
                     val op = if (any == null) 0 else rnd.nextInt(8)
                     val redo = rnd.nextInt(3) == 0
                     val (tap, saw) = taps.randomOrNull(rnd) ?: (null to emptyList())
+                    if (tap?.known == false) tap.waiting()
                     val step = tap?.takeIf { it.known && it.lost == null }?.next
                     if (op == 0) unsettled += random.note("${rnd.nextInt(3)}", null, SetHave(true))
                     if (op == 1 && unsettled.remove(any)) random.settled(any!!)

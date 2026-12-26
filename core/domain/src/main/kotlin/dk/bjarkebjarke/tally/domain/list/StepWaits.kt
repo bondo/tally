@@ -55,7 +55,7 @@ class StepWaits internal constructor(
 
 /**
  * One tap on Undo or Redo ([redo]) of [history], from when it was made: what it is of is told by the steps there were
- * then, a refused change being checked counted as one ([StepWaits.checks]), and not by what is left after a wait. Of
+ * then, or when it began to wait ([waiting]), a refused change being checked counted as one ([StepWaits.checks]). Of
  * taps made at once, each is of the step below the one before it, or like that one when that takes no step.
  */
 class StepTap(
@@ -63,8 +63,8 @@ class StepTap(
     val redo: Boolean,
 ) {
     private val number = synchronized(history) { ++history.waits.taps }
-    private val before = synchronized(history) { history.entries.toSet() }
-    private val steps = whole()
+    private var before: Set<HistoryEntry>? = null
+    private var steps = whole()
 
     /** Whether it is known what the tap comes to, whatever follows the denials still being checked. */
     val known: Boolean
@@ -80,17 +80,20 @@ class StepTap(
                 step?.takeUnless { it in whole }?.let { history.name(it.last.itemId) }
             }
 
-    /**
-     * The step to take, once [known]. Null when there is none, or when it was last written after this tap: by a change,
-     * a later tap or a snackbar's Undo. What an earlier tap wrote counts.
-     */
+    /** The step to take, once [known]. Null also when a later tap wrote it last, or, since [waiting], no tap at all. */
     val next: HistoryStep?
         get() =
             synchronized(history) {
-                history.stacks().next(redo)?.takeIf {
-                    it.last in before || (history.waits.tapped[it.last.id] ?: number) < number
+                history.stacks().next(redo)?.takeIf { step ->
+                    history.waits.tapped[step.last.id]?.let { it < number } ?: (before?.contains(step.last) != false)
                 }
             }
+
+    /** It waits till [known], and leaves alone what is noted from now on: also what I did just before the tap. */
+    fun waiting() =
+        synchronized(history) {
+            if (before == null) before = history.entries.toSet().also { steps = (steps + whole()).distinct() }
+        }
 
     /** What this tap did was noted as [id]. */
     fun wrote(id: String) = synchronized(history) { history.waits.tapped[id] = number }

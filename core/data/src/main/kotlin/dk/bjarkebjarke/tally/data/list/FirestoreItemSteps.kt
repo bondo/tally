@@ -32,7 +32,7 @@ import kotlin.time.Duration.Companion.seconds
 
 /**
  * What a write does: [change] of [item], the phone's copy it was planned on (null: not there), which [undoes] or
- * [redoes] a step, by a [tap] if any; [was]: as [Wanted.was], for an edit.
+ * [redoes] a step; [was]: as [Wanted.was], for an edit.
  */
 internal class Made(
     val item: ListItem?,
@@ -110,8 +110,7 @@ internal class FirestoreItemSteps(
 
     /**
      * One step, planned again when a write of mine, or the denial of one, came while the copy was read. It waits for a
-     * denied write being checked only while that can change which step is next, and [CommitSeams.checkSeconds] at
-     * most each time (M2-321).
+     * denied write being checked while that can change which step is next, some 3 s at most each time (M2-321).
      */
     private suspend fun tap(
         listId: String,
@@ -136,29 +135,17 @@ internal class FirestoreItemSteps(
         return answer
     }
 
-    /** What [tap] comes to; null when that is not known (any more). */
+    /** [take], on the main thread with the copy's answer; null when what [tap] is of is not known, or changed since. */
     private suspend fun OpenHistory.tried(
         tap: StepTap,
         list: TallyList,
         uid: String,
     ): ItemStep? {
-        val (lost, step) = synchronized(this) { tap.lost to tap.next }
-        return when {
-            !tap.known -> null
-            lost != null -> ItemStep.ChangedSince(lost)
-            step == null -> ItemStep.Nothing
-            else -> read(tap, step, list, uid)
+        val (known, lost, step) = synchronized(this) { Triple(tap.known, tap.lost, tap.next) }
+        if (!known || lost != null || step == null) {
+            return (lost?.let(ItemStep::ChangedSince) ?: ItemStep.Nothing).takeIf { known }
         }
-    }
-
-    /** [take], on the main thread with the copy's answer; null when [step] is not the next one there any more. */
-    private suspend fun OpenHistory.read(
-        tap: StepTap,
-        step: HistoryStep,
-        list: TallyList,
-        uid: String,
-    ): ItemStep? =
-        started { session.items(list.id).document(step.last.itemId).get(Source.CACHE) }
+        return started { session.items(list.id).document(step.last.itemId).get(Source.CACHE) }
             .continueWith { copy ->
                 val open = session.histories.of(uid, list.id) === this && quiet.value
                 val same = open && tap.known && tap.lost == null && tap.next == step
@@ -172,6 +159,7 @@ internal class FirestoreItemSteps(
                     else -> take(step, tap, list, doc, uid)
                 }
             }.await()
+    }
 
     private fun OpenHistory.take(
         step: HistoryStep,
@@ -205,7 +193,9 @@ private suspend fun OpenHistory.ready(
     limit: Long,
 ): Boolean {
     quiet.first { it }
-    return tap.known || withTimeoutOrNull(limit.seconds) { waits.changes.first { tap.known } } != null
+    if (tap.known) return true
+    tap.waiting()
+    return withTimeoutOrNull(limit.seconds) { waits.changes.first { tap.known } } != null
 }
 
 private fun payload(write: StepPlan.Write): Map<String, Any?> =
