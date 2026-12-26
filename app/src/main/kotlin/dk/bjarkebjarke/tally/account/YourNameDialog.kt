@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -58,6 +59,7 @@ internal fun YourNameDialog(
     actions: YourNameActions,
 ) {
     val save = { if (!edit.saving) actions.onSave() }
+    val error = edit.error?.let { stringResource(it.text()) }
     AlertDialog(
         onDismissRequest = actions.onCancel,
         modifier = Modifier.testTag(YOUR_NAME_DIALOG_TAG),
@@ -67,10 +69,10 @@ internal fun YourNameDialog(
                 OutlinedTextField(
                     edit.name,
                     actions.onName,
-                    Modifier.fillMaxWidth(),
+                    Modifier.fillMaxWidth().semantics { error?.let { error(it) } },
                     label = { Text(stringResource(R.string.create_account_name)) },
                     isError = edit.error != null,
-                    supportingText = edit.error?.let { { Text(stringResource(it.text())) } },
+                    supportingText = error?.let { { Text(it) } },
                     readOnly = edit.saving,
                     singleLine = true,
                     keyboardOptions =
