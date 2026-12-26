@@ -2,13 +2,12 @@
 
 `.github/workflows/repeat-tests.yml` (started by hand only) calls it. The module's APKs are built and installed once; each repeat is one
 `am instrument` of both tests, so the second runs right after the first in the same process, as in a whole connected run.
-M2-380: before repeat 1 the pair runs once as a warm-up that is not counted, as a cold emulator is slower than any test allows for. A
-test that fails in it is in the summary, with its evidence in --out/warm-up, but does not stop the loop or change the exit code. A
-warm-up that hangs, never ran the pair or lost the device ends the run like a repeat.
-A failure
-leaves the run's output and the logcat of that repeat in --out: they hold the failure. The screen and the activity and window dumps
-beside them are taken after the run has ended, so after the tests' clean-up, and help only for a hang. The inputs come from the
-environment (MODULE, FIRST, SECOND, REPEATS), never from a shell line.
+A failure leaves the run's output and the logcat of that repeat in --out: they hold the failure. The screen and the activity and window
+dumps beside them are taken after the run has ended, so after the tests' clean-up, and help only for a hang.
+M2-380: before repeat 1 the pair runs once as a warm-up that is not counted (but takes its share of the 90 minutes), as a cold emulator
+can be slower than a test allows for. A test that fails in it is in the summary, with its evidence in --out/warm-up, but does not stop
+the loop or change the exit code. A warm-up that hangs, never ran the pair or lost the device ends the run like a repeat.
+The inputs come from the environment (MODULE, FIRST, SECOND, REPEATS), never from a shell line.
 Commands: check (the inputs), build (gradlew), run --out DIR --summary FILE (install, then loop; inside emulators:exec).
 Exit 0: no failure. 1: a failure was caught. 2: no verdict (bad inputs, a failed install, or an adb or emulator that broke).
 Tests: scripts/test_repeat_tests.py.
@@ -167,7 +166,7 @@ def loop(config: Config, adb: Adb, out: Path, clock: Callable[[], float] = time.
         try:
             adb(["logcat", "-b", "all", "-c"], RUN_S)
         except subprocess.TimeoutExpired:
-            return Outcome(passed, "adb did not answer the clearing of the log", True, warmup, warming)
+            return Outcome(passed, "adb did not answer the clearing of the log", broken=True, warmup=warmup, stopped_in_warmup=warming)
         broken = hung = False
         try:
             output = adb(command, RUN_S)[1]
@@ -182,7 +181,7 @@ def loop(config: Config, adb: Adb, out: Path, clock: Callable[[], float] = time.
             broken = broken or _device_gone(adb)
             _evidence(adb, out / "warm-up" if warming else out, output)
             if not warming or broken or hung:
-                return Outcome(passed, problem, broken, warmup, warming)
+                return Outcome(passed, problem, broken=broken, warmup=warmup, stopped_in_warmup=warming)
             warmup = problem
             print(f"the warm-up failed, not counted: {problem}", flush=True)
         elif not warming:
@@ -200,7 +199,8 @@ def summary(config: Config, outcome: Outcome) -> str:
     if outcome.broken:
         lines.append(f"**No verdict, {which} could not run:** {outcome.problem}")
     elif outcome.problem:
-        lines.append(f"**Caught a failure in {which}:** {outcome.problem}. The logcat is in the run's artifact.")
+        where = "the folder `warm-up` of the run's artifact" if outcome.stopped_in_warmup else "the run's artifact"
+        lines.append(f"**Caught a failure in {which}:** {outcome.problem}. The logcat is in {where}.")
     elif outcome.passed < config.repeats:
         lines.append(f"Stopped at the time budget of {BUDGET_S // 60} minutes; no failure.")
     return "\n".join(lines) + "\n"
