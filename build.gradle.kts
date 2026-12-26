@@ -539,5 +539,5 @@ tasks.named("detekt") {
 }
 
 // M1-05: koverVerify runs PIT on core/domain, so a plain `./gradlew koverVerify` is the whole gate. M1-213.5: CI's unit job leaves it out with
-// `-x :core:domain:pitest` and the pit job runs it, so the two run side by side.
+// `-x :core:domain:pitest` and the pit-part jobs run it (M2-309), so they run side by side.
 tasks.named("koverVerify") { dependsOn(":core:domain:pitest") }
