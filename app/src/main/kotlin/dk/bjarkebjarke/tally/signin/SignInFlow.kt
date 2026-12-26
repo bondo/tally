@@ -24,8 +24,8 @@ import androidx.navigation3.ui.NavDisplay
  * account that was right for an account with two-step verification, [secondFactor] (AUTH-09.3) is pushed over the
  * screen that asked, until its back or the sign-in ends. When nothing waits for the code any more, [secondFactorEnded]
  * is told whether the email screen is open, and the flow returns to it, else to sign-in. [carryEmail] is called as
- * reset password opens (true) and closes (false), so the typed email goes along. The screens are slots, so the flow
- * holds no view model.
+ * reset password opens (true) and is left with Back (false), so the typed email goes along. The screens are slots,
+ * so the flow holds no view model.
  */
 @Composable
 fun SignInFlow(

@@ -80,6 +80,7 @@ import dk.bjarkebjarke.tally.signin.EMAIL_FIELD_TAG
 import dk.bjarkebjarke.tally.signin.EmailSignInUiState
 import dk.bjarkebjarke.tally.signin.EmailSignInViewModel
 import dk.bjarkebjarke.tally.signin.PASSWORD_FIELD_TAG
+import dk.bjarkebjarke.tally.signin.ResetPasswordUiState
 import dk.bjarkebjarke.tally.signin.ResetPasswordViewModel
 import dk.bjarkebjarke.tally.signin.SIGN_IN_BUTTON_TAG
 import dk.bjarkebjarke.tally.signin.SignInUiState
@@ -633,6 +634,7 @@ class SignedOutStartTest {
         signedIn(true)
         openReset()
         leaveForTheNameStep()
+        model<ResetPasswordViewModel>().uiState.value shouldBe ResetPasswordUiState() // before any sign-out
         signedIn(false)
         openEmailScreen()
         compose.onNodeWithTag(EMAIL_FIELD_TAG).assert(hasText(""))

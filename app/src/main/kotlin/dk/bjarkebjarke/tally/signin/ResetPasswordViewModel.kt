@@ -18,8 +18,9 @@ import javax.inject.Inject
  * The reset password screen's state (AUTH-08, AUTH-10): [sendLink] runs [PasswordAccount.resetPassword] and leaves
  * either the same "if an account exists" message, whether or not the email has an account, or one error. Editing the
  * email clears both, so the user can ask again.
- * The typed email and a sent link's message survive process death in the saved state, until a sign-in (#866). A sign-in
- * empties the form, and what is carried in after it is not saved and goes with [screenLeft] or the session.
+ * The typed email and a sent link's message survive process death in the saved state, until a sign-in (#866) or until
+ * sign-in is left. A sign-in empties the form, and what is carried in after it is not saved and goes with [screenLeft]
+ * or the session.
  */
 @HiltViewModel
 class ResetPasswordViewModel
