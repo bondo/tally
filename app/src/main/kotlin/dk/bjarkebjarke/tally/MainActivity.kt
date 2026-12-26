@@ -3,7 +3,6 @@ package dk.bjarkebjarke.tally
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -294,6 +293,7 @@ class MainActivity : ComponentActivity() {
             signInModel.screenLeft()
             emailSignInModel.screenLeft()
             createAccountModel.screenLeft()
+            resetPasswordModel.screenLeft()
         }
         SignInFlow(
             carryEmail = { toReset ->
@@ -338,13 +338,16 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-/** Calls [left] when the app leaves the sign-in step (M2-367); a recreated activity (a rotation) has not left it. */
+/**
+ * Calls [left] when the app leaves the sign-in step (M2-367); a recreated activity (a rotation) has not left it. One
+ * that is recreated while the step animates away calls nothing: the forms then empty when the session ends.
+ */
 @Composable
 private fun OnSignInLeft(left: () -> Unit) {
-    val activity = LocalActivity.current
+    val changingConfigurations = rememberConfigurationChange()
     val currentLeft by rememberUpdatedState(left)
     DisposableEffect(Unit) {
-        onDispose { if (activity?.isChangingConfigurations != true) currentLeft() }
+        onDispose { if (!changingConfigurations()) currentLeft() }
     }
 }
 
