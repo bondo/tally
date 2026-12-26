@@ -11,6 +11,10 @@ export const RUNS = 9000;
 export const SHARDS = 3;
 export const TIMEOUT = 50 * Math.max(RUNS, Number(process.env.FUZZ_RUNS) || 0); // 50 ms a case
 
+// Two texts of the rules of My order that its mutants change: the get of the document, the pattern of its places.
+const GETS_ORDER = "followsList(get(listDoc(lid)).data);\n        allow create: if signedIn()\n";
+const PLACE = "'[0-9A-Za-z]{0,49}[1-9A-Za-z](,[0-9A-Za-z]{0,49}[1-9A-Za-z])*'";
+
 // The negative case (P17): each mutant weakens one condition of firestore.rules, so the rules
 // allow a case the model denies, which the fuzz must find. Measured again with M2-07's list
 // templates and M2-15's invite cap as rows of their own: seed 1 finds each within 3741 cases
@@ -54,6 +58,10 @@ export const TIMEOUT = 50 * Math.max(RUNS, Number(process.env.FUZZ_RUNS) || 0); 
 // seed 1 an empty text for a list 2678, an id with a _ 951, ids of 19 and 21 characters 510, two
 // ids in one entry 240, 501 ids 1.
 // M2-199's archived lists (three more variants): its mutant 254 on seed 1; of the older ones only M1-90's moved, 133 to 679.
+// M2-270.3's My order (ORDERS in fuzz.ts; an order beside some of the other cases), measured on the merge with M3-08:
+// its 30 on seed 1 within 2778, but a move that changes start too 5268; of the older ones none past the 8327 of the
+// join batch, which did not move. The rarest seven, counted on the model alone in 9000 cases of each of seeds 1 to
+// 20, have at least two cases each; with two places in ITEMS (fuzz.ts) instead of three, two once had none (R1-03).
 // A new or renamed mutant has no number in fuzz-cases.json yet: `npm run renew-fuzz-cases` adds it.
 export const MUTANTS: [string, string, string][] = [
     ["Signed in without a verified email", "token.email_verified == true", "token != null"],
@@ -72,13 +80,13 @@ export const MUTANTS: [string, string, string][] = [
     ],
     [
         "Pins: ids of 19 and 21 characters (N1)",
-        "'[A-Za-z0-9]{20}(,[A-Za-z0-9]{20})*'",
-        "'[A-Za-z0-9]{19,21}(,[A-Za-z0-9]{19,21})*'",
+        "ids.join(',').matches('[A-Za-z0-9]{20}(,[A-Za-z0-9]{20})*'",
+        "ids.join(',').matches('[A-Za-z0-9]{19,21}(,[A-Za-z0-9]{19,21})*'",
     ],
     [
         "Pins: an id with a _ (N1)",
-        "'[A-Za-z0-9]{20}(,[A-Za-z0-9]{20})*'",
-        "'[A-Za-z0-9_]{20}(,[A-Za-z0-9_]{20})*'",
+        "ids.join(',').matches('[A-Za-z0-9]{20}(,[A-Za-z0-9]{20})*'",
+        "ids.join(',').matches('[A-Za-z0-9_]{20}(,[A-Za-z0-9_]{20})*'",
     ],
     [
         "Archived lists: a list of anything (N1, M2-199)",
@@ -392,6 +400,124 @@ export const MUTANTS: [string, string, string][] = [
         "(after == null && formerUid(before, list))",
         "formerUid(before, list)",
     ],
+    // M2-270.3, My order: its conditions one by one. Not here, as leaving them out changes no verdict: hasAll
+    // and `start is string` in startsOrder, since reading a missing or other-typed value fails as well.
+    [
+        "Order get: by anyone (K14)",
+        GETS_ORDER,
+        GETS_ORDER.replace("followsList", "signedIn() || followsList"),
+    ],
+    ["Sort: while the list is deleting (K14)", "(!deleting(before) && changed", "(changed"],
+    [
+        "Sort: with a rename (K14)",
+        "hasOnly(['sort', 'updatedAt'])",
+        "hasOnly(['sort', 'updatedAt', 'name'])",
+    ],
+    ["Sort: another order (K14)", "after.sort in ['HAND', 'KIND']", "after.sort is string"],
+    [
+        "Sort: the first time without the document (K14)",
+        "('sort' in before || existsAfter(orderDoc(lid)))",
+        "true",
+    ],
+    [
+        "Sort: by anyone (K14)",
+        "existsAfter(orderDoc(lid))) && followsList(before)",
+        "existsAfter(orderDoc(lid)))",
+    ],
+    [
+        "Order start: another key (K8)",
+        "\n        && order.keys().hasOnly(['start', 'startedAt', 'placed'])",
+        "",
+    ],
+    ["Order start: 2,001 ids (K14)", "order.start.size() <= 40000", "order.start.size() <= 40020"],
+    [
+        "Order start: an id of 19 or 21 characters (K14)",
+        "'([A-Za-z0-9]{20})*'",
+        "'([A-Za-z0-9]{19,21})*'",
+    ],
+    ["Order start: an id with a _ (K14)", "'([A-Za-z0-9]{20})*'", "'([A-Za-z0-9_]{20})*'"],
+    [
+        "Order start: another time (K14)",
+        "order.startedAt == request.time",
+        "order.startedAt is timestamp",
+    ],
+    ["Order start: with places (K14)", "order.placed == {}", "order.placed is map"],
+    ["Order start: the list not in My order (K14)", "list.sort == 'HAND' && ", ""],
+    ["Order start: while the list is deleting (K14)", "'HAND' && !deleting(list) &&", "'HAND' &&"],
+    [
+        "Order start: by anyone (K14)",
+        "'HAND' && !deleting(list) && followsList(list);",
+        "'HAND' && !deleting(list);",
+    ],
+    ["Move: the start too (K14)", "hasOnly(['placed'])", "hasOnly(['placed', 'start'])"],
+    [
+        "Move: while the list is deleting (K14)",
+        "\n        && !deleting(list) && followsList(list);\n    }\n\n    // The places",
+        "\n        && followsList(list);\n    }\n\n    // The places",
+    ],
+    [
+        "Move: by anyone (K14)",
+        "\n        && !deleting(list) && followsList(list);\n    }\n\n    // The places",
+        "\n        && !deleting(list);\n    }\n\n    // The places",
+    ],
+    ["Places: an empty text, no map (K14)", "placed is map && ", ""],
+    ["Places: the 4,001st (K14)", "placed.size() <= 4000", "placed.size() <= 4001"],
+    [
+        "Places: two ids in one key (K14)",
+        "placed.keys().join(',').size() == placed.size() * 21 - 1",
+        "true",
+    ],
+    [
+        "Places: ids of 19 and 21 characters (K14)",
+        "placed.keys().join(',').matches('[A-Za-z0-9]{20}(,[A-Za-z0-9]{20})*')",
+        "placed.keys().join(',').matches('[A-Za-z0-9]{19,21}(,[A-Za-z0-9]{19,21})*')",
+    ],
+    [
+        "Places: an id with a _ (K14)",
+        "placed.keys().join(',').matches('[A-Za-z0-9]{20}(,[A-Za-z0-9]{20})*')",
+        "placed.keys().join(',').matches('[A-Za-z0-9_]{20}(,[A-Za-z0-9_]{20})*')",
+    ],
+    [
+        "Places: two in one entry (K14)",
+        "placed.values().join(',').split(',').size() == placed.size()",
+        "true",
+    ],
+    ["Places: 51 characters (K1)", PLACE, PLACE.replaceAll("{0,49}", "{0,50}")],
+    ["Places: a 0 at the end (K1)", PLACE, PLACE.replaceAll("[1-9A-Za-z]", "[0-9A-Za-z]")],
+    [
+        "Places: an empty one (K1)",
+        PLACE,
+        "'([0-9A-Za-z]{0,49}[1-9A-Za-z])?(,([0-9A-Za-z]{0,49}[1-9A-Za-z])?)*'",
+    ],
+    [
+        "Order delete: the list not deleting (K19)",
+        "return deleting(list) && followsList(list);",
+        "return followsList(list);",
+    ],
+    [
+        "Order delete: by anyone (K19)",
+        "return deleting(list) && followsList(list);",
+        "return deleting(list);",
+    ],
+    [
+        "Order delete: with the flag in the same batch (K19)",
+        "deletesOrder(get(listDoc(lid)).data)",
+        "(deletesOrder(get(listDoc(lid)).data) || deletesOrder(getAfter(listDoc(lid)).data))",
+    ],
+    ["History: started a second time (H7)", " || 'historyFrom' in before", ""],
+    ["History: started at another time (H10)", "after.historyFrom == request.time", "true"],
+    ["History: started on a deleting list (H13)", "deleting(before) || ", ""],
+    ["History: started with a rename (P4)", "(['historyFrom',", "(['name', 'historyFrom',"],
+    ["History: started by anyone", "request.time && followsList(before)", "request.time"],
+    ["Log: an id of another shape (H8)", "log.matches('^[A-Za-z0-9]{20}$')", "true"],
+    ["Log: another's uid, or none (H8)", "doc.uid == request.auth.uid && ", ""],
+    ["Log: a since of the phone's own (H9)", " && doc.since == request.time", ""],
+    ["Log: with an until (H9)", "doc.keys().hasOnly(['uid', 'since'])", "true"],
+    ["Log: on a list without a history (H13)", "'historyFrom' in list && ", ""],
+    ["Log: on a deleting list (H11)", "&& !deleting(list) && 'historyFrom'", "&& 'historyFrom'"],
+    ["Log: made by anyone", "in list && followsList(list);", "in list;"],
+    ["Logs: found without a start (H10)", "resource.data.since >= list.createdAt && ", ""],
+    ["Logs: found by anyone (H10)", "list.createdAt && followsList(list);", "list.createdAt;"],
 ];
 
 export type Mutant = (typeof MUTANTS)[number];

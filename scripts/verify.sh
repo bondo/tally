@@ -230,6 +230,12 @@ step pages-deploy python3 -I scripts/check_pages_deploy.py
 step prompt-labels-tests python3 -I scripts/test_check_prompt_labels.py
 step prompt-labels python3 -I scripts/check_prompt_labels.py
 step tasks-validate python3 -I scripts/tasks.py validate
+# M2-303.1: a passing step hides the warning that docs/tasks.toml is near the size guard, so show it (a failing validate prints only its errors).
+tasks_status=
+read -r tasks_status _ <"$LOG_DIR/tasks-validate.log.time"
+if [ "$tasks_status" = 0 ] && verify_run grep '^warning: ' "$LOG_DIR/tasks-validate.log" >"$LOG_DIR/tasks-warnings.out"; then
+  while IFS= read -r tasks_warning; do echo "      $tasks_warning"; done <"$LOG_DIR/tasks-warnings.out"
+fi
 step process-docs-tests python3 -I scripts/test_process_docs.py
 step metrics-tests python3 -I scripts/test_agent_metrics.py
 step metrics-check python3 -I scripts/agent_metrics.py --check
@@ -262,6 +268,7 @@ step startup-upgrade-tests python3 -I scripts/test_startup_upgrade.py
 step frame-budget-tests python3 -I scripts/test_frame_budget.py
 step startup-workflow-tests python3 -I scripts/test_check_startup_workflow.py
 step startup-workflow python3 -I scripts/check_startup_workflow.py
+step repeat-tests-tests python3 -I scripts/test_repeat_tests.py
 step release-launch-tests python3 -I scripts/test_release_launch.py
 step release-smoke-tests python3 -I scripts/test_check_release_smoke.py
 step release-smoke python3 -I scripts/check_release_smoke.py

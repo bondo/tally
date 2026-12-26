@@ -93,7 +93,8 @@ class FirestoreItems internal constructor(
 
     constructor(session: FirestoreSession) : this(session, FirebaseAuth.getInstance())
 
-    private val noted = FirestoreItemSteps(session, auth, ItemCommits(session, auth, classified, seams))
+    private val commits = ItemCommits(session, auth, classified, seams)
+    private val noted = FirestoreItemSteps(session, auth, commits)
 
     override val steps: ItemSteps = noted
 
@@ -455,6 +456,9 @@ class FirestoreItems internal constructor(
             }
 
             back || removal?.last?.undoes != null -> {
+                // a refused delete, still read back, is then not sent again
+                val removed = commits.record.takeIf { it.later(listId, deleted.id, 0) is ItemChange.Delete }
+                removed?.note(listId, batch.change)
                 ItemUndo.Queued
             }
 

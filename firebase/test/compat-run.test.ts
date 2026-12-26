@@ -28,10 +28,10 @@ const LATER: c.ShapeSet = {
     ),
 };
 const CREATE = ["item.create"];
-// The rows of item.create that write a reReleaseYear, which DROPPED denies: as its actor and nine of FORMS (on a private
-// list or one of a deleted household, a name at the limit and of one code point, the last item, the first and last year,
-// a re-release year alone or before the release year).
-const DROPPED_ROWS = 10;
+// The rows of item.create that write a reReleaseYear, which DROPPED denies: as its actor and ten of FORMS (on a private
+// list, one of a deleted household or one in My order, a name at the limit and of one code point, the last item, the
+// first and last year, a re-release year alone or before the release year).
+const DROPPED_ROWS = 11;
 const DENY_ROWS = [
     "as a non-member on the actor's documents",
     "as a non-member on its own uid",
@@ -312,6 +312,8 @@ const COUNTED = ["invite.create.counted"];
 const MADE = [...ADDS, "item.undo"];
 const YEARED = [...ADDS, "item.edit"];
 const ITEM_NAMES = [...MADE, "item.edit", "item.edit.clearYear"];
+const ORDERED = "on a list in My order";
+const NULLED = ["item.anonymise.account", "item.anonymise.former"];
 const YEARS = "['releaseYear', 'reReleaseYear']";
 const NARROWED: [string, string, string, string, string[]][] = [
     [
@@ -877,7 +879,57 @@ const NARROWED: [string, string, string, string, string[]][] = [
             ...["household.create", "household.join", "household.leave"],
         ],
     ],
+    // trace: M2-270.3 ITEM-08.6
+    // K15: the writes of an app that knows no order, on a list someone put in My order.
+    [
+        ORDERED,
+        "to lists without sort, on the list's own updates",
+        "allow update: if signedIn() && updatesList(lid);",
+        "allow update: if signedIn() && !('sort' in resource.data) && updatesList(lid);",
+        ["list.rename", "list.share", "list.stopSharing", "list.unshare", "list.flagDeleting"],
+    ],
+    [
+        ORDERED,
+        "to lists without an order, on items",
+        FOLLOWS,
+        FOLLOWS.replace("return ", "return !('sort' in list) && (").replace(";", ");"),
+        ["list.delete.items", ...ITEM_NAMES, "item.tick", "item.delete", ...NULLED],
+    ],
+    // The delete leaves the order document behind (accepted, K15), so a rule may not ask for it to go too.
+    [
+        ORDERED,
+        "to lists whose order goes with them, on the delete",
+        "allow delete: if signedIn() && deletesList();",
+        "allow delete: if signedIn() && !existsAfter(orderDoc(lid)) && deletesList();",
+        ["list.delete"],
+    ],
 ];
+// A later fixture's writes of the order itself are no older shape, so that fixture's groups of them are left out.
+// trace: M2-270.3
+const olderOnLists = (sets: c.ShapeSet[]): string[] => [
+    ...new Set(
+        sets.flatMap(({ writes }) => {
+            const groupsOf = (only: (w: c.Write) => boolean): string[] =>
+                writes.filter(only).map((w) => w.batch ?? w.id);
+            const newer = groupsOf((w) => w.path.includes("/order/") || "sort" in w.fields);
+            return groupsOf((w) => w.path.startsWith("lists/") && w.id !== "list.create").filter(
+                (g) => !newer.includes(g),
+            );
+        }),
+    ),
+];
+test("the writes on a list in My order are all of a list or its items that a fixture has, but its create", () => {
+    const sets = c.setsFrom(ALL, FLOOR.shapeSet);
+    const ordered = c.FORMS.filter((f) => f.name === ORDERED).flatMap((f) => f.groups);
+    expect(ordered.sort()).toEqual(olderOnLists(sets).sort());
+    // A later fixture whose list delete takes the order along, in one batch of the same name (M2.md K19).
+    const deletes = FIRST.flatMap((s) => s.writes).filter((w) => w.id === "list.delete");
+    const both = deletes.flatMap((w) => [w, { ...w, path: `${w.path}/order/hand` }]);
+    const later: c.ShapeSet = { shapeSet: "compat-99", writes: both };
+    expect(olderOnLists([later])).toEqual([]);
+    expect(olderOnLists([...sets, later]).sort()).toEqual(ordered);
+});
+
 test("every form names groups, writes and fields that exist, and has a narrowed rule for each group", () => {
     const writes = ALL.flatMap((s) => s.writes);
     const cases = NARROWED.flatMap(([form, , , , only]) => only.map((g) => `${g} ${form}`));

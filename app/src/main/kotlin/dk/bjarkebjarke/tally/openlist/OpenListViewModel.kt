@@ -18,6 +18,7 @@ import dk.bjarkebjarke.tally.domain.list.LastOpenedStore
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListRows
+import dk.bjarkebjarke.tally.domain.list.LostAfterRestart
 import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.PinnedLists
 import dk.bjarkebjarke.tally.domain.list.Pinning
@@ -37,6 +38,7 @@ import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
@@ -135,6 +137,9 @@ sealed interface OpenListNotice {
         val list: String,
     ) : OpenListNotice
 
+    /** Changes not answered when the app last ended were refused since (SYNC-02.7): one message, whatever they were. */
+    data object ChangesLost : OpenListNotice
+
     /** The list was deleted, unshared or is no longer readable: the screen leaves it (SYNC-02.4, SYNC-02.5). */
     data object ListGone : OpenListNotice
 
@@ -147,22 +152,25 @@ sealed interface OpenListNotice {
     ) : OpenListNotice
 }
 
-/** What the open list asks besides its list: the update gate's [rechecks] and my [pins]. */
+/** What the open list asks besides its list: the update gate's [rechecks], my [pins], and what a restart [lost]. */
 class OpenListAsks
     @Inject
     constructor(
         val rechecks: UpdateRechecks,
         val pins: PinnedLists,
+        val lost: LostAfterRestart,
     )
 
 /**
- * What the open list's state asks of others: [rechecks] of the update gate, [background] to run its work on, and my
- * [pins].
+ * What the open list's state asks of others: [rechecks] of the update gate, [background] to run its work on, my
+ * [pins], and [lost], a value when changes were lost over a restart ([LostAfterRestart.found]), [told] once shown.
  */
 class OpenListWork(
     val rechecks: UpdateRechecks = UpdateRechecks(),
     val background: CoroutineContext = EmptyCoroutineContext,
     val pins: PinnedLists = NoPins,
+    val lost: Flow<Unit> = emptyFlow(),
+    val told: () -> Unit = {},
 )
 
 /** For the tests of what pins nothing; the app's model always gets the real ones. */
@@ -203,7 +211,7 @@ class OpenListViewModel(
         lastOpened,
         me,
         details,
-        OpenListWork(asks.rechecks, dispatchers.default, asks.pins),
+        OpenListWork(asks.rechecks, dispatchers.default, asks.pins, asks.lost.found, asks.lost::told),
         System::currentTimeMillis,
     )
 
@@ -226,18 +234,25 @@ class OpenListViewModel(
     private val seenNames = SeenNames()
     private val forHome = ForHome()
 
-    /** The message to show, null for none (M2-33). */
-    val notice: StateFlow<OpenListNotice?> =
-        combine(info, undoable) { message, removed -> message ?: removed?.let { OpenListNotice.Removed(it) } }
+    internal val elsewhere = LostElsewhere(seenNames)
+
+    /** What a restart lost, while a list is open: a start that Android restores is back on it, not on the home. */
+    private val overRestart: StateFlow<HomeNotice?> =
+        combine(request, elsewhere.overRestart) { open, lost -> lost.takeIf { open != null } }
             .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    internal val elsewhere = LostElsewhere(seenNames)
+    /** The message to show, null for none (M2-33). */
+    val notice: StateFlow<OpenListNotice?> =
+        combine(info, overRestart, undoable) { message, lost, removed ->
+            message ?: lost?.notice ?: removed?.let { OpenListNotice.Removed(it) }
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     /** What the home says of lost changes (#964): that the open list is gone, and those of the lists not open. */
     val homeNotice: StateFlow<HomeNotice?> = elsewhere.first.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     init {
         viewModelScope.launch { elsewhere.clearAtSignOut(me) }
+        viewModelScope.launch { work.lost.collect { elsewhere.lostAfterRestart(work.told) } }
         viewModelScope.launch {
             items.denials.collect { denial ->
                 // V4 (M2-79): a change the live rules rejected may mean the app is too old: the update gate reads again
@@ -245,26 +260,29 @@ class OpenListViewModel(
                 if (denial.listId != request.value?.id) return@collect elsewhere.denied(denial)
                 when (denial.kind) {
                     DeniedWrite.ItemRemoved -> {
-                        forHome.say(info, OpenListNotice.ItemRemoved, seenNames.notice(denial))
+                        forHome.say(info, OpenListNotice.ItemRemoved, seenNames.notice(denial), denial.onShown)
                     }
 
                     DeniedWrite.ListFull -> {
-                        forHome.say(info, OpenListNotice.ListFull, seenNames.notice(denial))
+                        forHome.say(info, OpenListNotice.ListFull, seenNames.notice(denial), denial.onShown)
                     }
 
                     DeniedWrite.AccessLost -> {
                         // The shown list can no longer be read: leave it and say so (SYNC-02.4, SYNC-02.5)
                         lost.value = request.value?.n
                         info.value = OpenListNotice.ListGone
-                        elsewhere.lost(denial.listId)
+                        elsewhere.lost(denial.listId, denial.onShown)
                     }
 
                     DeniedWrite.Rejected -> {
                         // Dropped after its resend (SYNC-02.6): one message, counting those that come while it shows;
                         // a pending ListGone stays, the list is already left (SYNC-02.4, SYNC-02.5)
-                        if (info.value == OpenListNotice.ListGone) return@collect
+                        if (info.value == OpenListNotice.ListGone) {
+                            return@collect elsewhere.lost(denial.listId, denial.onShown)
+                        }
                         val shown = (info.value as? OpenListNotice.ChangesDropped)?.count ?: 0
-                        info.value = OpenListNotice.ChangesDropped(shown + 1)
+                        val one = OpenListNotice.ChangesDropped(1) // the home counts them again
+                        forHome.say(info, OpenListNotice.ChangesDropped(shown + 1), one, denial.onShown)
                     }
 
                     else -> {
@@ -303,9 +321,16 @@ class OpenListViewModel(
         }
     }
 
-    /** Clears the message shown: a message over an Undo brings the Undo back. */
-    fun dismissNotice() {
-        if (info.value != null) info.value = null else undoable.value = null
+    /**
+     * Clears [over], the message that was shown, and no newer one: a message over an Undo brings the Undo back. The
+     * phone's record then forgets the lost changes it told of (M2-213.4).
+     */
+    fun dismissNotice(over: OpenListNotice? = notice.value) {
+        when (over) {
+            OpenListNotice.ChangesLost -> overRestart.value?.onOver?.invoke()
+            is OpenListNotice.Removed -> undoable.compareAndSet(over.item, null)
+            else -> if (info.compareAndSet(over, null)) forHome.of(over).forEach { it.onOver() }
+        }
     }
 
     /** Shows [id]'s list with the filter it was left with; every call reads it afresh, also after it ended as Gone. */
@@ -325,7 +350,7 @@ class OpenListViewModel(
         undoable.value = null
         info.value?.takeIf { it != OpenListNotice.ListGone }?.let {
             info.value = null
-            if (it !is OpenListNotice.Here) forHome.of(it).forEach(elsewhere::tell)
+            forHome.of(it).forEach { told -> elsewhere.tell(told.notice, told.onOver) }
         }
     }
 

@@ -31,8 +31,8 @@ enum class ListDenial {
  * back like any other: [back] gives them in the order made and each is followed as if denied now, an add before the
  * ticks that [DeniedCreates] then holds for it. A create refused for good is [lost] and gives them to be told of, so
  * that "2 changes could not be saved" (SYNC-02.6) counts them (R1-02 of #1393). One whose list is deleted here, also
- * while it is sent again, is [gone] and drops them. One whose read-back says nothing (no connection) gives [back] too:
- * the read-backs of the changes may still tell of the loss. Only while the process lives.
+ * while it is sent again, is [gone] and drops them. One whose read-back gets no answer (no connection) holds them while
+ * it is read again, and is [lost] when that fails too (M2-322). Only while the process lives.
  */
 class DeniedLists<T : Any> {
     private val lists = HashMap<String, Create<T>>()
@@ -93,7 +93,7 @@ class DeniedLists<T : Any> {
     }
 
     /**
-     * [listId] is on the server, or nothing is known of it: what its denied create held, in the order made, given back
+     * [listId] is on the server, or its user is gone: what its denied create held, in the order made, given back
      * once; none once it is [lost] or [gone].
      */
     @Synchronized

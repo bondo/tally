@@ -1,18 +1,23 @@
 package dk.bjarkebjarke.tally.domain.list
 
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicLong
 
-/** The latest unanswered write of the item [itemId] of [listId], or of the list itself when null (M2-213). */
+/**
+ * The latest unanswered write of the item [itemId] of [listId], or of the list itself when null (M2-213), or a
+ * [refused] one whose message was not shown yet (M2-213.4).
+ */
 data class QueuedChange(
     val id: String,
     val listId: String,
     val itemId: String?,
     val wanted: Wanted,
+    val refused: Boolean = false,
 )
 
 /**
@@ -29,24 +34,25 @@ interface QueuedChangeStore {
 /**
  * What this phone queued and the server has not answered (M2-213), kept in [store] over a restart: one entry per item
  * or list, its latest change. A change is noted when it is queued and forgotten once it landed, or once what follows
- * its denial while the process lives (SYNC-02) is done. Accepted: once a change of the item landed, a resend included,
- * another one whose denial is still followed, or got no answer, goes untold; so does a loss whose message was sent but
- * never shown. [run] names this process; what another one noted is [left].
- * The steps run one after the other in [scope], in the order they were asked for, and nobody waits for the disk.
+ * its denial while the process lives (SYNC-02) is done; one the user is told of only once that message was shown
+ * ([refused], M2-213.4), so the next start tells of one never shown. Accepted: once a change of the item landed, a
+ * resend included, an earlier one it took the place of goes untold when its denial is still followed, got no answer or
+ * its message was never shown. [run] names this process; what another one noted is [left].
+ * The steps run one after the other, in the order they were asked for. The changes run in [scope], so nobody waits for
+ * the disk; [left] and [clear] run in their caller, so they still work once [scope] ended.
  */
 class QueuedRecord(
     private val store: QueuedChangeStore,
-    scope: CoroutineScope,
+    private val scope: CoroutineScope,
     private val run: String = UUID.randomUUID().toString(),
 ) {
-    private val steps = Channel<suspend () -> Unit>(Channel.UNLIMITED)
+    private val order = Mutex() // fair: who asks first is first
     private val count = AtomicLong()
 
-    init {
-        scope.launch { for (step in steps) step() }
-    }
-
-    /** Notes [wanted] of [itemId], or of the list itself, in place of its earlier change; the id for [answered]. */
+    /**
+     * Notes [wanted] of [itemId], or of the list itself, in place of its earlier change; the id for [answered]. An
+     * earlier one that was [refused] stays beside it, and leaves it nothing: that loss has a message of its own.
+     */
     fun queued(
         listId: String,
         itemId: String?,
@@ -54,7 +60,7 @@ class QueuedRecord(
     ): String {
         val id = "$run/${count.incrementAndGet()}"
         change { all ->
-            val (before, others) = all.partition { it.listId == listId && it.itemId == itemId }
+            val (before, others) = all.partition { it.listId == listId && it.itemId == itemId && !it.refused }
             others + QueuedChange(id, listId, itemId, wanted.after(before.firstOrNull()?.wanted))
         }
         return id
@@ -63,25 +69,38 @@ class QueuedRecord(
     /** The change [id] landed, was followed or was checked: forgotten, unless a later one took its place. */
     fun answered(id: String) = change { all -> all.filterNot { it.id == id } }
 
-    /** What was queued on [listId], or on its [itemId] alone, is no longer wanted, or the user was told of its loss. */
-    fun dropped(
+    /**
+     * The user is to be told that the changes [ids] are lost: marked, so that the next start tells of them whatever was
+     * written since, until the answer runs, once that was shown.
+     */
+    fun refused(ids: Set<String>): () -> Unit = refused { it.id in ids }
+
+    /** As the other, for all queued until now on [listId], or on its [itemId] alone: a lost new list or add. */
+    fun refused(
         listId: String,
-        itemId: String? = null,
-    ) = change { all -> all.filterNot { it.listId == listId && (itemId == null || it.itemId == itemId) } }
+        itemId: String?,
+    ): () -> Unit = refused { it.listId == listId && (itemId == null || it.itemId == itemId) }
 
-    /** What earlier processes left unanswered. */
-    suspend fun left(): List<QueuedChange> = inOrder { store.all().filterNot { it.id.startsWith("$run/") } }
-
-    /** Forgets everything, at a sign-out; false when it could not be written. */
-    suspend fun clear(): Boolean = inOrder { store.update { emptyList() } }
-
-    private fun change(change: (List<QueuedChange>) -> List<QueuedChange>) {
-        steps.trySend { store.update(change) }
+    private fun refused(lost: (QueuedChange) -> Boolean): () -> Unit {
+        val ids = mutableSetOf<String>() // those lost now, not what is queued before the message is over
+        change { all ->
+            ids += all.filter(lost).map { it.id }
+            all.map { if (it.id in ids) it.copy(refused = true) else it }
+        }
+        return { change { all -> all.filterNot { it.id in ids } } }
     }
 
-    private suspend fun <T> inOrder(step: suspend () -> T): T {
-        val done = CompletableDeferred<T>()
-        steps.trySend { done.complete(step()) }
-        return done.await()
+    /** What was queued on [listId] is no longer wanted. */
+    fun dropped(listId: String) = change { all -> all.filterNot { it.listId == listId } }
+
+    /** What earlier processes left unanswered. */
+    suspend fun left(): List<QueuedChange> = order.withLock { store.all().filterNot { it.id.startsWith("$run/") } }
+
+    /** Forgets everything, at a sign-out; false when it could not be written. */
+    suspend fun clear(): Boolean = order.withLock { store.update { emptyList() } }
+
+    /** Undispatched: it has its place in the [order] when this returns. */
+    private fun change(change: (List<QueuedChange>) -> List<QueuedChange>) {
+        scope.launch(start = CoroutineStart.UNDISPATCHED) { order.withLock { store.update(change) } }
     }
 }

@@ -59,15 +59,21 @@ class SignInViewModel
          */
         fun opened() = state.update { if (it.message == SignInMessage.NeedsConnection) it.copy(message = null) else it }
 
+        /** Nothing waited for the code any more, so the user is back on this screen (AUTH-09.3). */
+        fun codeStepEnded() = state.update { it.copy(message = SignInMessage.CodeStepEnded) }
+
+        /** The user goes on to the email screen: the code step's message is done with. */
+        fun emailChosen() =
+            state.update { if (it.message == SignInMessage.CodeStepEnded) it.copy(message = null) else it }
+
         /** The code step has been shown for [SignInUiState.secondFactorNeeded]; it is spent once. */
         fun secondFactorShown() = state.update { it.copy(secondFactorNeeded = false) }
 
         /**
-         * The screen has shown the message: it does not show it again. [SignInMessage.NeedsConnection] is a line on the
-         * screen, not a snackbar, so it stays until the next try.
+         * The screen has shown the message: it does not show it again. A line on the screen ([SignInMessage.isLine]) is
+         * no snackbar, so it stays.
          */
-        fun messageShown() =
-            state.update { if (it.message == SignInMessage.NeedsConnection) it else it.copy(message = null) }
+        fun messageShown() = state.update { if (it.message?.isLine == true) it else it.copy(message = null) }
     }
 
 data class SignInUiState(
@@ -82,4 +88,14 @@ data class SignInUiState(
  * What the user hears after "Continue with Google"; a closed picker (AUTH-01) has none. [EmailHasPasswordAccount]: the
  * non-Gmail collision (M1.md docs check 3, wireframe 44).
  */
-enum class SignInMessage { NeedsConnection, NoAccount, EmailHasPasswordAccount, Failed }
+enum class SignInMessage {
+    NeedsConnection,
+    NoAccount,
+    EmailHasPasswordAccount,
+    Failed,
+    CodeStepEnded,
+    ;
+
+    /** Shown as a line above the buttons, not as a snackbar. */
+    val isLine get() = this == NeedsConnection || this == CodeStepEnded
+}

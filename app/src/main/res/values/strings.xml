@@ -145,6 +145,7 @@
     <string name="change_password_button">Change password</string>
     <string name="change_password_wrong">Wrong password.</string>
     <string name="change_password_failed">Could not change the password. Try again.</string>
+    <string name="second_factor_expired_sign_in">Two-step verification was not finished. Sign in again.</string>
     <string name="second_factor_expired_change_password">Two-step verification was not finished, so your password was not changed. Try again.</string>
     <string name="second_factor_expired_delete_account">Two-step verification was not finished, so the deletion did not go on. Try again.</string>
     <!-- AUTH-09.3, AUTH-04.4, wireframe 31: the code screen -->
@@ -167,6 +168,7 @@
     <string name="delete_account_transfer_body">You are the household owner and other members remain. Make another member the household owner, then delete your account. Nothing has been deleted.</string>
     <string name="delete_account_go_to_household">Go to household</string>
     <string name="delete_account_password_note">To keep your account safe, sign in again with your current password first.</string>
+    <string name="delete_account_running">Deleting your account. This can take a few minutes.</string>
     <string name="delete_account_failed">Could not delete your account. Try again.</string>
     <string name="delete_account_wrong_account">That is not the <xliff:g id="google">Google</xliff:g> account you signed in with.</string>
     <string name="delete_account_sign_in_again">For your safety, sign in again, then delete your account.</string>
@@ -194,6 +196,8 @@
     <string name="household_invite_failed">The invite could not be made. Try again.</string>
     <!-- Error on the Household screen; %1$s is a clock time. -->
     <string name="household_invite_limit">The invite limit for this household is reached. You can invite again at <xliff:g id="time" example="14:30">%1$s</xliff:g>.</string>
+    <!-- The same when that time is on the next day. -->
+    <string name="household_invite_limit_tomorrow">The invite limit for this household is reached. You can invite again tomorrow at <xliff:g id="time" example="14:30">%1$s</xliff:g>.</string>
     <string name="household_invite_limit_unknown">The invite limit for this household is reached. Try again later.</string>
     <string name="household_revoke_failed">The invite could not be revoked. Try again.</string>
     <!-- Under the household name on the Household screen. -->
@@ -215,6 +219,16 @@
     </plurals>
     <!-- Button on an open invite that makes its link stop working. -->
     <string name="household_revoke">Revoke</string>
+    <!-- Read by TalkBack on the Revoke button of the only open invite, with the days until its link expires. -->
+    <plurals name="household_revoke_description">
+        <item quantity="one">Revoke invite link, expires in <xliff:g id="days_left" example="1">%d</xliff:g> day</item>
+        <item quantity="other">Revoke invite link, expires in <xliff:g id="days_left" example="5">%d</xliff:g> days</item>
+    </plurals>
+    <!-- The same when several invites are open: the invite's number in the list and how many there are. -->
+    <plurals name="household_revoke_description_numbered">
+        <item quantity="one">Revoke invite link <xliff:g id="number" example="1">%2$d</xliff:g> of <xliff:g id="count" example="2">%3$d</xliff:g>, expires in <xliff:g id="days_left" example="1">%1$d</xliff:g> day</item>
+        <item quantity="other">Revoke invite link <xliff:g id="number" example="1">%2$d</xliff:g> of <xliff:g id="count" example="2">%3$d</xliff:g>, expires in <xliff:g id="days_left" example="5">%1$d</xliff:g> days</item>
+    </plurals>
     <!-- Button that makes an invite link, and the title of the phone's share sheet. -->
     <string name="household_invite">Invite someone</string>
     <!-- The message sent to the invited person; %1$s is the invite link. -->
@@ -259,6 +273,7 @@
     <string name="join_unusable">It has expired, was already used or was revoked. Ask someone in the household for a new link.</string>
     <string name="join_already_title">You are already in a household</string>
     <string name="join_already">Leave it first to join another.</string>
+    <string name="join_member_title">You are already a member of this household</string>
     <string name="join_needs_connection">Joining needs a connection</string>
     <string name="join_failed">Could not join. Try again.</string>
     <string name="join_read_failed">The invite could not be read</string>
@@ -338,6 +353,8 @@
     <string name="item_sheet_full">This list is full</string>
     <!-- Screen reader label of the dimmed area behind the add and edit item sheets; a tap on it closes the sheet. -->
     <string name="item_sheet_close">Close sheet</string>
+    <!-- Add item sheet: shown and read out after an add; the placeholder is the added item's name. -->
+    <string name="item_sheet_added">“<xliff:g id="item_name" example="Volume 3">%1$s</xliff:g>” added</string>
     <!-- Buttons side by side in the add item sheet: Done closes it, Add saves the item. -->
     <string name="item_sheet_done">Done</string>
     <string name="item_sheet_add">Add</string>
@@ -403,6 +420,7 @@
     <string name="home_item_removed_from">“<xliff:g id="item_name" example="Milk">%1$s</xliff:g>” was removed from <xliff:g id="list_name" example="Groceries">%2$s</xliff:g></string>
     <string name="home_list_full"><xliff:g id="list_name" example="Groceries">%1$s</xliff:g> is full</string>
     <string name="open_list_gone">This list is no longer available</string>
+    <string name="open_list_changes_lost">Some changes could not be saved</string>
     <!-- Short message at the bottom when the server refused changes made on this phone. -->
     <plurals name="open_list_changes_dropped">
         <item quantity="one"><xliff:g id="change_count" example="1">%d</xliff:g> change could not be saved</item>

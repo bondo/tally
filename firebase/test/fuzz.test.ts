@@ -1,5 +1,5 @@
 import fc from "fast-check";
-import { BASES, build, cases, EXTENSIONS, fuzz, type Case } from "./fuzz";
+import { BASES, build, cases, EXTENSIONS, fuzz, ORDERS, STRANGERS, type Case } from "./fuzz";
 import { RUNS, TIMEOUT } from "./fuzz-mutants";
 import * as h from "./harness";
 import * as m from "./model";
@@ -117,6 +117,86 @@ test.each<["allowed" | "denied", number[]]>([
     }
 });
 
+// M2-270.3, My order: each variant of "list: order" (fuzz.ts, ORDERS) by carol, a member (n = 4 * variant), and
+// those a stranger tries (1 in 4 * variant + 1), as the random cases draw each rarely.
+// trace: M2-270.3 ITEM-08.12
+test("the model on My order: every variant, and the same by someone who cannot see the list", () => {
+    const decided = (n: number): string => {
+        const { world, caller, request } = build({
+            ...{ template: "list: order", n, tweaks: [], background: [] },
+        });
+        return m.decide(world, caller, request);
+    };
+    for (const [v, [what, want]] of ORDERS.entries())
+        expect([what, decided(4 * v)]).toEqual([what, want]);
+    for (let v = 0; v < STRANGERS; v++) expect([v, decided(4 * v + 1)]).toEqual([v, "denied"]);
+});
+
+// M2-270.3: what the generator puts beside another case (besides in fuzz.ts), pinned, as the random cases draw each
+// rarely: with `order` 12 to 15 a move, another sort, the document's delete and the start, each in carol's batch.
+// trace: M2-270.3
+test.each<[string, string, number, string]>([
+    ["an item's rename", "item: update", 4, "allowed allowed denied allowed"],
+    ["a counted tick", "item: update", 0, "allowed denied denied denied"],
+    ["an item's create", "item: create", 0, "allowed denied denied denied"],
+    ["an item's delete", "item: delete", 0, "allowed denied denied denied"],
+    ["a stop-share", "list: rename", 8, "allowed denied denied denied"],
+    ["a page of a list's delete", "list: delete", 4, "denied denied allowed denied"],
+    // The list's delete stands in for its other sort: a request writes a document once.
+    ["the list's delete with its items", "list: delete", 12, "denied allowed allowed denied"],
+])("the model on a write of the order beside %s", (_what, template, n, want) => {
+    const verdicts = [12, 13, 14, 15].map((order) => {
+        const { world, caller, request } = build({
+            template,
+            n,
+            tweaks: [],
+            background: [],
+            order,
+        });
+        return m.decide(world, caller, request);
+    });
+    expect(verdicts.join(" ")).toBe(want);
+});
+
+// The random cases draw every value of `order`, so what besides puts beside a case is drawn too (R2-01).
+// trace: M2-270.3
+test("the random cases draw each order beside them", () => {
+    const drawn = new Set(fc.sample(cases, { seed: 1, numRuns: 500 }).map((c) => c.order));
+    expect([...drawn].sort((a, b) => a - b)).toEqual([...Array(16).keys()]);
+});
+
+// The lists the generator stores beside a case: as they were, back in today's order (K7) or in My order.
+// trace: M2-270.3
+test.each<[number, string | undefined]>([
+    [0, undefined],
+    [8, "KIND"],
+    [9, "HAND"],
+    [14, "HAND"],
+    [15, undefined],
+])("the lists beside a case with order %i are stored with sort %s", (order, sort) => {
+    const { world } = build({
+        ...{ template: "item: update", n: 4, tweaks: [], background: [], order },
+    });
+    const lists = [...world].filter(([path]) => /^lists\/[^/]+$/.test(path));
+    expect(lists).toHaveLength(3);
+    for (const [path, doc] of lists)
+        expect([doc.sort, world.has(`${path}/order/hand`)]).toEqual([sort, sort !== undefined]);
+});
+
+// M3-08's variants (fuzz.ts), pinned for carol in L2; "log: read" from 384 on is of the list made again.
+// trace: M3-08
+test.each<[string, number[], number[]]>([
+    ["list: history", [0], [4, 8, 12, 16, 20]],
+    ["log: make", [0], [4, 8, 12, 16, 20, 24, 28, 32]],
+    ["log: read", [0, 48, 64, 80, 96, 432], [16, 32, 112, 384, 448, 480]],
+])("the model on the variants of %s", (template, allowed, denied) => {
+    const got = [...allowed, ...denied].filter((n) => {
+        const { world, caller, request } = build({ template, n, tweaks: [], background: [] });
+        return m.decide(world, caller, request) === "allowed";
+    });
+    expect(got).toEqual(allowed);
+});
+
 // R1-01: an Undo variant whose adder only addedBy's creator operand admits: the list's creator,
 // not the caller, with no member doc in its sharedWith household; the model allows it.
 test("the Undo template restores a list's creator who is no member, and the model allows it", () => {
@@ -205,6 +285,33 @@ test.each<[string, m.Doc]>([
     expect(m.decide(world, caller, rename(changed))).toBe("denied");
 });
 
+// The same for the anonymise and an item's years (#1602). The SDK sends only -0 as a double, so the
+// stored years are 0 here; undo-anonymise.test.ts resends real years to the rules as doubles.
+// trace: M2-308
+test.each(m.YEARS)("the model denies an anonymise plus %s resent as -0, a double", (key) => {
+    const [list, path] = ["lists/Kq3ZtW9xLm2RbV7nPc4D", `items/${h.itemId("i1")}`];
+    const stored: m.Doc = {
+        ...{ name: "Alien", have: false, createdBy: "alice", createdAt: m.T0 },
+        ...{ updatedAt: m.T0, updatedBy: "alice", releaseYear: 0, reReleaseYear: 0 },
+    };
+    const caller: m.Caller = { uid: "alice", auth: "verified" };
+    const anonymise = (data: m.Doc): m.Request => ({
+        op: "commit",
+        writes: [{ op: "update", path: `${list}/${path}`, data: { createdBy: null, ...data } }],
+    });
+    const decide = (item: m.Doc, data: m.Doc): string => {
+        const films: m.Doc = { kind: "COLLECTION", createdBy: "alice", sharedWith: null };
+        const world = new Map([
+            [list, films],
+            [`${list}/${path}`, item],
+        ]);
+        return m.decide(world, caller, anonymise(data));
+    };
+    expect(decide(stored, {})).toBe("allowed");
+    expect(decide(stored, { [key]: -0 })).toBe("denied");
+    expect(decide({ ...stored, [key]: -0 }, {})).toBe("allowed"); // a double stored before may stay
+});
+
 // #996: the model takes a counted create only under an id of the auto-id shape, as the rules do
 // (items.test.ts); the fuzz's id tweaks reach the bounds.
 // trace: M2-146
@@ -258,4 +365,38 @@ test.each(["itemCount", "haveCount"])("the model denies a counted create with %s
     expect(m.decide(world, caller, create({ itemCount: 1, haveCount: 0, [key]: m.NOW }))).toBe(
         "denied",
     );
+});
+
+// The household's invite count in the owner's two updates, as the rename's counts above: -0 on a stored 0
+// changes no key. invite-count-whole.test.ts resends a real count to the rules as a double.
+// trace: M2-325
+test.each<[string, m.Doc, m.Write[]]>([
+    [
+        "transfer",
+        { ownerUid: "bob" },
+        [
+            { op: "update", path: m.member("h1", "alice"), data: { role: "member" } },
+            { op: "update", path: m.member("h1", "bob"), data: { role: "owner" } },
+        ],
+    ],
+    ["soft delete", { deleted: true, name: "", createdBy: null }, []],
+])("the model denies a %s plus invitesInWindow resent as -0, a double", (_what, data, roles) => {
+    const home: m.Doc = {
+        ...{ name: "Home", createdBy: "alice", createdAt: m.T0, ownerUid: "alice", deleted: false },
+        ...{ inviteWindow: m.T0, invitesInWindow: 0, countedInvite: m.countedInvite("a code") },
+    };
+    const caller: m.Caller = { uid: "alice", auth: "verified" };
+    const decide = (stored: m.Doc, more: m.Doc): string => {
+        const world = new Map<string, m.Doc>([
+            [m.household("h1"), stored],
+            [m.member("h1", "alice"), { role: "owner", displayName: "Alice", joinedAt: m.T0 }],
+            [m.member("h1", "bob"), { role: "member", displayName: "Bob", joinedAt: m.T0 }],
+        ]);
+        const path = m.household("h1");
+        const writes: m.Write[] = [{ op: "update", path, data: { ...data, ...more } }, ...roles];
+        return m.decide(world, caller, { op: "commit", writes });
+    };
+    expect(decide(home, {})).toBe("allowed");
+    expect(decide(home, { invitesInWindow: -0 })).toBe("denied");
+    expect(decide({ ...home, invitesInWindow: -0 }, {})).toBe("allowed"); // one stored before may stay
 });

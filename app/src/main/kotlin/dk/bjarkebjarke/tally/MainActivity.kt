@@ -169,7 +169,9 @@ class MainActivity : ComponentActivity() {
      */
     private fun restoreOrOffer(savedInstanceState: Bundle?) {
         if (savedInstanceState == null) {
-            pendingInvite.offer(intent?.dataString)
+            // Started afresh from Recents, the intent is the old one, so its link is not opened again (M2-316).
+            val old = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+            if (!old) pendingInvite.offer(intent.dataString)
         } else {
             pendingInvite.restore(savedInstanceState.getString(PENDING_INVITE_LINK))
             totpKeyNote.restore(savedInstanceState.getString(TOTP_KEY_GIVEN_TO))
@@ -248,6 +250,12 @@ class MainActivity : ComponentActivity() {
         banner: BannerState,
     ) {
         val snackbar = remember { SnackbarHostState() }
+        val renaming = renameListModel.uiState.collectAsStateWithLifecycle().value != null
+        val deleting = deleteListModel.uiState.collectAsStateWithLifecycle().value != null
+        val sharing =
+            shareListModel.uiState
+                .collectAsStateWithLifecycle()
+                .value.ask != null
         OpenListRoute(
             openListModel,
             id,
@@ -260,6 +268,7 @@ class MainActivity : ComponentActivity() {
             transitionRunning = isTransitioning(),
             onShare = { kind, household -> shareListModel.open(id, kind, household) },
             snackbar = snackbar,
+            covered = renaming || deleting || sharing,
         )
         RenameListRoute(renameListModel, id)
         DeleteListRoute(deleteListModel, id) {
@@ -295,9 +304,12 @@ class MainActivity : ComponentActivity() {
                 emailSignInModel.secondFactorShown()
                 signInModel.secondFactorShown()
             },
-            secondFactor = { onBack ->
-                // Done: the session turns signed in and the start gates replace this flow; expired: back to the form.
-                SecondFactorRoute(secondFactorModel, onBack = onBack, onDone = {}, onStartAgain = onBack)
+            secondFactorEnded = { byEmail ->
+                if (byEmail) emailSignInModel.codeStepEnded() else signInModel.codeStepEnded()
+            },
+            secondFactor = { onBack, onStartAgain ->
+                // Done: the session turns signed in and the start gates replace this flow.
+                SecondFactorRoute(secondFactorModel, onBack = onBack, onDone = {}, onStartAgain = onStartAgain)
             },
             checkYourEmail = created.checkYourEmail,
             verifyEmail = {

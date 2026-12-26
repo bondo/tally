@@ -61,6 +61,7 @@ class HouseholdConfirmationTextTest {
                                 state = state.copy(confirm = null)
                             },
                         ),
+                        {},
                     ),
                 )
             }
