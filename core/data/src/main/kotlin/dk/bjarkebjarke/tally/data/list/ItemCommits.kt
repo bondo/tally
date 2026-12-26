@@ -467,7 +467,7 @@ private val NEW_LIST = ServerView.Readable(0, null)
 
 private const val ITEM_COUNT = "itemCount"
 
-/** R1-01 of #1363: how long a give-back waits for its check; a transaction with no connection retries for some 8 s. */
+/** R1-01 of #1363: how long a give-back or a tap waits for a check; with no connection that retries for some 8 s. */
 private const val CHECK_SECONDS = 3L
 
 /**

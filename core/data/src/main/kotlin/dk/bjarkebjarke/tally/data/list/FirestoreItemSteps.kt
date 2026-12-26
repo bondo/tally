@@ -82,8 +82,10 @@ internal class FirestoreItemSteps(
         val history = session.histories.of(uid, listId)
         if (history == null) return commits.commit(listId, batch, fields, uid, Noted(made.was))
         val itemId = batch.change.itemId
-        val id = history.note(itemId, made.item, made.change, made.undoes, made.redoes)
-        made.tap?.wrote(id)
+        val id =
+            synchronized(history) {
+                history.note(itemId, made.item, made.change, made.undoes, made.redoes).also { made.tap?.wrote(it) }
+            }
         try {
             commits.commit(listId, batch, fields, uid, Noted(made.was, history, id))
             val copy = session.items(listId).document(itemId).get(Source.CACHE)

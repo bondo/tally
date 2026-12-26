@@ -87,9 +87,11 @@ class StepWaitsTest :
         test("an Undo that waits leaves a Redo tapped after it, and a Redo what the snackbar's Undo brought back") {
             val redo = StepTap(history, redo = true)
             back()
+            redo.next shouldBe null
             val undo = StepTap(history, redo = false)
-            change(milk, Remove(milk.kept(Instant.EPOCH), mine = true), null, removal)
-            listOf(redo.next, undo.next) shouldBe listOf(null, null)
+            val later = StepTap(history, redo = true)
+            later.wrote(change(milk, Remove(milk.kept(Instant.EPOCH), mine = true), null, removal))
+            undo.next shouldBe null
         }
 
         // R1-02 and S1-02 of #1620
@@ -114,13 +116,6 @@ class StepWaitsTest :
             listOf(tap.lost, tap.next?.id) shouldBe listOf(null, tick)
         }
 
-        // R1-04 of #1620
-        test("a change newer than the refused one is taken back without a wait") {
-            refused(removal)
-            val newer = change(bread, SetHave(false), null, null)
-            StepTap(history, redo = false).let { it.known to it.next?.id } shouldBe (true to newer)
-        }
-
         test("a tap goes to the step that a refused Undo gave back") {
             val before = history.stacks().undo.last()
             val undo = back()
@@ -142,7 +137,8 @@ class StepWaitsTest :
                 other.quiet.value shouldBe (all.of(ME, "l2") == null) // open still: it waits
                 repeat(2) {
                     history.run { quiet.value to waits.checks.value } shouldBe (true to emptySet())
-                    history.waits.checking(id) // late
+                    history.settled(id) // late, as is this
+                    history.waits.checking(id)
                 }
             }
         }
@@ -151,7 +147,7 @@ class StepWaitsTest :
             val newer = change(bread, SetHave(false), null, null)
             refused(removal)
             val taps = List(2) { StepTap(history, redo = false) }
-            taps.first().next?.id shouldBe newer
+            taps.first().let { it.known to it.next?.id } shouldBe (true to newer) // no wait, R1-04 of #1620
             change(bread, SetHave(true), newer, null)
             taps.last().known shouldBe false
             checked(removal, false)
@@ -191,11 +187,8 @@ class StepWaitsTest :
                     }
                     if (op == 7 && step != null) {
                         val refused = random.denied - checking
-                        saw
-                            .filter {
-                                it.last.id > step.last.id
-                            }.none { it.id in refused || it.last.id in refused } shouldBe
-                            true
+                        val newer = saw.filter { it.last.id > step.last.id }
+                        newer.none { it.id in refused || it.last.id in refused } shouldBe true
                         val undo = step.id.takeIf { !tap.redo }
                         val id = random.note("0", null, SetHave(false), undo, step.id.takeIf { tap.redo })
                         unsettled += id.also(tap::wrote)

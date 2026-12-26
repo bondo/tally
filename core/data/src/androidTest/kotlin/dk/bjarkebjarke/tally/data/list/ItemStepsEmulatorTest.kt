@@ -202,7 +202,10 @@ class ItemStepsEmulatorTest {
                 back(expected)
             }
             assertEquals(StepsOffered(undo = true), offered())
-            val taps = coroutineScope { List(states.size - 1) { async { undo() } }.awaitAll() } // all at once
+            undo()
+            val both = coroutineScope { listOf(async { undo() }, async { redo() }).awaitAll() }
+            assertTrue("$both", both.all { it is ItemStep.Done }) // the Redo is of what the Undo before it wrote
+            val taps = coroutineScope { List(states.size - 2) { async { undo() } }.awaitAll() } // all at once
             assertTrue("$taps", taps.all { it is ItemStep.Done })
             back(states.first())
             online()
@@ -423,7 +426,7 @@ class ItemStepsEmulatorTest {
             assertEquals(ItemStep.Nothing, waits(check, {}, again) { undo() })
         }
 
-    // trace: M2-321 ITEM-06.3 ITEM-06.5
+    // trace: M2-321 ITEM-06.3
     @Test // R1-04 of #1620: a check that is not answered, as with no connection
     fun aStepAfterTheRefusedChangeIsUndoneAtOnceAndTheWaitForThatChangeHasAnEnd() {
         checkSeconds = 1

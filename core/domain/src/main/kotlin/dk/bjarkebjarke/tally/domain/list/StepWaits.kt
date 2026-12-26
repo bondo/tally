@@ -81,8 +81,8 @@ class StepTap(
             }
 
     /**
-     * The step to take, once [known]. Null when there is none, also when I made that after the tap, be it a change, a
-     * later tap or the Undo of a snackbar; what a tap made before this one wrote is no such step.
+     * The step to take, once [known]. Null when there is none, or when it was last written after this tap: by a change,
+     * a later tap or a snackbar's Undo. What an earlier tap wrote counts.
      */
     val next: HistoryStep?
         get() =
