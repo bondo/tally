@@ -182,6 +182,8 @@ class TypedTextProcessDeathTest {
         val reset = reset()
         session.signedIn = true
         reset.carried("sam@example.com")
+        reset.sendLink()
+        reset.uiState.value.sent shouldBe true
         kept() shouldBe emptyList<Any>()
         session.signedIn = false
         reset.uiState.value shouldBe ResetPasswordUiState()
