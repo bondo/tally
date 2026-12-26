@@ -30,7 +30,7 @@ Refuses (exit 1, one reason per line, nothing merged) unless ALL hold:
   * every changed file (a rename's old name too) is inside the kind's allowed paths (general: only the allowlist, see owner_only; owner-batch: any).
     For dependabot, a workflow may only
     re-pin the same actions (nothing added or removed) and gradle-wrapper.properties only a services.gradle.org version;
-  * for general and tasks-sync, a docs/tasks.toml change touches only the `status` and `pr` lines of agent tasks, a status only from todo to done
+  * for general and tasks-sync, a change of docs/tasks.toml or docs/tasks-done/ touches only agent tasks' `status` (todo to done) and `pr` lines
     (tasks_problems; an owner task's flip is an owner-batch PR, ORCHESTRATION 4.4);
   * for working-draft-docs and general, a new draft, and a file that carried `not owner-approved` at the base, still opens with the status paragraph
     `Status: working draft ...; not owner-approved (see issue #N).` at the head (structural, not a phrase count; R4-02). A diff with no patch, or an
@@ -93,6 +93,7 @@ DOC_FILES = ("docs/PLAN.md", "docs/product/stories.md", "docs/product/flow.md", 
 DRAFT_STATUS = "not owner-approved"
 TASKS_FILES = ("docs/tasks.toml",)
 TASKS_TOML = TASKS_FILES[0]
+TASKS_DONE = "docs/tasks-done/"  # M2-303.1.1: finished rows moved out of TASKS_TOML. No kind but owner-batch may change them (GENERAL_ALLOW)
 # Owner decision 7985666043 (M2-205): the files a PR may share with newer changes on main and still merge without an update. A closed list, compared as
 # written; anything else refuses (race_problems). DOCUMENT_CHECKS do not run the tests that read these files (ORCHESTRATION 7.5 names that limit).
 DOCUMENTS = (TASKS_TOML, "docs/PLAN.md")
@@ -484,12 +485,26 @@ def tasks_base(api, repo, base, sha):
     return found if isinstance(found, str) and SHA_RE.fullmatch(found) else base
 
 
-def tasks_problems(api, repo, base, sha):
+def task_texts(api, repo, base, sha, files):
+    """The task rows at `base` and at `sha`, each one TOML text: docs/tasks.toml, then the docs/tasks-done/ files the PR changes (the rows of the
+    others are the same at both). Raises like the contents API, or KeyError, ValueError or TypeError on an unreadable answer."""
+    old = [f.get("previous_filename") or f["filename"] for f in files if f.get("status") != "added"]
+    new = [f["filename"] for f in files if f.get("status") != "removed"]
+    return [
+        "".join(
+            base64.b64decode(api.get(f"repos/{repo}/contents/{path}?ref={ref}")["content"]).decode() + "\n"
+            for path in [TASKS_TOML, *(p for p in paths if p.startswith(TASKS_DONE))]
+        )
+        for paths, ref in ((old, base), (new, sha))
+    ]
+
+
+def tasks_problems(api, repo, base, sha, files):
     """Reasons docs/tasks.toml at the head changes more than the `status` and `pr` lines of agent tasks against the base, and a status only todo to done
     (R7-04, R8-01, R9-01; owner decision #15 7059534826): comments, order, other fields, owner tasks and any other status refuse."""
     strip = lambda s: re.sub(r'(?m)^(?:status = "[a-z]+"|pr = [1-9][0-9]*)\n', "", s)  # noqa: E731  # justified: two-use local helper
     try:
-        old_t, new_t = (base64.b64decode(api.get(f"repos/{repo}/contents/docs/tasks.toml?ref={ref}")["content"]).decode() for ref in (base, sha))
+        old_t, new_t = task_texts(api, repo, base, sha, files)
         a, b = ({task["id"]: task for task in tomllib.loads(text).get("task", [])} for text in (old_t, new_t))
     except (KeyError, ValueError, TypeError) as e:
         return [f"docs/tasks.toml cannot be compared with the base ({type(e).__name__}): owner-only"]
@@ -1148,8 +1163,9 @@ def evaluate(api, repo, n, sha, kind, resolve, approval=None, merge_tree=None, d
             problems.append(f"the API listed {len(got)} {what} but the PR has {pr.get(field)}: list truncated, cannot check them all")
     problems += file_problems(kind, files, resolve)
     problems += sign_off_problems(api, repo, pr["base"]["ref"], sha, kind, files)
-    if kind in ("general", "tasks-sync") and any("docs/tasks.toml" in (f["filename"], f.get("previous_filename")) for f in files):  # R8-02 (#275)
-        problems += tasks_problems(api, repo, tasks_base(api, repo, pr["base"]["ref"], sha), sha)
+    names = [n for f in files for n in (f["filename"], f.get("previous_filename")) if n]
+    if kind in ("general", "tasks-sync") and any(n == TASKS_TOML or n.startswith(TASKS_DONE) for n in names):  # R8-02 (#275)
+        problems += tasks_problems(api, repo, tasks_base(api, repo, pr["base"]["ref"], sha), sha, files)
     if kind == "general":
         problems += res_xml_problems(api, repo, sha, files)
     if kind == "owner-batch" and pr["head"]["sha"] == sha:  # a moved head is already refused above

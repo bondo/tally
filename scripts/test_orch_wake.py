@@ -791,6 +791,7 @@ class FakeGh:
             "show origin/main:docs/tasks.toml": TASKS_TOML,
             "show origin/main:scripts/tasks.py": (Path(__file__).resolve().parent / "tasks.py").read_text(encoding="utf-8"),
             "fetch": "",
+            "ls-tree": "",
         }
         self.answers.update(answers or {})
 
@@ -917,6 +918,19 @@ class OnlineFetchTests(unittest.TestCase):
             self.assertTrue((self.dir / name).is_file(), name)
         self.assertEqual((self.dir / "comments.txt").read_text().strip(), "2")
         self.assertEqual(json.loads((self.dir / "collaborators.json").read_text())[0]["id"], 7)  # flat, not paged
+
+    # trace: M2-303.1.2
+    def test_the_rows_moved_to_tasks_done_are_fetched_beside_tasks_toml(self):
+        name = "docs/tasks-done/M1.toml"
+        (self.dir / "tasks-done").mkdir()
+        (self.dir / "tasks-done" / "M0.toml").write_text("stale", encoding="utf-8")  # of an earlier fetch into the same folder
+        self.fetch(FakeGh({"ls-tree": name + "\n", f"show origin/main:{name}": "[[task]]\n"}))
+        self.assertEqual({p.name: p.read_text(encoding="utf-8") for p in (self.dir / "tasks-done").iterdir()}, {"M1.toml": "[[task]]\n"})
+
+    # trace: M2-303.1.2
+    def test_a_failed_listing_of_the_moved_rows_stops_the_fetch(self):
+        with self.assertRaisesRegex(orch_wake.FetchError, "ls-tree"):
+            self.fetch(FakeGh(fail=("ls-tree",)))
 
     # trace: M2-136
     def test_the_issue_search_reads_closed_issues_too(self):  # a closed owner to-do must reach the Drift section

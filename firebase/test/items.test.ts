@@ -6,6 +6,7 @@ import {
 } from "@firebase/rules-unit-testing";
 import firebase from "firebase/compat/app";
 import * as h from "./harness";
+import { commit as restCommit, token, type Rest, type Write } from "./rest";
 
 // M2-09 (PLAN 3.1 Items, Delete list, items; M2 plan L1): items follow their list. Its creator,
 // or a member of its live sharedWith household (the people of Update list), reads, creates,
@@ -451,6 +452,45 @@ describe("Counted writes", () => {
         await seed({ [itemDoc(LID, "i0")]: STORED });
         await assertFails(send(writes, list)(c(CAROL).verified));
     });
+
+    // A raised schemaVersion would make the shared list read-only in everyone's app.
+    // trace: M2-348
+    test("denied: a tick whose count sets schemaVersion too; allowed without it", async () => {
+        await assertFails(send([TICKED], { ...TICK1, schemaVersion: 2 })(c(CAROL).verified));
+        await h.verifiedOnly(c(CAROL), send([TICKED], TICK1));
+    });
+
+    // affectedKeys() takes an int resent as a double of the same value for no change, so the tick's
+    // check of its changed keys lets the double through and only the check of the year denies it.
+    // trace: M2-348
+    test.each(["releaseYear", "reReleaseYear"])(
+        "denied: a tick that resends %s as a double; allowed as a whole number",
+        async (key) => {
+            await seed({ [itemDoc(LID)]: { ...STORED, [key]: 1990 } });
+            const tick = (year: Rest[string]): Write[] => [
+                {
+                    path: itemDoc(LID),
+                    fields: {
+                        ...{ have: { booleanValue: true }, updatedBy: { stringValue: CAROL } },
+                        [key]: year,
+                    },
+                    now: ["updatedAt"],
+                },
+                {
+                    path: listDoc(LID),
+                    fields: {
+                        haveCount: { integerValue: "1" },
+                        countedItem: { stringValue: h.itemId("i1") },
+                    },
+                    now: ["updatedAt"],
+                },
+            ];
+            const whole = tick({ integerValue: "1990" });
+            expect(await restCommit(env, token(CAROL), tick({ doubleValue: 1990 }))).toBe(403);
+            expect(await restCommit(env, token(CAROL, false), whole)).toBe(403);
+            expect(await restCommit(env, token(CAROL), whole)).toBe(200);
+        },
+    );
 });
 
 // Dan's member doc is still in TOMB after the soft delete; the same request under a live TOMB is

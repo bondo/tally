@@ -233,6 +233,8 @@ Rules can't count members, so "the owner can't leave while others remain" is
 enforced by the rule shapes above: the owner can't use Leave, so they must transfer
 ownership or delete the household.
 
+The rules keep a household's data from everyone outside it; between its current members, some of the guarantees above hold only while they use the app as released, which the owner accepts (8087044782).
+
 **Spike (M1-09, after the rules base M1-08, which it builds on; #260 item 5)**: prove in the emulator that (a) the invite `list` rule,
 filtered on `householdId` with a membership `exists()`, is accepted, (b) the join
 batch with `existsAfter`/`getAfter` works, (c) the transfer batch works, (d) the list query

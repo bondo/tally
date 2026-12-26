@@ -238,6 +238,9 @@ STRICT_MODULES = [
     "test_status_publish",
     "test_lint_python",
     "test_startup_measure_sets",
+    "test_guards_runner_options",
+    "test_prepush_hook",
+    "test_pr_size",
 ]
 
 

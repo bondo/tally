@@ -237,6 +237,7 @@ if [ "$tasks_status" = 0 ] && verify_run grep '^warning: ' "$LOG_DIR/tasks-valid
   while IFS= read -r tasks_warning; do echo "      $tasks_warning"; done <"$LOG_DIR/tasks-warnings.out"
 fi
 step process-docs-tests python3 -I scripts/test_process_docs.py
+step moved-rows-tests python3 -I scripts/test_moved_rows.py
 step metrics-tests python3 -I scripts/test_agent_metrics.py
 step metrics-check python3 -I scripts/agent_metrics.py --check
 step docs-check-tests python3 -I scripts/test_docs_check.py
