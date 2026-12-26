@@ -249,8 +249,11 @@ object CountedWrites {
         sends: Int,
         editable: Boolean,
         late: ItemChange? = null,
+        stepped: Boolean = false,
     ): AfterDenial =
         when (kind) {
+            Stale if stepped -> TODO("M3-26")
+            Rejected if stepped -> TODO("M3-26")
             Benign, Superseded -> AfterDenial.Drop
             ItemRemoved, ListFull, AccessLost -> AfterDenial.Show
             Stale -> if (editable && sends < MAX_SENDS) AfterDenial.Resend else AfterDenial.Drop
