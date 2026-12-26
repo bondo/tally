@@ -297,11 +297,15 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
             set(m.member(H2, ALICE), OWNER),
             up(m.user(ALICE), points(H2)),
         ),
-    transfer: () =>
+    // By n % 3: today's app's (0); createdBy emptied too (1), or set to the new owner (2) (M2-346).
+    transfer: (n) =>
         draft(
             BOB,
             CAROLS,
-            up(m.household(H1), { ownerUid: CAROL }),
+            up(m.household(H1), {
+                ownerUid: CAROL,
+                ...[{}, { createdBy: null }, { createdBy: CAROL }][n % 3],
+            }),
             up(m.member(H1, BOB), { role: "member" }),
             up(m.member(H1, CAROL), { role: "owner" }),
         ),
