@@ -4,7 +4,11 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import dk.bjarkebjarke.tally.data.account.FirestoreNameState
 import dk.bjarkebjarke.tally.data.account.FirestoreProfileRepository
 import dk.bjarkebjarke.tally.data.list.FirestoreArchivedLists
+import dk.bjarkebjarke.tally.data.list.FirestoreItems
 import dk.bjarkebjarke.tally.data.list.FirestorePinnedLists
+import dk.bjarkebjarke.tally.data.shape.ListPayloads
+import dk.bjarkebjarke.tally.data.shape.OrderPayloads
+import dk.bjarkebjarke.tally.data.shape.toFirestore
 import dk.bjarkebjarke.tally.domain.account.Renaming
 import dk.bjarkebjarke.tally.domain.household.HouseholdDoc
 import dk.bjarkebjarke.tally.domain.household.HouseholdFacts
@@ -12,6 +16,7 @@ import dk.bjarkebjarke.tally.domain.household.HouseholdState
 import dk.bjarkebjarke.tally.domain.household.Invites
 import dk.bjarkebjarke.tally.domain.household.Leaving
 import dk.bjarkebjarke.tally.domain.list.Archiving
+import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.Pinning
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.tasks.await
@@ -195,6 +200,42 @@ class OldShapesEmulatorTest {
             assertEquals(emptyList<String>(), read("users/$ann")["pinned"])
         }
 
+    // trace: M2-270.6
+    @Test
+    fun aListWithoutASortOpensAndTakesTheStartOfMyOrderTheMovesAndTodaysOrder() =
+        fixture {
+            val ann = signIn("Ann")
+            val listId = hid()
+            val one = hid()
+            val two = "2" + hid().drop(1) // a digit first: a move names the id in a field path
+            listWithoutSort(listId, ann, one, two).seed()
+            val open = FirestoreItems(session, auth).open(listId).first { it != OpenList.Loading }
+            assertEquals(setOf(one, two), (open as OpenList.Open).items.map { it.id }.toSet())
+
+            val db = session.firestore()
+            val list = db.document("lists/$listId")
+            val order = db.document("lists/$listId/order/hand")
+            db
+                .batch()
+                .set(order, OrderPayloads.start(listOf(two, one)).toFirestore())
+                .update(list, ListPayloads.sort("HAND").toFirestore())
+                .commit()
+                .await()
+            assertEquals(listOf("HAND"), fields(list.path, "sort"))
+            assertEquals(listOf(two + one, emptyMap<String, Any>()), fields(order.path, "start", "placed"))
+
+            // Each move leaves the places it does not name.
+            order.update(OrderPayloads.move(mapOf(two to "G")).toFirestore()).await()
+            order.update(OrderPayloads.move(mapOf(one to "V")).toFirestore()).await()
+            assertEquals(mapOf(two to "G", one to "V"), read(order.path)["placed"])
+            order.update(OrderPayloads.move(mapOf(two to "W"), takeOut = setOf(one)).toFirestore()).await()
+            assertEquals(mapOf(two to "W"), read(order.path)["placed"])
+            order.update(OrderPayloads.move(emptyMap(), takeOut = setOf(two)).toFirestore()).await()
+            list.update(ListPayloads.sort("KIND").toFirestore()).await()
+            assertEquals(listOf("KIND"), fields(list.path, "sort"))
+            assertEquals(listOf(two + one, emptyMap<String, Any>()), fields(order.path, "start", "placed"))
+        }
+
     @Test
     fun everyCatalogueShapeListsItsDocsAndHasAUniqueId() {
         val shapes =
@@ -208,6 +249,7 @@ class OldShapesEmulatorTest {
                 wrongTypeName("h", "a"),
                 userWithoutPinned("a"),
                 userWithoutArchived("a", "b"),
+                listWithoutSort("l", "a", "i"),
             )
         assertEquals(shapes.size, shapes.map { it.id }.toSet().size)
         assertTrue(shapes.all { it.docs.isNotEmpty() && it.since.isNotBlank() })

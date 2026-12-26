@@ -14,6 +14,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -459,7 +460,7 @@ private fun Host(warm: Boolean) {
         ) { Text(stringResource(R.string.open_list_add_item)) }
         if (warm) {
             val focus = remember { FocusRequester() }
-            BasicTextField("", {}, Modifier.focusRequester(focus))
+            BasicTextField(rememberTextFieldState(), Modifier.focusRequester(focus))
             LaunchedEffect(Unit) {
                 withFrameNanos {} // the field is attached after the first frame
                 focus.requestFocus()
