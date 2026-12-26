@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 460/510 (90%) | 50 |
+| M2 | Inventory lists | 461/511 (90%) | 50 |
 | M3 | Undo, redo and a log of changes | 35/72 (48%) | 37 |
 | M4 | Packing lists and trips | 5/29 (17%) | 24 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 460/510 done (90%), 50 open.
+**Progress:** 461/511 done (90%), 50 open.
 
 ### Tasks
 
@@ -813,7 +813,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-294.4 | ruff format, PR 4 of 9 (issue 40) | ready | M2-294 | implementer |  |
 | M2-294.5 | ruff format, PR 5 of 9 (issue 40) | ready | M2-294 | implementer |  |
 | M2-294.6 | ruff format, PR 6 of 9 (issue 40) | in progress | M2-294 | implementer | [#1632](https://github.com/bondo/tally/issues/1632) |
-| M2-294.7 | ruff format, PR 7 of 9 (issue 40) | ready | M2-294 | implementer |  |
+| M2-294.7 | ruff format, PR 7 of 9 (issue 40) | in progress | M2-294 | implementer | [#1636](https://github.com/bondo/tally/issues/1636) |
 | M2-294.8 | ruff format, PR 8 of 9 (issue 40) | blocked | M2-294.7 | implementer |  |
 | M2-294.9 | ruff format, PR 9 of 9 (issue 40) | ready | M2-294 | implementer |  |
 | M2-294.10 | Check ruff format on the whole tree in CI (issue 40) | blocked | M2-294.1, M2-294.2, M2-294.3, M2-294.4, M2-294.5, M2-294.6, M2-294.7, M2-294.8, M2-294.9 | implementer |  |
@@ -844,7 +844,8 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-224.1 | Tooling&#58; scripts/hooks/run_parallel.py runs a list of commands side by side and fails when one d… | done | none | implementer |  |
 | M2-224.2 | Tooling&#58; the CI checks read the parallel runner's command list as one step per command | done | M2-224.1 | implementer |  |
 | M2-224.3 | Tooling&#58; a test of scripts/test_merge_ready.py runs a real &#96;git fetch&#96; in the checkout | done | M2-224 | implementer |  |
-| M2-224.4 | Tooling&#58; run_parallel.py acts on a cancel at once, also when the signal lands just before it start… | ready | M2-224.1 | implementer |  |
+| M2-224.4 | Tooling&#58; run_parallel.py acts on a cancel at once, also when the signal lands just before it start… | in progress | M2-224.1 | implementer | [#1637](https://github.com/bondo/tally/issues/1637) |
+| M2-304 | Lists rows&#58; no dot left at the end of a wrapped line at 200 % font (#769) | done | none | implementer | [#1598](https://github.com/bondo/tally/issues/1598) |
 | M2-315 | A join or create whose answer was lost says that it worked | done | none | implementer |  |
 | M2-315.1 | A second phone cannot bring a deleted account back | ready | M2-315 | implementer |  |
 | M2-305 | Tooling&#58; startup_measure.py taps Sign in only when the button has stopped moving | done | none | implementer |  |
@@ -1049,11 +1050,11 @@ flowchart LR
     n28["M2-294.4 ruff format, PR 4 of 9 (issue 40) (ready)"]:::ready
     n29["M2-294.5 ruff format, PR 5 of 9 (issue 40) (ready)"]:::ready
     n30["M2-294.6 ruff format, PR 6 of 9 (issue 40) (in progress)"]:::progress
-    n31["M2-294.7 ruff format, PR 7 of 9 (issue 40) (ready)"]:::ready
+    n31["M2-294.7 ruff format, PR 7 of 9 (issue 40) (in progress)"]:::progress
     n32["M2-294.8 ruff format, PR 8 of 9 (issue 40) (blocked)"]:::blocked
     n33["M2-294.9 ruff format, PR 9 of 9 (issue 40) (ready)"]:::ready
     n34["M2-294.10 Check ruff format on the whole tree i… (blocked)"]:::blocked
-    n35["M2-224.4 Tooling: run_parallel.py acts on a canc… (ready)"]:::ready
+    n35["M2-224.4 Tooling: run_parallel.py acts on a canc… (in progress)"]:::progress
     n36["M2-315.1 A second phone cannot bring a deleted a… (ready)"]:::ready
     n37["M2-306.1 Fix the cause of the flaky AddItemShee… (ready)"]:::ready
     n38["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
@@ -1719,7 +1720,7 @@ flowchart LR
 |---|---|---|
 | Class A | 100 | 27 |
 | Class B | 71 | 12 |
-| Class C | 88 | 109 |
+| Class C | 89 | 109 |
 
 Apart, in no slice: 474 done rows without a class, 14 docs-only rows.
 
@@ -1756,7 +1757,6 @@ Apart, in no slice: 474 done rows without a class, 14 docs-only rows.
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
-- **PR to merge** [#1615](https://github.com/bondo/tally/issues/1615): M2-307&#58; a script that repeats a pair of emulator tests (part 1 of 2)
 - **PR to merge** [#1617](https://github.com/bondo/tally/issues/1617): M2-314&#58; Sign-in says why the code step ended after a restart, and forms read out their real error
 - **PR to merge** [#1626](https://github.com/bondo/tally/issues/1626): M2-325&#58; the owner's updates keep the household's invite count whole (rules)
 - **task** M2-78.1: waits on MO-O8, MO-O22
