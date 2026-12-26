@@ -808,10 +808,10 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-243 | Tests&#58; the parts of the record of queued writes that nothing fails without (follow-up #1432) | done | M2-213.2 | implementer |  |
 | M2-294 | Tooling&#58; format the remaining Python files in about ten mechanical PRs, then check it in CI (iss… | done | none | implementer |  |
 | M2-294.1 | ruff format, PR 1 of 9 (issue 40) | ready | M2-294 | implementer |  |
-| M2-294.2 | ruff format, PR 2 of 9 (issue 40) | ready | M2-294 | implementer |  |
+| M2-294.2 | ruff format, PR 2 of 9 (issue 40) | in progress | M2-294 | implementer | [#1641](https://github.com/bondo/tally/issues/1641) |
 | M2-294.3 | ruff format, PR 3 of 9 (issue 40) | in progress | M2-294 | implementer | [#1634](https://github.com/bondo/tally/issues/1634) |
 | M2-294.4 | ruff format, PR 4 of 9 (issue 40) | ready | M2-294 | implementer |  |
-| M2-294.5 | ruff format, PR 5 of 9 (issue 40) | ready | M2-294 | implementer |  |
+| M2-294.5 | ruff format, PR 5 of 9 (issue 40) | in progress | M2-294 | implementer | [#1640](https://github.com/bondo/tally/issues/1640) |
 | M2-294.6 | ruff format, PR 6 of 9 (issue 40) | in progress | M2-294 | implementer | [#1632](https://github.com/bondo/tally/issues/1632) |
 | M2-294.7 | ruff format, PR 7 of 9 (issue 40) | in progress | M2-294 | implementer | [#1636](https://github.com/bondo/tally/issues/1636) |
 | M2-294.8 | ruff format, PR 8 of 9 (issue 40) | blocked | M2-294.7 | implementer |  |
@@ -925,7 +925,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-177 | A resent or given-back item write respects a list that is read-only for this app version (#1137) | done | M2-80 | implementer |  |
 | M2-127 | Weekly grouped dependency bumps (Dependabot #1229 to #1236) | done | none | implementer |  |
 | M2-127.1 | Dependency bump left out of M2-127&#58; Kotlin 2.5.0 | in progress | none | implementer | [#1381](https://github.com/bondo/tally/issues/1381) |
-| M2-127.2 | Dependency bump left out of M2-127&#58; Compose BOM 2026.12.00 | ready | M2-127.2.1 | implementer |  |
+| M2-127.2 | Dependency bump left out of M2-127&#58; Compose BOM 2026.12.00 | in progress | M2-127.2.1 | implementer | [#1639](https://github.com/bondo/tally/issues/1639) |
 | M2-127.2.1 | Password fields move to OutlinedSecureTextField before the Compose 1.13 bump | done | none | implementer |  |
 | M2-127.3 | Dependency bump left out of M2-127&#58; Firebase BoM 35.3.0 | done | none | implementer |  |
 | M2-127.4 | Dependency bump left out of M2-127&#58; compose-rules detekt 0.7.0 with a matching detekt | blocked | M2-127.1 | implementer |  |
@@ -1045,10 +1045,10 @@ flowchart LR
     n23["M2-303.1.3.1 docs/tasks.toml: the rest of the finis… (blocked)"]:::blocked
     n24["M2-213.4 A refused change stays on the record un… (ready)"]:::ready
     n25["M2-294.1 ruff format, PR 1 of 9 (issue 40) (ready)"]:::ready
-    n26["M2-294.2 ruff format, PR 2 of 9 (issue 40) (ready)"]:::ready
+    n26["M2-294.2 ruff format, PR 2 of 9 (issue 40) (in progress)"]:::progress
     n27["M2-294.3 ruff format, PR 3 of 9 (issue 40) (in progress)"]:::progress
     n28["M2-294.4 ruff format, PR 4 of 9 (issue 40) (ready)"]:::ready
-    n29["M2-294.5 ruff format, PR 5 of 9 (issue 40) (ready)"]:::ready
+    n29["M2-294.5 ruff format, PR 5 of 9 (issue 40) (in progress)"]:::progress
     n30["M2-294.6 ruff format, PR 6 of 9 (issue 40) (in progress)"]:::progress
     n31["M2-294.7 ruff format, PR 7 of 9 (issue 40) (in progress)"]:::progress
     n32["M2-294.8 ruff format, PR 8 of 9 (issue 40) (blocked)"]:::blocked
@@ -1058,7 +1058,7 @@ flowchart LR
     n36["M2-315.1 A second phone cannot bring a deleted a… (in progress)"]:::progress
     n37["M2-306.1 Fix the cause of the flaky AddItemShee… (ready)"]:::ready
     n38["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
-    n39["M2-127.2 Dependency bump left out of M2-127: C… (ready)"]:::ready
+    n39["M2-127.2 Dependency bump left out of M2-127: C… (in progress)"]:::progress
     n40["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
     n41["M2-128.4.2.2 Domain: what an open list shows of a… (in progress)"]:::progress
     n42["M2-128.4.2.2.1 Data: an item added to a refused new … (blocked)"]:::blocked
@@ -1757,6 +1757,7 @@ Apart, in no slice: 474 done rows without a class, 14 docs-only rows.
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
+- **PR to merge** [#1590](https://github.com/bondo/tally/issues/1590): M2-128.4.2.2&#58; what an open list shows of a refused new list, till it is sent again (domain)
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
