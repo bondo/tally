@@ -8,8 +8,8 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -35,19 +35,18 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dk.bjarkebjarke.tally.BuildConfig
+import dk.bjarkebjarke.tally.PasswordTextField
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.TooManyAttemptsCard
-import dk.bjarkebjarke.tally.submitOnDone
+import dk.bjarkebjarke.tally.passwordSubmitOnDone
 
 const val SIGN_IN_BUTTON_TAG = "email_signin_button"
 
@@ -147,7 +146,7 @@ fun EmailSignInScreen(
                 edits.onTogglePassword,
                 state.error == EmailSignInError.WrongEmailOrPassword,
                 state.error?.let { stringResource(it.text(googleEnabled)) },
-                submitOnDone(canSignIn, edits.onSignIn),
+                passwordSubmitOnDone(canSignIn, edits.onSignIn),
                 modifier = Modifier.testTag(PASSWORD_FIELD_TAG),
             )
             ErrorLine(state.error, googleEnabled)
@@ -166,20 +165,22 @@ fun EmailSignInScreen(
  * semantics (what TalkBack says, not Material's "Invalid input"), the line below shows the same text.
  */
 @Composable
-internal fun PasswordField(
+private fun PasswordField(
     value: String,
     onChange: (String) -> Unit,
     visible: Boolean,
     onToggle: () -> Unit,
     isError: Boolean,
     errorText: String?,
-    keyboardActions: KeyboardActions,
+    onKeyboardAction: KeyboardActionHandler,
     modifier: Modifier = Modifier,
 ) {
-    OutlinedTextField(
+    PasswordTextField(
         value,
         onChange,
-        modifier.fillMaxWidth().semantics { if (isError && errorText != null) error(errorText) },
+        visible,
+        ImeAction.Done,
+        modifier.semantics { if (isError && errorText != null) error(errorText) },
         label = { Text(stringResource(R.string.auth_password)) },
         trailingIcon = {
             IconButton(onToggle) {
@@ -190,10 +191,7 @@ internal fun PasswordField(
             }
         },
         isError = isError,
-        singleLine = true,
-        visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
-        keyboardActions = keyboardActions,
+        onKeyboardAction = onKeyboardAction,
     )
 }
 
