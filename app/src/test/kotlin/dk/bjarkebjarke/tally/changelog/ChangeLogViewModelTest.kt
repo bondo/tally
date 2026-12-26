@@ -3,6 +3,8 @@ package dk.bjarkebjarke.tally.changelog
 import dk.bjarkebjarke.tally.domain.connectivity.ConnectivityUpdates
 import dk.bjarkebjarke.tally.domain.list.ChangeLog
 import dk.bjarkebjarke.tally.domain.list.ChangeLogs
+import dk.bjarkebjarke.tally.domain.list.LineWhat
+import dk.bjarkebjarke.tally.domain.list.LogAnswer
 import dk.bjarkebjarke.tally.domain.list.LogEnd
 import dk.bjarkebjarke.tally.domain.list.LogRow
 import dk.bjarkebjarke.tally.domain.list.LoggedWhat
@@ -11,6 +13,7 @@ import dk.bjarkebjarke.tally.testing.FakeChangeLogs
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.types.shouldBeInstanceOf
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -38,6 +41,9 @@ class ChangeLogViewModelTest {
     private val network = MutableSharedFlow<Boolean>(replay = 1).apply { tryEmit(true) }
     private var reads = 0
 
+    /** While set, a read of the first page waits for it. */
+    private var gate: CompletableDeferred<Unit>? = null
+
     private val counted =
         object : ChangeLogs {
             override fun open(
@@ -46,7 +52,11 @@ class ChangeLogViewModelTest {
             ): OpenChangeLog {
                 val log = world.logs(me).open(listId, zone)
                 return object : OpenChangeLog by log {
-                    override suspend fun open() = log.open().also { reads++ }
+                    override suspend fun open(): LogAnswer {
+                        reads++
+                        gate?.await()
+                        return log.open()
+                    }
                 }
             }
         }
@@ -84,22 +94,17 @@ class ChangeLogViewModelTest {
         test {
             world.share()
             ticks(2)
-            val model = ChangeLogViewModel(counted, ConnectivityUpdates { network })
-            model.uiState.value shouldBe ChangeLogUiState.Loading
-            model.open("l1", ZoneOffset.UTC)
-            runCurrent()
+            val model = opened()
             model.lines().size shouldBe 2
             model.shown().offline shouldBe false
             model.open("l1", ZoneOffset.UTC)
             runCurrent()
             reads shouldBe 1
-        }
-
-    @Test
-    fun aLogWithoutChangesIsShownEmpty() =
-        test {
-            world.share()
-            opened().shown().text.rows shouldBe emptyList()
+            model.close()
+            model.uiState.value shouldBe ChangeLogUiState.Loading
+            model.open("l1", ZoneOffset.UTC)
+            runCurrent()
+            reads shouldBe 2
         }
 
     @Test
@@ -110,7 +115,7 @@ class ChangeLogViewModelTest {
             world.online(me, false)
             network.emit(false)
             val model = opened()
-            model.uiState.value shouldBe ChangeLogUiState.NotOnPhone(offline = true)
+            model.uiState.value shouldBe ChangeLogUiState.NotOnPhone
             online(true)
             model.lines().size shouldBe 1
         }
@@ -125,10 +130,17 @@ class ChangeLogViewModelTest {
             model.shown().offline shouldBe true
             model.lines().size shouldBe 1
             reads shouldBe 1
-            online(true)
-            online(true)
+            gate = CompletableDeferred()
+            repeat(3) {
+                online(true)
+                online(false)
+            }
             online(true)
             reads shouldBe 2
+            gate?.complete(Unit)
+            runCurrent()
+            // The one running, and one more for all the returns during it.
+            reads shouldBe 3
             model.shown().offline shouldBe false
         }
 
@@ -145,6 +157,7 @@ class ChangeLogViewModelTest {
             runCurrent()
             val left = model.lines().single().line
             left.at shouldNotBe null
+            (left.what as LineWhat.Checked).name shouldBe "Sent"
             reads shouldBe 1
         }
 
@@ -174,17 +187,26 @@ class ChangeLogViewModelTest {
         test {
             world.share()
             ticks(1)
-            val model = opened()
-            online(false)
             world.unsent(me, LoggedWhat.Check(true), "Unsent")
-            runCurrent()
+            val model = opened()
+            // Only the network flow: the fake would send the change when its phone is back.
+            network.emit(false)
             world.failReads(world.creator, true)
-            // The fake sends what the phone holds when it is back, so the unsent one is made after that.
-            online(true)
-            world.unsent(me, LoggedWhat.Check(true), "Later")
+            network.emit(true)
             runCurrent()
             model.shown().unread shouldBe true
-            model.lines().isNotEmpty() shouldBe true
+            model.lines().map { it.line.at == null } shouldBe listOf(true, false)
+            model.showOlder()
+            runCurrent()
+            model.shown().problem shouldBe null
+            gate = CompletableDeferred()
+            model.retry()
+            runCurrent()
+            val before = reads
+            model.showOlder()
+            gate?.complete(Unit)
+            advanceTimeBy(1_001)
+            reads shouldBe before
             online(false)
             model.shown().unread shouldBe false
             model.shown().offline shouldBe true
@@ -201,23 +223,11 @@ class ChangeLogViewModelTest {
         test {
             world.share()
             val model = opened()
+            model.shown().text.rows shouldBe emptyList()
             online(false)
             world.failReads(world.creator, true)
             online(true)
             model.uiState.value shouldBe ChangeLogUiState.Failed(offline = false, retrying = false)
-        }
-
-    @Test
-    fun showOlderAddsAPage() =
-        test {
-            world.share()
-            ticks(ChangeLog.PAGE + 1)
-            val model = opened()
-            model.lines().size shouldBe ChangeLog.PAGE
-            model.showOlder()
-            runCurrent()
-            model.lines().size shouldBe ChangeLog.PAGE + 1
-            (model.shown().text.end is LogEnd.More) shouldBe false
         }
 
     @Test
@@ -241,31 +251,14 @@ class ChangeLogViewModelTest {
             model.shown().unread shouldBe false
             model.shown().loadingOlder shouldBe false
             model.lines().size shouldBe ChangeLog.PAGE
-        }
-
-    @Test
-    fun aLostListClosesTheLog() =
-        test {
-            world.share()
-            ticks(ChangeLog.PAGE + 1)
-            val model = opened()
+            world.failReads(world.creator, false)
+            model.showOlder()
+            runCurrent()
+            model.lines().size shouldBe ChangeLog.PAGE + 1
+            (model.shown().text.end is LogEnd.More) shouldBe false
             world.leave()
             model.showOlder()
             runCurrent()
             model.uiState.value shouldBe ChangeLogUiState.ListLost
-        }
-
-    @Test
-    fun aClosedLogIsReadAgainWhenOpened() =
-        test {
-            world.share()
-            val model = opened()
-            model.close()
-            model.uiState.value shouldBe ChangeLogUiState.Loading
-            ticks(1)
-            model.open("l1", ZoneOffset.UTC)
-            runCurrent()
-            model.lines().size shouldBe 1
-            reads shouldBe 2
         }
 }

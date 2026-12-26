@@ -5043,15 +5043,37 @@ notes = "Not in the security-rules, sync-merge or release area: it writes nothin
 
 [[task]]
 id = "M3-24.5"
+title = "UI: the view model of the log of changes"
+milestone = "M3"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M3-24.4.3", "M3-O9"]
+notes = "Split at the row's split point (500 counted lines): this is ChangeLogViewModel on the port of M3-24.4 with its tests, not yet reachable. The texts are M3-24.5.1, the screen M3-24.5.2"
+
+
+[[task]]
+id = "M3-24.5.1"
+title = "UI: the texts of the log of changes"
+milestone = "M3"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M3-24.5"]
+notes = "Rest of M3-24.5, part 2: every text of the two tables of flow.md 5.2 in en and da with plurals, one whole string per case, with You, with a name and without one (H19); days and times in the app's language and the phone's time zone; tests of each. LIST-08.1 to .8. About 400 lines"
+
+[[task]]
+id = "M3-24.5.2"
 title = "UI: the screen of the log of changes"
 milestone = "M3"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M3-24.4.3", "M3-O9"]
-notes = "As the approved wireframes 57 to 71 and flow.md 5.2, with its texts: the view model and the screen on the port of M3-24.4, not yet reachable in the app. Every line's text en and da with plurals, one whole string per case, with You, with a name and without one (H19); days and times in the app's language and the phone's time zone; folded and unfolded runs with their state for TalkBack; Show older; the end, the divider, offline, nothing on the phone, empty, loading; back online with the log open, one new read of the first page (H22; test: one, not one per change of the network); an unsent line that is sent gets its time and moves under its day, a refused one goes; a page that could not be read, never the empty state then: the full error with nothing on the screen, the notice above the lines after being offline (tests: the unsent lines stay, no Show older until it works), the message at Show older; the list lost while the log is open closes it as the open list does. LIST-08.1 to .12. Accessibility checks as on the other screens. Goldens (light and dark, en and da, Danish at 200 %) recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. Split point, above 400 lines without goldens: first the view model and the texts. Also removes the draft marks of LIST-08 and screens 57 to 71 (stories.md, flow.md, the wireframes README and wireframes.html) and renders the pictures of those screens again"
-
+depends_on = ["M3-24.5.1"]
+notes = "Rest of M3-24.5, part 3: the screen on ChangeLogViewModel, not yet reachable, as wireframes 57 to 71: folded and unfolded runs with their state for TalkBack; Show older with the focus on the first new line; the end, the divider, offline, nothing on the phone, empty, loading, the full error, the notice (the unsent lines stay under it, no Show older until it works), the messages; a lost list closes it with the message there is today, also when the open list finds it out (the view model sees it only at a read). LIST-08.1 to .12. Accessibility checks as on the other screens, ScreenCoverage entry. Goldens (light and dark, en and da, Danish at 200 %) recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. Also removes the draft marks of LIST-08 and screens 57 to 71 (stories.md, flow.md, the wireframes README and wireframes.html) and renders the pictures of those screens again. Split above 500 counted lines"
 
 [[task]]
 id = "M3-24.6"
@@ -5073,7 +5095,7 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M3-17.1", "M3-19.1", "M3-24.4.1", "M3-24.5", "M3-24.6"]
+depends_on = ["M3-17.1", "M3-19.1", "M3-24.4.1", "M3-24.5.2", "M3-24.6"]
 notes = "After M3-17.1 and M3-19.1, as only they write the entries of an Undo with its mark, of the snackbar's Undo and of a list's rename (M3.md section 5). The entry where the approved wireframe 57 has it, the way back, also on a read-only list and offline; from here on people can open the log, so M3-14's text is out before (through M3-15.1). LIST-08.1, .3, .4, .8, .9, .11. System level on the M2-36 harness (a second FirebaseApp): one member adds and renames, the other checks and removes, and each phone's log shows all four, newest first, with You and the other's name; an item removed and brought back with the snackbar's Undo has both lines, the second marked, and the list's new name is there; then a private list that is shared shows the second member nothing older; then the first member stops sharing, and on their phone the other's changes are still there, without the name. Goldens of the changed menu recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label"
 
 [[task]]
