@@ -84,6 +84,32 @@ class ItemSheetViewModelTest {
             m.state().name shouldBe ""
         }
 
+    // trace: M2-313 ITEM-01.8
+    @Test
+    fun theAddedNameIsKeptUntilAFieldIsEditedOrAnAddIsRefused() =
+        runTest {
+            fake.seed(list())
+            val m = model().apply { openAdd("l1", ListKind.COLLECTION, emptyList()) }
+            val edits = listOf(m::setName, m::setReleaseYear, m::setReReleaseYear)
+            edits.forEachIndexed { index, edit ->
+                m.setName("Milk")
+                m.add()
+                m.state().addedName shouldBe "Milk"
+                m.state().addedCount shouldBe index + 1
+                edit("1")
+                m.state().addedName shouldBe null
+                m.setName("")
+                m.setReleaseYear("")
+                m.setReReleaseYear("")
+            }
+            m.setName("Milk")
+            m.add()
+            m.add() // empty name: refused
+            m.state().addedName shouldBe null
+            m.openAdd("l1", ListKind.COLLECTION, emptyList())
+            m.state().addedCount shouldBe 0
+        }
+
     @Test
     fun theAddSheetStartsWithTheHaveBoxUnchecked() {
         val m = model().apply { openAdd("l1", ListKind.PLAIN, emptyList()) }

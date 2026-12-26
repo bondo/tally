@@ -151,8 +151,13 @@ class Permissions(Has):
     # R1-03 of #237: the owner accepts the wrappers' residual risks by merging, so the list names them all.
     def test_both_wrapper_bullets_name_the_planted_gh_and_the_injected_environment(self) -> None:
         marking, updating = self.bullet("Marking a PR ready:"), self.bullet("Updating a branch")
-        for needle in ("fixed directories", "root session", "LD_PRELOAD", "shell snapshot",
-                       "function named `scripts/mark-ready.sh` or `scripts/update-branch.sh`"):
+        for needle in (
+            "fixed directories",
+            "root session",
+            "LD_PRELOAD",
+            "shell snapshot",
+            "function named `scripts/mark-ready.sh` or `scripts/update-branch.sh`",
+        ):
             self.assertIn(needle, marking, needle)
         self.assertRegex(updating, r"residual risks are those of `mark-ready\.sh`")
         self.assertIn("GH_HOST/GH_REPO cannot redirect the call", updating)
@@ -160,9 +165,22 @@ class Permissions(Has):
 
     def test_merge_call_bullet_names_the_merge_ready_rule_and_its_limits(self) -> None:
         bullet = self.bullet(r"Merge call \(issue 136\):")
-        for needle in (MERGE_RULE, "whole command", "project root", "SHA-256", "`scripts/repo_slug.py`", "standard library", "`PATH`",
-                       "`-I`", "classifier", "not a guarantee", "pin", "`refs/remotes/origin/main`", "`git status --porcelain`",
-                       "7412178313 item 1"):
+        for needle in (
+            MERGE_RULE,
+            "whole command",
+            "project root",
+            "SHA-256",
+            "`scripts/repo_slug.py`",
+            "standard library",
+            "`PATH`",
+            "`-I`",
+            "classifier",
+            "not a guarantee",
+            "pin",
+            "`refs/remotes/origin/main`",
+            "`git status --porcelain`",
+            "7412178313 item 1",
+        ):
             self.assertIn(needle, bullet, needle)
 
     def test_add_repo_bullet_names_the_rule_and_its_limits(self) -> None:
@@ -175,8 +193,24 @@ class Permissions(Has):
         self.assertIsNotNone(m, "section 7.5 needs a 'Linter permission' bullet")
         assert m is not None
         bullet = m.group(0).lower()
-        for needle in ("shellcheck", "actionlint", "zizmor --offline", ".tools/bin", "install_linters.sh", "sha256", "compound",
-                       "planted", "classifier", "owner-only", "`cd`", "-shellcheck", "-pyflakes", "pretooluse_guard", "--fix", "wrapper"):
+        for needle in (
+            "shellcheck",
+            "actionlint",
+            "zizmor --offline",
+            ".tools/bin",
+            "install_linters.sh",
+            "sha256",
+            "compound",
+            "planted",
+            "classifier",
+            "owner-only",
+            "`cd`",
+            "-shellcheck",
+            "-pyflakes",
+            "pretooluse_guard",
+            "--fix",
+            "wrapper",
+        ):
             self.assertIn(needle, bullet, needle)
 
 
@@ -226,14 +260,23 @@ BROKEN = {
     "test_the_process_docs_state_the_same_reviewer_rule": [(ORCHESTRATION, drop("area:sync-merge")), (PLAN, drop("area:sync-merge"))],
     "test_the_plan_role_table_gives_the_second_reviewer_high_effort_in_three_areas": [(PLAN, in_lines("| **Second reviewer**", "high", "max"))],
     "test_the_process_docs_state_the_implementer_split_and_the_merge_agent": [
-        (ORCHESTRATION, in_lines("| **Merge agent**", "Merge agent", "Merger")), (PLAN, in_lines("| **Implementer", "Sonnet", "x"))],
+        (ORCHESTRATION, in_lines("| **Merge agent**", "Merge agent", "Merger")),
+        (PLAN, in_lines("| **Implementer", "Sonnet", "x")),
+    ],
     "test_the_merge_agent_rows_follow_7007421567": [
-        (ORCHESTRATION, drop("except for update-branch merge commits of main")), (PLAN, drop("`batch approval:` record"))],
+        (ORCHESTRATION, drop("except for update-branch merge commits of main")),
+        (PLAN, drop("`batch approval:` record")),
+    ],
     "test_deescalation_allows_an_owner_decision_and_the_roles_header_names_the_exception": [
-        (PLAN, drop("or an owner decision")), ("agents/roles.yaml", drop("7032210967"))],
+        (PLAN, drop("or an owner decision")),
+        ("agents/roles.yaml", drop("7032210967")),
+    ],
     "test_plan_no_longer_says_the_owner_merges_every_pr": [(PLAN, add("the owner squash-merges")), (PLAN, add("you squash-merge"))],
     "test_plan_agrees_with_review_md_on_deferred_findings": [
-        (PLAN, drop("deferred findings do not count")), (PLAN, drop("only nits or deferred findings remain")), (PLAN, add("deferred minors"))],
+        (PLAN, drop("deferred findings do not count")),
+        (PLAN, drop("only nits or deferred findings remain")),
+        (PLAN, add("deferred minors")),
+    ],
     "test_plan_describes_the_pre_push_scope_skip": [(PLAN, drop("skips the gradle unit tests"))],
     "test_status_exception_no_longer_lists_m0_11": [(ORCHESTRATION, drop("Exception: tasks whose PR branch is the tasks ref"))],
     "test_delivered_m0_11_notes_say_so": [(TASKS, drop("Delivered by PR #80."))],
@@ -244,9 +287,9 @@ BROKEN = {
     "test_orchestration_names_the_rules_and_their_limits": [(ORCHESTRATION, drop("install_linters.sh"))],
     "test_orchestration_gives_the_way_out_of_a_merge_that_conflicts_in_the_guard": [
         (ORCHESTRATION, drop("git show origin/main:scripts/hooks/pretooluse_guard.py")),
-        ("agents/prompts/implementer.md", drop("merges `main` only with the command of"))],
-    "test_the_documented_lists_name_every_process_file": [
-        ("CLAUDE.md", drop("`scripts/linters.pins`")), (ORCHESTRATION, drop("`scripts/linters.pins`"))],
+        ("agents/prompts/implementer.md", drop("merges `main` only with the command of")),
+    ],
+    "test_the_documented_lists_name_every_process_file": [("CLAUDE.md", drop("`scripts/linters.pins`")), (ORCHESTRATION, drop("`scripts/linters.pins`"))],
 }
 
 

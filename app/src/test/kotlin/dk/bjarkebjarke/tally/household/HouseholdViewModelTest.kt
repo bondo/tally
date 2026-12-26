@@ -156,6 +156,31 @@ class HouseholdViewModelTest {
         details.openedFor shouldBe listOf("h1", "h1", "h1", "h1")
     }
 
+    // trace: M2-316
+    @Test
+    fun aNewOwnerReadsTheInvitesAgainSoNoneStaysThatCannotBeRevoked() {
+        inHousehold()
+        details.invites = listOf(invite("c1"), OpenInvite("c2", "anna", now + 1000))
+        state.invites.map { it.code } shouldBe listOf("c1", "c2")
+        details.invites = listOf(invite("c1")) // a plain member lists their own only
+        details.household.value = HouseholdState.Live("Vestergade 12", "anna")
+        state.invites.map { it.code } shouldBe listOf("c1")
+        details.invites = listOf(invite("c1"), OpenInvite("c2", "anna", now + 1000))
+        details.household.value = HouseholdState.Live("Vestergade 12", "sam") // and the new owner lists them all
+        state.invites.map { it.code } shouldBe listOf("c1", "c2")
+    }
+
+    // trace: M2-316
+    @Test
+    fun aRenameOrARefusalWithTheSameOwnerReadsTheInvitesNoMoreOften() {
+        inHousehold()
+        viewModel
+        details.household.value = HouseholdState.Live("Nygade 1", "sam")
+        details.household.value = HouseholdState.Gone
+        details.household.value = HouseholdState.Live("Nygade 1", "sam")
+        details.openedFor shouldBe listOf("h1")
+    }
+
     @Test
     fun aMemberListWithTheSameMembersReadsTheInvitesNoMoreOften() {
         inHousehold()
@@ -218,7 +243,7 @@ class HouseholdViewModelTest {
         viewModel.invite()
         households.invitesMade shouldBe listOf("h1")
         (state.shareCode to state.invites) shouldBe (code to listOf(InviteRow(code, 1)))
-        viewModel.shared()
+        viewModel.used(OneOff.ShareCode)
         state.shareCode shouldBe null
         connectivity.online = false
         viewModel.invite()

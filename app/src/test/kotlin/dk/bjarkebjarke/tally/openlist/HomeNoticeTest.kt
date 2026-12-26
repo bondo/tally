@@ -76,6 +76,18 @@ class HomeNoticeTest {
         items.denials.tryEmit(ItemDenial(listId, "1", kind)) shouldBe true
     }
 
+    private val forgotten = mutableListOf<String>()
+
+    /** [kind] told of on [listId], a change that is [forgotten] once its message was shown. */
+    private fun refused(
+        kind: DeniedWrite,
+        change: String,
+        listId: String = "l1",
+    ) {
+        model
+        items.denials.tryEmit(ItemDenial(listId, "1", kind) { forgotten += change }) shouldBe true
+    }
+
     private fun home() = model.homeNotice.value?.notice
 
     /** The home has shown its message to the end; the next one. */
@@ -163,6 +175,96 @@ class HomeNoticeTest {
             home() to told shouldBe (null to 2)
         }
 
+    // trace: M2-213.4.1 SYNC-02.5 SYNC-02.6
+    @Test
+    fun aRefusedChangeIsForgottenOnceTheHomeHasShownItsMessageToTheEnd() =
+        runTest {
+            refused(DeniedWrite.Rejected, "a")
+            refused(DeniedWrite.ItemRemoved, "b")
+            refused(DeniedWrite.Rejected, "c", "l2")
+            refused(DeniedWrite.ItemRemoved, "d")
+            refused(DeniedWrite.AccessLost, "e")
+            refused(DeniedWrite.AccessLost, "f")
+            home() to forgotten shouldBe (OpenListNotice.ChangesDropped(2) to emptyList<String>())
+            next() to forgotten shouldBe (OpenListNotice.ItemRemoved to listOf("a", "c"))
+            next() to forgotten shouldBe (OpenListNotice.ListGone to listOf("a", "c", "b", "d"))
+            next() to forgotten.drop(4) shouldBe (null to listOf("e", "f"))
+            refused(DeniedWrite.AccessLost, "g") // said already
+            model.elsewhere.deletedHere("l2")
+            refused(DeniedWrite.AccessLost, "h", "l2") // nothing to say
+            home() to forgotten.drop(6) shouldBe (null to listOf("g", "h"))
+            refused(DeniedWrite.Rejected, "i")
+            val before = model.homeNotice.value
+            refused(DeniedWrite.Rejected, "j")
+            before?.onOver?.invoke() // it ran out in the background, where the newer one was not shown
+            home() to forgotten.drop(8) shouldBe (OpenListNotice.ChangesDropped(2) to listOf("i"))
+        }
+
+    // trace: M2-213.4.1 SYNC-02.6
+    @Test
+    fun aRefusedChangeOfTheOpenListIsForgottenOnceItsMessageWasShownThereOrOnTheHome() =
+        runTest {
+            openList()
+            refused(DeniedWrite.ItemRemoved, "cut off by the next message: the next start tells of it")
+            refused(DeniedWrite.Rejected, "a")
+            refused(DeniedWrite.Rejected, "b")
+            model.dismissNotice(OpenListNotice.ChangesDropped(1)) // another one came as it ended
+            model.notice.value to forgotten shouldBe (OpenListNotice.ChangesDropped(2) to emptyList<String>())
+            model.dismissNotice()
+            forgotten shouldBe listOf("a", "b")
+            refused(DeniedWrite.ListFull, "c")
+            refused(DeniedWrite.ListFull, "d")
+            model.close()
+            home() to forgotten.size shouldBe (OpenListNotice.NamedListFull("Indkøb") to 2)
+            next() to forgotten.drop(2) shouldBe (null to listOf("c", "d"))
+        }
+
+    // trace: M2-213.4.1 SYNC-02.4
+    @Test
+    fun aChangeRefusedAsTheOpenListIsLostIsForgottenWithTheMessageOfThat() =
+        runTest {
+            openList()
+            refused(DeniedWrite.AccessLost, "a")
+            refused(DeniedWrite.Rejected, "b")
+            model.dismissNotice() // the home still says it
+            model.close()
+            home() to forgotten.size shouldBe (OpenListNotice.ListGone to 0)
+            next() to forgotten shouldBe (null to listOf("a", "b"))
+        }
+
+    // trace: M2-213.4.1
+    @Test
+    fun aMessageCutOffByAnotherOpenForgetsNothing() =
+        runTest {
+            openList()
+            refused(DeniedWrite.ItemRemoved, "a")
+            model.open("l1")
+            model.dismissNotice()
+            model.close()
+            home() to forgotten shouldBe (null to emptyList<String>())
+        }
+
+    // trace: M2-213.4.1 SYNC-02.5
+    @Test
+    fun aListWhoseLossWasCutOffIsToldOfAgainAndOneToldOfOrDeletedHereIsNot() =
+        runTest {
+            model.elsewhere.deletedHere("l2")
+            listOf(DeniedWrite.AccessLost, DeniedWrite.Rejected).forEach { late ->
+                forgotten.clear()
+                openList()
+                refused(DeniedWrite.AccessLost, "cut off")
+                me.user = me.user.also { me.user = null } // a failed read of the membership gives null too
+                refused(DeniedWrite.AccessLost, "a", "l2")
+                refused(late, "b")
+                home() to forgotten shouldBe (OpenListNotice.ListGone to listOf("a"))
+                next()
+                refused(DeniedWrite.Rejected, "cut off", "l3")
+                me.user = me.user.also { me.user = null }
+                refused(late, "c")
+                home() to forgotten shouldBe (null to listOf("a", "b", "c"))
+            }
+        }
+
     @Test
     fun aMessageThatIsOverLeavesTheNewerOne() =
         runTest {
@@ -210,6 +312,60 @@ class HomeNoticeTest {
             openList()
             model.elsewhere.deletedHere("l1") // by the user here: its listener has the flag too, and says nothing
             items.seed(list().copy(deleting = true))
+            home() shouldBe null
+        }
+
+    // trace: M2-324 SYNC-02.6
+    @Test
+    fun aRefusedDeleteOfAListIsSaidThoughTheUserDeletedItHere() =
+        runTest {
+            openList()
+            model.elsewhere.deletedHere("l1")
+            model.close()
+            items.denials.tryEmit(ItemDenial("l1", null, DeniedWrite.Rejected))
+            home() shouldBe OpenListNotice.ChangesDropped(1)
+            next() shouldBe null
+        }
+
+    // Online both refusals can come while the list the user deleted is still leaving the screen.
+    @Test
+    fun aRefusedDeleteToldOfBeforeItsListHasLeftTheScreenIsSaidOnTheHome() =
+        runTest {
+            openList()
+            model.elsewhere.deletedHere("l1")
+            items.seed(list().copy(deleting = true))
+            items.denials.tryEmit(ItemDenial("l1", null, DeniedWrite.Rejected))
+            model.close()
+            home() shouldBe OpenListNotice.ChangesDropped(1)
+            next() shouldBe null
+        }
+
+    /** R1-02 of #1623. */
+    @Test
+    fun aRefusedTickIsCountedWithTheRefusedDeleteWhileTheListIsLeavingTheScreen() =
+        runTest {
+            openList()
+            model.elsewhere.deletedHere("l1")
+            items.seed(list().copy(deleting = true))
+            denied(DeniedWrite.Rejected, "l1")
+            items.denials.tryEmit(ItemDenial("l1", null, DeniedWrite.Rejected))
+            model.close()
+            home() shouldBe OpenListNotice.ChangesDropped(2)
+            next() shouldBe null
+        }
+
+    /** S1-01 of #1623. */
+    @Test
+    fun aRefusedRenameOfAListOpenedAgainAfterItsRefusedDeleteIsSaidOnTheList() =
+        runTest {
+            openList()
+            model.elsewhere.deletedHere("l1")
+            model.close()
+            items.denials.tryEmit(ItemDenial("l1", null, DeniedWrite.Rejected))
+            next() shouldBe null
+            openList()
+            items.denials.tryEmit(ItemDenial("l1", null, DeniedWrite.Rejected))
+            model.notice.value shouldBe OpenListNotice.ChangesDropped(1)
             home() shouldBe null
         }
 

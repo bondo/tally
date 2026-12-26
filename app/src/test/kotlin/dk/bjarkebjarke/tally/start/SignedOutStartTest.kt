@@ -487,6 +487,21 @@ class SignedOutStartTest {
     }
 
     /**
+     * M2-316: an activity started afresh from Recents still has the intent of the link that first started it, which
+     * was dealt with then.
+     * trace: M2-316
+     */
+    @Test
+    fun aLinkOfferedAgainFromRecentsIsIgnored() {
+        hilt.inject()
+        val old = viewLink(InviteLink.of(CODE)).addFlags(Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY)
+        val activity = Robolectric.buildActivity(MainActivity::class.java, old).setup()
+        pendingInvite.code.value shouldBe null
+        activity.newIntent(viewLink(InviteLink.of(CODE))) // a tap on a link is a new one
+        pendingInvite.code.value shouldBe CODE
+    }
+
+    /**
      * M1-20.1: a new process gets the saved pending code back (R1-02), but an older activity's bundle never replaces
      * what this process did: a code the join cleared stays cleared (R3-01).
      */

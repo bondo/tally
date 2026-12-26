@@ -109,32 +109,96 @@ SCRIPTS_DIR = os.path.dirname(os.path.abspath(__file__))
 # scripts/hooks/pretooluse_guard.py PROTECTED, which a test keeps in sync), the wrappers by name anywhere, gate docs and approved product and design docs,
 # dependency manifests, licence acceptances, canonical process docs and gradlew.
 # The owner's batch approval lifts all of it.
-OWNER_ONLY_FILES = {f.casefold() for f in (
-    "CLAUDE.md", "REVIEW.md", "scripts/guards.sh", "scripts/pr_size.py", "scripts/test_pr_size.py", "scripts/install-hooks.sh",
-    "scripts/install_linters.sh", "scripts/linters.pins", "scripts/merge_ready.py",
-    "scripts/test_merge_ready.py", "scripts/repo_slug.py", "scripts/test_repo_slug.py", "scripts/test_process_docs.py", "scripts/mark-ready.sh",
-    "docs/ORCHESTRATION.md", "docs/BRANCH-PROTECTION.md", "docs/ANDROID-BEST-PRACTICES.md",
-    "docs/FOLLOW-UPS.md", "docs/SECURITY.md", "docs/orchestrator-state.md", "docs/COLLABORATING.md",
-    "gradle/verification-metadata.xml", "gradlew", "gradlew.bat",
-    "scripts/test_warnings_gate.py", "scripts/test_jdk_release_gate.py")}  # the last two run through `ci_scope.py selftests` (a test keeps them in sync)
-OWNER_ONLY_PREFIXES = tuple(p.casefold() for p in (".claude/", ".github/", ".githooks/", ".tools/", "agents/", "scripts/hooks/", "docs/reviews/",
-                                                   "docs/product/", "docs/privacy/", "design/", "gradle/wrapper/", "config/licensee/"))
-OWNER_ONLY_BASENAMES = {n.casefold() for n in ("CODEOWNERS", "package.json", "package-lock.json", "libs.versions.toml", "mark-ready.sh", "update-branch.sh",
-                                                          "CLAUDE.md", "CLAUDE.local.md",  # Claude Code loads these as agent instructions in any directory
-                                                          ".gitattributes", ".mcp.json", ".gitleaks.toml", ".gitleaksignore",  # R5
-                                                          "lint.xml", "lint-baseline.xml", "ProjectConfig.kt", "PackageConfig.kt")}  # R7: lint, Kotest
+OWNER_ONLY_FILES = {
+    f.casefold()
+    for f in (
+        "CLAUDE.md",
+        "REVIEW.md",
+        "scripts/guards.sh",
+        "scripts/pr_size.py",
+        "scripts/test_pr_size.py",
+        "scripts/install-hooks.sh",
+        "scripts/install_linters.sh",
+        "scripts/linters.pins",
+        "scripts/merge_ready.py",
+        "scripts/test_merge_ready.py",
+        "scripts/repo_slug.py",
+        "scripts/test_repo_slug.py",
+        "scripts/test_process_docs.py",
+        "scripts/mark-ready.sh",
+        "docs/ORCHESTRATION.md",
+        "docs/BRANCH-PROTECTION.md",
+        "docs/ANDROID-BEST-PRACTICES.md",
+        "docs/FOLLOW-UPS.md",
+        "docs/SECURITY.md",
+        "docs/orchestrator-state.md",
+        "docs/COLLABORATING.md",
+        "gradle/verification-metadata.xml",
+        "gradlew",
+        "gradlew.bat",
+        "scripts/test_warnings_gate.py",
+        "scripts/test_jdk_release_gate.py",
+    )
+}  # the last two run through `ci_scope.py selftests` (a test keeps them in sync)
+OWNER_ONLY_PREFIXES = tuple(
+    p.casefold()
+    for p in (
+        ".claude/",
+        ".github/",
+        ".githooks/",
+        ".tools/",
+        "agents/",
+        "scripts/hooks/",
+        "docs/reviews/",
+        "docs/product/",
+        "docs/privacy/",
+        "design/",
+        "gradle/wrapper/",
+        "config/licensee/",
+    )
+)
+OWNER_ONLY_BASENAMES = {
+    n.casefold()
+    for n in (
+        "CODEOWNERS",
+        "package.json",
+        "package-lock.json",
+        "libs.versions.toml",
+        "mark-ready.sh",
+        "update-branch.sh",
+        "CLAUDE.md",
+        "CLAUDE.local.md",  # Claude Code loads these as agent instructions in any directory
+        ".gitattributes",
+        ".mcp.json",
+        ".gitleaks.toml",
+        ".gitleaksignore",  # R5
+        "lint.xml",
+        "lint-baseline.xml",
+        "ProjectConfig.kt",
+        "PackageConfig.kt",
+    )
+}  # R7: lint, Kotest
 REQUIREMENTS_RE = re.compile(r"^requirements[\w.-]*\.txt$")
 GENERAL_DRAFT_FILES, GENERAL_DRAFT_PREFIXES = ("docs/plan.md",), ("docs/milestones/",)  # drafts without a sign-off (not design/tokens.json, R3-01)
 _SEG = r"[A-Za-z0-9_][A-Za-z0-9_.-]*"  # one path component: no dot-prefix, no "..", no space, no odd characters; matched case-sensitively
 ROOT = r"dk/bjarkebjarke/tally"  # the Kotlin package root (M1-29; the old root has no file since M1-55 and is owner-only, M1-94)
-GENERAL_ALLOW = tuple(re.compile(p) for p in (
-    rf"app/src/(?:main|test|androidTest)/kotlin/{ROOT}(?:/{_SEG})+\.kt", rf"app/src/main/res(?:/{_SEG})+\.(?:xml|png|webp)",  # app sources, tests, res
-    rf"core/(?!testing/)[a-z][a-z0-9_-]*/src/(?:main|test|androidTest)/kotlin/{ROOT}(?:/{_SEG})+\.kt",  # core sources, tests (not core/testing)
-    rf"docs(?:/{_SEG})+\.(?:md|csv|png|txt)", r"README\.md", r"docs/tasks\.toml"))  # docs (owner-only ones refused by the lists); tasks.toml: tasks_problems
+GENERAL_ALLOW = tuple(
+    re.compile(p)
+    for p in (
+        rf"app/src/(?:main|test|androidTest)/kotlin/{ROOT}(?:/{_SEG})+\.kt",
+        rf"app/src/main/res(?:/{_SEG})+\.(?:xml|png|webp)",  # app sources, tests, res
+        rf"core/(?!testing/)[a-z][a-z0-9_-]*/src/(?:main|test|androidTest)/kotlin/{ROOT}(?:/{_SEG})+\.kt",  # core sources, tests (not core/testing)
+        rf"docs(?:/{_SEG})+\.(?:md|csv|png|txt)",
+        r"README\.md",
+        r"docs/tasks\.toml",
+    )
+)  # docs (owner-only ones refused by the lists); tasks.toml: tasks_problems
 # Tests and config that are gates, wherever they sit (casefolded): the architecture package, the no-network, Robolectric and JUnit 4 engine tests, classes
 # named like core/testing's (R7-02), and res/xml and qualified forms such as xml-v31 (backup, device-transfer, network-security rules; R7-06).
-GENERAL_GATE_RE = re.compile(r"/architecture/|nonetwork|robolectric|junit4engine|jdkapilevel|"
-                             rf"/{ROOT}/testing/|/res/xml(?:-[^/]*)?/")
+GENERAL_GATE_RE = re.compile(
+    r"/architecture/|nonetwork|robolectric|junit4engine|jdkapilevel|"
+    rf"/{ROOT}/testing/|/res/xml(?:-[^/]*)?/"
+)
 KOTEST_CONFIG_RE = re.compile(r"AbstractProjectConfig|AbstractPackageConfig|io\.kotest\.provided|AutoScan")  # R7-01: project-level Kotest config
 # Only files whose content this script checks (workflow pins, wrapper properties) or CI validates (the wrapper jar). npm, gradle catalog and
 # pip manifests carry runnable or fetchable content (scripts, URLs), so those Dependabot PRs go to the owner (R2-01).
@@ -173,8 +237,13 @@ def ls_remote_resolver(run=subprocess.run):
             raise PinError(f"refusing to look up {repo!r} tag {tag!r}")
         ref = f"refs/tags/{tag}"
         try:
-            res = run(["git", "ls-remote", f"https://github.com/{repo}", ref, f"{ref}^{{}}"], capture_output=True, text=True,
-                      timeout=LS_REMOTE_TIMEOUT, env={**os.environ, "GIT_TERMINAL_PROMPT": "0"})
+            res = run(
+                ["git", "ls-remote", f"https://github.com/{repo}", ref, f"{ref}^{{}}"],
+                capture_output=True,
+                text=True,
+                timeout=LS_REMOTE_TIMEOUT,
+                env={**os.environ, "GIT_TERMINAL_PROMPT": "0"},
+            )
         except (OSError, subprocess.SubprocessError) as e:
             raise PinError(f"git ls-remote {repo} failed: {type(e).__name__}") from e
         if res.returncode != 0:
@@ -340,8 +409,11 @@ def draft_status(text):
 
 
 def _draft_path(kind, name):
-    return (name in DOC_FILES or name.startswith(DOC_PREFIXES)) if kind == "working-draft-docs" else (
-        name.casefold() in GENERAL_DRAFT_FILES or name.casefold().startswith(GENERAL_DRAFT_PREFIXES))
+    return (
+        (name in DOC_FILES or name.startswith(DOC_PREFIXES))
+        if kind == "working-draft-docs"
+        else (name.casefold() in GENERAL_DRAFT_FILES or name.casefold().startswith(GENERAL_DRAFT_PREFIXES))
+    )
 
 
 def sign_off_problems(api, repo, base, sha, kind, files):
@@ -360,8 +432,10 @@ def sign_off_problems(api, repo, base, sha, kind, files):
             text = lambda path, ref: base64.b64decode(api.get(f"repos/{repo}/contents/{path}?ref={ref}")["content"]).decode()  # noqa: E731  # justified: two-use local helper
             was_draft = f.get("status") == "added" or DRAFT_STATUS in text(old, base)
             if was_draft and not draft_status(text(name, sha)):
-                problems.append(f"{name}: the head has no working-draft status paragraph (`Status: working draft ...; {DRAFT_STATUS} (see issue #N).` "
-                                "at the top); a sign-off or a reworded status is the owner's")
+                problems.append(
+                    f"{name}: the head has no working-draft status paragraph (`Status: working draft ...; {DRAFT_STATUS} (see issue #N).` "
+                    "at the top); a sign-off or a reworded status is the owner's"
+                )
         except (KeyError, ValueError, TypeError, ApiError) as e:
             problems.append(f"{name}: cannot read the file at the base or the head to check its status paragraph ({type(e).__name__}): owner-only")
     return problems
@@ -378,8 +452,9 @@ def file_problems(kind, files, resolve):
         name, patch = f["filename"], f.get("patch")
         draft = any(x.casefold() in GENERAL_DRAFT_FILES or x.casefold().startswith(GENERAL_DRAFT_PREFIXES) for x in (name, f.get("previous_filename") or name))
         if kind == "general" and draft and (f.get("status") in ("removed", "renamed") or not patch or drops_draft_status(patch)):
-            problems.append(f"{name}: removes or renames a working draft, has no patch to check, or removes a '{DRAFT_STATUS}' status line "
-                            "(a sign-off is the owner's)")
+            problems.append(
+                f"{name}: removes or renames a working draft, has no patch to check, or removes a '{DRAFT_STATUS}' status line (a sign-off is the owner's)"
+            )
         added = [ln for _, block in _changed_lines(patch or "") for ln in block]
         if kind == "general" and name.endswith(".kt") and (not patch or any(KOTEST_CONFIG_RE.search(ln) for ln in added)):
             problems.append(f"{name}: no patch to check, or it touches Kotest project config ({KOTEST_CONFIG_RE.pattern})")
@@ -422,8 +497,11 @@ def tasks_problems(api, repo, base, sha):
     if strip(old_t) != strip(new_t) or a.keys() != b.keys() or any(rest(a[i]) != rest(b[i]) for i in a):
         return ["docs/tasks.toml: more than the `status` and `pr` lines changed (a comment, the order, another field, a task added or removed)"]
     bad = lambda x, y: x != y and (x, y) != ("todo", "done")  # noqa: E731  # justified: one-use local helper
-    return [f"docs/tasks.toml: task {i} is an owner task, or its status changes other than todo to done" for i in a
-            if a[i] != b[i] and ("owner" in (a[i].get("assignee"), b[i].get("assignee")) or bad(a[i].get("status"), b[i].get("status")))]
+    return [
+        f"docs/tasks.toml: task {i} is an owner task, or its status changes other than todo to done"
+        for i in a
+        if a[i] != b[i] and ("owner" in (a[i].get("assignee"), b[i].get("assignee")) or bad(a[i].get("status"), b[i].get("status")))
+    ]
 
 
 class _NoDoctype(ET.TreeBuilder):
@@ -457,8 +535,11 @@ COMPARE_FILES_CAP = 300  # the compare API lists at most this many files, on its
 
 def plain_edits(entries, paths):
     """True if every entry that names one of <paths> (a rename's old name too) is a plain edit of it: no rename, delete or add (M1-241)."""
-    return all(f["filename"] in paths and not f.get("previous_filename") and f.get("status") in ("modified", "changed")
-               for f in entries if f["filename"] in paths or f.get("previous_filename") in paths)
+    return all(
+        f["filename"] in paths and not f.get("previous_filename") and f.get("status") in ("modified", "changed")
+        for f in entries
+        if f["filename"] in paths or f.get("previous_filename") in paths
+    )
 
 
 def race_problems(api, repo, base, head, files, docs_merge=None):
@@ -492,24 +573,30 @@ def race_problems(api, repo, base, head, files, docs_merge=None):
     except (KeyError, TypeError, AttributeError):
         return [f"the file list of {base} since the merge base {base_sha[:7]} cannot be read from the compare API, so main's changes cannot be checked"]
     if len(since) >= COMPARE_FILES_CAP:
-        return [f"{base} changed {len(since)} files or more since the merge base {base_sha[:7]}, and the API lists at most {COMPARE_FILES_CAP} files: "
-                f"cannot check them all (merge {base} into the PR and let CI run)"]
+        return [
+            f"{base} changed {len(since)} files or more since the merge base {base_sha[:7]}, and the API lists at most {COMPARE_FILES_CAP} files: "
+            f"cannot check them all (merge {base} into the PR and let CI run)"
+        ]
     shared = sorted(mine & theirs)
     if not shared:
         return []
     if docs_merge is not None and set(shared) <= set(DOCUMENTS) and plain_edits(files, shared) and plain_edits(since, shared):
         documents = ", ".join(shared)
         if not isinstance(tip, str) or not SHA_RE.fullmatch(tip):
-            return [f"the tip of {base} cannot be read from the compare API, so {documents}, which {base} changed since this PR's base "
-                    f"{base_sha[:7]}, cannot be merge-checked: merge {base} into the PR and let CI run"]
+            return [
+                f"the tip of {base} cannot be read from the compare API, so {documents}, which {base} changed since this PR's base "
+                f"{base_sha[:7]}, cannot be merge-checked: merge {base} into the PR and let CI run"
+            ]
         try:
             reasons = docs_merge(head, tip, shared)
         except MergeCheckError as e:
             return [f"cannot check the merge of {documents} with {base}: {e}; merge {base} into the PR and let CI run"]
         return [f"{r}; merge {base} into the PR and let CI run" for r in reasons]
     shown = ", ".join(shared[:RACE_LISTED]) + (f", and {len(shared) - RACE_LISTED} more" if len(shared) > RACE_LISTED else "")
-    return [f"{base} changed since this PR's base {base_sha[:7]} {len(shared)} file{'s' if len(shared) != 1 else ''} this PR also changes: {shown}; "
-            f"merge {base} into the PR and let CI run"]
+    return [
+        f"{base} changed since this PR's base {base_sha[:7]} {len(shared)} file{'s' if len(shared) != 1 else ''} this PR also changes: {shown}; "
+        f"merge {base} into the PR and let CI run"
+    ]
 
 
 # 7956734919 (M2-165): the jobs ci.yml skips on a draft PR (test_ci_scope.py ties the two). GitHub counts a skipped required check as passed.
@@ -555,9 +642,16 @@ def settled(r: dict, runs: list) -> dict:
     if part is None or r.get("status") != "completed" or (r.get("app") or {}).get("id") != ACTIONS_APP_ID:
         return r
     mine = workflow_run(r) or 0
-    newer = [p for p in runs if isinstance(p, dict) and part.match(str(p.get("name"))) and (p.get("app") or {}).get("id") == ACTIONS_APP_ID
-             and p.get("conclusion") != "skipped" and (workflow_run(p) or mine) >= mine
-             and not "" < (p.get("completed_at") or "") <= (r.get("started_at") or "")]
+    newer = [
+        p
+        for p in runs
+        if isinstance(p, dict)
+        and part.match(str(p.get("name")))
+        and (p.get("app") or {}).get("id") == ACTIONS_APP_ID
+        and p.get("conclusion") != "skipped"
+        and (workflow_run(p) or mine) >= mine
+        and not "" < (p.get("completed_at") or "") <= (r.get("started_at") or "")
+    ]
     return {**r, "status": "in_progress", "conclusion": None} if newer else r
 
 
@@ -572,8 +666,7 @@ def latest_runs(runs: list) -> list:
 
 def slow_unrun(runs: list) -> list:
     """The SLOW_JOBS that <runs> do not show as run: no GitHub Actions run, or the latest one was skipped."""
-    ran = {r.get("name") for r in latest_runs(runs)
-           if (r.get("app") or {}).get("id", ACTIONS_APP_ID) == ACTIONS_APP_ID and r.get("conclusion") != "skipped"}
+    ran = {r.get("name") for r in latest_runs(runs) if (r.get("app") or {}).get("id", ACTIONS_APP_ID) == ACTIONS_APP_ID and r.get("conclusion") != "skipped"}
     return sorted(set(SLOW_JOBS) - ran)
 
 
@@ -686,10 +779,14 @@ def approval_entries(body):
 LOW_RISK_NOTE_RE = re.compile(r"orchestrator session session_[A-Za-z0-9]+, low-risk approval, 7680868799, approve_facts\.py PASS")
 BUMP_NOTE_RE = re.compile(r"orchestrator session session_[A-Za-z0-9]+, low-risk approval, 7412178313 item 2")  # Dependabot bumps, as before (#894)
 # 7680868799 item 1 (M1-243): the owner-only paths the orchestrator's own record may cover (approve_facts.py --low-risk reads the same function)
-LOW_RISK_RE = re.compile(r"docs/(?:[^./][^/]*/)*[^./][^/]*\.(?:md|csv|png|txt|html|svg)|core/testing/src/.+\.kt|app/src/test/screenshots/[^/]+\.png|"
-                         r"(?:app|core/[a-z][a-z0-9_-]*)/src/(?:main|test|androidTest)/kotlin/.+\.kt")
-BUMP_RE = re.compile(r"gradle/(?:libs\.versions\.toml|verification-metadata\.xml|wrapper/gradle-wrapper\.(?:properties|jar))|"
-                     r"(?:.+/)?(?:package(?:-lock)?\.json|requirements[\w.-]*\.txt)")  # the dependency files of a Dependabot bump
+LOW_RISK_RE = re.compile(
+    r"docs/(?:[^./][^/]*/)*[^./][^/]*\.(?:md|csv|png|txt|html|svg)|core/testing/src/.+\.kt|app/src/test/screenshots/[^/]+\.png|"
+    r"(?:app|core/[a-z][a-z0-9_-]*)/src/(?:main|test|androidTest)/kotlin/.+\.kt"
+)
+BUMP_RE = re.compile(
+    r"gradle/(?:libs\.versions\.toml|verification-metadata\.xml|wrapper/gradle-wrapper\.(?:properties|jar))|"
+    r"(?:.+/)?(?:package(?:-lock)?\.json|requirements[\w.-]*\.txt)"
+)  # the dependency files of a Dependabot bump
 NOT_LOW_RISK_LABELS = {"risk:high", "area:security-rules", "area:sync-merge", "area:release"}
 GOLDENS = "app/src/test/screenshots/"
 
@@ -708,21 +805,29 @@ def low_risk_path(name):
 def low_risk_scope(files, labels, bump=False):
     """Reasons a PR is not low-risk: owner-only paths outside low_risk_path (for a Dependabot bump's record: outside BUMP_RE and action re-pins), a
     changed golden without its `golden-update` label, a risk:high or area label."""
+
     def fits(f, name):
         return bool(BUMP_RE.fullmatch(name) or WORKFLOW_RE.match(name) and f.get("patch") and pin_only(f["patch"])) if bump else low_risk_path(name)
+
     names = [(f, x) for f in files for x in dict.fromkeys((f["filename"], f.get("previous_filename"))) if x]  # a rename's old name too (R3-01)
     wide = sorted(x for f, x in names if owner_only(x) and not fits(f, x))
     bad = sorted(set(labels) & NOT_LOW_RISK_LABELS)
     golden = any(x.startswith(GOLDENS) for _, x in names) and "golden-update" not in labels
-    return ([f"owner-only paths that are not low-risk: {', '.join(wide)}"] if wide else []) + ([f"labelled {', '.join(bad)}"] if bad else []) + (
-        ["a changed golden has no `golden-update` label"] if golden else [])
+    return (
+        ([f"owner-only paths that are not low-risk: {', '.join(wide)}"] if wide else [])
+        + ([f"labelled {', '.join(bad)}"] if bad else [])
+        + (["a changed golden has no `golden-update` label"] if golden else [])
+    )
 
 
 def general_content_problems(api, repo, base, sha, files):
     """general's content checks (a working draft's status, Kotest config, res XML aliases, draft sign-offs) for a low-risk record, which merges as
     owner-batch and so would skip them (R2-01 of #894)."""
-    return ([p for p in file_problems("general", files, None) if not p.startswith("path outside kind")]
-            + sign_off_problems(api, repo, base, sha, "general", files) + res_xml_problems(api, repo, sha, files))
+    return (
+        [p for p in file_problems("general", files, None) if not p.startswith("path outside kind")]
+        + sign_off_problems(api, repo, base, sha, "general", files)
+        + res_xml_problems(api, repo, sha, files)
+    )
 
 
 def approval_notes(body):
@@ -735,15 +840,20 @@ def low_risk_problems(body, labels=(), files=(), content=None):
     """7680868799 (#884): an orchestrator's own note is approve_facts.py --low-risk's line or a Dependabot bump's 7412178313 item 2 note, and its scope and
     labels hold at merge (low_risk_scope); any other low-risk or orchestrator-session note refuses (`owner approval in orchestrator session` is the owner's)."""
     notes = approval_notes(body)
-    own = [x for x in notes if re.search(r"low.?risk", x, re.I) or re.search(r"orchestrator session", x, re.I)
-           and not re.match(r"owner approval in orchestrator session", x, re.I)]  # the owner-relayed form (7378458193 item 2) is not its own
+    own = [
+        x
+        for x in notes
+        if re.search(r"low.?risk", x, re.I) or re.search(r"orchestrator session", x, re.I) and not re.match(r"owner approval in orchestrator session", x, re.I)
+    ]  # the owner-relayed form (7378458193 item 2) is not its own
     if not own:
         return []
     if len(notes) == 1 and (LOW_RISK_NOTE_RE.fullmatch(notes[0]) or BUMP_NOTE_RE.fullmatch(notes[0])):  # its scope and labels again (R1-01 of #894)
         scope = low_risk_scope(files, labels, bump=bool(BUMP_NOTE_RE.fullmatch(notes[0])))
         return [f"low-risk record: {p}" for p in scope + (content() if content else [])]
-    return ["a low-risk record must carry only the note `approve_facts.py --low-risk` prints when it passes "
-            "(`orchestrator session <id>, low-risk approval, 7680868799, approve_facts.py PASS`; owner decision 7680868799)"]
+    return [
+        "a low-risk record must carry only the note `approve_facts.py --low-risk` prints when it passes "
+        "(`orchestrator session <id>, low-risk approval, 7680868799, approve_facts.py PASS`; owner decision 7680868799)"
+    ]
 
 
 class MergeCheckError(Exception):
@@ -764,8 +874,20 @@ def approve_facts_run(n, sha):
     ignores those, so that check does not see a forged one."""
     try:
         with tempfile.TemporaryDirectory(prefix="merge-ready-") as cache:
-            argv = [sys.executable, "-I", "-X", "utf8", "-X", f"pycache_prefix={cache}", os.path.join(SCRIPTS_DIR, "approve_facts.py"),
-                    "--low-risk", "--pr", str(n), "--sha", sha]
+            argv = [
+                sys.executable,
+                "-I",
+                "-X",
+                "utf8",
+                "-X",
+                f"pycache_prefix={cache}",
+                os.path.join(SCRIPTS_DIR, "approve_facts.py"),
+                "--low-risk",
+                "--pr",
+                str(n),
+                "--sha",
+                sha,
+            ]
             res = subprocess.run(argv, cwd=os.path.dirname(SCRIPTS_DIR), capture_output=True, encoding="utf-8", timeout=APPROVE_FACTS_TIMEOUT)
     except (OSError, ValueError, subprocess.SubprocessError) as e:
         raise MergeCheckError(f"scripts/approve_facts.py failed to run: {type(e).__name__}") from e
@@ -800,8 +922,14 @@ class GitMergeTree:
     def _git(self, *args, what=None, env=None):
         what = what or args[0]  # the subcommand, when options of git itself come before it
         try:
-            res = subprocess.run(["git", *args], cwd=self.cwd, capture_output=True, timeout=MERGE_TREE_TIMEOUT,
-                                 env={**os.environ, "GIT_TERMINAL_PROMPT": "0", **(env or {})}, encoding="utf-8")
+            res = subprocess.run(
+                ["git", *args],
+                cwd=self.cwd,
+                capture_output=True,
+                timeout=MERGE_TREE_TIMEOUT,
+                env={**os.environ, "GIT_TERMINAL_PROMPT": "0", **(env or {})},
+                encoding="utf-8",
+            )
         except (OSError, ValueError, subprocess.SubprocessError) as e:  # a ValueError is undecodable output
             raise MergeCheckError(f"git {what} failed: {type(e).__name__}") from e
         if res.returncode not in (0, 1 if what == "merge-tree" else 0):
@@ -848,8 +976,14 @@ class GitMergeTree:
     def _check(self, script, args, documents, cwd):
         """[] when the check of this checkout passes (exit 0), else its reason. -I: nothing in the cwd or the environment is imported."""
         try:
-            res = subprocess.run([sys.executable, "-I", "-X", "utf8", os.path.join(SCRIPTS_DIR, script), *args], cwd=cwd, capture_output=True,
-                                 encoding="utf-8", timeout=MERGE_TREE_TIMEOUT, env={**os.environ, "GIT_TERMINAL_PROMPT": "0"})
+            res = subprocess.run(
+                [sys.executable, "-I", "-X", "utf8", os.path.join(SCRIPTS_DIR, script), *args],
+                cwd=cwd,
+                capture_output=True,
+                encoding="utf-8",
+                timeout=MERGE_TREE_TIMEOUT,
+                env={**os.environ, "GIT_TERMINAL_PROMPT": "0"},
+            )
         except (OSError, ValueError, subprocess.SubprocessError) as e:
             raise MergeCheckError(f"scripts/{script} failed to run: {type(e).__name__}") from e
         if res.returncode == 0:
@@ -928,8 +1062,9 @@ def _current_and_previous(found):
     opened = sorted(n for n, (state, _, _) in found.items() if state == "open")
     if len(opened) != 1:
         listed = ", ".join(f"#{n}" for n in opened)
-        raise StateIssueError(f"exactly one open issue labelled `{STATE_LABEL}` and opened by {OWNER} is needed, found {len(opened)}"
-                              + (f": {listed}" if listed else ""))
+        raise StateIssueError(
+            f"exactly one open issue labelled `{STATE_LABEL}` and opened by {OWNER} is needed, found {len(opened)}" + (f": {listed}" if listed else "")
+        )
     last = max(((closed, n) for n, (state, closed, _) in found.items() if state == "closed"), default=None)
     return (opened[0],) if last is None else (opened[0], last[1])
 
@@ -1018,9 +1153,20 @@ def evaluate(api, repo, n, sha, kind, resolve, approval=None, merge_tree=None, d
     if kind == "general":
         problems += res_xml_problems(api, repo, sha, files)
     if kind == "owner-batch" and pr["head"]["sha"] == sha:  # a moved head is already refused above
-        problems += batch_problems(api, repo, n, sha, pr["base"]["ref"], commits, approval, merge_tree or GitMergeTree(n),
-                                   [x.get("name") for x in pr.get("labels") or []], files,
-                                   lambda: general_content_problems(api, repo, pr["base"]["ref"], sha, files), facts_run)
+        problems += batch_problems(
+            api,
+            repo,
+            n,
+            sha,
+            pr["base"]["ref"],
+            commits,
+            approval,
+            merge_tree or GitMergeTree(n),
+            [x.get("name") for x in pr.get("labels") or []],
+            files,
+            lambda: general_content_problems(api, repo, pr["base"]["ref"], sha, files),
+            facts_run,
+        )
     if pr["head"]["sha"] == sha and pr["base"]["ref"] == BASE:  # a moved head or another base is refused above, with nothing to compare
         # the default builds the git helper only when a shared document needs it
         problems += race_problems(api, repo, BASE, sha, files, docs_merge or (lambda head, tip, docs: GitMergeTree(n).document_problems(head, tip, docs)))
@@ -1112,8 +1258,19 @@ def parse_args(argv):
     return wait, approval, int(rest[0]), rest[1], rest[2]
 
 
-def main(argv, api=None, out=sys.stdout, err=sys.stderr, resolver=None, sleep=time.sleep, clock=time.monotonic, merge_tree=None, repo=None, docs_merge=None,
-         facts_run=approve_facts_run):
+def main(
+    argv,
+    api=None,
+    out=sys.stdout,
+    err=sys.stderr,
+    resolver=None,
+    sleep=time.sleep,
+    clock=time.monotonic,
+    merge_tree=None,
+    repo=None,
+    docs_merge=None,
+    facts_run=approve_facts_run,
+):
     args = parse_args(argv)
     if args is None:
         print("usage: merge_ready.py [--wait] [--approval <comment-id>] <N> <40-hex head sha> <kind>", file=err)

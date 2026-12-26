@@ -89,13 +89,22 @@ sealed interface ListDeletion {
     /** List and items gone, or the list no longer readable: finished either way, no SYNC-02 message (PLAN 3.1). */
     data object Deleted : ListDeletion
 
-    /** The flag is queued or written, but the pass stopped (offline server read, a sign-out); a later start ends it. */
+    /**
+     * The flag is queued or written, but the pass stopped (offline server read, a sign-out); a later start ends it.
+     * Also when the connection went just after the server refused the flag: the list is then back.
+     */
     data object Left : ListDeletion
 
-    /** The list's `schemaVersion` is newer than this app knows (M2-80): nothing written or deleted. */
+    /**
+     * The list's `schemaVersion` is newer than this app knows (M2-80): nothing written or deleted. When it was raised
+     * after the flag was queued and the server refused that, the user is told ([Items.denials]).
+     */
     data object ReadOnly : ListDeletion
 
-    /** Signed out, the list not one of the visible ones, or the server refused the flag. Nothing deleted. */
+    /**
+     * Signed out, the list not one of the visible ones, or the server refused the flag, also when it was sent once
+     * more; the user is told of a refused one ([Items.denials], SYNC-02.6). Nothing deleted.
+     */
     data object Failed : ListDeletion
 }
 

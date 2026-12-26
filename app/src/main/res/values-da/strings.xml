@@ -145,6 +145,7 @@
     <string name="delete_account_transfer_body">Du er husstandens ejer, og der er andre medlemmer. Gør et andet medlem til husstandens ejer, og slet så din konto. Intet er slettet.</string>
     <string name="delete_account_go_to_household">Gå til husstanden</string>
     <string name="delete_account_password_note">For at beskytte din konto skal du først logge ind igen med din nuværende adgangskode.</string>
+    <string name="delete_account_running">Din konto slettes. Det kan tage nogle få minutter.</string>
     <string name="delete_account_failed">Kunne ikke slette din konto. Prøv igen.</string>
     <string name="delete_account_wrong_account">Det er ikke den Google-konto, du loggede ind med.</string>
     <string name="delete_account_sign_in_again">Af hensyn til din sikkerhed skal du logge ind igen og så slette din konto.</string>
@@ -169,6 +170,7 @@
     <string name="household_already">Du er allerede i en husstand</string>
     <string name="household_invite_failed">Invitationen kunne ikke oprettes. Prøv igen.</string>
     <string name="household_invite_limit">Husstandens grænse for invitationer er nået. Du kan invitere igen kl. %1$s.</string>
+    <string name="household_invite_limit_tomorrow">Husstandens grænse for invitationer er nået. Du kan invitere igen i morgen kl. %1$s.</string>
     <string name="household_invite_limit_unknown">Husstandens grænse for invitationer er nået. Prøv igen senere.</string>
     <string name="household_revoke_failed">Invitationen kunne ikke tilbagekaldes. Prøv igen.</string>
     <plurals name="household_member_count">
@@ -185,6 +187,14 @@
         <item quantity="other">Udløber om %d dage</item>
     </plurals>
     <string name="household_revoke">Tilbagekald</string>
+    <plurals name="household_revoke_description">
+        <item quantity="one">Tilbagekald invitationslink, udløber om %d dag</item>
+        <item quantity="other">Tilbagekald invitationslink, udløber om %d dage</item>
+    </plurals>
+    <plurals name="household_revoke_description_numbered">
+        <item quantity="one">Tilbagekald invitationslink %2$d af %3$d, udløber om %1$d dag</item>
+        <item quantity="other">Tilbagekald invitationslink %2$d af %3$d, udløber om %1$d dage</item>
+    </plurals>
     <string name="household_invite">Inviter nogen</string>
     <string name="household_share_text">Bliv medlem af min husstand i Tally: %1$s</string>
     <string name="household_cancel">Annuller</string>
@@ -219,6 +229,7 @@
     <string name="join_unusable">Det er udløbet, allerede brugt eller tilbagekaldt. Bed en i husstanden om et nyt link.</string>
     <string name="join_already_title">Du er allerede med i en husstand</string>
     <string name="join_already">Forlad den først for at blive medlem af en anden.</string>
+    <string name="join_member_title">Du er allerede medlem af denne husstand</string>
     <string name="join_needs_connection">Du skal have forbindelse for at blive medlem</string>
     <string name="join_failed">Du kunne ikke blive medlem. Prøv igen.</string>
     <string name="join_read_failed">Invitationen kunne ikke læses</string>
@@ -282,6 +293,7 @@
     <string name="item_sheet_duplicate">Findes allerede på listen</string>
     <string name="item_sheet_full">Listen er fuld</string>
     <string name="item_sheet_close">Luk arket</string>
+    <string name="item_sheet_added">»%1$s« er tilføjet</string>
     <string name="item_sheet_done">Færdig</string>
     <string name="item_sheet_add">Tilføj</string>
     <string name="open_list_menu">Listemenu</string>
