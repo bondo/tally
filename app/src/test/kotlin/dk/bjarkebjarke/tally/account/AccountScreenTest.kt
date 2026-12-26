@@ -317,6 +317,31 @@ class AccountScreenTest {
         compose.onNodeWithText("Annuller").assertExists()
     }
 
+    /**
+     * M2-133: finishing the deletion leads the two, above "Sign out anyway" or, on one row, to its right. The dialog's
+     * button flow decides which of the confirm slot's buttons that is (material3 1.5.0 turned it around).
+     */
+    private fun assertFinishLeads(
+        finish: String,
+        signOut: String,
+    ) {
+        show(AccountUiState(profile, question = SignOutQuestion.DeletionUnfinished))
+        val leading = compose.onNodeWithText(finish).getUnclippedBoundsInRoot()
+        val other = compose.onNodeWithText(signOut).getUnclippedBoundsInRoot()
+        val above = leading.bottom <= other.top
+        val rightOfIt = leading.top == other.top && leading.left >= other.right
+        (above || rightOfIt) shouldBe true
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp")
+    fun finishingTheDeletionLeadsSigningOutOnOneRow() = assertFinishLeads("Finish deletion", "Sign out anyway")
+
+    @Test
+    @Config(qualifiers = "da-w320dp-h640dp", fontScale = 2f)
+    fun finishingTheDeletionLeadsSigningOutWhenTheyWrap() =
+        assertFinishLeads("Gør sletningen færdig", "Log ud alligevel")
+
     /** M2-133: with no unfinished deletion the question offers none. */
     @Test
     @Config(qualifiers = "en")
