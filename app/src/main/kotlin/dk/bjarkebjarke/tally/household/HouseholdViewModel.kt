@@ -230,6 +230,8 @@ class HouseholdViewModel(
             val result = connectivity.whenOnline { households.createInvite(householdId) }
             val made = (result as? ConnectionResult.Done)?.value
             val code = (made as? InviteResult.Created)?.code
+            // HH-02.4: an app too old for the rules is refused; the update gate reads again, as for the open list
+            if (made == InviteResult.Refused) signals.rechecks.ask()
             state.update {
                 it.copy(
                     busy = false,

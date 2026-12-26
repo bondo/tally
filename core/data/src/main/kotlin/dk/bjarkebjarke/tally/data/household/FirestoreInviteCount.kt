@@ -59,7 +59,7 @@ internal class FirestoreInviteCount(
 ) {
     constructor(session: FirestoreSession, clock: () -> Long) : this(FirestoreInviteWire(session), clock)
 
-    /** The made invite, the limit state or a failure; a failure other than a denial throws. */
+    /** The made invite, the limit state or a refusal by the rules; a failure other than a denial throws. */
     suspend fun write(
         householdId: String,
         code: String,
@@ -114,7 +114,7 @@ internal class FirestoreInviteCount(
     private suspend fun limitOrFailed(householdId: String): InviteResult {
         val window = wire.window(householdId)
         val resetsAt = Invites.limitResetsAt(window.invitesInWindow, window.startMs, clock())
-        return if (resetsAt == null) InviteResult.Failed else InviteResult.LimitReached(resetsAt)
+        return if (resetsAt == null) InviteResult.Refused else InviteResult.LimitReached(resetsAt)
     }
 }
 
