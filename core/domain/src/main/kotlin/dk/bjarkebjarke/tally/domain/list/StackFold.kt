@@ -216,8 +216,9 @@ private class Conflict(
     }
 
     /**
-     * The step of [part] on the item as I [left] it; null: there is nothing in it. It brings the item back only if this
-     * change left it [gone] and it is still [away]: an Undo of another removal may have brought it back.
+     * The step of [part] on the item as I [left] it; null: there is nothing in it. It brings the item back only if that
+     * is still [away], as an Undo of another removal may have brought it back, and only if this change left it [gone]
+     * or still has something to show: my Undo of an add may have removed the item since.
      */
     fun undo(
         part: Part,
@@ -225,7 +226,7 @@ private class Conflict(
         away: Boolean,
     ): HistoryStep? {
         val rest = side.copy(changed = shows.filterNotNull().toSet(), have = side.have.takeIf { null in shows })
-        val removal = (from.change as? HistoryChange.Remove).takeIf { gone && away }
+        val removal = (from.change as? HistoryChange.Remove).takeIf { away && (gone || shows.isNotEmpty()) }
         val back =
             if (part == Part.Before && edit != null) {
                 HistoryChange.Edit(now.fields.with(there - side.mine, edit.before), now.fields)
