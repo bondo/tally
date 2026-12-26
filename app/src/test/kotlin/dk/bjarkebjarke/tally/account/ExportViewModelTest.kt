@@ -12,6 +12,7 @@ import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeExportSource
 import dk.bjarkebjarke.tally.testing.FakeSessionState
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -137,6 +138,39 @@ class ExportViewModelTest {
         }
         viewModel.uiState.value shouldBe ExportUiState(message = ExportMessage.SaveFailed)
     }
+
+    // trace: M2-339
+
+    /** M2-339 (E-07): opening the file can be refused with more than an IOException; that must not close the app. */
+    @Test
+    fun aRefusalToOpenTheFileSaysSaveFailed() {
+        val refusals =
+            listOf(
+                SecurityException("no permission"),
+                IllegalArgumentException("unknown document"),
+                IllegalStateException("provider gone"),
+                UnsupportedOperationException("cannot write"),
+            )
+        for (refusal in refusals) {
+            val viewModel = viewModel()
+            viewModel.choose(ExportFormat.Json)
+            viewModel.pickerOpened()
+            viewModel.picked { throw refusal }
+            viewModel.uiState.value shouldBe ExportUiState(message = ExportMessage.SaveFailed)
+        }
+    }
+
+    /** M2-339: a cancellation is an IllegalStateException to the JVM, but not a refusal: nothing is said. */
+    @Test
+    fun aCancellationWhileWritingIsNotASaveFailure() {
+        val viewModel = viewModel()
+        viewModel.choose(ExportFormat.Json)
+        viewModel.pickerOpened()
+        viewModel.picked { throw CancellationException("cancelled") }
+        viewModel.uiState.value shouldBe ExportUiState()
+    }
+
+    // trace: M2-28
 
     /** R1-01: once the picker is opened the file is no longer "ready", so a new composition cannot open it again. */
     @Test
