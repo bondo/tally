@@ -478,17 +478,7 @@ class HouseholdScreenTest {
             TallyTheme(false) {
                 HouseholdScreen(
                     state,
-                    HouseholdActions(
-                        {},
-                        {},
-                        {},
-                        {},
-                        {},
-                        {},
-                        {},
-                        ManageActions({}, { confirmed++ }, { cancelled++ }),
-                        {},
-                    ),
+                    noOpHouseholdActions().copy(manage = ManageActions({}, { confirmed++ }, { cancelled++ })),
                 )
             }
         }
