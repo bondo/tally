@@ -10,13 +10,16 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextInputSelection
 import androidx.compose.ui.text.TextRange
 import dk.bjarkebjarke.tally.account.NameEdit
 import dk.bjarkebjarke.tally.account.YourNameActions
 import dk.bjarkebjarke.tally.account.YourNameDialog
+import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
+import dk.bjarkebjarke.tally.domain.list.hasDuplicateName
 import dk.bjarkebjarke.tally.home.CreateListActions
 import dk.bjarkebjarke.tally.home.CreateListDialog
 import dk.bjarkebjarke.tally.home.CreateListDraft
@@ -44,6 +47,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.time.Instant
 
 private const val PASTED = "Mælk\r\nBrød\n\nÆg"
 private const val ONE_LINE = "Mælk Brød Æg"
@@ -173,6 +177,47 @@ class LineBreaksInNamesTest {
         field("List name").performTextInput("!")
         compose.waitForIdle()
         name shouldBe "ab c!d"
+    }
+
+    // trace: M2-337 ITEM-01.9
+    @Test
+    fun aPastedNameThatIsAlreadyInTheListShowsTheHint() {
+        val inList = listOf(ListItem("1", ONE_LINE, false, null, null, null, Instant.EPOCH, Instant.EPOCH, null))
+        show {
+            EditItemSheet(
+                EditItemSheetState(
+                    ItemFieldsState(
+                        ListKind.PLAIN,
+                        ItemSheetText(name, "", ""),
+                        null,
+                        hasDuplicateName(name, inList),
+                        2076,
+                    ),
+                    false,
+                ),
+                EditItemSheetActions(::take, {}, {}, {}, {}, {}, {}),
+            )
+        }
+        field("Name").performTextInput("$PASTED\r\n")
+        compose.onNodeWithText("Already in this list", useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun anEditOfAStoredNameWithLineBreaksPutsItOnOneLine() {
+        show(PASTED) { Item() }
+        field("Name").performTextInput("!")
+        compose.waitForIdle()
+        name shouldBe "$ONE_LINE!"
+    }
+
+    @Test
+    fun theEmailOfANewAccountIsLeftAsTyped() {
+        show {
+            CreateAccountScreen(CreateAccountUiState(email = name), {}, CreateAccountEdits({}, ::take, {}, {}, {}))
+        }
+        field("Email").performTextInput("a\r\nb")
+        compose.waitForIdle()
+        name shouldBe "a\r\nb"
     }
 
     @Test

@@ -26,6 +26,9 @@ object Validation {
             .map { it.code }
             .toSet()
 
+    // The mandatory line breaks of Unicode (UAX 14).
+    private val LINE_BREAKS = Regex("[\\n\\r\\u000B\\u000C\\u0085\\u2028\\u2029]+")
+
     /** Trimmed and non-empty only: Firebase decides whether an address is valid (AUTH-10). */
     fun email(raw: String): EmailError? = if (normalizedEmail(raw).isEmpty()) EmailError.Empty else null
 
@@ -57,8 +60,11 @@ object Validation {
      */
     fun normalizedName(raw: String): String = raw.trim { isBlank(it.code) }
 
-    /** A name as a field holds it (M2-337). */
-    fun oneLine(raw: String): String = raw
+    /**
+     * A name as its field holds it (M2-337): each run of line breaks, CR LF included, is one space, so the whole
+     * name shows on the field's one line. Nothing is trimmed here; [normalizedName] does that.
+     */
+    fun oneLine(raw: String): String = raw.replace(LINE_BREAKS, " ")
 
     private fun isBlank(codePoint: Int): Boolean = codePoint <= LAST_TRIMMED || codePoint in WHITE_SPACE
 

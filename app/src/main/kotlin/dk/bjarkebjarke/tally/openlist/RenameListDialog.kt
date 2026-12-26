@@ -28,6 +28,7 @@ import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.NameError
 import dk.bjarkebjarke.tally.rememberConfigurationChange
+import dk.bjarkebjarke.tally.rememberOneLineField
 
 const val RENAME_LIST_DIALOG_TAG = "rename_list_dialog"
 
@@ -69,9 +70,10 @@ internal fun RenameListDialog(
         modifier = Modifier.testTag(RENAME_LIST_DIALOG_TAG),
         title = { Text(stringResource(R.string.open_list_rename), Modifier.semantics { heading() }) },
         text = {
+            val field = rememberOneLineField(draft.name, actions.onName)
             OutlinedTextField(
-                draft.name,
-                actions.onName,
+                field.value,
+                field.onValueChange,
                 Modifier.fillMaxWidth().focusRequester(focus).semantics { error?.let { error(it) } },
                 label = { Text(stringResource(R.string.new_list_name)) },
                 isError = draft.error != null,
