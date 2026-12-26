@@ -7075,14 +7075,25 @@ notes = "Follow-up #1494 (R1-02 of PR #1489); wording by owner decision 80873431
 
 [[task]]
 id = "M2-381"
-title = "When a connect hangs, sign-out stays on Account for about a minute: find out whether the app can do better"
+title = "When a connect hangs, sign-out stays on Account for about a minute: find out whether the app can do better (docs)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = []
-notes = "Flake hunt (comment 8095521605 on #1651). SHOWN, on emulators only, right after a network change: a connect to Firestore got no answer, 20 s after the tap on Sign out the app was still on Account, and Firestore gave up about 61 s after the tap. Not tested on a phone. LIKELY, read from the code: the wait is FirestoreSession.clear, whose terminate() waits for the SDK's channel; SignOut asks after 5 s at the latest about changes that may not be sent, and starts the clear only when all is answered or the user chose Sign out anyway. So the minute would protect no unsent change, only the order: the copy is deleted before Firebase signs out. Meanwhile Account shows only a Sign out row that is off. PART 1, find out: a test in which the connect is not answered (such as a server socket whose queue is full; not tried), which shows the step that waits and for how long, and whether the app can end it sooner, for example with the network of Firestore off before terminate(). If it cannot be reproduced, or nothing helps, STOP and report on the PR. PART 2, only if part 1 finds a way: the fix, test-first. Limits: no change that is not sent is lost without the question (AUTH-03.2 to .4); nothing of the account is left on the phone for the next person (AUTH-03.5), also when the app is stopped meanwhile. Signing out of Firebase before the copy is deleted changes the decided order (OQ-13, M1.md M1-14): that is the owner's choice, not this row's. NO new text here: if only a text can help (that signing out is still going on), draft it in en and da in the report and add a row M2-381.1 for it, which waits for the owner's yes. Tag AUTH-03.1, AUTH-03.5. About 150 lines with tests"
+notes = "Flake hunt (comment 8095521605 on #1651). SHOWN, on emulators only, right after a network change: a connect to Firestore got no answer, 20 s after the tap on Sign out the app was still on Account, and Firestore gave up about 61 s after the tap. Not tested on a phone. LIKELY, read from the code: the wait is FirestoreSession.clear, whose terminate() waits for the SDK's channel; SignOut asks after 5 s at the latest about changes that may not be sent, and starts the clear only when all is answered or the user chose Sign out anyway. So the minute would protect no unsent change, only the order: the copy is deleted before Firebase signs out. Meanwhile Account shows only a Sign out row that is off. PART 1, find out: a test in which the connect is not answered (such as a server socket whose queue is full; not tried), which shows the step that waits and for how long, and whether the app can end it sooner, for example with the network of Firestore off before terminate(). If it cannot be reproduced, or nothing helps, STOP and report on the PR. PART 2, only if part 1 finds a way: the fix, test-first. Limits: no change that is not sent is lost without the question (AUTH-03.2 to .4); nothing of the account is left on the phone for the next person (AUTH-03.5), also when the app is stopped meanwhile. Signing out of Firebase before the copy is deleted changes the decided order (OQ-13, M1.md M1-14): that is the owner's choice, not this row's. NO new text here: if only a text can help (that signing out is still going on), draft it in en and da in the report and add a row M2-381.1 for it, which waits for the owner's yes. Tag AUTH-03.1, AUTH-03.5. About 150 lines with tests. RESULT of part 1 (JVM probe under Robolectric, not committed: the unit tests block sockets): with the connect unanswered, terminate() took 61.0 s, the SDK waiting 1 s and then 60 s for its gRPC channel (GrpcCallProvider.shutdown) before it closes the database; disableNetwork() first: 61.0 s too, and no other public SDK call was found that would help, so no part 2. The text is M2-381.1"
+
+[[task]]
+id = "M2-381.1"
+title = "Account says that signing out is still going on, when it takes long"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-381", "M2-O7"]
+notes = "From M2-381: a hanging connect holds the clear of the local data for up to about 61 s and Account shows only a Sign out row that is off. Draft, shown once a sign-out has run for 5 s: en \"Still signing out. This can take about a minute.\", da \"Du bliver stadig logget ud. Det kan tage cirka et minut.\" AUTH-03 has no line for this text: it needs one in docs/product/stories.md. The other way to shorten the wait, signing out of Firebase before the copy is deleted, reopens OQ-13 (M1-14) and risks AUTH-03.5: the owner's choice. Also check, read from the code and not tested: if the activity is destroyed and made again meanwhile (not on rotation), the new Account has Sign out on, and a tap then asks about changes that may not be sent. AUTH-03.1"
 
 [[task]]
 id = "M2-321"
@@ -9934,6 +9945,16 @@ depends_on = []
 notes = "H-03, H-05 and H-06 of the code review in #1207 (comment 8075672231). The screen for one's own household's link, the invites read again when the owner changes, and a line while an account deletion runs"
 
 # slot 7
+
+[[task]]
+id = "M2-O7"
+title = "Approve the text that says signing out is still going on (M2-381.1)"
+milestone = "M2"
+status = "todo"
+assignee = "owner"
+risk = "normal"
+depends_on = ["M2-381"]
+notes = "Shown on Account once a sign-out has run for 5 s. en \"Still signing out. This can take about a minute.\", da \"Du bliver stadig logget ud. Det kan tage cirka et minut.\" Approve the texts, change them, or say that no text is wanted (then drop M2-381.1). The other way to shorten the wait, signing out of Firebase before the copy is deleted, reopens OQ-13 (M1-14) and risks AUTH-03.5"
 
 [[task]]
 id = "M2-347"
