@@ -770,7 +770,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-303 | docs/tasks.toml back under the 1 MB guard&#58; long notes of done rows become one line (docs) | done | none | implementer | [#1576](https://github.com/bondo/tally/issues/1576) |
 | M2-303.1 | Tooling&#58; docs/tasks.toml stops growing towards the 1 MB guard (finished rows move out, or an … | done | M2-303 | implementer | [#1592](https://github.com/bondo/tally/issues/1592) |
 | M2-303.1.1 | Tooling&#58; tasks.py reads finished rows from docs/tasks-done/ too (moves nothing) | done | M2-303.1 | implementer |  |
-| M2-303.1.1.1 | Tooling&#58; &#96;tasks.py archive&#96; moves finished rows to docs/tasks-done/ (moves nothing yet) | ready | M2-303.1.1 | implementer |  |
+| M2-303.1.1.1 | Tooling&#58; &#96;tasks.py archive&#96; moves finished rows to docs/tasks-done/ (moves nothing yet) | in progress | M2-303.1.1 | implementer | [#1650](https://github.com/bondo/tally/issues/1650) |
 | M2-303.1.2 | Tooling&#58; every other reader of the task file sees the moved rows | ready | M2-303.1.1 | implementer |  |
 | M2-303.1.3 | docs/tasks.toml&#58; the first finished rows move to docs/tasks-done/ (data only) | blocked | M2-303.1.2, M2-303.1.1.1 | implementer |  |
 | M2-303.1.3.1 | docs/tasks.toml&#58; the rest of the finished rows move to docs/tasks-done/ (data only) | blocked | M2-303.1.3 | implementer |  |
@@ -1048,7 +1048,7 @@ flowchart LR
     n16["M2-270.10 UI: drag an item by its handle (blocked)"]:::blocked
     n17["M2-281 Fix the cause of the flaky release-smo… (ready)"]:::ready
     n18["M2-302.1 Fix the cause of the flaky processdeath… (ready)"]:::ready
-    n19["M2-303.1.1.1 Tooling: #96;tasks.py archive#96; moves fini… (ready)"]:::ready
+    n19["M2-303.1.1.1 Tooling: #96;tasks.py archive#96; moves fini… (in progress)"]:::progress
     n20["M2-303.1.2 Tooling: every other reader of the task… (ready)"]:::ready
     n21["M2-303.1.3 docs/tasks.toml: the first finished ro… (blocked)"]:::blocked
     n22["M2-303.1.3.1 docs/tasks.toml: the rest of the finis… (blocked)"]:::blocked
@@ -1743,8 +1743,6 @@ Apart, in no slice: 474 done rows without a class, 14 docs-only rows.
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
-- **PR to merge** [#1621](https://github.com/bondo/tally/issues/1621): M2-312&#58; Household&#58; errors in sight, full dialogs at 200 % text, and invites that can be told apart
-- **PR to merge** [#1633](https://github.com/bondo/tally/issues/1633): M2-270.3&#58; the rules fuzz knows a list's order; older write shapes pass on a list in My order
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
