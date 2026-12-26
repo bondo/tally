@@ -117,6 +117,20 @@ test.each<["allowed" | "denied", number[]]>([
     }
 });
 
+// M3-08's variants (fuzz.ts), pinned for carol in L2; "log: read" from 384 on is of the list made again.
+// trace: M3-08
+test.each<[string, number[], number[]]>([
+    ["list: history", [0], [4, 8, 12, 16, 20]],
+    ["log: make", [0], [4, 8, 12, 16, 20, 24, 28, 32]],
+    ["log: read", [0, 48, 64, 80, 96, 432], [16, 32, 112, 384, 448, 480]],
+])("the model on the variants of %s", (template, allowed, denied) => {
+    const got = [...allowed, ...denied].filter((n) => {
+        const { world, caller, request } = build({ template, n, tweaks: [], background: [] });
+        return m.decide(world, caller, request) === "allowed";
+    });
+    expect(got).toEqual(allowed);
+});
+
 // R1-01: an Undo variant whose adder only addedBy's creator operand admits: the list's creator,
 // not the caller, with no member doc in its sharedWith household; the model allows it.
 test("the Undo template restores a list's creator who is no member, and the model allows it", () => {
