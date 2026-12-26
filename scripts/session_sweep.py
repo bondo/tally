@@ -73,6 +73,7 @@ COLLECT_USAGE = "collect: usage: collect --dir DIR ID..."
 Run = Callable[[list[str]], tuple[int, str, str]]  # argv -> (exit code, stdout, stderr)
 Calls = dict[str, tuple[str, object]]  # call id -> (session id asked for, time)
 Results = dict[str, list[tuple[object, object, object]]]  # call id -> (time, content, is_error)
+Rounds = tuple[str | None, dict[str, list[int]]]  # (error of round_rows.py, {reviewer session: [rounds]})
 
 
 class SweepError(Exception):
@@ -544,7 +545,7 @@ def round_records(text: object) -> Iterator[dict[str, str]]:
                 yield rec
 
 
-def primary_rounds(pr: str, batch: str, run: Run, cache: dict[str, Any]) -> tuple[str | None, dict[str, list[int]]]:
+def primary_rounds(pr: str, batch: str, run: Run, cache: dict[str, Rounds]) -> Rounds:
     """{reviewer session: [rounds]} of a PR from round_rows.py, or its error message; one call per PR."""
     if pr not in cache:
         code, out, err = run([*PY, str(HERE / "round_rows.py"), "--pr", pr, "--batch", batch])
@@ -555,8 +556,7 @@ def primary_rounds(pr: str, batch: str, run: Run, cache: dict[str, Any]) -> tupl
             cache[pr] = (None if code == 0 else message(err), rounds)
         except (KeyError, ValueError):
             cache[pr] = ("its answer is not metrics:round blocks", {})
-    result: tuple[str | None, dict[str, list[int]]] = cache[pr]
-    return result
+    return cache[pr]
 
 
 def issue_comments(repo: str, issue: int, run: Run, then: str, what: str = "state issue") -> list[Any]:
@@ -637,7 +637,8 @@ def handover_figures(session: str, comments: list[Any]) -> dict[str, str]:
             figures, error = agent_metrics.handover_figures(body)
             if error:
                 raise SweepError(f"{session}: its handover comment {c.get('id')}: {error}")
-            return {k: figures[k] for k in HANDOVER if figures and figures.get(k)}
+            assert figures is not None  # agent_metrics gives None only together with an error
+            return {k: figures[k] for k in HANDOVER if figures.get(k)}
     own = re.compile(rf"(?<![A-Za-z0-9_-]){re.escape(session)}(?![A-Za-z0-9_-])")
     if any(TAKEOVER_HEAD.match(b) and first(b) != session and own.search(b) for _, b in bodies):
         return {}
@@ -668,7 +669,7 @@ def plan_main(args: list[str], run: Run) -> str:
         raise SweepError(f"{a.state}: no session row has an `expects` that starts with archive; nothing to plan")
     problems: list[str] = []
     sessions: list[dict[str, Any]] = []
-    cache: dict[str, Any] = {}
+    cache: dict[str, Rounds] = {}
     skipped: dict[str, str] = {}
     posted: set[tuple[int, int]] | None = None
     state_log: list[Any] | None = None
