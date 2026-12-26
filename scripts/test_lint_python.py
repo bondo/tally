@@ -231,6 +231,9 @@ STRICT_MODULES = [
     "test_check_release_smoke",
     "test_verify_steps",
     "check_gradle_repos",
+    "test_status_page",
+    "test_golden_label",
+    "test_pipeline_e2e",
 ]
 
 
