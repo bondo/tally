@@ -5741,12 +5741,12 @@ notes = "Not in the security-rules, sync-merge or release area. M3.md H21, flow.
 id = "M3-24.4"
 title = "Domain and fake: the port of the log of changes, with its contract tests"
 milestone = "M3"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M3-24.3.1", "M3-24.4.2"]
-notes = "Not in the security-rules, sync-merge or release area. M3.md H19, H20, H22. Part 1 of the port: the port in core/domain (open and older, with the lines of M3-24.3 and M3-24.3.1, and typed answers: offline with gaps, offline with nothing on the phone, the list lost, a page that could not be read), the world and expectations of its contract tests, the sharing contract and the fake in core/testing online (several members' logs, a share, a stop, a new share, someone who leaves and comes back, H19). The page, offline and failed-read cases are M3-24.4.3. Source, written and verified: commit 46994e80c3b0c3cf93a5abfcbdca1e260ac3da5c (in PR #1630; after its squash merge: git fetch origin refs/pull/1630/head); take ChangeLogs.kt, ChangeLogWorld.kt, ChangeLogExpectations.kt, ChangeLogSharingContract.kt, FakeChangeLogs.kt and their part of ChangeLogContract.kt and ChangeLogsTest.kt, and give told() a branch for LogRow.Run. Keep it under 500 counted lines. ChangeLogWorld leaves online, unsent and failReads to M3-24.4.3, which adds them. Split point, above 400 lines: first the port, the world, the expectations and the fake with write and share, with their two sharing cases; then stop, leave and come back with the other sharing cases. LIST-08.1, .3, .7, .8, and .2 for a rename. About 490 lines"
+notes = "Not in the security-rules, sync-merge or release area. M3.md H19, H20, H22. Part 1 of the port: the port in core/domain (open and older, with the lines of M3-24.3 and M3-24.3.1, and typed answers: offline with gaps, offline with nothing on the phone, the list lost, a page that could not be read), the world and expectations of its contract tests, the sharing contract and the fake in core/testing online (several members' logs, a share, a stop, a new share, someone who leaves and comes back, H19). The page, offline and failed-read cases are M3-24.4.3. Source, written and verified: commit 46994e80c3b0c3cf93a5abfcbdca1e260ac3da5c (in PR #1630; after its squash merge: git fetch origin refs/pull/1630/head); take ChangeLogs.kt, ChangeLogWorld.kt, ChangeLogExpectations.kt, ChangeLogSharingContract.kt, FakeChangeLogs.kt and their part of ChangeLogContract.kt and ChangeLogsTest.kt, and give told() a branch for LogRow.Run. Keep it under 500 counted lines. ChangeLogWorld leaves online, unsent and failReads to M3-24.4.3, which adds them. Split point, above 400 lines: first the port, the world, the expectations and the fake with write and share, with their two sharing cases; then stop, leave and come back with the other sharing cases. LIST-08.1, .3, .7, .8, and .2 for a rename. About 490 lines. Split at the split point: stop, leave and come back are M3-24.4.4"
 
 
 [[task]]
@@ -5762,6 +5762,18 @@ notes = "Not in the security-rules, sync-merge or release area: it writes nothin
 
 
 [[task]]
+id = "M3-24.4.4"
+title = "Domain and fake: the log of changes after a stop, a leave and a come-back"
+milestone = "M3"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M3-24.4"]
+notes = "Not in the security-rules, sync-merge or release area. M3.md H19. Second part of M3-24.4: stopSharing, leave and comeBack on ChangeLogWorld and FakeChangeLogs (share again after stopSharing), with their sharing cases. Source: commit 46994e80c3b0c3cf93a5abfcbdca1e260ac3da5c (git fetch origin refs/pull/1630/head), the last two cases of ChangeLogSharingContract.kt. LIST-08.3, .7, .8. About 60 lines"
+
+
+[[task]]
 id = "M3-24.4.3"
 title = "Domain and fake: the log of changes a page at a time, offline and when a read fails"
 milestone = "M3"
@@ -5769,7 +5781,7 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M3-24.4"]
+depends_on = ["M3-24.4.4"]
 notes = "Not in the security-rules, sync-merge or release area. M3.md H20, H22. On M3-24.4: online, unsent and failReads on ChangeLogWorld, the page and offline contract cases and the fake offline, with unsent changes then sent or refused (the line, and no other, follows while the log is open) and a log whose read fails, which never takes lines away. Source, written and verified: commit 46994e80c3b0c3cf93a5abfcbdca1e260ac3da5c (in PR #1630; after its squash merge: git fetch origin refs/pull/1630/head), the rest of the files M3-24.4 names, ChangeLogPhoneContract.kt and ChangeLogOfflineContract.kt. LIST-08.2 for a removed item, .4, .6, .9 to .12. M3-24.4.1 runs the whole contract against Firestore. About 270 lines"
 
 
