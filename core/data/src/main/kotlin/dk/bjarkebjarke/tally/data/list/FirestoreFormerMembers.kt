@@ -119,7 +119,7 @@ internal class FirestoreFormerMembers(
      * member docs of their former uids, read in one transaction, which goes to the server. A `get()` would not: the
      * open list's own listeners answer it with their view, which can lag the change behind the denial (R2-01). A
      * rejoined uid joins the current ones; an item gone drops out. Null when the read fails, or the list is gone, being
-     * deleted, shared otherwise or read-only for this version.
+     * deleted or shared otherwise.
      */
     private suspend fun reread(
         pass: Pass,
@@ -145,7 +145,7 @@ internal class FirestoreFormerMembers(
             val read = docs[0].takeIf { it.exists() }?.let(ListDocs::toList)?.takeUnless(TallyList::deleting)
             val fresh = docs.subList(1, 1 + items.size).filter { it.exists() }.associateBy { it.id }
             val rejoined = uids.filterIndexed { i, _ -> docs[1 + items.size + i].exists() }
-            read?.takeIf { it.sharedWith == household && it.editable }?.let { again ->
+            read?.takeIf { it.sharedWith == household }?.let { again ->
                 val left = pass.items.mapNotNull { if (it.id in denied) fresh[it.id]?.let(::item) else it }
                 Pass(again, left, pass.current + rejoined)
             }

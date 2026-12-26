@@ -72,10 +72,11 @@ import java.util.concurrent.atomic.AtomicBoolean
  * is M2-19.1's split of [ItemSavePlan] on the open list's copy of the item; an Undo is a counted create of the deleted
  * item (M2-20.3). Per-process state: a delete notes an unsent add's estimated `createdAt`, which only an Undo through
  * the same instance reads, so it is bound `@Singleton` (the app's ListModule and its test module, M2-31.1) and a delete
- * and its Undo go through one instance. An open list's first state read from the server runs the lazy anonymise of
- * former members beside the screen ([FirestoreFormerMembers], M2-25.2). Every item write goes through [ItemCommits],
- * which classifies a denied one and resends, drops or tells of it ([denials], M2-20.2, M2-20.2.1); a Save of an item
- * no longer there is told of there too (M2-128.3). Each write is noted for Undo and Redo ([steps], M3-04.4).
+ * and its Undo go through one instance. An editable open list's first state read from the server runs the lazy
+ * anonymise of former members beside the screen ([FirestoreFormerMembers], M2-25.2). Every item write goes through
+ * [ItemCommits], which classifies a denied one and resends, drops or tells of it ([denials], M2-20.2, M2-20.2.1); a
+ * Save of an item no longer there is told of there too (M2-128.3). Each write is noted for Undo and Redo ([steps],
+ * M3-04.4).
  */
 class FirestoreItems internal constructor(
     private val session: FirestoreSession,
@@ -122,9 +123,9 @@ class FirestoreItems internal constructor(
             }
         val anonymised = AtomicBoolean() // once per open, also across a retry
         // A denied listen is unreadable (SYNC-02) unless the list listener saw a write unsent: a create can land after
-        // the listens, and after only one of them was denied. The first Open state read from the server, with nothing
-        // unsent on the list doc, starts the anonymise of former members on the items the server holds, beside the
-        // screen and never awaited: it ends with the collector, and a page it sent stays queued
+        // the listens, and after only one of them was denied. The first editable Open state read from the server, with
+        // nothing unsent on the list doc, starts the anonymise of former members on the items the server holds, beside
+        // the screen and never awaited: it ends with the collector, and a page it sent stays queued
         // (FirestoreFormerMembers). A state waits for the collector, as combine's did.
         // Someone else's list is lost with its household, which the list doc does not tell (M2-225). Only the server's
         // list doc names that household: the phone's copy may name one the list has since left. The denials of the
