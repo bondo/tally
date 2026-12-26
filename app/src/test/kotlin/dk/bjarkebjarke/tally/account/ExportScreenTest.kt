@@ -1,5 +1,7 @@
 package dk.bjarkebjarke.tally.account
 
+import android.os.SystemClock
+import android.view.MotionEvent
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -19,6 +21,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowDialog
 
 // trace: M2-28
 
@@ -163,5 +166,23 @@ class ExportScreenTest {
         Espresso.pressBackUnconditionally()
         compose.waitForIdle()
         calls shouldBe listOf("cancel")
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun aTapBesideTheReadingDialogDoesNotCancelTheRead() {
+        show(ExportUiState(working = true))
+        compose.onNodeWithText("Reading your lists…").assertIsDisplayed()
+        compose.runOnUiThread {
+            val dialog = ShadowDialog.getLatestDialog()
+            val now = SystemClock.uptimeMillis()
+            for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+                val tap = MotionEvent.obtain(now, now, action, -20f, -20f, 0)
+                dialog.onTouchEvent(tap)
+                tap.recycle()
+            }
+        }
+        compose.waitForIdle()
+        calls shouldBe emptyList()
     }
 }
