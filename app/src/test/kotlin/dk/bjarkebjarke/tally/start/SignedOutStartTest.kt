@@ -611,6 +611,36 @@ class SignedOutStartTest {
         compose.onNodeWithTag(EMAIL_FIELD_TAG).assert(hasText("kim@example.com"))
     }
 
+    /** M2-367: an email carried over while the lists had not come yet is gone after a sign-out too. */
+    @Test
+    fun anEmailCarriedWhileSignedInIsGoneAfterASignOut() {
+        nameRead = CompletableDeferred()
+        openEmailScreen()
+        signInByEmail()
+        signedIn(true)
+        openReset()
+        leaveForTheNameStep()
+        signedIn(false)
+        openEmailScreen()
+        compose.onNodeWithTag(EMAIL_FIELD_TAG).assert(hasText(""))
+        openReset()
+        compose.onNode(hasSetTextAction()).assert(hasText(""))
+    }
+
+    /** M2-367: the same when the session ends while Reset password is open. */
+    @Test
+    fun aSessionThatEndsOnResetPasswordLeavesBothFormsEmpty() {
+        nameRead = CompletableDeferred()
+        openEmailScreen()
+        signInByEmail()
+        signedIn(true)
+        openReset()
+        signedIn(false)
+        compose.onNode(hasSetTextAction()).assert(hasText(""))
+        compose.onNodeWithContentDescription(compose.activity.getString(R.string.account_back)).performClick()
+        compose.onNodeWithTag(EMAIL_FIELD_TAG).assert(hasText(""))
+    }
+
     private fun openEmailScreen() {
         gateAnswers.complete(Unit)
         val useEmail = compose.activity.getString(R.string.signin_email)
