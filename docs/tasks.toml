@@ -11102,14 +11102,26 @@ notes = "area:sync-merge. RA-04 (nit). Review of the released app (comment 80885
 
 [[task]]
 id = "M2-367"
-title = "The sign-in forms stay as they are until the app leaves them, and the email goes along to Reset password"
+title = "The sign-in forms stay as they are until the app leaves them"
+milestone = "M2"
+status = "done"
+pr = 1681
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "Part A of the row as planned, split for size (orchestrator #242); the email to Reset password (SI-06) is M2-367.1. SI-02 (major) without its text, which is M2-373. Sign-in review (comment 8087842351 on #1207), owner decision 8089093813 on #1589. (1) After a sign-in that worked the form keeps the email and its button stays off until the app has left the screen; the same for Continue with Google and Create account. Today EmailSignInViewModel, SignInViewModel and CreateAccountViewModel empty the form as soon as Firebase answers, or as soon as the session is signed in. The password is kept in memory at most, never in the saved state. Once the screen is left the form is emptied, as the view models outlive it: after a sign-out it is empty and its button works, also when the session ends by itself before the lists came. The code step works as today. Tests with a held-back name gate, for each of the three ways in. Tag AUTH-07.5"
+
+[[task]]
+id = "M2-367.1"
+title = "The typed email goes along to Reset password and back"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = []
-notes = "SI-02 (major) without its text, which is M2-373, and SI-06 (nit). Sign-in review (comment 8087842351 on #1207), owner decision 8089093813 on #1589. (1) After a sign-in that worked the form keeps the email and its button stays off until the app has left the screen; the same for Continue with Google and Create account. Today EmailSignInViewModel, SignInViewModel and CreateAccountViewModel empty the form as soon as Firebase answers, or as soon as the session is signed in. The password is kept in memory at most, never in the saved state. Once the screen is left the form is emptied, as the view models outlive it: after a sign-out it is empty and its button works, also when the session ends by itself before the lists came. The code step works as today. (2) The email typed on Sign in is filled in on Reset password, and the other way when the user goes back; an email already typed there is not written over by an empty one. Tests with a held-back name gate, for each of the three ways in. Tag AUTH-07.5, AUTH-08.5. About 60 lines and tests"
+depends_on = ["M2-367"]
+notes = "SI-06 (nit). Sign-in review (comment 8087842351 on #1207), owner decision 8089093813 on #1589. Part B of M2-367. The source is commit 3bda521, reached after the squash merge of #1681 with git fetch origin refs/pull/1681/head; start from main. The email typed on Sign in is filled in on Reset password, and the other way when the user goes back (arrow and system Back); an email already typed there is not written over by an empty one. Take from the source: carryEmail in SignInFlow; carried() in EmailSignInViewModel and ResetPasswordViewModel; the wiring and resetPasswordModel.screenLeft() in MainActivity; the whole ResetPasswordViewModel change (nothing saved while signed in, emptied when the session begins or ends: without it a carried email survives a sign-out, the major of the self-review); the ResetPasswordViewModel row of ADR 0005; the tests of SignedOutStartTest (theTypedEmailGoesAlongToResetPasswordAndBack, anEmptyEmailDoesNotWriteOverATypedOne, anEmailCarriedWhileSignedInIsGoneAfterASignOut, aSessionThatEndsOnResetPasswordLeavesBothFormsEmpty) and anEmailCarriedToResetWhileSignedInIsNotSaved in TypedTextProcessDeathTest, retagged M2-367.1. The fix of that major was not re-verified. Open from the self-review of M2-367: a recreation during the leave animation or after the gates passed in the background skips screenLeft() (noted in the KDoc); the rotation check covers only the email form; Back after an accepted code step reaches the email form with its email and an enabled button. Tag AUTH-08.5"
 
 [[task]]
 id = "M2-327"
