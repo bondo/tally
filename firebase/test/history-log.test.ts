@@ -551,9 +551,9 @@ describe("writing an entry with its change", () => {
     test.each<[string, Change, Fields]>([
         ["another time", RENAMED, { at: at(9) }],
         ["an unknown key, a move's", RENAMED, { move: true }],
-        ["undoes, until M3-08.1.2", RENAMED, { undoes: cid(1) }],
-        ["redoes, until M3-08.1.2", RENAMED, { redoes: cid(1) }],
-        ["step, until M3-08.1.2", RENAMED, { step: "other" }],
+        ["undoes, until M3-08.1.1.1", RENAMED, { undoes: cid(1) }],
+        ["redoes, until M3-08.1.1.1", RENAMED, { redoes: cid(1) }],
+        ["step, until M3-08.1.1.1", RENAMED, { step: "other" }],
         ["a base that is no time", RENAMED, { base: "now" }],
         ["another key in before", RENAMED, { before: { name: "Milk", color: "red" } }],
         ["createdAt on an edit", RENAMED, { before: {}, after: { createdAt: at(0) }, name: "A" }],
