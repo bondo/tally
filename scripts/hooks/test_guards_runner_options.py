@@ -189,15 +189,22 @@ POSITIONAL = [
 
 
 class RunnerCase(base.GuardsCase):
-    def put(self, rel, text):
+    # Typed wrappers over the untyped GuardsCase helpers, so the calls below need no ignore of their own.
+    def assertFails(self, needle: str, *args: str, **env: str) -> None:
+        super().assertFails(needle, *args, **env)  # type: ignore[no-untyped-call]  # justified: test_guards_sh is not typed yet
+
+    def assertPasses(self, *args: str, **env: str) -> None:
+        super().assertPasses(*args, **env)  # type: ignore[no-untyped-call]  # justified: test_guards_sh is not typed yet
+
+    def put(self, rel: str, text: str) -> None:
         self.repo.write(rel, text, raw=True)
         self.repo.git("add", "-A")
         self.repo.git("commit", "-q", "--allow-empty", "-m", "c")
 
-    def pkg(self, entries, extra=""):
+    def pkg(self, entries: list[tuple[str, str]], extra: str = "") -> str:
         return '{\n  "name": "t",\n  "scripts": {\n' + ",\n".join(f"    {json.dumps(k)}: {json.dumps(v)}" for k, v in entries) + "\n  }" + extra + "\n}\n"
 
-    def each_line_fails(self, rel, lines, mark=MARK, first=1):
+    def each_line_fails(self, rel: str, lines: list[str], mark: str = MARK, first: int = 1) -> None:
         """lines[i] is on line first + i of rel; every one must be reported with mark."""
         rc, out = self.repo.guards()
         self.assertNotEqual(rc, 0, out)
@@ -207,17 +214,17 @@ class RunnerCase(base.GuardsCase):
 
 
 class DirectTests(RunnerCase):
-    def test_each_denied_option_fails_in_a_shell_script(self):
+    def test_each_denied_option_fails_in_a_shell_script(self) -> None:
         lines = [f"npx {r} {o}" for r, opts in DENIED.items() for o in opts]
         self.put("scripts/test.sh", "\n".join(lines) + "\n")
         self.each_line_fails("scripts/test.sh", lines)
 
-    def test_each_denied_option_fails_in_a_package_json_script(self):
+    def test_each_denied_option_fails_in_a_package_json_script(self) -> None:
         entries = [(f"t{i}", f"{r} {o}") for i, (r, o) in enumerate((r, o) for r, opts in DENIED.items() for o in opts)]
         self.put("tools/package.json", self.pkg(entries))
         self.each_line_fails("tools/package.json", [v for _, v in entries], first=4)
 
-    def test_workflow_makefile_and_folded_yaml_forms_fail(self):
+    def test_workflow_makefile_and_folded_yaml_forms_fail(self) -> None:
         self.put(
             ".github/workflows/ci.yml",
             "jobs:\n  a:\n    steps:\n      - run: cd firebase && npx jest -u\n      - run: >\n          npx vitest run\n          --changed\n",
@@ -229,7 +236,7 @@ class DirectTests(RunnerCase):
             with self.subTest(where=where):
                 self.assertIn(f"{MARK}: {where}", out)
 
-    def test_positional_path_filters_fail(self):
+    def test_positional_path_filters_fail(self) -> None:
         self.put("scripts/test.sh", "\n".join(POSITIONAL) + "\n")
         self.each_line_fails("scripts/test.sh", POSITIONAL)
         entries = [("test", "jest src"), ("v", "vitest run src"), ("j", "npx jest@30 src"), ("q", 'FOO="a b" jest src')]
@@ -237,7 +244,7 @@ class DirectTests(RunnerCase):
         self.put("tools/package.json", self.pkg(entries))
         self.each_line_fails("tools/package.json", [v for _, v in entries], first=4)
 
-    def test_a_json_value_ends_the_command(self):
+    def test_a_json_value_ends_the_command(self) -> None:
         """Round 1 fix: a package.json script ends at the closing quote of its value, so the next key is no path filter."""
         self.put(
             "firebase/package.json",
@@ -256,17 +263,17 @@ class DirectTests(RunnerCase):
         self.put("firebase/package.json", "{\n" + "\n".join(lines) + "\n}\n")
         self.each_line_fails("firebase/package.json", lines, first=2)
 
-    def test_a_reason_does_not_waive_it(self):
+    def test_a_reason_does_not_waive_it(self) -> None:
         lines = ["npx jest -u # justified: snapshots are regenerated on purpose", "jest src # justified: only this folder runs here"]
         self.put("scripts/test.sh", "\n".join(lines) + "\n")
         self.each_line_fails("scripts/test.sh", lines)
 
-    def test_staged_mode_reads_the_index(self):
+    def test_staged_mode_reads_the_index(self) -> None:
         self.repo.write("scripts/test.sh", "npx jest --passWithNoTests\n", raw=True)
         self.repo.git("add", "scripts/test.sh")
         self.assertFails(MARK + ": scripts/test.sh:1:", "--staged")
 
-    def test_allowed_options_and_neighbouring_lines_pass(self):
+    def test_allowed_options_and_neighbouring_lines_pass(self) -> None:
         lines = [f"npx {r} {o}".rstrip() for r, opts in ALLOWED.items() for o in opts]
         lines += [
             "jest --ci 2>&1 | tee out.log",
@@ -304,11 +311,11 @@ class NpmTailTests(RunnerCase):
     """An npm `--` tail is appended to the script it runs (task M1-65 resolves it). A tail that reaches jest or mocha is read with that
     runner's options; any other tail keeps the 2c union check, and its long runner options fail with no escape hatch."""
 
-    def setUp(self):
-        super().setUp()
+    def setUp(self) -> None:
+        super().setUp()  # type: ignore[no-untyped-call]  # justified: test_guards_sh is not typed yet
         self.put("tools/package.json", self.pkg([("test", "jest"), ("m", "npx mocha --recursive"), ("v", "vitest run"), ("lint", "eslint .")]))
 
-    def test_each_denied_option_fails_after_the_tail(self):
+    def test_each_denied_option_fails_after_the_tail(self) -> None:
         lines = [f"cd tools && npm test -- {o}" for o in DENIED["jest"]]
         lines += [f"npm run m -- {o}" for o in DENIED["mocha"]]
         lines += [
@@ -331,7 +338,7 @@ class NpmTailTests(RunnerCase):
         self.put("scripts/test.sh", "\n".join(lines) + "\n")
         self.each_line_fails("scripts/test.sh", lines)
 
-    def test_an_unresolved_tail_fails_on_long_runner_options_even_with_a_reason(self):
+    def test_an_unresolved_tail_fails_on_long_runner_options_even_with_a_reason(self) -> None:
         lines = [
             f"npm run v -- {o} # justified: three words here"
             for o in ["--update", "--passWithNoTests", "--testNamePattern=smoke", "--changed", "--exclude=gen"]
@@ -344,13 +351,13 @@ class NpmTailTests(RunnerCase):
         self.put("scripts/test.sh", "\n".join(lines) + "\n")
         self.each_line_fails("scripts/test.sh", lines)
 
-    def test_unresolved_short_runner_options_keep_the_2c_check(self):
+    def test_unresolved_short_runner_options_keep_the_2c_check(self) -> None:
         self.put("scripts/test.sh", "npm run v -- -u\n")
         self.assertFails(FLAG + ": scripts/test.sh:1:")
         self.put("scripts/test.sh", "npm run v -- -t smoke # justified: three words here\n")
         self.assertPasses()
 
-    def test_allowed_tails_pass(self):
+    def test_allowed_tails_pass(self) -> None:
         lines = [
             "cd tools && npm test -- --ci",
             "npm test -- -i",
@@ -503,10 +510,10 @@ class PlaywrightCypressTests(RunnerCase):
     directly, in a package.json script and after an npm `--` tail resolved to them (read with the runner's own letters and positional
     rule), with no escape hatch. The allowed options, their values and the non-test subcommands pass."""
 
-    def lines(self, prefix, opts):
+    def lines(self, prefix: str, opts: list[str]) -> list[str]:
         return [f"{prefix} {o}".rstrip() for o in opts]
 
-    def test_each_denied_option_fails_on_a_direct_call(self):
+    def test_each_denied_option_fails_on_a_direct_call(self) -> None:
         lines = self.lines("npx playwright test", PW_DENIED) + self.lines("npx cypress run", CY_DENIED)
         lines += [
             "CI=1 npx playwright test src",
@@ -520,7 +527,7 @@ class PlaywrightCypressTests(RunnerCase):
         self.put("scripts/test.sh", "\n".join(lines) + "\n")
         self.each_line_fails("scripts/test.sh", lines)
 
-    def test_each_denied_option_fails_in_a_package_json_script_and_a_workflow(self):
+    def test_each_denied_option_fails_in_a_package_json_script_and_a_workflow(self) -> None:
         opts = [("playwright test", o) for o in PW_DENIED if "'" not in o] + [("cypress run", o) for o in CY_DENIED if "'" not in o]
         entries = [(f"t{i}", f"{c} {o}") for i, (c, o) in enumerate(opts)]
         self.put("tools/package.json", self.pkg(entries))
@@ -535,12 +542,12 @@ class PlaywrightCypressTests(RunnerCase):
             with self.subTest(where=where):
                 self.assertIn(f"{MARK}: {where}", out)
 
-    def test_a_runner_inside_a_quoted_command_has_its_options_read(self):
+    def test_a_runner_inside_a_quoted_command_has_its_options_read(self) -> None:
         lines = ['bash -c "npx playwright test --last-failed"', "sh -c 'cypress run --spec a.cy.ts'"]
         self.put("scripts/test.sh", "\n".join(lines) + "\n")
         self.each_line_fails("scripts/test.sh", lines)
 
-    def test_allowed_options_and_other_subcommands_pass(self):
+    def test_allowed_options_and_other_subcommands_pass(self) -> None:
         lines = self.lines("npx playwright test", PW_ALLOWED) + self.lines("npx cypress run", CY_ALLOWED)
         lines += [
             "npx playwright install --with-deps chromium",
@@ -564,7 +571,7 @@ class PlaywrightCypressTests(RunnerCase):
         )
         self.assertPasses()
 
-    def test_a_resolved_tail_is_read_with_the_runner_own_rules(self):
+    def test_a_resolved_tail_is_read_with_the_runner_own_rules(self) -> None:
         self.put("tools/package.json", self.pkg([("e2e", "npx playwright test"), ("cy", "cypress run")]))
         lines = self.lines("npm run e2e --", PW_DENIED) + self.lines("npm run cy --", CY_DENIED)
         self.put("scripts/test.sh", "\n".join(lines) + "\n")
@@ -575,7 +582,7 @@ class PlaywrightCypressTests(RunnerCase):
         self.put("scripts/test.sh", "\n".join(ok) + "\n")
         self.assertPasses()
 
-    def test_an_unresolved_tail_fails_on_their_long_names_even_with_a_reason(self):
+    def test_an_unresolved_tail_fails_on_their_long_names_even_with_a_reason(self) -> None:
         lines = [
             f"yarn e2e -- {o} # justified: three words here"
             for o in ["--last-failed", "--update-snapshots", "--ignore-snapshots", "--grep-invert=x", "--no-deps", "--list", "--test-list=t.txt"]
@@ -588,7 +595,7 @@ class PlaywrightCypressSelfReviewTests(RunnerCase):
     """PR 358 self-review: a quoted value with blanks is one word, a mention of a runner is read only with its test subcommand, the
     `@playwright/test` package name is playwright, and a tail resolved to runners with two parsers is read as mri."""
 
-    def test_a_quoted_value_with_blanks_is_one_word(self):
+    def test_a_quoted_value_with_blanks_is_one_word(self) -> None:
         ok = [
             'npx playwright test --project="Mobile Chrome"',
             "npx playwright test --project 'Mobile Chrome'",
@@ -618,7 +625,7 @@ class PlaywrightCypressSelfReviewTests(RunnerCase):
         self.put("tools/package.json", self.pkg(entries))
         self.each_line_fails("tools/package.json", [v for _, v in entries], first=4)
 
-    def test_a_mention_is_read_only_with_the_test_subcommand(self):
+    def test_a_mention_is_read_only_with_the_test_subcommand(self) -> None:
         ok = [
             "npx eslint e2e/playwright -c .eslintrc.json",
             "ls cypress/fixtures -s",
@@ -629,12 +636,12 @@ class PlaywrightCypressSelfReviewTests(RunnerCase):
         self.put("scripts/test.sh", "\n".join(ok) + "\n")
         self.assertPasses()
 
-    def test_the_playwright_package_name_is_playwright(self):
+    def test_the_playwright_package_name_is_playwright(self) -> None:
         bad = ["npx @playwright/test test login", "npx @playwright/test@1.49.1 test -u", 'bash -c "npx @playwright/test test --list"']
         self.put("scripts/test.sh", "\n".join(bad) + "\n")
         self.each_line_fails("scripts/test.sh", bad)
 
-    def test_a_tail_resolved_to_two_parsers_is_read_as_mri(self):
+    def test_a_tail_resolved_to_two_parsers_is_read_as_mri(self) -> None:
         self.put("firebase/package.json", self.pkg([("test", "jest")]))
         self.put("tools/package.json", self.pkg([("test", "playwright test")]))
         bad = ["npm test -- -j2u", "npm test -- -u", "npm test -- --last-failed", "npm test -- src", "npm test -- -g smoke"]
@@ -659,7 +666,7 @@ class PlaywrightCypressReviewRound1Tests(RunnerCase):
         "npm exec -p cypress -- cypress run a.cy.ts",
     ]
 
-    def test_node_cli_js_and_npx_package_forms_fail(self):
+    def test_node_cli_js_and_npx_package_forms_fail(self) -> None:
         self.put("scripts/test.sh", "\n".join(self.BAD) + "\n")
         self.each_line_fails("scripts/test.sh", self.BAD)
         entries = [("t", "node node_modules/@playwright/test/cli.js test -u"), ("u", "npx -p @playwright/test playwright test login")]
@@ -667,7 +674,7 @@ class PlaywrightCypressReviewRound1Tests(RunnerCase):
         self.put("tools/package.json", self.pkg(entries))
         self.each_line_fails("tools/package.json", [v for _, v in entries], first=4)
 
-    def test_their_allowed_forms_pass(self):
+    def test_their_allowed_forms_pass(self) -> None:
         ok = [
             "node node_modules/playwright/cli.js install chromium",
             "npx -p @playwright/test playwright test --shard 1/2",
@@ -682,7 +689,7 @@ class PlaywrightCypressReviewRound2Tests(RunnerCase):
     """PR 358 R2-01: the -p/--package value is skipped only after a launcher that takes a package (npx, pnpx, bunx, dlx, npm exec and
     npm x); `time -p` and `command -p` take no value, so the runner after them is the command."""
 
-    def test_time_and_command_p_keep_the_runner_as_the_command(self):
+    def test_time_and_command_p_keep_the_runner_as_the_command(self) -> None:
         bad = [
             "time -p jest src",
             "command -p jest src",

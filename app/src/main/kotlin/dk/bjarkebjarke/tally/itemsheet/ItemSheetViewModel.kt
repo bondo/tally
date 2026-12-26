@@ -152,7 +152,10 @@ class ItemSheetViewModel(
 
     fun setHave(have: Boolean) = state.change(listItems) { copy(have = have) }
 
-    /** Adds the typed item (ITEM-01): an invalid draft writes nothing; Added clears the text, the sheet stays open. */
+    /**
+     * Adds the typed item (ITEM-01): an invalid draft writes nothing; Added empties the fields, the sheet stays open.
+     * What was typed or ticked while the add was on its way is kept, and a sheet opened since is left alone (M2-338).
+     */
     fun add() {
         val sheet = state.value
         val target = sheet.target as? ItemSheetTarget.Add ?: return
@@ -161,20 +164,11 @@ class ItemSheetViewModel(
             val added = items.add(target.listId, fields, sheet.have)
             when {
                 added is ItemAdd.Added -> {
-                    state.change(listItems) {
-                        copy(
-                            name = "",
-                            releaseYear = "",
-                            reReleaseYear = "",
-                            have = false,
-                            addedName = fields.name,
-                            addedCount = addedCount + 1,
-                        )
-                    }
+                    state.change(listItems, target) { emptied(sheet, fields.name) }
                 }
 
                 added == ItemAdd.ListFull -> {
-                    state.change(listItems) { copy(listFull = true, addedName = null) }
+                    state.change(listItems, target) { copy(listFull = true, addedName = null) }
                 }
             } // Failed, or a refusal the draft check rules out: the text stays
         }
@@ -188,8 +182,10 @@ class ItemSheetViewModel(
         write {
             // The item as the sheet opened it, never the open list's item now (M2-19.1).
             val saved = items.save(target.listId, target.opened, fields, sheet.have)
-            // Saved, Removed (told of on Items.denials) and Failed close; a refusal the draft check rules out does not
-            if (saved !is ItemSave.InvalidName && saved !is ItemSave.InvalidYears) close()
+            // Saved, Removed (told of on Items.denials) and Failed close; a refusal the draft check rules out does not,
+            // and neither closes a sheet opened since (M2-338)
+            val refused = saved is ItemSave.InvalidName || saved is ItemSave.InvalidYears
+            if (!refused && state.value.target === target) close()
         }
     }
 
@@ -234,10 +230,28 @@ private fun MutableStateFlow<ItemSheetUiState>.valid(
     }
 }
 
+/** [edit] of the open sheet; with [only], of that sheet alone, not of one opened since. */
 private fun MutableStateFlow<ItemSheetUiState>.change(
     listItems: List<ListItem>,
+    only: ItemSheetTarget? = null,
     edit: ItemSheetUiState.() -> ItemSheetUiState,
-) = update { if (it.target == null) it else withHint(it.edit(), listItems) }
+) = update {
+    val wanted = it.target != null && (only == null || it.target === only)
+    if (wanted) withHint(it.edit(), listItems) else it
+}
+
+/** This sheet after [sent]'s item was added as [name]: each field still holding what was sent is emptied. */
+private fun ItemSheetUiState.emptied(
+    sent: ItemSheetUiState,
+    name: String,
+) = copy(
+    name = this.name.takeIf { ListValidation.normalizedItemName(it) != name }.orEmpty(),
+    releaseYear = releaseYear.takeIf { it != sent.releaseYear }.orEmpty(),
+    reReleaseYear = reReleaseYear.takeIf { it != sent.reReleaseYear }.orEmpty(),
+    have = have && !sent.have,
+    addedName = name,
+    addedCount = addedCount + 1,
+)
 
 /** [sheet] with the quiet "Already in this list" hint (OQ-11) for its name; the edited item is left out. */
 private fun withHint(

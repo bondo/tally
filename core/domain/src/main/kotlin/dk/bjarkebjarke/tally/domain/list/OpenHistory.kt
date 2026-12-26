@@ -25,18 +25,20 @@ import java.time.Instant
 class OpenHistory(
     val me: String,
 ) {
-    private val entries = mutableListOf<HistoryEntry>()
+    internal val entries = mutableListOf<HistoryEntry>()
     private val dropped = mutableSetOf<String>()
-    private val denied = mutableSetOf<String>()
+    internal val denied = mutableSetOf<String>()
     private val items = HashMap<String, Noted>()
-    private val allSettled = MutableStateFlow(true)
     private val steps = MutableStateFlow(StepsOffered())
 
     /** Whether Undo and Redo have a step to take: their buttons are on. */
     val offered: StateFlow<StepsOffered> = steps.asStateFlow()
 
+    /** What the next tap waits for: the writes not [settled], and the [denied] ones being checked. */
+    val waits = StepWaits(this)
+
     /** Whether every write noted is [settled]. */
-    val quiet: StateFlow<Boolean> = allSettled.asStateFlow()
+    val quiet: StateFlow<Boolean> get() = waits.quiet
 
     /**
      * Notes [change] of [itemId], its values as stored (a trimmed name), before it is sent; [item]: the phone's copy it
@@ -56,7 +58,7 @@ class OpenHistory(
         val noted = items.getOrPut(itemId) { Noted(Shown.of(item)) }
         noted.unsettled += entry
         noted.refused = null
-        allSettled.value = false
+        waits.noted(entry.id)
         steps.value = stacks().offered
         return entry.id
     }
@@ -73,7 +75,7 @@ class OpenHistory(
         noted.shown = noted.shown.after(entry.change)
         if (noted.unsettled.isEmpty()) noted.held?.let { noted.compare(it) }
         // Last: who waits for quiet may be resumed in place, and plans at once.
-        allSettled.value = items.values.all { it.unsettled.isEmpty() }
+        waits.settled(id)
     }
 
     /**
@@ -126,9 +128,10 @@ class OpenHistory(
         items.forEach { (id, noted) -> noted.look(now[id]) }
     }
 
-    /** What Undo and Redo do next, without the steps [plan] dropped. */
+    /** What Undo and Redo do next, without the steps [plan] dropped and the entries [without]. */
     @Synchronized
-    fun stacks(): HistoryStacks = History.stacks(entries.filter { it.id !in denied }, dropped)
+    fun stacks(without: Set<String> = denied): HistoryStacks =
+        History.stacks(entries.filter { it.id !in without }, dropped)
 
     /**
      * My last removal of [itemId], which the Undo of its snackbar takes back whatever others did since (ITEM-03.1), so

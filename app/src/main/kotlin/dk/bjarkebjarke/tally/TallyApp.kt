@@ -304,6 +304,7 @@ private fun HomeEntry(
         actions = actions,
         onOpenList = onOpenList,
         onHousehold = onHousehold,
+        onOpenArchive = {}, // the Archived screen is M2-199.3.2's
         avatarInitial = avatarInitial,
         onAccount = onAccount,
         notice = homeNotice,
@@ -325,6 +326,7 @@ private fun NoticeOverHome(
         actions = ListsActions({}, {}, {}, {}, {}),
         onOpenList = {},
         onHousehold = {},
+        onOpenArchive = {},
         avatarInitial = avatarInitial,
         onAccount = if (hasAccount) ({}) else null,
     )

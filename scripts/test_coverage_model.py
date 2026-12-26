@@ -110,6 +110,11 @@ class MilestoneTest(Base):
 
 
 class ClassTest(Base):
+    # trace: M2-303.1.2
+    def test_a_row_moved_to_tasks_done_still_counts(self):
+        moved = {"docs/tasks-done/M2.toml": row("M2-1", risk_class="B"), COMPONENT: tag("M2-1")}
+        self.assertEqual(self.fx(tasks(), moved).model()["classes"]["B"]["covered"], 1)
+
     def cls(self, rows, files, c="A"):
         return self.fx(tasks(*rows), files).model()["classes"][c]
 

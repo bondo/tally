@@ -12,6 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_site as b  # noqa: E402  # justified: must follow the sys.path insert above
+import trace_check  # noqa: E402  # justified: must follow the sys.path insert above
 
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = ROOT / "scripts" / "build_site.py"
@@ -517,7 +518,7 @@ class InviteAndDeletionPages(unittest.TestCase):
 
     def test_the_no_assetlinks_test_names_the_row_that_replaces_it(self):
         # R1-01: the absence test must be replaced by the row that adds the file; the row id keeps that from being lost.
-        tasks = (ROOT / "docs" / "tasks.toml").read_text(encoding="utf-8")
+        tasks = trace_check.task_text(ROOT)
         self.assertIn('id = "MO-02"', tasks)
         self.assertRegex(tasks, r'(?s)id = "MO-02"(?:(?!\[\[task\]\]).)*depends_on = \[[^\]]*"MO-O13"')
 
