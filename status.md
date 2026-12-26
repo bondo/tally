@@ -847,7 +847,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-224.4 | Tooling&#58; run_parallel.py acts on a cancel at once, also when the signal lands just before it start… | in progress | M2-224.1 | implementer | [#1637](https://github.com/bondo/tally/issues/1637) |
 | M2-304 | Lists rows&#58; no dot left at the end of a wrapped line at 200 % font (#769) | done | none | implementer | [#1598](https://github.com/bondo/tally/issues/1598) |
 | M2-315 | A join or create whose answer was lost says that it worked | done | none | implementer |  |
-| M2-315.1 | A second phone cannot bring a deleted account back | ready | M2-315 | implementer |  |
+| M2-315.1 | A second phone cannot bring a deleted account back | in progress | M2-315 | implementer | [#1638](https://github.com/bondo/tally/issues/1638) |
 | M2-305 | Tooling&#58; startup_measure.py taps Sign in only when the button has stopped moving | done | none | implementer |  |
 | M2-285 | Tooling review 1&#58; fewer tokens, more reliability (docs) | done | none | process |  |
 | M2-295 | Tooling&#58; spawn_msg.py prints the three messages the orchestrator still writes by hand | done | none | implementer |  |
@@ -1055,7 +1055,7 @@ flowchart LR
     n33["M2-294.9 ruff format, PR 9 of 9 (issue 40) (ready)"]:::ready
     n34["M2-294.10 Check ruff format on the whole tree i… (blocked)"]:::blocked
     n35["M2-224.4 Tooling: run_parallel.py acts on a canc… (in progress)"]:::progress
-    n36["M2-315.1 A second phone cannot bring a deleted a… (ready)"]:::ready
+    n36["M2-315.1 A second phone cannot bring a deleted a… (in progress)"]:::progress
     n37["M2-306.1 Fix the cause of the flaky AddItemShee… (ready)"]:::ready
     n38["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
     n39["M2-127.2 Dependency bump left out of M2-127: C… (ready)"]:::ready
@@ -1757,8 +1757,6 @@ Apart, in no slice: 474 done rows without a class, 14 docs-only rows.
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
-- **PR to merge** [#1617](https://github.com/bondo/tally/issues/1617): M2-314&#58; Sign-in says why the code step ended after a restart, and forms read out their real error
-- **PR to merge** [#1626](https://github.com/bondo/tally/issues/1626): M2-325&#58; the owner's updates keep the household's invite count whole (rules)
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
