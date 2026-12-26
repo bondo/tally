@@ -70,9 +70,10 @@ class NewListItemsEmulatorTest {
     private var holding = false
 
     @Volatile private var readBacks = 0 // of items
+    internal var checkSeconds = 3L // as in the app; set before [items] is used
     internal val items by lazy {
         val readBack: ReadBack = { db, list, item -> on.session.serverView(db, list, item).also { readBacks++ } }
-        val seams = CommitSeams(readBack, gate = { late.task.takeIf { holding } })
+        val seams = CommitSeams(readBack, { late.task.takeIf { holding } }, checkSeconds)
         FirestoreItems(on.session, on.auth, { YEAR }, FirestoreFormerMembers(on.session, on.auth), seams) {
             kinds.trySend(it)
         }
