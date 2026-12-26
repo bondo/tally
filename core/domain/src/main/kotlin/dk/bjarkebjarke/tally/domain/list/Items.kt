@@ -228,11 +228,13 @@ object UndoAdder {
     /**
      * The adder a [DeniedWrite.Rejected] create is resent with (M2.md L5): [createdBy] when it is [caller], whom the
      * rules always take, else null, so an Undo naming someone who left the household is created again without one.
+     * One not sent yet ([sends] 0, M2-379) keeps it.
      */
     fun resent(
         createdBy: String?,
         caller: String,
-    ): String? = createdBy?.takeIf { it == caller }
+        sends: Int = 1,
+    ): String? = if (sends == 0) TODO() else createdBy?.takeIf { it == caller }
 }
 
 /**

@@ -152,6 +152,21 @@ enum class AfterDenial {
     Show,
 }
 
+/** What a tap on the Undo of a removal's snackbar does first ([CountedWrites.undo], M2-379). */
+enum class UndoStart {
+    /** It creates the item again. */
+    Send,
+
+    /**
+     * It reads the server before it sends anything, as after a denial of its create ([CountedWrites.after] with no send
+     * yet): the item is created when it is not there, and nothing is written when it is.
+     */
+    Check,
+
+    /** It writes nothing. */
+    Nothing,
+}
+
 /**
  * This client's changes of each item, numbered in the order it made them (M2-20.2): the later change of a denied one,
  * which [CountedWrites.classify] takes, is the last change of its item noted after it. Kept for the instance's life:
@@ -188,6 +203,13 @@ class ChangeRecord {
         itemId: String,
         number: Long,
     ): ItemChange? = last[listId to itemId]?.takeIf { it.first > number }?.second
+
+    /** Whether this client removed [itemId] on [listId] and did not create it again since. */
+    @Synchronized
+    fun removed(
+        listId: String,
+        itemId: String,
+    ): Boolean = TODO("$listId $itemId")
 
     /** This client's changes of [itemId] on [listId] noted after the change numbered [number]. */
     @Synchronized
@@ -262,6 +284,19 @@ object CountedWrites {
             Rejected if (stepped || late is ItemChange.SetHave || late is ItemChange.Delete) -> AfterDenial.Show
             Rejected -> if (editable && sends == 1) AfterDenial.Resend else AfterDenial.Show
         }
+
+    /**
+     * What the Undo of a removal does first (M2-379): it creates the item again, unless that removal was taken back
+     * already ([undone]) or the phone's copy has the item: then this phone or another put it [back], and nothing is
+     * written. But when this client [removed] it last, the server refused that, also as the item was gone already, as
+     * when the removal landed and its answer was lost. The copy has the item again till the listener has caught up, so
+     * only the server can tell.
+     */
+    fun undo(
+        back: Boolean,
+        undone: Boolean,
+        removed: Boolean,
+    ): UndoStart = TODO("$back $undone $removed")
 
     /** The add item UI says the list is full instead of adding (L8). */
     fun isFull(itemCount: Int): Boolean = itemCount >= MAX_ITEMS
