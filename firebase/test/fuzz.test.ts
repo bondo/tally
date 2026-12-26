@@ -162,7 +162,7 @@ test.each<[string, string, number, string]>([
 // trace: M2-270.3
 test("the random cases draw each order beside them", () => {
     const drawn = new Set(fc.sample(cases, { seed: 1, numRuns: 500 }).map((c) => c.order));
-    expect([...drawn].sort((a, b) => Number(a) - Number(b))).toEqual([...Array(16).keys()]);
+    expect([...drawn].sort((a, b) => a - b)).toEqual([...Array(16).keys()]);
 });
 
 // The lists the generator stores beside a case: as they were, back in today's order (K7) or in My order.
