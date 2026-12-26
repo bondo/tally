@@ -1145,6 +1145,29 @@ class LowRisk(unittest.TestCase):
                 self.assertEqual(self.rows(head, base=base)[0], want)
         self.assertEqual(fact(lr(lr_world([entry("docs/tasks.toml", "+x")])), "2", "task rows")[0], "FAIL", "unreadable at the base or head")
 
+    # trace: M2-303.1.2
+    def test_a_row_in_tasks_done_is_read(self):
+        both = {**ROWS, "M1-6": ("implementer", "done", [])}
+        name = "docs/tasks-done/M1.toml"
+
+        def moved(row, status="added", ref=HEAD):
+            files = [entry("docs/tasks.toml", "+x"), {**entry(name, "+x"), "status": status}]
+            api = tasks_at(both if status == "added" else ROWS, ROWS)
+            api[f"repos/{REPO}/contents/{name}?ref={ref}"] = tasks_at(row, {})[f"repos/{REPO}/contents/docs/tasks.toml?ref={BASE}"]
+            if status != "added":
+                api[f"repos/{REPO}/contents/{name}?ref={BASE}"] = tasks_at({"M1-6": both["M1-6"]}, {})[f"repos/{REPO}/contents/docs/tasks.toml?ref={BASE}"]
+            return fact(lr(lr_world(files, **api)), "2", "task rows")
+
+        self.assertEqual(moved({"M1-6": both["M1-6"]})[0], "PASS", "a move edits no row")
+        self.assertEqual(moved({"M1-6": ("implementer", "done", ["M1-5"])})[0], "FAIL", "a row edited while it moves")
+        self.assertEqual(moved({"M1-6": ("implementer", "todo", [])}, status="modified")[0], "FAIL", "a moved row set back to todo")
+        renamed = {**entry("handoff/x.md", "+x"), "status": "renamed", "previous_filename": name}
+        api = tasks_at(ROWS, ROWS)
+        api[f"repos/{REPO}/contents/{name}?ref={BASE}"] = tasks_at({"M1-6": both["M1-6"]}, {})[f"repos/{REPO}/contents/docs/tasks.toml?ref={BASE}"]
+        status, why = fact(lr(lr_world([renamed], **api)), "2", "task rows")
+        self.assertEqual(status, "FAIL", "a moved file renamed away is read, not passed as unchanged")
+        self.assertIn("M1-6", why, "its old rows are read, so the removed row is named")
+
     def test_big_pr_label_and_its_record_let_the_size_pass(self):
         big = [{"filename": "a.kt", "additions": 600, "deletions": 0}]
         record = [{"id": 6, "author_association": "OWNER", "body": "big-pr: #7, one concern (sync engine), cannot be split"}]

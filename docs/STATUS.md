@@ -17,7 +17,7 @@ renders it and pushes it to the `status` branch (task M0.5-27). The README embed
    ("Outside questions: N"), never with a title, and never feed task states. The workflow's own
    `publish` check run is ignored when judging CI, and an unknown merge state is retried once and then never shown as
    ready to merge.
-2. `scripts/status_visual.py render` turns that JSON plus `docs/tasks.toml` into `status.svg`, a tiny `status.json`, the detail page `status.md`, the graph `status-graph.svg` and the coverage donuts `status-tests.svg`.
+2. `scripts/status_visual.py render` turns that JSON plus `docs/tasks.toml` and `docs/tasks-done/<milestone>.toml` into `status.svg`, a tiny `status.json`, the detail page `status.md`, the graph `status-graph.svg` and the coverage donuts `status-tests.svg`.
    It is offline and deterministic. Every title is stripped of control characters, clipped and XML-escaped.
 3. `scripts/status_publish.py` pushes the files to the `status` branch with a plain push (creates the orphan branch
    if missing, never force-pushes). It makes no commit when the SVG is unchanged apart from the "updated" stamp and the page, the graph and the donuts are unchanged, so the
