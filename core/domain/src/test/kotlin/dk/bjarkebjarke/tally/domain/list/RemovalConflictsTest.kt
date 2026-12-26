@@ -98,6 +98,21 @@ class RemovalConflictsTest :
             world.values("Bread").have shouldBe false
         }
 
+        test("H5: a late Redo of a removal is my newest change again, with both its steps") {
+            val world = World(MILK, "Bread")
+            world.by(ANNA, MILK, rename(MILK, OAT))
+            world.by(ANNA, MILK, SetHave(true))
+            val mine = world.offline(REMOVAL)
+            world.tap()
+            val oat = world.values(MILK)
+            world.by(ME, "Bread", SetHave(true))
+            world.by(ME, MILK, Remove(oat, mine = false)) { it.copy(redoes = mine, half = ConflictHalf.Other) }
+            world.offline(Add(SEEN), undoes = mine)
+            repeat(2) { world.tap() }
+            world.values(MILK) shouldBe oat
+            world.values("Bread").have shouldBe true
+        }
+
         test("H5: her name and both years are one step after an early Undo, and Redo walks back over it") {
             val world = World()
             world.by(ANNA, MILK, Edit(ItemFields(MILK), ItemFields(OAT, 1979, 2003)))
