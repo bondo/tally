@@ -293,9 +293,9 @@ object CountedWrites {
     /**
      * What the Undo of a removal does first (M2-379): it creates the item again, unless that removal was taken back
      * already ([undone]) or the phone's copy has the item: then this phone or another put it [back], and nothing is
-     * written. But when this client [removed] it last, the server refused that, also as the item was gone already, as
-     * when the removal landed and its answer was lost. The copy has the item again till the listener has caught up, so
-     * only the server can tell, also whether the list is [full].
+     * written. But when this client [removed] it last, the copy may have it only as the server refused that removal,
+     * and till the listener has caught up. The item can be gone from the server all the same, as when the removal
+     * landed and its answer was lost, so only the server can tell, also whether the list is [full].
      */
     fun undo(
         back: Boolean,

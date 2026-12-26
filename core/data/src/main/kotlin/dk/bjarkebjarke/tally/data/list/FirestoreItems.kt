@@ -76,7 +76,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  * and its Undo go through one instance. An editable open list's first state read from the server runs the lazy
  * anonymise of former members beside the screen ([FirestoreFormerMembers], M2-25.2). Every item write goes through
  * [ItemCommits], which classifies a denied one and resends, drops or tells of it ([denials], M2-20.2, M2-20.2.1); an
- * Undo that finds its item in the copy after a refused removal goes by the server ([CountedWrites.undo], M2-379); a
+ * Undo that finds the item this phone removed in the copy goes by the server ([CountedWrites.undo], M2-379); a
  * Save of an item no longer there is told of there too (M2-128.3). Each write is noted for Undo and Redo ([steps],
  * M3-04.4).
  */
@@ -446,13 +446,13 @@ class FirestoreItems internal constructor(
     ): ItemUndo {
         val uid = auth.currentUser?.uid
         val list = if (uid != null && deleted.id.isNotBlank()) session.cachedList(listId) else null
-        val back = session.cachedItem(listId, deleted.id) != null // another phone's Undo, a 2nd tap
+        val back = list != null && session.cachedItem(listId, deleted.id) != null // another phone's Undo, a 2nd tap
         val batch = checkNotNull(CountedWrites.batch(ItemChange.Create(deleted.id, deleted.have), null))
         val stamp = "$listId/${deleted.id}" in estimated // the server's time, as the unsent add's was to be
         val created = if (uid != null && list != null) undone(deleted, uid, list, stamp) else null
         val removal = session.histories.of(uid, listId)?.removal(deleted.id) // null: not noted, or refused
-        val removed = commits.record.removed(listId, deleted.id)
         val full = list != null && CountedWrites.isFull(list.itemCount)
+        val removed = commits.record.removed(listId, deleted.id)
         val start = CountedWrites.undo(back, undone = removal?.last?.undoes != null, removed, full)
         return when {
             uid == null || list == null || created == null -> {
@@ -464,7 +464,6 @@ class FirestoreItems internal constructor(
             }
 
             start == UndoStart.Nothing -> {
-                if (removed) commits.record.note(listId, batch.change) // a refused delete is then not sent again
                 ItemUndo.Queued
             }
 

@@ -57,7 +57,7 @@ internal class CommitSeams(
 /**
  * What goes with a write: [was], as [Wanted.was], and its note [id] in the [history] of its open list, if any, which is
  * told when the write failed, also when it is then sent again, and of that (M3-04.2). [step]: the Undo or Redo that it
- * is, if its denial is to be told of as such: when it deletes the item (M3-26). [unsure]: it is the Undo of a refused
+ * is, if its denial is to be told of as such: when it deletes the item (M3-26). [unsure]: it is the Undo of a
  * removal while the phone's copy has the item, maybe only as its listener has not heard that the removal landed
  * (M2-379).
  */
@@ -137,7 +137,8 @@ internal class ItemCommits(
      * counter update (M2.md L2): the add, a Save's edit and flip, a tick, a delete and an Undo. Queued, not awaited;
      * throws IllegalStateException on the instance a sign-out terminated. An Undo that is [Noted.unsure] is followed
      * as if its first send was denied, sent 0 times (M2-379): the server is read, also later when there is no
-     * connection, and the item is created when it is not there; a tick or edit denied till then is held.
+     * connection, and the item is created when it is not there; a tick or edit denied till then is held. When the app
+     * ends before, the next start tells of it; on a terminated instance it is dropped, and nothing is thrown.
      */
     fun commit(
         listId: String,

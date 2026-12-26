@@ -79,14 +79,15 @@ class UndoLandedRemovalEmulatorTest {
     fun anUndoWithNoConnectionBringsTheItemBackOnceThereIsOne() =
         refused {
             db.disableNetwork().await()
+            assertEquals(ItemUndo.Queued, undo())
             val failed = check
             check = TaskCompletionSource()
-            failed.setException(FirebaseFirestoreException("lost", FirebaseFirestoreException.Code.UNAVAILABLE))
-            assertEquals(ItemUndo.Queued, undo())
+            failed.setException(FirebaseFirestoreException("lost", FirebaseFirestoreException.Code.UNAVAILABLE)) // both
             assertFalse(stored().exists())
             check.setResult(Unit)
             db.enableNetwork().await()
             isBack()
+            followed(DeniedWrite.Rejected, DeniedWrite.Superseded)
         }
 
     @Test
