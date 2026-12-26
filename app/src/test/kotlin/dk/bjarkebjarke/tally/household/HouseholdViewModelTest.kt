@@ -16,14 +16,18 @@ import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeCurrentMembership
 import dk.bjarkebjarke.tally.testing.FakeHouseholdDetails
 import dk.bjarkebjarke.tally.testing.FakeHouseholds
+import dk.bjarkebjarke.tally.testing.FakeSessionState
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -43,7 +47,9 @@ class HouseholdViewModelTest {
     private val connectivity = FakeConnectivity()
     private val joins = JoinProgress()
     private val viewModel by lazy {
-        HouseholdViewModel(membership, households, details, connectivity, joins, PhoneState(SavedStateHandle()) { now })
+        val phone = PhoneState(SavedStateHandle(), FakeSessionState(true)) { now }
+        HouseholdViewModel(membership, households, details, connectivity, joins, phone)
+            .also { screen.launch { it.uiState.collect {} } } // as the screen does
     }
     private val state get() = viewModel.uiState.value
 
@@ -52,8 +58,13 @@ class HouseholdViewModelTest {
     @Before
     fun mainDispatcher() = Dispatchers.setMain(dispatcher)
 
+    private val screen = CoroutineScope(dispatcher)
+
     @After
-    fun resetDispatcher() = Dispatchers.resetMain()
+    fun resetDispatcher() {
+        screen.cancel()
+        Dispatchers.resetMain()
+    }
 
     private fun inHousehold() {
         membership.user = CurrentUser("sam", "h1")
