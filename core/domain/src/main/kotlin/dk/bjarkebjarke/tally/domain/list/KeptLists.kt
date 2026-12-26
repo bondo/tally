@@ -73,6 +73,9 @@ class KeptLists {
                 }
         }
 
+        /** Whether [id]'s last add here is open no more: it was on the server by then, though it may still wait. */
+        fun added(id: String) = (entries[id]?.created ?: 0L).let { it > 0 && it !in open }
+
         /** Whether [copy], read from the server, is all there is to show, with nothing open nor [waiting]. */
         fun isCopied(waiting: (String) -> Boolean): Boolean {
             val adds = open.values.any { it is ItemChange.Create } || entries.keys.any(waiting)
@@ -99,7 +102,9 @@ class KeptLists {
         list.refused = list.refused || refused
         list.list = (copy.state as? OpenList.Open)?.list ?: list.list
         list.copy = copy
-        val waits = { id: String -> refused || waiting(id) || if (again) id !in list.away else !copy.synced }
+        val waits = { id: String ->
+            (!list.added(id) && (refused || waiting(id))) || if (again) id !in list.away else !copy.synced
+        }
         val stays = { id: String -> list.refused && id !in list.removed && waits(id) }
         list.away = (list.entries.keys - copy.items.map { it.id }.toSet()).filterNot(stays).toSet()
         list.show()
