@@ -38,7 +38,8 @@ import java.util.UUID
  * M2-58 (owner decision 7576375018 item 1, F12): Account's Export lists (M2.md L17, OQ-38) on the emulator with two
  * users in one household. The system file picker's answer is stubbed with Espresso-Intents: a file Uri the test owns.
  * The JSON file has format tally-export, version 1, the user's own list and the list B shared, with their items; the
- * CSV has one row per item. Neither holds a uid or an email. A cancelled picker writes nothing and says nothing;
+ * CSV has one row per item and one per empty list. Neither holds a uid or an email. A cancelled picker writes nothing
+ * and says nothing;
  * offline the row says it needs a connection and no picker opens.
  */
 @HiltAndroidTest

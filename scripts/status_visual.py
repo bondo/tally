@@ -127,11 +127,12 @@ def _checked_input(data: object) -> tuple[list[dict[str, Any]], list[dict[str, A
     return prs, issues, outside
 
 
-def build_model(tasks_text: str, data: object, now: str) -> dict[str, Any]:
+def build_model(tasks_text: str, data: object, now: str, tasks_file: str | None = None) -> dict[str, Any]:
+    """tasks_file: where tasks_text is from, so that the finished rows in the tasks-done/ folder beside it are rows too."""
     now_dt = _ts(now, "now")
     prs, issues, outside = _checked_input(data)
     try:
-        graph = tasks.parse(tasks_text, burn_down=False)
+        graph = tasks.parse(tasks_text, burn_down=False, done=tasks.read_done(tasks_file, None) if tasks_file else None)
     except tasks.TaskFileError as e:
         raise StatusError("docs/tasks.toml: " + "; ".join(e.errors[:3])) from None
     review_pr: dict[str, int] = {}
@@ -465,7 +466,7 @@ def main(argv: list[str] | None = None) -> int:
         repo = args.repo
         if repo is None and re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", os.environ.get("GITHUB_REPOSITORY", "")):
             repo = os.environ["GITHUB_REPOSITORY"]
-        model = build_model(_read(args.tasks), data, now)
+        model = build_model(_read(args.tasks), data, now, args.tasks)
         import coverage_model  # noqa: PLC0415  # justified: coverage_model imports trace_check, which needs the sys.path insert at the top
         import status_donuts  # noqa: PLC0415  # justified: status_donuts imports this module, so it can only be loaded here
         import status_graph  # noqa: PLC0415  # justified: status_graph imports this module, so it can only be loaded here
