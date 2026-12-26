@@ -152,8 +152,9 @@ class FirestoreItems internal constructor(
                     val state = openState(doc, snap)
                     val read = (state as? OpenList.Open)?.list.takeUnless { doc.metadata.isFromCache }
                     household.value = read?.readThrough(uid)
+                    val server = asOnServer(doc, snap) // also of a read-only list, for what is kept of it
                     // nothing is written to a list that is read-only for this version (LIST-01.8, M2-377)
-                    val writable = state is OpenList.Open && state.list.editable && asOnServer(doc, snap)
+                    val writable = server && state is OpenList.Open && state.list.editable
                     if (writable && anonymised.compareAndSet(false, true)) {
                         // it catches every Firestore failure; anything else is a bug and fails the screen's flow
                         launch { formerMembers.anonymise(state.list, serverItems(snap)) }
