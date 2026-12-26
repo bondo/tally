@@ -234,17 +234,11 @@ def new_library(changed: Sequence[File], read: exempt_kinds.Read, search: exempt
         raise exempt_kinds.Unproven(f"{used[0]} already mentions a stub's name")
 
 
-def task_rows(api: Api, repo: str, base: str, sha: str) -> tuple[list[str], list[str]]:
-    """(new ids, problems): docs/tasks.toml at the merge base and the head, read as merge_ready.tasks_problems reads them; an existing row may only
+def task_rows(api: Api, repo: str, base: str, sha: str, files: Sequence[File]) -> tuple[list[str], list[str]]:
+    """(new ids, problems): the task rows at the merge base and the head, read as merge_ready.tasks_problems reads them; an existing row may only
     change its pr line and flip an agent task from todo to done (R1-02 of #894)."""
     try:
-        a, b = (
-            {
-                t["id"]: t
-                for t in tomllib.loads(base64.b64decode(api.get(f"repos/{repo}/contents/docs/tasks.toml?ref={ref}")["content"]).decode()).get("task", [])
-            }
-            for ref in (base, sha)
-        )
+        a, b = ({t["id"]: t for t in tomllib.loads(text).get("task", [])} for text in merge_ready.task_texts(api, repo, base, sha, files))  # type: ignore[no-untyped-call]  # justified: merge_ready is not typed yet
     except (merge_ready.ApiError, KeyError, ValueError, TypeError) as e:
         return [], [f"docs/tasks.toml unreadable at the merge base or the head ({type(e).__name__})"]
 
@@ -296,10 +290,11 @@ def low_risk_facts(
             "; ".join(why) if goldens and why else f"{len(goldens)} goldens, label and note {notes[0]}" if goldens else "no golden changed",
         )
     )
-    if not any(f["filename"] == "docs/tasks.toml" for f in files):
+    names = [n for f in files for n in (f["filename"], f.get("previous_filename")) if n]
+    if not any(n == merge_ready.TASKS_TOML or n.startswith(merge_ready.TASKS_DONE) for n in names):
         return out + [("2", "task rows", "PASS", "docs/tasks.toml unchanged")]
     try:
-        new, edits = task_rows(api, repo, api.get(f"repos/{repo}/compare/{pr['base']['ref']}...{sha}")["merge_base_commit"]["sha"], sha)
+        new, edits = task_rows(api, repo, api.get(f"repos/{repo}/compare/{pr['base']['ref']}...{sha}")["merge_base_commit"]["sha"], sha, files)
     except (merge_ready.ApiError, KeyError, TypeError) as e:
         new, edits = [], [f"the merge base is unreadable ({type(e).__name__})"]
     rounds = [c.get("body") or "" for c in comments if c.get("author_association") == "OWNER" and '"reviewed_range"' in (c.get("body") or "")]
