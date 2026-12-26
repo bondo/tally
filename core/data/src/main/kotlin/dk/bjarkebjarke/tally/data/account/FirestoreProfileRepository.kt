@@ -69,6 +69,8 @@ class FirestoreProfileRepository(
         fields?.let { started { doc.set(it.toFirestore(), SetOptions.merge()) } }
     }
 
+    override suspend fun saveNameIfNone(name: String) = Unit
+
     /**
      * One transaction over [ProfileRepository.rename]'s two docs, read in it (a join of the same user, on another
      * phone, that commits between the read and the write makes it run again, M1-39.5, #604): the users doc, and the own

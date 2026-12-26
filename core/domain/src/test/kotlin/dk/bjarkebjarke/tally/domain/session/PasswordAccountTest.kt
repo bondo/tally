@@ -67,6 +67,7 @@ private suspend fun <R> answers(
 // trace: M1-15 AUTH-05.3 AUTH-05.4 AUTH-05.6 AUTH-05.7 AUTH-06.5 AUTH-07.2 AUTH-07.4 AUTH-08.1 AUTH-10.1
 // trace: M1-15 AUTH-10.2 AUTH-11.1 AUTH-11.2
 // trace: M2-49.3.3 AUTH-04.4 AUTH-09.3
+// trace: M2-368 AUTH-05.6 AUTH-05.8 AUTH-06.8 AUTH-10.1
 
 /** M1-15 (AUTH-05..08, AUTH-10) with a fake Firebase: no answer tells whether an email has an account. */
 class PasswordAccountTest :
@@ -81,8 +82,91 @@ class PasswordAccountTest :
             PasswordAnswer.entries.filter { it != PasswordAnswer.Done }.forEach { answer ->
                 val firebase = firebase(answer)
                 firebase.account().createAccount(EMAIL, PASSWORD) { firebase.steps += "saveName" }
-                withClue(answer) { firebase.steps shouldBe listOf("createUser") }
+                val tried = if (answer == PasswordAnswer.EmailInUse) listOf("signIn") else emptyList()
+                withClue(answer) { firebase.steps shouldBe listOf("createUser") + tried }
             }
+        }
+
+        test("AUTH-05.8: the password of the account the email has signs in; anything else answers as before") {
+            data class Row(
+                val signIn: PasswordAnswer,
+                val verified: Boolean,
+                val result: SignUpResult,
+                val steps: List<String>,
+                val counted: Boolean,
+            )
+            val tried = listOf("createUser", "signIn")
+            val named = tried + "saveName true"
+            val sent = tried + listOf("useAppLanguage", "sendEmailVerification", "saveName true")
+            val rows =
+                PasswordAnswer.entries.flatMap { answer ->
+                    listOf(true, false).map { verified ->
+                        when (answer) {
+                            PasswordAnswer.Done -> {
+                                if (verified) {
+                                    Row(answer, true, SignUpResult.SignedIn, named, counted = false)
+                                } else {
+                                    Row(answer, false, SignUpResult.CheckYourEmail, sent, counted = true)
+                                }
+                            }
+
+                            PasswordAnswer.SecondFactorRequired -> {
+                                Row(answer, verified, SignUpResult.SecondFactorNeeded, tried, counted = false)
+                            }
+
+                            // No answer: not counted, so a cut connection tells nothing (AUTH-10).
+                            PasswordAnswer.NoConnection, PasswordAnswer.Failed -> {
+                                Row(answer, verified, SignUpResult.CheckYourEmail, tried, counted = false)
+                            }
+
+                            else -> {
+                                Row(answer, verified, SignUpResult.CheckYourEmail, tried, counted = true)
+                            }
+                        }
+                    }
+                }
+            rows.forEach { row ->
+                val firebase = FakePasswordAuthentication(createUserAnswer = PasswordAnswer.EmailInUse)
+                firebase.signInAnswer = row.signIn
+                firebase.signedInEmailVerified = row.verified
+                val account = firebase.account()
+                withClue(row) {
+                    account.createAccount(EMAIL, PASSWORD) { firebase.steps += "saveName $it" } shouldBe row.result
+                    firebase.steps shouldBe row.steps
+                    firebase.emails shouldBe listOf(EMAIL, EMAIL)
+                    firebase.passwords shouldBe listOf(PASSWORD, PASSWORD)
+                    account.sendVerificationAgain() shouldBe
+                        if (row.counted) VerificationResult.TryAgainLater else VerificationResult.Sent
+                }
+            }
+        }
+
+        test("AUTH-06.8: an email that could not be sent for lack of a connection or a failure is not counted") {
+            listOf(PasswordAnswer.Done, PasswordAnswer.EmailInUse).forEach { created ->
+                PasswordAnswer.entries.forEach { sent ->
+                    val firebase = FakePasswordAuthentication(createUserAnswer = created, verificationAnswer = sent)
+                    val account = firebase.account()
+                    account.createAccount(EMAIL, PASSWORD) {} shouldBe SignUpResult.CheckYourEmail
+                    firebase.verificationAnswer = PasswordAnswer.Done
+                    val uncounted = sent == PasswordAnswer.NoConnection || sent == PasswordAnswer.Failed
+                    withClue("$created, $sent") {
+                        account.sendVerificationAgain() shouldBe
+                            if (uncounted) VerificationResult.Sent else VerificationResult.TryAgainLater
+                    }
+                }
+            }
+        }
+
+        test("AUTH-05.8: the sign-up's email is sent whatever the limits say, and counts for them") {
+            var now = 0L
+            val firebase = FakePasswordAuthentication(createUserAnswer = PasswordAnswer.EmailInUse)
+            val account = firebase.account { now }
+            repeat(PasswordAccount.MAX_EMAILS_PER_WINDOW + 1) {
+                account.createAccount(EMAIL, PASSWORD) {} shouldBe SignUpResult.CheckYourEmail
+            }
+            firebase.steps.count { it == "sendEmailVerification" } shouldBe PasswordAccount.MAX_EMAILS_PER_WINDOW + 1
+            now = COOLDOWN
+            account.sendVerificationAgain() shouldBe VerificationResult.TryAgainLater
         }
 
         test("create account: Firebase's other answers") {
@@ -310,6 +394,7 @@ class PasswordAccountTest :
                     ).map { (created, sent) ->
                         var now = 0L
                         val firebase = FakePasswordAuthentication(createUserAnswer = created, verificationAnswer = sent)
+                        firebase.signInAnswer = PasswordAnswer.Refused
                         val account = firebase.account { now }
                         account.createAccount(EMAIL, PASSWORD) {}
                         val asked = mutableListOf(0L) // the sign-up's email counts, sent or not
@@ -333,9 +418,10 @@ class PasswordAccountTest :
 
         test("R1-01: Send again is Try again later a minute after an email and after five in an hour, then sent") {
             var now = 0L
-            val firebase = FakePasswordAuthentication(verificationAnswer = PasswordAnswer.Failed)
+            val firebase = FakePasswordAuthentication()
             val account = firebase.account { now }
-            account.createAccount(EMAIL, PASSWORD) {} // counts though its send failed (AUTH-10)
+            account.createAccount(EMAIL, PASSWORD) {} // the sign-up's email counts
+            firebase.verificationAnswer = PasswordAnswer.Failed
             now = COOLDOWN - 1
             account.sendVerificationAgain() shouldBe VerificationResult.TryAgainLater
             firebase.steps.count { it == "sendEmailVerification" } shouldBe 1

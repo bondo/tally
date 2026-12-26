@@ -33,7 +33,7 @@ class PasswordAccount(
     suspend fun createAccount(
         email: String,
         password: String,
-        saveName: suspend () -> Unit,
+        saveName: suspend (onlyIfNone: Boolean) -> Unit,
     ): SignUpResult =
         when {
             Validation.email(email) != null -> SignUpResult.InvalidEmail
@@ -131,10 +131,10 @@ class PasswordAccount(
 
     private suspend fun created(
         answer: PasswordAnswer,
-        saveName: suspend () -> Unit,
+        saveName: suspend (onlyIfNone: Boolean) -> Unit,
     ): SignUpResult {
         if (answer == PasswordAnswer.Done) {
-            saveName()
+            saveName(false)
             // Whatever this answers, the user checks their email: the verify screen has "Send again" (AUTH-06).
             inAppLanguage { authentication.sendEmailVerification() }
         }
@@ -258,7 +258,16 @@ private fun verified(answer: PasswordAnswer): VerificationResult =
  * account and for an email that has one (AUTH-10). [InvalidEmail] and [PasswordTooShort] (under 12 characters, OQ-26)
  * are field errors. [Failed]: anything else; the user can try again.
  */
-enum class SignUpResult { CheckYourEmail, InvalidEmail, PasswordTooShort, TooManyAttempts, NeedsConnection, Failed }
+enum class SignUpResult {
+    CheckYourEmail,
+    SignedIn,
+    SecondFactorNeeded,
+    InvalidEmail,
+    PasswordTooShort,
+    TooManyAttempts,
+    NeedsConnection,
+    Failed,
+}
 
 /**
  * How a password sign-in ended (AUTH-07). [SignedIn]: the start gates open the lists, or the verify screen while the

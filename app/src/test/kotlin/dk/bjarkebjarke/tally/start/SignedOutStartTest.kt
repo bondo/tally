@@ -582,6 +582,18 @@ class SignedOutStartTest {
         compose.onNodeWithTag(CREATE_ACCOUNT_BUTTON_TAG).assertIsEnabled()
     }
 
+    // trace: M2-368 AUTH-05.8
+
+    /** Create account with the password of an account with two-step verification goes on to the code step. */
+    @Test
+    fun createAccountWithTheOwnAccountsPasswordShowsTheCodeScreen() {
+        fakePasswords.createUserAnswer = PasswordAnswer.EmailInUse
+        fakePasswords.signInAnswer = PasswordAnswer.SecondFactorRequired
+        createAccount()
+        val title = compose.activity.getString(R.string.second_factor_title)
+        compose.waitUntil(START_TIMEOUT_MS) { compose.onAllNodesWithText(title).fetchSemanticsNodes().isNotEmpty() }
+    }
+
     private inline fun <reified T : ViewModel> model(): T = ViewModelProvider(compose.activity)[T::class.java]
 
     private fun openEmailScreen() {

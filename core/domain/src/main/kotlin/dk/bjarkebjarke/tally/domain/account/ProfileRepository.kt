@@ -18,6 +18,12 @@ interface ProfileRepository {
     suspend fun saveName(name: String)
 
     /**
+     * [saveName] for an account that already existed (AUTH-05.8): only when the server says that no name is saved.
+     * Without an answer nothing is saved, and the name step asks. It never throws.
+     */
+    suspend fun saveNameIfNone(name: String)
+
+    /**
      * Edit your name (AUTH-12, P9, M1-39.3): [name], validated and trimmed by the screen, in one batch as
      * `users/{uid}.name` and, while the caller is a member of a household, their member doc's `displayName`, so the
      * copy changes together with the name. It needs a connection (SYNC-03): a screen runs it through

@@ -110,6 +110,9 @@ class CreateAccountViewModel
             }
         }
 
+        /** The code step has been shown for [CreateAccountUiState.secondFactorNeeded]; it is spent once. */
+        fun secondFactorShown() = Unit
+
         /**
          * The "check your email" screen is over: the flag is spent. Also called when Sign out leaves it, and then the
          * form is emptied and the button freed, whatever sign-up still runs.
@@ -154,6 +157,7 @@ private fun CreateAccountUiState.finished(
     val done = copy(busy = false)
     return when (result) {
         SignUpResult.CheckYourEmail -> checkYourEmailState(submittedEmail)
+        SignUpResult.SignedIn, SignUpResult.SecondFactorNeeded -> done
         SignUpResult.InvalidEmail -> done.copy(emailInvalid = true)
         SignUpResult.PasswordTooShort -> done.copy(passwordTooShort = true)
         SignUpResult.TooManyAttempts -> done.copy(error = CreateAccountError.TooManyAttempts)
@@ -181,6 +185,8 @@ data class CreateAccountUiState(
     val checkYourEmail: Boolean = false,
     /** The address the "check your email" screen names; memory only, as the flag (R3-01). */
     val checkedEmail: String = "",
+    /** The email's account has two-step verification and the password was right: the code step follows (AUTH-05.8). */
+    val secondFactorNeeded: Boolean = false,
 )
 
 /** The one error under the form that no field owns. */
