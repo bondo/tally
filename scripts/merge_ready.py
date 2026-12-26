@@ -30,7 +30,7 @@ Refuses (exit 1, one reason per line, nothing merged) unless ALL hold:
   * every changed file (a rename's old name too) is inside the kind's allowed paths (general: only the allowlist, see owner_only; owner-batch: any).
     For dependabot, a workflow may only
     re-pin the same actions (nothing added or removed) and gradle-wrapper.properties only a services.gradle.org version;
-  * for general and tasks-sync, a docs/tasks.toml change touches only the `status` and `pr` lines of agent tasks, a status only from todo to done
+  * for general and tasks-sync, a change of docs/tasks.toml or docs/tasks-done/ touches only agent tasks' `status` (todo to done) and `pr` lines
     (tasks_problems; an owner task's flip is an owner-batch PR, ORCHESTRATION 4.4);
   * for working-draft-docs and general, a new draft, and a file that carried `not owner-approved` at the base, still opens with the status paragraph
     `Status: working draft ...; not owner-approved (see issue #N).` at the head (structural, not a phrase count; R4-02). A diff with no patch, or an

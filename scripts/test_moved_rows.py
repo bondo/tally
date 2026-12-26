@@ -31,9 +31,15 @@ READERS = {
 ROW_END = re.compile(r"(?m)^(?=\[\[|# slot \d$)")
 
 
+def field(block: str, name: str) -> str:
+    found = re.search(rf'(?m)^{name} = "(.+)"$', block)
+    assert found, (name, block[:200])
+    return found[1]
+
+
 def family(block: str) -> str:
     """The id of the row's family: M1-184.1.2 and M1-184 are of M1-184."""
-    tid = re.search(r'(?m)^id = "(.+)"$', block)[1]
+    tid = field(block, "id")
     dot = tid.find(".", tid.index("-"))
     return tid if dot < 0 else tid[:dot]
 
@@ -47,7 +53,7 @@ def move(text: str) -> tuple[str, dict[str, str]]:
     keep = []
     for b in blocks:
         if b.startswith("[[task]]") and family(b) not in open_:
-            milestone = re.search(r'(?m)^milestone = "(.+)"$', b)[1]
+            milestone = field(b, "milestone")
             moved[milestone] = moved.get(milestone, "") + b.rstrip("\n") + "\n\n"
         else:
             keep.append(b)
@@ -66,19 +72,20 @@ class MovedRows(unittest.TestCase):
             else:
                 (cls.root / entry.name).symlink_to(entry)
         text = (ROOT / "docs" / "tasks.toml").read_text(encoding="utf-8")
-        live, cls.moved = move(text)
+        live, moved = move(text)
         (cls.root / "docs" / "tasks.toml").write_text(live, encoding="utf-8")
         (cls.root / "docs" / "tasks-done").mkdir(exist_ok=True)
-        for milestone, rows in cls.moved.items():
+        for milestone, rows in moved.items():
             with (cls.root / "docs" / "tasks-done" / f"{milestone}.toml").open("a", encoding="utf-8") as f:
-                f.write(rows)
+                f.write("\n" + rows)
 
     def run_in_copy(self, *args):
         r = subprocess.run([sys.executable, "-I", *args], cwd=self.root, capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stdout[-2000:] + r.stderr[-4000:])
 
     def test_the_copy_has_moved_rows_and_validates(self):
-        self.assertGreater(sum(len(tomllib.loads(t)["task"]) for t in self.moved.values()), 100)
+        done = (self.root / "docs" / "tasks-done").glob("*.toml")
+        self.assertGreater(sum(len(tomllib.loads(p.read_text(encoding="utf-8"))["task"]) for p in done), 100)
         self.run_in_copy("scripts/tasks.py", "validate", "--file", "docs/tasks.toml")
 
     def test_the_tests_of_real_rows_pass(self):

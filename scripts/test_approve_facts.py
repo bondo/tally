@@ -1161,6 +1161,8 @@ class LowRisk(unittest.TestCase):
         self.assertEqual(moved({"M1-6": both["M1-6"]})[0], "PASS", "a move edits no row")
         self.assertEqual(moved({"M1-6": ("implementer", "done", ["M1-5"])})[0], "FAIL", "a row edited while it moves")
         self.assertEqual(moved({"M1-6": ("implementer", "todo", [])}, status="modified")[0], "FAIL", "a moved row set back to todo")
+        renamed = {**entry("handoff/x.md", "+x"), "status": "renamed", "previous_filename": name}
+        self.assertEqual(fact(lr(lr_world([renamed])), "2", "task rows")[0], "FAIL", "a moved file renamed away is read, not passed as unchanged")
 
     def test_big_pr_label_and_its_record_let_the_size_pass(self):
         big = [{"filename": "a.kt", "additions": 600, "deletions": 0}]

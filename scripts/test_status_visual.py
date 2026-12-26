@@ -679,7 +679,16 @@ class Cli(unittest.TestCase):
     def test_render_counts_the_rows_in_tasks_done(self):
         with tempfile.TemporaryDirectory() as d:
             (Path(d) / "tasks-done").mkdir()
-            moved = '[[task]]\nid = "A-09"\ntitle = "Moved thing"\nmilestone = "A"\nstatus = "done"\nassignee = "implementer"\nrisk = "normal"\ndepends_on = []\n'
+            row = (
+                'id = "A-09"',
+                'title = "Moved thing"',
+                'milestone = "A"',
+                'status = "done"',
+                'assignee = "implementer"',
+                'risk = "normal"',
+                "depends_on = []",
+            )
+            moved = "\n".join(("[[task]]", *row, ""))
             (Path(d) / "tasks-done" / "A.toml").write_text(moved, encoding="utf-8")
             r = self.render(Path(d))
             self.assertEqual(r.returncode, 0, r.stderr)

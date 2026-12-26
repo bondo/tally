@@ -290,7 +290,8 @@ def low_risk_facts(
             "; ".join(why) if goldens and why else f"{len(goldens)} goldens, label and note {notes[0]}" if goldens else "no golden changed",
         )
     )
-    if not any(f["filename"] == merge_ready.TASKS_TOML or f["filename"].startswith(merge_ready.TASKS_DONE) for f in files):
+    names = [n for f in files for n in (f["filename"], f.get("previous_filename")) if n]
+    if not any(n == merge_ready.TASKS_TOML or n.startswith(merge_ready.TASKS_DONE) for n in names):
         return out + [("2", "task rows", "PASS", "docs/tasks.toml unchanged")]
     try:
         new, edits = task_rows(api, repo, api.get(f"repos/{repo}/compare/{pr['base']['ref']}...{sha}")["merge_base_commit"]["sha"], sha, files)
