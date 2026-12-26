@@ -37,9 +37,6 @@ object FirebaseEmulator {
     private const val SUBCOLLECTIONS_UNREADABLE_RULES =
         "rules_version = '2'; service cloud.firestore { match /databases/{db}/documents " +
             "{ match /{top}/{id} { allow read, write: if true; } } }"
-    private const val ORDER_UNREADABLE_RULES =
-        "rules_version = '2'; service cloud.firestore { match /databases/{db}/documents { match /{top}/{id} " +
-            "{ allow read, write: if true; match /items/{i} { allow read, write: if true; } } } }"
     private const val WRITES_DENIED_RULES =
         "rules_version = '2'; service cloud.firestore { match /databases/{db}/documents " +
             "{ match /{doc=**} { allow read: if true; allow write: if false; } } }"
@@ -148,9 +145,6 @@ object FirebaseEmulator {
 
     /** Replaces the rules with ones under which top-level docs (users, lists) are open and nothing below them is. */
     fun loadSubcollectionsUnreadableRules() = EmulatorRest.putRules(SUBCOLLECTIONS_UNREADABLE_RULES)
-
-    /** Rules that let anyone read lists and their items, but no list's order document (M2-270.7). */
-    fun loadOrderUnreadableRules() = EmulatorRest.putRules(ORDER_UNREADABLE_RULES)
 
     /** Replaces the rules with ones under which everything is read and nothing written. */
     fun loadWritesDeniedRules() = EmulatorRest.putRules(WRITES_DENIED_RULES)

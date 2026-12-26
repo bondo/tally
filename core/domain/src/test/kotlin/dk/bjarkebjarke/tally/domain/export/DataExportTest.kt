@@ -1,7 +1,6 @@
 package dk.bjarkebjarke.tally.domain.export
 
 import dk.bjarkebjarke.tally.domain.connectivity.ConnectionResult
-import dk.bjarkebjarke.tally.domain.list.HandOrder
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.TallyList
@@ -9,11 +8,7 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
 import io.kotest.property.Arb
-import io.kotest.property.arbitrary.element
 import io.kotest.property.arbitrary.enum
-import io.kotest.property.arbitrary.int
-import io.kotest.property.arbitrary.map
-import io.kotest.property.arbitrary.shuffle
 import io.kotest.property.checkAll
 import java.time.Instant
 
@@ -34,15 +29,6 @@ private class Source(
         return answer
     }
 }
-
-/** The item [id], which ends in the seconds it was added after [at]. */
-private fun numbered(id: String) =
-    item.copy(id = id, name = id, createdAt = at.plusSeconds(id.substringAfter('-').toLong()))
-
-private suspend fun content(
-    export: DataExport,
-    format: ExportFormat,
-) = ((export.prepare(format) as ConnectionResult.Done).value as ExportOutcome.Ready).file.content
 
 class DataExportTest :
     FunSpec({
@@ -85,52 +71,11 @@ class DataExportTest :
                     plain.copy(items = listOf(plain.items[2], plain.items[1], plain.items[0])),
                     films.copy(items = listOf(films.items[2], films.items[1], films.items[0])),
                 )
-            content(export, ExportFormat.Json) shouldBe Export.toJson(at, ordered)
-            content(export, ExportFormat.Csv) shouldBe Export.toCsv(ordered)
-        }
 
-        // trace: M2-270.7 ITEM-08.13
-        test("a list in My order is written in it, in both formats, and one beside it in today's order") {
-            val (a, b, c) = listOf("a", "b", "c").map { item.copy(id = "id-$it", name = it) }
-            val late = item.copy(id = "id-late", name = "aa")
-            val order = HandOrder(listOf(b.id, a.id, c.id), mapOf(c.id to "1"))
-            // late is in neither, so its createdAt puts it last; the phone's guess at the time of a does not move it.
-            val hand = ExportedList(list, listOf(a, late, b, c), order, unconfirmed = setOf(a.id))
-            val byName = ExportedList(list.copy(id = "lid-2", name = "Discs"), listOf(c, a, late, b))
-            val export = DataExport({ true }, Source(ExportRead.Lists(listOf(hand, byName)))) { at }
-            val ordered = listOf(hand.copy(items = listOf(c, b, a, late)), byName.copy(items = listOf(a, late, b, c)))
-
-            content(export, ExportFormat.Json) shouldBe Export.toJson(at, ordered)
-            content(export, ExportFormat.Csv) shouldBe Export.toCsv(ordered)
-        }
-
-        // trace: M2-270.7 ITEM-08.13
-        test("an add the server has not confirmed is last, though this phone's clock is behind") {
-            val old = item.copy(id = "id-old", name = "old")
-            val added = item.copy(id = "id-new", name = "new", createdAt = at.minusSeconds(60))
-            val read = ExportedList(list, listOf(added, old), HandOrder(emptyList(), emptyMap()), setOf(added.id))
-            val export = DataExport({ true }, Source(ExportRead.Lists(listOf(read)))) { at }
-
-            content(export, ExportFormat.Csv) shouldBe Export.toCsv(listOf(read.copy(items = listOf(old, added))))
-        }
-
-        // trace: M2-270.7 ITEM-08.13
-        test("the file holds the items of a list in My order as the list shows them, whatever is in its order") {
-            val ids = List(8) { "id-$it" }
-            val place = Arb.element("1", "V", "Vz", "z", "0", "", "no place")
-            checkAll(Arb.shuffle(ids), Arb.shuffle(ids), Arb.int(0..8), Arb.map(Arb.element(ids), place)) {
-                answered,
-                started,
-                inStart,
-                placed,
-                ->
-                val items = answered.map(::numbered)
-                val order = HandOrder(started.take(inStart), placed)
-                val export =
-                    DataExport({ true }, Source(ExportRead.Lists(listOf(ExportedList(list, items, order))))) { at }
-
-                content(export, ExportFormat.Csv) shouldBe Export.toCsv(listOf(ExportedList(list, order.sort(items))))
-            }
+            suspend fun content(format: ExportFormat) =
+                ((export.prepare(format) as ConnectionResult.Done).value as ExportOutcome.Ready).file.content
+            content(ExportFormat.Json) shouldBe Export.toJson(at, ordered)
+            content(ExportFormat.Csv) shouldBe Export.toCsv(ordered)
         }
 
         test("a failed read is a failure, not an empty file") {

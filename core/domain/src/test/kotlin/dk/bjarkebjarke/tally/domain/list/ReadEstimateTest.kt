@@ -147,14 +147,6 @@ class ReadEstimateTest :
                 ReadEstimate.openList(2, false) + ReadEstimate.openList(5, true)
         }
 
-        // trace: M2-270.7
-        test("the export reads the order document of a list in My order, with its rules' reads") {
-            ReadEstimate.export(listOf(ReadEstimate.ExportList(2, shared = false, hand = true))) shouldBe
-                ReadEstimate.openList(2, false) + 2
-            ReadEstimate.export(listOf(ReadEstimate.ExportList(2, shared = true, hand = true))) shouldBe
-                ReadEstimate.openList(2, true) + 4
-        }
-
         test("the PLAN 3.3 day: 10 users, 10 opens of a 300 item list and 10 overview opens, about 31k") {
             val day = ReadEstimate.day(users = 10, listOpens = 10, items = 300, overviewOpens = 10, lists = 3)
             day shouldBe 10 * (10 * ReadEstimate.openList(300, false) + 10 * ReadEstimate.overviewOpen(3, 0, false))

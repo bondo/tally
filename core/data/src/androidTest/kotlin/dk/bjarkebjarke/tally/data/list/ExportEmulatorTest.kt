@@ -7,7 +7,6 @@ import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest
 import dk.bjarkebjarke.tally.data.household.inviteCode
 import dk.bjarkebjarke.tally.data.shape.ListPayloads
-import dk.bjarkebjarke.tally.data.shape.OrderPayloads
 import dk.bjarkebjarke.tally.data.shape.toFirestore
 import dk.bjarkebjarke.tally.domain.connectivity.ConnectionResult
 import dk.bjarkebjarke.tally.domain.export.DataExport
@@ -222,64 +221,6 @@ class ExportEmulatorTest {
                 rows.filter { it.startsWith("Films,") },
             )
         }
-
-    /** A new plain list [name] with an item of each of [names], on the server: its id and the items', in that order. */
-    private suspend fun plainList(
-        name: String,
-        vararg names: String,
-    ): Pair<String, List<String>> {
-        val db = on.session.firestore()
-        val id = (lists.create(ListKind.PLAIN, name) as ListCreation.Created).id
-        val added = names.map { (items.add(id, ItemFields(it)) as ItemAdd.Added).id }
-        db.waitForPendingWrites().await()
-        return id to added
-    }
-
-    // trace: M2-270.7 ITEM-08.13
-    @Test
-    fun aListInMyOrderIsWrittenInItAndAFailedReadOfTheOrderFailsTheExport() =
-        on.emulatorTest {
-            on.signIn("Ann")
-            val db = on.session.firestore()
-            val (byName, _) = plainList("By name", "b", "a")
-            val (hand, added) = plainList("By hand", "a", "b", "c")
-            startOrder(db, hand, added)
-            db.document(orderPath(hand)).update(OrderPayloads.move(mapOf(added[2] to "1")).toFirestore()).await()
-            check(items.add(hand, ItemFields("aa")) is ItemAdd.Added) // last, as it is not in the start
-            db.waitForPendingWrites().await()
-            on.signIn("Ann") // nothing in the copy
-            val export = DataExport({ true }, FirestoreExportSource(on.session, membership)) { Instant.EPOCH }
-
-            val done = export.prepare(ExportFormat.Csv) as ConnectionResult.Done
-            val rows =
-                (done.value as ExportOutcome.Ready)
-                    .file.content
-                    .trimEnd()
-                    .split("\r\n")
-
-            assertEquals(
-                listOf("c", "a", "b", "aa").map { "By hand,plain,$it,false,," },
-                rows.filter { it.startsWith("By hand,") },
-            )
-            assertEquals(listOf("a", "b").map { "By name,plain,$it,false,," }, rows.filter { byNameRow(it) })
-
-            FirebaseEmulator.loadOrderUnreadableRules()
-            assertEquals(ConnectionResult.Done(ExportOutcome.Failed), export.prepare(ExportFormat.Csv))
-            on.session
-                .firestore()
-                .document("lists/$hand")
-                .delete()
-                .await()
-            // The other list is in today's order, so its order document is not asked for.
-            assertEquals(
-                listOf(byName),
-                (FirestoreExportSource(on.session, membership).read() as ExportRead.Lists).ids(),
-            )
-        }
-
-    private fun byNameRow(row: String) = row.startsWith("By name,")
-
-    private fun ExportRead.Lists.ids() = lists.map { it.list.id }
 
     // trace: M2-142
     @Test
