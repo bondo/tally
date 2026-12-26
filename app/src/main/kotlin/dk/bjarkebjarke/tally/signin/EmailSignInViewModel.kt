@@ -86,9 +86,9 @@ class EmailSignInViewModel
 
         fun emailChanged(email: String) = state.update { it.copy(email = email, error = null) }
 
-        /** Not yet carried (M2-367.1). */
+        /** The email typed on reset password; an empty one, or the one already here, changes nothing. */
         fun carried(email: String) {
-            if (email.isNotBlank()) return
+            if (email.isNotBlank() && email != state.value.email) emailChanged(email)
         }
 
         fun passwordChanged(password: String) = state.update { it.copy(password = password, error = null) }

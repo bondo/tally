@@ -18,7 +18,8 @@ import javax.inject.Inject
  * The reset password screen's state (AUTH-08, AUTH-10): [sendLink] runs [PasswordAccount.resetPassword] and leaves
  * either the same "if an account exists" message, whether or not the email has an account, or one error. Editing the
  * email clears both, so the user can ask again.
- * The typed email and a sent link's message survive process death in the saved state, until a sign-in (#866).
+ * The typed email and a sent link's message survive process death in the saved state, until a sign-in (#866). A sign-in
+ * empties the form, and what is carried in after it is not saved and goes with [screenLeft] or the session.
  */
 @HiltViewModel
 class ResetPasswordViewModel
@@ -34,17 +35,34 @@ class ResetPasswordViewModel
             )
         val uiState: StateFlow<ResetPasswordUiState> = state.asStateFlow()
 
+        /** While signed in nothing is saved: it must not come back after a sign-out. */
+        private var signedIn = false
+
         init {
             // A sent link is kept too: the user leaves to open the mail, and comes back to the same message.
             viewModelScope.launch {
                 state.collect {
-                    if (it.email.isEmpty()) savedState.remove<String>(EMAIL_KEY) else savedState[EMAIL_KEY] = it.email
-                    if (it.sent) savedState[SENT_KEY] = true else savedState.remove<Boolean>(SENT_KEY)
+                    if (it.email.isEmpty() || signedIn) {
+                        savedState.remove<String>(EMAIL_KEY)
+                    } else {
+                        savedState[EMAIL_KEY] = it.email
+                    }
+                    if (it.sent && !signedIn) savedState[SENT_KEY] = true else savedState.remove<Boolean>(SENT_KEY)
                 }
             }
             viewModelScope.launch {
-                session.signedIn().collect { signedIn -> if (signedIn) state.update { ResetPasswordUiState() } }
+                session.signedIn().collect { now ->
+                    val changed = signedIn != now
+                    signedIn = now
+                    // Both ways: the email is carried here from a form that stays until sign-in is left (M2-367).
+                    if (changed) screenLeft()
+                }
             }
+        }
+
+        /** The app left sign-in, or the session began or ended: the next visit finds an empty form. */
+        fun screenLeft() {
+            state.value = ResetPasswordUiState()
         }
 
         /** The screen was opened (ADR 0005): an old error goes; the typed email and a sent link's message stay. */
@@ -52,9 +70,9 @@ class ResetPasswordViewModel
 
         fun emailChanged(email: String) = state.update { it.copy(email = email, sent = false, error = null) }
 
-        /** Not yet carried (M2-367.1). */
+        /** The email typed on the sign-in screen; an empty one, or the one already here, changes nothing. */
         fun carried(email: String) {
-            if (email.isNotBlank()) return
+            if (email.isNotBlank() && email != state.value.email) emailChanged(email)
         }
 
         fun sendLink() {

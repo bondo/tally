@@ -23,8 +23,9 @@ import androidx.navigation3.ui.NavDisplay
  * (AUTH-05, AUTH-10, R3-01), [verifyEmail] is the only entry, so it covers all of them. After a password or a Google
  * account that was right for an account with two-step verification, [secondFactor] (AUTH-09.3) is pushed over the
  * screen that asked, until its back or the sign-in ends. When nothing waits for the code any more, [secondFactorEnded]
- * is told whether the email screen is open, and the flow returns to it, else to sign-in. The screens are slots, so the
- * flow holds no view model.
+ * is told whether the email screen is open, and the flow returns to it, else to sign-in. [carryEmail] is called as
+ * reset password opens (true) and closes (false), so the typed email goes along. The screens are slots, so the flow
+ * holds no view model.
  */
 @Composable
 fun SignInFlow(
@@ -42,6 +43,7 @@ fun SignInFlow(
     spendSecondFactor: () -> Unit = {},
     secondFactorEnded: (askedByEmail: Boolean) -> Unit = {},
     secondFactor: @Composable (onBack: () -> Unit, onStartAgain: () -> Unit) -> Unit = { _, _ -> },
+    carryEmail: (toReset: Boolean) -> Unit = {},
 ) {
     val backStack = rememberSaveable(saver = SignInBackStackSaver) { mutableStateListOf(SignInKey.SignIn) }
     // Screens opened over the email screen, whose entry keeps its saved state: a new number is an opening (OnOpened).
@@ -62,7 +64,11 @@ fun SignInFlow(
     NavDisplay(
         // One entry, so Back is not the flow's while the check-your-email screen shows.
         backStack = if (checkYourEmail) listOf(SignInKey.CheckYourEmail) else backStack,
-        onBack = { backStack.close(backStack.last()) },
+        onBack = {
+            val top = backStack.last()
+            if (top == SignInKey.ResetPassword) carryEmail(false)
+            backStack.close(top)
+        },
         // The screens swap at once: one that animated away would keep its buttons and its own back handler meanwhile.
         transitionSpec = { swapAtOnce },
         popTransitionSpec = { swapAtOnce },
@@ -80,7 +86,10 @@ fun SignInFlow(
                                 emailSignIn(
                                     { backStack.close(key) },
                                     { backStack.open(key, SignInKey.CreateAccount) },
-                                    { backStack.open(key, SignInKey.ResetPassword) },
+                                    {
+                                        carryEmail(true)
+                                        backStack.open(key, SignInKey.ResetPassword)
+                                    },
                                 )
                             }
                         }
@@ -90,7 +99,10 @@ fun SignInFlow(
                         }
 
                         SignInKey.ResetPassword -> {
-                            resetPassword { backStack.close(key) }
+                            resetPassword {
+                                carryEmail(false)
+                                backStack.close(key)
+                            }
                         }
 
                         SignInKey.SecondFactor -> {
