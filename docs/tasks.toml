@@ -7069,8 +7069,8 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M2-381"]
-notes = "WAITS for the owner's yes to the text: do not start before it. From M2-381: a hanging connect holds the clear of the local data for up to about 61 s and Account shows only a Sign out row that is off. Draft, shown once a sign-out has run for 5 s: en \"Still signing out. This can take about a minute.\", da \"Du bliver stadig logget ud. Det kan tage cirka et minut.\" AUTH-03 has no line for this text: it needs one in docs/product/stories.md. The other way to shorten the wait, signing out of Firebase before the copy is deleted, reopens OQ-13 (M1-14) and risks AUTH-03.5: the owner's choice. Also check, read from the code and not tested: if the activity is destroyed and made again meanwhile (not on rotation), the new Account has Sign out on, and a tap then asks about changes that may not be sent. AUTH-03.1"
+depends_on = ["M2-381", "M2-O7"]
+notes = "From M2-381: a hanging connect holds the clear of the local data for up to about 61 s and Account shows only a Sign out row that is off. Draft, shown once a sign-out has run for 5 s: en \"Still signing out. This can take about a minute.\", da \"Du bliver stadig logget ud. Det kan tage cirka et minut.\" AUTH-03 has no line for this text: it needs one in docs/product/stories.md. The other way to shorten the wait, signing out of Firebase before the copy is deleted, reopens OQ-13 (M1-14) and risks AUTH-03.5: the owner's choice. Also check, read from the code and not tested: if the activity is destroyed and made again meanwhile (not on rotation), the new Account has Sign out on, and a tap then asks about changes that may not be sent. AUTH-03.1"
 
 [[task]]
 id = "M2-321"
@@ -9922,6 +9922,16 @@ depends_on = []
 notes = "H-03, H-05 and H-06 of the code review in #1207 (comment 8075672231). The screen for one's own household's link, the invites read again when the owner changes, and a line while an account deletion runs"
 
 # slot 7
+
+[[task]]
+id = "M2-O7"
+title = "Approve the text that says signing out is still going on (M2-381.1)"
+milestone = "M2"
+status = "todo"
+assignee = "owner"
+risk = "normal"
+depends_on = ["M2-381"]
+notes = "Shown on Account once a sign-out has run for 5 s. en \"Still signing out. This can take about a minute.\", da \"Du bliver stadig logget ud. Det kan tage cirka et minut.\" Approve the texts, change them, or say that no text is wanted (then drop M2-381.1). The other way to shorten the wait, signing out of Firebase before the copy is deleted, reopens OQ-13 (M1-14) and risks AUTH-03.5"
 
 [[task]]
 id = "M2-347"
