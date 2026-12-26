@@ -175,6 +175,11 @@ class PartlyShownConflictsTest :
                 "Oat",
                 "Oat/1980",
             ),
+            Case(
+                "H5: offline both my phones change it and undo that: Redo all brings my newest each time",
+                "Anna Milk>Oat/1979; 1 Milk>Rye; 1 Milk>Mine/1980; 1 Mine/1980>Milk U4; 1 Rye>Milk U3",
+                "Rye/1979, Rye, Oat, Milk",
+            ),
         ).forEach { case ->
             test(case.name) {
                 val world = World().play(case.history)
