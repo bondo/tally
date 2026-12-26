@@ -151,30 +151,65 @@ class StepWaitsTest :
             }
         }
 
-        test("random orders of answers: quiet when every write is settled, and each check lasts till it is done") {
-            checkAll(300, Arb.long()) { seed ->
+        test("two taps at once: the second is of the step below the first one's, also when that is refused for good") {
+            val newer = change(bread, SetHave(false), null, null)
+            refused(removal)
+            val taps = List(2) { StepTap(history, redo = false) }
+            taps.first().next?.id shouldBe newer
+            change(bread, SetHave(true), newer, null)
+            taps.last().known shouldBe false
+            checked(removal, false)
+            taps.last().lost shouldBe "Milk"
+        }
+
+        test("of two refused changes the newest tells what a tap is of, also while the other is checked") {
+            refused(tick)
+            refused(removal)
+            val tap = StepTap(history, redo = false)
+            checked(removal, false)
+            (tap.known to tap.lost) shouldBe (true to "Milk")
+            val next = StepTap(history, redo = false)
+            next.known shouldBe false
+            checked(tick, true)
+            next.next?.id shouldBe tick
+        }
+
+        test("random changes, answers and taps: no tap takes a step older than one it saw that was refused since") {
+            var (taken, lost) = 0 to 0
+            checkAll(500, Arb.long()) { seed ->
                 val rnd = Random(seed)
                 val random = OpenHistory(ME)
-                val made = mutableListOf<String>()
-                val unsettled = mutableSetOf<String>()
-                val checking = mutableSetOf<String>()
-                repeat(30) {
-                    val any = made.randomOrNull(rnd)
-                    val op = if (any == null) 0 else rnd.nextInt(6)
-                    if (op == 0) {
-                        val id = random.note("${rnd.nextInt(3)}", null, SetHave(true))
-                        made += id
-                        unsettled += id
-                    }
+                val (unsettled, checking) = List(2) { mutableSetOf<String>() }
+                val taps = mutableListOf<Pair<StepTap, List<HistoryStep>>>()
+                repeat(40) { _ ->
+                    val any = random.entries.randomOrNull(rnd)?.id
+                    val op = if (any == null) 0 else rnd.nextInt(8)
+                    val redo = rnd.nextInt(3) == 0
+                    val (tap, saw) = taps.randomOrNull(rnd) ?: (null to emptyList())
+                    val step = tap?.takeIf { it.known && it.lost == null }?.next
+                    if (op == 0) unsettled += random.note("${rnd.nextInt(3)}", null, SetHave(true))
                     if (op == 1 && unsettled.remove(any)) random.settled(any!!)
-                    if (op == 2) random.denied(any!!)
-                    if (op == 3) random.resent(any!!)
-                    if (op == 4) random.waits.checking(any!!.also(checking::add))
+                    if (op == 2 && any !in checking) random.denied(any!!)
+                    if (op == 3 && any in random.denied) random.waits.checking(any!!.also(checking::add))
+                    if (op == 4 && any in checking) random.resent(any!!)
                     if (op == 5) random.waits.checked(any!!.also(checking::remove))
+                    if (op == 6) {
+                        val whole = random.stacks(random.denied - checking)
+                        taps += StepTap(random, redo) to if (redo) whole.redo else whole.undo
+                    }
+                    if (op == 7 && step != null) {
+                        val refused = saw.filter { it.last.id in random.denied - checking && it.last.id > step.last.id }
+                        refused shouldBe emptyList()
+                        val undo = step.id.takeIf { !tap.redo }
+                        unsettled += random.note("0", null, SetHave(false), undo, step.id.takeIf { tap.redo })
+                        taken++
+                    }
+                    if (tap?.lost != null) lost++
                     random.quiet.value shouldBe unsettled.isEmpty()
                     random.waits.checks.value shouldBe checking
                 }
             }
+            (taken > 500 && lost > 500) shouldBe true
         }
     }) {
     override fun isolationMode() = IsolationMode.InstancePerTest

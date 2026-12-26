@@ -404,14 +404,26 @@ class ItemStepsEmulatorTest {
     }
 
     // trace: M2-321 ITEM-06.3
-    @Test // R1-02 and S1-02 of #1620
+    @Test // R1-02 and S1-02 of #1620; it goes on at once, with no answer of the check
     fun anUndoThatWaitsLeavesAChangeMadeAfterTheTap() =
         whileChecked { alien, check ->
-            val tapped = waits(check, meanwhile = { items.setHave(listId, alien, true) }) { undo() }
+            val tapped = waits(check, {}, { items.setHave(listId, alien, true) }) { undo() }
             assertEquals(ItemStep.Nothing, tapped)
+            check.setResult(Unit)
             db.waitForPendingWrites().await()
             assertEquals(true, stored(alien)["have"])
             on.assertCountsEqualARecount(listId, 1, 1)
+        }
+
+    // trace: M2-321
+    @Test
+    fun aTapThatWaitsEndsWhenTheListIsClosedAlsoWhenItIsOpenedAgain() =
+        whileChecked { _, check ->
+            val again = {
+                items.steps.close(listId)
+                on.session.histories.begin(uid, listId)
+            }
+            assertEquals(ItemStep.Nothing, waits(check, {}, { again() }) { undo() })
         }
 
     // trace: M2-321 ITEM-06.3 ITEM-06.5
