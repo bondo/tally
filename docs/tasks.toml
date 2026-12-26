@@ -7488,6 +7488,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M2-310"]
+pr = 1720
 notes = "Docs only: a Merging section in CLAUDE.md with the existing rule, the findings in ORCHESTRATION 7.5. No change to who may merge or approve. The owner approves the PR in person. Source: #1688 comment 8097657401 (the refusals of the merges of #1689 and #1683). Tooling env"
 
 [[task]]
