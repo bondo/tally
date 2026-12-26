@@ -96,7 +96,9 @@ fun HomeScreen(
     avatarInitial: String = "",
     onAccount: (() -> Unit)? = null,
     notice: HomeNotice? = null,
+    onOpenArchive: () -> Unit = {},
 ) {
+    remember(onOpenArchive) {}
     val accountDescription = stringResource(R.string.account_open)
     val snackbar = remember { SnackbarHostState() }
     NoticeSnackbar(snackbar, notice?.notice, {}, { notice?.onOver() }, key = notice)

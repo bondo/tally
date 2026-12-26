@@ -43,6 +43,7 @@ fun HomeScreenNoOps(
     onRetry: () -> Unit = {},
     onShowType: (ListTypeFilter) -> Unit = {},
     heard: Heard = Heard(),
+    onOpenArchive: () -> Unit = {},
 ) = HomeScreen(
     ListsActions(onCreateList, onSort, onRetry, onShowType, {}, heard),
     onOpenList,
@@ -52,6 +53,7 @@ fun HomeScreenNoOps(
     avatarInitial,
     onAccount,
     notice,
+    onOpenArchive,
 )
 
 @Composable
