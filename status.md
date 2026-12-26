@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 468/515 (90%) | 47 |
+| M2 | Inventory lists | 469/515 (91%) | 46 |
 | M3 | Undo, redo and a log of changes | 37/74 (50%) | 37 |
 | M4 | Packing lists and trips | 6/29 (20%) | 23 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 468/515 done (90%), 47 open.
+**Progress:** 469/515 done (91%), 46 open.
 
 ### Tasks
 
@@ -849,7 +849,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-304 | Lists rows&#58; no dot left at the end of a wrapped line at 200 % font (#769) | done | none | implementer | [#1598](https://github.com/bondo/tally/issues/1598) |
 | M2-325 | Rules&#58; the owner's transfer and soft delete keep the household's invite count a whole number | done | M2-15 | implementer |  |
 | M2-315 | A join or create whose answer was lost says that it worked | done | none | implementer |  |
-| M2-315.1 | A second phone cannot bring a deleted account back | in progress | M2-315 | implementer | [#1638](https://github.com/bondo/tally/issues/1638) |
+| M2-315.1 | A second phone cannot bring a deleted account back | done | M2-315 | implementer |  |
 | M2-305 | Tooling&#58; startup_measure.py taps Sign in only when the button has stopped moving | done | none | implementer |  |
 | M2-285 | Tooling review 1&#58; fewer tokens, more reliability (docs) | done | none | process |  |
 | M2-295 | Tooling&#58; spawn_msg.py prints the three messages the orchestrator still writes by hand | done | none | implementer |  |
@@ -1055,26 +1055,25 @@ flowchart LR
     n29["M2-294.9 ruff format, PR 9 of 9 (issue 40) (ready)"]:::ready
     n30["M2-294.10 Check ruff format on the whole tree i… (blocked)"]:::blocked
     n31["M2-224.4 Tooling: run_parallel.py acts on a canc… (in progress)"]:::progress
-    n32["M2-315.1 A second phone cannot bring a deleted a… (in progress)"]:::progress
-    n33["M2-306.1 Fix the cause of the flaky AddItemShee… (ready)"]:::ready
-    n34["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
-    n35["M2-127.2 Dependency bump left out of M2-127: C… (in progress)"]:::progress
-    n36["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
-    n37["M2-307 Tooling: a hand-started workflow that… (ready)"]:::ready
-    n38["M2-128.4.2.2.4 Tests: a property test of what is sho… (in progress)"]:::progress
-    n39["M2-128.4.2.2.1 Data: an item added to a refused new … (blocked)"]:::blocked
-    n40["M2-128.4.2.2.2 Data: the items of a refused new list… (blocked)"]:::blocked
-    n41["M2-128.4.2.2.3 Data: a refused new list can be renam… (blocked)"]:::blocked
-    n42["M2-199.1 Data: archive a list and bring it back (blocked)"]:::blocked
-    n43["M2-199.1.3 Data: the Lists screen's rows leave ou… (in progress)"]:::progress
-    n44["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
-    n45["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
-    n46["M2-219.1.3 Tooling: approve_facts.py follows help… (ready)"]:::ready
-    n47["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n48["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
-    n49["M3-05.2 UI, step 1: Undo and Redo on the open l… (in progress)"]:::ext
+    n32["M2-306.1 Fix the cause of the flaky AddItemShee… (ready)"]:::ready
+    n33["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
+    n34["M2-127.2 Dependency bump left out of M2-127: C… (in progress)"]:::progress
+    n35["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
+    n36["M2-307 Tooling: a hand-started workflow that… (ready)"]:::ready
+    n37["M2-128.4.2.2.4 Tests: a property test of what is sho… (in progress)"]:::progress
+    n38["M2-128.4.2.2.1 Data: an item added to a refused new … (blocked)"]:::blocked
+    n39["M2-128.4.2.2.2 Data: the items of a refused new list… (blocked)"]:::blocked
+    n40["M2-128.4.2.2.3 Data: a refused new list can be renam… (blocked)"]:::blocked
+    n41["M2-199.1 Data: archive a list and bring it back (blocked)"]:::blocked
+    n42["M2-199.1.3 Data: the Lists screen's rows leave ou… (in progress)"]:::progress
+    n43["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
+    n44["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
+    n45["M2-219.1.3 Tooling: approve_facts.py follows help… (ready)"]:::ready
+    n46["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n47["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n48["M3-05.2 UI, step 1: Undo and Redo on the open l… (in progress)"]:::ext
+    n46 --> n1
     n47 --> n1
-    n48 --> n1
     n3 --> n2
     n2 --> n4
     n4 --> n5
@@ -1122,7 +1121,6 @@ flowchart LR
     n43 --> n6
     n44 --> n6
     n45 --> n6
-    n46 --> n6
     n8 --> n10
     n9 --> n11
     n10 --> n11
@@ -1130,7 +1128,7 @@ flowchart LR
     n9 --> n13
     n11 --> n14
     n13 --> n14
-    n49 --> n14
+    n48 --> n14
     n12 --> n15
     n14 --> n15
     n15 --> n16
@@ -1143,12 +1141,12 @@ flowchart LR
     n27 --> n30
     n28 --> n30
     n29 --> n30
-    n34 --> n36
+    n33 --> n35
+    n37 --> n38
     n38 --> n39
-    n39 --> n40
-    n39 --> n41
-    n43 --> n42
-    n42 --> n44
+    n38 --> n40
+    n42 --> n41
+    n41 --> n43
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1711,7 +1709,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 101 | 28 |
+| Class A | 102 | 28 |
 | Class B | 76 | 12 |
 | Class C | 89 | 113 |
 
@@ -1751,13 +1749,16 @@ Apart, in no slice: 474 done rows without a class, 14 docs-only rows.
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
 - **PR to merge** [#1599](https://github.com/bondo/tally/issues/1599): M3-11.1.1.1&#58; an other version that an Undo of an edit showed only in part
+- **PR to merge** [#1621](https://github.com/bondo/tally/issues/1621): M2-312&#58; Household&#58; errors in sight, full dialogs at 200 % text, and invites that can be told apart
+- **PR to merge** [#1622](https://github.com/bondo/tally/issues/1622): M2-322&#58; A refused change is checked again when the connection drops during its check, and told of…
+- **PR to merge** [#1627](https://github.com/bondo/tally/issues/1627): M2-213.4.1&#58; a denial carries what forgets it, run once its message was shown (domain and app)
+- **PR to merge** [#1628](https://github.com/bondo/tally/issues/1628): M2-316&#58; the own household's link, invites after a new owner, and a running account deletion
 - **PR to merge** [#1637](https://github.com/bondo/tally/issues/1637): M2-224.4&#58; run_parallel.py acts on a cancel at once (tooling)
-- **PR to merge** [#1638](https://github.com/bondo/tally/issues/1638): M2-315.1&#58; A second phone cannot bring a deleted account back
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
-- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +41
+- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +40
 - **task** M2-270.6: waits on M2-270.3
 - **task** M2-270.6.1: waits on M2-270.5, M2-270.6
 - **task** M2-270.6.2: waits on M2-270.6.1
