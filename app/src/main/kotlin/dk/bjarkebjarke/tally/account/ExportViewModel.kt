@@ -78,7 +78,7 @@ class ExportViewModel
         /** Cancel or Back, on the choice or on the read, which then stops: nothing is said and no picker opens. */
         fun cancel() {
             reading?.cancel()
-            state.update { it.copy(choosing = false, working = false, ready = null) }
+            state.update { it.copy(choosing = false, working = false, ready = null, message = null) }
         }
 
         /** Reads the lists once (needs a connection); the file is then ready for the picker. */
