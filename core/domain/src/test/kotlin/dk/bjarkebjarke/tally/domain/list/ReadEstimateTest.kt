@@ -12,12 +12,38 @@ import io.kotest.property.checkAll
 /** PLAN 3.3's read estimate (M2.md L20): whole numbers, every document a query returns and every rules read billed. */
 class ReadEstimateTest :
     FunSpec({
-        test("an overview open reads each list doc once and two rules reads for the shared query") {
+        test("an overview open reads my lists, the lists others share and two rules reads") {
             ReadEstimate.overviewOpen(own = 3, shared = 2, inHousehold = true) shouldBe 3 + 2 + 2
         }
 
         test("without a household there is no shared query and no rules read") {
             ReadEstimate.overviewOpen(own = 3, shared = 0, inHousehold = false) shouldBe 3
+        }
+
+        // trace: M2-345
+        test("a list I made and share is returned by both queries, so it is billed twice") {
+            ReadEstimate.overviewOpen(own = 3, shared = 2, inHousehold = true, ownShared = 1) shouldBe 3 + (2 + 1) + 2
+            // the only list the household's query returns is mine: no empty answer on top
+            ReadEstimate.overviewOpen(own = 1, shared = 0, inHousehold = true, ownShared = 1) shouldBe 1 + 1 + 2
+            ReadEstimate.resumeStart(own = 1, shared = 0, inHousehold = true, ownShared = 1) shouldBe 1 + 1 + 2
+        }
+
+        // trace: M2-345
+        test("each of my shared lists adds one read, past the empty answer's") {
+            checkAll(Arb.int(1..50), Arb.int(0..50)) { own, shared ->
+                val none = ReadEstimate.overviewOpen(own, shared, true)
+                val empty = if (shared == 0) 1 else 0
+                for (mine in 1..own) {
+                    ReadEstimate.overviewOpen(own, shared, true, mine) shouldBe none + mine - empty
+                }
+            }
+        }
+
+        // trace: M2-345
+        test("only my own lists can be shared by me, and only in a household") {
+            shouldThrow<IllegalArgumentException> { ReadEstimate.overviewOpen(1, 0, true, ownShared = 2) }
+            shouldThrow<IllegalArgumentException> { ReadEstimate.overviewOpen(1, 0, true, ownShared = -1) }
+            shouldThrow<IllegalArgumentException> { ReadEstimate.overviewOpen(1, 0, false, ownShared = 1) }
         }
 
         // trace: M3-24.6

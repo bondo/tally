@@ -32,7 +32,11 @@ object ReadEstimate {
         own: Int,
         shared: Int,
         inHousehold: Boolean,
-    ): Int = billed(own) + if (inHousehold) billed(shared) + SHARED_RULES_READS else 0
+        ownShared: Int = 0,
+    ): Int {
+        require(ownShared >= 0) // stub: accepted and not billed yet
+        return billed(own) + if (inHousehold) billed(shared) + SHARED_RULES_READS else 0
+    }
 
     /**
      * The lazy anonymise's counts on one open (M2-25.2), [openList]'s; none by default. [returned] is the nulled items
@@ -115,7 +119,8 @@ object ReadEstimate {
         own: Int,
         shared: Int,
         inHousehold: Boolean,
-    ): Int = overviewOpen(own, shared, inHousehold)
+        ownShared: Int = 0,
+    ): Int = overviewOpen(own, shared, inHousehold, ownShared)
 
     /** The export reads each list and its items once (L17). */
     fun export(lists: List<ExportList>): Int = lists.sumOf { openList(it.items, it.shared) }
