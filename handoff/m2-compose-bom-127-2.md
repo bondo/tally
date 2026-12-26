@@ -10,10 +10,12 @@ Compose BOM 2026.12.00 (row M2-127.2 in `docs/tasks.toml`).
 - `scripts/verify.sh --fast`: all steps passed, wall-clock 1007 s, on a44f129. `testDebugUnitTest` under the metadata run: 2522
   tests, 14 failed: 13 goldens (below) and `CreateListDialogTest`, fixed since.
 - Verifier self-review: no blocker or major.
+- Review round 1: R1-01 (minor) fixed, test 8b28152, fix c40a937; `verify.sh --fast` passed on it, wall-clock 860 s. It judged the 7
+  non-`SignOutDeletionUnfinished` goldens intended; the 6 others are re-judged after the fix.
 
 ## Next (in order)
-1. Record the goldens and commit them last, golden files only: `scripts/screenshots.sh record`.
-2. The pre-push guard refuses them without the `golden-update` label: post WORKER-RESULT blocked; the orchestrator re-notes.
+1. Do not push goldens yet: a re-check judges the re-recorded ones, then the orchestrator adds `golden-update` and sends the push step.
+2. Then: `scripts/screenshots.sh record`, commit golden files only, push nothing else.
 
 ## Golden files expected to change (13, in `app/src/test/screenshots/`)
 - `DeleteAccountConfirm`, `DeleteAccountFailed`, `DeleteAccountPasswordWrong`: `_en_dark_font200`
