@@ -47,7 +47,7 @@ internal suspend fun <T> readAgain(
         while (there == null && follows()) there = withTimeoutOrNull(LOOK_MS) { reached() }
         last = if (there == true && follows()) read().ended() else null
     }
-    return last
+    return last.takeIf { follows() }
 }
 
 /** [this], once it ended, however it did. */
@@ -87,11 +87,7 @@ internal suspend fun <T> FirestoreSession.readBack(
     uid: String,
     db: FirebaseFirestore,
     read: () -> Task<T>,
-): Task<T>? {
-    val current = { current(auth, uid, db) }
-    val first = started(read).ended()
-    return (if (first.answered()) first else againFrom(first, current, uid, db, read)).takeIf { current() }
-}
+): Task<T>? = againFrom(started(read).ended(), { current(auth, uid, db) }, uid, db, read)
 
 /** [readAgain] of [read] on [db], each time the server answers for [uid]. */
 private suspend fun <T> againFrom(
