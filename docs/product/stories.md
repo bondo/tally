@@ -76,9 +76,9 @@ prefer, so that my lists follow me to a new phone.
 once.
 * Given I am signed in, when I restart the app (also with no network), then I see my lists without signing in again. <!-- ac: AUTH-02.1 M1 -->
 * Given my session ended and I did not end it on this phone (for example my password was reset on another one), then the sign-in
-  screen says "You were signed out. Sign in again." / "Du er blevet logget ud. Log ind igen." until someone signs in (draft until M2-O6). <!-- ac: AUTH-02.2 M2 -->
+  screen says "You were signed out. Sign in again." / "Du er blevet logget ud. Log ind igen." until someone signs in. <!-- ac: AUTH-02.2 M2 -->
 * Given that, and changes that the phone had not sent, then it also says "Changes that were not sent are lost." /
-  "Ændringer, der ikke var sendt, er gået tabt." (draft until M2-O6). <!-- ac: AUTH-02.3 M2 -->
+  "Ændringer, der ikke var sendt, er gået tabt." <!-- ac: AUTH-02.3 M2 -->
 
 **AUTH-03 Sign out.** As a user, I want to sign out, so that someone else can use this phone without seeing my lists.
 * Given I am signed in and the wait for my pending changes finishes (online, everything sent), when I sign out, then I
@@ -145,7 +145,7 @@ owner of the address can use the account.
 * Given the account was created but the email could not be sent, when I tap "Send again", then it is sent at once, with no
   "Try again later" (AUTH-06.5 counts only emails that went out). <!-- ac: AUTH-06.8 M2 -->
 * Given that, then the screen says "The email could not be sent. Tap Send again." / "E-mailen kunne ikke sendes. Tryk på
-  Send igen." and not that a link was sent, until "Send again" has worked or the app is started again (draft until M2-O6). <!-- ac: AUTH-06.9 M2 -->
+  Send igen." and not that a link was sent, until "Send again" has worked or the app is started again. <!-- ac: AUTH-06.9 M2 -->
 
 **AUTH-07 Sign in with email and password.** As a user with a password account, I want to sign in with my email and
 password, so that I reach my lists on any phone.
@@ -159,8 +159,7 @@ password, so that I reach my lists on any phone.
 * Given there is no network, when I confirm, then I see a message that the first sign-in needs a connection. <!-- ac: AUTH-07.4 M1 -->
 * Given the sign-in worked and the app is still getting ready, then what I typed stays and the button stays off until the next screen
   shows (the same for "Continue with Google" and "Create account"); after a sign-out the form is empty. <!-- ac: AUTH-07.5 M2 -->
-* Given I tap "Sign in" or pick a Google account, then "Signing in…" / "Logger ind…" shows until the next screen or an error
-  (draft until M2-O6). <!-- ac: AUTH-07.6 M2 -->
+* Given I tap "Sign in" or pick a Google account, then "Signing in…" / "Logger ind…" shows until the next screen or an error. <!-- ac: AUTH-07.6 M2 -->
 
 **AUTH-08 Reset my password.** As a user who forgot my password, I want a reset email, so that I can get back in.
 * Given I enter an email and confirm, then I always see "If an account exists for this email, we sent an email with a
@@ -254,7 +253,7 @@ people I live with.
   too old for the rules shows "Update the app" (START-01). <!-- ac: HH-02.4 M2 -->
 * Given that, and an app that is not too old, then I see "The invite could not be made. Check that your phone's date and time are
   right, then try again." / "Invitationen kunne ikke oprettes. Tjek, at telefonens dato og klokkeslæt er rigtige, og prøv
-  igen." (draft until M2-O6). <!-- ac: HH-02.5 M2 -->
+  igen." <!-- ac: HH-02.5 M2 -->
 
 **HH-03 Join a household.** As an invited person, I want to open the link and join, so that I see the household's shared
 lists.
@@ -355,7 +354,7 @@ items.
   "Collection" (M4: also "Packing list", PACK-01.1; the fourth type, "Trip", creates nothing yet
   but opens "Start a trip", as the button on an open packing list does, TRIP-01.1), and opens empty. <!-- ac: LIST-02.1 M2 -->
 * Given I created a list, then its type cannot be changed afterwards (OQ-32). <!-- ac: LIST-02.2 M2 -->
-* Given the name is empty or only spaces, when I confirm, then no list is created and the field shows an error (draft for M4, M4-O2: with
+* Given the name is empty or only spaces, when I confirm, then no list is created and the field shows an error (M4: with
   "Trip" chosen, "Next" goes on without a name, and "Start a trip" asks for it, TRIP-01.5). <!-- ac: LIST-02.3 M2 -->
 * Given a name with spaces at the start or end, when I confirm, then they are removed. <!-- ac: LIST-02.4 M2 -->
 
@@ -626,7 +625,7 @@ bad connection never stops me.
 * Given the phone has no storage left for a change to an item, or for a list that I make, rename or delete, when I make it, then the app stays open, the change is not shown, and a
   message says that it could not be saved. <!-- ac: SYNC-01.5 M2 -->
 * Given that, then the message is "Your phone is out of storage. The change was not saved." / "Din telefon har ikke mere
-  lagerplads. Ændringen blev ikke gemt." (draft until M2-O6). <!-- ac: SYNC-01.6 M2 -->
+  lagerplads. Ændringen blev ikke gemt." <!-- ac: SYNC-01.6 M2 -->
 * Given the same, when I pin or archive a list, share it or stop sharing it, or save my name at the name step, then the app stays open
   too, nothing changes, and I see that message. <!-- ac: SYNC-01.7 M2 -->
 

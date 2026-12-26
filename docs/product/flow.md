@@ -10,7 +10,7 @@ open is marked **OQ-n** as in [stories section 11](stories.md#11-open-questions)
 Parts marked **M3** (undo and redo, section 5.1; an account deletion that takes days) come after v1; **owner-approved 2026-12-24** (M3-O4, comment 8029096135 on #1430), but the words for changes that one tap skips, a draft until M3-O13.
 The log of changes, also M3 (section 5.2), is a draft until M3-O9.
 Parts marked **M4** (packing lists and trips, sections 4.1 and 5.4) are **owner-approved 2026-12-26** (M4-O2, comments 8073670572 and 8104247596 on issue 1704).
-The six texts of [section 8.1](#81-texts-of-code-review-4) are **a draft until the owner approves them** (M2-O6).
+The six texts of [section 8.1](#81-texts-of-code-review-4) are **owner-approved 2026-12-26** (M2-O6, comment 8103976316 on issue 1704).
 
 ## How to read this
 
@@ -817,7 +817,7 @@ No error is shown when the account picker is cancelled (AUTH-01). Danish text mu
 
 ### 8.1 Texts of code review 4
 
-**A draft until the owner approves it** (M2-O6; 8089093813 on #1589).
+**Owner-approved 2026-12-26** (M2-O6, comment 8103976316 on #1704); the texts were asked for in 8089093813 on #1589.
 
 | | English | Danish | Where | Row |
 |---|---|---|---|---|
