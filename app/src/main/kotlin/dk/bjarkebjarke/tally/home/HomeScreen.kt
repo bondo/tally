@@ -83,7 +83,8 @@ const val HOME_TAG = "home"
  * the M1 home's (Q1 A): the household icon (M1-19.3) opens the household screen through [onHousehold]; the avatar
  * (M1-123) shows [avatarInitial] and opens Account through [onAccount]; without an Account to open there is no avatar
  * button. While [state] has a banner, the bar shows above the lists (SYNC-01); a partial read
- * notice is the first of the rows (LIST-01.9). A [notice] is a snackbar (SYNC-02).
+ * notice is the first of the rows (LIST-01.9). A [notice] is a snackbar (SYNC-02). With archived lists the last row is
+ * "Archived" ([onOpenArchive], LIST-06.2), also when it is the only one.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -91,6 +92,7 @@ fun HomeScreen(
     actions: ListsActions,
     onOpenList: (String) -> Unit,
     onHousehold: () -> Unit,
+    onOpenArchive: () -> Unit,
     modifier: Modifier = Modifier,
     state: ListsUiState = ListsUiState.Loaded(emptyList()),
     avatarInitial: String = "",
@@ -145,9 +147,10 @@ fun HomeScreen(
 
                     is ListsUiState.Loaded -> {
                         when {
-                            state.rows.isNotEmpty() -> Rows(state, actions, onOpenList)
-                            state.failed -> UnreadLists(actions.onRetry)
-                            state.allHidden -> HiddenLists(state, actions)
+                            state.rows.isNotEmpty() -> Rows(state, actions, onOpenList, onOpenArchive)
+                            state.failed && state.archived.isEmpty() -> UnreadLists(actions.onRetry)
+                            state.failed || state.allHidden -> HiddenLists(state, actions, onOpenArchive)
+                            state.archived.isNotEmpty() -> Rows(state, actions, onOpenList, onOpenArchive)
                             else -> EmptyLists()
                         }
                     }
@@ -316,8 +319,12 @@ private fun EmptyLists(modifier: Modifier = Modifier) {
 
 /** The lists could not be read (M2-152): not the empty state, as they may well be there. */
 @Composable
-private fun UnreadLists(onRetry: () -> Unit) {
-    CentredMessage {
+internal fun UnreadLists(
+    onRetry: () -> Unit,
+    height: Int? = null,
+    followed: Boolean = false,
+) {
+    CentredMessage(height = height, followed = followed) {
         Text(
             stringResource(R.string.export_failed),
             Modifier.semantics { liveRegion = LiveRegionMode.Polite },
@@ -330,12 +337,14 @@ private fun UnreadLists(onRetry: () -> Unit) {
 
 /**
  * The centred column of the screen's states without rows: it scrolls, clear of the Create list button. Inside a scroll,
- * [height] is the room it is centred in, in px.
+ * [height] is the room it is centred in, in px. When an item [followed] it, the caller's [height] leaves the button's
+ * room, so the message keeps none of its own.
  */
 @Composable
 internal fun CentredMessage(
     modifier: Modifier = Modifier,
     height: Int? = null,
+    followed: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val frame =
@@ -350,8 +359,11 @@ internal fun CentredMessage(
     Column(
         modifier
             .then(frame)
-            .centredAboveButton(Sizes.fab, Sizes.fab * 2 - Spacing.xl)
-            .padding(horizontal = Spacing.xxl, vertical = Spacing.xl),
+            .centredAboveButton(
+                Sizes.fab,
+                Sizes.fab * 2 - Spacing.xl,
+                followed,
+            ).padding(horizontal = Spacing.xxl, vertical = Spacing.xl),
         verticalArrangement = Arrangement.spacedBy(Spacing.m),
         horizontalAlignment = Alignment.CenterHorizontally,
         content = content,
@@ -366,13 +378,17 @@ internal fun CentredMessage(
 private fun Modifier.centredAboveButton(
     clearance: Dp,
     room: Dp,
+    followed: Boolean,
 ): Modifier =
     layout { measurable, constraints ->
         val viewport = constraints.minHeight
         val content = measurable.measure(constraints.copy(minHeight = 0))
         val centred = ((viewport - content.height) / 2f).roundToInt()
-        val top = minOf(centred, viewport - content.height - clearance.roundToPx()).coerceAtLeast(0)
-        layout(content.width, maxOf(viewport, top + content.height + room.roundToPx())) {
+        // [followed]: the button's room is the caller's to leave
+        val clear = if (followed) 0 else clearance.roundToPx()
+        val spare = if (followed) 0 else room.roundToPx()
+        val top = minOf(centred, viewport - content.height - clear).coerceAtLeast(0)
+        layout(content.width, maxOf(viewport, top + content.height + spare)) {
             content.place(0, top)
         }
     }
@@ -382,7 +398,7 @@ private fun Modifier.centredAboveButton(
 @PreviewFontScale
 @Composable
 private fun HomeScreenPreview() {
-    TallyTheme { HomeScreen(actions = ListsActions({}, {}, {}, {}, {}), onOpenList = {}, onHousehold = {}) }
+    TallyTheme { HomeScreen(ListsActions({}, {}, {}, {}, {}), onOpenList = {}, onHousehold = {}, onOpenArchive = {}) }
 }
 
 @Preview(locale = "da")
@@ -402,6 +418,7 @@ private fun HomeScreenListsPreview() {
             actions = ListsActions({}, {}, {}, {}, {}),
             onOpenList = {},
             onHousehold = {},
+            onOpenArchive = {},
         )
     }
 }
