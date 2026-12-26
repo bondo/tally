@@ -9,9 +9,11 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import tomllib
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import tasks  # noqa: E402  # justified: must follow the sys.path insert above
@@ -2105,6 +2107,238 @@ class DoneFilesInGitTest(unittest.TestCase):
         code, _, err = self.run_tasks("validate")
         self.assertEqual(code, 1)
         self.assertIn("M0-03: a new row goes below '# slot 3'", err)
+
+
+class ArchiveTest(TwoPlaces):
+    """M2-303.1.1.1: `archive` moves whole families of finished rows into tasks-done/<milestone>.toml and changes no row."""
+
+    def rows(self):
+        """id -> row, over the task file and every moved file."""
+        found = {}
+        for path in (self.file, *sorted((self.dir / "tasks-done").glob("*.toml"))):
+            for row in tomllib.loads(path.read_text(encoding="utf-8")).get("task", []):
+                self.assertNotIn(row["id"], found)
+                found[row["id"]] = row
+        return found
+
+    def files(self):
+        return {str(p.relative_to(self.dir)): p.read_text(encoding="utf-8") for p in sorted(self.dir.rglob("*.toml"))}
+
+    def ids(self, rel):
+        return [row["id"] for row in tomllib.loads(self.files()[rel]).get("task", [])]
+
+    def mixed(self):
+        multiline = 'notes = """first\n\n# not a comment\nlast"""\n'
+        live = (
+            "# ---- the first section\n"
+            + done_row("M0-01")
+            + multiline
+            + "\n"
+            + done_row("M0-01.1")
+            + "\n"
+            + task("M0-02", deps=["M0-01"])
+            + "\n# ---- the second section\n"
+            + done_row("M0-03")
+            + "\n"
+            + task("M0-03.1")
+            + "\n"
+            + task("M1-01", milestone="M1", status="dropped")
+            + "\n"
+            + task("M0-FU")
+            + task("M1-FU", milestone="M1")
+            + slots({4: [done_row("M0-14") + "\n"]})
+        )
+        self.write(live, fu=False)
+
+    def test_it_moves_whole_finished_families_and_keeps_every_row_as_it_was(self):
+        # trace: M2-303.1.1.1
+        self.mixed()
+        before, ready = self.rows(), self.run_cli("ready")[1]
+        code, out, err = self.run_cli("archive")
+        self.assertEqual((code, err), (0, ""))
+        self.assertIn("moved 4 rows", out)
+        self.assertEqual(self.ids("tasks.toml"), ["M0-02", "M0-03", "M0-03.1", "M0-FU", "M1-FU"])  # M0-03.1 is open: its family stays
+        self.assertEqual(self.ids("tasks-done/M0.toml"), ["M0-01", "M0-01.1", "M0-14"])
+        self.assertEqual(self.ids("tasks-done/M1.toml"), ["M1-01"])
+        self.assertEqual(self.rows(), before)
+        live = self.files()["tasks.toml"]
+        self.assertNotIn("\n\n\n", live)  # the blank lines behind a moved row go with it
+        for kept in ("# ---- the first section", "# ---- the second section", *(f"# slot {n}" for n in range(10))):
+            self.assertIn(kept, live)
+        self.assertEqual(self.run_cli("validate")[0], 0, self.run_cli("validate")[2])
+        self.assertEqual(self.run_cli("ready")[1], ready)
+
+    def test_a_second_run_moves_nothing_and_a_later_one_appends(self):
+        # trace: M2-303.1.1.1
+        self.mixed()
+        self.run_cli("archive")
+        first = self.files()
+        code, out, _ = self.run_cli("archive")
+        self.assertEqual(code, 0)
+        self.assertIn("moved 0 rows", out)
+        self.assertEqual(self.files(), first)
+        self.file.write_text(
+            first["tasks.toml"].replace(
+                'id = "M0-03.1"\ntitle = "t M0-03.1"\nmilestone = "M0"\nstatus = "todo"',
+                'id = "M0-03.1"\ntitle = "t M0-03.1"\nmilestone = "M0"\nstatus = "done"',
+            ),
+            encoding="utf-8",
+        )
+        before = self.rows()
+        self.assertIn("moved 2 rows", self.run_cli("archive")[1])
+        self.assertEqual(self.ids("tasks-done/M0.toml"), ["M0-01", "M0-01.1", "M0-14", "M0-03", "M0-03.1"])
+        self.assertEqual(self.rows(), before)
+
+    def test_max_lines_holds_the_change_and_moves_the_most_bytes_per_line_first(self):
+        # trace: M2-303.1.1.1
+        sizes = {"M0-01": 10, "M0-02": 900, "M0-03": 20, "M0-04": 500, "M0-05": 700}
+        self.write("".join(done_row(tid, notes="n" * n) + "\n" for tid, n in sizes.items()))
+        git = ["git", "-C", str(self.dir), "-c", "user.name=t", "-c", "user.email=t@example.invalid"]
+        env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+        for cmd in (["init", "-q"], ["add", "-A"], ["commit", "-q", "-m", "x"]):
+            subprocess.run(git + cmd, check=True, capture_output=True, env=env)
+        code, out, err = self.run_cli("--max-lines", "60", "archive")
+        self.assertEqual(code, 0, err)
+        self.assertEqual(sorted(self.ids("tasks-done/M0.toml")), ["M0-02", "M0-05"])
+        subprocess.run([*git, "add", "-A"], check=True, capture_output=True, env=env)
+        numstat = subprocess.run([*git, "diff", "--cached", "--numstat"], check=True, capture_output=True, text=True, env=env).stdout
+        counted = sum(int(a) + int(d) for a, d, _ in (line.split("\t") for line in numstat.splitlines()))
+        self.assertLessEqual(counted, 60)
+        self.assertIn(f"{counted} counted lines", out)
+
+    def test_the_row_with_more_bytes_per_line_goes_before_the_longer_row_with_more_bytes(self):
+        # trace: M2-303.1.1.1
+        # M0-02 frees more bytes in all, but over many short lines; the limit has room for one of the two.
+        many_lines = 'notes = """\n' + ("n" * 20 + "\n") * 30 + '"""\n'
+        self.write(done_row("M0-01", notes="n" * 500) + "\n" + done_row("M0-02") + many_lines + "\n")
+        code, _, err = self.run_cli("--max-lines", "85", "archive")
+        self.assertEqual(code, 0, err)
+        self.assertEqual(self.ids("tasks-done/M0.toml"), ["M0-01"])
+
+    def test_a_family_that_does_not_fit_is_passed_over_for_a_smaller_one(self):
+        # trace: M2-303.1.1.1
+        # M0-01's family frees more bytes per line, but has four rows.
+        big = "".join(done_row(tid, notes="n" * 900) + "\n" for tid in ("M0-01", "M0-01.1", "M0-01.2", "M0-01.3"))
+        self.write(big + done_row("M0-02") + "\n")
+        code, _, err = self.run_cli("--max-lines", "30", "archive")
+        self.assertEqual(code, 0, err)
+        self.assertEqual(self.ids("tasks-done/M0.toml"), ["M0-02"])
+
+    def test_a_task_file_without_a_final_newline_gives_a_moved_file_with_one(self):
+        # trace: M2-303.1.1.1
+        self.file.write_text(HEADER + task("M0-FU") + "\n" + done_row("M0-01").rstrip("\n"), encoding="utf-8")
+        before = self.rows()
+        code, _, err = self.run_cli("archive")
+        self.assertEqual(code, 0, err)
+        self.assertTrue(self.files()["tasks-done/M0.toml"].endswith("\n"))
+        self.assertEqual(self.rows(), before)
+
+    def test_a_limit_too_small_for_any_family_writes_nothing(self):
+        # trace: M2-303.1.1.1
+        self.mixed()
+        first = self.files()
+        code, out, _ = self.run_cli("--max-lines", "5", "archive")
+        self.assertEqual(code, 0)
+        self.assertIn("moved 0 rows", out)
+        self.assertEqual(self.files(), first)
+        self.assertFalse((self.dir / "tasks-done").exists())
+
+    def test_wrong_use_is_an_error_that_writes_nothing(self):
+        # trace: M2-303.1.1.1
+        self.mixed()
+        first = self.files()
+        for args, want in (
+            (("--max-lines", "0", "archive"), "--max-lines must be a positive number"),
+            (("--max-lines", "-3", "archive"), "--max-lines must be a positive number"),
+            (("--max-lines", "9", "validate"), "only archive takes --max-lines"),
+        ):
+            with self.subTest(args=args):
+                code, _, err = self.run_cli(*args)
+                self.assertEqual(code, 1)
+                self.assertIn(want, err)
+        for args in (["--ref", "HEAD", "archive"], ["--file", "-", "archive"]):
+            with self.subTest(args=args), redirect_stderr(io.StringIO()) as err:
+                self.assertEqual(tasks.main(args), 1)
+            self.assertIn("archive writes files", err.getvalue())
+        self.assertEqual(self.files(), first)
+
+    def test_an_invalid_file_is_left_alone(self):
+        # trace: M2-303.1.1.1
+        self.write(done_row("M0-01") + task("M0-02", deps=["nope"]))
+        first = self.files()
+        code, _, err = self.run_cli("archive")
+        self.assertEqual(code, 1)
+        self.assertIn("unknown task 'nope'", err)
+        self.assertEqual(self.files(), first)
+
+    def test_a_move_that_would_not_read_back_the_same_writes_nothing(self):
+        # trace: M2-303.1.1.1
+        # A table between two rows is valid above the slot lines; moved along with the row above it, it would leave the task file.
+        self.file.write_text('milestones = ["M0"]\n\n' + done_row("M0-01") + milestone_tables("M0") + task("M0-FU"), encoding="utf-8")
+        self.assertEqual(self.run_cli("validate")[0], 0, self.run_cli("validate")[2])
+        first = self.files()
+        code, _, err = self.run_cli("archive")
+        self.assertEqual(code, 1)
+        self.assertIn("nothing written", err)
+        self.assertEqual(self.files(), first)
+
+    def test_a_plan_that_changes_a_row_writes_nothing(self):
+        # trace: M2-303.1.1.1
+        # A plan that parses and validates but has another row than the file had: only the comparison of the rows stops it.
+        self.mixed()
+        first = self.files()
+        plan = tasks.plan_archive
+
+        def altered(*args):
+            live, changed, count, counted = plan(*args)
+            return live, {name: body.replace('title = "t M0-01"', 'title = "other"') for name, body in changed.items()}, count, counted
+
+        with mock.patch.object(tasks, "plan_archive", altered):
+            code, _, err = self.run_cli("archive")
+        self.assertEqual(code, 1)
+        self.assertIn("nothing written", err)
+        self.assertEqual(self.files(), first)
+
+    def test_a_stop_between_the_two_writes_loses_no_row(self):
+        # trace: M2-303.1.1.1
+        self.write(done_row("M0-01") + "\n")
+        before = set(self.rows())
+        write, writes = Path.write_text, []
+
+        def stop_at_the_second(path, *args, **kwargs):
+            writes.append(path.name)
+            if len(writes) == 2:
+                raise OSError("stopped")
+            return write(path, *args, **kwargs)
+
+        with mock.patch.object(Path, "write_text", stop_at_the_second), self.assertRaises(OSError):
+            self.run_cli("archive")
+        found = {row["id"] for text in self.files().values() for row in tomllib.loads(text).get("task", [])}
+        self.assertEqual(found, before)
+        self.assertEqual(self.run_cli("validate")[0], 1)  # the row is in two places until one copy goes
+
+    def test_a_limit_equal_to_the_count_of_the_move_still_moves_it(self):
+        # trace: M2-303.1.1.1
+        self.write(done_row("M0-01") + "\n")
+        first = self.file.read_text(encoding="utf-8")
+        out = self.run_cli("archive")[1]
+        count = out.rsplit("(", 1)[1].split()[0]
+        self.file.write_text(first, encoding="utf-8")
+        shutil.rmtree(self.dir / "tasks-done")
+        self.assertEqual(self.run_cli("--max-lines", count, "archive")[1], out)
+
+    def test_the_repository_file_moves_without_changing_a_row(self):
+        # trace: M2-303.1.1.1
+        root = Path(__file__).resolve().parent.parent
+        self.file.write_text((root / tasks.DEFAULT_FILE).read_text(encoding="utf-8"), encoding="utf-8")
+        (self.dir / "tasks-done").mkdir()
+        for path in (root / tasks.DONE_DIR).glob("*.toml"):
+            (self.dir / "tasks-done" / path.name).write_text(path.read_text(encoding="utf-8"), encoding="utf-8")
+        before = self.rows()
+        code, _, err = self.run_cli("archive")
+        self.assertEqual(code, 0, err)
+        self.assertEqual(self.rows(), before)
+        self.assertEqual(self.run_cli("validate")[0], 0)
 
 
 if __name__ == "__main__":

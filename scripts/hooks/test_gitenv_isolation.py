@@ -106,34 +106,46 @@ def git(self, *args, **env):
     return subprocess.run(["git", "-c", "user.name=f", "-c", "user.email=f@f", *args], cwd=self.d, env=e, capture_output=True, text=True)
 """
 # Needs GIT_DIR unset: with it, `git init` makes no .git in the new directory and the probe lands in the sentinel.
-NEEDS_NO_GIT_DIR = REPO + """
+NEEDS_NO_GIT_DIR = (
+    REPO
+    + """
 def test_a(self):
     self.d = tempfile.mkdtemp()
     self.git("init", "-q", GIT_CONFIG_GLOBAL=os.devnull)
     self.assertEqual(self.git("config", "fixture.probe", "1", GIT_CONFIG_GLOBAL=os.devnull).returncode, 0)
     self.assertTrue(os.path.isdir(os.path.join(self.d, ".git")), "git init made no repository here")
 """
+)
 # Needs a harmless global config: it drops GIT_DIR itself, so only the signing setting can make its commit fail.
-NEEDS_NO_GLOBAL_CONFIG = REPO + """
+NEEDS_NO_GLOBAL_CONFIG = (
+    REPO
+    + """
 def test_a(self):
     self.d = tempfile.mkdtemp()
     self.git("init", "-q", GIT_DIR="")
     r = self.git("commit", "-q", "--allow-empty", "-m", "c", GIT_DIR="")
     self.assertEqual(r.returncode, 0, r.stderr)
 """
+)
 # Needs a harmless global config and writes nothing: it only reads, so no commit or sentinel change can show it.
-READS_GLOBAL_CONFIG = REPO + """
+READS_GLOBAL_CONFIG = (
+    REPO
+    + """
 def test_a(self):
     self.d = tempfile.mkdtemp()
     self.git("init", "-q")
     self.assertNotEqual(self.git("config", "--get", "commit.gpgsign").stdout.strip(), "true")
 """
+)
 # A leak that reports nothing itself: the commit's exit status is ignored, so only the sentinel can show it.
-SILENT_LEAK = REPO + """
+SILENT_LEAK = (
+    REPO
+    + """
 def test_a(self):
     self.d = tempfile.mkdtemp()
     self.git("commit", "-q", "--allow-empty", "-m", "leaked")
 """
+)
 
 
 # trace: M2-223

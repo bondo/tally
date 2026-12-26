@@ -89,17 +89,31 @@ class Round1Fixes(Base):
             for tooling in ({}, TOOLING):
                 with self.subTest(c=c, tooling=bool(tooling)):
                     self.assertEqual(self.bash(c, {**env, **tooling}), 2)
-        for c in ["cp x ~/notes/", f"cp -r d {out}/", f"tar xf /tmp/a.tar -C {out}", f"unzip -o /tmp/a.zip -d {out}", "tar czf /tmp/a.tgz ~/notes",
-                  f"git clone /tmp/r {out}/r2", "git clone /tmp/r ~/notes/r", "unzip -l /tmp/a.zip", "ls ~", "cat ~/.claude/settings.json"]:
+        for c in [
+            "cp x ~/notes/",
+            f"cp -r d {out}/",
+            f"tar xf /tmp/a.tar -C {out}",
+            f"unzip -o /tmp/a.zip -d {out}",
+            "tar czf /tmp/a.tgz ~/notes",
+            f"git clone /tmp/r {out}/r2",
+            "git clone /tmp/r ~/notes/r",
+            "unzip -l /tmp/a.zip",
+            "ls ~",
+            "cat ~/.claude/settings.json",
+        ]:
             with self.subTest(c=c):
                 self.assertEqual(self.bash(c, env), 0)
         self.assertEqual(run("Edit", {"file_path": f"{home}/notes/a.txt"}, self.d, env), 0)
 
     def test_r2_07_worktrees_under_dot_claude_are_allowed_in_a_normal_session(self) -> None:
         """R2-07 of #942: clone and worktree targets are judged against ~/.claude and git internals only, not the repo process files."""
-        for c in ["git worktree add .claude/worktrees/r2 HEAD", "git worktree remove .claude/worktrees/w",
-                  f"git worktree add {self.d}/.claude/worktrees/w HEAD", f"git worktree remove {self.d}/.claude/worktrees/w",
-                  "git clone /tmp/r .claude/worktrees/c"]:
+        for c in [
+            "git worktree add .claude/worktrees/r2 HEAD",
+            "git worktree remove .claude/worktrees/w",
+            f"git worktree add {self.d}/.claude/worktrees/w HEAD",
+            f"git worktree remove {self.d}/.claude/worktrees/w",
+            "git clone /tmp/r .claude/worktrees/c",
+        ]:
             for env in (None, TOOLING):
                 with self.subTest(c=c, env=env):
                     self.assertEqual(self.bash(c, env), 0)
