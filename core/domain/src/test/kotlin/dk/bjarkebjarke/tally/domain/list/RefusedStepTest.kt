@@ -13,7 +13,7 @@ import io.kotest.property.checkAll
 import java.time.Instant
 import kotlin.random.Random
 
-// trace: M3-26 ITEM-06.3 ITEM-07.1
+// trace: M3-26 ITEM-06.3
 
 private const val ME = "me"
 
@@ -71,7 +71,7 @@ class RefusedStepTest :
             Triple(tap.known, tap.lost, tap.next?.id) shouldBe Triple(true, null, tick)
         }
 
-        // Property: of all the steps there are once the delete is refused, only the one it took is dropped.
+        // Property: once the delete is refused, only the step it took is dropped, and none when it was a plain removal.
         test("random changes: only the step of the refused delete goes") {
             var dropped = 0
             checkAll(500, Arb.long()) { seed ->
@@ -87,14 +87,14 @@ class RefusedStepTest :
                     val step = random.stacks().next(redo)?.takeIf { rnd.nextBoolean() }
                     val id = step?.last?.itemId ?: "${rnd.nextInt(3)}"
                     val entry = note(id, step?.id.takeIf { !redo }, step?.id.takeIf { redo })
-                    if (step == null || id in there || rnd.nextBoolean()) return@repeat
+                    if (id in there || rnd.nextBoolean()) return@repeat
                     there += id
                     random.denied(entry)
                     val before = random.stacks()
                     random.denied(entry, stepped = true)
                     val after = random.stacks()
-                    after.undo shouldBe before.undo.filter { left -> left.id != step.id }
-                    after.redo shouldBe before.redo.filter { left -> left.id != step.id }
+                    after.undo shouldBe before.undo.filter { left -> left.id != step?.id }
+                    after.redo shouldBe before.redo.filter { left -> left.id != step?.id }
                     if (after != before) dropped++
                 }
             }

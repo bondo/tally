@@ -42,7 +42,7 @@ import org.junit.runner.RunWith
 // trace: M3-02.1
 // trace: M3-04
 // trace: M3-04.2.1 ITEM-06.3 ITEM-06.6 ITEM-07.3
-// trace: M3-26 ITEM-06.3 ITEM-07.1
+// trace: M3-26 ITEM-06.3
 
 /**
  * Undo and Redo beside a second phone, against the Auth and Firestore emulators (`ui` job) with the project's rules

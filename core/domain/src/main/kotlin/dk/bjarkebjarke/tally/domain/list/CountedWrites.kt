@@ -109,7 +109,8 @@ enum class DeniedWrite {
      * server state and send it, an Undo with `createdBy` null (L5); if that is denied again, drop it and tell the user
      * (V4 of docs/TESTING.md section 10): the listener shows the server's state. On a list read-only for this app
      * ([ServerView.Readable.editable], #1137) also a delete that would be [Stale]; it is dropped and told of at once.
-     * So is a change the server never explained ([ServerView.Unanswered], M2-322).
+     * So is a change the server never explained ([ServerView.Unanswered], M2-322), and the delete of an Undo or
+     * Redo (M3-26).
      */
     Rejected,
 

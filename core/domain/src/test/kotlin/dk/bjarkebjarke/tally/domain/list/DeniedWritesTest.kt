@@ -17,7 +17,7 @@ import io.kotest.property.checkAll
 // trace: M2-79.1
 // trace: M2-177 LIST-01.8
 // trace: M2-322
-// trace: M3-26 ITEM-06.3 ITEM-07.1
+// trace: M3-26 ITEM-06.3
 
 private val anyNoted: Arb<Pair<String, ItemChange>> =
     Arb.bind(Arb.element("l1", "l2"), Arb.element("a", "b", "c"), Arb.int(0..3), Arb.boolean()) { list, id, kind, b ->

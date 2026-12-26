@@ -27,7 +27,7 @@ import org.junit.Test
 import java.time.Instant
 
 // trace: M2-266 SYNC-02.3
-// trace: M3-26 ITEM-06.3 ITEM-07.1
+// trace: M3-26 ITEM-06.3
 
 private fun list(
     id: String,
