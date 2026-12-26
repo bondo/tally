@@ -159,6 +159,15 @@ class ItemSheetFocusTest {
         announced("»Klokke« er tilføjet")
     }
 
+    // So low that the sheet has to scroll back up to show the line
+    @Test
+    @Config(qualifiers = "da-w360dp-h320dp-port-xhdpi", fontScale = 2.0f)
+    fun theSheetScrollsBackToTheAnnouncement() {
+        show()
+        addFromTheLastField("Klokke", "Navn", "Udgivelsesår", "Genudgivelsesår")
+        announced("»Klokke« er tilføjet")
+    }
+
     private fun rotate() {
         restoration.emulateSavedInstanceStateRestore()
         compose.waitForIdle()
@@ -172,7 +181,7 @@ class ItemSheetFocusTest {
         }
     }
 
-    // trace: M2-313 ITEM-01.3
+    // trace: M2-313
     @Test
     @Config(qualifiers = "en")
     fun aRotationKeepsTheCursorAtTheEndOfTheYearBeingTyped() {
@@ -184,7 +193,7 @@ class ItemSheetFocusTest {
         model.uiState.value.name shouldBe ""
     }
 
-    // trace: M2-313 ITEM-02.1
+    // trace: M2-313
     @Test
     @Config(qualifiers = "en")
     fun aRotationOfTheEditSheetLeavesTheNameAlone() {
