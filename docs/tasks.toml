@@ -8588,6 +8588,17 @@ depends_on = ["M2-150"]
 notes = "Follow-ups #1281 and #1282 of PR #1273 (R1-02, S1-03). Risk class A, area security-rules (first reviewer at max effort, second reviewer, #65-R7). Normal env (firebase/test), tests only. More FORMS in firebase/test/compat.ts, each with a rule narrowed on a copy that fails exactly its rows: deletes of a doc already gone, an owner who did not create the household, and forms with other fields than the fixture's (an add or an edit without years or with one, an edit of one field, an anonymise of one uid, a delete or an Undo of an item not had, an Undo with years). At a limit: names of 1 and of 50, 80 and 200 code points, the 20th invite, the 2,000th item, the first and last year. From review rounds 1 to 3: the household has made an invite and its member joined by one, a form has a household that made none, a founder's member doc has no viaInvite, users docs have a name, with a form each for one without a name and one without a household; and the invite, join, leave and adderless item forms such households send."
 
 [[task]]
+id = "M2-312"
+title = "Household: errors in sight, full dialogs at 200 % text, and invites that can be told apart"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "Findings A-02, A-03, A-07, A-08 and the household field of A-06 of the accessibility review (issue #1207): household errors as a snackbar, the household confirmations scroll, the Revoke buttons say which invite they end, the invite limit says tomorrow"
+
+[[task]]
 id = "M2-322"
 title = "A refused change is checked again when the connection drops during its check, and told of when it is not saved"
 milestone = "M2"

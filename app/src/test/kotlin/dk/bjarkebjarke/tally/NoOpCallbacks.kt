@@ -238,4 +238,4 @@ val NoOpDeleteActions = DeleteAccountActions({}, {}, {}, {}, {}, {})
 val NoOpExportActions = ExportActions({}, {}, {}, {})
 val NoOpManageActions = ManageActions({}, {}, {})
 
-fun noOpHouseholdActions() = HouseholdActions({}, {}, {}, {}, {}, {}, {}, NoOpManageActions)
+fun noOpHouseholdActions() = HouseholdActions({}, {}, {}, {}, {}, {}, {}, NoOpManageActions, {})
