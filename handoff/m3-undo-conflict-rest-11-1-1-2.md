@@ -7,7 +7,7 @@ What an Undo of a removal has not shown yet stays to be shown (M3.md H3 to H5). 
 
 ## Done
 - The whole task and fix round 1 (R1-01 to R1-04, S1-01), with `main` merged in at cb0cb171.
-- Fix round 2: S2-01 (test 5be51908, fix 93efd321). The histories of the nits S2-02 and R2-01 are in the row of M3-11.1.3. The PR text has the result of the full `scripts/verify.sh`.
+- Fix round 2: S2-01 (test 5be51908, fix 93efd321, and what the self-review found in that fix: test 3b6e14fc, fix 08aea541). The histories of the nits S2-02 and R2-01 are in the row of M3-11.1.3. The PR text has the result of the full `scripts/verify.sh`.
 - Status `done` is set in `docs/tasks.toml`. The PR text is current, with the review table.
 
 ## Next (in order)
