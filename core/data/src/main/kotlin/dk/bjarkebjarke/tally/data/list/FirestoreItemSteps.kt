@@ -105,7 +105,8 @@ internal class FirestoreItemSteps(
 
     /**
      * One step, planned again when a write of mine, or the denial of one, came while the copy was read. It waits for a
-     * denied write being checked only while that can change which step is next, and [CHECK_MS] at most (M2-321).
+     * denied write being checked only while that can change which step is next, and [CommitSeams.tapMillis] at most
+     * each time (M2-321).
      */
     private suspend fun tap(
         listId: String,
@@ -116,7 +117,7 @@ internal class FirestoreItemSteps(
         val tap = history?.let { StepTap(it, redo) }
         var answer: ItemStep? = null
         while (answer == null) {
-            val ready = tap == null || history.ready(tap)
+            val ready = tap == null || history.ready(tap, commits.seams.tapMillis)
             val list = uid?.let { session.cachedList(listId) }
             answer =
                 when {
@@ -136,8 +137,7 @@ internal class FirestoreItemSteps(
         list: TallyList,
         uid: String,
     ): ItemStep? {
-        val step = tap.next
-        val lost = tap.lost
+        val (lost, step) = synchronized(this) { tap.lost to tap.next }
         return when {
             !tap.known -> null
             lost != null -> ItemStep.ChangedSince(lost)
@@ -194,13 +194,13 @@ internal class FirestoreItemSteps(
     }
 }
 
-/** How long a tap waits for the check of a refused change, which has no end while there is no connection. */
-private const val CHECK_MS = 3_000L
-
 /** Waits till every write is settled and the step of [tap] is known; false when a check takes too long for that. */
-private suspend fun OpenHistory.ready(tap: StepTap): Boolean {
+private suspend fun OpenHistory.ready(
+    tap: StepTap,
+    limitMs: Long,
+): Boolean {
     quiet.first { it }
-    return tap.known || withTimeoutOrNull(CHECK_MS) { waits.checks.first { tap.known } } != null
+    return tap.known || withTimeoutOrNull(limitMs) { waits.changes.first { tap.known } } != null
 }
 
 private fun payload(write: StepPlan.Write): Map<String, Any?> =

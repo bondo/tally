@@ -75,6 +75,7 @@ class ItemStepsEmulatorTest {
     private val on = HouseholdsEmulatorTest()
     private val lists by lazy { FirestoreLists(on.session, on.auth, FirestoreCurrentMembership(on.session, on.auth)) }
     private var onCommit = {}
+    private var tapMillis = 2 * WAIT_MS // no answer after a wait that long
 
     /** The read of the server after a denial waits for this task. */
     private var onCheck: () -> Task<Unit> = { Tasks.forResult(Unit) }
@@ -82,7 +83,7 @@ class ItemStepsEmulatorTest {
         val readBack: ReadBack = { store, list, item ->
             onCheck().onSuccessTask { _ -> on.session.serverView(store, list, item) }
         }
-        val seams = CommitSeams(readBack, gate = { onCommit().let { null } })
+        val seams = CommitSeams(readBack, gate = { onCommit().let { null } }, tapMillis = tapMillis)
         FirestoreItems(on.session, on.auth, { 2026 }, FirestoreFormerMembers(on.session, on.auth), seams)
     }
     private val db get() = on.session.firestore()
@@ -428,16 +429,19 @@ class ItemStepsEmulatorTest {
 
     // trace: M2-321 ITEM-06.3 ITEM-06.5
     @Test // R1-04 of #1620: a check that is not answered, as with no connection
-    fun aStepAfterTheRefusedChangeIsUndoneAtOnceAndTheWaitForThatChangeHasAnEnd() =
+    fun aStepAfterTheRefusedChangeIsUndoneAtOnceAndTheWaitForThatChangeHasAnEnd() {
+        tapMillis = TAP_MS
         whileChecked { alien, check ->
             items.setHave(listId, alien, true)
-            assertEquals("Alien", (withTimeout(TAP_MS) { undo() } as ItemStep.Done).name)
+            assertEquals("Alien", (undo() as ItemStep.Done).name)
             assertEquals(ItemStep.Failed, withTimeout(WAIT_MS) { undo() })
             check.setResult(Unit)
-            assertEquals(ItemStep.ChangedSince("Dune"), withTimeout(WAIT_MS) { undo() })
+            steps(count = 4) // sent again
+            assertEquals(ItemStep.ChangedSince("Dune"), undo())
             db.waitForPendingWrites().await()
             on.assertCountsEqualARecount(listId, 1, 0)
         }
+    }
 
     // trace: M2-321 ITEM-06.3
     @Test // R1-05 of #1620
@@ -561,6 +565,6 @@ class ItemStepsEmulatorTest {
         const val WAIT_MS = 10_000L
         const val POLL_MS = 50L
         const val BUSY_MS = 300L
-        const val TAP_MS = 1_000L // a tap that does not wait is answered long before
+        const val TAP_MS = 1_000L // a tap that does not wait is answered before
     }
 }

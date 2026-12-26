@@ -42,12 +42,14 @@ internal typealias CommitGate = (ItemBatch) -> Task<Unit>?
 
 /**
  * [ItemCommits]' test seams: the server's state after a denial ([readBack]), a commit's answer held ([gate]), how long
- * a give-back waits for its check of the list ([checkSeconds]).
+ * a give-back waits for its check of the list ([checkSeconds]), and a tap on Undo for that of a refused change, which
+ * has no end of its own without a connection ([tapMillis]).
  */
 internal class CommitSeams(
     val readBack: ReadBack? = null,
     val gate: CommitGate? = null,
     val checkSeconds: Long = CHECK_SECONDS,
+    val tapMillis: Long = TAP_MILLIS,
 )
 
 /**
@@ -103,7 +105,7 @@ internal class ItemCommits(
     private val session: FirestoreSession,
     private val auth: FirebaseAuth,
     private val classified: (DeniedWrite) -> Unit,
-    private val seams: CommitSeams = CommitSeams(),
+    val seams: CommitSeams = CommitSeams(),
 ) {
     private val record = ChangeRecord()
     private val creates = DeniedCreates<Sent>()
@@ -473,6 +475,8 @@ private const val ITEM_COUNT = "itemCount"
 
 /** R1-01 of #1363: how long a give-back waits for its check; a transaction with no connection retries for some 8 s. */
 private const val CHECK_SECONDS = 3L
+
+private const val TAP_MILLIS = 3_000L
 
 /**
  * The list's `itemCount`, whether this app may write it (its `schemaVersion`, #1137) and the item's `have` in one

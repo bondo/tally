@@ -14,6 +14,7 @@ class StepWaits internal constructor(
 ) {
     private val unsettled = mutableSetOf<String>()
     private var closed = false
+    private val changed = MutableStateFlow(0)
     private val settled = MutableStateFlow(true)
     private val checked = MutableStateFlow<Set<String>>(emptySet())
 
@@ -22,6 +23,9 @@ class StepWaits internal constructor(
 
     /** The refused writes being checked: each is no step meanwhile, but is one again if it is sent again. */
     val checks: StateFlow<Set<String>> = checked.asStateFlow()
+
+    /** Counts what changes: with each, a tap that waits asks again whether it is [StepTap.known]. */
+    val changes: StateFlow<Int> get() = changed
 
     internal fun noted(id: String) = update { unsettled += id }
 
@@ -41,29 +45,34 @@ class StepWaits internal constructor(
             change()
             if (closed) checked.value = emptySet()
             settled.value = closed || unsettled.isEmpty()
+            changed.value++
         }
 }
 
 /**
  * One tap on Undo or Redo ([redo]) of [history], from when it was made: what it is of is told by the steps there were
- * then, a refused change being checked counted as one ([StepWaits.checks]), and not by what is left after a wait.
+ * then, a refused change being checked counted as one ([StepWaits.checks]), and not by what is left after a wait. Of
+ * taps made at once, each is of the step below the one before it.
  */
 class StepTap(
     private val history: OpenHistory,
     val redo: Boolean,
 ) {
     private val before = synchronized(history) { history.entries.toSet() }
-    private val aim = whole()
+    private val steps = whole()
 
-    /** Whether the next step is the same whatever follows the denials being checked, so there is no need to wait. */
-    val known: Boolean get() = synchronized(history) { whole() == history.stacks().next(redo) }
+    /** Whether it is known what the tap comes to, whatever follows the denials still being checked. */
+    val known: Boolean
+        get() = synchronized(history) { lost != null || whole().lastOrNull() == history.stacks().next(redo) }
 
     /** The name of the item whose change the tap was of, when that was refused and is not sent again: it takes none. */
     val lost: String?
         get() =
             synchronized(history) {
-                aim?.last?.takeIf { it.id in history.denied && it.id !in history.waits.checks.value }
-            }?.let { history.name(it.itemId) }
+                val refused = history.denied - history.waits.checks.value
+                val whole = whole()
+                steps.lastOrNull { it in whole || it.last.id in refused }?.takeUnless { it in whole }
+            }?.let { history.name(it.last.itemId) }
 
     /** The step to take, once [known]. Null when there is none, also when that is a change I made after the tap. */
     val next: HistoryStep?
@@ -73,5 +82,7 @@ class StepTap(
             }
 
     private fun whole() =
-        synchronized(history) { history.stacks(history.denied - history.waits.checks.value).next(redo) }
+        synchronized(history) {
+            history.stacks(history.denied - history.waits.checks.value).let { if (redo) it.redo else it.undo }
+        }
 }
