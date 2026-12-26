@@ -168,6 +168,7 @@
     <string name="delete_account_transfer_body">You are the household owner and other members remain. Make another member the household owner, then delete your account. Nothing has been deleted.</string>
     <string name="delete_account_go_to_household">Go to household</string>
     <string name="delete_account_password_note">To keep your account safe, sign in again with your current password first.</string>
+    <string name="delete_account_running">Deleting your account. This can take a few minutes.</string>
     <string name="delete_account_failed">Could not delete your account. Try again.</string>
     <string name="delete_account_wrong_account">That is not the <xliff:g id="google">Google</xliff:g> account you signed in with.</string>
     <string name="delete_account_sign_in_again">For your safety, sign in again, then delete your account.</string>
@@ -260,6 +261,7 @@
     <string name="join_unusable">It has expired, was already used or was revoked. Ask someone in the household for a new link.</string>
     <string name="join_already_title">You are already in a household</string>
     <string name="join_already">Leave it first to join another.</string>
+    <string name="join_member_title">You are already a member of this household</string>
     <string name="join_needs_connection">Joining needs a connection</string>
     <string name="join_failed">Could not join. Try again.</string>
     <string name="join_read_failed">The invite could not be read</string>

@@ -19,8 +19,8 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * M1-32.6.1 goldens of the Delete account dialogs over the Account screen: the confirm (wireframe 19), transfer first
- * (wireframe 38) and the password prompt with a wrong password and, apart, after a failed run, in light and dark in
- * English and Danish and in Danish light at 200 % font scale (owner decision Q3 A).
+ * (wireframe 38) and the password prompt with a wrong password, after a failed run and while the deletion runs
+ * (M2-316), in light and dark in English and Danish and in Danish light at 200 % font scale (owner decision Q3 A).
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -132,6 +132,32 @@ class DeleteAccountDialogsScreenshotTest {
     fun failedEnglishDarkAt200PercentFontScale() =
         capture("DeleteAccountFailed_en_dark_font200.png", dark = true, FAILED, FONT_SCALE_200)
 
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun runningEnglishLight() = capture("DeleteAccountRunning_en_light.png", dark = false, RUNNING)
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun runningEnglishDark() = capture("DeleteAccountRunning_en_dark.png", dark = true, RUNNING)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun runningDanishLight() = capture("DeleteAccountRunning_da_light.png", dark = false, RUNNING)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun runningDanishDark() = capture("DeleteAccountRunning_da_dark.png", dark = true, RUNNING)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun runningDanishLightAt200PercentFontScale() =
+        capture("DeleteAccountRunning_da_light_font200.png", dark = false, RUNNING, FONT_SCALE_200)
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun runningEnglishDarkAt200PercentFontScale() =
+        capture("DeleteAccountRunning_en_dark_font200.png", dark = true, RUNNING, FONT_SCALE_200)
+
     private fun capture(
         fileName: String,
         dark: Boolean,
@@ -168,6 +194,15 @@ class DeleteAccountDialogsScreenshotTest {
         /** A wrong password typed, shown as dots, and the field's error: the prompt after a refused password. */
         val WRONG_PASSWORD =
             DeleteAccountUiState(step = DeleteAccountStep.Password, password = "hunter2", passwordWrong = true)
+
+        /** The deletion runs, from the password prompt. */
+        val RUNNING =
+            DeleteAccountUiState(
+                step = DeleteAccountStep.Password,
+                password = "hunter2",
+                busy = true,
+                deleting = true,
+            )
 
         /** The prompt after a failed run, with the deletion finishing at the next start. */
         val FAILED =

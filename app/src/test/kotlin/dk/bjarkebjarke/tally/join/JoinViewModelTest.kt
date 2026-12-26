@@ -209,6 +209,19 @@ class JoinViewModelTest {
         state shouldBe open
     }
 
+    // trace: M2-316
+    @Test
+    fun theLinkOfTheHouseholdTheUserIsInSaysSoUntilTheHouseholdIsCleared() {
+        membership.user = CurrentUser("sam", CODE.substringBefore('_'))
+        viewModel.open(CODE)
+        state shouldBe JoinUiState.OwnHousehold
+        households.looked shouldBe emptyList()
+        viewModel.confirm()
+        households.joined shouldBe emptyList()
+        membership.user = CurrentUser("sam", null) // removed: the notice's OK clears the household under the screen
+        state shouldBe open
+    }
+
     // trace: M2-117 HH-03.6
     @Test
     fun theHouseholdClearedWhileToldToLeaveFirstReadsTheInvite() {

@@ -10779,6 +10779,17 @@ depends_on = ["M2-306"]
 issue = 1587
 notes = "Starts when the warm-up fails again (#1587 stays open until then): read the report of M2-306, reproduce that cause test-first and fix it, not with a longer wait or a retry. Not proved: the field asks for focus before the window has it, so the show request is dropped; another window (a not-responding dialog) holds the focus; the keyboard process does not start"
 
+[[task]]
+id = "M2-316"
+title = "The link of my own household, invites after a new owner, and a running account deletion say what is going on"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "H-03, H-05 and H-06 of the code review in #1207 (comment 8075672231). The screen for one's own household's link, the invites read again when the owner changes, and a line while an account deletion runs"
+
 # slot 7
 [[task]]
 id = "M2-297"
