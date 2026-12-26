@@ -49,10 +49,12 @@ import shutil
 import subprocess
 import sys
 import time
+from collections.abc import Callable, Iterator
 from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Any
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -68,26 +70,29 @@ POST_SECONDS = 2 * REUSE_SECONDS  # `post` refuses an older one: the reuse limit
 GET_SESSION = "mcp__claude-code-remote__get_session"
 CLOCK_SLACK = 5  # seconds a transcript time may be ahead of time.time()
 COLLECT_USAGE = "collect: usage: collect --dir DIR ID..."
+Run = Callable[[list[str]], tuple[int, str, str]]  # argv -> (exit code, stdout, stderr)
+Calls = dict[str, tuple[str, object]]  # call id -> (session id asked for, time)
+Results = dict[str, list[tuple[object, object, object]]]  # call id -> (time, content, is_error)
 
 
 class SweepError(Exception):
     pass
 
 
-def load(path, allow_after=False):
+def load(path: str | Path, allow_after: bool = False) -> Any:
     try:
-        return agent_metrics.load_reply(path, allow_after)
+        return agent_metrics.load_reply(path, allow_after)  # type: ignore[no-untyped-call]  # justified: agent_metrics is not typed yet
     except OSError as e:
         raise SweepError(f"{path}: cannot read ({e.strerror})") from e
     except ValueError as e:
         raise SweepError(f"{path}: not valid JSON ({e})") from e
 
 
-def unwrap(data):
+def unwrap(data: Any) -> Any:
     return data["ccr"] if isinstance(data, dict) and isinstance(data.get("ccr"), dict | list) else data
 
 
-def rows_of(path):
+def rows_of(path: str) -> list[dict[str, Any]]:
     data = unwrap(load(path, allow_after=True))  # a list_sessions page may end with a 'More rows exist' line
     if isinstance(data, dict):
         data = next((data[k] for k in ("data", "sessions", "items") if k in data), None)
@@ -97,29 +102,30 @@ def rows_of(path):
     return data
 
 
-def strip(value, prefix):
+def strip(value: object, prefix: str) -> str:
     return value.removeprefix(prefix).lower() if isinstance(value, str) and value else "?"
 
 
-def tags_of(body):
+def tags_of(body: dict[str, Any]) -> list[str]:
     tags = body.get("tags")
     return [t for t in tags if isinstance(t, str)] if isinstance(tags, list) else []
 
 
-def state_rows(path):
+def state_rows(path: str) -> list[dict[str, Any]]:
     """The session rows of a saved state issue body, validated (state_body.py), or a SweepError naming the file."""
     try:
-        return state_body.load(state_body.read(path))["sessions"]
+        rows: list[dict[str, Any]] = state_body.load(state_body.read(path))["sessions"]
+        return rows
     except state_body.StateError as e:
         raise SweepError(f"{path}: {e}") from e
 
 
-def ids_main(paths):
+def ids_main(paths: list[str]) -> str:
     if "--state" in paths:
         if len(paths) != 2 or paths[0] != "--state":
             raise SweepError("ids: usage: ids --state BODY, or ids PAGE_JSON...")
         return "".join(f"{r['id']}\n" for r in state_rows(paths[1]))
-    seen = []
+    seen: list[str] = []
     for path in paths:
         for r in rows_of(path):
             sid = r.get("id")
@@ -134,7 +140,7 @@ def ids_main(paths):
     return "".join(f"{sid}\n" for sid in seen)
 
 
-def cost_text(body):
+def cost_text(body: dict[str, Any]) -> str:
     em = body.get("external_metadata")
     usage = em.get("usage") if isinstance(em, dict) else None
     value = usage.get("cost_usd") if isinstance(usage, dict) else None
@@ -145,16 +151,16 @@ def cost_text(body):
     return "?"
 
 
-def context_text(body):
+def context_text(body: dict[str, Any]) -> str:
     em = body.get("external_metadata")
     usage = em.get("context_usage") if isinstance(em, dict) else None
     used, size = (usage.get("used_tokens"), usage.get("max_tokens")) if isinstance(usage, dict) else (None, None)
-    if not all(isinstance(n, int) and not isinstance(n, bool) for n in (used, size)) or used <= 0 or size <= 0:
+    if not isinstance(used, int) or not isinstance(size, int) or isinstance(used, bool) or isinstance(size, bool) or used <= 0 or size <= 0:
         return "?"
     return str((200 * used + size) // (2 * size))  # round half up, whole numbers only
 
 
-def action_text(body):
+def action_text(body: dict[str, Any]) -> str:
     summary = body.get("post_turn_summary")
     summary = summary if isinstance(summary, dict) else {}
     text = next((v for v in (summary.get("recent_action"), body.get("task_summary")) if isinstance(v, str) and v.strip()), "")
@@ -164,18 +170,18 @@ def action_text(body):
     em = body.get("external_metadata")
     served = em.get("last_served_model") if isinstance(em, dict) else None
     configured = body.get("configured_model")
-    if isinstance(served, str) and served and isinstance(configured, str) and configured and not agent_metrics._same_model(configured, served):
+    if isinstance(served, str) and served and isinstance(configured, str) and configured and not agent_metrics._same_model(configured, served):  # type: ignore[no-untyped-call]  # justified: agent_metrics is not typed yet
         words.append("fallback")
     return " ".join(words) or "?"
 
 
-def needs_text(body):
+def needs_text(body: dict[str, Any]) -> str:
     summary = body.get("post_turn_summary")
     value = summary.get("needs_action") if isinstance(summary, dict) else None
     return " ".join(value.replace("|", " ").split()) or "none" if isinstance(value, str) else "none"
 
 
-def line_of(path):
+def line_of(path: str | Path) -> tuple[str, str]:
     body = unwrap(load(path))
     sid = body.get("id") if isinstance(body, dict) else None
     if not isinstance(sid, str) or not sid:
@@ -186,7 +192,7 @@ def line_of(path):
     return bucket, " | ".join(fields)
 
 
-def lines_main(paths):
+def lines_main(paths: list[str]) -> str:
     kept = [line_of(p) for p in paths]
     rank = {b: i for i, b in enumerate(BUCKET_ORDER)}
     kept.sort(key=lambda item: rank.get(item[0], len(rank)))  # stable: the given order within a bucket
@@ -195,7 +201,7 @@ def lines_main(paths):
     return "".join(f"{line}\n" for _, line in kept) + f"{len(kept)} sessions, {working} working, {bad} blocked or failed\n"
 
 
-def transcript_files():
+def transcript_files() -> list[Path]:
     """The transcript files of this session and its subagents (M2-290), or a SweepError."""
     sid = os.environ.get("CLAUDE_CODE_SESSION_ID", "")
     if not ID_RE.fullmatch(sid):
@@ -207,7 +213,7 @@ def transcript_files():
     return files
 
 
-def transcript_blocks(path):
+def transcript_blocks(path: Path) -> Iterator[tuple[dict[str, Any], dict[str, Any]]]:
     """(line, content block) of every `assistant` and `user` line of one transcript. A line that is no JSON object is a SweepError:
     it could hide a newer reply."""
     try:
@@ -229,10 +235,11 @@ def transcript_blocks(path):
             yield from ((entry, block) for block in content if isinstance(block, dict))
 
 
-def get_session_calls(files, wanted):
+def get_session_calls(files: list[Path], wanted: list[str]) -> tuple[Calls, Results]:
     """({call id: (session id asked for, time)} of the get_session calls for `wanted`, {call id: [(time, content, is_error)]} of
     every tool result). Only a tool_use and the tool_result with its id count, so a text that quotes a reply is none."""
-    calls, results = {}, {}
+    calls: Calls = {}
+    results: Results = {}
     for path in files:
         for entry, block in transcript_blocks(path):
             if entry["type"] == "assistant" and block.get("type") == "tool_use" and block.get("name") == GET_SESSION:
@@ -245,7 +252,7 @@ def get_session_calls(files, wanted):
     return calls, results
 
 
-def instant(value):
+def instant(value: Any) -> float:
     """Epoch seconds of a transcript time with a zone, or a SweepError."""
     try:
         parsed = datetime.fromisoformat(value)
@@ -256,7 +263,7 @@ def instant(value):
     return parsed.timestamp()
 
 
-def newest_reply(sid, calls, results):
+def newest_reply(sid: str, calls: Calls, results: Results) -> tuple[str, float]:
     """(text, time) of the reply to the newest get_session call for `sid`, or a SweepError saying why it cannot be used. An older
     reply never stands in for it."""
     own = [(instant(at), call) for call, (asked, at) in calls.items() if asked == sid]
@@ -280,7 +287,7 @@ def newest_reply(sid, calls, results):
     if not isinstance(content, str):
         raise SweepError("the newest get_session reply has an unexpected shape")
     try:
-        data = unwrap(json.loads(agent_metrics.reply_json_text(content)))
+        data = unwrap(json.loads(agent_metrics.reply_json_text(content)))  # type: ignore[no-untyped-call]  # justified: agent_metrics is not typed yet
     except (ValueError, RecursionError) as e:
         raise SweepError(f"the newest get_session reply is not one JSON reply ({e})") from e
     if not isinstance(data, dict) or not isinstance(data.get("id"), str):
@@ -295,7 +302,7 @@ def newest_reply(sid, calls, results):
     return content, at
 
 
-def collect_main(args):
+def collect_main(args: list[str]) -> str:
     if len(args) < 3 or args[0] != "--dir":
         raise SweepError(COLLECT_USAGE)
     out_dir, ids = Path(args[1]), list(dict.fromkeys(args[2:]))
@@ -310,7 +317,8 @@ def collect_main(args):
         calls, results = get_session_calls(transcript_files(), ids)
     except SweepError as e:
         raise SweepError("\n".join(f"{sid} | {e}" for sid in ids)) from e
-    saved, problems = "", []
+    saved = ""
+    problems: list[str] = []
     for sid in ids:
         try:
             text, at = newest_reply(sid, calls, results)
@@ -327,7 +335,7 @@ def collect_main(args):
     return saved
 
 
-def block_problems(text, label, sessions, rounds):
+def block_problems(text: str, label: str, sessions: int, rounds: int) -> list[str]:
     problems = []
     for kind, want in (("session", sessions), ("round", rounds)):
         have = text.count(f"# metrics:{kind}")
@@ -336,7 +344,7 @@ def block_problems(text, label, sessions, rounds):
     return problems
 
 
-def check_archive_main(args):
+def check_archive_main(args: list[str]) -> str:
     """check-archive FILE --sessions N --rounds M [--posted COMMENTS_JSON]...: the archive comment holds exactly N session blocks and
     M round blocks; with --posted, each session that already has a posted row is reported (M1-268.1)."""
     usage = "check-archive: usage: check-archive FILE --sessions N --rounds M [--posted COMMENTS_JSON]..."
@@ -345,7 +353,8 @@ def check_archive_main(args):
     path, flags = args[0], args[1:]
     if len(flags) % 2:
         raise SweepError(usage)
-    want, posted_files = {}, []
+    want: dict[str, int] = {}
+    posted_files: list[str] = []
     for name, value in zip(flags[::2], flags[1::2], strict=True):
         if name == "--posted":
             posted_files.append(value)
@@ -365,18 +374,18 @@ def check_archive_main(args):
     return re_archives(path, text, posted_files) if posted_files else ""
 
 
-def re_archives(label, text, posted_files):
+def re_archives(label: str, text: str, posted_files: list[str]) -> str:
     """The `re-archive:` lines for the session rows of the comment text that a posted comment (saved `gh api` lists) already has.
     A row with a lower cost or token count than the posted one is an error: do not post it, a re-archive is cumulative (M1-268.1)."""
-    posted, errors = agent_metrics.posted_sessions(posted_files)
-    rows, row_errors = agent_metrics.build([text], [label], only=("session",))
+    posted, errors = agent_metrics.posted_sessions(posted_files)  # type: ignore[no-untyped-call]  # justified: agent_metrics is not typed yet
+    rows, row_errors = agent_metrics.build([text], [label], only=("session",))  # type: ignore[no-untyped-call]  # justified: agent_metrics is not typed yet
     errors += row_errors
     lines = []
     for row in rows:
         entry = posted.get(row["session_id"])
         if entry is None or not row["session_id"]:
             continue
-        verdict = agent_metrics.rearchive(entry[1], row)
+        verdict = agent_metrics.rearchive(entry[1], row)  # type: ignore[no-untyped-call]  # justified: agent_metrics is not typed yet
         if verdict == "lower":
             errors.append(
                 f"{label}: session {row['session_id']} has a lower cost or token count than its row posted in comment "
@@ -398,7 +407,7 @@ ID_RE = re.compile(r"[A-Za-z0-9_-]+")
 PY = [sys.executable, "-I"]
 
 
-def run_cmd(argv):
+def run_cmd(argv: list[str]) -> tuple[int, str, str]:
     try:
         p = subprocess.run(argv, capture_output=True, text=True, timeout=300, check=False)
     except (OSError, subprocess.TimeoutExpired) as e:
@@ -406,13 +415,13 @@ def run_cmd(argv):
     return p.returncode, p.stdout, p.stderr
 
 
-def message(text, limit=300):
+def message(text: str, limit: int = 300) -> str:
     """One line of a command's output, at most `limit` characters (a reply can be a whole page of JSON)."""
     one = " / ".join(line.strip() for line in text.strip().splitlines()) or "failed without a message"
     return one if len(one) <= limit else one[:limit] + "..."
 
 
-def session_problems(s, seen):
+def session_problems(s: object, seen: list[object]) -> list[str]:
     if not isinstance(s, dict):
         return ["a session entry is not an object"]
     sid = s.get("id")
@@ -435,7 +444,7 @@ def session_problems(s, seen):
     return problems
 
 
-def check_spec(spec, path):
+def check_spec(spec: object, path: str) -> dict[str, Any]:
     """The spec `post` reads, checked; a SweepError naming every problem. `plan` checks the one it writes with the same rules."""
     if not isinstance(spec, dict):
         raise SweepError(f"{path}: expected a JSON object")
@@ -450,7 +459,7 @@ def check_spec(spec, path):
     if not isinstance(sessions, list) or not sessions:
         problems.append(f"{path}: sessions must be a non-empty list")
     else:
-        seen = []
+        seen: list[object] = []
         for s in sessions:
             problems += session_problems(s, seen)
             seen.append(s.get("id") if isinstance(s, dict) else None)
@@ -459,7 +468,7 @@ def check_spec(spec, path):
     return spec
 
 
-def load_spec(path):
+def load_spec(path: str) -> dict[str, Any]:
     return check_spec(load(path), path)
 
 
@@ -468,18 +477,18 @@ RESULTS = {"idle-with-result": "done", "idle-no-result": "no-result", "failed": 
 ENVS = ("normal", "tooling")
 
 
-def tag_values(tags, key):
+def tag_values(tags: list[str], key: str) -> list[str]:
     return sorted({t.split(":", 1)[1] for t in tags if t.startswith(f"{key}:")})
 
 
-def single_tag(sid, tags, key, problems):
+def single_tag(sid: str, tags: list[str], key: str, problems: list[str]) -> str | None:
     values = tag_values(tags, key)
     if len(values) > 1:
         problems.append(f"{sid}: {len(values)} different {key}: tags ({', '.join(values)})")
     return values[0] if len(values) == 1 else None
 
 
-def approver_prs(r, values, problems):
+def approver_prs(r: dict[str, Any], values: list[str], problems: list[str]) -> list[str]:
     """`pr:N` for each pr: tag of an approver of several PRs: a session row holds one pr, so it is left empty and the PRs go into its
     tasks (M2-296). A tag that is no PR number, or a row pr that none of the tags names, is a problem."""
     sid, bad = r["id"], [v for v in values if not agent_metrics.INT.match(v)]
@@ -490,7 +499,7 @@ def approver_prs(r, values, problems):
     return [f"pr:{v}" for v in values]
 
 
-def planned_session(r, date, problems):
+def planned_session(r: dict[str, Any], date: str, problems: list[str]) -> dict[str, Any]:
     """One spec entry from a state row: the fields it holds, its tags and its status; every gap or disagreement is a problem."""
     sid, tags, found = r["id"], r["tags"], len(problems)
     batch = single_tag(sid, tags, "batch", problems)
@@ -518,7 +527,7 @@ def planned_session(r, date, problems):
     return entry
 
 
-def round_records(text):
+def round_records(text: object) -> Iterator[dict[str, str]]:
     """The rows of every `# metrics:round` block in text, as dicts keyed by the header. A block ends at the first blank line, `#` line
     or fence (as agent_metrics._parse_block ends it, #1156). A row without a whole-number pr and round (ASCII digits, as
     agent_metrics.INT) is skipped, never an error."""
@@ -535,23 +544,24 @@ def round_records(text):
                 yield rec
 
 
-def primary_rounds(pr, batch, run, cache):
+def primary_rounds(pr: str, batch: str, run: Run, cache: dict[str, Any]) -> tuple[str | None, dict[str, list[int]]]:
     """{reviewer session: [rounds]} of a PR from round_rows.py, or its error message; one call per PR."""
     if pr not in cache:
         code, out, err = run([*PY, str(HERE / "round_rows.py"), "--pr", pr, "--batch", batch])
-        rounds = {}
+        rounds: dict[str, list[int]] = {}
         try:
             for rec in round_records(out) if code == 0 else ():
                 rounds.setdefault(rec["reviewer_session"], []).append(int(rec["round"]))
             cache[pr] = (None if code == 0 else message(err), rounds)
         except (KeyError, ValueError):
             cache[pr] = ("its answer is not metrics:round blocks", {})
-    return cache[pr]
+    result: tuple[str | None, dict[str, list[int]]] = cache[pr]
+    return result
 
 
-def issue_comments(repo, issue, run, then, what="state issue"):
+def issue_comments(repo: str, issue: int, run: Run, then: str, what: str = "state issue") -> list[Any]:
     """Every comment of one issue (REST, 100 a page), or a SweepError that ends with `then`."""
-    comments = []
+    comments: list[Any] = []
     for page in range(1, 101):
         code, out, err = run(["gh", "api", f"repos/{repo}/issues/{issue}/comments?per_page=100&page={page}"])
         try:
@@ -566,28 +576,29 @@ def issue_comments(repo, issue, run, then, what="state issue"):
     raise SweepError(f"{what} {issue}: more than 100 pages of comments; {then}")
 
 
-def both_issues(repo, previous, issue, run, then):
+def both_issues(repo: str, previous: int | None, issue: int, run: Run, then: str) -> list[Any]:
     """The comments of the state issue, after those of the previous one when there was a rotation (#1160)."""
     old = issue_comments(repo, previous, run, then) if previous else []
     return [*old, *issue_comments(repo, issue, run, then)]
 
 
-def metrics_open_and_all(repo, run, then):
+def metrics_open_and_all(repo: str, run: Run, then: str) -> tuple[list[int], list[int]]:
     """(open numbers, all numbers) of the metrics issues (agent_metrics.metrics_issues through this runner), or a SweepError."""
 
-    def get(path):
+    def get(path: str) -> Any:
         code, out, err = run(["gh", "api", path])
         if code != 0:
             raise OSError(message(err or out))
         return json.loads(out)
 
     try:
-        return agent_metrics.metrics_issues(SimpleNamespace(get=get), repo)
+        found: tuple[list[int], list[int]] = agent_metrics.metrics_issues(SimpleNamespace(get=get), repo)  # type: ignore[no-untyped-call]  # justified: agent_metrics is not typed yet
+        return found
     except ValueError as e:
         raise SweepError(f"{e}; {then}") from None
 
 
-def row_comments(repo, previous, issue, run, then, metrics=None):
+def row_comments(repo: str, previous: int | None, issue: int, run: Run, then: str, metrics: list[int] | None = None) -> list[Any]:
     """Where posted rows are (M1-289): the state issues' comments, then those of every metrics issue, open or closed
     (`metrics`: their numbers, when the caller has listed them)."""
     found = both_issues(repo, previous, issue, run, then)
@@ -596,7 +607,7 @@ def row_comments(repo, previous, issue, run, then, metrics=None):
     return found
 
 
-def posted_rounds(repo, previous, issue, run):
+def posted_rounds(repo: str, previous: int | None, issue: int, run: Run) -> set[tuple[int, int]]:
     """{(pr, round)} the state and metrics issues' comments already hold (R1-02 of #1151: a session left in the body is planned again), or a SweepError.
     round_records skips a row that is not a whole number, so every row it gives is safe for int()."""
     return {
@@ -611,22 +622,22 @@ TAKEOVER_HEAD = re.compile(r"\s*`?takeover`?[ \t]*:")  # a §5.3 claim; the dead
 SESSION_ID = re.compile(r"(?<![A-Za-z0-9_-])session_[A-Za-z0-9]+(?![A-Za-z0-9_-])")
 
 
-def handover_figures(session, comments):
+def handover_figures(session: str, comments: list[Any]) -> dict[str, str]:
     """{flag key: figure} from the `handover-metrics:` line of `session`'s own handover comment (the first session id of its first line is
     the session); `unknown` is left out. No handover but a takeover that names the session as dead (§5.3) gives {} (all three unknown).
     Otherwise a SweepError naming the session when there is no such comment or its line is missing or malformed (#1167)."""
 
-    def first(body):
+    def first(body: str) -> str | None:
         m = SESSION_ID.search(body.split("\n", 1)[0])
         return m.group(0) if m else None
 
-    bodies = [(c, c.get("body")) for c in reversed(comments) if isinstance(c, dict) and isinstance(c.get("body"), str)]
+    bodies: list[tuple[dict[str, Any], str]] = [(c, c["body"]) for c in reversed(comments) if isinstance(c, dict) and isinstance(c.get("body"), str)]
     for c, body in bodies:
         if HANDOVER_HEAD.match(body) and first(body) == session:
             figures, error = agent_metrics.handover_figures(body)
             if error:
                 raise SweepError(f"{session}: its handover comment {c.get('id')}: {error}")
-            return {k: figures[k] for k in HANDOVER if figures.get(k)}
+            return {k: figures[k] for k in HANDOVER if figures and figures.get(k)}
     own = re.compile(rf"(?<![A-Za-z0-9_-]){re.escape(session)}(?![A-Za-z0-9_-])")
     if any(TAKEOVER_HEAD.match(b) and first(b) != session and own.search(b) for _, b in bodies):
         return {}
@@ -636,7 +647,7 @@ def handover_figures(session, comments):
     )
 
 
-def plan_main(args, run):
+def plan_main(args: list[str], run: Run) -> str:
     ap = argparse.ArgumentParser(prog="session_sweep.py plan", add_help=False)
     ap.add_argument("--state", required=True)
     ap.add_argument("--dir", required=True)
@@ -655,7 +666,12 @@ def plan_main(args, run):
     rows = [r for r in state_rows(a.state) if state_body.ARCHIVE_RX.match(r.get("expects", ""))]
     if not rows:
         raise SweepError(f"{a.state}: no session row has an `expects` that starts with archive; nothing to plan")
-    problems, sessions, cache, skipped, posted, state_log = [], [], {}, {}, None, None
+    problems: list[str] = []
+    sessions: list[dict[str, Any]] = []
+    cache: dict[str, Any] = {}
+    skipped: dict[str, str] = {}
+    posted: set[tuple[int, int]] | None = None
+    state_log: list[Any] | None = None
     for r in rows:
         entry = planned_session(r, a.date, problems)
         if r["role"] == "orchestrator":
@@ -702,7 +718,7 @@ def plan_main(args, run):
     return "".join(lines)
 
 
-def reuse_reply(out_dir, sid):
+def reuse_reply(out_dir: Path, sid: str) -> bool:
     """Copies the newest reply of `sid` that a sweep saved beside `out_dir` to DIR/ID.json, its time kept, if it is at most
     REUSE_SECONDS old, holds that id and a bucket that is not working (#1020). False: get_session is needed. A newest reply
     already in `out_dir` is never overwritten."""
@@ -722,12 +738,12 @@ def reuse_reply(out_dir, sid):
     return True
 
 
-def row_flags(s):
+def row_flags(s: dict[str, Any]) -> list[str]:
     text = {k: " ".join(map(str, v)) if isinstance(v, list) else str(v) for k, v in s.items()}
     return [x for k in (*REQUIRED, *OPTIONAL) if k in s for x in (f"--{k.replace('_', '-')}", text[k])]
 
 
-def state_repo(given):
+def state_repo(given: str | None) -> str:
     """The repository of the state issue: the one given, else this checkout's (a SweepError naming the way out)."""
     try:
         return given or repo_slug.resolve(owner="bondo")
@@ -735,7 +751,7 @@ def state_repo(given):
         raise SweepError(f"repo: {e}; give repo in the spec (plan: --repo)") from e
 
 
-def post_main(args, run):
+def post_main(args: list[str], run: Run) -> str:
     ap = argparse.ArgumentParser(prog="session_sweep.py post", add_help=False)
     ap.add_argument("spec")
     ap.add_argument("--dir", required=True)
@@ -760,7 +776,12 @@ def post_main(args, run):
     if old:
         raise SweepError(f"saved more than {POST_SECONDS // 60} minutes ago: {', '.join(old)}; call get_session again and run collect")
     repo = state_repo(spec.get("repo"))
-    lines, rows, rounds, notes, failures, want = [], [], [], {}, [], 0
+    lines: list[str] = []
+    rows: list[tuple[str, str]] = []
+    rounds: list[str] = []
+    notes: dict[str, list[str]] = {}
+    failures: list[str] = []
+    want = 0
     for s in spec["sessions"]:
         sid = s["id"]
         if line_of(replies[sid])[0] == "working":
@@ -789,9 +810,9 @@ def post_main(args, run):
     then = "post nothing, archive nothing"
     opened, numbers = metrics_open_and_all(repo, run, then)
     if len(opened) > 1:
-        raise SweepError(f"{agent_metrics.metrics_note(opened)}; {then}")
+        raise SweepError(f"{agent_metrics.metrics_note(opened)}; {then}")  # type: ignore[no-untyped-call]  # justified: agent_metrics is not typed yet
     target = opened[0] if opened else spec["issue"]
-    if note := agent_metrics.metrics_note(opened):
+    if note := agent_metrics.metrics_note(opened):  # type: ignore[no-untyped-call]  # justified: agent_metrics is not typed yet
         report = f"{note}\n{report}"
     comments = out_dir / "posted-comments.json"
     found = row_comments(repo, spec.get("previous_issue"), spec["issue"], run, then, numbers)
@@ -815,9 +836,9 @@ def post_main(args, run):
 STATE_USAGE = "state: usage: state --dir DIR --archived ID..."
 
 
-def load_posted(path):
+def load_posted(path: Path) -> dict[str, Any]:
     """DIR/posted.json as `post` saved it, checked field by field: a hand-made or damaged one is refused, never guessed at."""
-    saved = load(path)
+    saved: dict[str, Any] = load(path)
     ok = (
         isinstance(saved, dict)
         and all(isinstance(saved.get(k), int) and not isinstance(saved.get(k), bool) and saved[k] >= 1 for k in ("comment", "issue"))
@@ -832,7 +853,7 @@ def load_posted(path):
     return saved
 
 
-def state_main(args, run):
+def state_main(args: list[str], run: Run) -> str:
     if len(args) < 3 or args[0] != "--dir" or args[2] != "--archived" or args[1].startswith("--"):
         raise SweepError(STATE_USAGE)
     out_dir, archived = Path(args[1]), args[3:]
@@ -840,7 +861,8 @@ def state_main(args, run):
     unposted = [i for i in archived if i not in saved["ids"]]
     if unposted:
         raise SweepError("; ".join(f"{i}: no posted row in {out_dir / 'posted.json'}, so no state edit" for i in unposted))
-    lines, failed = [], False
+    lines: list[str] = []
+    failed = False
     for sid in saved["ids"]:
         if sid not in archived:
             lines.append(f"{sid} | row posted | not archived")
@@ -870,8 +892,8 @@ def state_main(args, run):
     return out
 
 
-def main(argv, run=run_cmd):
-    commands = {
+def main(argv: list[str], run: Run = run_cmd) -> int:
+    commands: dict[str, Callable[[list[str]], str]] = {
         "collect": collect_main,
         "ids": ids_main,
         "lines": lines_main,
