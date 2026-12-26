@@ -1,5 +1,6 @@
 package dk.bjarkebjarke.tally.testing
 
+import dk.bjarkebjarke.tally.domain.list.ChangeLog
 import dk.bjarkebjarke.tally.domain.list.ChangeLogs
 import dk.bjarkebjarke.tally.domain.list.ItemFields
 import dk.bjarkebjarke.tally.domain.list.ItemValues
@@ -14,7 +15,11 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.time.ZoneOffset
 
 internal const val LIST = "l1"
+internal const val PART = ChangeLog.PAGE / 4
 private const val WAIT_MS = 10_000L
+
+/** How the tests that tick and untick by turns tell of change [i]. */
+internal fun ticked(i: Int) = if (i % 2 == 0) "Checked" else "Unchecked"
 
 internal fun item(name: String) = ItemValues(ItemFields(name, null, null), false, null)
 

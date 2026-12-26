@@ -44,7 +44,7 @@ class FakeChangeLogs(
             it.copy(
                 members = mapOf(creator to now, member to now),
                 historyFrom = now,
-                historyPrivate = it.written.isNotEmpty(),
+                historyPrivate = it.written.any { written -> written.entry.at != null },
             )
         }
 
@@ -66,6 +66,27 @@ class FakeChangeLogs(
         val entry = LogEntry(clock.id(), clock.now(), what, itemName, mark)
         server.update { it.copy(written = it.written + Written(uid, entry)) }
     }
+
+    override suspend fun unsent(
+        uid: String,
+        what: LoggedWhat,
+        itemName: String?,
+    ): ChangeLogWorld.Unsent =
+        object : ChangeLogWorld.Unsent {
+            override suspend fun send() = Unit
+
+            override suspend fun refuse() = Unit
+        }
+
+    override suspend fun online(
+        uid: String,
+        online: Boolean,
+    ) = Unit
+
+    override suspend fun failReads(
+        uid: String,
+        fail: Boolean,
+    ) = Unit
 
     private inner class Open(
         private val uid: String,

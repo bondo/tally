@@ -6,7 +6,7 @@ import dk.bjarkebjarke.tally.domain.list.StepMark
 
 /**
  * One list and its logs, as the contract of [ChangeLogs] needs them: of the fake, or of Firestore on the emulators
- * (M3-24.4.1). At the start the list is [creator]'s own, not shared, with nothing recorded.
+ * (M3-24.4.1). At the start the list is [creator]'s own, not shared, with nothing recorded, and every phone online.
  */
 interface ChangeLogWorld {
     val creator: String
@@ -37,4 +37,29 @@ interface ChangeLogWorld {
         itemName: String?,
         mark: StepMark? = null,
     )
+
+    /** A change [uid]'s offline phone holds. */
+    suspend fun unsent(
+        uid: String,
+        what: LoggedWhat,
+        itemName: String?,
+    ): Unsent
+
+    suspend fun online(
+        uid: String,
+        online: Boolean,
+    )
+
+    /** Reads of [uid]'s log fail for others while [fail]. */
+    suspend fun failReads(
+        uid: String,
+        fail: Boolean,
+    )
+
+    /** Both bring the phone online, which sends what it holds. */
+    interface Unsent {
+        suspend fun send()
+
+        suspend fun refuse()
+    }
 }
