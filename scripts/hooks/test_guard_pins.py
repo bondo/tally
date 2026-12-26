@@ -38,8 +38,10 @@ CONFLICT_COPY = "/tmp/pretooluse_guard.conflict"
 MAIN_COPY = "/tmp/pretooluse_guard.main"
 # The way out of a merge that may conflict in the guard's code: merge and, when that left conflict markers in the guard, keep a copy and put
 # main's guard back, all in one command, because the guard is not read again before the next one.
-RECOVERY = (f"git merge --no-edit origin/main || {{ grep -q '^<<<<<<< ' {GUARD_REL} && cp {GUARD_REL} {CONFLICT_COPY} "
-            f"&& git show origin/main:{GUARD_REL} > {MAIN_COPY} && cp {MAIN_COPY} {GUARD_REL}; }}")
+RECOVERY = (
+    f"git merge --no-edit origin/main || {{ grep -q '^<<<<<<< ' {GUARD_REL} && cp {GUARD_REL} {CONFLICT_COPY} "
+    f"&& git show origin/main:{GUARD_REL} > {MAIN_COPY} && cp {MAIN_COPY} {GUARD_REL}; }}"
+)
 
 
 def read_bytes(path: str) -> bytes:
@@ -83,8 +85,14 @@ def install() -> str:
 
 def own_guard(d: str, tool: str, tool_input: dict[str, Any], env: dict[str, str] | None = None) -> "subprocess.CompletedProcess[str]":
     """The guard copy of d, which reads the pin file beside it."""
-    return subprocess.run([sys.executable, "-I", os.path.join(d, GUARD_REL)], input=json.dumps({"tool_name": tool, "tool_input": tool_input, "cwd": d}),
-                          capture_output=True, text=True, env=clean_env(env), timeout=60)  # a guard that hangs fails the test
+    return subprocess.run(
+        [sys.executable, "-I", os.path.join(d, GUARD_REL)],
+        input=json.dumps({"tool_name": tool, "tool_input": tool_input, "cwd": d}),
+        capture_output=True,
+        text=True,
+        env=clean_env(env),
+        timeout=60,
+    )  # a guard that hangs fails the test
 
 
 def bash(d: str, command: str, env: dict[str, str] | None = None) -> int:
@@ -129,9 +137,13 @@ class PinFile(unittest.TestCase):
         forged = b"#!/bin/sh\ngh pr merge 5\n"
         write(other, "scripts/mark-ready.sh", forged)
         write(other, PINS, pins_text({**good_entries(), "scripts/mark-ready.sh": sha256(forged)}))
-        r = subprocess.run([sys.executable, "-I", os.path.join(d, GUARD_REL)],
-                           input=json.dumps({"tool_name": "Bash", "tool_input": {"command": MARK}, "cwd": other}),
-                           capture_output=True, text=True, env=clean_env())
+        r = subprocess.run(
+            [sys.executable, "-I", os.path.join(d, GUARD_REL)],
+            input=json.dumps({"tool_name": "Bash", "tool_input": {"command": MARK}, "cwd": other}),
+            capture_output=True,
+            text=True,
+            env=clean_env(),
+        )
         self.assertEqual(r.returncode, 2, r.stderr)
         self.assertEqual(run("Bash", {"command": MARK}, other), 2, "the repository's own guard reads its own pins, not these")
 
@@ -219,9 +231,19 @@ class PinFileProtected(unittest.TestCase):
 
     def test_writes_need_a_tooling_session(self) -> None:
         d = install()
-        forms = [f"echo x > {PINS}", f"echo x >> {PINS}", f"sed -i s/a/b/ {PINS}", f"rm {PINS}", f"mv {PINS} x", f"cp x {PINS}",
-                 f"tee {PINS}", f"git checkout HEAD -- {PINS}", "cd scripts/hooks && rm guard.pins", "rm scripts/hooks/guard.pin?",
-                 f"python3 -c \"open('{PINS}','w').write('')\""]
+        forms = [
+            f"echo x > {PINS}",
+            f"echo x >> {PINS}",
+            f"sed -i s/a/b/ {PINS}",
+            f"rm {PINS}",
+            f"mv {PINS} x",
+            f"cp x {PINS}",
+            f"tee {PINS}",
+            f"git checkout HEAD -- {PINS}",
+            "cd scripts/hooks && rm guard.pins",
+            "rm scripts/hooks/guard.pin?",
+            f"python3 -c \"open('{PINS}','w').write('')\"",
+        ]
         for c in forms:
             self.assertEqual(bash(d, c), 2, c)
             self.assertEqual(bash(d, c, TOOLING), 0, c + " (tooling)")
@@ -257,8 +279,7 @@ class WayOut(unittest.TestCase):
         return copy
 
     def code_conflict(self) -> str:
-        return self.diverge(GUARD_REL, b'SHARED = {"main", "master"}\n', b'SHARED = {"main", "master", "ours"}\n',
-                            b'SHARED = {"main", "master", "theirs"}\n')
+        return self.diverge(GUARD_REL, b'SHARED = {"main", "master"}\n', b'SHARED = {"main", "master", "ours"}\n', b'SHARED = {"main", "master", "theirs"}\n')
 
     def test_a_bare_merge_that_conflicts_in_the_guard_code_blocks_the_session(self) -> None:
         d = self.code_conflict()
@@ -274,8 +295,9 @@ class WayOut(unittest.TestCase):
         copy = self.shell(d, RECOVERY)
         for c in ("git status", "git merge --abort"):
             self.assertEqual(bash(d, c), 0, c)
-        self.assertEqual(read_bytes(os.path.join(d, GUARD_REL)), subprocess.run(["git", "show", f"origin/main:{GUARD_REL}"], cwd=d, check=True,
-                                                                  capture_output=True).stdout)
+        self.assertEqual(
+            read_bytes(os.path.join(d, GUARD_REL)), subprocess.run(["git", "show", f"origin/main:{GUARD_REL}"], cwd=d, check=True, capture_output=True).stdout
+        )
         kept = read_bytes(copy)
         for needle in (b"<<<<<<< ", b'"ours"', b'"theirs"', b">>>>>>> "):
             self.assertIn(needle, kept, needle)
