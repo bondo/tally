@@ -11,24 +11,26 @@ import dk.bjarkebjarke.tally.domain.list.ListSchema
 import kotlinx.coroutines.tasks.await
 
 /**
- * The pass of PLAN 3.1 Delete list (M2.md L4, #208) on [list], whose `deleting` flag the server holds: the items are
- * read from the server once and deleted in pages of [PAGE] (L10), then the list, all on [list]'s instance. A denied
- * step reads the list again from the server: denied (gone or no longer readable, which a client cannot tell apart) or
- * answered with no list is [ListDeletion.Deleted], with no SYNC-02 message; still flagged reads the items again and
- * retries, at most [PASSES] passes in all; readable and not flagged (the flag itself was denied; it never goes back) is
- * [ListDeletion.Failed], or [ListDeletion.ReadOnly] when a newer app wrote the list. Any other failure (offline server
- * read, an instance a sign-out terminated) is [ListDeletion.Left]; a call in flight on an instance being terminated may
- * never answer, which only holds the caller's coroutine. [after] runs after each [PassStep] (tests).
+ * The pass of PLAN 3.1 Delete list (M2.md L4, #208) on [list], whose `deleting` flag was queued: once [run]'s
+ * `acknowledged` says the server holds it, the items are read from the server once and deleted in pages of [PAGE]
+ * (L10), then the list, all on [list]'s instance. A denied step reads the list again from the server: denied (gone or
+ * no longer readable, which a client cannot tell apart) or answered with no list is [ListDeletion.Deleted], with no
+ * SYNC-02 message; still flagged reads the items again and retries, at most [PASSES] passes in all; readable and not
+ * flagged (the flag itself was denied; it never goes back) is [ListDeletion.Failed], or [ListDeletion.ReadOnly] when a
+ * newer app wrote the list. Any other failure (offline server read, an instance a sign-out terminated) is
+ * [ListDeletion.Left]; a call in flight on an instance being terminated may never answer, which only holds the caller's
+ * coroutine. [after] runs after each [PassStep] (tests).
  */
 internal class ListDeletePass(
     private val list: DocumentReference,
     private val after: suspend (PassStep) -> Unit,
     private val read: () -> Task<DocumentSnapshot> = { list.get(Source.SERVER) },
 ) {
-    suspend fun run(): ListDeletion {
-        repeat(PASSES) {
+    suspend fun run(acknowledged: suspend () -> Unit): ListDeletion {
+        repeat(PASSES) { pass ->
             val ended =
                 try {
+                    if (pass == 0) acknowledged()
                     deleteAll()
                     ListDeletion.Deleted
                 } catch (e: FirebaseFirestoreException) {

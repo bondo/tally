@@ -49,18 +49,33 @@ internal class ListDelete(
         after(PassStep.FLAG)
         val pass = ListDeletePass(list, after, read)
         val failure = flag.failure()
-        val check = if (failure.isDenial()) session.readBack(auth, uid, list.firestore, read) else null
-        val ended =
-            when {
-                failure == null -> pass.run()
-                check == null -> ListDeletion.Left
-                !check.answered() -> ListDeletion.Failed
-                else -> pass.ended(check) ?: pass.run() // null: flagged by another phone meanwhile
-            }
-        val refused = ended == ListDeletion.Failed || ended == ListDeletion.ReadOnly
-        if (refused) after(PassStep.REFUSED)
-        val editable = ended != ListDeletion.ReadOnly && check?.answered() != false
-        return if (refused && again(sends, editable)) send(sends + 1) else ended
+        return when {
+            failure == null -> followed(pass.run {}, sends, known = true)
+            failure.isDenial() -> refused(pass, sends)
+            else -> ListDeletion.Left
+        }
+    }
+
+    /** The server refused the flag: the list is read again, till answered, and followed; Left after a sign-out. */
+    private suspend fun refused(
+        pass: ListDeletePass,
+        sends: Int,
+    ): ListDeletion {
+        val check = session.readBack(auth, uid, list.firestore, read) ?: return ListDeletion.Left
+        val known = check.answered()
+        val ended = if (known) pass.ended(check) ?: pass.run {} else ListDeletion.Failed // null: another phone's flag
+        return followed(ended, sends, known)
+    }
+
+    /** [ended], or the end of the next send of a refused flag; [known]: the server answered for the list. */
+    private suspend fun followed(
+        ended: ListDeletion,
+        sends: Int,
+        known: Boolean,
+    ): ListDeletion {
+        if (ended != ListDeletion.Failed && ended != ListDeletion.ReadOnly) return ended
+        after(PassStep.REFUSED)
+        return if (again(sends, known && ended != ListDeletion.ReadOnly)) send(sends + 1) else ended
     }
 
     /** Whether the flag, refused after [sends] sends, is sent again (if known [editable]); else it is told of. */

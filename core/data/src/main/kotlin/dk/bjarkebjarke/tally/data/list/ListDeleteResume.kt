@@ -44,7 +44,7 @@ internal class ListDeleteResume(
                 else -> flagged(db, "sharedWith", household)
             }
         val found = own.orEmpty() + shared.orEmpty()
-        val ended = found.distinctBy { it.id }.associate { it.id to ListDeletePass(it, after).run() }
+        val ended = found.distinctBy { it.id }.associate { it.id to ListDeletePass(it, after).run {} }
         return FinishedDeletes(ended, answered = own != null && shared != null)
     }
 

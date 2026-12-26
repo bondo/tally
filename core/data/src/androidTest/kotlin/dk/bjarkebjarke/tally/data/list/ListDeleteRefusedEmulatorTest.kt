@@ -204,6 +204,17 @@ class ListDeleteRefusedEmulatorTest {
             assertEquals(1, reads)
         }
 
+    @Test // M2-371: another phone flagged the list meanwhile, so the refused delete goes on as that one
+    fun aRefusedDeleteOfAListAnotherPhoneIsDeletingFinishesThatDelete() =
+        offline { id ->
+            EmulatorRest.commitAsAdmin(update("lists/$id", "deleting" to JSONObject().put("booleanValue", true)))
+            val ended = deletedReading(id) { FirebaseEmulator.restoreProjectRules().let { null } }
+            assertEquals(ListDeletion.Deleted, ended)
+            assertEquals(listOf(PassStep.FLAG, PassStep.READ), steps)
+            assertEquals(emptyList<ItemDenial>(), told)
+            assertEquals(false, EmulatorAdminReads.exists("lists/$id"))
+        }
+
     // M2-371: the server holds the flag here, so the delete is not refused: the next start ends it.
     @Test
     fun aDeleteWhoseFlagWasTakenIsLeftUntoldWhenTheConnectionDropsAsADeniedStepIsChecked() =

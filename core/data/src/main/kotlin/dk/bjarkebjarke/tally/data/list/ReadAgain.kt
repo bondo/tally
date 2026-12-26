@@ -90,7 +90,7 @@ internal suspend fun <T> FirestoreSession.readBack(
 ): Task<T>? {
     val current = { current(auth, uid, db) }
     val first = started(read).ended()
-    return if (first.answered()) first.takeIf { current() } else againFrom(first, current, uid, db, read)
+    return (if (first.answered()) first else againFrom(first, current, uid, db, read)).takeIf { current() }
 }
 
 /** [readAgain] of [read] on [db], each time the server answers for [uid]. */
