@@ -6551,12 +6551,23 @@ notes = "Done: test_status_page, hooks/test_golden_label, test_pipeline_e2e."
 id = "M6-05.1.15"
 title = "mypy --strict, step 2z: the next three modules, one per-module section each (issue 40; about 390 errors)"
 milestone = "M6"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M6-05.1.14"]
-notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.14: re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts` and take the next smallest modules (test_status_publish 128, test_lint_python 130, test_build_site 134); about 400 changed lines or fewer. Leave out modules changed or deleted by open PRs. hooks/test_guards_mentions, hooks/test_guards_yaml_fold and hooks/test_guards_rewrap are strict already; the errors the global --strict run still shows there (6, 4 and 4 lines) go when test_guards_sh is typed. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row under the first free M6-05.1.x id (checked against docs/tasks.toml and the open PRs); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task)"
+notes = "Done: test_status_publish, test_lint_python, test_startup_measure_sets."
+
+[[task]]
+id = "M6-05.1.16"
+title = "mypy --strict, step 2za: the next three modules, one per-module section each (issue 40; about 410 errors)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M6-05.1.15"]
+notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.15: re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts` and take the next smallest modules (test_build_site 134, hooks/test_guards_runner_options 135, hooks/test_prepush_hook 145); about 400 changed lines or fewer. Leave out modules changed or deleted by open PRs. hooks/test_guards_mentions, hooks/test_guards_yaml_fold and hooks/test_guards_rewrap are strict already; the errors the global --strict run still shows there (6, 4 and 4 lines) go when test_guards_sh is typed. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row under the first free M6-05.1.x id (checked against docs/tasks.toml and the open PRs); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task)"
 
 [[task]]
 id = "M6-05.19"
@@ -7248,6 +7259,17 @@ depends_on = []
 notes = "area:sync-merge. RA-04 (nit). Review of the released app (comment 8088501320 on #1207), owner decision 8089093813 on #1589. FirestoreItems.open starts the removal of former members from the items (FirestoreFormerMembers) also on a list with a newer schemaVersion: skip it when the list is not editable. Emulator test: a list with a newer version and an item of a former member, opened: the item is unchanged on the server; the same list at the known version: the id is gone, as today. M3-13 adds the logs to the same pass, so it comes after this. Tag LIST-01.8. About 3 lines and a test"
 
 [[task]]
+id = "M2-340"
+title = "Fetching the lists for an export can be cancelled"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-339"]
+notes = "E-06 (minor). Items review of code review 3 (comment 8080693268 on #1207). The dialog Fetching your lists gets a Cancel button (the text exists), and Back does the same: the read stops and nothing is said or saved. A late answer opens no file picker. After M2-339, which changes the same view model. No acceptance line: tag the task id alone. About 20 lines with a test"
+
+[[task]]
 id = "M3-O10"
 title = "Approve the words on the history of a list in the privacy text (M3-14), or say what to change"
 milestone = "M3"
@@ -7922,6 +7944,28 @@ depends_on = []
 notes = "The app part of H-02 (major) of code review 2 (comment 8075672231 on #1207); its other two points are for the owner (#725, #1140). FirestoreHouseholds.createInvite answers Failed for everything but the limit: a refusal by the rules gets its own answer, and HouseholdViewModel.invite then asks UpdateRechecks, as the open list does, so an app too old for the rules shows Update the app. Any other failure stays as it is, and so does the text: the hint on the clock is M2-376. An emulator test for the refusal (a clock 61 minutes ahead is refused by the rules of today). Tag HH-02.4. About 40 lines with tests"
 
 [[task]]
+id = "M2-341"
+title = "The CSV export has a row for a list without items"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "E-08 (minor). Items review of code review 3 (comment 8080693268 on #1207). One row with the list's name and type, the other columns empty; the JSON file has such lists already. Write it into M2.md L17, which says one row per item. The separator stays a comma: E-09 is not in (owner decision 8087044782 on #1589). No acceptance line: tag the task id alone. About 5 lines and a test"
+
+[[task]]
+id = "M2-361"
+title = "Numbers in names sort as numbers: Bind 2 before Bind 10"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-326"]
+notes = "E-10 (minor). Items review of code review 3 (comment 8080693268 on #1207); owner decision 8087324179 on #1589. Holds wherever names are sorted by this rule: the open list, a collection within one release year, the Lists screen and the export. In nameSortKey and KEY_ORDER (ListOrder.kt): a run of the digits 0 to 9 compares as one number of any length, never through an Int; 02 and 2 are equal there, and the ties of today decide. The hint for a name already in the list stays as it is. Property tests in core/domain: a total order, numbers by value, names without digits sorted as before. Write it into M2.md L12; the product docs (OQ-33) are in M2-326. No golden or export test was found that shows a series without leading zeros: look again, and add an export test. Tag ITEM-05.1, ITEM-05.2, LIST-01.7. About 30 lines with tests"
+
+[[task]]
 id = "M2-311"
 title = "Fix the flaky JourneyTest wait for the invite button from the next failure's create log (#1453)"
 milestone = "M2"
@@ -8308,6 +8352,17 @@ risk = "high"
 risk_class = "A"
 depends_on = ["M2-128.4.2.2.1"]
 notes = "area:sync-merge. RA-03 (minor), without its own text (M2-375). Review of the released app (comment 8088501320 on #1207), owner decision 8089093813 on #1589. With no storage left Firestore ends the app at the next write, and the tick is lost. QueuedRecord notes each change after the commit today and nobody looks at whether that worked. Now the note comes first, and the commit only once it is written, in the order of the taps. When it cannot be written nothing is committed: the change is not shown and is told of on the denials with the text that exists (1 change could not be saved). For items (ItemCommits.queue, resends too) and lists (ListCommits, the list delete). A sign-out waits for a change that is still being noted; a kill between note and commit is told of at the next start, which is right. The fix is not tried: first show on an emulated phone with full storage, as the review did, that the note fails when Firestore would; if it does not, stop and report. Measure what the wait adds to a tick. Not covered: Firestore also writes what others changed, and can end the app there. After the open work on ItemCommits (#1620, M2-128.4.2.2.1); M2-213.4 changes the same record, the later one merges main. Tests with a store that fails: tick, add, edit, delete, rename, new list; two quick taps keep their order. Split items from lists if it passes the size rule. Tag SYNC-01.2, SYNC-01.5. About 250 lines with tests"
+
+[[task]]
+id = "M2-342"
+title = "A start with an expired sign-in token shows the lists at once"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-366"]
+notes = "R-01 (major). Reads review of code review 3 (comment 8081253063 on #1207). When the token has run out and the phone already knows that the email is verified, the start goes on at once and checks the new token behind the screen; if that says otherwise, the verify step comes then. Only for a start with an expired token: a token that still holds is read on the phone as today, and right after the email was verified the gate still waits for the claim (M1-129), as the rules refuse everything before it. High because a mistake here locks people out. Integration test on the Auth emulator; before and after times in the PR. Row C of the first analysis on #713. Tag AUTH-02.1, AUTH-06.2, AUTH-06.6. About 15 lines and tests"
 
 [[task]]
 id = "M2-302"
@@ -8709,6 +8764,17 @@ risk = "normal"
 risk_class = "B"
 depends_on = ["M2-O6", "M2-367", "M2-368"]
 notes = "The texts of SI-02 and SI-04. Sign-in review (comment 8087842351 on #1207), owner decision 8089093813 on #1589. flow.md 8.1, texts 1 and 2 as M2-O6 approves them. (1) From the tap on Sign in or Continue with Google until the app leaves the screen, a line under the button, read out by TalkBack once; gone with an error. Not while the account picker is open. (2) When the email could not be sent, Check your email says so in place of the line that a link was sent, until Send again has worked; kept in memory only, and the same for an email that has an account (AUTH-10). Goldens of the three screens, light and dark, en and da, recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. Tag AUTH-07.6, AUTH-06.9. About 200 lines with tests"
+
+[[task]]
+id = "M2-343"
+title = "The user's name and the household are listened to only while a screen shows them"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-312"]
+notes = "R-02 (minor). Reads review of code review 3 (comment 8081253063 on #1207). YourNameViewModel and HouseholdViewModel listen for as long as the app lives, which keeps the server connection open. Listen while a screen shows them and 5 seconds after, as the lists do. Still working: the household screen after a join or create (joins.joining), the name dialog after a rotation, a sign-out that closes it. Update ADR 0005 if its text on the household listener no longer holds. After #1621, which changes HouseholdViewModel.kt. Tag HH-04.1, AUTH-12.4. About 25 lines and tests"
 
 [[task]]
 id = "M2-303"
@@ -9415,6 +9481,17 @@ depends_on = ["M2-O6"]
 notes = "area:sync-merge. SI-05 (minor). Sign-in review (comment 8087842351 on #1207), owner decision 8089093813 on #1589. flow.md 8.1, texts 3 and 4 as M2-O6 approves them. SignedOutCleanup sees each end of a session: when neither SignOut nor the deletion of the account on this phone ended it, it notes that before it clears the copy, and also whether QueuedRecord held a change without an answer (not one marked refused). Two yes or no values and nothing of the account, kept outside the data that is cleared, so they outlive a stopped process; gone once anyone signs in. A signed-out start that finds no copy says nothing. The sign-in screen shows them as a line above the buttons, read out by TalkBack, until then. An account deleted on another phone ends the same way and gets the same line, as Firebase does not say why. Check the privacy text for the two values; a change there needs the owner. Tests: each way a session ends, with and without unsent changes, and a process stopped before the screen showed. Goldens, recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. Tag AUTH-02.2, AUTH-02.3. About 250 lines with tests"
 
 [[task]]
+id = "M2-344"
+title = "A tick reads, sorts and redraws an open list less often"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M3-05.2", "M2-361"]
+notes = "R-03 (minor). Reads review of code review 3 (comment 8081253063 on #1207). Keep the items while only the list itself changed, keep each name's sort key, and give the rows one lasting edit action. The order stays exactly the same (property test against the plain sort). Tests count the redraws and the sorts, not milliseconds; before and after figures in the PR. After #1606, which changes OpenListRoute.kt, and M2-361, which changes the sort key. M2-270.5 reads a list's order in the same places: the later one merges main. Tag ITEM-04.1, ITEM-05.1, ITEM-05.2. About 40 lines and tests"
+
+[[task]]
 id = "M2-324"
 title = "A refused delete of a whole list is sent once more, and told of when it is not saved"
 milestone = "M2"
@@ -9528,7 +9605,7 @@ notes = "About 817 lines: first half of scripts/hooks/test_guards_sh.py (1645, a
 id = "M2-294.8"
 title = "ruff format, PR 8 of 9 (issue 40)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
@@ -10567,7 +10644,18 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = []
-notes = "SI-01 (major). Sign-in review (comment 8087842351 on #1207), owner decision 8089093813 on #1589. In FirebasePasswordAuthentication: when the token says that the email is verified and the user on the phone does not, reload the user, so that a later start offline with an expired token shows the lists. Beside the gate: the start never waits for it, and a reload that fails (a token can hold offline) changes no answer and is tried again at the next token. Goes with M2-342 (#1649), which changes the same lines and counts on what the phone remembers, so do this row first: M2-342 gets it in depends_on by whichever of the two PRs merges last. High because a mistake here locks people out. Tests on the Auth emulator: verified by the link, never Continue, online once, then offline and with a connection that does not answer, both with an expired token: the lists. An email that is not verified stays at Check your email. Tag AUTH-02.1, AUTH-06.7. About 5 lines and tests"
+notes = "SI-01 (major). Sign-in review (comment 8087842351 on #1207), owner decision 8089093813 on #1589. In FirebasePasswordAuthentication: when the token says that the email is verified and the user on the phone does not, reload the user, so that a later start offline with an expired token shows the lists. Beside the gate: the start never waits for it, and a reload that fails (a token can hold offline) changes no answer and is tried again at the next token. M2-342 changes the same lines and counts on what the phone remembers, so it waits for this row. High because a mistake here locks people out. Tests on the Auth emulator: verified by the link, never Continue, online once, then offline and with a connection that does not answer, both with an expired token: the lists. An email that is not verified stays at Check your email. Tag AUTH-02.1, AUTH-06.7. About 5 lines and tests"
+
+[[task]]
+id = "M2-326"
+title = "Stories: what code review 3 changes for the person using the app (docs)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Stories and flow.md only, as a feature PR changes no docs/product. New or changed lines with ids, milestone M2, for: a ticked row stays in its place under Missing or Have until 2 seconds after the last tap (E-01, ITEM-05.6; owner decision 8087044782 on #1589); the filter goes off when it hides the item just added (E-03, as LIST-07.5); deleting a shared list needs a connection, a private one does not (L-01, LIST-04, SYNC-03.1; the same decision); a phone that has not read any lists yet does not say that there are none (L-05, LIST-01.3); numbers in names sort as numbers (E-10, owner decision 8087324179 on #1589: OQ-33, ITEM-05.1, ITEM-05.2, LIST-01.7); of many items removed elsewhere three are named and the rest counted (owner decision 8087343121 on #1589, SYNC-02.3). Findings: comments 8080693268 (E) and 8080930716 (L) on #1207"
 
 [[task]]
 id = "MO-O36"
@@ -10999,6 +11087,29 @@ risk = "normal"
 risk_class = "B"
 depends_on = []
 notes = "SI-02 (major) without its text, which is M2-373, and SI-06 (nit). Sign-in review (comment 8087842351 on #1207), owner decision 8089093813 on #1589. (1) After a sign-in that worked the form keeps the email and its button stays off until the app has left the screen; the same for Continue with Google and Create account. Today EmailSignInViewModel, SignInViewModel and CreateAccountViewModel empty the form as soon as Firebase answers, or as soon as the session is signed in. The password is kept in memory at most, never in the saved state. Once the screen is left the form is emptied, as the view models outlive it: after a sign-out it is empty and its button works, also when the session ends by itself before the lists came. The code step works as today. (2) The email typed on Sign in is filled in on Reset password, and the other way when the user goes back; an email already typed there is not written over by an empty one. Tests with a held-back name gate, for each of the three ways in. Tag AUTH-07.5, AUTH-08.5. About 60 lines and tests"
+
+[[task]]
+id = "M2-327"
+title = "A list that is at its top stays there when its first row changes (Lists screen and open list)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M3-05.2", "M2-313.1"]
+notes = "L-02 (major). Lists review of code review 3 (comment 8080930716 on #1207); and E-04, the same fault on an open list (comment 8080693268). One fix for both: at the top, stay at the top, as Rows in NoticedRows.kt does for the partial-read notice. Lists screen: sort by name, a list shared with me, a list I made, a type filter turned off. Open list: a new first item, the Undo of a removed first item. Scrolled down, the place stays. flow.md 5.1 stands: the list does not scroll for Undo and Redo. After #1606 and M2-313.1, which change Body in OpenListScreen.kt. Tag LIST-01.4, LIST-01.6, LIST-07.2, ITEM-01.1, ITEM-03.1. About 30 lines with tests"
+
+[[task]]
+id = "M2-337"
+title = "Line breaks in a pasted name become spaces"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-312"]
+notes = "E-02 (minor). Items review of code review 3 (comment 8080693268 on #1207). The fields for the names of items, lists, households and people: a run of line breaks (also CR LF) becomes one space as it is typed or pasted, so the field shows all of it and the hint that a name is already in the list works. One shared helper, not a copy per field. Not one item per line: that is an idea in docs/proposals/ai-features.md. Opening an item stored with line breaks changes nothing by itself. After #1621, which changes HouseholdScreen.kt. Tag ITEM-01.1, ITEM-01.9, LIST-02.1, LIST-03.1. The finding says about 15 lines for the item field; the others add to it"
+
 [[task]]
 id = "M2-297"
 title = "M2-FU batch: merge_ready.py re-checks the task-row, round and golden-note facts of a low-risk record (#897)"
@@ -11553,6 +11664,28 @@ depends_on = ["M2-367"]
 notes = "SI-03 (minor) and the half of SI-04 (minor) that needs no text; the line is M2-373. Sign-in review (comment 8087842351 on #1207), owner decision 8089093813 on #1589. PasswordAccount.created. (1) When the email has an account, sign in with the password just typed. It fits: signed in, no second account; the verification email goes out only if the email is not verified; two-step verification on: the code step, as at a sign-in. It does not fit, or the sign-in is refused in any other way (too many attempts, a Google-only email): the same screen and answers as today, nobody signed in. (2) saveName merges over what is there, so the typed name is saved only when the server says that none is saved; without an answer nothing is saved, and the name step asks. (3) A verified account needs an answer of its own beside CheckYourEmail: with the checkYourEmail flag set, Check your email would show after a later sign-out. (4) An email that could not be sent for lack of a connection or a failure is not counted, so Send again works at once. The same when the try to sign in got no answer, so that a cut connection does not tell whether the email has an account (AUTH-10). Update the KDoc (R3-01, R1-02) and M1.md where they say otherwise; M1.md section 2 and M1-15 have the note. Decision table over account, password, verified, two-step and connection; Auth emulator tests for the lost answer (1 email) and for sign out and create again. High: auth state. Tag AUTH-05.6, AUTH-05.8, AUTH-06.8, AUTH-10.1. About 50 lines and tests"
 
 [[task]]
+id = "M2-338"
+title = "What is typed while an item is being added is kept"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "E-05 (minor). Items review of code review 3 (comment 8080693268 on #1207). ItemSheetViewModel.add empties the fields when the add answers: only if they still hold what was added and the same sheet is still open. Checked on main after #1616 merged: still so. Tests with a held-back add: a new name typed meanwhile, and the sheet of another item open. The line that says what was added (#1616) stays right. Tag ITEM-01.8, ITEM-01.10. About 10 lines with tests"
+
+[[task]]
+id = "M2-348"
+title = "Rules tests: a tick or a choice of order that also sets schemaVersion is denied"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-270.3"]
+notes = "area:security-rules. R-03 (minor). Rules review of code review 3 (comment 8081657265 on #1207). Tests only, today's rules are right. Four denied tests, each with the same write allowed without the fault: the counter write and the choice of order that also set schemaVersion; a year sent as a double along with a tick, and an invite count sent as a double in the +1 (both over REST, as in M2-308 and M2-325, whose tests cover other writes). Show each one failing on rules loosened for it. After #1633, which adds the order to the random tests: read first whether it covers a part. Best before M3-08.1, which changes the same rules. Tag the task id alone. About 40 lines"
+
+[[task]]
 id = "M2-308"
 title = "Rules: the anonymise shape checks that an item's years stay whole numbers"
 milestone = "M2"
@@ -12069,6 +12202,17 @@ risk = "high"
 risk_class = "A"
 depends_on = []
 notes = "RA-02 (minor). Review of the released app (comment 8088501320 on #1207), owner decision 8089093813 on #1589. Before M3-O6 raises the minimum version. StartViewModel: when an update is required it shows, whatever the resume of the deletion says (checking, blocked). Decided here, cheap to change: a version known to be too old does not start the resume either, as it may lack what the deletion needs; the marker stays, and the deletion goes on at the first start after the update. So the resume waits for the first answer of the update gate, which comes from the phone at once (MinVersionGate); one that already runs when a new minimum arrives goes on behind the update screen. High because a mistake in the start gate locks people out. Tests: the version below the minimum with a deletion that fails, that wants a sign-in, and that is still being checked; a minimum that arrives while the dialog shows; no minimum known; the update done. Tag START-01.1, START-01.6, AUTH-04.4. About 15 lines and tests"
+
+[[task]]
+id = "M2-339"
+title = "An export that cannot be saved says so instead of closing the app"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "E-07 (minor). Items review of code review 3 (comment 8080693268 on #1207). ExportViewModel.write catches IOException only; opening the file can also be refused with a SecurityException and the like. Catch those refusals by name, not every exception, and never a cancellation. Then the message Could not save the file, which exists. No acceptance line: tag the task id alone. About 5 lines and a test"
 
 [[task]]
 id = "M2-299"

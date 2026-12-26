@@ -2900,93 +2900,124 @@ class LineLengthPerTool(DiffCase):
         pc = "[tool.ruff.lint.pycodestyle]\nmax-line-length = %d\n"
         near = {"scripts/ruff.toml": "line-length = 300\n"}
         for width, expect in ((200, True), (100, False)):
-            self.assertRaised({
-                "own file group": (
-                    {"pyproject.toml": bl, **near},
-                    {"pyproject.toml": "[tool.black]\nline-length = 400\n" + pc % width, **near},
-                ),
-                "own tool group": (
-                    {"pyproject.toml": bl},
-                    {"pyproject.toml": "[tool.black]\nline-length = 400\n", "ruff.toml": f"[lint.pycodestyle]\nmax-line-length = {width}\n"},
-                ),
-            }, expect)
+            self.assertRaised(
+                {
+                    "own file group": (
+                        {"pyproject.toml": bl, **near},
+                        {"pyproject.toml": "[tool.black]\nline-length = 400\n" + pc % width, **near},
+                    ),
+                    "own tool group": (
+                        {"pyproject.toml": bl},
+                        {"pyproject.toml": "[tool.black]\nline-length = 400\n", "ruff.toml": f"[lint.pycodestyle]\nmax-line-length = {width}\n"},
+                    ),
+                },
+                expect,
+            )
         # the deleted-file fallback of the own groups: the 100 variant fails too, because a deleted file is compared with the widest value
-        self.assertRaised({
-            "own deleted-file fallback": ({"pyproject.toml": bl, **near}, {"pyproject.toml": None, "ruff.toml": "line-length = 200\n", **near}),
-        }, True)
+        self.assertRaised(
+            {
+                "own deleted-file fallback": ({"pyproject.toml": bl, **near}, {"pyproject.toml": None, "ruff.toml": "line-length = 200\n", **near}),
+            },
+            True,
+        )
 
     def test_a_dot_ruff_toml_and_extend_select_do_not_hide_the_default(self):
         """R7-03: `.ruff.toml` is a ruff config that is in use, and only the key `extend` (not `extend-select`) inherits a limit."""
         ext = '[lint]\nextend-select = ["E501"]\n'
-        self.assertRaised({
-            ".ruff.toml, 60 removed": ({".ruff.toml": "line-length = 60\n"}, {".ruff.toml": '[lint]\nselect = ["E"]\n'}),
-            ".ruff.toml, 100 added": ({".ruff.toml": '[lint]\nselect = ["E"]\n'}, {".ruff.toml": 'line-length = 100\n[lint]\nselect = ["E"]\n'}),
-            "extend-select, 60 removed": ({"ruff.toml": "line-length = 60\n" + ext}, {"ruff.toml": ext}),
-            "extend-select, 100 added": ({"ruff.toml": ext}, {"ruff.toml": "line-length = 100\n" + ext}),
-        }, True)
+        self.assertRaised(
+            {
+                ".ruff.toml, 60 removed": ({".ruff.toml": "line-length = 60\n"}, {".ruff.toml": '[lint]\nselect = ["E"]\n'}),
+                ".ruff.toml, 100 added": ({".ruff.toml": '[lint]\nselect = ["E"]\n'}, {".ruff.toml": 'line-length = 100\n[lint]\nselect = ["E"]\n'}),
+                "extend-select, 60 removed": ({"ruff.toml": "line-length = 60\n" + ext}, {"ruff.toml": ext}),
+                "extend-select, 100 added": ({"ruff.toml": ext}, {"ruff.toml": "line-length = 100\n" + ext}),
+            },
+            True,
+        )
 
     def test_other_flake8_named_sections_are_not_flake8s_own_and_a_raise_prints_one_line_per_group(self):
         """Mutation survivors of round 7 without a finding: `[flake8-x]` is not `[flake8]`; a section group needs no line of its own when the
         setting group already fails; a value on the line after its key keeps the owner of the key (unparsed input)."""
-        self.assertRaised({
-            "[flake8-x] keeps 60, [flake8] loses it": (
-                {"setup.cfg": "[flake8]\nmax-line-length = 60\n[flake8-x]\nmax-line-length = 60\n"},
-                {"setup.cfg": "[flake8]\nselect = E\n[flake8-x]\nmax-line-length = 60\n"},
-            ),
-            "[tool] ruff value on the next line": (
-                {"pyproject.toml": '[tool]\nruff.line-length =\n    60\nruff.lint.select = ["E501"]\n'},
-                {"pyproject.toml": '[tool]\nruff.lint.select = ["E501"]\n'},
-            ),
-        }, True)
+        self.assertRaised(
+            {
+                "[flake8-x] keeps 60, [flake8] loses it": (
+                    {"setup.cfg": "[flake8]\nmax-line-length = 60\n[flake8-x]\nmax-line-length = 60\n"},
+                    {"setup.cfg": "[flake8]\nselect = E\n[flake8-x]\nmax-line-length = 60\n"},
+                ),
+                "[tool] ruff value on the next line": (
+                    {"pyproject.toml": '[tool]\nruff.line-length =\n    60\nruff.lint.select = ["E501"]\n'},
+                    {"pyproject.toml": '[tool]\nruff.lint.select = ["E501"]\n'},
+                ),
+            },
+            True,
+        )
         isort = "[isort]\nline_length = %d\n"
-        self.assertRaised({
-            "an emptied .flake8 is flake8's default": ({".flake8": "[flake8]\nmax-line-length = 60\n"}, {".flake8": "# nothing\n"}),
-            "tool group alone: isort 100, a new flake8 file 200": (
-                {"setup.cfg": isort % 100},
-                {"setup.cfg": isort % 100, "tox.ini": "[flake8]\nmax-line-length = 200\n"},
-            ),
-            "setting group alone: isort moves to a new section": (
-                {"setup.cfg": isort % 100 + "[flake8]\nmax-line-length = 300\n"},
-                {"setup.cfg": "[tool:isort]\nline_length = 200\n[flake8]\nmax-line-length = 300\n"},
-            ),
-        }, True)
-        self.assertRaised({
-            "a finite section beside `off` is stricter": (
-                {".editorconfig": "[*.md]\nmax_line_length = off\n"},
-                {".editorconfig": "[*.md]\nmax_line_length = off\n[*.kt]\nmax_line_length = 100\n"},
-            ),
-        }, False)
+        self.assertRaised(
+            {
+                "an emptied .flake8 is flake8's default": ({".flake8": "[flake8]\nmax-line-length = 60\n"}, {".flake8": "# nothing\n"}),
+                "tool group alone: isort 100, a new flake8 file 200": (
+                    {"setup.cfg": isort % 100},
+                    {"setup.cfg": isort % 100, "tox.ini": "[flake8]\nmax-line-length = 200\n"},
+                ),
+                "setting group alone: isort moves to a new section": (
+                    {"setup.cfg": isort % 100 + "[flake8]\nmax-line-length = 300\n"},
+                    {"setup.cfg": "[tool:isort]\nline_length = 200\n[flake8]\nmax-line-length = 300\n"},
+                ),
+            },
+            True,
+        )
+        self.assertRaised(
+            {
+                "a finite section beside `off` is stricter": (
+                    {".editorconfig": "[*.md]\nmax_line_length = off\n"},
+                    {".editorconfig": "[*.md]\nmax_line_length = off\n[*.kt]\nmax_line_length = 100\n"},
+                ),
+            },
+            False,
+        )
         self.base_files({".editorconfig": "[*]\nmax_line_length = 100\n"})
         self.put(".editorconfig", "[*]\nmax_line_length = 100\n[*.kt]\nmax_line_length = 300\n")
         self.repo.commit()
         rc, out = self.repo.guards()
-        self.assertEqual(sorted(ln for ln in out.splitlines() if ln.startswith("guard: raised")), [
-            "guard: raised line length: .editorconfig: 100 -> 300",
-            "guard: raised line length: editorconfig maxlinelength: 100 -> 300",
-            "guard: raised line length: editorconfig: 100 -> 300",
-        ], out)
+        self.assertEqual(
+            sorted(ln for ln in out.splitlines() if ln.startswith("guard: raised")),
+            [
+                "guard: raised line length: .editorconfig: 100 -> 300",
+                "guard: raised line length: editorconfig maxlinelength: 100 -> 300",
+                "guard: raised line length: editorconfig: 100 -> 300",
+            ],
+            out,
+        )
 
     def test_the_own_groups_keep_the_spelling_and_the_finite_bound(self):
         """Mutation survivors of round 6: the `-`/`_` normalisation and the finite base bound of the own groups each decide a case."""
         two = "[flake8]\n%s = %d\n[other]\nmax-line-length = 300\n"
         base = "[tool.black]\nline-length = 400\n[tool.ruff]\nline-length = 1_00\n[tool.ruff.lint.x]\nline-length = 100\n"
-        self.assertRaised({
-            "respelled in a section, masked by a wider one": ({".flake8": two % ("max-line-length", 100)}, {".flake8": two % ("max_line_length", 200)}),
-            "a new section beyond the own finite bound": ({"pyproject.toml": base}, {"pyproject.toml": base + "[tool]\nruff.line-length = 300\n"}),
-        }, True)
-        self.assertRaised({
-            "respelled, lowered": ({".flake8": two % ("max-line-length", 100)}, {".flake8": two % ("max_line_length", 90)}),
-            "a new section within the own finite bound": ({"pyproject.toml": base}, {"pyproject.toml": base + "[tool]\nruff.line-length = 90\n"}),
-        }, False)
+        self.assertRaised(
+            {
+                "respelled in a section, masked by a wider one": ({".flake8": two % ("max-line-length", 100)}, {".flake8": two % ("max_line_length", 200)}),
+                "a new section beyond the own finite bound": ({"pyproject.toml": base}, {"pyproject.toml": base + "[tool]\nruff.line-length = 300\n"}),
+            },
+            True,
+        )
+        self.assertRaised(
+            {
+                "respelled, lowered": ({".flake8": two % ("max-line-length", 100)}, {".flake8": two % ("max_line_length", 90)}),
+                "a new section within the own finite bound": ({"pyproject.toml": base}, {"pyproject.toml": base + "[tool]\nruff.line-length = 90\n"}),
+            },
+            False,
+        )
 
     def test_a_deleted_file_is_compared_with_the_tool_at_head(self):
         """R1-09: only the deleted-file fallback sees this: scripts/ruff.toml keeps 200, the root ruff.toml (100) goes, pyproject.toml has 150."""
-        self.assertRaised({
-            "deleted ruff.toml": (
-                {"ruff.toml": "line-length = 100\n", "scripts/ruff.toml": "line-length = 200\n"},
-                {"ruff.toml": None, "pyproject.toml": self.PP % 150},
-            ),
-        }, True)
+        self.assertRaised(
+            {
+                "deleted ruff.toml": (
+                    {"ruff.toml": "line-length = 100\n", "scripts/ruff.toml": "line-length = 200\n"},
+                    {"ruff.toml": None, "pyproject.toml": self.PP % 150},
+                ),
+            },
+            True,
+        )
 
     def test_many_changed_paths_do_not_skip_the_check(self):
         """R1-10: under pipefail `git diff | grep -q` died of SIGPIPE when the path list was longer than the pipe buffer."""
@@ -2998,157 +3029,202 @@ class LineLengthPerTool(DiffCase):
     def test_a_section_that_is_new_or_renamed_cannot_pass_the_widest_limit(self):
         """R1-01: with `[*.md] max_line_length = off` in the file, the groups of the tool and the setting are already no limit."""
         md = "[*.md]\nmax_line_length = off\n"
-        self.assertRaised({
-            "reordered header": (
-                {".editorconfig": md + "[*.{kt,kts}]\nmax_line_length = 120\n"},
-                {".editorconfig": md + "[*.{kts,kt}]\nmax_line_length = 300\n"},
-            ),
-            "split section": (
-                {".editorconfig": md + "[*.{kt,kts}]\nmax_line_length = 120\n"},
-                {".editorconfig": md + "[*.kt]\nmax_line_length = 120\n[*.kts]\nmax_line_length = 300\n"},
-            ),
-            "added section": (
-                {".editorconfig": "[*]\nmax_line_length = 100\n" + md},
-                {".editorconfig": "[*]\nmax_line_length = 100\n" + md + "[*.kt]\nmax_line_length = 300\n"},
-            ),
-            "new section off": (
-                {".editorconfig": "[*]\nmax_line_length = 100\n" + md},
-                {".editorconfig": "[*]\nmax_line_length = 100\n" + md + "[*.kt]\nmax_line_length = off\n"},
-            ),
-        }, True)
-        self.assertRaised({
-            "renamed with the same value": (
-                {".editorconfig": md + "[*.{kt,kts}]\nmax_line_length = 120\n"},
-                {".editorconfig": md + "[*.{kts,kt}]\nmax_line_length = 120\n"},
-            ),
-            "added lower section": (
-                {".editorconfig": "[*]\nmax_line_length = 100\n" + md},
-                {".editorconfig": "[*]\nmax_line_length = 100\n" + md + "[*.kt]\nmax_line_length = 80\n"},
-            ),
-        }, False)
+        self.assertRaised(
+            {
+                "reordered header": (
+                    {".editorconfig": md + "[*.{kt,kts}]\nmax_line_length = 120\n"},
+                    {".editorconfig": md + "[*.{kts,kt}]\nmax_line_length = 300\n"},
+                ),
+                "split section": (
+                    {".editorconfig": md + "[*.{kt,kts}]\nmax_line_length = 120\n"},
+                    {".editorconfig": md + "[*.kt]\nmax_line_length = 120\n[*.kts]\nmax_line_length = 300\n"},
+                ),
+                "added section": (
+                    {".editorconfig": "[*]\nmax_line_length = 100\n" + md},
+                    {".editorconfig": "[*]\nmax_line_length = 100\n" + md + "[*.kt]\nmax_line_length = 300\n"},
+                ),
+                "new section off": (
+                    {".editorconfig": "[*]\nmax_line_length = 100\n" + md},
+                    {".editorconfig": "[*]\nmax_line_length = 100\n" + md + "[*.kt]\nmax_line_length = off\n"},
+                ),
+            },
+            True,
+        )
+        self.assertRaised(
+            {
+                "renamed with the same value": (
+                    {".editorconfig": md + "[*.{kt,kts}]\nmax_line_length = 120\n"},
+                    {".editorconfig": md + "[*.{kts,kt}]\nmax_line_length = 120\n"},
+                ),
+                "added lower section": (
+                    {".editorconfig": "[*]\nmax_line_length = 100\n" + md},
+                    {".editorconfig": "[*]\nmax_line_length = 100\n" + md + "[*.kt]\nmax_line_length = 80\n"},
+                ),
+            },
+            False,
+        )
 
     def test_the_default_counts_per_file_and_only_values_of_the_tool_count(self):
         """R1-02: another tool's value of the same width, or another file of the tool, must not hide a removal below the default (R4-02: wider)."""
         black = "[tool.black]\nline-length = 60\n"
-        self.assertRaised({
-            "black value beside a removed ruff one": ({"pyproject.toml": self.PP % 60 + black}, {"pyproject.toml": "[tool.ruff]\n" + black}),
-            "isort value beside a removed flake8 one": (
-                {"setup.cfg": "[flake8]\nmax-line-length = 60\n[isort]\nline_length = 60\n"},
-                {"setup.cfg": "[flake8]\nselect = E\n[isort]\nline_length = 60\n"},
-            ),
-            "removed from the nearer ruff.toml": (
-                {"ruff.toml": "line-length = 60\n", "scripts/ruff.toml": "line-length = 60\n"},
-                {"scripts/ruff.toml": "[lint]\nselect = [\"E\"]\n"},
-            ),
-            "a nearer ruff.toml without the setting": ({"ruff.toml": "line-length = 60\n"}, {"scripts/ruff.toml": "[lint]\nselect = [\"E501\"]\n"}),
-        }, True)
-        self.assertRaised({
-            "a nearer ruff.toml that extends": ({"ruff.toml": "line-length = 60\n"}, {"scripts/ruff.toml": "extend = \"../ruff.toml\"\n"}),
-        }, False)
+        self.assertRaised(
+            {
+                "black value beside a removed ruff one": ({"pyproject.toml": self.PP % 60 + black}, {"pyproject.toml": "[tool.ruff]\n" + black}),
+                "isort value beside a removed flake8 one": (
+                    {"setup.cfg": "[flake8]\nmax-line-length = 60\n[isort]\nline_length = 60\n"},
+                    {"setup.cfg": "[flake8]\nselect = E\n[isort]\nline_length = 60\n"},
+                ),
+                "removed from the nearer ruff.toml": (
+                    {"ruff.toml": "line-length = 60\n", "scripts/ruff.toml": "line-length = 60\n"},
+                    {"scripts/ruff.toml": '[lint]\nselect = ["E"]\n'},
+                ),
+                "a nearer ruff.toml without the setting": ({"ruff.toml": "line-length = 60\n"}, {"scripts/ruff.toml": '[lint]\nselect = ["E501"]\n'}),
+            },
+            True,
+        )
+        self.assertRaised(
+            {
+                "a nearer ruff.toml that extends": ({"ruff.toml": "line-length = 60\n"}, {"scripts/ruff.toml": 'extend = "../ruff.toml"\n'}),
+            },
+            False,
+        )
 
     def test_a_kept_file_that_lost_its_setting_is_not_compared_with_other_files(self):
         """R1-03: a removal is stricter than the larger value in another config of the tool (ruff falls back to 88, prettier to 80)."""
-        self.assertRaised({
-            "ruff.toml": ({"ruff.toml": "line-length = 100\n", "scripts/ruff.toml": "line-length = 120\n"}, {"ruff.toml": "[lint]\nselect = [\"E\"]\n"}),
-            "pyproject.toml": ({"pyproject.toml": self.PP % 100, "tools/ruff.toml": "line-length = 120\n"}, {"pyproject.toml": "[tool.ruff]\n"}),
-            "prettier": (
-                {"firebase/.prettierrc.json": '{ "printWidth": 100 }\n', "web/.prettierrc.json": '{ "printWidth": 120 }\n'},
-                {"firebase/.prettierrc.json": "{}\n"},
-            ),
-        }, False)
+        self.assertRaised(
+            {
+                "ruff.toml": ({"ruff.toml": "line-length = 100\n", "scripts/ruff.toml": "line-length = 120\n"}, {"ruff.toml": '[lint]\nselect = ["E"]\n'}),
+                "pyproject.toml": ({"pyproject.toml": self.PP % 100, "tools/ruff.toml": "line-length = 120\n"}, {"pyproject.toml": "[tool.ruff]\n"}),
+                "prettier": (
+                    {"firebase/.prettierrc.json": '{ "printWidth": 100 }\n', "web/.prettierrc.json": '{ "printWidth": 120 }\n'},
+                    {"firebase/.prettierrc.json": "{}\n"},
+                ),
+            },
+            False,
+        )
 
     def test_crlf_files_are_read_like_lf_files(self):
         """R1-04: a trailing carriage return hid every section header and the ruff and flake8 markers."""
         md = "[*.md]\r\nmax_line_length = off\r\n[*.kt]\r\nmax_line_length = %d\r\n"
-        self.assertRaised({
-            "off section": ({".editorconfig": md % 100}, {".editorconfig": md % 300}),
-            "removal below the ruff default": (
-                {"pyproject.toml": "[tool.ruff]\r\nline-length = 60\r\n"},
-                {"pyproject.toml": "[tool.ruff]\r\ntarget-version = \"py311\"\r\n"},
-            ),
-        }, True)
+        self.assertRaised(
+            {
+                "off section": ({".editorconfig": md % 100}, {".editorconfig": md % 300}),
+                "removal below the ruff default": (
+                    {"pyproject.toml": "[tool.ruff]\r\nline-length = 60\r\n"},
+                    {"pyproject.toml": '[tool.ruff]\r\ntarget-version = "py311"\r\n'},
+                ),
+            },
+            True,
+        )
         self.assertRaised({"lowered": ({".editorconfig": md % 100}, {".editorconfig": md % 80})}, False)
 
     def test_values_that_are_not_a_plain_number_are_no_limit(self):
         """R1-05: valid spellings of a raise were read as their leading digits, and a value on the next line was skipped."""
         pj = '{ "printWidth": 100 }\n'
         yml = "style:\n  MaxLineLength:\n    maxLineLength: %s\n"
-        self.assertRaised({
-            "TOML 1_60": ({"ruff.toml": "line-length = 100\n"}, {"ruff.toml": "line-length = 1_60\n"}),
-            "TOML hex": ({"ruff.toml": "line-length = 100\n"}, {"ruff.toml": "line-length = 0xA0\n"}),
-            "JS exponent": (
-                {"firebase/prettier.config.js": "export default { printWidth: 100 };\n"},
-                {"firebase/prettier.config.js": "export default { printWidth: 2e2 };\n"},
-            ),
-            "JS product": (
-                {"firebase/prettier.config.js": "export default { printWidth: 100 };\n"},
-                {"firebase/prettier.config.js": "export default { printWidth: 100 * 2 };\n"},
-            ),
-            "JSON next line": ({"firebase/.prettierrc.json": pj}, {"firebase/.prettierrc.json": '{\n  "printWidth":\n    300\n}\n'}),
-            "YAML next line": ({"config/detekt/detekt.yml": yml % "100"}, {"config/detekt/detekt.yml": yml % "\n      300"}),
-            "INI continuation": ({".flake8": "[flake8]\nmax-line-length = 100\n"}, {".flake8": "[flake8]\nmax-line-length =\n    300\n"}),
-        }, True)
-        self.assertRaised({
-            "digits then a delimiter": ({"firebase/.prettierrc.json": pj}, {"firebase/.prettierrc.json": '{ "printWidth": 90, "semi": true }\n'}),
-            "JSON next line, lowered": ({"firebase/.prettierrc.json": pj}, {"firebase/.prettierrc.json": '{\n  "printWidth":\n    90\n}\n'}),
-            "YAML parent key": ({"config/detekt/detekt.yml": yml % "100"}, {"config/detekt/detekt.yml": yml % "90"}),
-            "INI continuation, lowered": ({".flake8": "[flake8]\nmax-line-length = 100\n"}, {".flake8": "[flake8]\nmax-line-length =\n    90\n"}),
-        }, False)
+        self.assertRaised(
+            {
+                "TOML 1_60": ({"ruff.toml": "line-length = 100\n"}, {"ruff.toml": "line-length = 1_60\n"}),
+                "TOML hex": ({"ruff.toml": "line-length = 100\n"}, {"ruff.toml": "line-length = 0xA0\n"}),
+                "JS exponent": (
+                    {"firebase/prettier.config.js": "export default { printWidth: 100 };\n"},
+                    {"firebase/prettier.config.js": "export default { printWidth: 2e2 };\n"},
+                ),
+                "JS product": (
+                    {"firebase/prettier.config.js": "export default { printWidth: 100 };\n"},
+                    {"firebase/prettier.config.js": "export default { printWidth: 100 * 2 };\n"},
+                ),
+                "JSON next line": ({"firebase/.prettierrc.json": pj}, {"firebase/.prettierrc.json": '{\n  "printWidth":\n    300\n}\n'}),
+                "YAML next line": ({"config/detekt/detekt.yml": yml % "100"}, {"config/detekt/detekt.yml": yml % "\n      300"}),
+                "INI continuation": ({".flake8": "[flake8]\nmax-line-length = 100\n"}, {".flake8": "[flake8]\nmax-line-length =\n    300\n"}),
+            },
+            True,
+        )
+        self.assertRaised(
+            {
+                "digits then a delimiter": ({"firebase/.prettierrc.json": pj}, {"firebase/.prettierrc.json": '{ "printWidth": 90, "semi": true }\n'}),
+                "JSON next line, lowered": ({"firebase/.prettierrc.json": pj}, {"firebase/.prettierrc.json": '{\n  "printWidth":\n    90\n}\n'}),
+                "YAML parent key": ({"config/detekt/detekt.yml": yml % "100"}, {"config/detekt/detekt.yml": yml % "90"}),
+                "INI continuation, lowered": ({".flake8": "[flake8]\nmax-line-length = 100\n"}, {".flake8": "[flake8]\nmax-line-length =\n    90\n"}),
+            },
+            False,
+        )
 
     def test_symlinks_and_non_ascii_paths_are_read(self):
         """R1-06: a symlink is no limit (its target is not read), and a non-ASCII path is read like any other."""
-        self.assertRaised({
-            ".editorconfig to a symlink": ({".editorconfig": "[*.kt]\nmax_line_length = 100\n"}, {".editorconfig": ("link", "config/editorconfig")}),
-            "ruff.toml to a symlink": ({"ruff.toml": "line-length = 100\n"}, {"ruff.toml": ("link", "config/ruff-base.toml")}),
-            "non-ASCII directory": ({"\u00f8velser/.prettierrc.json": '{ "printWidth": 100 }\n'}, {"\u00f8velser/.prettierrc.json": '{ "printWidth": 300 }\n'}),
-            "non-ASCII .editorconfig": (
-                {"\u00f8/.editorconfig": "[*.kt]\nmax_line_length = 100\n"},
-                {"\u00f8/.editorconfig": "[*.kt]\nmax_line_length = 300\n"},
-            ),
-            "non-ASCII ruff.toml": ({"\u00f8/ruff.toml": "line-length = 100\n"}, {"\u00f8/ruff.toml": "line-length = 300\n"}),
-            "non-ASCII detekt.yml": (
-                {"\u00f8/detekt.yml": "style:\n  MaxLineLength:\n    maxLineLength: 100\n"},
-                {"\u00f8/detekt.yml": "style:\n  MaxLineLength:\n    maxLineLength: 300\n"},
-            ),
-        }, True)
-        self.assertRaised({
-            "non-ASCII directory, lowered": (
-                {"\u00f8velser/.prettierrc.json": '{ "printWidth": 100 }\n'},
-                {"\u00f8velser/.prettierrc.json": '{ "printWidth": 90 }\n'},
-            ),
-            "a symlink that stays": ({".editorconfig": ("link", "config/editorconfig")}, {".editorconfig": ("link", "config/other")}),
-        }, False)
+        self.assertRaised(
+            {
+                ".editorconfig to a symlink": ({".editorconfig": "[*.kt]\nmax_line_length = 100\n"}, {".editorconfig": ("link", "config/editorconfig")}),
+                "ruff.toml to a symlink": ({"ruff.toml": "line-length = 100\n"}, {"ruff.toml": ("link", "config/ruff-base.toml")}),
+                "non-ASCII directory": (
+                    {"\u00f8velser/.prettierrc.json": '{ "printWidth": 100 }\n'},
+                    {"\u00f8velser/.prettierrc.json": '{ "printWidth": 300 }\n'},
+                ),
+                "non-ASCII .editorconfig": (
+                    {"\u00f8/.editorconfig": "[*.kt]\nmax_line_length = 100\n"},
+                    {"\u00f8/.editorconfig": "[*.kt]\nmax_line_length = 300\n"},
+                ),
+                "non-ASCII ruff.toml": ({"\u00f8/ruff.toml": "line-length = 100\n"}, {"\u00f8/ruff.toml": "line-length = 300\n"}),
+                "non-ASCII detekt.yml": (
+                    {"\u00f8/detekt.yml": "style:\n  MaxLineLength:\n    maxLineLength: 100\n"},
+                    {"\u00f8/detekt.yml": "style:\n  MaxLineLength:\n    maxLineLength: 300\n"},
+                ),
+            },
+            True,
+        )
+        self.assertRaised(
+            {
+                "non-ASCII directory, lowered": (
+                    {"\u00f8velser/.prettierrc.json": '{ "printWidth": 100 }\n'},
+                    {"\u00f8velser/.prettierrc.json": '{ "printWidth": 90 }\n'},
+                ),
+                "a symlink that stays": ({".editorconfig": ("link", "config/editorconfig")}, {".editorconfig": ("link", "config/other")}),
+            },
+            False,
+        )
 
     def test_other_spellings_of_the_ruff_and_flake8_tables_are_read(self):
         """R2-01, R3-01: TOML and INI spell the same table in several ways, and all of them are read by ruff and flake8."""
         pp = "[tool.black]\nline-length = 60\n"
         base_py = {"pyproject.toml": pp + self.PP % 100}
         base_fl = {"setup.cfg": "[isort]\nline_length = 60\n[flake8]\nmax-line-length = 100\n"}
-        self.assertRaised({
-            '[tool."ruff"]': (base_py, {"pyproject.toml": pp + '[tool."ruff"]\nline-length = 300\n'}),
-            "[ tool.ruff ]": (base_py, {"pyproject.toml": pp + "[ tool.ruff ]\nline-length = 300\n"}),
-            "[tool] ruff.line-length": (base_py, {"pyproject.toml": pp + "[tool]\nruff.line-length = 300\n"}),
-            "root tool.ruff.line-length": (base_py, {"pyproject.toml": "tool.ruff.line-length = 300\n" + pp}),
-            "[tool] ruff = {}": (base_py, {"pyproject.toml": pp + "[tool]\nruff = { line-length = 300 }\n"}),
-            "comment after the header": (base_py, {"pyproject.toml": pp + "[tool.ruff]#c\nline-length = 300\n"}),
-            "flake8 header, comment": (base_fl, {"setup.cfg": "[isort]\nline_length = 60\n[flake8];c\nmax-line-length = 300\n"}),
-            "tox.ini header, comment": (
-                {"tox.ini": "[tox]\n[flake8]\nmax-line-length = 100\n"},
-                {"tox.ini": "[tox]\n[flake8]#c\nmax-line-length = 300\n"},
-            ),
-        }, True)
-        self.assertRaised({
-            "ruff lowered, comment": (base_py, {"pyproject.toml": pp + "[tool.ruff]#c\nline-length = 90\n"}),
-        }, False)
+        self.assertRaised(
+            {
+                '[tool."ruff"]': (base_py, {"pyproject.toml": pp + '[tool."ruff"]\nline-length = 300\n'}),
+                "[ tool.ruff ]": (base_py, {"pyproject.toml": pp + "[ tool.ruff ]\nline-length = 300\n"}),
+                "[tool] ruff.line-length": (base_py, {"pyproject.toml": pp + "[tool]\nruff.line-length = 300\n"}),
+                "root tool.ruff.line-length": (base_py, {"pyproject.toml": "tool.ruff.line-length = 300\n" + pp}),
+                "[tool] ruff = {}": (base_py, {"pyproject.toml": pp + "[tool]\nruff = { line-length = 300 }\n"}),
+                "comment after the header": (base_py, {"pyproject.toml": pp + "[tool.ruff]#c\nline-length = 300\n"}),
+                "flake8 header, comment": (base_fl, {"setup.cfg": "[isort]\nline_length = 60\n[flake8];c\nmax-line-length = 300\n"}),
+                "tox.ini header, comment": (
+                    {"tox.ini": "[tox]\n[flake8]\nmax-line-length = 100\n"},
+                    {"tox.ini": "[tox]\n[flake8]#c\nmax-line-length = 300\n"},
+                ),
+            },
+            True,
+        )
+        self.assertRaised(
+            {
+                "ruff lowered, comment": (base_py, {"pyproject.toml": pp + "[tool.ruff]#c\nline-length = 90\n"}),
+            },
+            False,
+        )
 
     def test_extend_only_exempts_ruff_from_the_default(self):
         """R2-04: flake8 has no `extend`, a `[flake8] extend = x` line is ignored and the default applies."""
-        self.assertRaised({
-            "flake8": ({".flake8": "[flake8]\nmax-line-length = 60\n"}, {".flake8": "[flake8]\nextend = x\n"}),
-        }, True)
-        self.assertRaised({
-            "ruff": ({"ruff.toml": "line-length = 60\n"}, {"ruff.toml": 'extend = "base.toml"\n'}),
-        }, False)
+        self.assertRaised(
+            {
+                "flake8": ({".flake8": "[flake8]\nmax-line-length = 60\n"}, {".flake8": "[flake8]\nextend = x\n"}),
+            },
+            True,
+        )
+        self.assertRaised(
+            {
+                "ruff": ({"ruff.toml": "line-length = 60\n"}, {"ruff.toml": 'extend = "base.toml"\n'}),
+            },
+            False,
+        )
 
     def test_block_comments_after_a_value_are_not_part_of_it(self):
         """R2-05: `printWidth: 100 /* c */` was read as no limit, so a raise passed and an added comment failed."""
@@ -3160,16 +3236,22 @@ class LineLengthPerTool(DiffCase):
     def test_style_files_under_docs_handoff_node_modules_and_build_are_not_read(self):
         """R2-06"""
         lowered = {"ruff.toml": "line-length = 90\n"}
-        self.assertRaised({
-            where: ({"ruff.toml": "line-length = 100\n"}, {**lowered, f"{where}/x/ruff.toml": "line-length = 300\n"})
-            for where in ("docs", "handoff", "web/node_modules", "app/build")
-        }, False)
+        self.assertRaised(
+            {
+                where: ({"ruff.toml": "line-length = 100\n"}, {**lowered, f"{where}/x/ruff.toml": "line-length = 300\n"})
+                for where in ("docs", "handoff", "web/node_modules", "app/build")
+            },
+            False,
+        )
 
     def test_cr_only_line_ends_are_read(self):
         """R2-07: a lone CR is a line end for flake8 and YAML, and a leading comment hid every value in such a file."""
-        self.assertRaised({
-            "flake8": ({".flake8": "[flake8]\nmax-line-length = 100\n"}, {".flake8": "# c\r[flake8]\rmax-line-length = 300\r"}),
-        }, True)
+        self.assertRaised(
+            {
+                "flake8": ({".flake8": "[flake8]\nmax-line-length = 100\n"}, {".flake8": "# c\r[flake8]\rmax-line-length = 300\r"}),
+            },
+            True,
+        )
         self.assertRaised({"lowered": ({".flake8": "[flake8]\nmax-line-length = 100\n"}, {".flake8": "# c\r[flake8]\rmax-line-length = 90\r"})}, False)
 
     def test_a_file_that_is_not_parsed_fails_closed(self):
@@ -3188,93 +3270,114 @@ class LineLengthPerTool(DiffCase):
         }.items():
             self.assertRaised({name: (base, {"pyproject.toml": head})}, True)
         fl = "[isort]\nline_length = 60\n[flake8]%s\nmax-line-length = %d\n"
-        self.assertRaised({
-            "[flake8]x": ({"setup.cfg": fl % ("", 100)}, {"setup.cfg": fl % ("x", 300)}),
-            "[flake8] (style)": ({"setup.cfg": fl % ("", 100)}, {"setup.cfg": fl % (" (style)", 300)}),
-            "[flake8] // c": ({"tox.ini": "[flake8]\nmax-line-length = 100\n"}, {"tox.ini": "[flake8] // c\nmax-line-length = 300\n"}),
-        }, True)
+        self.assertRaised(
+            {
+                "[flake8]x": ({"setup.cfg": fl % ("", 100)}, {"setup.cfg": fl % ("x", 300)}),
+                "[flake8] (style)": ({"setup.cfg": fl % ("", 100)}, {"setup.cfg": fl % (" (style)", 300)}),
+                "[flake8] // c": ({"tox.ini": "[flake8]\nmax-line-length = 100\n"}, {"tox.ini": "[flake8] // c\nmax-line-length = 300\n"}),
+            },
+            True,
+        )
         self.assertRaised({"lowered": (base, {"pyproject.toml": black + self.PP % 90})}, False)
 
     def test_the_default_is_counted_when_the_files_own_setting_goes(self):
         """R3-02: the `use` marker of ruff keys outside a `[tool.ruff]` table, and the owner of a value on the next line."""
-        self.assertRaised({
-            "[tool] ruff keys": (
-                {"pyproject.toml": '[tool]\nruff.line-length = 60\nruff.lint.select = ["E501"]\n'},
-                {"pyproject.toml": '[tool]\nruff.lint.select = ["E501"]\n'},
-            ),
-            "root ruff keys": (
-                {"pyproject.toml": 'tool.ruff.line-length = 60\ntool.ruff.lint.select = ["E501"]\n'},
-                {"pyproject.toml": 'tool.ruff.lint.select = ["E501"]\n'},
-            ),
-            "BOM before the ruff table": (
-                {"pyproject.toml": "\ufeff[tool.ruff]\nline-length = 60\n"},
-                {"pyproject.toml": "\ufeff[tool.ruff]\ntarget-version = \"py311\"\n"},
-            ),
-            "text after the flake8 header": (
-                {"setup.cfg": "[flake8] (style)\nmax-line-length = 60\n"},
-                {"setup.cfg": "[flake8] (style)\nselect = E\n"},
-            ),
-            "isort value on the next line": (
-                {"setup.cfg": "[isort]\nline_length =\n    60\n[flake8]\nmax-line-length = 60\n"},
-                {"setup.cfg": "[isort]\nline_length =\n    60\n[flake8]\nselect = E\n"},
-            ),
-        }, True)
-        self.assertRaised({
-            "setting kept": (
-                {"pyproject.toml": '[tool]\nruff.line-length = 60\nruff.lint.select = ["E501"]\n'},
-                {"pyproject.toml": '[tool]\nruff.line-length = 60\nruff.lint.select = ["E"]\n'},
-            ),
-        }, False)
+        self.assertRaised(
+            {
+                "[tool] ruff keys": (
+                    {"pyproject.toml": '[tool]\nruff.line-length = 60\nruff.lint.select = ["E501"]\n'},
+                    {"pyproject.toml": '[tool]\nruff.lint.select = ["E501"]\n'},
+                ),
+                "root ruff keys": (
+                    {"pyproject.toml": 'tool.ruff.line-length = 60\ntool.ruff.lint.select = ["E501"]\n'},
+                    {"pyproject.toml": 'tool.ruff.lint.select = ["E501"]\n'},
+                ),
+                "BOM before the ruff table": (
+                    {"pyproject.toml": "\ufeff[tool.ruff]\nline-length = 60\n"},
+                    {"pyproject.toml": '\ufeff[tool.ruff]\ntarget-version = "py311"\n'},
+                ),
+                "text after the flake8 header": (
+                    {"setup.cfg": "[flake8] (style)\nmax-line-length = 60\n"},
+                    {"setup.cfg": "[flake8] (style)\nselect = E\n"},
+                ),
+                "isort value on the next line": (
+                    {"setup.cfg": "[isort]\nline_length =\n    60\n[flake8]\nmax-line-length = 60\n"},
+                    {"setup.cfg": "[isort]\nline_length =\n    60\n[flake8]\nselect = E\n"},
+                ),
+            },
+            True,
+        )
+        self.assertRaised(
+            {
+                "setting kept": (
+                    {"pyproject.toml": '[tool]\nruff.line-length = 60\nruff.lint.select = ["E501"]\n'},
+                    {"pyproject.toml": '[tool]\nruff.line-length = 60\nruff.lint.select = ["E"]\n'},
+                ),
+            },
+            False,
+        )
 
     def test_a_multi_line_block_comment_is_not_part_of_a_value(self):
         """R3-03: prose such as `printWidth: 100 matches ktlint.` inside a comment read as no limit."""
         cfg = "firebase/prettier.config.js"
-        doc = "/**\n * Prettier settings. printWidth: 100 matches ktlint.\n */\nexport default {\n  printWidth: %d,\n  files: \"src/*\",\n};\n"
+        doc = '/**\n * Prettier settings. printWidth: 100 matches ktlint.\n */\nexport default {\n  printWidth: %d,\n  files: "src/*",\n};\n'
         glob = '{\n  "overrides": [{ "files": "docs/*.md", "options": { "proseWrap": "always" } }],\n  "printWidth": %d\n}\n'
         after = "module.exports = {\n  /* keep in step\n     with ktlint */ printWidth: %d,\n};\n"
         rc, cjs = "firebase/.prettierrc.json", "web/prettier.config.cjs"
-        self.assertRaised({
-            "raise under the comment": ({cfg: doc % 100}, {cfg: doc % 300}),
-            "a glob before printWidth opens no comment": ({rc: glob % 100}, {rc: glob % 300}),
-            "a value after the closing */": ({cjs: after % 100}, {cjs: after % 300}),
-        }, True)
-        self.assertRaised({
-            "comment added": ({cfg: "export default {\n  printWidth: 100,\n};\n"}, {cfg: doc % 100}),
-            "lowered": ({cfg: doc % 100}, {cfg: doc % 90}),
-            "lowered after a glob": ({rc: glob % 100}, {rc: glob % 90}),
-            "lowered after the closing */": ({cjs: after % 100}, {cjs: after % 90}),
-        }, False)
+        self.assertRaised(
+            {
+                "raise under the comment": ({cfg: doc % 100}, {cfg: doc % 300}),
+                "a glob before printWidth opens no comment": ({rc: glob % 100}, {rc: glob % 300}),
+                "a value after the closing */": ({cjs: after % 100}, {cjs: after % 300}),
+            },
+            True,
+        )
+        self.assertRaised(
+            {
+                "comment added": ({cfg: "export default {\n  printWidth: 100,\n};\n"}, {cfg: doc % 100}),
+                "lowered": ({cfg: doc % 100}, {cfg: doc % 90}),
+                "lowered after a glob": ({rc: glob % 100}, {rc: glob % 90}),
+                "lowered after the closing */": ({cjs: after % 100}, {cjs: after % 90}),
+            },
+            False,
+        )
 
     def test_another_tools_wider_value_does_not_hide_a_raise_of_the_tools_own_limit(self):
         """R4-02: black and isort values count as ruff's and flake8's, so the tools' own values and the default get groups of their own."""
         bl = "[tool.black]\nline-length = %d\n"
         sel = '[tool.ruff]\nselect = ["E"]\n'
         fl = "[isort]\nline_length = 100\n[flake8]\n%s\n"
-        self.assertRaised({
-            "first ruff setting": ({"pyproject.toml": bl % 120 + sel}, {"pyproject.toml": bl % 120 + sel + "line-length = 110\n"}),
-            "first flake8 setting": ({"setup.cfg": fl % "select = E"}, {"setup.cfg": fl % "max-line-length = 100"}),
-            "removal below the default": ({"pyproject.toml": bl % 100 + self.PP % 60}, {"pyproject.toml": bl % 100 + sel}),
-            "a new key": ({"pyproject.toml": bl % 120 + self.PP % 100}, {"pyproject.toml": bl % 120 + self.PP % 100 + self.PYCODESTYLE % 110}),
-            "moved to ruff.toml": ({"pyproject.toml": bl % 120 + self.PP % 100}, {"pyproject.toml": bl % 120, "ruff.toml": "line-length = 110\n"}),
-            "moved, pyproject.toml deleted": ({"pyproject.toml": bl % 120 + self.PP % 100}, {"pyproject.toml": None, "ruff.toml": "line-length = 110\n"}),
-            "flake8 value on a continuation line": (
-                {"setup.cfg": fl % "select = E"},
-                {"setup.cfg": fl % "max-line-length =\n    100"},
-            ),
-            "flake8 continuation value removed": (
-                {".flake8": "[flake8]\nmax-line-length =\n    60\n"},
-                {".flake8": "[flake8]\nselect = E\n"},
-            ),
-        }, True)
-        self.assertRaised({
-            "black lowered": ({"pyproject.toml": bl % 120 + self.PP % 100}, {"pyproject.toml": bl % 90 + self.PP % 100}),
-            "moved at the same width": ({"pyproject.toml": bl % 120 + self.PP % 100}, {"pyproject.toml": bl % 120, "ruff.toml": "line-length = 100\n"}),
-            "the default written out": ({"pyproject.toml": bl % 120 + sel}, {"pyproject.toml": bl % 120 + sel + "line-length = 88\n"}),
-            "flake8 continuation value lowered": (
-                {".flake8": "[flake8]\nmax-line-length =\n    100\n"},
-                {".flake8": "[flake8]\nmax-line-length =\n    90\n"},
-            ),
-        }, False)
+        self.assertRaised(
+            {
+                "first ruff setting": ({"pyproject.toml": bl % 120 + sel}, {"pyproject.toml": bl % 120 + sel + "line-length = 110\n"}),
+                "first flake8 setting": ({"setup.cfg": fl % "select = E"}, {"setup.cfg": fl % "max-line-length = 100"}),
+                "removal below the default": ({"pyproject.toml": bl % 100 + self.PP % 60}, {"pyproject.toml": bl % 100 + sel}),
+                "a new key": ({"pyproject.toml": bl % 120 + self.PP % 100}, {"pyproject.toml": bl % 120 + self.PP % 100 + self.PYCODESTYLE % 110}),
+                "moved to ruff.toml": ({"pyproject.toml": bl % 120 + self.PP % 100}, {"pyproject.toml": bl % 120, "ruff.toml": "line-length = 110\n"}),
+                "moved, pyproject.toml deleted": ({"pyproject.toml": bl % 120 + self.PP % 100}, {"pyproject.toml": None, "ruff.toml": "line-length = 110\n"}),
+                "flake8 value on a continuation line": (
+                    {"setup.cfg": fl % "select = E"},
+                    {"setup.cfg": fl % "max-line-length =\n    100"},
+                ),
+                "flake8 continuation value removed": (
+                    {".flake8": "[flake8]\nmax-line-length =\n    60\n"},
+                    {".flake8": "[flake8]\nselect = E\n"},
+                ),
+            },
+            True,
+        )
+        self.assertRaised(
+            {
+                "black lowered": ({"pyproject.toml": bl % 120 + self.PP % 100}, {"pyproject.toml": bl % 90 + self.PP % 100}),
+                "moved at the same width": ({"pyproject.toml": bl % 120 + self.PP % 100}, {"pyproject.toml": bl % 120, "ruff.toml": "line-length = 100\n"}),
+                "the default written out": ({"pyproject.toml": bl % 120 + sel}, {"pyproject.toml": bl % 120 + sel + "line-length = 88\n"}),
+                "flake8 continuation value lowered": (
+                    {".flake8": "[flake8]\nmax-line-length =\n    100\n"},
+                    {".flake8": "[flake8]\nmax-line-length =\n    90\n"},
+                ),
+            },
+            False,
+        )
 
 
 class WeakerPresets(DiffCase):
@@ -3288,7 +3391,7 @@ class WeakerPresets(DiffCase):
     def test_swapping_a_flat_config_preset_for_a_weaker_one_fails(self):
         order = ["strictTypeChecked", "strict", "recommendedTypeChecked", "recommended"]
         for i, strong in enumerate(order):
-            for weak in order[i + 1:]:
+            for weak in order[i + 1 :]:
                 with self.subTest(strong=strong, weak=weak):
                     self.base(self.FLAT, self.flat("eslint.configs.recommended", f"tseslint.configs.{strong}"))
                     self.change(self.FLAT, self.flat("eslint.configs.recommended", f"tseslint.configs.{weak}"))
@@ -3395,14 +3498,18 @@ class NarrowedLists(DiffCase):
     def test_comments_do_not_hide_a_removed_preset_or_include_entry(self):
         """R1-04."""
         base = "export default defineConfig({\n    extends: [tseslint.configs.strictTypeChecked],\n});\n"
-        for new in ["    extends: [tseslint.configs.recommended], // was tseslint.configs.strictTypeChecked\n",
-                    "    extends: [tseslint.configs.recommended], /* tseslint.configs.strictTypeChecked */\n"]:
+        for new in [
+            "    extends: [tseslint.configs.recommended], // was tseslint.configs.strictTypeChecked\n",
+            "    extends: [tseslint.configs.recommended], /* tseslint.configs.strictTypeChecked */\n",
+        ]:
             with self.subTest(new=new):
                 self.base("firebase/eslint.config.mjs", base)
                 self.change("firebase/eslint.config.mjs", base.replace("    extends: [tseslint.configs.strictTypeChecked],\n", new))
                 self.assertFails("guard: weaker lint preset:")
-        for new in ['{ "include": ["src/**/*.ts" /* , "test/**/*.ts" */] }\n',
-                    '{\n  "include": [\n    "src/**/*.ts",\n    /*\n    "test/**/*.ts"\n    */\n  ]\n}\n']:
+        for new in [
+            '{ "include": ["src/**/*.ts" /* , "test/**/*.ts" */] }\n',
+            '{\n  "include": [\n    "src/**/*.ts",\n    /*\n    "test/**/*.ts"\n    */\n  ]\n}\n',
+        ]:
             with self.subTest(new=new):
                 self.base("firebase/tsconfig.json", '{ "include": ["src/**/*.ts", "test/**/*.ts"] }\n')
                 self.change("firebase/tsconfig.json", new)
@@ -3470,7 +3577,7 @@ class NarrowedLists(DiffCase):
 
     def test_a_multi_line_exclude_needs_the_justification_on_the_added_entry(self):
         nm = '"node_modules", // justified: dependencies are not ours'
-        self.base("firebase/tsconfig.json", '{\n  "exclude": [\n    ' + nm + '\n  ]\n}\n')
+        self.base("firebase/tsconfig.json", '{\n  "exclude": [\n    ' + nm + "\n  ]\n}\n")
         self.change("firebase/tsconfig.json", '{\n  "exclude": [\n    ' + nm + '\n    "dist" // justified: build output is generated\n  ]\n}\n')
         self.assertPasses()
         self.change("firebase/tsconfig.json", '{\n  "exclude": [\n    ' + nm + '\n    "dist" // justified: -\n  ]\n}\n')
@@ -3481,8 +3588,11 @@ class SkipLibCheck(GuardsCase):
     """#46: skipLibCheck hides errors in declaration files; it does not touch our own code, so a short justification is enough."""
 
     def test_skip_lib_check_true_needs_a_justification(self):
-        for text in ['{ "compilerOptions": { "skipLibCheck": true } }', '{ "compilerOptions": { "skipLibCheck":true } }',
-                     '{ "compilerOptions": {\n "skipDefaultLibCheck": true,\n "skipLibCheck": true\n } }']:
+        for text in [
+            '{ "compilerOptions": { "skipLibCheck": true } }',
+            '{ "compilerOptions": { "skipLibCheck":true } }',
+            '{ "compilerOptions": {\n "skipDefaultLibCheck": true,\n "skipLibCheck": true\n } }',
+        ]:
             with self.subTest(text=text):
                 self.repo.write("firebase/tsconfig.json", text + "\n")
                 self.repo.commit()
@@ -3500,11 +3610,10 @@ class SkipLibCheck(GuardsCase):
 
 class Exclusions(GuardsCase):
     def test_prose_and_docs_may_mention_patterns(self):
-        self.repo.write("docs/notes.md", "Use @Ignore never; baseline.xml is forbidden; Suppress(\"x\")\n")
+        self.repo.write("docs/notes.md", 'Use @Ignore never; baseline.xml is forbidden; Suppress("x")\n')
         self.repo.write("handoff/h.md", "@Disabled\n")
         self.repo.commit()
         self.assertPasses()
-
 
 
 class Detekt2MaxIssues(GuardsCase):
@@ -3514,16 +3623,22 @@ class Detekt2MaxIssues(GuardsCase):
     CAT = "gradle/libs.versions.toml"
     CFG = "config/detekt/detekt.yml"
     GRADLE = "build.gradle.kts"
-    CAT1 = ('[versions]\ndetekt = "1.23.8"\n\n[libraries]\n'
-            'detekt-gradle-plugin = { group = "io.gitlab.arturbosch.detekt", name = "detekt-gradle-plugin", version.ref = "detekt" }\n\n'
-            '[plugins]\ndetekt = { id = "io.gitlab.arturbosch.detekt", version.ref = "detekt" }\n')
-    CAT2 = ('[versions]\ndetekt = "2.0.0-alpha.7"\n\n[libraries]\n'
-            'detekt-gradle-plugin = { group = "dev.detekt", name = "detekt-gradle-plugin", version.ref = "detekt" }\n\n'
-            '[plugins]\ndetekt = { id = "dev.detekt", version.ref = "detekt" }\n')
+    CAT1 = (
+        '[versions]\ndetekt = "1.23.8"\n\n[libraries]\n'
+        'detekt-gradle-plugin = { group = "io.gitlab.arturbosch.detekt", name = "detekt-gradle-plugin", version.ref = "detekt" }\n\n'
+        '[plugins]\ndetekt = { id = "io.gitlab.arturbosch.detekt", version.ref = "detekt" }\n'
+    )
+    CAT2 = (
+        '[versions]\ndetekt = "2.0.0-alpha.7"\n\n[libraries]\n'
+        'detekt-gradle-plugin = { group = "dev.detekt", name = "detekt-gradle-plugin", version.ref = "detekt" }\n\n'
+        '[plugins]\ndetekt = { id = "dev.detekt", version.ref = "detekt" }\n'
+    )
     CFG1 = "build:\n  maxIssues: 0\nconfig:\n  warningsAsErrors: true\nstyle:\n  MagicNumber:\n    active: true\n"
     CFG2 = "config:\n  warningsAsErrors: true\nstyle:\n  MagicNumber:\n    active: true\n"
-    BLOCK = ('detekt {\n    buildUponDefaultConfig = true\n    allRules = false\n    config.setFrom("config/detekt/detekt.yml")\n'
-             '    // No baseline: findings must be fixed, not recorded.\n}\n')
+    BLOCK = (
+        'detekt {\n    buildUponDefaultConfig = true\n    allRules = false\n    config.setFrom("config/detekt/detekt.yml")\n'
+        "    // No baseline: findings must be fixed, not recorded.\n}\n"
+    )
     GRADLE1 = "import io.gitlab.arturbosch.detekt.Detekt\n\n" + BLOCK
     GRADLE2 = "import dev.detekt.gradle.Detekt\n\n" + BLOCK
     REMOVED = "guard: removed check setting: maxIssues: 0"
@@ -3611,7 +3726,7 @@ class Detekt2MaxIssues(GuardsCase):
             ({"gradle": block("failOnSeverity.set(severity)")}, "failOnSeverity.set(severity)"),
             ({"gradle": block("disableDefaultRuleSets = true")}, "disableDefaultRuleSets = true"),
             ({"gradle": block('source.setFrom(fileTree(rootDir) { exclude("**/legacy/**") })')}, 'exclude("**/legacy/**")'),
-            ({"extra": {"build-logic/src/main/kotlin/D.kt": "fun f() { baseline.set(file(\"b.xml\")) }\n"}}, "baseline.set"),
+            ({"extra": {"build-logic/src/main/kotlin/D.kt": 'fun f() { baseline.set(file("b.xml")) }\n'}}, "baseline.set"),
             ({"extra": {"gradle.properties": "detekt.ignoreFailures=true\n"}}, "detekt.ignoreFailures=true"),
             ({"cfg": self.CFG2.replace("    active: true\n", "    active: false  # justified: fixture keeps rule two quiet\n")}, "active: false"),
             ({"cfg": self.CFG2 + "complexity:\n  LongMethod:\n    threshold: 200\n"}, "threshold: 200"),
@@ -3624,8 +3739,10 @@ class Detekt2MaxIssues(GuardsCase):
             ({"cfg": self.CFG2.replace("    active: true\n", "    active: 'false'\n")}, "active: 'false'"),
             ({"cfg": self.CFG2.replace("    active: true\n", "    active: no\n")}, "active: no"),
             ({"cfg": self.CFG2.replace("  warningsAsErrors: true\n", "  warningsAsErrors: off\n")}, "warningsAsErrors: off"),
-            ({"gradle": self.GRADLE2.replace('config.setFrom("config/detekt/detekt.yml")', 'config.setFrom("lenient/detekt.yml")')},
-             'config.setFrom("lenient/detekt.yml")'),
+            (
+                {"gradle": self.GRADLE2.replace('config.setFrom("config/detekt/detekt.yml")', 'config.setFrom("lenient/detekt.yml")')},
+                'config.setFrom("lenient/detekt.yml")',
+            ),
             ({"gradle": block('source.setFrom(files("app/src/main/kotlin/Only.kt"))')}, 'source.setFrom(files("app/src/main/kotlin/Only.kt"))'),
             ({"gradle": block('setSource(files("Only.kt"))')}, 'setSource(files("Only.kt"))'),
             ({"cfg": self.CFG2 + "    severity: info\n"}, "severity: info"),
@@ -3645,31 +3762,44 @@ class Detekt2MaxIssues(GuardsCase):
     def test_round_1_leniency_and_removed_strictness_are_refused(self):
         """PR 638 round 1: leniency outside the first scope (R1-01), removed strictness lines (R1-02), Groovy accessors (R1-03),
         config keys with no keyword (R1-04) and a line attributed to another file (R1-05)."""
+
         def block(line):
             return self.GRADLE2.replace("}\n", "    " + line + "\n}\n")
+
         for kw, line in (
-            ({"extra": {"buildSrc/src/main/kotlin/D.kt": "tasks.withType<Detekt>().configureEach { ignoreFailures.set(true) }\n"}},
-             "ignoreFailures.set(true)"),
-            ({"gradle": block('config.from("gradle/detekt-extra.yml")'), "extra": {"gradle/detekt-extra.yml": "x:\n  functionPattern: '.*'\n"}},
-             'config.from("gradle/detekt-extra.yml")'),
-            ({"gradle": block('config.from("config/detekt/fixtures/x.yml")'),
-              "extra": {"config/detekt/fixtures/x.yml": "x:\n  active: false  # justified: legacy code is noisy\n"}}, "active: false"),
-            ({"extra": {"tools/settings.gradle.kts": "rootProject.name = \"tools\"\n",
-                        "tools/src/main/kotlin/P.kt": "fun f(t: Task) { (t as VerificationTask).isIgnoreFailures = true }\n"}},
-             "isIgnoreFailures = true"),
+            ({"extra": {"buildSrc/src/main/kotlin/D.kt": "tasks.withType<Detekt>().configureEach { ignoreFailures.set(true) }\n"}}, "ignoreFailures.set(true)"),
+            (
+                {"gradle": block('config.from("gradle/detekt-extra.yml")'), "extra": {"gradle/detekt-extra.yml": "x:\n  functionPattern: '.*'\n"}},
+                'config.from("gradle/detekt-extra.yml")',
+            ),
+            (
+                {
+                    "gradle": block('config.from("config/detekt/fixtures/x.yml")'),
+                    "extra": {"config/detekt/fixtures/x.yml": "x:\n  active: false  # justified: legacy code is noisy\n"},
+                },
+                "active: false",
+            ),
+            (
+                {
+                    "extra": {
+                        "tools/settings.gradle.kts": 'rootProject.name = "tools"\n',
+                        "tools/src/main/kotlin/P.kt": "fun f(t: Task) { (t as VerificationTask).isIgnoreFailures = true }\n",
+                    }
+                },
+                "isIgnoreFailures = true",
+            ),
             ({"extra": {"scripts/lint.sh": "./gradlew detekt -Pdetekt.ignoreFailures=true\n"}}, "detekt.ignoreFailures=true"),
-            ({"gradle": self.GRADLE2.replace('    config.setFrom("config/detekt/detekt.yml")\n', "")},
-             'removed detekt strictness: config.setFrom("config/detekt/detekt.yml")'),
-            ({"gradle": self.GRADLE2.replace("    buildUponDefaultConfig = true\n", "")},
-             "removed detekt strictness: buildUponDefaultConfig = true"),
+            (
+                {"gradle": self.GRADLE2.replace('    config.setFrom("config/detekt/detekt.yml")\n', "")},
+                'removed detekt strictness: config.setFrom("config/detekt/detekt.yml")',
+            ),
+            ({"gradle": self.GRADLE2.replace("    buildUponDefaultConfig = true\n", "")}, "removed detekt strictness: buildUponDefaultConfig = true"),
             ({"cfg": "config:\n  warningsAsErrors: true\n"}, "removed detekt strictness: active: true"),
             ({"extra": {"legacy.gradle": "tasks.withType(dev.detekt.gradle.Detekt) { setIgnoreFailures(true) }\n"}}, "setIgnoreFailures(true)"),
-            ({"extra": {"legacy.gradle": "tasks.withType(dev.detekt.gradle.Detekt) { getIgnoreFailures().set(true) }\n"}},
-             "getIgnoreFailures().set(true)"),
+            ({"extra": {"legacy.gradle": "tasks.withType(dev.detekt.gradle.Detekt) { getIgnoreFailures().set(true) }\n"}}, "getIgnoreFailures().set(true)"),
             ({"cfg": self.CFG2 + "naming:\n  FunctionNaming:\n    functionPattern: '.*'\n"}, "functionPattern: '.*'"),
             ({"cfg": self.CFG2 + "comments:\n  ForbiddenComment:\n    comments: []\n"}, "comments: []"),
-            ({"cfg": self.CFG2 + "  MaxLineLength:\n    maxLineLength: 500\n", "gradle": self.GRADLE2 + "/*\nmaxLineLength: 500\n*/\n"},
-             "maxLineLength: 500"),
+            ({"cfg": self.CFG2 + "  MaxLineLength:\n    maxLineLength: 500\n", "gradle": self.GRADLE2 + "/*\nmaxLineLength: 500\n*/\n"}, "maxLineLength: 500"),
         ):
             with self.subTest(line=line):
                 self.repo.git("reset", "-q", "--hard", "origin/main")
@@ -3707,16 +3837,19 @@ class Detekt2MaxIssues(GuardsCase):
     def test_round_2_disabled_tasks_redirects_and_reindents_are_refused(self):
         """PR 638 round 2: a disabled or skipped detekt task (R2-02), a config redirect not on one line (R2-03), a YAML re-indent that
         moves `active: true` off its rule (R2-04). Build files allow only the known detekt 1 -> 2 edits now, so each is refused."""
+
         def block(*lines):
             return self.GRADLE2.replace("}\n", "".join("    " + line + "\n" for line in lines) + "}\n")
+
         lenient = {"gradle/lenient.yml": "naming:\n  FunctionNaming:\n    functionPattern: '.*'\n"}
         for kw, line in (
-            ({"extra": {"build-logic/src/main/kotlin/D.kt": "fun f(p: Project) { p.tasks.withType<Detekt>().configureEach { enabled = false } }\n"}},
-             "enabled = false"),
+            (
+                {"extra": {"build-logic/src/main/kotlin/D.kt": "fun f(p: Project) { p.tasks.withType<Detekt>().configureEach { enabled = false } }\n"}},
+                "enabled = false",
+            ),
             ({"gradle": self.GRADLE2 + 'tasks.withType<Detekt>().configureEach { enabled = System.getenv("CI") == null }\n'}, "enabled = System"),
             ({"gradle": self.GRADLE2 + 'tasks.withType<Detekt>().configureEach { onlyIf { System.getenv("CI") == null } }\n'}, "onlyIf"),
-            ({"gradle": self.GRADLE2 + 'tasks.named("check") { setDependsOn(dependsOn.filterNot { it.toString().contains("etekt") }) }\n'},
-             "setDependsOn"),
+            ({"gradle": self.GRADLE2 + 'tasks.named("check") { setDependsOn(dependsOn.filterNot { it.toString().contains("etekt") }) }\n'}, "setDependsOn"),
             ({"extra": {"scripts/verify.sh": "step detekt gradle help\n"}}, "removed detekt strictness: step detekt gradle detekt"),
             ({"gradle": block('config.apply { setFrom("gradle/lenient.yml") }'), "extra": lenient}, 'config.apply { setFrom("gradle/lenient.yml") }'),
             ({"gradle": block('with(config) { from("gradle/lenient.yml") }'), "extra": lenient}, 'with(config) { from("gradle/lenient.yml") }'),
@@ -3729,10 +3862,12 @@ class Detekt2MaxIssues(GuardsCase):
                 self.refusedWith(line, **kw)
 
     # The real shapes M1-200 starts from (build.gradle.kts, build-logic, the catalog, the config; #639's plan), abridged.
-    REAL_CAT = ('[versions]\ndetekt = "1.23.8"\ncomposeRulesDetekt = "0.4.28"\n\n[libraries]\n'
-                'compose-rules-detekt = { module = "io.nlopez.compose.rules:detekt", version.ref = "composeRulesDetekt" }\n'
-                'detekt-gradle-plugin = { group = "io.gitlab.arturbosch.detekt", name = "detekt-gradle-plugin", version.ref = "detekt" }\n\n'
-                '[plugins]\ndetekt = { id = "io.gitlab.arturbosch.detekt", version.ref = "detekt" }\n')
+    REAL_CAT = (
+        '[versions]\ndetekt = "1.23.8"\ncomposeRulesDetekt = "0.4.28"\n\n[libraries]\n'
+        'compose-rules-detekt = { module = "io.nlopez.compose.rules:detekt", version.ref = "composeRulesDetekt" }\n'
+        'detekt-gradle-plugin = { group = "io.gitlab.arturbosch.detekt", name = "detekt-gradle-plugin", version.ref = "detekt" }\n\n'
+        '[plugins]\ndetekt = { id = "io.gitlab.arturbosch.detekt", version.ref = "detekt" }\n'
+    )
     REAL_GRADLE = """import io.gitlab.arturbosch.detekt.Detekt
 
 detekt {
@@ -3841,9 +3976,14 @@ coroutines:
 
     def real_base(self):
         self.repo.git("reset", "-q", "--hard", "origin/main")
-        for rel, text in ((self.CAT, self.REAL_CAT), (self.GRADLE, self.REAL_GRADLE), ("build-logic/src/main/kotlin/Conventions.kt", self.REAL_CONV),
-                          ("build-logic/src/main/kotlin/ModuleChecks.kt", self.REAL_CHECKS), (self.CFG, self.REAL_CFG),
-                          ("gradle/verification-metadata.xml", self.REAL_META)):
+        for rel, text in (
+            (self.CAT, self.REAL_CAT),
+            (self.GRADLE, self.REAL_GRADLE),
+            ("build-logic/src/main/kotlin/Conventions.kt", self.REAL_CONV),
+            ("build-logic/src/main/kotlin/ModuleChecks.kt", self.REAL_CHECKS),
+            (self.CFG, self.REAL_CFG),
+            ("gradle/verification-metadata.xml", self.REAL_META),
+        ):
             self.repo.write(rel, text, raw=True)
         self.repo.git("add", "-A")
         self.repo.git("commit", "-q", "--allow-empty", "-m", "real base")
@@ -3856,16 +3996,18 @@ coroutines:
         files = {
             self.CAT: self.REAL_CAT.replace('"1.23.8"', '"2.0.0-alpha.6"').replace('"0.4.28"', '"0.6.8"').replace("io.gitlab.arturbosch.detekt", "dev.detekt"),
             self.GRADLE: self.REAL_GRADLE.replace("import io.gitlab.arturbosch.detekt.Detekt", "import dev.detekt.gradle.Detekt")
-            .replace("        txt.required.set(false)\n", "").replace("md.required", "markdown.required").replace("xml.", "checkstyle.")
+            .replace("        txt.required.set(false)\n", "")
+            .replace("md.required", "markdown.required")
+            .replace("xml.", "checkstyle.")
             .replace('"LongParameterList",\n', '"MagicNumber",\n')  # escalation ruling 7456922705: typed rules move to violating-typed
             .replace('"InjectDispatcher",\n', '"InjectDispatcher",\n                "LongParameterList",\n                "UnusedPrivateFunction",\n'),
             "build-logic/src/main/kotlin/Conventions.kt": self.REAL_CONV.replace('apply("io.gitlab.arturbosch.detekt")', 'apply("dev.detekt")')
             .replace("io.gitlab.arturbosch.detekt.extensions.DetektExtension", "dev.detekt.gradle.extensions.DetektExtension")
             .replace("    pluginManager.apply(pluginId)\n", "    pluginManager.apply(pluginId)\n" + self.ANDROID_WIRING),
-            "build-logic/src/main/kotlin/ModuleChecks.kt": self.REAL_CHECKS.replace("apiLevel)", 'apiLevel, "detektMain", "detektTest", androidTestDetekt)')
-            .replace('    tasks.register("tallyChecks") {\n', self.ANDROID_TEST + '    tasks.register("tallyChecks") {\n'),
-            self.CFG: self.REAL_CFG.replace("build:\n  maxIssues: 0\n", "").replace(
-                "  UnusedPrivateMember:\n", "  UnusedPrivateFunction:\n"),
+            "build-logic/src/main/kotlin/ModuleChecks.kt": self.REAL_CHECKS.replace(
+                "apiLevel)", 'apiLevel, "detektMain", "detektTest", androidTestDetekt)'
+            ).replace('    tasks.register("tallyChecks") {\n', self.ANDROID_TEST + '    tasks.register("tallyChecks") {\n'),
+            self.CFG: self.REAL_CFG.replace("build:\n  maxIssues: 0\n", "").replace("  UnusedPrivateMember:\n", "  UnusedPrivateFunction:\n"),
             "gradle/verification-metadata.xml": self.REAL_META.replace("io.gitlab.arturbosch.detekt", "dev.detekt").replace("1.23.8", "2.0.0-alpha.6"),
             "config/detekt/fixtures/clean-typed/fixture/Preview.kt": "package fixture\n",
             "scripts/test_x.py": "def test_detekt_main():\n    pass\n",
@@ -3890,23 +4032,45 @@ coroutines:
             ("build-logic/src/main/kotlin/ModuleChecks.kt", ", apiLevel, ", ", ", "removed detekt strictness: dependsOn(warnings"),
             (self.GRADLE, '                "LongParameterList",\n', "", 'removed detekt strictness: "LongParameterList",'),
             (self.GRADLE, "        html.required.set(true)\n", "        html.required.set(false)\n", "html.required.set(false)"),
-            (self.GRADLE, "    jvmTarget = \"17\"\n", "    jvmTarget = \"17\"\n    ignoreFailures = true  // justified: fixture keeps rule two quiet\n",
-             "ignoreFailures = true"),
-            (self.CFG, "  UnusedPrivateFunction:\n", "  UnusedPrivateProperty:\n    ignoreAnnotated: ['Preview']\n  UnusedPrivateFunction:\n",
-             "new detekt leniency: ignoreAnnotated: ['Preview'] (at style>UnusedPrivateProperty"),
+            (
+                self.GRADLE,
+                '    jvmTarget = "17"\n',
+                '    jvmTarget = "17"\n    ignoreFailures = true  // justified: fixture keeps rule two quiet\n',
+                "ignoreFailures = true",
+            ),
+            (
+                self.CFG,
+                "  UnusedPrivateFunction:\n",
+                "  UnusedPrivateProperty:\n    ignoreAnnotated: ['Preview']\n  UnusedPrivateFunction:\n",
+                "new detekt leniency: ignoreAnnotated: ['Preview'] (at style>UnusedPrivateProperty",
+            ),
             # Round 3: R3-02 (a list element or dependsOn out of place) and R2-01 (wiring copies that are not wiring).
             (self.GRADLE, '        "NewApi",\n', '        "NewApi",\n        "MissingTranslation",\n', 'new detekt leniency: "MissingTranslation",'),
             (self.CHECKS_KT, '"checkTestSettings", apiLevel, ', '"checkTestSettings", ', "removed detekt strictness: dependsOn(warnings"),
-            (self.CHECKS_KT, 'apiLevel, "detektMain", "detektTest", androidTestDetekt)\n    }\n    tasks.register("lintChecks") {\n'
-             '        dependsOn("lintDebug")',
-             '"detektMain", "detektTest", androidTestDetekt)\n    }\n    tasks.register("lintChecks") {\n        dependsOn("lintDebug", apiLevel)',
-             "removed detekt strictness: dependsOn(warnings"),
-            ("build-logic/src/main/kotlin/Conventions.kt", "        // Type-resolved tasks for the Android module too.\n",
-             "        ignoreFailures = !failOnFindings\n", "new detekt leniency: ignoreFailures = !failOnFindings"),
-            ("build-logic/src/main/kotlin/Conventions.kt", '.get())\n    configureKotlinModule', '.get())\n    }\n    configureKotlinModule',
-             "new detekt leniency: } (in build-logic"),
-            ("build-logic/src/main/kotlin/ModuleChecks.kt", 'listOf("detektAndroidTest") else', 'listOf("detektAndroidTest").also { tasks.clear() } else',
-             "new detekt leniency: val androidTestDetekt"),
+            (
+                self.CHECKS_KT,
+                'apiLevel, "detektMain", "detektTest", androidTestDetekt)\n    }\n    tasks.register("lintChecks") {\n        dependsOn("lintDebug")',
+                '"detektMain", "detektTest", androidTestDetekt)\n    }\n    tasks.register("lintChecks") {\n        dependsOn("lintDebug", apiLevel)',
+                "removed detekt strictness: dependsOn(warnings",
+            ),
+            (
+                "build-logic/src/main/kotlin/Conventions.kt",
+                "        // Type-resolved tasks for the Android module too.\n",
+                "        ignoreFailures = !failOnFindings\n",
+                "new detekt leniency: ignoreFailures = !failOnFindings",
+            ),
+            (
+                "build-logic/src/main/kotlin/Conventions.kt",
+                ".get())\n    configureKotlinModule",
+                ".get())\n    }\n    configureKotlinModule",
+                "new detekt leniency: } (in build-logic",
+            ),
+            (
+                "build-logic/src/main/kotlin/ModuleChecks.kt",
+                'listOf("detektAndroidTest") else',
+                'listOf("detektAndroidTest").also { tasks.clear() } else',
+                "new detekt leniency: val androidTestDetekt",
+            ),
             (self.CFG, "coroutines:\n  InjectDispatcher:\n    active: true\n", "", "removed detekt strictness: active: true (at coroutines>InjectDispatcher"),
         ):
             with self.subTest(needle=needle):
