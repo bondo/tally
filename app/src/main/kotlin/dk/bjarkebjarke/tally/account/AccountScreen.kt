@@ -341,15 +341,16 @@ private fun SignOutQuestionDialog(
         },
         dismissButton = { TextButton(actions.onCancel) { Text(stringResource(R.string.sign_out_cancel)) } },
         // Both buttons go straight into the dialog's button flow, which wraps them when they do not fit one line.
+        // The flow leads with the first of them (rightmost, or topmost when wrapped): finishing the deletion.
         confirmButton = {
-            TextButton(actions.onSignOutAnyway) {
-                Text(stringResource(R.string.sign_out_anyway), color = MaterialTheme.colorScheme.error)
-            }
             if (question == SignOutQuestion.DeletionUnfinished) {
                 TextButton({
                     actions.onCancel()
                     actions.onDeleteAccount()
                 }) { Text(stringResource(R.string.sign_out_finish_deletion)) }
+            }
+            TextButton(actions.onSignOutAnyway) {
+                Text(stringResource(R.string.sign_out_anyway), color = MaterialTheme.colorScheme.error)
             }
         },
     )

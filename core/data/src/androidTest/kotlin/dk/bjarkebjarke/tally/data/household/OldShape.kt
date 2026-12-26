@@ -107,6 +107,42 @@ internal fun userWithoutArchived(
     docs = mapOf("users/$uid" to mapOf("householdId" to null, "name" to "Ann", "pinned" to listOf(pinned))),
 )
 
+/** A private list of before M2-270: no `sort` and no order document, with [items], an item each. */
+internal fun listWithoutSort(
+    listId: String,
+    uid: String,
+    vararg items: String,
+) = OldShape(
+    id = "list-without-sort",
+    since = "before M2-270",
+    docs =
+        mapOf(
+            "lists/$listId" to
+                mapOf(
+                    "kind" to "PLAIN",
+                    "name" to "Food",
+                    "createdBy" to uid,
+                    "sharedWith" to null,
+                    "schemaVersion" to 1,
+                    "createdAt" to EPOCH,
+                    "updatedAt" to EPOCH,
+                    "itemCount" to items.size,
+                    "haveCount" to 0,
+                ),
+        ) +
+            items.associate { id ->
+                "lists/$listId/items/$id" to
+                    mapOf(
+                        "name" to "Milk",
+                        "have" to false,
+                        "createdBy" to uid,
+                        "createdAt" to EPOCH,
+                        "updatedBy" to uid,
+                        "updatedAt" to EPOCH,
+                    )
+            },
+)
+
 /**
  * A removed member as every build since the first Play internal build writes it: a marker, no member doc and a stale
  * `householdId`.
