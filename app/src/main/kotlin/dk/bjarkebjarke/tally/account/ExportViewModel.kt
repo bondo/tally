@@ -38,8 +38,9 @@ data class ExportUiState(
 )
 
 /**
- * Account's "Export lists" (OQ-38, M2.md L17, M2-28): the choice, the server read, the picker's answer. A plain Back
- * keeps all of it; a sign-out drops it, so none of it reaches the next account (ADR 0005, M2-180.3).
+ * Account's "Export lists" (OQ-38, M2.md L17, M2-28): the choice, the server read, the picker's answer. Leaving
+ * Account keeps all of it (Back on the reading dialog cancels the read); a sign-out drops it, so none of it reaches
+ * the next account (ADR 0005, M2-180.3).
  */
 @HiltViewModel
 class ExportViewModel
@@ -77,7 +78,7 @@ class ExportViewModel
         /** Cancel or Back, on the choice or on the read, which then stops: nothing is said and no picker opens. */
         fun cancel() {
             reading?.cancel()
-            state.update { it.copy(choosing = false, working = false) }
+            state.update { it.copy(choosing = false, working = false, ready = null) }
         }
 
         /** Reads the lists once (needs a connection); the file is then ready for the picker. */

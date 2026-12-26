@@ -25,7 +25,10 @@ import kotlinx.coroutines.launch
 
 const val EXPORT_DIALOG_TAG = "export_dialog"
 
-/** The JSON or CSV choice, in the style of wireframe 18's dialogs; Cancel and a tap outside close it. */
+/**
+ * The JSON or CSV choice, in the style of wireframe 18's dialogs; Cancel and a tap outside close it. Then the reading
+ * dialog, which Cancel and Back close and a tap outside does not.
+ */
 @Composable
 internal fun ExportDialog(
     state: ExportUiState,
