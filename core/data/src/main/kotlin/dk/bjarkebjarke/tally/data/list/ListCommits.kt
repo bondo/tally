@@ -94,7 +94,7 @@ internal class ListCommits(
         entry: String?,
     ) {
         val new = sent.change.kind != null
-        session.readBack(auth, sent.uid, db, { readBack(db, sent.listId) }) { read ->
+        session.readBack(auth, sent.uid, db, { readBack(db, sent.listId) }) { read, _ ->
             if (read != null) {
                 val answered = read.answered()
                 val server = if (read.isSuccessful) read.result?.takeIf { !it.deleting } else null

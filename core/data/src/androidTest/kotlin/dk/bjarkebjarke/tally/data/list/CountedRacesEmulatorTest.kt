@@ -502,13 +502,12 @@ class CountedRacesEmulatorTest {
     // read-backs is answered (M2-322), so her create is lost and told of. Her tick of Bob's item, denied as Bob deleted
     // the item, is answered after that: classified ItemRemoved, but not told of, as her own create of it was lost.
     @Test
-    fun aTickMadeBeforeItsCreateWasLostIsNotToldOfAsRemoved() = tickOfALostCreate(answered = true)
+    fun aTickMadeBeforeItsCreateWasLostIsNotToldOfAsRemoved() = tickOfALostCreate(tickReadBack = true)
 
     @Test
-    fun aTickMadeBeforeItsCreateWasLostIsNotToldOfWhenItsOwnReadBacksAllFail() = tickOfALostCreate(answered = false)
+    fun aTickMadeBeforeItsCreateWasLostIsNotToldOfWhenItsOwnReadBacksAllFail() = tickOfALostCreate(tickReadBack = false)
 
-    /** The two tests above; [answered]: whether the server answers the read-back of the tick. */
-    private fun tickOfALostCreate(answered: Boolean) =
+    private fun tickOfALostCreate(tickReadBack: Boolean) =
         shared { listId ->
             val id = added(listId, "Milk")
             val deleted = (ann.items.delete(listId, id) as ItemDelete.Deleted).item
@@ -520,7 +519,7 @@ class CountedRacesEmulatorTest {
             val lost = TaskCompletionSource<Unit>() // the create; the tick's answer reaches the phone's code then
             val held = { db: FirebaseFirestore, list: String, item: String ->
                 asked.complete(Unit)
-                if (answered && lost.task.isComplete) on.session.serverView(db, list, item) else gate.task
+                if (tickReadBack && lost.task.isComplete) on.session.serverView(db, list, item) else gate.task
             }
             val answers = { batch: ItemBatch -> lost.task.takeIf { batch.change is ItemChange.SetHave } }
             val former = FirestoreFormerMembers(on.session, on.auth)

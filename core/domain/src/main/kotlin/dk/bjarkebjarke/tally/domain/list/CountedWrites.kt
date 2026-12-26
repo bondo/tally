@@ -242,23 +242,21 @@ object CountedWrites {
      * nothing; [ItemRemoved], [ListFull] and [AccessLost] a message; [Stale] a resend while [sends] < [MAX_SENDS];
      * [Rejected] one resend, after its first send only, then a message that the change was dropped (M2-79, V4). On a
      * list not [editable] by this app ([ServerView.Readable.editable]) nothing is resent (LIST-01.8, #1137). [late]:
-     * the change, when the server was not read at once (M2-322): a [Rejected] tick or delete may be one it held when
-     * it denied it and another phone took back since, so it is told of and not sent over that.
+     * the change, if not read back at once (M2-322): another phone may have taken back a [Rejected] tick or delete.
      */
     fun after(
         kind: DeniedWrite,
         sends: Int,
         editable: Boolean,
         late: ItemChange? = null,
-    ): AfterDenial {
-        check(late == null) { "M2-322: not built yet" }
-        return when (kind) {
+    ): AfterDenial =
+        when (kind) {
             Benign, Superseded -> AfterDenial.Drop
             ItemRemoved, ListFull, AccessLost -> AfterDenial.Show
             Stale -> if (editable && sends < MAX_SENDS) AfterDenial.Resend else AfterDenial.Drop
+            Rejected if (late is ItemChange.SetHave || late is ItemChange.Delete) -> AfterDenial.Show
             Rejected -> if (editable && sends == 1) AfterDenial.Resend else AfterDenial.Show
         }
-    }
 
     /** The add item UI says the list is full instead of adding (L8). */
     fun isFull(itemCount: Int): Boolean = itemCount >= MAX_ITEMS

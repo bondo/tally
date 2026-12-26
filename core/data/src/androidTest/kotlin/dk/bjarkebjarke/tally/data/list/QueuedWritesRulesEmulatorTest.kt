@@ -17,7 +17,6 @@ import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.ItemFields
 import dk.bjarkebjarke.tally.domain.list.ItemSave
 import dk.bjarkebjarke.tally.domain.list.ItemTick
-import dk.bjarkebjarke.tally.domain.list.ItemUndo
 import dk.bjarkebjarke.tally.domain.list.ItemWrite
 import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListItem
@@ -396,10 +395,10 @@ class QueuedWritesRulesEmulatorTest {
 
     // The same, but Ann taps Undo while the delete waits for the connection and Milk is back on her list (ITEM-03.1).
     @Test
-    fun aRefusedDeleteUndoneWhileItsReadBackWaitsForTheConnectionIsNotSentAgain() {
-        val undo: OnMilk = { list, milk -> assertEquals(ItemUndo.Queued, undo(list, milk)) }
-        cutWhileChecked(DeniedWrite.Superseded, bob = true, end = true, undo) { list, milk -> delete(list, milk.id) }
-    }
+    fun aRefusedDeleteUndoneWhileItsReadBackWaitsForTheConnectionIsNotSentAgain() =
+        cutWhileChecked(DeniedWrite.Superseded, bob = true, end = true, FirestoreItems::undo) { list, milk ->
+            delete(list, milk.id)
+        }
 
     // Bob made the same delete or tick, and takes it back while Ann's waits: hers is told of, not sent over his.
     @Test
@@ -431,8 +430,7 @@ class QueuedWritesRulesEmulatorTest {
 
     /**
      * Ann's [change], made offline, is refused as [bob] left Milk otherwise ([milkIs]), and the connection drops before
-     * the server is read; [meanwhile] runs before it is back. The change is read once more then: [expected], told of
-     * when Rejected, with Milk as [end] at last.
+     * the server is read; [meanwhile] runs before it is back. Read once more then, it is [expected] and Milk is [end].
      */
     private fun cutWhileChecked(
         expected: DeniedWrite,

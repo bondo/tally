@@ -95,7 +95,7 @@ internal class ItemCommits(
     private val classified: (DeniedWrite) -> Unit,
     private val seams: CommitSeams = CommitSeams(),
 ) {
-    private val record = ChangeRecord()
+    val record = ChangeRecord()
     private val creates = DeniedCreates<Sent>()
 
     /**
@@ -231,11 +231,11 @@ internal class ItemCommits(
             return
         }
         val readBack = seams.readBack ?: session::serverView
-        session.readBack(auth, sent.uid, db, { readBack(db, sent.listId, itemId) }) { read ->
+        session.readBack(auth, sent.uid, db, { readBack(db, sent.listId, itemId) }) { read, late ->
             if (read == null) {
                 lost(sent)
             } else {
-                classified(answer(sent, seen(read, quiet), db, quiet))
+                classified(answer(sent, seen(read, quiet), db, quiet, sent.batch.change.takeIf { late }))
             }
         }
     }
@@ -244,14 +244,14 @@ internal class ItemCommits(
      * [sent], denied, classified on [server] and followed as [CountedWrites.after] says; an ItemRemoved is not told of
      * when [quiet]. A denied create whose item is there (Benign) is found ([DeniedCreates.found]): it gives back what
      * it held at once, or once the ticks and edits it waits for are answered, or, on a list read-only for this app,
-     * drops it; one not resent is [lost]. What is followed so leaves the record, a resend having its own entry;
-     * not one not told of as its add was lost: that add, once told of, takes it along.
+     * drops it; one not resent is [lost]. What is followed so leaves the record, a resend having its own entry.
      */
     private fun answer(
         sent: Sent,
         server: ServerView,
         db: FirebaseFirestore,
         quiet: Boolean,
+        late: ItemChange? = null,
     ): DeniedWrite {
         val itemId = sent.batch.change.itemId
         val later = record.after(sent.listId, itemId, sent.number)
@@ -259,7 +259,7 @@ internal class ItemCommits(
         sent.noted.refused(kind)
         val readable = server as? ServerView.Readable
         val resent =
-            when (CountedWrites.after(kind, sent.sends, readable?.editable == true)) {
+            when (CountedWrites.after(kind, sent.sends, readable?.editable == true, late)) {
                 AfterDenial.Drop -> {
                     false
                 }
@@ -283,7 +283,7 @@ internal class ItemCommits(
             kind != DeniedWrite.Benign || readable == null -> lost(sent)
             else -> back(sent, db, readable.have, readable.editable)
         }
-        session.followed(sent.entry.takeUnless { quiet && kind == DeniedWrite.ItemRemoved })
+        session.followed(sent.entry)
         return kind
     }
 
