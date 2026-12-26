@@ -185,7 +185,7 @@ class HomeNoticeTest {
             refused(DeniedWrite.ItemRemoved, "d")
             refused(DeniedWrite.AccessLost, "e")
             refused(DeniedWrite.AccessLost, "f")
-            forgotten shouldBe emptyList()
+            home() to forgotten shouldBe (OpenListNotice.ChangesDropped(2) to emptyList<String>())
             next() to forgotten shouldBe (OpenListNotice.ItemRemoved to listOf("a", "c"))
             next() to forgotten shouldBe (OpenListNotice.ListGone to listOf("a", "c", "b", "d"))
             next() to forgotten.drop(4) shouldBe (null to listOf("e", "f"))
@@ -193,6 +193,11 @@ class HomeNoticeTest {
             model.elsewhere.deletedHere("l2")
             refused(DeniedWrite.AccessLost, "h", "l2") // nothing to say
             home() to forgotten.drop(6) shouldBe (null to listOf("g", "h"))
+            refused(DeniedWrite.Rejected, "i")
+            val before = model.homeNotice.value
+            refused(DeniedWrite.Rejected, "j")
+            before?.onOver?.invoke() // it ran out in the background, where the newer one was not shown
+            home() to forgotten.drop(8) shouldBe (OpenListNotice.ChangesDropped(2) to listOf("i"))
         }
 
     // trace: M2-213.4.1 SYNC-02.6
@@ -204,7 +209,7 @@ class HomeNoticeTest {
             refused(DeniedWrite.Rejected, "a")
             refused(DeniedWrite.Rejected, "b")
             model.dismissNotice(OpenListNotice.ChangesDropped(1)) // another one came as it ended
-            forgotten shouldBe emptyList()
+            model.notice.value to forgotten shouldBe (OpenListNotice.ChangesDropped(2) to emptyList<String>())
             model.dismissNotice()
             forgotten shouldBe listOf("a", "b")
             refused(DeniedWrite.ListFull, "c")
@@ -227,7 +232,7 @@ class HomeNoticeTest {
             next() to forgotten shouldBe (null to listOf("a", "b"))
         }
 
-    // trace: M2-213.4.1 SYNC-02.7
+    // trace: M2-213.4.1
     @Test
     fun aMessageCutOffByASignOutOrByAnotherOpenForgetsNothing() =
         runTest {
@@ -245,20 +250,24 @@ class HomeNoticeTest {
     @Test
     fun aListWhoseLossWasCutOffIsToldOfAgainAndOneToldOfOrDeletedHereIsNot() =
         runTest {
-            val sam = me.user
+            openList()
             model.elsewhere.deletedHere("l2")
-            refused(DeniedWrite.AccessLost, "cut off")
-            me.user = null // a failed read of the membership gives null too
-            me.user = sam
-            refused(DeniedWrite.AccessLost, "a", "l2")
-            refused(DeniedWrite.AccessLost, "b")
-            home() to forgotten shouldBe (OpenListNotice.ListGone to listOf("a"))
-            next()
-            refused(DeniedWrite.Rejected, "cut off", "l3")
-            me.user = null
-            me.user = sam
-            refused(DeniedWrite.AccessLost, "c")
-            home() to forgotten shouldBe (null to listOf("a", "b", "c"))
+            listOf(DeniedWrite.AccessLost, DeniedWrite.Rejected).forEach { late ->
+                forgotten.clear()
+                model.open("l1")
+                refused(DeniedWrite.AccessLost, "cut off")
+                me.user = null // a failed read of the membership gives null too
+                me.user = CurrentUser("sam", "h1")
+                refused(DeniedWrite.AccessLost, "a", "l2")
+                refused(late, "b")
+                home() to forgotten shouldBe (OpenListNotice.ListGone to listOf("a"))
+                next()
+                refused(DeniedWrite.Rejected, "cut off", "l3")
+                me.user = null
+                me.user = CurrentUser("sam", "h1")
+                refused(late, "c")
+                home() to forgotten shouldBe (null to listOf("a", "b", "c"))
+            }
         }
 
     @Test
