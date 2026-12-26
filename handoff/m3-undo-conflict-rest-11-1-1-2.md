@@ -6,11 +6,12 @@ Delete this file in the PR's final commit.
 What an Undo of a removal has not shown yet stays to be shown (M3.md H3 to H5). The task's notes are in `docs/tasks.toml`.
 
 ## Done
-- The whole task and fix round 1 (R1-01 to R1-04, S1-01). cb0cb171 has `main` merged in, and the full `scripts/verify.sh` passes on it.
+- The whole task and fix round 1 (R1-01 to R1-04, S1-01), with `main` merged in at cb0cb171.
+- Fix round 2: S2-01 (test 5be51908, fix 93efd321). The histories of the nits S2-02 and R2-01 are in the row of M3-11.1.3. The PR text has the result of the full `scripts/verify.sh`.
 - Status `done` is set in `docs/tasks.toml`. The PR text is current, with the review table.
 
 ## Next (in order)
-1. Fix what review round 2 finds.
+1. Fix what review round 3 finds.
 2. In the last commit delete this file.
 
 ## Decisions made
@@ -18,7 +19,7 @@ What an Undo of a removal has not shown yet stays to be shown (M3.md H3 to H5). 
 - Histories in which both my phones change an item that one of them removes are left to M3-11.1.3, in its row. The orchestrator has still to confirm that for the ones that `main` gets right (R1-03).
 
 ## Open findings
-- None from round 1 but the confirmation of R1-03.
+- None but the confirmation of R1-03, with which S2-02 and R2-01 belong.
 
 ## Commands to resume
 ```
