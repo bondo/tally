@@ -190,9 +190,7 @@ class LostAfterRestartTest :
 
         // trace: M2-213.4.1 SYNC-02.7
         listOf(true, false).forEach { shown ->
-            phoneTest(
-                "a refused tick is told of at the next start: ${!shown}, as its message was shown: $shown",
-            ) { phone ->
+            phoneTest("a refused tick is told of at the next start: ${!shown}, its message shown: $shown") { phone ->
                 val forget = phone.record.refused(setOf(phone.queued(tick)))
                 phone.queued(edit, was = BEFORE) // made after it: without its have, or it reads as lost too
                 phone.store.changes.map { it.wanted } shouldBe listOf(Wanted(have = true), Wanted(was = BEFORE))
@@ -241,9 +239,7 @@ class LostAfterRestartTest :
         }
 
         // trace: M2-213.4.1
-        phoneTest(
-            "a message of a lost add or list forgets what was queued on it before, and nothing made since",
-        ) { phone ->
+        phoneTest("a message of a lost add or list forgets what was queued before, and nothing since") { phone ->
             phone.queued(create)
             phone.record.queued("l", "j", Wanted())
             val item = phone.record.refused("l", "i")

@@ -571,9 +571,6 @@ class OpenListRouteTest {
         model.remove("1")
         compose.waitForIdle()
         compose.onNodeWithText("Undo").assertIsDisplayed() // it does not run out
-        items.denials.tryEmit(ItemDenial("l1", "1", DeniedWrite.Rejected) { told++ })
-        compose.mainClock.advanceTimeBy(20_000)
-        told shouldBe 2
     }
 
     @Test

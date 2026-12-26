@@ -278,7 +278,7 @@ class OpenListViewModel(
                         // Dropped after its resend (SYNC-02.6): one message, counting those that come while it shows;
                         // a pending ListGone stays, the list is already left (SYNC-02.4, SYNC-02.5)
                         if (info.value == OpenListNotice.ListGone) {
-                            return@collect elsewhere.toldWithLost(denial.onShown)
+                            return@collect elsewhere.lost(denial.listId, denial.onShown)
                         }
                         val shown = (info.value as? OpenListNotice.ChangesDropped)?.count ?: 0
                         val one = OpenListNotice.ChangesDropped(1) // the home counts them again

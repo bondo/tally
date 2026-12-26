@@ -27,9 +27,7 @@ class HomeNotice(
     val onOver: () -> Unit = { overs.forEach { it() } }
 
     /** Another loss is told of by this message: [over] runs with its own. */
-    internal fun join(over: () -> Unit) {
-        overs += over
-    }
+    internal fun join(over: () -> Unit) = overs.plusAssign(over)
 }
 
 /**
@@ -48,8 +46,8 @@ internal class LostElsewhere(
     val first: Flow<HomeNotice?> = waiting.map { it.firstOrNull() }
 
     /**
-     * The lists whose loss needs no message (any more). A change needs the list open, so a loss after the next
-     * [opened] is a new one, also for the next user. True while its message waits: cut off, the next denial says it.
+     * The lists whose loss needs no message (any more): true while it waits and may be cut off. A change needs the list
+     * open, so a loss after the next [opened] is a new one, also for the next user.
      */
     private val known = mutableMapOf<String, Boolean>()
 
@@ -57,23 +55,18 @@ internal class LostElsewhere(
         known -= listId
     }
 
-    /** The list [listId] is lost: said once, however many of its unsent changes are denied after it. */
+    /** The list [listId] is lost: said once. [onShown] goes with that message, or runs now if it was said already. */
     fun lost(
         listId: String,
         onShown: () -> Unit = {},
     ) {
-        if (listId in known) return toldWithLost(onShown)
+        val gone = waiting.value.firstOrNull { it.notice == OpenListNotice.ListGone }
+        if (listId in known) return if (gone == null) onShown() else gone.join(onShown)
         known[listId] = true
         tell(OpenListNotice.ListGone) {
             known.replaceAll { _, _ -> false } // one message for all the lists lost
             onShown()
         }
-    }
-
-    /** A change that the message of a lost list tells of too: [onShown] goes with it, or runs now if none waits. */
-    fun toldWithLost(onShown: () -> Unit) {
-        val gone = waiting.value.firstOrNull { it.notice == OpenListNotice.ListGone }
-        if (gone == null) onShown() else gone.join(onShown)
     }
 
     /** The user deletes the list [listId] here: its loss is not told of, but other late denials are (#920). */
@@ -102,11 +95,11 @@ internal class LostElsewhere(
                     (notice is OpenListNotice.ChangesDropped && it.notice is OpenListNotice.ChangesDropped)
             }
         if (same == null) return waiting.update { it.withNew(entry(notice, onShown)) }
-        same.join(onShown)
-        if (notice is OpenListNotice.ChangesDropped && same.notice is OpenListNotice.ChangesDropped) {
-            val more = entry(notice.copy(count = same.notice.count + notice.count), same.onOver)
-            waiting.update { now -> now.map { if (it == same) more else it } }
+        if (notice !is OpenListNotice.ChangesDropped || same.notice !is OpenListNotice.ChangesDropped) {
+            return same.join(onShown)
         }
+        val more = entry(notice.copy(count = same.notice.count + notice.count), same.onOver).also { it.join(onShown) }
+        waiting.update { now -> now.map { if (it == same) more else it } }
     }
 
     /** The message of [lostAfterRestart] while it waits, whatever its turn: the open list shows it too. */
