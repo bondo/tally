@@ -4070,7 +4070,7 @@ status = "done"
 assignee = "owner"
 risk = "normal"
 depends_on = ["M4-03", "M4-04"]
-notes = "Design sign-off: wireframes 87 to 114 and flow.md 4.1 and 5.4 (M4-03), and the stories, which are drafts until then. Done: the owner approved, with the sharing line and private start (comment 8104247596 on #1704)"
+notes = "Design sign-off: wireframes 87 to 114 and flow.md 4.1 and 5.4 (M4-03), and the stories, which are drafts until then. Done: the owner approved, with the sharing line and private start (comments 8104247596 and 8104345861 on #1704), and the M4 draft part of LIST-02.3 too (8104345861)"
 
 [[task]]
 id = "M4-04"
@@ -9563,7 +9563,7 @@ status = "done"
 assignee = "owner"
 risk = "normal"
 depends_on = []
-notes = "Six texts in flow.md 8.1, a draft until then, with where each one shows: Signing in; the email could not be sent; you were signed out; unsent changes are lost; the phone is out of storage; an invite refused because of the clock. The owner sees new texts before they are built (8089093813 on #1589); M2-373 to M2-376 wait for this, the other rows of the review do not. Record the decision by comment id; the PR that does so takes out the draft marks in flow.md and stories.md. The orchestrator creates the issue (4.5). Done: the owner approved all six texts, en and da (comment 8103976316 on #1704)"
+notes = "Six texts in flow.md 8.1, a draft until then, with where each one shows: Signing in; the email could not be sent; you were signed out; unsent changes are lost; the phone is out of storage; an invite refused because of the clock. The owner sees new texts before they are built (8089093813 on #1589); M2-373 to M2-376 wait for this, the other rows of the review do not. Record the decision by comment id; the PR that does so takes out the draft marks in flow.md and stories.md. The orchestrator creates the issue (4.5). Done: the owner approved all six texts, en and da (comment 8103976316 on #1704). The draft marks of these texts in flow.md and stories.md are taken out by the docs PR of branch m4/drop-draft-marks"
 
 [[task]]
 id = "M2-376"
