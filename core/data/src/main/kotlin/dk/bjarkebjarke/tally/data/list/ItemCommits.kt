@@ -27,6 +27,7 @@ import dk.bjarkebjarke.tally.domain.list.LaterChanges
 import dk.bjarkebjarke.tally.domain.list.ListDenial
 import dk.bjarkebjarke.tally.domain.list.ListSchema
 import dk.bjarkebjarke.tally.domain.list.OpenHistory
+import dk.bjarkebjarke.tally.domain.list.RefusedStep
 import dk.bjarkebjarke.tally.domain.list.ServerView
 import dk.bjarkebjarke.tally.domain.list.UndoAdder
 import dk.bjarkebjarke.tally.domain.list.UpdateDenial
@@ -52,12 +53,14 @@ internal class CommitSeams(
 
 /**
  * What goes with a write: [was], as [Wanted.was], and its note [id] in the [history] of its open list, if any, which is
- * told when the write failed, also when it is then sent again, and of that (M3-04.2).
+ * told when the write failed, also when it is then sent again, and of that (M3-04.2). [step]: the Undo or Redo that it
+ * is, if its denial is to be told of as such: when it deletes the item (M3-26).
  */
 internal class Noted(
     val was: Instant?,
     private val history: OpenHistory? = null,
     private val id: String = "",
+    val step: RefusedStep? = null,
 ) {
     /** It was queued for the [time]th time, the first time 1. */
     fun queued(time: Int) {
@@ -75,6 +78,11 @@ internal class Noted(
 
     fun refused(kind: DeniedWrite) {
         if (kind == DeniedWrite.ListFull) history?.denied(id, full = true)
+    }
+
+    /** The user is told that it is lost, so not once more by the next tap on Undo or Redo. */
+    fun told() {
+        if (step != null) history?.denied(id, stepped = true)
     }
 }
 
@@ -249,9 +257,10 @@ internal class ItemCommits(
 
     /**
      * [sent], denied, classified on [server] and followed as [CountedWrites.after] says; an ItemRemoved is not told of
-     * when [quiet]. A denied create whose item is there (Benign) is found ([DeniedCreates.found]): it gives back what
-     * it held at once, or once the ticks and edits it waits for are answered, or, on a list read-only for this app,
-     * drops it; one not resent is [lost]. What is followed so leaves the record, a resend having its own entry.
+     * when [quiet]. The delete of an Undo or Redo ([Noted.step]) is told of, not sent again (M3-26). A denied create
+     * whose item is there (Benign) is found ([DeniedCreates.found]): it gives back what it held at once, or once the
+     * ticks and edits it waits for are answered, or, on a list read-only for this app, drops it; one not resent is
+     * [lost]. What is followed so leaves the record, a resend having its own entry.
      */
     private fun answer(
         sent: Sent,
@@ -265,17 +274,20 @@ internal class ItemCommits(
         val kind = CountedWrites.classify(sent.batch, server, later)
         sent.noted.refused(kind)
         val readable = server as? ServerView.Readable
+        val step = sent.noted.step
         val resent =
-            when (CountedWrites.after(kind, sent.sends, readable?.editable == true, late)) {
+            when (CountedWrites.after(kind, sent.sends, readable?.editable == true, late, step != null)) {
                 AfterDenial.Drop -> {
                     false
                 }
 
                 AfterDenial.Show -> {
+                    sent.noted.told()
                     if (!quiet ||
                         kind != DeniedWrite.ItemRemoved
                     ) {
-                        session.told.tryEmit(ItemDenial(sent.listId, itemId, kind))
+                        val stale = step.takeIf { kind == DeniedWrite.Stale }
+                        session.told.tryEmit(ItemDenial(sent.listId, itemId, kind, stale))
                     }
                     val lost = session.queued?.takeIf { sent.batch.write == ItemWrite.Create }
                     lost?.refused(sent.listId, itemId)?.invoke() // at once, not after its message, until M2-213.4
