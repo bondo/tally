@@ -50,8 +50,8 @@ lists app: Kotlin, Compose, Firebase (Firestore + Auth), no Cloud Functions, Eng
 - Except as the next bullet says, a PR with clean reviews and green checks is merged without asking the owner, also when no
   human has reviewed it: separate reviewer agents do the reviews, and an owner-only PR also needs its `batch approval:` record.
 - A PR that touches `.claude/`, a network allowlist or a licence or permission acceptance still needs the owner's own
-  approval. `veto #N` stops a merge. A merge the auto-mode check refuses is not made another way.
-  Details: `docs/ORCHESTRATION.md` §1.1 and §7.5.
+  approval. `veto #N` stops a merge. A merge the auto-mode check refuses is not repeated without the owner's word in that
+  session, and is never made another way. Details: `docs/ORCHESTRATION.md` §1.1 and §7.5.
 
 ## Reviews
 - Process and finding format: `REVIEW.md`. Every round is a fresh reviewer with the whole PR diff. Max 4 rounds per batch (a one-batch PR: per PR).

@@ -7481,7 +7481,7 @@ notes = "Docs only (ORCHESTRATION 1.1, 5.1, 7.5, 9 and the orchestrator card): n
 
 [[task]]
 id = "M2-310.1"
-title = "Process: CLAUDE.md states the merge rule, so the auto-mode check can read it"
+title = "Process: CLAUDE.md states the merge rule, so the auto-mode check can read it (docs)"
 milestone = "M2"
 status = "done"
 assignee = "implementer"
