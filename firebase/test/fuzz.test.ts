@@ -286,3 +286,37 @@ test.each(["itemCount", "haveCount"])("the model denies a counted create with %s
         "denied",
     );
 });
+
+// The household's invite count in the owner's two updates, as the rename's counts above: -0 on a stored 0
+// changes no key. invite-count-whole.test.ts resends a real count to the rules as a double.
+// trace: M2-325
+test.each<[string, m.Doc, m.Write[]]>([
+    [
+        "transfer",
+        { ownerUid: "bob" },
+        [
+            { op: "update", path: m.member("h1", "alice"), data: { role: "member" } },
+            { op: "update", path: m.member("h1", "bob"), data: { role: "owner" } },
+        ],
+    ],
+    ["soft delete", { deleted: true, name: "", createdBy: null }, []],
+])("the model denies a %s plus invitesInWindow resent as -0, a double", (_what, data, roles) => {
+    const home: m.Doc = {
+        ...{ name: "Home", createdBy: "alice", createdAt: m.T0, ownerUid: "alice", deleted: false },
+        ...{ inviteWindow: m.T0, invitesInWindow: 0, countedInvite: m.countedInvite("a code") },
+    };
+    const caller: m.Caller = { uid: "alice", auth: "verified" };
+    const decide = (stored: m.Doc, more: m.Doc): string => {
+        const world = new Map<string, m.Doc>([
+            [m.household("h1"), stored],
+            [m.member("h1", "alice"), { role: "owner", displayName: "Alice", joinedAt: m.T0 }],
+            [m.member("h1", "bob"), { role: "member", displayName: "Bob", joinedAt: m.T0 }],
+        ]);
+        const path = m.household("h1");
+        const writes: m.Write[] = [{ op: "update", path, data: { ...data, ...more } }, ...roles];
+        return m.decide(world, caller, { op: "commit", writes });
+    };
+    expect(decide(home, {})).toBe("allowed");
+    expect(decide(home, { invitesInWindow: -0 })).toBe("denied");
+    expect(decide({ ...home, invitesInWindow: -0 }, {})).toBe("allowed"); // one stored before may stay
+});
