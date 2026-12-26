@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 481/522 (92%) | 41 |
+| M2 | Inventory lists | 482/522 (92%) | 40 |
 | M3 | Undo, redo and a log of changes | 39/75 (52%) | 36 |
 | M4 | Packing lists and trips | 6/29 (20%) | 23 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 481/522 done (92%), 41 open.
+**Progress:** 482/522 done (92%), 40 open.
 
 ### Tasks
 
@@ -972,8 +972,8 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-128.4.2 | Data&#58; a new list that is open stays open while it is sent again after a refusal (part 3 of the fo… | done | M2-128.4.1 | implementer |  |
 | M2-128.4.2.1 | Tests&#58; the app's own screens leave a new list refused for good with one message that counts it … | done | M2-128.4.2 | implementer |  |
 | M2-128.4.2.2 | Domain&#58; what an open list shows of a refused new list and its items, with the user's changes,… | done | M2-128.4.2 | implementer |  |
-| M2-128.4.2.2.4 | Tests&#58; a property test of what is shown of a refused new list, on a simulated phone and server … | in progress | M2-128.4.2.2 | implementer | [#1647](https://github.com/bondo/tally/issues/1647) |
-| M2-128.4.2.2.1 | Data&#58; an item added to a refused new list, or a Save of one of its items, is kept and sent once … | blocked | M2-128.4.2.2.4, M3-04.2 | implementer |  |
+| M2-128.4.2.2.4 | Tests&#58; a property test of what is shown of a refused new list, on a simulated phone and server … | done | M2-128.4.2.2 | implementer |  |
+| M2-128.4.2.2.1 | Data&#58; an item added to a refused new list, or a Save of one of its items, is kept and sent once … | ready | M2-128.4.2.2.4, M3-04.2 | implementer |  |
 | M2-128.4.2.2.2 | Data&#58; the items of a refused new list stay on the open list, and can be ticked, removed and brou… | blocked | M2-128.4.2.2.1 | implementer |  |
 | M2-128.4.2.2.3 | Data&#58; a refused new list can be renamed, and also deleted once it was found on the server (part … | blocked | M2-128.4.2.2.1 | implementer |  |
 | M2-118 | Forms&#58; the keyboard's Done key does what the main button does (review U-06) | done | none | implementer |  |
@@ -1064,19 +1064,18 @@ flowchart LR
     n31["M2-127.2 Dependency bump left out of M2-127: C… (in progress)"]:::progress
     n32["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
     n33["M2-307 Tooling: a hand-started workflow that… (in progress)"]:::progress
-    n34["M2-128.4.2.2.4 Tests: a property test of what is sho… (in progress)"]:::progress
-    n35["M2-128.4.2.2.1 Data: an item added to a refused new … (blocked)"]:::blocked
-    n36["M2-128.4.2.2.2 Data: the items of a refused new list… (blocked)"]:::blocked
-    n37["M2-128.4.2.2.3 Data: a refused new list can be renam… (blocked)"]:::blocked
-    n38["M2-199.3 UI: Archive, the Archived row with it… (ready)"]:::ready
-    n39["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
-    n40["M2-219.1.3 Tooling: approve_facts.py follows help… (ready)"]:::ready
-    n41["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n42["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
-    n43["M3-05.2 UI, step 1: Undo and Redo on the open l… (in progress)"]:::ext
-    n44["MO-O36 Approve the privacy text on refused cha… (owner to-do)"]:::ext
+    n34["M2-128.4.2.2.1 Data: an item added to a refused new … (ready)"]:::ready
+    n35["M2-128.4.2.2.2 Data: the items of a refused new list… (blocked)"]:::blocked
+    n36["M2-128.4.2.2.3 Data: a refused new list can be renam… (blocked)"]:::blocked
+    n37["M2-199.3 UI: Archive, the Archived row with it… (ready)"]:::ready
+    n38["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
+    n39["M2-219.1.3 Tooling: approve_facts.py follows help… (ready)"]:::ready
+    n40["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n41["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n42["M3-05.2 UI, step 1: Undo and Redo on the open l… (in progress)"]:::ext
+    n43["MO-O36 Approve the privacy text on refused cha… (owner to-do)"]:::ext
+    n40 --> n1
     n41 --> n1
-    n42 --> n1
     n3 --> n2
     n2 --> n4
     n4 --> n5
@@ -1118,7 +1117,6 @@ flowchart LR
     n37 --> n6
     n38 --> n6
     n39 --> n6
-    n40 --> n6
     n8 --> n10
     n9 --> n11
     n10 --> n11
@@ -1126,7 +1124,7 @@ flowchart LR
     n9 --> n13
     n11 --> n14
     n13 --> n14
-    n43 --> n14
+    n42 --> n14
     n12 --> n15
     n14 --> n15
     n15 --> n16
@@ -1134,13 +1132,12 @@ flowchart LR
     n19 --> n21
     n21 --> n22
     n24 --> n23
-    n44 --> n23
+    n43 --> n23
     n26 --> n28
     n27 --> n28
     n30 --> n32
     n34 --> n35
-    n35 --> n36
-    n35 --> n37
+    n34 --> n36
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1705,7 +1702,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 104 | 30 |
+| Class A | 104 | 31 |
 | Class B | 80 | 14 |
 | Class C | 89 | 117 |
 
@@ -1745,13 +1742,12 @@ Apart, in no slice: 474 done rows without a class, 14 docs-only rows.
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
 - **PR to merge** [#1633](https://github.com/bondo/tally/issues/1633): M2-270.3&#58; the rules fuzz knows a list's order; older write shapes pass on a list in My order
-- **PR to merge** [#1647](https://github.com/bondo/tally/issues/1647): M2-128.4.2.2.4&#58; a property test of what is shown of a refused new list, and a removed item le…
 - **PR to merge** [#1648](https://github.com/bondo/tally/issues/1648): M2-307&#58; a hand-started workflow that repeats a pair of emulator tests (part 2 of 2)
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
-- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +35
+- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +34
 - **task** M2-270.6: waits on M2-270.3
 - **task** M2-270.6.1: waits on M2-270.5, M2-270.6
 - **task** M2-270.6.2: waits on M2-270.6.1
@@ -1764,6 +1760,5 @@ Apart, in no slice: 474 done rows without a class, 14 docs-only rows.
 - **task** M2-213.4: waits on M2-213.4.2, MO-O36
 - **task** M2-294.10: waits on M2-294.8, M2-294.9
 - **task** M2-127.4: waits on M2-127.1
-- **task** M2-128.4.2.2.1: waits on M2-128.4.2.2.4
 - **task** M2-128.4.2.2.2: waits on M2-128.4.2.2.1
 - **task** M2-128.4.2.2.3: waits on M2-128.4.2.2.1
