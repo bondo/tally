@@ -103,7 +103,8 @@ internal object HouseholdPayloads {
 
     fun removedMarker() = mapOf("removedAt" to now)
 
-    fun ownerUid(uid: String) = mapOf("ownerUid" to uid)
+    /** The household update of a hand-over to [uid]: it also empties `createdBy` (M2-346). */
+    fun handOver(uid: String) = mapOf("ownerUid" to uid, "createdBy" to null)
 
     fun role(role: String) = mapOf("role" to role)
 

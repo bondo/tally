@@ -155,7 +155,7 @@ internal object WriteShapes {
                 HOUSEHOLD,
                 "owner",
                 "household.transfer",
-                HouseholdPayloads.ownerUid("u"),
+                HouseholdPayloads.handOver("u"),
             ),
             WriteShape(
                 "household.transfer.oldOwner",
