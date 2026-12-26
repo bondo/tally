@@ -88,6 +88,27 @@ suspend fun ChangeLogWorld.afterStopAndANewShareOnlyTheCreatorSeesTheOlderOnes()
     opened(creator).shows("me Checked Mine", "- Checked Theirs")
     share()
     write(member, LoggedWhat.Check(true), "Newer")
-    opened(member).shows("me Checked Newer")
+    val anew = opened(member)
+    anew.shows("me Checked Newer")
+    val end = anew.text()?.end
+    expect(end is LogEnd.SinceShare) { "end: $end" }
     opened(creator).shows("$member Checked Newer", "only you", "me Checked Mine", "- Checked Theirs")
+}
+
+suspend fun ChangeLogWorld.anOpenLogFollowsALeaveAndANewShare() {
+    share()
+    write(member, LoggedWhat.Check(true), "Theirs")
+    val mine = opened(creator)
+    val theirs = opened(member)
+    leave()
+    mine.answers(LogAnswer.Read, mine.older())
+    mine.shows("- Checked Theirs")
+    theirs.answers(LogAnswer.ListLost, theirs.older())
+    expect(theirs.text() == null) { "lines of a lost list" }
+    comeBack()
+    val again = opened(member)
+    stopSharing()
+    share()
+    again.answers(LogAnswer.Read, again.older())
+    again.shows()
 }
