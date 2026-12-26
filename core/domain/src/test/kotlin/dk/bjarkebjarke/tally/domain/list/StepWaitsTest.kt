@@ -109,6 +109,17 @@ class StepWaitsTest :
             tap.lost shouldBe "Bread"
         }
 
+        test("a tap that waits is of the newest step, also when an older one came back just before it began to wait") {
+            val undo = back()
+            val late = change(bread, SetHave(false), null, null)
+            val tap = StepTap(history, redo = false)
+            listOf(undo, late).forEach { refused(it) }
+            checked(undo, false)
+            tap.waiting()
+            checked(late, false)
+            tap.lost shouldBe "Bread" // S4-01 and R4-01 of #1620: it was null, and next the removal of Milk
+        }
+
         test("a refused change that I took back already does not hold up the step before it") {
             back()
             refused(removal)
