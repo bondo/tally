@@ -32,6 +32,9 @@ class EmailSignInViewModel
         private val state = MutableStateFlow(EmailSignInUiState(email = savedState[EMAIL_KEY] ?: ""))
         val uiState: StateFlow<EmailSignInUiState> = state.asStateFlow()
 
+        /** [codeStepEnded] came while the code step covered the screen: the next [opened] keeps its message. */
+        private var codeStepEndedUnseen = false
+
         init {
             viewModelScope.launch {
                 state.collect {
@@ -52,8 +55,17 @@ class EmailSignInViewModel
          * The screen was opened (ADR 0005): the password and the error it was left with go; the typed email stays. A
          * sign-in that still runs keeps its state.
          */
-        fun opened() =
-            state.update { if (it.busy) it else it.copy(password = "", passwordVisible = false, error = null) }
+        fun opened() {
+            val kept = EmailSignInError.CodeStepEnded.takeIf { codeStepEndedUnseen }
+            codeStepEndedUnseen = false
+            state.update { if (it.busy) it else it.copy(password = "", passwordVisible = false, error = kept) }
+        }
+
+        /** Nothing waited for the code any more, so the user is back on this form (AUTH-09.3). */
+        fun codeStepEnded() {
+            codeStepEndedUnseen = true
+            state.update { it.copy(error = EmailSignInError.CodeStepEnded) }
+        }
 
         fun emailChanged(email: String) = state.update { it.copy(email = email, error = null) }
 
@@ -79,12 +91,20 @@ class EmailSignInViewModel
                         PasswordSignInResult.Failed -> EmailSignInError.Failed
                     }
                 // A signed-in form is emptied: the view model outlives the sign-in entry. The code step follows for an
-                // account with two-step verification (AUTH-09); Firebase holds the password's sign-in meanwhile.
-                if (error == null) {
-                    state.value =
-                        EmailSignInUiState(secondFactorNeeded = result == PasswordSignInResult.SecondFactorNeeded)
-                } else {
-                    state.update { it.copy(busy = false, error = error) }
+                // account with two-step verification (AUTH-09); Firebase holds the password's sign-in meanwhile, only
+                // in memory, so the email stays for a form that may have to be filled in again.
+                when {
+                    error != null -> {
+                        state.update { it.copy(busy = false, error = error) }
+                    }
+
+                    result == PasswordSignInResult.SecondFactorNeeded -> {
+                        state.update { EmailSignInUiState(email = it.email, secondFactorNeeded = true) }
+                    }
+
+                    else -> {
+                        state.value = EmailSignInUiState()
+                    }
                 }
             }
         }
@@ -106,4 +126,4 @@ data class EmailSignInUiState(
 )
 
 /** The one error under the form (wireframes 24, 25); [WrongEmailOrPassword] never says which part was wrong. */
-enum class EmailSignInError { WrongEmailOrPassword, TooManyAttempts, NeedsConnection, Failed }
+enum class EmailSignInError { WrongEmailOrPassword, TooManyAttempts, NeedsConnection, Failed, CodeStepEnded }

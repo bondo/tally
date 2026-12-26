@@ -65,8 +65,9 @@ fun OpenListRoute(
     // Only a list that is gone takes its sheet with it: a sheet restored while the list is still being read is kept.
     SideEffect { if (state == OpenListUiState.Gone) sheet.close() }
     val latest by model.notice.collectAsStateWithLifecycle()
-    // It would run out behind a sheet or dialog that came back after the restart with the list, and is not said again
-    val notice = latest.takeIf { it != OpenListNotice.ChangesLost || (sheetState.target == null && !covered) }
+    // A message of a loss waits: it would run out behind a sheet or dialog over the list, and is not said again
+    val over = sheetState.target != null || covered
+    val notice = latest.takeIf { !over || it is OpenListNotice.Removed || it is OpenListNotice.Here }
     OpenListScreen(
         heldOpenItems(state, transitionRunning),
         notice = notice,

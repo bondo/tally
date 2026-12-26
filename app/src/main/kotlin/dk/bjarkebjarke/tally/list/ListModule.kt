@@ -20,6 +20,7 @@ import dk.bjarkebjarke.tally.data.list.FirestorePinnedLists
 import dk.bjarkebjarke.tally.data.list.FirestoreServerCopy
 import dk.bjarkebjarke.tally.data.list.FirestoreServerListIds
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.domain.connectivity.ConnectivityUpdates
 import dk.bjarkebjarke.tally.domain.household.SelfHealNotices
 import dk.bjarkebjarke.tally.domain.list.Items
 import dk.bjarkebjarke.tally.domain.list.LastOpenedPrune
@@ -125,7 +126,8 @@ object ListStartModule {
     fun lostAfterRestart(
         record: QueuedRecord,
         session: FirestoreSession,
-    ) = LostAfterRestart(record, FirestoreServerCopy(session))
+        network: ConnectivityUpdates,
+    ) = LostAfterRestart(record, FirestoreServerCopy(session), network)
 }
 
 /**

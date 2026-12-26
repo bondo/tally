@@ -1,6 +1,10 @@
 package dk.bjarkebjarke.tally.openlist
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -127,5 +131,16 @@ class RenameListDialogTest {
             ).apply { open("l1", "Games") }
         compose.setContent { TallyTheme(false) { RenameListRoute(model, "l1") } }
         compose.onNodeWithText("Rename list").assertIsDisplayed()
+    }
+
+    // trace: M2-314
+    @Test
+    @Config(qualifiers = "da")
+    fun theFieldsErrorForTalkBackIsTheLimit() {
+        dialog(RenameDraft("x", NameError.TooLong))
+        compose
+            .onNode(
+                hasSetTextAction(),
+            ).assert(SemanticsMatcher.expectValue(SemanticsProperties.Error, "Brug højst 80 tegn"))
     }
 }
