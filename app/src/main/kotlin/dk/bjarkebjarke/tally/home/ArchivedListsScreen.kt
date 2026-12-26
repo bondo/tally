@@ -63,19 +63,21 @@ internal fun ArchivedRow(
         shape = MaterialTheme.shapes.large,
         color = Color.Transparent,
     ) {
+        // no inset of its own: the icon and the chevron line up with the edges of the cards
         Row(
-            Modifier.padding(horizontal = Spacing.l, vertical = Spacing.m),
+            Modifier.padding(vertical = Spacing.m),
             horizontalArrangement = Arrangement.spacedBy(Spacing.l),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(painterResource(R.drawable.ic_archive), null)
+            val quiet = MaterialTheme.colorScheme.onSurfaceVariant
+            Icon(painterResource(R.drawable.ic_archive), null, tint = quiet)
             Text(
                 stringResource(R.string.lists_archived_row, count),
                 Modifier.weight(1f).semantics { contentDescription = spoken },
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = quiet,
                 style = MaterialTheme.typography.bodyLarge,
             )
-            Icon(painterResource(R.drawable.ic_chevron_right), null)
+            Icon(painterResource(R.drawable.ic_chevron_right), null, tint = quiet)
         }
     }
 }

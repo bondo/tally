@@ -63,8 +63,9 @@ internal fun Rows(
 }
 
 /**
- * Every list not archived is of the other type (LIST-07.4), under the partial-read notice when there is one, and over
- * the Archived row when there are archived lists (LIST-06.2): all scroll.
+ * No row to show: every list not archived is of the other type (LIST-07.4), or they could not be read (LIST-01.13).
+ * Under the partial-read notice when there is one, and over the Archived row when there are archived lists
+ * (LIST-06.2): all scroll.
  */
 @Composable
 internal fun HiddenLists(
@@ -75,6 +76,7 @@ internal fun HiddenLists(
     val showAll = { actions.onShowType(ListTypeFilter.ALL) }
     val notice = state.partialNotice
     val archived = state.archived.size
+    // a failed read comes here only for the Archived row, and has no notice
     if (notice == null && archived == 0) return NoListOfType(state.type, showAll)
     var card by remember { mutableIntStateOf(0) }
     var row by remember { mutableIntStateOf(0) }
@@ -95,8 +97,14 @@ internal fun HiddenLists(
                     )
                 }
             }
-            // centred in what is left, so that "Show all" starts clear of the Create list button
-            item { NoListOfType(state.type, showAll, height = screen - taken) }
+            // centred in what is left, so that its button starts clear of the Create list button
+            item {
+                if (state.failed) {
+                    UnreadLists(actions.onRetry, screen - taken, followed = archived > 0)
+                } else {
+                    NoListOfType(state.type, showAll, height = screen - taken, followed = archived > 0)
+                }
+            }
             if (archived > 0) {
                 item(key = ARCHIVED_KEY) {
                     ArchivedRow(

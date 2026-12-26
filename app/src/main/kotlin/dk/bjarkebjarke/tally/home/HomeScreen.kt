@@ -57,6 +57,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import dk.bjarkebjarke.tally.EmptyStateBubble
 import dk.bjarkebjarke.tally.EmptyStateIcon
 import dk.bjarkebjarke.tally.R
@@ -148,8 +149,8 @@ fun HomeScreen(
                     is ListsUiState.Loaded -> {
                         when {
                             state.rows.isNotEmpty() -> Rows(state, actions, onOpenList, onOpenArchive)
-                            state.failed -> UnreadLists(actions.onRetry)
-                            state.allHidden -> HiddenLists(state, actions, onOpenArchive)
+                            state.failed && state.archived.isEmpty() -> UnreadLists(actions.onRetry)
+                            state.failed || state.allHidden -> HiddenLists(state, actions, onOpenArchive)
                             state.archived.isNotEmpty() -> Rows(state, actions, onOpenList, onOpenArchive)
                             else -> EmptyLists()
                         }
@@ -319,8 +320,12 @@ private fun EmptyLists(modifier: Modifier = Modifier) {
 
 /** The lists could not be read (M2-152): not the empty state, as they may well be there. */
 @Composable
-private fun UnreadLists(onRetry: () -> Unit) {
-    CentredMessage {
+internal fun UnreadLists(
+    onRetry: () -> Unit,
+    height: Int? = null,
+    followed: Boolean = false,
+) {
+    CentredMessage(height = height, followed = followed) {
         Text(
             stringResource(R.string.export_failed),
             Modifier.semantics { liveRegion = LiveRegionMode.Polite },
@@ -333,12 +338,14 @@ private fun UnreadLists(onRetry: () -> Unit) {
 
 /**
  * The centred column of the screen's states without rows: it scrolls, clear of the Create list button. Inside a scroll,
- * [height] is the room it is centred in, in px.
+ * [height] is the room it is centred in, in px. When an item [followed] it, the caller's [height] leaves the button's
+ * room, so the message keeps none of its own.
  */
 @Composable
 internal fun CentredMessage(
     modifier: Modifier = Modifier,
     height: Int? = null,
+    followed: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val frame =
@@ -353,8 +360,10 @@ internal fun CentredMessage(
     Column(
         modifier
             .then(frame)
-            .centredAboveButton(Sizes.fab, Sizes.fab * 2 - Spacing.xl)
-            .padding(horizontal = Spacing.xxl, vertical = Spacing.xl),
+            .centredAboveButton(
+                if (followed) 0.dp else Sizes.fab,
+                if (followed) 0.dp else Sizes.fab * 2 - Spacing.xl,
+            ).padding(horizontal = Spacing.xxl, vertical = Spacing.xl),
         verticalArrangement = Arrangement.spacedBy(Spacing.m),
         horizontalAlignment = Alignment.CenterHorizontally,
         content = content,
