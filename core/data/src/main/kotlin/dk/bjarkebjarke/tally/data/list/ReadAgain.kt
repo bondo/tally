@@ -60,6 +60,7 @@ private suspend fun Task<*>.ended() =
  * The [read]-back after the denial of a write [uid] made on [db], for [then], on the main thread: its answer, or its
  * failure when it was not answered however often it was made again (M2-322, [readAgain]); null when there is nothing to
  * follow, as another user signed in or a sign-out came between. With it, whether it is late: not the first read.
+ * A sign-out waits for it all the while, or asks (M2-323).
  */
 internal fun <T> FirestoreSession.readBack(
     auth: FirebaseAuth,
@@ -74,7 +75,7 @@ internal fun <T> FirestoreSession.readBack(
             then(first.takeIf { current() }, false)
         } else {
             val last = TaskCompletionSource<Task<T>?>()
-            last.task.addOnCompleteListener { then(it.result.takeIf { current() }, true) }
+            awaitedAtSignOut(last.task) { then(it.result.takeIf { current() }, true) }
             settling.launch {
                 last.setResult(readAgain(first, current, { it.answered() }, { reached(db, uid) }) { started(read) })
             }
