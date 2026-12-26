@@ -140,7 +140,7 @@ class ListsViewModelArchiveTest {
             lists.listening shouldBe 0
         }
 
-    // trace: M2-199.1.3 LIST-01.13 (R1-01)
+    // trace: M2-199.1.3 LIST-01.13
     @Test
     fun halfReadWithOnlyArchivedListsIsUnreadAndNotEmpty() =
         runTest {
