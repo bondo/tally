@@ -36,25 +36,22 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import java.time.ZonedDateTime
+import java.time.LocalDate
+import java.time.ZoneId
 import java.util.Date
 
 private const val SNACKBAR_GONE_MS = 30_000L
 
-/** A window that ends today; the message of one that ends tomorrow says so. */
-private val LIMIT_END = System.currentTimeMillis()
-private val LIMIT_END_TOMORROW =
-    ZonedDateTime
-        .now()
-        .plusDays(1)
-        .toInstant()
-        .toEpochMilli()
+/** The last minute of today and the first of tomorrow: the message of the second says so. */
+private val TOMORROW = LocalDate.now().plusDays(1).atStartOfDay(ZoneId.systemDefault())
+private val LIMIT_END = TOMORROW.minusMinutes(1).toInstant().toEpochMilli()
+private val LIMIT_END_TOMORROW = TOMORROW.toInstant().toEpochMilli()
 
 // trace: M1-19.2 HH-01.2 HH-01.3 HH-02.3 HH-04.1 HH-06.3 LANG-01.1
 
 // trace: M1-48.2 AUTH-12.5
 
-// trace: M2-312 HH-02.3 HH-01.3
+// trace: M2-312 HH-02.3
 
 /** M1-19.2 and M1-19.4 (HH-01, HH-02, HH-04, wireframes 14 and 15): the household screen in English and Danish. */
 @RunWith(RobolectricTestRunner::class)
