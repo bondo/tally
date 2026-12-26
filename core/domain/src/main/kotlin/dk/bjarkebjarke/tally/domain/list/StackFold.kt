@@ -225,8 +225,10 @@ private class Conflict(
         left: ItemValues,
         away: Boolean,
     ): HistoryStep? {
-        val rest = side.copy(changed = shows.filterNotNull().toSet(), have = side.have.takeIf { null in shows })
         val removal = (from.change as? HistoryChange.Remove).takeIf { away && (gone || shows.isNotEmpty()) }
+        // It comes back as a whole: also with what of theirs was shown before my Undo of the add took it away.
+        val shows = if (removal != null) shows + (side.theirs - side.mine) else shows
+        val rest = side.copy(changed = shows.filterNotNull().toSet(), have = side.have.takeIf { null in shows })
         val back =
             if (part == Part.Before && edit != null) {
                 HistoryChange.Edit(now.fields.with(there - side.mine, edit.before), now.fields)
