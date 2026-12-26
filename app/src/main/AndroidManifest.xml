@@ -23,9 +23,12 @@
             android:name="firebase_crashlytics_collection_enabled"
             android:value="false" />
 
+        <!-- HH-03: singleTask, so a link tapped in another app reaches the Tally that is open (onNewIntent) and does not
+             start a second one on top. It also closes what Tally opened over itself (share sheet, file picker). -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:launchMode="singleTask"
             android:theme="@style/Theme.Tally.Starting">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
