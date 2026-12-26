@@ -127,7 +127,9 @@ class ChangeLogViewModel(
         /** Back online the first page is read once more. */
         private suspend fun followNetwork() {
             network.updates().distinctUntilChanged().collect { online ->
-                val back = online && flags.value.offline
+                // A read may have ended offline while nothing followed the network.
+                val missed = flags.value.answer.let { it == LogAnswer.NothingHeld || it == LogAnswer.Gaps }
+                val back = online && (flags.value.offline || missed)
                 flags.update { it.copy(offline = !online) }
                 if (back) readFirst()
             }
