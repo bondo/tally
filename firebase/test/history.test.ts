@@ -13,7 +13,8 @@ import { account, report, run, target, tryHistory } from "./history-try";
 
 // M3-06, the history spike (docs/milestones/M3.md H7 to H11, H15; docs/adr/0006-history-logs.md): the block of
 // history-try.rules on top of firestore.rules, never deployed; M3-08 to M3-09 move it there with full tests
-// (the logs: history-log.test.ts). Until it goes, its own looser rules for the logs count here beside the real ones.
+// (the logs: history-log.test.ts). Until it goes, its own looser rules for the logs and their entries count here
+// beside the real ones.
 // trace: M3-06
 // trace: M3-24.9
 type Fields = Record<string, unknown>;

@@ -45,6 +45,7 @@ import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.NameError
 import dk.bjarkebjarke.tally.domain.list.ListKind
+import dk.bjarkebjarke.tally.rememberOneLineField
 
 const val CREATE_LIST_DIALOG_TAG = "create_list_dialog"
 
@@ -91,9 +92,10 @@ internal fun CreateListDialog(
         title = { Text(stringResource(R.string.new_list_title), Modifier.semantics { heading() }) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(Spacing.s)) {
+                val field = rememberOneLineField(draft.name, actions.onName)
                 OutlinedTextField(
-                    draft.name,
-                    actions.onName,
+                    field.value,
+                    field.onValueChange,
                     Modifier.fillMaxWidth().focusRequester(focus).semantics { error?.let { error(it) } },
                     label = { Text(stringResource(R.string.new_list_name)) },
                     isError = draft.error != null,

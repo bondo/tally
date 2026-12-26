@@ -5141,7 +5141,7 @@ milestone = "M3"
 status = "todo"
 assignee = "owner"
 risk = "normal"
-depends_on = ["M3-08.1"]
+depends_on = ["M3-08.1.1"]
 notes = "M3.md section 1: about 0.77 KB a change instead of up to 4.4 KB. Firebase console, Firestore, Indexes, single-field exemptions for the collection changes: every field but at. The orchestrator writes the steps in the issue. Can also be done later; it then shrinks what is stored"
 
 [[task]]
@@ -5363,14 +5363,25 @@ notes = "area:security-rules. Split by M3-07 (R1-01 on #1573): the entries are M
 
 [[task]]
 id = "M3-08.1"
-title = "Rules 1b: write and read the entries of a log"
+title = "Rules 1b: who reads the entries of a log"
+milestone = "M3"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M3-08"]
+notes = "area:security-rules. Split from M3-08 (R1-01 on #1573); writing the entries is M3-08.1.1, for size. Adds the path of an entry to the PLAN 3 data-model block. H10, H15; PLAN 3.1, the History row on reading. In the same PR model.ts, fuzz.ts and fuzz-mutants.ts for the reads. ITEM-06.6"
+
+[[task]]
+id = "M3-08.1.1"
+title = "Rules 1c: write an entry of a log with its change"
 milestone = "M3"
 status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M3-08"]
-notes = "area:security-rules. Split from M3-08 (R1-01 on #1573). Adds the path of an entry to the PLAN 3 data-model block. H2, H7 to H10, H15, H18; PLAN 3.1, the History rows on writing and reading entries. Allow: an entry in my log with its item write (add, edit, tick, remove, undo, redo), the creator's also in a log from before the share; reading my whole open log without a range (H10, H15: on the log's document alone, asked first, 1 call, also when I have left), another log from historyFrom, a closed one too, any log as the creator from the list's createdAt on. Item writes without an entry still pass. Deny, one condition each: an entry in another's log, in a closed one, or in one of mine whose since is before my joinedAt or historyFrom (H9; a get of the member document in place of exists, no call more; never on my own list), without the log document, on a list without historyFrom or a deleting one, at not the request time, with another key, another key inside before, createdBy or updatedBy inside after, a name of 201 characters inside before, a wrong type or length, an id of 19 or 21 characters, an item with a slash or above 1,500 characters (before and after hold only name, have, the years and, on an add or a removal, createdAt, typed and bounded as on an item; no call), a step other than other or before or on an entry without undoes or redoes, mine other than true or not on a removal, a base that is not a time or null, after not equal to the item, a key of before that after lacks but the item still has (a cleared year), undoes with redoes or either of them null, an Undo or Redo that names no entry of its log (one call more, tried in M3-06); an update of an entry; an entry on a list whose sharedWith is a number (R1-02 of #1523, like NUMBERED in sharing.test.ts); a non-member, a tombstone member, an unverified token; a member's query of another log, a current member's or a closed one, that starts earlier than historyFrom, the creator's that starts earlier than createdAt or has no start, and any left entry on a list made again under the id of a deleted one. The item's name (H18, no call): allow it on a tick and on an edit without a name in after, also when the item has another name after the batch (an offline tick after an unseen rename); deny such an entry without it, blank, too long or no text, and any other entry with it (an add, a removal, an edit with a name in after). Decide whether an entry needs its item to change in the batch. Decide what undoes and redoes name, as stored entries are never edited: the entry they reverse, which refuses a Redo after a refused Undo and an Undo after a refused Redo (deny cases then; changes H2 of M3.md, so also M3-15 and the stacks), or the change as in H2, with that overwrite as an accepted limit under H4. In the same PR model.ts, fuzz.ts and fuzz-mutants.ts for the methods it allows. ITEM-06.6. Cases: 7978532697 on #1299. Split point, above 400 lines: first reading entries, then writing them"
+depends_on = ["M3-08.1"]
+notes = "area:security-rules. Split from M3-08.1 at its split point, which has the reads and the path. H2, H7 to H9, H15, H18; PLAN 3.1, the History row on writing an entry. Allow: an entry in my log with its item write (add, edit, tick, remove, undo, redo), the creator's also in a log from before the share. Item writes without an entry still pass. Deny, one condition each: an entry in another's log, in a closed one, or in one of mine whose since is before my joinedAt or historyFrom (H9; a get of the member document in place of exists, no call more; never on my own list), without the log document, on a list without historyFrom or a deleting one, at not the request time, with another key, another key inside before, createdBy or updatedBy inside after, a name of 201 characters inside before, a wrong type or length, an id of 19 or 21 characters, an item with a slash or above 1,500 characters (before and after hold only name, have, the years and, on an add or a removal, createdAt, typed and bounded as on an item; no call), a step other than other or before or on an entry without undoes or redoes, mine other than true or not on a removal, a base that is not a time or null, after not equal to the item, a key of before that after lacks but the item still has (a cleared year), undoes with redoes or either of them null, an Undo or Redo that names no entry of its log (one call more, tried in M3-06); an update of an entry; an entry on a list whose sharedWith is a number (R1-02 of #1523, like NUMBERED in sharing.test.ts); a non-member, a tombstone member, an unverified token. The item's name (H18, no call): allow it on a tick and on an edit without a name in after, also when the item has another name after the batch (an offline tick after an unseen rename); deny such an entry without it, blank, too long or no text, and any other entry with it (an add, a removal, an edit with a name in after). Decide whether an entry needs its item to change in the batch. Decide what undoes and redoes name, as stored entries are never edited: the entry they reverse, which refuses a Redo after a refused Undo and an Undo after a refused Redo (deny cases then; changes H2 of M3.md, so also M3-15 and the stacks), or the change as in H2, with that overwrite as an accepted limit under H4. In the same PR model.ts, fuzz.ts and fuzz-mutants.ts for the create, and a row in mutants.test.ts for a create that checks only the id. New functions in firestore.rules must not have the name of one in history-try.rules, which history.test.ts puts on top. ITEM-06.6. Cases: 7978532697 on #1299. About 450 lines; split point, above 500: first the entries of a change, then those of an Undo or Redo"
 
 [[task]]
 id = "M3-09"
@@ -5380,8 +5391,8 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M3-08.1"]
-notes = "area:security-rules. H9 to H11, H13, H15. Allow: share with historyFrom at the request time and historyPrivate; closing a log (H9: uid to null, until at the request time, no other key): my own on its document alone (0 calls, also when I have left or the list is gone), another's by the creator or a member when its writer is no member of the household, and by the creator when the list is not shared; a delete of an entry and of a log document while the list is deleting (the creator all, 1 call, 10 a page; a member those whose at or since is not before historyFrom, 3 calls, 5 a page); historyCleared while deleting, with historyPrivate only by the creator; then the list delete. Deny: a share of a list with history that leaves historyFrom; closing the log of a current member or of the creator, by a stranger, by a former member on someone else's log, with another's uid or none in place of null (H19), with an until of the phone's own, with another since, with another key, or a second time; a uid put back into a closed log, mine or another's; an entry into a closed log, with its item change; while the list is deleting, a member's delete of an entry or a log document from before historyFrom (H11: its older entries would stay for good); a delete of an entry or a log document while the list is not deleting, my own too; historyCleared otherwise, with another key or without updatedAt at the request time; the list delete with history and no historyCleared; each of these by a tombstone member (but my own log's closing) and an unverified token. Entries left behind by a historyCleared set too early open to nobody when the list is made again (the createdAt of M3-08 and M3-08.1; test it here end to end). A list without history shares and deletes as today. In the same PR model.ts, fuzz.ts and fuzz-mutants.ts for the methods and shapes it allows (the rule texts fuzz-mutants.ts quotes must stay there once). ITEM-06.6, ITEM-06.10, ITEM-06.12. Split point, above 400 lines: first the share and the closing, then the deletes"
+depends_on = ["M3-08.1.1"]
+notes = "area:security-rules. H9 to H11, H13, H15. Allow: share with historyFrom at the request time and historyPrivate; closing a log (H9: uid to null, until at the request time, no other key): my own on its document alone (0 calls, also when I have left or the list is gone), another's by the creator or a member when its writer is no member of the household, and by the creator when the list is not shared; a delete of an entry and of a log document while the list is deleting (the creator all, 1 call, 10 a page; a member those whose at or since is not before historyFrom, 3 calls, 5 a page); historyCleared while deleting, with historyPrivate only by the creator; then the list delete. Deny: a share of a list with history that leaves historyFrom; closing the log of a current member or of the creator, by a stranger, by a former member on someone else's log, with another's uid or none in place of null (H19), with an until of the phone's own, with another since, with another key, or a second time; a uid put back into a closed log, mine or another's; an entry into a closed log, with its item change; while the list is deleting, a member's delete of an entry or a log document from before historyFrom (H11: its older entries would stay for good); a delete of an entry or a log document while the list is not deleting, my own too; historyCleared otherwise, with another key or without updatedAt at the request time; the list delete with history and no historyCleared; each of these by a tombstone member (but my own log's closing) and an unverified token. Entries left behind by a historyCleared set too early open to nobody when the list is made again (the createdAt of M3-08 and M3-08.1; test it here end to end). That holds only while the log's document is there (S1-01 on #1656): a modified client can delete it, leave its entries, and later whoever knew both ids, a former member too, makes the list and the log again and reads them as their own; decide whether to accept that or refuse it, and change PLAN 3.1 and the test of history-log.test.ts that pins it. A list without history shares and deletes as today. In the same PR model.ts, fuzz.ts and fuzz-mutants.ts for the methods and shapes it allows (the rule texts fuzz-mutants.ts quotes must stay there once; a new function in firestore.rules must not have the name of one in history-try.rules while that is there). ITEM-06.6, ITEM-06.10, ITEM-06.12. Split point, above 400 lines: first the share and the closing, then the deletes"
 
 [[task]]
 id = "M3-10"
@@ -5392,7 +5403,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-09"]
-notes = "area:security-rules. File of open PR #1328. The rows of model.ts and fuzz.ts for each method and shape come with M3-08, M3-08.1 and M3-09 (R1-01 on #1573); here the random histories over them, entries with their name (H18) too: the model and the rules agree on random batches, no entry before historyFrom reaches another member, a closed log takes no entry, never gets a uid again and keeps its entries till the list is deleted, and no log document goes while an entry of it stays that only the creator can read. compat-run: every compat-1 item write passes on a list with history; its share and its list delete are denied there (H13) and pass without history"
+notes = "area:security-rules. File of open PR #1328. The rows of model.ts and fuzz.ts for each method and shape come with M3-08, M3-08.1, M3-08.1.1 and M3-09 (R1-01 on #1573); here the random histories over them, entries with their name (H18) too: the model and the rules agree on random batches, no entry before historyFrom reaches another member, a closed log takes no entry, never gets a uid again and keeps its entries till the list is deleted, and no log document goes while an entry of it stays that only the creator can read. compat-run: every compat-1 item write passes on a list with history; its share and its list delete are denied there (H13) and pass without history"
 
 [[task]]
 id = "M3-11"
@@ -5601,7 +5612,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-10"]
-notes = "area:security-rules. H12: an entry with item null and the name before and after, in the rename batch. Allow and deny tests as M3-08.1, the fuzz model; a rename without an entry still passes. ITEM-06.11"
+notes = "area:security-rules. H12: an entry with item null and the name before and after, in the rename batch. Allow and deny tests as M3-08.1.1, the fuzz model; a rename without an entry still passes. ITEM-06.11"
 
 [[task]]
 id = "M3-19.1"
@@ -5776,7 +5787,7 @@ notes = "Not in the security-rules, sync-merge or release area: it writes nothin
 id = "M3-24.4.4"
 title = "Domain and fake: the log of changes after a stop, a leave and a come-back"
 milestone = "M3"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
@@ -8037,6 +8048,17 @@ issue = 1453
 notes = "Flaky test #1453 (docs/DECISIONS.md MG8). M2-228 (PR #1601) fixes only the cause the study could force, a Create household that overtakes the queued name; it is not proven to be what failed in the one seen run. Parked by owner decision 8087385839 on #1589 until the flaky test fails again; the create's log lines of that failure tell this cause ('refused before writing' or queued writes not sent) from a Firestore status. A longer wait alone is no fix"
 
 [[task]]
+id = "M2-371"
+title = "A refused delete of a whole list is checked again when the connection drops during its check"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-322", "M2-324"]
+notes = "area:sync-merge. Follow-up #1643 (R1-03 of #1623, its lost-connection half; SYNC-02.6, LIST-04.1). ListDelete makes the read of the list after a refused flag again as M2-322 does for items, new lists and renames, then sends the flag once more or tells of it; a check never answered is told of as not saved. A step denied after the server took the flag is not refused: the next start ends it, untold"
+
+[[task]]
 id = "M2-301"
 title = "Tooling: the Claude Docs connector stays switched off under its new name"
 milestone = "M2"
@@ -8839,7 +8861,7 @@ notes = "The texts of SI-02 and SI-04. Sign-in review (comment 8087842351 on #12
 id = "M2-343"
 title = "The user's name and the household are listened to only while a screen shows them"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
@@ -10273,7 +10295,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-25", "M3-19"]
-notes = "area:security-rules. M2.md section 9. K16, K17; M3.md H7, H12, H15. Until this row the rules of M3-08.1 refuse move as an unknown key. The entry of a move as K16 writes it: move true, name as H18, base null, before and after always there with place as their only key or empty, after checked against the order document after the batch, in the batch of that move; no item changes in it. Allow and deny tests as M3-08.1: a first move (before empty), a move taken back to no place (after empty), its Undo and Redo; deny it without name, with move other than true, with before or after null or with another key, with a place that is not the one written, with step or mine, in a closed log or one that does not count any more (the move is refused with it, M3.md H9), and move on an entry of an item change; and the fuzz model, the calls of the batch in ADR 0006; a move without an entry still passes. Tag ITEM-08.16. About 200 lines"
+notes = "area:security-rules. M2.md section 9. K16, K17; M3.md H7, H12, H15. Until this row the rules of M3-08.1.1 refuse move as an unknown key. The entry of a move as K16 writes it: move true, name as H18, base null, before and after always there with place as their only key or empty, after checked against the order document after the batch, in the batch of that move; no item changes in it. Allow and deny tests as M3-08.1.1: a first move (before empty), a move taken back to no place (after empty), its Undo and Redo; deny it without name, with move other than true, with before or after null or with another key, with a place that is not the one written, with step or mine, in a closed log or one that does not count any more (the move is refused with it, M3.md H9), and move on an entry of an item change; and the fuzz model, the calls of the batch in ADR 0006; a move without an entry still passes. Tag ITEM-08.16. About 200 lines"
 
 [[task]]
 id = "M3-25.2"
@@ -11184,7 +11206,7 @@ notes = "L-02 (major). Lists review of code review 3 (comment 8080930716 on #120
 id = "M2-337"
 title = "Line breaks in a pasted name become spaces"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"

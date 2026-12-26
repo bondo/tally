@@ -35,6 +35,7 @@ import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.NameError
+import dk.bjarkebjarke.tally.rememberOneLineField
 
 const val NAME_STEP_CONTINUE_TAG = "name_step_continue"
 
@@ -100,9 +101,10 @@ fun NameStepScreen(
                 style = MaterialTheme.typography.bodyMedium,
             )
             val error = state.nameError?.let { stringResource(it.text()) }
+            val field = rememberOneLineField(state.name, actions.onName)
             OutlinedTextField(
-                state.name,
-                actions.onName,
+                field.value,
+                field.onValueChange,
                 Modifier.fillMaxWidth().semantics { error?.let { error(it) } },
                 label = { Text(stringResource(R.string.create_account_name)) },
                 supportingText = error?.let { { Text(it) } },

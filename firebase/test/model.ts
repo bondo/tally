@@ -25,7 +25,7 @@ export type Caller = {
 };
 export type Write = { op: "set" | "update" | "delete"; path: string; data: Doc };
 // A list query's equality filters are `where` (an invite list must fix householdId, #280), `from` the start
-// of its range on since (a list's logs, M3-08).
+// of its range on since (a list's logs, M3-08) or on at (a log's entries, M3-08.1).
 export type Request =
     | { op: "get" | "list"; path: string; where?: Doc; from?: Date }
     | { op: "commit"; writes: Write[] };
@@ -291,6 +291,15 @@ function seesLogs(x: Ctx, lid: string, since: Value | undefined): boolean {
     const made = x.before.get(`lists/${lid}`)?.createdAt;
     const times = since instanceof Date && made instanceof Date;
     return follows(x, lid) && times && since.getTime() >= made.getTime();
+}
+// Read the entries of a log (M3-08.1, H10): one's own open log whole, on its document alone; any other by whoever
+// follows the list, `at` the entry's or the query's start: its creator from createdAt on, others from historyFrom.
+function readsEntry(x: Ctx, lid: string, log: string, at: Value | undefined): boolean {
+    const list = x.before.get(`lists/${lid}`);
+    const start = list?.createdBy === x.uid ? list.createdAt : list?.historyFrom;
+    const late = at instanceof Date && start instanceof Date && at.getTime() >= start.getTime();
+    const mine = x.before.get(`lists/${lid}/history/${log}`)?.uid === x.uid;
+    return x.signedIn && (mine || (follows(x, lid) && late));
 }
 // Make a log (M3-08, H7, H8): an id of 20 letters or digits, the caller's uid and the request time alone, by
 // whoever follows the list, which has a history and is not deleting.
@@ -619,6 +628,12 @@ export const ROWS: Readonly<Record<string, Partial<Record<Method, Row>>>> = {
             x.signedIn && !!x.old && (x.old.uid === x.uid || seesLogs(x, lid, x.old.since)),
         list: (x, lid) => x.signedIn && (x.where.uid === x.uid || seesLogs(x, lid, x.from)),
         create: makesLog,
+    },
+    // The entries of a log (M3-08.1, readsEntry); a get of one that is not there, in one's own log too. None is
+    // written until M3-08.1.1.
+    "lists/{lid}/history/{log}/changes/{cid}": {
+        get: (x, lid, log) => readsEntry(x, lid, log, x.old?.at),
+        list: (x, lid, log) => readsEntry(x, lid, log, x.from),
     },
     // Anyone, even signed out (START-01); no client writes.
     "config/app": { get: () => true },
