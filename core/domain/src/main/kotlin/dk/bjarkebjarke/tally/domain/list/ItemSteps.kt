@@ -24,7 +24,7 @@ sealed interface ItemStep {
     /** There is no such change, or only one made while the tap waited. */
     data object Nothing : ItemStep
 
-    /** Nobody is signed in, the copy has no such list or was terminated, or the check of a refused change took long. */
+    /** Nobody is signed in, the copy has no such list or was terminated, or what follows a refused change took long. */
     data object Failed : ItemStep
 }
 
@@ -36,7 +36,7 @@ interface ItemSteps {
     /**
      * Takes back the newest change of [listId] that still stands, per field and never over what someone else wrote
      * since, written as [Items] writes such a change. Taps go one at a time, each on what the one before left. An edit
-     * goes back to the item as its sheet opened it. A tap may wait a few seconds while a refused change is checked.
+     * goes back to the item as its sheet opened it. A tap may wait a few seconds for what follows a refused change.
      */
     suspend fun undo(listId: String): ItemStep
 
