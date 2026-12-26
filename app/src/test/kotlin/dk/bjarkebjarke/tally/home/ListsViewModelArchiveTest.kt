@@ -140,6 +140,42 @@ class ListsViewModelArchiveTest {
             lists.listening shouldBe 0
         }
 
+    // trace: M2-199.1.3 LIST-01.13 (R1-01)
+    @Test
+    fun halfReadWithOnlyArchivedListsIsUnreadAndNotEmpty() =
+        runTest {
+            seedToArchive()
+            archive.ids = setOf("a", "b", "c")
+            lists.householdUnreadable = true
+            val seen = states(viewModel())
+            seen.loaded().failed shouldBe true
+            seen.loaded().partialNotice shouldBe null
+            seen.current() shouldBe emptyList()
+            seen.away() shouldBe listOf("c", "b", "a")
+        }
+
+    @Test
+    fun readInFullWithOnlyArchivedListsIsNotUnread() =
+        runTest {
+            seedToArchive()
+            archive.ids = setOf("a", "b", "c")
+            val seen = states(viewModel())
+            seen.loaded().failed shouldBe false
+            seen.loaded().partialNotice shouldBe null
+        }
+
+    @Test
+    fun halfReadWithAListNotArchivedKeepsTheNotice() =
+        runTest {
+            seedToArchive()
+            archive.ids = setOf("a")
+            lists.householdUnreadable = true
+            val seen = states(viewModel())
+            seen.loaded().failed shouldBe false
+            (seen.loaded().partialNotice != null) shouldBe true
+            seen.current() shouldBe listOf("c", "b")
+        }
+
     @Test
     fun theArchivedRowsAreInTheChosenOrderAndUnfiltered() =
         runTest {
