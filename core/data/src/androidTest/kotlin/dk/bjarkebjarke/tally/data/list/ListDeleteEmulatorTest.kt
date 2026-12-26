@@ -149,7 +149,7 @@ class ListDeleteEmulatorTest {
             db.disableNetwork().await() // so the flag reaches the server only after the rules change
             atStep = { FirebaseEmulator.loadWritesDeniedRules().also { db.enableNetwork().await() } }
             assertEquals(ListDeletion.Failed, lists.delete(id))
-            assertEquals(listOf(PassStep.FLAG), steps)
+            assertEquals(List(2) { listOf(PassStep.FLAG, PassStep.REFUSED) }.flatten(), steps) // sent once more: M2-324
             assertEquals(null, on.read("lists/$id").getBoolean("deleting"))
         }
 
