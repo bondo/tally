@@ -17,6 +17,8 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.onCompletion
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -42,6 +44,9 @@ class ChangeLogViewModelTest {
     private val network = MutableSharedFlow<Boolean>(replay = 1).apply { tryEmit(true) }
     private var reads = 0
     private var olders = 0
+
+    /** The collectors of the log's lines: what holds its listeners. */
+    private var following = 0
     private val opens = mutableListOf<String>()
 
     /** While set, a read of the first page or of an older one waits for it. */
@@ -56,6 +61,8 @@ class ChangeLogViewModelTest {
                 opens += listId
                 val log = world.logs(me).open(listId, zone)
                 return object : OpenChangeLog by log {
+                    override val lines = log.lines.onStart { following++ }.onCompletion { following-- }
+
                     override suspend fun open(): LogAnswer {
                         reads++
                         gate?.await()
@@ -134,12 +141,33 @@ class ChangeLogViewModelTest {
             shown.cancel()
             advanceTimeBy(5_001)
             network.subscriptionCount.value shouldBe 0
+            following shouldBe 0
             online(false)
             online(true)
             reads shouldBe 1
             screen(model)
             runCurrent()
             network.subscriptionCount.value shouldBe 1
+            following shouldBe 1
+            model.lines().size shouldBe 1
+        }
+
+    @Test
+    fun aFirstReadThatEndsOfflineWhileTheScreenIsGoneIsMadeAgain() =
+        test {
+            gate = CompletableDeferred()
+            val model = ChangeLogViewModel(counted, ConnectivityUpdates { network })
+            val shown = screen(model)
+            model.open("l1", ZoneOffset.UTC)
+            runCurrent()
+            shown.cancel()
+            advanceTimeBy(5_001)
+            online(false)
+            gate?.complete(Unit)
+            runCurrent()
+            online(true)
+            screen(model)
+            runCurrent()
             model.lines().size shouldBe 1
         }
 
