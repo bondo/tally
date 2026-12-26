@@ -75,8 +75,8 @@
 <path d="M340 1229 H346 V1060 H356" class="edge s4" data-from="M3-05.2" data-to="M2-344" marker-end="url(#ah4)"/>
 <path d="M340 1234 H356" class="edge s4" data-from="M3-05.2" data-to="M3-05" marker-end="url(#ah4)"/>
 <path d="M340 1241 H344 V1326 H356" class="edge s4" data-from="M3-05.2" data-to="M3-28" marker-end="url(#ah4)"/>
-<path d="M178 1367 H185 V1400 H195" class="edge s1" data-from="M3-08.1" data-to="M3-09" marker-end="url(#ah1)"/>
-<path d="M178 1366 H195" class="edge s1" data-from="M3-08.1" data-to="M3-O5" marker-end="url(#ah1)"/>
+<path d="M178 1367 H185 V1400 H195" class="edge s1" data-from="M3-08.1.1" data-to="M3-09" marker-end="url(#ah1)"/>
+<path d="M178 1366 H195" class="edge s1" data-from="M3-08.1.1" data-to="M3-O5" marker-end="url(#ah1)"/>
 <path d="M340 1398 H356" class="edge s0" data-from="M3-09" data-to="M3-10" marker-end="url(#ah0)"/>
 <path d="M340 1399 H344 V1432 H356" class="edge s0" data-from="M3-09" data-to="M3-12" marker-end="url(#ah0)"/>
 <path d="M501 1403 H507 V1502 H517" class="edge s4" data-from="M3-10" data-to="M3-15" marker-end="url(#ah4)"/>
@@ -164,7 +164,7 @@
 <path d="M2107 1687 H2112 V1648 H2121" class="edge s4 crit" data-from="M4-18" data-to="M4-FU" marker-end="url(#ac4)"/>
 <text x="34" y="140" class="fg h">M1 Accounts and households: 353/355 done, 2 open</text>
 <text x="34" y="242" class="fg h">M2 Inventory lists: 503/558 done, 55 open</text>
-<text x="34" y="1208" class="fg h">M3 Undo, redo and a log of changes: 41/80 done, 39 open</text>
+<text x="34" y="1208" class="fg h">M3 Undo, redo and a log of changes: 42/81 done, 39 open</text>
 <text x="34" y="1552" class="fg h">M4 Packing lists and trips: 6/29 done, 23 open</text>
 <text x="34" y="1762" class="fg h">M6 Release: 65/69 done, 4 open</text>
 <text x="34" y="1894" class="fg h">MO Owner backlog: 21/36 done, 15 open</text>
@@ -230,7 +230,7 @@
 <g data-id="M3-O7" data-state="owner"><title>M3-O7: R10 device notes for M3 (docs/reviews/README.md 3.5) (owner to-do)</title><rect x="1645" y="1386" width="144" height="24" rx="4" class="nd-owner"/><polygon points="1650,1398 1655,1393 1660,1398 1655,1403" class="bad mk-owner"/><text x="1665" y="1403" class="fg n">M3-O7</text></g>
 <g data-id="M3-05" data-state="blocked"><title>M3-05: UI, step 1: androidTest of Undo and Redo (blocked)</title><rect x="357" y="1222" width="144" height="24" rx="4" class="nd-blocked"/><rect x="363" y="1230" width="8" height="8" class="warn mk-blocked"/><text x="377" y="1239" class="fg n">M3-05</text></g>
 <g data-id="M3-05.2" data-state="review"><title>M3-05.2: UI, step 1: Undo and Redo on the open list (in progress)</title><rect x="196" y="1222" width="144" height="24" rx="4" class="nd-review"/><polygon points="201,1238 211,1238 206,1229" class="info mk-progress"/><text x="216" y="1239" class="fg n">M3-05.2</text></g>
-<g data-id="M3-08.1" data-state="review"><title>M3-08.1: Rules 1b: write and read the entries of a log (in progress)</title><rect x="34" y="1354" width="144" height="24" rx="4" class="nd-review"/><polygon points="39,1370 49,1370 44,1361" class="info mk-progress"/><text x="54" y="1371" class="fg n">M3-08.1</text></g>
+<g data-id="M3-08.1.1" data-state="ready"><title>M3-08.1.1: Rules 1c: write an entry of a log with its change (ready)</title><rect x="34" y="1354" width="144" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="1366" r="4.5" class="ok mk-ready"/><text x="54" y="1371" class="fg n">M3-08.1.1</text></g>
 <g data-id="M3-09" data-state="blocked"><title>M3-09: Rules 2: the logs when a list is shared, when someone goes and when it is deleted (blocked)</title><rect x="196" y="1386" width="144" height="24" rx="4" class="nd-blocked"/><rect x="202" y="1394" width="8" height="8" class="warn mk-blocked"/><text x="216" y="1403" class="fg n">M3-09</text></g>
 <g data-id="M3-10" data-state="blocked"><title>M3-10: Rules 3: the fuzz model covers the history, and compat-1 runs on a list with history (blocked)</title><rect x="357" y="1386" width="144" height="24" rx="4" class="nd-blocked"/><rect x="363" y="1394" width="8" height="8" class="warn mk-blocked"/><text x="377" y="1403" class="fg n">M3-10</text></g>
 <g data-id="M3-11.1.1.2" data-state="review"><title>M3-11.1.1.2: Domain: an other version that an Undo of a removal showed only in part (in progress)</title><rect x="34" y="1286" width="144" height="24" rx="4" class="nd-review"/><polygon points="39,1302 49,1302 44,1293" class="info mk-progress"/><text x="54" y="1303" class="fg n">M3-11.1.1.2</text></g>
@@ -328,5 +328,5 @@
 <text x="24" y="2296" class="muted s">Colours are the Okabe-Ito colour-blind-safe palette; tasks far apart may share one.</text>
 <text x="24" y="2316" class="muted s">Arrows point from dependency to dependent. Transitive arrows (A to C when A to B to C exists) are not drawn:</text>
 <text x="24" y="2336" class="muted s">85 transitive arrows hidden.</text>
-<text x="24" y="2356" class="muted s">Also not drawn: 836 dependencies on done or dropped tasks, 2 on whole milestones.</text>
+<text x="24" y="2356" class="muted s">Also not drawn: 837 dependencies on done or dropped tasks, 2 on whole milestones.</text>
 </svg>
