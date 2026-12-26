@@ -250,6 +250,12 @@ class MainActivity : ComponentActivity() {
         banner: BannerState,
     ) {
         val snackbar = remember { SnackbarHostState() }
+        val renaming = renameListModel.uiState.collectAsStateWithLifecycle().value != null
+        val deleting = deleteListModel.uiState.collectAsStateWithLifecycle().value != null
+        val sharing =
+            shareListModel.uiState
+                .collectAsStateWithLifecycle()
+                .value.ask != null
         OpenListRoute(
             openListModel,
             id,
@@ -262,6 +268,7 @@ class MainActivity : ComponentActivity() {
             transitionRunning = isTransitioning(),
             onShare = { kind, household -> shareListModel.open(id, kind, household) },
             snackbar = snackbar,
+            covered = renaming || deleting || sharing,
         )
         RenameListRoute(renameListModel, id)
         DeleteListRoute(deleteListModel, id) {

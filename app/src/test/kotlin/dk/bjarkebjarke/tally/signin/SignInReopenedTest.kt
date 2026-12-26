@@ -9,6 +9,7 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.lifecycle.SavedStateHandle
@@ -19,6 +20,7 @@ import dk.bjarkebjarke.tally.domain.NameError
 import dk.bjarkebjarke.tally.domain.session.PasswordAccount
 import dk.bjarkebjarke.tally.domain.session.PasswordAnswer
 import dk.bjarkebjarke.tally.domain.session.PasswordAuthentication
+import dk.bjarkebjarke.tally.drawnText
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakePasswordAuthentication
 import dk.bjarkebjarke.tally.testing.FakeProfileRepository
@@ -162,9 +164,23 @@ class SignInReopenedTest {
     fun theEmailScreenOpenedAgainHasNoPasswordOrErrorAndKeepsTheEmail() {
         showEmail()
         refusedSignIn()
+        compose.onNodeWithTag(PASSWORD_FIELD_TAG).drawnText() shouldBe "wrong password"
         back()
         openEmail()
         signIn.uiState.value shouldBe EmailSignInUiState(email = "sam@example.com")
+        // M2-127.2.1: the field holds its own text, which must go with the view model's.
+        compose.onNodeWithTag(PASSWORD_FIELD_TAG).drawnText() shouldBe ""
+    }
+
+    @Test
+    fun theCreateScreenOpenedAgainShowsNoPassword() {
+        showEmail()
+        openCreate()
+        refusedSignUp()
+        compose.onNodeWithTag(CREATE_ACCOUNT_PASSWORD_TAG).drawnText() shouldBe "twelve chars!"
+        back()
+        openCreate()
+        compose.onNodeWithTag(CREATE_ACCOUNT_PASSWORD_TAG).drawnText() shouldBe ""
     }
 
     @Test
