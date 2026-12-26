@@ -375,7 +375,8 @@ class OpenListViewModel(
             val step = if (redo) items.steps.redo(asked.id) else items.steps.undo(asked.id)
             if (request.value != asked) return@launch
             if (undoable.value?.let(step::putsBack) == true) undoable.value = null
-            if (step.said) {
+            // overRestart: a message of something lost that is not in info (SYNC-02.7)
+            if (step.said && overRestart.value == null) {
                 val message = OpenListNotice.Stepped(step, redo, ++taps)
                 info.update { if (it == null || it is OpenListNotice.Here) message else it }
             }
