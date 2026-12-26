@@ -12,6 +12,7 @@ import dk.bjarkebjarke.tally.domain.session.GoogleSignIn
 import dk.bjarkebjarke.tally.testing.FakeAuthentication
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeGoogleCredentials
+import dk.bjarkebjarke.tally.testing.FakeSessionState
 import dk.bjarkebjarke.tally.testing.NothingToClear
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
@@ -52,6 +53,7 @@ class SignInRouteTest {
             val viewModel =
                 SignInViewModel(
                     GoogleSignIn(FakeConnectivity(), FakeGoogleCredentials(), authentication, NothingToClear),
+                    FakeSessionState(),
                 )
             TallyTheme(false) { SignInRoute(viewModel, onEmail = { email++ }, googleEnabled = googleEnabled) }
         }
@@ -69,7 +71,10 @@ class SignInRouteTest {
     fun theNoConnectionLineSurvivesARecreationButNotANewOpening() {
         val connectivity = FakeConnectivity().apply { online = false }
         val viewModel =
-            SignInViewModel(GoogleSignIn(connectivity, FakeGoogleCredentials(), authentication, NothingToClear))
+            SignInViewModel(
+                GoogleSignIn(connectivity, FakeGoogleCredentials(), authentication, NothingToClear),
+                FakeSessionState(),
+            )
         var onScreen by mutableStateOf(true)
         val restoration = StateRestorationTester(compose)
         restoration.setContent {
