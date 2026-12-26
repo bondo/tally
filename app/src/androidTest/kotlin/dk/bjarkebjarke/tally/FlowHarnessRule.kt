@@ -1,7 +1,9 @@
 package dk.bjarkebjarke.tally
 
 import android.app.Application
+import android.os.ParcelFileDescriptor
 import androidx.test.core.app.ApplicationProvider
+import androidx.test.platform.app.InstrumentationRegistry
 import com.google.android.gms.tasks.Tasks
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
@@ -14,11 +16,10 @@ import dk.bjarkebjarke.tally.account.PreferencesCrashReports
 import dk.bjarkebjarke.tally.domain.session.LocalUserData
 import dk.bjarkebjarke.tally.domain.session.SignedOutCleanup
 import dk.bjarkebjarke.tally.testing.endAndAwait
+import dk.bjarkebjarke.tally.testing.endStep
+import dk.bjarkebjarke.tally.testing.stuckReport
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
 import org.junit.rules.RuleChain
 import org.junit.rules.TestRule
 import org.junit.runner.Description
@@ -111,12 +112,12 @@ class FlowHarnessRule(
     private fun endSession(graph: AppSetUpEntryPoint) {
         FirebaseAuth.getInstance().signOut()
         runBlocking {
-            val cleared = runCatching { bounded { clearLocalData(graph) } }
+            val cleared = runCatching { bounded("the clear of the local data") { clearLocalData(graph) } }
             // The graph's watchers (SignedOutCleanup) end with their test, also when the clear failed.
             val ended =
                 runCatching {
-                    bounded { graph.applicationScope().endAndAwait() }
-                    bounded { graph.signedOutCleanup().cleared() }
+                    bounded("the end of the application scope") { graph.applicationScope().endAndAwait() }
+                    bounded("the wait for the signed-out cleanup") { graph.signedOutCleanup().cleared() }
                 }
             // The first failure is the one reported; the second rides along.
             cleared.exceptionOrNull()?.let { first ->
@@ -140,9 +141,25 @@ class FlowHarnessRule(
         }
     }
 
-    /** The clear is NonCancellable at every layer: only a wait in another scope can give up on it at the limit. */
-    private suspend fun <T> bounded(work: suspend () -> T): T =
-        withTimeout(CLEAR_MILLIS) { CoroutineScope(SupervisorJob()).async { work() }.await() }
+    /**
+     * The clear is NonCancellable at every layer: only a wait in another scope can give up on it at the limit. The
+     * next test then finds the files still open, so a timeout says what was running (M2-360, #1651).
+     */
+    private suspend fun <T> bounded(
+        step: String,
+        work: suspend () -> T,
+    ): T = endStep(step, CLEAR_MILLIS, ::seenWhenStuck, work)
+
+    private fun seenWhenStuck(): String {
+        // The threads first: the shell command takes a while.
+        val threads = Thread.getAllStackTraces().map { (thread, stack) -> thread.name to stack }
+        val netstat =
+            ParcelFileDescriptor
+                .AutoCloseInputStream(
+                    InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand("netstat -tn"),
+                ).use { it.readBytes().decodeToString() }
+        return stuckReport(netstat, threads)
+    }
 
     private companion object {
         var started = false
