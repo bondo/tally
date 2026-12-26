@@ -169,6 +169,18 @@ def tag(text, marker="//"):
     return f"{marker} trace: {text}\n"
 
 
+MOVED = '[[task]]\nid = "M2-30"\nmilestone = "M2"\nstatus = "done"\n'
+
+
+# trace: M2-303.1.2
+class MovedRowTest(unittest.TestCase):
+    def test_a_row_in_tasks_done_is_a_row(self):
+        f = Fixture(GOOD, rows(("M1-02", "M1", "todo")), files={"docs/tasks-done/M2.toml": MOVED, KT: tag("M2-30 LIST-02.1")})
+        self.addCleanup(f.tmp.cleanup)
+        self.assertEqual([r[0] for r in trace.task_rows(f.root)], ["M1-02", "M2-30"])
+        self.assertEqual([e for e in f.errors() if "M2-30" in e], [])
+
+
 def charters(*cells):
     head = ["## 7. Charters", "", "| # | Explore | With | To discover | Lines |", "|---|---|---|---|---|"]
     return "\n".join(head + [f"| C{i + 1} | a | b | c | {cell} |" for i, cell in enumerate(cells)] + ["", "## 8. Next", ""])

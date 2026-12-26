@@ -93,8 +93,12 @@ data class HistoryStep(
  * an Undo or Redo names and that are not among the entries, so older ones must be read before the stacks are right.
  * Such a change may be nowhere, when the server refused it but not its Undo: once the whole log is read, there is
  * nothing more to read for it, and the stacks leave it out.
- * From the newest entries of a longer log with nothing unknown, [redo] and the last of [undo] are right, but an empty
- * [undo] says only that older entries must be read.
+ * From the newest entries of a longer log an empty [undo] says only that older ones must be read. If it is not empty,
+ * take the change that its last step is about, and each one that an entry after that change is about, also an undone
+ * one, but no tick, and an add only if it was undone. With nothing unknown, the last of [undo] and of [redo] are right
+ * once the entries go back to the [HistoryEntry.base] of all of these (null: all entries), as my other phone's change
+ * can have replaced one of mine from that far back unseen. Look again after reading more: another change can be the
+ * last then.
  */
 data class HistoryStacks(
     val undo: List<HistoryStep>,

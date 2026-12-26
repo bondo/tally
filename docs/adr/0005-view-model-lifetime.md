@@ -38,8 +38,11 @@ The result of something the user asked for may still be told then (a changed pas
 
 ## Consequences
 * A new view model states in its PR how its state is reset, or why it need not be.
-* Listeners started in a view model can live as long as the activity: `app/src/main/kotlin/dk/bjarkebjarke/tally/household/HouseholdViewModel.kt:98-146` listens
-  from the first opening of the household screen on.
+* A listener started in a view model can live as long as the activity, which keeps the server connection open. A view
+  model that listens ties it to its state being collected, and 5 seconds after, as `HouseholdViewModel` and
+  `YourNameViewModel` do with `app/src/main/kotlin/dk/bjarkebjarke/tally/ShownState.kt` (M2-343). A reset that must
+  happen at a sign-out while its screen is closed then follows `SessionState` (the household), not a stopped listener.
+  The name needs none: the root collects it, so it listens again before anyone can sign in.
 * Revisit if a second defect like M1-218 comes from a missing reset, or when the sign-in screens become entries.
 
 ## The 25 view models
@@ -49,10 +52,10 @@ The result of something the user asked for may still be told then (a changed pas
 | View model | Reset needed on opening again | Evidence | Row |
 |---|---|---|---|
 | `StartViewModel` | Yes: the root is never left, and the start's deletion prompt and its typed password go when nobody is signed in | `app/src/main/kotlin/dk/bjarkebjarke/tally/start/ResumeDeletion.kt` | |
-| `SignInViewModel` | Yes: `opened()` drops the no-connection line (M2-218.1.2); the line for a code step that ended stays until the email screen is chosen or Google is tried again (M2-314); a snackbar message and the code flag are spent when shown, `busy` ends with the answer | `app/src/main/kotlin/dk/bjarkebjarke/tally/signin/SignInViewModel.kt`, `app/src/main/kotlin/dk/bjarkebjarke/tally/signin/SignInScreen.kt` | |
-| `EmailSignInViewModel` | Missing: password and error stay after Back; after a failed try and a Google sign-in the form stays filled | only a successful password sign-in empties it, `app/src/main/kotlin/dk/bjarkebjarke/tally/signin/EmailSignInViewModel.kt:55-57` | M2-180.2 |
+| `SignInViewModel` | Yes: `opened()` drops the no-connection line (M2-218.1.2); the line for a code step that ended stays until the email screen is chosen or Google is tried again (M2-314); a snackbar message and the code flag are spent when shown, `busy` ends with the answer, except after a sign-in that worked: then `screenLeft()` ends it, or the session ending (M2-367) | `app/src/main/kotlin/dk/bjarkebjarke/tally/signin/SignInViewModel.kt`, `app/src/main/kotlin/dk/bjarkebjarke/tally/signin/SignInScreen.kt` | |
+| `EmailSignInViewModel` | Yes: `opened()` drops the password and the old error, except while a try runs; after a sign-in that worked `screenLeft()` empties the form, when sign-in is left or the session ends (M2-367) | `opened()` at `app/src/main/kotlin/dk/bjarkebjarke/tally/signin/EmailSignInViewModel.kt:75`; `screenLeft()` at `:65`, also run when the session ends (`:55`) | M2-180.2 |
 | `SecondFactorViewModel` | Yes: `reset()` at the start of every code step | `app/src/main/kotlin/dk/bjarkebjarke/tally/secondfactor/SecondFactorViewModel.kt:52`; `app/src/main/kotlin/dk/bjarkebjarke/tally/MainActivity.kt:111`, `:261`; `app/src/main/kotlin/dk/bjarkebjarke/tally/account/AccountScreens.kt:163` | |
-| `CreateAccountViewModel` | Missing: the form and its errors stay after Back | emptied only after "check your email", `app/src/main/kotlin/dk/bjarkebjarke/tally/signin/CreateAccountViewModel.kt:94-100` | M2-180.2 |
+| `CreateAccountViewModel` | Yes: `opened()` drops all but the email, except while a sign-up runs; `screenLeft()` empties the form when sign-in is left, the session ends (M2-367) or "check your email" is over | `opened()` at `app/src/main/kotlin/dk/bjarkebjarke/tally/signin/CreateAccountViewModel.kt:71`; `screenLeft()` at `:120`, also run when the session ends (`:55`) | M2-180.2 |
 | `ResetPasswordViewModel` | Missing: the error stays after Back. The email and the sent message are kept until a sign-in once #1262 is in, on purpose | `app/src/main/kotlin/dk/bjarkebjarke/tally/signin/ResetPasswordViewModel.kt:26-50` | M2-180.2 |
 | `VerifyEmailViewModel` | Yes: `opened()` | `app/src/main/kotlin/dk/bjarkebjarke/tally/signin/VerifyEmailViewModel.kt:36`, `app/src/main/kotlin/dk/bjarkebjarke/tally/signin/VerifyEmailScreen.kt:63` | |
 | `NameStepViewModel` | Yes: `opened()` starts another account afresh; the same account keeps its typed name on purpose | `app/src/main/kotlin/dk/bjarkebjarke/tally/start/NameStepViewModel.kt:45-56`, `app/src/main/kotlin/dk/bjarkebjarke/tally/start/NameStepScreen.kt:62` | |

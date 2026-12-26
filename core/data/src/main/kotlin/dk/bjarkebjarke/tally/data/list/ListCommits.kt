@@ -48,7 +48,8 @@ internal class ListCommits(
     /** This client deletes [listId]: what is denied of it from before is no longer wanted, even if its create lands. */
     fun deleted(listId: String) {
         changes.note(listId, null)
-        session.deniedLists.gone(listId)
+        session.deniedLists.gone(listId).forEach(HeldChange::dropped)
+        session.keptLists.gone(listId)
         session.queued?.dropped(listId)
     }
 
@@ -74,7 +75,12 @@ internal class ListCommits(
             val denied = done.exception.isDenial()
             if (kind != null) {
                 changes.createAnswered(listId, denied)
-                if (denied) session.deniedLists.createDenied(listId) else back(listId, landed = done.isSuccessful)
+                if (denied) {
+                    session.deniedLists.createDenied(listId)
+                    session.keptLists.refused(listId)
+                } else {
+                    back(listId, landed = done.isSuccessful)
+                }
             }
             if (done.isSuccessful) session.followed(entry)
             if (denied) denied(sent, db, entry)
@@ -126,8 +132,9 @@ internal class ListCommits(
         if (after == AfterDenial.Show) {
             session.queued?.dropped(listId)
             session.deniedLists.lost(listId).forEach(HeldChange::lost)
+            session.keptLists.gone(listId)
         } else if (kind == DeniedWrite.Superseded) {
-            session.deniedLists.gone(listId)
+            session.deniedLists.gone(listId).forEach(HeldChange::dropped)
         } else {
             back(listId) // found
         }
@@ -138,7 +145,11 @@ internal class ListCommits(
      * its own way; not on a list deleted here before its first denial, which [DeniedLists] did not note.
      */
     private fun createNotFollowed(listId: String) =
-        if (changes.deleted(listId)) session.deniedLists.gone(listId) else back(listId)
+        if (changes.deleted(listId)) {
+            session.deniedLists.gone(listId).forEach(HeldChange::dropped)
+        } else {
+            back(listId)
+        }
 
     /** What the denied create of [listId] held is followed now, in order; [landed]: as that create just landed. */
     private fun back(

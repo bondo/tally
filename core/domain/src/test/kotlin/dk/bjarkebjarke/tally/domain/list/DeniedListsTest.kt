@@ -17,6 +17,7 @@ import io.kotest.property.checkAll
 
 // trace: M2-128.4 SYNC-02.6
 // trace: M2-128.4.2
+// trace: M2-321.1
 
 private const val RUNS = 2000
 
@@ -83,7 +84,8 @@ class DeniedListsTest :
             lists.createDenied("l")
             lists.changeDenied("l", 1, "add") shouldBe Held
             lists.changed(2)
-            lists.gone("l")
+            lists.gone("l") shouldBe listOf("add") // for a tap on Undo that waits for it (M2-321.1)
+            lists.gone("l") shouldBe emptyList()
             lists.changed(3)
             lists.changeDenied("l", 2, "tick") shouldBe Dropped
             lists.changeDenied("l", 3, "after the delete") shouldBe Classify
@@ -217,7 +219,7 @@ class DeniedListsTest :
                             }
 
                             Step.Gone -> {
-                                lists.gone(list)
+                                lists.gone(list) shouldBe held.getValue(list).toList()
                                 held.getValue(list).clear()
                             }
 

@@ -262,6 +262,7 @@ jobs:
           python3 -I scripts/test_check_prompt_labels.py
           python3 -I scripts/check_prompt_labels.py
           python3 -I scripts/test_process_docs.py
+          python3 -I scripts/test_moved_rows.py
           python3 -I scripts/test_docs_check.py
           python3 -I scripts/docs_check.py
           python3 -I scripts/test_trace_check.py
@@ -317,8 +318,8 @@ jobs:
         run: pip install --require-hashes -r scripts/requirements-lint.txt
       - name: lint tests (config, wiring, deliberate violations)
         run: python3 -I scripts/test_lint_python.py
-      - name: chunk-6 scripts stay formatted (needs the pinned ruff on PATH; issue 40)
-        run: python3 -I scripts/test_ruff_format_chunk6.py
+      - name: every tracked .py file stays formatted (needs the pinned ruff on PATH; issue 40)
+        run: python3 -I scripts/test_ruff_format.py
       - name: ruff check and mypy on scripts/
         run: ./scripts/lint_python.sh
 

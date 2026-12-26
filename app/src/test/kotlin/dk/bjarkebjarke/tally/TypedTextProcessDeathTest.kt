@@ -13,6 +13,7 @@ import dk.bjarkebjarke.tally.domain.session.PasswordAnswer
 import dk.bjarkebjarke.tally.openlist.RenameDraft
 import dk.bjarkebjarke.tally.openlist.RenameListViewModel
 import dk.bjarkebjarke.tally.secondfactor.SecondFactorViewModel
+import dk.bjarkebjarke.tally.signin.CreateAccountViewModel
 import dk.bjarkebjarke.tally.signin.EmailSignInUiState
 import dk.bjarkebjarke.tally.signin.EmailSignInViewModel
 import dk.bjarkebjarke.tally.signin.ResetPasswordUiState
@@ -26,8 +27,11 @@ import dk.bjarkebjarke.tally.testing.NothingToClear
 import dk.bjarkebjarke.tally.totp.TotpEnrolViewModel
 import dk.bjarkebjarke.tally.totp.TotpTurnOffViewModel
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -57,8 +61,13 @@ class TypedTextProcessDeathTest {
     @Before
     fun mainDispatcher() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
+    private val screen = CoroutineScope(UnconfinedTestDispatcher())
+
     @After
-    fun resetDispatcher() = Dispatchers.resetMain()
+    fun resetDispatcher() {
+        screen.cancel()
+        Dispatchers.resetMain()
+    }
 
     private fun account() = PasswordAccount(connectivity, authentication, NothingToClear) { 0L }
 
@@ -66,7 +75,9 @@ class TypedTextProcessDeathTest {
 
     private fun reset() = ResetPasswordViewModel(account(), session, handle)
 
-    private fun yourName() = YourNameViewModel(profiles, connectivity, handle)
+    /** Its state is collected, as the root does. */
+    private fun yourName() =
+        YourNameViewModel(profiles, connectivity, handle).also { screen.launch { it.uiState.collect {} } }
 
     private fun rename() = RenameListViewModel(lists, session, handle)
 
@@ -119,6 +130,7 @@ class TypedTextProcessDeathTest {
             passwordChanged("hunter2")
             signIn()
         }
+        session.signedIn = true
         kept() shouldBe emptyList<Any>()
         signIn().uiState.value.email shouldBe ""
     }
@@ -127,10 +139,10 @@ class TypedTextProcessDeathTest {
     fun signingInAnotherWayEmptiesTheSignInAndResetForms() {
         val signIn = signIn().apply { emailChanged("sam@example.com") }
         session.signedIn = true
-        signIn.uiState.value.email shouldBe ""
         kept() shouldBe emptyList<Any>()
-
         session.signedIn = false
+        signIn.uiState.value.email shouldBe ""
+
         val reset = reset().apply { emailChanged("kim@example.com") }
         session.signedIn = true
         reset.uiState.value.email shouldBe ""
@@ -146,7 +158,22 @@ class TypedTextProcessDeathTest {
                 signIn()
             }
         session.signedIn = true
+        session.signedIn = false
         viewModel.uiState.value shouldBe EmailSignInUiState()
+    }
+
+    // trace: M2-367 AUTH-07.5
+
+    /** Only the button is off while a signed-in form waits to be left: what is typed then is not saved. */
+    @Test
+    fun whatIsTypedInASignedInFormIsNotSaved() {
+        val signIn = signIn()
+        val create = CreateAccountViewModel(account(), FakeProfileRepository(mutableListOf()), session, handle)
+        session.signedIn = true
+        signIn.emailChanged("sam@example.com")
+        create.emailChanged("sam@example.com")
+        create.nameChanged("Sam")
+        kept() shouldBe emptyList<Any>()
     }
 
     /** Codes, the authenticator secret and the other passwords: their view models have nowhere to keep them. */

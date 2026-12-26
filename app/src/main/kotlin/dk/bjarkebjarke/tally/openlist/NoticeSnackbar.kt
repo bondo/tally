@@ -45,8 +45,8 @@ internal fun NoticeSnackbar(
                 stringResource(R.string.open_list_item_gone)
             }
 
-            is OpenListNotice.ItemRemovedFrom -> {
-                stringResource(R.string.home_item_removed_from, notice.item, notice.list)
+            is OpenListNotice.Named -> {
+                namedText(notice)
             }
 
             is OpenListNotice.Here -> {
@@ -55,10 +55,6 @@ internal fun NoticeSnackbar(
 
             OpenListNotice.ListFull -> {
                 stringResource(R.string.item_sheet_full)
-            }
-
-            is OpenListNotice.NamedListFull -> {
-                stringResource(R.string.home_list_full, notice.list)
             }
 
             is OpenListNotice.ChangesDropped -> {
@@ -93,6 +89,23 @@ internal fun NoticeSnackbar(
         if (result == SnackbarResult.ActionPerformed) undone() else dismissed()
     }
 }
+
+@Composable
+@ReadOnlyComposable
+private fun namedText(notice: OpenListNotice.Named): String =
+    when (notice) {
+        is OpenListNotice.ItemRemovedFrom -> {
+            stringResource(R.string.home_item_removed_from, notice.item, notice.list)
+        }
+
+        is OpenListNotice.MoreItemsRemoved -> {
+            pluralStringResource(R.plurals.home_more_items_removed, notice.count, notice.count, notice.list)
+        }
+
+        is OpenListNotice.NamedListFull -> {
+            stringResource(R.string.home_list_full, notice.list)
+        }
+    }
 
 @Composable
 @ReadOnlyComposable

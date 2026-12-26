@@ -1,5 +1,15 @@
 import fc from "fast-check";
-import { BASES, build, cases, EXTENSIONS, fuzz, ORDERS, STRANGERS, type Case } from "./fuzz";
+import {
+    BASES,
+    build,
+    cases,
+    ENTRIES,
+    EXTENSIONS,
+    fuzz,
+    ORDERS,
+    STRANGERS,
+    type Case,
+} from "./fuzz";
 import { RUNS, TIMEOUT } from "./fuzz-mutants";
 import * as h from "./harness";
 import * as m from "./model";
@@ -183,18 +193,36 @@ test.each<[number, string | undefined]>([
         expect([doc.sort, world.has(`${path}/order/hand`)]).toEqual([sort, sort !== undefined]);
 });
 
-// M3-08's variants (fuzz.ts), pinned for carol in L2; "log: read" from 384 on is of the list made again.
+// M3-08's variants (fuzz.ts), pinned for carol in L2; "log: read" from 384 on is of the list made again. M3-08.1's
+// entries: also bob, its creator (n + 2), and alice, removed from H1 (n + 1); from 384 on made again too.
 // trace: M3-08
+// trace: M3-08.1
 test.each<[string, number[], number[]]>([
     ["list: history", [0], [4, 8, 12, 16, 20]],
     ["log: make", [0], [4, 8, 12, 16, 20, 24, 28, 32]],
     ["log: read", [0, 48, 64, 80, 96, 432], [16, 32, 112, 384, 448, 480]],
+    ["entry: read", [0, 16, 32, 48, 80, 112], [64, 96]],
+    ["entry: read", [2, 18, 50, 82, 98, 114, 386, 498], [34, 66, 402, 482]],
+    ["entry: read", [49, 65], [1, 17, 33, 81, 97, 113]],
 ])("the model on the variants of %s", (template, allowed, denied) => {
     const got = [...allowed, ...denied].filter((n) => {
         const { world, caller, request } = build({ template, n, tweaks: [], background: [] });
         return m.decide(world, caller, request) === "allowed";
     });
     expect(got).toEqual(allowed);
+});
+
+// M3-08.1.1's variants, each by carol, a member of L2, and by alice, removed from H1.
+// trace: M3-08.1.1
+test("the model on writing an entry: every variant, and none by a former member", () => {
+    const decided = (n: number): string => {
+        const { world, caller, request } = build({
+            ...{ template: "entry: write", n, tweaks: [], background: [] },
+        });
+        return m.decide(world, caller, request);
+    };
+    for (const [v, [want, ...what]] of ENTRIES.entries())
+        expect([what, decided(4 * v), decided(4 * v + 1)]).toEqual([what, want, "denied"]);
 });
 
 // R1-01: an Undo variant whose adder only addedBy's creator operand admits: the list's creator,
@@ -365,6 +393,18 @@ test.each(["itemCount", "haveCount"])("the model denies a counted create with %s
     expect(m.decide(world, caller, create({ itemCount: 1, haveCount: 0, [key]: m.NOW }))).toBe(
         "denied",
     );
+});
+
+// The hand-over as today's app sends it (0), with createdBy emptied (1) and with another id there (2).
+// trace: M2-346
+test("the model lets a hand-over empty createdBy, and nothing else there", () => {
+    const got = [0, 1, 2].map((n) => {
+        const { world, caller, request } = build({
+            ...{ template: "transfer", n, tweaks: [], background: [] },
+        });
+        return m.decide(world, caller, request);
+    });
+    expect(got).toEqual(["allowed", "allowed", "denied"]);
 });
 
 // The household's invite count in the owner's two updates, as the rename's counts above: -0 on a stored 0

@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -41,7 +42,7 @@ class StartViewModel
     @Inject
     constructor(
         update: UpdateGate,
-        session: SessionState,
+        private val session: SessionState,
         private val gates: LaterGates,
         @ApplicationScope private val externalScope: CoroutineScope,
         private val resume: ResumeDeletion,
@@ -52,28 +53,34 @@ class StartViewModel
 
         private var checkOnceShown = false
         private var drawn: StartUiState? = null // the value the root last handed to [shown]
-
-        init {
-            resume.begin(viewModelScope, session)
-        }
+        private var resumeBegun = false
 
         val uiState: StateFlow<StartUiState> =
             combine(
-                update.updateRequired().orElse(false).tracedUntilFirst("gate:update", gates.sections),
+                update
+                    .updateRequired()
+                    .orElse(false)
+                    .tracedUntilFirst("gate:update", gates.sections)
+                    .onEach { required -> if (!required) beginResume() },
                 laterGates(session, gates),
                 resume.current,
             ) { required, later, resumed ->
-                when (resumed) {
-                    ResumeState.Checking -> {
-                        StartUiState.Loading
-                    }
+                // START-01.1: no way past it, so it comes before the deletion's check and dialog (M2-369).
+                if (required) {
+                    StartUiState.Ready(startStep(later.copy(updateRequired = true)))
+                } else {
+                    when (resumed) {
+                        ResumeState.Checking -> {
+                            StartUiState.Loading
+                        }
 
-                    is ResumeState.Blocked -> {
-                        StartUiState.FinishDeletion(resumed.ui)
-                    }
+                        is ResumeState.Blocked -> {
+                            StartUiState.FinishDeletion(resumed.ui)
+                        }
 
-                    is ResumeState.Done -> {
-                        StartUiState.Ready(startStep(later.copy(updateRequired = required)), resumed.transferFirst)
+                        is ResumeState.Done -> {
+                            StartUiState.Ready(startStep(later), resumed.transferFirst)
+                        }
                     }
                 }
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), StartUiState.Loading)
@@ -127,6 +134,17 @@ class StartViewModel
             val state = uiState.value
             if (state == drawn) deletes.shown(state)
             if (state is StartUiState.Ready) checkAgain() else checkOnceShown = true
+        }
+
+        /**
+         * The unfinished deletion starts at the update gate's first answer that needs no update, once: a version too
+         * old may lack what it needs, so the marker waits for the start after the update. A run already going when a
+         * new minimum arrives goes on behind the update screen.
+         */
+        private fun beginResume() {
+            if (resumeBegun) return
+            resumeBegun = true
+            resume.begin(viewModelScope, session)
         }
 
         private fun checkAgain() {
@@ -197,7 +215,7 @@ sealed interface StartUiState {
         val transferFirst: Boolean = false,
     ) : StartUiState
 
-    /** An unfinished account deletion (M1-32.8) needs the user before the gates: its dialog. */
+    /** An unfinished account deletion (M1-32.8) needs the user before the gates after the update gate: its dialog. */
     data class FinishDeletion(
         val ui: DeleteAccountUiState,
     ) : StartUiState

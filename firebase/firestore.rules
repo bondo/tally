@@ -18,7 +18,7 @@ rules_version = '2';
 // M2-13: the anonymise of former members' uids (Q1 A). M1-35.2: a creator's list and delete of
 // their own invites under a tombstone (#281). M2-197: the pinned lists in the users doc; M2-199: the archived.
 // M2-270.2: a list's sort and its order document (My order); M2-270.2.1: the moves in it.
-// M3-08: the start of a list's history, and its logs.
+// M3-08: the start of a list's history, and its logs; M3-08.1: who reads their entries; M3-08.1.1: writing them.
 // Every later allow statement starts `if signedIn() && ...` (rules.test.ts checks it), and its
 // allow tests go through verifiedOnly (firebase/test/harness.ts), which fails unless an unverified
 // token is denied.
@@ -67,6 +67,10 @@ service cloud.firestore {
 
     function orderDoc(lid) {
       return /databases/$(database)/documents/lists/$(lid)/order/hand;
+    }
+
+    function logDoc(lid, log) {
+      return /databases/$(database)/documents/lists/$(lid)/history/$(log);
     }
 
     // A name (PLAN 3.1 field validation, P4): 1-50 code points, not blank. The first regex counts
@@ -265,18 +269,21 @@ service cloud.firestore {
     // keeps no uid but ownerUid; from then on the household is a tombstone for good.
     // Transfer ownership: only ownerUid changes, to a member before and after the batch, after
     // which the old owner's role is member and the new owner's owner, so the batch holds both role
-    // updates (no partial transfer). The new ownerUid is a string (P4): a path takes a number as a
-    // document id. The third, by any member (M(uid), one call): the invite cap's count (Create
-    // invite, M2-15; countsInvite).
+    // updates (no partial transfer). It may also set createdBy to null (M2-346), so that the uid of
+    // whoever made the household need not stay on it. The new ownerUid is a string (P4): a path takes a
+    // number as a document id. The third, by any member (M(uid), one call): the invite cap's count
+    // (Create invite, M2-15; countsInvite).
     function updatesHousehold(hid) {
       let before = resource.data;
       let after = request.resource.data;
+      let changed = after.diff(before).affectedKeys();
       return before.deleted == false
         && ((before.ownerUid == request.auth.uid
           && inviteCountStaysWhole(before, after)
           && ((after.deleted == true && after.name == '' && after.createdBy == null
-              && after.diff(before).affectedKeys().hasOnly(['deleted', 'name', 'createdBy']))
-            || (after.ownerUid is string && after.diff(before).affectedKeys().hasOnly(['ownerUid'])
+              && changed.hasOnly(['deleted', 'name', 'createdBy']))
+            || (after.ownerUid is string && (changed.hasOnly(['ownerUid'])
+                || (after.createdBy == null && changed.hasOnly(['ownerUid', 'createdBy'])))
               && exists(memberDoc(hid, after.ownerUid)) && existsAfter(memberDoc(hid, after.ownerUid))
               && getAfter(memberDoc(hid, before.ownerUid)).data.role == 'member'
               && getAfter(memberDoc(hid, after.ownerUid)).data.role == 'owner')))
@@ -730,6 +737,69 @@ service cloud.firestore {
       return resource.data.since >= list.createdAt && followsList(list);
     }
 
+    // Read the entries of a log that is not one's own open one (M3-08.1, M3.md H10), also a closed one: the
+    // list's creator from its createdAt on, so all but those left behind under the id of a deleted list; a member
+    // from historyFrom on, which each share sets again from M3-09 on, so nothing from before it. Rules are not
+    // filters: a query must start there or later. With the log's document two calls for the creator, four for a member.
+    function readsEntries(list) {
+      let start = list.createdBy == request.auth.uid ? list.createdAt : list.historyFrom;
+      return resource.data.at >= start && followsList(list);
+    }
+
+    // Write an entry with its change (M3-08.1.1, M3.md H7 to H9, H18): in one's own log that counts, now, on a list
+    // with a history that is not deleting. Five calls: the log's document, the list, a member's two, the item after
+    // the batch. Accepted: before, base and name are the writer's word, so a removal's entry of a gone item passes.
+    function createsEntry(lid, log, cid) {
+      let entry = request.resource.data;
+      return cid.matches('^[A-Za-z0-9]{20}$') && entry.at == request.time && validEntry(entry)
+        && takesEntries(get(logDoc(lid, log)).data, get(listDoc(lid)).data)
+        && (entry.after == null ? !existsAfter(itemDoc(lid, entry.item))
+          : leftAs(entry, getAfter(itemDoc(lid, entry.item)).data));
+    }
+
+    // The log an entry goes into: one's own, not closed (then its uid is null); on another's list not one from before
+    // the last share or one's own return (H9). As inLiveHousehold, with a get of the member's document for joinedAt.
+    function takesEntries(log, list) {
+      return log.uid == request.auth.uid && !deleting(list)
+        && 'historyFrom' in list
+        && (list.createdBy == request.auth.uid
+          || (list.sharedWith is string && log.since >= list.historyFrom
+            && log.since >= get(memberDoc(list.sharedWith, request.auth.uid)).data.joinedAt
+            && get(householdDoc(list.sharedWith)).data.deleted == false));
+    }
+
+    // An entry's keys, types and lengths, so it stores no more than a change needs and no account id (H8). before
+    // is null for an add, after for a removal, and the other then holds the whole item; else both hold what
+    // changed. name, the item's on the writer's screen, is there when neither tells it (H18), and never compared
+    // with the item: a tick made offline after an unseen rename would be refused. Makes no call.
+    function validEntry(entry) {
+      let edit = entry.before != null && entry.after != null;
+      return entry.keys().hasOnly(['item', 'before', 'after', 'at', 'base', 'name', 'mine'])
+        && entry.item is string && entry.item.size() <= 1500 && entry.item.matches('[^/]+')
+        && (edit ? validFields(entry.before, false) && validFields(entry.after, false)
+          : validFields(entry.before == null ? entry.after : entry.before, true))
+        && (entry.base == null || entry.base is timestamp)
+        && ('name' in entry) == (edit && !('name' in entry.after)) && validItemName(entry.get('name', '-'))
+        && (!('mine' in entry) || (entry.mine == true && entry.after == null));
+    }
+
+    // The fields of an item in before or after, each as on an item; `whole`: an add's or a removal's.
+    function validFields(fields, whole) {
+      return fields.keys().hasOnly(['name', 'have', 'releaseYear', 'reReleaseYear'].concat(whole ? ['createdAt'] : []))
+        && (!whole || (fields.keys().hasAll(['name', 'have']) && fields.createdAt is timestamp))
+        && validItemName(fields.get('name', '-')) && fields.get('have', true) is bool
+        && validYear(fields.get('releaseYear', 1900)) && validYear(fields.get('reReleaseYear', 1900));
+    }
+
+    // `item`, the item after the batch: changed in it (by the caller, as every item write has it), holding all of
+    // `after`, and no field of `before` that `after` lacks (a cleared year). Makes no call.
+    function leftAs(entry, item) {
+      return item.updatedAt == request.time
+        && item.diff(entry.after).unchangedKeys().hasAll(entry.after.keys())
+        && (entry.before == null
+          || !item.keys().hasAny(entry.before.keys().removeAll(entry.after.keys())));
+    }
+
     match /users/{uid} {
       allow get: if isCaller(uid);
       allow create: if isCaller(uid) && validUser(request.resource.data)
@@ -824,6 +894,15 @@ service cloud.firestore {
         allow get, list: if signedIn()
           && (resource.data.uid == request.auth.uid || findsLogs(get(listDoc(lid)).data));
         allow create: if signedIn() && makesLog(log, get(listDoc(lid)).data);
+
+        // The entries of a log (M3-08.1). One's own open log is asked first and read whole, on its document alone,
+        // one call: a phone leaves its unsent entries out of a query with a start; so also after leaving. Written
+        // with their change (M3-08.1.1), never changed.
+        match /changes/{cid} {
+          allow get, list: if signedIn() && (get(logDoc(lid, log)).data.uid == request.auth.uid
+            || readsEntries(get(listDoc(lid)).data));
+          allow create: if signedIn() && createsEntry(lid, log, cid);
+        }
       }
     }
 

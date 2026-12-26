@@ -237,6 +237,7 @@ if [ "$tasks_status" = 0 ] && verify_run grep '^warning: ' "$LOG_DIR/tasks-valid
   while IFS= read -r tasks_warning; do echo "      $tasks_warning"; done <"$LOG_DIR/tasks-warnings.out"
 fi
 step process-docs-tests python3 -I scripts/test_process_docs.py
+step moved-rows-tests python3 -I scripts/test_moved_rows.py
 step metrics-tests python3 -I scripts/test_agent_metrics.py
 step metrics-check python3 -I scripts/agent_metrics.py --check
 step docs-check-tests python3 -I scripts/test_docs_check.py
@@ -288,7 +289,7 @@ step nix-shell python3 -I scripts/check_nix_shell.py
 step build-guards-tests python3 -I scripts/test_check_build_guards.py
 step build-guards python3 -I scripts/check_build_guards.py
 step python-lint-tests python3 -I scripts/test_lint_python.py
-step ruff-format-chunk6-tests python3 -I scripts/test_ruff_format_chunk6.py
+step ruff-format-tests python3 -I scripts/test_ruff_format.py
 step python-lint ./scripts/lint_python.sh
 step workflow-lint-tests python3 -I scripts/test_lint_workflows.py
 # the online pin check, scripts/check_action_pins.py (needs the network), runs in CI only

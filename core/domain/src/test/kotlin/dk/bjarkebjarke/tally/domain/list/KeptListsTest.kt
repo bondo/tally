@@ -15,6 +15,7 @@ import io.kotest.matchers.shouldBe
 import java.time.Instant
 
 // trace: M2-128.4.2.2 SYNC-01.2 SYNC-02.6
+// trace: M2-128.4.2.2.1
 
 internal fun keptItem(
     id: String,
