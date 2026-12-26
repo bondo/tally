@@ -1888,7 +1888,7 @@ class PrNextSectionTests(unittest.TestCase):
         write_dir(self.dir, state, **{"inbox-comments.json": json.dumps(pages), "open-prs.json": json.dumps([pr or acc.pr(12, draft=False)]),
                                       "pr-checks.json": json.dumps({"12": list(runs)} if runs is not None else {}),
                                       "state-comments.json": json.dumps([list(state_comments)]), **files})
-        follow = {"api": api, "repo": SLUG} if api else None
+        follow = {"api": api, "repo": SLUG, **getattr(api, "follow", {})} if api else None
         text, _ = orch_wake.digest(self.dir, follow=follow)
         section = text.split("## PR next\n")[1].split("\n\n")[0]
         return section.splitlines()
@@ -2627,6 +2627,148 @@ class RealScriptTests(unittest.TestCase):
         other = self.dir / "other.py"
         other.write_bytes(own)
         self.assertIsNone(script_module(other))
+
+
+class TookMainApi(FakeApi):
+    """A head of one update-branch merge of main on the reviewed commit 1111111: the PR's commits, the compare of main and a fake merge tree."""
+
+    REVIEWED = "1111111" + "0" * 33
+    MAIN = "c" * 40
+
+    def __init__(self, parents=None, tree="auto", auto="auto", main="behind", commits=None, total=None, merge=True, changed=1):
+        super().__init__(compare=compare(files=[DOCS] * changed, merge=merge, total=total))
+        self.main = main
+        first = {"sha": self.REVIEWED, "parents": [{"sha": "b" * 40}], "commit": {"tree": {"sha": "old"}}}
+        head = {"sha": HEAD12, "parents": [{"sha": p} for p in parents or (self.REVIEWED, self.MAIN)], "commit": {"tree": {"sha": tree}}}
+        self.commits = [first, head] if commits is None else commits
+        self.asked = []
+
+        def merge_tree_for(number):
+            def merge_tree(p1, p2):
+                self.asked.append((number, p1, p2))
+                if isinstance(auto, Exception):
+                    raise auto
+                return auto
+
+            return merge_tree
+
+        self.follow = {"merge_tree_for": merge_tree_for}
+
+    def pages(self, path, key=None):
+        if not path.endswith("/commits"):
+            return super().pages(path, key)
+        if isinstance(self.commits, Exception):
+            raise self.commits
+        return self.commits
+
+    def get(self, path):
+        return {"status": self.main} if "/compare/main..." in path else super().get(path)
+
+
+class MainOnlyNextTests(unittest.TestCase):
+    """M2-295.1: the digest tells a head that only took main from one with new work, by merge_ready's update-branch rule."""
+
+    # trace: M2-295.1
+    setUp = PrNextSectionTests.setUp
+    next = PrNextSectionTests.next
+    one = PrNextSectionTests.one
+    clean = PrNextSectionTests.clean
+    RECHECK = f"recheck-reviewer (only merges of main since the reviewed head): reviewed 1111111..{HEAD12[:7]}"
+
+    def took_main(self, api):
+        return self.one([self.clean(rng="aaaaaaa..1111111")], api=api)
+
+    def test_a_head_that_only_took_main_gets_the_recheck_line(self):
+        api = TookMainApi()
+        self.assertEqual(self.took_main(api), self.RECHECK)
+        self.assertEqual(api.asked, [(12, TookMainApi.REVIEWED, TookMainApi.MAIN)])
+
+    def test_a_compare_cut_by_the_size_of_main_still_tells_a_head_that_only_took_main(self):
+        self.assertEqual(self.took_main(TookMainApi(total=300)), self.RECHECK)  # total_commits above the listed ones
+        self.assertEqual(self.took_main(TookMainApi(changed=300, merge=False)), self.RECHECK)  # the file list is cut at 300
+        for api in (TookMainApi(total=300, tree="edited"), TookMainApi(changed=300, tree="edited")):
+            self.assertIn("compare reviewed..head is unavailable", self.took_main(api))
+
+    def test_anything_beside_a_plain_merge_of_main_is_a_full_reviewer(self):
+        work = {"sha": HEAD12, "parents": [{"sha": "d" * 40}], "commit": {"tree": {"sha": "auto"}}}
+        merged = {"sha": "d" * 40, "parents": [{"sha": TookMainApi.REVIEWED}, {"sha": TookMainApi.MAIN}], "commit": {"tree": {"sha": "auto"}}}
+        first = TookMainApi().commits[0]
+        before = {"sha": "e" * 40, "parents": [{"sha": TookMainApi.REVIEWED}], "commit": {"tree": {"sha": "auto"}}}
+        after = {"sha": HEAD12, "parents": [{"sha": before["sha"]}, {"sha": TookMainApi.MAIN}], "commit": {"tree": {"sha": "auto"}}}
+        for name, api in (
+            ("new work before the merge", TookMainApi(commits=[first, before, after])),
+            ("new work after the merge", TookMainApi(commits=[first, merged, work])),
+            ("an edit inside the merge", TookMainApi(tree="edited")),
+            ("a conflict in git", TookMainApi(auto=None)),
+            ("the second parent is not in main", TookMainApi(main="diverged")),
+            ("git cannot merge", TookMainApi(auto=orch_wake.merge_ready.MergeCheckError("x"))),
+            ("the commits cannot be read", TookMainApi(commits=orch_wake.merge_ready.ApiError("x"))),
+            ("the reviewed head is not a commit of the PR", TookMainApi(commits=[work])),
+        ):
+            with self.subTest(name):
+                self.assertTrue(self.took_main(api).startswith("reviewer (full)"), name)
+
+    def test_without_a_merge_tree_a_merge_is_a_full_reviewer(self):
+        api = TookMainApi()
+        api.follow = {}
+        self.assertTrue(self.took_main(api).startswith("reviewer (full)"))
+
+    def test_a_plain_run_of_new_commits_asks_no_git(self):
+        api = TookMainApi(merge=False)
+        self.assertTrue(self.took_main(api).startswith("recheck-reviewer (delta of 4 lines"))
+        self.assertEqual(api.asked, [])
+
+
+class StandingApprovalNextTests(unittest.TestCase):
+    """M2-295.2: the digest tells a batch approval that stands after update-branch merges, by merge_ready's D2 rule."""
+
+    # trace: M2-295.2
+    setUp = PrNextSectionTests.setUp
+    next = PrNextSectionTests.next
+    one = PrNextSectionTests.one
+    clean = PrNextSectionTests.clean
+    MERGE = f"merge: python3 -I scripts/merge_ready.py --wait --approval 77 12 {HEAD12} owner-batch"
+
+    def approved_at(self, api, sha="1111111", note="approver session session_x"):
+        """The line of a head that was reviewed again (the recheck), with a batch approval of the commit `sha`."""
+        api.files = [{"filename": "scripts/foo.py"}]
+        record = api_comment(77, "bondo", 1, "OWNER", f"batch approval: #12@{sha} ({note})", issue=CURRENT)
+        return self.one([self.clean(rng=f"aaaaaaa..{HEAD12[:7]}")], api=api, state_comments=[record])
+
+    def test_a_record_of_the_commit_before_a_merge_of_main_is_the_merge_line(self):
+        api = TookMainApi()
+        self.assertEqual(self.approved_at(api), self.MERGE)
+        self.assertEqual(api.asked, [(12, TookMainApi.REVIEWED, TookMainApi.MAIN)])
+
+    def test_new_work_after_the_approved_commit_asks_for_a_new_record(self):
+        first = TookMainApi().commits[0]
+        work = {"sha": "d" * 40, "parents": [{"sha": TookMainApi.REVIEWED}], "commit": {"tree": {"sha": "auto"}}}
+        merged = {"sha": HEAD12, "parents": [{"sha": work["sha"]}, {"sha": TookMainApi.MAIN}], "commit": {"tree": {"sha": "auto"}}}
+        for name, api in (
+            ("new work before the merge", TookMainApi(commits=[first, work, merged])),
+            ("an edit inside the merge", TookMainApi(tree="edited")),
+            ("the commits cannot be read", TookMainApi(commits=orch_wake.merge_ready.ApiError("x"))),
+        ):
+            with self.subTest(name):
+                self.assertTrue(self.approved_at(api).startswith("approver"), name)
+
+    def test_a_record_of_a_commit_that_is_not_in_the_pr_does_not_stand(self):
+        self.assertTrue(self.approved_at(TookMainApi(), sha="2222222").startswith("approver"))
+
+    def test_the_orchestrators_low_risk_record_does_not_stand(self):  # merge_ready.py runs its facts at the approved commit, before the recheck
+        note = "orchestrator session session_x, low-risk approval, 7680868799, approve_facts.py PASS"
+        self.assertTrue(orch_wake.merge_ready.LOW_RISK_NOTE_RE.fullmatch(note))
+        api = TookMainApi()
+        self.assertFalse(self.approved_at(api, note=note).startswith("merge:"))
+
+    def test_a_dependabot_bump_record_runs_no_facts_so_it_stands(self):
+        note = "orchestrator session session_x, low-risk approval, 7412178313 item 2"
+        self.assertEqual(self.approved_at(TookMainApi(), note=note), self.MERGE)
+
+    def test_without_a_merge_tree_an_older_record_does_not_stand(self):
+        api = TookMainApi()
+        api.follow = {}
+        self.assertTrue(self.approved_at(api).startswith("approver"))
 
 
 if __name__ == "__main__":

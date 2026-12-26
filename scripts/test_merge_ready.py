@@ -1965,6 +1965,23 @@ class ReplacedRunTests(unittest.TestCase):
                 self.assertEqual(latest["status"] != "completed", want == "pending")
                 self.assertEqual(ui["conclusion"], conclusion)  # the given run is not changed
 
+    # trace: M2-309
+    def test_a_finished_pit_is_pending_while_its_parts_are_newer(self):
+        running = dict(at=(30, None), status="in_progress", conclusion=None)
+        cases = {  # `pit`, a part, what the check is
+            "a pass is not merged while the parts run again": (job("pit", 100, 10, (20, 21)), job("pit-part (1)", 101, 20, **running), "pending"),
+            "failed jobs run again": (job("pit", 100, 10, (20, 21), conclusion="failure"), job("pit-part (2)", 100, 20, **running), "pending"),
+            "pit answered after its parts": (job("pit", 100, 20, (20, 21), conclusion="failure"), job("pit-part (1)", 100, 10, (1, 19)), "failure"),
+            "a part of the other check": (job("pit", 100, 10, (20, 21), conclusion="failure"), job("ui-part (app)", 101, 20, **running), "failure"),
+        }
+        for label, (pit, part, want) in cases.items():
+            with self.subTest(label):
+                code, text = go(make_api(checks=[*self.checks("pit", pit), part], slow=False))
+                self.assertEqual(code, 1, text)
+                self.assertRegex(text, rf"required check pit: {want}")
+        ui = job("ui", 100, 10, (20, 21))
+        self.assertIn(ui, merge_ready.latest_runs([ui, job("pit-part (1)", 101, 20, **running)]))  # nor does `ui` wait for PIT's parts
+
     # trace: M2-260.2
     def test_another_apps_ui_does_not_wait_for_the_parts(self):
         ui = job("ui", 100, 10, (20, 21), app=999)

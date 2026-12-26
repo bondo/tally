@@ -97,6 +97,16 @@ internal fun userWithoutPinned(uid: String) =
         docs = mapOf("users/$uid" to mapOf("householdId" to null, "name" to "Ann")),
     )
 
+/** A users doc of before M2-199: pins and no `archived`, in no household. */
+internal fun userWithoutArchived(
+    uid: String,
+    pinned: String,
+) = OldShape(
+    id = "users-doc-without-archived",
+    since = "before M2-199",
+    docs = mapOf("users/$uid" to mapOf("householdId" to null, "name" to "Ann", "pinned" to listOf(pinned))),
+)
+
 /**
  * A removed member as every build since the first Play internal build writes it: a marker, no member doc and a stale
  * `householdId`.
