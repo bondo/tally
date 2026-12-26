@@ -1,0 +1,8 @@
+package dk.bjarkebjarke.tally.testing
+
+/** Every test of the contract of the port of the log of changes, by name. */
+val changeLogContract: Map<String, suspend ChangeLogWorld.() -> Unit> =
+    mapOf(
+        "two members' changes come in one order" to { twoMembersChangesComeInOneOrder() },
+        "a member sees nothing from before the share" to { aMemberSeesNothingFromBeforeTheShare() },
+    )
