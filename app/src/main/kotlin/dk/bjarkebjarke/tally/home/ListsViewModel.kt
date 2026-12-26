@@ -393,15 +393,17 @@ private fun listsState(
                     val (current, away) = read.lists.orEmpty().byArchive(picked.archived)
 
                     fun rows(lists: List<TallyList>) = ListRows.of(lists, picked.opened, user.uid, byUid, picked.sort)
+                    // half read with only archived lists is not "no lists" (LIST-01.13)
+                    val unread = read.lists == null || (read.partial && current.isEmpty())
                     ListsUiState.Loaded(
                         pinnedFirst(rows(current.shownBy(picked.type)), picked.pinned),
                         bar,
                         picked.sort,
-                        failed = read.lists == null,
+                        failed = unread,
                         type = picked.type,
                         allHidden = hidesEveryList(current, picked.type),
                         stale = read.stale,
-                        partialNotice = notice.takeUnless { read.lists == null },
+                        partialNotice = notice.takeUnless { unread },
                         archived = rows(away),
                     )
                 }
