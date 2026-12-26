@@ -9,6 +9,7 @@ import subprocess
 import tempfile
 import tomllib
 import unittest
+from typing import Any
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 SCRIPT = os.path.join(ROOT, "scripts", "lint_python.sh")
@@ -32,32 +33,32 @@ VIOLATIONS = {
 }
 
 
-def read(*parts):
+def read(*parts: str) -> str:
     with open(os.path.join(ROOT, *parts), encoding="utf-8") as f:
         return f.read()
 
 
-def active_lines(text):
+def active_lines(text: str) -> list[str]:
     return [ln.strip() for ln in text.splitlines() if ln.strip() and not ln.strip().startswith("#")]
 
 
-def runs(text, command):
+def runs(text: str, command: str) -> bool:
     """True if an active line is exactly the command as a verify.sh `step <name> <cmd>` or a workflow `run: <cmd>`."""
     pattern = re.compile(rf"^(?:step\s+[\w-]+\s+|(?:-\s+)?run:\s+){re.escape(command)}$")
     return any(pattern.match(ln) for ln in active_lines(text))
 
 
-def top_level_step(text, command):
+def top_level_step(text: str, command: str) -> bool:
     """Like runs(), but the line must not be indented, so a step moved into the --fast branch does not count."""
     return runs("\n".join(ln for ln in text.splitlines() if ln == ln.lstrip()), command)
 
 
-def job(text, name):
+def job(text: str, name: str) -> str | None:
     m = re.search(rf"^  {re.escape(name)}:\n(.*?)(?=^  [A-Za-z][\w-]*:\n|\Z)", text, re.S | re.M)
     return m.group(1) if m else None
 
 
-def explicit_owners(codeowners, path):
+def explicit_owners(codeowners: str, path: str) -> list[str] | None:
     for ln in active_lines(codeowners):
         parts = ln.split()
         if parts and parts[0] == "/" + path:
@@ -65,7 +66,7 @@ def explicit_owners(codeowners, path):
     return None
 
 
-def ruff_config_problems(cfg):
+def ruff_config_problems(cfg: dict[str, Any]) -> list[str]:
     """Allowlist check of a parsed ruff.toml: anything other than the agreed settings is a problem
     (a denylist would miss include, exclude, force-exclude, a huge line-length and whatever ruff adds next)."""
     problems = []
@@ -240,7 +241,7 @@ STRICT_MODULES = [
 ]
 
 
-def module_files(module):
+def module_files(module: str) -> list[str]:
     """The scripts/**/<module>.py files mypy names `module` (the tree has no __init__.py, so the module name is the file stem)."""
     if not re.fullmatch(r"\w+", module):
         return []
@@ -251,9 +252,10 @@ def module_files(module):
     return found
 
 
-def mypy_sections(text):
+def mypy_sections(text: str) -> dict[str, dict[str, str]]:
     """The per-module sections of mypy.ini as {module: {key: value}}."""
-    sections, current = {}, None
+    sections: dict[str, dict[str, str]] = {}
+    current: dict[str, str] | None = None
     for ln in active_lines(text):
         m = re.fullmatch(r"\[mypy-([\w.]+)\]", ln)
         if m:
@@ -266,7 +268,7 @@ def mypy_sections(text):
     return sections
 
 
-def lint(source, requirements=None, uv=None, name="sample.py"):
+def lint(source: str, requirements: str | None = None, uv: str | None = None, name: str = "sample.py") -> tuple[int, str]:
     """Run lint_python.sh on a temp file holding `source`; returns (exit code, combined output).
     `uv` is LINT_PY_UV: "" means no uv (a mismatched pin fails, nothing reaches the network); None leaves the environment's own."""
     env = dict(os.environ)
@@ -283,27 +285,27 @@ def lint(source, requirements=None, uv=None, name="sample.py"):
 
 
 class HelperNegativeCases(unittest.TestCase):
-    def test_commented_out_or_masked_command_does_not_count(self):
+    def test_commented_out_or_masked_command_does_not_count(self) -> None:
         self.assertFalse(runs(f"# step l {LINT_CMD}\n", LINT_CMD))
         self.assertFalse(runs(f"step l {LINT_CMD} || true\n", LINT_CMD))
         self.assertFalse(runs(f"      - run: {LINT_CMD} ; true\n", LINT_CMD))
         self.assertTrue(runs(f"step l {LINT_CMD}\n", LINT_CMD))
         self.assertTrue(runs(f"        run: {LINT_CMD}\n", LINT_CMD))
 
-    def test_step_in_a_branch_is_not_top_level(self):
+    def test_step_in_a_branch_is_not_top_level(self) -> None:
         self.assertFalse(top_level_step(f'if [ "$FAST" = 0 ]; then\n  step l {LINT_CMD}\nfi\n', LINT_CMD))
         self.assertTrue(top_level_step(f"step l {LINT_CMD}\n", LINT_CMD))
 
-    def test_directory_pattern_is_not_an_explicit_entry(self):
+    def test_directory_pattern_is_not_an_explicit_entry(self) -> None:
         self.assertIsNone(explicit_owners("/scripts/  @bondo\n", "ruff.toml"))
         self.assertEqual(explicit_owners("/ruff.toml  @bondo\n", "ruff.toml"), ["@bondo"])
 
 
 class Config(unittest.TestCase):
-    def test_ruff_config_is_exactly_the_agreed_settings(self):
+    def test_ruff_config_is_exactly_the_agreed_settings(self) -> None:
         self.assertEqual(ruff_config_problems(tomllib.loads(read("ruff.toml"))), [])
 
-    def test_ruff_config_allowlist_rejects_every_other_change(self):
+    def test_ruff_config_allowlist_rejects_every_other_change(self) -> None:
         good = {"line-length": 160, "target-version": "py312", "lint": {"select": RULES}}
         self.assertEqual(ruff_config_problems(good), [])
         mutations = {
@@ -325,7 +327,7 @@ class Config(unittest.TestCase):
             with self.subTest(name):
                 self.assertNotEqual(ruff_config_problems(cfg), [])
 
-    def test_ruff_default_target_covers_every_python_file_in_scripts(self):
+    def test_ruff_default_target_covers_every_python_file_in_scripts(self) -> None:
         done = subprocess.run(["ruff", "check", "--config", "ruff.toml", "--show-files", "scripts"], cwd=ROOT, capture_output=True, text=True, check=False)
         listed = {os.path.relpath(ln.strip(), ROOT) for ln in done.stdout.splitlines() if ln.strip()}
         expected = set()
@@ -336,36 +338,36 @@ class Config(unittest.TestCase):
         self.assertGreater(len(expected), 30)
         self.assertEqual(expected - listed, set())
 
-    def test_mypy_is_default_and_relaxes_nothing(self):
+    def test_mypy_is_default_and_relaxes_nothing(self) -> None:
         text = read("mypy.ini")
         self.assertIn("[mypy]", text)
         for ln in active_lines(text):
             self.assertRegex(ln, r"^(\[mypy\]|\[mypy-[\w.]+\]|[a-z_]+\s*=\s*True|files\s*=\s*scripts|cache_dir\s*=\s*\S+)$", ln)
 
-    def test_the_fifty_strict_modules_have_exactly_a_strict_section(self):
+    def test_the_fifty_strict_modules_have_exactly_a_strict_section(self) -> None:
         self.assertEqual(mypy_sections(read("mypy.ini")), {m: dict.fromkeys(STRICT_FLAGS, "True") for m in STRICT_MODULES})
 
-    def test_every_strict_module_is_exactly_one_real_file(self):
+    def test_every_strict_module_is_exactly_one_real_file(self) -> None:
         """R1-01: a misnamed or renamed module would leave a dead section and silently drop strict mode for it."""
         for module in STRICT_MODULES:
             self.assertEqual(len(module_files(module)), 1, module)
         for hostile in ("test_spotless_gates", "tasks_", "", "state_body.py", "../tasks"):
             self.assertNotEqual(len(module_files(hostile)), 1, hostile)
 
-    def test_section_parser_negative_cases(self):
+    def test_section_parser_negative_cases(self) -> None:
         self.assertEqual(mypy_sections("[mypy]\nstrict = True\n"), {})
         self.assertEqual(mypy_sections("[mypy-tasks]\nstrict = False\n"), {"tasks": {"strict": "False"}})
         self.assertEqual(mypy_sections("[mypy-a.b]\nstrict = True\n[mypy]\nx = 1\n"), {"a.b": {"strict": "True"}})
 
-    def test_tools_are_pinned_exactly(self):
+    def test_tools_are_pinned_exactly(self) -> None:
         lines = active_lines(read("scripts", "requirements-lint.in"))
         for ln in lines:
             self.assertRegex(ln, PIN, ln)
         names = {ln.split("==")[0].lower() for ln in lines}
         self.assertTrue({"ruff", "mypy", "types-pyyaml"} <= names, names)
 
-    def test_the_lock_holds_every_input_tool_at_its_pin_with_hashes(self):
-        locked = {}
+    def test_the_lock_holds_every_input_tool_at_its_pin_with_hashes(self) -> None:
+        locked: dict[str, list[Any]] = {}  # name -> [version, number of hashes]
         previous = None
         for ln in active_lines(read("scripts", "requirements-lint.txt")):
             m = LOCK_PIN.match(ln)
@@ -374,6 +376,7 @@ class Config(unittest.TestCase):
                 locked[previous] = [m.group(2), 0]
             elif ln.startswith("--hash=sha256:"):
                 self.assertIsNotNone(previous, ln)
+                assert previous is not None
                 locked[previous][1] += 1
             else:
                 self.fail(f"not a pinned, hashed lock line: {ln}")
@@ -383,20 +386,21 @@ class Config(unittest.TestCase):
         self.assertEqual([n for n, (_, count) in locked.items() if count == 0], [])
         self.assertGreater(len(locked), 3)  # the tools and what they pull in (ruff, mypy, types-PyYAML and their dependencies)
 
-    def test_no_ruff_format_anywhere_in_the_wiring(self):
+    def test_no_ruff_format_anywhere_in_the_wiring(self) -> None:
         for rel in (("scripts", "verify.sh"), ("scripts", "lint_python.sh"), (".github", "workflows", "ci.yml")):
             self.assertNotRegex(read(*rel), r"ruff\s+format", rel)
 
 
 class VerifyAndCiWiring(unittest.TestCase):
-    def test_verify_runs_lint_and_its_tests_even_in_fast_mode(self):
+    def test_verify_runs_lint_and_its_tests_even_in_fast_mode(self) -> None:
         verify = read("scripts", "verify.sh")
         self.assertTrue(top_level_step(verify, LINT_CMD))
         self.assertTrue(top_level_step(verify, TEST_CMD))
 
-    def test_ci_job_installs_pinned_tools_and_runs_both(self):
+    def test_ci_job_installs_pinned_tools_and_runs_both(self) -> None:
         body = job(read(".github", "workflows", "ci.yml"), "python-lint")
         self.assertIsNotNone(body, "ci.yml needs a python-lint job")
+        assert body is not None
         self.assertIn("actions/checkout", body)
         self.assertIn("actions/setup-python", body)
         self.assertTrue(runs(body, INSTALL_LINT))
@@ -405,25 +409,25 @@ class VerifyAndCiWiring(unittest.TestCase):
         self.assertNotRegex(body, r"(?m)^\s*if:")
         self.assertNotIn("continue-on-error", body)
 
-    def test_codeowners_name_the_config_files_explicitly(self):
+    def test_codeowners_name_the_config_files_explicitly(self) -> None:
         owners = read(".github", "CODEOWNERS")
         for path in ("ruff.toml", "mypy.ini", "scripts/requirements-lint.in", "scripts/requirements-lint.txt", "scripts/lint_python.sh"):
             self.assertEqual(explicit_owners(owners, path), ["@bondo"], path)
 
 
 class Behaviour(unittest.TestCase):
-    def test_clean_code_passes(self):
+    def test_clean_code_passes(self) -> None:
         code, out = lint(CLEAN)
         self.assertEqual(code, 0, out)
 
-    def test_each_deliberate_violation_fails_with_its_rule(self):
+    def test_each_deliberate_violation_fails_with_its_rule(self) -> None:
         for rule, source in VIOLATIONS.items():
             with self.subTest(rule=rule):
                 code, out = lint(source)
                 self.assertNotEqual(code, 0, out)
                 self.assertIn(rule, out)
 
-    def test_a_pin_that_does_not_match_the_installed_tool_fails(self):
+    def test_a_pin_that_does_not_match_the_installed_tool_fails(self) -> None:
         for label, text in {
             "plain pins": "ruff==0.0.1\nmypy==0.0.1\n",
             "hashed pins": f"ruff==0.0.1 \\\n    {HASH}\nmypy==0.0.1 \\\n    {HASH}\n",
@@ -437,7 +441,7 @@ class Behaviour(unittest.TestCase):
             self.assertIn("requirements-lint.txt", out)
             self.assertIn("--require-hashes", out)
 
-    def test_the_version_is_read_from_the_hashed_lock_format(self):
+    def test_the_version_is_read_from_the_hashed_lock_format(self) -> None:
         """The version is read from the `tool==X \\` line: other entries around it do not matter, and mypy-extensions is not mypy."""
         have = {tool: subprocess.run([tool, "--version"], capture_output=True, text=True, check=True).stdout.split()[1] for tool in ("ruff", "mypy")}
         with tempfile.TemporaryDirectory() as tmp:
@@ -453,7 +457,7 @@ class Behaviour(unittest.TestCase):
             self.assertNotEqual(code, 0, out)
             self.assertIn("ruff", out)
 
-    def test_an_unannotated_function_fails_in_a_strict_module_only(self):
+    def test_an_unannotated_function_fails_in_a_strict_module_only(self) -> None:
         source = "def add(a, b):\n    return a + b\n"
         code, out = lint(source, name="state_body.py")
         self.assertNotEqual(code, 0, out)
@@ -461,12 +465,12 @@ class Behaviour(unittest.TestCase):
         code, out = lint(source, name="not_a_strict_module.py")
         self.assertEqual(code, 0, out)
 
-    def test_missing_requirements_file_fails(self):
+    def test_missing_requirements_file_fails(self) -> None:
         code, out = lint(CLEAN, requirements="/nonexistent/requirements.txt")
         self.assertNotEqual(code, 0, out)
 
 
-def fake_uv(directory, exit_code=0):
+def fake_uv(directory: str, exit_code: int = 0) -> tuple[str, str]:
     """A stand-in for uv that logs its arguments (one line per call) to <directory>/uv.log and exits with `exit_code`."""
     path = os.path.join(directory, "fake-uv")
     with open(path, "w", encoding="utf-8") as f:
@@ -475,7 +479,7 @@ def fake_uv(directory, exit_code=0):
     return path, os.path.join(directory, "uv.log")
 
 
-def uv_calls(log):
+def uv_calls(log: str) -> list[str]:
     if not os.path.exists(log):
         return []
     with open(log, encoding="utf-8") as f:
@@ -488,7 +492,7 @@ class PinnedToolFallback(unittest.TestCase):
 
     HAVE = {tool: subprocess.run([tool, "--version"], capture_output=True, text=True, check=True).stdout.split()[1] for tool in ("ruff", "mypy")}
 
-    def lock(self, tmp, ruff=None, mypy=None, stubs="types-pyyaml==6.0.12.20250915"):
+    def lock(self, tmp: str, ruff: str | None = None, mypy: str | None = None, stubs: str = "types-pyyaml==6.0.12.20250915") -> str:
         path = os.path.join(tmp, "reqs.txt")
         body = f"ruff=={ruff or self.HAVE['ruff']} \\\n    {HASH}\nmypy=={mypy or self.HAVE['mypy']} \\\n    {HASH}\n"
         if stubs:
@@ -497,7 +501,7 @@ class PinnedToolFallback(unittest.TestCase):
             f.write(body)
         return path
 
-    def test_a_mismatched_ruff_runs_through_uv_at_the_pinned_version(self):
+    def test_a_mismatched_ruff_runs_through_uv_at_the_pinned_version(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             uv, log = fake_uv(tmp)
             code, out = lint(CLEAN, requirements=self.lock(tmp, ruff="9.9.9"), uv=uv)
@@ -506,7 +510,7 @@ class PinnedToolFallback(unittest.TestCase):
         self.assertEqual(len(calls), 1, calls)  # mypy matches the lock and runs as installed
         self.assertRegex(calls[0], r"^uv tool run --from ruff==9\.9\.9 ruff check --config ruff\.toml ")
 
-    def test_a_mismatched_mypy_runs_through_uv_resolving_exactly_the_lock(self):
+    def test_a_mismatched_mypy_runs_through_uv_resolving_exactly_the_lock(self) -> None:
         """R1-01: `--from mypy==pin` alone leaves mypy's other locked dependencies (typing-extensions, librt, ...) to resolve fresh."""
         with tempfile.TemporaryDirectory() as tmp:
             uv, log = fake_uv(tmp)
@@ -518,14 +522,14 @@ class PinnedToolFallback(unittest.TestCase):
         self.assertEqual(calls[0].split()[:8], ["uv", "tool", "run", "--from", "mypy==9.9.9", "--with-requirements", reqs, "mypy"], calls[0])
         self.assertIn(" mypy --config-file mypy.ini ", calls[0])
 
-    def test_a_fallback_is_announced_on_stderr(self):
+    def test_a_fallback_is_announced_on_stderr(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             uv, _ = fake_uv(tmp)
             code, out = lint(CLEAN, requirements=self.lock(tmp, ruff="9.9.9"), uv=uv)
         self.assertEqual(code, 0, out)
         self.assertRegex(out, rf"lint_python: ruff {re.escape(self.HAVE['ruff'])} is installed, running the pinned 9\.9\.9 through uv")
 
-    def test_matching_tools_do_not_call_uv(self):
+    def test_matching_tools_do_not_call_uv(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             uv, log = fake_uv(tmp)
             code, out = lint(CLEAN, requirements=self.lock(tmp), uv=uv)
@@ -533,13 +537,13 @@ class PinnedToolFallback(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertEqual(calls, [])
 
-    def test_a_failing_uv_run_fails_the_script(self):
+    def test_a_failing_uv_run_fails_the_script(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             uv, log = fake_uv(tmp, exit_code=1)
             code, out = lint(CLEAN, requirements=self.lock(tmp, ruff="9.9.9"), uv=uv)
         self.assertNotEqual(code, 0, out)
 
-    def test_both_mismatched_run_both_through_uv(self):
+    def test_both_mismatched_run_both_through_uv(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             uv, log = fake_uv(tmp)
             code, out = lint(CLEAN, requirements=self.lock(tmp, ruff="9.9.9", mypy="9.9.8"), uv=uv)
@@ -549,7 +553,7 @@ class PinnedToolFallback(unittest.TestCase):
         self.assertIn("--from ruff==9.9.9 ", calls[0])
         self.assertIn("--from mypy==9.9.8 ", calls[1])
 
-    def test_without_uv_a_mismatch_still_fails_with_the_install_command(self):
+    def test_without_uv_a_mismatch_still_fails_with_the_install_command(self) -> None:
         for label, uv in {"no uv": "", "uv not on the path": "/nonexistent/uv"}.items():
             with self.subTest(label), tempfile.TemporaryDirectory() as tmp:
                 code, out = lint(CLEAN, requirements=self.lock(tmp, ruff="9.9.9"), uv=uv)
@@ -557,7 +561,7 @@ class PinnedToolFallback(unittest.TestCase):
             self.assertIn("--require-hashes", out)
             self.assertIn("uv was not found", out)  # R1-02: the reason the fallback was skipped, and that installing uv would pass
 
-    def test_a_pin_that_is_not_a_version_never_reaches_uv(self):
+    def test_a_pin_that_is_not_a_version_never_reaches_uv(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             uv, log = fake_uv(tmp)
             code, out = lint(CLEAN, requirements=self.lock(tmp, ruff="9.9.9--index-url=http://evil"), uv=uv)
@@ -566,7 +570,7 @@ class PinnedToolFallback(unittest.TestCase):
         self.assertEqual(calls, [])
         self.assertIn("not a plain version", out)  # R1-02: the pin was refused, not just uv missing
 
-    def test_a_tool_missing_from_the_lock_fails_without_calling_uv(self):
+    def test_a_tool_missing_from_the_lock_fails_without_calling_uv(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             uv, log = fake_uv(tmp)
             reqs = os.path.join(tmp, "reqs.txt")
@@ -577,7 +581,7 @@ class PinnedToolFallback(unittest.TestCase):
         self.assertNotEqual(code, 0, out)
         self.assertEqual(calls, [])
 
-    def test_the_default_is_the_uv_on_the_path(self):
+    def test_the_default_is_the_uv_on_the_path(self) -> None:
         text = read("scripts", "lint_python.sh")
         self.assertRegex(text, r"LINT_PY_UV-uv\b")
         self.assertIn("tool run --from", text)
