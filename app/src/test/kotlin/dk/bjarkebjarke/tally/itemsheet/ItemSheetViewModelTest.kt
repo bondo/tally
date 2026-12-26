@@ -402,7 +402,7 @@ class ItemSheetViewModelTest {
             names() shouldBe listOf("Milk", "Bread")
         }
 
-    // trace: M2-338 ITEM-01.10
+    // trace: M2-338 ITEM-01.8
     @Test
     fun aSpaceTypedAfterAddDoesNotKeepTheAddedName() =
         runTest {
@@ -413,6 +413,20 @@ class ItemSheetViewModelTest {
             m.add()
             m.setName("Milk ")
             gate.complete(Unit)
+            m.state().name shouldBe ""
+        }
+
+    // trace: M2-338 ITEM-01.8
+    @Test
+    fun aNameThatIsTheAddedOneByTheNameRulesIsEmptied() =
+        runTest {
+            fake.seed(list())
+            val gate = CompletableDeferred<Unit>()
+            val m = heldBack(gate, ListKind.PLAIN)
+            m.setName("Milk\u0085") // a pasted next-line character, which String.trim() keeps
+            m.add()
+            gate.complete(Unit)
+            names() shouldBe listOf("Milk")
             m.state().name shouldBe ""
         }
 
