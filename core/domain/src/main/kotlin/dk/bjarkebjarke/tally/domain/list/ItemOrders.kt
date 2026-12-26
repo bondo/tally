@@ -13,7 +13,10 @@ sealed interface OpenOrder {
     /** The list is in My order and its document is not read yet: the list waits for it, as for its items. */
     data object Loading : OpenOrder
 
-    /** The list is in My order but the phone never got the document (offline): today's order, without moves. */
+    /**
+     * The list is in My order but there is no document to read: the phone never got it (offline), there is none, or
+     * the listen was denied, which the list's own listeners tell of. Today's order, without moves.
+     */
     data object NoDocument : OpenOrder
 
     /** The list is in My order; [order] sorts and moves its items, all of them. */

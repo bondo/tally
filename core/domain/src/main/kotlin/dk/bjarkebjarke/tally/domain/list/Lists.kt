@@ -8,10 +8,9 @@ enum class ListKind { PLAIN, COLLECTION }
 /**
  * A list as `lists/{lid}` stores it (M2.md L3). [sharedWith] is a household id or null (private); the counts are the
  * stored counters of L2. [deleting] is L4's flag (false when absent): the overview hides such a list and a reader
- * finishes its delete. [schemaVersion] is the stored version read for the M2-80 gate (null when missing);
- * [sort] is the order everyone sees (ITEM-08),
- * KIND when missing or unknown; `countedItem` is a write-path field the
- * model leaves out on purpose (L2); `updatedBy` is not kept (L3).
+ * finishes its delete. [schemaVersion] is the stored version read for the M2-80 gate (null when missing). [sort] is the
+ * order everyone sees (ITEM-08), KIND when missing or unknown. `countedItem` is a write-path field the model leaves
+ * out on purpose (L2); `updatedBy` is not kept (L3).
  */
 data class TallyList(
     val id: String,
