@@ -24,10 +24,13 @@ sealed interface ItemStep {
     /** The list's `schemaVersion` is newer than this app knows (M2-80): nothing written. */
     data object ReadOnly : ItemStep
 
-    /** There is no such change. */
+    /** There is no such change, or only one made while the tap waited. */
     data object Nothing : ItemStep
 
-    /** Nobody is signed in, the list is not in the phone's copy, or the instance a sign-out terminated. */
+    /**
+     * Nobody is signed in, the list is not in the phone's copy, the instance a sign-out terminated, or the check of a
+     * refused change took too long: nothing written.
+     */
     data object Failed : ItemStep
 }
 
@@ -38,8 +41,9 @@ sealed interface ItemStep {
 interface ItemSteps {
     /**
      * Takes back the newest change of [listId] that still stands, per field and never over what someone else wrote
-     * since, written as [Items] writes such a change. Taps go one at a time, each on what the one before left, and wait
-     * while a refused change is checked, as it may be sent again. An edit goes back to the item as its sheet opened it.
+     * since, written as [Items] writes such a change. Taps go one at a time, each on what the one before left. One
+     * waits a few seconds while a refused change is checked, if that tells which change is next. An edit goes back to
+     * the item as its sheet opened it.
      */
     suspend fun undo(listId: String): ItemStep
 

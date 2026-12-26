@@ -30,100 +30,113 @@ class StepWaitsTest :
                 ListItem(it, it, false, null, null, ME, Instant.EPOCH, Instant.EPOCH, ME)
             }
         val history = OpenHistory(ME)
-        val noted = { item: ListItem, change: HistoryChange ->
-            history.note(item.id, item, change).also(history::settled)
+        val change = { item: ListItem, change: HistoryChange, undoes: String?, redoes: String? ->
+            history.note(item.id, item, change, undoes, redoes).also(history::settled)
         }
-        val tick = noted(bread, SetHave(true))
-        val removal = noted(milk, Remove(milk.kept(Instant.EPOCH), mine = true))
+        val tick = change(bread, SetHave(true), null, null)
+        val removal = change(milk, Remove(milk.kept(Instant.EPOCH), mine = true), null, null)
         val next = { history.stacks().next(redo = false)?.id }
 
-        // Finding 4 of the code review on #1207: the tap took the tick of Bread back.
-        test("a tap waits while a refused removal is checked, and then goes to that removal, sent again") {
-            runTest {
-                history.denied(removal)
-                history.waits.checking(removal)
-                history.seen { listOf(milk.copy(have = true, updatedBy = "anna")) } // back, as she ticked it
-                var tapped: String? = null
-                backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-                    history.quiet.first { it }
-                    tapped = next()
-                }
-                next() shouldBe tick
-                tapped shouldBe null
-                history.resent(removal)
-                tapped shouldBe null // what follows the denial is not done yet
-                history.waits.checked(removal)
-                tapped shouldBe removal
-            }
-        }
-
-        test("a refused write that is not sent again is waited for too, and the step before it is next after that") {
-            history.denied(removal)
-            history.quiet.value shouldBe true // as with no read of the server to come
-            history.waits.checking(removal)
-            history.quiet.value shouldBe false
-            repeat(2) {
-                // the second time: nothing left to end
-                history.waits.checked(removal)
-                history.quiet.value shouldBe true
-            }
-            next() shouldBe tick
-        }
-
         val step = { history.stacks().undo.last() }
-        val checked = { id: String, again: Boolean ->
+        val back = { change(milk, Add(milk.kept(Instant.EPOCH)), removal, null) }
+        val refused = { id: String ->
             history.denied(id)
             history.waits.checking(id)
+        }
+        val checked = { id: String, again: Boolean ->
             if (again) history.resent(id)
             history.waits.checked(id)
         }
 
-        test("an Undo that waited for a refused change that is not sent again is not of the step before it") {
+        // Finding 4 of the code review on #1207: the tap took the tick of Bread back.
+        test("a tap waits while a refused removal is checked, and then goes to that removal, sent again") {
+            runTest {
+                refused(removal)
+                val tap = StepTap(history, redo = false)
+                var tapped: String? = null
+                backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                    history.waits.checks.first { tap.known }
+                    tapped = tap.next?.id
+                }
+                next() shouldBe tick
+                history.resent(removal)
+                tapped shouldBe null // what follows the denial is not done yet
+                history.waits.checked(removal)
+                tapped shouldBe removal
+                tap.lost shouldBe null
+            }
+        }
+
+        for (early in listOf(true, false)) {
+            test("a tap is not of the step before a refused change that is not sent again, tapped early: $early") {
+                if (!early) refused(removal)
+                val tap = StepTap(history, redo = false)
+                if (early) refused(removal)
+                tap.known shouldBe false
+                tap.lost shouldBe null
+                repeat(2) { checked(removal, false) } // the second time: nothing left to end
+                tap.known shouldBe true
+                tap.lost shouldBe "Milk"
+                StepTap(history, redo = false).let { listOf(it.lost, it.next?.id) } shouldBe listOf(null, tick)
+            }
+        }
+
+        // R1-01 and S1-01 of #1620
+        test("a Redo is not of the step before a refused Undo, and an Undo not of the one before a refused Redo") {
+            back()
+            val untick = change(bread, SetHave(false), tick, null)
+            refused(untick)
+            val redo = StepTap(history, redo = true)
+            checked(untick, false)
+            redo.next?.id shouldBe removal
+            redo.lost shouldBe "Bread"
+            val again = change(milk, Remove(milk.kept(Instant.EPOCH), mine = true), null, removal)
+            refused(again)
+            val undo = StepTap(history, redo = false)
+            checked(again, false)
+            undo.next?.id shouldBe tick
+            undo.lost shouldBe "Milk"
+        }
+
+        // R1-02 and S1-02 of #1620
+        test("a change made after the tap is not taken back, but the step that an Undo since gave to a Redo is") {
+            val tap = StepTap(history, redo = false)
+            val redo = StepTap(history, redo = true)
+            back()
+            tap.next?.id shouldBe tick // the tap after another one
+            redo.next?.id shouldBe removal
+            change(bread, SetHave(false), null, null)
+            tap.next shouldBe null
+        }
+
+        // R1-03 and S1-03 of #1620
+        test("a refused change that I took back already does not hold up the step before it") {
+            back()
+            refused(removal)
+            val tap = StepTap(history, redo = false)
+            tap.known shouldBe true
             checked(removal, false)
-            step().id shouldBe tick
-            history.waits.missed(0, step()) shouldBe "Milk"
-            history.waits.missed(history.waits.done, step()) shouldBe null // the next tap goes on
-            history.waits.checked(removal) // done already
-            history.waits.done shouldBe 1
+            listOf(tap.lost, tap.next?.id) shouldBe listOf(null, tick)
         }
 
-        test("an Undo that waited goes to a change sent again, or to a newer one than the refused") {
-            checked(removal, true)
-            history.waits.missed(0, step()) shouldBe null
-            val older = history.stacks().undo.first()
-            history.waits.missed(0, older) shouldBe null // sent again, so nothing is lost
-            checked(tick, false)
-            step().id shouldBe removal
-            history.waits.missed(0, step()) shouldBe null
+        // R1-04 of #1620
+        test("a change newer than the refused one is taken back without a wait, and the next tap waits") {
+            refused(removal)
+            val newer = change(bread, SetHave(false), null, null)
+            StepTap(history, redo = false).let { it.known to it.next?.id } shouldBe (true to newer)
+            change(bread, SetHave(true), newer, null)
+            StepTap(history, redo = false).known shouldBe false
         }
 
-        test("an Undo that waited for a refused Undo goes to the step that gave back, but to none before that") {
+        test("a tap goes to the step that a refused Undo gave back") {
             val before = step()
-            checked(history.note("Milk", null, Add(milk.kept(Instant.EPOCH)), undoes = removal), false)
-            step() shouldBe before
-            history.waits.missed(0, before) shouldBe null
-            history.waits.missed(0, history.stacks().undo.first()) shouldBe "Milk"
-        }
-
-        test("an Undo that waited for a refused Redo is not of the step before it") {
-            history.note("Milk", null, Add(milk.kept(Instant.EPOCH)), undoes = removal)
-            checked(history.note("Milk", milk, Remove(milk.kept(Instant.EPOCH), mine = true), redoes = removal), false)
-            step().id shouldBe tick
-            history.waits.missed(0, step()) shouldBe "Milk"
-            history.waits.missed(0, history.stacks().redo.last()) shouldBe null // the step it gave back
-        }
-
-        test("a Redo that a new change of mine ended is not offered to a tap that waited for that change") {
-            val undo = history.note("Milk", null, Add(milk.kept(Instant.EPOCH)), undoes = removal)
-            history.settled(undo)
-            val change = noted(bread, SetHave(false))
-            history.denied(change)
-            history.waits.checking(change)
-            history.stacks().next(redo = true)?.id shouldBe removal // while the change is no step
-            history.quiet.value shouldBe false
-            history.resent(change)
-            history.waits.checked(change)
-            history.stacks().next(redo = true) shouldBe null
+            val undo = back()
+            refused(undo)
+            val tap = StepTap(history, redo = false)
+            tap.known shouldBe false
+            checked(undo, false)
+            tap.next shouldBe before
+            tap.lost shouldBe null
         }
 
         test("a tap that waits goes on when the list is closed or the user signs out, as no answer may come") {
@@ -134,12 +147,19 @@ class StepWaitsTest :
                 open.first().waits.checking(ids.first())
                 all.ended()
                 open.map { it.quiet.value } shouldBe listOf(true, all.of(ME, "l2") == null) // open still: it waits
+                open
+                    .first()
+                    .waits.checks.value shouldBe emptySet()
                 open.first().settled(ids.first()) // late, with the check still to come
                 open.first().quiet.value shouldBe true
+                open.first().waits.checking(ids.first())
+                open
+                    .first()
+                    .waits.checks.value shouldBe emptySet()
             }
         }
 
-        test("random orders of answers: quiet when every write is settled and no refused one is being checked") {
+        test("random orders of answers: quiet when every write is settled, and each check lasts till it is done") {
             checkAll(300, Arb.long()) { seed ->
                 val rnd = Random(seed)
                 val random = OpenHistory(ME)
@@ -159,7 +179,8 @@ class StepWaitsTest :
                     if (op == 3) random.resent(any!!)
                     if (op == 4) random.waits.checking(any!!.also(checking::add))
                     if (op == 5) random.waits.checked(any!!.also(checking::remove))
-                    random.quiet.value shouldBe (unsettled.isEmpty() && checking.isEmpty())
+                    random.quiet.value shouldBe unsettled.isEmpty()
+                    random.waits.checks.value shouldBe checking
                 }
             }
         }

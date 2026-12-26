@@ -143,7 +143,10 @@ class ItemStepsEmulatorTest {
         /** The denial of a write of this phone is answered: [count] steps are left to undo. */
         suspend fun steps(count: Int) {
             val history = checkNotNull(on.session.histories.of(uid, listId))
-            withTimeout(WAIT_MS) { while (history.stacks().undo.size != count) delay(POLL_MS) }
+            withTimeout(WAIT_MS) {
+                while (history.stacks().undo.size != count) delay(POLL_MS)
+                history.waits.checks.first { it.isEmpty() }
+            }
         }
 
         fun list(vararg fields: Pair<String, JSONObject>) = EmulatorRest.commitAsAdmin(update("lists/$listId", *fields))

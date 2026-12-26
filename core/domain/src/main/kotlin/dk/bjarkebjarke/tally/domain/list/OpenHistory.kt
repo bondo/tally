@@ -19,8 +19,8 @@ import java.time.Instant
  *
  * The caller [note]s a write, sends it and at once asks the phone's copy for the item; that answer is [settled]. It
  * passes the snapshots and those answers in the order the copy gave them, and [plan]s the next step once all are
- * settled and no denied one is being checked ([quiet]). When a write cannot be sent (signed out) the whole history
- * goes ([OpenHistories.end]).
+ * settled ([quiet]) and no denied one being checked can change which that is ([StepTap]). When a write cannot be sent
+ * (signed out) the whole history goes ([OpenHistories.end]).
  * Thread-safe.
  */
 class OpenHistory(
@@ -38,7 +38,7 @@ class OpenHistory(
     /** What the next tap waits for: the writes not [settled], and the [denied] ones being checked. */
     val waits = StepWaits(this)
 
-    /** Whether the next step can be planned ([StepWaits.quiet]). */
+    /** Whether every write noted is [settled]. */
     val quiet: StateFlow<Boolean> get() = waits.quiet
 
     /**
@@ -129,9 +129,10 @@ class OpenHistory(
         items.forEach { (id, noted) -> noted.look(now[id]) }
     }
 
-    /** What Undo and Redo do next, without the steps [plan] dropped. */
+    /** What Undo and Redo do next, without the steps [plan] dropped and the entries [without]. */
     @Synchronized
-    fun stacks(): HistoryStacks = History.stacks(entries.filter { it.id !in denied }, dropped)
+    fun stacks(without: Set<String> = denied): HistoryStacks =
+        History.stacks(entries.filter { it.id !in without }, dropped)
 
     /**
      * My last removal of [itemId], which the Undo of its snackbar takes back whatever others did since (ITEM-03.1), so
