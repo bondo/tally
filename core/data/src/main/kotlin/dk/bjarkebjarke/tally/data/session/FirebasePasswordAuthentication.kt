@@ -146,7 +146,8 @@ class FirebasePasswordAuthentication internal constructor(
         val user = auth.currentUser ?: return false
         return claimOrLastRead({
             val claim = user.getIdToken(false).await().claims["email_verified"]
-            // M2-366: remembered for a start that cannot read a token. Not awaited; a failure waits for the next token.
+            // M2-366: remembered for a start that cannot read a token. Not awaited. A lost connection leaves it to the
+            // next token; an account that is disabled or gone is signed out by the SDK, as at a token refresh.
             if (claim == true && !user.isEmailVerified) user.reload()
             claim
         }) { user.isEmailVerified }

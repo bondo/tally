@@ -11,6 +11,7 @@ import java.net.ServerSocket
 import java.net.Socket
 import java.net.URL
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.concurrent.thread
 
 /**
@@ -28,6 +29,11 @@ class ShortTokenAuthLink : Closeable {
     /** As [link], for the account lookups alone. */
     @Volatile var lookups = State.UP
 
+    private val cut = AtomicInteger()
+
+    /** How many account lookups [State.CUT] has closed unanswered. */
+    val cutLookups: Int get() = cut.get()
+
     private val server = ServerSocket(0, BACKLOG, InetAddress.getByName("127.0.0.1"))
     private val sockets = CopyOnWriteArrayList<Socket>()
 
@@ -39,7 +45,16 @@ class ShortTokenAuthLink : Closeable {
             untilClosed {
                 while (true) {
                     val client = server.accept().also { sockets += it }
-                    thread(isDaemon = true) { untilClosed { answer(client) } }
+                    // A failure closes the client, so the SDK fails at once; only SILENT leaves it open.
+                    thread(isDaemon = true) {
+                        untilClosed {
+                            try {
+                                answer(client)
+                            } catch (expected: IOException) {
+                                client.close()
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -64,11 +79,11 @@ class ShortTokenAuthLink : Closeable {
         }
         val lookup = LOOKUPS.any { it in path }
         val state = if (link == State.UP && lookup) lookups else link
-        when (state) {
-            State.UP -> forward(client, method, path, headers, body)
-            State.CUT -> client.close()
-            State.SILENT -> Unit // held open until close()
-        }
+        if (state == State.UP) forward(client, method, path, headers, body)
+        if (state == State.CUT) {
+            client.close()
+            if (lookup) cut.incrementAndGet()
+        } // SILENT: held open until close()
     }
 
     private fun forward(
@@ -81,6 +96,7 @@ class ShortTokenAuthLink : Closeable {
         val url = URL("http://${EmulatorRest.HOST}:${EmulatorRest.AUTH_PORT}$path")
         val upstream = url.openConnection() as HttpURLConnection
         upstream.requestMethod = method
+        upstream.setRequestProperty("Connection", "close") // no kept connection for the emulator to drop (#1209)
         headers
             .filterNot { header -> OWN_HEADERS.any { header[0].equals(it, true) } }
             .forEach { upstream.addRequestProperty(it[0], it[1].trim()) }
