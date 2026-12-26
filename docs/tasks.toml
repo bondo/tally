@@ -11371,7 +11371,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M2-199.3.3"]
-notes = "The menu part of M2-199.3.3, on m2/archive-menu-199-3-3-1 (its handoff has what is left). Archive (no Pin on an archived list) and Bring back in the menu, also read-only; an archive leads to the Lists screen; goldens of the menu; ArchivedScreenTest archives, opens, ticks and brings back, run on a device. Closes LIST-06.1 to .4. Sets M2-199.3 done. About 400 changed lines"
+notes = "The menu part of M2-199.3.3, on m2/archive-menu-199-3-3-1 (its handoff has what is left). Archive (no Pin on an archived list) and Bring back in the menu, also read-only; an archive leads to the Lists screen; goldens of the menu; ArchivedScreenTest archives, opens, ticks and brings back, run on a device. Closes LIST-06.1 to .4; tag LIST-06.3 on the menu test that shows an archived list offers no Pin. Sets M2-199.3 done. About 400 changed lines"
 
 [[task]]
 id = "M2-159"
