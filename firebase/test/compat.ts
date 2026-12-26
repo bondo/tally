@@ -638,11 +638,7 @@ export const FORMS: Form[] = [
     {
         name: "of a household that no longer names its creator",
         groups: ["household.transfer"],
-        world: {
-            [P.home]: { createdBy: null },
-            [`households/${HOME}/members/${ALICE}`]: { viaInvite: CODE },
-            [P.bob]: { viaInvite: undefined },
-        },
+        world: { [P.home]: { createdBy: null } },
     },
     {
         name: "by an owner who did not create the household",

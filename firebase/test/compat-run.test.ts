@@ -631,7 +631,7 @@ const NARROWED: [string, string, string, string, string[]][] = [
         HANDED,
         "to the household's creator, on the household",
         "&& ((before.ownerUid == request.auth.uid\n",
-        "&& ((before.ownerUid == request.auth.uid && before.createdBy == request.auth.uid\n",
+        "&& ((before.ownerUid == request.auth.uid && (before.createdBy == null || before.createdBy == request.auth.uid)\n",
         ["household.transfer", "household.delete"],
     ],
     [

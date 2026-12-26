@@ -104,6 +104,7 @@ class OldShapesEmulatorTest {
             assertEquals(Transfer.Transferred, households.transferOwnership(home, bob))
             val handed = read("households/$home")
             assertEquals(bob, handed["ownerUid"])
+            assertTrue(handed.contains("createdBy"))
             assertNull(handed["createdBy"])
         }
 
