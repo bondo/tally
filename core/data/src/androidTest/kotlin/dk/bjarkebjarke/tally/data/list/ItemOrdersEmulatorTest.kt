@@ -49,9 +49,10 @@ class ItemOrdersEmulatorTest {
     private var listId = ""
     private var ids = emptyList<String>()
 
+    private val db get() = on.session.firestore()
     private val list get() = phone2.session.firestore().document("lists/$listId")
     private val hand get() = list.collection("order").document("hand")
-    private val ownHand get() = on.session.firestore().document("lists/$listId/order/hand")
+    private val ownHand get() = db.document("lists/$listId/order/hand")
 
     @Before
     fun setUp() = on.setUp()
@@ -91,11 +92,7 @@ class ItemOrdersEmulatorTest {
         }
     }
 
-    private suspend fun sent() =
-        on.session
-            .firestore()
-            .waitForPendingWrites()
-            .await()
+    private suspend fun sent() = db.waitForPendingWrites().await()
 
     private suspend fun start() {
         val started = FieldValue.serverTimestamp()
@@ -171,18 +168,12 @@ class ItemOrdersEmulatorTest {
             openList()
             start()
             until { it.list.sort == ItemOrder.HAND }
-            on.session
-                .firestore()
-                .disableNetwork()
-                .await()
+            db.disableNetwork().await()
 
             openOrder()
             untilOrder { it == OpenOrder.NoDocument }
 
-            on.session
-                .firestore()
-                .enableNetwork()
-                .await()
+            db.enableNetwork().await()
             untilSorted("c", "b", "a")
         }
 
@@ -194,18 +185,12 @@ class ItemOrdersEmulatorTest {
             openOrder()
             untilSorted("c", "b", "a")
             sent()
-            on.session
-                .firestore()
-                .disableNetwork()
-                .await()
+            db.disableNetwork().await()
 
             ownHand.update("placed.${ids.first()}", "1") // not awaited: offline, it stays unsent
 
             withTimeout(WAIT_MS) { on.session.updates().first { it } }
-            on.session
-                .firestore()
-                .enableNetwork()
-                .await()
+            db.enableNetwork().await()
             withTimeout(WAIT_MS) { on.session.updates().first { !it } }
         }
 
