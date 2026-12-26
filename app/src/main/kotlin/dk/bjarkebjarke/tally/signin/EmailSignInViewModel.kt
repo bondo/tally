@@ -86,6 +86,11 @@ class EmailSignInViewModel
 
         fun emailChanged(email: String) = state.update { it.copy(email = email, error = null) }
 
+        /** Not yet carried (M2-367.1). */
+        fun carried(email: String) {
+            if (email.isNotBlank()) return
+        }
+
         fun passwordChanged(password: String) = state.update { it.copy(password = password, error = null) }
 
         /** The code step has been shown for [EmailSignInUiState.secondFactorNeeded]; it is spent once. */

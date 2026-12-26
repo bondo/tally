@@ -176,6 +176,17 @@ class TypedTextProcessDeathTest {
         kept() shouldBe emptyList<Any>()
     }
 
+    // trace: M2-367.1 AUTH-07.5
+    @Test
+    fun anEmailCarriedToResetWhileSignedInIsNotSaved() {
+        val reset = reset()
+        session.signedIn = true
+        reset.carried("sam@example.com")
+        kept() shouldBe emptyList<Any>()
+        session.signedIn = false
+        reset.uiState.value shouldBe ResetPasswordUiState()
+    }
+
     /** Codes, the authenticator secret and the other passwords: their view models have nowhere to keep them. */
     @Test
     fun theViewModelsWithCodesSecretsOrPasswordsTakeNoSavedState() {

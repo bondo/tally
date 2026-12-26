@@ -52,6 +52,11 @@ class ResetPasswordViewModel
 
         fun emailChanged(email: String) = state.update { it.copy(email = email, sent = false, error = null) }
 
+        /** Not yet carried (M2-367.1). */
+        fun carried(email: String) {
+            if (email.isNotBlank()) return
+        }
+
         fun sendLink() {
             val current = state.value
             if (current.busy) return
