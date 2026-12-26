@@ -60,7 +60,8 @@ const PLACE = "'[0-9A-Za-z]{0,49}[1-9A-Za-z](,[0-9A-Za-z]{0,49}[1-9A-Za-z])*'";
 // M2-199's archived lists (three more variants): its mutant 254 on seed 1; of the older ones only M1-90's moved, 133 to 679.
 // M2-270.3's My order (ORDERS in fuzz.ts; an order beside some of the other cases): its 30 on seed 1 within 5268 (a move
 // that changes start too; then a start while deleting 4088, the rest within 2778); of the older ones none past the
-// 8327 of the join batch, which did not move.
+// 8327 of the join batch, which did not move. The rarest seven, counted on the model alone in 9000 cases of each of
+// seeds 1 to 20, have at least one case each; with two places in ITEMS (fuzz.ts) instead of three, two had none (R1-03).
 // A new or renamed mutant has no number in fuzz-cases.json yet: `npm run renew-fuzz-cases` adds it.
 export const MUTANTS: [string, string, string][] = [
     ["Signed in without a verified email", "token.email_verified == true", "token != null"],

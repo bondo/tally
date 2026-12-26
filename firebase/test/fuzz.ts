@@ -855,9 +855,10 @@ function change(d: Draft, t: Tweak, paths: string[]): void {
 // M2-07's and M2-15's templates are rows of their own (fuzz.test.ts: the reach). M2-09's item
 // templates take one case in 8 by a value drawn last, so every other case is drawn as before them;
 // M2-11's list delete templates take two of the other values, one case in 16; M2-17's Undo and
-// anonymise two more; M2-270.2's order two more. M2-270.3's
-// `order`, drawn after it, puts an order beside some of the other cases (besides).
+// anonymise two more; M2-270.2's order three more, for its many variants (fuzz-mutants.ts
+// has their reach). M2-270.3's `order`, drawn after it, puts an order beside some of the other cases (besides).
 const ITEMS = [
+    "list: order",
     "list: order",
     "list: order",
     "item: undo",
@@ -890,19 +891,21 @@ export const cases = fc
         item: fc.noBias(fc.nat(31)),
         order: fc.noBias(fc.nat(15)),
     })
-    .map(({ item, ...c }) => ({ ...c, template: ITEMS[item - 22] ?? c.template }));
+    .map(({ item, ...c }) => ({ ...c, template: ITEMS[item - 21] ?? c.template }));
 type Drawn = typeof cases extends fc.Arbitrary<infer T> ? T : never;
 export type Case = Omit<Drawn, "order"> & { order?: number };
 const base = (template: string): Case => ({ template, n: 0, tweaks: [], background: [] });
 export const BASES = Object.keys(TEMPLATES).map(base);
 
-// M2-270.3: the order beside any other case (8 to 15 of `order`; 0 to 7 leave it as it is): each stored list in My
-// order (8 to 14), then, for the list the case writes to, a move (12), another sort (13) or the document's
+// M2-270.3: the order beside any other case (8 to 15 of `order`; 0 to 7 leave it as it is): each stored list back in
+// today's order with its order document kept (8) or in My order (9 to 14), then, for the list the case writes to, a move (12), another sort (13) or the document's
 // delete (14); or the start (15). A sort joins the case's own update of the list, as a request writes a document once.
 function besides(d: Draft, order: number): void {
     for (const [path, doc] of order > 7 && order < 15 ? [...d.world] : [])
         if (/^lists\/[^/]+$/.test(path))
-            d.world.set(path, { ...doc, sort: "HAND" }).set(`${path}/order/hand`, ORDER);
+            d.world
+                .set(path, { ...doc, sort: order === 8 ? "KIND" : "HAND" })
+                .set(`${path}/order/hand`, ORDER);
     const lid = d.writes.map((w) => /^lists\/([^/]+)/.exec(w.path)?.[1]).find((id) => id);
     if (lid === undefined || order < 12) return;
     const sort = (to: string): void => {
