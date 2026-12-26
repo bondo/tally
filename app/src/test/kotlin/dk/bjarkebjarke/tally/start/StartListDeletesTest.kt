@@ -105,7 +105,7 @@ class StartListDeletesTest {
     private var unfinished: FinishedDeletes? = null
     private var late: CompletableDeferred<FinishedDeletes>? = null
     private val offline = FinishedDeletes(emptyMap(), answered = false)
-    private val deletes = StartListDeletes(lists, noPrune(), applicationScope)
+    private val deletes = StartListDeletes(lists, noPrune(), noneLost(), applicationScope)
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val home = context.getString(R.string.lists_empty_title)
 
@@ -203,7 +203,7 @@ class StartListDeletesTest {
         session.signedIn = true
         val atOnce = CoroutineScope(SupervisorJob() + UnconfinedTestDispatcher())
         try {
-            startViewModel(StartListDeletes(lists, noPrune(), atOnce))
+            startViewModel(StartListDeletes(lists, noPrune(), noneLost(), atOnce))
             compose.onNodeWithText(home).assertExists()
             compose.waitForIdle()
             runs shouldBe listOf(ANN)
@@ -220,7 +220,7 @@ class StartListDeletesTest {
         val atOnce = CoroutineScope(SupervisorJob() + UnconfinedTestDispatcher())
         try {
             compose.mainClock.autoAdvance = false
-            startViewModel(StartListDeletes(lists, noPrune(), atOnce))
+            startViewModel(StartListDeletes(lists, noPrune(), noneLost(), atOnce))
             compose.mainClock.stepFrames(MAX_FRAMES, { composed.lastOrNull() }) {
                 it ==
                     StartUiState.Ready(StartStep.Home)
@@ -420,7 +420,7 @@ class StartListDeletesTest {
     fun anOfflineRunThatEndsAtOnceAlsoRunsAgain() {
         unfinished = offline
         val atOnce = CoroutineScope(SupervisorJob() + UnconfinedTestDispatcher())
-        val deletes = StartListDeletes(lists, noPrune(), atOnce)
+        val deletes = StartListDeletes(lists, noPrune(), noneLost(), atOnce)
         repeat(2) { deletes.shown(StartUiState.Ready(StartStep.Home)) }
         runs shouldBe listOf(ANN, ANN)
         atOnce.cancel()
@@ -453,7 +453,7 @@ class StartListDeletesTest {
         val atOnce = CoroutineScope(SupervisorJob() + UnconfinedTestDispatcher())
         try {
             compose.mainClock.autoAdvance = false
-            val viewModel = startViewModel(StartListDeletes(lists, noPrune(), atOnce))
+            val viewModel = startViewModel(StartListDeletes(lists, noPrune(), noneLost(), atOnce))
             compose.mainClock.stepFrames(MAX_FRAMES, { composed.lastOrNull() }) {
                 it ==
                     StartUiState.Ready(StartStep.Home)

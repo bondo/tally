@@ -15,8 +15,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -84,7 +82,8 @@ const val HOME_TAG = "home"
  * [onOpenList] with its id. The sort icon (LIST-01.6) offers Last opened and Name through [actions]. The top bar is
  * the M1 home's (Q1 A): the household icon (M1-19.3) opens the household screen through [onHousehold]; the avatar
  * (M1-123) shows [avatarInitial] and opens Account through [onAccount]; without an Account to open there is no avatar
- * button. While [state] has a banner, the bar shows above the lists (SYNC-01). A [notice] is a snackbar (SYNC-02).
+ * button. While [state] has a banner, the bar shows above the lists (SYNC-01); a partial read
+ * notice is the first of the rows (LIST-01.9). A [notice] is a snackbar (SYNC-02).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -146,9 +145,9 @@ fun HomeScreen(
 
                     is ListsUiState.Loaded -> {
                         when {
-                            state.rows.isNotEmpty() -> Rows(state.rows, onOpenList, PaddingValues())
+                            state.rows.isNotEmpty() -> Rows(state, actions, onOpenList)
                             state.failed -> UnreadLists(actions.onRetry)
-                            state.allHidden -> NoListOfType(state.type) { actions.onShowType(ListTypeFilter.ALL) }
+                            state.allHidden -> HiddenLists(state, actions)
                             else -> EmptyLists()
                         }
                     }
@@ -196,24 +195,9 @@ private fun SortMenu(
     }
 }
 
-@Composable
-private fun Rows(
-    rows: List<ListRow>,
-    onOpenList: (String) -> Unit,
-    padding: PaddingValues,
-) {
-    LazyColumn(
-        Modifier.fillMaxSize().padding(padding),
-        contentPadding = PaddingValues(start = Spacing.l, end = Spacing.l, top = Spacing.s, bottom = Sizes.fab * 2),
-        verticalArrangement = Arrangement.spacedBy(Spacing.s),
-    ) {
-        items(rows, key = { it.id }) { row -> ListRowCard(row) { onOpenList(row.id) } }
-    }
-}
-
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ListRowCard(
+internal fun ListRowCard(
     row: ListRow,
     onClick: () -> Unit,
 ) {
@@ -247,11 +231,11 @@ private fun ListRowCard(
                         color = color,
                         style = style,
                     )
-                    Text("\u00B7", Modifier.clearAndSetSemantics {}, color = color, style = style)
-                    SharingLabel(row.sharing, color, style)
+                    AfterSeparator(color, style) { SharingLabel(row.sharing, color, style) }
                     if (row.readOnly) {
-                        Text("\u00B7", Modifier.clearAndSetSemantics {}, color = color, style = style)
-                        Text(stringResource(R.string.lists_read_only), color = color, style = style)
+                        AfterSeparator(color, style) {
+                            Text(stringResource(R.string.lists_read_only), color = color, style = style)
+                        }
                     }
                 }
             }
@@ -344,16 +328,28 @@ private fun UnreadLists(onRetry: () -> Unit) {
     }
 }
 
-/** The centred column of the screen's states without rows: it scrolls, clear of the Create list button. */
+/**
+ * The centred column of the screen's states without rows: it scrolls, clear of the Create list button. Inside a scroll,
+ * [height] is the room it is centred in, in px.
+ */
 @Composable
 internal fun CentredMessage(
     modifier: Modifier = Modifier,
+    height: Int? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val frame =
+        if (height == null) {
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+        } else {
+            Modifier.fillMaxWidth().layout { measurable, constraints ->
+                val placed = measurable.measure(constraints.copy(minHeight = height.coerceAtLeast(0)))
+                layout(placed.width, placed.height) { placed.place(0, 0) }
+            }
+        }
     Column(
         modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .then(frame)
             .centredAboveButton(Sizes.fab, Sizes.fab * 2 - Spacing.xl)
             .padding(horizontal = Spacing.xxl, vertical = Spacing.xl),
         verticalArrangement = Arrangement.spacedBy(Spacing.m),

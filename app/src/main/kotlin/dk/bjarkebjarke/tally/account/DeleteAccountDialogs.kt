@@ -7,15 +7,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -31,14 +28,12 @@ import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import dk.bjarkebjarke.tally.PasswordTextField
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.TallyTheme
@@ -102,7 +97,12 @@ private fun ErrorDialog(
         onDismissRequest = actions.onCancel,
         modifier = Modifier.testTag(DELETE_ACCOUNT_ERROR_TAG),
         title = { Text(stringResource(R.string.account_delete)) },
-        text = { DialogText { Messages(state) } },
+        text = {
+            DialogText {
+                // A retry keeps the error it follows, which would contradict the running line.
+                if (state.running) DeleteAccountRunning() else Messages(state)
+            }
+        },
         confirmButton = {
             // The start's finish of a deletion (M1-32.8) cannot be dismissed: its button tries again.
             val label = if (state.required) R.string.delete_account_try_again else R.string.delete_account_ok
@@ -122,7 +122,7 @@ private fun DeleteAccountConfirmDialog(
         title = { Text(stringResource(R.string.delete_account_title)) },
         text = {
             DialogText {
-                Text(stringResource(R.string.delete_account_body))
+                if (state.running) DeleteAccountRunning() else Text(stringResource(R.string.delete_account_body))
                 Messages(state)
             }
         },
@@ -143,16 +143,23 @@ private fun PasswordDialog(
         title = { Text(stringResource(R.string.delete_account_title)) },
         text = {
             DialogText {
-                // An error takes the note's place at every font size: with both, a large one hides the last line. It
-                // stays away while typing clears the error, so that the field does not move under the user.
-                if (!state.hasFailed && state.error == null) Text(stringResource(R.string.delete_account_password_note))
+                // The running line, or an error, takes the note's place at every font size: with both, a large one
+                // hides the last line. It stays away while typing clears the error, so that the field does not move
+                // under the user.
+                if (state.running) {
+                    DeleteAccountRunning()
+                } else if (!state.hasFailed && state.error == null) {
+                    Text(stringResource(R.string.delete_account_password_note))
+                }
                 // The label sits above the field: inside the narrow dialog it never finished measuring at a large font.
                 val label = stringResource(R.string.change_password_current)
                 Text(label, Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.labelLarge)
-                OutlinedTextField(
+                PasswordTextField(
                     state.password,
                     actions.onPassword,
-                    Modifier.fillMaxWidth().semantics {
+                    state.passwordShown,
+                    ImeAction.Done,
+                    Modifier.semantics {
                         contentDescription = label
                         wrong?.let { error(it) }
                     },
@@ -171,11 +178,8 @@ private fun PasswordDialog(
                     },
                     supportingText = wrong?.let { { Text(it) } },
                     isError = wrong != null,
-                    singleLine = true,
-                    visualTransformation =
-                        if (state.passwordShown) VisualTransformation.None else PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { if (!state.busy) actions.onSubmit() }),
+                    // The default action is left out, so Done keeps the keyboard up for a wrong password.
+                    onKeyboardAction = { if (!state.busy) actions.onSubmit() },
                 )
                 Messages(state)
             }
@@ -232,6 +236,8 @@ private fun Messages(state: DeleteAccountUiState) {
         }
     }
 }
+
+private val DeleteAccountUiState.running get() = busy && deleting
 
 @StringRes
 private fun DeleteAccountError.text(): Int =

@@ -225,11 +225,19 @@ class JourneySteps(
     }
 
     /**
-     * M2-111 (#1196, cause a hypothesis): clicks [node] once its bounds have been the same for [SETTLED_POLLS] polls.
-     * The add sheet moves with the keyboard outside Compose's idling; a click at bounds read before the move lands on
-     * the scrim and closes the sheet.
+     * M2-111 (#1196, cause a hypothesis): clicks [node] once it has stopped moving ([awaitSettled]). The item sheets
+     * move with the keyboard outside Compose's idling; a click at bounds read before the move lands elsewhere.
      */
     fun clickWhenSettled(
+        node: SemanticsNodeInteraction,
+        timeoutMs: Long = TIMEOUT_MS,
+    ) {
+        awaitSettled(node, timeoutMs)
+        node.performClick()
+    }
+
+    /** Waits until the bounds of [node] have been the same for [SETTLED_POLLS] polls. */
+    fun awaitSettled(
         node: SemanticsNodeInteraction,
         timeoutMs: Long = TIMEOUT_MS,
     ) {
@@ -247,7 +255,6 @@ class JourneySteps(
             last = now
             Thread.sleep(SETTLE_POLL_MS)
         }
-        node.performClick()
     }
 
     /**
@@ -343,7 +350,10 @@ class JourneySteps(
             has(res)
         }
 
-    fun awaitTag(tag: String) = await("the tag \"$tag\"") { hasTag(tag) }
+    fun awaitTag(
+        tag: String,
+        timeoutMs: Long = TIMEOUT_MS,
+    ) = await("the tag \"$tag\"", timeoutMs) { hasTag(tag) }
 
     fun text(res: Int): SemanticsNodeInteraction = compose.onNodeWithText(context.getString(res))
 

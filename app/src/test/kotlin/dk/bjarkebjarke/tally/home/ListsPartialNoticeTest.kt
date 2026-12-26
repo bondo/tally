@@ -1,5 +1,6 @@
 package dk.bjarkebjarke.tally.home
 
+import androidx.lifecycle.SavedStateHandle
 import dk.bjarkebjarke.tally.connectivity.DeviceBannerUpdates
 import dk.bjarkebjarke.tally.domain.household.CurrentUser
 import dk.bjarkebjarke.tally.domain.list.ListKind
@@ -7,6 +8,7 @@ import dk.bjarkebjarke.tally.domain.list.Lists
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
 import dk.bjarkebjarke.tally.household.RefusalCheckedLists
+import dk.bjarkebjarke.tally.testing.FakeArchivedLists
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeCurrentMembership
 import dk.bjarkebjarke.tally.testing.FakeEmailVerification
@@ -16,6 +18,7 @@ import dk.bjarkebjarke.tally.testing.FakeLastOpenedStore
 import dk.bjarkebjarke.tally.testing.FakeListSortStore
 import dk.bjarkebjarke.tally.testing.FakeLists
 import dk.bjarkebjarke.tally.testing.FakePinnedLists
+import dk.bjarkebjarke.tally.testing.FakeSessionState
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
@@ -75,7 +78,7 @@ class ListsPartialNoticeTest {
         val model =
             ListsViewModel(
                 source,
-                ListViewSources(FakeLastOpenedStore(), FakeListSortStore(), FakePinnedLists()),
+                ListViewSources(FakeLastOpenedStore(), FakeListSortStore(), FakePinnedLists(), FakeArchivedLists()),
                 ListsAccount(me, FakeEmailVerification()),
                 FakeHouseholdDetails(),
                 DeviceBannerUpdates(connectivity) { lists.unsent.updates },
@@ -146,6 +149,14 @@ class ListsPartialNoticeTest {
             lists.householdId = "h2"
             me.user = CurrentUser("sam", "h2")
             state().partialNotice.shouldNotBeNull().told shouldNotBe first
+        }
+
+    @Test
+    fun theScreenIsHandedWhatTheViewModelHasHadReadOut() =
+        runTest(main) {
+            val model = model().first
+            val create = CreateListViewModel(lists, SavedStateHandle(), FakeSessionState())
+            listsActions(create, model).heard shouldBe model.heard
         }
 
     @Test

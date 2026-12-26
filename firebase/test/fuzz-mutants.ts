@@ -72,13 +72,13 @@ export const MUTANTS: [string, string, string][] = [
     ],
     [
         "Pins: ids of 19 and 21 characters (N1)",
-        "'[A-Za-z0-9]{20}(,[A-Za-z0-9]{20})*'",
-        "'[A-Za-z0-9]{19,21}(,[A-Za-z0-9]{19,21})*'",
+        "ids.join(',').matches('[A-Za-z0-9]{20}(,[A-Za-z0-9]{20})*'",
+        "ids.join(',').matches('[A-Za-z0-9]{19,21}(,[A-Za-z0-9]{19,21})*'",
     ],
     [
         "Pins: an id with a _ (N1)",
-        "'[A-Za-z0-9]{20}(,[A-Za-z0-9]{20})*'",
-        "'[A-Za-z0-9_]{20}(,[A-Za-z0-9_]{20})*'",
+        "ids.join(',').matches('[A-Za-z0-9]{20}(,[A-Za-z0-9]{20})*'",
+        "ids.join(',').matches('[A-Za-z0-9_]{20}(,[A-Za-z0-9_]{20})*'",
     ],
     [
         "Archived lists: a list of anything (N1, M2-199)",
@@ -392,6 +392,20 @@ export const MUTANTS: [string, string, string][] = [
         "(after == null && formerUid(before, list))",
         "formerUid(before, list)",
     ],
+    ["History: started a second time (H7)", " || 'historyFrom' in before", ""],
+    ["History: started at another time (H10)", "after.historyFrom == request.time", "true"],
+    ["History: started on a deleting list (H13)", "deleting(before) || ", ""],
+    ["History: started with a rename (P4)", "(['historyFrom',", "(['name', 'historyFrom',"],
+    ["History: started by anyone", "request.time && followsList(before)", "request.time"],
+    ["Log: an id of another shape (H8)", "log.matches('^[A-Za-z0-9]{20}$')", "true"],
+    ["Log: another's uid, or none (H8)", "doc.uid == request.auth.uid && ", ""],
+    ["Log: a since of the phone's own (H9)", " && doc.since == request.time", ""],
+    ["Log: with an until (H9)", "doc.keys().hasOnly(['uid', 'since'])", "true"],
+    ["Log: on a list without a history (H13)", "'historyFrom' in list && ", ""],
+    ["Log: on a deleting list (H11)", "&& !deleting(list) && 'historyFrom'", "&& 'historyFrom'"],
+    ["Log: made by anyone", "in list && followsList(list);", "in list;"],
+    ["Logs: found without a start (H10)", "resource.data.since >= list.createdAt && ", ""],
+    ["Logs: found by anyone (H10)", "list.createdAt && followsList(list);", "list.createdAt;"],
 ];
 
 export type Mutant = (typeof MUTANTS)[number];

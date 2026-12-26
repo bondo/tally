@@ -32,6 +32,8 @@ test("the suite probes every collection of PLAN section 3; the UNPLANNED ones ar
         "invites/{code}",
         "lists/{lid}",
         "lists/{lid}/items/{iid}",
+        "lists/{lid}/order/hand",
+        "lists/{lid}/history/{log}",
         "config/app",
     ]);
     expect(h.UNPLANNED).toEqual([
@@ -43,6 +45,8 @@ test("the suite probes every collection of PLAN section 3; the UNPLANNED ones ar
         "invites/{code}/unplanned/{doc}",
         "lists/{lid}/unplanned/{doc}",
         "lists/{lid}/items/{iid}/unplanned/{doc}",
+        "lists/{lid}/order/hand/unplanned/{doc}",
+        "lists/{lid}/history/{log}/unplanned/{doc}",
         "config/app/unplanned/{doc}",
     ]);
     const planned = h.TEMPLATES.map(h.collectionIdOf);

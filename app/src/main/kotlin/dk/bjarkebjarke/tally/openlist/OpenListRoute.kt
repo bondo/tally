@@ -25,6 +25,7 @@ import dk.bjarkebjarke.tally.rememberConfigurationChange
  * keep the order they were shown in when the animation started (M2-94.6, OrderHold): the cache's and the server's
  * snapshots follow each other, and a re-order must not show during the animation; an item's name or have shows at once,
  * an added item shows last and a removed one leaves at once, and the server's order applies once it has finished.
+ * [covered]: a dialog of the caller is over the list.
  */
 @Composable
 fun OpenListRoute(
@@ -38,6 +39,7 @@ fun OpenListRoute(
     banner: BannerState = BannerState.None,
     transitionRunning: Boolean = false,
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
+    covered: Boolean = false,
     changingConfigurations: () -> Boolean = rememberConfigurationChange(),
 ) {
     val state by model.uiState.collectAsStateWithLifecycle()
@@ -62,12 +64,15 @@ fun OpenListRoute(
     SideEffect { if (items != null) sheet.listItems(items) }
     // Only a list that is gone takes its sheet with it: a sheet restored while the list is still being read is kept.
     SideEffect { if (state == OpenListUiState.Gone) sheet.close() }
-    val notice by model.notice.collectAsStateWithLifecycle()
+    val latest by model.notice.collectAsStateWithLifecycle()
+    // A message of a loss waits: it would run out behind a sheet or dialog over the list, and is not said again
+    val over = sheetState.target != null || covered
+    val notice = latest.takeIf { !over || it is OpenListNotice.Removed || it is OpenListNotice.Here }
     OpenListScreen(
         heldOpenItems(state, transitionRunning),
         notice = notice,
         onUndo = model::undo,
-        onDismissNotice = model::dismissNotice,
+        onDismissNotice = { model.dismissNotice(notice) },
         onBack = onBack,
         onSetHave = model::setHave,
         onEditItem = { itemId ->

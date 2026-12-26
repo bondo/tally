@@ -9,7 +9,14 @@ import { createHash } from "node:crypto";
 export const NOW = Symbol("request.time"); // FieldValue.serverTimestamp() in a write
 export const T0 = new Date(0); // every stored timestamp, never request.time
 type Entry = string | number | boolean | null; // of a list; the SDK takes no request time in one
-export type Value = Entry | Date | typeof NOW | readonly Entry[];
+// The one map a document holds, the places of a list's order (M2-270.2); sdk() in fuzz.ts unwraps it.
+export class Places {
+    constructor(readonly of: Readonly<Record<string, string>>) {}
+    toString(): string {
+        return JSON.stringify(this.of);
+    }
+}
+export type Value = Entry | Date | typeof NOW | readonly Entry[] | Places;
 export type Doc = Readonly<Record<string, Value>>;
 export type World = ReadonlyMap<string, Doc>;
 export type Caller = {
@@ -17,9 +24,11 @@ export type Caller = {
     readonly auth: "anonymous" | "unverified" | "verified";
 };
 export type Write = { op: "set" | "update" | "delete"; path: string; data: Doc };
-// A list query's equality filters are `where` (an invite list must fix householdId, #280).
+// A list query's equality filters are `where` (an invite list must fix householdId, #280), `from` the start
+// of its range on since (a list's logs, M3-08).
 export type Request =
-    { op: "get" | "list"; path: string; where?: Doc } | { op: "commit"; writes: Write[] };
+    | { op: "get" | "list"; path: string; where?: Doc; from?: Date }
+    | { op: "commit"; writes: Write[] };
 type Method = "get" | "list" | "create" | "update" | "delete";
 
 // What a row sees: the caller, the world before the request (get, exists) and after it (getAfter,
@@ -31,6 +40,7 @@ type Ctx = {
     before: World;
     after: World;
     where: Doc;
+    from: Date | undefined;
 };
 type At = Ctx & { old: Doc | undefined; doc: Doc }; // a row's view of one document
 type Row = (x: At, ...ids: string[]) => boolean;
@@ -160,8 +170,14 @@ function transfers(x: Ctx, old: Doc | undefined, d: Doc, hid: string): boolean {
     const role = (uid: string): Value | undefined => x.after.get(member(hid, uid))?.role;
     const owner = x.signedIn && old?.deleted === false && old.ownerUid === x.uid;
     const roles = role(x.uid) === "member" && role(to) === "owner";
-    return owner && isMember(x.before, hid, to) && isMember(x.after, hid, to) && roles;
+    const members = isMember(x.before, hid, to) && isMember(x.after, hid, to);
+    return owner && members && roles && countStaysWhole(old, d);
 }
+
+// The invite count in the owner's two updates (M2-325): a whole one stays whole, as only() takes -0
+// for 0; a double stored before may stay.
+const countStaysWhole = (old: Doc | undefined, d: Doc): boolean =>
+    whole(d.invitesInWindow) || !whole(old?.invitesInWindow);
 
 // The invite cap (M2-15, PLAN 3.1 Create invite): a member of the live household counts an invite,
 // +1 in the live window to at most 20, or a new window now once the window has ended or without
@@ -246,10 +262,44 @@ function createsList(x: Ctx, d: Doc, lid: string): boolean {
 // A list being deleted (M2-11, L4): its deleting flag is true.
 const deleting = (list: Doc | undefined): boolean => list?.deleting === true;
 // Items follow their list (M2-09): its creator, or a member of its live sharedWith household.
-const follows = (x: Ctx, lid: string): boolean => {
+const followsList = (x: Ctx, list: Doc | undefined): boolean =>
+    x.signedIn && !!list && (list.createdBy === x.uid || shares(x, list.sharedWith));
+const follows = (x: Ctx, lid: string): boolean => followsList(x, x.before.get(`lists/${lid}`));
+export const order = (lid: string): string => `lists/${lid}/order/hand`;
+// The start of My order (M2-270.2, M2.md K8, K14): the three keys (P4): start, at most 2,000 item ids of 20
+// letters or digits in one text; startedAt now; no places; on a list in My order after the request.
+function startsOrder(x: At, lid: string): boolean {
+    const { start, startedAt, placed } = x.doc;
+    const ids = typeof start === "string" && /^([A-Za-z0-9]{20}){0,2000}$/.test(start);
+    const none = placed instanceof Places && Object.keys(placed.of).length === 0;
+    const list = x.after.get(`lists/${lid}`);
+    const hand = list?.sort === "HAND" && !deleting(list) && followsList(x, list);
+    const keys = keysAre(x.doc, ["start", "startedAt", "placed"]);
+    return keys && ids && startedAt === NOW && none && hand;
+}
+// The places after a move (M2-270.2.1, M2.md K1, K14): at most 4,000, each 1-50 letters or digits and no 0 at
+// the end, under an item id. (The rules also take true as a place; no case here writes one.)
+function validPlaces(placed: Value | undefined): boolean {
+    const places = placed instanceof Places ? Object.entries(placed.of) : undefined;
+    const valid = ([iid, place]: [string, string]): boolean =>
+        /^[A-Za-z0-9]{20}$/.test(iid) && /^[0-9A-Za-z]{0,49}[1-9A-Za-z]$/.test(place);
+    return !!places && places.length <= 4000 && places.every(valid);
+}
+// Find a list's logs (M3-08, H10): by whoever follows it those not older than the list, `since` the log's or
+// the query's start; so not another's that was left behind under the id of a deleted list.
+function seesLogs(x: Ctx, lid: string, since: Value | undefined): boolean {
+    const made = x.before.get(`lists/${lid}`)?.createdAt;
+    const times = since instanceof Date && made instanceof Date;
+    return follows(x, lid) && times && since.getTime() >= made.getTime();
+}
+// Make a log (M3-08, H7, H8): an id of 20 letters or digits, the caller's uid and the request time alone, by
+// whoever follows the list, which has a history and is not deleting.
+function makesLog(x: At, lid: string, log: string): boolean {
     const list = x.before.get(`lists/${lid}`);
-    return x.signedIn && !!list && (list.createdBy === x.uid || shares(x, list.sharedWith));
-};
+    const mine = keysAre(x.doc, ["uid", "since"]) && x.doc.uid === x.uid && x.doc.since === NOW;
+    const open = !!list && "historyFrom" in list && !deleting(list);
+    return /^[A-Za-z0-9]{20}$/.test(log) && mine && open && follows(x, lid);
+}
 export const ITEM_KEYS = ["name", "have", "createdBy", "createdAt", "updatedAt", "updatedBy"];
 export const YEARS = ["releaseYear", "reReleaseYear"];
 // A year (OQ-6, OQ-19): a whole number from 1900 to the request's year + 50.
@@ -308,7 +358,8 @@ function former(x: At, uid: Value | undefined, list: Doc | undefined): boolean {
 }
 // The anonymise (M2-12, M2-13, L6, AUTH-04): only createdBy and updatedBy change, each kept, or
 // set to null from the caller's own uid or a former member's (a missing one fails, as its read
-// does in the rules), by someone who follows the list, never while it is deleting.
+// does in the rules), by someone who follows the list, never while it is deleting; a whole year
+// stays whole (M2-308), as only() takes -0 for 0.
 function anonymises(x: At, lid: string): boolean {
     const list = x.before.get(`lists/${lid}`);
     const nulls = (k: string): boolean =>
@@ -318,7 +369,9 @@ function anonymises(x: At, lid: string): boolean {
         (x.doc[k] === x.old[k] ||
             (x.doc[k] === null && (x.old[k] === x.uid || former(x, x.old[k], list))));
     const keys = only(x.old, x.doc, ["createdBy", "updatedBy"]);
-    return keys && nulls("createdBy") && nulls("updatedBy") && !deleting(list) && follows(x, lid);
+    const years = YEARS.every((k) => whole(x.doc[k]) || !whole(x.old?.[k]));
+    const uids = nulls("createdBy") && nulls("updatedBy");
+    return keys && years && uids && !deleting(list) && follows(x, lid);
 }
 // The list's counter write (M2-10, Update list shape 3): the item countedItem names changes in the
 // request, created (itemCount +1, haveCount +1 when it is had), deleted (the same down, for the
@@ -375,7 +428,8 @@ export const ROWS: Readonly<Record<string, Partial<Record<Method, Row>>>> = {
             const owner = x.signedIn && x.old?.deleted === false && x.old.ownerUid === x.uid;
             const soft = x.doc.deleted === true && x.doc.name === "" && x.doc.createdBy === null;
             const keys = ["deleted", "name", "createdBy"];
-            const softDelete = owner && soft && only(x.old, x.doc, keys);
+            const softDelete =
+                owner && soft && only(x.old, x.doc, keys) && countStaysWhole(x.old, x.doc);
             return (
                 softDelete || transfers(x, x.old, x.doc, hid) || countsInvite(x, x.old, x.doc, hid)
             );
@@ -472,7 +526,10 @@ export const ROWS: Readonly<Record<string, Partial<Record<Method, Row>>>> = {
     // The counter write (shape 3, M2-10): the counts, countedItem and updatedAt, by the people of
     // shape 1, counting its item's change (countsChange), never while the list is deleting. The flag
     // (shape 4, M2-11): deleting set true and updatedAt, by the people of shape 1. Delete list
-    // (M2-11): by the same people, only while it is deleting.
+    // (M2-11): by the same people, only while it is deleting. The order (shape 5, M2-270.2): sort HAND or KIND
+    // and updatedAt, by the people of shape 1, never while deleting, the first time with the order document.
+    // The start of its history (shape 6, M3-08): historyFrom now, once, and updatedAt, by the people of shape 1,
+    // never while it is deleting.
     "lists/{lid}": {
         get: (x) => x.signedIn && (x.old?.createdBy === x.uid || shares(x, x.old?.sharedWith)),
         list: (x) => x.signedIn && (x.where.createdBy === x.uid || shares(x, x.where.sharedWith)),
@@ -501,8 +558,16 @@ export const ROWS: Readonly<Record<string, Partial<Record<Method, Row>>>> = {
                 !deleting(x.old) &&
                 countsChange(x, lid);
             const shape4 = only(x.old, x.doc, ["deleting", "updatedAt"]) && x.doc.deleting === true;
+            const known = (!!x.old && "sort" in x.old) || x.after.has(order(lid));
+            const sort = x.doc.sort === "HAND" || x.doc.sort === "KIND";
+            const shape5 =
+                only(x.old, x.doc, ["sort", "updatedAt"]) && sort && known && !deleting(x.old);
+            const first = !!x.old && !("historyFrom" in x.old) && x.doc.historyFrom === NOW;
+            const shape6 =
+                only(x.old, x.doc, ["historyFrom", "updatedAt"]) && first && !deleting(x.old);
             const people = own || shares(x, x.old?.sharedWith);
-            return x.signedIn && now && (((rename || shape3 || shape4) && people) || shape2);
+            const shapes = rename || shape3 || shape4 || shape5 || shape6;
+            return x.signedIn && now && ((shapes && people) || shape2);
         },
         delete: (x) =>
             x.signedIn &&
@@ -534,6 +599,27 @@ export const ROWS: Readonly<Record<string, Partial<Record<Method, Row>>>> = {
             return follows(x, lid) && (flagged || counted);
         },
     },
+    // The order of a list (M2-270.2, K14): read by whoever follows the list, no query; the start; a move
+    // (M2-270.2.1) changes placed alone, never while the list is deleting; deleted only while it is, also
+    // when missing.
+    "lists/{lid}/order/hand": {
+        get: follows,
+        create: startsOrder,
+        update: (x, lid) =>
+            only(x.old, x.doc, ["placed"]) &&
+            validPlaces(x.doc.placed) &&
+            !deleting(x.before.get(`lists/${lid}`)) &&
+            follows(x, lid),
+        delete: (x, lid) => deleting(x.before.get(`lists/${lid}`)) && follows(x, lid),
+    },
+    // The logs of a list (M3-08): one's own always; the others' by whoever follows the list (seesLogs). A
+    // log is made (makesLog), and never changed or deleted until M3-09.
+    "lists/{lid}/history/{log}": {
+        get: (x, lid) =>
+            x.signedIn && !!x.old && (x.old.uid === x.uid || seesLogs(x, lid, x.old.since)),
+        list: (x, lid) => x.signedIn && (x.where.uid === x.uid || seesLogs(x, lid, x.from)),
+        create: makesLog,
+    },
     // Anyone, even signed out (START-01); no client writes.
     "config/app": { get: () => true },
 };
@@ -556,8 +642,9 @@ export function apply(world: World, writes: Write[]): World {
 export function explain(world: World, c: Caller, r: Request): { row: string; allowed: boolean }[] {
     const after = r.op === "commit" ? apply(world, r.writes) : world;
     const signedIn = c.auth === "verified";
-    const where = r.op === "list" ? (r.where ?? {}) : {};
-    const x = { uid: c.uid, authed: c.auth !== "anonymous", signedIn, before: world, after, where };
+    const { where = {}, from }: { where?: Doc; from?: Date } = r.op === "list" ? r : {};
+    const who = { uid: c.uid, authed: c.auth !== "anonymous", signedIn };
+    const x = { ...who, before: world, after, where, from };
     const asks =
         r.op === "commit" ? r.writes : [{ ...r, path: r.op === "list" ? `${r.path}/-` : r.path }];
     return asks.map((w) => {

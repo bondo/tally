@@ -136,11 +136,14 @@ class NewListOpenEmulatorTest {
             sent(id, listOf("Milk"), have = 0)
         }
 
-    @Test
-    fun anOpenNewListWhoseReadBackFailsIsAccessLost() =
-        openWhileRefused { _, shown, answer ->
+    @Test // M2-322: as one refused twice, its loss is told of
+    fun anOpenNewListWhoseReadBacksAllFailClosesAsNeverSaved() =
+        openWhileRefused { id, shown, answer ->
             answer.setException(NewListItemsEmulatorTest.OFFLINE)
-            with(screen) { shown.until("access lost") { it == OpenList.AccessLost } }
+            with(screen) { shown.until("never saved") { it == OpenList.NeverSaved } }
+            new.settled()
+            assertEquals(null, new.on.session.keptLists.kept.value[id])
+            assertEquals(listOf(id, id), new.told.map { it.listId }) // the list and Milk
         }
 
     @Test // R1-01 of #1502: the phone's copy has no list to delete then

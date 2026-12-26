@@ -117,6 +117,20 @@ test.each<["allowed" | "denied", number[]]>([
     }
 });
 
+// M3-08's variants (fuzz.ts), pinned for carol in L2; "log: read" from 384 on is of the list made again.
+// trace: M3-08
+test.each<[string, number[], number[]]>([
+    ["list: history", [0], [4, 8, 12, 16, 20]],
+    ["log: make", [0], [4, 8, 12, 16, 20, 24, 28, 32]],
+    ["log: read", [0, 48, 64, 80, 96, 432], [16, 32, 112, 384, 448, 480]],
+])("the model on the variants of %s", (template, allowed, denied) => {
+    const got = [...allowed, ...denied].filter((n) => {
+        const { world, caller, request } = build({ template, n, tweaks: [], background: [] });
+        return m.decide(world, caller, request) === "allowed";
+    });
+    expect(got).toEqual(allowed);
+});
+
 // R1-01: an Undo variant whose adder only addedBy's creator operand admits: the list's creator,
 // not the caller, with no member doc in its sharedWith household; the model allows it.
 test("the Undo template restores a list's creator who is no member, and the model allows it", () => {
@@ -205,6 +219,33 @@ test.each<[string, m.Doc]>([
     expect(m.decide(world, caller, rename(changed))).toBe("denied");
 });
 
+// The same for the anonymise and an item's years (#1602). The SDK sends only -0 as a double, so the
+// stored years are 0 here; undo-anonymise.test.ts resends real years to the rules as doubles.
+// trace: M2-308
+test.each(m.YEARS)("the model denies an anonymise plus %s resent as -0, a double", (key) => {
+    const [list, path] = ["lists/Kq3ZtW9xLm2RbV7nPc4D", `items/${h.itemId("i1")}`];
+    const stored: m.Doc = {
+        ...{ name: "Alien", have: false, createdBy: "alice", createdAt: m.T0 },
+        ...{ updatedAt: m.T0, updatedBy: "alice", releaseYear: 0, reReleaseYear: 0 },
+    };
+    const caller: m.Caller = { uid: "alice", auth: "verified" };
+    const anonymise = (data: m.Doc): m.Request => ({
+        op: "commit",
+        writes: [{ op: "update", path: `${list}/${path}`, data: { createdBy: null, ...data } }],
+    });
+    const decide = (item: m.Doc, data: m.Doc): string => {
+        const films: m.Doc = { kind: "COLLECTION", createdBy: "alice", sharedWith: null };
+        const world = new Map([
+            [list, films],
+            [`${list}/${path}`, item],
+        ]);
+        return m.decide(world, caller, anonymise(data));
+    };
+    expect(decide(stored, {})).toBe("allowed");
+    expect(decide(stored, { [key]: -0 })).toBe("denied");
+    expect(decide({ ...stored, [key]: -0 }, {})).toBe("allowed"); // a double stored before may stay
+});
+
 // #996: the model takes a counted create only under an id of the auto-id shape, as the rules do
 // (items.test.ts); the fuzz's id tweaks reach the bounds.
 // trace: M2-146
@@ -258,4 +299,38 @@ test.each(["itemCount", "haveCount"])("the model denies a counted create with %s
     expect(m.decide(world, caller, create({ itemCount: 1, haveCount: 0, [key]: m.NOW }))).toBe(
         "denied",
     );
+});
+
+// The household's invite count in the owner's two updates, as the rename's counts above: -0 on a stored 0
+// changes no key. invite-count-whole.test.ts resends a real count to the rules as a double.
+// trace: M2-325
+test.each<[string, m.Doc, m.Write[]]>([
+    [
+        "transfer",
+        { ownerUid: "bob" },
+        [
+            { op: "update", path: m.member("h1", "alice"), data: { role: "member" } },
+            { op: "update", path: m.member("h1", "bob"), data: { role: "owner" } },
+        ],
+    ],
+    ["soft delete", { deleted: true, name: "", createdBy: null }, []],
+])("the model denies a %s plus invitesInWindow resent as -0, a double", (_what, data, roles) => {
+    const home: m.Doc = {
+        ...{ name: "Home", createdBy: "alice", createdAt: m.T0, ownerUid: "alice", deleted: false },
+        ...{ inviteWindow: m.T0, invitesInWindow: 0, countedInvite: m.countedInvite("a code") },
+    };
+    const caller: m.Caller = { uid: "alice", auth: "verified" };
+    const decide = (stored: m.Doc, more: m.Doc): string => {
+        const world = new Map<string, m.Doc>([
+            [m.household("h1"), stored],
+            [m.member("h1", "alice"), { role: "owner", displayName: "Alice", joinedAt: m.T0 }],
+            [m.member("h1", "bob"), { role: "member", displayName: "Bob", joinedAt: m.T0 }],
+        ]);
+        const path = m.household("h1");
+        const writes: m.Write[] = [{ op: "update", path, data: { ...data, ...more } }, ...roles];
+        return m.decide(world, caller, { op: "commit", writes });
+    };
+    expect(decide(home, {})).toBe("allowed");
+    expect(decide(home, { invitesInWindow: -0 })).toBe("denied");
+    expect(decide({ ...home, invitesInWindow: -0 }, {})).toBe("allowed"); // one stored before may stay
 });

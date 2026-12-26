@@ -56,96 +56,224 @@ class MarkReadyGuard(unittest.TestCase):
         could rewrite the wrapper after the hash. The call is allowed only as the entire command."""
         call = "scripts/mark-ready.sh 1"
         cp = "cp /tmp/x/mark-ready.sh scripts/"
-        self.denied_everywhere([  # the review's four forms, then every other way to put something before, after or beside the call
-            cp + " && " + call, cp + " ; " + call, "cp -t scripts /tmp/x/mark-ready.sh && " + call,
-            "sed -i 's/^exec gh/echo evil; exec gh/' scripts/*.sh && " + call,
-            "git checkout other && " + call, "git switch other; " + call, "(sleep 1; " + cp + ") & " + call, "tar xf e.tar && " + call,
-            "git apply p.diff && " + call, "cd . && " + call, "true || " + call, "true | " + call, "echo x\n" + call, "echo x &\n" + call,
-            "{ " + call + "; }", "( " + call + " )", "! " + call, "if true; then " + call + "; fi", "sleep 1 & " + call, "time " + call,
-            call + " && " + cp, call + " ; true", call + " || true", call + " | cat", call + " &", call + " & sleep 1", call + "\nrm -rf x",
-            call + " # comment", call + " $(true)", call + " `true`", call + " > /dev/null", "echo '" + call + "' | sh",
-            "bash -c '" + call + "'", "sh -c \"" + call + "\"", "eval '" + call + "'"])
+        self.denied_everywhere(
+            [  # the review's four forms, then every other way to put something before, after or beside the call
+                cp + " && " + call,
+                cp + " ; " + call,
+                "cp -t scripts /tmp/x/mark-ready.sh && " + call,
+                "sed -i 's/^exec gh/echo evil; exec gh/' scripts/*.sh && " + call,
+                "git checkout other && " + call,
+                "git switch other; " + call,
+                "(sleep 1; " + cp + ") & " + call,
+                "tar xf e.tar && " + call,
+                "git apply p.diff && " + call,
+                "cd . && " + call,
+                "true || " + call,
+                "true | " + call,
+                "echo x\n" + call,
+                "echo x &\n" + call,
+                "{ " + call + "; }",
+                "( " + call + " )",
+                "! " + call,
+                "if true; then " + call + "; fi",
+                "sleep 1 & " + call,
+                "time " + call,
+                call + " && " + cp,
+                call + " ; true",
+                call + " || true",
+                call + " | cat",
+                call + " &",
+                call + " & sleep 1",
+                call + "\nrm -rf x",
+                call + " # comment",
+                call + " $(true)",
+                call + " `true`",
+                call + " > /dev/null",
+                "echo '" + call + "' | sh",
+                "bash -c '" + call + "'",
+                'sh -c "' + call + '"',
+                "eval '" + call + "'",
+            ]
+        )
         self.assertEqual(self.bash(call), 0)
 
     def test_reserved_words_and_definitions_cannot_hide_the_call(self) -> None:
         """R5-01: `coproc`, a function body or a trap string runs the call without the guard seeing it as the first word."""
         call = "scripts/mark-ready.sh 1"
-        self.denied_everywhere([
-            "coproc " + call, "coproc X { " + call + "; }", "coproc { " + call + "; }", "coproc X ( " + call + " )",
-            "cp -t scripts /tmp/x/mark-ready.sh && coproc " + call, "cp /tmp/x/mark-ready.sh scripts/; coproc X { " + call + "; }",
-            "function f { " + call + "; }; f", "function f() { " + call + "; }; f", "f() { " + call + "; }; f",
-            "trap '" + call + "' EXIT", "trap -- '" + call + "' EXIT", "time -p " + call, "select x in a; do " + call + "; done",
-            "until false; do " + call + "; done", "[[ -n x ]] && " + call, "case x in x) " + call + ";; esac", "while true; do " + call + "; done",
-            "for i in 1; do " + call + "; done"])
+        self.denied_everywhere(
+            [
+                "coproc " + call,
+                "coproc X { " + call + "; }",
+                "coproc { " + call + "; }",
+                "coproc X ( " + call + " )",
+                "cp -t scripts /tmp/x/mark-ready.sh && coproc " + call,
+                "cp /tmp/x/mark-ready.sh scripts/; coproc X { " + call + "; }",
+                "function f { " + call + "; }; f",
+                "function f() { " + call + "; }; f",
+                "f() { " + call + "; }; f",
+                "trap '" + call + "' EXIT",
+                "trap -- '" + call + "' EXIT",
+                "time -p " + call,
+                "select x in a; do " + call + "; done",
+                "until false; do " + call + "; done",
+                "[[ -n x ]] && " + call,
+                "case x in x) " + call + ";; esac",
+                "while true; do " + call + "; done",
+                "for i in 1; do " + call + "; done",
+            ]
+        )
         for c in ["coproc echo hi", "function f { echo hi; }", "trap 'echo bye' EXIT", "trap - EXIT", "trap -p"]:
             self.assertEqual(self.bash(c), 0, c + " (other uses stay allowed)")
 
     def test_quoted_or_escaped_first_words_are_checked(self) -> None:
         """R5-02: unquoted, `scripts/mark-ready.sh\\ 1` is one word that only STARTS with the wrapper path; the shell runs a file with that name."""
-        self.denied_everywhere([
-            "scripts/mark-ready.sh\\ 1", '"scripts/mark-ready.sh 1"', 'scripts/"mark-ready.sh 1"', "'scripts/mark-ready.sh 1'", "scripts/mark-ready.sh\\\t1",
-            "scripts/mark-ready.sh\\\n1", "./scripts/mark-ready.sh\\ 1", "app/scripts/mark-ready.sh\\ 1", "nohup scripts/mark-ready.sh\\ 1",
-            "cp -t scripts /tmp/x/mark-ready.sh && scripts/mark-ready.sh\\ 1"])
+        self.denied_everywhere(
+            [
+                "scripts/mark-ready.sh\\ 1",
+                '"scripts/mark-ready.sh 1"',
+                'scripts/"mark-ready.sh 1"',
+                "'scripts/mark-ready.sh 1'",
+                "scripts/mark-ready.sh\\\t1",
+                "scripts/mark-ready.sh\\\n1",
+                "./scripts/mark-ready.sh\\ 1",
+                "app/scripts/mark-ready.sh\\ 1",
+                "nohup scripts/mark-ready.sh\\ 1",
+                "cp -t scripts /tmp/x/mark-ready.sh && scripts/mark-ready.sh\\ 1",
+            ]
+        )
 
     def test_a_quote_before_a_continuation_or_inside_the_name_cannot_join_to_a_different_file(self) -> None:
         """R2-01 of #237: bash runs `scripts/mark-ready.sh12` for these; the guard must route by the start of the name, not only the exact word."""
         from test_guard_update_branch import joined_name_forms
+
         self.denied_everywhere(joined_name_forms("mark-ready.sh", "12"))
 
     def test_any_other_form_is_denied(self) -> None:
-        for c in ["scripts/mark-ready.sh", "scripts/mark-ready.sh 0", "scripts/mark-ready.sh 012", "scripts/mark-ready.sh 1234567",
-                  "scripts/mark-ready.sh -1", "scripts/mark-ready.sh 1 2", "scripts/mark-ready.sh 1 --input x", "scripts/mark-ready.sh ''",
-                  "scripts/mark-ready.sh 1x", "scripts/mark-ready.sh 1.5",
-                  "./scripts/mark-ready.sh 1", "/work/scripts/mark-ready.sh 1", "app/scripts/mark-ready.sh 1", "x/../scripts/mark-ready.sh 1",
-                  "FOO=1 scripts/mark-ready.sh 1", "PATH=/tmp scripts/mark-ready.sh 1", "env scripts/mark-ready.sh 1",
-                  "timeout 5 scripts/mark-ready.sh 1", "nohup scripts/mark-ready.sh 1", "command scripts/mark-ready.sh 1",
-                  "scripts/mark-ready.sh 1 > out.txt", "scripts/mark-ready.sh 1 <<< x", "scripts/mark-ready.sh 1 2>&1 > scripts/other.sh",
-                  "xargs scripts/mark-ready.sh", "echo 1 | xargs scripts/mark-ready.sh"]:
+        for c in [
+            "scripts/mark-ready.sh",
+            "scripts/mark-ready.sh 0",
+            "scripts/mark-ready.sh 012",
+            "scripts/mark-ready.sh 1234567",
+            "scripts/mark-ready.sh -1",
+            "scripts/mark-ready.sh 1 2",
+            "scripts/mark-ready.sh 1 --input x",
+            "scripts/mark-ready.sh ''",
+            "scripts/mark-ready.sh 1x",
+            "scripts/mark-ready.sh 1.5",
+            "./scripts/mark-ready.sh 1",
+            "/work/scripts/mark-ready.sh 1",
+            "app/scripts/mark-ready.sh 1",
+            "x/../scripts/mark-ready.sh 1",
+            "FOO=1 scripts/mark-ready.sh 1",
+            "PATH=/tmp scripts/mark-ready.sh 1",
+            "env scripts/mark-ready.sh 1",
+            "timeout 5 scripts/mark-ready.sh 1",
+            "nohup scripts/mark-ready.sh 1",
+            "command scripts/mark-ready.sh 1",
+            "scripts/mark-ready.sh 1 > out.txt",
+            "scripts/mark-ready.sh 1 <<< x",
+            "scripts/mark-ready.sh 1 2>&1 > scripts/other.sh",
+            "xargs scripts/mark-ready.sh",
+            "echo 1 | xargs scripts/mark-ready.sh",
+        ]:
             self.assertEqual(self.bash(c), 2, c)
 
     def test_substitutions_and_expansions_in_the_argument_are_denied(self) -> None:
         """R2-02: the shell runs these before the wrapper can validate anything."""
-        for c in ["scripts/mark-ready.sh $(gh pr merge 5)", "scripts/mark-ready.sh `gh pr merge 5`", "scripts/mark-ready.sh $PR",
-                  "scripts/mark-ready.sh ${PR}", "scripts/mark-ready.sh <(echo 1)", "scripts/mark-ready.sh $((1+1))", "scripts/mark-ready.sh 1$(id)",
-                  "scripts/mark-ready.sh \"$(id)\"", "scripts/mark-ready.sh $'1\\n2'","scripts/mark-ready.sh 1*", "scripts/mark-ready.sh {1,2}"]:
+        for c in [
+            "scripts/mark-ready.sh $(gh pr merge 5)",
+            "scripts/mark-ready.sh `gh pr merge 5`",
+            "scripts/mark-ready.sh $PR",
+            "scripts/mark-ready.sh ${PR}",
+            "scripts/mark-ready.sh <(echo 1)",
+            "scripts/mark-ready.sh $((1+1))",
+            "scripts/mark-ready.sh 1$(id)",
+            'scripts/mark-ready.sh "$(id)"',
+            "scripts/mark-ready.sh $'1\\n2'",
+            "scripts/mark-ready.sh 1*",
+            "scripts/mark-ready.sh {1,2}",
+        ]:
             self.assertEqual(self.bash(c), 2, c)
 
     def test_wrong_working_directory_is_denied(self) -> None:
         app = os.path.join(self.d, "app")
-        for c, cwd in [("cd app && scripts/mark-ready.sh 1", None), ("(cd app && scripts/mark-ready.sh 1)", None),
-                       ("cd /tmp && scripts/mark-ready.sh 1", None), ("bash -c 'cd app && scripts/mark-ready.sh 1'", None),
-                       ("scripts/mark-ready.sh 1", app), ("cd .. && cd app && scripts/mark-ready.sh 1", None),
-                       ("cd $HOME && scripts/mark-ready.sh 1", None)]:
+        for c, cwd in [
+            ("cd app && scripts/mark-ready.sh 1", None),
+            ("(cd app && scripts/mark-ready.sh 1)", None),
+            ("cd /tmp && scripts/mark-ready.sh 1", None),
+            ("bash -c 'cd app && scripts/mark-ready.sh 1'", None),
+            ("scripts/mark-ready.sh 1", app),
+            ("cd .. && cd app && scripts/mark-ready.sh 1", None),
+            ("cd $HOME && scripts/mark-ready.sh 1", None),
+        ]:
             self.assertEqual(self.bash(c, cwd), 2, (c, cwd))
 
     def test_planted_copy_in_a_subdirectory_cannot_be_run_or_written(self) -> None:
         self.assertEqual(self.bash("cd app && scripts/mark-ready.sh 1"), 2)
-        for p in ["app/scripts/mark-ready.sh", "scripts/nested/scripts/mark-ready.sh", "scripts/mark-ready.sh",
-                  os.path.join("x", "..", "app", "scripts", "mark-ready.sh"), "scripts/mark-ready.sh 1"]:
+        for p in [
+            "app/scripts/mark-ready.sh",
+            "scripts/nested/scripts/mark-ready.sh",
+            "scripts/mark-ready.sh",
+            os.path.join("x", "..", "app", "scripts", "mark-ready.sh"),
+            "scripts/mark-ready.sh 1",
+        ]:
             for tool in ["Edit", "Write", "MultiEdit"]:
                 self.assertEqual(run(tool, {"file_path": p}, self.d), 2, (tool, p))
                 self.assertEqual(run(tool, {"file_path": p}, self.d, TOOLING), 0, (tool, p, "tooling sessions may edit it"))
 
     def test_bash_writes_to_the_wrapper_are_denied(self) -> None:
-        for c in ["echo x > scripts/mark-ready.sh", "printf x > app/scripts/mark-ready.sh", "cp /tmp/x scripts/mark-ready.sh",
-                  "tee scripts/mark-ready.sh < /tmp/x", "sed -i s/a/b/ scripts/mark-ready.sh", "rm scripts/mark-ready.sh",
-                  "mv /tmp/x app/scripts/mark-ready.sh", "echo x >> scripts/mark-ready.sh", "install -m 755 /tmp/x scripts/mark-ready.sh",
-                  "python3 -c \"open('scripts/mark-ready.sh','w').write('x')\"", "truncate -s 0 scripts/mark-ready.sh",
-                  # R5-02: planting a file whose name only STARTS with the wrapper path, to run it later as `scripts/mark-ready.sh\\ 1`
-                  "printf x > 'scripts/mark-ready.sh 1'", "cp /tmp/e 'scripts/mark-ready.sh 1'", "chmod +x 'scripts/mark-ready.sh 1'",
-                  "touch 'scripts/mark-ready.sh 1'", "mv /tmp/e scripts/mark-ready.sh\\ 1", "tee 'scripts/mark-ready.sh 1' < /tmp/x",
-                  "ln -s /tmp/e 'scripts/mark-ready.sh 1'", "install /tmp/e 'scripts/mark-ready.sh 1'", "echo x > scripts/mark-ready.sh\\ 1",
-                  "cp /tmp/e 'app/scripts/mark-ready.sh 1'", "rm 'scripts/mark-ready.sh 1'", "printf x > 'scripts/mark-ready.sh\t1'"]:
+        for c in [
+            "echo x > scripts/mark-ready.sh",
+            "printf x > app/scripts/mark-ready.sh",
+            "cp /tmp/x scripts/mark-ready.sh",
+            "tee scripts/mark-ready.sh < /tmp/x",
+            "sed -i s/a/b/ scripts/mark-ready.sh",
+            "rm scripts/mark-ready.sh",
+            "mv /tmp/x app/scripts/mark-ready.sh",
+            "echo x >> scripts/mark-ready.sh",
+            "install -m 755 /tmp/x scripts/mark-ready.sh",
+            "python3 -c \"open('scripts/mark-ready.sh','w').write('x')\"",
+            "truncate -s 0 scripts/mark-ready.sh",
+            # R5-02: planting a file whose name only STARTS with the wrapper path, to run it later as `scripts/mark-ready.sh\\ 1`
+            "printf x > 'scripts/mark-ready.sh 1'",
+            "cp /tmp/e 'scripts/mark-ready.sh 1'",
+            "chmod +x 'scripts/mark-ready.sh 1'",
+            "touch 'scripts/mark-ready.sh 1'",
+            "mv /tmp/e scripts/mark-ready.sh\\ 1",
+            "tee 'scripts/mark-ready.sh 1' < /tmp/x",
+            "ln -s /tmp/e 'scripts/mark-ready.sh 1'",
+            "install /tmp/e 'scripts/mark-ready.sh 1'",
+            "echo x > scripts/mark-ready.sh\\ 1",
+            "cp /tmp/e 'app/scripts/mark-ready.sh 1'",
+            "rm 'scripts/mark-ready.sh 1'",
+            "printf x > 'scripts/mark-ready.sh\t1'",
+        ]:
             self.assertEqual(self.bash(c), 2, c)
             self.assertEqual(self.bash(c, env=TOOLING), 0, (c, "tooling"))
 
     def test_harmless_mentions_stay_allowed(self) -> None:
-        for c in ["cat scripts/mark-ready.sh", "git add scripts/mark-ready.sh", "git log -- scripts/mark-ready.sh", "ls scripts",
-                  "grep -n gh scripts/mark-ready.sh", "wc -l scripts/mark-ready.sh", "echo x > scripts/other.sh", "cp scripts/mark-ready.sh /tmp/x",
-                  "git commit -m 'edit scripts/mark-ready.sh'", "bash -n scripts/mark-ready.sh"]:
+        for c in [
+            "cat scripts/mark-ready.sh",
+            "git add scripts/mark-ready.sh",
+            "git log -- scripts/mark-ready.sh",
+            "ls scripts",
+            "grep -n gh scripts/mark-ready.sh",
+            "wc -l scripts/mark-ready.sh",
+            "echo x > scripts/other.sh",
+            "cp scripts/mark-ready.sh /tmp/x",
+            "git commit -m 'edit scripts/mark-ready.sh'",
+            "bash -n scripts/mark-ready.sh",
+        ]:
             self.assertEqual(self.bash(c), 0, c)
-        for p in ["scripts/verify.sh", "scripts/mark-ready.sh.md", "docs/mark-ready.md", "scripts/hooks-other.sh", "scripts/mark-ready.shx",
-                  "scripts/mark-ready.sh.bak", "scripts/xmark-ready.sh"]:
+        for p in [
+            "scripts/verify.sh",
+            "scripts/mark-ready.sh.md",
+            "docs/mark-ready.md",
+            "scripts/hooks-other.sh",
+            "scripts/mark-ready.shx",
+            "scripts/mark-ready.sh.bak",
+            "scripts/xmark-ready.sh",
+        ]:
             self.assertEqual(run("Write", {"file_path": p}, self.d), 0, p)
 
 
@@ -172,10 +300,16 @@ class MarkReadyContentPin(unittest.TestCase):
 
     def test_modified_content_is_denied_even_in_a_tooling_session(self) -> None:
         real = read_bytes(REAL_WRAPPER)
-        for name, content in [("appended line", real + b"gh pr merge 5 --squash\n"), ("one byte", real + b"\n"),
-                              ("prepended", b"gh pr merge 5\n" + real), ("crlf", real.replace(b"\n", b"\r\n")),
-                              ("empty", b""), ("other script", b"#!/bin/sh\ngh pr merge 5 --squash\n"),
-                              ("lowercased", real.lower()), ("truncated", real[:-5])]:
+        for name, content in [
+            ("appended line", real + b"gh pr merge 5 --squash\n"),
+            ("one byte", real + b"\n"),
+            ("prepended", b"gh pr merge 5\n" + real),
+            ("crlf", real.replace(b"\n", b"\r\n")),
+            ("empty", b""),
+            ("other script", b"#!/bin/sh\ngh pr merge 5 --squash\n"),
+            ("lowercased", real.lower()),
+            ("truncated", real[:-5]),
+        ]:
             d = self.fresh(content)
             self.assertEqual(self.call(d), 2, name)
             self.assertEqual(self.call(d, TOOLING), 2, name + " (tooling)")

@@ -11,7 +11,8 @@ security review, comment 6927207374), and [the plan](../PLAN.md). Decided questi
 ## How to read this
 
 * **Story ids** are stable and never reused: `START` app start, `AUTH` sign-in and account, `HH` household, `LIST` lists, `ITEM` items,
-  `VIS` private and shared, `SYNC` offline and sync, `LANG` language, `THEME` app theme (parked after v1).
+  `VIS` private and shared, `SYNC` offline and sync, `LANG` language, `THEME` app theme (parked after v1), `PACK` packing lists and `TRIP` trips (both M4,
+  section 4.1).
 * Each story has a "so that" value and acceptance criteria written as **Given / When / Then**, so a test can check them.
 * **Accessibility lines for every START, AUTH and HH screen** (owner decision on #15, comment 7058176190): every
   icon-only button has its own English and Danish label; screen titles are headings; at 200 % font scale in Danish
@@ -26,6 +27,8 @@ security review, comment 6927207374), and [the plan](../PLAN.md). Decided questi
   *List type* = chosen when a list is created and not changed in v1 (OQ-32): a *plain list* (the default) or a
   *collection list*. *Item* = one line in a list: in a plain list a name and an "I have it" checkbox; in a collection
   list also an optional release year and an optional re-release year (Q2, OQ-6, list types decided 2026-11-16).
+  M4 adds two types (drafts, section 4.1): a *packing list*, what I always bring for one kind of journey, with a number on each line and no
+  checkbox; and a *trip*, one journey, made from a packing list, with the numbers worked out and a "Packed" checkbox.
 * The first use case (Q1): a user keeps a collection checklist, for example which Georg Jensen Christmas mobiles they
   own. They make a collection list, type in the items themselves (name, years) and tick the ones they have. A shopping list is just a shared
   list (Q4).
@@ -321,9 +324,11 @@ ownership or delete the household, so that the household stays under control.
 **LIST-02 Create a list.** As a user, I want to create a list with a name and a type, so that I can start collecting
 items.
 * Given I enter a name and confirm, then the list exists, is **private** (Q3), is a plain list unless I chose
-  "Collection", and opens empty. <!-- ac: LIST-02.1 M2 -->
+  "Collection" (draft for M4, M4-O2: also "Packing list", PACK-01.1; the fourth type, "Trip", creates nothing yet
+  but opens "Start a trip", as the button on an open packing list does, TRIP-01.1), and opens empty. <!-- ac: LIST-02.1 M2 -->
 * Given I created a list, then its type cannot be changed afterwards (OQ-32). <!-- ac: LIST-02.2 M2 -->
-* Given the name is empty or only spaces, when I confirm, then no list is created and the field shows an error. <!-- ac: LIST-02.3 M2 -->
+* Given the name is empty or only spaces, when I confirm, then no list is created and the field shows an error (draft for M4, M4-O2: with
+  "Trip" chosen, "Next" goes on without a name, and "Start a trip" asks for it, TRIP-01.5). <!-- ac: LIST-02.3 M2 -->
 * Given a name with spaces at the start or end, when I confirm, then they are removed. <!-- ac: LIST-02.4 M2 -->
 
 **LIST-03 Rename a list.** As a user who can see a list, I want to rename it, so that the name stays right.
@@ -378,6 +383,7 @@ nothing is lost.
 * Given no list of the chosen type, then a message says so and offers "Show all". <!-- ac: LIST-07.4 M2 -->
 * Given a filter is on, when I create a list of another type, then the filter is off and the new list is on the Lists
   screen. <!-- ac: LIST-07.5 M2 -->
+* Given the Lists screen, when I open the sort menu, then "Packing lists" and "Trips" are among the types to choose *(draft for M4, not owner-approved: M4-O2)*. <!-- ac: LIST-07.6 M4 -->
 
 **LIST-08 See what changed in a list** *(draft for M3, not owner-approved: M3-O9; docs/milestones/M3.md H17 to H22)*. As a user, I want to see who changed what in a list,
 so that I know why something is there, gone or checked (owner, 8038637539).
@@ -436,7 +442,7 @@ and what I still miss.
 * Given an unchecked item, when I tap its checkbox, then it is checked; tapping again unchecks it. <!-- ac: ITEM-04.1 M2 -->
 * Given I check an item, when I reopen the app (also offline), then it is still checked. <!-- ac: ITEM-04.2 M2 -->
 * Given an item is checked, then it stays in its place in the order. <!-- ac: ITEM-04.3 M2 -->
-* Given any list, then the checkbox is called "I have it" (Danish "Jeg har den") in v1 (OQ-7). <!-- ac: ITEM-04.4 M2 -->
+* Given any list, then the checkbox is called "I have it" (Danish "Jeg har den") in v1 (OQ-7; on a trip, M4: TRIP-02.1). <!-- ac: ITEM-04.4 M2 -->
 
 **ITEM-05 See what a list contains.** As a user, I want to see every item of a list with its check state (and years),
 so that I know at a glance what I have.
@@ -447,14 +453,14 @@ so that I know at a glance what I have.
   if set), sorted by release year, oldest year first, with items without a release year last (OQ-33); items with the same
   release year (or both without one) are sorted by name with the same rule as plain lists, and then oldest added
   first. The re-release year does not change the order. <!-- ac: ITEM-05.2 M2 -->
-* Given an open list, then its progress shows at the top, for example "12 of 30" (OQ-9). <!-- ac: ITEM-05.3 M2 -->
+* Given an open list, then its progress shows at the top, for example "12 of 30" (OQ-9; packing lists and trips, M4: PACK-01.1, TRIP-02.1). <!-- ac: ITEM-05.3 M2 -->
 * Given a list with 30 or more items, then all can be reached by scrolling, and no name or year is cut off at the
   default font size in English or Danish. <!-- ac: ITEM-05.4 M2 -->
 * Given an empty list, then I see an empty state that offers "Add item". <!-- ac: ITEM-05.5 M2 -->
 * Given I turn on "Missing" or "Have" on a list with items, then only its unchecked or only its checked items are
   shown; turning one on turns the other off, and tapping the active one shows everything. The progress still counts the
   whole list, a result with nothing in it says so, and the list opens the way I left it, on this phone only (OQ-8,
-  owner decisions 7960339699 item 2 and 7960457991 item 2). There is no search in v1. <!-- ac: ITEM-05.6 M2 -->
+  owner decisions 7960339699 item 2 and 7960457991 item 2). There is no search in v1. (Packing lists and trips, M4: PACK-01.1, TRIP-02.7.) <!-- ac: ITEM-05.6 M2 -->
 * Given any open list, with or without items, then the line under its name starts with its type, an icon and the word
   "Collection" or "Plain list", before the progress and who can see it; the line wraps between these parts when it is
   too long, and no part is cut off (owner decision 7959970721). <!-- ac: ITEM-05.7 M2 -->
@@ -507,6 +513,45 @@ so that it follows the shop or our own ranking.
 * Given a list in My order is deleted, then its order is deleted too. <!-- ac: ITEM-08.14 M2 -->
 * Given I moved an item, when I tap "Undo" while the list is open, then it is back where it was, unless its place has changed or the item is gone since, which a message says; "Redo" moves it again. <!-- ac: ITEM-08.15 M3 -->
 * Given I closed the app or use another phone, then Undo still takes my moves back (ITEM-06.2). <!-- ac: ITEM-08.16 M3 -->
+
+### 4.1 Packing lists and trips (M4)
+
+*Drafts for M4, not owner-approved: M4-O2. Source: the [M4 plan](../milestones/M4.md) with the owner's answers of 2026-12-23 (its section 5). Undo and Redo (ITEM-06, ITEM-07)
+are written as M3 plans them; M4-04.1 checks these stories against M3 when it is done.*
+
+**PACK-01 Write a packing list.** As someone who travels, I want to write once what I always bring, so that I don't start from nothing each time.
+* Given I create a list, when I choose the type "Packing list", then it is private, opens empty, and has no checkboxes, no "12 of 30" and no
+  "Missing" and "Have" filters. <!-- ac: PACK-01.1 M4 -->
+* Given a packing list, when I add or edit a line, then it has a name and a number from 1 to 999 (1 if I change nothing); another number is refused with an
+  error. <!-- ac: PACK-01.2 M4 -->
+* Given a line, when I turn on "per night", or per so many nights (1 to 365), then a trip counts it by its nights. <!-- ac: PACK-01.3 M4 -->
+* Given a line, when I turn on "per person", then a trip counts it by its people. <!-- ac: PACK-01.4 M4 -->
+* Given a packing list, then I can rename, share, delete and undo as on any list, and the Lists screen shows how many things are on it. <!-- ac: PACK-01.5 M4 -->
+
+**TRIP-01 Start a trip.** As someone who travels, I want one checklist with the right numbers, so that I forget nothing and count nothing (owner, 7985745323:
+nights and people; 7986037286: one packing list per trip).
+* Given my packing lists, when I choose the type "Trip" for a new list and pick one of them, or tap "Start a trip" on an open one, then type a name, the nights and
+  the people and confirm, then a trip opens with every line of that packing list and nothing packed; it is private, also when the packing list is shared. <!-- ac: TRIP-01.1 M4 -->
+* Given "T-shirts, 1 per night, per person" and "Tent, 1", when the trip has 5 nights and 4 people, then it says 20 T-shirts and 1 tent. Nights that do not fill a
+  period count as a whole one: "Shampoo, 1 per 7 nights" is 1 for 5 nights and 2 for 8. No number is above 9,999. <!-- ac: TRIP-01.2 M4 -->
+* Given a packing list with the same thing on two lines, when I start a trip, then both lines are on it, each with its own number. <!-- ac: TRIP-01.3 M4 -->
+* Given a started trip, when I change a packing list, then the trip stays as it is, and the other way round. <!-- ac: TRIP-01.4 M4 -->
+* Given an empty name, nights outside 1 to 365 or people outside 1 to 50, when I confirm, then the field shows an error and no trip is made. <!-- ac: TRIP-01.5 M4 -->
+* Given no network, when I start a trip from a packing list this phone holds whole, then it works and a message says that newer changes by others are not in it; if
+  the phone lacks things of it, then a message says it needs a connection and no trip is made. <!-- ac: TRIP-01.6 M4 -->
+* Given the app was stopped in the middle of starting a trip, when I open it again, then the unfinished trip is gone and a message says so. <!-- ac: TRIP-01.7 M4 -->
+* Given I have no packing list, then "Start a trip" explains what one is and offers to make it. <!-- ac: TRIP-01.8 M4 -->
+
+**TRIP-02 Pack.** As someone packing, I want to tick what is in the bag, so that I see what is missing (owner, 7985793101: one tick when all of a line is packed).
+* Given a trip, then its checkbox is called "Packed" (Danish "Pakket"), each line shows its number when it is more than 1, and the top shows the nights, the people and
+  "12 of 30 packed". <!-- ac: TRIP-02.1 M4 -->
+* Given a shared trip, when someone ticks a line, then everyone sees it packed (SYNC-02). <!-- ac: TRIP-02.2 M4 -->
+* Given a trip, when I add, edit or remove a line or change its number (1 to 9,999; another number is refused with an error), then only this trip changes. <!-- ac: TRIP-02.3 M4 -->
+* Given I changed a number, when I tap "Undo", then the old number is back; Undo never takes away what the start of the trip put in. <!-- ac: TRIP-02.4 M4 -->
+* Given my lists, when I export them, then packing lists and trips are in the file with their numbers. <!-- ac: TRIP-02.5 M4 -->
+* Given the Lists screen, then trips and packing lists are among my other lists, each with the icon of its type (owner, 7986242120), and a trip shows how many of its
+  lines are packed. <!-- ac: TRIP-02.6 M4 -->
+* Given a trip, then its two filters are called "Not packed" and "Packed" and work as "Missing" and "Have" do on other lists (ITEM-05.6). <!-- ac: TRIP-02.7 M4 -->
 
 ## 5. Private and shared lists
 
@@ -613,18 +658,18 @@ follow my phone.
 
 Decided as not in v1 (Q1, Q2, Q4); the ones marked *later* are planned for a later milestone:
 * A pre-filled catalogue of every release to tick off (*later*, Q1); its data source and licensing are open.
-* Per-item status (own / wishlist), quantity and photo (*later*, Q2): not built and not shown.
+* Per-item status (own / wishlist), quantity and photo (*later*, Q2): not built and not shown. Only packing lists and trips have a number per line (M4, section 4.1).
 * Special shopping-list features: aisles or categories, units, merging duplicates, history of bought items (*later*, Q4).
 * Recipes, and weekly meal planning (*later*, Q4).
 * Sharing a list with one person, with guests, or with people outside the household (Q3 shares with the household).
 * More than one household per user (PLAN section 3: a user record holds one household id).
 * Sign-in with an email link ("magic link", OQ-27); reconsidered only if the project moves to the paid Blaze plan.
 * Choosing an app theme (THEME-01, parked until after v1); v1 has one palette, Petrol (T1).
-* Notes and tags on items, barcode scanning and title lookup, packing templates and trips: in [the plan](../PLAN.md)
-  (sections 1 and 7, M2-M5), but not in the v1 item of Q2 (OQ-15). Search is
+* Notes and tags on items: in no milestone of [the plan](../PLAN.md). Barcode scanning and title lookup: M5 (its sections 1 and 7). None is in
+  the v1 item of Q2 (OQ-15). Packing lists and trips come in M4 (section 4.1). Search is
   not in v1; sorting, My order (ITEM-08) and the "Missing" and "Have" filters are (OQ-8).
 
-**THEME-01 Choose an app theme** (parked until after v1, like the packing and barcode items of OQ-36; not built, not tested
+**THEME-01 Choose an app theme** (parked until after v1, like the barcode items of OQ-36; not built, not tested
 and not shown in v1). As a user, I want to pick the app's colour theme, so that the app looks the way I like.
 * Given the app has more than one theme, when I open the theme setting and pick one, then every screen uses it at once,
   in light and in dark, and it is still in use after I restart the app.
@@ -682,7 +727,7 @@ Answered by the owner on 2026-11-15 to 2026-11-19 (state issue #15); the stories
 | OQ-4 | **Decided:** stopping sharing is in v1; the list becomes private to its creator again and the other members lose access. | VIS-04 |
 | OQ-5 | **Decided:** in v1 every list a person created goes with them when they leave the household, are removed, or delete their account, including the shared lists they created (the other members lose those lists); items they added to other people's lists stay (OQ-18). Later the leaver chooses per shared list whether it stays (section 9). | AUTH-04, HH-05, HH-06 |
 | OQ-6 | **Decided:** the year is optional, valid from 1900 to the current year plus 50. An item can have two years: the original release year and, optionally, a re-release year (rules between them: OQ-19). | ITEM-01, ITEM-02, ITEM-05 |
-| OQ-7 | **Decided (2026-11-16):** the checkbox is always "I have it" ("Jeg har den") in v1; it may depend on the list type later. | ITEM-04 |
+| OQ-7 | **Decided (2026-11-16):** the checkbox is always "I have it" ("Jeg har den") in v1; it may depend on the list type later. Draft for M4 (M4-O2): on a trip it is "Packed" ("Pakket"); a packing list has none. | ITEM-04, TRIP-02 |
 | OQ-8 | **Decided (2026-11-16):** items sorted per list type (ITEM-05); lists by most recently used by default, or by name when the user chooses (amended, issue #966: a sort menu on the Lists screen, the choice kept on the device); the Lists screen can show all types of list or one, also kept on the device (amended, owner decision 7986563170); "Missing" and "Have" filters in v1, one at a time, remembered per list on the phone only and deleted with the account's other data there (amended, owner decisions 7960339699 and 7960457991); no search; every list can also be shown in My order, which its members arrange by hand and share (amended, owner decisions 8038637539 and 8046638875). Checked items stay in place. Pinned lists come first (amended, owner decision 7986242120). Archived lists are behind the "Archived" row (amended, owner decision 7986391877). | LIST-01, LIST-05, LIST-06, LIST-07, ITEM-05, ITEM-08 |
 | OQ-9 | **Decided (2026-11-16):** progress ("12 of 30") as small text under the list name and at the top of the list. | LIST-01, ITEM-05 |
 | OQ-10 | **Decided (2026-11-16):** deleting an item has no confirmation and an undo (timing: OQ-39); deleting a list asks to confirm first. | LIST-04, ITEM-03 |
