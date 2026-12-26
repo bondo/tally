@@ -91,7 +91,9 @@ class UsersDocNameTest {
     @Test
     fun `an answer that is an error of Firebase ends the ask`() =
         runTest {
-            askWithinLimit { throw object : FirebaseException("gone or offline") {} }
+            // The constructor with a message calls android.text.TextUtils, which a JVM test does not have.
+            @Suppress("DEPRECATION") // justified: the only constructor a JVM test can call
+            askWithinLimit { throw object : FirebaseException() {} }
             currentTime shouldBe 0
         }
 
