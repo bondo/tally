@@ -16,5 +16,5 @@ The view model of the log of changes (docs/tasks.toml M3-24.5; flow.md 5.2). Tex
 - none
 
 ## Facts that save time
-- A Gradle KSP "Number of loaded files in snapshots differs" error: delete `app/build/kspCaches`, run again.
+- A Gradle KSP "Number of loaded files in snapshots differs" error: delete the kspCaches folder in the app build output, then run again.
 - `scripts/verify.sh --fast` takes about 800 s: run it in the background.
