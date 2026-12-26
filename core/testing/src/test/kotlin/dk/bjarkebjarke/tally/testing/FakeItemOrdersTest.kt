@@ -14,12 +14,7 @@ class FakeItemOrdersTest {
     private fun shown(listId: String) = runBlocking { orders.open(listId).first() }
 
     @Test
-    fun aListIsInTodaysOrderTillItIsSeeded() {
-        shown("films") shouldBe OpenOrder.Today
-    }
-
-    @Test
-    fun aSeededOrderIsShownForThatListAlone() {
+    fun aSeededOrderIsShownForThatListAloneAndTheOthersAreInTodaysOrder() {
         orders.seed("films", OpenOrder.NoDocument)
 
         shown("films") shouldBe OpenOrder.NoDocument

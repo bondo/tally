@@ -72,7 +72,7 @@ class ItemOrdersEmulatorTest {
             phone2.signIn("Ann")
             listId = (lists.create(ListKind.COLLECTION, "Films") as ListCreation.Created).id
             ids = listOf("a", "b", "c").map { (items.add(listId, ItemFields(it)) as ItemAdd.Added).id }
-            sent()
+            db.waitForPendingWrites().await()
             block()
             coroutineContext.cancelChildren()
         }
@@ -93,8 +93,6 @@ class ItemOrdersEmulatorTest {
             read is OpenOrder.ByHand && read.order.sort(open.items).map { it.name } == names.toList()
         }
     }
-
-    private suspend fun sent() = db.waitForPendingWrites().await()
 
     private suspend fun start() {
         val started = FieldValue.serverTimestamp()
@@ -199,7 +197,7 @@ class ItemOrdersEmulatorTest {
             openList()
             openOrder()
             untilSorted("c", "b", "a")
-            sent()
+            db.waitForPendingWrites().await()
             db.disableNetwork().await()
 
             ownHand.update("placed.${ids.first()}", "1") // not awaited: offline, it stays unsent
