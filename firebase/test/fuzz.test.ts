@@ -205,6 +205,33 @@ test.each<[string, m.Doc]>([
     expect(m.decide(world, caller, rename(changed))).toBe("denied");
 });
 
+// The same for the anonymise and an item's years (#1602). The SDK sends only -0 as a double, so the
+// stored years are 0 here; undo-anonymise.test.ts resends real years to the rules as doubles.
+// trace: M2-308
+test.each(m.YEARS)("the model denies an anonymise plus %s resent as -0, a double", (key) => {
+    const [list, path] = ["lists/Kq3ZtW9xLm2RbV7nPc4D", `items/${h.itemId("i1")}`];
+    const stored: m.Doc = {
+        ...{ name: "Alien", have: false, createdBy: "alice", createdAt: m.T0 },
+        ...{ updatedAt: m.T0, updatedBy: "alice", releaseYear: 0, reReleaseYear: 0 },
+    };
+    const caller: m.Caller = { uid: "alice", auth: "verified" };
+    const anonymise = (data: m.Doc): m.Request => ({
+        op: "commit",
+        writes: [{ op: "update", path: `${list}/${path}`, data: { createdBy: null, ...data } }],
+    });
+    const decide = (item: m.Doc, data: m.Doc): string => {
+        const films: m.Doc = { kind: "COLLECTION", createdBy: "alice", sharedWith: null };
+        const world = new Map([
+            [list, films],
+            [`${list}/${path}`, item],
+        ]);
+        return m.decide(world, caller, anonymise(data));
+    };
+    expect(decide(stored, {})).toBe("allowed");
+    expect(decide(stored, { [key]: -0 })).toBe("denied");
+    expect(decide({ ...stored, [key]: -0 }, {})).toBe("allowed"); // a double stored before may stay
+});
+
 // #996: the model takes a counted create only under an id of the auto-id shape, as the rules do
 // (items.test.ts); the fuzz's id tweaks reach the bounds.
 // trace: M2-146
