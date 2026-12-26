@@ -1,8 +1,8 @@
 {
-  "blockers": 55,
+  "blockers": 50,
   "current_milestone": "M2",
   "followups": 9,
-  "generated_at": "2026-12-26T20:07:13Z",
+  "generated_at": "2026-12-26T20:15:06Z",
   "milestones": [
     {
       "done": 28,
@@ -23,13 +23,13 @@
       "total": 355
     },
     {
-      "done": 516,
+      "done": 518,
       "id": "M2",
       "title": "Inventory lists",
-      "total": 578
+      "total": 579
     },
     {
-      "done": 43,
+      "done": 44,
       "id": "M3",
       "title": "Undo, redo and a log of changes",
       "total": 81
@@ -60,5 +60,5 @@
     }
   ],
   "outside_questions": 0,
-  "owner_queue": 8
+  "owner_queue": 6
 }
