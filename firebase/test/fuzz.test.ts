@@ -213,7 +213,8 @@ test.each<[string, number[], number[]]>([
 });
 
 // The variants of M3-08.1.1 and M3-08.1.1.1, each by carol, a member of L2, and by alice, removed from H1.
-// trace: M3-08.1.1 M3-08.1.1.1
+// trace: M3-08.1.1
+// trace: M3-08.1.1.1
 test("the model on writing an entry: every variant, and none by a former member", () => {
     const decided = (n: number): string => {
         const { world, caller, request } = build({

@@ -474,7 +474,8 @@ describe("reading the entries of a log", () => {
     });
 });
 
-// trace: M3-08.1.1 M3-08.1.1.1 ITEM-06.6
+// trace: M3-08.1.1 ITEM-06.6
+// trace: M3-08.1.1.1 ITEM-06.6
 describe("writing an entry with its change", () => {
     const cid = (n: number): string => `${String(n).padStart(8, "0")}${"x".repeat(12)}`;
     const itemDoc = (lid: string, iid = id("item")): string => `${listDoc(lid)}/items/${iid}`;
