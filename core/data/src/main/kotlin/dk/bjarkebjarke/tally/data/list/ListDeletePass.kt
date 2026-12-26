@@ -1,6 +1,8 @@
 package dk.bjarkebjarke.tally.data.list
 
+import com.google.android.gms.tasks.Task
 import com.google.firebase.firestore.DocumentReference
+import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.FirebaseFirestoreException.Code
 import com.google.firebase.firestore.Source
@@ -23,6 +25,7 @@ import kotlinx.coroutines.tasks.await
 internal class ListDeletePass(
     private val list: DocumentReference,
     private val after: suspend (PassStep) -> Unit,
+    private val read: () -> Task<DocumentSnapshot> = { list.get(Source.SERVER) },
 ) {
     suspend fun run(acknowledged: suspend () -> Unit): ListDeletion {
         repeat(PASSES) { pass ->
@@ -57,7 +60,7 @@ internal class ListDeletePass(
     /** The list read again from the server: null (retry) while still flagged. */
     private suspend fun afterDenial(): ListDeletion? =
         try {
-            val read = started { list.get(Source.SERVER) }.await()
+            val read = started(read).await()
             when {
                 !read.exists() -> ListDeletion.Deleted
                 read.getBoolean(DELETING) == true -> null

@@ -3,6 +3,8 @@ package dk.bjarkebjarke.tally.data.list
 import com.google.android.gms.tasks.Task
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentReference
+import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.data.shape.ListPayloads
 import dk.bjarkebjarke.tally.data.shape.toFirestore
@@ -18,7 +20,7 @@ import kotlinx.coroutines.tasks.await
  * [uid]'s delete of [list] (M2.md L4): update list shape 4 queued, then [ListDeletePass]. A flag the server refused on
  * a list that is still there is followed as [ListCommits] does a rename (M2-324, SYNC-02.6): sent once more, but not
  * on a list a newer app wrote (LIST-01.8), then told of on the session's denials; neither once a sign-out came between.
- * [after] runs after each [PassStep] (tests).
+ * [after] runs after each [PassStep], and [read] reads the list after a denial (tests).
  */
 internal class ListDelete(
     private val list: DocumentReference,
@@ -26,6 +28,7 @@ internal class ListDelete(
     private val session: FirestoreSession,
     private val auth: FirebaseAuth,
     private val after: suspend (PassStep) -> Unit,
+    private val read: () -> Task<DocumentSnapshot> = { list.get(Source.SERVER) },
 ) {
     /** The delete; until it ended, its list is on [FirestoreSession.deletes] and a sign-out waits for it (M2-323). */
     suspend fun run(): ListDeletion {
@@ -41,7 +44,7 @@ internal class ListDelete(
     private suspend fun send(sends: Int): ListDeletion {
         val flag = flag() ?: return ListDeletion.Failed
         after(PassStep.FLAG)
-        val ended = ListDeletePass(list, after).run { flag.await() }
+        val ended = ListDeletePass(list, after, read).run { flag.await() }
         val refused = ended == ListDeletion.Failed || ended == ListDeletion.ReadOnly
         if (refused) after(PassStep.REFUSED)
         return if (refused && again(ended, sends)) send(sends + 1) else ended
