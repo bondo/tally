@@ -25,8 +25,6 @@ import dk.bjarkebjarke.tally.account.DeleteAccountStep
 import dk.bjarkebjarke.tally.account.DeleteAccountUiState
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
 import dk.bjarkebjarke.tally.domain.start.StartStep
-import dk.bjarkebjarke.tally.home.ArchivedRoute
-import dk.bjarkebjarke.tally.home.CloseWhenNoneArchived
 import dk.bjarkebjarke.tally.home.HomeScreen
 import dk.bjarkebjarke.tally.home.ListsActions
 import dk.bjarkebjarke.tally.home.ListsUiState
@@ -44,6 +42,7 @@ import dk.bjarkebjarke.tally.start.NameStepScreen
 import dk.bjarkebjarke.tally.start.NameStepUiState
 import dk.bjarkebjarke.tally.start.StartUiState
 import dk.bjarkebjarke.tally.start.StartViewModel
+import dk.bjarkebjarke.tally.update.UpdateScreen
 import kotlinx.coroutines.flow.first
 
 /** Account as the app hosts it: its Back and what its rows open (Change password, two-step, household). */
@@ -123,7 +122,6 @@ fun TallyApp(
  * Household row, M2-181.1, and wireframe 38's "Go to household", M1-32.6), whose Back returns to the home. Behind a
  * household notice the home shows the avatar too, inert like its household icon, so the top bar does not change on
  * OK.
- * The home also pushes the archived lists (LIST-06.2), where an opened list's Back returns.
  * A [pendingInvite] (the code of an opened invite link, M1-20) puts the join screen ([join]) over the home, and only
  * over the home: the sign-in, verification and name gates come first and the code waits; closing it is [onInviteClose].
  * The name step ([enterName], M1-39.2) has no back arrow: system Back on it leaves the app.
@@ -170,15 +168,15 @@ fun TallyApp(
                 // M2-30.4: the list just created, open above the home (its screen is M2-31's; a stub until then).
                 var openedList by rememberSaveable(state.route) { mutableStateOf<String?>(null) }
 
-                val close = { screen: Opened -> if (opened == screen) opened = screen.back }
-                val open = { screen: Opened -> opened = screen }
-                val show = { id: String -> openedList = id }
+                fun close(screen: Opened) {
+                    if (opened == screen) opened = screen.back
+                }
                 val invite = pendingInvite?.takeIf { state.route is StartStep.Home }
-                TransferFirstAfterResume(state, onDismissTransferFirst) { open(Opened.Household) }
-                // LIST-06.4: the Archived screen with no list left closes, also from under an open list
-                CloseWhenNoneArchived(opened == Opened.Archived, lists) { close(Opened.Archived) }
+                val backStack = backStackOf(state.route, account != null, opened, openedList, invite)
+                val transfer = state.transferFirst && state.route is StartStep.Home
+                if (transfer) TransferFirstAfterResume(onDismissTransferFirst) { opened = Opened.Household }
                 NavDisplay(
-                    backStack = backStackOf(state.route, account != null, opened, openedList, invite),
+                    backStack = backStack,
                     onBack = {
                         when {
                             invite != null -> onInviteClose()
@@ -188,7 +186,10 @@ fun TallyApp(
                     },
                     entryProvider =
                         entryProvider {
-                            gateEntries(signIn, verifyEmail, enterName)
+                            entry<StartStep.Update> { UpdateScreen() }
+                            entry<StartStep.SignIn> { signIn() }
+                            entry<StartStep.VerifyEmail> { verifyEmail() }
+                            entry<StartStep.EnterName> { enterName() }
                             entry<StartStep.Notice> { key ->
                                 ReportShown(listsActions.onShown)
                                 NoticeOverHome(key.notice, lists, avatarInitial(), account != null, onAcknowledgeNotice)
@@ -199,20 +200,19 @@ fun TallyApp(
                                     lists,
                                     listsActions,
                                     avatarInitial(),
-                                    onOpenList = show,
-                                    hasAccount = account != null,
-                                    onOpen = open,
+                                    onOpenList = { id -> openedList = id },
+                                    onHousehold = { opened = Opened.Household },
+                                    onAccount = account?.let { { opened = Opened.Account } },
                                     homeNotice = homeNotice,
                                     createList = createList,
                                 )
                             }
-                            entry<ArchivedKey> {
-                                ArchivedRoute(lists, listsActions, homeNotice, show) { close(Opened.Archived) }
-                            }
                             entry<OpenListKey> { key -> openList(key.id) { openedList = null } }
                             entry<HouseholdKey> { household { close(Opened.Household) } }
                             entry<JoinKey> { key -> join(key.code, onInviteClose) }
-                            entry<AccountKey> { AccountEntry(account, { close(Opened.Account) }, open) }
+                            entry<AccountKey> {
+                                AccountEntry(account, { close(Opened.Account) }) { screen -> opened = screen }
+                            }
                             entry<ChangePasswordKey> { changePassword { close(Opened.ChangePassword) } }
                             entry<TotpEnrolKey> { totpEnrol { close(Opened.TotpEnrol) } }
                         },
@@ -236,7 +236,7 @@ private fun backStackOf(
     buildList {
         add(route)
         if (route is StartStep.Home) {
-            if (hasAccount || opened == Opened.Household || opened == Opened.Archived) addAll(opened.keys)
+            if (hasAccount || opened == Opened.Household) addAll(opened.keys)
             openedList?.let { add(OpenListKey(it)) }
         }
         invite?.let { add(JoinKey(it)) }
@@ -292,8 +292,8 @@ private fun HomeEntry(
     actions: ListsActions,
     avatarInitial: String,
     onOpenList: (String) -> Unit,
-    hasAccount: Boolean,
-    onOpen: (Opened) -> Unit,
+    onHousehold: () -> Unit,
+    onAccount: (() -> Unit)?,
     homeNotice: HomeNotice?,
     createList: @Composable (onCreated: (String) -> Unit) -> Unit,
 ) {
@@ -303,11 +303,10 @@ private fun HomeEntry(
         state = heldListRows(lists),
         actions = actions,
         onOpenList = onOpenList,
-        onHousehold = { onOpen(Opened.Household) },
+        onHousehold = onHousehold,
         avatarInitial = avatarInitial,
-        onAccount = if (hasAccount) ({ onOpen(Opened.Account) }) else null,
+        onAccount = onAccount,
         notice = homeNotice,
-        onOpenArchive = { onOpen(Opened.Archived) },
     )
     createList(onOpenList)
 }
@@ -335,11 +334,9 @@ private fun NoticeOverHome(
 /** Wireframe 38 after the start's finish of a deletion (M1-32.8); Go to household opens it over the home. */
 @Composable
 private fun TransferFirstAfterResume(
-    state: StartUiState.Ready,
     onDismiss: () -> Unit,
     onHousehold: () -> Unit,
 ) {
-    if (!state.transferFirst || state.route !is StartStep.Home) return
     val actions =
         DeleteAccountActions(onDismiss, {}, {}, {}, {}) {
             onDismiss()
@@ -350,9 +347,6 @@ private fun TransferFirstAfterResume(
 
 /** The household screen's place on the back stack above the home (M1-19.3). */
 private data object HouseholdKey
-
-/** The Archived screen's place on the back stack above the home (LIST-06.2). */
-private data object ArchivedKey
 
 /** The join screen's place on the back stack above the home (M1-20): one entry per invite code. */
 private data class JoinKey(
@@ -379,7 +373,6 @@ private enum class Opened(
 ) {
     None(emptyList()),
     Household(listOf(HouseholdKey)),
-    Archived(listOf(ArchivedKey)),
     Account(listOf(AccountKey)),
     ChangePassword(listOf(AccountKey, ChangePasswordKey)),
     TotpEnrol(listOf(AccountKey, TotpEnrolKey)),

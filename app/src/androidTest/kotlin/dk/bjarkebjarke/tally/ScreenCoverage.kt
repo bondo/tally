@@ -117,11 +117,6 @@ val SCREEN_COVERAGE =
         ),
         ScreenCoverage("HomeScreen", "home", "JourneyTest#theSecondUserJoinsTheFirstUsersHousehold"),
         ScreenCoverage(
-            "ArchivedListsScreen",
-            "archived_lists",
-            "ArchivedScreenTest#anArchivedListIsBehindTheArchivedRowAndOpensFromThere",
-        ),
-        ScreenCoverage(
             "CreateListDialog",
             "create_list_dialog",
             "ListScreensTest#aCreatorRenamesRemovesWithUndoGoesOfflineAndDeletes",

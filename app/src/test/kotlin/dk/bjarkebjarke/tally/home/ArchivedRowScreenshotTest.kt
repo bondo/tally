@@ -27,10 +27,10 @@ private val AWAY =
         ListRow("c", "Old vinyl", Progress(2, 11), Sharing.Private),
     )
 
-/** M2-199.3.1 goldens: the Lists screen with its Archived row (wireframe 03) and the Archived screen (53). */
+/** M2-199.3.1 goldens: the Lists screen with its Archived row (wireframe 03). */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-class ArchivedListsScreenshotTest(
+class ArchivedRowScreenshotTest(
     private val case: GoldenCase,
 ) {
     @get:Rule
@@ -56,9 +56,6 @@ class ArchivedListsScreenshotTest(
                 onAccount = {},
             )
         }
-
-    @Test
-    fun theArchivedScreen() = capture("ArchivedLists") { ArchivedListsScreen(AWAY, {}, {}) }
 
     companion object {
         @JvmStatic

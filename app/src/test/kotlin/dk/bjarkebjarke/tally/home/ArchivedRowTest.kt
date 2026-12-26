@@ -5,7 +5,6 @@ import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -34,10 +33,10 @@ private fun row(
 private val CURRENT = row("a", "Groceries")
 private val AWAY = listOf(row("b", "Summer trip"), row("c", "Old vinyl"))
 
-/** M2-199.3.1 (LIST-06.2, wireframes 03 and 53): the Archived row of the Lists screen and the Archived screen. */
+/** M2-199.3.1 (LIST-06.2, wireframe 03): the Archived row of the Lists screen. */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "en")
-class ArchivedListsTest {
+class ArchivedRowTest {
     @get:Rule
     val compose = createComposeRule()
 
@@ -131,22 +130,5 @@ class ArchivedListsTest {
     fun theRowIsDanishToo() {
         lists(ListsUiState.Loaded(emptyList(), archived = AWAY))
         compose.onNodeWithText("Arkiveret (2)").assertContentDescriptionContains("Arkiveret, 2 lister")
-    }
-
-    @Test
-    fun theArchivedScreenHasTheRowsAndBack() {
-        var back = 0
-        val tapped = mutableListOf<String>()
-        compose.setContent {
-            TallyTheme(false) {
-                ArchivedListsScreen(AWAY, onBack = { back++ }, onOpenList = { tapped += it })
-            }
-        }
-        compose.onNodeWithText("Archived").assertIsDisplayed()
-        compose.onNodeWithText("Create list").assertDoesNotExist()
-        compose.onNodeWithText("Old vinyl").performClick()
-        compose.onNodeWithContentDescription("Back").performClick()
-        tapped shouldBe listOf("c")
-        back shouldBe 1
     }
 }
