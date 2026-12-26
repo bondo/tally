@@ -21,10 +21,11 @@ object ReadEstimate {
     /** Items per delete batch of the list delete's pass (`ListDeletePass.PAGE`). */
     const val DELETE_PAGE = 5
 
-    /** One list of the export: its [items] and whether it is shared. */
+    /** One list of the export: its [items], whether it is shared and whether it is in My order ([hand]). */
     data class ExportList(
         val items: Int,
         val shared: Boolean,
+        val hand: Boolean = false,
     )
 
     /** The two overview queries: [own] and [shared] list docs returned; the shared query runs only [inHousehold]. */
@@ -87,24 +88,29 @@ object ReadEstimate {
     private fun billed(documents: Int): Int = maxOf(1, documents)
 
     /**
-     * One list delete's [passes] (M2-21, PLAN 3.1), each of a list of [items] (at most [MAX_ITEMS]): the items query
-     * (billed at least one read, plus the rules' read of the list doc and, when [shared], the household's two), each
-     * page batch of [DELETE_PAGE] reading the list doc once (and, shared, the household's two, for a member), and the
-     * list delete (shared: the household's two). A retry reads the whole pass again, after the re-read of the list
-     * from the server (1 doc, plus the household's two when [shared]) that decides it. The re-read that ends the last
-     * pass as deleted or failed is left out (R1-05, S1-01, R1-01).
+     * One list delete's [passes] (M2-21, PLAN 3.1), each of a list of [items] (at most [MAX_ITEMS]): the list doc
+     * (M2-270.7: whether it has an order; when [shared], also the household's two), the items query (billed at least
+     * one read, plus the rules' read of the list doc and, when [shared], the household's two), each page batch of
+     * [DELETE_PAGE] reading the list doc once (and, shared, the household's two, for a member), and the list delete
+     * (shared: the household's two), with the rules' read of the list doc for its order when it is [ordered]. A retry
+     * reads the whole pass again, after the re-read of the list from the server (1 doc, plus the household's two when
+     * [shared]) that decides it. The re-read that ends the last pass as deleted or failed is left out (R1-05, S1-01,
+     * R1-01).
      */
     fun deletePass(
         items: Int,
         shared: Boolean,
         passes: Int = 1,
+        ordered: Boolean = false,
     ): Int {
         require(items in 0..MAX_ITEMS) { "a list holds 0 to $MAX_ITEMS items" }
         require(passes >= 1) { "a delete makes at least one pass" }
         val household = if (shared) SHARED_RULES_READS else 0
         val query = billed(items) + ITEMS_LIST_READ + household
-        val pageCount = (items + DELETE_PAGE - 1) / DELETE_PAGE
-        return passes * (query + pageCount * (1 + household) + household) + (passes - 1) * (1 + household)
+        val pages = (items + DELETE_PAGE - 1) / DELETE_PAGE * (1 + household)
+        val last = household + if (ordered) 1 else 0
+        val list = 1 + household
+        return passes * (list + query + pages + last) + (passes - 1) * list
     }
 
     /** What one change of a shared list costs the overview listeners of [phones] phones on the Lists screen. */
@@ -117,8 +123,9 @@ object ReadEstimate {
         inHousehold: Boolean,
     ): Int = overviewOpen(own, shared, inHousehold)
 
-    /** The export reads each list and its items once (L17). */
-    fun export(lists: List<ExportList>): Int = lists.sumOf { openList(it.items, it.shared) }
+    /** The export reads each list and its items once (L17), and the order document of one in My order (M2-270.7). */
+    fun export(lists: List<ExportList>): Int =
+        lists.sumOf { openList(it.items, it.shared) + if (it.hand) rulesPerDoc(it.shared) else 0 }
 
     /** A day of [users] who each open a list of [items] [listOpens] times and the overview of [lists] own lists. */
     fun day(

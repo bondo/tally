@@ -52,9 +52,9 @@ class DataExport(
             }
         }
 
-    /** The server answers by document id; each list's items are written as the app shows them (ITEM-05). */
+    /** The server answers by document id; each list's items are written as the app shows them (ITEM-05, ITEM-08). */
     private fun inAppOrder(lists: List<ExportedList>): List<ExportedList> =
-        lists.map { it.copy(items = sortItems(it.list.kind, it.items)) }
+        lists.map { it.copy(items = it.order?.sort(it.items, it.unconfirmed) ?: sortItems(it.list.kind, it.items)) }
 
     private fun file(
         format: ExportFormat,

@@ -31,7 +31,7 @@ internal fun openState(
 }
 
 /** The items of [snapshot] the server has not set `createdAt` of yet: the copy holds this phone's estimate. */
-private fun unconfirmed(snapshot: QuerySnapshot): Set<String> =
+internal fun unconfirmed(snapshot: QuerySnapshot): Set<String> =
     snapshot.documents
         .filter {
             it.getTimestamp(
