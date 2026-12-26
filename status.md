@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 518/579 (89%) | 61 |
+| M2 | Inventory lists | 519/580 (89%) | 61 |
 | M3 | Undo, redo and a log of changes | 44/81 (54%) | 37 |
 | M4 | Packing lists and trips | 6/29 (20%) | 23 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 518/579 done (89%), 61 open.
+**Progress:** 519/580 done (89%), 61 open.
 
 ### Tasks
 
@@ -741,16 +741,17 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-270.6 | Data&#58; the write shapes of a list's order | done | M2-270.3 | implementer |  |
 | M2-270.6.1 | Data&#58; choose My order or today's order, also offline | blocked | M2-270.5.1, M2-270.6 | implementer |  |
 | M2-270.6.2 | Data&#58; move an item, also offline and on two phones | blocked | M2-270.6.1 | implementer |  |
-| M2-270.7 | Data&#58; a deleted list takes its order along, and the export follows it | ready | M2-270.5 | implementer |  |
+| M2-270.7 | Data&#58; a deleted list takes its order along, and the export follows it | in progress | M2-270.5 | implementer | [#1706](https://github.com/bondo/tally/issues/1706) |
 | M2-270.8 | UI&#58; choose My order, and the open list shown in it | blocked | M2-270.6.1, M2-270.7, M3-05.2, M3-24.6 | implementer |  |
 | M2-270.9 | UI&#58; move an item without dragging, from the handle's menu and as TalkBack and switch actions | blocked | M2-270.6.2, M2-270.8 | implementer |  |
 | M2-270.10 | UI&#58; drag an item by its handle | blocked | M2-270.9 | implementer |  |
 | M2-300 | Tooling&#58; a golden renamed out of the screenshots folder needs the golden-update label (#899) | done | none | implementer |  |
 | M2-310 | Process&#58; the orchestrator asks the owner about a merge only after a refusal, or for one that stay… | done | none | implementer | [#1614](https://github.com/bondo/tally/issues/1614) |
 | M2-360 | Flaky ListWaitReportTest (#1651)&#58; a timed-out end of a flow test says what was stuck | done | none | implementer | [#1665](https://github.com/bondo/tally/issues/1665) |
-| M2-360.1 | Fix the cause of the flaky ListWaitReportTest timeout (#1651) from the stuck report | in progress | M2-360 | implementer | [#1698](https://github.com/bondo/tally/issues/1698) |
+| M2-360.1 | Fix the cause of the flaky ListWaitReportTest timeout (#1651) from the stuck report | done | M2-360 | implementer |  |
+| M2-360.2 | Find why Firestore's connect goes unanswered after a network change (#1651) | ready | M2-360.1 | implementer |  |
 | M2-370 | The Lists screen names three removed items of a list and counts the rest (#1494) | done | M2-266 | implementer |  |
-| M2-381 | When a connect hangs, sign-out stays on Account for about a minute&#58; find out whether the app can… | ready | none | implementer |  |
+| M2-381 | When a connect hangs, sign-out stays on Account for about a minute&#58; find out whether the app can… | in progress | none | implementer | [#1707](https://github.com/bondo/tally/issues/1707) |
 | M2-321 | Undo waits while a refused change is being checked | done | M3-04.2 | implementer |  |
 | M2-321.1 | Undo waits while a refused tick or edit is held behind its item's refused add | done | M2-321 | implementer |  |
 | M2-321.1.1 | An Undo that waits takes back a change made just before the tap | ready | M2-321.1 | implementer |  |
@@ -1100,12 +1101,12 @@ flowchart LR
     n10["M2-270.5.1 Data: follow a list's order document (ready)"]:::ready
     n11["M2-270.6.1 Data: choose My order or today's order… (blocked)"]:::blocked
     n12["M2-270.6.2 Data: move an item, also offline and … (blocked)"]:::blocked
-    n13["M2-270.7 Data: a deleted list takes its order al… (ready)"]:::ready
+    n13["M2-270.7 Data: a deleted list takes its order al… (in progress)"]:::progress
     n14["M2-270.8 UI: choose My order, and the open list… (blocked)"]:::blocked
     n15["M2-270.9 UI: move an item without dragging, f… (blocked)"]:::blocked
     n16["M2-270.10 UI: drag an item by its handle (blocked)"]:::blocked
-    n17["M2-360.1 Fix the cause of the flaky ListWaitRep… (in progress)"]:::progress
-    n18["M2-381 When a connect hangs, sign-out stays o… (ready)"]:::ready
+    n17["M2-360.2 Find why Firestore's connect goes unan… (ready)"]:::ready
+    n18["M2-381 When a connect hangs, sign-out stays o… (in progress)"]:::progress
     n19["M2-321.1.1 An Undo that waits takes back a change… (ready)"]:::ready
     n20["M2-361 Numbers in names sort as numbers: Bi… (blocked)"]:::blocked
     n21["M2-311 Fix the flaky JourneyTest wait for the… (parked)"]:::parked
@@ -1824,7 +1825,7 @@ flowchart LR
 | Milestone | Traced | Charter-only | Untraced | Name |
 |---|---|---|---|---|
 | M1 | 73 | 6 | 0 | Accounts and households |
-| M2 | 107 | 1 | 28 | Inventory lists |
+| M2 | 108 | 0 | 28 | Inventory lists |
 | M3 | 30 | 0 | 7 | Undo, redo and a log of changes |
 | M4 | 2 | 0 | 19 | Packing lists and trips |
 
@@ -1833,7 +1834,7 @@ flowchart LR
 | Class | Covered | Not covered |
 |---|---|---|
 | Class A | 118 | 31 |
-| Class B | 98 | 15 |
+| Class B | 99 | 15 |
 | Class C | 92 | 125 |
 
 Apart, in no slice: 474 done rows without a class, 14 docs-only rows.
@@ -1853,7 +1854,7 @@ Apart, in no slice: 474 done rows without a class, 14 docs-only rows.
 
 | Stories | System level | Only below | Untraced |
 |---|---|---|---|
-| Stories | 11 | 34 | 3 |
+| Stories | 12 | 33 | 3 |
 
 ## Blockers
 
@@ -1871,6 +1872,8 @@ Apart, in no slice: 474 done rows without a class, 14 docs-only rows.
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
+- **PR to merge** [#1694](https://github.com/bondo/tally/issues/1694): M3-08.1.1&#58; write an entry of a log with its change (rules)
+- **PR to merge** [#1705](https://github.com/bondo/tally/issues/1705): M2-342&#58; a start with an expired sign-in token shows the lists at once
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49

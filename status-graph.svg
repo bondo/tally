@@ -50,7 +50,7 @@
 <path d="M503 989 H509 V972 H830 V814 H850" class="edge s2" data-from="M2-344" data-to="M2-FU" marker-end="url(#ah2)"/>
 <path d="M178 689 H182 V704 H838 V798 H850" class="edge s4" data-from="M2-345" data-to="M2-FU" marker-end="url(#ah4)"/>
 <path d="M178 753 H182 V768 H841 V806 H850" class="edge s0" data-from="M2-347" data-to="M2-FU" marker-end="url(#ah0)"/>
-<path d="M178 495 H182 V510 H832 V786 H850" class="edge s0" data-from="M2-360.1" data-to="M2-FU" marker-end="url(#ah0)"/>
+<path d="M178 495 H182 V510 H832 V786 H850" class="edge s0" data-from="M2-360.2" data-to="M2-FU" marker-end="url(#ah0)"/>
 <path d="M340 887 H344 V984 H358" class="edge s0" data-from="M2-361" data-to="M2-344" marker-end="url(#ah0)"/>
 <path d="M664 1278 H678" class="edge s3" data-from="M2-363" data-to="M2-364" marker-end="url(#ah3)"/>
 <path d="M823 1279 H839 V832 H850" class="edge s4" data-from="M2-364" data-to="M2-FU" marker-end="url(#ah4)"/>
@@ -169,7 +169,7 @@
 <path d="M1951 1663 H1955 V1702 H1964" class="edge s3 crit" data-from="M4-16" data-to="M4-18" marker-end="url(#ac3)"/>
 <path d="M2109 1707 H2114 V1668 H2123" class="edge s4 crit" data-from="M4-18" data-to="M4-FU" marker-end="url(#ac4)"/>
 <text x="34" y="140" class="fg h">M1 Accounts and households: 353/355 done, 2 open</text>
-<text x="34" y="242" class="fg h">M2 Inventory lists: 518/579 done, 61 open</text>
+<text x="34" y="242" class="fg h">M2 Inventory lists: 519/580 done, 61 open</text>
 <text x="34" y="1324" class="fg h">M3 Undo, redo and a log of changes: 44/81 done, 37 open</text>
 <text x="34" y="1572" class="fg h">M4 Packing lists and trips: 6/29 done, 23 open</text>
 <text x="34" y="1782" class="fg h">M6 Release: 67/71 done, 4 open</text>
@@ -189,12 +189,12 @@
 <g data-id="M2-270.5.1" data-state="ready"><title>M2-270.5.1: Data: follow a list's order document (ready)</title><rect x="34" y="1040" width="144" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="1052" r="4.5" class="ok mk-ready"/><text x="54" y="1057" class="fg n">M2-270.5.1</text></g>
 <g data-id="M2-270.6.1" data-state="blocked"><title>M2-270.6.1: Data: choose My order or today's order, also offline (blocked)</title><rect x="196" y="1040" width="144" height="24" rx="4" class="nd-blocked"/><rect x="202" y="1048" width="8" height="8" class="warn mk-blocked"/><text x="216" y="1057" class="fg n">M2-270.6.1</text></g>
 <g data-id="M2-270.6.2" data-state="blocked"><title>M2-270.6.2: Data: move an item, also offline and on two phones (blocked)</title><rect x="359" y="1040" width="144" height="24" rx="4" class="nd-blocked"/><rect x="365" y="1048" width="8" height="8" class="warn mk-blocked"/><text x="379" y="1057" class="fg n">M2-270.6.2</text></g>
-<g data-id="M2-270.7" data-state="ready"><title>M2-270.7: Data: a deleted list takes its order along, and the export follows it (ready)</title><rect x="34" y="1008" width="144" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="1020" r="4.5" class="ok mk-ready"/><text x="54" y="1025" class="fg n">M2-270.7</text></g>
+<g data-id="M2-270.7" data-state="review"><title>M2-270.7: Data: a deleted list takes its order along, and the export follows it (in progress)</title><rect x="34" y="1008" width="144" height="24" rx="4" class="nd-review"/><polygon points="39,1024 49,1024 44,1015" class="info mk-progress"/><text x="54" y="1025" class="fg n">M2-270.7</text></g>
 <g data-id="M2-270.8" data-state="blocked"><title>M2-270.8: UI: choose My order, and the open list shown in it (blocked)</title><rect x="359" y="1164" width="144" height="24" rx="4" class="nd-blocked"/><rect x="365" y="1172" width="8" height="8" class="warn mk-blocked"/><text x="379" y="1181" class="fg n">M2-270.8</text></g>
 <g data-id="M2-270.9" data-state="blocked"><title>M2-270.9: UI: move an item without dragging, from the handle's menu and as TalkBack and switch actions (blocked)</title><rect x="520" y="1164" width="144" height="24" rx="4" class="nd-blocked"/><rect x="526" y="1172" width="8" height="8" class="warn mk-blocked"/><text x="540" y="1181" class="fg n">M2-270.9</text></g>
 <g data-id="M2-270.10" data-state="blocked"><title>M2-270.10: UI: drag an item by its handle (blocked)</title><rect x="679" y="1164" width="144" height="24" rx="4" class="nd-blocked"/><rect x="685" y="1172" width="8" height="8" class="warn mk-blocked"/><text x="699" y="1181" class="fg n">M2-270.10</text></g>
-<g data-id="M2-360.1" data-state="review"><title>M2-360.1: Fix the cause of the flaky ListWaitReportTest timeout (#1651) from the stuck report (in progress)</title><rect x="34" y="482" width="144" height="24" rx="4" class="nd-review"/><polygon points="39,498 49,498 44,489" class="info mk-progress"/><text x="54" y="499" class="fg n">M2-360.1</text></g>
-<g data-id="M2-381" data-state="ready"><title>M2-381: When a connect hangs, sign-out stays on Account for about a minute: find out whether the app can… (ready)</title><rect x="34" y="514" width="144" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="526" r="4.5" class="ok mk-ready"/><text x="54" y="531" class="fg n">M2-381</text></g>
+<g data-id="M2-360.2" data-state="ready"><title>M2-360.2: Find why Firestore's connect goes unanswered after a network change (#1651) (ready)</title><rect x="34" y="482" width="144" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="494" r="4.5" class="ok mk-ready"/><text x="54" y="499" class="fg n">M2-360.2</text></g>
+<g data-id="M2-381" data-state="review"><title>M2-381: When a connect hangs, sign-out stays on Account for about a minute: find out whether the app can… (in progress)</title><rect x="34" y="514" width="144" height="24" rx="4" class="nd-review"/><polygon points="39,530 49,530 44,521" class="info mk-progress"/><text x="54" y="531" class="fg n">M2-381</text></g>
 <g data-id="M2-321.1.1" data-state="ready"><title>M2-321.1.1: An Undo that waits takes back a change made just before the tap (ready)</title><rect x="34" y="546" width="144" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="558" r="4.5" class="ok mk-ready"/><text x="54" y="563" class="fg n">M2-321.1.1</text></g>
 <g data-id="M2-361" data-state="blocked"><title>M2-361: Numbers in names sort as numbers: Bind 2 before Bind 10 (blocked)</title><rect x="196" y="874" width="144" height="24" rx="4" class="nd-blocked"/><rect x="202" y="882" width="8" height="8" class="warn mk-blocked"/><text x="216" y="891" class="fg n">M2-361</text></g>
 <g data-id="M2-311" data-state="parked"><title>M2-311: Fix the flaky JourneyTest wait for the invite button from the next failure's create log (#1453) (parked)</title><rect x="34" y="348" width="144" height="24" rx="4" class="nd-parked"/><rect x="39" y="359" width="10" height="3" class="muted mk-parked"/><text x="54" y="365" class="fg n">M2-311</text></g>
@@ -338,5 +338,5 @@
 <text x="24" y="2316" class="muted s">Colours are the Okabe-Ito colour-blind-safe palette; tasks far apart may share one.</text>
 <text x="24" y="2336" class="muted s">Arrows point from dependency to dependent. Transitive arrows (A to C when A to B to C exists) are not drawn:</text>
 <text x="24" y="2356" class="muted s">87 transitive arrows hidden.</text>
-<text x="24" y="2376" class="muted s">Also not drawn: 871 dependencies on done or dropped tasks, 2 on whole milestones.</text>
+<text x="24" y="2376" class="muted s">Also not drawn: 872 dependencies on done or dropped tasks, 2 on whole milestones.</text>
 </svg>
