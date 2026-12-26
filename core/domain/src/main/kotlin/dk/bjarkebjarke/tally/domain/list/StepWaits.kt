@@ -92,7 +92,10 @@ class StepTap(
     /** It waits till [known], and leaves alone what is noted from now on: also what I did just before the tap. */
     fun waiting() =
         synchronized(history) {
-            if (before == null) before = history.entries.toSet().also { steps = (steps + whole()).distinct() }
+            if (before == null) {
+                before = history.entries.toSet()
+                steps = (steps + whole()).distinct().sortedBy { it.last.id } // an older one may have come back
+            }
         }
 
     /** What this tap did was noted as [id]. */
