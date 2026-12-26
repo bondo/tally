@@ -5135,11 +5135,11 @@ notes = "area:sync-merge. U-03 (minor) of code review 4 (8087466427 on #1207), a
 id = "M3-O13"
 title = "Approve the message for the changes that one tap on Undo or Redo skips (en, da), or say what to change"
 milestone = "M3"
-status = "todo"
+status = "done"
 assignee = "owner"
 risk = "normal"
 depends_on = []
-notes = "From U-03 of code review 4 (8087466427 on #1207). The owner chose that one tap passes over them, and sees the text before it is built (8087500540 on #1589). flow.md 5.1, the row marked draft and the point above the table: 30 changes skipped: the same things were changed later (da: 30 ændringer sprunget over: det samme er ændret senere), on a line below the usual message. It names nobody, as a move can also be skipped after a later move of my own (M2.md K16). Also that Redo does the same: the decision names only Undo. Record the decision by comment id. The orchestrator creates the issue (4.5)"
+notes = "From U-03 of code review 4 (8087466427 on #1207). The owner chose that one tap passes over them, and sees the text before it is built (8087500540 on #1589). flow.md 5.1, the row marked draft and the point above the table: 30 changes skipped: the same things were changed later (da: 30 ændringer sprunget over: det samme er ændret senere), on a line below the usual message. It names nobody, as a move can also be skipped after a later move of my own (M2.md K16). Also that Redo does the same: the decision names only Undo. Record the decision by comment id. The orchestrator creates the issue (4.5). Done: the owner approved the texts in en and da, also for Redo (comment 8103884923 on #1704)"
 
 [[task]]
 id = "M3-FU"
