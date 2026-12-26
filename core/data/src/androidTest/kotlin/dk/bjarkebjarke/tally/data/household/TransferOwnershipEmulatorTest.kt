@@ -9,6 +9,8 @@ import dk.bjarkebjarke.tally.domain.household.Transfer
 import kotlinx.coroutines.tasks.await
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -59,6 +61,29 @@ class TransferOwnershipEmulatorTest {
             assertEquals(Leaving.Left, households.leave(home)) // the former owner, a plain member now, may
             signIn("Bob")
             assertEquals(mapOf(bob to listOf("owner", "Bob"), cat to listOf("member", "Cat")), members(home))
+        }
+
+    // trace: M2-347
+    @Test
+    fun aTransferEmptiesCreatedByAndTheNewOwnerMayHandTheHouseholdBack() =
+        fixture {
+            val ann = signIn("Ann")
+            val home = member(households.create("Home"))
+            val code = checkNotNull(households.inviteCode(home))
+            val bob = signIn("Bob")
+            assertEquals(Membership.Member(home), households.join(code))
+
+            signIn("Ann")
+            assertEquals(ann, read("households/$home")["createdBy"])
+            assertEquals(Transfer.Transferred, households.transferOwnership(home, bob))
+            val handed = read("households/$home")
+            assertTrue(handed.contains("createdBy")) // emptied, not removed: the rules refuse the removal
+            assertNull(handed["createdBy"])
+
+            signIn("Bob")
+            assertEquals(Transfer.Transferred, households.transferOwnership(home, ann))
+            assertEquals(ann, read("households/$home")["ownerUid"])
+            assertNull(read("households/$home")["createdBy"])
         }
 
     @Test

@@ -16,7 +16,7 @@ import kotlinx.coroutines.tasks.await
 /**
  * Transfer ownership (PLAN 3.1, M1-31.4) over Firestore, for [FirestoreHouseholds], on [session]'s instance: as the
  * owner of the live household, read from the server, to a member whose member doc the owner reads from the server; one
- * batch updates `ownerUid` and both member docs' `role`.
+ * batch updates `ownerUid`, empties `createdBy` and updates both member docs' `role`.
  */
 internal class FirestoreTransferOwnership(
     private val session: FirestoreSession,
@@ -51,8 +51,9 @@ internal class FirestoreTransferOwnership(
         }
 
     /**
-     * One batch (PLAN 3.1 Transfer ownership), which the rules allow only whole: `ownerUid` set to [newOwner], the
-     * owner [uid]'s role member and the new owner's role owner. `ownerUid` is the source of truth, the roles its copy.
+     * One batch (PLAN 3.1 Transfer ownership), which the rules allow only whole: `ownerUid` set to [newOwner] and
+     * `createdBy` to null, the owner [uid]'s role member and the new owner's role owner. `ownerUid` is the source of
+     * truth, the roles its copy.
      */
     private suspend fun transferBatch(
         db: FirebaseFirestore,
@@ -63,7 +64,7 @@ internal class FirestoreTransferOwnership(
         started {
             db
                 .batch()
-                .update(db.document("$HOUSEHOLDS/$householdId"), HouseholdPayloads.ownerUid(newOwner).toFirestore())
+                .update(db.document("$HOUSEHOLDS/$householdId"), HouseholdPayloads.handOver(newOwner).toFirestore())
                 .update(db.document(memberPath(householdId, uid)), HouseholdPayloads.role("member").toFirestore())
                 .update(db.document(memberPath(householdId, newOwner)), HouseholdPayloads.role("owner").toFirestore())
                 .commit()
