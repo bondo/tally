@@ -6349,6 +6349,17 @@ notes = "docs/FOLLOW-UPS.md section 8"
 # slot 0
 
 [[task]]
+id = "M2-380"
+title = "Tooling: repeat_tests.py runs the pair once as a warm-up that is not counted"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Flake hunt (comment 8098160752 on #1567). SHOWN: in run 51962019297 emulators 1 and 3 stopped in repeat 1, about 15 s after the boot, as a sign-in took 10.5 s and 5.8 s against the test's 5 s, with a Firestore connect of 0.2 s: a cold start, no flake, and half of the run was gone. Test first in scripts/test_repeat_tests.py: loop runs the pair once before repeat 1, with a clean log, within the 90 minutes; it is not in the passed count nor in REPEATS. Decided here, cheap to change: a warm-up whose test fails does not stop the loop and does not change the exit code, but it is never hidden: the summary says so with its problem, and its evidence goes to a folder warm-up in --out, which the workflow uploads already. A flake that shows only at the first, cold run (the guess for #1587) is then still found there. Negative cases: a warm-up that never ran the pair, or a device that is gone, is no verdict (exit 2) as today; one that hangs ends the run as today; a failure in repeat 1 after a good warm-up is still caught as repeat 1, with its own evidence. No workflow change: .github/ and check_repeat_workflow.py stay as they are. About 60 lines with tests"
+
+[[task]]
 id = "M2-330"
 title = "Deleting a shared list needs a connection; a private list can still be deleted offline"
 milestone = "M2"
@@ -7040,6 +7051,17 @@ notes = "Follow-up #1494 (R1-02 of PR #1489); wording by owner decision 80873431
 # slot 1
 
 [[task]]
+id = "M2-381"
+title = "When a connect hangs, sign-out stays on Account for about a minute: find out whether the app can do better"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = []
+notes = "Flake hunt (comment 8095521605 on #1651). SHOWN, on emulators only, right after a network change: a connect to Firestore got no answer, 20 s after the tap on Sign out the app was still on Account, and Firestore gave up about 61 s after the tap. Not tested on a phone. LIKELY, read from the code: the wait is FirestoreSession.clear, whose terminate() waits for the SDK's channel; SignOut asks after 5 s at the latest about changes that may not be sent, and starts the clear only when all is answered or the user chose Sign out anyway. So the minute would protect no unsent change, only the order: the copy is deleted before Firebase signs out. Meanwhile Account shows only a Sign out row that is off. PART 1, find out: a test in which the connect is not answered (such as a server socket whose queue is full; not tried), which shows the step that waits and for how long, and whether the app can end it sooner, for example with the network of Firestore off before terminate(). If it cannot be reproduced, or nothing helps, STOP and report on the PR. PART 2, only if part 1 finds a way: the fix, test-first. Limits: no change that is not sent is lost without the question (AUTH-03.2 to .4); nothing of the account is left on the phone for the next person (AUTH-03.5), also when the app is stopped meanwhile. Signing out of Firebase before the copy is deleted changes the decided order (OQ-13, M1.md M1-14): that is the owner's choice, not this row's. NO new text here: if only a text can help (that signing out is still going on), draft it in en and da in the report and add a row M2-381.1 for it, which waits for the owner's yes. Tag AUTH-03.1, AUTH-03.5. About 150 lines with tests"
+
+[[task]]
 id = "M2-321"
 title = "Undo waits while a refused change is being checked"
 milestone = "M2"
@@ -7437,7 +7459,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M2-128.4.2.2.1"]
+depends_on = ["M2-128.4.2.2.1", "M2-379"]
 notes = "area:sync-merge. RA-03 (minor), without its own text (M2-375). Review of the released app (comment 8088501320 on #1207), owner decision 8089093813 on #1589. With no storage left Firestore ends the app at the next write, and the tick is lost. QueuedRecord notes each change after the commit today and nobody looks at whether that worked. Now the note comes first, and the commit only once it is written, in the order of the taps. When it cannot be written nothing is committed: the change is not shown and is told of on the denials with the text that exists (1 change could not be saved). For items (ItemCommits.queue, resends too) and lists (ListCommits, the list delete). A sign-out waits for a change that is still being noted; a kill between note and commit is told of at the next start, which is right. The fix is not tried: first show on an emulated phone with full storage, as the review did, that the note fails when Firestore would; if it does not, stop and report. Measure what the wait adds to a tick. Not covered: pin, archive, the name and sharing, which have no note (M2-372.1); and Firestore also writes what others changed, and can end the app there. After the open work on ItemCommits (#1620, M2-128.4.2.2.1); M2-213.4 changes the same record, the later one merges main. Tests with a store that fails: tick, add, edit, delete, rename, new list; two quick taps keep their order. Split items from lists if it passes the size rule. Tag SYNC-01.2, SYNC-01.5. About 250 lines with tests"
 
 [[task]]
@@ -10905,7 +10927,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M2-128.4.2.2.1"]
+depends_on = ["M2-128.4.2.2.1", "M2-379"]
 notes = "area:sync-merge. About 440 counted lines. Written and tested: commit 3acf58c8 on the branch of .1 (git fetch origin refs/pull/1659/head): git diff 2f9ef5b9 3acf58c8 -- core, to be taken over but for its conflict with the tests added in #1659, in NewListOpenEmulatorTest. Add, when the copy has no list but one is kept: planned on that and queued as ever. Save: its edit and its flip each go by one rule, which .2's tick and remove follow too (R2-01 of #1568): on the copy when that has the item, and queued; else on the kept item, and held if DeniedLists or DeniedCreates gives it back, as the server would refuse it and it would change the counts of a list that is still empty in the copy; else queued, as the item is on the server, or gone, which is told of. A held one is noted in the session's record, and in the history as refused. The answer is Saved, and no message says that the change was not saved. This closes #1518: write see #1518 on a line of its own in the PR text. Left for .6: a flip the copy has already is not sent, also when an older one is held, as before. SYNC-01.2, SYNC-02.3, SYNC-02.6. Trace tag M2-128.4.2.2 too; component level: this id in KeptListsTest"
 
 [[task]]
@@ -11030,6 +11052,17 @@ depends_on = ["M2-218.1"]
 notes = "Wireframe 01 and flow.md section 8 (M2-218.1, owner decision 8008704582 on #1088). SignInScreen still sends every SignInMessage to its snackbar; NeedsConnection becomes a line in the error colour above the buttons, announced as a live region. It stays until the next try (continueWithGoogle already resets the message), so it must not be spent by messageShown, which the screen calls at once today; view-model test. The other sign-in messages (no account, email has a password, failed) are unchanged. Compose test and goldens SignInMessageNeedsConnection_*"
 
 # slot 9
+
+[[task]]
+id = "M2-379"
+title = "Data: the Undo of a removal that landed but was answered as denied brings the item back"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-321.1", "M2-377", "M3-26"]
+notes = "area:sync-merge. Flake hunt (comment 8098160752 on #1567), seen once, on an emulator just after its network came back (run 51952712527, emulator 4). SHOWN: the removal was on the server; the app's stream closed with UNKNOWN and the delete was then answered PERMISSION_DENIED (nothing left to delete); after the tap on the snackbar's Undo the item did not come back in 20 s, and no refused write was logged for it. LIKELY, read from the code, not proven: the refusal puts the item back in the phone's copy till the listener catches up, so FirestoreItems.undo finds it there (back), notes the Undo and writes nothing; the check of the refusal finds no item on the server and drops the removal, and the listener then takes the item away. FIRST a failing emulator test: the removal is on the server, the phone's own delete is denied, its listener has not heard of it yet (SlowLink.loseFromServer or a like seam), Undo is tapped, and the item must be on the server and stay on the screen. Two cases: the tap while the refusal is checked, and the tap after that check but before the listener, where a wait for the check alone does not help. If the test does not fail, STOP and report on the PR: change nothing. THEN: that Undo goes by what the check found on the server, not by the copy: no item there: it is created again, as any Undo does; still there: as today, nothing is written and the removal is not sent again. The hunt proposes to wait for the check as Undo and Redo do since M2-321; with no answer (no connection) the Undo must not be lost either. Another phone's Undo and a second tap still write nothing. ORDER: undo and ItemCommits have open work: after #1693 (M2-321.1), #1691 (M2-377) and #1696 (M3-26); M2-128.4.2.2.5 and M2-372 wait for this row, and M2-128.4.2.2.2, which changes the same branch of undo, comes later through .5 (bring its note up to date). #1668 (M2-270.5) changes neither file: merge main if Items.kt or FakeItems.kt clash. Not here, read from the code only: such a removal stays denied in OpenHistory, so the Undo button of M3-05.2 may pass over it; check that, and report it for a row of its own. Component level: the choice (send, or write nothing) as a rule in core/domain with a table test. Tag ITEM-03.1. About 150 lines with tests"
 
 [[task]]
 id = "M2-329"
