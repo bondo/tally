@@ -74,7 +74,9 @@ import subprocess
 import sys
 import tempfile
 import tomllib
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from pathlib import Path
+from typing import Any, cast
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -137,29 +139,29 @@ TASK_ROWS_RE = re.compile(
 Problem = findings.FindingsError  # the one error type of the shared parser, so a read_json failure is a problem here too
 
 
-def one_line(text):
+def one_line(text: object) -> str:
     return re.sub(r"\s+", " ", str(text)).strip()
 
 
-def fence_quote(text):
+def fence_quote(text: str) -> str:
     """The text in a fenced block whose fence is longer than any backtick run inside it, so the text cannot close it."""
     runs = re.findall(r"`+", text)
     fence = "`" * max(3, max(map(len, runs), default=0) + 1)
     return f"{fence}\n{text.rstrip(chr(10))}\n{fence}"
 
 
-def field(data, path, name, pattern=None, kind=str):
-    node = data
+def field(data: object, path: str, name: str, pattern: re.Pattern[str] | None = None, kind: type = str) -> Any:
+    node: Any = data
     for key in path.split("."):
         node = node.get(key) if isinstance(node, dict) else None
-    if isinstance(node, bool) or not isinstance(node, kind) or (kind is str and not node.strip()):
+    if isinstance(node, bool) or not isinstance(node, kind) or (kind is str and not str(node).strip()):
         raise Problem(f"{name}: {path} missing or not a {kind.__name__} (the PR data is incomplete)")
     if pattern is not None and not pattern.fullmatch(str(node)):
         raise Problem(f"{name}: {path} has an unexpected form")
     return node
 
 
-def blocks(doc, role):
+def blocks(doc: str, role: str) -> list[str]:
     """The fenced blocks of the section of `role` in the doc, in order (the first is the template), or a Problem."""
     number = SECTION[role]
     text = Path(doc).read_text(encoding="utf-8") if Path(doc).is_file() else ""
@@ -174,11 +176,11 @@ def blocks(doc, role):
     return found
 
 
-def template(doc, role):
+def template(doc: str, role: str) -> str:
     return blocks(doc, role)[0]
 
 
-def role_line(doc, role):
+def role_line(doc: str, role: str) -> str:
     """The `{role line}` of the §8.3 block: the second fenced block of the section for the reviewer, the third for the recheck (M1-265),
     the fourth for the second reviewer (#1005)."""
     found = blocks(doc, role)
@@ -188,11 +190,12 @@ def role_line(doc, role):
     return one_line(found[index])
 
 
-def fill(tpl, values):
+def fill(tpl: str, values: Mapping[str, str | None]) -> str:
     """Single pass, so placeholder text inside a value is never expanded. A value that starts with a newline replaces the space before it."""
 
-    def sub(m):
+    def sub(m: re.Match[str]) -> str:
         key = " ".join(m.group(2).split())
+        value: str | None
         task_rows = TASK_ROWS_RE.match(key)
         if task_rows:
             if "task rows" not in values:
@@ -210,13 +213,13 @@ def fill(tpl, values):
     return "".join(line + "\n" for line in out.split("\n") if "\x00DROP\x00" not in line).rstrip("\n") + "\n"
 
 
-def plan_review(dest):
+def plan_review(dest: Path) -> bool:
     """Whether this PR is a plan review (ORCHESTRATION 7.2.2), which stays on Opus: it changes a docs/milestones/*.md and nothing outside docs/ and handoff/."""
     paths = changed_paths(dest)
     return any(re.fullmatch(r"docs/milestones/[^/]+\.md", p) for p in paths) and all(p.startswith(("docs/", "handoff/")) for p in paths)
 
 
-def round_label(entry):
+def round_label(entry: findings.Round) -> str:
     """Which review a round JSON came from, told by its finding ids (R reviewer, S second reviewer, FOLLOW-UPS 5 and second-reviewer.md) and its comment."""
     cid, found = entry.cid, entry.findings
     kinds = {f["id"][:1] for f in found}
@@ -224,7 +227,7 @@ def round_label(entry):
     return f"{kind}, comment {cid}"
 
 
-def deferral_records(pr, comments, history):
+def deferral_records(pr: Mapping[str, Any], comments: list[Any], history: list[findings.Round]) -> str:
     """The deferrals as the decider records them, not as a reviewer's JSON does (it has no issue field): the issue links come from the PR body's
     `### Deferred follow-ups` list (an owner-written PR only) and the owner's decision comments; a finding counts when its latest round JSON says
     `deferred`, or says anything but fixed or withdrawn while a link names it (ready_deferred, FOLLOW-UPS 4 step 3: the round JSON stays `open`)."""
@@ -243,7 +246,7 @@ def deferral_records(pr, comments, history):
     return "; ".join(records) or "none"
 
 
-def tasks_from_patch(files):
+def tasks_from_patch(files: Sequence[Any]) -> tuple[list[str] | None, bool]:
     """(ids this PR marks done, whether its docs/tasks.toml diff changes more than status lines). (None, True): GitHub gives no patch for a move of
     finished rows to docs/tasks-done/, which is large, so the ids are unread (M2-303.1.2)."""
     for f in files:
@@ -270,7 +273,7 @@ def tasks_from_patch(files):
     return [], False
 
 
-def collaborator_text(pr, collab):
+def collaborator_text(pr: Mapping[str, Any], collab: str | None) -> str:
     parts = []
     if pr.get("author_association") != "OWNER" and isinstance(pr.get("body"), str) and pr["body"].strip():
         parts.append(fence_quote(pr["body"]))
@@ -279,9 +282,9 @@ def collaborator_text(pr, collab):
     return "\n" + "\n".join(parts) if parts else "none"
 
 
-def comments_of(a, dest):
+def comments_of(a: argparse.Namespace, dest: Path) -> list[Any]:
     """dest/comments.json; with --comments-through, only the comments that existed at spawn time."""
-    comments = findings.read_json(dest, "comments.json", need_list=True)
+    comments: list[Any] = findings.read_json(dest, "comments.json", need_list=True)
     if a.comments_through is not None:
         comments = [c for c in comments if comment_id(c) <= a.comments_through]
     if a.rounds_through is not None:  # a comment edited into a later round after the spawn (8.3: ROUND IN PROGRESS)
@@ -290,26 +293,26 @@ def comments_of(a, dest):
     return comments
 
 
-def comment_id(c):
+def comment_id(c: object) -> int:
     cid = c.get("id") if isinstance(c, dict) else None
     if not isinstance(cid, int):
         raise Problem("comments.json: a comment has no numeric id (the PR data is incomplete)")
     return cid
 
 
-def approver_state_issue(a):
+def approver_state_issue(a: argparse.Namespace) -> int:
     """--state-issue, else the current state issue found by its label (owner decision 7929668571 item 6)."""
     if a.state_issue is None:
         if a.offline is not None:
             raise Problem("approver: --offline reads no network, so give the current state issue with --state-issue N")
         try:
-            a.state_issue = orch_wake._state_issues(orch_wake.make_runner(), repo_slug.resolve())[0]  # kept: a batch looks it up once
+            a.state_issue = orch_wake._state_issues(orch_wake.make_runner(), repo_slug.resolve())[0]  # type: ignore[no-untyped-call]  # justified: orch_wake is not typed yet; kept: a batch looks it up once
         except (repo_slug.RepoSlugError, FetchError) as e:
             raise Problem(f"approver: the state issue cannot be told ({e}); pass --state-issue N") from None
-    return a.state_issue
+    return cast(int, a.state_issue)
 
 
-def check_approver_batch(a, dests):
+def check_approver_batch(a: argparse.Namespace, dests: list[Path]) -> None:
     """7368963250 item 2: a security-rules, sync-merge or release PR keeps one approver each, so none goes into a batch; nor does a PR twice."""
     numbers = pr_numbers(a, dests)
     if len(set(numbers)) != len(numbers):
@@ -320,12 +323,12 @@ def check_approver_batch(a, dests):
             raise Problem(f"approver: PR #{number} is labelled {', '.join(labels)}: it keeps an approver of its own, run it alone (7368963250 item 2)")
 
 
-def check_only_main(dest, number, history, latest, head):
+def check_only_main(dest: Path, number: int, history: list[findings.Round], latest: Mapping[str, dict[str, Any]], head: str) -> str:
     """A recheck with no open finding (T8): every commit after the head the last primary reviewer's round reviewed must be an update-branch merge of
     main by merge_ready's own rule (git's automatic merge, nothing added), and no finding may be disputed, so nothing else reaches the cheaper
     reviewer. Returns that head, where the message's focus starts; else a Problem. Asks GitHub and git, with --offline too."""
 
-    def refuse(what):
+    def refuse(what: object) -> findings.FindingsError:
         why = "recheck: no finding is open, so the head may only have taken main since the last round"
         return Problem(f"{why}: {what} (use `reviewer` for a full round)")
 
@@ -358,13 +361,14 @@ def check_only_main(dest, number, history, latest, head):
     return reviewed
 
 
-def build(role, dest, a):
+def build(role: str, dest: Path | None, a: argparse.Namespace) -> dict[str, str]:
     if role == "oneoff":
         return oneoff(a)
     if role == "design":
-        return design(a, dest)
+        return design(a, cast(Path, dest))
     if a.branch is not None:
         return implementer(a, None, {}, a.branch)
+    dest = cast(Path, dest)  # only --branch has no PR data
     pr = findings.read_json(dest, "pr.json")
     number = field(pr, "number", "pr.json", kind=int)
     branch = field(pr, "head.ref", "pr.json", SAFE_RE)
@@ -418,7 +422,7 @@ def build(role, dest, a):
     return implementer(a, number, pr, branch)
 
 
-def batch_round(a, history, comments):
+def batch_round(a: argparse.Namespace, history: list[findings.Round], comments: list[Any]) -> int:
     """This round's number within its batch (M1-263.1.1): 1 for the first round or with --new-batch, else the last round's batch number
     (findings.batch_round) plus 1 (a PR whose rounds carry no line is one batch so far: its round number)."""
     if a.new_batch or not history:
@@ -426,7 +430,7 @@ def batch_round(a, history, comments):
     return (findings.batch_round(comments, history) or history[-1].round) + 1
 
 
-def fixround(pr, comments, number, branch, head, a):
+def fixround(pr: Mapping[str, Any], comments: list[Any], number: int, branch: str, head: str, a: argparse.Namespace) -> dict[str, str]:
     """The values of the §8.8 block: the latest findings open above nit that no deferral record covers, and the deferred ids apart."""
     history = findings.rounds(comments)
     if not history:
@@ -449,7 +453,7 @@ def fixround(pr, comments, number, branch, head, a):
     }
 
 
-def git_show_tasks(ref):
+def git_show_tasks(ref: str) -> str:
     """docs/tasks.toml as the remote branch `ref` has it (REST-free: the clone's origin/<ref>), or raises Problem."""
     spec = f"origin/{ref}:docs/tasks.toml"
     try:
@@ -461,13 +465,13 @@ def git_show_tasks(ref):
     return done.stdout
 
 
-def golden_task(a):
+def golden_task(a: argparse.Namespace) -> bool:
     """True when a --task row's notes mention goldens (M1-269); the rows are read again from the same tasks file."""
     _, _, rows = task_data(a, None)
     return any(GOLDEN_NOTES_RE.search(str(rows[t].get("notes", ""))) for t in a.task if t in rows)
 
 
-def golden_block(doc):
+def golden_block(doc: str) -> str:
     """The second fenced block of section 8.2: what an implementer does when the golden guard refuses its push (M1-269)."""
     found = blocks(doc, "implementer")
     if len(found) < 2 or not found[1].strip():
@@ -475,7 +479,7 @@ def golden_block(doc):
     return found[1]
 
 
-def implementer(a, number, pr, branch):
+def implementer(a: argparse.Namespace, number: int | None, pr: Mapping[str, Any], branch: str) -> dict[str, str]:
     """The values of the implementer block; number is None for a branch without a PR (--branch: pr is then {})."""
     inputs, titles, _ = task_data(a, number)
     return {
@@ -491,7 +495,7 @@ def implementer(a, number, pr, branch):
     }
 
 
-def task_data(a, number):
+def task_data(a: argparse.Namespace, number: int | None) -> tuple[str, dict[str, str], dict[str, dict[str, Any]]]:
     """(the --inputs text, the titles of the --task ids, the task rows read) or a Problem; number is None when there is no PR yet."""
     if not a.task or not a.inputs:
         raise Problem(f"{a.role} needs --task and --inputs")
@@ -519,7 +523,7 @@ def task_data(a, number):
     return inputs, titles, rows
 
 
-def oneoff(a):
+def oneoff(a: argparse.Namespace) -> dict[str, str]:
     """The values of the §8.4 block (no PR): the role must be one of agents/roles.yaml."""
     if not a.role_name:
         raise Problem("oneoff needs --role")
@@ -538,7 +542,7 @@ def oneoff(a):
     }
 
 
-def design(a, dest):
+def design(a: argparse.Namespace, dest: Path) -> dict[str, str]:
     """The values of the §8.5 block: the reviewer's round, base, head and open findings, plus the handles (never read from a file or a comment)."""
     if not a.owner_handle or not HANDLE_RE.fullmatch(a.owner_handle) or not HANDLE_RE.fullmatch(a.collaborator_handle):
         raise Problem("design needs --owner-handle (and --collaborator-handle when given) as a GitHub login: letters, digits and - only, no @")
@@ -556,9 +560,11 @@ def design(a, dest):
     }
 
 
-def read_roles(path):
+def read_roles(path: str) -> dict[str, dict[str, str]]:
     """{role: {model, effort}} from agents/roles.yaml's `roles:` map (two-space role names, four-space fields; no YAML library needed)."""
-    roles, cur, inside = {}, None, False
+    roles: dict[str, dict[str, str]] = {}
+    cur: dict[str, str] | None = None
+    inside = False
     for line in Path(path).read_text(encoding="utf-8").splitlines():
         if re.match(r"\S", line) and not line.startswith("#"):
             inside = line.startswith("roles:")
@@ -566,12 +572,12 @@ def read_roles(path):
         if m:
             cur = roles.setdefault(m.group(1), {})
         f = re.match(r"    (model|effort): *([a-z]+)\s*$", line) if inside and cur is not None else None
-        if f:
+        if f and cur is not None:
             cur[f.group(1)] = f.group(2)
     return roles
 
 
-def read_profile(a, name):
+def read_profile(a: argparse.Namespace, name: str) -> dict[str, str]:
     """The model and effort of role `name` in the roles file, or a Problem."""
     try:
         roles = read_roles(a.roles)
@@ -582,7 +588,7 @@ def read_profile(a, name):
     return roles[name]
 
 
-def pick_environment(notes, paths):
+def pick_environment(notes: Iterable[str], paths: Iterable[str]) -> tuple[str, str]:
     """(`tooling` or `normal`, why): a changed path under a process file forces tooling, else a task's notes naming it (ORCHESTRATION 7.1)."""
     for path in paths:
         if PROCESS_RE.fullmatch(path):
@@ -592,7 +598,7 @@ def pick_environment(notes, paths):
     return "normal", "no process file, notes do not name tooling"
 
 
-def implementer_pick(tasks, rows, dest):
+def implementer_pick(tasks: Iterable[str], rows: Mapping[str, Mapping[str, Any]], dest: Path | None) -> str:
     """`implementer` or `implementer-sonnet` (roles.yaml use_when): a task's own "Profile x" note, else `implementer` for a risk:high task in the
     security-rules, sync-merge or release area (its notes, or the PR's label); a batch takes the stronger pick."""
     found = [rows[t] for t in tasks if t in rows]
@@ -606,23 +612,23 @@ def implementer_pick(tasks, rows, dest):
     return "implementer" if "implementer" in picks else "implementer-sonnet"
 
 
-def approver_profile(paths_per_pr):
+def approver_profile(paths_per_pr: Sequence[Iterable[str]]) -> str:
     """`approver-sonnet` only when docs/tasks.toml is the only owner-only path of every PR (owner decision 7254118509 item 4, 7368963250 item 2)."""
 
-    def owner_only(paths):
+    def owner_only(paths: Iterable[str]) -> set[str]:
         return {p for p in paths if p == merge_ready.TASKS_TOML or merge_ready.owner_only(p)}
 
     only_tasks = bool(paths_per_pr) and all(owner_only(paths) == {merge_ready.TASKS_TOML} for paths in paths_per_pr)
     return "approver-sonnet" if only_tasks else "approver"
 
 
-def changed_paths(dest):
+def changed_paths(dest: Path) -> list[str]:
     """The paths (a rename's old name too) of dest/files.json."""
     files = findings.read_json(dest, "files.json", need_list=True)
     return [n for f in files if isinstance(f, dict) for n in (f.get("filename"), f.get("previous_filename")) if isinstance(n, str)]
 
 
-def milestone_tags(ids, rows):
+def milestone_tags(ids: Iterable[str], rows: Mapping[str, Mapping[str, Any]]) -> list[str]:
     """`tally:<milestone>` for each task id: the row's milestone, else the id's prefix (a new row), else `tally:process` (ORCHESTRATION 2.1)."""
     found = []
     for t in ids:
@@ -631,17 +637,17 @@ def milestone_tags(ids, rows):
     return [f"tally:{m}" for m in dict.fromkeys(f for f in found if f)] or ["tally:process"]
 
 
-def pr_numbers(a, dests):
+def pr_numbers(a: argparse.Namespace, dests: Sequence[Path]) -> list[str]:
     """The PR numbers of the profile's PRs, from each pr.json (--offline has no --pr)."""
     return [str(field(findings.read_json(d, "pr.json"), "number", "pr.json", kind=int)) for d in dests] if dests else []
 
 
-def pr_done_ids(dests):
+def pr_done_ids(dests: Iterable[Path]) -> list[str]:
     """The task ids the PRs mark done in docs/tasks.toml (their milestones tag a design or approver session); a dir without files.json has none."""
     return [t for d in dests if (Path(d) / "files.json").is_file() for t in tasks_from_patch(findings.read_json(d, "files.json", need_list=True))[0] or ()]
 
 
-def pr_labels(dest):
+def pr_labels(dest: Path) -> list[str]:
     """The label names of dest/pr.json (a missing or malformed `labels` is a Problem: the effort is never guessed)."""
     labels = findings.read_json(dest, "pr.json").get("labels")
     if not isinstance(labels, list) or not all(isinstance(x, dict) and isinstance(x.get("name"), str) for x in labels):
@@ -649,22 +655,23 @@ def pr_labels(dest):
     return [x["name"] for x in labels]
 
 
-def first_reviewer_round(a, dest, values):
+def first_reviewer_round(a: argparse.Namespace, dest: Path, values: Mapping[str, str]) -> bool:
     """True while no finished primary-reviewer round is in this batch: its first round, or a later one when only the second reviewer finished it."""
     history = findings.rounds(comments_of(a, dest))
     start = int(values["round"]) - int(values["batch round"]) + 1
     return not any(e.round >= start and findings.is_primary(e, e.round) for e in history)
 
 
-def profile_line(a, dest, values, dests):
+def profile_line(a: argparse.Namespace, dest: Path | None, values: Mapping[str, str], dests: list[Path]) -> str:
     """The one `profile:` line: profile name, model, effort, environment and the §2.1 tags (a PR number, round and task rows as the role has them)."""
-    notes, rows = [], {}
+    notes: list[str] = []
+    rows: dict[str, dict[str, Any]] = {}
     paths = list(a.changed_path or [])
     prs = [f"pr:{n}" for n in pr_numbers(a, dests)]
     if a.role in ("reviewer", "recheck", "second"):
         name = {"recheck": "recheck-reviewer", "second": "second-reviewer"}.get(a.role, "reviewer")
         tags = milestone_tags(pr_done_ids(dests), {}) + [f"role:{name}", *prs, f"round:R{values['round']}"]
-        if a.role == "reviewer" and not pr_next.SENSITIVE & set(pr_labels(dest)) and not plan_review(dest):
+        if a.role == "reviewer" and not pr_next.SENSITIVE & set(pr_labels(cast(Path, dest))) and not plan_review(cast(Path, dest)):
             name = "reviewer-sonnet"  # ordinary full rounds run on Sonnet (owner decision 7956655498); the tag stays role:reviewer
     elif a.role in ("implementer", "oneoff"):
         _, _, rows = task_data(a, None if a.pr is None else a.pr[0])
@@ -683,14 +690,14 @@ def profile_line(a, dest, values, dests):
     env, why = pick_environment(notes, paths)
     spec = read_profile(a, name)
     effort = spec["effort"]
-    if name == "reviewer" and set(pr_labels(dest)) & set(MAX_EFFORT_LABELS) and first_reviewer_round(a, dest, values):
+    if name == "reviewer" and set(pr_labels(cast(Path, dest))) & set(MAX_EFFORT_LABELS) and first_reviewer_round(a, cast(Path, dest), values):
         effort = "max"  # roles.yaml reviewer.max_effort_when: the first reviewer of a security-rules or sync-merge PR, round 1 of a batch
     if name == "implementer-sonnet" and (env == "tooling" or any(str(rows[t].get("title", "")).startswith("Tooling") for t in a.task if t in rows)):
         effort = "high"  # roles.yaml high_effort_when: the task is tooling
     return f"profile: {name} model={spec['model']} effort={effort} environment={env} tags={','.join(tags)}\n"
 
 
-def approver_profile_line(a, dests):
+def approver_profile_line(a: argparse.Namespace, dests: list[Path]) -> str:
     """The profile line of an approver message for one PR or a batch (--pr repeats): the batch decides sonnet, not one PR."""
     paths = [list(a.changed_path)] if a.changed_path else [changed_paths(d) for d in dests]
     name = approver_profile(paths)
@@ -699,7 +706,7 @@ def approver_profile_line(a, dests):
     return f"profile: {name} model={spec['model']} effort={spec['effort']} environment=normal tags={','.join(tags)}\n"
 
 
-def worker_args(a, values, dest):
+def worker_args(a: argparse.Namespace, values: Mapping[str, str], dest: Path | None) -> list[str]:
     """The arguments of the command in a short prompt: those of this call, with the PR head and the newest comment of now pinned."""
     args = [a.role]
     if dest is not None:
@@ -725,7 +732,7 @@ def worker_args(a, values, dest):
     return args + [x for t in a.task or [] for x in ("--task", t)]
 
 
-def short_message(a, values, dest):
+def short_message(a: argparse.Namespace, values: Mapping[str, str], dest: Path | None) -> str:
     """The spawn prompt of a few lines and, last, the profile line (for create_session, not part of what the worker must read)."""
     args = worker_args(a, values, dest)
     what = [] if dest is None else [f"PR #{args[args.index('--pr') + 1]} head {args[args.index('--expect-head') + 1][:8]}"]
@@ -748,7 +755,7 @@ def short_message(a, values, dest):
     return "\n".join(lines) + "\n\n" + profile
 
 
-def check_short(a):
+def check_short(a: argparse.Namespace) -> None:
     """What a short prompt may not carry."""
     free = [("--note", n) for n in a.note or []] + [("--inputs", a.inputs), ("--title", a.title), ("--batch", a.batch)]
     for flag, text in [*free, ("--branch", a.branch), ("--tasks-ref", a.tasks_ref)]:
@@ -760,23 +767,23 @@ def check_short(a):
             raise Problem(f"--note: needs 1 to {MAX_INPUTS} characters")
 
 
-def fetch(dest, run, slug, number):
+def fetch(dest: str | Path, run: Callable[[list[str]], subprocess.CompletedProcess[str]], slug: str, number: int) -> None:
     """Write pr.json, compare.json, comments.json and files.json into dest with REST calls only; a failed or empty answer is an error."""
     dest = Path(dest)
     pr_call = ["gh", "api", f"repos/{slug}/pulls/{number}"]
-    pr = orch_wake._pages(orch_wake._need(run, pr_call), " ".join(pr_call))
+    pr = orch_wake._pages(orch_wake._need(run, pr_call), " ".join(pr_call))  # type: ignore[no-untyped-call]  # justified: orch_wake is not typed yet
     (dest / "pr.json").write_text(json.dumps(pr), encoding="utf-8")
     base, head = (pr.get("base") or {}).get("sha"), (pr.get("head") or {}).get("sha")
     if not (isinstance(base, str) and isinstance(head, str) and SHA_RE.fullmatch(base) and SHA_RE.fullmatch(head)):
         raise FetchError(f"{' '.join(pr_call)}: base.sha or head.sha missing")
     cmp_call = ["gh", "api", f"repos/{slug}/compare/{base}...{head}", "-X", "GET", "-f", "per_page=1", "-f", "page=1"]
-    (dest / "compare.json").write_text(json.dumps(orch_wake._pages(orch_wake._need(run, cmp_call), " ".join(cmp_call))), encoding="utf-8")
+    (dest / "compare.json").write_text(json.dumps(orch_wake._pages(orch_wake._need(run, cmp_call), " ".join(cmp_call))), encoding="utf-8")  # type: ignore[no-untyped-call]  # justified: orch_wake is not typed yet
     for name, path in (("comments.json", f"repos/{slug}/issues/{number}/comments"), ("files.json", f"repos/{slug}/pulls/{number}/files")):
         items = findings.fetch_list(run, path)
         (dest / name).write_text(json.dumps(items), encoding="utf-8")
 
 
-def main(argv=None):
+def main(argv: Sequence[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Print the implementer, reviewer or approver spawn message for a PR.")
     ap.add_argument("role", choices=sorted(SECTION))
     ap.add_argument("--orchestrator", required=True, metavar="SESSION")
@@ -865,7 +872,7 @@ def main(argv=None):
                 for number in a.pr:
                     dest = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix="spawn-msg-")))
                     try:
-                        runner, slug = orch_wake.make_runner(), repo_slug.resolve()
+                        runner, slug = orch_wake.make_runner(), repo_slug.resolve()  # type: ignore[no-untyped-call]  # justified: orch_wake is not typed yet
                         fetch(dest, runner, slug, number)
                         if a.role == "recheck":  # only check_only_main reads them
                             commits = findings.fetch_list(runner, f"repos/{slug}/pulls/{number}/commits")
