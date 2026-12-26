@@ -19,9 +19,7 @@ export class Places {
 // The fields of an item in before and after of a log's entry (M3-08.1.1), unwrapped the same way.
 export class Fields {
     constructor(readonly of: Doc) {}
-    toString(): string {
-        return JSON.stringify(this.of);
-    }
+    toString = (): string => JSON.stringify(this.of);
 }
 export type Value = Entry | Date | typeof NOW | readonly Entry[] | Places | Fields;
 export type Doc = Readonly<Record<string, Value>>;

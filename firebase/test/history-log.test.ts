@@ -552,6 +552,8 @@ describe("writing an entry with its change", () => {
         ["another time", RENAMED, { at: at(9) }],
         ["an unknown key, a move's", RENAMED, { move: true }],
         ["undoes, until M3-08.1.2", RENAMED, { undoes: cid(1) }],
+        ["redoes, until M3-08.1.2", RENAMED, { redoes: cid(1) }],
+        ["step, until M3-08.1.2", RENAMED, { step: "other" }],
         ["a base that is no time", RENAMED, { base: "now" }],
         ["another key in before", RENAMED, { before: { name: "Milk", color: "red" } }],
         ["createdAt on an edit", RENAMED, { before: {}, after: { createdAt: at(0) }, name: "A" }],
@@ -566,6 +568,7 @@ describe("writing an entry with its change", () => {
         ["an after of null while the item stays", RENAMED, GONE],
         ["neither before nor after", REMOVED, { before: null }],
         ["a year cleared that the item still has", RENAMED, { before: { releaseYear: 1999 } }],
+        ["an empty item", ALONE, { item: "" }],
         ["an item with a /", ALONE, { item: "a/items/b" }],
         ["an item of 1,501 characters", ALONE, { item: "a".repeat(1501) }],
         ["an item that is a number", ALONE, { item: 7 }],
@@ -596,7 +599,8 @@ describe("writing an entry with its change", () => {
     test("denied, with its change: in another's log, a closed one or one that is not there", async () => {
         for (const log of ["alice", "closed", "none"])
             await assertFails(write(BOB, RENAMED, {}, "shared", log)(c(BOB).verified));
-        await assertFails(write(ALICE, RENAMED, {}, "shared", "bob")(c(ALICE).verified));
+        for (const log of ["bob", "closed"])
+            await assertFails(write(ALICE, RENAMED, {}, "shared", log)(c(ALICE).verified));
         expect(await stored(itemDoc("shared"))).toMatchObject(MILK);
     });
 
@@ -631,7 +635,7 @@ describe("writing an entry with its change", () => {
     });
 
     test.each(OTHERS)("denied: by %s, into their own log", async (_, uid, lid) => {
-        await seed({ [logDoc(lid, id("carol"))]: { uid: CAROL, since: at(5) } });
+        await seed({ [logDoc(lid, id(uid))]: { uid, since: at(5) } });
         await assertFails(write(uid, ALONE, {}, lid)(c(uid).verified));
     });
 

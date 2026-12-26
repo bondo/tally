@@ -743,10 +743,9 @@ service cloud.firestore {
       return resource.data.at >= start && followsList(list);
     }
 
-    // Write an entry with its change (M3-08.1.1, M3.md H7 to H9, H18): in one's own log that counts, now, on a
-    // list with a history that is not deleting. Five calls: the log's document, the list, a member's two, the item
-    // after the batch. An Undo or Redo is M3-08.1.2's. Accepted: before, base and name are the writer's word, so a
-    // removal's entry also passes alone when the item is gone already.
+    // Write an entry with its change (M3-08.1.1, M3.md H7 to H9, H18): in one's own log that counts, now, on a list
+    // with a history that is not deleting. Five calls: the log's document, the list, a member's two, the item after
+    // the batch. Accepted: before, base and name are the writer's word, so a removal's entry of a gone item passes.
     function createsEntry(lid, log, cid) {
       let entry = request.resource.data;
       return cid.matches('^[A-Za-z0-9]{20}$') && entry.at == request.time && validEntry(entry)
@@ -773,7 +772,7 @@ service cloud.firestore {
     function validEntry(entry) {
       let edit = entry.before != null && entry.after != null;
       return entry.keys().hasOnly(['item', 'before', 'after', 'at', 'base', 'name', 'mine'])
-        && entry.item is string && entry.item.size() <= 1500 && !entry.item.matches('(?s).*/.*')
+        && entry.item is string && entry.item.size() <= 1500 && entry.item.matches('[^/]+')
         && (edit ? validFields(entry.before, false) && validFields(entry.after, false)
           : validFields(entry.before == null ? entry.after : entry.before, true))
         && (entry.base == null || entry.base is timestamp)

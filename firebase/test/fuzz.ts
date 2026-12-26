@@ -1090,7 +1090,7 @@ export function build(c: Case): { world: m.World; caller: m.Caller; request: m.R
     return { world: d.world, caller: d.caller, request: d.read ?? { op: "commit", writes } };
 }
 
-// The SDK form of a document: the request time as a FieldValue, places and an entry's fields as maps.
+// The SDK form of a document: the request time as a FieldValue, places as a map.
 export function sdk(d: m.Doc): Record<string, unknown> {
     const now = firebase.firestore.FieldValue.serverTimestamp();
     const field = (v: m.Value): unknown =>
