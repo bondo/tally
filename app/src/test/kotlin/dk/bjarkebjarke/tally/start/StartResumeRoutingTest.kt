@@ -65,7 +65,7 @@ import org.robolectric.Shadows.shadowOf
 // trace: M1-32.8 AUTH-04.2 AUTH-04.4
 // trace: M2-49.3.4 AUTH-04.4 AUTH-09.3
 // trace: M2-49.5.6 AUTH-04.4 AUTH-09.3
-// trace: M1-32.8 START-01.1 AUTH-04.4
+// trace: M2-369 START-01.1 START-01.6 AUTH-04.4
 
 /** M1-32.8 (AUTH-04): the start finishes an unfinished account deletion after the update gate, before the others. */
 @OptIn(ExperimentalCoroutinesApi::class)
