@@ -8284,9 +8284,9 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M2-326"]
+depends_on = ["M2-326", "M2-312"]
 issue = 1494
-notes = "Owner decision 8087343121 on #1589, which holds the words (a plural in en and da, with the count and the list's name). The messages wait in LostElsewhere.kt: the first three removed items are named as today, then one message counts the rest. The count is per list, read here as three names and one count for each list. The counted message takes along what the record forgets of each item once it was shown (onShown, M2-213.4.1). A lost list and dropped changes still go ahead. The open list keeps its texts. Tests at 3, 4 and 15 items, two lists, and an item more while the count waits. Tag SYNC-02.3, SYNC-02.6. Do not start before #1623 (M2-324, LostElsewhere.kt) and #1621 (M2-312, the strings) are merged: not in depends_on, as main has no such row yet"
+notes = "Owner decision 8087343121 on #1589, which holds the words (a plural in en and da, with the count and the list's name). The messages wait in LostElsewhere.kt: the first three removed items are named as today, then one message counts the rest. The count is per list, read here as three names and one count for each list. The counted message takes along what the record forgets of each item once it was shown (onShown, M2-213.4.1). A lost list and dropped changes still go ahead. The open list keeps its texts. Tests at 3, 4 and 15 items, two lists, and an item more while the count waits. Tag SYNC-02.3, SYNC-02.6. Do not start before #1623 (M2-324, LostElsewhere.kt) is merged: not in depends_on, as main has no such row yet"
 
 [[task]]
 id = "M2-302"
@@ -8697,8 +8697,8 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = []
-notes = "R-02 (minor). Reads review of code review 3 (comment 8081253063 on #1207). YourNameViewModel and HouseholdViewModel listen for as long as the app lives, which keeps the server connection open. Listen while a screen shows them and 5 seconds after, as the lists do. Still working: the household screen after a join or create (joins.joining), the name dialog after a rotation, a sign-out that closes it. Update ADR 0005 if its text on the household listener no longer holds. After #1621, which changes HouseholdViewModel.kt. Tag HH-04.1, AUTH-12.4. About 25 lines and tests. Do not start before #1621 (M2-312) is merged: not in depends_on, as main has no such row yet"
+depends_on = ["M2-312"]
+notes = "R-02 (minor). Reads review of code review 3 (comment 8081253063 on #1207). YourNameViewModel and HouseholdViewModel listen for as long as the app lives, which keeps the server connection open. Listen while a screen shows them and 5 seconds after, as the lists do. Still working: the household screen after a join or create (joins.joining), the name dialog after a rotation, a sign-out that closes it. Update ADR 0005 if its text on the household listener no longer holds. After #1621, which changes HouseholdViewModel.kt. Tag HH-04.1, AUTH-12.4. About 25 lines and tests"
 
 [[task]]
 id = "M2-363"
@@ -10004,10 +10004,10 @@ title = "Sharing on a slow connection: a second try that finds it done is no fai
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
-risk = "normal"
-risk_class = "B"
+risk = "high"
+risk_class = "A"
 depends_on = ["M2-333", "M3-05.2"]
-notes = "L-04 (minor). Lists review of code review 3 (comment 8080930716 on #1207). A list that is already as asked counts as done: shared with my household as it is now, or private; one shared with another household does not. Share and Stop sharing are off in the menu while one runs. A failure after the list was left is told on the Lists screen, not dropped (an existing test expects the drop: change it, with the reason). After M2-333, which changes the same write, and #1606, which changes OpenListScreen.kt. Tag VIS-02.1, VIS-04.1, SYNC-03.1. About 40 lines with tests"
+notes = "area:sync-merge. L-04 (minor). Lists review of code review 3 (comment 8080930716 on #1207). A list that is already as asked counts as done: shared with my household as it is now, or private; one shared with another household does not. That is decided from a read of the server, never from the copy on the phone, or Stop sharing could say it is done while the others still have the list (L-03). Share and Stop sharing are off in the menu while one runs. A failure after the list was left is told on the Lists screen, not dropped (an existing test expects the drop: change it, with the reason). After M2-333, which changes the same write, and #1606, which changes OpenListScreen.kt. Tag VIS-02.1, VIS-04.1, SYNC-03.1. Emulator tests of both ways. About 40 lines with tests"
 
 [[task]]
 id = "M2-345"
@@ -10557,8 +10557,8 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M2-326"]
-notes = "L-05 (minor). Lists review of code review 3 (comment 8080930716 on #1207). While the server has not answered and there is no list, the Lists screen says so instead of No lists yet, or of staying blank when the connection is open but silent (choose the wait and write it down). The words must also suit someone who has no lists; the finding suggests some. An open list does this already (M2-116). After #1623 (FirestoreLists.kt) and #1621 (strings). Strings en and da; goldens of the new state recorded and committed last, pushed after the orchestrator labels the PR `golden-update` (ORCHESTRATION 1.1); do not add the label. Tag LIST-01.3, SYNC-01.1 and the new line of M2-326. About 30 lines and goldens. Do not start before #1623 (M2-324) and #1621 (M2-312) are merged: not in depends_on, as main has no such row yet"
+depends_on = ["M2-326", "M2-312"]
+notes = "L-05 (minor). Lists review of code review 3 (comment 8080930716 on #1207). While the server has not answered and there is no list, the Lists screen says so instead of No lists yet, or of staying blank when the connection is open but silent (choose the wait and write it down). The words must also suit someone who has no lists; the finding suggests some. An open list does this already (M2-116). After #1623 (FirestoreLists.kt) and #1621 (strings). Strings en and da; goldens of the new state recorded and committed last, pushed after the orchestrator labels the PR `golden-update` (ORCHESTRATION 1.1); do not add the label. Tag LIST-01.3, SYNC-01.1 and the new line of M2-326. About 30 lines and goldens. Do not start before #1623 (M2-324) is merged: not in depends_on, as main has no such row yet"
 
 [[task]]
 id = "M2-346"
@@ -11010,8 +11010,8 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = []
-notes = "E-02 (minor). Items review of code review 3 (comment 8080693268 on #1207). The fields for the names of items, lists, households and people: a run of line breaks (also CR LF) becomes one space as it is typed or pasted, so the field shows all of it and the hint that a name is already in the list works. One shared helper, not a copy per field. Not one item per line: that is an idea in docs/proposals/ai-features.md. Opening an item stored with line breaks changes nothing by itself. After #1621, which changes HouseholdScreen.kt. Tag ITEM-01.1, ITEM-01.9, LIST-02.1, LIST-03.1. The finding says about 15 lines for the item field; the others add to it. Do not start before #1621 (M2-312) is merged: not in depends_on, as main has no such row yet"
+depends_on = ["M2-312"]
+notes = "E-02 (minor). Items review of code review 3 (comment 8080693268 on #1207). The fields for the names of items, lists, households and people: a run of line breaks (also CR LF) becomes one space as it is typed or pasted, so the field shows all of it and the hint that a name is already in the list works. One shared helper, not a copy per field. Not one item per line: that is an idea in docs/proposals/ai-features.md. Opening an item stored with line breaks changes nothing by itself. After #1621, which changes HouseholdScreen.kt. Tag ITEM-01.1, ITEM-01.9, LIST-02.1, LIST-03.1. The finding says about 15 lines for the item field; the others add to it"
 
 [[task]]
 id = "M2-347"
