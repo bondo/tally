@@ -12,14 +12,14 @@ enum class ConflictHalf {
 /**
  * What an edit or a removal of mine replaced unseen (M3.md H3): the values in [fields] of those it [changed], and the
  * check, [have], if I removed an item whose check was not as I saw it, else null. [mine]: the fields that I had
- * changed myself on another phone, also to the same value; [by]: the uids of who else wrote the rest and the check, as
- * far as their logs are still there.
+ * changed myself on another phone, also to the same value, null for the check; [by]: the uids of who else wrote the
+ * rest and the check, as far as their logs are still there.
  */
 data class OtherSide(
     val fields: ItemFields,
     val changed: Set<ItemField>,
     val have: Boolean? = null,
-    val mine: Set<ItemField> = emptySet(),
+    val mine: Set<ItemField?> = emptySet(),
     val by: Set<String> = emptySet(),
 ) {
     /** Nothing of theirs is left to show. */
@@ -64,7 +64,7 @@ internal object Conflicts {
         val same = wrote.filter { change is HistoryChange.Edit && now.fields[it] == change.after[it] }
         val changed = found - same.filter { field -> undos.none { field in it.written() } }.toSet()
         val have = now.have.takeIf { change is HistoryChange.Remove && it != seen.have }
-        val mine = differ.filter { writers[it] == null }.toSet()
+        val mine = (differ + setOfNotNull(have).map { null }).filter { writers[it] == null }.toSet()
         val by = (changed + setOfNotNull(have).map { null }).mapNotNull { writers[it] }.toSet() - GONE
         return OtherSide(now.fields, changed, have, mine, by)
             .takeIf { changed.isNotEmpty() || mine.isNotEmpty() || have != null }

@@ -63,6 +63,8 @@ internal class StackFold(
         val before = left.getOrDefault(entry.itemId, start)
         left[entry.itemId] = before.after(change)
         change.written().forEach { last[entry.itemId to it] = entry }
+        val other = byId[entry.undoes]
+        if (other != null) conflicts.values.forEach { it.tookBack(other, change) }
         val step = step(id, entry)
         val conflict = conflicts[id]
         when {
@@ -96,7 +98,7 @@ internal class StackFold(
 
     /**
      * An Undo or a Redo, [tap], of the change in [conflict]. A Redo that counts makes what it is about my newest change
-     * again: the first step, or both, with that one on top.
+     * again: that step, or both, with the first one on top.
      */
     private fun ofConflict(
         conflict: Conflict,
@@ -106,8 +108,8 @@ internal class StackFold(
         if (entry.undoes != null) {
             conflict.undone(tap)
         } else if (conflict.redone(entry, logs.getValue(entry.itemId).takeWhile { it.second != entry })) {
-            val first = entry.half != null && entry.part() == Part.Other && !conflict.gone
-            val parts = undoable.filterKeys { it.id == id && (!first || it.part == Part.Other) }
+            val only = entry.part().takeIf { entry.half != null && it != Part.Before && !conflict.gone }
+            val parts = undoable.filterKeys { it.id == id && (only == null || it.part == only) }
             undoable -= parts.keys
             undoable += parts
         }
@@ -350,6 +352,14 @@ private class Conflict(
         } else if (undos.isEmpty()) {
             undos += rest
         }
+    }
+
+    /** My Undo of [other] made [change]: what that had put there before this removal is not to be shown any more. */
+    fun tookBack(
+        other: HistoryEntry,
+        change: HistoryChange,
+    ) {
+        if (edit == null && other in before) shows -= change.written().intersect(side.mine)
     }
 
     /** Someone wrote [fields] after the other version, null for the check: that is not to be shown any more. */
