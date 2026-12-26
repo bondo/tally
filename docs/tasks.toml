@@ -7890,6 +7890,17 @@ depends_on = []
 notes = "E-08 (minor). Items review of code review 3 (comment 8080693268 on #1207). One row with the list's name and type, the other columns empty; the JSON file has such lists already. Write it into M2.md L17, which says one row per item. The separator stays a comma: E-09 is not in (owner decision 8087044782 on #1589). No acceptance line: tag the task id alone. About 5 lines and a test"
 
 [[task]]
+id = "M2-361"
+title = "Numbers in names sort as numbers: Bind 2 before Bind 10"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-326"]
+notes = "E-10 (minor). Items review of code review 3 (comment 8080693268 on #1207); owner decision 8087324179 on #1589. Holds wherever names are sorted by this rule: the open list, a collection within one release year, the Lists screen and the export. In nameSortKey and KEY_ORDER (ListOrder.kt): a run of the digits 0 to 9 compares as one number of any length, never through an Int; 02 and 2 are equal there, and the ties of today decide. The hint for a name already in the list stays as it is. Property tests in core/domain: a total order, numbers by value, names without digits sorted as before. Write it into M2.md L12; the product docs (OQ-33) are in M2-326. No golden or export test was found that shows a series without leading zeros: look again, and add an export test. Tag ITEM-05.1, ITEM-05.2, LIST-01.7. About 30 lines with tests"
+
+[[task]]
 id = "M2-301"
 title = "Tooling: the Claude Docs connector stays switched off under its new name"
 milestone = "M2"
@@ -8264,6 +8275,18 @@ risk = "high"
 risk_class = "A"
 depends_on = []
 notes = "R-01 (major). Reads review of code review 3 (comment 8081253063 on #1207). When the token has run out and the phone already knows that the email is verified, the start goes on at once and checks the new token behind the screen; if that says otherwise, the verify step comes then. Only for a start with an expired token: a token that still holds is read on the phone as today, and right after the email was verified the gate still waits for the claim (M1-129), as the rules refuse everything before it. High because a mistake here locks people out. Integration test on the Auth emulator; before and after times in the PR. Row C of the first analysis on #713. Tag AUTH-02.1, AUTH-06.2, AUTH-06.6. About 15 lines and tests"
+
+[[task]]
+id = "M2-362"
+title = "Many items removed elsewhere: three are named, then one message counts the rest"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-326"]
+issue = 1494
+notes = "Owner decision 8087343121 on #1589, which holds the words (a plural in en and da, with the count and the list's name). The messages wait in LostElsewhere.kt: the first three removed items are named as today, then one message counts the rest. The count is per list, read here as three names and one count for each list. The counted message takes along what the record forgets of each item once it was shown (onShown, M2-213.4.1). A lost list and dropped changes still go ahead. The open list keeps its texts. Tests at 3, 4 and 15 items, two lists, and an item more while the count waits. Tag SYNC-02.3, SYNC-02.6. Do not start before #1623 (M2-324, LostElsewhere.kt) and #1621 (M2-312, the strings) are merged: not in depends_on, as main has no such row yet"
 
 [[task]]
 id = "M2-302"
@@ -8665,6 +8688,17 @@ risk = "normal"
 risk_class = "B"
 depends_on = []
 notes = "R-02 (minor). Reads review of code review 3 (comment 8081253063 on #1207). YourNameViewModel and HouseholdViewModel listen for as long as the app lives, which keeps the server connection open. Listen while a screen shows them and 5 seconds after, as the lists do. Still working: the household screen after a join or create (joins.joining), the name dialog after a rotation, a sign-out that closes it. Update ADR 0005 if its text on the household listener no longer holds. After #1621, which changes HouseholdViewModel.kt. Tag HH-04.1, AUTH-12.4. About 25 lines and tests. Do not start before #1621 (M2-312) is merged: not in depends_on, as main has no such row yet"
+
+[[task]]
+id = "M2-363"
+title = "An Undo of a refused removal brings the item back though someone else removed it too"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-213.4"]
+notes = "area:sync-merge. Proposed in #1622 (Not in this PR), checked on main at 724e17c: still so. Ann's removal is refused and being checked, so her copy has the item again; she taps Undo in the message, and FirestoreItems.undo sends nothing, as the item is there. If Bob had removed it too, the check finds it gone, the removal counts as replaced, and the item is gone without a word. Then the add of that Undo is sent, as when the phone knows that the item is gone (ITEM-03.1); on a full list, a list gone or a read-only one the message of that. After M2-213.4, which changes ItemCommits.kt. The same for a refused new list is M2-128.4.2.2.2. Emulator test with the check held back. Tag ITEM-03.1, SYNC-02.3. Do not start before #1620 (M2-321, ItemCommits.kt) is merged: not in depends_on, as main has no such row yet"
 
 [[task]]
 id = "M2-303"
@@ -9367,8 +9401,19 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M3-05.2"]
-notes = "R-03 (minor). Reads review of code review 3 (comment 8081253063 on #1207). Keep the items while only the list itself changed, keep each name's sort key, and give the rows one lasting edit action. The order stays exactly the same (property test against the plain sort). Tests count the redraws and the sorts, not milliseconds; before and after figures in the PR. After #1606, which changes OpenListRoute.kt. M2-270.5 reads a list's order in the same places: the later one merges main. Tag ITEM-04.1, ITEM-05.1, ITEM-05.2. About 40 lines and tests"
+depends_on = ["M3-05.2", "M2-361"]
+notes = "R-03 (minor). Reads review of code review 3 (comment 8081253063 on #1207). Keep the items while only the list itself changed, keep each name's sort key, and give the rows one lasting edit action. The order stays exactly the same (property test against the plain sort). Tests count the redraws and the sorts, not milliseconds; before and after figures in the PR. After #1606, which changes OpenListRoute.kt, and M2-361, which changes the sort key. M2-270.5 reads a list's order in the same places: the later one merges main. Tag ITEM-04.1, ITEM-05.1, ITEM-05.2. About 40 lines and tests"
+
+[[task]]
+id = "M2-364"
+title = "A removal taken back with Undo while it is checked is not told of at the next start"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-213.4", "M2-363"]
+notes = "area:sync-merge. Proposed in #1622 (Not in this PR), checked on main at 724e17c: still so. Undo during the check of a refused removal notes the change in ChangeRecord only; the entry of the removal stays in the record on the phone (QueuedRecord) till the server answered, which can last until the connection is back. If the app ends in between, the next start tells of a lost change that the user took back. The Undo forgets that entry at once, and only that one: a refused edit of the same item is still told of. After M2-213.4 (what the record keeps) and M2-363 (the same lines of undo). Emulator test beside LostAfterRestartEmulatorTest. Tag ITEM-03.1, SYNC-02.7"
 
 [[task]]
 id = "M2-314"
@@ -10491,7 +10536,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = []
-notes = "Stories and flow.md only, as a feature PR changes no docs/product. New or changed lines with ids, milestone M2, for: a ticked row stays in its place under Missing or Have until 2 seconds after the last tap (E-01, ITEM-05.6; owner decision 8087044782 on #1589); the filter goes off when it hides the item just added (E-03, as LIST-07.5); deleting a shared list needs a connection, a private one does not (L-01, LIST-04, SYNC-03.1; the same decision); a phone that has not read any lists yet does not say that there are none (L-05, LIST-01.3). Findings: comments 8080693268 (E) and 8080930716 (L) on #1207"
+notes = "Stories and flow.md only, as a feature PR changes no docs/product. New or changed lines with ids, milestone M2, for: a ticked row stays in its place under Missing or Have until 2 seconds after the last tap (E-01, ITEM-05.6; owner decision 8087044782 on #1589); the filter goes off when it hides the item just added (E-03, as LIST-07.5); deleting a shared list needs a connection, a private one does not (L-01, LIST-04, SYNC-03.1; the same decision); a phone that has not read any lists yet does not say that there are none (L-05, LIST-01.3); numbers in names sort as numbers (E-10, owner decision 8087324179 on #1589: OQ-33, ITEM-05.1, ITEM-05.2, LIST-01.7); of many items removed elsewhere three are named and the rest counted (owner decision 8087343121 on #1589, SYNC-02.3). Findings: comments 8080693268 (E) and 8080930716 (L) on #1207"
 
 [[task]]
 id = "M2-336"
