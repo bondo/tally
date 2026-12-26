@@ -5,6 +5,7 @@ import dk.bjarkebjarke.tally.domain.NameError
 import dk.bjarkebjarke.tally.domain.YearError
 import dk.bjarkebjarke.tally.domain.list.ItemAdd
 import dk.bjarkebjarke.tally.domain.list.ItemFields
+import dk.bjarkebjarke.tally.domain.list.ItemSave
 import dk.bjarkebjarke.tally.domain.list.Items
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
@@ -399,6 +400,49 @@ class ItemSheetViewModelTest {
             m.setName("Bread")
             m.add() // the guard was reset
             names() shouldBe listOf("Milk", "Bread")
+        }
+
+    // trace: M2-338 ITEM-01.10
+    @Test
+    fun aSpaceTypedAfterAddDoesNotKeepTheAddedName() =
+        runTest {
+            fake.seed(list())
+            val gate = CompletableDeferred<Unit>()
+            val m = heldBack(gate, ListKind.PLAIN)
+            m.setName("Milk")
+            m.add()
+            m.setName("Milk ")
+            gate.complete(Unit)
+            m.state().name shouldBe ""
+        }
+
+    // trace: M2-338 ITEM-02.1
+    @Test
+    fun aSaveThatAnswersLeavesASheetOpenedSinceOpen() =
+        runTest {
+            val milk = item("1", "Milk")
+            fake.seed(list(), listOf(milk))
+            val gate = CompletableDeferred<Unit>()
+            val held =
+                object : Items by fake {
+                    override suspend fun save(
+                        listId: String,
+                        opened: ListItem,
+                        fields: ItemFields,
+                        have: Boolean,
+                    ): ItemSave = gate.await().let { fake.save(listId, opened, fields, have) }
+                }
+            val m = ItemSheetViewModel(held, { NOW_2026 }, SavedStateHandle())
+            m.openEdit("l1", ListKind.PLAIN, milk, listOf(milk))
+            m.setName("Oat milk")
+            m.save()
+            m.close()
+            m.openAdd("l1", ListKind.PLAIN, emptyList())
+            m.setName("Bread")
+            gate.complete(Unit)
+            names() shouldBe listOf("Oat milk")
+            m.state().target shouldBe ItemSheetTarget.Add("l1", ListKind.PLAIN)
+            m.state().name shouldBe "Bread"
         }
 
     /** A model whose add answers when [gate] completes, with the add sheet of list l1 open. */
