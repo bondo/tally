@@ -14,11 +14,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -47,6 +48,8 @@ internal data class AddItemSheetState(
     val fields: ItemFieldsState,
     val listFull: Boolean,
     val have: Boolean = false,
+    val addedName: String? = null,
+    val addedCount: Int = 0,
 )
 
 internal data class AddItemSheetActions(
@@ -61,23 +64,29 @@ internal data class AddItemSheetActions(
 /**
  * Wireframes 07 and 23 (ITEM-01): stateless, over plain parameters. The name has focus on open, the last field's
  * keyboard action is Add, and a drag down on the handle is Done. The duplicate hint is quiet and Add stays enabled
- * (ITEM-01.9).
+ * (ITEM-01.9). After an add the name has focus again and a line says what was added, read out by TalkBack.
  */
 @Composable
 internal fun AddItemSheet(
     state: AddItemSheetState,
     actions: AddItemSheetActions,
 ) {
-    val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) {
-        withFrameNanos {} // the sheet's window attaches its content first
-        focus.requestFocus()
+    val focus = rememberItemFocus()
+    // Only an add made while the sheet is shown moves the cursor, not one already there when the screen is recreated
+    var seenAdds by rememberSaveable { mutableIntStateOf(state.addedCount) }
+    val scroll = rememberScrollState()
+    LaunchedEffect(state.addedCount) {
+        if (state.addedCount > seenAdds) {
+            focus.moveToName()
+            scroll.scrollTo(0) // the line saying what was added is above the name
+        }
+        seenAdds = state.addedCount
     }
     ItemSheet(stringResource(R.string.item_sheet_add_title), actions.onDone) {
         Column(
             Modifier
                 .testTag(ADD_ITEM_SHEET_TAG)
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scroll)
                 .navigationBarsPadding()
                 .padding(horizontal = Spacing.l)
                 .padding(bottom = Spacing.l),
@@ -88,6 +97,14 @@ internal fun AddItemSheet(
                 Modifier.semantics { heading() },
                 style = MaterialTheme.typography.titleLarge,
             )
+            state.addedName?.let {
+                Text(
+                    stringResource(R.string.item_sheet_added, it),
+                    Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
             ItemFields(
                 state.fields,
                 ItemFieldsActions(actions.onName, actions.onReleaseYear, actions.onReReleaseYear, actions.onAdd),
