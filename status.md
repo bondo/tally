@@ -1059,7 +1059,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-199.3.1 | UI&#58; the Archived row on the Lists screen | done | M2-199.1, M2-199.2, M2-197.5, MO-O35 | implementer |  |
 | M2-199.3.2 | UI&#58; the Archived screen, opened by the Archived row | done | M2-199.3.1, M2-199.3.2.1 | implementer |  |
 | M2-199.3.2.1 | UI&#58; TallyApp refactor before the Archived screen, with GateEntries | done | M2-199.3.1 | implementer |  |
-| M2-199.3.3 | UI&#58; Archive and Bring back in the list's menu, with their messages | ready | M2-199.3.2 | implementer |  |
+| M2-199.3.3 | UI&#58; Archive and Bring back in the list's menu, with their messages | in progress | M2-199.3.2 | implementer | [#1719](https://github.com/bondo/tally/issues/1719) |
 | M2-159 | Tooling&#58; tasks.py validate refuses a new top-level row above the slot lines; next-id answers wi… | done | M1-184 | implementer |  |
 | M2-179 | Tooling&#58; Dependabot no longer updates the licence gate's test data (#1180) | done | none | implementer |  |
 | M2-129 | Sort long lists off the main thread (review U-04) | done | none | implementer |  |
@@ -1145,7 +1145,7 @@ flowchart LR
     n54["M2-379 Data: the Undo of a removal that lande… (blocked)"]:::blocked
     n55["M2-329 An item added while the filter hides … (blocked)"]:::blocked
     n56["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
-    n57["M2-199.3.3 UI: Archive and Bring back in the list'… (ready)"]:::ready
+    n57["M2-199.3.3 UI: Archive and Bring back in the list'… (in progress)"]:::progress
     n58["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
     n59["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
     n60["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
@@ -1502,7 +1502,7 @@ flowchart LR
 
 | Task | Title | Status | Depends on | Who | PR |
 |---|---|---|---|---|---|
-| M4-03 | Wireframes and flow for packing lists and trips (docs) | done | M4-O1 | planner |  |
+| M4-03 | Wireframes and flow for packing lists and trips (docs) | done | M4-O1 | planner | [#1718](https://github.com/bondo/tally/issues/1718) |
 | M4-01 | Plan M4&#58; docs/milestones/M4.md and PR-sized tasks in this file | done | none | planner |  |
 | M4-O1 | Answer the M4 planning questions (docs/milestones/M4.md section 5) | done | none | owner |  |
 | M4-02 | Start gate&#58; M3 is done and the review of the M4 plan is clean | blocked | M4-01, all of M3 | process |  |
