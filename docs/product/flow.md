@@ -233,7 +233,9 @@ flowchart TD
     open -- "Changes (also a read-only list)" --> chlog["The log of changes: section 5.2<br>LIST-08, M3"]
     open -- "Delete (creator or shared with me)" --> del["Confirm, naming the list and its items<br>LIST-04, OQ-10"]
     del -- "cancel" --> open
-    del -- "final" --> dgone["List and items gone, also for members<br>LIST-04"] --> lists
+    del -- "confirm" --> dnet{"Shared list and<br>no network?"}
+    dnet -- "yes" --> dconn["This needs a connection, nothing is deleted<br>LIST-04, SYNC-03"] --> open
+    dnet -- "no: online, or a private list, also offline" --> dgone["List and items gone, also for members<br>LIST-04"] --> lists
     open -- "Share with household (creator, private list)" --> inhh{"In a household?"}
     inhh -- "no" --> hstep["Share disabled: you need a household to share<br>VIS-02, OQ-20"]
     inhh -- "yes" --> sconfirm["Confirm sharing this one list; needs a connection<br>VIS-02, OQ-22"]
@@ -322,7 +324,7 @@ flowchart TD
     iname -- "no, plain list" --> added
     iname -- "no, collection list" --> years{"Each year set is a whole number<br>1900 to current year + 50?"}
     years -- "no" --> yerr["Year field error<br>ITEM-01, OQ-6"] --> input
-    years -- "yes" --> added["Item added, not checked; input stays open<br>ITEM-01, OQ-19"]
+    years -- "yes" --> added["Item added, not checked unless I ticked I have it; input stays open;<br>a Missing or Have filter that would hide it goes off<br>ITEM-01, ITEM-05, OQ-19"]
     added --> input
     open -- "Edit item" --> edit["Change name, or years in a collection list,<br>same rules<br>ITEM-02"]
     edit -- "name cleared" --> keep["Old name kept, error<br>ITEM-02"]
@@ -332,13 +334,14 @@ flowchart TD
     rgone -- "Undo" --> open
     open -- "Tap checkbox" --> toggle["I have it: checked or unchecked, stays in place, kept offline too<br>ITEM-04, OQ-7"]
     open -- "Missing or Have" --> filtered["Only unchecked or only checked items; the list opens this way next time<br>ITEM-05, OQ-8"]
+    filtered -- "Tap a box: the row stays until 2 seconds after the last tap<br>ITEM-05" --> filtered
     filtered -- "Tap the active one" --> open
     open -- "Sort order, or a handle in My order" --> order["The items arranged by hand, the same for everyone: section 5.3<br>ITEM-08"]
     open -- "On a packing list or a trip" --> pack["Numbers, and Packed in place of I have it: section 5.4<br>PACK-01, TRIP-02, M4"]
     open -- "Undo or Redo" --> steps["My own changes, one at a time: section 5.1<br>ITEM-06, ITEM-07, M3"]
 ```
 
-Item order is set by the list type (ITEM-05; items without a release year last, OQ-33) until someone chooses My order (section 5.3). Duplicate item names (OQ-11: allowed, with a quiet hint)
+Item order is set by the list type (ITEM-05; items without a release year last, numbers in names as numbers, OQ-33) until someone chooses My order (section 5.3). Duplicate item names (OQ-11: allowed, with a quiet hint)
 are not in this flow; there is no search in v1 (OQ-8).
 
 ### 5.1 Undo and redo
@@ -674,7 +677,7 @@ stateDiagram-v2
         first sign-in, create account, verify,
         reset or change password, invite link, join,
         household actions, create invite, share
-        and stop sharing (OQ-22), delete account,
+        and stop sharing (OQ-22), delete a shared list, delete account,
         two-step on or off. Banner: OQ-14.
     end note
 ```
@@ -734,7 +737,7 @@ flowchart TD
 ```mermaid
 flowchart LR
     subgraph empty ["Empty states"]
-        e1["Lists: explains lists, offers Create list<br>LIST-01"]
+        e1["Lists: explains lists, offers Create list;<br>before the server has answered: no lists on this phone yet<br>LIST-01"]
         e2["Open list: offers Add item<br>ITEM-05"]
         e3["Household, none yet: create one or use an invite link<br>HH-01, HH-03"]
         e4["Changes: no changes recorded yet; offline, not on this phone yet<br>wireframes 67, 68<br>LIST-08, M3"]
@@ -775,7 +778,7 @@ flowchart LR
 "This needs a connection" on a form, and on sign-in (wireframe 01), is a line in the error colour inside the form or
 dialog, never a snackbar (SYNC-03; owner decision 2026-12-23, issue #786). Change password, Edit your name (43) and the
 delete-account dialogs (from Account and at the start) show it this way, and so does Start a trip (100, M4). This rule does not cover sharing from a list
-(wireframe 33), the first choice of My order (81), export or verify email (27), which keep their snackbar.
+(wireframe 33), deleting a shared list (a snackbar, as sharing; LIST-04), the first choice of My order (81), export or verify email (27), which keep their snackbar.
 
 The Lists screen reads two queries: my own lists and the lists shared with my household. When one fails (refused, or a
 server error) and the other gives lists, a notice stands above them (LIST-01.9 to LIST-01.15, issue #1284):
@@ -812,6 +815,22 @@ server error) and the other gives lists, a notice stands above them (LIST-01.9 t
 The log of changes (M3, section 5.2) does the same: a full error with "Try again" when there is nothing to show, drawn as the empty states are (wireframe 71), and a
 notice like this one above the changes that are already on the screen (LIST-08.12).
 
+While the server has not answered and the phone holds none of my lists, the Lists screen does not say "No lists yet"
+(LIST-01.16). Offline or on a silent connection it says this instead, under the offline bar when that shows, with
+"Create list" as always:
+
+| English | Danish |
+|---|---|
+| No lists on this phone yet. Tally looks again when you are online. | Ingen lister på denne telefon endnu. Tally ser efter igen, når du er online. |
+
+Items I changed that others removed are named outside their list, one message each, at most three per list; one more message counts the rest
+(SYNC-02.8, owner decision 8087343121 on #1589). It is a plural in each language, with the count and the list's name:
+
+| | One | Other |
+|---|---|---|
+| English | 1 more item was removed from Groceries | 12 more items were removed from Groceries |
+| Danish | 1 anden ting er fjernet fra Indkøb | 12 andre ting er fjernet fra Indkøb |
+
 No error is shown when the account picker is cancelled (AUTH-01). Danish text must fit on every screen (LANG-01) and
 30 or more items must scroll with nothing cut off (ITEM-05).
 
@@ -839,11 +858,11 @@ Every v1 story appears in at least one diagram above. Each row lists every story
 | 1. Screen map | AUTH-01, AUTH-02, AUTH-03, AUTH-04, AUTH-05, AUTH-06, AUTH-07, AUTH-08, AUTH-09, AUTH-10, AUTH-11, AUTH-12, START-01, HH-01, HH-02, HH-03, HH-04, HH-05, HH-06, LIST-01, LIST-06, ITEM-05, VIS-03; M4: TRIP-01 |
 | 2. Sign-in and account | AUTH-01, AUTH-02, AUTH-03, AUTH-04, AUTH-05, AUTH-06, AUTH-07, AUTH-08, AUTH-09, AUTH-10, AUTH-11, AUTH-12, HH-03, HH-06, LIST-01, VIS-01, SYNC-03; M3: AUTH-04.5 |
 | 3. Household | AUTH-01, AUTH-05, AUTH-06, HH-01, HH-02, HH-03, HH-04, HH-05, HH-06, VIS-02, SYNC-03 |
-| 4. Lists and sharing | LIST-01, LIST-02, LIST-03, LIST-04, LIST-05, LIST-06, VIS-01, VIS-02, VIS-03, VIS-04; M3: LIST-08; M4: LIST-07, PACK-01, TRIP-01 |
+| 4. Lists and sharing | LIST-01, LIST-02, LIST-03, LIST-04, LIST-05, LIST-06, VIS-01, VIS-02, VIS-03, VIS-04, SYNC-03; M3: LIST-08; M4: LIST-07, PACK-01, TRIP-01 |
 | 5. Items | ITEM-01, ITEM-02, ITEM-03, ITEM-04, ITEM-05, ITEM-08; M3: ITEM-06, ITEM-07, LIST-08, SYNC-02, SYNC-04; M4: PACK-01, TRIP-01, TRIP-02 |
 | 6. Offline and sync | ITEM-08, SYNC-01, SYNC-02, SYNC-03; M3: ITEM-06, SYNC-04; M4: TRIP-01 |
 | 7. Language | LANG-01, LANG-02 |
-| 8. Empty and error states | AUTH-01, AUTH-02, AUTH-05, AUTH-06, AUTH-07, AUTH-08, AUTH-09, AUTH-10, HH-01, HH-02, HH-03, HH-06, LIST-01, LIST-02, LIST-03, ITEM-01, ITEM-02, ITEM-05, SYNC-01, SYNC-02, SYNC-03, LANG-01; M3: ITEM-06, ITEM-07, LIST-08, SYNC-04; M4: PACK-01, TRIP-01, TRIP-02 |
+| 8. Empty and error states | AUTH-01, AUTH-02, AUTH-05, AUTH-06, AUTH-07, AUTH-08, AUTH-09, AUTH-10, HH-01, HH-02, HH-03, HH-06, LIST-01, LIST-02, LIST-03, LIST-04, ITEM-01, ITEM-02, ITEM-05, SYNC-01, SYNC-02, SYNC-03, LANG-01; M3: ITEM-06, ITEM-07, LIST-08, SYNC-04; M4: PACK-01, TRIP-01, TRIP-02 |
 
 The questions that blocked M0.5-03 (OQ-8, OQ-9, OQ-10, OQ-14, OQ-20) are decided and drawn in sections 1 and 4 to 6.
 
@@ -856,7 +875,7 @@ Found while drawing the flow; all three decided by the owner on 2026-11-16 (issu
 |---|---|---|---|
 | OQ-20 | A user who is not in a household taps "Share with household": does the app show a household step (create one with a name, or join with a link) and then share, or create a household for them behind the scenes (OQ-1 leaves this to M1/M2)? | **Decided, differs from the recommendation:** in v1 "Share with household" is disabled with a message; the household step comes after v1. | VIS-02, HH-01 |
 | OQ-21 | An invite link opened on a phone without the app: open the Play Store page and ask the person to open the link again after installing? (Firebase Dynamic Links is shut down and there are no Cloud Functions, so the link may not survive the install.) | **Decided:** yes, a simple web page; its hosting and subdomain are an open owner item. | HH-02, HH-03 |
-| OQ-22 | Besides first sign-in, joining and creating an invite (SYNC-03): do opening an invite link, leaving, removing a member, transferring ownership, deleting the household, sharing, stopping sharing and deleting the account also need a connection, or may some wait offline and be sent later? | **Decided:** household, invite and sharing actions need a connection ("This needs a connection"); list and item changes work offline. | SYNC-03, HH-03, HH-05, HH-06, VIS-02, VIS-04, AUTH-04 |
+| OQ-22 | Besides first sign-in, joining and creating an invite (SYNC-03): do opening an invite link, leaving, removing a member, transferring ownership, deleting the household, sharing, stopping sharing and deleting the account also need a connection, or may some wait offline and be sent later? | **Decided:** household, invite and sharing actions need a connection ("This needs a connection"); list and item changes work offline. **Amended (owner decision 8087044782 on #1589):** deleting a shared list needs a connection too; a private list can still be deleted offline. | SYNC-03, HH-03, HH-05, HH-06, VIS-02, VIS-04, AUTH-04, LIST-04 |
 
 Deleting the account and turning two-step verification on or off are not named in the OQ-22 answer; they need a
 connection anyway, because the server demands a recent sign-in first (AUTH-04, AUTH-09, SYNC-03).
