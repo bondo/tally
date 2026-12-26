@@ -6,15 +6,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -32,19 +30,17 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dk.bjarkebjarke.tally.PasswordTextField
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.TooManyAttemptsCard
-import dk.bjarkebjarke.tally.submitOnDone
+import dk.bjarkebjarke.tally.passwordSubmitOnDone
 
 const val CHANGE_PASSWORD_TITLE_TAG = "change_password_title"
 const val CHANGE_PASSWORD_BUTTON_TAG = "change_password_button"
@@ -168,7 +164,7 @@ private fun Fields(
             if (state.currentWrong) R.string.change_password_wrong else null,
             null,
             ImeAction.Next,
-            KeyboardActions.Default,
+            null,
         )
         PasswordField(
             state.newPassword,
@@ -183,7 +179,7 @@ private fun Fields(
             if (state.newTooShort) R.string.create_account_password_short else null,
             R.string.change_password_rule,
             ImeAction.Done,
-            submitOnDone(canChange, edits.onChange),
+            passwordSubmitOnDone(canChange, edits.onChange),
         )
         ErrorLine(state.error)
     }
@@ -230,14 +226,16 @@ private fun PasswordField(
     @StringRes error: Int?,
     @StringRes hint: Int?,
     imeAction: ImeAction,
-    keyboardActions: KeyboardActions,
+    onKeyboardAction: KeyboardActionHandler?,
 ) {
     val supporting = error ?: hint
     val errorText = error?.let { stringResource(it) }
-    OutlinedTextField(
+    PasswordTextField(
         value,
         onChange,
-        Modifier.fillMaxWidth().semantics { errorText?.let { error(it) } },
+        shown.visible,
+        imeAction,
+        Modifier.semantics { errorText?.let { error(it) } },
         label = { Text(stringResource(label)) },
         trailingIcon = {
             IconButton(shown.onToggle) {
@@ -249,10 +247,7 @@ private fun PasswordField(
         },
         supportingText = supporting?.let { { Text(stringResource(it)) } },
         isError = error != null,
-        singleLine = true,
-        visualTransformation = if (shown.visible) VisualTransformation.None else PasswordVisualTransformation(),
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = imeAction),
-        keyboardActions = keyboardActions,
+        onKeyboardAction = onKeyboardAction,
     )
 }
 

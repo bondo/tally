@@ -268,6 +268,14 @@ function startsOrder(x: At, lid: string): boolean {
     const keys = keysAre(x.doc, ["start", "startedAt", "placed"]);
     return keys && ids && startedAt === NOW && none && hand;
 }
+// The places after a move (M2-270.2.1, M2.md K1, K14): at most 4,000, each 1-50 letters or digits and no 0 at
+// the end, under an item id. (The rules also take true as a place; no case here writes one.)
+function validPlaces(placed: Value | undefined): boolean {
+    const places = placed instanceof Places ? Object.entries(placed.of) : undefined;
+    const valid = ([iid, place]: [string, string]): boolean =>
+        /^[A-Za-z0-9]{20}$/.test(iid) && /^[0-9A-Za-z]{0,49}[1-9A-Za-z]$/.test(place);
+    return !!places && places.length <= 4000 && places.every(valid);
+}
 export const ITEM_KEYS = ["name", "have", "createdBy", "createdAt", "updatedAt", "updatedBy"];
 export const YEARS = ["releaseYear", "reReleaseYear"];
 // A year (OQ-6, OQ-19): a whole number from 1900 to the request's year + 50.
@@ -558,11 +566,17 @@ export const ROWS: Readonly<Record<string, Partial<Record<Method, Row>>>> = {
             return follows(x, lid) && (flagged || counted);
         },
     },
-    // The order of a list (M2-270.2, K14): read by whoever follows the list, no query; the start, no
-    // update; deleted only while the list is deleting, also when missing.
+    // The order of a list (M2-270.2, K14): read by whoever follows the list, no query; the start; a move
+    // (M2-270.2.1) changes placed alone, never while the list is deleting; deleted only while it is, also
+    // when missing.
     "lists/{lid}/order/hand": {
         get: follows,
         create: startsOrder,
+        update: (x, lid) =>
+            only(x.old, x.doc, ["placed"]) &&
+            validPlaces(x.doc.placed) &&
+            !deleting(x.before.get(`lists/${lid}`)) &&
+            follows(x, lid),
         delete: (x, lid) => deleting(x.before.get(`lists/${lid}`)) && follows(x, lid),
     },
     // Anyone, even signed out (START-01); no client writes.
