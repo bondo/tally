@@ -42,9 +42,11 @@ class NoDeviceNetworkCutInAppTestsTest {
 
     @Test
     fun noFlowTestOfTheAppCutsTheDevicesNetwork() {
-        val root = File("../../app/src/androidTest")
-        val files = root.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
-        files.size shouldBeGreaterThan 0
-        files.flatMap { file -> cuts(file.readText()).map { "${file.name}: $it" } }.shouldBeEmpty()
+        // The app's own emulator tests, the helpers they share and core:data's.
+        listOf("app/src/androidTest", "core/testing-android/src", "core/data/src/androidTest").forEach { path ->
+            val files = File("../../$path").walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
+            files.size shouldBeGreaterThan 0
+            files.flatMap { file -> cuts(file.readText()).map { "${file.name}: $it" } }.shouldBeEmpty()
+        }
     }
 }

@@ -23,12 +23,19 @@ import androidx.compose.ui.test.tryPerformAccessibilityChecks
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.intent.Intents
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
+import com.google.android.gms.tasks.Tasks
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
+import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
+import dagger.hilt.android.testing.UninstallModules
+import dk.bjarkebjarke.tally.connectivity.ConnectivityModule
 import dk.bjarkebjarke.tally.connectivity.OFFLINE_BANNER_TAG
+import dk.bjarkebjarke.tally.domain.connectivity.Connectivity
+import dk.bjarkebjarke.tally.domain.connectivity.ConnectivityUpdates
 import dk.bjarkebjarke.tally.home.HOME_TAG
+import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -39,15 +46,17 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.UUID
+import java.util.concurrent.TimeUnit
 
 /**
  * M2-57 (owner decision 7576375018 item 1, F12): the list screens beyond the journey on the emulator, one user:
  * rename (LIST-03), remove with Undo (ITEM-03), the offline banner (SYNC-01) and delete (LIST-04). Each negative case
  * is in its step: an empty name keeps the old one, a dismissed snackbar leaves the item gone, Cancel keeps the list.
  * Stop sharing (VIS-04) has its own test with two users, StopSharingTest. The server's side is read as an
- * administrator ([AdminReads]).
+ * administrator ([AdminReads]). Offline is faked (#1651): the app is told it has no network and Firestore's own is off.
  */
 @HiltAndroidTest
+@UninstallModules(ConnectivityModule::class)
 @RunWith(AndroidJUnit4::class)
 class ListScreensTest {
     @get:Rule(order = 0)
@@ -55,6 +64,16 @@ class ListScreensTest {
 
     @get:Rule(order = 1)
     val compose = createAndroidComposeRule<MainActivity>()
+
+    private val network = FakeConnectivity(online = true)
+
+    @BindValue
+    @JvmField
+    val connectivity: Connectivity = network
+
+    @BindValue
+    @JvmField
+    val connectivityUpdates: ConnectivityUpdates = network
 
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val steps = JourneySteps(compose, context) {}
@@ -74,8 +93,9 @@ class ListScreensTest {
 
     @After
     fun tearDown() {
-        network(on = true)
         Intents.release()
+        // Only after a failure while offline: after the sign-out a new instance would point at no emulator.
+        if (!network.online) network(on = true)
         FirebaseAuth.getInstance().signOut()
     }
 
@@ -146,7 +166,7 @@ class ListScreensTest {
 
     /** SYNC-01: offline shows the banner and a tick at once; online again the banner goes and the tick is sent. */
     private fun theBannerShowsOfflineAndATickStillShows(id: String) {
-        // The server is read only while the device has its network: the path first, the values after it is back.
+        // The item's path is read while the item is as the app sent it; its new value once Firestore is online again.
         awaitServerItems(id, setOf(KIND))
         val item = itemPath(id, KIND)
         network(on = false)
@@ -241,11 +261,11 @@ class ListScreensTest {
         return context.getString(id)
     }
 
-    /** The device's network on or off, by the shell as the owner's device test does (M2-57). */
+    /** The app offline or online: what it is told, and Firestore's own network. The device's stays on (#1651). */
     private fun network(on: Boolean) {
-        val word = if (on) "enable" else "disable"
-        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
-        listOf("wifi", "data").forEach { automation.executeShellCommand("svc $it $word").close() }
+        val firestore = FirebaseFirestore.getInstance()
+        Tasks.await(if (on) firestore.enableNetwork() else firestore.disableNetwork(), NETWORK_S, TimeUnit.SECONDS)
+        network.online = on
     }
 
     private companion object {
@@ -256,5 +276,6 @@ class ListScreensTest {
         const val YEAR = 1959
         const val SUFFIX = 6
         const val TICK_MS = 3_000L
+        const val NETWORK_S = 10L
     }
 }
