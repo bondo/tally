@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Test
 
-// trace: M2-270.5.1 ITEM-08.2
+// trace: M2-270.5.1
 
 class FakeItemOrdersTest {
     private val orders = FakeItemOrders()

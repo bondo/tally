@@ -168,7 +168,7 @@ class ItemOrdersEmulatorTest {
             start()
             until { it.list.sort == ItemOrder.HAND }
             db.disableNetwork().await()
-
+            assertEquals(OpenOrder.Loading, orders.open(listId).first()) // K13: the list waits for the document
             openOrder()
             untilOrder { it == OpenOrder.NoDocument }
 

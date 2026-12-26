@@ -33,7 +33,7 @@ class ReadEstimateTest :
             ReadEstimate.openList(items = 300, shared = true) shouldBe 1 + 300 + 3
         }
 
-        // trace: M2-270.5.1 ITEM-08.2
+        // trace: M2-270.5.1
         test("a list in My order adds its order document and the rules' reads of the list, a list in today's none") {
             ReadEstimate.openOrder(shared = false) shouldBe 1 + 1
             ReadEstimate.openOrder(shared = true) shouldBe 1 + 3
