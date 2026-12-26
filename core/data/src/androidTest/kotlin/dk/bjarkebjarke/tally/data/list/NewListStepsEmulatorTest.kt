@@ -24,7 +24,7 @@ import org.junit.runner.RunWith
 
 /**
  * M2-321.1 on the emulators, with the steps of [NewListItemsEmulatorTest]: a tap on Undo in an open new list that the
- * server refused, whose items' changes are held behind it, waits till the list is there, lost or deleted.
+ * server refused, whose items' changes are held behind it, waits till the list is there, lost or deleted, no longer.
  */
 @RunWith(AndroidJUnit4::class)
 class NewListStepsEmulatorTest {
@@ -50,11 +50,56 @@ class NewListStepsEmulatorTest {
     fun anUndoOnARefusedNewListEndsWhenTheListIsDeletedHere() =
         undoneWhileRefused(ItemStep.Failed, { id, _ -> new.refusing.deleted(id) })
 
+    @Test // R1-02 of #1693: there is nothing left to remove, so the removal is not sent again
+    fun anUndoOnceARefusedNewListLandedDoesNotWaitForARemovalThatIsNotNeeded() =
+        undoneOnceLanded(ItemStep.Nothing, { id, milk -> new.items.delete(id, milk) }) { id ->
+            new.assertThere(id, emptyList(), have = 0)
+        }
+
+    @Test // S1-01 of #1693: nor for that of Eggs, made after the tick
+    fun anUndoOnceARefusedNewListLandedIsOfTheTickBeforeARemovalThatIsNotNeeded() =
+        undoneOnceLanded(ItemStep.ChangedSince("Milk"), { id, milk ->
+            tick(id, milk)
+            new.items.delete(id, new.add(id, "Eggs"))
+        }) { id -> new.assertThere(id, listOf("Milk"), have = 1) }
+
     /** I tick Milk, held behind its new list; an Undo waits till [then] ends that, and answers [step]. */
     private fun undoneWhileRefused(
         step: ItemStep,
         then: (String, TaskCompletionSource<Unit>) -> Unit,
         end: suspend (String) -> Unit = {},
+    ) = whileRefused(::tick) { id, answer ->
+        coroutineScope {
+            val tapped = async(start = CoroutineStart.UNDISPATCHED) { new.items.steps.undo(id) }
+            assertNull(withTimeoutOrNull(TAP_MS) { tapped.await() })
+            then(id, answer)
+            assertEquals(step, withTimeout(WAIT_MS) { tapped.await() })
+        }
+        new.settled()
+        end(id)
+    }
+
+    /** [mine] is held behind its new list, which then lands; an Undo after that answers [step], and does not wait. */
+    private fun undoneOnceLanded(
+        step: ItemStep,
+        mine: suspend (id: String, milk: String) -> Unit,
+        end: suspend (String) -> Unit,
+    ) = whileRefused(mine) { id, answer ->
+        answer.setResult(Unit)
+        new.settled()
+        assertEquals(step, withTimeout(WAIT_MS) { new.items.steps.undo(id) })
+        end(id)
+    }
+
+    private suspend fun tick(
+        id: String,
+        milk: String,
+    ) = assertEquals(ItemTick.Queued, new.items.setHave(id, milk, true))
+
+    /** [mine] is done to Milk in its open new list, and refused with that; [block] runs while it is held. */
+    private fun whileRefused(
+        mine: suspend (id: String, milk: String) -> Unit,
+        block: suspend (String, TaskCompletionSource<Unit>) -> Unit,
     ) = new.refusedTillReadBack { id, answer ->
         coroutineScope {
             val shown = MutableStateFlow<OpenList>(OpenList.Loading)
@@ -63,22 +108,16 @@ class NewListStepsEmulatorTest {
             new.refused(id, listens = false) {
                 opened.start()
                 val open = withTimeout(WAIT_MS) { shown.first { it is OpenList.Open && it.items.isNotEmpty() } }
-                val milk = (open as OpenList.Open).items.single()
-                assertEquals(ItemTick.Queued, new.items.setHave(id, milk.id, true))
+                mine(id, (open as OpenList.Open).items.single().id)
             }
             new.settled() // all denials reached the phone's code
-            val tapped = async(start = CoroutineStart.UNDISPATCHED) { new.items.steps.undo(id) }
-            assertNull(withTimeoutOrNull(TAP_MS) { tapped.await() })
-            then(id, answer)
-            assertEquals(step, withTimeout(WAIT_MS) { tapped.await() })
-            new.settled()
-            end(id)
+            block(id, answer)
             opened.cancel()
         }
     }
 
     private companion object {
-        const val WAIT_MS = 10_000L
+        const val WAIT_MS = 10_000L // a tap that waits for what never comes takes 20 s here
         const val TAP_MS = 1_000L // a tap that does not wait is answered before
     }
 }

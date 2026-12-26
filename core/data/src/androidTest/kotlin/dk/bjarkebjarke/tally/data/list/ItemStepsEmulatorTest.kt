@@ -459,8 +459,8 @@ class ItemStepsEmulatorTest {
         whileHeld { alien, new, check ->
             assertEquals(ItemStep.ChangedSince(LONG), waits(check) { undo() })
             db.waitForPendingWrites().await()
-            assertEquals(listOf(true, false), listOf(alien, new).map { stored(it)["have"] })
-            on.assertCountsEqualARecount(listId, 3, 1)
+            assertEquals(listOf(LATER, false), listOf(stored(alien)["releaseYear"], stored(new)["have"]))
+            on.assertCountsEqualARecount(listId, 3, 0)
         }
 
     @Test // the add landed, and the list is read once more before the tick is sent again
@@ -472,8 +472,8 @@ class ItemStepsEmulatorTest {
             withTimeout(WAIT_MS) { reading.await() }
             assertEquals(ItemStep.ChangedSince(LONG), waits(read) { undo() })
             db.waitForPendingWrites().await()
-            assertEquals(listOf(true, false), listOf(alien, new).map { stored(it)["have"] })
-            on.assertCountsEqualARecount(listId, 3, 1)
+            assertEquals(listOf(LATER, false), listOf(stored(alien)["releaseYear"], stored(new)["have"]))
+            on.assertCountsEqualARecount(listId, 3, 0)
         }
 
     @Test // the add had landed, so its check gives the tick back
@@ -482,13 +482,13 @@ class ItemStepsEmulatorTest {
             val ticked = "have" to JSONObject().put("booleanValue", true)
             EmulatorRest.commitAsAdmin(
                 update("lists/$listId/items/$new", "name" to str(LONG), ticked, "createdBy" to str(uid)),
-                update("lists/$listId", "itemCount" to int(3), "haveCount" to int(2)),
+                update("lists/$listId", "itemCount" to int(3), "haveCount" to int(1)),
             )
             assertEquals(ItemStep.ChangedSince(LONG), waits(check) { undo() })
             steps(count = 4) // nothing is waited for any more
             db.waitForPendingWrites().await()
-            assertEquals(listOf(true, false), listOf(alien, new).map { stored(it)["have"] })
-            on.assertCountsEqualARecount(listId, 3, 1)
+            assertEquals(listOf(LATER, false), listOf(stored(alien)["releaseYear"], stored(new)["have"]))
+            on.assertCountsEqualARecount(listId, 3, 0)
         }
 
     @Test
@@ -498,7 +498,7 @@ class ItemStepsEmulatorTest {
             assertEquals(ItemStep.ChangedSince(LONG), waits(check) { undo() })
             assertEquals("Alien", (undo() as ItemStep.Done).name) // the next tap goes on
             db.waitForPendingWrites().await()
-            assertEquals(false, stored(alien)["have"])
+            assertEquals(1979L, stored(alien)["releaseYear"])
             assertFalse(stored(new).exists())
         }
 
@@ -523,7 +523,11 @@ class ItemStepsEmulatorTest {
         }
     }
 
-    /** I add [LONG], refused, tick "Alien", and untick the new item, held; [block] runs while the add is checked. */
+    /**
+     * I add [LONG], refused, change the year of "Alien", and untick the new item, held; [block] runs while the add is
+     * checked. The year lands, now and then with its answer lost as the stream ends with the refusal: the rules take it
+     * again then, as they would not a tick (R1-01 of #1693).
+     */
     private fun whileHeld(
         block: suspend Screen.(alien: String, new: String, check: TaskCompletionSource<Unit>) -> Unit,
     ) {
@@ -531,7 +535,8 @@ class ItemStepsEmulatorTest {
         whileChecked({ alien ->
             db.disableNetwork().await()
             new = add(LONG)
-            items.setHave(listId, alien, true)
+            val opened = until { open -> open.items.any { it.id == alien && !it.have } }.items.first { it.id == alien }
+            assertEquals(ItemSave.Saved, items.save(listId, opened, ItemFields("Alien", LATER.toInt()), have = false))
             items.setHave(listId, new, false)
         }, { FirebaseEmulator.loadShortItemNameRules() }) { alien, check ->
             db.waitForPendingWrites().await() // the last one is refused too
@@ -633,6 +638,7 @@ class ItemStepsEmulatorTest {
 
     private companion object {
         const val LONG = "Aliens, the director's cut" // a name only the stricter rules refuse
+        const val LATER = 1980L // the year I give "Alien", added with 1979
         const val WAIT_MS = 10_000L
         const val POLL_MS = 50L
         const val TAP_MS = 1_000L // a tap that does not wait is answered before
