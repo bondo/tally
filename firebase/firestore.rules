@@ -17,7 +17,7 @@ rules_version = '2';
 // Undo create's adders and the own-uid anonymise. M2-14: the owner's unshare in Remove member.
 // M2-13: the anonymise of former members' uids (Q1 A). M1-35.2: a creator's list and delete of
 // their own invites under a tombstone (#281). M2-197: the pinned lists in the users doc; M2-199: the archived.
-// M2-270.2: a list's sort and its order document (My order).
+// M2-270.2: a list's sort and its order document (My order); M2-270.2.1: the moves in it.
 // Every later allow statement starts `if signedIn() && ...` (rules.test.ts checks it), and its
 // allow tests go through verifiedOnly (firebase/test/harness.ts), which fails unless an unverified
 // token is denied.
@@ -597,6 +597,7 @@ service cloud.firestore {
           || (flips && !changed.hasAny(['name', 'releaseYear', 'reReleaseYear'])
             && flipsIn(item, iid, get(listDoc(lid)).data, getAfter(listDoc(lid)).data))))
         || (changed.hasOnly(['createdBy', 'updatedBy'])
+          && yearsStayWhole(resource.data, item)
           && anonymises(resource.data, item, get(listDoc(lid)).data));
     }
 
@@ -610,6 +611,14 @@ service cloud.firestore {
     function anonymises(before, after, list) {
       return !deleting(list) && nullsUid(before.createdBy, after.createdBy, list)
         && nullsUid(before.updatedBy, after.updatedBy, list) && followsList(list);
+    }
+
+    // The years in an anonymise (M2-308, #1602): affectedKeys() takes an int resent as a double of
+    // the same value for no change (as listInts), and a double year denies every later tick. A
+    // double stored before this check may stay, so it blocks no account deletion (AUTH-04). Makes no call.
+    function yearsStayWhole(before, after) {
+      return (after.get('releaseYear', 0) is int || !(before.releaseYear is int))
+        && (after.get('reReleaseYear', 0) is int || !(before.reReleaseYear is int));
     }
 
     // A uid kept, or set to null: the caller's own, with no call; or a former member's, one call
@@ -658,6 +667,28 @@ service cloud.firestore {
         && order.start.matches('([A-Za-z0-9]{20})*')
         && order.startedAt == request.time && order.placed == {}
         && list.sort == 'HAND' && !deleting(list) && followsList(list);
+    }
+
+    // Move items (M2-270.2.1, M2.md K10): only places change, one or several, set or taken out, whichever
+    // order the list shows (K7); never while the list is deleting. One call, two more for a member.
+    function movesItems(before, after, list) {
+      return after.diff(before).affectedKeys().hasOnly(['placed']) && validPlaces(after.placed)
+        && !deleting(list) && followsList(list);
+    }
+
+    // The places of moved items by item id (M2.md K1, K14), at most 4,000, as items that were removed keep
+    // theirs (K12); each 1-50 letters or digits and never a 0 at the end. Checked over the joined ids and
+    // places; the ids' length keeps two ids out of one key, as in validListIds, and the split two places
+    // out of one entry, so the cap bounds the document. A value that is no text but reads as a place
+    // (true) passes; only a modified app writes one, and the app reads it as no place. Makes no call.
+    function validPlaces(placed) {
+      return placed is map && placed.size() <= 4000
+        && (placed.size() == 0
+          || (placed.keys().join(',').size() == placed.size() * 21 - 1
+            && placed.keys().join(',').matches('[A-Za-z0-9]{20}(,[A-Za-z0-9]{20})*')
+            && placed.values().join(',').split(',').size() == placed.size()
+            && placed.values().join(',')
+              .matches('[0-9A-Za-z]{0,49}[1-9A-Za-z](,[0-9A-Za-z]{0,49}[1-9A-Za-z])*')));
     }
 
     // Delete the order (M2.md K19): only while the list is deleting, as the list itself, so in its batch;
@@ -743,11 +774,13 @@ service cloud.firestore {
       }
 
       // The list's order (M2-270.2): this one document, never a recursive match (the #199 trap). Whoever
-      // reads the list gets it; no query. No update yet: moves are M2-270.2.1's.
+      // reads the list gets it; no query. An update is a move (M2-270.2.1).
       match /order/hand {
         allow get: if signedIn() && followsList(get(listDoc(lid)).data);
         allow create: if signedIn()
           && startsOrder(request.resource.data, getAfter(listDoc(lid)).data);
+        allow update: if signedIn() && movesItems(resource.data, request.resource.data,
+          get(listDoc(lid)).data);
         allow delete: if signedIn() && deletesOrder(get(listDoc(lid)).data);
       }
     }

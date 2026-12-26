@@ -324,9 +324,11 @@ ownership or delete the household, so that the household stays under control.
 **LIST-02 Create a list.** As a user, I want to create a list with a name and a type, so that I can start collecting
 items.
 * Given I enter a name and confirm, then the list exists, is **private** (Q3), is a plain list unless I chose
-  "Collection" (draft for M4, M4-O2: also "Packing list", PACK-01.1; the fourth type, a trip, is started from a packing list, TRIP-01.1), and opens empty. <!-- ac: LIST-02.1 M2 -->
+  "Collection" (draft for M4, M4-O2: also "Packing list", PACK-01.1; the fourth type, "Trip", creates nothing yet
+  but opens "Start a trip", as the button on an open packing list does, TRIP-01.1), and opens empty. <!-- ac: LIST-02.1 M2 -->
 * Given I created a list, then its type cannot be changed afterwards (OQ-32). <!-- ac: LIST-02.2 M2 -->
-* Given the name is empty or only spaces, when I confirm, then no list is created and the field shows an error. <!-- ac: LIST-02.3 M2 -->
+* Given the name is empty or only spaces, when I confirm, then no list is created and the field shows an error (draft for M4, M4-O2: with
+  "Trip" chosen, "Next" goes on without a name, and "Start a trip" asks for it, TRIP-01.5). <!-- ac: LIST-02.3 M2 -->
 * Given a name with spaces at the start or end, when I confirm, then they are removed. <!-- ac: LIST-02.4 M2 -->
 
 **LIST-03 Rename a list.** As a user who can see a list, I want to rename it, so that the name stays right.
@@ -528,8 +530,8 @@ are written as M3 plans them; M4-04.1 checks these stories against M3 when it is
 
 **TRIP-01 Start a trip.** As someone who travels, I want one checklist with the right numbers, so that I forget nothing and count nothing (owner, 7985745323:
 nights and people; 7986037286: one packing list per trip).
-* Given my packing lists, when I pick one, type a name, the nights and the people and confirm, then a trip opens with every line of it and nothing packed; it is
-  private, also when the packing list is shared. <!-- ac: TRIP-01.1 M4 -->
+* Given my packing lists, when I choose the type "Trip" for a new list and pick one of them, or tap "Start a trip" on an open one, then type a name, the nights and
+  the people and confirm, then a trip opens with every line of that packing list and nothing packed; it is private, also when the packing list is shared. <!-- ac: TRIP-01.1 M4 -->
 * Given "T-shirts, 1 per night, per person" and "Tent, 1", when the trip has 5 nights and 4 people, then it says 20 T-shirts and 1 tent. Nights that do not fill a
   period count as a whole one: "Shampoo, 1 per 7 nights" is 1 for 5 nights and 2 for 8. No number is above 9,999. <!-- ac: TRIP-01.2 M4 -->
 * Given a packing list with the same thing on two lines, when I start a trip, then both lines are on it, each with its own number. <!-- ac: TRIP-01.3 M4 -->

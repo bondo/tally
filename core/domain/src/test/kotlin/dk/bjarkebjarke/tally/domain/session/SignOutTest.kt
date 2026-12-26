@@ -23,6 +23,7 @@ private const val WAIT = "awaitPendingWrites"
 private val SIGNED_OUT = listOf("clear", "cleared", "signOut", "clearCredentialState")
 
 // trace: M1-14 AUTH-03.1 AUTH-03.2 AUTH-03.3 AUTH-03.4 AUTH-03.5
+// trace: M2-323 AUTH-03.1 AUTH-03.2
 
 /** One phone with fakes; [steps] is every fake's calls, in order. */
 private class Phone(
@@ -102,6 +103,23 @@ class SignOutTest :
                     // Reads the field too: equals() alone leaves its getter unexercised (PIT NO_COVERAGE mutant).
                     (question as SignOutResult.ConfirmUnsentChanges).unsentChangesSeen shouldBe seen
                     phone.steps shouldBe listOf(WAIT)
+                }
+            }
+        }
+
+        test("M2-323: signed out only when what the server refused is saved too, both waits within the one timeout") {
+            checkAll(
+                Arb.long(1L..10_000L),
+                Arb.long(0L..10_000L),
+                Arb.long(0L..10_000L).orNull(),
+            ) { timeoutMs, acknowledgeAfterMs, refusedAfterMs ->
+                runTest {
+                    val phone = Phone(backgroundScope, acknowledgeAfterMs = acknowledgeAfterMs, timeoutMs = timeoutMs)
+                    phone.userData.refusedAfterMs = refusedAfterMs
+                    val saved = refusedAfterMs != null && acknowledgeAfterMs + refusedAfterMs < timeoutMs
+                    phone.signOut() shouldBe
+                        if (saved) SignOutResult.SignedOut else SignOutResult.ConfirmUnsentChanges(false)
+                    phone.steps shouldBe if (saved) listOf(WAIT) + SIGNED_OUT else listOf(WAIT)
                 }
             }
         }
