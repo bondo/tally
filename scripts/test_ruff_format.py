@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""M2-294.10 (issue 40): every tracked .py file is ruff-formatted, except the two named in EXCEPTIONS, and the check is wired into
+"""M2-294.10 (issue 40): every tracked .py file is ruff-formatted, except those named in EXCEPTIONS, and the check is wired into
 verify.sh and CI. Needs the pinned ruff on PATH: pip install --require-hashes -r scripts/requirements-lint.txt
 Run: python3 -I scripts/test_ruff_format.py"""
 # trace: M2-294.10
@@ -18,7 +18,7 @@ import gitenv  # noqa: E402, F401  # justified: imported to drop the git variabl
 
 # The only files the check leaves out, each with the task that formats it (and then drops its entry). They are named here and not in
 # ruff.toml, so no other tool or setting widens the list.
-EXCEPTIONS = {
+EXCEPTIONS: dict[str, str] = {
     "scripts/test_check_build_guards.py": "M6-05.1.1.6",
     "scripts/test_check_pit_config.py": "M6-05.1.1.5",
 }
@@ -26,6 +26,8 @@ COMMAND = "python3 -I scripts/test_ruff_format.py"
 INSTALL = "pip install --require-hashes -r scripts/requirements-lint.txt"
 UNFORMATTED = "x = {  'a':1 }\n"
 FORMATTED = 'x = {"a": 1}\n'
+# Stands in for EXCEPTIONS where a test needs entries: the real list shrinks as its files are formatted.
+SAMPLE = {"scripts/a.py": "M0-01", "scripts/b.py": "M0-02"}
 
 
 def tracked_python(root: Path) -> list[str]:
@@ -109,7 +111,8 @@ class TreeIsFormatted(unittest.TestCase):
         self.assertEqual(exception_problems(third, tracked), ["scripts/tasks.py is not an agreed exception"])
 
     def test_an_exception_for_a_file_that_is_gone_fails(self) -> None:
-        self.assertEqual(len(exception_problems(EXCEPTIONS, [])), 2)
+        agreed = {"scripts/test_check_build_guards.py": "M6-05.1.1.6", "scripts/test_check_pit_config.py": "M6-05.1.1.5"}
+        self.assertEqual(len(exception_problems(agreed, [])), 2)
 
 
 class CheckIsNotVacuous(unittest.TestCase):
@@ -137,16 +140,18 @@ class CheckIsNotVacuous(unittest.TestCase):
                 self.assertIn(path, format_problems(self.repo))
                 self.put(path, FORMATTED)
 
+    @mock.patch.dict(EXCEPTIONS, SAMPLE, clear=True)
     def test_only_the_named_paths_are_left_out(self) -> None:
         self.put("scripts/good.py", FORMATTED)
-        for path in EXCEPTIONS:
+        for path in SAMPLE:
             self.put(path, UNFORMATTED)
         self.assertEqual(format_problems(self.repo), "")
-        self.put("other/test_check_pit_config.py", UNFORMATTED)
-        self.assertIn("other/test_check_pit_config.py", format_problems(self.repo))
+        self.put("other/a.py", UNFORMATTED)
+        self.assertIn("other/a.py", format_problems(self.repo))
 
+    @mock.patch.dict(EXCEPTIONS, SAMPLE, clear=True)
     def test_an_exception_that_is_formatted_is_stale(self) -> None:
-        formatted, unformatted = sorted(EXCEPTIONS)
+        formatted, unformatted = sorted(SAMPLE)
         self.put(formatted, FORMATTED)
         self.put(unformatted, UNFORMATTED)
         self.assertEqual(stale_exceptions(self.repo), [f"{formatted} is formatted: drop its entry"])
