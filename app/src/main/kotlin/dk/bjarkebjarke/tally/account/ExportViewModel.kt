@@ -10,6 +10,7 @@ import dk.bjarkebjarke.tally.domain.export.ExportFile
 import dk.bjarkebjarke.tally.domain.export.ExportFormat
 import dk.bjarkebjarke.tally.domain.export.ExportOutcome
 import dk.bjarkebjarke.tally.domain.session.SessionState
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -130,6 +131,7 @@ class ExportViewModel
             }
         }
 
+        /** A provider can also refuse the file with a runtime exception; each is named, so no other one is hidden. */
         private fun write(
             open: () -> OutputStream?,
             content: String,
@@ -137,6 +139,16 @@ class ExportViewModel
             try {
                 open()?.use { it.write(content.toByteArray(Charsets.UTF_8)) } != null
             } catch (expected: IOException) {
+                false
+            } catch (expected: SecurityException) {
+                false
+            } catch (expected: IllegalArgumentException) {
+                false
+            } catch (cancelled: CancellationException) {
+                throw cancelled // on the JVM an IllegalStateException
+            } catch (expected: IllegalStateException) {
+                false
+            } catch (expected: UnsupportedOperationException) {
                 false
             }
 
