@@ -13,6 +13,8 @@
         <item quantity="one">Archived, <xliff:g id="count" example="1">%1$d</xliff:g> list</item>
         <item quantity="other">Archived, <xliff:g id="count" example="3">%1$d</xliff:g> lists</item>
     </plurals>
+    <!-- Title of the screen with the archived lists. -->
+    <string name="lists_archived_title">Archived</string>
     <!-- Screen reader label of the household icon button on the Lists screen. -->
     <string name="home_household">Household</string>
     <string name="lists_empty_title">No lists yet</string>
