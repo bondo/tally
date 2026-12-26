@@ -4,6 +4,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.android.gms.tasks.Task
 import com.google.android.gms.tasks.TaskCompletionSource
 import com.google.android.gms.tasks.Tasks
+import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.FirebaseEmulator
@@ -47,11 +48,15 @@ import org.junit.runner.RunWith
 import java.time.Year
 import java.time.ZoneOffset
 import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.atomic.AtomicInteger
 
 // trace: M2-79.1
 // trace: M2-79 SYNC-02.6
 // trace: M2-177 LIST-01.8
 // trace: M2-192 LIST-01.8
+// trace: M2-322
+
+private typealias OnMilk = suspend FirestoreItems.(listId: String, milk: ListItem) -> Unit
 
 /**
  * M2-79 (docs/TESTING.md section 10, V4) on the emulators: Ann queues writes offline on her list shared with her
@@ -381,6 +386,80 @@ class QueuedWritesRulesEmulatorTest {
             add.lands()
             add.assertGivenBack(RENAMED, updates = 2)
         }
+
+    // M2-322, finding 1 of the second code review (#1207): Ann deletes Milk offline while Bob ticks it. Her delete is
+    // refused and the connection drops before the server is read: read again once it is back, the delete lands.
+    @Test
+    fun aRefusedDeleteWhoseReadBackLosesTheConnectionIsSentAgainOnceItIsBack() =
+        cutWhileChecked(DeniedWrite.Stale, bob = true, end = null)
+
+    // The same, but Ann taps Undo while the delete waits for the connection and Milk is back on her list (ITEM-03.1).
+    @Test
+    fun aRefusedDeleteUndoneWhileItsReadBackWaitsForTheConnectionIsNotSentAgain() =
+        cutWhileChecked(DeniedWrite.Superseded, bob = true, end = true, FirestoreItems::undo)
+
+    // Bob made the same delete or tick, and takes it back while Ann's waits: hers is told of, not sent over his.
+    @Test
+    fun aRefusedDeleteTheServerHeldIsNotSentOverAnUndoMadeWhileItWaited() =
+        cutWhileChecked(DeniedWrite.Rejected, bob = null, end = false, takenBack)
+
+    @Test
+    fun aRefusedTickTheServerHeldIsNotSentOverAnUntickMadeWhileItWaited() =
+        cutWhileChecked(DeniedWrite.Rejected, bob = true, end = false, takenBack) { list, milk ->
+            setHave(list, milk.id, true)
+        }
+
+    private val takenBack: OnMilk = { list, milk -> milkIs(list, milk.id, false) }
+
+    /** Bob leaves Milk, the only item, ticked or not ([have]), or gone (null). */
+    private fun milkIs(
+        listId: String,
+        id: String,
+        have: Boolean?,
+    ) {
+        val path = "lists/$listId/items/$id"
+        val gone = JSONObject().put("delete", EmulatorRest.document(path))
+        val item = have?.let { update(path, "name" to str("Milk"), "have" to bool(it)) } ?: gone
+        val counts = listOf(have != null, have == true).map { int(if (it) 1 else 0) }
+        EmulatorRest.commitAsAdmin(item, update("lists/$listId", "itemCount" to counts[0], "haveCount" to counts[1]))
+    }
+
+    /**
+     * Ann's [change], made offline, is refused as [bob] left Milk otherwise ([milkIs]), and the connection drops before
+     * the server is read; [meanwhile] runs before it is back. Read once more then, it is [expected] and Milk is [end].
+     */
+    private fun cutWhileChecked(
+        expected: DeniedWrite,
+        bob: Boolean?,
+        end: Boolean?,
+        meanwhile: OnMilk = { _, _ -> },
+        change: OnMilk = { list, milk -> delete(list, milk.id) },
+    ) = onSharedList { listId, milk ->
+        val asked = CompletableDeferred<Unit>()
+        val first = TaskCompletionSource<ServerView>()
+        val again = AtomicInteger()
+        val readBack = { store: FirebaseFirestore, list: String, item: String ->
+            val real = { on.session.serverView(store, list, item).also { again.incrementAndGet() } }
+            if (asked.complete(Unit)) first.task else real()
+        }
+        val former = FirestoreFormerMembers(on.session, on.auth)
+        val phone = FirestoreItems(on.session, on.auth, { YEAR }, former, CommitSeams(readBack)) { kinds.trySend(it) }
+        phone.change(listId, milk)
+        milkIs(listId, milk.id, bob)
+        db.enableNetwork().await()
+        withTimeout(WAIT_MS) { asked.await() } // the change was denied and its read-back asked for
+        db.disableNetwork().await()
+        first.setException(FirebaseFirestoreException("offline", FirebaseFirestoreException.Code.UNAVAILABLE))
+        assertNull(withTimeoutOrNull(QUIET_MS) { kinds.receive() })
+        assertEquals(0, again.get()) // a transaction reaches the emulator here: the read waits for the connection
+        phone.meanwhile(listId, milk)
+        db.enableNetwork().await()
+        classified(expected)
+        on.assertCountsEqualARecount(listId, if (end == null) 0 else 1, if (end == true) 1 else 0)
+        assertEquals(1, again.get())
+        val lost = listOf(ItemDenial(listId, milk.id, expected)).filter { expected == DeniedWrite.Rejected }
+        assertEquals(lost, told.value)
+    }
 
     // A list being deleted is no read-only list: the lost list is told of (SYNC-02.4), not a dropped change.
     @Test

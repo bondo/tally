@@ -3,6 +3,7 @@ package dk.bjarkebjarke.tally.start
 import dk.bjarkebjarke.tally.domain.list.LastOpenedPrune
 import dk.bjarkebjarke.tally.domain.list.LostAfterRestart
 import dk.bjarkebjarke.tally.domain.list.QueuedRecord
+import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeLastOpenedStore
 import dk.bjarkebjarke.tally.testing.FakeQueuedChangeStore
 import dk.bjarkebjarke.tally.testing.FakeServerCopy
@@ -16,4 +17,8 @@ internal fun noPrune() = LastOpenedPrune(FakeServerListIds().apply { answer = em
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal fun noneLost() =
-    LostAfterRestart(QueuedRecord(FakeQueuedChangeStore(), TestScope(UnconfinedTestDispatcher())), FakeServerCopy())
+    LostAfterRestart(
+        QueuedRecord(FakeQueuedChangeStore(), TestScope(UnconfinedTestDispatcher())),
+        FakeServerCopy(),
+        FakeConnectivity(),
+    )

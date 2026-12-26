@@ -21,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -98,12 +99,13 @@ fun NameStepScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyMedium,
             )
+            val error = state.nameError?.let { stringResource(it.text()) }
             OutlinedTextField(
                 state.name,
                 actions.onName,
-                Modifier.fillMaxWidth(),
+                Modifier.fillMaxWidth().semantics { error?.let { error(it) } },
                 label = { Text(stringResource(R.string.create_account_name)) },
-                supportingText = state.nameError?.let { { Text(stringResource(it.text())) } },
+                supportingText = error?.let { { Text(it) } },
                 isError = state.nameError != null,
                 singleLine = true,
                 keyboardOptions =

@@ -213,6 +213,7 @@ class Ran(Results):
                 done = subprocess.run([sys.executable, "-I", str(ROOT / "scripts/ui_halves.py"), *args], env=env, capture_output=True, text=True, check=False)
                 self.assertEqual(done.returncode, 2, done.stderr)
 
+
 # trace: M2-260.1
 class Times(Results):
     """After a half: its log names what the time went on, and the report never changes the verdict."""

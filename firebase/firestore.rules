@@ -272,6 +272,7 @@ service cloud.firestore {
       let after = request.resource.data;
       return before.deleted == false
         && ((before.ownerUid == request.auth.uid
+          && inviteCountStaysWhole(before, after)
           && ((after.deleted == true && after.name == '' && after.createdBy == null
               && after.diff(before).affectedKeys().hasOnly(['deleted', 'name', 'createdBy']))
             || (after.ownerUid is string && after.diff(before).affectedKeys().hasOnly(['ownerUid'])
@@ -279,6 +280,14 @@ service cloud.firestore {
               && getAfter(memberDoc(hid, before.ownerUid)).data.role == 'member'
               && getAfter(memberDoc(hid, after.ownerUid)).data.role == 'owner')))
           || (countsInvite(before, after) && exists(memberDoc(hid, request.auth.uid))));
+    }
+
+    // The invite count in the owner's two updates (M2-325): affectedKeys() takes an int resent as a double
+    // of the same value for no change (as listInts), and a double count denies the app's every later +1
+    // (increment) of its window. A double stored before this check may stay, so it blocks no transfer or
+    // deletion. Makes no call.
+    function inviteCountStaysWhole(before, after) {
+      return after.get('invitesInWindow', 0) is int || !(before.invitesInWindow is int);
     }
 
     // The invite cap (PLAN 3.1 Create invite, #204), 20 invites per fixed 24-hour window; countedInvite
@@ -597,6 +606,7 @@ service cloud.firestore {
           || (flips && !changed.hasAny(['name', 'releaseYear', 'reReleaseYear'])
             && flipsIn(item, iid, get(listDoc(lid)).data, getAfter(listDoc(lid)).data))))
         || (changed.hasOnly(['createdBy', 'updatedBy'])
+          && yearsStayWhole(resource.data, item)
           && anonymises(resource.data, item, get(listDoc(lid)).data));
     }
 
@@ -610,6 +620,14 @@ service cloud.firestore {
     function anonymises(before, after, list) {
       return !deleting(list) && nullsUid(before.createdBy, after.createdBy, list)
         && nullsUid(before.updatedBy, after.updatedBy, list) && followsList(list);
+    }
+
+    // The years in an anonymise (M2-308, #1602): affectedKeys() takes an int resent as a double of
+    // the same value for no change (as listInts), and a double year denies every later tick. A
+    // double stored before this check may stay, so it blocks no account deletion (AUTH-04). Makes no call.
+    function yearsStayWhole(before, after) {
+      return (after.get('releaseYear', 0) is int || !(before.releaseYear is int))
+        && (after.get('reReleaseYear', 0) is int || !(before.reReleaseYear is int));
     }
 
     // A uid kept, or set to null: the caller's own, with no call; or a former member's, one call
