@@ -4,6 +4,7 @@ import com.google.android.gms.tasks.Task
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import dk.bjarkebjarke.tally.data.list.HeldChange
+import dk.bjarkebjarke.tally.data.list.ListDelete
 import dk.bjarkebjarke.tally.data.list.UnansweredListens
 import dk.bjarkebjarke.tally.domain.list.DeniedLists
 import dk.bjarkebjarke.tally.domain.list.ItemDenial
@@ -21,6 +22,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 
@@ -109,6 +111,16 @@ class FirestoreSession(
         }
     }
 
+    /** As [awaitedAtSignOut], for a [block] that suspends, from now till it has ended. */
+    internal suspend fun <T> awaitedAtSignOut(block: suspend () -> T): T {
+        val step = followUps.begin()
+        return try {
+            block()
+        } finally {
+            followUps.end(step)
+        }
+    }
+
     /** What the list and item listeners saw (M2.md L19): each reports its snapshot's `hasPendingWrites` here. */
     internal val unsent = UnsentChanges()
 
@@ -126,6 +138,12 @@ class FirestoreSession(
      */
     @Volatile internal var keptLists = KeptLists()
         private set
+
+    /**
+     * The lists whose delete is still followed ([ListDelete]): the overview leaves them out, also while a refused one
+     * is checked, so that nobody changes a list that the second send deletes (R1-01 of #1623); [clear] forgets them.
+     */
+    internal val deletes = MutableStateFlow<Set<String>>(emptySet())
 
     /**
      * The lost changes the user is told of (SYNC-02), of every repository on this session (M2-128.3): `Items.denials`.
@@ -158,6 +176,7 @@ class FirestoreSession(
                 unanswered = UnansweredListens(settling)
                 deniedLists = DeniedLists()
                 keptLists = KeptLists()
+                deletes.value = emptySet()
                 histories.clear()
                 instance.clearPersistence().await()
                 queued?.clear() ?: true

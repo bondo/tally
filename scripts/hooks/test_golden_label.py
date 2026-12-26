@@ -32,10 +32,21 @@ with open(os.path.join(d, "rc")) as f:
 """
 
 
-def pr(number: int = 7, ref: str = "work", head_repo: str = "bondo/r", base_repo: str = "bondo/r",
-       labels: tuple[str, ...] = ("golden-update",), state: str = "open") -> dict[str, Any]:
-    return {"number": number, "state": state, "labels": [{"name": n} for n in labels],
-            "head": {"ref": ref, "repo": {"full_name": head_repo}}, "base": {"ref": "main", "repo": {"full_name": base_repo}}}
+def pr(
+    number: int = 7,
+    ref: str = "work",
+    head_repo: str = "bondo/r",
+    base_repo: str = "bondo/r",
+    labels: tuple[str, ...] = ("golden-update",),
+    state: str = "open",
+) -> dict[str, Any]:
+    return {
+        "number": number,
+        "state": state,
+        "labels": [{"name": n} for n in labels],
+        "head": {"ref": ref, "repo": {"full_name": head_repo}},
+        "base": {"ref": "main", "repo": {"full_name": base_repo}},
+    }
 
 
 class GoldenRepo(Repo):
@@ -82,8 +93,9 @@ class GoldenRepo(Repo):
         e = {k: v for k, v in os.environ.items() if k not in ("CI", "GUARD_BASE", "GOLDEN_UPDATE", "GUARD_MAX_DIFF")}
         e["PATH"] = self.bin + os.pathsep + e.get("PATH", "")
         e.update(env)
-        r = subprocess.run(["bash", "scripts/guards.sh", *args], cwd=self.dir, capture_output=True, text=True, env=e,
-                           input=self.push_line() if stdin is None else stdin)
+        r = subprocess.run(
+            ["bash", "scripts/guards.sh", *args], cwd=self.dir, capture_output=True, text=True, env=e, input=self.push_line() if stdin is None else stdin
+        )
         return r.returncode, r.stdout + r.stderr
 
     def cleanup(self) -> None:
@@ -119,8 +131,10 @@ class LabelAllows(Case):
         out = self.allowed()
         self.assertIn("golden-update label on PR #7", out)
         (call,) = self.repo.calls()
-        self.assertEqual(call["argv"], ["api", "--hostname", "github.com", "-X", "GET", "repos/bondo/r/pulls",
-                                        "-f", "state=open", "-f", "head=bondo:work", "-f", "per_page=100"])
+        self.assertEqual(
+            call["argv"],
+            ["api", "--hostname", "github.com", "-X", "GET", "repos/bondo/r/pulls", "-f", "state=open", "-f", "head=bondo:work", "-f", "per_page=100"],
+        )
 
     def test_push_of_head_to_the_checked_out_branch_allows(self) -> None:
         """`git push -u origin HEAD` and `git push origin HEAD:work` give git's local ref as HEAD."""
@@ -184,19 +198,42 @@ class LabelRefuses(Case):
                 self.refused("gh api failed")
 
     def test_unparsable_answers_refuse(self) -> None:
-        bad = ["", "not json", "{}", '"x"', "null", json.dumps([pr()])[:-1], json.dumps({"items": [pr()]}), "[1]", "[[]]",
-               json.dumps([dict(pr(), labels="golden-update")]), json.dumps([dict(pr(), labels=["golden-update"])]),
-               json.dumps([dict(pr(), labels=[{"name": 1}])]), json.dumps([{k: v for k, v in pr().items() if k != "head"}]),
-               json.dumps([dict(pr(), head={"ref": "work"})]), json.dumps([dict(pr(), head={"ref": "work", "repo": None})]),
-               json.dumps([dict(pr(), number="7")]), json.dumps([dict(pr(), number=True)]), json.dumps([{k: v for k, v in pr().items() if k != "labels"}])]
+        bad = [
+            "",
+            "not json",
+            "{}",
+            '"x"',
+            "null",
+            json.dumps([pr()])[:-1],
+            json.dumps({"items": [pr()]}),
+            "[1]",
+            "[[]]",
+            json.dumps([dict(pr(), labels="golden-update")]),
+            json.dumps([dict(pr(), labels=["golden-update"])]),
+            json.dumps([dict(pr(), labels=[{"name": 1}])]),
+            json.dumps([{k: v for k, v in pr().items() if k != "head"}]),
+            json.dumps([dict(pr(), head={"ref": "work"})]),
+            json.dumps([dict(pr(), head={"ref": "work", "repo": None})]),
+            json.dumps([dict(pr(), number="7")]),
+            json.dumps([dict(pr(), number=True)]),
+            json.dumps([{k: v for k, v in pr().items() if k != "labels"}]),
+        ]
         for body in bad:
             with self.subTest(body=body):
                 self.repo.answer(body)
                 self.refused("golden_label:")
 
     def test_another_branch_or_repository_on_the_pr_refuses(self) -> None:
-        others: tuple[dict[str, Any], ...] = ({"ref": "work2"}, {"ref": "Work"}, {"ref": "work "}, {"ref": "feature/work"}, {"head_repo": "fork/r"},
-                                              {"head_repo": "bondo/r2"}, {"base_repo": "x/r"}, {"state": "closed"})
+        others: tuple[dict[str, Any], ...] = (
+            {"ref": "work2"},
+            {"ref": "Work"},
+            {"ref": "work "},
+            {"ref": "feature/work"},
+            {"head_repo": "fork/r"},
+            {"head_repo": "bondo/r2"},
+            {"base_repo": "x/r"},
+            {"state": "closed"},
+        )
         for kw in others:
             with self.subTest(**kw):
                 self.repo.answer([pr(**kw)])
@@ -209,15 +246,26 @@ class PushInputRefuses(Case):
     def test_bad_push_input_refuses_without_asking_gh(self) -> None:
         head = self.repo.head()
         other = self.repo.git("rev-parse", "HEAD~1").strip()
-        for stdin in ["", "\n", "garbage\n", f"refs/heads/work {head} refs/heads/work\n",
-                      f"refs/heads/work {head} refs/heads/work {ZERO} extra\n",
-                      f"refs/heads/work {head} refs/heads/work {ZERO}\nrefs/heads/x {head} refs/heads/x {ZERO}\n",
-                      f"refs/heads/work {head} refs/heads/other {ZERO}\n", f"refs/heads/work {head} refs/heads/Work {ZERO}\n",
-                      f"refs/heads/work {head} refs/tags/work {ZERO}\n", f"refs/tags/v1 {head} refs/tags/v1 {ZERO}\n",
-                      f"refs/heads/other {head} refs/heads/other {ZERO}\n", f"refs/heads/work {other} refs/heads/work {ZERO}\n",
-                      f"(delete) {ZERO} refs/heads/work {head}\n", f"refs/heads/work {ZERO} refs/heads/work {head}\n",
-                      f"HEAD {head} refs/heads/other {ZERO}\n", f"HEAD {head} refs/tags/work {ZERO}\n", f"HEAD {other} refs/heads/work {ZERO}\n",
-                      f"refs/heads/work {head[:12]} refs/heads/work {ZERO}\n"]:
+        for stdin in [
+            "",
+            "\n",
+            "garbage\n",
+            f"refs/heads/work {head} refs/heads/work\n",
+            f"refs/heads/work {head} refs/heads/work {ZERO} extra\n",
+            f"refs/heads/work {head} refs/heads/work {ZERO}\nrefs/heads/x {head} refs/heads/x {ZERO}\n",
+            f"refs/heads/work {head} refs/heads/other {ZERO}\n",
+            f"refs/heads/work {head} refs/heads/Work {ZERO}\n",
+            f"refs/heads/work {head} refs/tags/work {ZERO}\n",
+            f"refs/tags/v1 {head} refs/tags/v1 {ZERO}\n",
+            f"refs/heads/other {head} refs/heads/other {ZERO}\n",
+            f"refs/heads/work {other} refs/heads/work {ZERO}\n",
+            f"(delete) {ZERO} refs/heads/work {head}\n",
+            f"refs/heads/work {ZERO} refs/heads/work {head}\n",
+            f"HEAD {head} refs/heads/other {ZERO}\n",
+            f"HEAD {head} refs/tags/work {ZERO}\n",
+            f"HEAD {other} refs/heads/work {ZERO}\n",
+            f"refs/heads/work {head[:12]} refs/heads/work {ZERO}\n",
+        ]:
             with self.subTest(stdin=stdin):
                 self.refused("golden_label:", gh_called=False, stdin=stdin)
 
@@ -267,8 +315,17 @@ class OnlyPrePushAsks(Case):
 class EnvironmentCannotSteer(Case):
     """Only GOLDEN_UPDATE changes the result: variables that pick gh's repository or host, or this checkout's slug, are dropped."""
 
-    STEER: dict[str, Any] = {"GH_REPO": "x/y", "GH_HOST": "example.com", "GITHUB_REPOSITORY": "x/y", "GH_ENTERPRISE_TOKEN": "t",
-                             "GITHUB_ENTERPRISE_TOKEN": "t", "GH_DEBUG": "api", "GH_PAGER": "cat", "GH_FORCE_TTY": "1", "CLICOLOR_FORCE": "1"}
+    STEER: dict[str, Any] = {
+        "GH_REPO": "x/y",
+        "GH_HOST": "example.com",
+        "GITHUB_REPOSITORY": "x/y",
+        "GH_ENTERPRISE_TOKEN": "t",
+        "GITHUB_ENTERPRISE_TOKEN": "t",
+        "GH_DEBUG": "api",
+        "GH_PAGER": "cat",
+        "GH_FORCE_TTY": "1",
+        "CLICOLOR_FORCE": "1",
+    }
 
     def test_steering_variables_do_not_reach_gh(self) -> None:
         self.allowed(**self.STEER)
