@@ -257,6 +257,13 @@ class PartlyShownConflictsTest :
                 "-",
             ),
             TapCase(
+                "H5: two phones showed her last name and an older year at once: the next Undo takes the year off",
+                "Anna Milk>Oat/1985; Anna Oat/1985>Oat; 1 Milk>-; 1 ->Milk U4; 2 Milk>Oat/1985 U4 Other; " +
+                    "5 Milk>Oat U4 Other",
+                "Oat",
+                "-",
+            ),
+            TapCase(
                 "H2: two phones undo the removal, the second after I had renamed the item: Redo brings that name",
                 "Anna Milk>Milk/1985; 1 Milk>-; 1 ->Milk U3; 1 Milk>Rye/1980; 3 ->Milk U3; 1 Rye/1980>Milk U5",
                 "Milk/1985",

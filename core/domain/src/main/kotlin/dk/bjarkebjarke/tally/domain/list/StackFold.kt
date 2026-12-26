@@ -266,9 +266,10 @@ private class Conflict(
         if (whole && counts) undos.clear()
         if (undos.isEmpty()) start = old
         if (edit == null || undo.half == ConflictHalf.Other) {
+            val knew = showed?.let { undo.saw(it) } != false // else it may have left alone what that one wrote since
             showed = undo
             shownBy(tap.wrote)
-            if (undo.change is HistoryChange.Edit) shows -= shows.filter { undo.passed(it) }.toSet()
+            if (knew && undo.change is HistoryChange.Edit) shows -= shows.filter { undo.passed(it) }.toSet()
             there += tap.wrote
         } else {
             // What a Redo that this phone did not know has put on again is still there.
