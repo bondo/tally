@@ -85,3 +85,13 @@ object AuthEmulator {
         authorization: String? = null,
     ) = EmulatorRest.send(method, url, body, what, EmulatorRest.Caller("Auth", authorization))
 }
+
+/** Takes back that [uid]'s email is verified, as an administrator would: the next token says so (M2-342). */
+fun AuthEmulator.unverifyEmail(uid: String) =
+    send(
+        "POST",
+        adminAuth("accounts:update"),
+        JSONObject().put("localId", uid).put("emailVerified", false),
+        "Unverifying the email",
+        authorization = "Bearer owner",
+    )

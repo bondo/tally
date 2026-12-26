@@ -154,6 +154,18 @@ class FirebasePasswordAuthentication internal constructor(
     }
 }
 
+/** One token event of the gate: its [answer], and whether [early] true may be said while that is still being read. */
+internal class TokenRead(
+    val early: Boolean,
+    val answer: suspend () -> Boolean,
+)
+
+/** M2-342: the gate over the token events. */
+internal fun gateAnswers(
+    events: Flow<Unit>,
+    read: () -> TokenRead,
+): Flow<Boolean> = events.map { read().answer() }.distinctUntilChanged()
+
 /**
  * [call]'s outcome as a [PasswordAnswer]: [PasswordAnswer.Done] when it returns; [PasswordAnswer.SecondFactorRequired]
  * when the account needs its second factor, with Firebase's resolver handed to [onSecondFactor].
