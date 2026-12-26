@@ -10,6 +10,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.NameError
 import dk.bjarkebjarke.tally.domain.list.ListKind
@@ -55,7 +56,7 @@ class CreateListDialogTest {
         compose.onNodeWithText("Collection").assertIsNotSelected()
         compose.onNodeWithText("Items with a name, sorted by name").assertIsDisplayed()
         compose.onNodeWithText("Items with release and re-release year, sorted by year").assertIsDisplayed()
-        compose.onNodeWithText("The type cannot be changed later.").assertIsDisplayed()
+        compose.onNodeWithText("The type cannot be changed later.").performScrollTo().assertIsDisplayed()
     }
 
     @Test
