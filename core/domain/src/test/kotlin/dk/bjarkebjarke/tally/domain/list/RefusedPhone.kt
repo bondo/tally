@@ -43,9 +43,9 @@ private data class RefusedWrite(
 
 /**
  * M2-128.4.2.2.4: a phone with a new list open, and the server that refuses it. A denial is followed as ItemCommits
- * and ListCommits do; a change is planned, and held here, as the row M2-128.4.2.2.1 says; an Undo that finds its item
- * in the copy or on the server sends what differs, as M2-128.4.2.2.2 says. [KeptLists] is told of the copy only when
- * that or the list's denial changed, as the listeners do.
+ * and ListCommits do; a change is planned, and held here, as the rows M2-128.4.2.2.5 and .6 say; an Undo that finds its
+ * item in the copy or on the server sends what differs, as M2-128.4.2.2.2 says. [KeptLists] is told of the copy only
+ * when that or the list's denial changed, as the listeners do.
  */
 internal class RefusedPhone {
     val seen = mutableSetOf<String>() // what came up in this run

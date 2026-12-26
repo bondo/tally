@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test
 import java.io.IOException
 
 // trace: M2-322
+// trace: M2-371 SYNC-02.6
 
 private const val HOUR_MS = 3_600_000L
 
@@ -87,5 +88,14 @@ class ReadAgainTest {
             advanceTimeBy(HOUR_MS)
             assertNull(read.getCompleted())
             assertEquals(0, reads)
+        }
+
+    @Test // M2-371
+    fun `an answer that came after a sign-out is none, be it of the first read or a later one`() =
+        runTest {
+            val answer = Tasks.forResult("server")
+            assertNull(again { answer.also { follows = false } })
+            assertEquals(1, reads)
+            assertNull(readAgain(answer, { follows }, ::answered, { true }) { error("read again") })
         }
 }
