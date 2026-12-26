@@ -74,7 +74,7 @@ class HouseholdManagementTest {
 
     private fun viewLink(intent: Intent) {
         compose.activityRule.scenario.onActivity {
-            it.startActivity(intent.setClass(it, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP))
+            it.startActivity(intent.setClass(it, MainActivity::class.java))
         }
     }
 

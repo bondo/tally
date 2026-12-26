@@ -26,7 +26,7 @@ data class ListCopy(
  * It is told of each state of the copy ([seen]); of each refusal of a list, also when no screen listens ([refused]); of
  * each change made here, before it is queued or held ([changed]); and once that is open no more, also after it was sent
  * again: it landed or is not needed ([settled]), or is [lost], also when no read-back could tell; not of a tick or edit
- * [DeniedCreates.back] left out. Only while the process lives.
+ * [DeniedCreates.back] left out or dropped with its add. Only while the process lives.
  */
 class KeptLists {
     private val lists = HashMap<String, Kept>()
