@@ -87,7 +87,8 @@ internal class LostElsewhere(
             DeniedWrite.ItemRemoved, DeniedWrite.ListFull -> tell(names.notice(denial), denial.onShown)
             DeniedWrite.AccessLost -> lost(denial.listId, denial.onShown)
             DeniedWrite.Rejected -> tell(OpenListNotice.ChangesDropped(1), denial.onShown)
-            else -> Unit // benign, stale and the rest show nothing (SYNC-02)
+            DeniedWrite.Stale -> denial.step?.let { tell(OpenListNotice.NotStepped(it), denial.onShown) }
+            else -> Unit // benign and the rest show nothing (SYNC-02)
         }
     }
 
@@ -155,11 +156,7 @@ internal class LostElsewhere(
  */
 private fun List<HomeNotice>.withNew(added: HomeNotice): List<HomeNotice> {
     val goesAhead = added.notice == OpenListNotice.ListGone || added.notice is OpenListNotice.ChangesDropped
-    val named =
-        indices.drop(1).firstOrNull {
-            val waiting = this[it].notice
-            waiting is OpenListNotice.ItemRemovedFrom || waiting is OpenListNotice.NamedListFull
-        }
+    val named = indices.drop(1).firstOrNull { this[it].notice is OpenListNotice.Named }
     val at = named.takeIf { goesAhead } ?: size
     return take(at) + added + drop(at)
 }

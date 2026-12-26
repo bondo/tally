@@ -296,8 +296,13 @@ class OpenListViewModel(
                         forHome.say(info, OpenListNotice.ChangesDropped(shown + 1), one, denial.onShown)
                     }
 
+                    DeniedWrite.Stale -> {
+                        val refused = OpenListNotice.NotStepped(denial.step ?: return@collect)
+                        forHome.say(info, refused, refused, denial.onShown)
+                    }
+
                     else -> {
-                        return@collect // benign, stale and the rest show nothing (SYNC-02)
+                        return@collect // benign and the rest show nothing (SYNC-02)
                     }
                 }
             }
