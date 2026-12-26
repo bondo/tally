@@ -18,7 +18,7 @@ rules_version = '2';
 // M2-13: the anonymise of former members' uids (Q1 A). M1-35.2: a creator's list and delete of
 // their own invites under a tombstone (#281). M2-197: the pinned lists in the users doc; M2-199: the archived.
 // M2-270.2: a list's sort and its order document (My order); M2-270.2.1: the moves in it.
-// M3-08: the start of a list's history, and its logs.
+// M3-08: the start of a list's history, and its logs; M3-08.1: who reads their entries.
 // Every later allow statement starts `if signedIn() && ...` (rules.test.ts checks it), and its
 // allow tests go through verifiedOnly (firebase/test/harness.ts), which fails unless an unverified
 // token is denied.
@@ -67,6 +67,10 @@ service cloud.firestore {
 
     function orderDoc(lid) {
       return /databases/$(database)/documents/lists/$(lid)/order/hand;
+    }
+
+    function logDoc(lid, log) {
+      return /databases/$(database)/documents/lists/$(lid)/history/$(log);
     }
 
     // A name (PLAN 3.1 field validation, P4): 1-50 code points, not blank. The first regex counts
@@ -730,6 +734,15 @@ service cloud.firestore {
       return resource.data.since >= list.createdAt && followsList(list);
     }
 
+    // Read the entries of a log that is not one's own open one (M3-08.1, M3.md H10), also a closed one: the
+    // list's creator from its createdAt on, so all but those left behind under the id of a deleted list; a member
+    // from historyFrom on, which each share sets again, so nothing from before it. Rules are not filters: a query
+    // must start there or later. With the log's document two calls for the creator, four for a member.
+    function readsEntries(list) {
+      let start = list.createdBy == request.auth.uid ? list.createdAt : list.historyFrom;
+      return resource.data.at >= start && followsList(list);
+    }
+
     match /users/{uid} {
       allow get: if isCaller(uid);
       allow create: if isCaller(uid) && validUser(request.resource.data)
@@ -824,6 +837,14 @@ service cloud.firestore {
         allow get, list: if signedIn()
           && (resource.data.uid == request.auth.uid || findsLogs(get(listDoc(lid)).data));
         allow create: if signedIn() && makesLog(log, get(listDoc(lid)).data);
+
+        // The entries of a log (M3-08.1). One's own open log is asked first and read whole, on its document alone,
+        // one call: a phone leaves its unsent entries out of a query with a start; so also after leaving. Written
+        // from M3-08.1.1 on, never changed.
+        match /changes/{cid} {
+          allow get, list: if signedIn() && (get(logDoc(lid, log)).data.uid == request.auth.uid
+            || readsEntries(get(listDoc(lid)).data));
+        }
       }
     }
 

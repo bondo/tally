@@ -74,6 +74,7 @@ lists/{lid}/items/{iid}          { name, have: bool, releaseYear?, reReleaseYear
 lists/{lid}/order/hand           { start, startedAt, placed }          // My order (M2.md 9.2): the item ids of the day it was first chosen,
                                                                        // in one text; placed: { item id: place } of the items moved since
 lists/{lid}/history/{log}        { uid|null, since, until? }           // a person's log (M3); closed: uid null, until set
+lists/{lid}/history/{log}/changes/{cid} { item, before, after, at }    // an entry of it (M3); every key: below
 config/app                       { minVersionCode }                    // anyone reads, even signed out; owner edits in the console
 ```
 
