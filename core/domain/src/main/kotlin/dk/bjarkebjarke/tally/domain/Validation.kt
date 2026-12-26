@@ -57,6 +57,9 @@ object Validation {
      */
     fun normalizedName(raw: String): String = raw.trim { isBlank(it.code) }
 
+    /** A name as a field holds it (M2-337). */
+    fun oneLine(raw: String): String = raw
+
     private fun isBlank(codePoint: Int): Boolean = codePoint <= LAST_TRIMMED || codePoint in WHITE_SPACE
 
     private fun codePoints(s: String): Int = s.codePointCount(0, s.length)
