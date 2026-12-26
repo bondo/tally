@@ -33,9 +33,8 @@ import org.junit.runner.RunWith
 // trace: M2-270.5.1 ITEM-08.2 ITEM-08.11
 
 /**
- * A list's sort and My order as the open list reads them (M2-270.5.1), against the Auth and Firestore emulators (`ui`
- * job) with the project's rules: Ann's list open on the test's app, and her [SecondPhone] writing the order as raw
- * documents, since the app has no write for it yet (M2-270.6).
+ * My order as it is followed (M2-270.5.1), on the Auth and Firestore emulators (`ui` job) with the project's rules:
+ * Ann's list open on the test's app, her [SecondPhone] writing the order as raw documents, as no screen writes it yet.
  */
 @RunWith(AndroidJUnit4::class)
 class ItemOrdersEmulatorTest {
