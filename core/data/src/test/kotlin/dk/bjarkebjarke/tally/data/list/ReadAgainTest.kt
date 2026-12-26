@@ -19,6 +19,8 @@ import java.io.IOException
 
 // trace: M2-322
 
+private const val HOUR_MS = 3_600_000L
+
 /**
  * The read-back of a refused change, made again when the connection dropped during it. Firestore's own exceptions need
  * Android, so a [SecurityException] stands for a denial here.
@@ -86,8 +88,4 @@ class ReadAgainTest {
             assertNull(read.getCompleted())
             assertEquals(0, reads)
         }
-
-    private companion object {
-        const val HOUR_MS = 3_600_000L
-    }
 }

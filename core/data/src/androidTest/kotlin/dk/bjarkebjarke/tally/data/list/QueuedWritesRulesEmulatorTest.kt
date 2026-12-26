@@ -391,21 +391,17 @@ class QueuedWritesRulesEmulatorTest {
     // refused and the connection drops before the server is read: read again once it is back, the delete lands.
     @Test
     fun aRefusedDeleteWhoseReadBackLosesTheConnectionIsSentAgainOnceItIsBack() =
-        cutWhileChecked(DeniedWrite.Stale, bob = true, end = null) { list, milk -> delete(list, milk.id) }
+        cutWhileChecked(DeniedWrite.Stale, bob = true, end = null)
 
     // The same, but Ann taps Undo while the delete waits for the connection and Milk is back on her list (ITEM-03.1).
     @Test
     fun aRefusedDeleteUndoneWhileItsReadBackWaitsForTheConnectionIsNotSentAgain() =
-        cutWhileChecked(DeniedWrite.Superseded, bob = true, end = true, FirestoreItems::undo) { list, milk ->
-            delete(list, milk.id)
-        }
+        cutWhileChecked(DeniedWrite.Superseded, bob = true, end = true, FirestoreItems::undo)
 
     // Bob made the same delete or tick, and takes it back while Ann's waits: hers is told of, not sent over his.
     @Test
     fun aRefusedDeleteTheServerHeldIsNotSentOverAnUndoMadeWhileItWaited() =
-        cutWhileChecked(DeniedWrite.Rejected, bob = null, end = false, takenBack) { list, milk ->
-            delete(list, milk.id)
-        }
+        cutWhileChecked(DeniedWrite.Rejected, bob = null, end = false, takenBack)
 
     @Test
     fun aRefusedTickTheServerHeldIsNotSentOverAnUntickMadeWhileItWaited() =
@@ -437,7 +433,7 @@ class QueuedWritesRulesEmulatorTest {
         bob: Boolean?,
         end: Boolean?,
         meanwhile: OnMilk = { _, _ -> },
-        change: OnMilk,
+        change: OnMilk = { list, milk -> delete(list, milk.id) },
     ) = onSharedList { listId, milk ->
         val asked = CompletableDeferred<Unit>()
         val first = TaskCompletionSource<ServerView>()
