@@ -11,9 +11,12 @@ import dk.bjarkebjarke.tally.domain.list.ItemSave
 import dk.bjarkebjarke.tally.domain.list.ItemTick
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListRename
+import dk.bjarkebjarke.tally.domain.list.ListSchema
 import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.testing.android.EmulatorAdminReads
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -21,11 +24,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
+import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.util.concurrent.CopyOnWriteArraySet
 
 // trace: M2-128.4.2 SYNC-02.4 SYNC-02.6
 // trace: M2-128.4.2.2
@@ -39,6 +44,7 @@ import org.junit.runner.RunWith
 class NewListOpenEmulatorTest {
     private val new = NewListItemsEmulatorTest()
     private val screen = OpenListAccessEmulatorTest()
+    private val kept get() = new.on.session.keptLists.kept
 
     @Before
     fun setUp() = new.setUp()
@@ -66,7 +72,7 @@ class NewListOpenEmulatorTest {
             new.online()
             with(screen) { shown.until("the end") { it !is OpenList.Open } }
             assertEquals(OpenList.NeverSaved, shown.value)
-            assertEquals(null, new.on.session.keptLists.kept.value[id])
+            assertEquals(null, kept.value[id])
             assertEquals((listOf(null) + added).map { ItemDenial(id, it, DeniedWrite.Rejected) }, new.told)
         }
 
@@ -120,7 +126,7 @@ class NewListOpenEmulatorTest {
     @Test // Milk left the phone's copy with its list, and is kept as it was shown
     fun aRefusedListIsKeptWithItsItemTillAllOfItIsSentAgain() =
         openWhileRefused { id, _, answer ->
-            val kept = checkNotNull(new.on.session.keptLists.kept.value[id])
+            val kept = checkNotNull(kept.value[id])
             assertEquals(1, kept.list.itemCount)
             assertEquals(listOf("Milk"), kept.items.map { it.name })
             answer.setResult(Unit)
@@ -130,9 +136,12 @@ class NewListOpenEmulatorTest {
     // trace: M2-128.4.2.2.1 SYNC-01.2
     @Test // denied with the list, and left out as the item is so already
     fun aTickAndItsUntickOfARefusedListAreNotKeptOnceItIsSentAgain() =
-        madeOffline { id, _ ->
+        madeOffline { id, shown ->
             val milk = new.add(id, "Milk")
-            listOf(true, false).forEach { assertEquals(ItemTick.Queued, new.items.setHave(id, milk, it)) }
+            listOf(true, false).forEach { have ->
+                assertEquals(ItemTick.Queued, new.items.setHave(id, milk, have))
+                with(screen) { shown.until("Milk $have") { have in it.haves() } }
+            }
             assertEquals(ListRename.Renamed, new.lists.rename(id, "Films"))
             new.online()
             sent(id, listOf("Milk"), have = 0)
@@ -146,7 +155,7 @@ class NewListOpenEmulatorTest {
             assertEquals(ItemSave.Saved, new.items.save(id, milk, long, false))
         }
         openWhileRefused(queued = rename, name = long.name) { id, _, answer ->
-            val milk = checkNotNull(new.on.session.keptLists.kept.value[id]).items.single()
+            val milk = checkNotNull(kept.value[id]).items.single()
             assertEquals(long.name, milk.name)
             FirebaseEmulator.loadShortItemNameRules()
             try {
@@ -161,13 +170,118 @@ class NewListOpenEmulatorTest {
     }
 
     // trace: M2-128.4.2.2.1
+    @Test // open before they are made, as in the app: what is kept has each change all along, and no Eggs
+    fun whatIsDoneOnAnOpenListIsKeptFromItsRefusalTillAllOfItIsSent() =
+        madeOffline { id, shown ->
+            with(screen) { shown.until("the list") { it is OpenList.Open } }
+            val milk = new.add(id, "Milk")
+            assertEquals(ItemTick.Queued, new.items.setHave(id, milk, true))
+            with(screen) { shown.until("Milk ticked") { true in it.haves() } }
+            val opened = (shown.value as OpenList.Open).items.single()
+            assertEquals(ItemSave.Saved, new.items.save(id, opened, ItemFields("Oat milk"), true))
+            new.items.delete(id, new.add(id, "Eggs"))
+            assertEquals(ListRename.Renamed, new.lists.rename(id, "Films"))
+            val seen =
+                keptOf(id) {
+                    new.online()
+                    sent(id, listOf("Oat milk"), have = 1)
+                }
+            assertEquals(setOf(listOf("Oat milk" to true)), seen)
+        }
+
+    /** Each state of what is kept of the list [id] during [block]: its items' names, and whether they are ticked. */
+    private suspend fun keptOf(
+        id: String,
+        dispatcher: CoroutineDispatcher = Dispatchers.Unconfined, // every state, as each comes
+        block: suspend () -> Unit,
+    ): Set<List<Pair<String, Boolean>>> =
+        coroutineScope {
+            val seen = CopyOnWriteArraySet<List<Pair<String, Boolean>>>()
+            val seeing =
+                launch(dispatcher) {
+                    kept.collect { all -> all[id]?.let { list -> seen += list.items.map { it.name to it.have } } }
+                }
+            block()
+            seeing.cancel()
+            seen
+        }
+
+    // trace: M2-128.4.2.2.1
+    @Test // as when the app is in the background: only the list's own denial and end tell of it
+    fun aListRefusedWhileItsScreenIsClosedIsKeptTillItIsLost() =
+        refusedWhileClosed { _, answer -> answer.setException(NewListItemsEmulatorTest.OFFLINE) }
+
+    // trace: M2-128.4.2.2.1
+    @Test
+    fun aListRefusedWhileItsScreenIsClosedIsKeptTillItIsDeletedHere() =
+        refusedWhileClosed { id, _ -> new.listsOver(new.refusing).delete(id) }
+
+    private fun refusedWhileClosed(end: suspend (String, TaskCompletionSource<Unit>) -> Unit) =
+        new.refusedTillReadBack { id, answer ->
+            new.refused(id, listens = false) {
+                coroutineScope { with(screen) { opened(id, new.items) { it.untilItems("Milk") } } }
+            }
+            new.settled()
+            assertEquals(listOf("Milk"), kept.value[id]?.items?.map { it.name })
+            end(id, answer)
+            until { kept.value[id] == null }
+        }
+
+    // trace: M2-128.4.2.2.1
+    @Test // the check of the held tick finds that another phone ticked Milk: it is not sent
+    fun aRefusedListIsNotKeptForATickThatItsCheckFindsMade() =
+        tickChecked({ id, milk ->
+            val ticked = update("lists/$id/items/$milk", "have" to JSONObject().put("booleanValue", true))
+            EmulatorRest.commitAsAdmin(ticked, update("lists/$id", "haveCount" to int(1)))
+        }) { id, _ -> sent(id, listOf("Milk"), have = 1) }
+
+    // trace: M2-128.4.2.2.1
+    @Test // LIST-01.8: the held tick is not sent, but told of
+    fun aRefusedListIsNotKeptForATickDroppedAsANewerAppWroteTheList() =
+        tickChecked({ id, _ ->
+            EmulatorRest.commitAsAdmin(update("lists/$id", "schemaVersion" to int(ListSchema.KNOWN_VERSION + 1)))
+        }) { id, milk ->
+            new.settled()
+            new.assertToldOfAsNotSaved(id, milk)
+            sent(id, listOf("Milk"), have = 0)
+        }
+
+    // trace: M2-128.4.2.2.1
+    @Test
+    fun aRefusedListIsNotKeptOnceItsListensAreDenied() =
+        tickChecked({ id, _ ->
+            EmulatorRest.commitAsAdmin(update("lists/$id", "createdBy" to str("someone else")))
+            until { kept.value[id] == null }
+        }) { _, _ -> }
+
+    /**
+     * Milk is ticked on a refused list, which then lands with it; [meanwhile] runs, with their ids, while that tick is
+     * held for its check, and so the list still kept; [then] once the check may be answered.
+     */
+    private fun tickChecked(
+        meanwhile: suspend (String, String) -> Unit,
+        then: suspend (String, String) -> Unit,
+    ) = openWhileRefused(queued = { id, milk ->
+        assertEquals(ItemTick.Queued, new.items.setHave(id, milk.id, true))
+    }) { id, _, answer ->
+        val milk = checkNotNull(kept.value[id]).items.single().id
+        val check = TaskCompletionSource<Unit>()
+        new.checks = check.task
+        answer.setResult(Unit)
+        until { new.readBacks == 1 }
+        assertEquals(setOf(id), kept.value.keys)
+        meanwhile(id, milk)
+        check.setResult(Unit)
+        then(id, milk)
+    }
+
+    // trace: M2-128.4.2.2.1
     @Test
     fun aRefusedListIsNotKeptAfterASignOut() =
         openWhileRefused { id, _, _ ->
-            val session = new.on.session
-            assertEquals(setOf(id), session.keptLists.kept.value.keys)
-            assertEquals(true, session.clear())
-            assertEquals(emptySet<String>(), session.keptLists.kept.value.keys)
+            assertEquals(setOf(id), kept.value.keys)
+            assertEquals(true, new.on.session.clear())
+            assertEquals(emptySet<String>(), kept.value.keys)
         }
 
     @Test // M2-322: as one refused twice, its loss is told of
@@ -176,7 +290,7 @@ class NewListOpenEmulatorTest {
             answer.setException(NewListItemsEmulatorTest.OFFLINE)
             with(screen) { shown.until("never saved") { it == OpenList.NeverSaved } }
             new.settled()
-            assertEquals(null, new.on.session.keptLists.kept.value[id])
+            assertEquals(null, kept.value[id])
             assertEquals(listOf(id, id), new.told.map { it.listId }) // the list and Milk
         }
 
@@ -188,7 +302,7 @@ class NewListOpenEmulatorTest {
             answer.setResult(Unit)
             new.settled()
             assertEquals(false, EmulatorAdminReads.exists("lists/$id"))
-            assertEquals(null, new.on.session.keptLists.kept.value[id])
+            assertEquals(null, kept.value[id])
             assertEquals(emptyList<ItemDenial>(), new.told)
         }
 
@@ -237,11 +351,10 @@ class NewListOpenEmulatorTest {
         new.settled()
         new.assertThere(id, names, have)
         EmulatorRest.commitAsAdmin(update("lists/$id", "name" to str("Renamed")), idempotent = true)
-        until {
-            new.on.session.keptLists.kept.value
-                .isEmpty()
-        }
+        until { kept.value.isEmpty() }
     }
+
+    private fun OpenList.haves() = (this as? OpenList.Open)?.items.orEmpty().map { it.have }
 
     private suspend fun until(test: suspend () -> Boolean) = withTimeout(WAIT_MS) { while (!test()) delay(POLL_MS) }
 
