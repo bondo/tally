@@ -94,9 +94,21 @@ internal fun NoticeSnackbar(
 @ReadOnlyComposable
 private fun namedText(notice: OpenListNotice.Named): String =
     when (notice) {
-        is OpenListNotice.ItemRemovedFrom -> stringResource(R.string.home_item_removed_from, notice.item, notice.list)
-        is OpenListNotice.NamedListFull -> stringResource(R.string.home_list_full, notice.list)
-        is OpenListNotice.NotStepped -> notSteppedText(notice.step.name, notice.step.redo)
+        is OpenListNotice.ItemRemovedFrom -> {
+            stringResource(R.string.home_item_removed_from, notice.item, notice.list)
+        }
+
+        is OpenListNotice.MoreItemsRemoved -> {
+            pluralStringResource(R.plurals.home_more_items_removed, notice.count, notice.count, notice.list)
+        }
+
+        is OpenListNotice.NamedListFull -> {
+            stringResource(R.string.home_list_full, notice.list)
+        }
+
+        is OpenListNotice.NotStepped -> {
+            notSteppedText(notice.step.name, notice.step.redo)
+        }
     }
 
 @Composable

@@ -137,6 +137,30 @@ class HomeListGoneMessageTest {
         said("Indkøb er fuld")
     }
 
+    private fun counted(
+        list: String,
+        one: String,
+        many: String,
+    ) {
+        var notice by mutableStateOf(HomeNotice(OpenListNotice.MoreItemsRemoved(1, list)) {})
+        compose.setContent { TallyTheme(false) { HomeScreenNoOps(notice = notice) } }
+        said(one)
+        notice = HomeNotice(OpenListNotice.MoreItemsRemoved(12, list)) {}
+        said(many)
+    }
+
+    // trace: M2-370 SYNC-02.3
+    @Test
+    @Config(qualifiers = "en")
+    fun moreRemovedItemsAreCountedInEnglish() =
+        counted("Groceries", "1 more item was removed from Groceries", "12 more items were removed from Groceries")
+
+    // trace: M2-370 SYNC-02.3
+    @Test
+    @Config(qualifiers = "da")
+    fun moreRemovedItemsAreCountedInDanish() =
+        counted("Indkøb", "1 anden ting er fjernet fra Indkøb", "12 andre ting er fjernet fra Indkøb")
+
     @Test
     @Config(qualifiers = "en")
     fun aRefusedUndoIsToldInEnglish() {

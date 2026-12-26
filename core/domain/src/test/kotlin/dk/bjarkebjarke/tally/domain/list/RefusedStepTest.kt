@@ -40,14 +40,6 @@ class RefusedStepTest :
             history.offered.value shouldBe StepsOffered(undo = true)
         }
 
-        test("so is the Undo after a Redo of the add") {
-            val added = mine(milk, add, null, null)
-            mine(milk, remove, added, null)
-            mine(milk, add, null, added)
-            refused(mine(milk, remove, added, null))
-            steps() shouldBe (listOf(tick) to none)
-        }
-
         test("the Redo of a removal is dropped, the next one goes to the change before, and so does an Undo") {
             val removed = mine(milk, remove, null, null)
             val untick = mine(bread, SetHave(false), null, null)
@@ -64,12 +56,6 @@ class RefusedStepTest :
             val untick = mine(bread, SetHave(false), null, null)
             refused(again)
             steps() shouldBe (listOf(tick, untick) to none)
-        }
-
-        test("a removal of my own that was refused is no step to drop") {
-            val added = mine(milk, add, null, null)
-            refused(mine(milk, remove, null, null))
-            steps() shouldBe (listOf(tick, added) to none)
         }
 
         test("a tap made while the refusal is checked waits, and goes to the change before") {

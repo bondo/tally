@@ -127,12 +127,18 @@ sealed interface OpenListNotice {
     /** An add or Undo found the list full (L8). */
     data object ListFull : OpenListNotice
 
-    /** It says a name: on the home, a lost list and dropped changes go ahead of it. */
+    /** Said with the names of what it is about; but for [NotStepped], on the home only. */
     sealed interface Named : OpenListNotice
 
     /** [ItemRemoved] on the home, where it says which [item] of which [list] (M2-266). */
     data class ItemRemovedFrom(
         val item: String,
+        val list: String,
+    ) : Named
+
+    /** [count] more items removed from [list] than those the home names one by one (M2-370). */
+    data class MoreItemsRemoved(
+        val count: Int,
         val list: String,
     ) : Named
 
@@ -271,11 +277,11 @@ class OpenListViewModel(
                 }
                 when (denial.kind) {
                     DeniedWrite.ItemRemoved -> {
-                        forHome.say(info, OpenListNotice.ItemRemoved, seenNames.notice(denial), denial.onShown)
+                        forHome.say(info, OpenListNotice.ItemRemoved, seenNames.notice(denial), denial)
                     }
 
                     DeniedWrite.ListFull -> {
-                        forHome.say(info, OpenListNotice.ListFull, seenNames.notice(denial), denial.onShown)
+                        forHome.say(info, OpenListNotice.ListFull, seenNames.notice(denial), denial)
                     }
 
                     DeniedWrite.AccessLost -> {
@@ -293,12 +299,12 @@ class OpenListViewModel(
                         }
                         val shown = (info.value as? OpenListNotice.ChangesDropped)?.count ?: 0
                         val one = OpenListNotice.ChangesDropped(1) // the home counts them again
-                        forHome.say(info, OpenListNotice.ChangesDropped(shown + 1), one, denial.onShown)
+                        forHome.say(info, OpenListNotice.ChangesDropped(shown + 1), one, denial)
                     }
 
                     DeniedWrite.Stale -> {
                         val refused = OpenListNotice.NotStepped(denial.step ?: return@collect)
-                        forHome.say(info, refused, refused, denial.onShown)
+                        forHome.say(info, refused, refused, denial)
                     }
 
                     else -> {
@@ -328,11 +334,8 @@ class OpenListViewModel(
         viewModelScope.launch {
             // ListFull and Failed: the list tells of a full list itself, through the denials or not at all (L8)
             if (items.undo(id, removed) == ItemUndo.ListFull) {
-                forHome.say(
-                    info,
-                    OpenListNotice.ListFull,
-                    seenNames.notice(ItemDenial(id, removed.id, DeniedWrite.ListFull)),
-                )
+                val full = ItemDenial(id, removed.id, DeniedWrite.ListFull)
+                forHome.say(info, OpenListNotice.ListFull, seenNames.notice(full), full)
             }
         }
     }
@@ -366,7 +369,7 @@ class OpenListViewModel(
         undoable.value = null
         info.value?.takeIf { it != OpenListNotice.ListGone }?.let {
             info.value = null
-            forHome.of(it).forEach { told -> elsewhere.tell(told.notice, told.onOver) }
+            forHome.of(it).forEach { told -> elsewhere.tell(told.notice, told.denial, told.onOver) }
         }
     }
 
