@@ -30,6 +30,7 @@ import merge_ready  # noqa: E402  # justified: must follow the sys.path insert a
 import repo_slug  # noqa: E402  # justified: must follow the sys.path insert above
 import pretooluse_guard  # noqa: E402  # justified: its PROTECTED list is the source of the process files (R1-03)
 import approve_facts  # noqa: E402  # justified: must follow the sys.path insert above
+import trace_check  # noqa: E402  # justified: must follow the sys.path insert above
 import test_approve_facts as approve_world  # noqa: E402  # justified: its passing low-risk PR ties the parser to the real output
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -1192,6 +1193,16 @@ class GeneralKindTests(unittest.TestCase):
         for name, new in cases.items():
             with self.subTest(name):
                 self.refused(tasks_api(new), r"tasks\.toml")
+
+    # trace: M2-303.1.2
+    def test_a_moved_row_set_back_to_todo_is_named_by_the_row_check(self):
+        name = "docs/tasks-done/M1.toml"
+        row = 'id = "M1-02"\nstatus = "done"\nassignee = "implementer"\n'
+        live = 'milestones = ["M1"]\n'
+        api = make_api(files=[file_entry(name)])
+        with_contents(api, "docs/tasks.toml", base=live, head=live)
+        with_contents(api, name, base="[[task]]\n" + row, head="[[task]]\n" + row.replace('"done"', '"todo"'))
+        self.refused(api, r"task M1-02 is an owner task, or its status changes")
 
     def test_an_unreadable_tasks_toml_refuses(self):  # fail closed
         class Broken(FakeApi):
@@ -3233,6 +3244,19 @@ class TasksTomlMergeGitTests(unittest.TestCase):
         tip = self.main_branch(self.row("M0-01"), self.row("M0-02"), self.row("M0-FU"), self.row("M0-03"))
         self.assertEqual(self.problems(head, tip), [])
 
+    # trace: M2-303.1.2
+    def test_the_merged_tree_s_checks_see_a_row_main_moved_to_tasks_done(self):
+        moved = self.row("M0-03").replace('"todo"', '"done"')
+        rows = (self.row("M0-01"), self.row("M0-02"), self.row("M0-03"), self.row("M0-FU"))
+        self.git(self.work, "switch", "-q", "main")
+        self.tasks(*rows)
+        self.base2 = self.commit_all("three rows")
+        head = self.pr_branch(self.row("M0-01", title="changed"), *rows[1:])
+        (self.work / "docs" / "tasks-done").mkdir()
+        tag = "# trace" + ": M0-03\n"  # built from pieces so that no line of this file is a tag
+        tip = self.branch("mainx", (rows[0], rows[1], rows[3]), {"docs/tasks-done/M0.toml": moved, "scripts/test_x.py": tag})
+        self.assertEqual(self.problems(head, tip), [])
+
     def test_a_conflict_refuses(self):
         head = self.pr_branch(self.row("M0-01", title="pr"), self.row("M0-02"), self.row("M0-FU"))
         tip = self.main_branch(self.row("M0-01", title="main"), self.row("M0-02"), self.row("M0-FU"))
@@ -3683,7 +3707,7 @@ class WiringTests(unittest.TestCase):
     """The tests and the script must run in verify.sh and CI, and the process docs must tell the merge agent to run only the script."""
 
     def read(self, rel):
-        return (ROOT / rel).read_text(encoding="utf-8")
+        return trace_check.task_text(ROOT) if rel == "docs/tasks.toml" else (ROOT / rel).read_text(encoding="utf-8")
 
     def active(self, text):
         return [ln.strip() for ln in text.splitlines() if ln.strip() and not ln.strip().startswith("#")]

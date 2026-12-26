@@ -78,11 +78,13 @@ class ShapeFixtureTest {
         typeOf(Sentinel.ServerTimestamp) shouldBe "serverTimestamp"
         typeOf(Sentinel.Increment(2)) shouldBe "increment"
         typeOf(Sentinel.Delete) shouldBe "delete"
+        typeOf(emptyMap<String, Any?>()) shouldBe "emptyMap"
     }
 
     @Test
     fun `a value with no shape type is an error`() {
         runCatching { typeOf(1.5) }.isFailure shouldBe true
+        runCatching { typeOf(mapOf("a" to "G")) }.isFailure shouldBe true // its keys would go unseen
     }
 
     @Test
