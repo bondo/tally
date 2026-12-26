@@ -57,9 +57,6 @@ internal class FirestoreItemSteps(
 
     override fun offered(listId: String) = session.histories.offered(listId)
 
-    /** [ItemCommits.waiting]. */
-    val waiting get() = commits.waiting
-
     override fun close(listId: String) = session.histories.end(listId)
 
     /** The list is opened: what I change in it from now on is noted, when I am signed in. */

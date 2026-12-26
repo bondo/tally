@@ -158,7 +158,7 @@ class FirestoreItems internal constructor(
                         launch { formerMembers.anonymise(state.list, serverItems(snap)) }
                     }
                     // the create as it stands now: a denial is noted before the snapshots without the list come
-                    shownState(session.seen(listId, state, snap, server, noted.waiting), state)?.let { send(it) }
+                    shownState(session.seen(listId, state, snap, server, commits.waiting), state)?.let { send(it) }
                 }
             } catch (expected: FirebaseFirestoreException) {
                 session.keptLists.gone(listId)
