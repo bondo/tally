@@ -305,6 +305,12 @@ class PartlyShownConflictsTest :
                 "Soy, Rye/1985, Soy/1985, Milk",
                 "Mine/1985",
             ),
+            TapCase(
+                "H5: my other phone undoes an older removal once more, after a newer one: her name is still shown",
+                "1 Milk>-; 2 ->Milk U2; Anna Milk>Oat; 3 Milk>-; 2 ->Milk U2",
+                "Oat",
+                "Milk",
+            ),
         ).forEach { case ->
             test(case.name) {
                 val world = World().play(case.history)
