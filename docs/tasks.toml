@@ -182,26 +182,6 @@ notes = """Delivered by PR #35 (squash-merged to main). Needed LISTICLES_TASK=to
 (3) the pre-push hook should skip the Android build for docs/scripts-only diffs (it blocked pushing PR #16 from a container without the SDK)"""
 
 [[task]]
-id = "M0-11"
-title = "Tooling session B: align REVIEW.md, CLAUDE.md, agents/prompts, handoff template with ORCHESTRATION.md; fix hook false positives"
-milestone = "M0"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-depends_on = ["M0-04", "M0-05", "M0-10", "M0-12"]
-pr = 80
-notes = """Delivered by PR #80. Original brief: needs LISTICLES_TASK=tooling, on a new branch from main; this PR sets status = done. M0-04 and M0-05 are done, so protected files are current. Test-first with negative cases (ORCHESTRATION 2.0). Needed changes: \
-(1) REVIEW.md:70 and the round-cap line in the root CLAUDE.md (:40): the 4-round cap is per batch (a one-batch PR: per PR), see ORCHESTRATION 6.2; \
-(2) agents/prompts/reviewer.md: reviewers never edit or push to the PR branch, they only report findings (severity, file:line, recommendation), \
-and may test only in a throwaway branch or worktree that is never pushed to the PR branch and is deleted afterwards; flag code changes lacking tests; \
-(3) agents/prompts/orchestrator.md: drop docs/status.md and handoff/orchestrator.md, add the autonomy rules (ORCHESTRATION 1.1), \
-the 45-minute check-in, the handover, lock check and takeover protocol (5); agents/prompts/implementer.md: write the failing test first, done-status goes on the tasks ref only (4.4); \
-(4) handoff/TEMPLATE.md: refer to owner to-dos by issue number, never restate them; \
-(5) hook false positives: largely done on PR #1 in review rounds R10-R12. Re-check the current PreToolUse guard first; only the cases still failing are in scope (a harmless command that merely mentions a protected path, or the word git inside a heredoc or quoted string), each with a test for the blocked-but-harmless case and the allowed-but-harmful case; \
-(6) REVIEW.md severity for missing tests (test-first is a standing owner rule, ORCHESTRATION 2.0); \
-(7) follow-ups: apply the protected-file list in docs/FOLLOW-UPS.md section 8 (REVIEW.md findings format and cap wording, role prompts, the follow-up issue template, PR template Deferred column)"""
-
-[[task]]
 id = "M0-12"
 title = "Follow-ups process: docs/FOLLOW-UPS.md, tasks.py follow-up counts and burn-down checks"
 milestone = "M0"
@@ -1024,28 +1004,6 @@ pr = 319
 notes = "Sign out per OQ-13 (decided 2026-11-17) and docs/milestones/M1.md: wait for pending writes online; whenever the wait does not complete (offline or timeout) always ask to confirm; then terminate, clearPersistence, Auth signOut, CredentialManager.clearCredentialState(). The check of which fields the Firebase Auth record keeps for Google sign-in (privacy Q5) needs Firebase and moved to M1-67. Split 2026-11-22 (PR 319): the whole task measured about 780 changed lines before the app wiring (guard 600), and the wiring needs licences only the owner accepts. This is part 1 (the steps in core/domain, fakes in core/testing); M1-67 is the Firebase data layer with the emulator tests, M1-66 the Credential Manager wrapper and the :app wiring"
 
 [[task]]
-id = "M1-67"
-title = "Auth data 2: Firebase session state, Google ID-token sign-in, per-session Firestore holder in :core:data (Auth and Firestore emulator tests)"
-milestone = "M1"
-status = "done"
-assignee = "implementer"
-risk = "high"
-depends_on = ["M1-14"]
-pr = 348
-notes = "Split from M1-14 (PR 319). Implements the M1-14 domain interfaces: SessionState and Authentication over FirebaseAuth (signInWithCredential with GoogleAuthProvider), LocalUserData over a per-session Firestore holder (waitForPendingWrites; terminate, then clearPersistence; a new instance at the next use, step 6). Emulator tests from docs/milestones/M1.md (M1-14): a Google-style credential signs in and the token has email_verified; sign-out clears the session; Sign out anyway drops a write no listener saw; the holder makes a new instance. Also check and record which fields the Firebase Auth record keeps for Google sign-in: name, email, photo link (feeds privacy Q5; moved here from M1-14). No licence question: :core:data has no licensee gate until M1-66. A compiled, never-run draft is on PR 319"
-
-[[task]]
-id = "M1-88"
-title = "Auth wiring 2: Hilt bindings for session, sign-in and sign-out (replace the M1-60 stand-in SessionModule), MainActivity for the account picker"
-milestone = "M1"
-status = "done"
-assignee = "implementer"
-risk = "high"
-depends_on = ["M1-66"]
-pr = 381
-notes = "Split from M1-66 (PR 368; a compiled, tested draft is its comment 7119090146). FirebaseAuthentication binds SessionState and Authentication; one FirestoreSession binds LocalUserData, its newInstance the app's only FirebaseFirestore.getInstance (M1-67, its KDoc); CredentialManagerGoogleCredentials with CredentialManager.create, its companion's web client id and a ForegroundActivity that MainActivity observes itself (application-wide activity callbacks would also see the picker's translucent activity, whose stop would clear it while MainActivity stays started); GoogleSignIn; SignOut with an application CoroutineScope (SupervisorJob). Tests: AppGraphTest, the started activity, SignedOutStartTest (it uninstalls SessionModule)"
-
-[[task]]
 id = "M1-89"
 title = "Clear the local data on every change to signed out, also when Firebase signs the user out itself (#357)"
 milestone = "M1"
@@ -1304,16 +1262,6 @@ depends_on = ["M1-63", "M1-164"]
 notes = "Owner decisions 7274588481 and 7275559508: main pushes built a debug APK signed with the stable test key and the real project config. Removed by M1-217 (7522837739); the Play internal build replaces it. Full notes: git show c84a3a576e4c:docs/tasks.toml"
 
 [[task]]
-id = "M1-158"
-title = "Tooling: state_body.py apply: fetch the state body, edit the JSON block, render, validate, write"
-milestone = "M1"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-depends_on = ["M1-152"]
-notes = "Owner decision 7269669470 group 2 on #431. Tooling env (ORCHESTRATION section 3 and the card then use it), owner merge. One command for the orchestrator's state writes: fetch the issue body (gh api), apply an edit to the JSON block (the PR picks the input form, the simplest that covers claims, in_review, sessions and next), render the body as state_body.py does today, run validate on the result (with --comments), and write it with one PATCH only when validate passes and the body has not changed since the fetch (re-read and compare before writing); --dry-run prints the diff. After M1-152 (the card names it). Test-first with a fake gh: a good edit, an edit that fails validate (nothing written), an empty fetch (error), a concurrent change (refused)"
-
-[[task]]
 id = "M1-159"
 title = "Tooling: agent_metrics.py pacing: recompute the daily pacing cap from the state issue's comments"
 milestone = "M1"
@@ -1479,56 +1427,6 @@ assignee = "implementer"
 risk = "normal"
 depends_on = []
 notes = "M1-FU burn-down batch (TO3; M1-FU stays todo; derived from M1-31, where most of its issues came from, the M1-89.1 pattern). Issues #572. Files: core/data/src/androidTest/.../household/HouseholdsEmulatorTest.kt, RemoveMemberEmulatorTest.kt. Environment: normal. Size: about 150 changed lines. Test code only: extract the repeated setup (signing in the test users, creating a household with members) into one fixture. No behaviour change"
-
-[[task]]
-id = "M1-19"
-title = "Household UI: create, members, invite share sheet, revoke (HH-01, HH-02, HH-04)"
-milestone = "M1"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-depends_on = ["M1-101", "M1-132", "M1-19.3"]
-notes = "Adds the household icon to the M1 home top bar (Q1 A, see #194), leading to this screen; M1-60 left it out until the screen exists. Split (size: about 1130 changed lines in full, guard 600) into four rows: M1-19.1 (CurrentMembership interface, fakes, HouseholdViewModel with tests; PR 534), M1-19.2 (screen frame, create form, route, messages), M1-19.4 (members, invites, revoke, share sheet, retry UI) and M1-19.3 (Firestore CurrentMembership, bindings, navigation entry, the home top bar icon). This row stays todo until M1-19.3 is done"
-[[task]]
-id = "M1-19.1"
-title = "Household UI part 1: CurrentMembership interface, household fakes, HouseholdViewModel (HH-01, HH-02, HH-04)"
-milestone = "M1"
-status = "done"
-pr = 534
-assignee = "implementer"
-risk = "normal"
-depends_on = ["M1-101", "M1-132"]
-notes = "Split from M1-19 (size). CurrentMembership and CurrentUser (core/domain), FakeCurrentMembership, FakeHouseholds and FakeHouseholdDetails (core/testing), HouseholdViewModel (create with name validation, members, open invites with days left, invite, revoke, messages) with tests over fakes. Left unannotated for Hilt: the graph has no bindings for its interfaces until M1-19.3"
-
-[[task]]
-id = "M1-19.2"
-title = "Household UI screen part 1: HouseholdScreen frame, HH-01 create form, messages, HouseholdRoute (without the share sheet), strings en/da, Compose tests"
-milestone = "M1"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-depends_on = ["M1-19.1"]
-notes = "Split from M1-19 (size). Planned about 380 counted lines. Wireframe 14 (HH-01) over M1-19.1's HouseholdViewModel. Takes from the tested draft (commit 0a12497 on m1/household-ui-19, also refs/pull/534/head (git fetch origin pull/534/head; restore its files with git checkout 0a12497 -- <paths>)) the screen frame, CreateForm and Message with the name-error and message mappers, HouseholdRoute without shareInvite and inviteLink, the create and message strings en/da, ic_home, and the test setup with the create and message tests (HouseholdScreenTest). Also restores the KDoc that the PR 534 size budget dropped (accepted nit R3-03, recorded here, no follow-up issue): retryInvites, invite(), HouseholdUiState.loaded and householdId (dropped in b03d7a5, in HouseholdViewModel.kt), and the class KDoc of FakeCurrentMembership, FakeHouseholds and FakeHouseholdDetails (dropped in c35461a, in FakeHouseholds.kt). M1-19.4 adds the members, invites and share sheet to this screen"
-[[task]]
-id = "M1-19.3"
-title = "Household UI wiring: Firestore CurrentMembership, bindings for Households and HouseholdDetails, navigation entry, household icon in the home top bar"
-milestone = "M1"
-status = "done"
-pr = 559
-assignee = "implementer"
-risk = "normal"
-depends_on = ["M1-19.1", "M1-19.2", "M1-19.4"]
-notes = "Split from M1-19 (size). Annotates HouseholdViewModel with @HiltViewModel and @Inject (M1-19.1 leaves them out: Hilt needs the bindings below). Implements CurrentMembership (core/domain) over a snapshot listener on users/{uid} (householdId), with emulator tests; binds FirestoreHouseholds and FirestoreHouseholdDetails with M1-132's store (PreferencesHouseholdNameStore); adds the Household entry to the Navigation 3 root and the household icon to the home top bar (Q1 A, see #194) leading to HouseholdRoute, with a Compose test; the invite link format in inviteLink() (HouseholdRoute.kt, where the draft has it) is M1-20's to confirm. Then M1-19 and this task are done together"
-
-[[task]]
-id = "M1-19.4"
-title = "Household UI screen part 2: HH-04 members, HH-02 open invites and revoke, share sheet, retry for failed invite reads, strings en/da, Compose tests"
-milestone = "M1"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-depends_on = ["M1-19.2"]
-notes = "Split from M1-19 (size). Planned about 250 counted lines. Wireframe 15 (HH-02, HH-04) on the screen of M1-19.2, which it edits (the same screen, strings and test files, hence the dependency). Takes from the tested draft (commit 0a12497 on m1/household-ui-19, also refs/pull/534/head (git fetch origin pull/534/head; restore its files with git checkout 0a12497 -- <paths>)) Members, MemberList and Invites with revoke, the share sheet (shareInvite and inviteLink, in HouseholdRoute.kt), the member and invite strings en/da, ic_link and ic_share, and their Compose tests. New work: the retry for a failed invite read (HouseholdUiState.invitesFailed and retryInvites(), R1-03 of PR 534), which the draft lacks. The invite link format in inviteLink() is M1-20's to confirm. Members menu, Leave and Delete are M1-21"
 
 [[task]]
 id = "M1-171"
@@ -1729,141 +1627,6 @@ risk = "high"
 risk_class = "A"
 depends_on = []
 notes = "Risk high as M1-22.1 and M1-22.2, whose code it changes (area is not risk; R1-01 of PR 984, as R1-01 of PR 637 on M1-89.1). M1-FU burn-down batch (TO3; M1-FU stays todo; derived from M1-22, where most of its issues came from, the M1-89.1 pattern). Issues #599, #612. Files: core/domain/.../session/PasswordAccount.kt, FirebasePasswordAuthentication.kt, ChangePasswordViewModel.kt and tests. Environment: normal. Size: about 100 changed lines. #599: a disabled or deleted account at re-auth no longer answers WrongPassword. #612: a test that fails when submit does not clear currentWrong, newTooShort and error (mutant: only busy = true)"
-
-[[task]]
-id = "M1-32"
-title = "Account: delete account (AUTH-04) with recent sign-in, resumable"
-milestone = "M1"
-status = "done"
-assignee = "implementer"
-risk = "high"
-depends_on = ["M1-22", "M1-21", "M1-32.1", "M1-32.2", "M1-32.3", "M1-32.4", "M1-32.5", "M1-32.5.1", "M1-32.6", "M1-32.6.1", "M1-32.6.2", "M1-32.7", "M1-32.8", "M1-32.8.1"]
-notes = "Split 2026-12-06 (size: about 1500 counted lines in full) into M1-32.1 (the recent sign-in), M1-32.2 (the deletion order in the domain; split from M1-32.1 by size), M1-32.3 (the Firebase calls and the emulator tests), M1-32.4 (resume at the next start), M1-32.5 (the view model), M1-32.5.1 (its other results and the next-start message; split from M1-32.5 by size), M1-32.6 (the row, split by size into M1-32.6.2, the dialogs and the strings, and M1-32.6.1, their goldens) and M1-32.7 (check(), split from M1-32.2 by size), M1-32.8 (the resume logic, split from M1-32.4 by size) and M1-32.8.1 (the start's wiring of it, split from M1-32.8 by size); this row stays todo until all twelve are done, then it is done with the last of them. Its notes before the split: The page site/delete-account/ names this screen by account_title and the delete button by its own label; the delete-account string must match the page (or extend the label test in scripts/test_build_site.py then), en and da (M1-20.4 R1-03)."
-
-[[task]]
-id = "M1-32.1"
-title = "Delete account: the recent sign-in before the first write (password or Google)"
-milestone = "M1"
-status = "done"
-assignee = "implementer"
-risk = "high"
-depends_on = ["M1-22.1"]
-pr = 635
-notes = "Split from M1-32 (size), then split again (the whole domain part came to about 700 counted lines): Reauthentication, the recent sign-in before the deletion's first write (PLAN 3.1 Account deletion), with the password through PasswordAuthentication.reauthenticate of M1-22.1 (an empty one is wrong without asking) or the account picker and AccountDeletion.reauthenticateWithGoogle; RecentSignIn (the password never in a log) and DeleteAccountResult. Tests: each Firebase and picker answer as its result, and nothing else called. About 200 counted lines"
-
-[[task]]
-id = "M1-32.2"
-title = "Delete account: the deletion order in the domain, resumable by running it again"
-milestone = "M1"
-status = "done"
-assignee = "implementer"
-risk = "high"
-depends_on = ["M1-32.1", "M1-31"]
-pr = 641
-notes = "DeleteAccount in core/domain: each step reads the server first, so running it again resumes a stopped run (P7); an owner with members transfers first; offline nothing is asked or written. check() went to M1-32.7. PLAN 3.1. Full notes: git show c84a3a576e4c:docs/tasks.toml"
-
-[[task]]
-id = "M1-32.3"
-title = "Delete account: the Firebase calls and the emulator tests"
-milestone = "M1"
-status = "done"
-assignee = "implementer"
-risk = "high"
-depends_on = ["M1-32.2"]
-pr = 647
-notes = "Split from M1-32 (size). AccountDeletion over Auth and Firestore: re-auth with a Google credential (another Google account than the signed-in one is Refused, ERROR_USER_MISMATCH), the server read of the household's members, the users/{uid} delete, FirebaseUser.delete with FirebaseAuthRecentLoginRequiredException as RecentSignInRequired; DeleteAccount in the app graph. Emulator tests (Auth and Firestore): a member, a last member and no household end with no member doc, no users doc and no Auth user; an owner with other members deletes nothing; P7 (PLAN 3.1): a crash after the soft delete, run again, then no member doc remains and the account is gone. Add users/{uid} delete allow and deny tests in firebase/test if the existing ones miss a case. Done: FirebaseAccountDeletion (:core:data), the graph in DeleteAccountModule and HouseholdModule; the emulator tests run in the `ui` job (not run on the author's container, which has no Android emulator); firebase/test base.test.ts already allows and denies the users/{uid} delete in every case (null, live, stale, tombstone, none, another uid, unverified), so no rules test was added"
-
-[[task]]
-id = "M1-32.4"
-title = "Delete account: resume at the next start"
-milestone = "M1"
-status = "done"
-assignee = "implementer"
-risk = "high"
-depends_on = ["M1-32.3"]
-pr = 666
-notes = "Split from M1-32 (size). A crash after the users-doc delete leaves an Auth user without users/{uid}, and the name gate (AUTH-12) would make a new one. So: an app-private marker for the uid, saved after the recent sign-in and before the first write and deleted by the sign-out steps; at the next start for that uid DeleteAccount runs again before the start gates. When Firebase then wants a recent sign-in again (about 5 minutes after the last), the user is asked to sign in again to finish. A run that ends before any write (the sign-in refused, transfer first, offline, the first household read failed) deletes the marker, so the next start does not delete without asking; a run that ended after a write keeps it, and its failure message says the deletion finishes at the next start (DeleteAccountRun.wrote tells the two apart; it covers one run only, so a run again after a run that wrote keeps the marker even when it wrote nothing itself). Transfer first deletes the marker even after a write (a member made the caller owner during their leave): the user transfers first. DeleteAccount.invoke always signs in again first and has no step between the sign-in and the first write, so this row adds a resume entry without the re-auth (asking for the sign-in only at SignInAgain) and the save point after the re-auth, with their tests (R1-03 of #641). Tests: a crash after each write, restart, the account is gone; a run that wrote nothing leaves no marker; a marker of another uid does nothing. Done here: the marker, the save point, resume() and the sign-out's delete; the start's call and its screens are M1-32.8"
-
-[[task]]
-id = "M1-32.5"
-title = "Delete account view model"
-milestone = "M1"
-status = "done"
-assignee = "implementer"
-risk = "high"
-depends_on = ["M1-32.2", "M1-32.3", "M1-32.7"]
-pr = 671
-notes = "Split from M1-32 (size). DeleteAccountViewModel over DeleteAccount: Delete account runs check(): transfer first (wireframe 38, OK and Go to household) or the confirm (wireframe 19); Delete account in the confirm asks for the recent sign-in by the account's method (AccountProfile.hasPassword: the password; else the Google picker), then runs the deletion, one at a time; Deleted empties the form (the root shows sign-in, AUTH-04), a wrong password marks its field, transfer first shows wireframe 38, and every other result shows Failed until M1-32.5.1. Split again (PR #671 came to 578 counted lines): the messages of the other results and the next-start message are M1-32.5.1. The second factor is M1-23"
-
-[[task]]
-id = "M1-32.5.1"
-title = "Delete account view model: the other results and the next-start message"
-milestone = "M1"
-status = "done"
-assignee = "implementer"
-risk = "high"
-depends_on = ["M1-32.5", "M1-32.4"]
-notes = "Split from M1-32.5 (size). The results M1-32.5 shows as Failed get their own state: wrong Google account, a closed picker (no message), sign in again, too many attempts, needs a connection after the confirm, each on the step it happened on, with a run again that goes on; the show/hide of the password prompt (wireframe 32's field) and the phone with no Google account (Failed from Reauthentication, no message of its own: M1-32.1 R0-04). The failure message says the deletion finishes at the next start when the deletion marker (M1-32.4) is kept after the run: after a run that wrote, and after a run again that wrote nothing while an earlier run's marker stays (DeleteAccountRun.wrote is false then). This row adds that signal to the domain: a DeleteAccountRun field such as `resumes`, true when the marker is kept, with its DeleteAccountTest cases (R1-03 of #666; #666's M1-32.5 row text moves here). It waits for #666 (M1-32.4), whose DeleteAccountRun change it extends. About 250 counted lines"
-
-[[task]]
-id = "M1-32.6"
-title = "Delete account row on Account and the Account route's Go to household link (wireframe 18)"
-milestone = "M1"
-status = "done"
-assignee = "implementer"
-risk = "high"
-depends_on = ["M1-32.5", "M1-32.5.1", "M1-32.4"]
-notes = "Split from M1-32 (size). The Delete account row on Account (wireframe 18), the dialogs of wireframes 19 and 38 and the password prompt of the recent sign-in (it has no wireframe; the owner was asked on #635: follow wireframe 32's intro line and Current password field with show/hide unless the owner decides otherwise), Go to household to the household screen, strings en and da, Compose tests and goldens (light and dark, en and da, Danish light at 200 % font scale; may split off by size). The page site/delete-account/ names the button by its label: the delete-account string must match it (Delete account, Slet konto), checked by extending the label test in scripts/test_build_site.py (M1-20.4 R1-03). Split again 2026-12-07 (PR #696 above 500 counted lines): this row keeps the Delete account row (account_delete, the label test), its wiring to the view model, TallyApp's third account callback that opens the household screen, and the Account goldens; the dialogs of wireframes 19 and 38, the password prompt and their strings are M1-32.6.2, their goldens M1-32.6.1"
-
-[[task]]
-id = "M1-32.6.2"
-title = "Delete account dialogs and strings (wireframes 19, 38 and the password prompt)"
-milestone = "M1"
-status = "done"
-assignee = "implementer"
-risk = "high"
-depends_on = ["M1-32.6"]
-notes = "Split from M1-32.6 (size: PR #696 came to 687 changed lines). Recover the work from commit 46d1f4aecae868325c31833bc8680c7d4655baa4 of PR #696 (git fetch origin pull/696/head; the branch is deleted at the merge, the PR ref stays): DeleteAccountDialogs.kt and DeleteAccountActions.kt (the confirm of wireframe 19, transfer first of wireframe 38 with Go to household, the password prompt following wireframe 32, the error lines and the next-start message), the delete_account_* strings en and da, DeleteAccountDialogsTest, and Account's wiring (DeleteAccountViewModel into AccountRoute and AccountScreens, the dialogs in AccountScreen, onGoToHousehold to the household screen over M1-32.6's third account callback). Test-first again"
-
-[[task]]
-id = "M1-32.6.1"
-title = "Delete account dialogs: goldens (wireframes 19 and 38, the password prompt)"
-milestone = "M1"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-depends_on = ["M1-32.6.2"]
-notes = "Split from M1-32.6 (size). Goldens of the confirm (wireframe 19), transfer first (wireframe 38), the password prompt with a wrong password and the error message, over the Account screen, in light and dark in English and Danish and Danish light at 200 % font scale (the pattern of YourNameDialogScreenshotTest). M1-32.6.2 has the Compose tests of the dialogs"
-
-[[task]]
-id = "M1-32.7"
-title = "Delete account: check() before the confirm (transfer first, wireframe 38)"
-milestone = "M1"
-status = "done"
-assignee = "implementer"
-risk = "high"
-depends_on = ["M1-32.2"]
-notes = "Split from M1-32.2 (size). DeleteAccount.check() and DeleteAccountCheck, from the parked DeleteAccount.kt of #635 (5990ba3) with its tests from 4b0bb6f (git fetch origin pull/635/head; the check test and the check line of the owner-with-members test), over DeleteAccountTest's server model: offline NeedsConnection with nothing asked, signed out or a failed household or members read Failed, the owner of a live household with other members TransferFirst (AccountDeletion.hasOtherMembers), everyone else Confirm (no household, a plain member, the last member, removed, a tombstone). About 80 counted lines"
-
-[[task]]
-id = "M1-32.8"
-title = "Delete account: finish at the start (the resume before the start gates)"
-milestone = "M1"
-status = "done"
-assignee = "implementer"
-risk = "high"
-depends_on = ["M1-32.4", "M1-32.5", "M1-32.6", "M1-32.6.2"]
-notes = "Split from M1-32.4 (size). M1-32.4 added DeleteAccount.resume() (null when there is no marker of the signed-in uid) and the marker; nothing calls it yet. The start (StartViewModel, P10) calls it once per start for the signed-in uid before the gates: Deleted shows sign-in (AUTH-04); SignInAgain asks for the recent sign-in by the account's method (M1-32.6.2's password prompt, or the Google picker) and then runs DeleteAccount(signIn); TransferFirst goes on to the gates with the transfer-first message (wireframe 38). Decide what NeedsConnection and Failed show before the gates (the name gate, AUTH-12, would make a new users doc, which the next start's resume deletes again): a retry with the message that the deletion finishes at the next start, en and da. The signal (DeleteAccountRun `resumes`) and the message that the deletion finishes at the next start are M1-32.5.1's (added by #671). Compose and view-model tests, goldens. Split by size (PR #711 came to 733 changed lines): M1-32.8 is ResumeDeletion (the resume logic and its dialog changes: DeleteAccountUiState.required, the retry button, delete_account_try_again) with its tests; the start's wiring is M1-32.8.1"
-
-[[task]]
-id = "M1-32.8.1"
-title = "Delete account: the start's wiring of the resume (StartViewModel, TallyApp)"
-milestone = "M1"
-status = "done"
-assignee = "implementer"
-risk = "high"
-depends_on = ["M1-32.8"]
-notes = "ResumeDeletion is wired into the start: StartUiState.FinishDeletion shows the finish dialogs, Ready can carry transferFirst (wireframe 38, once). The Account screen's dialogs are M1-32.6.2, their goldens M1-32.6.1. Full notes: git show c84a3a576e4c:docs/tasks.toml"
 
 [[task]]
 id = "M1-23"
@@ -2388,27 +2151,6 @@ depends_on = ["M1-01"]
 notes = "Tooling env, owner merge; R3-01..R3-04 as failing tests first"
 
 [[task]]
-id = "M1-44"
-title = "CI hardening nits: job timeouts, pinned python and node, gitleaks download, npm install scripts (issues 189, 127)"
-milestone = "M1"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-depends_on = ["M1-01"]
-pr = 331
-notes = "Tooling env (.github), owner merge. Issue 189 item 6 as an ADR line (docs/adr/0003). Split for the size guard (600 lines, the generated hash lock alone is 287): the CodeQL workflow of Q6 A (7058176190) is M1-73, the pip hash lock (issue 189 item 5) is M1-74. npm ci --ignore-scripts needs no npm rebuild: the emulators and the rules tests pass without re2 (an optional dependency of the hosting emulator)"
-
-[[task]]
-id = "M1-44.1"
-title = "M1-FU batch: CI hardening: wireframes checker end-tag regex, ui job name, Gradle-python rule, deploy-pages pin (#127, #189, #297, #336, #494)"
-milestone = "M1"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-depends_on = []
-notes = "M1-FU burn-down batch (TO3; M1-FU stays todo; derived from M1-44, where most of its issues came from, the M1-89.1 pattern). Issues #127, #189, #297, #336, #494. Files: scripts/check_ci_hardening.py, check_ui_emulators.py, check_rules_deploy.py, check_pages_deploy.py, test_ci_scope.py, wireframes checker, .github/workflows/ci.yml. Environment: tooling. Size: about 250 changed lines. Tooling env (.github and scripts, owner merge). Check main first: most of #127 and #189 is already on main (setup-node pin at ci.yml:166/191/236; job timeouts, setup-python, --ignore-scripts, --require-hashes, gitleaks download, CodeQL scope done by M1-44, M1-73, M1-74). Open: #127 the wireframes checker script end-tag regex (test-first with the </script-x> and </script.x> negative cases); #189 item 8, the unprotected status branch, a ruleset and so an owner repo setting: the orchestrator gives it an owner task, and #189 stays open until that is done; #297 a second job named ui cannot stand in; #336 the Gradle-python rule reads the build files, not a fixed task list; #494 the deploy-pages pin is checked against the real commit"
-
-[[task]]
 id = "M1-73"
 title = "Advanced CodeQL workflow: java-kotlin with a Gradle build, plus actions, javascript-typescript and python (issue 189 item 7, Q6 A)"
 milestone = "M1"
@@ -2417,17 +2159,6 @@ assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-01"]
 notes = "Tooling env (.github), owner merge. Split from M1-44. Q6 A (7058176190): java-kotlin with a Gradle build, weekly and on pushes to main only; it also takes over actions, javascript-typescript and python with their pull_request trigger kept (no build, as today), because GitHub rejects advanced uploads while default setup is on. Test-first: a workflow lint rule or test that fails without it; actions pinned by SHA; the first run's upload needs default setup off (M1-O9 at merge)"
-
-[[task]]
-id = "M1-74"
-title = "Hash-locked pip requirements for the lint tools (issue 189 item 5)"
-milestone = "M1"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-depends_on = ["M1-44"]
-pr = 355
-notes = "Tooling env (.github, scripts/), owner merge. Tested in M1-44: scripts/requirements-lint.in (top level) compiled with pip-compile --generate-hashes --allow-unsafe --strip-extras on the Python CI pins (3.13; 284-line lock from a 3.12 trial: ruff, mypy, types-PyYAML and ast-serialize, librt, mypy-extensions, pathspec, typing-extensions); CI installs with pip install --require-hashes; lint_python.sh must read the version from the hashed format (sed on the ruff==X line); test_lint_python.py's pin regex and CODEOWNERS (.in) change with it; add the lock rules to scripts/check_ci_hardening.py test-first (every entry pinned with == and at least one sha256 hash, the only pip install is the hashed one). scripts/requirements-ci.txt (PyYAML, M1-44) can be hashed the same way. Check that Dependabot (pip, /scripts) still updates the .in and recompiles the .txt"
 
 [[task]]
 id = "M1-45"
@@ -2470,28 +2201,6 @@ risk = "normal"
 pr = 359
 depends_on = ["M1-46"]
 notes = "Root checks run per module from build-logic (ModuleChecks.kt); check 4 of scripts/check_build_guards.py fails on any allprojects, subprojects or childProjects use. rootProject reads in module files went to M1-84. Issue 48. Full notes: git show c84a3a576e4c:docs/tasks.toml"
-
-[[task]]
-id = "M1-84"
-title = "Isolated projects: module build files read the root through isolated.rootProject, check 4 denies other rootProject/parent reads"
-milestone = "M1"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-depends_on = ["M1-68"]
-pr = 384
-notes = "Found in the M1-68 part B3 self-review. Isolated projects rejects rootProject.<member> reads: rootProject.file in app/build.gradle.kts (policy.gradle, check_test_results.py), core/data (firestore.rules) and core/domain (policy.gradle), rootProject.layout in app. Move them to isolated.rootProject.projectDirectory, then add check 4 deny cases for rootProject.<member> (not isolated.rootProject), parent, gradle.rootProject { }, a project(...) held in a variable and configure(listOf(project(...))) { } (scripts/check_build_guards.py known gaps). Tooling env, test-first with negative cases. Done (PR 384): the modules and policy.gradle read through isolated.rootProject.projectDirectory; check 4 denies any other rootProject (settings: only the descriptor name/buildFileName/projectDir), gradle.projectsLoaded/projectsEvaluated, parent, and a project(...) that is not a direct argument of a statement-level dependency declaration (an allowlist)"
-
-[[task]]
-id = "M1-84.1"
-title = "M1-FU batch: Gradle and Kover check gaps (#217, #386, #400)"
-milestone = "M1"
-status = "done"
-pr = 998
-assignee = "implementer"
-risk = "normal"
-depends_on = []
-notes = "M1-FU burn-down batch (TO3; M1-FU stays todo; derived from M1-84, where most of its issues came from, the M1-89.1 pattern). Issues #217, #386, #400. Files: scripts/check_build_guards.py, build.gradle.kts, app/build.gradle.kts, core/*/build.gradle.kts, KoverExclusionsTest. Environment: tooling. Size: about 350 changed lines. Tooling env (scripts). #400: check 4 passes reflection helpers, Groovy dynamic dispatch and implicit-receiver declaredFields (R5-01..R5-03). #386: a test ties the root Kover Dagger exclusion to the app one. #217: build nits (convention plugins, :core:testing classpath, fixture verification), the ones still open on main; list any not applicable in the PR body"
 
 [[task]]
 id = "M1-69"
@@ -2545,16 +2254,6 @@ assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-77"]
 notes = "Process PR (2b). Owner decision 7076313976 (amends item 3 of 7076085601): rotate only at a handover boundary; the successor opens the new issue after the release, links back and carries the standing owner decisions over once (the block's decisions list); state_body.py reports when a limit is passed; merge_ready.py --approval and every other check that reads approvals on #15 accept the current and the previous state issue. Tooling env, owner merge (scripts/merge_ready.py). Test-first with negative cases"
-
-[[task]]
-id = "M1-223"
-title = "Guard burn-down: unevaluated expansions and stale values (#282)"
-milestone = "M1"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-depends_on = []
-notes = "Batch M1-FU (follow-up burn-down, owner decision 7565299318 on #733), split off #767 (M1-222, #283 #284) for size. A push, commit, merge, am, cherry-pick or rebase word with an unexpanded $ or backtick is denied except an option's quoted value; an assignment after && || &, in a pipeline, coproc, if, loop, case or { } body leaves the variable unknown (also after a newline that follows an operator; a case pattern named fi, done or esac closes nothing); a loop body's assignments are unknown from its first pass, a { } body's names stay unknown after it (a call replays it), ${F:=x} and ${F[k]:=x} forget F, a nameref (also one in a loop body) or a DEBUG/RETURN/ERR trap stops tracking, and eval is checked in this shell's state. Tooling env, process files (scripts/hooks/)"
 
 [[task]]
 id = "M1-FU"
@@ -2756,36 +2455,6 @@ depends_on = ["M2-04"]
 notes = "M2.md L12. ITEM-05 order (plain: name; collection: release year, none last, then name; ties oldest createdAt, then id), 'show only missing' (OQ-8), progress 'have of total' (OQ-9), the duplicate hint by CatalogKey (OQ-11), LIST-01 order: last opened on this device first, else updatedAt (OQ-35). Property tests: total and stable order, case-blind, z < æ < ø < å, re-release year never changes the order, the filter keeps exactly the unchecked items"
 
 [[task]]
-id = "M2-06"
-title = "Domain: counted item writes and the multi-replica sync simulation (#207, #39)"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "high"
-depends_on = ["M2-04"]
-notes = "M2.md L2, area:sync-merge. Pure functions: the batch for each item change (counter deltas, countedItem, whether the list is written; a counted batch never carries a name or year change, PLAN 3.1 Items, with a property test), and the classification of a denied write (benign double toggle or double delete, list full, item removed, access lost). Randomized property tests (#39): several replicas make offline changes (tick, untick, delete, Undo, add, edit) on one list, a server model applies their batches in random order with the L2 rule checks; then itemCount and haveCount equal a recount, all replicas equal the server, and a denied batch is never classified as access lost while the list is readable. Whole numbers only. Closes #39 and the domain half of #207"
-
-[[task]]
-id = "M2-07"
-title = "Rules: create list, the creator's read, query and rename (lists 1)"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "high"
-depends_on = ["M2-03"]
-notes = "area:security-rules. Tests first in firebase/test. Allow: create with counts 0 and the L3 keys, an auto-id, kind PLAIN or COLLECTION, name 1-80 (exactly 80, non-BMP), the creator's get, the query createdBy == uid, a rename. Deny (done-when): another user's get of a private list, the query without the createdBy filter, a create with sharedWith set, a count above 0, an unknown key, createdBy another uid, kind changed, 81 code points, blank names, an unverified token (verifiedOnly), another user's rename of a private list, a rename plus another shape's key, an update without updatedAt == request.time, an added updatedBy key, a creator's change of createdBy or createdAt (PLAN 3.1 Update list). ADR 0002 (e) rows"
-
-[[task]]
-id = "M2-09"
-title = "Rules: items, fields and access (lists/{lid}/items/{iid}; counters come in M2-10)"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "high"
-depends_on = ["M2-08"]
-notes = "area:security-rules. The item match is never a bare /lists/{lid}/{document=**}: deny test, a list-doc write (createdBy, sharedWith, kind) that only an item rule would allow (#199 trap). Same people as Update list; keys hasOnly/hasAll; name 1-200; years only in COLLECTION lists, whole numbers 1900 to request.time.year() + 50; createdAt <= request.time on create, updatedAt == request.time, updatedBy == uid; createdBy and createdAt never change. Deny: years on a plain list, 1899, a future createdAt, a non-member, an unverified token, a tombstone member (member doc still there after the soft delete, seeded with rules off, a batch allowed under a live household, so only LIVE denies it): their item create, update and delete (PLAN 3.1 Update list)"
-
-[[task]]
 id = "M2-12"
 title = "Rules: Undo create with the original adder, and the own-uid anonymise"
 milestone = "M2"
@@ -2804,16 +2473,6 @@ assignee = "implementer"
 risk = "high"
 depends_on = ["M2-12", "M2-O1", "M2-17"]
 notes = "Only under Q1 A (else dropped). area:security-rules. Anyone who may update an item may null a createdBy or updatedBy uid that is neither the list creator nor M(uid) of sharedWith. Allow: a removed member's, a leaver's uid, any other uid on a private list. Deny: a current member's uid, the creator's, another field changed, updatedAt changed. ADR 0002 (e): 3 items a batch. Writes the former-member half of PLAN 3.1 and closes the open paragraph of PLAN 3.1 Account deletion. Update firebase/test/model.ts and fuzz.ts for the new path (after M2-17, so the fuzzer keeps agreeing)"
-
-[[task]]
-id = "M2-14"
-title = "Rules: list parts of HH-05, HH-06 and AUTH-04 (owner's unshare in Remove, each batch order)"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "high"
-depends_on = ["M2-08", "M2-11"]
-notes = "Done-when rules tests, area:security-rules. Allow: the owner (O(uid)) setting sharedWith = null on a removed member's list when !existsAfter(members/createdBy), in pages of 6 (L10); the creator's unshare under a live household, after removal and under a tombstone (self-heal order); the Leave order (unshare pages, then the Leave batch); account deletion's own-list deletes (flag, items, list). Deny: the owner's unshare of a current member's list, an owner of another household, a plain member's unshare of another's list, any other field in the owner's write, the owner's unshare under a tombstone once the creator's member doc is gone (seeded with rules off, so only LIVE denies it). ADR 0002 (e) rows"
 
 [[task]]
 id = "M2-15"
@@ -3383,17 +3042,6 @@ depends_on = ["M2-44", "M2-31"]
 notes = "First part of M2-63 (split before review, ORCHESTRATION 7.1). scripts/frame_budget.py with the pure parts only: the `dumpsys gfxinfo <pkg> framestats` parser (columns by name, flagged and unfinished frames skipped, a malformed row an error), whole-number nearest-rank p50, p90 and p95, the janky share, the budget verdict (head p90 above the ceiling, more than 20 % above the base's, janky share more than 10 points above the base's; no base: the ceiling only), the table and the exit code (0, or 2 over the budget with the figures written first). Test first on recorded-shape dumps, in verify.sh and the CI tasks job; ci.yml is a process file, so tooling env and owner merge. About 300 changed lines"
 
 [[task]]
-id = "M2-65"
-title = "Process death and rotation 2: create list and the item edit sheet survive rotation and process death"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-risk_class = "B"
-depends_on = ["M2-64", "M2-30.1", "M2-32"]
-notes = "Owner decision 7576375018 item 4 (M2.md section 7, F13). Normal env (tests in M2-64's module only; no ci.yml change). A user seeded through the emulator REST APIs signs in through M2-42's route. Create list (LIST-02): the typed name and the chosen type survive rotation and process death; negative: no list on the server until Create is tapped, and exactly one after it (a rotation does not resend). Item edit (ITEM-02): the open sheet with an edited name and years survives rotation and process death; negative: the server's item is unchanged until Save, and an edit that is restored and then cancelled writes nothing. If a screen loses its state, that failing test is the first commit and the fix (saved state in the screen or its view model) follows. About 300 changed lines"
-
-[[task]]
 id = "M2-36"
 title = "Done-when: two-client sync UI test (SYNC-02)"
 milestone = "M2"
@@ -3434,79 +3082,6 @@ depends_on = []
 notes = "The benchmark build type: release-like, debug-signed, demo-tally stand-in, Auth and Firestore on the emulator suite with ports from Gradle properties, a sign-in route; nothing of it may reach release (tests). Its figures leave out App Check and real round trips. #713, M2.md section 6. Full notes: git show c84a3a576e4c:docs/tasks.toml"
 
 [[task]]
-id = "M2-43"
-title = "Startup measurement 3a: scripts/startup_measure.py, seed the owner through the emulator REST APIs, parse and summarize"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-depends_on = ["M2-41", "M2-42"]
-notes = "scripts/startup_measure.py: seeding of a household owner, parsing of TotalTime and Fully drawn, summary (#713, M2.md section 6). adb, sign-in, owner-path checks and the run loop are M2-43.3. Full notes: git show c84a3a576e4c:docs/tasks.toml"
-
-[[task]]
-id = "M2-43.3"
-title = "Startup measurement 3b: scripts/startup_measure.py, adb, sign in, the owner-path checks, one cold-start set with compiled code reset to fully drawn"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-depends_on = ["M2-43"]
-notes = "scripts/startup_measure.py: adb, sign-in, owner-path checks (home tag seen, seeded marker gone within 30 s) and set P (10 cold starts, the first discarded; a missing Fully drawn is a failed run). #713, M2.md section 6. Full notes: git show c84a3a576e4c:docs/tasks.toml"
-
-[[task]]
-id = "M2-43.1"
-title = "Startup measurement 3c: scripts/startup_measure.py part 2, the offline set, base and head alternating, the figures table"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-depends_on = ["M2-43", "M2-43.3"]
-notes = "#713, part 4 of 5 of the startup measurement (docs/milestones/M2.md section 6); split from M2-43 (R1-03 of PR 714). Tooling env (tests in ci.yml), owner merge. Test-first with M2-43's fakes, negative cases. Adds set O (airplane mode, the offline start; the command's refusal fails the set), base and head APKs alternating on the same emulator with each APK's own owner-path check, and a markdown table (per set and APK: median, min and max of Fully drawn and TotalTime, failed runs) for the job summary. Split again for size (798 counted lines at the first push): set P-RTT (emulator delay, delaying proxy, delay check) and phone mode moved to M2-43.4, the netem fallback to M2-43.2. About 420 changed lines with tests"
-
-[[task]]
-id = "M2-43.4"
-title = "Startup measurement 3c-2: set P-RTT with the emulator delay, and the delay check"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-depends_on = ["M2-43.1"]
-notes = "Split from M2-43.1 for size (798 counted lines at its first push; M2-43.1 keeps sets P and O, base and head alternating, the table), then again at its own first push (916 counted lines: the full version is on the branch m2/startup-prtt-43-4-full): this row is the emulator delay, the delay check, the dropped reporting and the CLI; M2-43.5 adds the delaying proxy, M2-43.6 phone mode. On top of measure_pair, run_sets and markdown_table: set P-RTT: `adb emu network delay <ms>` (reset to none afterwards, also when the set fails); delay_took_effect: every APK's Fully drawn median in P-RTT grows over P's by at least the delay times its sequential reads (--sequential-reads, default 1), a set without figures is no proof; if the command fails or the delay did not reach the traffic, P-RTT is dropped with the reason in the JSON (`dropped`) and under the table, never kept (M2-43.5 puts the proxy before the drop), and the M2-44 run that finds it records that on #713 for M2-O3. P-RTT runs after the other sets, needs P in --sets and a positive --delay-ms. The table names the delay method. Tooling env (tests in ci.yml), owner merge. About 420 changed lines with tests"
-
-[[task]]
-id = "M2-43.5"
-title = "Startup measurement 3c-3: the delaying proxy as the second way for set P-RTT"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-risk_class = "C"
-depends_on = ["M2-43.4"]
-notes = "Split from M2-43.4 for size (its full version is on the branch m2/startup-prtt-43-4-full: DelayProxy, delaying_proxies, the CLI ports and their tests). When `adb emu network delay` fails or does not reach the traffic, a standard-library delaying TCP proxy on loopback (each direction waits half the delay, chunks held until their arrival plus half, not one sleep after another) in front of the suite ports (--proxy-auth-port, --proxy-firestore-port, which M2-42's port properties point the APK at; both or neither, valid, distinct and not the suite's own ports), closed afterwards, also when the set fails, and closing the client when the upstream is unreachable; P-RTT is dropped only when neither way delays the traffic, the reason naming both. With the proxy ports the proxies run for the whole run as a pass-through (0 ms) and delay only in the proxy way, so one APK serves every set and M2-44 builds the head and base APKs with the proxy ports. Tooling env (tests in ci.yml), owner merge. Test first with M2-43.4's fakes and real loopback sockets for the proxy, negative cases. About 320 changed lines"
-
-[[task]]
-id = "M2-43.6"
-title = "Startup measurement 3c-4: phone mode for scripts/startup_measure.py"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-risk_class = "C"
-depends_on = ["M2-43.4"]
-notes = "Split from M2-43.4 for size (its full version is on the branch m2/startup-prtt-43-4-full: measure_phone, --phone and their tests). Phone mode (--phone): the owner's phone over adb, no seeding, install or sign-in (signed in by hand), P and O only (O with airplane mode, put back also on failure), label `phone` in the JSON and the table; refused with P-RTT, --apk and --base-apk. Known limit to state in the PR: no home-tag check, since the phone may run a build without test tags. Tooling env (tests in ci.yml), owner merge. Test first with M2-43.1's fakes, negative cases. About 200 changed lines"
-
-[[task]]
-id = "M2-43.2"
-title = "Startup measurement 3d: netem on the runner's loopback as the last fallback for the P-RTT delay"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-risk_class = "C"
-depends_on = ["M2-43.5"]
-notes = "Split from M2-43.1 for size (its notes allow it): M2-43.4 delays the suite traffic with `adb emu network delay`, M2-43.5 adds a delaying TCP proxy (--proxy-auth-port, --proxy-firestore-port), and P-RTT is dropped with the reason when neither reaches the traffic (delay_took_effect). This row adds the third try in scripts/startup_measure.py: `tc qdisc add dev lo root netem delay` limited to the suite ports on the runner's loopback (the ports the benchmark APK is pointed at through M2-42's properties), removed afterwards even when the set fails. Tooling env (tests in ci.yml), owner merge. Test first with a fake tc runner, negative cases: tc missing or refused (falls through to dropping P-RTT with the reason), qdisc removed after a failed set, the delay not reaching the traffic (dropped, never kept). About 150 changed lines"
-
-[[task]]
 id = "M2-44"
 title = "Startup measurement 4: CI workflow that measures the cold start on a GitHub runner emulator and uploads the figures"
 milestone = "M2"
@@ -3538,17 +3113,6 @@ risk = "high"
 risk_class = "A"
 depends_on = ["M2-44", "M2-O3", "M2-45", "M2-23", "M2-117", "M2-156"]
 notes = "#713 fix 2b, signed off in M2-O3: SelfHealNotices.pending() emits null at once and reads the server in the application scope, so a removal notice can appear over a rendered home (HH-06, P10). The owner's marker list is M2-23. Full notes: git show c84a3a576e4c:docs/tasks.toml"
-
-[[task]]
-id = "M2-47"
-title = "Optional: SplashScreen over the Loading state, with a ceiling (#713 fix 3)"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-risk_class = "B"
-depends_on = ["M2-44", "M2-O3", "M2-46"]
-notes = "#713 fix 3, optional: M2-O3 decides whether it goes ahead (dropped otherwise). androidx.core:core-splashscreen, Theme.Tally.Starting in values/ and values-night/, installSplashScreen().setKeepOnScreenCondition while the start state is Loading, with a ceiling (about 2 s, then the Loading surface shows) so a long wait is not a frozen icon. No strings. After M2-46 (a dropped M2-45 or M2-46 counts as done), since the Loading state is then short and the ceiling can be chosen from the figures. Tests first: Robolectric tests of the keep condition and the ceiling. Measure before and after with the M2-44 startup job: TotalTime and Fully drawn must stay within noise (it changes perceived time only); figures in the PR body (owner rule 7517126875). About 120 changed lines"
 
 [[task]]
 id = "M2-66"
@@ -4334,17 +3898,6 @@ risk = "normal"
 depends_on = ["M1-O1"]
 issue = 376
 notes = "Re-homed from M1-O16 (owner decision 7110878938; ids are never reused). Split from M1-O1 (owner decision 7110501630): Google sign-in is postponed until Tally has a public support email. Google sign-in is in v1 since #431 decision 7272832415 item 3; then M3-O2 and MO-O5, then switch the Google button on (M1-86). Done 2026-11-30 on the owner's confirmation that Google sign-in is enabled with the support email tally@bjarkebjarke.dk (the email from #431 decision 7272832415 item 1). The completion record is #376 closed as completed (closed by the owner right before this PR merges)."
-
-[[task]]
-id = "M1-129"
-title = "Email-verified start gate over Firebase (split from M1-121): EmailVerification from the ID token's email_verified claim, replacing the GateModule stand-in"
-milestone = "M1"
-status = "done"
-assignee = "implementer"
-risk = "high"
-pr = 450
-depends_on = ["M1-121"]
-notes = "Split from M1-121 (about 680 counted lines in full). Not stacked: a PR from main after M1-121 merges, rebuilt from commit 728fafa of PR 423 (branch m1/auth-data-121, also refs/pull/423/head) (the full version; tests first in 0db143e): FirebasePasswordAuthentication also implements EmailVerification, an ID-token listener that reads the email_verified claim (getIdToken(false); offline with an expired token, isEmailVerified), so the gate never opens before the rules allow writes; SessionModule binds it in place of GateModule's stand-in (SignInAndSignOutWiringTest then binds FakeEmailVerification, as it uninstalls SessionModule); AppGraphTest checks the binding; PasswordEmulatorTest's gate cases (closed until Continue after the link, open for Google, closed signed out). About 90 changed lines"
 
 [[task]]
 id = "M3-O2"
@@ -6109,16 +5662,6 @@ depends_on = ["M1-167"]
 notes = "Tooling env (TALLY_TASK=tooling: the workflow directory is a protected path). M1-167 wired scripts/test_verify_steps.py into verify.sh only, because its session could not edit the workflow. Add `python3 -I scripts/test_verify_steps.py` as a step of the guards or tasks job, next to test_ci_scope.py, and extend the CI_STEPS wiring check of test_ci_scope.py to it. About 10 changed lines. Owner merge (protected path)"
 
 [[task]]
-id = "M1-178"
-title = "Orchestration: ORCHESTRATION 7.6 item 2(e) and accident_check.py judge foreign commits on every agent branch, not only claude/*"
-milestone = "M1"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-depends_on = ["M1-157"]
-notes = "Found in M1-157. 7.6 item 2(e) says open `claude/*` PR branches, and accident_check.py (AGENT_BRANCH) follows it. Task branches the orchestrator names (m1/orch-wake-157) are agent branches too, so a collaborator's web edit on one is not judged on a wake. Owner decision 7403202708 item 1 on #545: an agent branch is one listed in the state issue body's `branches` rows (not a prefix); accident_check.py reads that list, and a branch missing from it is not judged (a collaborator's PR is all foreign commits by design). Change the sentence in 7.6 item 2(e) (owner-only doc) and AGENT_BRANCH with tests: one fixture per branch kind and its clean twin. Tooling env, owner merge"
-
-[[task]]
 id = "M1-177"
 title = "Tooling: accident_check.py judges the 7.6 item 2 accident cases (a) to (e) and the open PRs' states from saved REST answers"
 milestone = "M1"
@@ -6469,17 +6012,6 @@ depends_on = ["M2-260.1.1"]
 notes = "Found by M2-260.1.1. Done: ui_halves.py --times prints the slowest tests of :app and :processdeath on a green run. Tried and dropped on #1597: a step that builds all APKs before the emulator boots, so that R8 does not run beside the first tests. Before, 29 green runs where R8 ran: job median 19.3 min (14.4 to 25.1), :app tests 581 s. With the step, one run (job 160264243770, R8 ran): job 22.2 min, :app tests 524 s; build step 467 s, then the emulator step 825 s. The tests won about a minute, the lost overlap cost more. Runs with R8 from the build cache take 14.8 min (15 runs), so a better hit rate may be worth more (not looked at). Left: UI steps of the flow tests (each has its accessibility check) and :processdeath (162 s in 13 tests, a fresh start and sign-in each)."
 
 [[task]]
-id = "M2-290"
-title = "Tooling: session_sweep.py takes the get_session replies from the transcript, nobody retypes them"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-risk_class = "B"
-depends_on = []
-notes = "Picked by owner decision 8046639482 on #1430. Finding T4 of docs/reviews/tooling-review-1.md. A command session_sweep.py collect --dir DIR ID... finds the newest get_session reply for each id in the transcript files of this session and its subagents and writes it unchanged to DIR/<id>.json; the prompt drops the save step. Tests first with made-up transcript files. Negative cases: no reply, a reply older than POST_SECONDS, a reply of another id, an error reply, a transcript line that is no JSON, a text that only quotes a reply. The transcript format is not documented by Claude Code: anything unexpected is an error that names the id, never a guess, and the old way stays in the prompt as the fallback. Metric (MT1): tokens per archive run (105,000 to 135,000 now) and copying errors named in handovers (15 of 54). Tooling env"
-
-[[task]]
 id = "M2-220"
 title = "Flaky test: sharing a new list no longer races its own create in the list emulator tests (#1434)"
 milestone = "M2"
@@ -6656,17 +6188,6 @@ depends_on = []
 notes = "Follow-ups #788 and #1195. Goldens and screenshot tests only, on the six cases of GoldenCases.online: screens 27 and 28, the sign-in screen's messages (44 and 01's no-connection), the turn-off dialog, the sign-in-again states of the two-step setup and the Account row reading Turn off. The sign-out question (39, 45; #788), the join screen and the empty Lists screen are left out (M2-133, M2-131, M2-130)."
 
 [[task]]
-id = "M2-110"
-title = "Fix the flaky QueuedWritesRulesEmulatorTest rename-with-tick classification (#1200)"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-risk_class = "C"
-depends_on = []
-notes = "Issue #1200 (MG8). aRenameSavedWithATickIsToldOfWhileTheTickLands failed once: expected [Rejected, Rejected] but was [Benign, Rejected] (run 50829054683, job 156871215130 on PR #1198, whose diff does not reach the test). Not reproduced here: no emulator in the agent container. Cause from the test: the rename and the tick are pipelined on one write stream; when the tick commits before the rename's denial closes it, the tick is sent again, denied (the item is ticked already) and classified Benign, a legitimate answer that is neither resent nor told of. Fix: aRenameSavedWithATickIsToldOfWhileTheTickLands and its sibling aRenameRenamedAgainSinceIsNotResentOverTheLaterName, open to the same race, allow at most one Benign answer beside the expected ones (Rejected twice; Superseded once) and still fail on any other answer."
-
-[[task]]
 id = "M2-100"
 title = "Fix the flaky CreateAccountSurvivalTest StaleObjectException in returnThroughRecents (#1052)"
 milestone = "M2"
@@ -6715,16 +6236,6 @@ assignee = "implementer"
 risk = "normal"
 depends_on = []
 notes = "Owner decision 7452728764 item 1 on #593: Dependabot group #537 was closed because compose-rules needs detekt 2; migrate detekt and its config/baseline-free rules, then let Dependabot propose the group again"
-
-[[task]]
-id = "M1-210"
-title = "Orchestrator handover metrics: context % at startup and at handover, check-in turns"
-milestone = "M1"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-depends_on = ["M1-209"]
-notes = "Owner decision 7485531888 on #663 (keep the 50 % handover point of 7465274043 and measure it; the docs' 30 % reverting to 50 % is a separate tooling follow-up). The orchestrator handover comment carries one `handover-metrics:` line (context % at the first check-in, context % at handover, check-in turns), and the metrics:session row gets the optional columns context_pct_first_checkin, context_pct_handover and checkin_turns (scripts/agent_metrics.py, session-row with arguments or --handover-comment), written in ORCHESTRATION 5.1, 5.2, 6.1 and orchestrator-card step 15. Tests first in test_agent_metrics.py. Re-running docs/proposals/orchestrator-handover-point.md over about 10 sessions is the row M1-211. Tooling env, process files"
 
 [[task]]
 id = "M1-260"
@@ -7412,15 +6923,6 @@ depends_on = []
 notes = "Owner decision 7403948285 on state issue 545. scripts/agent_metrics.py pacing_figures and PACING_HELP; test first (target_pct 100, remaining_usd 1791.00; the 24 h boundary and the 90 % case kept)"
 
 [[task]]
-id = "M1-201"
-title = "Tooling: spawn_msg.py: the implementer message for a new branch without a PR (--branch)"
-milestone = "M1"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-depends_on = []
-notes = "Owner decision 7453628849 item 2 on #593: the orchestrator hand-wrote the ORCHESTRATION 8.2 block for new tasks because spawn_msg.py refused without --pr or --offline; implementer --branch B (excludes --pr and --offline; reviewer and approver refuse it) fills the same 8.2 block with the PR written 'none yet', and a task id not in tasks.toml needs --title in this mode; test first with negative cases. Tooling env"
-[[task]]
 id = "M1-211"
 title = "Analysis: re-run the orchestrator handover-point analysis over about 10 sessions with the handover columns"
 milestone = "M1"
@@ -7704,16 +7206,6 @@ depends_on = []
 notes = "Owner decision 7614004730 item 2: scripts/session_sweep.py formats the sweep lines; the subagent only makes the MCP calls, which a script cannot make. Full notes: git show c84a3a576e4c:docs/tasks.toml"
 
 [[task]]
-id = "M1-192"
-title = "Tooling: context_guard re-arms its reminders after a compaction, and the 1M hard stage fires before autocompaction"
-milestone = "M1"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-depends_on = []
-pr = 560
-notes = "Owner decision 7403086226 item 3 on #545: one tooling task for follow-ups #555 and #554, no orchestrator rule change. scripts/hooks/context_guard.py clears its .soft and .warned flags, and the pre-compaction status-line %, on SessionStart with matcher compact (.claude/settings.json; R1-01 of #560: a 200k session never falls below the percent cut-off), and also when context falls clearly below the first stage (below half of it), so a compacted session is reminded again; the 1M hard stage moves from 80 % to 70 % (autocompaction runs at 784000 of 1000000 tokens), mirrored in scripts/statusline.sh, agents/roles.yaml, CLAUDE.md, PLAN 9.3, the handoff template and the prompt rules. Tests first in scripts/hooks/test_context_guard.py with negative cases (no repeat without a drop, subagent calls). Tooling env, owner merge (scripts/hooks/)"
-[[task]]
 id = "M1-202"
 title = "Fix the type-resolved detekt findings in :app and :core:data before the detekt 2 migration (M1-200)"
 milestone = "M1"
@@ -7732,16 +7224,6 @@ assignee = "implementer"
 risk = "normal"
 depends_on = []
 notes = "Owner decision 7506807547 on #663. UI tasks (Compose screens, dialogs, strings en+da, screenshot goldens in app/) and docs tasks (docs/ and README.md only) run scripts/verify.sh --fast before a push and before ready; CI's unit job gates the unit tests. Security-rules, sync-merge and release areas, core/domain and data code, and tooling keep the full run. agents/prompts/implementer.md line 6, the impl-verify-fast-ui-docs rule in scripts/prompt_rules.py with its tests first, and one pointer in ORCHESTRATION 7.1. Trial: minutes from spawn to first push and extra CI-red fix pushes, review after about 5 such PRs. Tooling env, process files"
-
-[[task]]
-id = "M1-242"
-title = "Tooling: the orchestrator card step 4 says the wake digest's Drift section carries drift (no hand run)"
-milestone = "M1"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-depends_on = ["M1-229"]
-notes = "Review R1-02 on #837 (M1-229): orch_wake.py now prints `## Drift` (tasks.py drift on the fetched files), but the orchestrator card (agents/prompts/orchestrator-card.md) step 4 still says `drift` stays as written and runs `review` and `drift` by hand. The card is a process file: only a session started with TALLY_TASK=tooling may edit it. Change that one sentence to say the wake digest's `## Drift` section carries drift (an unavailable section is a PROBLEM line, never no drift), and keep the by-hand run only for a digest whose Drift section is not available. Test-first where a check reads the card (test_orchestrator_skill.py or prompt_rules, if either covers it). Environment: tooling. Profile implementer-sonnet. About 10 changed lines"
 
 [[task]]
 id = "M1-262"
@@ -7961,7 +7443,7 @@ notes = "Way 1, part 2. Environment: tooling. One test per reader that fails whe
 id = "M2-303.1.3"
 title = "docs/tasks.toml: the first finished rows move to docs/tasks-done/ (data only)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
@@ -8551,128 +8033,6 @@ risk = "normal"
 risk_class = "B"
 depends_on = []
 notes = "A-01 and A-06 of #1207 comment 8075653446. The household name field of A-06 is left to M2-312"
-
-[[task]]
-id = "M2-294"
-title = "Tooling: format the remaining Python files in about ten mechanical PRs, then check it in CI (issue 40)"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-risk_class = "C"
-depends_on = []
-notes = "First PR done (owner decision 8065516845 on #1542): scripts/format_same_tree.py and rows M2-294.1 to M2-294.10. Tooling env"
-
-[[task]]
-id = "M2-294.1"
-title = "ruff format, PR 1 of 9 (issue 40)"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-risk_class = "C"
-depends_on = ["M2-294"]
-notes = "About 1375 lines: scripts/{test_ci_scope,test_approve_facts,test_agent_definitions,test_ui_halves}.py. Recipe: run ruff format --config ruff.toml (pinned version) on the row's files; change nothing else, except moving back a noqa or type: ignore comment that left its line, and the row's status. Commit, then scripts/format_same_tree.py passes (output in the PR body), with ruff format --check on the files and the full verify.sh. No failing test first (ORCHESTRATION 2.0 kind 4); leave test_ruff_format_chunk6.py alone. Above 500 counted lines on purpose (8065516845), so no split; big-pr label (orchestrator adds it, limit 1500; above that, leave the last file to M2-294.10). Review: rerun the script and compare with ruff format of the base files. If main changes a file meanwhile: git merge -X theirs origin/main, format again, check the status line."
-
-[[task]]
-id = "M2-294.2"
-title = "ruff format, PR 2 of 9 (issue 40)"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-risk_class = "C"
-depends_on = ["M2-294"]
-notes = "About 1298 lines: scripts/{test_agent_metrics,test_orch_wake,test_process_docs}.py. test_orch_wake: one noqa E731 comment moves; move it back. Recipe: run ruff format --config ruff.toml (pinned version) on the row's files; change nothing else, except moving back a noqa or type: ignore comment that left its line, and the row's status. Commit, then scripts/format_same_tree.py passes (output in the PR body), with ruff format --check on the files and the full verify.sh. No failing test first (ORCHESTRATION 2.0 kind 4); leave test_ruff_format_chunk6.py alone. Above 500 counted lines on purpose (8065516845), so no split; big-pr label (orchestrator adds it, limit 1500; above that, leave the last file to M2-294.10). Review: rerun the script and compare with ruff format of the base files. If main changes a file meanwhile: git merge -X theirs origin/main, format again, check the status line. Tooling env"
-
-[[task]]
-id = "M2-294.3"
-title = "ruff format, PR 3 of 9 (issue 40)"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-risk_class = "C"
-depends_on = ["M2-294"]
-notes = "About 1375 lines: scripts/hooks/{test_guards_cli_flags,test_guards_runner_options}.py. Recipe: run ruff format --config ruff.toml (pinned version) on the row's files; change nothing else, except moving back a noqa or type: ignore comment that left its line, and the row's status. Commit, then scripts/format_same_tree.py passes (output in the PR body), with ruff format --check on the files and the full verify.sh. No failing test first (ORCHESTRATION 2.0 kind 4); leave test_ruff_format_chunk6.py alone. Above 500 counted lines on purpose (8065516845), so no split; big-pr label (orchestrator adds it, limit 1500; above that, leave the last file to M2-294.10). Review: rerun the script and compare with ruff format of the base files. If main changes a file meanwhile: git merge -X theirs origin/main, format again, check the status line. Tooling env"
-
-[[task]]
-id = "M2-294.4"
-title = "ruff format, PR 4 of 9 (issue 40)"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-risk_class = "C"
-depends_on = ["M2-294"]
-notes = "About 1399 lines: scripts/test_merge_ready.py, scripts/hooks/test_settings_permissions.py. Recipe: run ruff format --config ruff.toml (pinned version) on the row's files; change nothing else, except moving back a noqa or type: ignore comment that left its line, and the row's status. Commit, then scripts/format_same_tree.py passes (output in the PR body), with ruff format --check on the files and the full verify.sh. No failing test first (ORCHESTRATION 2.0 kind 4); leave test_ruff_format_chunk6.py alone. Above 500 counted lines on purpose (8065516845), so no split; big-pr label (orchestrator adds it, limit 1500; above that, leave the last file to M2-294.10). Review: rerun the script and compare with ruff format of the base files. If main changes a file meanwhile: git merge -X theirs origin/main, format again, check the status line. Tooling env"
-
-[[task]]
-id = "M2-294.5"
-title = "ruff format, PR 5 of 9 (issue 40)"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-risk_class = "C"
-depends_on = ["M2-294"]
-notes = "About 1389 lines: scripts/merge_ready.py, scripts/hooks/{pretooluse_guard,test_guard_pathname,test_guard_unevaluated,test_context_guard}.py. Also set the merge_ready.py line of scripts/hooks/guard.pins to the new hash (the reviewer recomputes it). approve_facts.py fails test-first here (comments move); the approver applies kind 4 by hand. Recipe: run ruff format --config ruff.toml (pinned version) on the row's files; change nothing else, except moving back a noqa or type: ignore comment that left its line, and the row's status. Commit, then scripts/format_same_tree.py passes (output in the PR body), with ruff format --check on the files and the full verify.sh. No failing test first (ORCHESTRATION 2.0 kind 4); leave test_ruff_format_chunk6.py alone. Above 500 counted lines on purpose (8065516845), so no split; big-pr label (orchestrator adds it, limit 1500; above that, leave the last file to M2-294.10). Review: rerun the script and compare with ruff format of the base files. If main changes a file meanwhile: merge only with the guard command of ORCHESTRATION 7.1; in a conflicted file take main's version (git show origin/main:FILE > FILE), format again, check the pin and the status line. Tooling env"
-
-[[task]]
-id = "M2-294.6"
-title = "ruff format, PR 6 of 9 (issue 40)"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-risk_class = "C"
-depends_on = ["M2-294"]
-notes = "About 1338 lines: scripts/hooks/{test_prepush_scope,test_guard_mark_ready,test_guards_yaml_fold,test_guard_round2,test_stop_verify_guard,test_guard_runners}.py. Recipe: run ruff format --config ruff.toml (pinned version) on the row's files; change nothing else, except moving back a noqa or type: ignore comment that left its line, and the row's status. Commit, then scripts/format_same_tree.py passes (output in the PR body), with ruff format --check on the files and the full verify.sh. No failing test first (ORCHESTRATION 2.0 kind 4); leave test_ruff_format_chunk6.py alone. Above 500 counted lines on purpose (8065516845), so no split; big-pr label (orchestrator adds it, limit 1500; above that, leave the last file to M2-294.10). Review: rerun the script and compare with ruff format of the base files. If main changes a file meanwhile: git merge -X theirs origin/main, format again, check the status line. Tooling env"
-
-[[task]]
-id = "M2-294.7"
-title = "ruff format, PR 7 of 9 (issue 40)"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-risk_class = "C"
-depends_on = ["M2-294"]
-notes = "About 817 lines: first half of scripts/hooks/test_guards_sh.py (1645, above the limit). Use ruff format --range=1-2650 (moved so the halves stay about equal); no --check on this half. Recipe: run ruff format --config ruff.toml (pinned version) on the row's files; change nothing else, except moving back a noqa or type: ignore comment that left its line, and the row's status. Commit, then scripts/format_same_tree.py passes (output in the PR body), with ruff format --check on the files and the full verify.sh. No failing test first (ORCHESTRATION 2.0 kind 4); leave test_ruff_format_chunk6.py alone. Above 500 counted lines on purpose (8065516845), so no split; big-pr label (orchestrator adds it, limit 1500; above that, leave the last file to M2-294.10). Review: rerun the script and compare with ruff format of the base files. If main changes a file meanwhile: git merge -X theirs origin/main, format again, check the status line. Tooling env"
-
-[[task]]
-id = "M2-294.8"
-title = "ruff format, PR 8 of 9 (issue 40)"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-risk_class = "C"
-depends_on = ["M2-294.7"]
-notes = "About 828 lines: the rest of scripts/hooks/test_guards_sh.py. Recipe: run ruff format --config ruff.toml (pinned version) on the row's files; change nothing else, except moving back a noqa or type: ignore comment that left its line, and the row's status. Commit, then scripts/format_same_tree.py passes (output in the PR body), with ruff format --check on the files and the full verify.sh. No failing test first (ORCHESTRATION 2.0 kind 4); leave test_ruff_format_chunk6.py alone. Above 500 counted lines on purpose (8065516845), so no split; big-pr label (orchestrator adds it, limit 1500; above that, leave the last file to M2-294.10). Review: rerun the script and compare with ruff format of the base files. If main changes a file meanwhile: git merge -X theirs origin/main, format again, check the status line. Tooling env"
-
-[[task]]
-id = "M2-294.9"
-title = "ruff format, PR 9 of 9 (issue 40)"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-risk_class = "C"
-depends_on = ["M2-294"]
-notes = "About 1354 lines: scripts/hooks/{test_guard_merge_ready,test_guard_pins,test_guards_annotations,test_guard_forms,test_pretooluse_guard,test_guard_actionlint,test_guard_hardening,test_golden_label,test_guard_round1,test_guard_update_branch,test_guard_hardening2,test_guard_hardening4,test_settings_hooks,test_guard_hardening6,test_gitenv_isolation,test_run_parallel,test_prepush_hook}.py. Recipe: run ruff format --config ruff.toml (pinned version) on the row's files; change nothing else, except moving back a noqa or type: ignore comment that left its line, and the row's status. Commit, then scripts/format_same_tree.py passes (output in the PR body), with ruff format --check on the files and the full verify.sh. No failing test first (ORCHESTRATION 2.0 kind 4); leave test_ruff_format_chunk6.py alone. Above 500 counted lines on purpose (8065516845), so no split; big-pr label (orchestrator adds it, limit 1500; above that, leave the last file to M2-294.10). Review: rerun the script and compare with ruff format of the base files. If main changes a file meanwhile: git merge -X theirs origin/main, format again, check the status line. Tooling env"
-
-[[task]]
-id = "M2-294.10"
-title = "Check ruff format on the whole tree in CI (issue 40)"
-milestone = "M2"
-status = "done"
-pr = 1677
-assignee = "implementer"
-risk = "normal"
-risk_class = "C"
-depends_on = ["M2-294.1", "M2-294.2", "M2-294.3", "M2-294.4", "M2-294.5", "M2-294.6", "M2-294.7", "M2-294.8", "M2-294.9"]
-notes = "Test first: verify.sh and ci.yml python-lint run ruff format --check on every tracked .py file except scripts/test_check_pit_config.py (M6-05.1.1.5) and scripts/test_check_build_guards.py (M6-05.1.1.6), named in the check and not in ruff.toml; an unformatted file or a third exception fails. It replaces scripts/test_ruff_format_chunk6.py (also its mypy.ini section and test_lint_python.py entry). Format what drifted, in its own commit, and update the header comment of ruff.toml. Tooling env"
 
 [[task]]
 id = "M2-244"
@@ -9403,17 +8763,6 @@ depends_on = ["MO-04"]
 notes = "Owner decisions 7486787483 and 7495806605 item 3 on #663: the owner approves the final text. The legal points left open for the owner, from review 7495050873 of PR 693: whether the crash-report switch is GDPR art. 8 consent (or ePrivacy consent), which country's age applies, and whether the contract basis holds for users under 18; section 10 carries a to-confirm marker for them and for the parent check. Record the decision on #663 by comment id; MO-04.1 then removes the draft marker. The orchestrator creates the issue (4.5)"
 
 [[task]]
-id = "M1-185"
-title = "Process: the orchestrator posts the owner's batch approvals given in its session, accepted by the merge agent like the owner's own (Trust orchestrator)"
-milestone = "M1"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-depends_on = []
-pr = 531
-notes = "Owner decisions 7377322851, 7377376183 and 7378458193 item 2 on #520 (after merge agent #20 refused the relayed approval 7377323223). ORCHESTRATION 1.1, 7.5 and 8.6 (the merge agent's spawn text; there is no merge-agent prompt file), the orchestrator prompt and the card: when the owner approves merges in the orchestrator's session, the orchestrator posts the batch approval record itself with a note naming where it was given, and never without an owner approval in its session; the merge agent accepts it like the owner's own, with no event check (the owner chose Trust orchestrator over a get_event check and accepts the risk). Approver records unchanged. prompt_rules.py pins it (failing tests first); merge_ready.py unchanged, it already reads the note (test added)"
-
-[[task]]
 id = "M2-85"
 title = "Fix: ItemsEmulatorTest.anOfflineEditAndTickOfAnItemAnotherPhoneDeletedDoNotBringItBack times out intermittently in the ui job"
 milestone = "M2"
@@ -9575,17 +8924,6 @@ risk = "normal"
 risk_class = "C"
 depends_on = ["M2-O6", "M2-378"]
 notes = "The text of H-02 of code review 2 (comment 8075672231 on #1207). flow.md 8.1, text 6 as M2-O6 approves it, for an invite that the rules refused while the app is not too old: a clock more than an hour ahead does that. Other failures keep the text of today. Tag HH-02.5. About 20 lines with tests"
-
-[[task]]
-id = "M2-366"
-title = "A confirmed email is remembered on the phone, also when Continue was never tapped"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "high"
-risk_class = "A"
-depends_on = []
-notes = "SI-01 (major). Sign-in review (comment 8087842351 on #1207), owner decision 8089093813 on #1589. In FirebasePasswordAuthentication: when the token says that the email is verified and the user on the phone does not, reload the user, so that a later start offline with an expired token shows the lists. Beside the gate: the start never waits for it, and a reload that fails (a token can hold offline) changes no answer and is tried again at the next token. M2-342 changes the same lines and counts on what the phone remembers, so it waits for this row. High because a mistake here locks people out. Tests on the Auth emulator: verified by the link, never Continue, online once, then offline and with a connection that does not answer, both with an expired token: the lists. An email that is not verified stays at Check your email. Tag AUTH-02.1, AUTH-06.7. About 5 lines and tests"
 
 [[task]]
 id = "M2-326"
@@ -9834,16 +9172,6 @@ depends_on = ["MO-O12"]
 notes = "Log 7489175207 and handover 7495515956 on #663: the repository uses GitHub's immutable OIDC subject, so the token's sub is repo:bondo@815615/tally@1452924413:environment:<env>; the owner rebound play-upload@ and tally-rules-deploy@ to it. Docs only: MO-O12, M1-O19 and the README name the new subject. The scripts/check_rules_deploy.py comment names only the old repository-wide principalSet and needs no change"
 
 [[task]]
-id = "M1-216"
-title = "The Update screen opens Tally on Google Play (market:// link, https Play URL as fallback), not GitHub Releases"
-milestone = "M1"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-depends_on = ["M1-27"]
-notes = "Owner decision 7522837739 on #663 item 1 (START-01, wireframe 41; follows the GitHub APK drop, 7459587617). Normal env, size S. app/src/main/kotlin/dk/bjarkebjarke/tally/update/UpdateScreen.kt: replace RELEASES_URL by an intent to market://details?id=dk.bjarkebjarke.tally, and https://play.google.com/store/apps/details?id=dk.bjarkebjarke.tally when no app handles the market link. The gate_update_note string changes in values/ and values-da/. No in-app update API. Test-first: a test that the link is the market one, that the https URL is the fallback when no store handles it, and that no github.com URL is left in the screen; the existing screen test and its golden follow the note change."
-
-[[task]]
 id = "M1-266"
 title = "Tooling: state body rotation limit 15000 -> 25000 bytes (owner decision 7862088239)"
 milestone = "M1"
@@ -10012,17 +9340,6 @@ risk = "normal"
 risk_class = "C"
 depends_on = []
 notes = "Follow-up #897 (R1-01 remainder of PR #894). Tooling env. For the orchestrator's own note (7680868799) merge_ready.py runs approve_facts.py --low-risk again on the approved commit, from its clean checkout of origin/main, and refuses on any FAIL but the head and check facts, which it judges itself, and on an unreadable answer. approve_facts.py is unchanged. Renamed goldens (#899) are a separate PR"
-
-[[task]]
-id = "M2-287"
-title = "Tooling: sessions start without the tools that no Tally role uses"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-risk_class = "B"
-depends_on = []
-notes = "Picked by owner decision 8046639482 on #1430 (plan 7865240221 on #1088). Finding T1 of docs/reviews/tooling-review-1.md. Owner merge (.claude/). permissions.deny in .claude/settings.json with whole tool names: the artifacts and docs connectors, the environment, credential and computer-folder tools, plugin and skill suggestions, Workflow, ScheduleWakeup and the URL watch (list and sizes in the report). Test first in scripts/hooks/test_settings_permissions.py: exactly this deny list, and no tool named in agents/prompts/, docs/ORCHESTRATION.md section 5, 7 or 8 or the allow list is in it. The first step is a trial on a branch: one cloud session started from it must show the smaller first turn. Metric (MT1): tokens of the first turn, 79,735 on 2026-12-24, expected about 50,000. Stop if the trial shows no drop. Tooling env"
 
 [[task]]
 id = "M2-237"
@@ -10256,17 +9573,6 @@ depends_on = ["M2-22", "M2-23"]
 notes = "area:sync-merge. Follow-ups of PR #1176 (R1-02) and PR #852 (R1-01). #1191: a page denied because its creator unshared or deleted one of its lists after the query is listed and sent again (3 tries); the marker is deleted only when the person is a member again or the household is not live, and kept for the owner's next start otherwise. #854: after the Leave batch the leaver's shared lists are unshared once more, best effort, for a list a second phone shared before the batch. Emulator tests in the ui job, the decision's table in core/domain. PLAN 3.1 Leave and Remove member say so"
 
 [[task]]
-id = "M2-137"
-title = "Testers get a build only after main is green (review T-06)"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "high"
-risk_class = "A"
-depends_on = []
-notes = "Owner decision 7929668571 item 2 on #1088 (finding T-06, comment 7929341938 on #1207); settles #868. Release area: second reviewer. play-internal.yml keeps its push trigger and gets a first job, green (scripts/play_ci_green.py: no environment, no secret, actions: read), that waits until the CI run on github.sha is green; build needs it. Not workflow_run: it runs in main's context for pull requests' runs too, and the pinned zizmor refuses it (dangerous-triggers, no ignores). ci.yml: each push to main has its own concurrency group, so the next merge neither cancels nor drops its run (changed by M2-193: one run at a time). play_upload.py reads the internal track in its edit and refuses a version code that is not above it. Frozen by check_play_internal.py and check_ci_hardening.py; the PLAY_SCRIPT_SHA256 pin moves with play_upload.py."
-
-[[task]]
 id = "M2-177"
 title = "A resent or given-back item write respects a list that is read-only for this app version (#1137)"
 milestone = "M2"
@@ -10455,26 +9761,6 @@ assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-139", "M1-142", "M1-143"]
 notes = "Found by M1-22.5 (#620): those screens set isError on a text field without the field's error semantics, so TalkBack likely says Material's 'Invalid input'; give each field's error semantics its message, as #620 did for Change password; Compose tests, en and da unchanged"
-
-[[task]]
-id = "M1-217"
-title = "Tooling: drop the debug APK from CI (test-key signing, the tally-debug artifact, check_debug_apk.py, README Debug APK)"
-milestone = "M1"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-depends_on = ["M1-217.1"]
-notes = "Owner decision 7522837739 item 2: the debug APK, its test-key signing and scripts/check_debug_apk.py are gone from CI; the Play internal track is the only install channel. Owner steps: delete the TALLY_TEST_KEYSTORE secrets and the test-key OAuth client. Full notes: git show c84a3a576e4c:docs/tasks.toml"
-
-[[task]]
-id = "M1-217.1"
-title = "Tooling: carry the ci.yml secret ban and surface rules of check_debug_apk.py into check_ci_hardening.py (review R1-02 on #742)"
-milestone = "M1"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-depends_on = []
-notes = "Split of M1-217 (orchestrator, review round 1 of #742: the deletion alone is 1612 changed lines, over the 1500 big-pr limit, and the deleted check's ci.yml-wide secret ban had no successor). Tooling env, owner merge, size S (about 240 added lines, no deletions). First: check_ci_hardening.py gains, with tests first and negative cases (wired already: verify.sh and the CI tasks job run it), ci.yml names no secret outside the unit job's steps (job, step, `if`, env, `with`, `secrets:` on a job, the whole context), no other workflow names TALLY_TEST_KEYSTORE_B64, TALLY_TEST_KEYSTORE_PASSWORD, GOOGLE_SERVICES_JSON (play-internal.yml may name GOOGLE_SERVICES_JSON) or the whole context, the ci.yml permissions and trigger rules, uploads only in the unit and screenshots jobs, and the frozen failure-only unit test report upload (EXPECTED_REPORTS) after the unit tests. These pass at base, so check_debug_apk.py still runs beside them until M1-217 deletes it and extends the secret ban to the unit job's steps."
 
 [[task]]
 id = "M1-277"
@@ -10674,17 +9960,6 @@ risk = "normal"
 risk_class = "B"
 depends_on = ["M2-198.1"]
 notes = "M2.md 8.5 N17, N20, N21. The sort menu gets a second group, Show, with All types, Plain lists and Collections, the current one marked and selected; the icon's label becomes Sort and filter. The chip above the lists while a filter is on, with a TalkBack text that a tap shows all; the message and Show all when no list has the type; the first-use text without the chip when there are no lists. Strings en and da, wireframe 03 with the filter on, light and dark, flow.md section 4. An androidTest step on the M2-57 harness: filter, restart, show all. Files of open PRs #1330 and #1345 (strings). Goldens recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. About 300 changed lines"
-
-[[task]]
-id = "M2-208"
-title = "Tooling: the Play upload waits for main's tests without holding a runner (CI speed review, proposal 7)"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "high"
-risk_class = "A"
-depends_on = ["M2-193"]
-notes = "area:release (second reviewer from round 1). Owner decision 7996694984 on #1207 (proposal 7 of comment 7973387338). Tooling environment. play-internal.yml is started by dispatch only: the last job (play-wake, actions: write, main only) of each workflow in play_ci_green.AWAITED starts it with its commit, which is checked against the API as untrusted data. The commit is claimed (artifact play-commit-<sha>) before the build: one build per commit, never an older one after a newer one. Not workflow_run (the pinned zizmor refuses it, no ignores; see M2-137) and not a schedule (the */30 one of status.yml ran every 3 to 8 hours). A workflow split off ci.yml (M2-206) goes into AWAITED and ends with play-wake; check_play_internal.py says so. MT1: runner minutes of the green job."
 
 [[task]]
 id = "M2-168"
@@ -11110,17 +10385,6 @@ depends_on = ["M2-326", "M2-328"]
 notes = "E-03 (minor). Items review of code review 3 (comment 8080693268 on #1207). The rule of LIST-07.5 on an open list: the filter goes off when it hides the item just added (Have on and the item not ticked, or Missing on and I have it ticked), and stays on when it does not. After M2-328, which changes the same filter in OpenListViewModel.kt. Tag ITEM-01.1, ITEM-05.6 and the new line of M2-326. About 15 lines with a test"
 
 [[task]]
-id = "M2-369"
-title = "Update the app comes before the dialog of an unfinished account deletion"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "high"
-risk_class = "A"
-depends_on = []
-notes = "RA-02 (minor). Review of the released app (comment 8088501320 on #1207), owner decision 8089093813 on #1589. Before M3-O6 raises the minimum version. StartViewModel: when an update is required it shows, whatever the resume of the deletion says (checking, blocked). Decided here, cheap to change: a version known to be too old does not start the resume either, as it may lack what the deletion needs; the marker stays, and the deletion goes on at the first start after the update. So the resume waits for the first answer of the update gate, which comes from the phone at once (MinVersionGate); one that already runs when a new minimum arrives goes on behind the update screen. High because a mistake in the start gate locks people out. Tests: the version below the minimum with a deletion that fails, that wants a sign-in, and that is still being checked; a minimum that arrives while the dialog shows; no minimum known; the update done. Tag START-01.1, START-01.6, AUTH-04.4. About 15 lines and tests"
-
-[[task]]
 id = "M2-339"
 title = "An export that cannot be saved says so instead of closing the app"
 milestone = "M2"
@@ -11142,16 +10406,6 @@ risk_class = "A"
 depends_on = ["M2-156"]
 notes = "Follow-up #1306 (R2-02 of #1289). area:sync-merge. An open listener on users/{uid} that has not heard of the other phone's clear answered both reads of recheck() with the old householdId, so the refused household looked like a removal. FirestoreHouseholdStart now takes a refused household without an own member doc only when a transaction read (ended before its commit) of users/{uid} still has that household; none reads as no household, another one as no answer. That choice is pastTheListener (core/domain, table test). So the start's check and the OK get it too. Emulator tests with a listener that loses the server's change (SlowLink.loseFromServer). No rules, domain or string changes"
 
-[[task]]
-id = "M2-289"
-title = "Tooling: the orchestrator helpers get agent definitions with only the tools they need"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-risk_class = "B"
-depends_on = []
-notes = "Parked until the owner picks it (plan 7865240221 on #1088). Finding T3 of docs/reviews/tooling-review-1.md. Owner merge (.claude/). Definitions for the session sweep (Bash, Read, Write, get_session, and list_sessions for the full listing of ORCHESTRATION 5.3), the archive run (Bash, Read, Write, get_session, archive_session) and the read-only lookups (section-lookup, rules-check, ci-red-check: Bash, Read, Grep). agents/roles.yaml and ORCHESTRATION 7.3 and 7.3a name them in place of general-purpose. Test first: each definition has exactly its tools, only the archive one has archive_session, none has send_message, interrupt_session or a trigger tool. Check in one real run that the connector tools load in a definition. Metric (MT1): tokens at the start of a helper, 61,713 for general-purpose and 7,369 for explorer on 2026-12-24. Tooling env"
 [[task]]
 id = "M2-269"
 title = "Story, wireframe and texts: a notice when some lists could not be loaded (docs)"

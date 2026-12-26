@@ -1,0 +1,21 @@
+# Finished rows, moved out of docs/tasks.toml by `scripts/tasks.py archive` and read together with it. Do not edit.
+
+[[task]]
+id = "M0-11"
+title = "Tooling session B: align REVIEW.md, CLAUDE.md, agents/prompts, handoff template with ORCHESTRATION.md; fix hook false positives"
+milestone = "M0"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M0-04", "M0-05", "M0-10", "M0-12"]
+pr = 80
+notes = """Delivered by PR #80. Original brief: needs LISTICLES_TASK=tooling, on a new branch from main; this PR sets status = done. M0-04 and M0-05 are done, so protected files are current. Test-first with negative cases (ORCHESTRATION 2.0). Needed changes: \
+(1) REVIEW.md:70 and the round-cap line in the root CLAUDE.md (:40): the 4-round cap is per batch (a one-batch PR: per PR), see ORCHESTRATION 6.2; \
+(2) agents/prompts/reviewer.md: reviewers never edit or push to the PR branch, they only report findings (severity, file:line, recommendation), \
+and may test only in a throwaway branch or worktree that is never pushed to the PR branch and is deleted afterwards; flag code changes lacking tests; \
+(3) agents/prompts/orchestrator.md: drop docs/status.md and handoff/orchestrator.md, add the autonomy rules (ORCHESTRATION 1.1), \
+the 45-minute check-in, the handover, lock check and takeover protocol (5); agents/prompts/implementer.md: write the failing test first, done-status goes on the tasks ref only (4.4); \
+(4) handoff/TEMPLATE.md: refer to owner to-dos by issue number, never restate them; \
+(5) hook false positives: largely done on PR #1 in review rounds R10-R12. Re-check the current PreToolUse guard first; only the cases still failing are in scope (a harmless command that merely mentions a protected path, or the word git inside a heredoc or quoted string), each with a test for the blocked-but-harmless case and the allowed-but-harmful case; \
+(6) REVIEW.md severity for missing tests (test-first is a standing owner rule, ORCHESTRATION 2.0); \
+(7) follow-ups: apply the protected-file list in docs/FOLLOW-UPS.md section 8 (REVIEW.md findings format and cap wording, role prompts, the follow-up issue template, PR template Deferred column)"""
