@@ -17,6 +17,7 @@ import io.kotest.property.checkAll
 // trace: M2-79.1
 // trace: M2-177 LIST-01.8
 // trace: M2-322
+// trace: M3-26 ITEM-06.3
 
 private val anyNoted: Arb<Pair<String, ItemChange>> =
     Arb.bind(Arb.element("l1", "l2"), Arb.element("a", "b", "c"), Arb.int(0..3), Arb.boolean()) { list, id, kind, b ->
@@ -119,6 +120,18 @@ class DeniedWritesTest :
                 withClue("$kind of $change after $sends sends") {
                     CountedWrites.after(kind, sends, editable = true, late = change) shouldBe
                         if (kind == DeniedWrite.Rejected && takenBack) AfterDenial.Show else expectedAfter(kind, sends)
+                }
+            }
+        }
+
+        // M3-26 (U-01 of code review 4), property: M3.md H4, Refused, whether Stale or Rejected.
+        test("the delete of an Undo or Redo is never resent, and is told of when the item stays") {
+            checkAll(Arb.enum<DeniedWrite>(), Arb.int(1..6), Arb.boolean()) { kind, sends, editable ->
+                val stays = kind == DeniedWrite.Stale || kind == DeniedWrite.Rejected
+                val late = ItemChange.Delete("a").takeIf { sends % 2 == 0 }
+                withClue("$kind after $sends sends, editable: $editable") {
+                    CountedWrites.after(kind, sends, editable, late, stepped = true) shouldBe
+                        if (stays) AfterDenial.Show else expectedAfter(kind, sends)
                 }
             }
         }

@@ -86,11 +86,14 @@ class OpenHistory(
      * Not when the server then answers that an add was refused as the list is [full], and that it holds no such item:
      * told of that, all is as before the refusal, so the removal it took back can be, when there is room. Unless the
      * item was seen, or a write of mine on it noted or refused, since; what others did unseen meanwhile is not known.
+     * Nor is the delete of an Undo or Redo sent again (M3-26): told that it was [stepped], the step it gave back is
+     * dropped, as the user is told of the refusal itself, not at the next tap (M3.md H4, Refused).
      */
     @Synchronized
     fun denied(
         id: String,
         full: Boolean = false,
+        stepped: Boolean = false,
     ) {
         denied += id
         val entry = entries.first { it.id == id }
@@ -107,6 +110,8 @@ class OpenHistory(
                 dropped -= mine.map { it.id }.toSet() - before.dropped
             }
         }
+        val step = stacks().run { undo + redo }.takeIf { stepped }?.find { it.id == (entry.undoes ?: entry.redoes) }
+        if (step != null) dropped += step.last.id
         steps.value = stacks().offered
     }
 

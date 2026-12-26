@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithText
 import dk.bjarkebjarke.tally.HomeScreenNoOps
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.ListValidation
+import dk.bjarkebjarke.tally.domain.list.RefusedStep
 import dk.bjarkebjarke.tally.openlist.HomeNotice
 import dk.bjarkebjarke.tally.openlist.OpenListNotice
 import io.kotest.matchers.shouldBe
@@ -25,6 +26,7 @@ import org.robolectric.annotation.Config
 // trace: M2-33 SYNC-02.4 SYNC-02.5
 // trace: M2-128.1 SYNC-02.4 SYNC-02.5 SYNC-02.6
 // trace: M2-266 SYNC-02.3
+// trace: M3-26 ITEM-06.3
 
 /** M2-33: the home says why the open list was left, once; M2-128: and which changes were lost on lists not open. */
 @RunWith(RobolectricTestRunner::class)
@@ -158,6 +160,20 @@ class HomeListGoneMessageTest {
     @Config(qualifiers = "da")
     fun moreRemovedItemsAreCountedInDanish() =
         counted("Indkøb", "1 anden ting er fjernet fra Indkøb", "12 andre ting er fjernet fra Indkøb")
+
+    @Test
+    @Config(qualifiers = "en")
+    fun aRefusedUndoIsToldInEnglish() {
+        show(OpenListNotice.NotStepped(RefusedStep("Milk", redo = false)))
+        said("Not undone: someone else changed “Milk”")
+    }
+
+    @Test
+    @Config(qualifiers = "da")
+    fun aRefusedRedoIsToldInDanish() {
+        show(OpenListNotice.NotStepped(RefusedStep("Mælk", redo = true)))
+        said("Ikke gentaget: en anden har ændret »Mælk«")
+    }
 
     @Test
     @Config(qualifiers = "en")
