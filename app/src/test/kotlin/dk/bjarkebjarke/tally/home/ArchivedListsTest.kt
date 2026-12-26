@@ -3,6 +3,7 @@ package dk.bjarkebjarke.tally.home
 import androidx.compose.ui.test.assertContentDescriptionContains
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -14,6 +15,8 @@ import dk.bjarkebjarke.tally.domain.list.ListRow
 import dk.bjarkebjarke.tally.domain.list.ListTypeFilter
 import dk.bjarkebjarke.tally.domain.list.Progress
 import dk.bjarkebjarke.tally.domain.list.Sharing
+import io.kotest.matchers.comparables.shouldBeGreaterThan
+import io.kotest.matchers.comparables.shouldBeLessThanOrEqualTo
 import io.kotest.matchers.shouldBe
 import org.junit.Rule
 import org.junit.Test
@@ -56,6 +59,32 @@ class ArchivedListsTest {
             .assertHasClickAction()
             .performClick()
         opened shouldBe 1
+    }
+
+    @Test
+    fun theRowIsUnderTheListsAlsoWithATypeChosen() {
+        lists(ListsUiState.Loaded(listOf(CURRENT), type = ListTypeFilter.PLAIN, archived = AWAY))
+        val list = compose.onNodeWithText("Groceries").getUnclippedBoundsInRoot()
+        compose.onNodeWithText("Archived (2)").getUnclippedBoundsInRoot().top shouldBeGreaterThan list.bottom
+    }
+
+    /** LIST-01.13 and LIST-06.2: a partial read with only archived lists says so, and keeps the row. */
+    @Test
+    fun aHalfReadWithOnlyArchivedListsKeepsTheRowUnderTheError() {
+        lists(ListsUiState.Loaded(emptyList(), failed = true, archived = AWAY))
+        compose.onNodeWithText("Try again").assertIsDisplayed()
+        compose.onNodeWithText("No lists yet").assertDoesNotExist()
+        compose.onNodeWithText("Archived (2)").performScrollTo().performClick()
+        opened shouldBe 1
+    }
+
+    @Test
+    fun underNoCollectionsTheRowStartsClearOfTheCreateListButton() {
+        lists(
+            ListsUiState.Loaded(emptyList(), type = ListTypeFilter.COLLECTION, allHidden = true, archived = AWAY),
+        )
+        val button = compose.onNodeWithText("Create list").getUnclippedBoundsInRoot()
+        compose.onNodeWithText("Archived (2)").getUnclippedBoundsInRoot().bottom shouldBeLessThanOrEqualTo button.top
     }
 
     @Test
