@@ -6,10 +6,12 @@ Delete this file in the PR's final commit (squash merge keeps it off `main`).
 Archive and Bring back in the list's menu, with their messages (`docs/tasks.toml` M2-199.3.3, `docs/product/stories.md` LIST-06).
 
 ## Done
-- Failing tests (f79d8da), implementation (de34d19), tasks set done.
+- Tests (f79d8da, 8fdd1dc) and implementation (de34d19, 83dc76a), tasks set done, self-review done: its blocker (size),
+  major (stale message after Bring back) and minors are fixed, except the size.
 
 ## Next (in order)
-1. Draft PR, then the goldens in one commit of golden files only, last. Push nothing after it until the orchestrator has
+1. Orchestrator decision on the size (above 600 counted lines): split, or `big-pr` on the draft PR.
+2. Draft PR, then the goldens in one commit of golden files only, last. Push nothing after it until the orchestrator has
    re-noted `golden-update`.
 
 ## Goldens
@@ -20,7 +22,7 @@ Archive and Bring back in the list's menu, with their messages (`docs/tasks.toml
 
 ## Decisions made
 - The message after Archive names the list and is the home's (implementer).
-- That message also closes the Archived screen, so an archive from there lands on Lists (LIST-06.1; implementer).
+- An archive leaves through its own `onShowLists`, which also closes the Archived screen (LIST-06.1; implementer).
 
 ## Commands to resume
 ```
