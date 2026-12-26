@@ -2,6 +2,8 @@ package dk.bjarkebjarke.tally.household
 
 import androidx.lifecycle.SavedStateHandle
 import dk.bjarkebjarke.tally.domain.household.CurrentUser
+import dk.bjarkebjarke.tally.domain.household.HouseholdMember
+import dk.bjarkebjarke.tally.domain.household.HouseholdState
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeCurrentMembership
 import dk.bjarkebjarke.tally.testing.FakeHouseholdDetails
@@ -94,6 +96,20 @@ class HouseholdListeningTest {
     }
 
     @Test
+    fun shownAgainItShowsTheMembersAndTheOwnerAsTheyAreNow() {
+        details.members.value = listOf(HouseholdMember("sam", "Sam"))
+        val shown = show()
+        shown.cancel()
+        after(5_001)
+        val members = listOf(HouseholdMember("sam", "Sam J."), HouseholdMember("anna", "Anna"))
+        details.members.value = members
+        details.household.value = HouseholdState.Live("Vestergade 12", "anna")
+        show()
+        state.members shouldBe members
+        state.household shouldBe HouseholdState.Live("Vestergade 12", "anna")
+    }
+
+    @Test
     fun aNewVisitAfterTheListenersStoppedReadsTheInvitesOnce() {
         val shown = show()
         viewModel.visits.opened()
@@ -121,10 +137,10 @@ class HouseholdListeningTest {
     fun aJoinDoneWhileNoScreenShowsItStartsNoListener() {
         membership.user = CurrentUser("sam", null)
         val shown = show()
+        joins.started()
+        membership.user = CurrentUser("sam", "h1") // the join's early write, seen before the screen is left
         shown.cancel()
         after(5_001)
-        joins.started()
-        membership.user = CurrentUser("sam", "h1")
         joins.done()
         listeners() shouldBe listOf(0, 0, 0)
         show()
