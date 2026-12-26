@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 475/516 (92%) | 41 |
+| M2 | Inventory lists | 476/518 (91%) | 42 |
 | M3 | Undo, redo and a log of changes | 37/74 (50%) | 37 |
 | M4 | Packing lists and trips | 6/29 (20%) | 23 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 475/516 done (92%), 41 open.
+**Progress:** 476/518 done (91%), 42 open.
 
 ### Tasks
 
@@ -807,6 +807,8 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-223 | Tooling&#58; the hook tests get one combined isolation run instead of two (CI speed review, proposal… | done | none | implementer |  |
 | M2-323 | Sign-out waits for refused changes that are still being followed, and asks before it drops them | done | M2-128.4.1, M2-213 | implementer |  |
 | M2-243 | Tests&#58; the parts of the record of queued writes that nothing fails without (follow-up #1432) | done | M2-213.2 | implementer |  |
+| M2-313 | Item sheets&#58; focus after an add and a rotation, and the added item read out | done | none | implementer |  |
+| M2-313.1 | Open list&#58; the filtered-empty message is read out, and a read-only list gives its items room | ready | M2-313 | implementer |  |
 | M2-314 | Sign-in says why the code step ended after a restart, and forms read out their real error | done | none | implementer |  |
 | M2-294 | Tooling&#58; format the remaining Python files in about ten mechanical PRs, then check it in CI (iss… | done | none | implementer |  |
 | M2-294.1 | ruff format, PR 1 of 9 (issue 40) | done | M2-294 | implementer |  |
@@ -940,7 +942,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-157 | The name typed on the create-household form survives process death (#1266) | done | none | implementer |  |
 | M2-217 | Tooling&#58; CI runs the release-gate self-test on a PR that changes the Hilt graph (#1004) | done | none | implementer |  |
 | M2-217.1 | Tooling&#58; CI runs the release-gate self-test on a change of a manifest that release or benchmark … | done | M2-217 | implementer |  |
-| M2-307 | Tooling&#58; a hand-started workflow that repeats a pair of emulator tests | ready | M2-302 | implementer |  |
+| M2-307 | Tooling&#58; a hand-started workflow that repeats a pair of emulator tests | in progress | M2-302 | implementer | [#1648](https://github.com/bondo/tally/issues/1648) |
 | M2-308 | Rules&#58; the anonymise shape checks that an item's years stay whole numbers | done | M2-13 | implementer |  |
 | M2-298 | Tooling&#58; retire the empty cost ledger | done | none | implementer |  |
 | M2-288 | Tooling&#58; from review round 2 on, the first reviewer of a sync-merge or security-rules PR runs a… | done | none | implementer |  |
@@ -1048,28 +1050,29 @@ flowchart LR
     n21["M2-303.1.3 docs/tasks.toml: the first finished ro… (blocked)"]:::blocked
     n22["M2-303.1.3.1 docs/tasks.toml: the rest of the finis… (blocked)"]:::blocked
     n23["M2-213.4 A refused change stays on the record un… (ready)"]:::ready
-    n24["M2-294.8 ruff format, PR 8 of 9 (issue 40) (ready)"]:::ready
-    n25["M2-294.9 ruff format, PR 9 of 9 (issue 40) (ready)"]:::ready
-    n26["M2-294.10 Check ruff format on the whole tree i… (blocked)"]:::blocked
-    n27["M2-306.1 Fix the cause of the flaky AddItemShee… (ready)"]:::ready
-    n28["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
-    n29["M2-127.2 Dependency bump left out of M2-127: C… (in progress)"]:::progress
-    n30["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
-    n31["M2-307 Tooling: a hand-started workflow that… (ready)"]:::ready
-    n32["M2-128.4.2.2.4 Tests: a property test of what is sho… (in progress)"]:::progress
-    n33["M2-128.4.2.2.1 Data: an item added to a refused new … (blocked)"]:::blocked
-    n34["M2-128.4.2.2.2 Data: the items of a refused new list… (blocked)"]:::blocked
-    n35["M2-128.4.2.2.3 Data: a refused new list can be renam… (blocked)"]:::blocked
-    n36["M2-199.1 Data: archive a list and bring it back (blocked)"]:::blocked
-    n37["M2-199.1.3 Data: the Lists screen's rows leave ou… (in progress)"]:::progress
-    n38["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
-    n39["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
-    n40["M2-219.1.3 Tooling: approve_facts.py follows help… (ready)"]:::ready
-    n41["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n42["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
-    n43["M3-05.2 UI, step 1: Undo and Redo on the open l… (in progress)"]:::ext
-    n41 --> n1
+    n24["M2-313.1 Open list: the filtered-empty message… (ready)"]:::ready
+    n25["M2-294.8 ruff format, PR 8 of 9 (issue 40) (ready)"]:::ready
+    n26["M2-294.9 ruff format, PR 9 of 9 (issue 40) (ready)"]:::ready
+    n27["M2-294.10 Check ruff format on the whole tree i… (blocked)"]:::blocked
+    n28["M2-306.1 Fix the cause of the flaky AddItemShee… (ready)"]:::ready
+    n29["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
+    n30["M2-127.2 Dependency bump left out of M2-127: C… (in progress)"]:::progress
+    n31["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
+    n32["M2-307 Tooling: a hand-started workflow that… (in progress)"]:::progress
+    n33["M2-128.4.2.2.4 Tests: a property test of what is sho… (in progress)"]:::progress
+    n34["M2-128.4.2.2.1 Data: an item added to a refused new … (blocked)"]:::blocked
+    n35["M2-128.4.2.2.2 Data: the items of a refused new list… (blocked)"]:::blocked
+    n36["M2-128.4.2.2.3 Data: a refused new list can be renam… (blocked)"]:::blocked
+    n37["M2-199.1 Data: archive a list and bring it back (blocked)"]:::blocked
+    n38["M2-199.1.3 Data: the Lists screen's rows leave ou… (in progress)"]:::progress
+    n39["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
+    n40["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
+    n41["M2-219.1.3 Tooling: approve_facts.py follows help… (ready)"]:::ready
+    n42["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n43["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n44["M3-05.2 UI, step 1: Undo and Redo on the open l… (in progress)"]:::ext
     n42 --> n1
+    n43 --> n1
     n3 --> n2
     n2 --> n4
     n4 --> n5
@@ -1112,6 +1115,7 @@ flowchart LR
     n38 --> n6
     n39 --> n6
     n40 --> n6
+    n41 --> n6
     n8 --> n10
     n9 --> n11
     n10 --> n11
@@ -1119,21 +1123,21 @@ flowchart LR
     n9 --> n13
     n11 --> n14
     n13 --> n14
-    n43 --> n14
+    n44 --> n14
     n12 --> n15
     n14 --> n15
     n15 --> n16
     n20 --> n21
     n19 --> n21
     n21 --> n22
-    n24 --> n26
-    n25 --> n26
-    n28 --> n30
-    n32 --> n33
+    n25 --> n27
+    n26 --> n27
+    n29 --> n31
     n33 --> n34
-    n33 --> n35
-    n37 --> n36
-    n36 --> n38
+    n34 --> n35
+    n34 --> n36
+    n38 --> n37
+    n37 --> n39
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1697,7 +1701,7 @@ flowchart LR
 | Class | Covered | Not covered |
 |---|---|---|
 | Class A | 103 | 28 |
-| Class B | 76 | 13 |
+| Class B | 77 | 13 |
 | Class C | 89 | 117 |
 
 Apart, in no slice: 474 done rows without a class, 14 docs-only rows.
@@ -1736,12 +1740,13 @@ Apart, in no slice: 474 done rows without a class, 14 docs-only rows.
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
 - **PR to merge** [#1621](https://github.com/bondo/tally/issues/1621): M2-312&#58; Household&#58; errors in sight, full dialogs at 200 % text, and invites that can be told apart
-- **PR to merge** [#1628](https://github.com/bondo/tally/issues/1628): M2-316&#58; the own household's link, invites after a new owner, and a running account deletion
+- **PR to merge** [#1627](https://github.com/bondo/tally/issues/1627): M2-213.4.1&#58; a denial carries what forgets it, run once its message was shown (domain and app)
+- **PR to merge** [#1646](https://github.com/bondo/tally/issues/1646): M2-199.1.3&#58; the Lists screen's rows leave out my archived lists
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
-- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +35
+- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +36
 - **task** M2-270.6: waits on M2-270.3
 - **task** M2-270.6.1: waits on M2-270.5, M2-270.6
 - **task** M2-270.6.2: waits on M2-270.6.1
