@@ -7921,7 +7921,7 @@ notes = "Docs only (ORCHESTRATION 1.1, 5.1, 7.5, 9 and the orchestrator card): n
 
 [[task]]
 id = "M2-360"
-title = "Fix the flaky ListWaitReportTest: a 30 s timeout, then a locked Firestore database in the next test (#1651)"
+title = "Flaky ListWaitReportTest (#1651): a timed-out end of a flow test says what was stuck"
 milestone = "M2"
 status = "done"
 assignee = "implementer"

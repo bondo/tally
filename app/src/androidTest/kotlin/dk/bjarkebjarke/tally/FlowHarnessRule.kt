@@ -165,10 +165,10 @@ class FlowHarnessRule(
 
 /**
  * The device's TCP connections, read as the shell: an app may not read them itself. With `-a`: toybox otherwise leaves
- * out remote ports by their number, Auth's 9099 among them.
+ * out remote ports by their number, Auth's 9099 among them. With `-W`: it otherwise cuts an address at 23 characters.
  */
 internal fun tcpConnections(): String =
     ParcelFileDescriptor
         .AutoCloseInputStream(
-            InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand("netstat -atn"),
+            InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand("netstat -atnW"),
         ).use { it.readBytes().decodeToString() }

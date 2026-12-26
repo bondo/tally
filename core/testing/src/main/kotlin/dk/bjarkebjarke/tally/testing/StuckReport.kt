@@ -7,7 +7,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * M2-360 (#1651): what a timed-out wait at a test's end says. The connections still waiting for an answer to their
- * connect (from [netstat], the output of `netstat -atn`), then a line per thread that is busy in Firestore or gRPC: a
+ * connect (from [netstat], the output of `netstat -atnW`), then a line per thread that is busy in Firestore or gRPC: a
  * client's shutdown first, a thread in a connect next. `failing_tests.py` keeps the first lines only, so the order
  * matters.
  */
