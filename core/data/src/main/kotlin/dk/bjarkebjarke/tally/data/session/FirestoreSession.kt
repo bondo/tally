@@ -110,6 +110,16 @@ class FirestoreSession(
         }
     }
 
+    /** As [awaitedAtSignOut], for a [block] that suspends, from now till it has ended. */
+    internal suspend fun <T> awaitedAtSignOut(block: suspend () -> T): T {
+        val step = followUps.begin()
+        return try {
+            block()
+        } finally {
+            followUps.end(step)
+        }
+    }
+
     /** What the list and item listeners saw (M2.md L19): each reports its snapshot's `hasPendingWrites` here. */
     internal val unsent = UnsentChanges()
 

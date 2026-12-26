@@ -27,11 +27,11 @@ internal class ListDelete(
     private val auth: FirebaseAuth,
     private val after: suspend (PassStep) -> Unit,
 ) {
-    /** The delete; its list is on [FirestoreSession.deletes] until it ended. */
+    /** The delete; until it ended, its list is on [FirestoreSession.deletes] and a sign-out waits for it (M2-323). */
     suspend fun run(): ListDeletion {
         session.deletes.update { it + list.id }
         return try {
-            send(1)
+            session.awaitedAtSignOut { send(1) }
         } finally {
             session.deletes.update { it - list.id }
         }
