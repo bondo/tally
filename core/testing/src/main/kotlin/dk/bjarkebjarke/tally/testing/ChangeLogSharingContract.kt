@@ -6,7 +6,7 @@ import dk.bjarkebjarke.tally.domain.list.LoggedWhat
 
 /*
  * The contract of the port of the log of changes: each function is one test, on a new world. A failed expectation
- * throws. Tests that run them name LIST-08.1 to .3, .7 and .8.
+ * throws. Tests that run them name LIST-08.1 to .3, .5, .7 and .8.
  */
 
 suspend fun ChangeLogWorld.twoMembersChangesComeInOneOrder() {
@@ -41,4 +41,10 @@ suspend fun ChangeLogWorld.aMemberSeesNothingFromBeforeTheShare() {
     expect(end is LogEnd.SinceShare) { "end: $end" }
     val mine = opened(creator)
     mine.shows("me Checked New", "only you", "me Checked Old")
+}
+
+suspend fun ChangeLogWorld.threeChecksInARowAreOneLine() {
+    share()
+    listOf("Milk", "Eggs", "Bread").forEach { write(member, LoggedWhat.Check(true), it) }
+    opened(creator).shows("$member Ticked 3")
 }
