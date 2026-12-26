@@ -500,22 +500,27 @@ class FormerMembersEmulatorTest {
             seed("lists/$listId", mapOf("schemaVersion" to ListSchema.KNOWN_VERSION + 1L))
             val path = "lists/$listId/items/$b1"
             val before = checkNotNull(on.read(path).data) + ("name" to "Dune")
-            opened(listId) { shown ->
+            val reads = mutableListOf<String>()
+            val former = FirestoreFormerMembers(on.session, on.auth, { reads += it })
+            val nulled = mapOf(b1 to listOf<String?>(null, null))
+            opened(listId, FirestoreItems(on.session, on.auth, { Year.now(ZoneOffset.UTC).value }, former)) { shown ->
                 // another phone's rename, past this client: only a state read from the server shows it
                 val name = JSONObject().put("name", EmulatorRest.document(path)).put("fields", field("name", "Dune"))
                 EmulatorRest.commitAsAdmin(JSONObject().put("update", name).put("updateMask", mask("name")))
                 val state = withTimeout(WAIT_MS) { shown.first { names(it) == listOf("Dune") } }
                 assertEquals(false, (state as OpenList.Open).list.editable)
                 delay(QUIET_MS)
+                synced()
+                assertEquals(before, on.read(path).data)
+                assertEquals(emptyList<String>(), reads)
+
+                // editable in the same open: the state that was read-only did not use up its one pass
+                seed("lists/$listId", mapOf("schemaVersion" to ListSchema.KNOWN_VERSION.toLong()))
+                withTimeout(WAIT_MS) { shown.first { uids(it) == nulled } }
             }
             synced()
-            assertEquals(before, on.read(path).data)
-
-            seed("lists/$listId", mapOf("schemaVersion" to ListSchema.KNOWN_VERSION.toLong()))
-            val nulled = mapOf(b1 to listOf<String?>(null, null))
-            opened(listId) { shown -> withTimeout(WAIT_MS) { shown.first { uids(it) == nulled } } }
-            synced()
             assertEquals(nulled, stored(listId))
+            assertEquals(listOf("households/$home/members"), reads)
         }
 
     @Test
