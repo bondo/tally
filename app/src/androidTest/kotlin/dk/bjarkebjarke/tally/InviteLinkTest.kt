@@ -3,9 +3,12 @@ package dk.bjarkebjarke.tally
 import android.content.Context
 import android.content.Intent
 import android.os.ParcelFileDescriptor
+import android.os.SystemClock
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.tryPerformAccessibilityChecks
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.intent.Intents
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -17,6 +20,7 @@ import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -69,34 +73,47 @@ class InviteLinkTest {
         repeat(LINKS) { steps.openInviteLink(link) }
 
         steps.awaitText(R.string.join_confirm)
-        assertEquals("Each link reaches the Tally that is open", 1, liveMainActivities())
+        val live = Stage.values().filter { it != Stage.DESTROYED }.toTypedArray()
+        assertEquals("Each link reaches the Tally that is open", 1, mainActivities(*live))
         compose.onNodeWithText(HOUSEHOLD).assertExists()
+        // Assertions run no accessibility check; only actions do, so run them on the whole screen.
+        compose.onAllNodes(isRoot()).tryPerformAccessibilityChecks()
     }
 
     private fun sendFromAnotherApp(intent: Intent) {
         // Home first: the person is in the other app when they tap the link.
         shell("input keyevent KEYCODE_HOME")
-        shell(
-            "am start -W -a ${intent.action} -c ${Intent.CATEGORY_BROWSABLE} -d ${intent.dataString} " +
-                "-p ${context.packageName}",
-        )
+        awaitHome()
+        val started =
+            shell(
+                "am start -W -a ${intent.action} -c ${Intent.CATEGORY_BROWSABLE} -d ${intent.dataString} " +
+                    "-p ${context.packageName}",
+            )
+        assertTrue("am start: $started", started.contains("Status: ok"))
         compose.waitForIdle()
     }
 
-    private fun shell(command: String) {
-        val output = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
-        // Read to the end: the command has then finished.
-        ParcelFileDescriptor.AutoCloseInputStream(output).use { it.readBytes() }
+    /** The key event returns before the system has gone Home: a link sent sooner could be covered by Home. */
+    private fun awaitHome() {
+        val deadline = SystemClock.uptimeMillis() + JourneySteps.TIMEOUT_MS
+        while (mainActivities(Stage.RESUMED, Stage.STARTED, Stage.PAUSED) > 0) {
+            check(SystemClock.uptimeMillis() < deadline) { "Tally is still on screen after Home" }
+            SystemClock.sleep(POLL_MS)
+        }
     }
 
-    private fun liveMainActivities(): Int {
+    /** What the command printed; reading to the end means it has finished. */
+    private fun shell(command: String): String {
+        val output = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
+        return ParcelFileDescriptor.AutoCloseInputStream(output).use { it.readBytes().decodeToString() }
+    }
+
+    private fun mainActivities(vararg stages: Stage): Int {
         var count = 0
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
             val monitor = ActivityLifecycleMonitorRegistry.getInstance()
             count =
-                Stage
-                    .values()
-                    .filter { it != Stage.DESTROYED }
+                stages
                     .flatMap { monitor.getActivitiesInStage(it) }
                     .count { it is MainActivity }
         }
@@ -118,5 +135,6 @@ class InviteLinkTest {
         const val NAME_B = "Bo Berg"
         const val HOUSEHOLD = "Andersen Home"
         const val LINKS = 3
+        const val POLL_MS = 50L
     }
 }

@@ -16,6 +16,7 @@ import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingExcept
 import dk.bjarkebjarke.tally.data.R
 import dk.bjarkebjarke.tally.domain.session.GoogleCredentials
 import dk.bjarkebjarke.tally.domain.session.GoogleIdToken
+import kotlinx.coroutines.awaitCancellation
 
 /**
  * "Continue with Google" through Credential Manager's Sign in with Google button flow (checklist section 9): every
@@ -87,4 +88,10 @@ class CredentialManagerGoogleCredentials(
 /** The activity the user sees, if any: Credential Manager shows the account picker in it (M1-66). */
 fun interface ForegroundActivity {
     fun current(): Activity?
+
+    /**
+     * Returns when the activity has closed what was opened over it without waiting for its answer, as singleTask does
+     * before it delivers a new intent. Only what happens after the call counts.
+     */
+    suspend fun closedOver(): Unit = awaitCancellation()
 }
