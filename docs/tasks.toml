@@ -7498,7 +7498,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M2-120", "M2-120.2", "M2-120.3"]
-notes = "Finding T-03 of the review on #1207 (comment 7929341938), second step, untested: `adb reverse` avoids the suspected connection through 10.0.2.2. Metric (docs/DECISIONS.md MT1): the share of ui job runs that fail without the change being at fault (the review: about 1 in 15 since 19 December), compared over some days before and after, with the failed-to-connect failures counted apart. A slow round of #1279 counts with them only when its failure message shows a channel reset. Count the retries of M2-120 too (M2-120.2 makes them visible). After M2-120.2, so the retries can be counted, and M2-120.3, so it cannot land between the before and after figures. With adb reverse the phone connects to its own localhost, so what names 10.0.2.2 changes with it: EmulatorRest.HOST, the hosts in EmulatorSuiteTestModule, FirestoreCarryOverTest and the benchmark EmulatorSuiteModule, the cleartext rules (the debug, benchmark and processdeath network security configs, core/data's androidTest manifest) and the build guard (EMULATOR_HOST in scripts/check_build_guards.py allows cleartext to 10.0.2.2 alone). Either the benchmark build stays on 10.0.2.2, or these change too: .github/workflows/startup.yml (it runs that build) with its frozen check scripts/check_startup_workflow.py, and the two release checks that look for the text 10.0.2.2 (ManifestSurfaceTest, scripts/test_google_services_release_gate.py). Tooling env, process files (.github/workflows/ci.yml). Parked 2026-12-25 (state issue #1589): the study found no failed connects; waits for the next ui job failure from a connect to the emulators; the orchestrator then sets this to todo"
+notes = "Finding T-03 of the review on #1207 (comment 7929341938), second step, untested: `adb reverse` avoids the suspected connection through 10.0.2.2. Metric (docs/DECISIONS.md MT1): the share of ui job runs that fail without the change being at fault (the review: about 1 in 15 since 19 December), compared over some days before and after, with the failed-to-connect failures counted apart. A slow round of #1279 counts with them only when its failure message shows a channel reset. Count the retries of M2-120 too (M2-120.2 makes them visible). After M2-120.2, so the retries can be counted, and M2-120.3, so it cannot land between the before and after figures. With adb reverse the phone connects to its own localhost, so what names 10.0.2.2 changes with it: EmulatorRest.HOST, the hosts in EmulatorSuiteTestModule, FirestoreCarryOverTest and the benchmark EmulatorSuiteModule, the cleartext rules (the debug, benchmark and processdeath network security configs, core/data's androidTest manifest) and the build guard (EMULATOR_HOST in scripts/check_build_guards.py allows cleartext to 10.0.2.2 alone). Either the benchmark build stays on 10.0.2.2, or these change too: .github/workflows/startup.yml (it runs that build) with its frozen check scripts/check_startup_workflow.py, and the two release checks that look for the text 10.0.2.2 (ManifestSurfaceTest, scripts/test_google_services_release_gate.py). Tooling env, process files (.github/workflows/ci.yml). Parked by owner decision 8087303604 on #1589 until the failures it would help against return (ui job connects to the emulators; the study found no failed connects)"
 
 [[task]]
 id = "M2-120.2"
@@ -7731,6 +7731,18 @@ issue = 899
 notes = "Follow-up #899 (R4-01 of PR #894). Tooling env. low_risk_scope (merge_ready.py), the goldens fact (approve_facts.py) and the screenshot check of guards.sh read a rename's old name too"
 
 # slot 1
+
+[[task]]
+id = "M2-311"
+title = "Fix the flaky JourneyTest wait for the invite button from the next failure's create log (#1453)"
+milestone = "M2"
+status = "parked"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-228"]
+issue = 1453
+notes = "Flaky test #1453 (docs/DECISIONS.md MG8). M2-228 (PR #1601) fixes only the cause the study could force, a Create household that overtakes the queued name; it is not proven to be what failed in the one seen run. Parked by owner decision 8087385839 on #1589 until the flaky test fails again; the create's log lines of that failure tell this cause ('refused before writing' or queued writes not sent) from a Firestore status. A longer wait alone is no fix"
 
 [[task]]
 id = "M2-301"
@@ -8095,18 +8107,6 @@ risk_class = "A"
 depends_on = []
 notes = "Finding C-09 of the code review on #1207 (comment 7929133630). account/DeleteAccountSteps.kt holds the confirm, password, code step and run for both; the dialog that can be cancelled (Account) and the one that cannot (the start) differ in the host it is given. One wanted change of behaviour: typing a new password clears the old error at the start of the app too. DeleteAccountViewModel.errorShown (dead, see M2-175.1) is removed"
 
-[[task]]
-id = "M2-311"
-title = "Fix the flaky JourneyTest wait for the invite button from the next failure's create log (#1453)"
-milestone = "M2"
-status = "parked"
-assignee = "implementer"
-risk = "normal"
-risk_class = "B"
-depends_on = ["M2-228"]
-issue = 1453
-notes = "Flaky test #1453 (docs/DECISIONS.md MG8). M2-228 (PR #1601) fixes only the cause the study could force, a Create household that overtakes the queued name; it is not proven to be what failed in the one seen run. Parked 2026-12-25: waits for the next failure, where the create's log lines tell that cause ('refused before writing' or queued writes not sent) from a Firestore status; the orchestrator then sets this to todo. A longer wait alone is no fix"
-
 # slot 2
 
 [[task]]
@@ -8130,7 +8130,7 @@ risk = "normal"
 risk_class = "C"
 depends_on = ["M2-302"]
 issue = 1567
-notes = "Start only when processdeath has failed again at launchFresh with M2-302's message; until then there is nothing to read. The whole system log is in the test report and the logcat in the connected-test-reports artifact. Parked 2026-12-25 until that failure; the orchestrator then sets this to todo"
+notes = "Start only when processdeath has failed again at launchFresh with M2-302's message; until then there is nothing to read. The whole system log is in the test report and the logcat in the connected-test-reports artifact. Parked by owner decision 8087303604 on #1589 until the flaky test fails again"
 
 [[task]]
 id = "M2-292"
@@ -11720,7 +11720,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M2-99", "M2-97"]
-notes = "Part 2 of M2-99. PR #1060 fixed one candidate race only, test-first (CreateAccountViewModelTest, SignOutDuringSignUpTest): Sign out (checkYourEmailShown()) now empties the create-account form, frees the button and drops a late sign-up answer, so a stale check-your-email flag cannot show over the sign-in flow. It showed no cause consistent with the 15 s timeout at SignUpSmokeTest line 82, and no flake report confirmed it. Remains: when the next #1031 flake happens, M2-97's connected-test report upload and M2-99's diagnostics name the screen state and the logcat; reproduce that cause test-first and fix it, not the 15 s wait. Other candidate, not tested: FirestoreSession.clear() failing or slow after sign-out (the second sign-up then gets Failed). Parked 2026-12-25 (state issue #1589): waits for the next #1031 failure; the orchestrator then sets this to todo"
+notes = "Part 2 of M2-99. PR #1060 fixed one candidate race only, test-first (CreateAccountViewModelTest, SignOutDuringSignUpTest): Sign out (checkYourEmailShown()) now empties the create-account form, frees the button and drops a late sign-up answer, so a stale check-your-email flag cannot show over the sign-in flow. It showed no cause consistent with the 15 s timeout at SignUpSmokeTest line 82, and no flake report confirmed it. Remains: when the next #1031 flake happens, M2-97's connected-test report upload and M2-99's diagnostics name the screen state and the logcat; reproduce that cause test-first and fix it, not the 15 s wait. Other candidate, not tested: FirestoreSession.clear() failing or slow after sign-out (the second sign-up then gets Failed). Parked by owner decision 8087303604 on #1589 until the flaky test #1031 fails again"
 
 [[task]]
 id = "M1-249"
@@ -11942,7 +11942,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M2-219.1.2"]
-notes = "deleted_tests.py refuses a test that reaches the deleted code only through a helper, and a file with a private top-level class: 14 of 152 paired Kotlin test files pass. The first try (PR of M2-219.1.2, its second commit) passed tests of kept code (implicit receivers, merged members, lambda parameters, nested base classes). Only worth it if the approver sees such FAILs. Tooling env. Dropped 2026-12-25: 0 cases (the orchestrator's next list on state issue #1589), so the condition above for doing it is not met"
+notes = "deleted_tests.py refuses a test that reaches the deleted code only through a helper, and a file with a private top-level class: 14 of 152 paired Kotlin test files pass. The first try (PR of M2-219.1.2, its second commit) passed tests of kept code (implicit receivers, merged members, lambda parameters, nested base classes). Only worth it if the approver sees such FAILs. Tooling env. Dropped by owner decision 8087303604 on #1589: 0 cases, so the condition above for doing it is not met"
 
 [[task]]
 id = "M2-219.2"
