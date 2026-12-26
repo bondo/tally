@@ -2,6 +2,7 @@ package dk.bjarkebjarke.tally.testing
 
 import dk.bjarkebjarke.tally.domain.list.ChangeLog
 import dk.bjarkebjarke.tally.domain.list.LogAnswer
+import dk.bjarkebjarke.tally.domain.list.LogEnd
 import dk.bjarkebjarke.tally.domain.list.LoggedWhat
 import java.time.ZoneOffset
 
@@ -21,20 +22,22 @@ suspend fun ChangeLogWorld.offlineWithNothingOnThePhone() {
 
 suspend fun ChangeLogWorld.offlineShowsWhatThePhoneHolds() {
     share()
-    write(creator, LoggedWhat.Check(true), "Read")
+    repeat(ChangeLog.PAGE + 1) { write(creator, LoggedWhat.Check(it % 2 == 0), "i$it") }
     val logs = logs(member)
-    val first = logs.open(LIST, ZoneOffset.UTC)
-    first.answers(LogAnswer.Read, first.open())
+    val first = opened(member, logs)
+    first.answers(LogAnswer.Read, first.older())
     online(member, false)
     write(creator, LoggedWhat.Check(true), "Unread")
     val log = logs.open(LIST, ZoneOffset.UTC)
     log.answers(LogAnswer.Gaps, log.open())
-    log.shows("$creator Checked Read")
+    val held = (ChangeLog.PAGE downTo 0).map { "$creator ${ticked(it)} i$it" }
+    log.showsAll(held)
+    expect(log.text()?.end is LogEnd.More) { "offline, the log does not end with more" }
     log.answers(LogAnswer.Gaps, log.older())
-    log.shows("$creator Checked Read")
+    log.showsAll(held)
     online(member, true)
     log.answers(LogAnswer.Read, log.open())
-    log.shows("$creator Checked Unread", "$creator Checked Read")
+    log.showsAll(listOf("$creator Checked Unread") + held.take(ChangeLog.PAGE - 1))
 }
 
 /** What the phone holds is what it showed last: it cannot know of a stop since. */
