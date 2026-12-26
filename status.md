@@ -766,7 +766,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-191 | One state holder finishes an account deletion, on Account and at the start of the app (review C-09) | done | none | implementer |  |
 | M2-372 | Data&#58; a change that cannot be noted on a full phone is not handed to Firestore, so Tally stays open | ready | M2-128.4.2.2.1 | implementer |  |
 | M2-372.1 | Data&#58; pin, archive, the name and sharing on a full phone leave Tally open too | blocked | M2-372, M2-375 | implementer |  |
-| M2-342 | A start with an expired sign-in token shows the lists at once | ready | M2-366 | implementer |  |
+| M2-342 | A start with an expired sign-in token shows the lists at once | in progress | M2-366 | implementer | [#1705](https://github.com/bondo/tally/issues/1705) |
 | M2-302 | A failed processdeath launch names what was in front (#1567) | done | none | implementer |  |
 | M2-302.1 | Fix the cause of the flaky processdeath launch from the next failure's message (#1567) | parked | M2-302 | implementer |  |
 | M2-292 | Tooling&#58; the wake digest knows the last review round of every open PR | done | none | implementer |  |
@@ -1105,7 +1105,7 @@ flowchart LR
     n21["M2-281 Fix the cause of the flaky release-smo… (in progress)"]:::progress
     n22["M2-372 Data: a change that cannot be noted on … (ready)"]:::ready
     n23["M2-372.1 Data: pin, archive, the name and shari… (blocked)"]:::blocked
-    n24["M2-342 A start with an expired sign-in token … (ready)"]:::ready
+    n24["M2-342 A start with an expired sign-in token … (in progress)"]:::progress
     n25["M2-302.1 Fix the cause of the flaky processdeath… (parked)"]:::parked
     n26["M2-333 Sharing and Stop sharing are not queued… (blocked)"]:::blocked
     n27["M2-363 An Undo of a refused removal brings th… (blocked)"]:::blocked
@@ -1880,12 +1880,18 @@ Apart, in no slice: 474 done rows without a class, 14 docs-only rows.
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
+- **PR to merge** [#1668](https://github.com/bondo/tally/issues/1668): M2-270.5&#58; Data&#58; a list's sort, its order's parser and unconfirmed adds
 - **PR to merge** [#1678](https://github.com/bondo/tally/issues/1678): M2-369&#58; update the app comes before an unfinished account deletion
 - **PR to merge** [#1681](https://github.com/bondo/tally/issues/1681): M2-367&#58; The sign-in forms stay as they are until the app leaves them
 - **PR to merge** [#1687](https://github.com/bondo/tally/issues/1687): M2-340&#58; fetching the lists for an export can be cancelled
 - **PR to merge** [#1692](https://github.com/bondo/tally/issues/1692): M2-378&#58; a refused invite checks whether the app is too old
+- **PR to merge** [#1693](https://github.com/bondo/tally/issues/1693): M2-321.1&#58; an Undo waits while a refused tick or edit is held
 - **PR to merge** [#1697](https://github.com/bondo/tally/issues/1697): M2-346&#58; handing over a household may also empty createdBy (rules)
+- **PR to merge** [#1698](https://github.com/bondo/tally/issues/1698): M2-360.1&#58; the app's flow tests fake offline instead of cutting the emulator's network (#1651)
+- **PR to merge** [#1699](https://github.com/bondo/tally/issues/1699): M3-24.4.3&#58; the log of changes a page at a time, offline and when a read fails (domain and fake)
+- **PR to merge** [#1700](https://github.com/bondo/tally/issues/1700): M6-05.1.18&#58; mypy --strict, step 2zc (three modules)
 - **PR to merge** [#1701](https://github.com/bondo/tally/issues/1701): M2-379, M2-380, M2-381&#58; rows from the flake hunt (docs)
+- **PR to merge** [#1703](https://github.com/bondo/tally/issues/1703): M2-199.3.2&#58; the Archived screen, opened by the Archived row
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
