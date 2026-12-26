@@ -367,7 +367,8 @@ flowchart TD
 * **The snackbar after a removal** (wireframe 09) stays as it is. Its Undo and the Undo button take back the same removal, once, and either one closes it.
 * **Changes with nothing left to take back:** one tap passes over all of them and takes back the first one that can be (owner, 8087500540). The message is that of the change taken back, with the
   line "… changes skipped" below it. The two lines are two whole strings, each on a line of its own. The same line goes below any other message such a tap ends with (another version, a full list, needs a connection),
-  and stands alone when nothing could be taken back. Only when that was a single change does the message name it, as in wireframe 49. Redo does the same. Not drawn as a wireframe.
+  and stands alone when nothing could be taken back. Only when that was a single change does the message name it, as in wireframe 49. Redo does the same.
+  The line names nobody, as a move can also be skipped after a later move of my own. Not drawn as a wireframe.
 * **The list does not scroll and the filter stays** when a step changes an item that is out of sight; the message names the item.
 * **Offline, when older changes are not on the phone:** Undo stays on, and a tap says "This needs a connection".
 
@@ -393,12 +394,12 @@ Redo is **"Gentag"** in Danish (owner, 2026-12-24, 8026746539).
 | Redo after the second Undo | the conflict message again, with its button | konfliktbeskeden igen, med dens knap |
 | Conflict, I had removed the item | “Oat milk” is back, with the changes from Anna | »Havremælk« er tilbage med ændringerne fra Anna |
 | any conflict message, no name known | … from someone else | … fra en anden |
-| One tap skipped changes that someone else has changed since, Undo or Redo (ITEM-06.3; draft, M3-O13) | 1 change skipped: someone else changed the same thing; 30 changes skipped: someone else changed the same things | 1 ændring sprunget over: en anden har ændret det samme; 30 ændringer sprunget over: en anden har ændret det samme |
+| One tap skipped changes with nothing left to take back, Undo or Redo (ITEM-06.3; draft, M3-O13) | 1 change skipped: the same thing was changed later; 30 changes skipped: the same things were changed later | 1 ændring sprunget over: det samme er ændret senere; 30 ændringer sprunget over: det samme er ændret senere |
 | Someone else changed it since, and nothing else is left to undo | Not undone: someone else changed “Dove” | Ikke fortrudt: en anden har ændret »Dove« |
 | the same at Redo | Not redone: someone else changed “Dove” | Ikke gentaget: en anden har ændret »Dove« |
 | Someone else renamed the list since (ITEM-06.11) | Not undone: someone else renamed the list | Ikke fortrudt: en anden har omdøbt listen |
 | the same at Redo | Not redone: someone else renamed the list | Ikke gentaget: en anden har omdøbt listen |
-| The place has changed since a move (ITEM-08.15; draft, M2-O5) | Not undone: the order has changed since “Milk” was moved | Ikke fortrudt: rækkefølgen er ændret, siden »Mælk« blev flyttet |
+| The place has changed since a move, and nothing else is left to undo (ITEM-08.15; draft, M2-O5) | Not undone: the order has changed since “Milk” was moved | Ikke fortrudt: rækkefølgen er ændret, siden »Mælk« blev flyttet |
 | the same at Redo | Not redone: the order has changed since “Milk” was moved | Ikke gentaget: rækkefølgen er ændret, siden »Mælk« blev flyttet |
 | Cannot tell while offline, Undo or Redo | This needs a connection: someone else may have changed “Dove” | Det kræver internetforbindelse: en anden kan have ændret »Dove« |
 | the same for the list's name | This needs a connection: someone else may have renamed the list | Det kræver internetforbindelse: en anden kan have omdøbt listen |
