@@ -9,17 +9,18 @@ open is marked **OQ-n** as in [stories section 11](stories.md#11-open-questions)
 [section 10](#10-new-open-questions).
 Parts marked **M3** (undo and redo, section 5.1; an account deletion that takes days) come after v1; **owner-approved 2026-12-24** (M3-O4, comment 8029096135 on #1430).
 The log of changes, also M3 (section 5.2), is a draft until M3-O9.
+Parts marked **M4** (packing lists and trips, sections 4.1 and 5.4) are **a draft until the owner approves them** (M4-O2).
 
 ## How to read this
 
-* Each box or arrow names the story ids it comes from (`AUTH`, `HH`, `LIST`, `ITEM`, `VIS`, `SYNC`, `LANG`), so
+* Each box or arrow names the story ids it comes from (`AUTH`, `HH`, `LIST`, `ITEM`, `VIS`, `SYNC`, `LANG`, `PACK`, `TRIP`), so
   wireframes (M0.5-03) and later acceptance tests can trace back to [stories.md](stories.md).
 * Words are the ones of [stories "How to read this"](stories.md#how-to-read-this): *user*, *household*,
   *household owner*, *list creator*, *private list*, *shared list*, *item*, "I have it".
 * Screen names are working names for M0.5-03: **Sign-in** (Google first, then "Use email and password", AUTH-01),
   **Email sign-in** (sign in, create account, reset password: AUTH-05, AUTH-07, AUTH-08), **Verify email** (AUTH-06),
   **Lists** (all lists I can see and have not archived, LIST-01), **Archived** (the lists I put away, LIST-06), **Open list**
-  (one list and its items, ITEM-05), **Changes** (the log of changes of one list, LIST-08, M3), **Household** (HH-04), **Join** (HH-03), **Account** (sign out, delete account,
+  (one list and its items, ITEM-05), **Changes** (the log of changes of one list, LIST-08, M3), **Start a trip** (TRIP-01, M4), **Household** (HH-04), **Join** (HH-03), **Account** (sign out, delete account,
   two-step verification, change password; no language switch, OQ-12).
 * A dotted arrow is something that happens later, not a tap. A step marked OQ-n is not decided: the diagram shows
   where the answer plugs in, not the answer. A step marked **proposed** is the planner's recommended answer to an open
@@ -56,6 +57,9 @@ flowchart TD
     join --> lists
     lists -- "tap a list" --> open["Open list<br>ITEM-05, VIS-03"]
     lists -- "Create list" --> open
+    lists -- "Create list, type Trip" --> strip["Start a trip<br>TRIP-01, M4"]
+    open -- "Start a trip, on a packing list" --> strip
+    strip -- "Start trip" --> open
     lists -- "Archived row, only with archived lists" --> archived["Archived<br>LIST-06"]
     archived -- "tap a list" --> open
     open -- "back, when opened from Archived" --> archived
@@ -197,10 +201,12 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    lists -- "Sort and filter: All types, Plain lists, Collections<br>(kept on this phone)" --> ftype{"Lists, but none<br>of that type?"}
+    lists -- "Sort and filter: All types, Plain lists, Collections,<br>in M4 also Packing lists, Trips<br>(kept on this phone)" --> ftype{"Lists, but none<br>of that type?"}
     ftype -- "no" --> fshown["Only that type, pinned first; a chip names it<br>LIST-07"] -- "tap the chip" --> lists
     ftype -- "yes" --> fnone["'No collections' or 'No plain lists', with Show all<br>LIST-07"] -- "Show all" --> lists
-    lists["Lists<br>LIST-01"] -- "Create list" --> name["Enter name; type Plain (default) or Collection,<br>cannot be changed in v1 (OQ-32)<br>LIST-02"]
+    lists["Lists<br>LIST-01"] -- "Create list" --> name["Enter name; type Plain (default) or Collection,<br>in M4 also Packing list or Trip,<br>cannot be changed in v1 (OQ-32)<br>LIST-02"]
+    name -- "type Trip, Next" --> strip["Start a trip: section 4.1<br>TRIP-01, M4"]
+    open -- "Start a trip, on a packing list" --> strip
     name -- "confirm" --> nvalid{"Empty or<br>only spaces?"}
     nvalid -- "yes" --> nerr["Field error, no list<br>LIST-02"] --> name
     nvalid -- "no" --> newlist["Name trimmed; list is private, has its type and opens empty; a filter that hides it goes off<br>LIST-02, VIS-01"]
@@ -238,6 +244,66 @@ tests):
 | Other member of the creator's household | not shown, server refuses | everything except Stop sharing and changing creator or household (OQ-2, OQ-3, VIS-04) |
 | Anyone else | not shown, server refuses | not shown, server refuses |
 
+### 4.1 Starting a trip
+
+For M4, **a draft until the owner approves it** (M4-O2). Wireframes 87 to 90, 96 to 101, 106 and 112 to 114; the rules behind it are K1 to K17 in [M4](../milestones/M4.md).
+
+```mermaid
+flowchart TD
+    dialog["New list, type Trip, Next<br>TRIP-01.1, wireframe 90"] --> any{"Any packing list<br>I can see?"}
+    any -- "no" --> none["No packing list yet: what one is, and Create packing list<br>TRIP-01.8, wireframe 99"] -- "Create packing list" --> make["New list, type Packing list<br>PACK-01.1, wireframe 89"]
+    any -- "yes" --> form["Start a trip: packing list, name, nights, people<br>TRIP-01.1, wireframes 96, 97, 113"]
+    button["Start a trip, on an open packing list<br>TRIP-01.1, wireframe 91"] -- "that list is filled in" --> form
+    form -- "Start trip" --> valid{"List chosen, a name, nights 1 to 365,<br>people 1 to 50?"}
+    valid -- "no" --> err["An error at each wrong field, no trip<br>TRIP-01.5, wireframe 98"] --> form
+    valid -- "yes" --> server{"Does the server give<br>the packing list?<br>wireframe 114"}
+    server -- "yes" --> trip["The trip opens: private, every line with its number, nothing packed<br>TRIP-01.1 to TRIP-01.3"]
+    server -- "no: offline, or no answer in 10 seconds" --> whole{"Whole list on<br>this phone?"}
+    whole -- "yes" --> copy["The trip opens, with the message that newer changes by others are not in it<br>TRIP-01.6, wireframe 101"]
+    whole -- "no" --> conn["Needs a connection, a line in the form; no trip<br>TRIP-01.6, wireframe 100"] --> form
+    trip -. "Tally was stopped in that second" .-> gone["At the next start the unfinished trip is removed, and a message says so<br>TRIP-01.7, wireframe 106"]
+    gone -- "Start again" --> form
+```
+
+* **Two ways in:** the type "Trip" when I create a list, and the button on an open packing list. In the dialog the button says "Next" while Trip is chosen, as a trip needs more than a name; the name typed there comes along, also when it is empty.
+* **The packing list** is filled in when I come from one or have only one; otherwise I choose. The choice is a dialog like the sort order's: every packing list I can see, by name, the archived ones last and marked "Archived". One made by a newer app version (LIST-01.8) is not
+  offered, and has no "Start a trip". An empty one gives an empty trip.
+* **At first** (113) Trip name holds what I typed in New list, and is empty when I come from a packing list: two rows with the same name are easy to mix up on Lists. Nights and People are empty, as they cannot be changed later and a guess is easy to miss. With no packing list chosen the line under that field says "Choose a packing list"; once one is, how many items it has and who can see it.
+* **After "Start trip"** (114) the button and all fields are off until the trip opens or a message shows, so a second tap makes no second trip and what I typed is what the trip gets. While the server is asked, 10 seconds at most, a line above the button says "Reading the packing list…"; there is no spinner. After a message everything can be changed again, and what I typed is still there. Back before the trip opens stops it and makes no trip. Back from the new trip goes to where I started: the packing list or Lists.
+* **The message about the phone's copy** always shows when it was used, also for a private packing list. It goes by itself.
+* **An unfinished trip:** the message is on the Lists screen, or on the first screen after the start, and stays until I act or dismiss it. "Start again" opens the form as at first, without a name.
+* **On the Lists screen, and in Archived,** every row now starts with the icon of its type, so a trip and its packing list are told apart at a glance and the names line up. On Lists the pin stays before the arrow (03). A packing list shows how many items are on it, a trip how many are packed. The type filter has both types (LIST-07.6).
+* **TalkBack:** the title is a heading. The packing list field is read as a button with its name and the chosen list, or "Choose a packing list". When "Start trip" finds errors, the focus goes to the first wrong field. The line above the button, about reading or the connection, is a polite live region.
+* **At a large font** the form scrolls, and Nights and People stand under each other when they do not fit side by side.
+
+| Where | English | Danish |
+|---|---|---|
+| New list: the type, and the line under it | Packing list: What you always bring on a trip | Pakkeliste: Det, du altid har med på tur |
+| | Trip: A checklist made from a packing list | Tur: En tjekliste lavet ud fra en pakkeliste |
+| its button while Trip is chosen | Next | Næste |
+| Type filter on Lists, and the chip | Packing lists, Trips | Pakkelister, Ture |
+| none of that type | No packing lists, No trips | Ingen pakkelister, Ingen ture |
+| A row on Lists: packing list (plural) | 12 items | 12 ting |
+| trip | 5 of 12 packed | 5 af 12 pakket |
+| Title, and the button on a packing list | Start a trip | Start en tur |
+| Fields | Packing list, Trip name, Nights, People | Pakkeliste, Turens navn, Nætter, Personer |
+| under Nights, also below an error there | For a day trip: 1 | På en dagstur: 1 |
+| under the fields | Nights and people cannot be changed later. Only you can see the trip until you share it. | Nætter og personer kan ikke ændres senere. Kun du kan se turen, indtil du deler den. |
+| Button | Start trip | Start turen |
+| While the server is asked | Reading the packing list… | Henter pakkelisten… |
+| No list chosen: a hint at first, an error after "Start trip" | Choose a packing list | Vælg en pakkeliste |
+| Errors: no name (the existing string) | Enter a name | Skriv et navn |
+| nights, people | Use a number from 1 to 365; … to 50 | Brug et tal fra 1 til 365; … til 50 |
+| The chosen list is gone meanwhile (the existing string) | This list is no longer available | Listen er ikke længere tilgængelig |
+| No packing list, title | No packing list yet | Ingen pakkeliste endnu |
+| text | A packing list is what you always bring, for example to the summer house. You write it once, and each trip starts from it. | En pakkeliste er det, du altid har med, for eksempel i sommerhus. Du skriver den én gang, og hver tur starter med den. |
+| button | Create packing list | Opret pakkeliste |
+| Needs a connection, in the form | This needs a connection: the whole packing list is not on this phone yet | Det kræver internetforbindelse: hele pakkelisten er ikke hentet til denne telefon endnu |
+| Made from the phone's copy | Made from the packing list on this phone. Newer changes by others are not in the trip. | Lavet ud fra pakkelisten på denne telefon. Nyere ændringer fra andre er ikke med på turen. |
+| Unfinished trip, with a button | “Camping in July” was not finished and has been removed | »Camping i juli« blev ikke gjort færdig og er fjernet |
+| the same, its name not known | A trip was not finished and has been removed | En tur blev ikke gjort færdig og er fjernet |
+| its button | Start again | Start igen |
+
 ## 5. Items
 
 ```mermaid
@@ -260,6 +326,7 @@ flowchart TD
     open -- "Missing or Have" --> filtered["Only unchecked or only checked items; the list opens this way next time<br>ITEM-05, OQ-8"]
     filtered -- "Tap the active one" --> open
     open -- "Sort order, or a handle in My order" --> order["The items arranged by hand, the same for everyone: section 5.3<br>ITEM-08"]
+    open -- "On a packing list or a trip" --> pack["Numbers, and Packed in place of I have it: section 5.4<br>PACK-01, TRIP-02, M4"]
     open -- "Undo or Redo" --> steps["My own changes, one at a time: section 5.1<br>ITEM-06, ITEM-07, M3"]
 ```
 
@@ -332,6 +399,7 @@ Redo is **"Gentag"** in Danish (owner, 2026-12-24, 8026746539).
 | The list is full (as today) | This list is full | Listen er fuld |
 
 Of these messages only those of a conflict show a name (M3 H10); the log of changes (section 5.2) shows names too. Every row is one whole string per language, never put together from parts.
+The messages for a number, per night, per person and packed (M4) are in section 5.4.
 
 ### 5.2 The log of changes
 
@@ -509,6 +577,66 @@ flowchart TD
 
 Every text is one whole string per language. The messages for Undo and Redo of a move are in the table of section 5.1.
 
+### 5.4 Packing lists and trips
+
+For M4, **a draft until the owner approves it** (M4-O2). Wireframes 91 to 95, 102 to 105 and 107 to 111. Both are lists: what sections 4 to 6 say holds for them too, except for what is here.
+
+```mermaid
+flowchart TD
+    pl["Open packing list: no boxes, no filter; under each name how it is counted<br>PACK-01.1, wireframes 91, 92"] -- "Add item, or tap a row" --> line["Name, number, Per night, Per person<br>PACK-01.2 to PACK-01.4, wireframes 93, 94"]
+    line -- "number not 1 to 999, or nights not 1 to 365" --> lerr["Field error, nothing saved<br>PACK-01.2, PACK-01.3, wireframe 95"] --> line
+    line -- "Add or Save" --> pl
+    pl -- "Start a trip" --> start["Section 4.1<br>TRIP-01, wireframe 96"] --> tr["Open trip: nights and people at the top, each number in front of its name<br>TRIP-02.1, wireframe 102"]
+    tr -- "tap the box" --> tick["Packed: all of that line; stays in place, everyone sees it<br>TRIP-02.2"] --> tr
+    tr -- "Not packed or Packed" --> only["Only those; Everything is packed when none is left<br>TRIP-02.1, wireframes 103, 104"] -- "tap the active one" --> tr
+    tr -- "Add item, or tap a row" --> tline["Name, number 1 to 9,999, Packed; only this trip changes<br>TRIP-02.3, wireframe 105"] --> tr
+    tr -- "Undo or Redo" --> undo["My own changes, never what the start put in: section 5.1<br>TRIP-02.4, wireframes 107 to 109"]
+```
+
+* **How a line is counted** stands under its name on a packing list, with nothing there when it is just 1. A number that is the same for every trip is "8 in all", so it is not read as per person.
+* **The sheet of a packing list** has the number 1 and neither box ticked at first. "Lasts how many nights" is there only while Per night is ticked, and says 1. Under the boxes a line works out one example, always with 10 nights and 4 people, once a box is ticked and the numbers are right:
+  it shows what the boxes do, and that a part of a period counts as a whole one. After Add everything is back as at first. The quiet hint "Already in this list" is as today.
+  When the sheet does not fit, with the keyboard open or at a large font, it scrolls and its buttons stay in view.
+* **"Start a trip"** stands where the filter is on other lists, as a packing list has none. "Add item" stays the main button.
+* **On a trip** the number is in front of the name, only when it is more than 1. It is not at the end of the row, where "Add item" would cover it on some rows and make them look like 1. The numbers have a column of their own, as wide as the widest one on the trip, also while a filter is on, so the names line up; without any number there is no column. A long name wraps beside its number (110). A new trip is sorted by name, also when its packing list is in My order. Two lines under the name of the trip: the type, the nights and the people; then the progress and who can see it.
+* **Undo on a new trip is off:** a trip that was started by mistake is deleted. The log of changes (section 5.2) does not hold the start either: it says "No changes recorded yet" until the first change.
+* **Packed never conflicts,** as a tick never does (M3 H3), so only a number, per night and per person have a conflict message. It gives the whole text as it is on the row, and the number alone on a trip.
+* **TalkBack:** a row of a packing list is read as one: the name, then how it is counted. The box of a trip is "Packed: Socks, 20", and the row's own number is then silent.
+
+| Where | English | Danish |
+|---|---|---|
+| Under a name: one number for every trip | 8 in all | 8 i alt |
+| per person | 2 per person | 2 pr. person |
+| per night | 2 per night | 2 pr. nat |
+| per so many nights (plural) | 1 per 7 nights | 1 pr. 7 nætter |
+| both | 1 per night, per person | 1 pr. person pr. nat |
+| both, so many nights (plural) | 1 per 7 nights, per person | 1 pr. person pr. 7 nætter |
+| Sheet of a packing list | Number, Per night, Lasts how many nights, Per person | Antal, Pr. nat, Nok til hvor mange nætter, Pr. person |
+| the example | For example 10 nights and 4 people: 40 | For eksempel 10 nætter og 4 personer: 40 |
+| Errors | Use a number from 1 to 999; … to 365; on a trip … to 9,999 | Brug et tal fra 1 til 999; … til 365; på en tur … til 9.999 |
+| Empty packing list | Add what you always bring. Each item can count per night and per person. | Tilføj det, du altid har med. Hver ting kan tælles pr. nat og pr. person. |
+| At the top of a trip (plurals) | Trip · 5 nights · 4 people; 5 of 12 packed | Tur · 5 nætter · 4 personer; 5 af 12 pakket |
+| The two buttons, and the box | Not packed, Packed | Ikke pakket, Pakket |
+| TalkBack, the box; without its number when that is 1 | Packed: Socks, 20 | Pakket: Sokker, 20 |
+| Nothing to show with a button on | Everything is packed; Nothing is packed yet | Alt er pakket; Intet er pakket endnu |
+| Undo of a number, per night or per person: packing list | Undone: “Towels” changed to 3 per person | Fortrudt: »Håndklæder« ændret til 3 pr. person |
+| the same, back to just 1 | Undone: “Towels” changed to 1 in all | Fortrudt: »Håndklæder« ændret til 1 i alt |
+| trip | Undone: “Socks” changed to 24 | Fortrudt: »Sokker« ændret til 24 |
+| Undo of packed | Undone: “Tent” packed | Fortrudt: »Telt« pakket |
+| of not packed any more | Undone: “Tent” marked as not packed | Fortrudt: »Telt« markeret som ikke pakket |
+| Redo of any of these | Redone: … (as at Undo) | Gentaget: … (as at Undo) |
+| Conflict, with the button Redo / Gentag: packing list | Now showing the version from Anna: “Towels”, 3 per person | Nu vises versionen fra Anna: »Håndklæder«, 3 pr. person |
+| trip | Now showing the version from Anna: “Coffee filters”, 6 | Nu vises versionen fra Anna: »Kaffefiltre«, 6 |
+| Redo after that | Your version is back: “Coffee filters”, 12 | Din version er tilbage: »Kaffefiltre«, 12 |
+| Log of changes, under a changed item: packing list | Changed from 2 per person to 3 per person | Ændret fra 2 pr. person til 3 pr. person |
+| trip | Number changed from 10 to 12 | Antal ændret fra 10 til 12 |
+| packed: me / with a name / no name | You packed “Tent” / Anna packed “Tent” / “Tent” was packed | Du pakkede »Telt« / Anna pakkede »Telt« / »Telt« blev pakket |
+| not packed any more | You marked “Tent” as not packed / Anna marked “Tent” as not packed / “Tent” was marked as not packed | Du markerede »Telt« som ikke pakket / Anna markerede »Telt« som ikke pakket / »Telt« blev markeret som ikke pakket |
+| many of them (plural); "several" as in section 5.2 | You packed 12 items / Anna packed 12 items / 12 items were packed | Du pakkede 12 ting / Anna pakkede 12 ting / 12 ting blev pakket |
+
+Every text is one whole string per language and case. How a line is counted is such a string of its own; the messages and the log take it whole, as they take a name. When a name changed in the same step, and in every other case, the texts of sections 5.1 and 5.2 hold.
+The lines for the log are here so that the words are approved once; M4-04.1 settles what the log holds for these lists.
+
 ## 6. Offline and sync
 
 The user does nothing to sync (SYNC-01). A small banner shows the offline and waiting states (OQ-14).
@@ -517,7 +645,7 @@ The user does nothing to sync (SYNC-01). A small banner shows the offline and wa
 stateDiagram-v2
     [*] --> Online
     Online --> Offline: network lost
-    Offline --> Offline: create list, add, edit, remove, check (shown at once, SYNC-01), sort order and moves (ITEM-08.8), undo and redo (M3, ITEM-06.5)
+    Offline --> Offline: create list, add, edit, remove, check (shown at once, SYNC-01), sort order and moves (ITEM-08.8), undo and redo (M3, ITEM-06.5), start a trip from a list this phone holds whole (M4, TRIP-01.6)
     Offline --> Sending: network back
     Sending --> Online: changes saved, members get them (SYNC-01)
     Online --> Online: change from a member appears by itself (SYNC-02)
@@ -595,6 +723,7 @@ flowchart LR
         e2["Open list: offers Add item<br>ITEM-05"]
         e3["Household, none yet: create one or use an invite link<br>HH-01, HH-03"]
         e4["Changes: no changes recorded yet; offline, not on this phone yet<br>wireframes 67, 68<br>LIST-08, M3"]
+        e5["Start a trip: no packing list yet, offers to make one<br>wireframe 99<br>TRIP-01, M4"]
     end
     subgraph field ["Field errors, nothing saved"]
         f1["Household name empty<br>HH-01"]
@@ -602,6 +731,7 @@ flowchart LR
         f3["Item name empty<br>ITEM-01, ITEM-02"]
         f4["Year outside 1900 to current year + 50<br>ITEM-01, OQ-6"]
         f5["Email not valid, or password under 12<br>AUTH-05, AUTH-08"]
+        f6["A number, nights or people out of range, or no packing list chosen<br>wireframes 95, 98<br>PACK-01, TRIP-01, TRIP-02, M4"]
     end
     subgraph msg ["Messages"]
         m1["Needs a connection<br>AUTH-01, HH-03, SYNC-03"]
@@ -616,6 +746,7 @@ flowchart LR
         m10["On check your email: if you already have an account,<br>no new email is sent, sign in the way you created it<br>AUTH-06, AUTH-10"]
         m11["Undo and Redo: what was undone, the other version, changed by someone else,<br>needs a connection: the texts are in section 5.1<br>ITEM-06, ITEM-07, SYNC-04, M3"]
         m12["Changes: some may be missing offline, Show older needs a connection, a read failed: section 5.2<br>LIST-08, M3"]
+        m13["Start a trip: the packing list needs a connection, made from the phone's copy,<br>an unfinished trip was removed: section 4.1<br>TRIP-01, M4"]
     end
     subgraph read ["Lists could not be read"]
         r1{"Any list to show<br>from the other read?"}
@@ -628,7 +759,7 @@ flowchart LR
 
 "This needs a connection" on a form, and on sign-in (wireframe 01), is a line in the error colour inside the form or
 dialog, never a snackbar (SYNC-03; owner decision 2026-12-23, issue #786). Change password, Edit your name (43) and the
-delete-account dialogs (from Account and at the start) show it this way. This rule does not cover sharing from a list
+delete-account dialogs (from Account and at the start) show it this way, and so does Start a trip (100, M4). This rule does not cover sharing from a list
 (wireframe 33), the first choice of My order (81), export or verify email (27), which keep their snackbar.
 
 The Lists screen reads two queries: my own lists and the lists shared with my household. When one fails (refused, or a
@@ -675,14 +806,14 @@ Every v1 story appears in at least one diagram above. Each row lists every story
 
 | Section | Stories |
 |---|---|
-| 1. Screen map | AUTH-01, AUTH-02, AUTH-03, AUTH-04, AUTH-05, AUTH-06, AUTH-07, AUTH-08, AUTH-09, AUTH-10, AUTH-11, AUTH-12, START-01, HH-01, HH-02, HH-03, HH-04, HH-05, HH-06, LIST-01, LIST-06, ITEM-05, VIS-03 |
+| 1. Screen map | AUTH-01, AUTH-02, AUTH-03, AUTH-04, AUTH-05, AUTH-06, AUTH-07, AUTH-08, AUTH-09, AUTH-10, AUTH-11, AUTH-12, START-01, HH-01, HH-02, HH-03, HH-04, HH-05, HH-06, LIST-01, LIST-06, ITEM-05, VIS-03; M4: TRIP-01 |
 | 2. Sign-in and account | AUTH-01, AUTH-02, AUTH-03, AUTH-04, AUTH-05, AUTH-06, AUTH-07, AUTH-08, AUTH-09, AUTH-10, AUTH-11, AUTH-12, HH-03, HH-06, LIST-01, VIS-01, SYNC-03; M3: AUTH-04.5 |
 | 3. Household | AUTH-01, AUTH-05, AUTH-06, HH-01, HH-02, HH-03, HH-04, HH-05, HH-06, VIS-02, SYNC-03 |
-| 4. Lists and sharing | LIST-01, LIST-02, LIST-03, LIST-04, LIST-05, LIST-06, VIS-01, VIS-02, VIS-03, VIS-04; M3: LIST-08 |
-| 5. Items | ITEM-01, ITEM-02, ITEM-03, ITEM-04, ITEM-05, ITEM-08; M3: ITEM-06, ITEM-07, LIST-08, SYNC-02, SYNC-04 |
-| 6. Offline and sync | ITEM-08, SYNC-01, SYNC-02, SYNC-03; M3: ITEM-06, SYNC-04 |
+| 4. Lists and sharing | LIST-01, LIST-02, LIST-03, LIST-04, LIST-05, LIST-06, VIS-01, VIS-02, VIS-03, VIS-04; M3: LIST-08; M4: LIST-07, PACK-01, TRIP-01 |
+| 5. Items | ITEM-01, ITEM-02, ITEM-03, ITEM-04, ITEM-05, ITEM-08; M3: ITEM-06, ITEM-07, LIST-08, SYNC-02, SYNC-04; M4: PACK-01, TRIP-01, TRIP-02 |
+| 6. Offline and sync | ITEM-08, SYNC-01, SYNC-02, SYNC-03; M3: ITEM-06, SYNC-04; M4: TRIP-01 |
 | 7. Language | LANG-01, LANG-02 |
-| 8. Empty and error states | AUTH-01, AUTH-05, AUTH-06, AUTH-07, AUTH-08, AUTH-09, AUTH-10, HH-01, HH-03, HH-06, LIST-01, LIST-02, LIST-03, ITEM-01, ITEM-02, ITEM-05, SYNC-02, SYNC-03, LANG-01; M3: ITEM-06, ITEM-07, LIST-08, SYNC-04 |
+| 8. Empty and error states | AUTH-01, AUTH-05, AUTH-06, AUTH-07, AUTH-08, AUTH-09, AUTH-10, HH-01, HH-03, HH-06, LIST-01, LIST-02, LIST-03, ITEM-01, ITEM-02, ITEM-05, SYNC-02, SYNC-03, LANG-01; M3: ITEM-06, ITEM-07, LIST-08, SYNC-04; M4: PACK-01, TRIP-01, TRIP-02 |
 
 The questions that blocked M0.5-03 (OQ-8, OQ-9, OQ-10, OQ-14, OQ-20) are decided and drawn in sections 1 and 4 to 6.
 

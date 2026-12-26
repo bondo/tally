@@ -17,8 +17,10 @@ import dk.bjarkebjarke.tally.domain.list.LastOpenedStore
 import dk.bjarkebjarke.tally.domain.list.ListSortStore
 import dk.bjarkebjarke.tally.domain.list.Lists
 import dk.bjarkebjarke.tally.domain.list.PinnedLists
+import dk.bjarkebjarke.tally.domain.list.QueuedChangeStore
 import dk.bjarkebjarke.tally.list.DataStoreLastOpenedStore
 import dk.bjarkebjarke.tally.list.DataStoreListSortStore
+import dk.bjarkebjarke.tally.list.DataStoreQueuedChangeStore
 import dk.bjarkebjarke.tally.list.ListModule
 import dk.bjarkebjarke.tally.list.lastOpenedDataStore
 import dk.bjarkebjarke.tally.list.listSortDataStore
@@ -71,6 +73,18 @@ object ListTestModule {
         DataStoreListSortStore(
             listSortDataStore(CoroutineScope(dispatchers.io + SupervisorJob())) {
                 context.preferencesDataStoreFile("list_sort-${UUID.randomUUID()}")
+            },
+        )
+
+    @Provides
+    @Singleton
+    fun queuedChangeStore(
+        @ApplicationContext context: Context,
+        dispatchers: AppDispatchers,
+    ): QueuedChangeStore =
+        DataStoreQueuedChangeStore(
+            lastOpenedDataStore(CoroutineScope(dispatchers.io + SupervisorJob())) {
+                context.preferencesDataStoreFile("queued_changes-${UUID.randomUUID()}")
             },
         )
 }

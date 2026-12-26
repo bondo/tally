@@ -5,6 +5,7 @@ import itertools
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -1833,6 +1834,269 @@ class NewRowPlacementTest(unittest.TestCase):
         code, err = self.validate(merged, CI="true", GITHUB_BASE_REF="main")
         self.assertEqual(code, 1)
         self.assertIn("M0-02: a new row goes below '# slot 2'", err)
+
+
+def done_row(tid, **kw):
+    return task(tid, status="done", **kw)
+
+
+class TwoPlaces(unittest.TestCase):
+    """A task file with its tasks-done/ folder beside it, in a temporary directory."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.dir = Path(tmp.name)
+        self.file = self.dir / "tasks.toml"
+
+    def write(self, live, fu=True, **done):
+        """docs/tasks.toml (HEADER and the M0 burn-down added) and one tasks-done file per milestone given."""
+        self.file.write_text(HEADER + live + (task("M0-FU") if fu else ""), encoding="utf-8")
+        for name, text in done.items():
+            (self.dir / "tasks-done").mkdir(exist_ok=True)
+            (self.dir / "tasks-done" / f"{name}.toml").write_text(text, encoding="utf-8")
+
+    def run_cli(self, *args):
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            code = tasks.main(["--file", str(self.file), *args])
+        return code, out.getvalue(), err.getvalue()
+
+
+class DoneFilesTest(TwoPlaces):
+    """M2-303.1.1: the rows in tasks-done/<milestone>.toml are read together with the task file."""
+
+    def states(self):
+        code, out, err = self.run_cli("--json", "status")
+        self.assertEqual(code, 0, err)
+        return {r["id"]: r["state"] for r in json.loads(out)}
+
+    def test_a_row_finds_its_dependencies_among_the_moved_rows(self):
+        # trace: M2-303.1.1
+        self.write(task("M0-02", deps=["M0-01"]), M0=done_row("M0-01"))
+        self.assertEqual(self.run_cli("validate"), (0, "ok: 3 tasks in 2 milestones\n", ""))
+        self.assertEqual(self.states(), {"M0-01": "done", "M0-02": "ready", "M0-FU": "blocked"})
+        (self.dir / "tasks-done" / "M0.toml").unlink()
+        code, _, err = self.run_cli("validate")
+        self.assertEqual(code, 1)
+        self.assertIn("unknown task 'M0-01'", err)
+
+    def test_a_milestone_dependency_counts_the_moved_rows(self):
+        # trace: M2-303.1.1
+        later = task("M1-01", milestone="M1", deps=["milestone:M0"]) + task("M1-FU", milestone="M1")
+        self.write(later, fu=False, M0=done_row("M0-01") + done_row("M0-FU"))
+        self.assertEqual(self.states()["M1-01"], "ready")
+        self.write(later + task("M0-02") + task("M0-FU"), fu=False, M0=done_row("M0-01"))
+        self.assertEqual(self.states()["M1-01"], "blocked")
+
+    def test_a_row_in_two_places_is_an_error_that_names_both(self):
+        # trace: M2-303.1.1
+        self.write(done_row("M0-01"), M0=done_row("M0-01"))
+        code, _, err = self.run_cli("validate")
+        self.assertEqual(code, 1)
+        self.assertIn("duplicate id (in docs/tasks-done/M0.toml and docs/tasks.toml)", err)
+        self.write("", M0=done_row("M0-01"), M1=done_row("M0-01"))
+        self.assertIn("duplicate id (in docs/tasks-done/M0.toml and docs/tasks-done/M1.toml)", self.run_cli("validate")[2])
+
+    def test_only_done_and_dropped_rows_may_be_among_the_moved_ones(self):
+        # trace: M2-303.1.1
+        for status, ok in (("done", True), ("dropped", True), ("todo", False), ("parked", False)):
+            with self.subTest(status):
+                self.write("", M0=task("M0-01", status=status))
+                code, _, err = self.run_cli("validate")
+                self.assertEqual(code, 0 if ok else 1, err)
+                if not ok:
+                    self.assertIn("docs/tasks-done/M0.toml: M0-01: only done or dropped rows", err)
+
+    def test_a_moved_file_holds_rows_and_nothing_else(self):
+        # trace: M2-303.1.1
+        for what, text in (
+            ("a top-level key", 'milestones = ["M0"]\n' + done_row("M0-01")),
+            ("a milestone table", done_row("M0-01") + milestone_tables("M0")),
+            ("task is no list", "task = 3\n"),
+            ("broken TOML", "[[task]\n"),
+        ):
+            with self.subTest(what):
+                self.write("", M0=text)
+                code, _, err = self.run_cli("validate")
+                self.assertEqual(code, 1)
+                self.assertIn("docs/tasks-done/M0.toml", err)
+
+    def test_anything_else_in_the_folder_is_an_error_not_skipped(self):
+        # trace: M2-303.1.1
+        # A row the reading passed over would give its id away again.
+        for name in ("M0.TOML", "M0.toml.bak", "sub/M0.toml"):
+            with self.subTest(name):
+                self.write(task("M0-01"), M0=done_row("M0-02"))
+                other = self.dir / "tasks-done" / name
+                other.parent.mkdir(exist_ok=True)
+                other.write_text(done_row("M0-05"), encoding="utf-8")
+                code, _, err = self.run_cli("validate")
+                self.assertEqual(code, 1)
+                self.assertIn(f"docs/tasks-done/{name.partition('/')[0]}: only <milestone>.toml files belong in docs/tasks-done", err)
+                shutil.rmtree(self.dir / "tasks-done")
+
+    def test_a_moved_row_is_in_the_file_of_its_milestone(self):
+        # trace: M2-303.1.1
+        self.write("", M1=done_row("M0-01"))
+        code, _, err = self.run_cli("validate")
+        self.assertEqual(code, 1)
+        self.assertIn("docs/tasks-done/M1.toml: M0-01: a row of M0 belongs in docs/tasks-done/M0.toml", err)
+
+    def test_next_id_never_reuses_the_id_of_a_moved_row(self):
+        # trace: M2-303.1.1
+        (self.dir / "milestones").mkdir()
+        (self.dir / "milestones" / "M0.md").write_text("M0 plan\n", encoding="utf-8")
+        state = self.dir / "state.md"
+        state.write_text('```json\n{"schema": 1, "sessions": [], "branches": []}\n```\n', encoding="utf-8")
+        owner = task("M0-O7", status="done", assignee="owner")
+        self.write(task("M0-01"), M0=done_row("M0-01.1") + done_row("M0-05") + owner)
+        self.assertEqual(self.run_cli("next-id", "M0-01")[:2], (0, "M0-01.2\n"))
+        self.assertEqual(self.run_cli("--state", str(state), "next-id", "M0")[:2], (0, "M0-06\n"))
+        self.assertEqual(self.run_cli("--state", str(state), "next-id", "M0-O")[:2], (0, "M0-O8\n"))
+
+    def test_a_new_derived_row_of_a_moved_parent_goes_into_its_slot(self):
+        # trace: M2-303.1.1
+        live = slots({1: [task("M0-01.1"), task("M0-01.1.1")]})
+        self.write(task("M0-FU") + live, fu=False, M0=done_row("M0-01"))
+        self.assertEqual(self.run_cli("validate")[0], 0, self.run_cli("validate")[2])
+        (self.dir / "tasks-done" / "M0.toml").unlink()
+        self.assertIn("derived from M0-01, which has no row", self.run_cli("validate")[2])
+
+    def test_a_derived_row_of_a_live_parent_still_goes_directly_below_it(self):
+        # trace: M2-303.1.1
+        self.write(task("M0-01") + task("M0-02") + task("M0-01.1"), M0=done_row("M0-03"))
+        self.assertIn("M0-01.1: a derived row goes directly below M0-01", self.run_cli("validate")[2])
+
+    def test_a_moved_row_is_not_what_a_derived_row_stands_below(self):
+        # trace: M2-303.1.1
+        self.write(task("M0-01.2") + task("M0-01"), M0=done_row("M0-01.1"))
+        code, _, err = self.run_cli("validate")
+        self.assertEqual(code, 1)
+        self.assertIn("M0-01.2: a derived row goes directly below M0-01", err)
+
+    def test_a_derived_row_of_a_moved_parent_is_not_above_the_slot_lines(self):
+        # trace: M2-303.1.1
+        self.write(task("M0-02") + task("M0-01.1") + task("M0-FU") + slots(), fu=False, M0=done_row("M0-01"))
+        code, _, err = self.run_cli("validate")
+        self.assertEqual(code, 1)
+        self.assertIn("M0-01.1: derived from M0-01, which is in docs/tasks-done/M0.toml: it goes below '# slot 1'", err)
+
+    def test_stdin_is_one_file_alone(self):
+        # trace: M2-303.1.1
+        self.write(task("M0-02", deps=["M0-01"]), M0=done_row("M0-01"))
+        res = subprocess.run(
+            [sys.executable, "-I", tasks.__file__, "--file", "-", "validate"],
+            input=self.file.read_text(encoding="utf-8"),
+            cwd=self.dir,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(res.returncode, 1)
+        self.assertIn("unknown task 'M0-01'", res.stderr)
+
+
+class DoneFilesSizeTest(TwoPlaces):
+    """M2-303.1.1: each file is warned about on its own when it is near the size guard, with the notes that are in it."""
+
+    def pad(self, size, text):
+        """`text` with a comment in front that makes it exactly `size` bytes."""
+        padded = f"# {'x' * (size - len(text.encode()) - len('# ') - 1)}\n{text}"
+        self.assertEqual(len(padded.encode()), size)
+        return padded
+
+    def warnings(self):
+        code, _, err = self.run_cli("validate")
+        self.assertEqual(code, 0, err)
+        return err.splitlines()
+
+    def test_a_moved_file_over_the_warning_size_is_warned_about_by_name(self):
+        # trace: M2-303.1.1
+        rows = done_row("M0-01", notes="n" * 30)
+        self.write(done_row("M0-02", notes="n" * 90), M0=self.pad(tasks.WARN_BYTES + 1, rows))
+        lines = self.warnings()
+        self.assertEqual(len(lines), 2, lines)
+        self.assertIn(f"warning: docs/tasks-done/M0.toml is {tasks.WARN_BYTES + 1} bytes", lines[0])
+        self.assertEqual(lines[1], "warning: longest notes of done rows in docs/tasks-done/M0.toml: M0-01 (30 bytes)")
+        self.write(done_row("M0-02"), M0=self.pad(tasks.WARN_BYTES, rows))
+        self.assertEqual(self.warnings(), [])
+
+    def test_the_task_file_warning_names_only_the_notes_in_the_task_file(self):
+        # trace: M2-303.1.1
+        self.write(done_row("M0-02", notes="n" * 20), M0=done_row("M0-01", notes="n" * 900))
+        live = self.file.read_text(encoding="utf-8")
+        self.file.write_text(self.pad(tasks.WARN_BYTES + 1, live), encoding="utf-8")
+        lines = self.warnings()
+        self.assertEqual(len(lines), 2, lines)
+        self.assertIn("warning: docs/tasks.toml is ", lines[0])
+        self.assertEqual(lines[1], "warning: longest notes of done rows: M0-02 (20 bytes)")
+
+
+class DoneFilesInGitTest(unittest.TestCase):
+    """M2-303.1.1: --ref reads the moved rows of that ref, and the placement check knows the base's moved rows."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.repo = Path(tmp.name)
+        self.write("docs/tasks.toml", HEADER + task("M0-02", deps=["M0-01"]) + task("M0-FU") + slots())
+        self.write("docs/tasks-done/M0.toml", done_row("M0-01"))
+        self.write("docs/milestones/M0.md", "M0 plan\n")
+        self.write("scripts/tasks.py", Path(tasks.__file__).read_text(encoding="utf-8"))
+        self.git("init", "-q", "-b", "main")
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "x")
+        self.git("update-ref", "refs/remotes/origin/main", "HEAD")
+
+    def write(self, rel, text):
+        path = self.repo / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+
+    def env(self):
+        return {k: v for k, v in os.environ.items() if k not in ("CI", "GUARD_BASE", "GITHUB_BASE_REF") and not k.startswith("GIT_")}
+
+    def git(self, *args):
+        cmd = ["git", "-C", str(self.repo), "-c", "user.name=t", "-c", "user.email=t@example.invalid", *args]
+        subprocess.run(cmd, check=True, capture_output=True, env=self.env())
+
+    def run_tasks(self, *args, cwd=""):
+        cmd = [sys.executable, "-I", str(self.repo / "scripts" / "tasks.py"), *args]
+        res = subprocess.run(cmd, cwd=self.repo / cwd, capture_output=True, text=True, env=self.env())
+        self.assertNotIn("Traceback", res.stderr)
+        return res.returncode, res.stdout, res.stderr
+
+    def test_ref_reads_the_moved_rows_of_that_ref_from_any_directory(self):
+        # trace: M2-303.1.1
+        (self.repo / "docs" / "tasks-done" / "M0.toml").unlink()  # the working tree is not what --ref reads
+        self.assertEqual(self.run_tasks("validate")[0], 1)
+        for cwd in ("", "docs"):
+            with self.subTest(cwd=cwd):
+                self.assertEqual(self.run_tasks("--ref", "HEAD", "validate", cwd=cwd), (0, "ok: 3 tasks in 2 milestones\n", ""))
+
+    def test_ref_refuses_anything_else_in_the_folder(self):
+        # trace: M2-303.1.1
+        # The last case is a folder with the name of a milestone file.
+        for added, named in (("README.md", "README.md"), ("sub/M1.toml", "sub"), ("M1.toml/notes", "M1.toml")):
+            with self.subTest(added):
+                self.write(f"docs/tasks-done/{added}", "# only a comment\n")
+                self.git("add", "-A")
+                self.git("commit", "-q", "-m", added)
+                code, _, err = self.run_tasks("--ref", "HEAD", "validate")
+                self.assertEqual(code, 1)
+                self.assertEqual(err, f"error: docs/tasks-done/{named}: only <milestone>.toml files belong in docs/tasks-done\n")
+                self.git("reset", "-q", "--hard", "HEAD~1")  # the temporary repository of setUp
+
+    def test_a_row_moved_back_is_not_a_new_row_but_a_new_one_still_needs_its_slot(self):
+        # trace: M2-303.1.1
+        (self.repo / "docs" / "tasks-done" / "M0.toml").unlink()
+        rows = done_row("M0-01") + task("M0-02", deps=["M0-01"]) + task("M0-FU")
+        self.write("docs/tasks.toml", HEADER + rows + slots())
+        self.assertEqual(self.run_tasks("validate")[0], 0, self.run_tasks("validate")[2])
+        self.write("docs/tasks.toml", HEADER + rows + task("M0-03") + slots())
+        code, _, err = self.run_tasks("validate")
+        self.assertEqual(code, 1)
+        self.assertIn("M0-03: a new row goes below '# slot 3'", err)
 
 
 if __name__ == "__main__":

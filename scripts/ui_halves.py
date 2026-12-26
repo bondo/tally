@@ -12,7 +12,11 @@ The test runner splits them itself (`numShards`, `shardIndex`), so a new test cl
 The command also prints what the half's time went on (M2-260.1): the sum of the tests' times, the slowest tests and the slowest classes. It is a
 report only: a time that is missing or unreadable counts as nothing, and no time changes the exit code.
 
+`--times` prints that report alone, one per directory, for the app part, whose tests are not split (M2-260.1.2). It checks nothing: results it
+cannot read are named, and the exit code stays 0.
+
 Usage: TASKS=<the Gradle arguments> python3 -I scripts/ui_halves.py <build-outputs-dir>
+       python3 -I scripts/ui_halves.py --times <build-outputs-dir>...
 Exits 0 when the tests are the expected ones, 1 when not, 2 for a usage error. Standard library only (ci_scope.EMULATOR_READS)."""
 
 import math
@@ -111,15 +115,20 @@ def _seconds(case: ET.Element) -> float:
     return value if math.isfinite(value) and value > 0 else 0.0
 
 
-def _times(cases: Iterable[ET.Element]) -> None:
-    """What the half's time went on, slowest first (M2-260.1)."""
+def _cases(outputs: Path) -> list[ET.Element]:
+    """The tests that ran, from the result files under `outputs` (the AGP layout, as in failing_tests.py); a skipped one did not run."""
+    return [c for f in sorted(outputs.rglob("TEST-*.xml")) for c in ET.parse(f).getroot().iter("testcase") if c.find("skipped") is None]
+
+
+def _times(cases: Iterable[ET.Element], label: str = "") -> None:
+    """What the time of these tests went on, slowest first (M2-260.1)."""
     tests_: dict[str, float] = {}
     classes: dict[str, list[float]] = {}
     for c in cases:
         seconds = _seconds(c)
         tests_[f"{c.get('name')}({c.get('classname')})"] = seconds
         classes.setdefault(str(c.get("classname")), []).append(seconds)
-    print(f"ui_halves: test time {sum(tests_.values()):.1f} s; slowest tests, then classes:")
+    print(f"ui_halves: {label}test time {sum(tests_.values()):.1f} s; slowest tests, then classes:")
     for name, seconds in sorted(tests_.items(), key=lambda t: (-t[1], t[0]))[:SLOWEST_TESTS]:
         print(f"ui_halves: {seconds:7.1f} s  {name}")
     for name, spent in sorted(classes.items(), key=lambda t: (-sum(t[1]), t[0]))[:SLOWEST_CLASSES]:
@@ -127,11 +136,11 @@ def _times(cases: Iterable[ET.Element]) -> None:
 
 
 def ran(root: Path, tasks: str, outputs: Path) -> int:
-    """After a half: 0 when its result files (the AGP layout, as in failing_tests.py) hold exactly its tests; a skipped one did not run."""
+    """After a half: 0 when its result files hold exactly its tests."""
     try:
         every = tests(root)
         want = {t for t in every if runs(t, *shard(tasks))}
-        cases = [c for f in sorted(outputs.rglob("TEST-*.xml")) for c in ET.parse(f).getroot().iter("testcase") if c.find("skipped") is None]
+        cases = _cases(outputs)
     except (ValueError, OSError, ET.ParseError) as e:
         print(f"ui_halves: {e}")
         return 1
@@ -144,9 +153,26 @@ def ran(root: Path, tasks: str, outputs: Path) -> int:
     return 0 if got and got == want else 1
 
 
+def report(directories: Iterable[str]) -> int:
+    """The times of each directory. Always 0: the connected tasks decide whether the tests passed."""
+    for name in directories:
+        try:
+            cases = _cases(Path(name))
+        except (OSError, ValueError, LookupError, ET.ParseError) as e:  # LookupError: an unknown encoding
+            print(f"ui_halves: {name}: no times: {e}")
+            continue
+        if cases:
+            _times(cases, f"{name}: ")
+        else:
+            print(f"ui_halves: {name}: no times: no test ran")
+    return 0
+
+
 def main(argv: list[str]) -> int:
-    if len(argv) != 1 or not os.environ.get("TASKS"):
-        print("usage: TASKS=<the Gradle arguments> ui_halves.py <build-outputs-dir>", file=sys.stderr)
+    if len(argv) > 1 and argv[0] == "--times":
+        return report(argv[1:])
+    if len(argv) != 1 or argv[0] == "--times" or not os.environ.get("TASKS"):
+        print("usage: TASKS=<the Gradle arguments> ui_halves.py <build-outputs-dir>, or ui_halves.py --times <build-outputs-dir>...", file=sys.stderr)
         return 2
     return ran(ROOT, os.environ["TASKS"], Path(argv[0]))
 
