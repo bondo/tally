@@ -140,7 +140,9 @@ markers are owner-only (no recursive member read rule over the household).
 created with `householdId: null` (first sign-in, or before the first household action), and no write may drop
 the field. Deleting the doc is allowed only when `householdId` is `null`, never while it holds a value, live or stale
 (P5, #210 item 1; account deletion leaves or self-heals first):
-* `name` may be missing (the start gate then shows the name step, AUTH-12); when written it is a string of 1-50 code
+* `name` may be missing (the start gate then shows the name step, AUTH-12; with no doc at all it first asks Firebase about
+  the account, which signs out a phone whose account was deleted on another, and asks again 5 s later, as the deletion
+  takes the doc before the account; a save that makes a new doc asks first too, M2-315.1); when written it is a string of 1-50 code
   points, not blank (P4, field validation below). The own-doc exception for unverified users (above, Signed in) covers it, so create account
   saves the name before verification. It is not the Auth profile `displayName`, which Google sign-in fills in. The
   member doc's `displayName` is a copy: set from `name` in the create-household and join batches (M1-18) and changed
