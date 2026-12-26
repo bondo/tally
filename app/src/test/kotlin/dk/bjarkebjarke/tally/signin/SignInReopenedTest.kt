@@ -324,8 +324,9 @@ class SignInReopenedTest {
         refusedSignUp()
         back()
         act { session.signedIn = true }
-        create.uiState.value shouldBe CreateAccountUiState()
         kept() shouldBe emptyList<String>()
+        act { session.signedIn = false }
+        create.uiState.value shouldBe CreateAccountUiState()
     }
 
     @Test
@@ -346,14 +347,16 @@ class SignInReopenedTest {
 
     /** A new account is signed in before its sign-up answers. */
     @Test
-    fun aSignInWhileTheSignUpRunsEmptiesTheFormAndTheSignUpStaysBusyUntilItAnswers() {
+    fun aSignInWhileTheSignUpRunsKeepsTheFormUntilItAnswers() {
         val answer = CompletableDeferred<Unit>()
         signUpGate = answer
         showEmail()
         openCreate()
         signUp()
         act { session.signedIn = true }
-        create.uiState.value shouldBe CreateAccountUiState(busy = true)
+        create.uiState.value shouldBe
+            CreateAccountUiState(name = "Sam", email = "sam@example.com", password = "twelve chars!", busy = true)
+        kept() shouldBe emptyList<String>()
         act { answer.complete(Unit) }
         create.uiState.value shouldBe CreateAccountUiState(checkYourEmail = true, checkedEmail = "sam@example.com")
     }

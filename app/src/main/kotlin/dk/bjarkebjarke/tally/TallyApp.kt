@@ -25,6 +25,8 @@ import dk.bjarkebjarke.tally.account.DeleteAccountStep
 import dk.bjarkebjarke.tally.account.DeleteAccountUiState
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
 import dk.bjarkebjarke.tally.domain.start.StartStep
+import dk.bjarkebjarke.tally.home.ArchivedRoute
+import dk.bjarkebjarke.tally.home.CloseWhenNoneArchived
 import dk.bjarkebjarke.tally.home.HomeScreen
 import dk.bjarkebjarke.tally.home.ListsActions
 import dk.bjarkebjarke.tally.home.ListsUiState
@@ -121,6 +123,7 @@ fun TallyApp(
  * Household row, M2-181.1, and wireframe 38's "Go to household", M1-32.6), whose Back returns to the home. Behind a
  * household notice the home shows the avatar too, inert like its household icon, so the top bar does not change on
  * OK.
+ * The home also pushes the archived lists (LIST-06.2), where an opened list's Back returns.
  * A [pendingInvite] (the code of an opened invite link, M1-20) puts the join screen ([join]) over the home, and only
  * over the home: the sign-in, verification and name gates come first and the code waits; closing it is [onInviteClose].
  * The name step ([enterName], M1-39.2) has no back arrow: system Back on it leaves the app.
@@ -172,6 +175,8 @@ fun TallyApp(
                 val show = { id: String -> openedList = id }
                 val invite = pendingInvite?.takeIf { state.route is StartStep.Home }
                 TransferFirstAfterResume(state, onDismissTransferFirst) { open(Opened.Household) }
+                // LIST-06.4: the Archived screen with no list left closes, also from under an open list
+                CloseWhenNoneArchived(opened == Opened.Archived, lists) { close(Opened.Archived) }
                 NavDisplay(
                     backStack = backStackOf(state.route, account != null, opened, openedList, invite),
                     onBack = {
@@ -201,6 +206,9 @@ fun TallyApp(
                                     createList = createList,
                                 )
                             }
+                            entry<ArchivedKey> {
+                                ArchivedRoute(lists, listsActions, homeNotice, show) { close(Opened.Archived) }
+                            }
                             entry<OpenListKey> { key -> openList(key.id) { openedList = null } }
                             entry<HouseholdKey> { household { close(Opened.Household) } }
                             entry<JoinKey> { key -> join(key.code, onInviteClose) }
@@ -215,8 +223,8 @@ fun TallyApp(
 }
 
 /**
- * The back stack: the step, then on the home what it opened ([opened] when there is an Account to open or the household
- * screen is open; [openedList]), then an invite's join screen.
+ * The back stack: the step, then on the home what it opened ([opened] when there is an Account to open, or it is the
+ * household or the Archived screen; [openedList]), then an invite's join screen.
  */
 private fun backStackOf(
     route: Any,
@@ -228,7 +236,7 @@ private fun backStackOf(
     buildList {
         add(route)
         if (route is StartStep.Home) {
-            if (hasAccount || opened == Opened.Household) addAll(opened.keys)
+            if (hasAccount || opened == Opened.Household || opened == Opened.Archived) addAll(opened.keys)
             openedList?.let { add(OpenListKey(it)) }
         }
         invite?.let { add(JoinKey(it)) }
@@ -269,7 +277,7 @@ private fun AccountEntry(
 
 /** Says that a Lists screen shows while this is on screen (M3-24.6). */
 @Composable
-private fun ReportShown(report: (Boolean) -> Unit) {
+internal fun ReportShown(report: (Boolean) -> Unit) {
     DisposableEffect(report) {
         report(true)
         onDispose { report(false) }
@@ -296,10 +304,10 @@ private fun HomeEntry(
         actions = actions,
         onOpenList = onOpenList,
         onHousehold = { onOpen(Opened.Household) },
-        onOpenArchive = {}, // the Archived screen is M2-199.3.2's
         avatarInitial = avatarInitial,
         onAccount = if (hasAccount) ({ onOpen(Opened.Account) }) else null,
         notice = homeNotice,
+        onOpenArchive = { onOpen(Opened.Archived) },
     )
     createList(onOpenList)
 }
@@ -347,6 +355,9 @@ private fun TransferFirstAfterResume(
 /** The household screen's place on the back stack above the home (M1-19.3). */
 private data object HouseholdKey
 
+/** The Archived screen's place on the back stack above the home (LIST-06.2). */
+private data object ArchivedKey
+
 /** The join screen's place on the back stack above the home (M1-20): one entry per invite code. */
 private data class JoinKey(
     val code: String,
@@ -372,6 +383,7 @@ private enum class Opened(
 ) {
     None(emptyList()),
     Household(listOf(HouseholdKey)),
+    Archived(listOf(ArchivedKey)),
     Account(listOf(AccountKey)),
     ChangePassword(listOf(AccountKey, ChangePasswordKey)),
     TotpEnrol(listOf(AccountKey, TotpEnrolKey)),

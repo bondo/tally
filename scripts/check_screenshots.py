@@ -36,8 +36,8 @@ VERIFY_STEPS = (f"step screenshots-tests {TESTS_CMD}", f"step screenshots-wiring
 DIFF_PATH = "app/build/outputs/roborazzi"
 GOLDEN_DIR = "app/src/test/screenshots"
 GOLDEN_NAME = re.compile(r"(?P<screen>[A-Za-z][A-Za-z0-9]*)_(?:en|da)_(?:light|dark)(?:_font200)?(?:_offline)?\.png")
-# M2-75: the screens that show an offline state (the Lists and open-list screens, M2-35's banner)
-OFFLINE_SCREENS = ("ListsScreen", "OpenListCollection", "OpenListEmpty", "OpenListPlain")
+# M2-75: the screens that show an offline state (the Lists, Archived and open-list screens, M2-35's banner)
+OFFLINE_SCREENS = ("ArchivedLists", "ListsScreen", "OpenListCollection", "OpenListEmpty", "OpenListPlain")
 
 
 def screen_goldens(screen: str) -> tuple[str, ...]:

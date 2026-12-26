@@ -21,6 +21,7 @@ import dk.bjarkebjarke.tally.domain.session.GoogleSignIn
 import dk.bjarkebjarke.tally.testing.FakeAuthentication
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeGoogleCredentials
+import dk.bjarkebjarke.tally.testing.FakeSessionState
 import dk.bjarkebjarke.tally.testing.NothingToClear
 import io.kotest.matchers.shouldBe
 import org.junit.Rule
@@ -53,7 +54,10 @@ class SignInFlowTest {
     private fun show() {
         val connectivity = FakeConnectivity()
         val signIn =
-            SignInViewModel(GoogleSignIn(connectivity, FakeGoogleCredentials(), FakeAuthentication(), NothingToClear))
+            SignInViewModel(
+                GoogleSignIn(connectivity, FakeGoogleCredentials(), FakeAuthentication(), NothingToClear),
+                FakeSessionState(),
+            )
         restoration.setContent {
             // Set by a test as the app sets it from memory: true through a save, gone after a restore.
             var rememberedFlag by remember { mutableStateOf(false) }

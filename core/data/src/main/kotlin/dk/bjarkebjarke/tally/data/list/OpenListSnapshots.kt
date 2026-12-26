@@ -1,6 +1,7 @@
 package dk.bjarkebjarke.tally.data.list
 
 import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.DocumentSnapshot.ServerTimestampBehavior
 import com.google.firebase.firestore.QuerySnapshot
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.list.DeniedLists
@@ -25,9 +26,20 @@ internal fun openState(
         read == null && doc.metadata.isFromCache && !doc.exists() -> OpenList.Loading
         read == null -> OpenList.AccessLost
         snap.isEmpty && snap.metadata.isFromCache && read.itemCount > 0 -> OpenList.Loading
-        else -> OpenList.Open(read, snap.documents.mapNotNull(::item))
+        else -> OpenList.Open(read, snap.documents.mapNotNull(::item), unconfirmed(snap))
     }
 }
+
+/** The items of [snapshot] the server has not set `createdAt` of yet: the copy holds this phone's estimate. */
+private fun unconfirmed(snapshot: QuerySnapshot): Set<String> =
+    snapshot.documents
+        .filter {
+            it.getTimestamp(
+                CREATED_AT,
+                ServerTimestampBehavior.NONE,
+            ) == null
+        }.map { it.id }
+        .toSet()
 
 /**
  * M2-128.4.2: what the screen gets of [state], an open list's ([openState]), by how this phone's own [create] of the
