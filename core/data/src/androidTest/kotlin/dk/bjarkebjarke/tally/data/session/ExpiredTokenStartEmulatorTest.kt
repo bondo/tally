@@ -13,9 +13,11 @@ import dk.bjarkebjarke.tally.testing.android.AuthEmulator
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import dk.bjarkebjarke.tally.testing.android.unverifyEmail
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
@@ -66,6 +68,19 @@ class ExpiredTokenStartEmulatorTest {
             link.link = State.SILENT
 
             assertTrue(withTimeout(AT_ONCE_MS) { password.verified().first() })
+        }
+
+    @Test
+    fun aRefreshThatIsLostLeavesTheStartOpen() =
+        emulatorTest {
+            verifiedAndKnownToThePhone()
+            link.link = State.CUT
+            val answers = mutableListOf<Boolean>()
+            val watching = launch { password.verified().collect { answers += it } }
+            delay(AT_ONCE_MS)
+
+            assertEquals(listOf(true), answers)
+            watching.cancel()
         }
 
     @Test

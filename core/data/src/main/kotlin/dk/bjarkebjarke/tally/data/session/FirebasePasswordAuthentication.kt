@@ -130,10 +130,11 @@ class FirebasePasswordAuthentication internal constructor(
     }
 
     /**
-     * The `email_verified` claim of the signed-in user's ID token, which the rules check, so the gate never opens
-     * before they would allow the user's writes; false while nobody is signed in. Firebase calls the listener at every
-     * sign-in, sign-out and new token. Offline with an expired token the claim cannot be read: then the email as last
-     * read. A claim that says verified before the email as last read does reloads the user, beside the gate (M2-366).
+     * The `email_verified` claim of the signed-in user's ID token, which the rules check, so the gate does not open
+     * before they would allow the user's writes (but see M2-342 below); false while nobody is signed in. Firebase
+     * calls the listener at every sign-in, sign-out and new token. Offline with an expired token the claim cannot be
+     * read: then the email as last read. A claim that says verified before the email as last read does reloads the
+     * user, beside the gate (M2-366).
      * A start with an expired token does not wait for the new one when the email as last read is verified (M2-342).
      */
     override fun verified(): Flow<Boolean> =
@@ -168,8 +169,9 @@ internal class TokenRead(
 )
 
 /**
- * M2-342: the gate over the token events. Only the first is a start and may say true early; its token's answer follows,
- * and the verify step comes then if that says otherwise. Later the gate waits for the claim (M1-129).
+ * M2-342: the gate over the token events. Only the first of each collection is a start and may say true early; its
+ * token's answer follows, and the verify step comes then if that says otherwise. Later the gate waits for the claim
+ * (M1-129).
  */
 internal fun gateAnswers(
     events: Flow<Unit>,
