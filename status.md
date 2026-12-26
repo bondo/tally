@@ -1880,10 +1880,12 @@ Apart, in no slice: 474 done rows without a class, 14 docs-only rows.
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
+- **PR to merge** [#1678](https://github.com/bondo/tally/issues/1678): M2-369&#58; update the app comes before an unfinished account deletion
 - **PR to merge** [#1681](https://github.com/bondo/tally/issues/1681): M2-367&#58; The sign-in forms stay as they are until the app leaves them
 - **PR to merge** [#1687](https://github.com/bondo/tally/issues/1687): M2-340&#58; fetching the lists for an export can be cancelled
 - **PR to merge** [#1692](https://github.com/bondo/tally/issues/1692): M2-378&#58; a refused invite checks whether the app is too old
 - **PR to merge** [#1697](https://github.com/bondo/tally/issues/1697): M2-346&#58; handing over a household may also empty createdBy (rules)
+- **PR to merge** [#1701](https://github.com/bondo/tally/issues/1701): M2-379, M2-380, M2-381&#58; rows from the flake hunt (docs)
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
