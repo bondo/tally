@@ -347,6 +347,30 @@ class PartlyShownConflictsTest :
                 "Rye, Oat",
                 "Milk",
             ),
+            TapCase(
+                "H5: my other phone's late Undo of the add takes away her name, shown without her year: both come back",
+                "1 ->Milk; Anna Milk>Oat; Anna Oat>Oat/1979; 2 Milk>-; 3 ->Oat U5 Other; 2 Milk>- U2",
+                "Oat/1979",
+                "Milk",
+            ),
+            TapCase(
+                "H5: the same after I had undone my other phone's name: only her tick comes back",
+                "1 ->Milk; 2 Milk>Rye; Anna Rye>Rye+; 2 Milk>-; 2 ->Milk U5; 3 Rye>Milk U3; 3 Milk>- U2",
+                "Milk+",
+                "Rye",
+            ),
+            TapCase(
+                "H5: her tick was shown and I took it off, then a late Undo of the add: it comes back with her name",
+                "1 ->Milk; Anna Milk>Milk+; Anna Milk>Oat; 2 Milk>-; 3 ->Milk+ U5 Other; 6 Milk+>Milk; 2 Milk>- U2",
+                "-, Oat+",
+                "Milk",
+            ),
+            TapCase(
+                "H5: offline I undo my removal, rename and add: her last name, which I had seen, comes back too",
+                "1 ->Milk; 2 Milk>A; Anna A>Oat; Anna Oat>A/1979; 3 A>-; 3 ->A U6; 3 A>Milk U3; 3 Milk>- U2",
+                "A/1979",
+                "A",
+            ),
         ).forEach { case ->
             test(case.name) {
                 val world = World().play(case.history)
