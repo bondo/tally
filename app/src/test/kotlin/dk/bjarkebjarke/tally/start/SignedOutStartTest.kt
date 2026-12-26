@@ -8,6 +8,8 @@ import android.os.SystemClock
 import android.view.View
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -15,7 +17,9 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import com.google.firebase.FirebaseApp
@@ -56,6 +60,7 @@ import dk.bjarkebjarke.tally.domain.start.EmailVerification
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotices
 import dk.bjarkebjarke.tally.domain.start.NameState
 import dk.bjarkebjarke.tally.domain.start.UpdateGate
+import dk.bjarkebjarke.tally.drawnText
 import dk.bjarkebjarke.tally.join.PendingInvite
 import dk.bjarkebjarke.tally.openlist.RenameListViewModel
 import dk.bjarkebjarke.tally.secondfactor.SECOND_FACTOR_CODE_TAG
@@ -63,6 +68,10 @@ import dk.bjarkebjarke.tally.secondfactor.SECOND_FACTOR_TITLE_TAG
 import dk.bjarkebjarke.tally.secondfactor.SECOND_FACTOR_VERIFY_TAG
 import dk.bjarkebjarke.tally.session.SessionModule
 import dk.bjarkebjarke.tally.session.StartedActivity
+import dk.bjarkebjarke.tally.signin.CREATE_ACCOUNT_BUTTON_TAG
+import dk.bjarkebjarke.tally.signin.CREATE_ACCOUNT_EMAIL_TAG
+import dk.bjarkebjarke.tally.signin.CREATE_ACCOUNT_NAME_TAG
+import dk.bjarkebjarke.tally.signin.CREATE_ACCOUNT_PASSWORD_TAG
 import dk.bjarkebjarke.tally.signin.EMAIL_FIELD_TAG
 import dk.bjarkebjarke.tally.signin.PASSWORD_FIELD_TAG
 import dk.bjarkebjarke.tally.signin.ResetPasswordViewModel
@@ -75,7 +84,6 @@ import dk.bjarkebjarke.tally.testing.FakeEmailVerification
 import dk.bjarkebjarke.tally.testing.FakeGoogleCredentials
 import dk.bjarkebjarke.tally.testing.FakeHouseholdNotices
 import dk.bjarkebjarke.tally.testing.FakeLocalUserData
-import dk.bjarkebjarke.tally.testing.FakeNameState
 import dk.bjarkebjarke.tally.testing.FakePasswordAuthentication
 import dk.bjarkebjarke.tally.testing.FakeProfileRepository
 import dk.bjarkebjarke.tally.testing.FakeSecondFactorResolver
@@ -149,10 +157,12 @@ class SignedOutStartTest {
     @JvmField
     val credentials: GoogleCredentials = FakeGoogleCredentials()
 
+    private val fakePasswords = FakePasswordAuthentication()
+
     /** The email sign-in screen's view model (M1-134) needs the password calls bound. */
     @BindValue
     @JvmField
-    val passwordAuthentication: PasswordAuthentication = FakePasswordAuthentication()
+    val passwordAuthentication: PasswordAuthentication = fakePasswords
 
     @BindValue
     @JvmField
@@ -188,14 +198,26 @@ class SignedOutStartTest {
     @JvmField
     val email: EmailVerification = FakeEmailVerification()
 
+    /** The name gate's answer, given at once unless a test holds it back, as a slow server does (M2-367). */
+    private var nameRead = CompletableDeferred(true)
+
+    /** Create account's name write, done at once unless a test holds it back. */
+    private var nameWrite = CompletableDeferred(Unit)
+
     @BindValue
     @JvmField
-    val name: NameState = FakeNameState()
+    val name: NameState =
+        NameState {
+            flow { emit(nameRead.await()) }
+        }
 
     /** The create-account screen's view model (M1-136) saves the name through it. */
     @BindValue
     @JvmField
-    val profiles: ProfileRepository = FakeProfileRepository()
+    val profiles: ProfileRepository =
+        object : ProfileRepository by FakeProfileRepository() {
+            override suspend fun saveName(name: String) = nameWrite.await()
+        }
 
     @BindValue
     @JvmField
@@ -407,7 +429,7 @@ class SignedOutStartTest {
      */
     @Test
     fun aCodeStepWithNothingWaitingSendsAPasswordSignInBackWithTheEmailAndAMessage() {
-        (passwordAuthentication as FakePasswordAuthentication).signInAnswer = PasswordAnswer.SecondFactorRequired
+        fakePasswords.signInAnswer = PasswordAnswer.SecondFactorRequired
         (secondFactorResolver as FakeSecondFactorResolver).answer = TotpAnswer.NotSignedIn
         gateAnswers.complete(Unit)
         val useEmail = compose.activity.getString(R.string.signin_email)
@@ -459,6 +481,178 @@ class SignedOutStartTest {
         continueWithGoogle()
         compose.onNodeWithContentDescription(compose.activity.getString(R.string.account_back)).performClick()
         compose.onNodeWithText(CODE_STEP_ENDED).assertDoesNotExist()
+    }
+
+    // trace: M2-367 AUTH-07.5
+
+    /** M2-367: a sign-in that worked keeps the email, its button off, until the app leaves; then the form is empty. */
+    @Test
+    fun anEmailSignInKeepsTheFormUntilTheAppLeavesIt() {
+        nameRead = CompletableDeferred()
+        openEmailScreen()
+        signInByEmail()
+        signedIn(true)
+        compose.onNodeWithTag(EMAIL_FIELD_TAG).assert(hasText("sam@example.com"))
+        compose.onNodeWithTag(PASSWORD_FIELD_TAG).drawnText() shouldBe "hunter2"
+        compose.onNodeWithTag(SIGN_IN_BUTTON_TAG).assertIsNotEnabled()
+
+        compose.activityRule.scenario.recreate() // a rotation is not leaving
+        compose.onNodeWithTag(EMAIL_FIELD_TAG).assert(hasText("sam@example.com"))
+        compose.onNodeWithTag(SIGN_IN_BUTTON_TAG).assertIsNotEnabled()
+
+        leaveForTheNameStep()
+        signedIn(false)
+        openEmailScreen()
+        assertTheEmailFormIsFresh()
+    }
+
+    /** M2-367: the session ends by itself before the lists came. */
+    @Test
+    fun aSessionThatEndsBeforeTheAppLeftSignInLeavesAnEmptyFormThatWorks() {
+        nameRead = CompletableDeferred()
+        openEmailScreen()
+        signInByEmail()
+        signedIn(true)
+        signedIn(false)
+        assertTheEmailFormIsFresh()
+    }
+
+    // trace: M2-367 AUTH-01.3
+
+    @Test
+    fun continueWithGoogleStaysOffUntilTheAppLeavesSignIn() {
+        nameRead = CompletableDeferred()
+        continueWithGoogle()
+        signedIn(true)
+        val google = compose.activity.getString(R.string.signin_google)
+        compose.onNodeWithText(google).assertIsNotEnabled()
+
+        leaveForTheNameStep()
+        signedIn(false)
+        compose.onNodeWithText(google).assertIsEnabled()
+    }
+
+    @Test
+    fun aSessionThatEndsBeforeTheAppLeftSignInFreesTheGoogleButton() {
+        nameRead = CompletableDeferred()
+        continueWithGoogle()
+        signedIn(true)
+        signedIn(false)
+        compose.onNodeWithText(compose.activity.getString(R.string.signin_google)).assertIsEnabled()
+    }
+
+    // trace: M2-367 AUTH-05.1
+
+    /** A new account is signed in before create account answers: the form stays meanwhile. */
+    @Test
+    fun createAccountKeepsItsFormWhileTheNewAccountIsSignedIn() {
+        nameRead = CompletableDeferred()
+        nameWrite = CompletableDeferred()
+        createAccount()
+        signedIn(true)
+        compose.onNodeWithTag(CREATE_ACCOUNT_NAME_TAG).assert(hasText("Sam"))
+        compose.onNodeWithTag(CREATE_ACCOUNT_EMAIL_TAG).assert(hasText("sam@example.com"))
+        compose.onNodeWithTag(CREATE_ACCOUNT_BUTTON_TAG).assertIsNotEnabled()
+
+        leaveForTheNameStep()
+        signedIn(false)
+        openEmailScreen()
+        compose.onNodeWithText(compose.activity.getString(R.string.email_signin_create)).performClick()
+        compose.onNodeWithTag(CREATE_ACCOUNT_EMAIL_TAG).assert(hasText(""))
+        compose.onNodeWithTag(CREATE_ACCOUNT_BUTTON_TAG).assertIsEnabled()
+    }
+
+    @Test
+    fun aSessionThatEndsWhileCreateAccountRunsLeavesAnEmptyFormThatWorks() {
+        nameRead = CompletableDeferred()
+        nameWrite = CompletableDeferred()
+        createAccount()
+        signedIn(true)
+        signedIn(false)
+        compose.onNodeWithTag(CREATE_ACCOUNT_EMAIL_TAG).assert(hasText(""))
+        compose.onNodeWithTag(CREATE_ACCOUNT_BUTTON_TAG).assertIsEnabled()
+    }
+
+    // trace: M2-367 AUTH-08.5
+
+    /** M2-367: the typed email goes along to Reset password and back, by the arrow and by system Back. */
+    @Test
+    fun theTypedEmailGoesAlongToResetPasswordAndBack() {
+        openEmailScreen()
+        compose.onNodeWithTag(EMAIL_FIELD_TAG).performTextInput("sam@example.com")
+        openReset()
+        compose.onNode(hasSetTextAction()).assert(hasText("sam@example.com"))
+        compose.onNode(hasSetTextAction()).performTextReplacement("kim@example.com")
+        compose.onNodeWithContentDescription(compose.activity.getString(R.string.account_back)).performClick()
+        compose.onNodeWithTag(EMAIL_FIELD_TAG).assert(hasText("kim@example.com"))
+
+        openReset()
+        compose.onNode(hasSetTextAction()).performTextReplacement("ann@example.com")
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.onNodeWithTag(EMAIL_FIELD_TAG).assert(hasText("ann@example.com"))
+    }
+
+    /** M2-367: an empty email does not write over a typed one, either way. */
+    @Test
+    fun anEmptyEmailDoesNotWriteOverATypedOne() {
+        openEmailScreen()
+        openReset()
+        compose.onNode(hasSetTextAction()).performTextInput("sam@example.com")
+        compose.onNodeWithContentDescription(compose.activity.getString(R.string.account_back)).performClick()
+        compose.onNodeWithTag(EMAIL_FIELD_TAG).performTextReplacement("")
+        openReset()
+        compose.onNode(hasSetTextAction()).assert(hasText("sam@example.com"))
+        compose.onNode(hasSetTextAction()).performTextReplacement("")
+        compose.onNodeWithContentDescription(compose.activity.getString(R.string.account_back)).performClick()
+        compose.onNodeWithTag(EMAIL_FIELD_TAG).performTextReplacement("kim@example.com")
+        openReset()
+        compose.onNode(hasSetTextAction()).performTextReplacement("")
+        compose.onNodeWithContentDescription(compose.activity.getString(R.string.account_back)).performClick()
+        compose.onNodeWithTag(EMAIL_FIELD_TAG).assert(hasText("kim@example.com"))
+    }
+
+    private fun openEmailScreen() {
+        gateAnswers.complete(Unit)
+        val useEmail = compose.activity.getString(R.string.signin_email)
+        compose.waitUntil(START_TIMEOUT_MS) { compose.onAllNodesWithText(useEmail).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText(useEmail).performClick()
+    }
+
+    private fun openReset() {
+        compose.onNodeWithText(compose.activity.getString(R.string.email_signin_forgot)).performClick()
+    }
+
+    private fun signInByEmail() {
+        compose.onNodeWithTag(EMAIL_FIELD_TAG).performTextInput("sam@example.com")
+        compose.onNodeWithTag(PASSWORD_FIELD_TAG).performTextInput("hunter2")
+        compose.onNodeWithTag(SIGN_IN_BUTTON_TAG).performClick()
+    }
+
+    private fun createAccount() {
+        openEmailScreen()
+        compose.onNodeWithText(compose.activity.getString(R.string.email_signin_create)).performClick()
+        compose.onNodeWithTag(CREATE_ACCOUNT_NAME_TAG).performTextInput("Sam")
+        compose.onNodeWithTag(CREATE_ACCOUNT_EMAIL_TAG).performTextInput("sam@example.com")
+        compose.onNodeWithTag(CREATE_ACCOUNT_PASSWORD_TAG).performTextInput("twelve chars!")
+        compose.onNodeWithTag(CREATE_ACCOUNT_BUTTON_TAG).performScrollTo().performClick()
+    }
+
+    private fun signedIn(value: Boolean) {
+        compose.runOnIdle { (session as FakeSessionState).signedIn = value }
+        compose.waitForIdle()
+    }
+
+    /** The name gate answers that there is no name, so the app leaves sign-in for the name step. */
+    private fun leaveForTheNameStep() {
+        nameRead.complete(false)
+        val title = compose.activity.getString(R.string.gate_name_title)
+        compose.waitUntil(START_TIMEOUT_MS) { compose.onAllNodesWithText(title).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    private fun assertTheEmailFormIsFresh() {
+        compose.onNodeWithTag(EMAIL_FIELD_TAG).assert(hasText(""))
+        compose.onNodeWithTag(PASSWORD_FIELD_TAG).drawnText() shouldBe ""
+        compose.onNodeWithTag(SIGN_IN_BUTTON_TAG).assertIsEnabled()
     }
 
     private fun continueWithGoogle() {
