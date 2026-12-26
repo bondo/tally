@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 456/506 (90%) | 50 |
+| M2 | Inventory lists | 458/508 (90%) | 50 |
 | M3 | Undo, redo and a log of changes | 35/72 (48%) | 37 |
 | M4 | Packing lists and trips | 5/29 (17%) | 24 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 456/506 done (90%), 50 open.
+**Progress:** 458/508 done (90%), 50 open.
 
 ### Tasks
 
@@ -720,6 +720,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-270.9 | UI&#58; move an item without dragging, from the handle's menu and as TalkBack and switch actions | blocked | M2-270.6.2, M2-270.8 | implementer |  |
 | M2-270.10 | UI&#58; drag an item by its handle | blocked | M2-270.9 | implementer |  |
 | M2-300 | Tooling&#58; a golden renamed out of the screenshots folder needs the golden-update label (#899) | done | none | implementer |  |
+| M2-310 | Process&#58; the orchestrator asks the owner about a merge only after a refusal, or for one that stay… | done | none | implementer | [#1614](https://github.com/bondo/tally/issues/1614) |
 | M2-301 | Tooling&#58; the Claude Docs connector stays switched off under its new name | done | M2-287 | implementer |  |
 | M2-291 | Tooling&#58; merge_ready.py waits out mergeable_state unknown | done | none | implementer |  |
 | M2-251 | Flaky test&#58; the app journey tests wait for a new list to reach the server before sharing it (#143… | done | none | implementer |  |
@@ -934,6 +935,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-157 | The name typed on the create-household form survives process death (#1266) | done | none | implementer |  |
 | M2-217 | Tooling&#58; CI runs the release-gate self-test on a PR that changes the Hilt graph (#1004) | done | none | implementer |  |
 | M2-217.1 | Tooling&#58; CI runs the release-gate self-test on a change of a manifest that release or benchmark … | done | M2-217 | implementer |  |
+| M2-308 | Rules&#58; the anonymise shape checks that an item's years stay whole numbers | done | M2-13 | implementer |  |
 | M2-298 | Tooling&#58; retire the empty cost ledger | done | none | implementer |  |
 | M2-288 | Tooling&#58; from review round 2 on, the first reviewer of a sync-merge or security-rules PR runs a… | done | none | implementer |  |
 | M2-278 | Tooling&#58; a PR that changes only documents skips &#96;screenshots&#96; and &#96;release-smoke&#96; (CI speed revie… | done | M2-206.1 | implementer |  |
@@ -1713,9 +1715,9 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 99 | 27 |
+| Class A | 100 | 27 |
 | Class B | 70 | 12 |
-| Class C | 87 | 108 |
+| Class C | 87 | 109 |
 
 Apart, in no slice: 474 done rows without a class, 14 docs-only rows.
 
@@ -1752,10 +1754,9 @@ Apart, in no slice: 474 done rows without a class, 14 docs-only rows.
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
-- **PR to merge** [#1598](https://github.com/bondo/tally/issues/1598): M2-304&#58; Lists rows&#58; a dot wraps with the part after it at 200 % font (#769)
+- **PR to merge** [#1613](https://github.com/bondo/tally/issues/1613): M2-303.1.1&#58; tasks.py reads finished rows from docs/tasks-done/ with the task file (tooling)
 - **PR to merge** [#1615](https://github.com/bondo/tally/issues/1615): M2-307&#58; a script that repeats a pair of emulator tests (part 1 of 2)
 - **PR to merge** [#1626](https://github.com/bondo/tally/issues/1626): M2-325&#58; the owner's updates keep the household's invite count whole (rules)
-- **PR to merge** [#1629](https://github.com/bondo/tally/issues/1629): M2-309&#58; PIT runs as three parts behind the required check &#96;pit&#96; (tooling)
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
