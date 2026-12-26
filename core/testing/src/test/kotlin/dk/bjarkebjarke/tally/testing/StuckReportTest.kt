@@ -95,6 +95,24 @@ class StuckReportTest {
             )
     }
 
+    @Test
+    fun aDeepStackKeepsThreeSdkFramesAndTheShutdownBelowThem() {
+        val deep =
+            "FirestoreWorker" to
+                arrayOf(
+                    frame("jdk.internal.misc.Unsafe", "park"),
+                    frame("io.grpc.internal.ManagedChannelImpl", "awaitTermination", 813),
+                    frame("com.google.firebase.firestore.remote.FirestoreChannel", "close"),
+                    frame("com.google.firebase.firestore.remote.Datastore", "stop"),
+                    frame("com.google.firebase.firestore.remote.RemoteStore", "end"),
+                    frame("com.google.firebase.firestore.remote.GrpcCallProvider", "shutdown", 186),
+                )
+
+        stuckReport(netstat, listOf(deep)).lines().last() shouldBe
+            "FirestoreWorker: Unsafe.park:1 < ManagedChannelImpl.awaitTermination:813 < FirestoreChannel.close:1 < " +
+            "Datastore.stop:1 < GrpcCallProvider.shutdown:186"
+    }
+
     // executeShellCommand hands on the output only: a command that fails leaves it empty.
     @Test
     fun anEmptyOutputSaysThatItIsEmpty() {

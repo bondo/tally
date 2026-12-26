@@ -14,18 +14,21 @@ import java.net.Socket
 
 /**
  * #1651: the report of a stuck end of session reads the connections only when a test is already failing, so the read is
- * tried here: it lists a connection whatever its port (`netstat` without `-a` leaves ports such as Auth's 9099 out).
+ * tried here: it lists a connection whatever its remote port (`netstat` without `-a` leaves ports such as Auth's 9099
+ * out) and its address whole (without `-W` it is cut at 23 characters).
  */
 @RunWith(AndroidJUnit4::class)
 class TcpConnectionsTest {
     @Test
     fun aConnectionOfThisProcessIsListedAndTheReportReadsTheList() {
-        val loopback = InetAddress.getByName("127.0.0.1")
-        ServerSocket(PORT, 1, loopback).use { server ->
-            Socket(loopback, server.localPort).use {
+        val address = InetAddress.getByName(ADDRESS)
+        ServerSocket(PORT, 1, address).use {
+            Socket(address, PORT).use {
                 val connections = tcpConnections()
 
-                assertTrue(connections, connections.contains(":$PORT "))
+                // The foreign column: the server's own row has the port in the local one.
+                val connected = Regex("${Regex.escape("$ADDRESS:$PORT")} +ESTABLISHED")
+                assertTrue(connections, connected.containsMatchIn(connections))
                 val report = stuckReport(connections, emptyList())
                 assertFalse(report, report.contains("not read"))
             }
@@ -33,7 +36,10 @@ class TcpConnectionsTest {
     }
 
     private companion object {
-        // Below 0x1000, so that netstat without -a does not show it, and no emulator's or server's port.
-        const val PORT = 3_001
+        // A loopback address long enough that netstat without -W cuts it, written as IPv4-mapped IPv6.
+        const val ADDRESS = "127.100.100.100"
+
+        // netstat without -a leaves out a remote port with none of the bits 0x70 set: 0x0C00 has none.
+        const val PORT = 3_072
     }
 }
