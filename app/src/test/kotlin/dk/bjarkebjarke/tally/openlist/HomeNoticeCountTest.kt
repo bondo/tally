@@ -26,7 +26,7 @@ import org.junit.Before
 import org.junit.Test
 import java.time.Instant
 
-// trace: M2-370 SYNC-02.3 SYNC-02.4 SYNC-02.6
+// trace: M2-370 SYNC-02.3 SYNC-02.5 SYNC-02.6
 
 private val NAMES = listOf("Milk", "Eggs", "Rice", "Salt", "Oats", "Jam")
 
@@ -170,6 +170,20 @@ class HomeNoticeCountTest {
             told() shouldBe named("Milk", "Eggs", "Rice") + MoreItemsRemoved(2, "Groceries")
         }
 
+    /** A message that two items of one name, or two lists of one name, share tells of each of them. */
+    @Test
+    fun aMessageJoinedByAnotherItemTellsOfItAndTakesOneOfItsListsThreeNames() =
+        runTest {
+            collecting()
+            visit(names = listOf("Milk", "Milk", "Eggs"))
+            visit("l2", "Groceries", listOf("Milk", "Glue", "Tape", "Rope"))
+            removed(1, 2, 3)
+            removed(1, 2, 3, 4, listId = "l2")
+            next() shouldBe ItemRemovedFrom("Eggs", "Groceries")
+            removed(2) // said already, by the "Milk" it shared
+            told() shouldBe named("Eggs", "Glue", "Tape") + MoreItemsRemoved(1, "Groceries")
+        }
+
     @Test
     fun aLaterRemovalIsCountedUntilTheCountWasShownAlsoWhileItShows() =
         runTest {
@@ -235,7 +249,9 @@ class HomeNoticeCountTest {
             removed(1, 2, 3, 4, 5, 4)
             model.notice.value shouldBe OpenListNotice.ItemRemoved
             model.close()
-            home() shouldBe ItemRemovedFrom("Milk", "Groceries")
+            told() shouldBe named("Milk", "Eggs", "Rice") + MoreItemsRemoved(2, "Groceries")
+            forgotten.sorted() shouldBe listOf("l1/1", "l1/2", "l1/3", "l1/4", "l1/4", "l1/5")
+            removed(1, 2, 3, 4)
             me.user = null
             me.user = CurrentUser("eva", "h1")
             home() shouldBe null
