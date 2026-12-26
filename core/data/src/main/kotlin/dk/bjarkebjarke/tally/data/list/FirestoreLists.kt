@@ -247,6 +247,7 @@ internal object ListDocs {
                 haveCount = doc.getLong("haveCount")?.toInt() ?: 0,
                 deleting = doc.getBoolean("deleting") ?: false,
                 schemaVersion = schemaVersion(doc),
+                sort = itemOrder(doc.get("sort")),
             )
         }
     }
