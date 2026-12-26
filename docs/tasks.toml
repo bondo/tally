@@ -7621,7 +7621,7 @@ notes = "#1434, after M2-220. Test only: JourneySteps.shareList waits for pendin
 id = "M2-281"
 title = "Fix the cause of the flaky release-smoke launch check: the app process died, with no crash in logcat (#1481)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
@@ -7638,6 +7638,18 @@ risk = "normal"
 risk_class = "C"
 depends_on = []
 notes = "#1481, the small gap of the study's section 4. A wait for the sign-in screen that runs out names the last readable dump's dialog title and the log's `ANR in` lines; the launch still fails. M2-281 stays todo: the cause of #1481 waits for the next failure"
+
+[[task]]
+id = "M2-281.2"
+title = "Fix the cause of the flaky release-smoke launch check from its report (#1481)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-281"]
+issue = 1481
+notes = "Starts when the launch check again says the app process died or could not be checked (#1481 stays open until then): read the report of M2-281, reproduce that cause test-first and fix it, not with a longer wait or a retry. A real death at launch still fails the check. Not proved: the system ends the app just after the boot; pidof misses a living process once; low memory"
 
 [[task]]
 id = "M2-221"
