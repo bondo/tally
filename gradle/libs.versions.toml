@@ -1,15 +1,15 @@
 [versions]
 agp = "9.5.3"
-kotlin = "2.4.21"
+kotlin = "2.5.0"
 composeBom = "2026.12.00"
 activityCompose = "1.13.0"
-coreKtx = "1.19.1"
+coreKtx = "1.20.0"
 # M2-47 (#713 fix 3): the system splash held over the start's Loading state.
 coreSplashscreen = "1.2.0"
 tracing = "1.2.0"
 lifecycle = "2.10.0"
 datastore = "1.2.1"
-kotest = "6.2.7"
+kotest = "6.3.0"
 # M2-49.5: the QR code of the TOTP setup (owner decision on #733); the core module only, no Android or Swing parts.
 zxing = "3.5.4"
 konsist = "0.18.1"
@@ -28,7 +28,7 @@ uiautomator = "2.4.1"
 # Espresso 3.5.1 calls InputManager.getInstance(), gone on SDK 37. Compose test 1.13 asks for this version itself; espresso-intents shares it.
 androidxTestEspresso = "3.7.0"
 detekt = "2.0.0-alpha.6"
-composeRulesDetekt = "0.6.8"
+composeRulesDetekt = "0.7.0"
 kotlinxCoroutines = "1.11.0"
 spotless = "8.12.0"
 ktlint = "1.8.0"
@@ -44,7 +44,7 @@ firebaseBom = "35.3.0"
 # M1-30: the Google Services plugin turns google-services.json (or the generated stand-in, app/build.gradle.kts) into resources.
 googleServices = "4.6.0"
 hilt = "2.61"
-ksp = "2.3.15"
+ksp = "2.3.16"
 # M1-60: Navigation 3 (owner decision, checklist section 3) for the start-up root.
 navigation3 = "1.2.2"
 # M1-66: Credential Manager, Sign in with Google button flow (checklist section 9); licences in config/licensee (M1-O14).
