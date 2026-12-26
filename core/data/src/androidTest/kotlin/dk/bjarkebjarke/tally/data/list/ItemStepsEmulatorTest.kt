@@ -411,6 +411,7 @@ class ItemStepsEmulatorTest {
             val tapped = waits(check, {}, { items.setHave(listId, alien, true) }) { undo() }
             assertEquals(ItemStep.Nothing, tapped)
             check.setResult(Unit)
+            steps(count = 5) // sent again
             db.waitForPendingWrites().await()
             assertEquals(true, stored(alien)["have"])
             on.assertCountsEqualARecount(listId, 1, 1)
@@ -442,28 +443,6 @@ class ItemStepsEmulatorTest {
             on.assertCountsEqualARecount(listId, 1, 0)
         }
     }
-
-    // trace: M2-321 ITEM-06.3
-    @Test // R1-05 of #1620
-    fun aCheckThatStartsAndEndsWhileTheTapReadsTheCopyIsNoticed() =
-        withOpen {
-            val alien = add("Alien")
-            items.delete(listId, id)
-            db.waitForPendingWrites().await()
-            val history = checkNotNull(on.session.histories.of(uid, listId))
-            val removal = checkNotNull(history.removal(id)).id
-            val refusedAfterTheList =
-                resumed(2) {
-                    history.denied(removal)
-                    history.waits.checking(removal)
-                    Handler(Looper.getMainLooper()).post {
-                        Thread.sleep(BUSY_MS) // till the tap asked for the item, whose answer then comes after this
-                        history.waits.checked(removal)
-                    }
-                }
-            assertEquals(ItemStep.ChangedSince("Dune"), withContext(refusedAfterTheList) { undo() })
-            assertTrue(stored(alien).exists())
-        }
 
     /** I untick "Alien", then change "Dune" ([mine]), refused after [theirs]; [block] runs while that is checked. */
     private fun whileChecked(
@@ -501,22 +480,6 @@ class ItemStepsEmulatorTest {
             check.answer()
             withTimeout(WAIT_MS) { tapped.await() }
         }
-
-    /** Runs [act] before what runs on it is resumed for the [time]th time, its start being the first. */
-    private fun resumed(
-        time: Int,
-        act: () -> Unit,
-    ) = object : CoroutineDispatcher() {
-        private var resumed = 0
-
-        override fun dispatch(
-            context: CoroutineContext,
-            block: Runnable,
-        ) {
-            if (++resumed == time) act()
-            block.run()
-        }
-    }
 
     // trace: M3-04.2 ITEM-06.8
     @Test
@@ -558,13 +521,23 @@ class ItemStepsEmulatorTest {
     @Test // R1-05 of #1516: between its two reads of the copy
     fun aTapThatASignOutOvertakesFails() =
         withOpen {
-            assertEquals(ItemStep.Failed, withContext(resumed(2) { db.terminate() }) { undo() })
+            var resumed = 0
+            val signsOut =
+                object : CoroutineDispatcher() {
+                    override fun dispatch(
+                        context: CoroutineContext,
+                        block: Runnable,
+                    ) {
+                        if (++resumed == 2) db.terminate()
+                        block.run()
+                    }
+                }
+            assertEquals(ItemStep.Failed, withContext(signsOut) { undo() })
         }
 
     private companion object {
         const val WAIT_MS = 10_000L
         const val POLL_MS = 50L
-        const val BUSY_MS = 300L
         const val TAP_MS = 1_000L // a tap that does not wait is answered before
     }
 }

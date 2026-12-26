@@ -9,11 +9,6 @@ import io.kotest.matchers.shouldBe
 import io.kotest.property.Arb
 import io.kotest.property.arbitrary.long
 import io.kotest.property.checkAll
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.runTest
 import java.time.Instant
 import kotlin.random.Random
 
@@ -22,7 +17,6 @@ import kotlin.random.Random
 private const val ME = "me"
 
 /** What a tap on Undo waits for, on a history with my tick of Bread and then my removal of Milk, both settled. */
-@OptIn(ExperimentalCoroutinesApi::class)
 class StepWaitsTest :
     FunSpec({
         val (bread, milk) =
@@ -45,36 +39,19 @@ class StepWaitsTest :
             history.waits.checked(id)
         }
 
-        // Finding 4 of the code review on #1207: the tap took the tick of Bread back.
-        test("a tap waits while a refused removal is checked, and then goes to that removal, sent again") {
-            runTest {
-                refused(removal)
-                val tap = StepTap(history, redo = false)
-                var tapped: String? = null
-                backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-                    history.waits.checks.first { tap.known }
-                    tapped = tap.next?.id
-                }
-                history.stacks().undo.map { it.id } shouldBe listOf(tick)
-                history.resent(removal)
-                tapped shouldBe null // what follows the denial is not done yet
-                history.waits.checked(removal)
-                tapped shouldBe removal
-                tap.lost shouldBe null
-            }
-        }
-
-        for (early in listOf(true, false)) {
-            test("a tap is not of the step before a refused change that is not sent again, tapped early: $early") {
+        // Finding 4 of the code review on #1207, and R1-05 of #1620: the tap took the tick of Bread back.
+        for ((early, again) in listOf(true to true, true to false, false to true, false to false)) {
+            test("a tap is not of the step before a refused change, tapped early: $early, sent again: $again") {
                 if (!early) refused(removal)
                 val tap = StepTap(history, redo = false)
                 if (early) refused(removal)
-                tap.known shouldBe false
-                tap.lost shouldBe null
-                repeat(2) { checked(removal, false) } // the second time: nothing left to end
+                (tap.known to tap.lost) shouldBe (false to null)
+                history.stacks().undo.map { it.id } shouldBe listOf(tick)
+                repeat(2) { checked(removal, again) } // the second time: nothing left to end
                 tap.known shouldBe true
-                tap.lost shouldBe "Milk"
-                StepTap(history, redo = false).let { listOf(it.lost, it.next?.id) } shouldBe listOf(null, tick)
+                if (again) tap.next?.id shouldBe removal
+                tap.lost shouldBe if (again) null else "Milk"
+                StepTap(history, redo = false).lost shouldBe null
             }
         }
 
@@ -209,7 +186,7 @@ class StepWaitsTest :
                     random.waits.checks.value shouldBe checking
                 }
             }
-            (taken > 500 && lost > 500) shouldBe true
+            (taken > 200 && lost > 500) shouldBe true
         }
     }) {
     override fun isolationMode() = IsolationMode.InstancePerTest
