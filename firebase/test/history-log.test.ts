@@ -56,7 +56,9 @@ const LOGS: Record<string, Fields> = {
 
 async function seed(docs: Record<string, Fields>): Promise<void> {
     await env.withSecurityRulesDisabled(async (admin) => {
-        for (const [p, data] of Object.entries(docs)) await admin.firestore().doc(p).set(data);
+        const batch = admin.firestore().batch();
+        for (const [p, data] of Object.entries(docs)) batch.set(admin.firestore().doc(p), data);
+        await batch.commit();
     });
 }
 // Each list, with a history unless `more` replaces it.
@@ -475,7 +477,7 @@ describe("reading the entries of a log", () => {
 describe("writing an entry with its change", () => {
     const cid = (n: number): string => `${String(n).padStart(8, "0")}${"x".repeat(12)}`;
     const itemDoc = (lid: string, iid = id("item")): string => `${listDoc(lid)}/items/${iid}`;
-    const DELETE = firebase.firestore.FieldValue.delete();
+    const plus = (n: number): unknown => firebase.firestore.FieldValue.increment(n);
     const MILK: Fields = { name: "Milk", have: false, releaseYear: 1999, createdAt: at(0) };
     const NEW: Fields = { ...MILK, createdAt: NOW };
     const BARE_TICK: Fields = { before: { have: false }, after: { have: true } };
@@ -487,27 +489,19 @@ describe("writing an entry with its change", () => {
     // entry's own rule judges.
     type Change = { item?: Fields | null; counts?: [number, number]; add?: true; entry: Fields };
     const RENAMED: Change = { item: { name: "Oat milk" }, entry: RENAME };
-    const TICKED: Change = { item: { have: true }, counts: [2, 1], entry: TICK };
-    const REMOVED: Change = { item: null, counts: [1, 0], entry: GONE };
+    const TICKED: Change = { item: { have: true }, counts: [0, 1], entry: TICK };
+    const REMOVED: Change = { item: null, counts: [-1, 0], entry: GONE };
     const ADDED: Change = {
-        ...{ item: NEW, counts: [3, 0], add: true },
+        ...{ item: NEW, counts: [1, 0], add: true },
         entry: { before: null, after: NEW },
     };
     const ALONE: Change = { entry: { ...GONE, item: id("gone") } };
     const CLEARED: Change = {
-        item: { releaseYear: DELETE },
+        item: { releaseYear: firebase.firestore.FieldValue.delete() },
         entry: { before: { releaseYear: 1999 }, after: {}, name: "Milk" },
     };
-    const own = (uid: string): string => (uid === ALICE ? "alice" : uid);
     const write =
-        (
-            uid: string,
-            change: Change,
-            more: Fields = {},
-            lid = "shared",
-            log = own(uid),
-            n = cid(9),
-        ) =>
+        (uid: string, change: Change, more: Fields = {}, lid = "shared", log = uid, n = cid(9)) =>
         async (db: h.Db): Promise<void> => {
             const iid = id(change.add ? "new" : "item");
             const by = { updatedAt: NOW, updatedBy: uid };
@@ -516,11 +510,9 @@ describe("writing an entry with its change", () => {
             if (change.item === null) batch.delete(doc);
             else if (change.add) batch.set(doc, { ...change.item, ...by, createdBy: uid });
             else if (change.item) batch.update(doc, { ...change.item, ...by });
-            const [itemCount, haveCount] = change.counts ?? [];
-            if (change.counts)
-                batch.update(db.doc(listDoc(lid)), {
-                    ...{ itemCount, haveCount, countedItem: iid, updatedAt: NOW },
-                });
+            const [items, haves] = change.counts ?? [0, 0];
+            const counts = { itemCount: plus(items), haveCount: plus(haves), countedItem: iid };
+            if (change.counts) batch.update(db.doc(listDoc(lid)), { ...counts, updatedAt: NOW });
             const entry = { item: iid, at: NOW, base: null, ...change.entry, ...more };
             batch.set(db.doc(`${logDoc(lid, id(log))}/changes/${n}`), entry);
             await batch.commit();
@@ -532,22 +524,18 @@ describe("writing an entry with its change", () => {
     // Each list has the item and LOGS, eve's and dan's too; each log an entry 1, a change, and 2, its Undo.
     beforeEach(async () => {
         await collection();
-        const logs = {
-            ...LOGS,
-            [id("eve")]: { uid: EVE, since: at(5) },
-            [id("dan")]: { uid: DAN, since: at(5) },
-        };
+        const logs = { ...LOGS };
+        for (const uid of [EVE, DAN]) logs[id(uid)] = { uid, since: at(5) };
+        const docs: Record<string, Fields> = {};
         for (const lid of Object.keys(LISTS)) {
-            await seed({
-                [itemDoc(lid)]: { ...MILK, createdBy: ALICE, updatedAt: at(0), updatedBy: ALICE },
-            });
-            for (const [log, data] of Object.entries(logs))
-                await seed({
-                    [logDoc(lid, log)]: data,
-                    [`${logDoc(lid, log)}/changes/${cid(1)}`]: { ...RENAME, at: at(5) },
-                    [`${logDoc(lid, log)}/changes/${cid(2)}`]: { ...RENAME, undoes: cid(1) },
-                });
+            docs[itemDoc(lid)] = { ...MILK, createdBy: ALICE, updatedAt: at(0), updatedBy: ALICE };
+            for (const [log, data] of Object.entries(logs)) {
+                docs[logDoc(lid, log)] = data;
+                docs[`${logDoc(lid, log)}/changes/${cid(1)}`] = { ...RENAME, at: at(5) };
+                docs[`${logDoc(lid, log)}/changes/${cid(2)}`] = { ...RENAME, undoes: cid(1) };
+            }
         }
+        await seed(docs);
     });
 
     test.each<[string, Change, Fields]>([
@@ -676,11 +664,11 @@ describe("writing an entry with its change", () => {
     // after it are too, and nobody's later change is overwritten.
     test("after a refused tick, Undo or Redo of mine, the next step is refused too", async () => {
         const untick: Change = {
-            ...{ item: { have: false }, counts: [2, 0] },
+            ...{ item: { have: false }, counts: [0, -1] },
             entry: { before: { have: true }, after: { have: false }, name: "Milk" },
         };
         const step = (uid: string, change: Change, n: number, more: Fields = {}): Promise<void> =>
-            write(uid, change, more, "shared", own(uid), cid(n))(c(uid).verified);
+            write(uid, change, more, "shared", uid, cid(n))(c(uid).verified);
         await step(ALICE, TICKED, 3);
         await assertFails(step(BOB, TICKED, 3)); // a second tick (#207)
         await assertFails(step(BOB, untick, 4, { undoes: cid(3) }));
