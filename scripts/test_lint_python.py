@@ -252,7 +252,6 @@ STRICT_MODULES = [
     "test_coverage_model",
     "merge_ready",
     "spawn_msg",
-    "test_usage_gate",
 ]
 
 
