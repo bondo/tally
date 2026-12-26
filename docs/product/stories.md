@@ -27,7 +27,7 @@ security review, comment 6927207374), and [the plan](../PLAN.md). Decided questi
   *List type* = chosen when a list is created and not changed in v1 (OQ-32): a *plain list* (the default) or a
   *collection list*. *Item* = one line in a list: in a plain list a name and an "I have it" checkbox; in a collection
   list also an optional release year and an optional re-release year (Q2, OQ-6, list types decided 2026-11-16).
-  M4 adds two types (drafts, section 4.1): a *packing list*, what I always bring for one kind of journey, with a number on each line and no
+  M4 adds two types (section 4.1): a *packing list*, what I always bring for one kind of journey, with a number on each line and no
   checkbox; and a *trip*, one journey, made from a packing list, with the numbers worked out and a "Packed" checkbox.
 * The first use case (Q1): a user keeps a collection checklist, for example which Georg Jensen Christmas mobiles they
   own. They make a collection list, type in the items themselves (name, years) and tick the ones they have. A shopping list is just a shared
@@ -352,7 +352,7 @@ ownership or delete the household, so that the household stays under control.
 **LIST-02 Create a list.** As a user, I want to create a list with a name and a type, so that I can start collecting
 items.
 * Given I enter a name and confirm, then the list exists, is **private** (Q3), is a plain list unless I chose
-  "Collection" (draft for M4, M4-O2: also "Packing list", PACK-01.1; the fourth type, "Trip", creates nothing yet
+  "Collection" (M4: also "Packing list", PACK-01.1; the fourth type, "Trip", creates nothing yet
   but opens "Start a trip", as the button on an open packing list does, TRIP-01.1), and opens empty. <!-- ac: LIST-02.1 M2 -->
 * Given I created a list, then its type cannot be changed afterwards (OQ-32). <!-- ac: LIST-02.2 M2 -->
 * Given the name is empty or only spaces, when I confirm, then no list is created and the field shows an error (draft for M4, M4-O2: with
@@ -411,7 +411,7 @@ nothing is lost.
 * Given no list of the chosen type, then a message says so and offers "Show all". <!-- ac: LIST-07.4 M2 -->
 * Given a filter is on, when I create a list of another type, then the filter is off and the new list is on the Lists
   screen. <!-- ac: LIST-07.5 M2 -->
-* Given the Lists screen, when I open the sort menu, then "Packing lists" and "Trips" are among the types to choose *(draft for M4, not owner-approved: M4-O2)*. <!-- ac: LIST-07.6 M4 -->
+* Given the Lists screen, when I open the sort menu, then "Packing lists" and "Trips" are among the types to choose. <!-- ac: LIST-07.6 M4 -->
 
 **LIST-08 See what changed in a list** *(draft for M3, not owner-approved: M3-O9; docs/milestones/M3.md H17 to H22)*. As a user, I want to see who changed what in a list,
 so that I know why something is there, gone or checked (owner, 8038637539).
@@ -544,7 +544,7 @@ so that it follows the shop or our own ranking.
 
 ### 4.1 Packing lists and trips (M4)
 
-*Drafts for M4, not owner-approved: M4-O2. Source: the [M4 plan](../milestones/M4.md) with the owner's answers of 2026-12-23 (its section 5). Undo and Redo (ITEM-06, ITEM-07)
+*Owner-approved 2026-12-26 (M4-O2, comment 8104247596 on issue 1704). Source: the [M4 plan](../milestones/M4.md) with the owner's answers of 2026-12-23 (its section 5). Undo and Redo (ITEM-06, ITEM-07)
 are written as M3 plans them; M4-04.1 checks these stories against M3 when it is done.*
 
 **PACK-01 Write a packing list.** As someone who travels, I want to write once what I always bring, so that I don't start from nothing each time.
@@ -580,6 +580,7 @@ nights and people; 7986037286: one packing list per trip).
 * Given the Lists screen, then trips and packing lists are among my other lists, each with the icon of its type (owner, 7986242120), and a trip shows how many of its
   lines are packed. <!-- ac: TRIP-02.6 M4 -->
 * Given a trip, then its two filters are called "Not packed" and "Packed" and work as "Missing" and "Have" do on other lists (ITEM-05.6). <!-- ac: TRIP-02.7 M4 -->
+* Given my trip, then I can share it with my household, as any list. <!-- ac: TRIP-02.8 M4 -->
 
 ## 5. Private and shared lists
 
@@ -761,7 +762,7 @@ Answered by the owner on 2026-11-15 to 2026-11-19 (state issue #15); the stories
 | OQ-4 | **Decided:** stopping sharing is in v1; the list becomes private to its creator again and the other members lose access. | VIS-04 |
 | OQ-5 | **Decided:** in v1 every list a person created goes with them when they leave the household, are removed, or delete their account, including the shared lists they created (the other members lose those lists); items they added to other people's lists stay (OQ-18). Later the leaver chooses per shared list whether it stays (section 9). | AUTH-04, HH-05, HH-06 |
 | OQ-6 | **Decided:** the year is optional, valid from 1900 to the current year plus 50. An item can have two years: the original release year and, optionally, a re-release year (rules between them: OQ-19). | ITEM-01, ITEM-02, ITEM-05 |
-| OQ-7 | **Decided (2026-11-16):** the checkbox is always "I have it" ("Jeg har den") in v1; it may depend on the list type later. Draft for M4 (M4-O2): on a trip it is "Packed" ("Pakket"); a packing list has none. | ITEM-04, TRIP-02 |
+| OQ-7 | **Decided (2026-11-16):** the checkbox is always "I have it" ("Jeg har den") in v1; it may depend on the list type later. M4: on a trip it is "Packed" ("Pakket"); a packing list has none. | ITEM-04, TRIP-02 |
 | OQ-8 | **Decided (2026-11-16):** items sorted per list type (ITEM-05); lists by most recently used by default, or by name when the user chooses (amended, issue #966: a sort menu on the Lists screen, the choice kept on the device); the Lists screen can show all types of list or one, also kept on the device (amended, owner decision 7986563170); "Missing" and "Have" filters in v1, one at a time, remembered per list on the phone only and deleted with the account's other data there (amended, owner decisions 7960339699 and 7960457991); no search; every list can also be shown in My order, which its members arrange by hand and share (amended, owner decisions 8038637539 and 8046638875). Checked items stay in place. Pinned lists come first (amended, owner decision 7986242120). Archived lists are behind the "Archived" row (amended, owner decision 7986391877). | LIST-01, LIST-05, LIST-06, LIST-07, ITEM-05, ITEM-08 |
 | OQ-9 | **Decided (2026-11-16):** progress ("12 of 30") as small text under the list name and at the top of the list. | LIST-01, ITEM-05 |
 | OQ-10 | **Decided (2026-11-16):** deleting an item has no confirmation and an undo (timing: OQ-39); deleting a list asks to confirm first. | LIST-04, ITEM-03 |
