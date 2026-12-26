@@ -84,6 +84,7 @@ import merge_ready  # noqa: E402  # justified: must follow the sys.path insert a
 import orch_wake  # noqa: E402  # justified: must follow the sys.path insert above
 import pr_next  # noqa: E402  # justified: must follow the sys.path insert above
 import repo_slug  # noqa: E402  # justified: must follow the sys.path insert above
+import tasks  # noqa: E402  # justified: must follow the sys.path insert above
 
 sys.path.append(str(HERE / "hooks"))
 from pretooluse_guard import PROTECTED  # noqa: E402  # justified: must follow the sys.path append above
@@ -243,11 +244,14 @@ def deferral_records(pr, comments, history):
 
 
 def tasks_from_patch(files):
-    """(ids this PR marks done, whether its docs/tasks.toml diff changes more than status lines)."""
+    """(ids this PR marks done, whether its docs/tasks.toml diff changes more than status lines). (None, True): GitHub gives no patch for a move of
+    finished rows to docs/tasks-done/, which is large, so the ids are unread (M2-303.1.2)."""
     for f in files:
         if isinstance(f, dict) and f.get("filename") == "docs/tasks.toml":
             patch = f.get("patch")
             if not isinstance(patch, str) or not patch.strip():
+                if any(isinstance(x, dict) and str(x.get("filename")).startswith(merge_ready.TASKS_DONE) for x in files):
+                    return None, True
                 raise Problem("files.json: docs/tasks.toml has no patch (too large for the API?); cannot tell its tasks")
             done, row_id, other = [], None, False
             for line in patch.split("\n"):
@@ -406,7 +410,7 @@ def build(role, dest, a):
             "batch round": str(batch_round(a, history, comments)),
             "reviewed_through": since,
             "ids with one line each": still_open,
-            "task ids": ", ".join(done) or "none",
+            "task ids": "unread (GitHub gives no patch for docs/tasks.toml: read its diff)" if done is None else ", ".join(done) or "none",
         }
         if more:
             values["task rows"] = ""
@@ -497,9 +501,10 @@ def task_data(a, number):
     source = f"--tasks-ref {a.tasks_ref}" if a.tasks_ref is not None else f"--tasks-toml {a.tasks_toml}"
     try:
         text = git_show_tasks(a.tasks_ref) if a.tasks_ref is not None else Path(a.tasks_toml).read_text(encoding="utf-8")
-        rows = {t["id"]: t for t in tomllib.loads(text).get("task", [])}
+        moved = tasks.read_done(None, f"origin/{a.tasks_ref}", ROOT) if a.tasks_ref is not None else tasks.read_done(a.tasks_toml, None)
+        rows = {t["id"]: t for t in tomllib.loads("\n".join([text, *moved.values()])).get("task", [])}
         titles = {i: r["title"] for i, r in rows.items()}
-    except (OSError, tomllib.TOMLDecodeError, KeyError, TypeError, AttributeError) as e:
+    except (OSError, tomllib.TOMLDecodeError, tasks.TaskFileError, KeyError, TypeError, AttributeError) as e:
         raise Problem(f"{source}: unreadable ({type(e).__name__})") from None
     title = one_line(a.title) if a.title is not None else None
     if title is not None and (len(a.task) != 1 or not title or a.task[0] in titles):
@@ -633,7 +638,7 @@ def pr_numbers(a, dests):
 
 def pr_done_ids(dests):
     """The task ids the PRs mark done in docs/tasks.toml (their milestones tag a design or approver session); a dir without files.json has none."""
-    return [t for d in dests if (Path(d) / "files.json").is_file() for t in tasks_from_patch(findings.read_json(d, "files.json", need_list=True))[0]]
+    return [t for d in dests if (Path(d) / "files.json").is_file() for t in tasks_from_patch(findings.read_json(d, "files.json", need_list=True))[0] or ()]
 
 
 def pr_labels(dest):

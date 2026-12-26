@@ -9,8 +9,9 @@ import * as h from "./harness";
 
 // M3-08 (PLAN 3.1, the History rows; M3.md H7, H8, H10, H13): the people of Update list start a list's
 // history, once, and each makes logs of their own, whose document holds their uid and the request time.
-// They find a list's logs by a query from its createdAt on, and anyone their own by uid. Closing a log is
-// M3-09's, its entries M3-08.1's. Each test seeds its world with rules off.
+// They find a list's logs by a query from its createdAt on, and anyone their own by uid. M3-08.1 (H10): they
+// read the entries of a log. Writing one is M3-08.1.1's, closing a log M3-09's. Each test seeds its world with
+// rules off.
 // trace: M3-08
 type Fields = Record<string, unknown>;
 type Query = firebase.firestore.Query;
@@ -277,5 +278,195 @@ describe("finding logs", () => {
             expect(await found(from(logs(db), 6))).toEqual([]);
         }
         expect(await found(own(logs(c(ALICE).verified), ALICE))).toEqual([id("alice")]); // her own open one
+    });
+});
+
+// trace: M3-08.1 ITEM-06.6
+describe("reading the entries of a log", () => {
+    // Entries 1 to 4 of each log: at the list's createdAt, 1 ms before historyFrom, at it and 1 ms later.
+    const TIMES = [0, 2, 3, 4];
+    const cid = (n: number): string => `${String(n).padStart(8, "0")}${"x".repeat(12)}`;
+    const entryDoc = (lid: string, log: string, n: number): string =>
+        `${logDoc(lid, id(log))}/changes/${cid(n)}`;
+    const entries = (db: h.Db, log: string, lid = "shared"): Query =>
+        db.collection(`${logDoc(lid, id(log))}/changes`);
+    const from = (q: Query, ms: number): Query => q.where("at", ">=", at(ms));
+    const newest = (q: Query): Query => q.orderBy("at", "desc");
+    const read = async (q: Query): Promise<number[]> =>
+        (await q.get()).docs.map((d) => Number(d.id.slice(0, 8)));
+    const NAMES = ["alice", "closed", "rita", "bob"];
+    const remove = (...paths: string[]): Promise<void> =>
+        env.withSecurityRulesDisabled(async (admin) => {
+            for (const p of paths) await admin.firestore().doc(p).delete();
+        });
+    beforeEach(async () => {
+        await seedLists();
+        for (const lid of Object.keys(LISTS)) {
+            for (const [log, data] of Object.entries(LOGS))
+                await seed({ [logDoc(lid, log)]: data });
+            for (const log of NAMES)
+                for (const [i, ms] of TIMES.entries())
+                    await seed({
+                        [entryDoc(lid, log, i + 1)]: { item: id("item"), at: at(ms) },
+                    });
+        }
+    });
+
+    // On the log's document alone: rita was removed, and then the list is gone too.
+    test("verified only: my own open log whole, newest first, without a range; not once closed", async () => {
+        const mine = (db: h.Db): Query => newest(entries(db, "rita"));
+        await h.verifiedOnly(c(RITA), (db) => mine(db).get());
+        await h.verifiedOnly(c(RITA), (db) => db.doc(entryDoc("shared", "rita", 1)).get());
+        await remove(listDoc("shared"));
+        expect(await read(mine(c(RITA).verified))).toEqual([4, 3, 2, 1]);
+        await seedLists();
+        const closed = { uid: null, since: at(2), until: at(9) };
+        await seed({
+            [logDoc("shared", id("rita"))]: closed,
+            [logDoc("shared", id("bob"))]: closed,
+        });
+        await assertFails(mine(c(RITA).verified).get());
+        await assertFails(from(mine(c(RITA).verified), 3).get());
+        await assertFails(newest(entries(c(BOB).verified, "bob")).get()); // a member's: as any other log
+        await assertSucceeds(from(entries(c(BOB).verified, "bob"), 3).get());
+    });
+
+    test.each<[string, number[], (q: Query) => Query]>([
+        ["from historyFrom on", [3, 4], (q) => from(q, 3)],
+        ["a window", [3], (q) => from(q, 3).where("at", "<", at(4))],
+        ["newest first, a page", [4], (q) => newest(from(q, 3)).limit(1)],
+    ])("verified only: a member, any other log, %s", async (_, want, shape) => {
+        for (const log of ["alice", "closed", "rita"]) {
+            await h.verifiedOnly(c(BOB), (db) => shape(entries(db, log)).get());
+            expect(await read(shape(entries(c(BOB).verified, log)))).toEqual(want);
+        }
+    });
+
+    test("a member's next page, after the last document; one entry from historyFrom on", async () => {
+        const db = c(CAROL).verified;
+        const page = await newest(from(entries(db, "closed"), 3))
+            .limit(1)
+            .get();
+        expect(await read(page.query.startAfter(page.docs[0]))).toEqual([3]);
+        await h.verifiedOnly(c(CAROL), (d) => d.doc(entryDoc("shared", "bob", 3)).get());
+        await assertFails(db.doc(entryDoc("shared", "bob", 2)).get());
+    });
+
+    test.each<[string, (q: Query) => Query]>([
+        ["no start", (q) => q],
+        ["newest first without a start", (q) => newest(q).limit(1)],
+        ["a start 1 ms before historyFrom", (q) => from(q, 2)],
+        ["a cursor as its only start", (q) => q.orderBy("at").startAt(at(3))],
+        ["only an end", (q) => q.where("at", "<=", at(4))],
+    ])("denied: a member's query of another log with %s", async (_, shape) => {
+        for (const log of ["alice", "closed", "rita", "bob"])
+            await assertFails(shape(entries(c(CAROL).verified, log)).get());
+    });
+
+    // Alice made both lists. The other logs hold entries from before the share, which only she reads.
+    test.each(["private", "shared"])(
+        "verified only: the creator, any log of the %s list from createdAt on",
+        async (lid) => {
+            for (const log of ["closed", "rita", "bob"]) {
+                await h.verifiedOnly(c(ALICE), (db) => from(entries(db, log, lid), 0).get());
+                const other = entries(c(ALICE).verified, log, lid);
+                expect(await read(newest(from(other, 0)))).toEqual([4, 3, 2, 1]);
+                await assertSucceeds(
+                    c(ALICE)
+                        .verified.doc(entryDoc(lid, log, 1))
+                        .get(),
+                );
+                await assertFails(other.get());
+                await assertFails(from(other, -1).get());
+                await assertFails(other.orderBy("at").startAt(at(0)).get());
+            }
+        },
+    );
+
+    test("the delete pass reads the entries of a deleting list too (H11): the creator, a member", async () => {
+        await seedLists({ historyFrom: at(3), deleting: true });
+        for (const log of ["closed", "rita", "bob"]) {
+            expect(await read(from(entries(c(ALICE).verified, log), 0))).toEqual([1, 2, 3, 4]);
+            expect(await read(from(entries(c(CAROL).verified, log), 3))).toEqual([3, 4]);
+        }
+    });
+
+    test("denied: a member, on a list without historyFrom; my own open log still", async () => {
+        await seedLists({});
+        await assertFails(from(entries(c(CAROL).verified, "alice"), 3).get());
+        await assertFails(
+            c(CAROL)
+                .verified.doc(entryDoc("shared", "alice", 4))
+                .get(),
+        );
+        await assertSucceeds(entries(c(BOB).verified, "bob").get());
+    });
+
+    test.each(OTHERS)("denied: another log, or one entry of it, by %s", async (_, uid, lid) => {
+        for (const log of ["alice", "closed", "bob"]) {
+            await assertFails(from(entries(c(uid).verified, log, lid), 3).get());
+            await assertFails(
+                c(uid)
+                    .verified.doc(entryDoc(lid, log, 4))
+                    .get(),
+            );
+        }
+    });
+
+    test("denied: another log, by a tombstone member", () =>
+        onlyWhileLive(
+            (db) => from(entries(db, "alice", "toms"), 3).get(),
+            (db) => db.doc(entryDoc("toms", "closed", 4)).get(),
+        ));
+
+    // As the logs above: the list is made again under its id, at 6 ms, later than every entry left behind.
+    test.each(["with", "without"])(
+        "denied: any entry left behind on a list made again under the id of a deleted one, %s its log",
+        async (left) => {
+            const again = { ...LISTS.shared, createdAt: at(6), historyFrom: at(7) };
+            await seed({ [listDoc("shared")]: again });
+            const logs = ["closed", "rita", "bob"];
+            if (left === "without") await remove(...logs.map((l) => logDoc("shared", id(l))));
+            for (const [uid, start] of [
+                [ALICE, 6],
+                [CAROL, 7],
+            ] as const)
+                for (const log of logs) {
+                    const other = entries(c(uid).verified, log);
+                    await assertFails(from(other, start - 1).get());
+                    await assertFails(
+                        c(uid)
+                            .verified.doc(entryDoc("shared", log, 4))
+                            .get(),
+                    );
+                    expect(await read(from(other, start))).toEqual([]);
+                }
+        },
+    );
+
+    // The limit of the test above: M3-09 decides whether it stays (S1-01 on #1656). No rule deletes a log until then.
+    test("whoever makes a log again under its id reads the entries left behind in it", async () => {
+        await seed({
+            [listDoc("shared")]: { ...LISTS.shared, createdAt: at(6), historyFrom: at(7) },
+        });
+        await remove(logDoc("shared", id("bob")));
+        const left = entries(c(CAROL).verified, "bob");
+        await assertFails(left.get());
+        await assertSucceeds(
+            c(CAROL)
+                .verified.doc(logDoc("shared", id("bob")))
+                .set({ uid: CAROL, since: NOW }),
+        );
+        expect(await read(left)).toEqual([1, 2, 3, 4]);
+    });
+
+    test("denied: any change or delete of an entry, also of my own", async () => {
+        for (const uid of [ALICE, BOB]) {
+            const doc = c(uid).verified.doc(entryDoc("shared", "bob", 4));
+            await assertSucceeds(doc.get());
+            for (const data of [{ at: NOW }, { before: { name: "Milk" } }, { uid }])
+                await assertFails(doc.update(data));
+            await assertFails(doc.delete());
+        }
     });
 });

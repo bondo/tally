@@ -5,6 +5,7 @@ import {
 } from "@firebase/rules-unit-testing";
 import firebase from "firebase/compat/app";
 import * as h from "./harness";
+import { token } from "./rest";
 
 // M2-12 (PLAN 3.1 Items, 3.2 Undo; M2 plan L5, L6; AUTH-04). Undo create: the counted item create
 // accepts createdBy = the caller, null, the list's creator or a uid with a member doc in the list's
@@ -416,16 +417,6 @@ describe("The years in an anonymise", () => {
         const body = JSON.stringify({ fields });
         return (await fetch(url, { method: "PATCH", headers, body })).status;
     }
-    const token = (uid: string, verified = true): string => {
-        const part = (v: Fields): string => Buffer.from(JSON.stringify(v)).toString("base64url");
-        const claims = {
-            ...{ iss: `https://securetoken.google.com/${h.PROJECT}`, aud: h.PROJECT },
-            ...{ iat: 0, exp: 3600, auth_time: 0, sub: uid, user_id: uid },
-            ...{ email: `${uid}@example.com`, email_verified: verified },
-            ...{ firebase: { sign_in_provider: "password", identities: {} } },
-        };
-        return `${part({ alg: "none", type: "JWT" })}.${part(claims)}.`;
-    };
 
     beforeEach(async () => {
         await seed({ [listDoc(LID)]: { ...SHARED, kind: "COLLECTION" } });

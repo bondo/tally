@@ -38,8 +38,11 @@ The result of something the user asked for may still be told then (a changed pas
 
 ## Consequences
 * A new view model states in its PR how its state is reset, or why it need not be.
-* Listeners started in a view model can live as long as the activity: `app/src/main/kotlin/dk/bjarkebjarke/tally/household/HouseholdViewModel.kt:98-146` listens
-  from the first opening of the household screen on.
+* A listener started in a view model can live as long as the activity, which keeps the server connection open. A view
+  model that listens ties it to its state being collected, and 5 seconds after, as `HouseholdViewModel` and
+  `YourNameViewModel` do with `app/src/main/kotlin/dk/bjarkebjarke/tally/ShownState.kt` (M2-343). A reset that must
+  happen at a sign-out while its screen is closed then follows `SessionState` (the household), not a stopped listener.
+  The name needs none: the root collects it, so it listens again before anyone can sign in.
 * Revisit if a second defect like M1-218 comes from a missing reset, or when the sign-in screens become entries.
 
 ## The 25 view models

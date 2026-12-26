@@ -29,6 +29,10 @@ service cloud.firestore {
       return /databases/$(database)/documents/lists/$(lid)/items/$(iid);
     }
 
+    function logDoc(lid, log) {
+      return /databases/$(database)/documents/lists/$(lid)/history/$(log);
+    }
+
     function inLiveHousehold(hid) {
       return hid is string && exists(memberDoc(hid, request.auth.uid))
         && get(householdDoc(hid)).data.deleted == false;
@@ -67,10 +71,6 @@ service cloud.firestore {
     // Rules are not filters: a member's query must start at historyFrom or later. No call.
     function seesFrom(list, time) {
       return list.createdBy == request.auth.uid || time >= list.historyFrom;
-    }
-
-    function logDoc(lid, log) {
-      return /databases/$(database)/documents/lists/$(lid)/history/$(log);
     }
 
     // Read an entry of another's log (H10), a closed one too: with the log document four calls, the creator two.

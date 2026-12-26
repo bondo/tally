@@ -48,6 +48,12 @@ class FakeChangeLogs(
             )
         }
 
+    override suspend fun stopSharing() = server.update { it.copy(members = emptyMap()) }
+
+    override suspend fun leave() = server.update { it.copy(members = it.members - member) }
+
+    override suspend fun comeBack() = server.update { it.copy(members = it.members + (member to clock.now())) }
+
     /** Nothing to do: a log is read also of a list this version cannot change. */
     override suspend fun readOnly() = Unit
 
@@ -88,7 +94,8 @@ class FakeChangeLogs(
                 given.value = null
                 return LogAnswer.ListLost
             }
-            val state = opened
+            // The sharing as it is now: a leave or a new share takes names and lines also from an open log (H19).
+            val state = server.value.copy(written = opened.written)
             val viewer = LogViewer(uid, creator, state.historyFrom, state.members)
             val page = ChangeLog.page(viewer, readable(viewer, state), before)
             shown = page.shown.size

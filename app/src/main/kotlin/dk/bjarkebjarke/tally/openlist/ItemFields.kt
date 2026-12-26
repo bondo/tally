@@ -42,6 +42,7 @@ import dk.bjarkebjarke.tally.domain.NameError
 import dk.bjarkebjarke.tally.domain.YearError
 import dk.bjarkebjarke.tally.domain.list.ItemDraftErrors
 import dk.bjarkebjarke.tally.domain.list.ListKind
+import dk.bjarkebjarke.tally.rememberOneLineField
 
 /** What the shared item fields show: the typed text, the errors of the last check and the quiet duplicate hint. */
 internal data class ItemFieldsState(
@@ -87,14 +88,11 @@ private fun NameField(
     hasYears: Boolean,
 ) {
     val error = state.errors?.name?.let { stringResource(it.text()) }
-    var value by rememberAtEnd(state.text.name)
+    val field = rememberOneLineField(state.text.name, actions.onName, cursorAtEnd = true)
     focus.Place(ItemField.NAME)
     OutlinedTextField(
-        value,
-        {
-            value = it
-            actions.onName(it.text)
-        },
+        field.value,
+        field.onValueChange,
         with(focus) { Modifier.fillMaxWidth().itemField(ItemField.NAME) }.semantics { if (error != null) error(error) },
         label = { Text(stringResource(R.string.item_sheet_name)) },
         isError = error != null,

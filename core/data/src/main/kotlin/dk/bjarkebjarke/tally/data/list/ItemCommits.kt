@@ -45,7 +45,7 @@ internal typealias CommitGate = (ItemBatch) -> Task<Unit>?
 
 /**
  * [ItemCommits]' test seams: the server's state after a denial ([readBack]), a commit's answer held ([gate]), how long
- * a give-back waits for its check of the list ([checkSeconds]).
+ * a give-back waits for its check of the list, and a tap on Undo for that of a refused change ([checkSeconds]).
  */
 internal class CommitSeams(
     val readBack: ReadBack? = null,
@@ -70,6 +70,11 @@ internal class Noted(
     fun answered(landed: Boolean) {
         if (!landed) history?.denied(id)
     }
+
+    /** The server is read to tell what follows its denial, till [checked]: an Undo waits for that (M2-321). */
+    fun checking() = history?.waits?.checking(id)
+
+    fun checked() = history?.waits?.checked(id)
 
     fun refused(kind: DeniedWrite) {
         if (kind == DeniedWrite.ListFull) history?.denied(id, full = true)
@@ -96,7 +101,7 @@ internal class ItemCommits(
     private val session: FirestoreSession,
     private val auth: FirebaseAuth,
     private val classified: (DeniedWrite) -> Unit,
-    private val seams: CommitSeams = CommitSeams(),
+    val seams: CommitSeams = CommitSeams(),
 ) {
     val record = ChangeRecord()
     private val creates = DeniedCreates<Sent>()
@@ -239,12 +244,14 @@ internal class ItemCommits(
             return
         }
         val readBack = seams.readBack ?: session::serverView
+        sent.noted.checking()
         session.readBack(auth, sent.uid, db, { readBack(db, sent.listId, itemId) }) { read, late ->
             if (read == null) {
                 lost(sent)
             } else {
                 classified(answer(sent, seen(read, quiet), db, quiet, sent.batch.change.takeIf { late }))
             }
+            sent.noted.checked() // last: a tap that waits may go on in place
         }
     }
 

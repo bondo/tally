@@ -64,7 +64,8 @@ internal data class AddItemSheetActions(
 /**
  * Wireframes 07 and 23 (ITEM-01): stateless, over plain parameters. The name has focus on open, the last field's
  * keyboard action is Add, and a drag down on the handle is Done. The duplicate hint is quiet and Add stays enabled
- * (ITEM-01.9). After an add the name has focus again and a line says what was added, read out by TalkBack.
+ * (ITEM-01.9). After an add the name has focus again, unless the next item is already being typed, and a line says
+ * what was added, read out by TalkBack.
  */
 @Composable
 internal fun AddItemSheet(
@@ -76,7 +77,9 @@ internal fun AddItemSheet(
     var seenAdds by rememberSaveable { mutableIntStateOf(state.addedCount) }
     val scroll = rememberScrollState()
     LaunchedEffect(state.addedCount) {
-        if (state.addedCount > seenAdds) {
+        // Not when the next item is being typed by now: the cursor and the view stay with it (M2-338)
+        val typedSince = with(state.fields.text) { listOf(name, releaseYear, reReleaseYear).any { it.isNotEmpty() } }
+        if (state.addedCount > seenAdds && !typedSince) {
             focus.moveToName()
             scroll.scrollTo(0) // the line saying what was added is above the name
         }

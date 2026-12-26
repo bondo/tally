@@ -675,6 +675,25 @@ class Cli(unittest.TestCase):
             env=env,
         )
 
+    # trace: M2-303.1.2
+    def test_render_counts_the_rows_in_tasks_done(self):
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "tasks-done").mkdir()
+            row = (
+                'id = "A-09"',
+                'title = "Moved thing"',
+                'milestone = "A"',
+                'status = "done"',
+                'assignee = "implementer"',
+                'risk = "normal"',
+                "depends_on = []",
+            )
+            moved = "\n".join(("[[task]]", *row, ""))
+            (Path(d) / "tasks-done" / "A.toml").write_text(moved, encoding="utf-8")
+            r = self.render(Path(d))
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertEqual(json.loads((Path(d) / "s.json").read_text())["milestones"][0]["total"], 6)  # five rows of t.toml and the moved one
+
     def test_render_writes_the_detail_page_next_to_the_svg_by_default(self):
         with tempfile.TemporaryDirectory() as d:
             r = self.render(Path(d))
