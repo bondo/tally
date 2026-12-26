@@ -216,9 +216,9 @@ private class Conflict(
     }
 
     /**
-     * The step of [part] on the item as I [left] it; null: there is nothing in it. It brings the item back only if that
-     * is still [away], as an Undo of another removal may have brought it back, and only if this change left it [gone]
-     * or still has something to show: my Undo of an add may have removed the item since.
+     * The step of [part] on the item as I [left] it; null: there is nothing in it. It brings the item back only
+     * while it is [away] (an Undo of another removal may have brought it back), and only if this change left it [gone]
+     * or has something left to show: then my Undo of the add removed it.
      */
     fun undo(
         part: Part,
