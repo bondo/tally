@@ -48,11 +48,11 @@ class FakeChangeLogs(
             )
         }
 
-    override suspend fun stopSharing() = TODO("M3-24.4.4")
+    override suspend fun stopSharing() = server.update { it.copy(members = emptyMap()) }
 
-    override suspend fun leave() = TODO("M3-24.4.4")
+    override suspend fun leave() = server.update { it.copy(members = it.members - member) }
 
-    override suspend fun comeBack() = TODO("M3-24.4.4")
+    override suspend fun comeBack() = server.update { it.copy(members = it.members + (member to clock.now())) }
 
     /** Nothing to do: a log is read also of a list this version cannot change. */
     override suspend fun readOnly() = Unit
