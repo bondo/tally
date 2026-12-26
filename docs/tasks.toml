@@ -7796,6 +7796,18 @@ depends_on = []
 issue = 899
 notes = "Follow-up #899 (R4-01 of PR #894). Tooling env. low_risk_scope (merge_ready.py), the goldens fact (approve_facts.py) and the screenshot check of guards.sh read a rename's old name too"
 
+[[task]]
+id = "M2-310"
+title = "Process: the orchestrator asks the owner about a merge only after a refusal, or for one that stays with the owner"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+pr = 1614
+notes = "Docs only (ORCHESTRATION 1.1, 5.1, 7.5, 9 and the orchestrator card): no ask before a merge the rules allow; after an auto-mode refusal, one question naming the PRs and asking for a standing yes; the handover names refused PRs. No change to who may merge or approve. Source: #1589 comments 8072720867 and 8074962021 (the refusals) and 8075312329. Tooling env"
+
 # slot 1
 
 [[task]]
@@ -11162,6 +11174,17 @@ depends_on = ["M2-217"]
 notes = "Found in M2-217. test_google_services_release_gate.py also asserts on the release and benchmark merged manifests (cleartext, network security config, debuggable), but ci_scope.py still skips the AndroidManifest.xml of module source sets that a release or benchmark build merges: app/src/main, app/src/release and library modules such as core/data/src/main (app/src/benchmark already runs). Also app/src/release files that are not Kotlin or Java. Test first in scripts/test_ci_scope.py"
 
 # slot 8
+
+[[task]]
+id = "M2-308"
+title = "Rules: the anonymise shape checks that an item's years stay whole numbers"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-13"]
+notes = "Follow-up #1602 (beside R1-01 of #1584). area:security-rules. affectedKeys() takes an int resent as a double of the same value for no change, so an anonymise could store releaseYear or reReleaseYear as a double, and every later tick of the item was denied. The shape now refuses a whole year that becomes a double. A double already stored may stay, so it blocks no account deletion (AUTH-04). Deny tests send the doubles over REST, as the JS SDK cannot"
 
 [[task]]
 id = "M2-298"

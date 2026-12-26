@@ -387,3 +387,102 @@ describe("Former-member anonymise", () => {
         await h.verifiedOnly(c(CAROL), anonymise(BOTH));
     });
 });
+
+// The years in an anonymise (#1602, PLAN 3.1 Whole after every update): affectedKeys() takes an int
+// resent as a double of the same value for no change, so the shape checks that a whole year stays
+// whole; a double stored would deny every later tick of the item. The JS SDK sends 1990.0 as an int,
+// so these writes go over REST, with the token of rules-unit-testing's mock users.
+// trace: M2-308
+describe("The years in an anonymise", () => {
+    const LID = "aliceFilms";
+    type Rest = Record<string, { nullValue: null } | { integerValue: string } | Double>;
+    type Double = { doubleValue: number };
+    const int = (v: number) => ({ integerValue: String(v) });
+    const double = (v: number): Double => ({ doubleValue: v });
+    const [FIRST, SECOND] = [1990, 2005];
+    const YEARS: Fields = { releaseYear: FIRST, reReleaseYear: SECOND };
+    const BOTH: Rest = { createdBy: { nullValue: null }, updatedBy: { nullValue: null } };
+
+    // The status of an update of exactly `fields` with this bearer token ("owner": rules off).
+    async function patch(bearer: string, fields: Rest): Promise<number> {
+        const { host, port } = env.emulators.firestore ?? { host: "", port: 0 };
+        const docs = `projects/${h.PROJECT}/databases/(default)/documents`;
+        const mask = Object.keys(fields).map((k) => `updateMask.fieldPaths=${k}`);
+        const url = `http://${host}:${String(port)}/v1/${docs}/${itemDoc(LID)}?${mask.join("&")}`;
+        const headers = {
+            ...{ Authorization: `Bearer ${bearer}` },
+            ...{ "Content-Type": "application/json" },
+        };
+        const body = JSON.stringify({ fields });
+        return (await fetch(url, { method: "PATCH", headers, body })).status;
+    }
+    const token = (uid: string, verified = true): string => {
+        const part = (v: Fields): string => Buffer.from(JSON.stringify(v)).toString("base64url");
+        const claims = {
+            ...{ iss: `https://securetoken.google.com/${h.PROJECT}`, aud: h.PROJECT },
+            ...{ iat: 0, exp: 3600, auth_time: 0, sub: uid, user_id: uid },
+            ...{ email: `${uid}@example.com`, email_verified: verified },
+            ...{ firebase: { sign_in_provider: "password", identities: {} } },
+        };
+        return `${part({ alg: "none", type: "JWT" })}.${part(claims)}.`;
+    };
+
+    beforeEach(async () => {
+        await seed({ [listDoc(LID)]: { ...SHARED, kind: "COLLECTION" } });
+    });
+
+    test("verified only: the app's anonymise of an item with both years", async () => {
+        await seed({ [itemDoc(LID)]: { ...stored(CAROL), ...YEARS } });
+        await h.verifiedOnly(c(CAROL), (db) =>
+            db.doc(itemDoc(LID)).update({ createdBy: null, updatedBy: null }),
+        );
+    });
+
+    // Each double is denied, and the same write with whole numbers is allowed, so only the type of
+    // the year denies it.
+    const ITEMS: [string, Fields][] = [
+        ["the caller's own uid", stored(CAROL)],
+        ["a former member's uid", stored(RITA)],
+        ["nothing left to null", stored(null)],
+    ];
+    const RESENT: [string, Rest, Rest][] = [
+        ["releaseYear", { releaseYear: double(FIRST) }, { releaseYear: int(FIRST) }],
+        ["reReleaseYear", { reReleaseYear: double(SECOND) }, { reReleaseYear: int(SECOND) }],
+        [
+            "both years",
+            { releaseYear: double(FIRST), reReleaseYear: double(SECOND) },
+            { releaseYear: int(FIRST), reReleaseYear: int(SECOND) },
+        ],
+    ];
+    test.each(
+        ITEMS.flatMap(([whose, item]) =>
+            RESENT.map(([years, doubles, ints]) => ({ years, whose, item, doubles, ints })),
+        ),
+    )("denied: $years resent as a double, $whose", async ({ item, doubles, ints }) => {
+        await seed({ [itemDoc(LID)]: { ...item, ...YEARS } });
+        expect(await patch(token(CAROL), { ...BOTH, ...doubles })).toBe(403);
+        expect(await patch(token(CAROL, false), { ...BOTH, ...ints })).toBe(403);
+        expect(await patch(token(CAROL), { ...BOTH, ...ints })).toBe(200);
+    });
+
+    // A double that was stored before the check may stay, or an account deletion (AUTH-04) would be
+    // denied by a year someone else spoiled; the item's other year stays whole.
+    test.each([
+        ["releaseYear", FIRST, "reReleaseYear", SECOND],
+        ["reReleaseYear", SECOND, "releaseYear", FIRST],
+    ])("a %s of %i stored as a double blocks no anonymise; %s stays whole", async (...row) => {
+        const [spoiled, year, other, whole] = row;
+        const item = { ...stored(CAROL), ...YEARS };
+        const app = (db: h.Db) => db.doc(itemDoc(LID)).update({ createdBy: null, updatedBy: null });
+        await seed({ [itemDoc(LID)]: item });
+        // The stored year is a double: resent as one it passes, as a whole year's would not.
+        expect(await patch(token(CAROL), { [spoiled]: double(year) })).toBe(403);
+        expect(await patch("owner", { [spoiled]: double(year) })).toBe(200);
+        expect(await patch(token(CAROL), { [spoiled]: double(year) })).toBe(200);
+        expect(await patch(token(CAROL), { ...BOTH, [other]: double(whole) })).toBe(403);
+        await h.verifiedOnly(c(CAROL), app);
+        // Resent as a whole number it is one again, and then stays one.
+        expect(await patch(token(CAROL), { [spoiled]: int(year) })).toBe(200);
+        expect(await patch(token(CAROL), { [spoiled]: double(year) })).toBe(403);
+    });
+});
