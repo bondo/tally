@@ -172,13 +172,22 @@ enum class ItemUndo {
  * longer there ([gone], M2-128.3): [kind] is [DeniedWrite.ItemRemoved], [DeniedWrite.ListFull],
  * [DeniedWrite.AccessLost] or [DeniedWrite.Rejected] (dropped after its resend, M2-79, or not resent as the
  * list is read-only for this app, #1137), the kinds [CountedWrites.after] shows, of [itemId] on [listId], or of the
- * list itself, a new list or a rename, when [itemId] is null (M2-128.2).
+ * list itself, a new list or a rename, when [itemId] is null (M2-128.2). Whoever shows its message runs [onShown] once
+ * that was shown to its end, so what was lost is told of at the next start if it never is (M2-213.4).
  */
 data class ItemDenial(
     val listId: String,
     val itemId: String?,
     val kind: DeniedWrite,
 ) {
+    /** Outside the equality, as two denials that say the same are equal, and not in a copy. */
+    var onShown: () -> Unit = {}
+        private set
+
+    constructor(listId: String, itemId: String?, kind: DeniedWrite, onShown: () -> Unit) : this(listId, itemId, kind) {
+        this.onShown = onShown
+    }
+
     companion object {
         /** The Save of [opened] was answered [ItemSave.Removed]: nothing was sent. */
         fun gone(

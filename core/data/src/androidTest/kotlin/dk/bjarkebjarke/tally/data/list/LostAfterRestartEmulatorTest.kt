@@ -29,6 +29,7 @@ import dk.bjarkebjarke.tally.domain.list.QueuedChange
 import dk.bjarkebjarke.tally.domain.list.QueuedRecord
 import dk.bjarkebjarke.tally.domain.list.ServerView
 import dk.bjarkebjarke.tally.domain.list.TallyList
+import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeQueuedChangeStore
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import kotlinx.coroutines.channels.Channel
@@ -84,10 +85,11 @@ class LostAfterRestartEmulatorTest {
             tickedElsewhere(listId, milk)
         }
 
-    @Test // it stays, as its read-back fails: neither the refused Undo nor the add and rename told of take it along
+    // It stays, as its read-back is not answered: neither the refused Undo nor what is told of takes it along.
+    @Test
     fun aDeleteMadeAgainAfterAnUndoIsToldOf() =
         restarted(lost = true) { listId, milk ->
-            answer = { number, read -> if (number == 3) offline() else read() }
+            answer = { number, read -> if (number == 3) unanswered() else read() }
             items.undo(listId, (items.delete(listId, milk.id) as ItemDelete.Deleted).item)
             items.delete(listId, milk.id) as ItemDelete.Deleted
             items.add(listId, ItemFields("Eggs")) as ItemAdd.Added
@@ -276,25 +278,25 @@ class LostAfterRestartEmulatorTest {
         if (lost) withTimeout(WAIT_MS) { repeat(unanswered) { reads.receive() } } else forgotten()
     }
 
-    @Test // the add's loss is told by nobody, nor is that of the tick denied after it
-    fun aTickedAddWhoseReadBackFailedIsToldOf() =
+    // trace: M2-322
+    @Test // the connection dropped while the server was read, and the app ends as it is read again
+    fun aTickedAddReadBackAgainWhenTheAppEndedIsToldOf() =
         restarted(lost = true, FirebaseEmulator::restoreProjectRules) { listId, _ ->
-            val failed = TaskCompletionSource<Unit>()
-            tickAnswer = failed.task
-            answer = { number, read ->
-                if (number == 1) offline<ServerView>().addOnCompleteListener { failed.setResult(Unit) } else read()
-            }
+            answer = { number, _ -> if (number == 1) offline() else unanswered() }
+            tickAnswer = unanswered() // so both reads are the add's
             addTicked(listId, "Eggs")
             online(FirebaseEmulator::loadWritesDeniedRules)
-            withTimeout(WAIT_MS) { kinds.receive() } // the tick's
+            withTimeout(WAIT_MS) { repeat(2) { reads.receive() } }
         }
 
-    @Test
-    fun aRenamedNewListWhoseReadBackFailedIsToldOf() =
-        restarted(lost = true, FirebaseEmulator::restoreProjectRules) { _, _ ->
+    // trace: M2-322
+    @Test // read again, sent again and told of while the app lives
+    fun aRenamedNewListWhoseReadBackFailedOnceLeavesTheRecordEmpty() =
+        restarted(lost = false) { _, _ ->
             listCommits { if (it == 1) offline() else null }.run { listOf(NEW, RENAME).forEach { queue(it) } }
             online(FirebaseEmulator::loadWritesDeniedRules)
-            withTimeout(WAIT_MS) { kinds.receive() } // the rename's
+            withTimeout(WAIT_MS) { repeat(3) { kinds.receive() } } // the list's twice, the rename's
+            forgotten()
         }
 
     @Test
@@ -320,6 +322,8 @@ class LostAfterRestartEmulatorTest {
 
     private fun <T> offline(): Task<T> =
         Tasks.forException(FirebaseFirestoreException("offline", FirebaseFirestoreException.Code.UNAVAILABLE))
+
+    private fun <T> unanswered(): Task<T> = TaskCompletionSource<T>().task
 
     /** One process of the app on Ann's phone, on what [store] and Firestore's own files hold. */
     private inner class Process(
@@ -396,7 +400,8 @@ class LostAfterRestartEmulatorTest {
             first.db.terminate().await()
             rules()
             val second = Process(left)
-            val atStart = LostAfterRestart(second.record, FirestoreServerCopy(second.session, on.auth))
+            val atStart =
+                LostAfterRestart(second.record, FirestoreServerCopy(second.session, on.auth), FakeConnectivity())
             atStart.run()
             assertEquals(if (lost) Unit else null, withTimeoutOrNull(QUIET_MS) { atStart.found.first() })
             assertEquals(lost, second.record.left().isNotEmpty()) // kept until the message was shown

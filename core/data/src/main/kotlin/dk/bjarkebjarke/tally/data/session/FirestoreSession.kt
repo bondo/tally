@@ -39,7 +39,7 @@ import kotlinx.coroutines.withContext
  * (terminating it again is a no-op).
  */
 class FirestoreSession(
-    private val settling: CoroutineScope = CoroutineScope(SupervisorJob()),
+    internal val settling: CoroutineScope = CoroutineScope(SupervisorJob()),
     /** The unanswered writes, kept over a restart (M2-213); [clear] forgets them. Null: none are noted. */
     internal val queued: QueuedRecord? = null,
     private val newInstance: () -> FirebaseFirestore,

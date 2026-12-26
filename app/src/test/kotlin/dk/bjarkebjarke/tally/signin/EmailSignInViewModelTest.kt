@@ -166,6 +166,20 @@ class EmailSignInViewModelTest {
         viewModel.uiState.value.busy shouldBe false
     }
 
+    // trace: M2-314 AUTH-09.3
+    @Test
+    fun aCodeStepThatEndedIsSaidThroughOneOpeningAndGoesWhenAFieldIsEdited() {
+        val viewModel = viewModel()
+        viewModel.codeStepEnded()
+        viewModel.opened()
+        viewModel.uiState.value.error shouldBe EmailSignInError.CodeStepEnded
+        viewModel.opened()
+        viewModel.uiState.value.error shouldBe null
+        viewModel.codeStepEnded()
+        viewModel.passwordChanged("hunter2")
+        viewModel.uiState.value.error shouldBe null
+    }
+
     @Test
     fun aSuccessfulSignInLeavesAnEmptyHiddenForm() {
         val viewModel = viewModel()

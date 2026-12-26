@@ -24,6 +24,9 @@ from collections.abc import Sequence
 
 END = "---- end of: "  # ends the block of a command that did not pass; a passing one is folded in a GitHub log group
 PRINTING = threading.Lock()  # one print at a time, so a start line never lands inside a block
+# The longest the main thread waits for a command before it wakes: Python runs a signal handler on the main thread only, and a signal
+# that lands just before that wait, or on another thread, does not interrupt it (M2-224.4).
+WAKE_SECONDS = 0.2
 
 
 @dataclasses.dataclass
@@ -159,15 +162,18 @@ def main(argv: list[str]) -> int:
     results: list[Result | None] = [None] * len(commands)
     with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as pool:
         futures = {pool.submit(run_one, command, args.timeout, running): i for i, command in enumerate(commands)}
-        for future in concurrent.futures.as_completed(futures):
-            i = futures[future]
-            try:
-                results[i] = future.result()
-            except Exception as e:  # justified: any fault of the runner fails that command, loudly
-                results[i] = Result("runner error", 0.0, f"{e!r}\n".encode())
-            result = results[i]
-            if result is not None:
-                report(commands[i], result)
+        pending = set(futures)
+        while pending:
+            done, pending = concurrent.futures.wait(pending, timeout=WAKE_SECONDS, return_when=concurrent.futures.FIRST_COMPLETED)
+            for future in done:
+                i = futures[future]
+                try:
+                    results[i] = future.result()
+                except Exception as e:  # justified: any fault of the runner fails that command, loudly
+                    results[i] = Result("runner error", 0.0, f"{e!r}\n".encode())
+                result = results[i]
+                if result is not None:
+                    report(commands[i], result)
     failed = problems(commands, results)
     if running.cancelled:
         failed = failed or [f"cancelled by {running.cancelled}"]

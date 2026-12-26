@@ -426,9 +426,9 @@ class ResumeDeletionTest {
         server.authAnswer = DeletionAnswer.Done
         server.gate = CompletableDeferred()
         resume.dismissed()
-        resume.state() shouldBe blocked(failed.copy(busy = true))
+        resume.state() shouldBe blocked(failed.copy(busy = true, deleting = true))
         resume.dismissed()
-        resume.state() shouldBe blocked(failed.copy(busy = true))
+        resume.state() shouldBe blocked(failed.copy(busy = true, deleting = true))
         server.gate?.complete(Unit)
         resume.state() shouldBe ResumeState.Done()
     }

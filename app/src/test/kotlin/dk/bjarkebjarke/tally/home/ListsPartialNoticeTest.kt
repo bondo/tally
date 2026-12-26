@@ -8,6 +8,7 @@ import dk.bjarkebjarke.tally.domain.list.Lists
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
 import dk.bjarkebjarke.tally.household.RefusalCheckedLists
+import dk.bjarkebjarke.tally.testing.FakeArchivedLists
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeCurrentMembership
 import dk.bjarkebjarke.tally.testing.FakeEmailVerification
@@ -77,7 +78,7 @@ class ListsPartialNoticeTest {
         val model =
             ListsViewModel(
                 source,
-                ListViewSources(FakeLastOpenedStore(), FakeListSortStore(), FakePinnedLists()),
+                ListViewSources(FakeLastOpenedStore(), FakeListSortStore(), FakePinnedLists(), FakeArchivedLists()),
                 ListsAccount(me, FakeEmailVerification()),
                 FakeHouseholdDetails(),
                 DeviceBannerUpdates(connectivity) { lists.unsent.updates },

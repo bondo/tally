@@ -8,10 +8,12 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import dagger.hilt.testing.TestInstallIn
 import dk.bjarkebjarke.tally.ApplicationScope
+import dk.bjarkebjarke.tally.data.list.FirestoreArchivedLists
 import dk.bjarkebjarke.tally.data.list.FirestoreItems
 import dk.bjarkebjarke.tally.data.list.FirestorePinnedLists
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.household.SelfHealNotices
+import dk.bjarkebjarke.tally.domain.list.ArchivedLists
 import dk.bjarkebjarke.tally.domain.list.Items
 import dk.bjarkebjarke.tally.domain.list.LastOpenedStore
 import dk.bjarkebjarke.tally.domain.list.ListSortStore
@@ -51,6 +53,10 @@ object ListTestModule {
     @Provides
     @Singleton
     fun pinnedLists(session: FirestoreSession): PinnedLists = FirestorePinnedLists(session)
+
+    @Provides
+    @Singleton
+    fun archivedLists(session: FirestoreSession): ArchivedLists = FirestoreArchivedLists(session)
 
     @Provides
     @Singleton
