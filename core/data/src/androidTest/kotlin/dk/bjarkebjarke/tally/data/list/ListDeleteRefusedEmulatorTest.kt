@@ -4,12 +4,14 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import dk.bjarkebjarke.tally.data.FirebaseEmulator
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest
+import dk.bjarkebjarke.tally.data.household.inviteCode
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite
 import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListDeletion
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListSchema
+import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.testing.android.EmulatorAdminReads
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import kotlinx.coroutines.CompletableDeferred
@@ -86,8 +88,13 @@ class ListDeleteRefusedEmulatorTest {
 
     // R1-01 of #1623: what the user changed on the list in that time would be lost with the second send.
     @Test
-    fun theListIsNotShownBetweenTheRefusalsOfItsDelete() =
-        offline { id ->
+    fun theListIsNotShownBetweenTheRefusalsOfItsDelete() = hiddenBetweenTheRefusals(asMember = false)
+
+    @Test // R2-02 of #1623
+    fun aListAnotherMemberSharedIsNotShownBetweenTheRefusalsOfItsDelete() = hiddenBetweenTheRefusals(asMember = true)
+
+    private fun hiddenBetweenTheRefusals(asMember: Boolean) =
+        offline(asMember) { id ->
             val refuse = atStep
             val shown = mutableListOf<Boolean>()
             atStep = { step, times -> if (step == PassStep.REFUSED) shown += shows(id) else refuse(step, times) }
@@ -156,23 +163,35 @@ class ListDeleteRefusedEmulatorTest {
     /** How the delete of [id] ended, once [told] has what was told of it: the collector is next on this event loop. */
     private suspend fun deleted(id: String) = withTimeout(WAIT_MS) { lists.delete(id) }.also { yield() }
 
-    /** [block] with Ann offline and her empty list, which the server holds; back online under rules without writes. */
-    private fun offline(block: suspend CoroutineScope.(id: String) -> Unit) =
-        on.emulatorTest {
-            on.signIn("Ann")
-            val id = (lists.create(ListKind.PLAIN, "Films") as ListCreation.Created).id
-            db.waitForPendingWrites().await()
-            val job = launch(start = CoroutineStart.UNDISPATCHED) { on.session.told.collect { told += it } }
-            db.disableNetwork().await()
-            atStep = { step, times ->
-                if (step == PassStep.FLAG && times == 1) {
-                    FirebaseEmulator.loadWritesDeniedRules()
-                    db.enableNetwork().await()
-                }
-            }
-            block(id) // a failure cancels the job too
-            job.cancel()
+    /**
+     * [block] with Ann offline and her empty list, which the server holds; back online under rules without writes.
+     * [asMember]: she shared the list, and it is Bob who is offline.
+     */
+    private fun offline(
+        asMember: Boolean = false,
+        block: suspend CoroutineScope.(id: String) -> Unit,
+    ) = on.emulatorTest {
+        on.signIn("Ann")
+        val id = (lists.create(ListKind.PLAIN, "Films") as ListCreation.Created).id
+        db.waitForPendingWrites().await()
+        if (asMember) {
+            val code = checkNotNull(on.households.inviteCode(on.member(on.households.create("Home"))))
+            assertEquals(ListSharing.Done, lists.share(id))
+            on.signIn("Bob")
+            on.households.join(code)
+            assertEquals(true, shows(id)) // also in his phone's copy, for the delete
         }
+        val job = launch(start = CoroutineStart.UNDISPATCHED) { on.session.told.collect { told += it } }
+        db.disableNetwork().await()
+        atStep = { step, times ->
+            if (step == PassStep.FLAG && times == 1) {
+                FirebaseEmulator.loadWritesDeniedRules()
+                db.enableNetwork().await()
+            }
+        }
+        block(id) // a failure cancels the job too
+        job.cancel()
+    }
 
     private companion object {
         const val WAIT_MS = 20_000L

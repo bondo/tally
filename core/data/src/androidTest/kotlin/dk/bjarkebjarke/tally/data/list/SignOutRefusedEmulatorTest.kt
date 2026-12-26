@@ -4,6 +4,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.android.gms.tasks.Task
 import com.google.android.gms.tasks.TaskCompletionSource
 import dk.bjarkebjarke.tally.data.FirebaseEmulator
+import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.session.FirebaseAuthentication
 import dk.bjarkebjarke.tally.domain.list.ItemAdd
 import dk.bjarkebjarke.tally.domain.list.ItemDelete
@@ -17,6 +18,7 @@ import dk.bjarkebjarke.tally.domain.session.SignOutResult
 import dk.bjarkebjarke.tally.testing.FakeGoogleCredentials
 import dk.bjarkebjarke.tally.testing.android.EmulatorAdminReads
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
@@ -35,6 +37,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 // trace: M2-323 AUTH-03.1 AUTH-03.2
+// trace: M2-324 AUTH-03.2
 
 /**
  * M2-323 on the emulators, with the steps of [NewListItemsEmulatorTest]: Ann signs out while a change the server
@@ -98,6 +101,28 @@ class SignOutRefusedEmulatorTest {
     @Test
     fun whileARefusedDeleteIsCheckedSignOutAsksAndSignsOutOnceItIsSent() =
         asksUntil { done -> CommitSeams({ db, list, id -> done.onSuccessTask { session.serverView(db, list, id) } }) }
+
+    @Test // M2-324: a delete of the whole list
+    fun whileARefusedDeleteOfAListIsCheckedSignOutAsksAndSignsOutOnceItIsDeleted() {
+        val refused = CompletableDeferred<Unit>()
+        val answer = CompletableDeferred<Unit>()
+        val lists =
+            FirestoreLists(session, new.on.auth, FirestoreCurrentMembership(session, new.on.auth)) { step ->
+                if (step == PassStep.REFUSED) refused.complete(Unit).also { answer.await() }
+            }
+        new.offline {
+            val id = saved()
+            FirebaseEmulator.loadWritesDeniedRules()
+            scope.launch { lists.delete(id) }
+            db.enableNetwork().await()
+            withTimeout(WAIT_MS) { refused.await() }
+            FirebaseEmulator.restoreProjectRules()
+            assertAsks()
+            answer.complete(Unit)
+            assertSignedOut()
+            assertEquals(false, EmulatorAdminReads.exists("lists/$id"))
+        }
+    }
 
     @Test // Firestore had the refusal, the phone's code not yet: nothing is checked so far
     fun aRefusalThePhoneHasNotFollowedYetMakesSignOutAsk() = asksUntil { done -> CommitSeams(gate = { done }) }
