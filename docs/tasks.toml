@@ -7942,6 +7942,31 @@ depends_on = []
 pr = 1614
 notes = "Docs only (ORCHESTRATION 1.1, 5.1, 7.5, 9 and the orchestrator card): no ask before a merge the rules allow; after an auto-mode refusal, one question naming the PRs and asking for a standing yes; the handover names refused PRs. No change to who may merge or approve. Source: #1589 comments 8072720867 and 8074962021 (the refusals) and 8075312329. Tooling env"
 
+[[task]]
+id = "M2-360"
+title = "Flaky ListWaitReportTest (#1651): a timed-out end of a flow test says what was stuck"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+issue = 1651
+risk = "normal"
+risk_class = "B"
+depends_on = []
+pr = 1665
+notes = "Flaky test #1651 (MG8). The run's report artifact shows that the end of the first test gave up after 30 s while a Firestore client was still in terminate(): the SDK waits up to 60 s for its gRPC channel, a socket connect on it was still unanswered, and the next test's client found the database locked. Not shown: where that connect went and why it was not answered. This row makes a timed-out end of session say the step, the connections in SYN_SENT and the busy Firestore and gRPC threads; #1651 stays open for the cause"
+
+[[task]]
+id = "M2-360.1"
+title = "Fix the cause of the flaky ListWaitReportTest timeout (#1651) from the stuck report"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+issue = 1651
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-360"]
+notes = "Part 2 of M2-360. When the end of a flow test times out again, its message names the step, the connections in SYN_SENT and the busy Firestore and gRPC threads. Find from them why the connect is not answered, reproduce it test-first and fix it: not a longer wait, a retry or a caught error"
+
 # slot 1
 
 [[task]]
