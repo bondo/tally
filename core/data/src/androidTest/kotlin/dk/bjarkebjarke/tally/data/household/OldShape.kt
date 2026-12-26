@@ -62,9 +62,9 @@ internal fun handedOverKeepingCreator(
                     "deleted" to false,
                 ),
             "households/$hid/members/$owner" to
-                mapOf("role" to "owner", "displayName" to "Ann", "joinedAt" to EPOCH),
+                mapOf("role" to "owner", "displayName" to "Ann", "joinedAt" to EPOCH, "viaInvite" to "${hid}_code"),
             "households/$hid/members/$member" to
-                mapOf("role" to "member", "displayName" to "Bob", "joinedAt" to EPOCH),
+                mapOf("role" to "member", "displayName" to "Bob", "joinedAt" to EPOCH, "viaInvite" to "${hid}_code"),
             "users/$owner" to mapOf("householdId" to hid, "name" to "Ann"),
             "users/$member" to mapOf("householdId" to hid, "name" to "Bob"),
         ),

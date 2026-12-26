@@ -83,7 +83,7 @@ class WriteShapesTest {
             )
     }
 
-    // trace: M2-347 HH-06.3
+    // trace: M2-347
     @Test
     fun `compat-5 empties createdBy in the hand-over of compat-4 and changes nothing else`() {
         fun writes(set: String) = ShapeFixture.parse(File(fixtures, "$set.json").readText()).writes

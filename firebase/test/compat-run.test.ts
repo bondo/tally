@@ -326,7 +326,7 @@ test(
     h.SETUP_TIMEOUT,
 );
 
-// trace: M2-347 HH-06.3
+// trace: M2-347
 test(
     "compat-5's hand-over is sent, and rules from before M2-346 fail each row that empties createdBy",
     async () => {
