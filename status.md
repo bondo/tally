@@ -831,7 +831,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-294.7 | ruff format, PR 7 of 9 (issue 40) | done | M2-294 | implementer |  |
 | M2-294.8 | ruff format, PR 8 of 9 (issue 40) | done | M2-294.7 | implementer |  |
 | M2-294.9 | ruff format, PR 9 of 9 (issue 40) | done | M2-294 | implementer |  |
-| M2-294.10 | Check ruff format on the whole tree in CI (issue 40) | ready | M2-294.1, M2-294.2, M2-294.3, M2-294.4, M2-294.5, M2-294.6, M2-294.7, M2-294.8, M2-294.9 | implementer |  |
+| M2-294.10 | Check ruff format on the whole tree in CI (issue 40) | in progress | M2-294.1, M2-294.2, M2-294.3, M2-294.4, M2-294.5, M2-294.6, M2-294.7, M2-294.8, M2-294.9 | implementer | [#1677](https://github.com/bondo/tally/issues/1677) |
 | M2-244 | M2-FU&#58; a merge conflict on a pin line no longer locks the session that merges (#1343) | done | none | implementer |  |
 | M2-194 | Tooling&#58; the check scripts and their tests read YAML with the C parser (CI speed review, proposa… | done | none | implementer |  |
 | M2-214 | One Firestore listener helper&#58; when a sign-out closes the connection the Lists overview no longer… | done | M2-128, M2-176.1 | implementer |  |
@@ -1074,7 +1074,7 @@ flowchart LR
     n27["M2-213.4.2 Privacy text: the record also keeps a r… (ready)"]:::ready
     n28["M2-313.1 Open list: the filtered-empty message… (in progress)"]:::progress
     n29["M2-344 A tick reads, sorts and redraws an ope… (blocked)"]:::blocked
-    n30["M2-294.10 Check ruff format on the whole tree i… (ready)"]:::ready
+    n30["M2-294.10 Check ruff format on the whole tree i… (in progress)"]:::progress
     n31["M2-326 Stories: what code review 3 changes f… (in progress)"]:::progress
     n32["M2-306.1 Fix the cause of the flaky AddItemShee… (ready)"]:::ready
     n33["M2-327 A list that is at its top stays there … (blocked)"]:::blocked
@@ -1780,6 +1780,7 @@ Apart, in no slice: 474 done rows without a class, 14 docs-only rows.
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
+- **PR to merge** [#1661](https://github.com/bondo/tally/issues/1661): M2-303.1.2&#58; every reader of the task file sees the rows in docs/tasks-done/ (tooling)
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
