@@ -18,13 +18,17 @@ import dk.bjarkebjarke.tally.domain.household.InviteResult
 import dk.bjarkebjarke.tally.domain.household.Membership
 import dk.bjarkebjarke.tally.domain.household.OpenInvite
 import dk.bjarkebjarke.tally.domain.household.splitAtExpiry
+import dk.bjarkebjarke.tally.domain.session.SessionState
+import dk.bjarkebjarke.tally.whileShown
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -34,17 +38,27 @@ private const val NAME_KEY = "name"
 /** Whose [NAME_KEY] it is. */
 private const val OWNER_KEY = "owner"
 
-/** What the phone holds for [HouseholdViewModel], as one constructor parameter: its [savedState] and its [clock]. */
+/** What the phone holds for [HouseholdViewModel], as one constructor parameter. */
 class PhoneState(
     val savedState: SavedStateHandle,
+    /** Firebase Auth's: it says who is signed in without a connection to the server. */
+    val session: SessionState,
     val clock: () -> Long = System::currentTimeMillis,
 )
+
+/** What Hilt makes the [PhoneState] of, with the phone's clock. */
+class PhoneSources
+    @Inject
+    constructor(
+        val savedState: SavedStateHandle,
+        val session: SessionState,
+    )
 
 /**
  * The household screen's state (HH-01, HH-02, HH-04): the user doc says which household the user is in, and server
  * calls run through [Connectivity.whenOnline] (OQ-22). The typed household name survives process death for the account
- * that typed it, until the form is done with or that account signs out (#1266). Hilt builds it with the phone's clock;
- * tests pass their own.
+ * that typed it, until the form is done with or that account signs out (#1266). The user doc and the household are
+ * listened to only while the screen is shown (M2-343). Hilt builds it with the phone's clock; tests pass their own.
  */
 @HiltViewModel
 class HouseholdViewModel(
@@ -62,13 +76,19 @@ class HouseholdViewModel(
         details: HouseholdDetails,
         connectivity: Connectivity,
         joins: JoinProgress,
-        savedState: SavedStateHandle,
-    ) : this(me, households, details, connectivity, joins, PhoneState(savedState))
+        sources: PhoneSources,
+    ) : this(me, households, details, connectivity, joins, PhoneState(sources.savedState, sources.session))
 
     private val state = MutableStateFlow(HouseholdUiState(newName = phone.savedState[NAME_KEY] ?: ""))
-    val uiState: StateFlow<HouseholdUiState> = state.asStateFlow()
+
+    /** [state] as the screen gets it: who collects it says whether the screen is shown. */
+    private val shown = MutableStateFlow(state.value)
+    val uiState: StateFlow<HouseholdUiState> = shown.asStateFlow()
     private var watching: Job? = null
     private var inviteReads = 0
+
+    /** The household listeners run; when they start, they read the invites too. */
+    private var listening = false
 
     /**
      * A create of the user's own is in flight. Its local write shows the new `householdId` before the batch commits,
@@ -84,11 +104,17 @@ class HouseholdViewModel(
     val visits =
         ScreenVisits {
             state.update { it.copy(message = null, nameError = null, inviteLimitResetsAt = null, shareCode = null) }
-            if (!settling) retryInvites() // a create or join still open reads them when it is done
+            // A create or join still open reads them when it is done, stopped listeners when they start again.
+            if (!settling && listening) retryInvites()
         }
 
     init {
-        viewModelScope.launch { state.collect { phone.savedState.keepName(it) } }
+        viewModelScope.launch {
+            state.collect {
+                phone.savedState.keepName(it)
+                shown.value = it
+            }
+        }
         viewModelScope.launch {
             var wasJoining = false
             joins.joining.collect { joining ->
@@ -103,14 +129,21 @@ class HouseholdViewModel(
             }
         }
         viewModelScope.launch {
-            me.current().distinctUntilChanged().collect { user -> follow(user?.uid.orEmpty(), user?.householdId) }
+            shown.whileShown {
+                me.current().distinctUntilChanged().collect { follow(it?.uid.orEmpty(), it?.householdId) }
+            }
         }
+        // A sign-out while the user doc is not listened to still empties what its account saw and typed.
+        viewModelScope.launch { phone.session.signedIn().collect { if (!it) follow("", null) } }
     }
 
     private fun follow(
         uid: String,
         householdId: String?,
     ) {
+        // Shown again and the user doc says what it said: what the user was doing stays.
+        val last = state.value
+        if (last.loaded && uid == last.myUid && householdId == last.householdId) return
         watching?.cancel()
         // Signed out, or another account: what was typed is not theirs to see. In a household, but for the early write
         // of a create or join still open: the form is done with. Both in the one update, so no state pairs them.
@@ -128,33 +161,43 @@ class HouseholdViewModel(
         watching?.cancel()
         watching =
             viewModelScope.launch {
-                launch {
-                    // A new owner changes which invites this user may list and revoke, so they are read again (M2-316).
-                    var owner: String? = null
-                    details.household(householdId).collect { s ->
-                        if (!(settling && s == HouseholdState.Gone)) state.update { it.copy(household = s) }
-                        if (s is HouseholdState.Live) {
-                            if (owner != null && owner != s.ownerUid) launch { refreshInvites(householdId) }
-                            owner = s.ownerUid
+                shown.whileShown {
+                    coroutineScope {
+                        listening = true
+                        coroutineContext.job.invokeOnCompletion { listening = false }
+                        launch {
+                            // A new owner changes which invites this user may list and revoke, so they are read again
+                            // (M2-316).
+                            var owner: String? = null
+                            details.household(householdId).collect { s ->
+                                if (!(settling && s == HouseholdState.Gone)) state.update { it.copy(household = s) }
+                                if (s is HouseholdState.Live) {
+                                    if (owner != null && owner != s.ownerUid) launch { refreshInvites(householdId) }
+                                    owner = s.ownerUid
+                                }
+                            }
                         }
+                        launch {
+                            // The invites are read once: a join deletes the used invite, so a changed member set after
+                            // the first emission reads them again (#726). A rename, or a null list later on, changes
+                            // nothing.
+                            var known: Set<String>? = null
+                            details.members(householdId).collect { m ->
+                                if (!(settling && m == null)) state.update { it.copy(members = m.orEmpty()) }
+                                val uids = m?.map { it.uid }?.toSet()
+                                if (uids == null) {
+                                    if (known == null) known = emptySet()
+                                } else {
+                                    if (known != null && known != uids) {
+                                        launch { refreshInvites(householdId) }
+                                    }
+                                    known = uids
+                                }
+                            }
+                        }
+                        refreshInvites(householdId, quietly = settling)
                     }
                 }
-                launch {
-                    // The invites are read once: a join deletes the used invite, so a changed member set after the
-                    // first emission reads them again (#726). A rename, or a null list later on, changes nothing.
-                    var known: Set<String>? = null
-                    details.members(householdId).collect { m ->
-                        if (!(settling && m == null)) state.update { it.copy(members = m.orEmpty()) }
-                        val uids = m?.map { it.uid }?.toSet()
-                        if (uids == null) {
-                            if (known == null) known = emptySet()
-                        } else {
-                            if (known != null && known != uids) launch { refreshInvites(householdId) }
-                            known = uids
-                        }
-                    }
-                }
-                refreshInvites(householdId, quietly = settling)
             }
     }
 

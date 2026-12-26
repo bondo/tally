@@ -346,22 +346,32 @@ class ExportTest :
                 "{\"format\":\"tally-export\",\"version\":1,\"exportedAt\":\"2026-12-06T10:15:30Z\",\"lists\":[]}"
         }
 
-        test("csv: header, one row per item, fields parse back (commas, quotes, line breaks, non-BMP kept)") {
+        test(
+            "csv: header, a row per item or empty list, fields parse back (commas, quotes, line breaks, non-BMP)",
+        ) {
             checkAll(listsArb) { lists ->
                 val rows = parseCsv(Export.toCsv(lists))
                 rows.first() shouldBe listOf("list", "type", "item", "have", "releaseYear", "reReleaseYear")
                 val expected =
                     lists.flatMap { l ->
-                        l.items.map {
+                        val listCells =
                             listOf(
                                 neutralised(l.list.name),
                                 l.list.kind.name
                                     .lowercase(),
-                                neutralised(it.name),
-                                it.have.toString(),
-                                it.releaseYear?.toString().orEmpty(),
-                                it.reReleaseYear?.toString().orEmpty(),
                             )
+                        if (l.items.isEmpty()) {
+                            listOf(listCells + List(4) { "" })
+                        } else {
+                            l.items.map {
+                                listCells +
+                                    listOf(
+                                        neutralised(it.name),
+                                        it.have.toString(),
+                                        it.releaseYear?.toString().orEmpty(),
+                                        it.reReleaseYear?.toString().orEmpty(),
+                                    )
+                            }
                         }
                     }
                 rows.drop(1) shouldBe expected
@@ -381,7 +391,7 @@ class ExportTest :
             checkAll(listsArb) { lists -> Export.toCsv(lists) shouldNotContain "secret" }
         }
 
-        test("csv: exact text, quoting only where needed, CRLF line ends, empty list gives no rows") {
+        test("csv: exact text, quoting only where needed, CRLF line ends, no lists give the header only") {
             val items =
                 listOf(
                     ListItem("i", "Milk, 2%", true, 1999, null, "u", at, at, "u"),
@@ -394,8 +404,21 @@ class ExportTest :
                 "list,type,item,have,releaseYear,reReleaseYear\r\n" +
                 "Films,collection,\"Milk, 2%\",true,1999,\r\n" +
                 "Films,collection,\"Say \"\"hi\"\"\",false,,2001\r\n" +
-                "Films,collection,\"two\nlines\",false,,\r\n"
+                "Films,collection,\"two\nlines\",false,,\r\n" +
+                "Empty,plain,,,,\r\n"
             unmarked(Export.toCsv(emptyList())) shouldBe "list,type,item,have,releaseYear,reReleaseYear\r\n"
+        }
+
+        // trace: M2-341
+        test("csv: a list without items has one row with its name and type, quoted and neutralised as any other") {
+            val lists =
+                listOf("=Later", "Books, old").map {
+                    ExportedList(TallyList("l", ListKind.COLLECTION, it, "u", null, at, at, 0, 0), emptyList())
+                }
+            unmarked(Export.toCsv(lists)) shouldBe
+                "list,type,item,have,releaseYear,reReleaseYear\r\n" +
+                "'=Later,collection,,,,\r\n" +
+                "\"Books, old\",collection,,,,\r\n"
         }
 
         // R1-01: CSV injection (CWE-1236). Any list or item name can start with a formula character.

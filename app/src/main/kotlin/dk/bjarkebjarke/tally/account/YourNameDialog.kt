@@ -30,6 +30,7 @@ import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.NameError
+import dk.bjarkebjarke.tally.rememberOneLineField
 
 const val YOUR_NAME_DIALOG_TAG = "your_name_dialog"
 
@@ -66,9 +67,10 @@ internal fun YourNameDialog(
         title = { Text(stringResource(R.string.edit_name_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                val field = rememberOneLineField(edit.name, actions.onName)
                 OutlinedTextField(
-                    edit.name,
-                    actions.onName,
+                    field.value,
+                    field.onValueChange,
                     Modifier.fillMaxWidth().semantics { error?.let { error(it) } },
                     label = { Text(stringResource(R.string.create_account_name)) },
                     isError = edit.error != null,
