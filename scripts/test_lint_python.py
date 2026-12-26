@@ -234,6 +234,9 @@ STRICT_MODULES = [
     "test_status_page",
     "test_golden_label",
     "test_pipeline_e2e",
+    "test_status_publish",
+    "test_lint_python",
+    "test_startup_measure_sets",
 ]
 
 
