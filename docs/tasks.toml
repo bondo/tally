@@ -8026,6 +8026,17 @@ issue = 1453
 notes = "Flaky test #1453 (docs/DECISIONS.md MG8). M2-228 (PR #1601) fixes only the cause the study could force, a Create household that overtakes the queued name; it is not proven to be what failed in the one seen run. Parked by owner decision 8087385839 on #1589 until the flaky test fails again; the create's log lines of that failure tell this cause ('refused before writing' or queued writes not sent) from a Firestore status. A longer wait alone is no fix"
 
 [[task]]
+id = "M2-371"
+title = "A refused delete of a whole list is checked again when the connection drops during its check"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-322", "M2-324"]
+notes = "area:sync-merge. Follow-up #1643 (R1-03 of #1623, its lost-connection half; SYNC-02.6, LIST-04.1). ListDelete makes the read of the list after a refused flag again as M2-322 does for items, new lists and renames, then sends the flag once more or tells of it; a check never answered is told of as not saved. A step denied after the server took the flag is not refused: the next start ends it, untold"
+
+[[task]]
 id = "M2-301"
 title = "Tooling: the Claude Docs connector stays switched off under its new name"
 milestone = "M2"
