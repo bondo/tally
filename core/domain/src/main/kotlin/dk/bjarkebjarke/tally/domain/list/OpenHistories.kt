@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.updateAndGet
 
@@ -31,12 +32,13 @@ class OpenHistories {
         listId: String,
     ): OpenHistory? = all.value[listId]?.takeIf { it.me == me }
 
+    /** [listId]'s history is forgotten; a tap that waits on it goes on ([StepWaits.end]) and finds none. */
     fun end(listId: String) {
-        all.updateAndGet { it - listId }
+        all.getAndUpdate { it - listId }[listId]?.waits?.end()
     }
 
     fun clear() {
-        all.value = emptyMap()
+        all.getAndUpdate { emptyMap() }.values.forEach { it.waits.end() }
     }
 
     /** [OpenHistory.offered] of the history [listId] has, neither while it has none. */
