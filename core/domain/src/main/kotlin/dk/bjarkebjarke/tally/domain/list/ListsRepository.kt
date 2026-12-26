@@ -91,7 +91,7 @@ sealed interface ListDeletion {
 
     /**
      * The flag is queued or written, but the pass stopped (offline server read, a sign-out); a later start ends it.
-     * Also when the connection went just after the server refused the flag: the list is then back.
+     * Also when a sign-out came while a refused flag was checked: the list is then back.
      */
     data object Left : ListDeletion
 
@@ -103,7 +103,8 @@ sealed interface ListDeletion {
 
     /**
      * Signed out, the list not one of the visible ones, or the server refused the flag, also when it was sent once
-     * more; the user is told of a refused one ([Items.denials], SYNC-02.6). Nothing deleted.
+     * more, or its check was never answered; the user is told of a refused one ([Items.denials], SYNC-02.6). Nothing
+     * deleted.
      */
     data object Failed : ListDeletion
 }

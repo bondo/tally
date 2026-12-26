@@ -20,6 +20,7 @@ import java.util.concurrent.ConcurrentHashMap
  */
 class HomeNotice(
     val notice: OpenListNotice,
+    internal val denial: ItemDenial? = null,
     over: () -> Unit,
 ) {
     private val overs = mutableListOf(over)
@@ -33,8 +34,9 @@ class HomeNotice(
 /**
  * The SYNC-02 messages that wait for the home (#964, M2-128): the open list is gone, or a change was lost on a list
  * that is not open. In the order they came: one per kind however many changes were lost, with the dropped changes
- * counted (SYNC-02.6), and one per name where [names] has it (M2-266). A lost list and dropped changes do not wait
- * behind the named ones. What the record on the phone keeps of a loss goes with its message ([ItemDenial.onShown]):
+ * counted (SYNC-02.6), and one per name where [names] has it (M2-266), but of a list's removed items only the first
+ * [NAMED] messages name them and one counts the rest (M2-370). A lost list and dropped changes do not wait behind
+ * these. What the record on the phone keeps of a loss goes with its message ([ItemDenial.onShown]):
  * forgotten once that was shown to its end, and not when a sign-out cuts it off (M2-213.4). On the main thread only.
  */
 internal class LostElsewhere(
@@ -50,6 +52,9 @@ internal class LostElsewhere(
      * open, so a loss after the next [opened] is a new one, also for the next user.
      */
     private val known = mutableMapOf<String, Boolean>()
+
+    /** By list id, the removed items its latest messages tell of, while they wait ([Removals.waits], M2-370). */
+    private val removals = mutableMapOf<String, Removals>()
 
     /** The lists the user deleted here and has not opened since. */
     private val deletedHere = mutableSetOf<String>()
@@ -84,51 +89,107 @@ internal class LostElsewhere(
 
     fun denied(denial: ItemDenial) {
         when (denial.kind) {
-            DeniedWrite.ItemRemoved, DeniedWrite.ListFull -> tell(names.notice(denial), denial.onShown)
+            DeniedWrite.ItemRemoved, DeniedWrite.ListFull -> tell(names.notice(denial), denial, denial.onShown)
             DeniedWrite.AccessLost -> lost(denial.listId, denial.onShown)
-            DeniedWrite.Rejected -> tell(OpenListNotice.ChangesDropped(1), denial.onShown)
+            DeniedWrite.Rejected -> tell(OpenListNotice.ChangesDropped(1), onShown = denial.onShown)
             else -> Unit // benign, stale and the rest show nothing (SYNC-02)
         }
     }
 
-    /** [notice] waits its turn, or joins the one that says it already; [onShown] once that was shown to its end. */
+    /**
+     * [notice] waits its turn, or joins the one that says it already; [onShown] once that was shown to its end.
+     * [denial] is what it is said for, where that names the item.
+     */
     fun tell(
         notice: OpenListNotice,
+        denial: ItemDenial? = null,
         onShown: () -> Unit,
     ) {
+        val itemId = denial?.itemId
+        if (notice is OpenListNotice.ItemRemovedFrom && itemId != null) {
+            return removed(denial.listId, itemId, notice, onShown)
+        }
         // Equal ones say the same, also two items of one name; the dropped changes are one, counted
         val same =
             waiting.value.firstOrNull {
                 it.notice == notice ||
                     (notice is OpenListNotice.ChangesDropped && it.notice is OpenListNotice.ChangesDropped)
             }
-        if (same == null) return waiting.update { it.withNew(entry(notice, onShown)) }
-        if (notice !is OpenListNotice.ChangesDropped || same.notice !is OpenListNotice.ChangesDropped) {
-            return same.join(onShown)
+        val before = same?.notice
+        when {
+            same == null -> add(notice, onShown)
+            notice !is OpenListNotice.ChangesDropped || before !is OpenListNotice.ChangesDropped -> same.join(onShown)
+            else -> add(notice.copy(count = before.count + notice.count), onShown, same)
         }
-        val more = entry(notice.copy(count = same.notice.count + notice.count), same.onOver).also { it.join(onShown) }
-        waiting.update { now -> now.map { if (it == same) more else it } }
+    }
+
+    /** The item [itemId] of [listId] is told of by name, with [notice], or in the count of those after the named. */
+    private fun removed(
+        listId: String,
+        itemId: String,
+        notice: OpenListNotice.ItemRemovedFrom,
+        onShown: () -> Unit,
+    ) {
+        val told =
+            removals[listId]?.takeIf { it.waits(waiting.value) }
+                ?: Removals().also { removals[listId] = it }
+        val counted = itemId in told.counted
+        // The message that tells of this item already, else one that says the same
+        val message =
+            if (counted) {
+                told.rest
+            } else {
+                told.named[itemId]?.takeIf { it in waiting.value } ?: waiting.value.firstOrNull { it.notice == notice }
+            }
+        when {
+            message != null -> {
+                message.join(onShown)
+                if (!counted) told.named[itemId] = message
+            }
+
+            itemId in told.named -> {
+                onShown() // its message was shown
+            }
+
+            told.hasNameLeft() -> {
+                told.named[itemId] = add(notice, onShown)
+            }
+
+            else -> {
+                told.counted += itemId
+                val more = OpenListNotice.MoreItemsRemoved(told.counted.size, notice.list)
+                told.rest = add(more, onShown, told.rest)
+            }
+        }
     }
 
     /** The message of [lostAfterRestart] while it waits, whatever its turn: the open list shows it too. */
     val overRestart: Flow<HomeNotice?> = waiting.map { it.ofRestart() }
 
     /** SYNC-02.7: changes an earlier process left were refused; found again until told, but said once. [over]: told. */
-    fun lostAfterRestart(over: () -> Unit) =
-        waiting.update { if (it.ofRestart() == null) it + entry(OpenListNotice.ChangesLost, over) else it }
+    fun lostAfterRestart(over: () -> Unit) {
+        if (waiting.value.ofRestart() == null) add(OpenListNotice.ChangesLost, over)
+    }
 
     private fun List<HomeNotice>.ofRestart() = firstOrNull { it.notice == OpenListNotice.ChangesLost }
 
-    private fun entry(
+    /**
+     * [notice] as a new message of the queue, which it leaves once it is over; [over] runs then. In place of [old] it
+     * takes that one's turn and tells of what [old] told of too.
+     */
+    private fun add(
         notice: OpenListNotice,
         over: () -> Unit,
+        old: HomeNotice? = null,
     ): HomeNotice {
         lateinit var told: HomeNotice
         told =
             HomeNotice(notice) {
                 waiting.update { it - told }
-                over()
+                (old?.onOver ?: over)()
             }
+        if (old != null) told.join(over)
+        waiting.update { now -> if (old == null) now.withNew(told) else now.map { if (it == old) told else it } }
         return told
     }
 
@@ -149,17 +210,30 @@ internal class LostElsewhere(
             }
 }
 
+/** How many of a list's removed items are named one by one before the rest are counted (owner, 8087343121). */
+private const val NAMED = 3
+
+/** The removed items of one list that are told of together: by name, then in the count of the [rest] (M2-370). */
+private class Removals {
+    /** The message that names each item, by its id. */
+    val named = mutableMapOf<String, HomeNotice>()
+    val counted = mutableSetOf<String>()
+    var rest: HomeNotice? = null
+
+    /** Whether another message may name items: messages are counted, as items of one name share one. */
+    fun hasNameLeft(): Boolean = named.values.distinct().size < NAMED
+
+    /** Whether [queue] still tells of these: until the count was over, or the last name where none is counted. */
+    fun waits(queue: List<HomeNotice>): Boolean = rest?.let { it in queue } ?: named.values.any { it in queue }
+}
+
 /**
- * [this] with [added] in its place: at the end, but a lost list and dropped changes go ahead of the named messages that
- * are not showing yet, that is all but the first.
+ * [this] with [added] in its place: at the end, but a lost list and dropped changes go ahead of the named messages, the
+ * count of removed items with them, that are not showing yet, that is all but the first.
  */
 private fun List<HomeNotice>.withNew(added: HomeNotice): List<HomeNotice> {
     val goesAhead = added.notice == OpenListNotice.ListGone || added.notice is OpenListNotice.ChangesDropped
-    val named =
-        indices.drop(1).firstOrNull {
-            val waiting = this[it].notice
-            waiting is OpenListNotice.ItemRemovedFrom || waiting is OpenListNotice.NamedListFull
-        }
+    val named = indices.drop(1).firstOrNull { this[it].notice is OpenListNotice.Named }
     val at = named.takeIf { goesAhead } ?: size
     return take(at) + added + drop(at)
 }
@@ -204,16 +278,16 @@ internal class ForHome {
     private var here: OpenListNotice? = null
     private var kept = emptyList<HomeNotice>()
 
-    /** Shows [here] in [shown], the open list's message, and keeps [home], what the home would say of it. */
+    /** Shows [here] in [shown], the open list's message, and keeps [home], what the home would say of [denial]. */
     fun say(
         shown: MutableStateFlow<OpenListNotice?>,
         here: OpenListNotice,
         home: OpenListNotice,
-        onShown: () -> Unit = {},
+        denial: ItemDenial,
     ) {
         val now = shown.value
         val more = now == here || (now is OpenListNotice.ChangesDropped && here is OpenListNotice.ChangesDropped)
-        kept = (if (more) kept else emptyList()) + HomeNotice(home, onShown)
+        kept = (if (more) kept else emptyList()) + HomeNotice(home, denial, denial.onShown)
         this.here = here
         shown.value = here
     }

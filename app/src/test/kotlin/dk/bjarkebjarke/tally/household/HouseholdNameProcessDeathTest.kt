@@ -9,6 +9,7 @@ import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeCurrentMembership
 import dk.bjarkebjarke.tally.testing.FakeHouseholdDetails
 import dk.bjarkebjarke.tally.testing.FakeHouseholds
+import dk.bjarkebjarke.tally.testing.FakeSessionState
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -18,6 +19,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -37,6 +39,7 @@ class HouseholdNameProcessDeathTest {
     private val membership = FakeCurrentMembership()
     private val households = FakeHouseholds(membership)
     private val joins = JoinProgress()
+    private val session = FakeSessionState(true)
     private val observer = CoroutineScope(UnconfinedTestDispatcher())
 
     @Before
@@ -57,8 +60,8 @@ class HouseholdNameProcessDeathTest {
         FakeHouseholdDetails(),
         FakeConnectivity(),
         AppSignals(joins, UpdateRechecks()),
-        handle,
-    )
+        PhoneState(handle, session),
+    ).also { observer.launch { it.uiState.collect {} } }
 
     private fun typed(name: String = NAME) = model().apply { nameChanged(name) }
 

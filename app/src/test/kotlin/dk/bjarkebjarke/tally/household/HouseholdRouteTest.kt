@@ -20,6 +20,7 @@ import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeCurrentMembership
 import dk.bjarkebjarke.tally.testing.FakeHouseholdDetails
 import dk.bjarkebjarke.tally.testing.FakeHouseholds
+import dk.bjarkebjarke.tally.testing.FakeSessionState
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import kotlinx.coroutines.Dispatchers
@@ -67,7 +68,7 @@ class HouseholdRouteTest {
                     details,
                     FakeConnectivity(),
                     AppSignals(JoinProgress(), UpdateRechecks()),
-                    SavedStateHandle(),
+                    PhoneState(SavedStateHandle(), FakeSessionState(true)),
                 )
             TallyTheme(false) { HouseholdRoute(model, onBack = { back++ }) }
         }

@@ -44,6 +44,7 @@ import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.TooManyAttemptsCard
 import dk.bjarkebjarke.tally.domain.NameError
 import dk.bjarkebjarke.tally.passwordSubmitOnDone
+import dk.bjarkebjarke.tally.rememberOneLineField
 
 const val CREATE_ACCOUNT_BUTTON_TAG = "create_account_button"
 
@@ -144,6 +145,7 @@ private fun Fields(
             KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
             KeyboardActions.Default,
             Modifier.testTag(CREATE_ACCOUNT_NAME_TAG),
+            isName = true,
         )
         Field(
             state.email,
@@ -224,13 +226,15 @@ private fun Field(
     keyboardOptions: KeyboardOptions,
     keyboardActions: KeyboardActions,
     modifier: Modifier = Modifier,
+    isName: Boolean = false,
 ) {
+    val field = rememberOneLineField(value, onChange, isName = isName)
     val supporting = error ?: note
     val errorText = error?.let { stringResource(it) }
     // The field's error semantics is the visible line, so TalkBack says it rather than Material's "Invalid input".
     OutlinedTextField(
-        value,
-        onChange,
+        field.value,
+        field.onValueChange,
         modifier.fillMaxWidth().semantics { errorText?.let { error(it) } },
         label = { Text(stringResource(label)) },
         supportingText = supporting?.let { { Text(stringResource(it)) } },

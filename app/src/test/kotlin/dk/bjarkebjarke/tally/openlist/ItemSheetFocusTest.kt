@@ -16,15 +16,20 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.lifecycle.SavedStateHandle
 import dk.bjarkebjarke.tally.TallyTheme
+import dk.bjarkebjarke.tally.domain.list.ItemAdd
+import dk.bjarkebjarke.tally.domain.list.ItemFields
+import dk.bjarkebjarke.tally.domain.list.Items
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.itemsheet.ItemSheetViewModel
 import dk.bjarkebjarke.tally.testing.FakeItems
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.CompletableDeferred
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -41,7 +46,16 @@ class ItemSheetFocusTest {
     val compose = createComposeRule()
 
     private val items = FakeItems("sam")
-    private val model = ItemSheetViewModel(items, SavedStateHandle())
+    private var gate = CompletableDeferred(Unit) // completed: an add answers at once
+    private val heldBack =
+        object : Items by items {
+            override suspend fun add(
+                listId: String,
+                fields: ItemFields,
+                have: Boolean,
+            ): ItemAdd = gate.await().let { items.add(listId, fields, have) }
+        }
+    private val model = ItemSheetViewModel(heldBack, SavedStateHandle())
     private val restoration = StateRestorationTester(compose)
 
     private fun show(count: Int = 0) {
@@ -166,6 +180,22 @@ class ItemSheetFocusTest {
         show()
         addFromTheLastField("Klokke", "Navn", "Udgivelsesår", "Genudgivelsesår")
         announced("»Klokke« er tilføjet")
+    }
+
+    // trace: M2-338 ITEM-01.8
+    @Test
+    @Config(qualifiers = "en")
+    fun anAddThatAnswersWhileTheNextItemIsTypedLeavesTheCursor() {
+        show()
+        gate = CompletableDeferred()
+        addFromTheLastField("Bell")
+        field("Release year").performTextClearance()
+        field("Release year").performTextInput("19")
+        compose.runOnIdle { gate.complete(Unit) }
+        compose.waitForIdle()
+        field("Release year").assertIsFocused().performTextInput("86")
+        model.uiState.value.releaseYear shouldBe "1986"
+        model.uiState.value.name shouldBe ""
     }
 
     private fun rotate() {
