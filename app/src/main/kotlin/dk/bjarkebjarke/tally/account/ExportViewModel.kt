@@ -1,5 +1,7 @@
 package dk.bjarkebjarke.tally.account
 
+import android.database.SQLException
+import android.os.OperationCanceledException
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -150,6 +152,10 @@ class ExportViewModel
                 false
             } catch (expected: UnsupportedOperationException) {
                 false
+            } catch (expected: SQLException) {
+                false
+            } catch (expected: OperationCanceledException) {
+                false // the provider's own cancel, not a coroutine's
             }
 
         fun messageShown() = state.update { it.copy(message = null) }
