@@ -1,5 +1,9 @@
 package dk.bjarkebjarke.tally.openlist
 
+import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -13,7 +17,9 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.unit.dp
+import androidx.test.core.app.ApplicationProvider
 import dk.bjarkebjarke.tally.OpenListScreenNoOps
+import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.connectivity.BannerState
 import dk.bjarkebjarke.tally.domain.list.ItemFilter
@@ -48,6 +54,8 @@ private fun state(
     readOnly = readOnly,
 )
 
+// trace: M2-313.1 ITEM-05.6 LIST-01.8
+
 /** M2-313.1 (issue #1207, A-09 and A-10): what TalkBack is told, and the room a read-only list has for its items. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -66,7 +74,6 @@ class OpenListAccessibilityTest {
             .assertIsDisplayed()
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
 
-    // trace: M2-313.1 ITEM-05.6
     @Test
     @Config(qualifiers = "da")
     fun nothingMissingIsReadOut() {
@@ -81,7 +88,6 @@ class OpenListAccessibilityTest {
         announced("You don't have any of these yet")
     }
 
-    // trace: M2-313.1 LIST-01.8
     @Test
     @Config(qualifiers = "da-w640dp-h360dp-land-xhdpi", fontScale = 2.0f)
     fun aReadOnlyListSidewaysAtLargeTextGivesItsItemsRoom() = roomForItems()
@@ -124,6 +130,33 @@ class OpenListAccessibilityTest {
         compose.onNodeWithTag(OPEN_LIST_ITEMS_TAG).performScrollToNode(hasText("Du har dem alle"))
         announced("Du har dem alle")
         compose.onNodeWithText("Mangler").assertIsDisplayed()
+    }
+
+    // no scroll by hand: a message below the fold is not there for TalkBack to read out
+    @Test
+    @Config(qualifiers = "da-w640dp-h360dp-land-xhdpi", fontScale = 2.0f)
+    fun choosingAFilterThatEmptiesAReadOnlyListShowsTheMessage() {
+        var shown by mutableStateOf(state(readOnly = true))
+        compose.setContent {
+            TallyTheme(false) { OpenListScreenNoOps(shown, banner = BannerState.Offline) }
+        }
+        shown = state(emptyList(), ItemFilter.MISSING, readOnly = true)
+        announced("Du har dem alle")
+        compose.onNodeWithText("Mangler").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "da")
+    fun aWritableListHasNoPrompt() {
+        show(state())
+        compose.onNodeWithText("Opdater appen for at redigere denne liste").assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "da")
+    fun aListNotOnThisPhoneIsReadOut() {
+        show(OpenListUiState.NotOnPhone, BannerState.Offline)
+        announced(ApplicationProvider.getApplicationContext<Context>().getString(R.string.open_list_not_on_phone))
     }
 
     private companion object {
