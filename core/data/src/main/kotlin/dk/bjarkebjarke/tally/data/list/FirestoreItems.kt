@@ -151,9 +151,9 @@ class FirestoreItems internal constructor(
                     val state = openState(doc, snap)
                     val read = (state as? OpenList.Open)?.list.takeUnless { doc.metadata.isFromCache }
                     household.value = read?.readThrough(uid)
-                    val server =
-                        !doc.metadata.isFromCache && !doc.metadata.hasPendingWrites() && !snap.metadata.isFromCache
-                    if (server && state is OpenList.Open && anonymised.compareAndSet(false, true)) {
+                    // nothing is written to a list that is read-only for this version (LIST-01.8, M2-377)
+                    val writable = state is OpenList.Open && state.list.editable && asOnServer(doc, snap)
+                    if (writable && anonymised.compareAndSet(false, true)) {
                         // it catches every Firestore failure; anything else is a bug and fails the screen's flow
                         launch { formerMembers.anonymise(state.list, serverItems(snap)) }
                     }
@@ -477,6 +477,12 @@ class FirestoreItems internal constructor(
 }
 
 private const val UNKNOWN = "unknown"
+
+/** Whether an open list's [doc] and [snap] were read from the server, with nothing unsent on the list doc. */
+private fun asOnServer(
+    doc: DocumentSnapshot,
+    snap: QuerySnapshot,
+): Boolean = !doc.metadata.isFromCache && !doc.metadata.hasPendingWrites() && !snap.metadata.isFromCache
 
 internal fun FirestoreSession.list(listId: String) =
     firestore().collection("lists").document(

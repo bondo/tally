@@ -30,11 +30,11 @@ import kotlinx.coroutines.tasks.await
  * That failure is benign (no SYNC-02 message, the page held nothing the user wrote): the list doc, the page's items
  * and their former uids' member docs are read again in one transaction ([reread]), and the pass goes on with the items
  * not sent yet, [PASSES] passes at most (PLAN 3.2). Any other failure (offline, signed out, the instance a sign-out
- * terminated), or a read again that finds the list gone, being deleted or shared otherwise, ends it: the next open
- * tries again. A page sent when the connection drops stays in the write queue and its wait suspends till the server
- * answers; cancelling the caller leaves it queued, and the rules check it when it is sent, so the caller must not wait
- * on this call. [beforeRead] (with the path) and [beforePage] (with the page's item ids) run before each server read
- * and each page: the tests' hooks.
+ * terminated), or a read again that finds the list gone, being deleted, shared otherwise or read-only for this version
+ * (LIST-01.8), ends it: the next open tries again. A page sent when the connection drops stays in the write queue and
+ * its wait suspends till the server answers; cancelling the caller leaves it queued, and the rules check it when it is
+ * sent, so the caller must not wait on this call. [beforeRead] (with the path) and [beforePage] (with the page's item
+ * ids) run before each server read and each page: the tests' hooks.
  */
 internal class FirestoreFormerMembers(
     private val session: FirestoreSession,
@@ -119,7 +119,7 @@ internal class FirestoreFormerMembers(
      * member docs of their former uids, read in one transaction, which goes to the server. A `get()` would not: the
      * open list's own listeners answer it with their view, which can lag the change behind the denial (R2-01). A
      * rejoined uid joins the current ones; an item gone drops out. Null when the read fails, or the list is gone, being
-     * deleted or shared otherwise.
+     * deleted, shared otherwise or read-only for this version.
      */
     private suspend fun reread(
         pass: Pass,
@@ -145,7 +145,7 @@ internal class FirestoreFormerMembers(
             val read = docs[0].takeIf { it.exists() }?.let(ListDocs::toList)?.takeUnless(TallyList::deleting)
             val fresh = docs.subList(1, 1 + items.size).filter { it.exists() }.associateBy { it.id }
             val rejoined = uids.filterIndexed { i, _ -> docs[1 + items.size + i].exists() }
-            read?.takeIf { it.sharedWith == household }?.let { again ->
+            read?.takeIf { it.sharedWith == household && it.editable }?.let { again ->
                 val left = pass.items.mapNotNull { if (it.id in denied) fresh[it.id]?.let(::item) else it }
                 Pass(again, left, pass.current + rejoined)
             }
