@@ -51,8 +51,12 @@ internal class LostElsewhere(
      */
     private val known = mutableMapOf<String, Boolean>()
 
+    /** The lists the user deleted here and has not opened since. */
+    private val deletedHere = mutableSetOf<String>()
+
     fun opened(listId: String) {
         known -= listId
+        deletedHere -= listId
     }
 
     /** The list [listId] is lost: said once. [onShown] goes with that message, or runs now if it was said already. */
@@ -72,7 +76,11 @@ internal class LostElsewhere(
     /** The user deletes the list [listId] here: its loss is not told of, but other late denials are (#920). */
     fun deletedHere(listId: String) {
         known[listId] = false
+        deletedHere += listId
     }
+
+    /** The user deleted the list [listId] here: what is denied of it is the home's, also while it is still leaving. */
+    fun isDeletedHere(listId: String): Boolean = listId in deletedHere
 
     fun denied(denial: ItemDenial) {
         when (denial.kind) {

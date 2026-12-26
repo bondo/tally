@@ -243,7 +243,7 @@ class HouseholdViewModelTest {
         viewModel.invite()
         households.invitesMade shouldBe listOf("h1")
         (state.shareCode to state.invites) shouldBe (code to listOf(InviteRow(code, 1)))
-        viewModel.shared()
+        viewModel.used(OneOff.ShareCode)
         state.shareCode shouldBe null
         connectivity.online = false
         viewModel.invite()

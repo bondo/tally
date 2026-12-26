@@ -88,8 +88,9 @@ class Fixture(unittest.TestCase):
         return os.path.exists(os.path.join(self.dir, name))
 
     def run_list(self, lines: Sequence[str], *options: str) -> tuple[int, str]:
-        r = subprocess.run([sys.executable, "-I", RUNNER, *options], input="".join(f"{ln}\n" for ln in lines), capture_output=True, text=True,
-                           cwd=self.dir, timeout=60)
+        r = subprocess.run(
+            [sys.executable, "-I", RUNNER, *options], input="".join(f"{ln}\n" for ln in lines), capture_output=True, text=True, cwd=self.dir, timeout=60
+        )
         return r.returncode, r.stdout + r.stderr
 
     def block(self, out: str, command: str) -> list[str]:
@@ -311,8 +312,14 @@ class NeverStarted(Fixture):
                 for name in ("first", "pid"):
                     if self.has(name):
                         os.remove(os.path.join(self.dir, name))
-                p = subprocess.Popen([sys.executable, "-I", RUNNER, "--jobs", "1"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                     stderr=subprocess.STDOUT, text=True, cwd=self.dir)
+                p = subprocess.Popen(
+                    [sys.executable, "-I", RUNNER, "--jobs", "1"],
+                    stdin=subprocess.PIPE,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.STDOUT,
+                    text=True,
+                    cwd=self.dir,
+                )
                 assert p.stdin is not None and p.stdout is not None
                 p.stdin.write(f"{first}\n{second}\n")
                 p.stdin.close()
