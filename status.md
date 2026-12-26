@@ -1836,8 +1836,11 @@ Apart, in no slice: 474 done rows without a class, 14 docs-only rows.
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
+- **PR to merge** [#1656](https://github.com/bondo/tally/issues/1656): M3-08.1&#58; who reads the entries of a log (rules)
 - **PR to merge** [#1668](https://github.com/bondo/tally/issues/1668): M2-270.5&#58; Data&#58; a list's sort, its order's parser and unconfirmed adds
+- **PR to merge** [#1677](https://github.com/bondo/tally/issues/1677): M2-294.10&#58; check ruff format on the whole tree in CI (issue 40)
 - **PR to merge** [#1684](https://github.com/bondo/tally/issues/1684): Code review 3&#58; the other 11 task rows, and M3-26 back to todo (docs)
+- **PR to merge** [#1685](https://github.com/bondo/tally/issues/1685): M6-05.1.17&#58; mypy --strict, step 2zb (three modules)
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
