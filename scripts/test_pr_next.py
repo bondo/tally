@@ -437,6 +437,46 @@ class BatchApprovalMergeTests(unittest.TestCase):
         self.assertEqual(pr_next.next_step(facts()), f"merge: python3 -I scripts/merge_ready.py --wait 7 {HEAD} general")
 
 
+class StandingApprovalTests(unittest.TestCase):
+    """M2-295.2: a `batch approval:` record stands when only update-branch merges of main followed its head (`stands`, ORCHESTRATION 7.5 D2)."""
+
+    # trace: M2-295.2
+    STANDS = [{"id": 5, "head": OLD[:7], "stands": True}]
+    MERGE = f"merge: python3 -I scripts/merge_ready.py --wait --approval 5 7 {HEAD} owner-batch"
+
+    def step(self, approvals=None, **kw):
+        kw.setdefault("files", [TOOLING])
+        return pr_next.next_step(facts(approvals=self.STANDS if approvals is None else approvals, **kw))
+
+    def test_a_standing_record_is_merged_not_asked_again(self):
+        for kw in ({}, {"files": [RETAINED]}, {"files": [LOW_RISK_ONLY]}, {"ci": "pending"}, {"files": None}):
+            with self.subTest(kw=kw):
+                self.assertEqual(self.step(**kw), self.MERGE)
+
+    def test_a_record_that_does_not_stand_asks_for_a_new_one(self):  # new work after the approved head
+        for record in ({"id": 5, "head": OLD[:7], "stands": False}, {"id": 5, "head": OLD[:7]}, {"id": 5, "head": OLD[:6], "stands": True}):
+            with self.subTest(record=record):
+                self.assertTrue(self.step([record]).startswith("approver"))
+                self.assertTrue(self.step([record], files=[RETAINED]).startswith("owner"))
+                self.assertTrue(self.step([record], files=[LOW_RISK_ONLY]).startswith("low-risk record"))
+                self.assertTrue(self.step([record], ci="pending").startswith("wait: CI is pending"))
+
+    def test_the_record_of_the_head_beats_a_standing_one_and_the_newest_standing_one_counts(self):
+        older = {"id": 3, "head": "c" * 7, "stands": True}
+        self.assertEqual(self.step([older, *self.STANDS]), self.MERGE)
+        self.assertEqual(self.step([*self.STANDS, older]), self.MERGE)  # the comment id tells the age: the previous state issue is read second
+        self.assertEqual(self.step([{"id": 5, "head": HEAD[:7]}, {**older, "id": 9}]), self.MERGE)
+
+    def test_a_standing_record_skips_no_review_step(self):
+        took_main = delta(900, ["scripts/foo.py"], merge=True, only_main=True)
+        self.assertTrue(self.step(reviewed=OLD, delta=took_main).startswith("recheck-reviewer"))
+        self.assertTrue(self.step(above_nit=1, verdicts=["R:changes_requested"]).startswith("fix round"))
+
+    def test_an_update_branch_says_the_standing_record_still_stands(self):
+        out = pr_next.refusal_steps(refusal(RACE), facts(holder=None, approvals=self.STANDS))
+        self.assertIn("approval 5 stands", out[0])
+
+
 class RefusalTests(unittest.TestCase):
     """merge_ready.py refusals (7.5, MG4, MG7) map to the next step; a reason it does not know is `NEXT: read the refusal`."""
 

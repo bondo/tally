@@ -349,6 +349,7 @@
     <string name="home_item_removed_from">»%1$s« er fjernet fra %2$s</string>
     <string name="home_list_full">%1$s er fuld</string>
     <string name="open_list_gone">Listen er ikke længere tilgængelig</string>
+    <string name="open_list_changes_lost">Nogle ændringer kunne ikke gemmes</string>
     <plurals name="open_list_changes_dropped">
         <item quantity="one">%d ændring kunne ikke gemmes</item>
         <item quantity="other">%d ændringer kunne ikke gemmes</item>
