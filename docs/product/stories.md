@@ -278,8 +278,10 @@ lists.
 * Given I confirm leaving, then every list I created goes with me: it stays mine and is private to me, and the other
   members lose the lists I had shared (OQ-5). The confirmation says so and offers "Cancel" and "Leave" (wireframe 34).
   (Household deletion works differently: HH-06.) <!-- ac: HH-05.2 M1 -->
-* Given I added items to lists other members created, then those items stay in those lists, and the data keeps no name or account id for the adder once a member opens the list
-  (no adder is shown in v1; OQ-18, M2 plan Q1 A and Q2 A). <!-- ac: HH-05.3 M2 -->
+* Given I added items to lists other members created, then those items stay in those lists, and the data keeps no name or account id for the adder once a member has opened the list
+  (on a long list the app needs a while, HH-05.4; no adder is shown in v1; OQ-18, M2 plan Q1 A and Q2 A). <!-- ac: HH-05.3 M2 -->
+* Given a list with many such items, when a member opens it and leaves it again, then the app goes on taking the account ids off for as long as
+  it runs; what a closed app has left goes when a member next opens the list (owner decision 8103932019 on #1704). <!-- ac: HH-05.4 M2 -->
 
 **HH-06 Manage the household (household owner).** As the household owner, I want to remove a member, hand over
 ownership or delete the household, so that the household stays under control.
@@ -358,6 +360,8 @@ items.
 * Given the name is empty or only spaces, when I confirm, then no list is created and the field shows an error (draft for M4, M4-O2: with
   "Trip" chosen, "Next" goes on without a name, and "Start a trip" asks for it, TRIP-01.5). <!-- ac: LIST-02.3 M2 -->
 * Given a name with spaces at the start or end, when I confirm, then they are removed. <!-- ac: LIST-02.4 M2 -->
+* Given I typed the name, when I press "Done" on the keyboard, then the keyboard closes and nothing is created, so that I can still
+  choose the type; only "Create" makes the list. <!-- ac: LIST-02.5 M2 -->
 
 **LIST-03 Rename a list.** As a user who can see a list, I want to rename it, so that the name stays right.
 * Given I created the list, or it is shared with me (OQ-2, OQ-3), when I change the name and confirm, then the new name
@@ -464,6 +468,8 @@ my list holds what I collect.
 **ITEM-03 Remove an item.** As a user, I want to remove an item, so that the list only holds what I want.
 * Given an item, when I remove it, then it is gone at once with no confirmation, and "Undo" shows in a snackbar that stays until I act, dismiss it or leave the list
   (OQ-10, OQ-39); when I tap "Undo", the item is back as it was. <!-- ac: ITEM-03.1 M2 -->
+* Given the item has a long name, then the message about its removal takes at most three lines, also with large text: the name is shortened in the
+  middle, and "removed", "Undo" and the close button still show; TalkBack reads the whole name. <!-- ac: ITEM-03.2 M2 -->
 
 **ITEM-04 Check off what I have.** As a collector, I want to tick "I have it" on an item, so that I can see what I own
 and what I still miss.
@@ -492,6 +498,9 @@ so that I know at a glance what I have.
 * Given any open list, with or without items, then the line under its name starts with its type, an icon and the word
   "Collection" or "Plain list", before the progress and who can see it; the line wraps between these parts when it is
   too long, and no part is cut off (owner decision 7959970721). <!-- ac: ITEM-05.7 M2 -->
+* Given a list whose items are not on this phone yet, when I open it from the Lists screen, then its name shows at once. <!-- ac: ITEM-05.10 M2 -->
+* Given that and a connection, when the items have not come after a second, then the screen says "Fetching the items…" / "Henter tingene…" until they
+  show or the connection is lost (draft until M2-O8). <!-- ac: ITEM-05.11 M2 -->
 
 **ITEM-06 Undo my changes** *(M3, owner-approved 2026-12-24, 8029096135; docs/milestones/M3.md)*. As a user, I want to take back my own changes in a
 list one at a time, so that a wrong tap or edit never costs me anything (owner, 7960339699 and 7960457991).
@@ -514,7 +523,7 @@ list one at a time, so that a wrong tap or edit never costs me anything (owner, 
 * Given I renamed a list, when I tap "Undo", then it has its old name again. Sharing and stopping a share are never undone this
   way. <!-- ac: ITEM-06.11 M3 -->
 * Given I leave the household, am removed, delete my account, or a list stops being shared with me, then I can no longer undo what I did in that list, and my account id is taken off my
-  changes there, at the latest when someone next opens the list (if I am back by then: when I open it); the changes stay without a name (owner, 8046639211). If I come back, my history starts again. <!-- ac: ITEM-06.12 M3 -->
+  changes there, at the latest when someone next opens the list (on a long list the app needs a while, HH-05.4; if I am back by then: when I open it); the changes stay without a name (owner, 8046639211). If I come back, my history starts again. <!-- ac: ITEM-06.12 M3 -->
 
 **ITEM-07 Redo** *(M3, owner-approved 2026-12-24, 8029096135)*. As a user, I want to put back what I undid, so that I can go too far without worry.
 * Given I undid a change, when I tap "Redo", then the change is back, and a message says what was redone. <!-- ac: ITEM-07.1 M3 -->
@@ -652,6 +661,9 @@ so that we never work on an old copy.
   covers a change refused because I lost access to the list meanwhile (owner, 8038508439 item 2). A list
   I deleted is not checked.
   <!-- ac: SYNC-02.7 M2 -->
+* Given I added items without a network and the list became full meanwhile, when the network returns, then the message says how many of mine were
+  not added, on the open list or, with the list's name, on the Lists screen: "The list is full: 6 items were not added" / "Listen er
+  fuld: 6 ting blev ikke tilføjet" (draft until M2-O8). <!-- ac: SYNC-02.9 M2 -->
 
 **SYNC-03 Actions that need the network.** As a user, I want a clear message when something needs a connection, so that
 I don't wait for nothing.

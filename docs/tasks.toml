@@ -4745,8 +4745,8 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M3-12", "M3-O4", "M2-377"]
-notes = "area:sync-merge. Files of open PRs #1263, #1309, #1330 and #1331 (strings). H9, H16 (owner, 8046639211). The query of a list's log documents starts at the list's createdAt (PLAN 3.1), as a refusal is silent here; my own logs are found by uid without a range. One write closes a log, nothing is copied, and no entry is deleted but with its list. Always first the items, then the log (H9). Leave and removal do nothing at once, as for items; account deletion closes them beside the own-uid anonymise of M2-40, before it leaves, and waits for that; it also waits for the own lists, over several days if needed: the marker of M1-32.4 resumes it, and the account screen says so (en and da). The open list closes what is left, beside FirestoreFormerMembers and as that does it (the members read from the server, a refusal is silent): a member and the creator the log of anyone who is no member any more, the creator every log but their own when the list is not shared, also when that happens while the list is open; for which FirestoreFormerMembers' pass, once an open today, runs again; and on someone else's list only, my own log from before my joinedAt or historyFrom, after nulling my uid on the items I added or last changed before that (M2-12's rule allows it; H9; the creator keeps theirs, H10). A log is closed only when the pass over the items has ended without one left. ReadEstimate and the PLAN 3.3 row: 1 write a person and list. Emulator tests, each with every entry still there: leave, removal, stop sharing, a deleted household, account deletion; a crash after the items, between two logs and after them, and the next run does the rest; closed twice at once; closed offline, sent after the person is back: refused, no message; an account with more entries on its own lists than one budget goes on at the next start; removed and back before anyone opened the list, and stopped and shared again: a member's old steps do not count, the new ones do; the creator's steps from before the share are still there after they open the shared list; no uid of a former member is left on the list, in its items or its logs, after its creator opens it; left and back, removed and back, and stopped and shared again with the list open all the time: no item that a closed log names has the uid from before. Split point, above 400 lines: first the own logs with the account screen, then the open list. ITEM-06.12, AUTH-04.5, LIST-08.8"
+depends_on = ["M3-12", "M3-O4", "M2-377", "M2-385"]
+notes = "area:sync-merge. Files of open PRs #1263, #1309, #1330 and #1331 (strings). H9, H16 (owner, 8046639211). The query of a list's log documents starts at the list's createdAt (PLAN 3.1), as a refusal is silent here; my own logs are found by uid without a range. One write closes a log, nothing is copied, and no entry is deleted but with its list. Always first the items, then the log (H9). Leave and removal do nothing at once, as for items; account deletion closes them beside the own-uid anonymise of M2-40, before it leaves, and waits for that; it also waits for the own lists, over several days if needed: the marker of M1-32.4 resumes it, and the account screen says so (en and da). The open list closes what is left, beside FirestoreFormerMembers and as that does it (the members read from the server, a refusal is silent): a member and the creator the log of anyone who is no member any more, the creator every log but their own when the list is not shared, also when that happens while the list is open; for which FirestoreFormerMembers' pass, once an open today, runs again; and on someone else's list only, my own log from before my joinedAt or historyFrom, after nulling my uid on the items I added or last changed before that (M2-12's rule allows it; H9; the creator keeps theirs, H10). A log is closed only when the pass over the items has ended without one left. On a long list that takes minutes, so the pass, and the logs with it, go on after the list is left (M2-385, LT-03 of code review 5), and the next open takes up what a closed app left. ReadEstimate and the PLAN 3.3 row: 1 write a person and list. Emulator tests, each with every entry still there: leave, removal, stop sharing, a deleted household, account deletion; a crash after the items, between two logs and after them, and the next run does the rest; closed twice at once; closed offline, sent after the person is back: refused, no message; an account with more entries on its own lists than one budget goes on at the next start; removed and back before anyone opened the list, and stopped and shared again: a member's old steps do not count, the new ones do; the creator's steps from before the share are still there after they open the shared list; no uid of a former member is left on the list, in its items or its logs, after its creator opens it; left and back, removed and back, and stopped and shared again with the list open all the time: no item that a closed log names has the uid from before. Split point, above 400 lines: first the own logs with the account screen, then the open list. ITEM-06.12, AUTH-04.5, LIST-08.8"
 
 [[task]]
 id = "M3-14"
@@ -7857,6 +7857,17 @@ notes = "area:sync-merge. Finding 1 of the second code review of held and refuse
 # slot 3
 
 [[task]]
+id = "M2-383"
+title = "The keyboard's Done key on New list closes the keyboard and makes no list"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "LT-01 (minor), first of the findings of code review 5. Code review 5 (comment 8089670868 on #1207), owner decision 8103932019 on #1704. No new text, so it does not wait for M2-O8. CreateListDialog.kt: Done called Create, so someone who only wants to reach the type below the name gets a plain list, and a type cannot be changed later. Done now only closes the keyboard; the list is made by the Create button alone. The other forms keep Done as their main button (M2-118), as they have nothing to choose below the last field. Tests on the real dialog and view model: name typed and Done: the keyboard is hidden, the dialog is open with the name, no list; Collection chosen after that and Create: one collection; Done with no name: no list and no error yet. M4 puts two more types in the same dialog. Tag LIST-02.5. About 3 lines and a test"
+
+[[task]]
 id = "M2-333"
 title = "Sharing and Stop sharing are not queued when the connection drops"
 milestone = "M2"
@@ -8498,6 +8509,28 @@ notes = "Findings A-09 and A-10 of the accessibility review on #1207. Split from
 # slot 4
 
 [[task]]
+id = "M2-384"
+title = "An open list shows its name at once, also while its items are on their way"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M3-05.2"]
+notes = "LT-02 (minor), the half without a text; the line is M2-384.1. Code review 5 (comment 8089670868 on #1207), owner decision 8103932019 on #1704. A list of 2,000 items opened for the first time was an empty screen for 6.6 s at 1 Mbit/s and 23.6 s at 250 kbit/s. The top bar takes the name from the list until it is loaded, then as today. Decided here, cheap to change: the name comes from what the Lists screen already has (ListsViewModel, archived lists too), so the data layer stays as it is and this is not area:sync-merge; when it is not known (a start that Android restores on the list) the bar is empty as today until it is. Only the name: the menu, the summary and Add item wait for the list. Offline, with a list that is not on the phone, the name shows above the text that exists. A list that is gone still closes. After M3-05.2 (#1606), which changes OpenListScreen.kt, OpenListRoute.kt and OpenListViewModel.kt; M2-327, M2-328 and M2-335 change some of them too, the later one merges main. Tests: the name before the first read, the new name when a rename comes with the read, another list opened next never shows the first one's name. Tag ITEM-05.10. About 20 lines with tests"
+
+[[task]]
+id = "M2-384.1"
+title = "A long list on its way says that its items are being fetched (en, da)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-384", "M2-O8"]
+notes = "The text of LT-02. Code review 5 (comment 8089670868 on #1207), owner decision 8103932019 on #1704. flow.md 8.2, text 1 as M2-O8 approves it, in NotShownYet.kt where the items will be: from one second after the list was opened until the items show, for Loading and for NotOnPhone, as Firestore says the latter only after a while on a slow connection. Not when the offline bar shows: then the text that exists. The second keeps it away when a list opens at once. Read out by TalkBack once, when it appears. Tests with virtual time: before and after the second, items that come just before it, the connection lost and back, another list opened. Goldens of the new state, light and dark, en and da, recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. Tag ITEM-05.11. About 30 lines with tests"
+
+[[task]]
 id = "M2-364"
 title = "A removal taken back with Undo while it is checked is not told of at the next start"
 milestone = "M2"
@@ -9024,6 +9057,17 @@ notes = "Follow-up from #749 (R1-03). The separator wraps with the part that fol
 # slot 5
 
 [[task]]
+id = "M2-385"
+title = "Data: a former member's account id keeps being taken off the items after the list is left"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = []
+notes = "area:sync-merge. LT-03 (minor), fixed in the app as the owner chose; the privacy words are in M2-387. Code review 5 (comment 8089670868 on #1207), owner decision 8103932019 on #1704. No text on a screen, so it does not wait for M2-O8. The pass of FirestoreFormerMembers that FirestoreItems.open starts ends with the screen today: of 300 items, 234 still held the id after a list was open for 5 s. It goes on until it is done, the process ends or the user is signed out, in a scope of the session (as UnansweredListens has, forgotten by FirestoreSession.clear), not the screen's. It must never go on as the next user: after a clear, session.firestore() is a new instance. Decided here, cheap to change: a new open of the same list ends the pass that still runs and starts its own on what the server holds then, so there is one per list; passes of different lists may run side by side; nothing is taken up again at the start of the app, the next open does that. Read what sign-out, account deletion and a list delete do while it runs, and write it down; none of them may wait for the whole pass. PLAN 3.2 and 3.3 follow in this PR: one open can now cost 2,000 writes, a tenth of a day's free writes for everyone, where leaving the list used to stop it. Emulator tests: 300 items of a former member, opened and left, none is left; opened twice in a row; signed out half-way, and another user signs in; the list deleted, and its sharing stopped, half-way; the connection lost and back. Measure a tick on another list while it runs. M3-13 (M3.md H9) plans the same promise for the history on the same pass, and comes after this. Tag HH-05.3, HH-05.4. About 150 lines with tests"
+
+[[task]]
 id = "M2-335"
 title = "Sharing on a slow connection: a second try that finds it done is no failure, and a late failure is told"
 milestone = "M2"
@@ -9534,6 +9578,17 @@ notes = "Design sign-off of M2-270.1 (M2.md section 9; 8038637539: screens and t
 # slot 6
 
 [[task]]
+id = "M2-386"
+title = "A list that filled up while I was offline says how many of my items were not added (en, da)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-O8", "M3-05.2"]
+notes = "LT-04 (minor). Code review 5 (comment 8089670868 on #1207), owner decision 8103932019 on #1704. flow.md 8.2, texts 2 and 3 as M2-O8 approves them. Not split: counting without the text changes nothing for the user. Eight items added offline, six of them gone, and the message only said that the list is full. The refusals come one by one (DeniedWrite.ListFull): count the items, each once however many of its changes were refused, as ChangesDropped is counted: the message grows while it shows. On the open list, and on the Lists screen per list with its name; left before it was over, the home says the same number. An Undo that finds the list full counts as one item. The add sheet and Undo or Redo keep This list is full, as nothing is lost there. A restart keeps the general message (SYNC-02.7). item_sheet_full stays, home_list_full becomes a plural, with one more plural for the open list. After M3-05.2 and so M3-26 (#1606, #1696), which change OpenListViewModel.kt, LostElsewhere.kt and NoticeSnackbar.kt; M2-375 and M2-388 change the last one too, the later one merges main. Tests: 1 and 6 items, two lists at once, an add and a tick of the same item, a list whose name is not known. Tag SYNC-02.9. About 80 lines with tests"
+
+[[task]]
 id = "M2-336"
 title = "A phone that has not read any lists yet does not say that there are none"
 milestone = "M2"
@@ -9934,6 +9989,17 @@ depends_on = []
 notes = "H-03, H-05 and H-06 of the code review in #1207 (comment 8075672231). The screen for one's own household's link, the invites read again when the owner changes, and a line while an account deletion runs"
 
 # slot 7
+
+[[task]]
+id = "M2-387"
+title = "Privacy text: when an account id goes, who can read an invite, and what the phone and a deleted household keep (en, da; docs)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-O8", "M2-385"]
+notes = "LT-05 (minor) and the words of LT-03. Code review 5 (comment 8089670868 on #1207), owner decision 8103932019 on #1704. docs/privacy sections 2, 3 and 7, both languages, with the words P1 to P7 of flow.md 8.2 as M2-O8 approves them, and nothing else. After M2-385, as P1 says what the app does then. Compare each one with the code once more before it goes in (Payloads.kt, the invite rules, DataStoreListSortStore.kt, Export.kt). Date the change in the header and footer of both files, naming M2-O8 and the comment id: the approval is of the words, a merge approval is not one (as M3-14.1). P3 is in the words on the history of a list, which wait for M3-O10: if those are approved first, P3 changes one sentence of them. M3-14.1, M2-213.4.2, MO-01 and MO-04.1 change the same files, the later one merges main. Docs only, approver. About 40 lines"
 
 [[task]]
 id = "M2-347"
@@ -10533,6 +10599,27 @@ issue = 1567
 notes = "To catch a flake that shows about once in 1,000 launches: repeat-tests.yml (workflow_dispatch only, no secrets) loops two tests on four emulators and keeps the logcat of the first failure. M2-302.1 fixes #1567 from what it shows. Also for #1258, #1279 and #1466. Tooling env"
 
 # slot 8
+
+[[task]]
+id = "M2-O8"
+title = "Approve the new texts of code review 5 (en, da), the privacy words among them, or say what to change"
+milestone = "M2"
+status = "todo"
+assignee = "owner"
+risk = "normal"
+depends_on = []
+notes = "All of them are written out in flow.md 8.2, a draft until then: three texts on the screens (the items are being fetched; the list is full and how many items were not added, on the open list and on Lists), and seven changes to the privacy text, P1 to P7 (when a former member's account id goes from items and from the history; who can read an invite; what is kept about invites; the two choices that stay on the phone; the export file; what a deleted household keeps). The owner sees new texts before they are built in (8103932019 on #1704). M2-384.1, M2-386 and M2-387 wait for this; M2-383, M2-384, M2-385 and M2-388 do not. P3 belongs to the words that M3-O10 asks about. Record the decision by comment id; the PR that does so takes out the draft marks in flow.md and stories.md. The orchestrator creates the issue (4.5)"
+
+[[task]]
+id = "M2-388"
+title = "The message about a removed item with a long name takes at most three lines"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M3-05.2"]
+notes = "LT-06 (nit). Code review 5 (comment 8089670868 on #1207), owner decision 8103932019 on #1704. No new text, so it does not wait for M2-O8. NoticeSnackbar.kt: a name of 200 characters made the message 160 dp high, and 375 dp for one of 100 characters at 200 % text, over most of the items, until the user acts on it. The name is shortened in the middle until the message fits on three lines, so its start and end and the word removed still show. Decided here, cheap to change: only names are shortened, in every message of this file that has one (an item or a list), never the app's own words, so a message that is longer than three lines without its name stays whole; TalkBack reads the full name. Undo and the close button stay (a quick try lost the close button, and a test caught it). Compose cuts in the middle on one line only, so measure the text. After M3-05.2 (#1606) and so M3-26 (#1696), which changes this file. Tests at 360 x 640 dp in Danish: 20 and 200 characters, at 100, 130 and 200 % text, and a name with emoji is not cut inside one. Goldens only if one changes, then recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. Tag ITEM-03.2. About 30 lines with tests"
 
 [[task]]
 id = "M2-328"
