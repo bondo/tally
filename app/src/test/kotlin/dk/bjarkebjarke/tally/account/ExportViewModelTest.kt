@@ -378,6 +378,15 @@ class ExportViewModelTest {
         }
     }
 
+    /** M2-340: the read can end while the Cancel is on its way; its file must not reach the picker then. */
+    @Test
+    fun aCancelThatMeetsAFinishedReadStillOpensNoPicker() {
+        val viewModel = viewModel()
+        viewModel.choose(ExportFormat.Json)
+        viewModel.cancel()
+        viewModel.uiState.value shouldBe ExportUiState()
+    }
+
     /** M2-340: the next export reads anew, and only its own answer counts. */
     @Test
     fun afterACancelTheNextExportReadsAgain() {
