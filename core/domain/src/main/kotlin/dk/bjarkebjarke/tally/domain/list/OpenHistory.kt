@@ -95,7 +95,6 @@ class OpenHistory(
         full: Boolean = false,
         stepped: Boolean = false,
     ) {
-        if (stepped) TODO("M3-26")
         denied += id
         val entry = entries.first { it.id == id }
         val mine = entries.filter { it.itemId == entry.itemId }
@@ -111,6 +110,8 @@ class OpenHistory(
                 dropped -= mine.map { it.id }.toSet() - before.dropped
             }
         }
+        val step = stacks().run { undo + redo }.takeIf { stepped }?.find { it.id == (entry.undoes ?: entry.redoes) }
+        if (step != null) dropped += step.last.id
         steps.value = stacks().offered
     }
 
