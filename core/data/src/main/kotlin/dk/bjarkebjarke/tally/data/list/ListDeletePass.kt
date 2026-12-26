@@ -12,14 +12,15 @@ import kotlinx.coroutines.tasks.await
 
 /**
  * The pass of PLAN 3.1 Delete list (M2.md L4, #208) on [list], whose `deleting` flag was queued: once [run]'s
- * `acknowledged` says the server holds it, the items are read from the server once and deleted in pages of [PAGE]
- * (L10), then the list, all on [list]'s instance. A denied step reads the list again from the server: denied (gone or
- * no longer readable, which a client cannot tell apart) or answered with no list is [ListDeletion.Deleted], with no
- * SYNC-02 message; still flagged reads the items again and retries, at most [PASSES] passes in all; readable and not
- * flagged (the flag itself was denied; it never goes back) is [ListDeletion.Failed], or [ListDeletion.ReadOnly] when a
- * newer app wrote the list. Any other failure (offline server read, an instance a sign-out terminated) is
- * [ListDeletion.Left]; a call in flight on an instance being terminated may never answer, which only holds the caller's
- * coroutine. [after] runs after each [PassStep] (tests).
+ * `acknowledged` says the server holds it, the list and its items are read from the server once and the items deleted
+ * in pages of [PAGE] (L10), then the list, in one batch with its order document when it ever had one (M2.md K19; none
+ * can start once the list is flagged), all on [list]'s instance. A denied step reads the list again from the server:
+ * denied (gone or no longer readable, which a client cannot tell apart) or answered with no list is
+ * [ListDeletion.Deleted], with no SYNC-02 message; still flagged reads the list and its items again and retries, at
+ * most [PASSES] passes in all; readable and not flagged (the flag itself was denied; it never goes back) is
+ * [ListDeletion.Failed], or [ListDeletion.ReadOnly] when a newer app wrote the list. Any other failure (offline server
+ * read, an instance a sign-out terminated) is [ListDeletion.Left]; a call in flight on an instance being terminated may
+ * never answer, which only holds the caller's coroutine. [after] runs after each [PassStep] (tests).
  */
 internal class ListDeletePass(
     private val list: DocumentReference,
@@ -42,7 +43,9 @@ internal class ListDeletePass(
     }
 
     private suspend fun deleteAll() {
+        val answer = started { list.get(Source.SERVER) } // the phone's copy may not know of another phone's order
         val items = started { list.collection("items").get(Source.SERVER) }.await().documents.map { it.reference }
+        val ordered = hasHandOrder(answer.await())
         after(PassStep.READ)
         items.chunked(PAGE).forEach { page ->
             started {
@@ -53,7 +56,13 @@ internal class ListDeletePass(
             }.await()
             after(PassStep.PAGE)
         }
-        started { list.delete() }.await()
+        started {
+            list.firestore
+                .batch()
+                .apply { if (ordered) delete(handOrderDoc(list)) }
+                .delete(list)
+                .commit()
+        }.await()
     }
 
     /** How the delete ended, by the [check] of the list after a denial: null (retry) while still flagged. */

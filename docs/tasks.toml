@@ -6957,14 +6957,25 @@ notes = "area:sync-merge. Split from M2-270.6. M2.md section 9. K3 to K5, K10 to
 
 [[task]]
 id = "M2-270.7"
-title = "Data: a deleted list takes its order along, and the export follows it"
+title = "Data: a deleted list takes its order along"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-270.5"]
-notes = "area:sync-merge. M2.md section 9. K18 to K20. ListDeletePass deletes order/hand in the batch that deletes the list, when the list has sort in what the server answered; the resume and the account deletion go through the same pass. Export: a list in My order reads its document from the server and is written in that order, a failed read fails the export as today. Must be in before M2-270.8, the first build that can start an order. Same pass as M3-12 and M3-13: the later one merges main. Emulator tests: nothing is left under a deleted list, also after a crash between the pages and from a member; a list without sort sends no extra delete; component tests of the export order. Tag ITEM-08.13, .14. About 250 lines"
+notes = "area:sync-merge. M2.md section 9. K19 and K20; the export (K18) is M2-270.7.1 (split for size). ListDeletePass deletes order/hand in the batch that deletes the list, when the list has sort in what the server answered; the resume and the account deletion go through the same pass. A new write shape: the compat-5 fixture. Must be in before M2-270.8, the first build that can start an order. Same pass as M3-12 and M3-13: the later one merges main. Emulator tests: nothing is left under a deleted list, also after a crash between the pages and from a member; a list without sort sends no extra delete. Tag ITEM-08.14. About 400 lines by hand and the fixture (generated)"
+
+[[task]]
+id = "M2-270.7.1"
+title = "Data: the export follows My order"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-270.7"]
+notes = "Split from M2-270.7 for size. M2.md section 9. K18. A list in My order reads its document from the server and is written in that order, an add the server has not confirmed last; HAND without the document: today's order; a failed read fails the export as today; a list in today's order reads no document. ReadEstimate.export and the PLAN 3.3 row count it. Must be in before M2-270.8. Written, component tests green, the emulator test never run: start from the files that commit 6da518bf changes for the export (in M2-270.7's PR, #1706; after its squash merge: git fetch origin refs/pull/1706/head): Export.kt, DataExport.kt, FirestoreExportSource.kt, OpenListSnapshots.kt, FirebaseEmulator.kt, their tests DataExportTest and ExportEmulatorTest, and the export part of ReadEstimate and its test. Tag ITEM-08.13. About 200 lines"
 
 [[task]]
 id = "M2-270.8"
@@ -6974,7 +6985,7 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M2-270.6.1", "M2-270.7", "M3-05.2", "M3-24.6"]
+depends_on = ["M2-270.6.1", "M2-270.7", "M2-270.7.1", "M3-05.2", "M3-24.6"]
 notes = "M2.md section 9. K7, K13, K22 and the approved wireframes 72 to 75, 80, 81 and 86, texts in flow.md 5.3. Tests the dialog in Danish at 200 % font on a narrow phone (320 dp): the title is one whole word, in a smaller style. After M3-05.2, which changes the same screen and view model; #1447 and M2-213 change strings.xml. Sort order in the list's menu with the current one under it, and its dialog with the current one marked, By name or By release year by the list's type, absent on a read-only list; the rows in My order, with Missing and Have over it; the messages as designed, also that the first choice needs a connection (K8). M3-24.6 pays for its reads (9.5). OpenListViewModel combines the order in; the screen does not jump while the order is still loading. An androidTest step on the M2-57 harness: choose, add an item, it is last, also after a restart. Tag ITEM-08.1, .2, .3, .8, .11. Goldens recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. About 350 lines. Also removes the draft marks of ITEM-08 and screens 72 to 86 (stories.md, flow.md, the wireframes README and wireframes.html) and renders the pictures of those screens again"
 
 [[task]]

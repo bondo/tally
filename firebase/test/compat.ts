@@ -742,7 +742,7 @@ export const FORMS: Form[] = [
         world: { [P.alice]: { pinned: PINS_499 } },
     },
     // An installed app that knows no order writes to a list someone else put in My order (M2.md K15). Its delete of the
-    // list leaves the order document behind.
+    // list leaves the order document behind; from compat-5 on, the delete takes it along.
     {
         name: "on a list in My order",
         groups: [
