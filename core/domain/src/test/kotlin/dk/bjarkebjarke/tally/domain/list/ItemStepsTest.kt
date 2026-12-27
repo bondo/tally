@@ -168,18 +168,19 @@ class ItemStepsTest :
             }
         }
 
-        for ((what, older) in listOf("an older rename" to true, "nothing older" to false)) {
-            test("one tap passes over 30 ticks that someone else unticked since, with $what") {
+        for ((what, older) in listOf("older changes of mine" to true, "nothing older" to false)) {
+            test("one tap passes over 30 ticks that someone else unticked since, with $what, and the next goes on") {
                 opened { items ->
                     items.seed(LIST, listOf(ALIEN) + HERS)
-                    if (older) items.save("l1", ALIEN, ItemFields("Aliens", 1979), have = false)
+                    if (older) items.save("l1", ALIEN, ItemFields("Aliens", 1979), have = true) // renamed, then ticked
                     items.takenBackByAnna { items.setHave("l1", it, true) }
                     val renamed = ItemStep.Done(Edit(ItemFields("Aliens", 1979), ALIEN.fields), "Aliens")
-                    val end = if (older) renamed else ItemStep.Nothing
-                    items.steps.undo("l1") shouldBe ItemStep.Skipped(30, end)
+                    val (first, next) = List(2) { items.steps.undo("l1") }
+                    val end = if (older) ItemStep.Done(SetHave(false), "Aliens") else ItemStep.Nothing
+                    first shouldBe ItemStep.Skipped(30, end)
+                    next shouldBe if (older) renamed else ItemStep.Nothing // the 30 are said once
                     items.now().items.map { it.kept(null) } shouldBe (listOf(ALIEN) + HERS).map { it.kept(null) }
                     items.offered() shouldBe StepsOffered(redo = older)
-                    items.steps.undo("l1") shouldBe ItemStep.Nothing // said once
                 }
             }
         }
@@ -209,18 +210,6 @@ class ItemStepsTest :
                 items.steps.undo("l1") shouldBe ItemStep.ListFull
                 items.seed(list, left)
                 (items.steps.undo("l1") as ItemStep.Done).name shouldBe "Alien"
-            }
-        }
-
-        test("of two taps the first passes over all that is gone, and the second is of the change before") {
-            opened { items ->
-                items.seed(LIST, listOf(ALIEN) + HERS)
-                items.save("l1", ALIEN, ItemFields("Aliens", 1979), have = true)
-                items.takenBackByAnna { items.setHave("l1", it, true) }
-                val taps = List(2) { items.steps.undo("l1") }
-                taps.first() shouldBe ItemStep.Skipped(30, ItemStep.Done(SetHave(false), "Aliens"))
-                (taps.last() as ItemStep.Done).name shouldBe "Aliens"
-                items.item().kept(null) shouldBe ALIEN.kept(null)
             }
         }
 

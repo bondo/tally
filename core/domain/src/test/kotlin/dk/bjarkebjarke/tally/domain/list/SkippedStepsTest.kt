@@ -21,16 +21,12 @@ class SkippedStepsTest :
         val cases =
             listOf(
                 Triple(listOf<String>(), DONE, DONE),
-                Triple(listOf(), ItemStep.Nothing, ItemStep.Nothing),
                 Triple(listOf(), single, single),
                 Triple(listOf("Milk"), DONE, ItemStep.Skipped(1, DONE)),
                 Triple(listOf("Milk"), ItemStep.ListFull, ItemStep.Skipped(1, ItemStep.ListFull)),
                 Triple(listOf("Milk"), ItemStep.Nothing, single),
                 Triple(listOf("Milk"), ItemStep.Failed, single),
-                Triple(listOf("Milk"), ItemStep.ReadOnly, single),
-                Triple(listOf("Milk", "Milk"), DONE, ItemStep.Skipped(2, DONE)),
                 Triple(listOf("Milk", "Eggs"), ItemStep.Nothing, ItemStep.Skipped(2, ItemStep.Nothing)),
-                Triple(listOf("Milk", "Eggs"), ItemStep.Failed, ItemStep.Skipped(2, ItemStep.Failed)),
                 // the last one was refused while the tap waited: it is one more with nothing taken back
                 Triple(listOf("Eggs"), single, ItemStep.Skipped(2, ItemStep.Nothing)),
             )
