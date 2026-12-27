@@ -4790,12 +4790,23 @@ notes = "area:sync-merge. L-01 (major). Lists review of code review 3 (comment 8
 id = "M2-330.1"
 title = "The delete of a shared list is not queued when the connection drops as it is sent"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-330"]
-notes = "area:sync-merge. The data half of M2-330 (L-01, owner decision 8087044782 on #1589, LIST-04.3), split for size. The flag of a shared list goes as sendIfStillMeant sends the Leave's writes: after the phone's queue, one attempt, only while the list's updatedAt is the one this phone last read, so an add of someone else refuses one that hangs. A lost connection answers ListDeletion.NeedsConnection, which the app shows since M2-330; one refused by a change is told of (SYNC-02.6). Written and compiled with its emulator tests, not yet run on the emulator: commit e8e399dbbdfa on the PR of M2-330 (git fetch origin pull/1744/head, then cherry-pick it), reverted there. The list then stays open till the server answers: decide what Back does meanwhile (a lost connection then says nothing) and a second Delete. The system Back goes through NavDisplay (TallyApp.kt), not through MainActivity's onBack, so left and deletedHere do not run then, only closed (R1-04 of #1744). About 400 lines with tests. Tag LIST-04.1, LIST-04.3, LIST-04.4, SYNC-03.1"
+notes = "area:sync-merge. The data half of M2-330 (L-01, owner decision 8087044782 on #1589, LIST-04.3), split for size. The flag of a shared list goes as sendIfStillMeant sends the Leave's writes: after the phone's queue, one attempt, only while the list's updatedAt is the one this phone last read, so an add of someone else refuses one that hangs. A lost connection answers ListDeletion.NeedsConnection, which the app shows since M2-330; one refused by a change is told of (SYNC-02.6). What Back does while the delete is sent, and a second Delete, are M2-330.1.1, split for size. About 400 lines with tests. Tag LIST-04.1, LIST-04.3, LIST-04.4, SYNC-03.1"
+
+[[task]]
+id = "M2-330.1.1"
+title = "The home says that a delete of a shared list needed a connection when the list was left while it was sent"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-330.1"]
+notes = "area:sync-merge. The app half of M2-330.1 (LIST-04.3), split for size. Since M2-330.1 a shared list stays open till the server answers its delete, up to about a minute on a connection that hangs. Decided: Back leaves it, by the arrow or the system's (R1-04 of #1744), and the delete goes on; the overview hides the list meanwhile. If the list is still there after that, the home says This needs a connection (the text exists), and a later loss of it is told of again. A second Delete of the open list while its first is sent is not sent too. Written, its unit tests pass: commits 0550ff79b0e2 (tests) and 90618e5fa378 (code, PLAN, M2.md) on the PR of M2-330.1, reverted there; fetch that PR's head and cherry-pick both. About 190 lines with tests. Tag LIST-04.3, SYNC-03.1, SYNC-02.4"
 
 [[task]]
 id = "M2-340"
