@@ -2,12 +2,16 @@ package dk.bjarkebjarke.tally.openlist
 
 import dk.bjarkebjarke.tally.AppDispatchers
 import dk.bjarkebjarke.tally.domain.household.CurrentUser
+import dk.bjarkebjarke.tally.domain.list.HandOrder
 import dk.bjarkebjarke.tally.domain.list.ItemFilter
+import dk.bjarkebjarke.tally.domain.list.ItemOrder
+import dk.bjarkebjarke.tally.domain.list.ItemOrders
 import dk.bjarkebjarke.tally.domain.list.Items
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.LostAfterRestart
 import dk.bjarkebjarke.tally.domain.list.OpenList
+import dk.bjarkebjarke.tally.domain.list.OpenOrder
 import dk.bjarkebjarke.tally.domain.list.QueuedChange
 import dk.bjarkebjarke.tally.domain.list.QueuedRecord
 import dk.bjarkebjarke.tally.domain.list.TallyList
@@ -77,6 +81,16 @@ private class NotedItems(
         items.open(listId).onEach { readOn += currentCoroutineContext()[ContinuationInterceptor] }
 }
 
+/** [orders], noting the dispatcher each of a list's orders is read on. */
+private class NotedOrders(
+    private val orders: ItemOrders,
+) : ItemOrders by orders {
+    val readOn = mutableSetOf<ContinuationInterceptor?>()
+
+    override fun open(listId: String): Flow<OpenOrder> =
+        orders.open(listId).onEach { readOn += currentCoroutineContext()[ContinuationInterceptor] }
+}
+
 private fun list(id: String) =
     TallyList(id, ListKind.PLAIN, "List $id", "sam", null, Instant.EPOCH, Instant.EPOCH, 0, 0)
 
@@ -129,6 +143,19 @@ class OpenListDispatcherTest {
             background.run()
             seen.names() shouldBe listOf("Brød", "Smør")
             items.readOn shouldBe setOf(background)
+        }
+
+    // trace: M2-270.8.1
+    @Test
+    fun theOrderIsReadOnTheBackgroundDispatcher() =
+        runTest {
+            val orders = NotedOrders(FakeItemOrders())
+            val work = OpenListWork(background = background, orders = orders)
+            val model = OpenListViewModel(items, opened, me, details, work) { 5_000L }
+            states(model)
+            model.open("l1")
+            background.run()
+            orders.readOn shouldBe setOf(background)
         }
 
     @Test
@@ -230,20 +257,23 @@ class OpenListDispatcherTest {
             val record = QueuedRecord(store, backgroundScope)
             val lost = LostAfterRestart(record, FakeServerCopy(), FakeConnectivity()).also { it.run() }
             val pins = FakePinnedLists().apply { ids = setOf("l1") } // shows that the model got these pins
+            stored.seed(list("l1").copy(sort = ItemOrder.HAND), listOf(item("1", "Smør"), item("2", "Brød")))
+            val orders = FakeItemOrders() // shows that the model got these orders
+            orders.seed("l1", OpenOrder.ByHand(HandOrder(listOf("1", "2"), emptyMap())))
             val model =
                 OpenListViewModel(
                     items,
                     opened,
                     me,
                     details,
-                    OpenListAsks(UpdateRechecks(), pins, FakeArchivedLists(), lost, FakeItemOrders()),
+                    OpenListAsks(UpdateRechecks(), pins, FakeArchivedLists(), lost, orders),
                     AppDispatchers(default = background),
                 )
             val seen = states(model)
             model.open("l1")
             seen.last() shouldBe OpenListUiState.Loading
             background.run()
-            seen.names() shouldBe listOf("Brød", "Smør")
+            seen.names() shouldBe listOf("Smør", "Brød")
             (seen.last() as OpenListUiState.Loaded).pinned shouldBe true
             model.homeNotice.value?.notice shouldBe OpenListNotice.ChangesLost
             store.changes.size shouldBe 1

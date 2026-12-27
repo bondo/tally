@@ -11,14 +11,18 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.SavedStateHandle
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.household.CurrentUser
+import dk.bjarkebjarke.tally.domain.list.HandOrder
+import dk.bjarkebjarke.tally.domain.list.ItemOrder
 import dk.bjarkebjarke.tally.domain.list.Items
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.OpenList
+import dk.bjarkebjarke.tally.domain.list.OpenOrder
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.itemsheet.ItemSheetViewModel
 import dk.bjarkebjarke.tally.testing.FakeCurrentMembership
 import dk.bjarkebjarke.tally.testing.FakeHouseholdDetails
+import dk.bjarkebjarke.tally.testing.FakeItemOrders
 import dk.bjarkebjarke.tally.testing.FakeItems
 import dk.bjarkebjarke.tally.testing.FakeLastOpenedStore
 import io.kotest.matchers.shouldBe
@@ -74,8 +78,9 @@ class OpenListBackgroundTest {
     private val stored = FakeItems("sam").apply { seed(list("l1", "Shopping"), many) }
     private val items = SlowItems(stored)
     private val me = FakeCurrentMembership().apply { user = CurrentUser("sam", "h1") }
-    private val model =
-        OpenListViewModel(items, FakeLastOpenedStore(), me, FakeHouseholdDetails(), offTheCallersThread()) { 1L }
+    private val orders = FakeItemOrders()
+    private val work = OpenListWork(background = offTheCallersThread().background, orders = orders)
+    private val model = OpenListViewModel(items, FakeLastOpenedStore(), me, FakeHouseholdDetails(), work) { 1L }
     private val sheet = ItemSheetViewModel(items, { 1L }, SavedStateHandle())
     private var backs = 0
 
@@ -119,6 +124,21 @@ class OpenListBackgroundTest {
         awayAndBack()
         compose.onNodeWithText(item(SCROLLED_TO)).assertIsDisplayed()
         answer()
+        compose.onNodeWithText(item(SCROLLED_TO)).assertIsDisplayed()
+    }
+
+    // trace: M2-270.8.1
+    @Test
+    fun aListInMyOrderKeepsItsPlaceWhileItsOrderIsReadAgain() {
+        val byHand = OpenOrder.ByHand(HandOrder(many.map { it.id }, emptyMap()))
+        stored.seed(list("l1", "Shopping").copy(sort = ItemOrder.HAND), many)
+        orders.seed("l1", byHand)
+        openAndScroll()
+        awayAndBack { orders.seed("l1", OpenOrder.Loading) }
+        answer()
+        compose.onNodeWithText(item(SCROLLED_TO)).assertIsDisplayed()
+        orders.seed("l1", byHand)
+        compose.waitForIdle()
         compose.onNodeWithText(item(SCROLLED_TO)).assertIsDisplayed()
     }
 

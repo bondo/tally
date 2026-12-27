@@ -61,11 +61,10 @@ class MyOrderRowsTest {
     private fun show(
         sort: ItemOrder = ItemOrder.KIND,
         kind: ListKind = ListKind.PLAIN,
-        sharedWith: String? = null,
         schema: Long = 1,
         unconfirmed: Set<String> = emptySet(),
     ) {
-        items.seed(list(sort, kind, sharedWith, schema), rows, unconfirmed)
+        items.seed(list(sort, kind, schema), rows, unconfirmed)
         compose.setContent {
             TallyTheme(false) { OpenListRoute(model, "l1", sheet, {}, {}, { _, _ -> }, { _, _ -> }) }
         }
@@ -75,14 +74,13 @@ class MyOrderRowsTest {
     private fun list(
         sort: ItemOrder,
         kind: ListKind = ListKind.PLAIN,
-        sharedWith: String? = null,
         schema: Long = 1,
     ) = TallyList(
         "l1",
         kind,
         "Shop",
         "sam",
-        sharedWith,
+        null,
         Instant.EPOCH,
         Instant.EPOCH,
         rows.size,
@@ -163,5 +161,16 @@ class MyOrderRowsTest {
         orders.seed("l1", byHand)
         show(ItemOrder.HAND, schema = 99)
         shownNames() shouldContainExactly listOf("Cheese", "Apple", "Bread")
+    }
+
+    @Test
+    fun `a collection nobody set to My order is by release year`() {
+        items.seed(list(ItemOrder.KIND, ListKind.COLLECTION), listOf(rows[0].copy(releaseYear = 2001), rows[2]))
+        orders.seed("l1", byHand)
+        compose.setContent {
+            TallyTheme(false) { OpenListRoute(model, "l1", sheet, {}, {}, { _, _ -> }, { _, _ -> }) }
+        }
+        compose.waitForIdle()
+        shownNames() shouldContainExactly listOf("Apple", "Cheese")
     }
 }
