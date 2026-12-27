@@ -144,11 +144,12 @@ class FirestoreItems internal constructor(
                         send(OpenList.AccessLost)
                     }
             }
+            val read = itemsRead()
             try {
                 combine(list, items, creates, ::Triple).collect { (doc, snap) ->
-                    val state = openState(doc, snap)
-                    val read = (state as? OpenList.Open)?.list.takeUnless { doc.metadata.isFromCache }
-                    household.value = read?.readThrough(uid)
+                    val state = openState(doc, snap, read::of)
+                    val fromServer = (state as? OpenList.Open)?.list.takeUnless { doc.metadata.isFromCache }
+                    household.value = fromServer?.readThrough(uid)
                     val server = asOnServer(doc, snap) // also of a read-only list, for what is kept of it
                     // nothing is written to a list that is read-only for this version (LIST-01.8, M2-377)
                     val writable = server && state is OpenList.Open && state.list.editable

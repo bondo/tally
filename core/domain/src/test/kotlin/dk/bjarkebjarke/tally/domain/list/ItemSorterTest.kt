@@ -78,5 +78,8 @@ class ItemSorterTest :
             keys shouldBe emptyList()
             sorter.sort(ListKind.PLAIN, listOf(items[0].copy(name = "c"), items[1], items[2], item("4", "d")))
             keys shouldBe listOf("c", "d")
+            keys.clear()
+            sorter.sort(ListKind.PLAIN, items) // "b" left with the report before, and so did its key
+            keys shouldBe listOf("b")
         }
     })

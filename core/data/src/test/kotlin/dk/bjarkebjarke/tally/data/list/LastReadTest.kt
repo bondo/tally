@@ -19,17 +19,10 @@ class LastReadTest {
         }
 
     @Test
-    fun theSameSourceIsReadOnce() {
+    fun aSourceIsReadOnceTillAnotherComes() {
         val source = Source("a")
         val first = last.of(source)
         last.of(source) shouldBeSameInstanceAs first
-        reads shouldBe 1
-    }
-
-    @Test
-    fun anotherSourceIsRead() {
-        val source = Source("a")
-        last.of(source)
         last.of(Source("b")) shouldBe listOf("b")
         last.of(source) shouldBe listOf("a")
         reads shouldBe 3

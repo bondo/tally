@@ -5,6 +5,7 @@ import com.google.firebase.firestore.DocumentSnapshot.ServerTimestampBehavior
 import com.google.firebase.firestore.QuerySnapshot
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.list.DeniedLists
+import dk.bjarkebjarke.tally.domain.list.KeptItems
 import dk.bjarkebjarke.tally.domain.list.KeptLists
 import dk.bjarkebjarke.tally.domain.list.ListCopy
 import dk.bjarkebjarke.tally.domain.list.ListDenial
@@ -15,19 +16,36 @@ import dk.bjarkebjarke.tally.domain.list.TallyList
 /**
  * What an open list shows of its list doc [doc] and its items [snap] ([FirestoreItems.open]): Loading while the copy
  * has no list doc, or holds none of the items of a list with items (an empty copy has not read them); AccessLost when
- * the list doc is gone or being deleted.
+ * the list doc is gone or being deleted. [read] gives the items of [snap] ([itemsRead]).
  */
 internal fun openState(
     doc: DocumentSnapshot,
     snap: QuerySnapshot,
+    read: (QuerySnapshot) -> ReadItems,
 ): OpenList {
-    val read = doc.takeIf(DocumentSnapshot::exists)?.let(ListDocs::toList)?.takeUnless(TallyList::deleting)
+    val list = doc.takeIf(DocumentSnapshot::exists)?.let(ListDocs::toList)?.takeUnless(TallyList::deleting)
     return when {
-        read == null && doc.metadata.isFromCache && !doc.exists() -> OpenList.Loading
-        read == null -> OpenList.AccessLost
-        snap.isEmpty && snap.metadata.isFromCache && read.itemCount > 0 -> OpenList.Loading
-        else -> OpenList.Open(read, snap.documents.mapNotNull(::item), unconfirmed(snap))
+        list == null && doc.metadata.isFromCache && !doc.exists() -> OpenList.Loading
+        list == null -> OpenList.AccessLost
+        snap.isEmpty && snap.metadata.isFromCache && list.itemCount > 0 -> OpenList.Loading
+        else -> read(snap).let { OpenList.Open(list, it.items, it.unconfirmed) }
     }
+}
+
+/** The items of one items snapshot, and the ids of those the server has not set `createdAt` of yet ([unconfirmed]). */
+internal class ReadItems(
+    val items: List<ListItem>,
+    val unconfirmed: Set<String>,
+)
+
+/**
+ * Reads the items of one open list's snapshots: each snapshot once, so a report of the list doc alone reads no item,
+ * and
+ * an item that did not change stays the same object, so its row is not drawn again ([KeptItems]).
+ */
+internal fun itemsRead(): LastRead<QuerySnapshot, ReadItems> {
+    val kept = KeptItems()
+    return LastRead { ReadItems(kept.keep(it.documents.mapNotNull(::item)), unconfirmed(it)) }
 }
 
 /** The items of [snapshot] the server has not set `createdAt` of yet: the copy holds this phone's estimate. */

@@ -227,7 +227,7 @@ class OpenListWork(
     val told: () -> Unit = {},
 ) {
     /** One sorter for each open; the tests put a counting one here. */
-    var sorter: () -> ItemSorter = { ItemSorter() }
+    internal var sorter: () -> ItemSorter = { ItemSorter() }
 }
 
 /** For the tests of what pins nothing; the app's model always gets the real ones. */
@@ -277,14 +277,7 @@ class OpenListViewModel(
         lastOpened,
         me,
         details,
-        OpenListWork(
-            asks.rechecks,
-            dispatchers.default,
-            asks.pins,
-            asks.lost.found,
-            asks.archive,
-            told = asks.lost::told,
-        ),
+        OpenListWork(asks.rechecks, dispatchers.default, asks.pins, asks.lost.found, asks.archive, asks.lost::told),
         System::currentTimeMillis,
     )
 
