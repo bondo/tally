@@ -92,7 +92,7 @@ class NewListOpenEmulatorTest {
             shown.untilItems("Milk", "Another")
         }
 
-    // trace: M2-128.4.2.2.5 SYNC-01.2
+    // trace: M2-128.4.2.2.5
     // Neither the list nor Milk is in the phone's copy.
     @Test
     fun anAddAndASaveWhileTheListIsRefusedAreThereOnceItIsSentAgain() =
@@ -106,7 +106,7 @@ class NewListOpenEmulatorTest {
             shown.untilItems("Oat milk", "Brown eggs")
         }
 
-    // trace: M2-128.4.2.2.5 SYNC-01.2
+    // trace: M2-128.4.2.2.5 SYNC-01.3
     @Test // the copy has the list again, not yet Milk
     fun aSaveWhileTheListIsSentAgainAndThePhoneIsOfflineIsThereInTheEnd() =
         openWhileRefused { id, _, answer ->
@@ -114,17 +114,12 @@ class NewListOpenEmulatorTest {
             answer.setResult(Unit)
             until { new.on.session.cachedList(id) != null }
             saved(id, milk, "Oat milk", true)
-            assertEquals(
-                0,
-                new.on.session
-                    .cachedList(id)
-                    ?.haveCount,
-            ) // as the home shows it, with no item
+            assertNoneTicked(id)
             db.enableNetwork().await()
             sent(id, listOf("Oat milk"), have = 1)
         }
 
-    // trace: M2-128.4.2.2.5 SYNC-01.2
+    // trace: M2-128.4.2.2.5
     // The held tick and rename alone: with no connection for the check they are sent as any change made offline.
     @Test
     fun aHeldSaveWhoseCheckIsOfflineIsSentAllTheSame() =
@@ -135,7 +130,7 @@ class NewListOpenEmulatorTest {
             sent(id, listOf("Oat milk"), have = 1)
         }
 
-    // trace: M2-128.4.2.2.5 SYNC-01.2
+    // trace: M2-128.4.2.2.5
     // #1518: the list landed, its answer was lost; found, its items wait for read-backs of their own.
     @Test
     fun aSaveWhileTheItemOfAListFoundOnTheServerIsReadBackIsThereInTheEnd() =
@@ -144,6 +139,7 @@ class NewListOpenEmulatorTest {
             answer.setResult(Unit)
             until { new.readBacks == 1 }
             saved(id, milk, "Oat milk", true)
+            assertNoneTicked(id)
             read.setResult(Unit)
             sent(id, listOf("Oat milk"), have = 1)
         }
@@ -178,7 +174,7 @@ class NewListOpenEmulatorTest {
             assertEquals(listOf(ItemDenial.gone(id, milk)), new.told)
         }
 
-    // trace: M2-128.4.2.2.5 SYNC-01.2
+    // trace: M2-128.4.2.2.5 SYNC-01.3
     @Test
     fun aSaveOfAnItemFoundOnTheServerButNotYetInTheCopyIsThereInTheEnd() =
         savedOnceFound {
@@ -196,7 +192,7 @@ class NewListOpenEmulatorTest {
             assertEquals(setOf(ItemDenial(it, milk.id, DeniedWrite.ItemRemoved)), new.told.toSet())
         }
 
-    /** The list and Milk landed, both answers were lost: once found, nothing holds a Save, made offline, then [end]. */
+    /** The list and Milk landed, both answers lost: a rename is held till they are found, a tick after not; [end]. */
     private fun savedOnceFound(end: suspend (String) -> Unit) =
         openWhileRefused(listens = true, landed = true) { id, _, answer ->
             db.disableNetwork().await()
@@ -205,10 +201,11 @@ class NewListOpenEmulatorTest {
                 update("lists/$id/items/${milk.id}", *fields),
                 update("lists/$id", "itemCount" to int(1)),
             )
+            saved(id, milk, "Oat milk", false)
             answer.setResult(Unit)
             until { new.readBacks == 1 }
             delay(QUIET_MS) // the read-back is answered
-            saved(id, milk, "Oat milk", true)
+            saved(id, milk, "Milk", true)
             end(id)
         }
 
@@ -501,6 +498,12 @@ class NewListOpenEmulatorTest {
         name: String,
         have: Boolean,
     ) = assertEquals(ItemSave.Saved, new.items.save(id, opened, ItemFields(name), have))
+
+    /** The phone's copy of the list [id], as the home shows it, counts no tick while it has no item. */
+    private suspend fun assertNoneTicked(id: String) {
+        val list = new.on.session.cachedList(id)
+        assertEquals(0, list?.haveCount)
+    }
 
     /**
      * Every change was sent, or found not needed: [names] are there, nothing is told of, and nothing is kept once the
