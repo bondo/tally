@@ -8241,6 +8241,17 @@ depends_on = ["M3-05.2", "M2-313.1"]
 notes = "L-02 (major). Lists review of code review 3 (comment 8080930716 on #1207); and E-04, the same fault on an open list (comment 8080693268). One fix for both: at the top, stay at the top, as Rows in NoticedRows.kt does for the partial-read notice. Lists screen: sort by name, a list shared with me, a list I made, a type filter turned off. Open list: a new first item, the Undo of a removed first item. Scrolled down, the place stays. flow.md 5.1 stands: the list does not scroll for Undo and Redo. After #1606 and M2-313.1, which change Body in OpenListScreen.kt. Tag LIST-01.4, LIST-01.6, LIST-07.2, ITEM-01.1, ITEM-03.1. About 30 lines with tests"
 
 [[task]]
+id = "M2-327.1"
+title = "The Archived lists screen at its top stays there when its first row changes"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-327"]
+notes = "Found by the self-review of M2-327, by reading only, not reproduced. The keyed LazyColumn in ArchivedListsScreen.kt has no StayAtTop, so a list that arrives first while the screen is open at its top would be above it. Reproduce with a test first. Tag LIST-06.2. About 15 lines with the test"
+
+[[task]]
 id = "M2-337"
 title = "Line breaks in a pasted name become spaces"
 milestone = "M2"
