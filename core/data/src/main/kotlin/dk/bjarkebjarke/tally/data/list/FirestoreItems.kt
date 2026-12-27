@@ -37,6 +37,7 @@ import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.domain.list.UndoAdder
+import dk.bjarkebjarke.tally.domain.list.UndoStart
 import dk.bjarkebjarke.tally.domain.list.fields
 import dk.bjarkebjarke.tally.domain.list.kept
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -69,7 +70,8 @@ import java.util.concurrent.atomic.AtomicBoolean
  * the same instance reads, so it is bound `@Singleton` (the app's ListModule and its test module, M2-31.1) and a delete
  * and its Undo go through one instance. An editable open list's first state read from the server runs the lazy
  * anonymise of former members, also once it is left ([FormerMemberPasses], M2-385). Every item write goes through
- * [ItemCommits], which classifies a denied one and resends, drops or tells of it ([denials], M2-20.2, M2-20.2.1); a
+ * [ItemCommits], which classifies a denied one and resends, drops or tells of it ([denials], M2-20.2, M2-20.2.1); an
+ * Undo that finds the item this phone removed in the copy goes by the server ([CountedWrites.undo], M2-379); a
  * Save of an item no longer there is told of there too (M2-128.3). Each write is noted for Undo and Redo ([steps],
  * M3-04.4).
  */
@@ -403,6 +405,9 @@ class FirestoreItems internal constructor(
         val stamp = "$listId/${deleted.id}" in estimated // the server's time, as the unsent add's was to be
         val created = if (uid != null && list != null) undone(deleted, uid, list, stamp) else null
         val removal = session.histories.of(uid, listId)?.removal(deleted.id) // null: not noted, or refused
+        val full = list != null && CountedWrites.isFull(list.itemCount)
+        val removed = commits.record.removed(listId, deleted.id)
+        val start = CountedWrites.undo(back, undone = removal?.last?.undoes != null, removed, full)
         return when {
             uid == null || list == null || created == null -> {
                 ItemUndo.Failed
@@ -412,21 +417,20 @@ class FirestoreItems internal constructor(
                 ItemUndo.ReadOnly
             }
 
-            back || removal?.last?.undoes != null -> {
-                // a refused delete, still read back, is then not sent again
-                val removed = commits.record.takeIf { it.later(listId, deleted.id, 0) is ItemChange.Delete }
-                removed?.note(listId, batch.change)
+            start == UndoStart.Nothing -> {
                 ItemUndo.Queued
             }
 
-            CountedWrites.isFull(list.itemCount) -> {
+            start == UndoStart.Full -> {
                 ItemUndo.ListFull
             }
 
             else -> {
                 queued(ItemUndo.Queued, ItemUndo.Failed) {
                     val add = HistoryChange.Add(deleted.kept(deleted.createdAt.takeUnless { stamp }))
-                    noted.commit(listId, batch, created, uid, Made(null, add, undoes = removal?.id))
+                    val made = Made(null, add, undoes = removal?.id)
+                    made.unsure = start == UndoStart.Check
+                    noted.commit(listId, batch, created, uid, made)
                 }
             }
         }
