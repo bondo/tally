@@ -6,6 +6,7 @@ pages, `lines` builds the report lines from the saved get_session replies. The p
 
 import io
 import json
+import os
 import random
 import subprocess
 import sys
@@ -557,6 +558,18 @@ class CommandLineTests(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertIn("session_a | implementer | running | working | 25 | 1.50 |", done.stdout)
         self.assertNotEqual(subprocess.run([sys.executable, "-I", str(SCRIPT), "nope"], capture_output=True, text=True).returncode, 0)
+
+class TemporaryDirectoryTests(unittest.TestCase):
+    """M2-382.5: every test removes its temporary directory itself, not the finalizer with a ResourceWarning."""
+
+    def test_the_other_tests_leave_no_directory_and_no_resource_warning(self):
+        others = [n for n, c in globals().items() if isinstance(c, type) and issubclass(c, unittest.TestCase) and c is not type(self)]
+        with tempfile.TemporaryDirectory() as tmp:
+            argv = [sys.executable, "-I", "-W", "always::ResourceWarning", str(Path(__file__).resolve()), *others]
+            done = subprocess.run(argv, capture_output=True, text=True, env={**os.environ, "TMPDIR": tmp})
+            left = os.listdir(tmp)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual((done.stderr.count("ResourceWarning"), left), (0, []))
 
 
 if __name__ == "__main__":
