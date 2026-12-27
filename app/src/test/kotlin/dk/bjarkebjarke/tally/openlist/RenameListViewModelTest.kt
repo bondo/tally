@@ -3,8 +3,6 @@ package dk.bjarkebjarke.tally.openlist
 import androidx.lifecycle.SavedStateHandle
 import dk.bjarkebjarke.tally.domain.NameError
 import dk.bjarkebjarke.tally.domain.list.ListKind
-import dk.bjarkebjarke.tally.domain.list.ListRename
-import dk.bjarkebjarke.tally.domain.list.Lists
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.testing.FakeLists
 import dk.bjarkebjarke.tally.testing.FakeSessionState
@@ -72,29 +70,6 @@ class RenameListViewModelTest {
             model.rename()
             name() shouldBe "Board games"
             model.uiState.value shouldBe null
-        }
-
-    // trace: M2-372 SYNC-01.5
-    @Test
-    fun aNameThatCouldNotBeSavedClosesTheDialogSoTheMessageBehindItShows() =
-        runTest {
-            val refusing =
-                object : Lists by lists {
-                    override suspend fun rename(
-                        listId: String,
-                        name: String,
-                    ) = ListRename.NoRoom
-                }
-            val model =
-                RenameListViewModel(
-                    refusing,
-                    FakeSessionState(),
-                    SavedStateHandle(),
-                ).apply { open("l1", "Games") }
-            model.nameChanged("Board games")
-            model.rename()
-            model.uiState.value shouldBe null
-            name() shouldBe "Games"
         }
 
     @Test

@@ -110,11 +110,6 @@ class CreateListViewModel
                     ListCreation.Failed -> {
                         state.update { it }
                     }
-
-                    // the home's message says so, which waits till the dialog is closed (M2-372)
-                    ListCreation.NoRoom -> {
-                        state.value = null
-                    }
                 }
             }
         }

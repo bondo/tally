@@ -15,7 +15,6 @@ import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
-import dk.bjarkebjarke.tally.data.session.hasRoom
 import dk.bjarkebjarke.tally.data.session.reportedSnapshots
 import dk.bjarkebjarke.tally.domain.ListValidation
 import dk.bjarkebjarke.tally.domain.household.CurrentMembership
@@ -125,12 +124,8 @@ class FirestoreLists internal constructor(
         val invalid = ListValidation.listName(name)
         if (invalid != null || uid == null) return invalid?.let { ListCreation.InvalidName(it) } ?: ListCreation.Failed
         val document = session.firestore().collection(LISTS).document()
-        val change = ListChange(ListValidation.normalizedListName(name), kind)
-        return when {
-            !session.hasRoom(document.id, null) -> ListCreation.NoRoom
-            commits.commit(document.id, change, uid) -> ListCreation.Created(document.id)
-            else -> ListCreation.Failed
-        }
+        val queued = commits.commit(document.id, ListChange(ListValidation.normalizedListName(name), kind), uid)
+        return if (queued) ListCreation.Created(document.id) else ListCreation.Failed
     }
 
     override suspend fun rename(
@@ -151,10 +146,6 @@ class FirestoreLists internal constructor(
 
             snapshot == null || uid == null -> {
                 ListRename.Failed
-            }
-
-            !session.hasRoom(listId, null) -> {
-                ListRename.NoRoom
             }
 
             else -> {
@@ -213,8 +204,8 @@ class FirestoreLists internal constructor(
                 ListDeletion.ReadOnly // M2-80: nothing queued
             }
 
-            user == null || document == null || !session.hasRoom(listId, null) -> {
-                ListDeletion.Failed // with no room, before anything of the list is dropped (M2-372)
+            user == null || document == null -> {
+                ListDeletion.Failed
             }
 
             else -> {

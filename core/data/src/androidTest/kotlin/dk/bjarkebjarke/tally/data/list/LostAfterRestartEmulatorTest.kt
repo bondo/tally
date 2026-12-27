@@ -33,7 +33,10 @@ import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeQueuedChangeStore
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.tasks.await
@@ -289,6 +292,20 @@ class LostAfterRestartEmulatorTest {
 
     @Test // the add's resend landed, and the held tick waits for the check of the list to be queued again
     fun aTickHeldForItsAddWhenTheAppEndedIsToldOf() = deniedAdd(lost = true, unanswered = 2)
+
+    // trace: M2-372 SYNC-01.5
+    @Test // the add's resend landed, and by the check of the list the phone has no room for the held tick
+    fun aTickWithNoRoomToBeGivenBackIsToldOfAndLeavesTheRecordEmpty() =
+        restarted(lost = false) { listId, _ ->
+            answer = { number, read -> read().also { if (number == 2) on.sessions.freeSpace = { 0 } } }
+            coroutineScope {
+                val told = async(start = CoroutineStart.UNDISPATCHED) { withTimeout(WAIT_MS) { session.told.first() } }
+                addTicked(listId, "Eggs")
+                online(FirebaseEmulator::loadWritesDeniedRules, after = FirebaseEmulator::restoreProjectRules)
+                assertEquals(listId to DeniedWrite.Rejected, told.await().run { this.listId to kind })
+            }
+            forgotten()
+        }
 
     /** A ticked add is denied once, and the app ends at read-back number [unanswered] after it, if any. */
     private fun deniedAdd(

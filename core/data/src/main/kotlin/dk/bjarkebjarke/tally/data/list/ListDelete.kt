@@ -7,7 +7,6 @@ import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
-import dk.bjarkebjarke.tally.data.session.hasRoom
 import dk.bjarkebjarke.tally.data.shape.ListPayloads
 import dk.bjarkebjarke.tally.data.shape.toFirestore
 import dk.bjarkebjarke.tally.domain.list.AfterDenial
@@ -79,10 +78,7 @@ internal class ListDelete(
         return if (again(sends, known && ended != ListDeletion.ReadOnly)) send(sends + 1) else ended
     }
 
-    /**
-     * Whether the flag, refused after [sends] sends, is sent again (if known [editable], and there is room for it on
-     * the phone, M2-372); else it is told of.
-     */
+    /** Whether the flag, refused after [sends] sends, is sent again (if known [editable]); else it is told of. */
     private fun again(
         sends: Int,
         editable: Boolean,
@@ -90,7 +86,7 @@ internal class ListDelete(
         if (!session.current(auth, uid, list.firestore)) return false
         val next = CountedWrites.after(DeniedWrite.Rejected, sends, editable)
         if (next == AfterDenial.Show) session.told.tryEmit(ItemDenial(list.id, null, DeniedWrite.Rejected))
-        return next == AfterDenial.Resend && session.hasRoom(list.id, null)
+        return next == AfterDenial.Resend
     }
 
     /** Update list shape 4, queued: `deleting` and `updatedAt`; null on the instance a sign-out terminated. */

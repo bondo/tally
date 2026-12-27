@@ -4,7 +4,6 @@ import com.google.android.gms.tasks.Task
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
-import dk.bjarkebjarke.tally.data.session.hasRoom
 import dk.bjarkebjarke.tally.data.shape.ListPayloads
 import dk.bjarkebjarke.tally.data.shape.toFirestore
 import dk.bjarkebjarke.tally.domain.list.AfterDenial
@@ -107,7 +106,13 @@ internal class ListCommits(
                 val server = if (read.isSuccessful) read.result?.takeIf { !it.deleting } else null
                 if (server != null) changes.createAnswered(sent.listId, denied = false)
                 val kind = changes.classify(sent.listId, sent.number, sent.change, server?.name, answered)
-                val after = followed(sent, kind, answered && server?.editable != false)
+                val again = changes.again(sent.listId, sent.change)
+                val after = CountedWrites.after(kind, sent.sends, answered && server?.editable != false)
+                when (after) {
+                    AfterDenial.Drop -> Unit
+                    AfterDenial.Show -> session.told.tryEmit(ItemDenial(sent.listId, null, kind))
+                    AfterDenial.Resend -> queue(sent.copy(change = again, sends = sent.sends + 1))
+                }
                 if (new) createFollowed(sent.listId, kind, after)
                 if (new || server != null || kind != DeniedWrite.Superseded) session.followed(entry)
                 classified(kind)
@@ -115,21 +120,6 @@ internal class ListCommits(
                 createNotFollowed(sent.listId)
             }
         }
-    }
-
-    /** What follows [sent], denied as [kind]; one the phone has no room to send again is told of instead (M2-372). */
-    private fun followed(
-        sent: Sent,
-        kind: DeniedWrite,
-        editable: Boolean,
-    ): AfterDenial {
-        val after = CountedWrites.after(kind, sent.sends, editable)
-        if (after == AfterDenial.Show) session.told.tryEmit(ItemDenial(sent.listId, null, kind))
-        val full = after == AfterDenial.Resend && !session.hasRoom(sent.listId, null)
-        if (after == AfterDenial.Resend && !full) {
-            queue(sent.copy(change = changes.again(sent.listId, sent.change), sends = sent.sends + 1))
-        }
-        return if (full) AfterDenial.Show else after
     }
 
     /** The denied create of [listId], of [kind], was followed by [after]: sent again, it still holds what it held. */
