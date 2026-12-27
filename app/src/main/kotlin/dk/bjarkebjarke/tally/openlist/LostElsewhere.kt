@@ -35,11 +35,11 @@ class HomeNotice(
 /**
  * The messages that wait for the home: the SYNC-02 ones (#964, M2-128), that the open list is gone or a change was lost
  * on a list that is not open, and where an archived list is (LIST-06.1). In the order they came: one per kind however
- * many changes were lost, with the dropped changes counted (SYNC-02.6), and one per name where [names] has it (M2-266),
- * but of a list's removed items only the first [NAMED] messages name them and one counts the rest (M2-370). A lost list
- * and dropped changes do not wait behind these. What the record on the phone keeps of a loss goes with its message
- * ([ItemDenial.onShown]): forgotten once that was shown to its end, and not when a sign-out cuts it off (M2-213.4). On
- * the main thread only.
+ * many changes were lost, with the dropped changes counted (SYNC-02.6) and the items not added to a full list, each
+ * once (SYNC-02.9), and one per name where [names] has it (M2-266), but of a list's removed items only the first [NAMED]
+ * messages name them and one counts the rest (M2-370). A lost list and dropped changes do not wait behind these. What
+ * the record on the phone keeps of a loss goes with its message ([ItemDenial.onShown]): forgotten once that was shown
+ * to its end, and not when a sign-out cuts it off (M2-213.4). On the main thread only.
  */
 internal class LostElsewhere(
     private val names: SeenNames,
@@ -337,13 +337,15 @@ internal class ForHome {
     private var kept = emptyList<HomeNotice>()
     private var waiting = emptyList<HomeNotice>()
 
-    /** How many items [shown] counts as not added once the one of [denial] is with them, each once. */
-    fun notAdded(
-        shown: OpenListNotice?,
-        denial: ItemDenial,
-    ): Int {
-        val told = if (shown is OpenListNotice.ItemsNotAdded && shown == here) kept else emptyList()
-        return (told.map { it.denial?.itemId } + denial.itemId).distinct().size
+    /** The items not added that no message has told of to its end: another message may cut their count off. */
+    private var full = emptyList<HomeNotice>()
+
+    /** How many items are not added once the one of [denial] is with those still to be told, each once. */
+    fun notAdded(denial: ItemDenial): Int = (full.map { it.denial?.itemId } + denial.itemId).distinct().size
+
+    /** A list is opened: what was not told of on the one before is not counted on this one. */
+    fun opened() {
+        full = emptyList()
     }
 
     /** Shows [here] in [shown], the open list's message, and keeps [home], what the home would say of [denial]. */
@@ -364,7 +366,13 @@ internal class ForHome {
         } else if (now is OpenListNotice.NotStepped && !more) {
             waiting = listOf(kept.reduce { one, same -> one.apply { join(same.onOver) } }) + waiting
         }
-        kept = (if (more) kept else emptyList()) + told
+        kept =
+            if (here is OpenListNotice.ItemsNotAdded) {
+                full = full + told
+                full
+            } else {
+                (if (more) kept else emptyList()) + told
+            }
         this.here = here
         shown.value = here
     }
@@ -379,6 +387,7 @@ internal class ForHome {
     ) {
         if (told != here) return
         kept.forEach { it.onOver() }
+        if (told is OpenListNotice.ItemsNotAdded) opened()
         val first = waiting.firstOrNull() ?: return
         here = first.notice
         kept = listOf(first)

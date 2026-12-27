@@ -154,7 +154,7 @@ sealed interface OpenListNotice {
     /** An add or Undo found the list full (L8). */
     data object ListFull : OpenListNotice
 
-    /** One message for [count] losses of a kind: it grows while it shows. */
+    /** A message without names for [count] losses of a kind: it grows while it shows. */
     sealed interface Counted : OpenListNotice {
         val count: Int
     }
@@ -372,7 +372,7 @@ class OpenListViewModel(
                     }
 
                     DeniedWrite.ListFull -> {
-                        val count = forHome.notAdded(info.value, denial)
+                        val count = forHome.notAdded(denial)
                         val here = OpenListNotice.ItemsNotAdded(count)
                         forHome.say(info, here, seenNames.notice(denial), denial)
                     }
@@ -474,6 +474,7 @@ class OpenListViewModel(
         undoable.value = null
         info.value = null
         elsewhere.opened(id)
+        forHome.opened()
         request.value = Request(id, ++requests)
     }
 
