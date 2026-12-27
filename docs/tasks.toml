@@ -8306,7 +8306,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M2-O8", "M2-385"]
-notes = "LT-05 (minor) and the words of LT-03. Code review 5 (comment 8089670868 on #1207), owner decision 8103932019 on #1704. docs/privacy sections 2, 3 and 7, both languages, with the words P1 to P7 of flow.md 8.2 as M2-O8 approves them, and nothing else. After M2-385, as P1 says what the app does then. Compare each one with the code once more before it goes in (Payloads.kt, the invite rules, DataStoreListSortStore.kt, Export.kt). Date the change in the header and footer of both files, naming M2-O8 and the comment id: the approval is of the words, a merge approval is not one (as M3-14.1). P3 is in the words on the history of a list, which wait for M3-O10: if those are approved first, P3 changes one sentence of them. M3-14.1, M2-213.4.2, MO-01 and MO-04.1 change the same files, the later one merges main. Docs only, approver. About 40 lines"
+notes = "LT-05 (minor) and the words of LT-03. Code review 5 (comment 8089670868 on #1207), owner decision 8103932019 on #1704. docs/privacy sections 2, 3 and 7, both languages, with the words P1 to P7 of flow.md 8.2 as M2-O8 approves them, and no other privacy words. Also takes out all the draft marks of M2-O8, those on the screen texts of M2-384.1 and M2-386 too: in flow.md (the top note and 8.2) and in stories.md (ITEM-05.11, SYNC-02.9). After M2-385, as P1 says what the app does then. Compare each one with the code once more before it goes in (Payloads.kt, the invite rules, DataStoreListSortStore.kt, Export.kt). Date the change in the header and footer of both files, naming M2-O8 and the comment id: the approval is of the words, a merge approval is not one (as M3-14.1). P3 is in the words on the history of a list, which wait for M3-O10: if those are approved first, P3 changes one sentence of them. M3-14.1, M2-213.4.2, MO-01 and MO-04.1 change the same files, the later one merges main. Docs only, approver. About 40 lines"
 
 [[task]]
 id = "MO-O37"
@@ -8856,11 +8856,11 @@ notes = "To catch a flake that shows about once in 1,000 launches: repeat-tests.
 id = "M2-O8"
 title = "Approve the new texts of code review 5 (en, da), the privacy words among them, or say what to change"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "owner"
 risk = "normal"
 depends_on = []
-notes = "All of them are written out in flow.md 8.2, a draft until then: three texts on the screens (the items are being fetched; the list is full and how many items were not added, on the open list and on Lists), and seven changes to the privacy text, P1 to P7 (when a former member's account id goes from items and from the history; who can read an invite; what is kept about invites; the two choices that stay on the phone; the export file; what a deleted household keeps). The owner sees new texts before they are built in (8103932019 on #1704). M2-384.1, M2-386 and M2-387 wait for this; M2-383, M2-384, M2-385 and M2-388 do not. P3 belongs to the words that M3-O10 asks about. Record the decision by comment id; the PR that does so takes out the draft marks in flow.md and stories.md. The orchestrator creates the issue (4.5)"
+notes = "All of them are written out in flow.md 8.2, a draft until then: three texts on the screens (the items are being fetched; the list is full and how many items were not added, on the open list and on Lists), and seven changes to the privacy text, P1 to P7 (when a former member's account id goes from items and from the history; who can read an invite; what is kept about invites; the two choices that stay on the phone; the export file; what a deleted household keeps). The owner sees new texts before they are built in (8103932019 on #1704). M2-384.1, M2-386 and M2-387 wait for this; M2-383, M2-384, M2-385 and M2-388 do not. P3 belongs to the words that M3-O10 asks about. Record the decision by comment id; the PR that does so takes out the draft marks in flow.md and stories.md. The orchestrator creates the issue (4.5). Approved: 8114871132 and 8114890318 on #1704"
 
 [[task]]
 id = "M2-388"
