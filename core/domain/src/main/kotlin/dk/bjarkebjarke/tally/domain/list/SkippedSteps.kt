@@ -20,19 +20,14 @@ class SkippedSteps {
     /** What the tap answers when it ends with [end]; of a single change, with nothing taken back, its name. */
     fun answer(end: ItemStep): ItemStep {
         if (names.isEmpty()) return end
+        val single = names.values.singleOrNull()?.let(ItemStep::ChangedSince)
         return when (end) {
-            is ItemStep.Done, is ItemStep.Skipped, ItemStep.ListFull -> {
-                ItemStep.Skipped(count, end)
-            }
+            is ItemStep.Done, is ItemStep.Skipped, ItemStep.ListFull -> ItemStep.Skipped(count, end)
 
-            // refused: one more, which the tap does not go past
-            is ItemStep.ChangedSince -> {
-                ItemStep.Skipped(count + 1, ItemStep.Nothing)
-            }
+            is ItemStep.ChangedSince -> ItemStep.Skipped(count + 1, ItemStep.Nothing)
 
-            ItemStep.ReadOnly, ItemStep.Nothing, ItemStep.Failed -> {
-                names.values.singleOrNull()?.let(ItemStep::ChangedSince) ?: ItemStep.Skipped(count, end)
-            }
+            // refused, so not passed over
+            ItemStep.ReadOnly, ItemStep.Nothing, ItemStep.Failed -> single ?: ItemStep.Skipped(count, end)
         }
     }
 }
