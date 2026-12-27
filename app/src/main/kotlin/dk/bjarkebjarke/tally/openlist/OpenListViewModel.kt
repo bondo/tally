@@ -605,6 +605,16 @@ sealed interface ListMark {
 /** Whether the list shown is shared, or not known to be private: its delete then needs a connection (LIST-04.3). */
 fun OpenListViewModel.showsShared(): Boolean = (uiState.value as? OpenListUiState.Loaded)?.sharing != Sharing.Private
 
+/** Turns the filter off when it hides the item just added to [listId], ticked if [have] (ITEM-05.9). */
+fun OpenListViewModel.showAdded(
+    listId: String,
+    have: Boolean,
+) {
+    val filter = (uiState.value as? OpenListUiState.Loaded)?.filter
+    val hidden = if (have) ItemFilter.MISSING else ItemFilter.HAVE
+    if (shows(listId) && filter == hidden) setFilter(ItemFilter.ALL)
+}
+
 /** Pins or unpins the list shown (LIST-05), also a read-only one. */
 fun OpenListViewModel.setPinned(pinned: Boolean) = mark(ListMark.Pin(pinned))
 
