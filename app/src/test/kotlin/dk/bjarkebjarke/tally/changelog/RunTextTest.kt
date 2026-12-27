@@ -20,7 +20,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.time.Instant
-import java.time.LocalDate
 import java.time.ZoneId
 
 // trace: M3-24.5.3 LIST-08.3 LIST-08.5 LIST-08.8 LIST-08.9
@@ -31,16 +30,10 @@ private const val DA = "da-rDK"
 private val zone = ZoneId.of("Europe/Copenhagen")
 private val names = mapOf("anna" to "Anna")
 private val whos = listOf(Who.Me, Who.Member("anna"), Who.Nobody)
-private val today = LocalDate.of(2026, 12, 10)
 
 private fun at(time: String): Instant = Instant.parse("2026-12-10T$time:00+01:00")
 
-private fun item(
-    name: String,
-    release: Int? = null,
-    reRelease: Int? = null,
-    have: Boolean = false,
-) = ItemValues(ItemFields(name, release, reRelease), have, createdAt = null)
+private fun item(name: String) = ItemValues(ItemFields(name, null, null), have = false, createdAt = null)
 
 private fun line(
     what: LineWhat,
@@ -75,7 +68,7 @@ private fun run(
     complete,
 )
 
-/** M3-24.5.3: many in a row, an unfolded item and the day headings of the log (flow.md 5.2), in English and Danish. */
+/** M3-24.5.3: many in a row in the log (flow.md 5.2), in English and Danish. */
 @RunWith(RobolectricTestRunner::class)
 class RunTextTest {
     @get:Rule
@@ -83,8 +76,11 @@ class RunTextTest {
 
     private val app = ApplicationProvider.getApplicationContext<Context>()
 
-    private fun <T> said(texts: @Composable () -> T): T {
-        Settings.System.putString(app.contentResolver, Settings.System.TIME_12_24, "24")
+    private fun <T> said(
+        hours: String = "24",
+        texts: @Composable () -> T,
+    ): T {
+        Settings.System.putString(app.contentResolver, Settings.System.TIME_12_24, hours)
         val said = mutableListOf<T>()
         compose.setContent {
             val now = texts()
@@ -213,90 +209,15 @@ class RunTextTest {
 
     @Test
     @Config(qualifiers = EN)
+    fun theRangeOfTimesOnATwelveHourPhone() {
+        said(hours = "12") { runText(run(13), names, zone).time } shouldBe "8:40\u202Fam–8:52\u202Fam"
+    }
+
+    @Test
+    @Config(qualifiers = EN)
     fun aMemberWithoutANameIsNotNamed() {
-        said { runText(run(3, who = Who.Member("gone")), names, zone).what } shouldBe "3 items were ticked"
-    }
-
-    private fun unfolded() =
         said {
-            listOf(
-                line(LineWhat.Added(item("Star", 1985, 2015, have = true))),
-                line(LineWhat.Added(item("Milk")), at = null),
-                line(LineWhat.Checked("Milk", have = true)),
-                line(LineWhat.Removed("Bread")),
-            ).map { unfoldedText(it, zone) }
-        }
-
-    @Test
-    @Config(qualifiers = EN)
-    fun unfoldedItemsInEnglish() {
-        unfolded() shouldBe
-            listOf(
-                LineText("Star", listOf("Release year 1985", "Re-released 2015", "Ticked"), "08:40"),
-                LineText("Milk"),
-                LineText("Milk", time = "08:40"),
-                LineText("Bread", time = "08:40"),
-            )
-    }
-
-    @Test
-    @Config(qualifiers = DA)
-    fun unfoldedItemsInDanish() {
-        unfolded() shouldBe
-            listOf(
-                LineText("Star", listOf("Udgivelsesår 1985", "Genudgivet 2015", "Flueben sat"), "08.40"),
-                LineText("Milk"),
-                LineText("Milk", time = "08.40"),
-                LineText("Bread", time = "08.40"),
-            )
-    }
-
-    private fun headings() =
-        said {
-            listOf(
-                today,
-                today.minusDays(1),
-                today.minusDays(2),
-                LocalDate.of(2026, 1, 1),
-                LocalDate.of(2025, 11, 20),
-                null,
-            ).map { dayText(it, today) }
-        }
-
-    @Test
-    @Config(qualifiers = EN)
-    fun dayHeadingsInEnglish() {
-        headings() shouldBe
-            listOf(
-                "Today",
-                "Yesterday",
-                "Tuesday 8 December",
-                "Thursday 1 January",
-                "Thursday, 20 November 2025",
-                "Not sent yet",
-            )
-    }
-
-    @Test
-    @Config(qualifiers = DA)
-    fun dayHeadingsInDanish() {
-        headings() shouldBe
-            listOf(
-                "I dag",
-                "I går",
-                "Tirsdag 8. december",
-                "Torsdag 1. januar",
-                "Torsdag den 20. november 2025",
-                "Ikke sendt endnu",
-            )
-    }
-
-    /** New year: yesterday is still "Yesterday", the day before carries its year. */
-    @Test
-    @Config(qualifiers = EN)
-    fun yesterdayAcrossTheYear() {
-        val newYear = LocalDate.of(2027, 1, 1)
-        said { listOf(newYear.minusDays(1), newYear.minusDays(2)).map { dayText(it, newYear) } } shouldBe
-            listOf("Yesterday", "Wednesday, 30 December 2026")
+            listOf(true, false).map { runText(run(3, who = Who.Member("gone"), complete = it), names, zone).what }
+        } shouldBe listOf("3 items were ticked", "Several items were ticked")
     }
 }

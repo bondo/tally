@@ -509,7 +509,4 @@
     </plurals>
     <string name="log_names_more">»%1$s«, »%2$s«, »%3$s« og flere</string>
     <string name="log_time_range">%1$s–%2$s</string>
-    <string name="log_day_today">I dag</string>
-    <string name="log_day_yesterday">I går</string>
-    <string name="log_day_not_sent">Ikke sendt endnu</string>
 </resources>
