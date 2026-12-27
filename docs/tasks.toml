@@ -3595,14 +3595,25 @@ notes = "Split at 500 counted lines: this is lineText (changelog/LineText.kt) in
 
 [[task]]
 id = "M3-24.5.3"
-title = "UI: the texts of many in a row and the day headings of the log of changes"
+title = "UI: the texts of many in a row of the log of changes"
+milestone = "M3"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M3-24.5.1"]
+notes = "Split at 500 counted lines: this is runText (changelog/RunText.kt) in en and da, the folded line of flow.md 5.2: the count or several, per voice, with plurals, and the three names and the two forms of more. LIST-08.5 and .8. The range of times, the unfolded item and the day headings are M3-24.5.5"
+
+[[task]]
+id = "M3-24.5.5"
+title = "UI: the times of many in a row, its unfolded items and the day headings of the log of changes"
 milestone = "M3"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M3-24.5.1"]
-notes = "Rest of M3-24.5.1: flow.md 5.2, many in a row in en and da (the count or several, per voice, with plurals), the three names and the two forms of more, the range of times, one item of an unfolded line, and the headings Today, Yesterday, weekday and date (with the year when it is not this one) and Not sent yet. LIST-08.5 and .9. It takes LogRow.Run and Who from core/domain and the members names from the caller, as lineText does. About 400 lines"
+depends_on = ["M3-24.5.3"]
+notes = "Rest of M3-24.5.3: flow.md 5.2, the range of times of a folded line (from the oldest to the newest, one time when they read the same, none when not sent), one item of an unfolded line (its name, an added one's years and Ticked, its time) and the headings Today, Yesterday, weekday and date (with the year when it is not this one) and Not sent yet, in en and da. LIST-08.5 and .9. Written and tested in commit b9be2a2 of M3-24.5.3's pull request (RunText.time, unfoldedText, dayText, the log_time_range and log_day strings, their tests; f312b6e adds a 12-hour range test, where the platform writes a narrow no-break space before am): take them from there. The platform pattern writes a date with a year as 'Thursday, 20 November 2025' and 'Torsdag den 20. november 2025'. About 230 lines"
 
 [[task]]
 id = "M3-24.5.4"
@@ -3612,7 +3623,7 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M3-24.5.3"]
+depends_on = ["M3-24.5.5"]
 notes = "Rest of M3-24.5.1: every other text of the second table of flow.md 5.2 in en and da: the menu entry and title, Show older, no changes to show back to, the two ends with the older-version sentence, the creator divider, offline, nothing on the phone, the first page unread, the notice, older ones unread, and no changes. LIST-08.6, .7, .9, .10 and .12. It takes LogEnd (core/domain), ChangeLogUiState and OlderProblem (app). About 300 lines"
 
 [[task]]
@@ -3624,7 +3635,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M3-24.5.4"]
-notes = "Rest of M3-24.5, part 3: the screen on ChangeLogViewModel, not yet reachable, as wireframes 57 to 71: folded and unfolded runs with their state for TalkBack; Show older with the focus on the first new line; the end, the divider, offline, nothing on the phone, empty, loading, the full error, the notice (the unsent lines stay under it, no Show older until it works), the messages; a lost list closes it with the message there is today, also when the open list finds it out (the view model sees it only at a read). LIST-08.1 to .12. Accessibility checks as on the other screens, ScreenCoverage entry. Goldens (light and dark, en and da, Danish at 200 %) recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. Also removes the draft marks of LIST-08 and screens 57 to 71 (stories.md, flow.md, the wireframes README and wireframes.html) and renders the pictures of those screens again. About 500 lines without goldens; split above 500, the split point being the removal of the draft marks and the rendered pictures, as a docs PR of its own. It needs: the texts of M3-24.5.1, .3 and .4 and ChangeLogViewModel, which has no @HiltViewModel as nothing binds ChangeLogs before M3-24.4.1; the screen calls open() with the list and the phone's zone, collects uiState, calls close() when it leaves and problemShown() after a message"
+notes = "Rest of M3-24.5, part 3: the screen on ChangeLogViewModel, not yet reachable, as wireframes 57 to 71: folded and unfolded runs with their state for TalkBack; Show older with the focus on the first new line; the end, the divider, offline, nothing on the phone, empty, loading, the full error, the notice (the unsent lines stay under it, no Show older until it works), the messages; a lost list closes it with the message there is today, also when the open list finds it out (the view model sees it only at a read). LIST-08.1 to .12. Accessibility checks as on the other screens, ScreenCoverage entry. Goldens (light and dark, en and da, Danish at 200 %) recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. Also removes the draft marks of LIST-08 and screens 57 to 71 (stories.md, flow.md, the wireframes README and wireframes.html) and renders the pictures of those screens again. About 500 lines without goldens; split above 500, the split point being the removal of the draft marks and the rendered pictures, as a docs PR of its own. It needs: the texts of M3-24.5.1, .3, .4 and .5 and ChangeLogViewModel, which has no @HiltViewModel as nothing binds ChangeLogs before M3-24.4.1; the screen calls open() with the list and the phone's zone, collects uiState, calls close() when it leaves and problemShown() after a message"
 
 [[task]]
 id = "M3-24.6"
@@ -6519,7 +6530,7 @@ notes = "area:sync-merge. QueuedRecord.refused, ItemDenial.onShown, the messages
 id = "M2-213.4.2"
 title = "Privacy text: the record also keeps a refused change until its message was shown (docs)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
