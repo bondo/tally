@@ -17,6 +17,7 @@ import dk.bjarkebjarke.tally.domain.export.ExportRead
 import dk.bjarkebjarke.tally.domain.household.CurrentMembership
 import dk.bjarkebjarke.tally.domain.list.ItemAdd
 import dk.bjarkebjarke.tally.domain.list.ItemFields
+import dk.bjarkebjarke.tally.domain.list.ItemOrder
 import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListSharing
@@ -274,6 +275,30 @@ class ExportEmulatorTest {
             assertEquals(
                 listOf(byName),
                 (FirestoreExportSource(on.session, membership).read() as ExportRead.Lists).ids(),
+            )
+        }
+
+    // trace: M2-270.7.1 ITEM-08.13
+    @Test
+    fun aListSetToMyOrderWithoutItsDocumentIsWrittenInTodaysOrder() =
+        on.emulatorTest {
+            on.signIn("Ann")
+            val db = on.session.firestore()
+            val (id, _) = plainList("By hand", "b", "a")
+            // The project rules refuse a list in My order with no order document.
+            FirebaseEmulator.loadAllowAllRules()
+            db.document("lists/$id").update(ListPayloads.sort(ItemOrder.HAND.name).toFirestore()).await()
+            val export = DataExport({ true }, FirestoreExportSource(on.session, membership)) { Instant.EPOCH }
+
+            val done = export.prepare(ExportFormat.Csv) as ConnectionResult.Done
+
+            assertEquals(
+                listOf("a", "b").map { "By hand,plain,$it,false,," },
+                (done.value as ExportOutcome.Ready)
+                    .file.content
+                    .trimEnd()
+                    .split("\r\n")
+                    .drop(1),
             )
         }
 

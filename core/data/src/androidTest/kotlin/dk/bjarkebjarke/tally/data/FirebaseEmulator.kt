@@ -149,7 +149,7 @@ object FirebaseEmulator {
     /** Replaces the rules with ones under which top-level docs (users, lists) are open and nothing below them is. */
     fun loadSubcollectionsUnreadableRules() = EmulatorRest.putRules(SUBCOLLECTIONS_UNREADABLE_RULES)
 
-    /** Rules that let anyone read lists and their items, but no list's order document (M2-270.7). */
+    /** Rules that let anyone read lists and their items, but no list's order document (M2-270.7.1). */
     fun loadOrderUnreadableRules() = EmulatorRest.putRules(ORDER_UNREADABLE_RULES)
 
     /** Replaces the rules with ones under which everything is read and nothing written. */

@@ -2,6 +2,7 @@ package dk.bjarkebjarke.tally.domain.export
 
 import dk.bjarkebjarke.tally.domain.connectivity.ConnectionResult
 import dk.bjarkebjarke.tally.domain.list.HandOrder
+import dk.bjarkebjarke.tally.domain.list.ItemOrder
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.TallyList
@@ -95,7 +96,8 @@ class DataExportTest :
             val late = item.copy(id = "id-late", name = "aa")
             val order = HandOrder(listOf(b.id, a.id, c.id), mapOf(c.id to "1"))
             // late is in neither, so its createdAt puts it last; the phone's guess at the time of a does not move it.
-            val hand = ExportedList(list, listOf(a, late, b, c), order, unconfirmed = setOf(a.id))
+            val mine = list.copy(sort = ItemOrder.HAND)
+            val hand = ExportedList(mine, listOf(a, late, b, c), order, unconfirmed = setOf(a.id))
             val byName = ExportedList(list.copy(id = "lid-2", name = "Discs"), listOf(c, a, late, b))
             val export = DataExport({ true }, Source(ExportRead.Lists(listOf(hand, byName)))) { at }
             val ordered = listOf(hand.copy(items = listOf(c, b, a, late)), byName.copy(items = listOf(a, late, b, c)))
@@ -108,7 +110,8 @@ class DataExportTest :
         test("an add the server has not confirmed is last, though this phone's clock is behind") {
             val old = item.copy(id = "id-old", name = "old")
             val added = item.copy(id = "id-new", name = "new", createdAt = at.minusSeconds(60))
-            val read = ExportedList(list, listOf(added, old), HandOrder(emptyList(), emptyMap()), setOf(added.id))
+            val mine = list.copy(sort = ItemOrder.HAND)
+            val read = ExportedList(mine, listOf(added, old), HandOrder(emptyList(), emptyMap()), setOf(added.id))
             val export = DataExport({ true }, Source(ExportRead.Lists(listOf(read)))) { at }
 
             content(export, ExportFormat.Csv) shouldBe Export.toCsv(listOf(read.copy(items = listOf(old, added))))
@@ -126,11 +129,21 @@ class DataExportTest :
                 ->
                 val items = answered.map(::numbered)
                 val order = HandOrder(started.take(inStart), placed)
+                val mine = list.copy(sort = ItemOrder.HAND)
                 val export =
-                    DataExport({ true }, Source(ExportRead.Lists(listOf(ExportedList(list, items, order))))) { at }
+                    DataExport({ true }, Source(ExportRead.Lists(listOf(ExportedList(mine, items, order))))) { at }
 
-                content(export, ExportFormat.Csv) shouldBe Export.toCsv(listOf(ExportedList(list, order.sort(items))))
+                content(export, ExportFormat.Csv) shouldBe Export.toCsv(listOf(ExportedList(mine, order.sort(items))))
             }
+        }
+
+        // trace: M2-270.7.1 ITEM-08.13
+        test("a list set to My order whose order was not there is written in today's order") {
+            val (a, b) = listOf("a", "b").map { item.copy(id = "id-$it", name = it) }
+            val read = ExportedList(list.copy(sort = ItemOrder.HAND), listOf(b, a))
+            val export = DataExport({ true }, Source(ExportRead.Lists(listOf(read)))) { at }
+
+            content(export, ExportFormat.Csv) shouldBe Export.toCsv(listOf(read.copy(items = listOf(a, b))))
         }
 
         test("a failed read is a failure, not an empty file") {
