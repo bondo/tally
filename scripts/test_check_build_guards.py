@@ -1939,6 +1939,11 @@ class DelegatedProperties(unittest.TestCase):
             "val a: Configuration by configurations\n",
             "val a by tasks.withType<Test>().existing\n",
             "val a by the<SourceSetContainer>().getting\n",
+            "val a: String by rootProject\n",
+            "val a: String by gradle.rootProject\n",
+            "val a: BuildType by buildTypes\n",
+            "val a: SigningConfig by signingConfigs\n",
+            "val a: ProductFlavor by android.productFlavors\n",
             'if (x) {\n    val a by tasks.registering(Check::class) { }\n}\n',
         ):
             with self.subTest(text=text):
