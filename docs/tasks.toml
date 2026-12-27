@@ -5530,12 +5530,23 @@ notes = "From M2-381: a hanging connect holds the clear of the local data for up
 id = "M2-381.2"
 title = "A new Account made while a sign-out still runs offers Sign out, and a tap asks about unsent changes"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M2-381.1"]
 notes = "Found by reading in M2-381.1, not tested: when the activity is destroyed and made again during a slow sign-out (not on rotation), the new AccountViewModel knows nothing of the one that runs: Sign out is on and M2-381.1's text is gone. A tap runs SignOut again, whose awaitPendingWrites answers a failed wait while the clear runs (SignOut's KDoc), so the user is asked about changes that may not be sent. Fix: SignOut says that a sign-out is running and Account follows it, test-first. AUTH-03.1"
+
+[[task]]
+id = "M2-381.2.1"
+title = "Decide what the start shows while a sign-out still runs (SignOut.running)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-381.2"]
+notes = "R1-01 of PR #1792: while the clear runs, a recreated activity stays on the Loading background, so the followed Sign out row and the still-signing-out text are not seen. A terminating Firestore instance refuses a new listener, the name gate asks again with no value and StartViewModel stays Loading (seen in a Robolectric probe; not on a device or against a real hang). Decide what the start shows while SignOut.running is set (for example Account, or the same text on the start), with a test that runs the real start with a silent name source. It also shows that M2-381.2's premise, a tap on Sign out in the new activity, was not reachable through the screen during the clear. AUTH-03.1"
 
 [[task]]
 id = "M2-321"
