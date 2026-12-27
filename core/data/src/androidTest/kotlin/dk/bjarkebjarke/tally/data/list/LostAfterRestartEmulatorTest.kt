@@ -184,7 +184,7 @@ class LostAfterRestartEmulatorTest {
         restarted(lost = false, FirebaseEmulator::loadShortItemNameRules) { listId, milk ->
             assertEquals(ItemSave.Saved, items.save(listId, milk, ItemFields(LONG), false))
             addTicked(listId, LONG)
-            freeSpace = 0
+            on.sessions.freeSpace = { 0 }
             online(FirebaseEmulator::loadShortItemNameRules)
             forgotten()
         }
@@ -353,9 +353,7 @@ class LostAfterRestartEmulatorTest {
         store: FakeQueuedChangeStore,
     ) {
         val record = QueuedRecord(store, on.appScope)
-        var freeSpace = Long.MAX_VALUE
-        val session =
-            FirestoreSession(queued = record, freeSpace = { freeSpace }) { FirebaseEmulator.firestore(on.auth.app) }
+        val session = on.sessions.session(on.auth.app, record)
         val db get() = session.firestore()
         val lists = FirestoreLists(session, on.auth, FirestoreCurrentMembership(session, on.auth))
         private val former = FirestoreFormerMembers(session, on.auth)

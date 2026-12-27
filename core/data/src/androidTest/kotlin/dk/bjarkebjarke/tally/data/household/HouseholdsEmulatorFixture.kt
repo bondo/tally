@@ -6,6 +6,7 @@ import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.FirebaseEmulator
+import dk.bjarkebjarke.tally.data.TestSessions
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.household.HouseholdNameCopy
 import dk.bjarkebjarke.tally.domain.household.HouseholdNameStore
@@ -41,15 +42,15 @@ import java.util.concurrent.Executor
 open class HouseholdsEmulatorFixture {
     internal lateinit var auth: FirebaseAuth
     internal lateinit var session: FirestoreSession
+
+    /** [session] and the other sessions of this test on the shared apps, which [tearDown] retires (M2-391). */
+    internal val sessions = TestSessions()
     private val tokens = mutableMapOf<String, String>()
     internal var now = System.currentTimeMillis()
     internal val names = MemoryNameStore()
     internal val households by lazy { FirestoreHouseholds(session, auth, names) { now } }
     internal val details by lazy { FirestoreHouseholdDetails(session, auth, names) { now } }
     internal val start by lazy { FirestoreHouseholdStart(session, auth, names, AndroidSectionTracer) }
-
-    /** What the phone has left, in bytes, as [session] reads it before a change (M2-372): enough, till a test says. */
-    internal var freeSpace: () -> Long = { Long.MAX_VALUE }
 
     /** The application scope of the self-heal's marker delete (#574), standing in for the app's. */
     internal val appScope = CoroutineScope(SupervisorJob())
@@ -66,12 +67,12 @@ open class HouseholdsEmulatorFixture {
         FirebaseEmulator.restoreProjectRules()
         val app = FirebaseEmulator.app(InstrumentationRegistry.getInstrumentation().targetContext)
         auth = FirebaseAuth.getInstance(app)
-        session = FirestoreSession(freeSpace = { freeSpace() }) { FirebaseEmulator.firestore(app) }
+        session = sessions.session(app)
     }
 
     @After
     fun tearDown() {
-        if (::session.isInitialized) emulatorTest { session.clear() }
+        if (::session.isInitialized) emulatorTest { sessions.retire() }
         if (::auth.isInitialized) auth.signOut()
     }
 

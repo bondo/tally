@@ -3,6 +3,7 @@ package dk.bjarkebjarke.tally.data.list
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.FirebaseEmulator
+import dk.bjarkebjarke.tally.data.TestSessions
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite
@@ -43,7 +44,7 @@ import org.junit.runner.RunWith
 
 /**
  * M2-372 (RA-03) on the emulators: Ann is offline and her phone has too little space left, by
- * [HouseholdsEmulatorTest.freeSpace]. Each change is refused before Firestore gets it, so nothing is queued or shown,
+ * [TestSessions.freeSpace]. Each change is refused before Firestore gets it, so nothing is queued or shown,
  * and it is told of once on the denials, as is a change the server refused that there is no room to send again. That
  * Firestore ends the app without this was shown on a phone that was really full (#1764).
  */
@@ -71,7 +72,7 @@ class FullPhoneEmulatorTest {
     @Test
     fun noChangeOfAnItemIsQueuedAndEachIsToldOfOnce() =
         offline { listId, milk ->
-            on.freeSpace = { FreeSpace.LEAST - 1 }
+            on.sessions.freeSpace = { FreeSpace.LEAST - 1 }
             assertEquals(ItemTick.Failed, items.setHave(listId, milk.id, true))
             assertEquals(ItemAdd.Failed, items.add(listId, ItemFields("Eggs")))
             // the name and the tick are two writes, but one change to the user
@@ -89,11 +90,11 @@ class FullPhoneEmulatorTest {
     fun aStepBackIsToldOfAndCanBeTakenOnceThereIsRoom() =
         offline { listId, milk ->
             assertEquals(ItemTick.Queued, items.setHave(listId, milk.id, true))
-            on.freeSpace = { 0 }
+            on.sessions.freeSpace = { 0 }
             assertEquals(ItemStep.Failed, items.steps.undo(listId))
             assertEquals(rejected(listId, milk.id), toldOf(1))
             until { it.single().have }
-            on.freeSpace = { FreeSpace.LEAST }
+            on.sessions.freeSpace = { FreeSpace.LEAST }
             assertTrue(items.steps.undo(listId) is ItemStep.Done)
             until { !it.single().have }
         }
@@ -106,7 +107,7 @@ class FullPhoneEmulatorTest {
             until { !it.single().have }
             assertEquals(emptyList<ItemDenial>(), told.value)
             var reads = 0
-            on.freeSpace = { if (reads++ == 0) 0 else FreeSpace.LEAST }
+            on.sessions.freeSpace = { if (reads++ == 0) 0 else FreeSpace.LEAST }
             assertEquals(ItemDelete.Failed, items.delete(listId, milk.id))
             assertEquals(ItemTick.Queued, items.setHave(listId, milk.id, true))
             assertEquals(rejected(listId, milk.id), toldOf(1))
@@ -121,7 +122,7 @@ class FullPhoneEmulatorTest {
         offline { listId, milk ->
             assertEquals(ItemSave.Saved, items.save(listId, milk, ItemFields(LONG), false))
             val add = (items.add(listId, ItemFields(LONG)) as ItemAdd.Added).id
-            on.freeSpace = { 0 }
+            on.sessions.freeSpace = { 0 }
             online(FirebaseEmulator::loadShortItemNameRules, 2) // one answer each: neither was sent again
             assertEquals((rejected(listId, milk.id) + rejected(listId, add)).toSet(), toldOf(2).toSet())
             until { all -> all.map { it.name } == listOf("Milk") }
@@ -131,7 +132,7 @@ class FullPhoneEmulatorTest {
     @Test
     fun noChangeOfAListIsQueuedAndEachIsToldOfOnce() =
         offline { listId, milk ->
-            on.freeSpace = { FreeSpace.LEAST - 1 }
+            on.sessions.freeSpace = { FreeSpace.LEAST - 1 }
             assertEquals(ListCreation.NoRoom, lists.create(ListKind.PLAIN, "Films"))
             assertEquals(ListRename.NoRoom, lists.rename(listId, "Food"))
             assertEquals(ListDeletion.Failed, lists.delete(listId))
@@ -140,7 +141,7 @@ class FullPhoneEmulatorTest {
             assertEquals(null to DeniedWrite.Rejected, all.first().run { itemId to kind })
             assertNothingUnsent(listId)
             assertEquals(listOf("Groceries"), overview())
-            on.freeSpace = { FreeSpace.LEAST } // what the refused delete left is still whole
+            on.sessions.freeSpace = { FreeSpace.LEAST } // what the refused delete left is still whole
             assertEquals(ItemTick.Queued, items.setHave(listId, milk.id, true))
             assertEquals(ListRename.Renamed, lists.rename(listId, "Food"))
             assertEquals(listOf("Food"), overview())
@@ -152,7 +153,7 @@ class FullPhoneEmulatorTest {
             val new = (lists.create(ListKind.PLAIN, LONG) as ListCreation.Created).id
             overview { LONG in it } // in the copy, for the add
             val add = (items.add(new, ItemFields("Eggs")) as ItemAdd.Added).id
-            on.freeSpace = { 0 }
+            on.sessions.freeSpace = { 0 }
             online(FirebaseEmulator::loadShortListNameRules, 1)
             assertEquals((rejected(new, null) + rejected(new, add)).toSet(), toldOf(2).toSet())
             assertEquals(listOf("Groceries"), overview { LONG !in it })
