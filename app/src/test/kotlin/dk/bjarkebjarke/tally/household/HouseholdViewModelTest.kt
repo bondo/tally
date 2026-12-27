@@ -269,8 +269,9 @@ class HouseholdViewModelTest {
     }
 
     // trace: M2-378 HH-02.4
+    // trace: M2-376 HH-02.5
     @Test
-    fun onlyARefusedInviteAsksTheUpdateGateToReadAgainAndSaysItFailed() {
+    fun onlyARefusedInviteAsksTheUpdateGateToReadAgainAndSaysItWasRefused() {
         var reads = 0
         val gate =
             UpdateGate {
@@ -293,7 +294,7 @@ class HouseholdViewModelTest {
         households.inviteResult = InviteResult.Refused
         viewModel.invite()
         reads shouldBe 2
-        (state.message to state.busy) shouldBe (HouseholdMessage.InviteFailed to false)
+        (state.message to state.busy) shouldBe (HouseholdMessage.InviteRefused to false)
         observer.cancel()
     }
 
