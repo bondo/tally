@@ -11,6 +11,7 @@ import androidx.compose.ui.test.performScrollToIndex
 import dk.bjarkebjarke.tally.HomeScreenNoOps
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.list.ListRow
+import dk.bjarkebjarke.tally.domain.list.ListTypeFilter
 import dk.bjarkebjarke.tally.domain.list.Progress
 import dk.bjarkebjarke.tally.domain.list.Sharing
 import org.junit.Rule
@@ -52,6 +53,14 @@ class ListsStayAtTopTest {
         show()
         state = state.copy(rows = rows.reversed())
         compose.onNodeWithText("List 29").assertIsDisplayed()
+    }
+
+    @Test
+    fun aTypeFilterTurnedOffShowsTheNewFirstListAtTheTop() {
+        state = state.copy(type = ListTypeFilter.PLAIN)
+        show()
+        state = state.copy(rows = listOf(row("new", "Collection")) + rows, type = ListTypeFilter.ALL)
+        compose.onNodeWithText("Collection").assertIsDisplayed()
     }
 
     @Test
