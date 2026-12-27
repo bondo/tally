@@ -27,7 +27,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -70,6 +69,7 @@ import dk.bjarkebjarke.tally.domain.list.Progress
 import dk.bjarkebjarke.tally.domain.list.Sharing
 import dk.bjarkebjarke.tally.openlist.HomeNotice
 import dk.bjarkebjarke.tally.openlist.NoticeSnackbar
+import dk.bjarkebjarke.tally.openlist.NoticeSnackbarHost
 import kotlin.math.roundToInt
 
 /** M2-42: the startup measurement (M2-43) finds the home by it with uiautomator (ScriptTagsTest fixes it). */
@@ -104,7 +104,7 @@ fun HomeScreen(
     NoticeSnackbar(snackbar, notice?.notice, {}, { notice?.onOver() }, key = notice)
     Scaffold(
         modifier.testTag(HOME_TAG),
-        snackbarHost = { SnackbarHost(snackbar) },
+        snackbarHost = { NoticeSnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.lists_title), Modifier.semantics { heading() }) },
@@ -151,7 +151,7 @@ fun HomeScreen(
                             state.failed && state.archived.isEmpty() -> UnreadLists(actions.onRetry)
                             state.failed || state.allHidden -> HiddenLists(state, actions, onOpenArchive)
                             state.archived.isNotEmpty() -> Rows(state, actions, onOpenList, onOpenArchive)
-                            else -> EmptyLists()
+                            else -> NoLists(state.notOnPhone)
                         }
                     }
                 }
@@ -291,7 +291,7 @@ private const val SMALL_ICON_PERCENT = 75
 private const val PERCENT = 100
 
 @Composable
-private fun EmptyLists(modifier: Modifier = Modifier) {
+internal fun EmptyLists(modifier: Modifier = Modifier) {
     CentredMessage(modifier) {
         Surface(
             Modifier.padding(bottom = Spacing.s).size(EmptyStateBubble),
