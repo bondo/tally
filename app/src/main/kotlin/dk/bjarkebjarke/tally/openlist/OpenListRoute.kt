@@ -15,10 +15,10 @@ import dk.bjarkebjarke.tally.rememberConfigurationChange
 
 /**
  * The open list of [id] (ITEM-04, ITEM-05; M2-31): [model] opens it (filter off, last-opened stamped once, M2-26), and
- * a list that is gone or no longer readable (SYNC-02) or was archived from its menu is left through [onBack].
- * [sheet] holds the
- * add and edit item sheets (M2-32): Add item opens the add sheet for the list's kind, a row tap the edit sheet with the
- * item as the loaded rows held it; the sheet gets all the list's items, and closes when the list is gone. [onRename]
+ * a list that is gone or no longer readable is left through [onBack] (SYNC-02), as the arrow is, and one archived from
+ * its menu through [onShowLists] (LIST-06.1). [sheet] holds the add and edit item sheets (M2-32): Add item opens the
+ * add sheet for the list's kind, a row tap the edit sheet with the item as the loaded rows held it; the sheet gets all
+ * the list's items, and closes when the list is gone. [onRename]
  * gets the list's name when the menu's "Rename list" is chosen (LIST-03, M2-30.2); [onDelete] gets its name and
  * item count when "Delete list" is (LIST-04, M2-30.3). [banner] shows the offline or waiting bar (SYNC-01).
  * [onShare] gets the choice of Share or Stop sharing and the household's name (VIS-02, VIS-04, M2-34); [snackbar] is
@@ -58,7 +58,7 @@ fun OpenListRoute(
             }
         }
     }
-    // Leaving twice is harmless (the root's Back only clears what is open); a stable state does not recompose.
+    // Leaving twice is harmless (Back and [onShowLists] only clear what is open); a stable state does not recompose.
     if (state == OpenListUiState.Gone) SideEffect(onBack)
     if (state == OpenListUiState.Archived) SideEffect(onShowLists)
     val sheetState by sheet.uiState.collectAsStateWithLifecycle()

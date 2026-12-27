@@ -1,5 +1,6 @@
 package dk.bjarkebjarke.tally.openlist
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -59,4 +60,12 @@ internal fun MarkEntries(
 @Composable
 private fun PinEntryPreview() {
     TallyTheme { PinEntry(pinned = false) {} }
+}
+
+@Preview(locale = "da")
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun MarkEntriesArchivedPreview() {
+    TallyTheme { Column { MarkEntries(pinned = false, archived = true, close = {}, onPin = {}, onArchive = {}) } }
 }

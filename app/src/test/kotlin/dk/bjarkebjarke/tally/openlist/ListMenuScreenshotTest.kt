@@ -23,7 +23,7 @@ import org.robolectric.annotation.GraphicsMode
  * M2-34 goldens of the open list's menu (wireframe 10): in no household (Share disabled with the reason, screen
  * ListMenuNoHousehold) and Stop sharing for the creator of a shared list (ListMenuShared); each light and dark in
  * English and Danish and Danish light at 200 % font scale (owner decision Q3 A).
- * M2-199.3.3: an archived list's menu, with Bring back and no Pin (screen ListMenuArchived).
+ * M2-199.3.3.1: an archived list's menu, with Bring back and no Pin (screen ListMenuArchived).
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)

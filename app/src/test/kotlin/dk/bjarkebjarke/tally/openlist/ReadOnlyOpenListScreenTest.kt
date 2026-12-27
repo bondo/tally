@@ -97,6 +97,7 @@ class ReadOnlyOpenListScreenTest {
     fun aReadOnlyListsMenuHasPinAndArchiveAlone() = menuHasAlone("Pin list", state(true))
 
     // trace: M2-197.5 LIST-05.2 LIST-01.8
+    // trace: M2-199.3.3.1 LIST-06.1 LIST-01.8
     @Test
     @Config(qualifiers = "en")
     fun aPinnedReadOnlyListsMenuHasUnpinAndArchiveAlone() = menuHasAlone("Unpin list", state(true).copy(pinned = true))

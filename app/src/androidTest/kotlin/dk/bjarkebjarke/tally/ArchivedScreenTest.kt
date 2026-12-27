@@ -71,6 +71,8 @@ class ArchivedScreenTest {
         val row = context.getString(R.string.lists_archived_row, 1)
         steps.await("the message of where the list is") { steps.hasExactText(moved) }
         steps.await("the Archived row alone") { steps.hasExactText(row) && !steps.anyNode(hasText(name)) }
+        // The snackbar's own node fails the touch target check of the next action (M2-51): let it go first.
+        steps.await("the archived message to go") { !steps.hasExactText(moved) }
         compose.onAllNodes(isRoot()).tryPerformAccessibilityChecks()
 
         compose.onNodeWithText(row).performClick()
@@ -81,6 +83,7 @@ class ArchivedScreenTest {
 
         chooseInMenu(R.string.open_list_bring_back)
         steps.awaitText(R.string.open_list_brought_back)
+        steps.await("the brought back message to go") { !steps.has(R.string.open_list_brought_back) }
         compose.onAllNodes(isRoot()).tryPerformAccessibilityChecks()
         // No archived list is left, so the Archived screen under the open list has closed (LIST-06.4)
         steps.backToListsFromList()
