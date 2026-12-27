@@ -284,6 +284,8 @@ class OpenListViewModel(
     /** The filter chosen since the last [open]; null while the stored one still holds. */
     private val chosen = MutableStateFlow<ItemFilter?>(null)
 
+    private val staying = StayingRows(viewModelScope)
+
     /** The open whose list has been shown: reading it again starts from that list, not from Loading. */
     private var loaded: Request? = null
 
@@ -450,6 +452,7 @@ class OpenListViewModel(
     /** Shows [id]'s list with the filter it was left with; every call reads it afresh, also after it ended as Gone. */
     fun open(id: String) {
         chosen.value = null
+        staying.end()
         undoable.value = null
         info.value = null
         elsewhere.opened(id)
@@ -460,6 +463,7 @@ class OpenListViewModel(
     fun close() {
         val left = request.value?.id
         request.value = null
+        staying.end()
         left?.let(items.steps::close) // its steps are for as long as it is on the screen (M3-04.3)
         // The Undo goes with the list; a message that was not over goes on to the home, as that of a list that is gone
         // does (SYNC-02.4)
@@ -477,6 +481,7 @@ class OpenListViewModel(
     fun setFilter(filter: ItemFilter) {
         val id = request.value?.id ?: return
         chosen.value = filter
+        staying.end()
         viewModelScope.launch { lastOpened.saveFilter(id, filter) }
     }
 
@@ -498,12 +503,18 @@ class OpenListViewModel(
         }
     }
 
-    /** Ticks or unticks [itemId] (ITEM-04): queued at once, also offline; the item keeps its place. */
+    /**
+     * Ticks or unticks [itemId] (ITEM-04): queued at once, also offline; the item keeps its place, also for a while
+     * under a filter that would hide it (ITEM-05.8).
+     */
     fun setHave(
         itemId: String,
         have: Boolean,
     ) {
         val id = request.value?.id ?: return
+        // Only a filter can hide the row. Before the write, so the list with the new tick already keeps it
+        val filter = chosen.value ?: (uiState.value as? OpenListUiState.Loaded)?.filter
+        if (filter != ItemFilter.ALL) staying.tap(itemId)
         // Removed (a delete elsewhere) and Failed (signed out) change nothing on screen: the open list's own
         // listener shows the item gone, and the start gates leave a signed-out screen.
         viewModelScope.launch { items.setHave(id, itemId, have) }
@@ -548,12 +559,16 @@ class OpenListViewModel(
                 // Rows at once: the marks only pick the menu's entries
                 val marks = work.marks(id)
                 // Waits for the stored filter, so the whole list is not drawn before it is read
-                val filter = flow { emit(lastOpened.filter(id)) }.combine(chosen) { stored, now -> now ?: stored }
+                val filter =
+                    flow { emit(lastOpened.filter(id)) }
+                        .combine(chosen) { stored, now -> now ?: stored }
+                        .combine(staying.ids) { shown, _ -> shown } // again when rows stop staying
                 combine(open, names, filter, householdName, marks, ::Inputs)
                     .conflate() // while a sort runs, only the newest of what arrives is sorted next
                     .map {
                         withContext(work.background) {
-                            state(it.read, user.uid, it.names, it.filter)
+                            // the newest ids, not those of when the inputs were combined
+                            state(it.read, user.uid, it.names, it.filter, staying.ids.value)
                                 .withOwn(it, user.uid)
                         }
                     }
@@ -618,6 +633,7 @@ private fun state(
     myUid: String,
     names: Map<String, String>,
     filter: ItemFilter,
+    staying: Set<String>,
 ): OpenListUiState =
     when (read) {
         OpenList.Loading -> {
@@ -635,7 +651,7 @@ private fun state(
                 kind = read.list.kind,
                 progress = progress(read.items),
                 sharing = ListRows.sharingOf(read.list, myUid, names),
-                rows = filterItems(sorted, filter),
+                rows = sorted.filter { it.id in staying || filterItems(listOf(it), filter).isNotEmpty() },
                 filter = filter,
                 empty = read.items.isEmpty(),
                 items = read.items,
