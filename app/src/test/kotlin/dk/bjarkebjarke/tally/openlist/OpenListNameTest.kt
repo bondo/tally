@@ -12,6 +12,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.lifecycle.SavedStateHandle
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.connectivity.BannerState
@@ -21,12 +22,14 @@ import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.itemsheet.ItemSheetViewModel
+import dk.bjarkebjarke.tally.testing.FakeArchivedLists
 import dk.bjarkebjarke.tally.testing.FakeCurrentMembership
 import dk.bjarkebjarke.tally.testing.FakeHouseholdDetails
 import dk.bjarkebjarke.tally.testing.FakeItems
 import dk.bjarkebjarke.tally.testing.FakeLastOpenedStore
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Rule
@@ -48,15 +51,22 @@ class OpenListNameTest {
 
     private val items = FakeItems("sam")
 
+    private var silent = false
+
     /** The lists whose items are still on their way. */
     private val onTheirWay = MutableStateFlow(setOf("l1", "l2"))
     private val slow =
         object : Items by items {
             override fun open(listId: String) =
-                onTheirWay.flatMapLatest { if (listId in it) flowOf(OpenList.Loading) else items.open(listId) }
+                if (silent) {
+                    emptyFlow()
+                } else {
+                    onTheirWay.flatMapLatest { if (listId in it) flowOf(OpenList.Loading) else items.open(listId) }
+                }
         }
     private val me = FakeCurrentMembership().apply { user = CurrentUser("sam", "h1") }
-    private val model = OpenListViewModel(slow, FakeLastOpenedStore(), me, FakeHouseholdDetails()) { 9_000L }
+    private val work = OpenListWork(archive = FakeArchivedLists())
+    private val model = OpenListViewModel(slow, FakeLastOpenedStore(), me, FakeHouseholdDetails(), work) { 9_000L }
     private val sheet = ItemSheetViewModel(slow, { 9_000L }, SavedStateHandle())
 
     private var backs = 0
@@ -91,7 +101,15 @@ class OpenListNameTest {
         compose.onNodeWithText("Groceries").assertIsDisplayed().assert(heading)
         compose.onNodeWithContentDescription("List menu").assertDoesNotExist()
         compose.onNodeWithText("Add item").assertDoesNotExist()
-        compose.onNodeWithText("No items").assertDoesNotExist()
+        compose.onNodeWithText("No items yet").assertDoesNotExist()
+        compose.onNodeWithText("This list is empty").assertDoesNotExist()
+    }
+
+    @Test
+    fun theNameShowsAlsoWhileNothingAtAllIsRead() {
+        silent = true
+        show()
+        compose.onNodeWithText("Groceries").assertIsDisplayed().assert(heading)
     }
 
     @Test
@@ -134,5 +152,17 @@ class OpenListNameTest {
         show()
         compose.waitForIdle()
         check(backs == 1) { "left $backs times" }
+        compose.onNodeWithText("Groceries").assertDoesNotExist()
+    }
+
+    @Test
+    fun anArchivedListOnItsWayOutDoesNotShowTheNameTheListsScreenHadBefore() {
+        listName = "Old name"
+        show()
+        read("l1")
+        compose.onNodeWithContentDescription("List menu").performClick()
+        compose.onNodeWithText("Archive list").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Old name").assertDoesNotExist()
     }
 }
