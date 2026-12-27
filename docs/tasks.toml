@@ -8032,8 +8032,30 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
+depends_on = ["M2-O6", "M2-374.1", "MO-O37"]
+notes = "area:sync-merge. The domain half is M2-374.1, done; left here, for size: the app half, a patch of which, with its unit tests run, is in a comment on the PR of M2-374.1 (the note's store, the graph, the line and its strings, the flow test in AccountFlowTest). Its goldens are the 12 files SignInMessageSessionEnded* of SignInMessageScreenshotTest. SI-05 (minor). Sign-in review (comment 8087842351 on #1207), owner decision 8089093813 on #1589. flow.md 8.1, texts 3 and 4 as M2-O6 approves them. SignedOutCleanup sees each end of a session: when neither SignOut nor the deletion of the account on this phone ended it, it notes that before it clears the copy, and also whether QueuedRecord held a change without an answer (not one marked refused). Two yes or no values and nothing of the account, kept outside the data that is cleared, so they outlive a stopped process; gone once anyone signs in. A signed-out start that finds no copy says nothing. The sign-in screen shows them as a line above the buttons, read out by TalkBack, until then. An account deleted on another phone ends the same way and gets the same line, as Firebase does not say why. Check the privacy text for the two values; a change there needs the owner. Tests: each way a session ends, with and without unsent changes, and a process stopped before the screen showed. Goldens, recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. Tag AUTH-02.2, AUTH-02.3. About 250 lines with tests"
+
+[[task]]
+id = "M2-374.1"
+title = "Domain half of M2-374: the signed-out cleanup notes a session that nobody ended on this phone"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
 depends_on = ["M2-O6"]
-notes = "area:sync-merge. SI-05 (minor). Sign-in review (comment 8087842351 on #1207), owner decision 8089093813 on #1589. flow.md 8.1, texts 3 and 4 as M2-O6 approves them. SignedOutCleanup sees each end of a session: when neither SignOut nor the deletion of the account on this phone ended it, it notes that before it clears the copy, and also whether QueuedRecord held a change without an answer (not one marked refused). Two yes or no values and nothing of the account, kept outside the data that is cleared, so they outlive a stopped process; gone once anyone signs in. A signed-out start that finds no copy says nothing. The sign-in screen shows them as a line above the buttons, read out by TalkBack, until then. An account deleted on another phone ends the same way and gets the same line, as Firebase does not say why. Check the privacy text for the two values; a change there needs the owner. Tests: each way a session ends, with and without unsent changes, and a process stopped before the screen showed. Goldens, recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. Tag AUTH-02.2, AUTH-02.3. About 250 lines with tests"
+notes = "area:sync-merge. SessionNote (one value: open, ended, or ended with unsent changes lost), SessionEnds, SessionNoteLocalUserData, QueuedRecord.unanswered, and SignedOutCleanup, which notes the end before it clears the copy. Open is how a start finds that a session ended while no process saw it: a sign-out here takes it away with the copy. The app gives the cleanup no SessionEnds before M2-374, so nothing is noted yet"
+
+[[task]]
+id = "M2-374.2"
+title = "Privacy text: the phone notes that a session ended by itself, and whether unsent changes were lost (docs)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-374.1"]
+notes = "Docs only. docs/privacy section 2 (en and da) names what the app keeps on the phone and says that signing out clears it. From M2-374 the phone also keeps one word on the session, nothing of the account and never sent: that someone is signed in, or that the session ended without a sign-out here, and whether changes that were not sent were lost. The first goes at a sign-out, the others stay until someone signs in. Say so before that ships, as a draft awaiting the owner's approval (MO-O37)"
 
 [[task]]
 id = "M2-344"
@@ -9296,6 +9318,16 @@ depends_on = []
 notes = "H-03, H-05 and H-06 of the code review in #1207 (comment 8075672231). The screen for one's own household's link, the invites read again when the owner changes, and a line while an account deletion runs"
 
 # slot 7
+
+[[task]]
+id = "MO-O37"
+title = "Approve the privacy text on the note of a session that ended by itself (en, da)"
+milestone = "MO"
+status = "todo"
+assignee = "owner"
+risk = "normal"
+depends_on = ["M2-374.2"]
+notes = "Section 2 of docs/privacy, the words M2-374.2 adds on the note the phone keeps until someone signs in; or say what to change. In before the first build that does so, so M2-374 waits for this. The PR that records the approval dates it in the header and footer of both files"
 
 [[task]]
 id = "M2-O7"

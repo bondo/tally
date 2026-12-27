@@ -29,7 +29,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 
-// trace: M2-374 AUTH-02.2 AUTH-02.3
+// trace: M2-374.1 AUTH-02.2 AUTH-02.3
 
 /** What the phone had queued when the session ended. */
 private enum class Queue { Empty, Answered, OnlyRefused, Unanswered, RefusedAndUnanswered }
