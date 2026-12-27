@@ -6,6 +6,7 @@ import dk.bjarkebjarke.tally.data.FirebaseEmulator
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest
 import dk.bjarkebjarke.tally.data.household.inviteCode
+import dk.bjarkebjarke.tally.data.household.withLinkedPhone
 import dk.bjarkebjarke.tally.data.shape.ListPayloads
 import dk.bjarkebjarke.tally.data.shape.OrderPayloads
 import dk.bjarkebjarke.tally.data.shape.toFirestore
@@ -300,6 +301,31 @@ class ExportEmulatorTest {
                     .split("\r\n")
                     .drop(1),
             )
+        }
+
+    // trace: M2-270.7.1 ITEM-08.13
+    @Test
+    fun anAddTheServerHasNotGotIsReadAsUnconfirmed() =
+        on.emulatorTest {
+            on.signIn("Ann")
+            val (id, ids) = plainList("By hand", "a")
+            startOrder(on.session.firestore(), id, ids)
+            on.withLinkedPhone("Ann", framed = true) { phone ->
+                phone.session
+                    .firestore()
+                    .document("lists/$id")
+                    .get()
+                    .await() // an add needs the list in the phone's copy
+                val held = phone.link.holdToServer("Unsent")
+                val added = FirestoreItems(phone.session, phone.auth) { YEAR }.add(id, ItemFields("Unsent"))
+                held.held.await()
+                val source = FirestoreExportSource(phone.session, FirestoreCurrentMembership(phone.session, phone.auth))
+
+                val read = (source.read() as ExportRead.Lists).lists.single()
+                held.release()
+
+                assertEquals(setOf((added as ItemAdd.Added).id), read.unconfirmed)
+            }
         }
 
     private fun byNameRow(row: String) = row.startsWith("By name,")
