@@ -41,7 +41,7 @@ class Git:
 
     def __init__(self, cwd: Path) -> None:
         self.cwd = cwd
-        self.tree = merge_ready.GitMergeTree(0, str(cwd))  # type: ignore[no-untyped-call]  # justified: merge_ready is not strict yet
+        self.tree = merge_ready.GitMergeTree(0, str(cwd))
         self.tree.fetched = True  # fetch() below fetches every head at once; GitMergeTree would fetch one
 
     def run(self, *args: str, env: dict[str, str] | None = None) -> str:

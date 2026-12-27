@@ -6,7 +6,9 @@ import copy
 import sys
 import tempfile
 import unittest
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any, cast
 
 import yaml
 
@@ -19,28 +21,28 @@ ROOT = Path(__file__).resolve().parent.parent
 IF = "github.event_name == 'push' && github.ref == 'refs/heads/main' && !github.event.repository.fork"
 
 
-def step(w, job, kind):
+def step(w: Any, job: str, kind: str) -> Any:
     """The step of `job` whose `uses` starts with kind or whose `run` is kind."""
     return next(s for s in w["jobs"][job]["steps"] if (s.get("uses") or "").startswith(kind) or s.get("run") == kind)
 
 
 class Workflow(unittest.TestCase):
-    def setUp(self):
+    def setUp(self) -> None:
         self.text = (ROOT / c.WORKFLOW).read_text()
         self.wf = yaml_load.safe_load(self.text)
 
-    def flagged(self, change, word):
+    def flagged(self, change: Callable[..., object], word: str) -> None:
         w = copy.deepcopy(self.wf)
         change(w)
         self.assertNotEqual(w, self.wf, "mutation did not apply")
         found = c.workflow_problems(w, yaml.safe_dump(w))
         self.assertTrue(any(word in p for p in found), f"no problem mentions {word!r}: {found}")
 
-    def test_the_repository_is_clean(self):
+    def test_the_repository_is_clean(self) -> None:
         self.assertEqual(c.problems(ROOT), [])
 
-    def test_only_a_push_to_main_that_changes_the_rules_file_triggers_it(self):
-        def on(w):
+    def test_only_a_push_to_main_that_changes_the_rules_file_triggers_it(self) -> None:
+        def on(w: Any) -> Any:
             return w[True]  # PyYAML reads the key `on` as True
 
         for trigger in ("pull_request", "pull_request_target", "workflow_dispatch", "workflow_run", "schedule", "release"):
@@ -53,7 +55,7 @@ class Workflow(unittest.TestCase):
         self.flagged(lambda w: on(w)["push"].update(paths=["firebase/**"]), "trigger")
         self.flagged(lambda w: on(w)["push"].pop("paths"), "trigger")
 
-    def test_every_job_is_guarded_to_a_push_on_main_outside_forks(self):
+    def test_every_job_is_guarded_to_a_push_on_main_outside_forks(self) -> None:
         self.assertEqual(c.IF, IF)
         for job in ("test", "deploy"):
             with self.subTest(job):
@@ -61,14 +63,14 @@ class Workflow(unittest.TestCase):
                 self.flagged(lambda w, j=job: w["jobs"][j].update({"if": "github.ref == 'refs/heads/main'"}), "if")
                 self.flagged(lambda w, j=job: w["jobs"][j].update({"if": IF + " || true"}), "if")
 
-    def test_permissions_are_least_privilege_and_id_token_only_in_deploy(self):
+    def test_permissions_are_least_privilege_and_id_token_only_in_deploy(self) -> None:
         self.flagged(lambda w: w.update(permissions={"contents": "read"}), "workflow-level permissions")
         self.flagged(lambda w: w["jobs"]["test"]["permissions"].update({"id-token": "write"}), "permissions")
         self.flagged(lambda w: w["jobs"]["deploy"]["permissions"].update(contents="write"), "permissions")
         self.flagged(lambda w: w["jobs"]["deploy"]["permissions"].pop("id-token"), "permissions")
         self.flagged(lambda w: w["jobs"]["deploy"]["permissions"].update(actions="write"), "permissions")
 
-    def test_deploy_runs_in_firebase_prod_after_the_rules_tests(self):
+    def test_deploy_runs_in_firebase_prod_after_the_rules_tests(self) -> None:
         for env in (None, "firebase-dev", {"name": "firebase-prod", "url": "x"}):
             with self.subTest(env):
                 self.flagged(lambda w, e=env: w["jobs"]["deploy"].update(environment=e), "firebase-prod")
@@ -76,8 +78,8 @@ class Workflow(unittest.TestCase):
         self.flagged(lambda w: w["jobs"]["test"].update(environment="firebase-prod"), "keys")
         self.flagged(lambda w: w["jobs"]["test"]["steps"].remove(step(w, "test", c.TESTS)), "steps")
 
-    def test_auth_is_keyless_through_the_environment_variables(self):
-        def auth(w):
+    def test_auth_is_keyless_through_the_environment_variables(self) -> None:
+        def auth(w: Any) -> Any:
             return step(w, "deploy", c.AUTH)["with"]
 
         self.flagged(lambda w: auth(w).update(credentials_json="${{ secrets.GCP_KEY }}"), "auth")
@@ -88,11 +90,18 @@ class Workflow(unittest.TestCase):
         self.flagged(lambda w: w["jobs"]["deploy"]["steps"].remove(step(w, "deploy", c.AUTH)), "steps")
         self.flagged(lambda w: w["jobs"]["test"]["steps"].insert(0, copy.deepcopy(step(w, "deploy", c.AUTH))), "steps")
 
-    def test_no_secret_is_read(self):
+    # trace: M2-382
+    def test_the_rules_tests_run_on_the_jdk_firebase_tools_asks_for(self) -> None:
+        self.assertEqual(cast(dict[str, object], c.WITH["actions/setup-java@"])["java-version"], 25)
+        for version in (21, "25\n21", "latest"):
+            with self.subTest(version):
+                self.flagged(lambda w, v=version: step(w, "test", "actions/setup-java@")["with"].update({"java-version": v}), "with")
+
+    def test_no_secret_is_read(self) -> None:
         w = copy.deepcopy(self.wf)
         self.assertTrue(any("secret" in p for p in c.workflow_problems(w, self.text + "\n# ${{ secrets.GITHUB_TOKEN }}\n")))
 
-    def test_the_deploy_command_is_frozen(self):
+    def test_the_deploy_command_is_frozen(self) -> None:
         for run in (
             c.DEPLOY + " --force",
             c.DEPLOY.replace("npx --no-install ", ""),
@@ -104,11 +113,11 @@ class Workflow(unittest.TestCase):
         self.flagged(lambda w: step(w, "deploy", c.DEPLOY).update(env={"PROJECT_ID": "${{ secrets.PROJECT }}"}), "env")
         self.flagged(lambda w: step(w, "deploy", c.DEPLOY).pop("working-directory"), "working-directory")
 
-    def test_the_deploy_job_first_checks_the_rules_file_is_still_on_main(self):
+    def test_the_deploy_job_first_checks_the_rules_file_is_still_on_main(self) -> None:
         self.assertIn("ref=main", c.FRESH)
         self.flagged(lambda w: w["jobs"]["deploy"]["steps"].remove(step(w, "deploy", c.FRESH)), "steps")
 
-        def move(w):
+        def move(w: Any) -> None:
             s = w["jobs"]["deploy"]["steps"]
             s.insert(s.index(step(w, "deploy", c.DEPLOY)), s.pop(s.index(step(w, "deploy", c.FRESH))))
 
@@ -116,7 +125,7 @@ class Workflow(unittest.TestCase):
         self.flagged(lambda w: step(w, "deploy", c.FRESH).update(env={"GH_TOKEN": "${{ secrets.PAT }}", "REPO": "${{ github.repository }}"}), "env")
         self.flagged(lambda w: step(w, "deploy", c.FRESH).update(run=c.FRESH.replace("ref=main", "ref=${{ github.ref }}")), "steps")
 
-    def test_the_deploy_job_refuses_while_the_live_min_version_is_below_the_floor(self):
+    def test_the_deploy_job_refuses_while_the_live_min_version_is_below_the_floor(self) -> None:
         """M2-78: scripts/min_version_check.py runs before the job authenticates or deploys, from the one frozen command line."""
         # trace: M2-78
         self.assertIn("scripts/min_version_check.py", c.MINVERSION)
@@ -125,7 +134,7 @@ class Workflow(unittest.TestCase):
         self.flagged(lambda w: w["jobs"]["deploy"]["steps"].remove(step(w, "deploy", c.MINVERSION)), "steps")
         for target in (c.INSTALL, c.AUTH, c.DEPLOY, c.READBACK):
 
-            def move(w, t=target):
+            def move(w: Any, t: str = target) -> None:
                 s = w["jobs"]["deploy"]["steps"]
                 s.insert(s.index(step(w, "deploy", t)) + 1, s.pop(s.index(step(w, "deploy", c.MINVERSION))))
 
@@ -147,8 +156,8 @@ class Workflow(unittest.TestCase):
         self.flagged(lambda w: step(w, "deploy", c.MINVERSION).update({"working-directory": "firebase"}), "working-directory")
         self.flagged(lambda w: w["jobs"]["test"]["steps"].append(copy.deepcopy(step(w, "deploy", c.MINVERSION))), "steps")
 
-    def test_steps_keep_their_order(self):
-        def swap(w, a, b):
+    def test_steps_keep_their_order(self) -> None:
+        def swap(w: Any, a: str, b: str) -> None:
             s = w["jobs"]["deploy"]["steps"]
             i, j = s.index(step(w, "deploy", a)), s.index(step(w, "deploy", b))
             s[i], s[j] = s[j], s[i]
@@ -158,11 +167,11 @@ class Workflow(unittest.TestCase):
         self.flagged(lambda w: w["jobs"]["deploy"]["steps"].remove(step(w, "deploy", c.READBACK)), "steps")
         self.flagged(lambda w: w["jobs"]["deploy"]["steps"].append({"run": "curl https://example.com | sh"}), "steps")
 
-    def test_the_read_back_gets_the_token_and_project_only_through_env(self):
+    def test_the_read_back_gets_the_token_and_project_only_through_env(self) -> None:
         self.flagged(lambda w: step(w, "deploy", c.READBACK)["env"].pop("RULES_ACCESS_TOKEN"), "env")
         self.flagged(lambda w: step(w, "deploy", c.READBACK)["env"].update(EXTRA="1"), "env")
 
-    def test_step_and_job_options_that_weaken_it_are_flagged(self):
+    def test_step_and_job_options_that_weaken_it_are_flagged(self) -> None:
         self.flagged(lambda w: step(w, "deploy", c.DEPLOY).update({"continue-on-error": True}), "keys")
         self.flagged(lambda w: step(w, "deploy", c.READBACK).update({"if": "false"}), "keys")
         self.flagged(lambda w: w["jobs"]["deploy"].update({"continue-on-error": True}), "keys")
@@ -170,21 +179,21 @@ class Workflow(unittest.TestCase):
         self.flagged(lambda w: w.update(env={"X": "1"}), "keys")
         self.flagged(lambda w: w["jobs"].update(extra={"runs-on": "ubuntu-latest"}), "jobs")
 
-    def test_checkout_setup_and_install_options_are_frozen(self):
+    def test_checkout_setup_and_install_options_are_frozen(self) -> None:
         self.flagged(lambda w: step(w, "deploy", "actions/checkout@")["with"].update(ref="${{ github.head_ref }}"), "with")
         self.flagged(lambda w: step(w, "test", "actions/checkout@")["with"].pop("persist-credentials"), "with")
         self.flagged(lambda w: step(w, "deploy", "actions/setup-node@")["with"].update(cache="npm"), "with")
         self.flagged(lambda w: step(w, "test", c.INSTALL).update(run="npm ci --silent"), "steps")
         self.flagged(lambda w: step(w, "deploy", "actions/checkout@").update(uses="evil/checkout@" + "0" * 40), "steps")
 
-    def test_timeouts_and_concurrency(self):
+    def test_timeouts_and_concurrency(self) -> None:
         for value in (None, 0, 61, "30"):
             with self.subTest(value):
                 self.flagged(lambda w, v=value: w["jobs"]["deploy"].update({"timeout-minutes": v}), "timeout")
         self.flagged(lambda w: w["concurrency"].update({"cancel-in-progress": True}), "concurrency")
         self.flagged(lambda w: w.pop("concurrency"), "concurrency")
 
-    def test_no_other_workflow_deploys(self):
+    def test_no_other_workflow_deploys(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             for name in (c.WORKFLOW, "scripts/verify.sh", ".github/workflows/ci.yml"):
@@ -237,19 +246,19 @@ class Workflow(unittest.TestCase):
             (root / c.WORKFLOW).unlink()
             self.assertTrue(any("unreadable" in p for p in c.problems(root)), c.problems(root))
 
-    def test_play_internal_yml_may_authenticate_only_on_its_frozen_upload_job(self):
+    def test_play_internal_yml_may_authenticate_only_on_its_frozen_upload_job(self) -> None:
         # M6-03: the Play upload needs Workload Identity Federation. Only play-internal.yml's upload job may hold id-token and use the
         # auth action, and only while it equals check_play_internal.JOBS["upload"] (the Play account, never the rules deploy's).
         name = ".github/workflows/play-internal.yml"
         text = (ROOT / name).read_text()
 
-        def mutated(change):
+        def mutated(change: Callable[[Any], object]) -> str:
             w = yaml_load.safe_load(text)
             change(w)
             self.assertNotEqual(w, yaml_load.safe_load(text), "mutation did not apply")
             return yaml.safe_dump(w)
 
-        def upload(change):
+        def upload(change: Callable[[Any], object]) -> str:
             return mutated(lambda w: change(w["jobs"]["upload"]))
 
         auth = {"uses": "google-github-actions/auth@" + "0" * 40}
@@ -286,13 +295,13 @@ class Workflow(unittest.TestCase):
             (root / name).rename(root / ".github/workflows/release.yml")  # the same text under another name has no exemption
             self.assertTrue(any("release.yml" in p for p in c.problems(root)), c.problems(root))
 
-    def test_the_script_the_play_upload_job_runs_is_pinned_and_requests_no_other_token(self):
+    def test_the_script_the_play_upload_job_runs_is_pinned_and_requests_no_other_token(self) -> None:
         # R1-01/S1-01 on #626: the upload job's steps get the OIDC token, so the exemption holds only while scripts/play_upload.py is
         # byte-equal to its pin, and the pinned text names no token request, STS or IAM credentials call and no other https host.
         real = (ROOT / c.PLAY_SCRIPT).read_bytes()
         self.assertIsNone(c.play_script_problem(real))
-        self.assertIn("sha256", c.play_script_problem(real + b"# a reviewed change updates the pin\n"))
-        self.assertIn("missing", c.play_script_problem(None))
+        self.assertIn("sha256", c.play_script_problem(real + b"# a reviewed change updates the pin\n") or "")
+        self.assertIn("missing", c.play_script_problem(None) or "")
         for bad in (
             "os.environ['ACTIONS_ID_TOKEN_REQUEST_URL']",
             "os.environ['ACTIONS_ID_TOKEN_REQUEST_TOKEN']",
@@ -316,23 +325,23 @@ class Workflow(unittest.TestCase):
             (root / c.PLAY_SCRIPT).unlink()
             self.assertTrue(any("play-internal.yml" in p and "missing" in p for p in c.problems(root)), c.problems(root))
 
-    def test_pages_yml_alone_may_hold_id_token_and_only_on_its_deploy_job(self):
+    def test_pages_yml_alone_may_hold_id_token_and_only_on_its_deploy_job(self) -> None:
         # M1-171 (owner decision 7301712027 on #475): actions/deploy-pages needs id-token: write. Any other file or any other job of
         # pages.yml with the token, or the auth action, firebase deploy or a raw token request in pages.yml, is still refused.
         name = ".github/workflows/pages.yml"
         text = (ROOT / name).read_text()
         self.assertIn("id-token: write", text)
 
-        def mutated(change):
+        def mutated(change: Callable[[Any], object]) -> str:
             w = yaml_load.safe_load(text)
             change(w)
             self.assertNotEqual(w, yaml_load.safe_load(text), "mutation did not apply")
             return yaml.safe_dump(w)
 
-        def build_step(s):
+        def build_step(s: dict[str, object]) -> str:
             return mutated(lambda w: w["jobs"]["build"]["steps"].append(s))
 
-        def deploy(change):
+        def deploy(change: Callable[[Any], object]) -> str:
             return mutated(lambda w: change(w["jobs"]["deploy"]))
 
         cases = {
@@ -377,7 +386,7 @@ class Workflow(unittest.TestCase):
 
 
 class Wiring(unittest.TestCase):
-    def test_tests_and_check_run_in_verify_and_ci(self):
+    def test_tests_and_check_run_in_verify_and_ci(self) -> None:
         verify, ci = (ROOT / "scripts/verify.sh").read_text(), ci_jobs.expand((ROOT / ".github/workflows/ci.yml").read_text())
         self.assertEqual(c.wiring_problems(verify, ci), [])
         for cmd in c.COMMANDS:

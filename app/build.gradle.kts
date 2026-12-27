@@ -517,6 +517,7 @@ dependencies {
     debugImplementation(libs.firebase.appcheck.debug)
     // M2-42: the benchmark build points Auth at the emulator suite itself (src/benchmark); Firestore goes through core/data.
     "benchmarkImplementation"(libs.firebase.auth)
+    "benchmarkImplementation"(libs.firebase.firestore) // M2-360.3: the receiver that takes Firestore offline
     // M2-49.5: the QR code of the TOTP setup (Apache-2.0, owner decision on #733); encoding only, drawn by Compose.
     implementation(libs.zxing.core)
     implementation(libs.hilt.android)

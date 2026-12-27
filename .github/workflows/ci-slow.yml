@@ -96,7 +96,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with: { distribution: temurin, java-version: 21 }
+        with: { distribution: temurin, java-version: 25 }
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
@@ -139,7 +139,13 @@ jobs:
           fetch-depth: 2
           persist-credentials: false
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with: { distribution: temurin, java-version: 21 }
+        with:
+          distribution: temurin
+          java-version: |
+            25
+            21
+      - name: the emulators run on the JDK firebase-tools asks for; Gradle keeps JAVA_HOME (M2-382)
+        run: test -x "$JAVA_HOME_25_X64/bin/java" && echo "$JAVA_HOME_25_X64/bin" >> "$GITHUB_PATH"
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with: { python-version: "3.13" }
@@ -173,6 +179,8 @@ jobs:
           api-level: 34
           arch: x86_64
           target: google_apis
+          # M2-382.1: -no-metrics answers the emulator's metrics question; the input replaces the action's defaults, so they are restated.
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
           # Gradle's log names no failing instrumented test, only the HTML report on the runner does: print the result XML on failure.
           script: cd firebase && npx --no-install firebase emulators:exec --only auth,firestore --project demo-tally "cd .. && curl -sS -D $RUNNER_TEMP/auth-headers -o /dev/null http://127.0.0.1:9099/ && cat $RUNNER_TEMP/auth-headers && grep -qi '^keep-alive:.timeout=600[^0-9]' $RUNNER_TEMP/auth-headers && ./gradlew --console=plain ${{ matrix.tasks }} || (python3 -I scripts/failing_tests.py --summary $GITHUB_STEP_SUMMARY ${{ matrix.outputs }} ; false)"
       - name: emulator connect retries (M2-120.2, every run, also a passing one)
@@ -359,4 +367,6 @@ jobs:
           api-level: 34
           arch: x86_64
           target: google_apis
+          # M2-382.1: -no-metrics answers the emulator's metrics question; the input replaces the action's defaults, so they are restated.
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
           script: python3 -I scripts/release_launch.py --apk app/build/release-smoke/signed.apk

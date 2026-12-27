@@ -19,3 +19,14 @@ the 45-minute check-in, the handover, lock check and takeover protocol (5); agen
 (5) hook false positives: largely done on PR #1 in review rounds R10-R12. Re-check the current PreToolUse guard first; only the cases still failing are in scope (a harmless command that merely mentions a protected path, or the word git inside a heredoc or quoted string), each with a test for the blocked-but-harmless case and the allowed-but-harmful case; \
 (6) REVIEW.md severity for missing tests (test-first is a standing owner rule, ORCHESTRATION 2.0); \
 (7) follow-ups: apply the protected-file list in docs/FOLLOW-UPS.md section 8 (REVIEW.md findings format and cap wording, role prompts, the follow-up issue template, PR template Deferred column)"""
+
+[[task]]
+id = "M0-13"
+title = "Process and tooling review (#20): written review in docs/, prioritised proposals with effort and cost"
+milestone = "M0"
+status = "done"
+assignee = "process"
+risk = "normal"
+depends_on = []
+pr = 33
+notes = """Issue #20 lists the six questions (static checks, TypeScript, linting, test automation, design and visual review for agents, M0 process retrospective). Fresh Opus reviewers, report-only (CLAUDE.md, ORCHESTRATION 7.2). Output: docs/reviews/process-tooling.md with findings, a prioritised proposal, effort and cost estimates. Must finish before M0.5 starts (M0.5-01 depends on milestone:M0). Findings above nit are fixed or deferred to M1: M0 already holds 8 open follow-ups (the FOLLOW-UPS.md limit). Protected-file changes go through the tooling environment. Delivered by PR #33 (squash-merged): docs/reviews/m0-process-tooling-review.md (not process-tooling.md). The dependency on M0-11 was dropped: the review ran before M0-11 and does not need its protected-file changes"""
