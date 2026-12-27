@@ -23,8 +23,9 @@ internal fun BeforeTheGates(
 }
 
 /**
- * Account with no screen under or over it, while a sign-out from before this start still runs (M2-381.2.1): its Back
- * leaves the app, as the system's does, and its rows open nothing.
+ * Account with no screen under or over it, for a start made while a sign-out runs (M2-381.2.1): its Back leaves the
+ * app, as the system's does, and the rows that open another screen (change password, turn on two-step, household) open
+ * nothing, as there is no back stack to open it on.
  */
 @Composable
 private fun AccountAlone(account: AccountHost?) {

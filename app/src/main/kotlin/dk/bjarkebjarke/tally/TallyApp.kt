@@ -122,6 +122,7 @@ fun TallyApp(
  * Household row, M2-181.1, and wireframe 38's "Go to household", M1-32.6), whose Back returns to the home. Behind a
  * household notice the home shows the avatar too, inert like its household icon, so the top bar does not change on
  * OK.
+ * A start made while a sign-out runs shows Account alone, with no back stack, till the gates answer ([BeforeTheGates]).
  * The home also pushes the archived lists (LIST-06.2), where an opened list's Back returns.
  * A [pendingInvite] (the code of an opened invite link, M1-20) puts the join screen ([join]) over the home, and only
  * over the home: the sign-in, verification and name gates come first and the code waits; closing it is [onInviteClose].

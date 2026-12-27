@@ -220,7 +220,10 @@ sealed interface StartUiState {
     /** Not known yet whether anyone is signed in: the root shows its background only. */
     data object Loading : StartUiState
 
-    /** The gates have not answered and a sign-out from before this start still runs: the root shows Account. */
+    /**
+     * The gates have not answered since a start made while a sign-out ran, whoever asked for it (Account, the verify
+     * email step or an account deletion): the root shows Account.
+     */
     data object SigningOut : StartUiState
 
     /** [route] is the first gate that stops, with wireframe 38 first when [transferFirst] (M1-32.8). */

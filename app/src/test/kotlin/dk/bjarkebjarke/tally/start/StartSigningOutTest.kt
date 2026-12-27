@@ -21,6 +21,7 @@ import dk.bjarkebjarke.tally.account.idleDeleteAccount
 import dk.bjarkebjarke.tally.account.idleDeleteAccountViewModel
 import dk.bjarkebjarke.tally.account.idleExportViewModel
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
+import dk.bjarkebjarke.tally.domain.account.DeletionMarker
 import dk.bjarkebjarke.tally.domain.session.Authentication
 import dk.bjarkebjarke.tally.domain.session.LocalUserData
 import dk.bjarkebjarke.tally.domain.session.SignOut
@@ -31,6 +32,7 @@ import dk.bjarkebjarke.tally.testing.FakeAccountProfiles
 import dk.bjarkebjarke.tally.testing.FakeAuthentication
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeCrashReports
+import dk.bjarkebjarke.tally.testing.FakeDeletionMarker
 import dk.bjarkebjarke.tally.testing.FakeEmailVerification
 import dk.bjarkebjarke.tally.testing.FakeGoogleCredentials
 import dk.bjarkebjarke.tally.testing.FakeHouseholdNotices
@@ -48,6 +50,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -96,6 +99,12 @@ class StartSigningOutTest {
             SignOutTiming(timeSource = time),
         )
 
+    /** The deletion check of the start cannot end while its marker is not read. */
+    private val unreadMarker =
+        object : DeletionMarker by FakeDeletionMarker() {
+            override suspend fun uid(): String? = awaitCancellation()
+        }
+
     @After
     fun endTheApplicationScope() {
         applicationScope.cancel()
@@ -112,7 +121,10 @@ class StartSigningOutTest {
     }
 
     /** The real start, by default over a silent name source, with the real Account route over the same [signOut]. */
-    private fun start(name: NameState = NameState { flow { awaitCancellation() } }): StartViewModel {
+    private fun start(
+        name: NameState = NameState { flow { awaitCancellation() } },
+        deletionMarker: DeletionMarker = FakeDeletionMarker(),
+    ): StartViewModel {
         val viewModel =
             StartViewModel(
                 update,
@@ -125,7 +137,7 @@ class StartSigningOutTest {
                     signOut,
                 ),
                 applicationScope,
-                ResumeDeletion(idleDeleteAccount(), FakeAccountProfiles()),
+                ResumeDeletion(idleDeleteAccount(marker = deletionMarker), FakeAccountProfiles()),
                 StartListDeletes(FakeLists("me"), noPrune(), noneLost(), applicationScope),
             )
         val account =
@@ -176,6 +188,14 @@ class StartSigningOutTest {
     }
 
     @Test
+    fun accountStaysWhileTheGatesAnswerButTheDeletionCheckHasNot() {
+        aSignOutRuns()
+        val viewModel = start(FakeNameState(), unreadMarker)
+        viewModel.uiState.value shouldBe StartUiState.SigningOut
+        signOutRow.assertIsNotEnabled()
+    }
+
+    @Test
     fun theSignOutThatEndsSignedOutOpensSignIn() {
         aSignOutRuns()
         val viewModel = start()
@@ -193,6 +213,19 @@ class StartSigningOutTest {
         compose.waitForIdle()
         compose.onNodeWithText(text(R.string.account_sign_out_failed)).assertExists()
         signOutRow.assertIsEnabled()
+    }
+
+    /** The clear dropped the instance, so the name source answers again: the user is still signed in, on the home. */
+    @Test
+    fun theGatesAnsweringAfterAFailedSignOutOpenTheHome() {
+        val saved = MutableSharedFlow<Boolean>(replay = 1)
+        aSignOutRuns()
+        val viewModel = start(NameState { saved })
+        cleared.complete(false)
+        saved.tryEmit(true)
+        compose.waitForIdle()
+        viewModel.uiState.value shouldBe StartUiState.Ready(StartStep.Home)
+        signOutRow.assertDoesNotExist()
     }
 
     /** Account only stands in until the gates answer. */
