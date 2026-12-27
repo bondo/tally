@@ -11,6 +11,13 @@ Delete this file in a commit after the goldens are pushed (squash merge would ot
   Its three `firebase` steps failed once on a `firebase/fixture-tmp-*` directory left by a stopped run; rerun alone, they pass.
 
 ## Next (in order)
+0. **First: the orchestrator decides the split.** 615 counted lines, above 500, so no PR is open and no golden is
+   recorded. Proposal, two independent PRs of about 300 counted lines each:
+   - A, AUTH-07.6 "Signing in…": `GoogleSignIn`, `SignInViewModel`, `SigningInLine`, `SignInScreen`,
+     `EmailSignInScreen`, their tests, `SigningInScreenshotTest` (12 goldens), string `signin_signing_in` (en, da).
+   - B, AUTH-06.9 unsent email: `PasswordAccount`, `VerifyEmailViewModel`, `VerifyEmailScreen`, their tests
+     (6 goldens), string `verify_body_unsent` (en, da).
+   This branch can hold either; the other needs its own branch. Only the later PR sets M2-373 `done` (set here now).
 1. Record the goldens and commit only them, last: `scripts/screenshots.sh record`, then
    `git add app/src/test/screenshots`. Only new files are expected; an existing golden that changes is a bug.
 2. Push after the orchestrator has added `golden-update` (the guard refuses before). Never add the label.
