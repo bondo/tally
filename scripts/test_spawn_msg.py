@@ -1527,6 +1527,13 @@ class ProfileTest(Base):
         self.assertEqual(code, 0)
         self.assertIn("model=opus effort=high environment=normal tags=tally:M1,role:design-reviewer,pr:7,round:D1", out)
 
+    # trace: M6-05.1.20
+    def test_a_oneoff_reviewer_profile_has_no_pr_to_read_and_keeps_the_roles_effort(self):
+        code, out, err = self.profile("--role", "reviewer", "--branch", "b", "--task", "M2-5", "--inputs", "x", role="oneoff")
+        self.assertEqual((code, err), (0, ""), out)
+        spec = spawn_msg.read_roles(spawn_msg.ROLES)["reviewer"]
+        self.assertEqual(out, f"profile: reviewer model={spec['model']} effort={spec['effort']} environment=normal tags=tally:M2,role:reviewer,task:M2-5\n")
+
     def test_a_profile_is_never_part_of_a_message(self):
         tasks = str(self.dir / "tasks.toml")
         code, out, _ = run("implementer", "--branch", "b", "--task", "M2-5", "--inputs", "x", "--orchestrator", ORCH, "--tasks-toml", tasks)

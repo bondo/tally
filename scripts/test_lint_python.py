@@ -247,6 +247,11 @@ STRICT_MODULES = [
     "test_moved_rows",
     "test_build_site",
     "test_defer",
+    "test_review_block",
+    "session_sweep",
+    "test_coverage_model",
+    "merge_ready",
+    "spawn_msg",
 ]
 
 
