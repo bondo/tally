@@ -33,7 +33,7 @@ const CREATE = ["item.create"];
 // list, one of a deleted household or one in My order, a name at the limit and of one code point, the last item, the
 // first and last year, a re-release year alone or before the release year).
 const DROPPED_ROWS = 11;
-// Alice, verified and not, bob, carol and zed, and the one with rules off.
+// Alice and bob, each verified and not, zed, and the one with rules off.
 const CLIENTS = 6;
 const DENY_ROWS = [
     "as a non-member on the actor's documents",
@@ -65,7 +65,7 @@ test(
 );
 
 // trace: M2-392
-// A new client costs a new connection to the emulator, so one per row is most of the time of the run above (#1773).
+// A new client costs a new connection to the emulator, so one per row was most of the time of the run above (#1773).
 test(
     "a run opens one client for each caller and one with rules off, not new ones for each row",
     async () => {
@@ -76,8 +76,7 @@ test(
             // More rows than clients, or the bound below would say nothing.
             const rows = c.FORMS.filter((f) => f.groups.some((g) => only.includes(g))).length;
             expect(rows).toBeGreaterThan(CLIENTS);
-            expect(opened.mock.calls.length).toBeGreaterThan(1);
-            expect(opened.mock.calls.length).toBeLessThanOrEqual(CLIENTS);
+            expect(opened.mock.calls).toHaveLength(CLIENTS);
         } finally {
             opened.mockRestore();
         }
