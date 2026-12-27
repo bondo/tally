@@ -299,10 +299,10 @@ class LostAfterRestartEmulatorTest {
         restarted(lost = false) { listId, _ ->
             answer = { number, read -> read().also { if (number == 2) on.sessions.freeSpace = { 0 } } }
             coroutineScope {
-                val told = async(start = CoroutineStart.UNDISPATCHED) { withTimeout(WAIT_MS) { session.told.first() } }
+                val told = async(start = CoroutineStart.UNDISPATCHED) { session.told.first() }
                 addTicked(listId, "Eggs")
                 online(FirebaseEmulator::loadWritesDeniedRules, after = FirebaseEmulator::restoreProjectRules)
-                assertEquals(listId to true, told.await().run { this.listId to noRoom })
+                assertEquals(listId to true, withTimeout(WAIT_MS) { told.await() }.run { this.listId to noRoom })
             }
             forgotten()
         }
