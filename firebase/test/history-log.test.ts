@@ -835,7 +835,7 @@ describe("deleting a list with a history", () => {
 
     // The whole way, with historyCleared set too early (a mistake in the pass, or a modified app); then eve, who
     // knows the id, makes the list again.
-    test("denied: what a historyCleared set too early left behind, once the list is made again", async () => {
+    test("denied: what a historyCleared set too early left behind, to read or delete once the list is made again", async () => {
         const lid = id("again");
         await seed({
             [listDoc(lid)]: { ...LISTS.shared, historyFrom: at(3) },
@@ -860,6 +860,10 @@ describe("deleting a list with a history", () => {
             await assertFails(left.where("at", ">=", at(0)).get());
             expect((await left.where("at", ">=", made).get()).empty).toBe(true);
         }
+        // Nor can she delete a log to make it again as hers, which would show her its entries.
+        await assertSucceeds(update(lid, { deleting: true, updatedAt: NOW })(eve));
+        for (const log of ALL) await assertFails(remove(logDoc(lid, log))(eve));
+        await assertFails(remove(entry(lid, "bob", 5))(eve));
     });
 });
 
