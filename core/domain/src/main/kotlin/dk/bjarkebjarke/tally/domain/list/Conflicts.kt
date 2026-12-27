@@ -92,7 +92,7 @@ internal object Conflicts {
                 val showed = (entry.change as? HistoryChange.Edit)?.fields.orEmpty().filter { uid == GONE }
                 val left = showed.filter { writers[it] == null }
                 // One that brought the item back showed nothing where it is as the removal that it took back had it.
-                val was = removed(entry, log).takeIf { uid == GONE && entry.change is HistoryChange.Add }
+                val was = if (uid == GONE && entry.change is HistoryChange.Add) removed(entry, log) else null
                 val next =
                     item.after(entry.change).let { next ->
                         val mine =
