@@ -669,11 +669,16 @@ private fun Pinning.notice(pinned: Boolean): OpenListNotice.OfPin? =
 
 /** Whether a message says what came of the tap: the rest leave nothing to say. */
 private val ItemStep.said: Boolean
-    get() = this is ItemStep.Done || this is ItemStep.ChangedSince || this == ItemStep.ListFull
+    get() =
+        when (this) {
+            is ItemStep.Done, is ItemStep.ChangedSince, is ItemStep.Skipped, ItemStep.ListFull -> true
+            ItemStep.ReadOnly, ItemStep.Nothing, ItemStep.Failed -> false
+        }
 
 /** Whether this step put [removed] back, so the snackbar of its removal has nothing left to undo. */
 private fun ItemStep.putsBack(removed: ListItem): Boolean {
-    val added = (this as? ItemStep.Done)?.change as? HistoryChange.Add ?: return false
+    val end = (this as? ItemStep.Skipped)?.end ?: this
+    val added = (end as? ItemStep.Done)?.change as? HistoryChange.Add ?: return false
     return added.item.fields == removed.fields && added.item.have == removed.have
 }
 

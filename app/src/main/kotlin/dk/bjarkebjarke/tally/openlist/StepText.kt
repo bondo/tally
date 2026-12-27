@@ -2,6 +2,7 @@ package dk.bjarkebjarke.tally.openlist
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.domain.list.HistoryChange
@@ -22,7 +23,8 @@ internal fun stepText(stepped: OpenListNotice.Stepped): String? =
         }
 
         is ItemStep.Skipped -> {
-            stepText(stepped.copy(step = step.end))
+            val skipped = pluralStringResource(R.plurals.open_list_steps_skipped, step.count, step.count)
+            stepText(stepped.copy(step = step.end))?.let { "$it\n$skipped" } ?: skipped
         }
 
         ItemStep.ListFull -> {
