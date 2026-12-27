@@ -284,7 +284,8 @@ TASKS_STEP = "      - name: listed scripts/test_tasks.py\n"  # M2-224: a listed 
 PIT_CACHE_USES = "actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0"
 PIT_GRADLE_STEP = "mutation tests"
 PIT_TASK = ":core:domain:pitest"
-# M2-309, M2-390: each of the four `pit-part` jobs mutates a part of the classes (PitestPlugin.kt) and holds the threshold on its part.
+# M2-309: each of the three `pit-part` jobs mutates a third of the classes, by name, and holds the threshold on its third.
+# M2-390: now four jobs, each with a part that PitestPlugin.kt picks by name and weight, and the threshold on that part.
 PIT_RUN = f"./gradlew -q --console=plain {PIT_TASK} -Ptally.pitest.part=${{{{ matrix.part }}}}/4"
 PIT_STRATEGY = {"fail-fast": False, "matrix": {"part": [1, 2, 3, 4]}}
 # The whole required `pit` job (parsed), as check_ui_emulators.py freezes `ui`: it passes only when every part succeeded.

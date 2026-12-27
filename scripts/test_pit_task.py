@@ -475,6 +475,14 @@ class PitPartTest(unittest.TestCase):
 
     def test_a_weight_for_a_class_that_is_not_there_moves_nothing(self) -> None:
         self.weigh('"fixture.Gone" to 100')
+        rc, out, first = self.part("1/2")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("partWeights: no class fixture.Gone", out)  # a renamed class must not lose its weight unseen
+        self.assertEqual({m[0] for m in first}, {"fixture.Box", "fixture.Box$Lid"})
+        self.assertEqual(self.mutated("2/2"), {"fixture.MainKt"})
+
+    def test_equal_weights_are_dealt_by_name_to_the_first_of_equal_parts(self) -> None:
+        self.weigh('"fixture.MainKt" to 5, "fixture.Box" to 5')
         self.assertEqual(self.mutated("1/2"), {"fixture.Box", "fixture.Box$Lid"})
         self.assertEqual(self.mutated("2/2"), {"fixture.MainKt"})
 
