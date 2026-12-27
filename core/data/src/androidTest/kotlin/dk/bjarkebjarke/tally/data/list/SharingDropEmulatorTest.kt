@@ -13,8 +13,12 @@ import dk.bjarkebjarke.tally.domain.list.ItemFields
 import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListSharing
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
@@ -66,8 +70,25 @@ class SharingDropEmulatorTest {
     /** A share that hangs on its way must not undo the Stop sharing that came after it. */
     @Test
     fun aShareStalledOnItsWayIsRefusedOnceAnotherDeviceSharedAndStoppedSharing() =
+        stalledShare { phone, stall -> phone.asItSends(CHANGE, stall) }
+
+    /** Its first request that names the list is the read before the transaction, the second the transaction's own. */
+    @Test
+    fun aShareStalledAtItsTransactionsReadIsNotSentOnceAnotherDeviceSharedAndStoppedSharing() =
+        stalledShare { phone, stall ->
+            val stalled = CompletableDeferred<Unit>()
+            phone.asItSends("/lists/$id") {
+                phone.asItSends("/lists/$id") {
+                    stall()
+                    stalled.complete(Unit)
+                }
+            }
+            stalled
+        }
+
+    private fun stalledShare(at: (LinkedPhone, suspend () -> Unit) -> Deferred<Unit>) =
         onAnnsPhone(shared = false) { phone ->
-            val stalled = phone.asItSends(CHANGE) { phone.link.stall() }
+            val stalled = at(phone) { phone.link.stall() }
             val sharing = async { ended { phone.lists().share(id) } }
             stalled.await()
             assertEquals(ListSharing.Done, lists().share(id))
@@ -75,6 +96,22 @@ class SharingDropEmulatorTest {
             phone.reconnected()
             assertEquals(ListSharing.Failed, sharing.await())
             assertEquals(null, sharedWith())
+        }
+
+    // trace: M2-333 AUTH-03.2
+
+    /** Firestore has nothing pending then, so the sign-out would not know of the change (M2-323). */
+    @Test
+    fun aSignOutWaitsForAStopSharingOnItsWay() =
+        onAnnsPhone(shared = true) { phone ->
+            val stalled = phone.asItSends(CHANGE) { phone.link.stall() }
+            val stopping = async { ended { phone.lists().stopSharing(id) } }
+            stalled.await()
+            val signOut = async { phone.session.awaitRefusedChanges() }
+            assertEquals(null, withTimeoutOrNull(QUIET_MS) { signOut.await() })
+            phone.reconnected()
+            signOut.await()
+            assertEquals(ListSharing.Done, stopping.await())
         }
 
     @Test
@@ -91,25 +128,37 @@ class SharingDropEmulatorTest {
             assertEquals(listOf(null, 1L), listOf(list["sharedWith"], list["itemCount"]))
         }
 
-    /** What was queued is sent first, so the changes of this phone on their way do not refuse its share. */
+    /** What was queued is sent first, so a change of this phone on its way does not refuse its share. */
     @Test
-    fun aShareRightAfterAddsOfThisPhoneSharesTheListWithTheItems() =
-        onAnnsPhone(shared = false) { phone ->
-            val items = FirestoreItems(phone.session, phone.auth)
-            repeat(ADDS) { assertTrue(items.add(id, ItemFields("Hers $it")) is ItemAdd.Added) }
-            assertEquals(ListSharing.Done, ended { phone.lists().share(id) })
-            assertEquals(listOf(home, ADDS.toLong()), on.fields("lists/$id", "sharedWith", "itemCount"))
+    fun aShareWaitsForAnAddOfThisPhoneOnItsWay() =
+        onAnnsPhone(shared = false, framed = true) { phone ->
+            val add = phone.link.holdToServer("Hers")
+            assertTrue(FirestoreItems(phone.session, phone.auth).add(id, ItemFields("Hers")) is ItemAdd.Added)
+            val sharing = async { ended { phone.lists().share(id) } }
+            add.held.await()
+            delay(QUIET_MS)
+            assertEquals(null, sharedWith())
+            add.release()
+            assertEquals(ListSharing.Done, sharing.await())
+            assertEquals(listOf(home, 1L), on.fields("lists/$id", "sharedWith", "itemCount"))
         }
 
-    /** A delete right after it reads there whether the list is shared (LIST-04.3). */
+    /** A delete right after it reads there whether the list is shared (LIST-04.3): with no listener, and with some. */
     @Test
     fun aListSharedAndNoLongerSharedIsSoInThePhonesCopyToo() =
         onAnnsPhone(shared = false) { phone ->
-            assertEquals(ListSharing.Done, ended { phone.lists().share(id) })
-            assertEquals(home, phone.copy())
-            assertEquals(ListSharing.Done, ended { phone.lists().stopSharing(id) })
-            assertEquals(null, phone.copy())
+            assertSharedAndStoppedInTheCopy(phone)
+            val open = launch { FirestoreItems(phone.session, phone.auth).open(id).collect {} }
+            repeat(ROUNDS) { assertSharedAndStoppedInTheCopy(phone) }
+            open.cancel()
         }
+
+    private suspend fun assertSharedAndStoppedInTheCopy(phone: LinkedPhone) {
+        assertEquals(ListSharing.Done, ended { phone.lists().share(id) })
+        assertEquals(home, phone.copy())
+        assertEquals(ListSharing.Done, ended { phone.lists().stopSharing(id) })
+        assertEquals(null, phone.copy())
+    }
 
     private suspend fun sharedWith() = on.fields("lists/$id", "sharedWith").single()
 
@@ -131,6 +180,7 @@ class SharingDropEmulatorTest {
     private fun onAnnsPhone(
         shared: Boolean,
         other: String = "Ann",
+        framed: Boolean = false,
         block: suspend CoroutineScope.(LinkedPhone) -> Unit,
     ) = on.emulatorTest {
         on.signIn("Ann")
@@ -144,7 +194,7 @@ class SharingDropEmulatorTest {
             assertEquals(Membership.Member(home), on.households.join(invite))
             on.read("lists/$id") // into their copy, as the overview's listener puts it
         }
-        on.withLinkedPhone("Ann") {
+        on.withLinkedPhone("Ann", framed) {
             it.server() // into her phone's copy
             block(it)
         }
@@ -153,7 +203,8 @@ class SharingDropEmulatorTest {
     private companion object {
         /** Only the write of the change names it: the reads of the list before it do not. */
         const val CHANGE = "sharedWith"
-        const val ADDS = 10
+        const val ROUNDS = 3
+        const val QUIET_MS = 1_000L
         const val ENDED_MS = 20_000L
     }
 }
