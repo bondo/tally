@@ -1128,7 +1128,6 @@ export async function withFuzz(
     rules: string,
     run: (property: fc.IAsyncProperty<[Case]>) => Promise<void>,
 ): Promise<void> {
-    firebase.firestore.setLogLevel("error"); // no SDK warning per denied request in the CI log
     const env = await initializeTestEnvironment({ projectId: h.PROJECT, firestore: { rules } });
     try {
         const clients = new Map(UIDS.map((u) => [u, h.connect(env, u)]));
