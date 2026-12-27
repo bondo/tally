@@ -51,6 +51,20 @@ H5: she took my year off before my late Undo: after a Redo, Undo takes it off ag
   1 Milk>Mine/1980; Anna Mine/1980>Oat; 1 Mine/1980>Milk U2 => Oat | Mine/1980
 H4: the same, and she writes her name once more after my late Undo
   1 Milk>Mine/1980; Anna Mine/1980>Oat; 1 Mine/1980>Milk U2; Anna Milk>Oat => Oat | Oat/1980
+H4: she wrote again before a Redo and Undo of mine that knew only her first version: her year stays
+  Anna Milk>Oat/1979; 1 Milk>Mine/1980; 1 Mine/1980>Milk U3; Anna Milk>Soy/1979; 4 Milk>Mine/1980 R3; 4 Mine/1980>Oat/1979 U3 Other => Soy/1979 | Mine/1980
+H5: both my phones rename an item that I added, and I undo one name and the add: nobody else wrote it, so it stays off
+  1 ->Milk; 2 Milk>Rye; 2 Milk>Mine; 2 Rye>Milk U3; 2 Milk>- U2 => - | Rye
+H2: both my phones undo it, the second after she had renamed it again: that name is shown
+  1 Milk>Mine; 2 Mine>Milk U2; Anna Milk>Oat; 2 Mine>Milk U2 => Oat | Milk
+H5: she put the item that I had taken off back herself, my rename lands on that: her name is shown
+  1 ->Milk; 2 Milk>- U2; Anna ->Oat; 3 Milk>Rye => Oat, Milk | Rye
+H5: a late Undo of the add under two edits of mine: her name is shown, though I had written the same as one of them
+  1 ->Milk; 2 Milk>Rye/1980; Anna Rye/1980>Soy/1979; 2 Milk>Rye; 3 Rye/1980>Milk U3; 3 Milk>- U2 => Milk/1979, Soy/1979, Milk/1979 | Rye/1980
+H5: an Undo of the step of a late Undo that names no half shows hers too
+  1 Milk>Mine; Anna Mine>Oat; 2 Mine>Milk U2; 4 Milk>Oat U4 => Oat | Mine
+H5: both my phones rename it unseen, one of them then shows her name: undoing all ends the same twice
+  Anna Milk>Oat; 1 Milk>B/1970; 1 Milk>Mine/1980; 3 B/1970>Oat/1970 U3 Other => B/1970, B | Mine/1980
 """
 
 /** A late Undo or Redo of mine that replaced something of the others unseen. */
@@ -70,6 +84,16 @@ class LateTapConflictsTest :
                 world.text() shouldBe "-"
             }
             world.all(undo = false) shouldBe listOf(MILK, "Mine")
+        }
+
+        test("H5: she put my old name back before my late Undos of the edit and the add: Redo removes the item again") {
+            val world = World().play("1 ->Milk; 2 Milk>Mine; Anna Mine>Milk; 3 Mine>Milk U3; 3 Milk>- U2")
+            world.all() shouldBe listOf(MILK)
+            for (text in listOf("-", MILK, "Mine")) {
+                world.tap(undo = false)
+                world.text() shouldBe text
+            }
+            world.stacks().offered.redo shouldBe false
         }
 
         // The second Undo all takes the same steps, and none that says that nothing was left.
