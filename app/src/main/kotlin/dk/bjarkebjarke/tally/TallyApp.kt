@@ -162,7 +162,7 @@ fun TallyApp(
     ReportDrawnWhen { ready }
     TallyTheme(darkTheme) {
         AppSurface(modifier) {
-            if (state is StartUiState.FinishDeletion) FinishDeletion(state.ui, finishActions, finishSecondFactor)
+            BeforeTheGates(state, finishActions, finishSecondFactor, account)
             if (state is StartUiState.Ready) {
                 // Saved across a recreated activity (R1-05), reset by a new step; closing it twice is harmless (R1-04).
                 var opened by rememberSaveable(state.route) { mutableStateOf(Opened.None) }
@@ -262,14 +262,6 @@ private fun isFullyDrawn(
     val onHome = state.route is StartStep.Home || state.route is StartStep.Notice
     return !onHome || lists !is ListsUiState.Loading
 }
-
-/** The start's finish of a deletion (M1-32.8): its dialogs, or the code screen while its prompt needs a code. */
-@Composable
-private fun FinishDeletion(
-    ui: DeleteAccountUiState,
-    actions: DeleteAccountActions,
-    secondFactor: SecondFactorSlot,
-) = secondFactor(ui.secondFactorNeeded) { DeleteAccountDialogs(ui, actions) }
 
 /** Account, whose rows [open] the screens above it. */
 @Composable

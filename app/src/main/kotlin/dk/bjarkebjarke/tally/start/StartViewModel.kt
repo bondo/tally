@@ -56,6 +56,14 @@ class StartViewModel
         private var drawn: StartUiState? = null // the value the root last handed to [shown]
         private var resumeBegun = false
 
+        /**
+         * What shows while the gates have not answered. A start made while a sign-out still runs (M2-381.2.1: its
+         * activity is gone) may get no answer till the clear ends, as a terminating Firestore instance takes no new
+         * listener: Account, which follows that sign-out, shows instead of the background.
+         */
+        private val unanswered =
+            if (gates.signOut.running != null) StartUiState.SigningOut else StartUiState.Loading
+
         val uiState: StateFlow<StartUiState> =
             combine(
                 update
@@ -72,7 +80,7 @@ class StartViewModel
                 } else {
                     when (resumed) {
                         ResumeState.Checking -> {
-                            StartUiState.Loading
+                            unanswered
                         }
 
                         is ResumeState.Blocked -> {
@@ -84,7 +92,7 @@ class StartViewModel
                         }
                     }
                 }
-            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), StartUiState.Loading)
+            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), unanswered)
 
         /** What the controls of the finish of an unfinished deletion (M1-32.8) do; the dialog cannot be cancelled. */
         val finishActions =
@@ -211,6 +219,9 @@ private fun laterGates(
 sealed interface StartUiState {
     /** Not known yet whether anyone is signed in: the root shows its background only. */
     data object Loading : StartUiState
+
+    /** The gates have not answered and a sign-out from before this start still runs: the root shows Account. */
+    data object SigningOut : StartUiState
 
     /** [route] is the first gate that stops, with wireframe 38 first when [transferFirst] (M1-32.8). */
     data class Ready(
