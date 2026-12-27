@@ -253,7 +253,8 @@ private fun SignInMessage.text(): Int =
 private fun SessionNote.text(): Int? =
     when (this) {
         SessionNote.Open -> null
-        SessionNote.Ended, SessionNote.EndedUnsentLost -> null // told of once the tests are in (M2-374)
+        SessionNote.Ended -> R.string.signin_session_ended
+        SessionNote.EndedUnsentLost -> R.string.signin_session_ended_unsent
     }
 
 @Preview(locale = "da")

@@ -37,6 +37,7 @@ import dk.bjarkebjarke.tally.domain.session.PasswordAccount
 import dk.bjarkebjarke.tally.domain.session.PasswordAuthentication
 import dk.bjarkebjarke.tally.domain.session.SecondFactorResolver
 import dk.bjarkebjarke.tally.domain.session.SessionEnds
+import dk.bjarkebjarke.tally.domain.session.SessionNoteLocalUserData
 import dk.bjarkebjarke.tally.domain.session.SessionNoteStore
 import dk.bjarkebjarke.tally.domain.session.SessionState
 import dk.bjarkebjarke.tally.domain.session.SignOut
@@ -110,7 +111,8 @@ object SessionModule {
 
     /**
      * M1-186: the sign-out's clear also deletes the household-name copy and the notice; M2-26: then the last-opened
-     * times; M1-32.4: then the marker. M2-132: before all of it, "Send crash reports" goes off.
+     * times. M2-132: before all of it, "Send crash reports" goes off. After all of it, as SessionEnds counts on, the
+     * note of the open session goes (M2-374), then the marker (M1-32.4).
      */
     @Provides
     fun localUserData(
@@ -121,7 +123,8 @@ object SessionModule {
         crashReports: CrashReports,
     ): LocalUserData {
         val lists = LastOpenedLocalUserData(HouseholdLocalUserData(session, notices), lastOpened)
-        return CrashReportsLocalUserData(DeletionMarkerLocalUserData(lists, marks.deletion), crashReports)
+        val all = CrashReportsLocalUserData(lists, crashReports)
+        return DeletionMarkerLocalUserData(SessionNoteLocalUserData(all, marks.note), marks.deletion)
     }
 
     /** The account picker opens in MainActivity while it is started ([StartedActivity]). */
@@ -186,7 +189,8 @@ object SignInAndSignOutModule {
         session: SessionState,
         userData: LocalUserData,
         @ApplicationScope scope: CoroutineScope,
-    ): SignedOutCleanup = SignedOutCleanup(session, userData, scope)
+        ends: SessionEnds,
+    ): SignedOutCleanup = SignedOutCleanup(session, userData, scope, ends)
 
     /** M2-374: the cleanup notes how a session ended, for the sign-in screen. */
     @Provides
