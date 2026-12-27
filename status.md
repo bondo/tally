@@ -9,11 +9,11 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 530/586 (90%) | 56 |
+| M2 | Inventory lists | 531/592 (89%) | 61 |
 | M3 | Undo, redo and a log of changes | 48/82 (58%) | 34 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
-| M6 | Release | 68/72 (94%) | 4 |
+| M6 | Release | 69/73 (94%) | 4 |
 | MO | Owner backlog | 21/36 (58%) | 15 |
 
 ## M0 Foundation and process
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 530/586 done (90%), 56 open.
+**Progress:** 531/592 done (89%), 61 open.
 
 ### Tasks
 
@@ -838,6 +838,12 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-132.1 | Privacy text says the crash-report choice ends when you are signed out (docs) | done | M2-132 | implementer |  |
 | M2-312 | Household&#58; errors in sight, full dialogs at 200 % text, and invites that can be told apart | done | none | implementer |  |
 | M2-322 | A refused change is checked again when the connection drops during its check, and told of when it… | done | M2-213 | implementer |  |
+| M2-382 | CI warnings&#58; triage them all, and fix the Java and emulator-cache warnings of the Firebase emu… | done | none | implementer |  |
+| M2-382.1 | CI&#58; answer the Android emulator's metrics question before it becomes a blocking prompt | ready | M2-382 | implementer |  |
+| M2-382.2 | Build&#58; clear the Gradle deprecations that Gradle 10 will reject | ready | none | implementer |  |
+| M2-382.3 | Lint also analyzes &#58;core&#58;domain | ready | none | implementer |  |
+| M2-382.4 | Rules tests&#58; the log no longer prints every denial that a deny test expects | ready | none | implementer |  |
+| M2-382.5 | Tooling&#58; test_session_sweep_script.py removes its temporary directories | ready | none | implementer |  |
 | M2-333 | Sharing and Stop sharing are not queued when the connection drops | blocked | M2-330 | implementer |  |
 | M2-363 | An Undo of a refused removal brings the item back though someone else removed it too | blocked | M2-213.4, M2-321, M2-128.4.2.2.1 | implementer |  |
 | M2-373 | Signing in says so, and Check your email says when the email could not be sent (en, da) | blocked | M2-O6, M2-367, M2-368 | implementer |  |
@@ -1119,43 +1125,48 @@ flowchart LR
     n22["M2-372 Data: a change that cannot be noted on … (blocked)"]:::blocked
     n23["M2-372.1 Data: pin, archive, the name and shari… (blocked)"]:::blocked
     n24["M2-302.1 Fix the cause of the flaky processdeath… (parked)"]:::parked
-    n25["M2-333 Sharing and Stop sharing are not queued… (blocked)"]:::blocked
-    n26["M2-363 An Undo of a refused removal brings th… (blocked)"]:::blocked
-    n27["M2-373 Signing in says so, and Check your ema… (blocked)"]:::blocked
-    n28["M2-303.1.3.1 docs/tasks.toml: the rest of the finis… (ready)"]:::ready
-    n29["M2-213.4 A refused change stays on the record un… (blocked)"]:::blocked
-    n30["M2-213.4.2 Privacy text: the record also keeps a r… (ready)"]:::ready
-    n31["M2-364 A removal taken back with Undo while… (blocked)"]:::blocked
-    n32["M2-374 The sign-in screen says that the sessio… (ready)"]:::ready
-    n33["M2-344 A tick reads, sorts and redraws an ope… (blocked)"]:::blocked
-    n34["M2-335 Sharing on a slow connection: a second… (blocked)"]:::blocked
-    n35["M2-375 A change that a full phone could not ke… (blocked)"]:::blocked
-    n36["M2-336 A phone that has not read any lists yet… (blocked)"]:::blocked
-    n37["M2-376 A refused invite points to the date and… (in progress)"]:::progress
-    n38["M2-326 Stories: what code review 3 changes f… (in progress)"]:::progress
-    n39["M2-306.1 Fix the cause of the flaky AddItemShee… (parked)"]:::parked
-    n40["M2-O7 Approve the text that says signing out … (owner to-do)"]:::owner
-    n41["M2-347 Data: handing over a household empties… (in progress)"]:::progress
-    n42["M2-327 A list that is at its top stays there … (blocked)"]:::blocked
-    n43["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
-    n44["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
-    n45["M2-328 With Missing or Have on, a ticked ro… (blocked)"]:::blocked
-    n46["M2-368 Create account with the right passwor… (in progress)"]:::progress
-    n47["M2-128.4.2.2.5 Data: an item added to a refused new … (blocked)"]:::blocked
-    n48["M2-128.4.2.2.6 Data: an untick of an item whose tick… (blocked)"]:::blocked
-    n49["M2-128.4.2.2.2 Data: the items of a refused new list… (blocked)"]:::blocked
-    n50["M2-128.4.2.2.3 Data: a refused new list can be renam… (blocked)"]:::blocked
-    n51["M2-379 Data: the Undo of a removal that lande… (in progress)"]:::progress
-    n52["M2-329 An item added while the filter hides … (blocked)"]:::blocked
-    n53["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
-    n54["M2-199.3.3.1 UI: Archive and Bring back in the list'… (ready)"]:::ready
-    n55["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
-    n56["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n57["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
-    n58["M3-05.2 UI, step 1: Undo and Redo on the open l… (in progress)"]:::ext
-    n59["MO-O36 Approve the privacy text on refused cha… (owner to-do)"]:::ext
-    n56 --> n1
-    n57 --> n1
+    n25["M2-382.1 CI: answer the Android emulator's me… (ready)"]:::ready
+    n26["M2-382.2 Build: clear the Gradle deprecations th… (ready)"]:::ready
+    n27["M2-382.3 Lint also analyzes :core:domain (ready)"]:::ready
+    n28["M2-382.4 Rules tests: the log no longer prints e… (ready)"]:::ready
+    n29["M2-382.5 Tooling: test_session_sweep_script.py … (ready)"]:::ready
+    n30["M2-333 Sharing and Stop sharing are not queued… (blocked)"]:::blocked
+    n31["M2-363 An Undo of a refused removal brings th… (blocked)"]:::blocked
+    n32["M2-373 Signing in says so, and Check your ema… (blocked)"]:::blocked
+    n33["M2-303.1.3.1 docs/tasks.toml: the rest of the finis… (ready)"]:::ready
+    n34["M2-213.4 A refused change stays on the record un… (blocked)"]:::blocked
+    n35["M2-213.4.2 Privacy text: the record also keeps a r… (ready)"]:::ready
+    n36["M2-364 A removal taken back with Undo while… (blocked)"]:::blocked
+    n37["M2-374 The sign-in screen says that the sessio… (ready)"]:::ready
+    n38["M2-344 A tick reads, sorts and redraws an ope… (blocked)"]:::blocked
+    n39["M2-335 Sharing on a slow connection: a second… (blocked)"]:::blocked
+    n40["M2-375 A change that a full phone could not ke… (blocked)"]:::blocked
+    n41["M2-336 A phone that has not read any lists yet… (blocked)"]:::blocked
+    n42["M2-376 A refused invite points to the date and… (in progress)"]:::progress
+    n43["M2-326 Stories: what code review 3 changes f… (in progress)"]:::progress
+    n44["M2-306.1 Fix the cause of the flaky AddItemShee… (parked)"]:::parked
+    n45["M2-O7 Approve the text that says signing out … (owner to-do)"]:::owner
+    n46["M2-347 Data: handing over a household empties… (in progress)"]:::progress
+    n47["M2-327 A list that is at its top stays there … (blocked)"]:::blocked
+    n48["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
+    n49["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
+    n50["M2-328 With Missing or Have on, a ticked ro… (blocked)"]:::blocked
+    n51["M2-368 Create account with the right passwor… (in progress)"]:::progress
+    n52["M2-128.4.2.2.5 Data: an item added to a refused new … (blocked)"]:::blocked
+    n53["M2-128.4.2.2.6 Data: an untick of an item whose tick… (blocked)"]:::blocked
+    n54["M2-128.4.2.2.2 Data: the items of a refused new list… (blocked)"]:::blocked
+    n55["M2-128.4.2.2.3 Data: a refused new list can be renam… (blocked)"]:::blocked
+    n56["M2-379 Data: the Undo of a removal that lande… (in progress)"]:::progress
+    n57["M2-329 An item added while the filter hides … (blocked)"]:::blocked
+    n58["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
+    n59["M2-199.3.3.1 UI: Archive and Bring back in the list'… (ready)"]:::ready
+    n60["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
+    n61["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n62["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n63["M3-05.2 UI, step 1: Undo and Redo on the open l… (in progress)"]:::ext
+    n64["MO-O36 Approve the privacy text on refused cha… (owner to-do)"]:::ext
+    n61 --> n1
+    n62 --> n1
     n3 --> n2
     n2 --> n4
     n4 --> n5
@@ -1192,11 +1203,11 @@ flowchart LR
     n36 --> n6
     n37 --> n6
     n38 --> n6
+    n39 --> n6
+    n40 --> n6
     n41 --> n6
     n42 --> n6
     n43 --> n6
-    n44 --> n6
-    n45 --> n6
     n46 --> n6
     n47 --> n6
     n48 --> n6
@@ -1206,44 +1217,49 @@ flowchart LR
     n52 --> n6
     n53 --> n6
     n54 --> n6
-    n38 --> n7
+    n55 --> n6
+    n56 --> n6
+    n57 --> n6
+    n58 --> n6
+    n59 --> n6
+    n43 --> n7
     n9 --> n10
     n10 --> n11
     n10 --> n13
     n12 --> n13
-    n58 --> n13
+    n63 --> n13
     n11 --> n14
     n13 --> n14
     n14 --> n15
-    n40 --> n17
-    n38 --> n19
-    n51 --> n22
+    n45 --> n17
+    n43 --> n19
+    n56 --> n22
     n22 --> n23
-    n35 --> n23
-    n7 --> n25
-    n29 --> n26
-    n46 --> n27
-    n30 --> n29
-    n59 --> n29
-    n29 --> n31
-    n26 --> n31
-    n58 --> n33
-    n19 --> n33
-    n25 --> n34
-    n58 --> n34
-    n22 --> n35
-    n38 --> n36
-    n58 --> n42
-    n43 --> n44
-    n38 --> n45
-    n58 --> n45
-    n51 --> n47
-    n47 --> n48
+    n40 --> n23
+    n7 --> n30
+    n34 --> n31
+    n51 --> n32
+    n35 --> n34
+    n64 --> n34
+    n34 --> n36
+    n31 --> n36
+    n63 --> n38
+    n19 --> n38
+    n30 --> n39
+    n63 --> n39
+    n22 --> n40
+    n43 --> n41
+    n63 --> n47
     n48 --> n49
-    n47 --> n50
-    n38 --> n52
-    n45 --> n52
-    n54 --> n53
+    n43 --> n50
+    n63 --> n50
+    n56 --> n52
+    n52 --> n53
+    n53 --> n54
+    n52 --> n55
+    n43 --> n57
+    n50 --> n57
+    n59 --> n58
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1611,7 +1627,7 @@ Not planned yet.
 
 Play internal track from main once CI is green; App Check enforcement after the monitoring period.
 
-**Progress:** 68/72 done (94%), 4 open.
+**Progress:** 69/73 done (94%), 4 open.
 
 ### Tasks
 
@@ -1681,14 +1697,15 @@ Play internal track from main once CI is green; App Check enforcement after the 
 | M6-05.1.17 | mypy --strict, step 2zb&#58; the next three modules, one per-module section each (issue 40; about 43… | done | M6-05.1.16 | implementer |  |
 | M6-05.1.18 | mypy --strict, step 2zc&#58; the next three modules, one per-module section each (issue 40; about 30… | done | M6-05.1.17 | implementer |  |
 | M6-05.1.19 | mypy --strict, step 2zd&#58; the next three modules, one per-module section each (issue 40; about 47… | done | M6-05.1.18 | implementer |  |
-| M6-05.1.20 | mypy --strict, step 2ze&#58; the next three modules, one per-module section each (issue 40; about 49… | in progress | M6-05.1.19 | implementer | [#1726](https://github.com/bondo/tally/issues/1726) |
+| M6-05.1.20 | mypy --strict, step 2ze&#58; the next three modules, one per-module section each (issue 40; about 49… | done | M6-05.1.19 | implementer |  |
+| M6-05.1.21 | mypy --strict, step 2zf&#58; the next three modules, one per-module section each (issue 40; about 51… | ready | M6-05.1.20 | implementer |  |
 | M6-05.19 | ruff format, chunk 19&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | done | M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1.1.1 | implementer |  |
 | M6-05.20 | ruff format, chunk 20&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | done | M6-05.19 | implementer |  |
 | M6-05.21 | ruff format, chunk 21&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | done | M6-05.20 | implementer |  |
 | M6-05.22 | ruff format, chunk 22&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | dropped | M6-05.21 | implementer |  |
 | M6-03 | Play internal workflow&#58; each merge to main uploads an upload-key-signed AAB (version code = run… | done | M6-01, M6-02, M6-05 | implementer |  |
 | M6-06 | Version name shows the Play build number | done | M6-01 | implementer |  |
-| M6-FU | Follow-up burn-down for M6 | blocked | M6-01, M6-02, M6-05, M6-05.1, M6-05.1.1, M6-05.1.1.1, M6-05.1.1.1.1, M6-05.1.1.1.1.1, M6-05.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2, M6-05.1.1.1.1.1.1.1.1.2.1, M6-05.1.1.1.1.1.1.1.1.2.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.1, M6-05.1.1.3, M6-05.1.1.4, M6-05.1.1.4.1, M6-05.1.1.5, M6-05.1.1.6, M6-05.1.1.2, M6-05.1.2, M6-05.1.2.1, M6-05.1.2.2, M6-05.1.2.2.1, M6-05.1.2.2.1.1, M6-05.1.2.2.1.1.1, M6-05.1.2.2.1.1.1.1, M6-05.1.2.2.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1.1.1.1, M6-05.1.2.2.2, M6-05.1.2.2.3, M6-05.1.2.2.4, M6-05.1.3, M6-05.1.4, M6-05.1.5, M6-05.1.6, M6-05.1.7, M6-05.1.8, M6-05.1.9, M6-05.1.10, M6-05.1.11, M6-05.1.12, M6-05.1.13, M6-05.1.14, M6-05.1.15, M6-05.1.16, M6-05.1.17, M6-05.1.18, M6-05.1.19, M6-05.1.20, M6-05.19, M6-05.20, M6-05.21, M6-05.22, M6-03, M6-06 | implementer |  |
+| M6-FU | Follow-up burn-down for M6 | blocked | M6-01, M6-02, M6-05, M6-05.1, M6-05.1.1, M6-05.1.1.1, M6-05.1.1.1.1, M6-05.1.1.1.1.1, M6-05.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2, M6-05.1.1.1.1.1.1.1.1.2.1, M6-05.1.1.1.1.1.1.1.1.2.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.1, M6-05.1.1.3, M6-05.1.1.4, M6-05.1.1.4.1, M6-05.1.1.5, M6-05.1.1.6, M6-05.1.1.2, M6-05.1.2, M6-05.1.2.1, M6-05.1.2.2, M6-05.1.2.2.1, M6-05.1.2.2.1.1, M6-05.1.2.2.1.1.1, M6-05.1.2.2.1.1.1.1, M6-05.1.2.2.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1.1.1.1, M6-05.1.2.2.2, M6-05.1.2.2.3, M6-05.1.2.2.4, M6-05.1.3, M6-05.1.4, M6-05.1.5, M6-05.1.6, M6-05.1.7, M6-05.1.8, M6-05.1.9, M6-05.1.10, M6-05.1.11, M6-05.1.12, M6-05.1.13, M6-05.1.14, M6-05.1.15, M6-05.1.16, M6-05.1.17, M6-05.1.18, M6-05.1.19, M6-05.1.20, M6-05.1.21, M6-05.19, M6-05.20, M6-05.21, M6-05.22, M6-03, M6-06 | implementer |  |
 
 ### Open tasks and what blocks them
 
@@ -1698,7 +1715,7 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 flowchart LR
     n0["M6-05.1.1.5 ruff format scripts/test_check_pit_con… (parked)"]:::parked
     n1["M6-05.1.1.6 ruff format scripts/test_check_build_g… (parked)"]:::parked
-    n2["M6-05.1.20 mypy --strict, step 2ze: the next thre… (in progress)"]:::progress
+    n2["M6-05.1.21 mypy --strict, step 2zf: the next thre… (ready)"]:::ready
     n3["M6-FU Follow-up burn-down for M6 (blocked)"]:::blocked
     n2 --> n3
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
@@ -1813,7 +1830,7 @@ flowchart LR
 |---|---|---|
 | Class A | 122 | 32 |
 | Class B | 101 | 16 |
-| Class C | 93 | 129 |
+| Class C | 95 | 129 |
 
 Apart, in no slice: 474 done rows without a class, 15 docs-only rows.
 
@@ -1851,13 +1868,12 @@ Apart, in no slice: 474 done rows without a class, 15 docs-only rows.
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
 - **PR to merge** [#1720](https://github.com/bondo/tally/issues/1720): Process&#58; CLAUDE.md states the merge rule, so the auto-mode check can read it
-- **PR to merge** [#1725](https://github.com/bondo/tally/issues/1725): M2-382&#58; CI warnings triaged; the Firebase emulators run on JDK 25
-- **PR to merge** [#1726](https://github.com/bondo/tally/issues/1726): M6-05.1.20&#58; mypy --strict, step 2ze (merge_ready, spawn_msg)
+- **PR to merge** [#1722](https://github.com/bondo/tally/issues/1722): M3-08.1.1.1&#58; the entry of an Undo or Redo (rules)
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
-- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +43
+- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +48
 - **task** M2-330: waits on M2-326
 - **task** M2-270.6.1: waits on M2-270.5.1
 - **task** M2-270.6.2: waits on M2-270.6.1
