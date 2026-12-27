@@ -74,7 +74,8 @@ fun ArchivedListsScreen(
         Column(Modifier.fillMaxSize().padding(padding)) {
             if (banner != BannerState.None) OfflineBanner(banner)
             val scroll = rememberLazyListState()
-            StayAtTop(scroll, rows.firstOrNull()?.id)
+            // only with rows: those read after a restore are not a new first row
+            if (rows.isNotEmpty()) StayAtTop(scroll, rows.first().id)
             LazyColumn(
                 Modifier.fillMaxSize(),
                 state = scroll,
