@@ -3,13 +3,13 @@ package dk.bjarkebjarke.tally.openlist
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.lifecycle.SavedStateHandle
@@ -48,8 +48,6 @@ class OpenListFetchingTest {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
-    private val restoration = StateRestorationTester(compose)
-
     private val items = FakeItems("sam")
 
     /** Nothing at all is read ([OpenListUiState.Loading]); otherwise a list on its way is not on the phone. */
@@ -74,23 +72,37 @@ class OpenListFetchingTest {
     private var id by mutableStateOf("l1")
     private var banner by mutableStateOf(BannerState.None)
 
+    /** Whether a screen that is taken down is made anew for a rotation and the like, or was left. */
+    private var turning = false
+    private var onScreen by mutableStateOf(true)
+
     private fun open() {
         items.seed(TallyList("l1", ListKind.PLAIN, "Groceries", "sam", null, Instant.EPOCH, Instant.EPOCH, 0, 0))
         compose.mainClock.autoAdvance = false
-        restoration.setContent {
+        compose.setContent {
+            // as the back stack does: what the screen saved is there again when it comes back
+            val saved = rememberSaveableStateHolder()
             TallyTheme(false) {
-                OpenListRoute(model, id, sheet, onBack = {}, onRename = {}, onDelete = { _, _ -> }, onShare = {
-                    _,
-                    _,
-                    ->
-                }, banner = banner)
+                if (onScreen) {
+                    saved.SaveableStateProvider("list") {
+                        OpenListRoute(model, id, sheet, onBack = {}, onRename = {}, onDelete = { _, _ -> }, onShare = {
+                            _,
+                            _,
+                            ->
+                        }, banner = banner, changingConfigurations = { turning })
+                    }
+                }
             }
         }
         settle()
     }
 
     /** Lets what changed be drawn, with hardly any of the second passing. */
-    private fun settle() = repeat(FRAMES) { compose.mainClock.advanceTimeByFrame() }
+    private fun settle() =
+        repeat(FRAMES) {
+            compose.waitForIdle() // the test's own writes are seen; the clock stands
+            compose.mainClock.advanceTimeByFrame()
+        }
 
     private fun pass(millis: Long) {
         compose.mainClock.advanceTimeBy(millis)
@@ -99,6 +111,15 @@ class OpenListFetchingTest {
 
     private fun read(listId: String) {
         onTheirWay.value -= listId
+        settle()
+    }
+
+    /** Takes the screen down and puts it up again, over the same model. */
+    private fun makeTheScreenAnew() {
+        onScreen = false
+        settle()
+        says().assertDoesNotExist()
+        onScreen = true
         settle()
     }
 
@@ -196,11 +217,22 @@ class OpenListFetchingTest {
     }
 
     @Test
-    fun aScreenMadeAnewAfterTheSecondSaysItAtOnce() {
+    fun aRotationAfterTheSecondKeepsTheText() {
         open()
         pass(SECOND)
-        restoration.emulateSavedInstanceStateRestore()
-        settle()
+        turning = true
+        makeTheScreenAnew()
+        says().assertIsDisplayed()
+    }
+
+    // The list is left and opened again over the same model, as after an invite opened over it
+    @Test
+    fun aListOpenedAnewGetsItsSecondAgain() {
+        open()
+        pass(SECOND)
+        makeTheScreenAnew()
+        says().assertDoesNotExist()
+        pass(SECOND)
         says().assertIsDisplayed()
     }
 
