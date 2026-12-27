@@ -613,6 +613,10 @@ class HookSuiteInputs(unittest.TestCase):
         self.assertEqual(sorted(paths), ["docs/X", "docs/b.md", "docs/c.md", "docs/d.md", "docs/e.md"])
         self.assertEqual(unreadable, [])
 
+    def test_a_loop_row_that_is_not_all_literals_is_unreadable(self):
+        src = "for p in (('docs', name),):\n    read(*p)\n"
+        self.assertEqual(hook_code_reads({"test_new.py": src})[1], ["test_new.py:2"])
+
     def test_root_uses_the_parse_cannot_follow_are_reported(self):
         """R1-02: f-string, pathlib and cwd=ROOT forms read the repo without a resolvable join; they must fail closed, not vanish."""
         src = "\n".join(
