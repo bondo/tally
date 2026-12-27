@@ -65,7 +65,6 @@
     <string name="verify_title">Tjek din e-mail</string>
     <string name="verify_body">Vi har sendt et link til %1$s. Åbn det, og tryk så på Fortsæt.</string>
     <string name="verify_body_no_email">Vi har sendt et link til din e-mail. Åbn det, og tryk så på Fortsæt.</string>
-    <string name="verify_body_unsent">E-mailen kunne ikke sendes. Tryk på Send igen.</string>
     <string name="verify_note">Har du allerede en konto med denne e-mail, sendes der ingen ny e-mail. Log ind på den måde, du oprettede kontoen.</string>
     <string name="verify_continue">Fortsæt</string>
     <string name="verify_send_again">Send igen</string>
