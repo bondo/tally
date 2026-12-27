@@ -30,6 +30,7 @@ import dk.bjarkebjarke.tally.domain.list.OpenOrder
 import dk.bjarkebjarke.tally.domain.list.OrderChoice
 import dk.bjarkebjarke.tally.domain.list.OrderMove
 import dk.bjarkebjarke.tally.domain.list.movePlan
+import dk.bjarkebjarke.tally.testing.android.EmulatorAdminReads
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.coroutineScope
@@ -459,7 +460,8 @@ class OrderChoiceEmulatorTest {
         there.move("Milk", Drop::Above, "Bread")
         lose()
         there.toldOfNothing { send(there) }
-        if (!gone) assertEquals(sent, placed())
+        // Ann cannot read under a list that is gone: past the rules, the move brought no order back (K10, K19)
+        if (gone) assertFalse(EmulatorAdminReads.exists(orderPath(listId))) else assertEquals(sent, placed())
     }
 
     private companion object {

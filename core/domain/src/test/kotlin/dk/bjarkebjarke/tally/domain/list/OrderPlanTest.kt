@@ -9,7 +9,7 @@ import java.time.Instant
 import kotlin.random.Random
 
 // trace: M2-270.6.1 ITEM-08.2 ITEM-08.3 ITEM-08.8
-// trace: M2-270.6.2 ITEM-08.4 ITEM-08.7
+// trace: M2-270.6.2 ITEM-08.4
 // trace: M2-270.3
 // trace: M2-270.6
 
