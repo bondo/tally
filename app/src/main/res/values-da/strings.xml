@@ -380,6 +380,14 @@
         <item quantity="other">%1$d andre ting er fjernet fra %2$s</item>
     </plurals>
     <string name="home_list_full">%1$s er fuld</string>
+    <plurals name="open_list_items_not_added">
+        <item quantity="one">Listen er fuld: %d ting blev ikke tilføjet</item>
+        <item quantity="other">Listen er fuld: %d ting blev ikke tilføjet</item>
+    </plurals>
+    <plurals name="home_items_not_added">
+        <item quantity="one">%2$s er fuld: %1$d ting blev ikke tilføjet</item>
+        <item quantity="other">%2$s er fuld: %1$d ting blev ikke tilføjet</item>
+    </plurals>
     <string name="open_list_gone">Listen er ikke længere tilgængelig</string>
     <string name="open_list_changes_lost">Nogle ændringer kunne ikke gemmes</string>
     <plurals name="open_list_changes_dropped">
