@@ -1,5 +1,7 @@
 package dk.bjarkebjarke.tally.data.list
 
+import com.google.firebase.firestore.DocumentReference
+import com.google.firebase.firestore.DocumentSnapshot
 import dk.bjarkebjarke.tally.domain.list.HandOrder
 import dk.bjarkebjarke.tally.domain.list.ItemOrder
 
@@ -15,6 +17,12 @@ internal fun handOrder(data: Map<String, Any?>): HandOrder {
     val placed = (data["placed"] as? Map<*, *>).orEmpty()
     return HandOrder(start, placed.entries.associate { "${it.key}" to (it.value as? String).orEmpty() })
 }
+
+/** [list]'s My order, one document, there once My order was chosen the first time and until the list is deleted. */
+internal fun handOrderDoc(list: DocumentReference): DocumentReference = list.collection("order").document("hand")
+
+/** Whether My order was ever chosen for [list] (K19), which has its [handOrderDoc] then, also in today's order. */
+internal fun hasHandOrder(list: DocumentSnapshot): Boolean = list.contains("sort")
 
 /** The length of an item's auto-id. */
 private const val ID_LENGTH = 20
