@@ -8,22 +8,17 @@ import dk.bjarkebjarke.tally.domain.list.TallyList
 
 /** What an item change was planned on, and so what becomes of it (M2-128.4.2.2.5). */
 internal enum class Planned {
-    /** The phone's copy of its item, or none for an add: queued. */
+    /** The phone's copy of its item, or none for an add or an Undo: not held. */
     Copy,
 
     /** The item as it is kept ([keptItem]), the copy having none: held if something gives it back, else queued. */
     Kept,
 }
 
-/**
- * The open list as a change of its items is planned on it: [cachedList], or, when the copy has none, what is kept of
- * one the server refused ([KeptLists]), which counts the items it shows for the cap of M2.md L8.
- */
+/** The open list as a change of its items is planned on it ([KeptLists.plannedOn]). */
 internal suspend fun FirestoreSession.openList(listId: String): TallyList? {
     val copy = cachedList(listId) // before the kept one: a denial is noted before the copy is without the list
-    return keptLists.kept.value[listId]
-        ?.list
-        ?.let { copy?.copy(itemCount = it.itemCount) ?: it } ?: copy
+    return keptLists.plannedOn(listId, copy)
 }
 
 /** [itemId] as it is kept of a new list the server refused, with what the user changed; null when it is not. */

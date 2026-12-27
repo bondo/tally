@@ -288,6 +288,10 @@ class KeptListsTest :
             val kept = keptOpen(listOf(OAT.copy(have = true), EGGS))
             screen.lists.kept.value shouldBe mapOf("l" to kept)
             screen.copy() shouldBe kept // sent again, and still empty
+            val empty = keptOpen(emptyList(), "Films").list
+            screen.lists.plannedOn("l", null) shouldBe kept.list
+            screen.lists.plannedOn("l", empty) shouldBe empty.copy(itemCount = 2)
+            screen.lists.plannedOn("other", empty) shouldBe empty
         }
 
         test("an item whose last add is lost leaves, also when the copy still has it for a moment") {

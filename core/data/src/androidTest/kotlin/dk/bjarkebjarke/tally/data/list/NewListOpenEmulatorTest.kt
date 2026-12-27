@@ -93,7 +93,7 @@ class NewListOpenEmulatorTest {
         }
 
     // trace: M2-128.4.2.2.5 SYNC-01.2
-    // Neither the list nor Milk is in the phone's copy. A Save that changes nothing sends nothing.
+    // Neither the list nor Milk is in the phone's copy.
     @Test
     fun anAddAndASaveWhileTheListIsRefusedAreThereOnceItIsSentAgain() =
         openWhileRefused { id, shown, answer ->
@@ -172,14 +172,53 @@ class NewListOpenEmulatorTest {
             new.add(id, "Eggs")
             answer.setResult(Unit)
             sent(id, listOf("Milk", "Eggs"), have = 0)
-            EmulatorRest.commitAsAdmin(
-                JSONObject().put("delete", EmulatorRest.document("lists/$id/items/${milk.id}")),
-                update("lists/$id", "itemCount" to int(1)),
-            )
+            milkRemoved(id, left = 1)
             shown.untilItems("Eggs")
             assertEquals(ItemSave.Removed, new.items.save(id, milk, ItemFields("Oat milk"), true))
             assertEquals(listOf(ItemDenial.gone(id, milk)), new.told)
         }
+
+    // trace: M2-128.4.2.2.5 SYNC-01.2
+    @Test
+    fun aSaveOfAnItemFoundOnTheServerButNotYetInTheCopyIsThereInTheEnd() =
+        savedOnceFound {
+            db.enableNetwork().await()
+            sent(it, listOf("Oat milk"), have = 1)
+        }
+
+    // trace: M2-128.4.2.2.5 SYNC-02.3
+    @Test
+    fun aSaveOfAnItemFoundOnTheServerAndRemovedSinceIsToldOf() =
+        savedOnceFound {
+            milkRemoved(it, left = 0)
+            db.enableNetwork().await()
+            new.settled()
+            assertEquals(setOf(ItemDenial(it, milk.id, DeniedWrite.ItemRemoved)), new.told.toSet())
+        }
+
+    /** The list and Milk landed, both answers were lost: once found, nothing holds a Save, made offline, then [end]. */
+    private fun savedOnceFound(end: suspend (String) -> Unit) =
+        openWhileRefused(listens = true, landed = true) { id, _, answer ->
+            db.disableNetwork().await()
+            val fields = arrayOf("name" to str("Milk"), "have" to JSONObject().put("booleanValue", false))
+            EmulatorRest.commitAsAdmin(
+                update("lists/$id/items/${milk.id}", *fields),
+                update("lists/$id", "itemCount" to int(1)),
+            )
+            answer.setResult(Unit)
+            until { new.readBacks == 1 }
+            delay(QUIET_MS) // the read-back is answered
+            saved(id, milk, "Oat milk", true)
+            end(id)
+        }
+
+    private fun milkRemoved(
+        id: String,
+        left: Int,
+    ) = EmulatorRest.commitAsAdmin(
+        JSONObject().put("delete", EmulatorRest.document("lists/$id/items/${milk.id}")),
+        update("lists/$id", "itemCount" to int(left)),
+    )
 
     // trace: M2-128.4.2.2.1 SYNC-01.2
     @Test // Milk left the phone's copy with its list, and is kept as it was shown
