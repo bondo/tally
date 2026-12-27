@@ -6,6 +6,7 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration
+import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 
 /**
@@ -38,6 +39,9 @@ class SignOut(
     @Volatile
     private var latest: Deferred<SignOutResult>? = null
 
+    @Volatile
+    private var latestStarted: TimeMark? = null
+
     /**
      * Steps 2 to 5 while they run, with how they end; null otherwise. A screen made meanwhile follows it (M2-381.2):
      * the one that asked is gone. Step 1 is not in it, as it ends with the screen that asked.
@@ -45,7 +49,7 @@ class SignOut(
     val running: Deferred<SignOutResult>? get() = latest?.takeUnless { it.isCompleted }
 
     /** How long ago [running] started. */
-    val runningFor: Duration get() = timing.timeSource.markNow().elapsedNow()
+    val runningFor: Duration get() = latestStarted?.elapsedNow() ?: Duration.ZERO
 
     /**
      * "Sign out": steps 1 to 6, or the question when not every change was saved, or given up, in time.
@@ -69,6 +73,7 @@ class SignOut(
      * M1-32), steps 4 and 5 run even when step 3 failed: Firebase signed out already and nothing runs step 5 later.
      */
     suspend fun discardingUnsentChanges(accountDeleted: Boolean = false): SignOutResult {
+        latestStarted = timing.timeSource.markNow()
         return externalScope
             .async {
                 val cleared = userData.clear()

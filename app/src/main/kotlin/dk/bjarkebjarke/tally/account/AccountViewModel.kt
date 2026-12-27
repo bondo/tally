@@ -18,6 +18,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * The Account screen's state (wireframe 18): who is signed in, and "Sign out" (AUTH-03)
@@ -46,6 +48,14 @@ class AccountViewModel
 
         init {
             opened()
+            // M2-381.2: made while another Account's sign-out still runs (its activity is gone): this one follows it.
+            // Before the session is watched, so that nobody signed in frees "Sign out" again.
+            signOutSteps.running?.let { run ->
+                begin(ran = signOutSteps.runningFor) { onClearing ->
+                    onClearing()
+                    run.await()
+                }
+            }
             // Nobody signed in, by the session: the question and messages go, and "Sign out" is free.
             viewModelScope.launch {
                 session.signedIn().collect { signedIn ->
@@ -55,13 +65,6 @@ class AccountViewModel
                             AccountUiState(it.profile, sendCrashReports = it.sendCrashReports)
                         }
                     }
-                }
-            }
-            // M2-381.2: made while another Account's sign-out still runs (its activity is gone): this one follows it.
-            signOutSteps.running?.let { run ->
-                begin { onClearing ->
-                    onClearing()
-                    run.await()
                 }
             }
         }
@@ -126,7 +129,10 @@ class AccountViewModel
         fun twoStepMessageShown() = state.update { it.copy(twoStepMessage = null) }
 
         /** Runs [step] once at a time; its null is the question of an unfinished deletion, with nothing run. */
-        private fun begin(step: suspend (onClearing: () -> Unit) -> SignOutResult?) {
+        private fun begin(
+            ran: Duration = Duration.ZERO,
+            step: suspend (onClearing: () -> Unit) -> SignOutResult?,
+        ) {
             if (state.value.signingOut) return
             state.update { it.copy(signingOut = true, question = null, failed = false) }
             val asked = signOuts
@@ -137,7 +143,7 @@ class AccountViewModel
                 val clearing = CompletableDeferred<Unit>()
                 val slow =
                     launch {
-                        delay(TAKING_LONG_AFTER_MS)
+                        delay(TAKING_LONG_AFTER_MS.milliseconds - ran)
                         clearing.await()
                         if (asked == signOuts) state.update { it.copy(takingLong = true) }
                     }
