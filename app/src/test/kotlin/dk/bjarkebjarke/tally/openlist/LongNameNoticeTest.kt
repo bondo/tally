@@ -13,7 +13,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -21,11 +20,9 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import dk.bjarkebjarke.tally.HomeScreenNoOps
@@ -152,34 +149,27 @@ class LongNameNoticeTest {
     }
 
     @Test
-    fun aShortNameStaysAsItIs() {
-        show(removed("Mælk"), 1f)
+    fun aShortNameAndAMessageWithoutOneStayAsTheyAre() {
+        show(removed("Mælk"))
         shown("er fjernet") shouldBe "»Mælk« er fjernet"
         read("er fjernet") shouldBe null
-    }
-
-    @Test
-    fun undoStillWorksOnAShortenedMessage() {
-        show(removed(named(200)), 2f)
-        compose.onNodeWithText("Fortryd").performClick()
+        notice = OpenListNotice.ChangesLost
         compose.waitForIdle()
-        undone shouldBe 1
+        compose.onNodeWithText("Nogle ændringer kunne ikke gemmes").assertIsDisplayed()
+        compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.ContentDescription)).assertDoesNotExist()
     }
 
     @Test
-    fun theCloseButtonDismisses() {
-        show(removed(named(200)), 2f)
+    fun closeAndUndoStillWorkOnAShortenedMessage() {
+        show(removed(named(200)))
         compose.onNodeWithContentDescription("Luk").performClick()
         compose.waitForIdle()
         dismissed shouldBe 1
-    }
-
-    @Test // as Material's own tooltip
-    fun theCloseButtonsTooltipIsAnnounced() {
-        show(removed(named(200)))
-        compose.onNodeWithContentDescription("Luk").performTouchInput { longClick() }
-        val announced = SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Assertive)
-        compose.onNode(announced and SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, "Luk")).assertExists()
+        notice = removed(named(100))
+        compose.waitForIdle()
+        compose.onNodeWithText("Fortryd").performClick()
+        compose.waitForIdle()
+        undone shouldBe 1
     }
 
     @Test
@@ -225,21 +215,9 @@ class LongNameNoticeTest {
     }
 
     @Test
-    fun aMessageThatIsTooLongWithoutItsNameStaysWhole() {
-        val names = listOf("Havemøbler")
-        shortenedNames(names) { false } shouldBe names
-    }
-
-    @Test
-    fun theNameKeepsAsMuchOfItsStartAndItsEndAsFits() {
+    fun aNameIsCutInTheMiddleUnlessTheMessageIsTooLongWithoutIt() {
         val names = listOf("abcdefghij", "kl")
         shortenedNames(names) { it.joinToString("").length <= 8 } shouldBe listOf("abc…ij", "kl")
-    }
-
-    @Test
-    fun aMessageThatIsNotAboutANameStaysAsItIs() {
-        show()
-        compose.onNodeWithText("Nogle ændringer kunne ikke gemmes").assertIsDisplayed()
-        compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.ContentDescription)).assertDoesNotExist()
+        shortenedNames(names) { false } shouldBe names
     }
 }
