@@ -487,4 +487,42 @@
     <string name="totp_off_text">You will only need your password to sign in.</string>
     <string name="totp_off_confirm">Turn off</string>
     <string name="totp_off_failed">Two-step verification could not be turned off. Try again.</string>
+    <!-- The log of changes (flow.md 5.2): each line by me, by a member (%1$s) and by nobody. -->
+    <string name="log_added_you">You added “<xliff:g id="item_name" example="Milk">%1$s</xliff:g>”</string>
+    <string name="log_added_named"><xliff:g id="member_name" example="Anna">%1$s</xliff:g> added “<xliff:g id="item_name" example="Milk">%2$s</xliff:g>”</string>
+    <string name="log_added_nobody">“<xliff:g id="item_name" example="Milk">%1$s</xliff:g>” was added</string>
+    <string name="log_put_back_you">You put “<xliff:g id="item_name" example="Milk">%1$s</xliff:g>” back</string>
+    <string name="log_put_back_named"><xliff:g id="member_name" example="Anna">%1$s</xliff:g> put “<xliff:g id="item_name" example="Milk">%2$s</xliff:g>” back</string>
+    <string name="log_put_back_nobody">“<xliff:g id="item_name" example="Milk">%1$s</xliff:g>” was put back</string>
+    <string name="log_removed_you">You removed “<xliff:g id="item_name" example="Milk">%1$s</xliff:g>”</string>
+    <string name="log_removed_named"><xliff:g id="member_name" example="Anna">%1$s</xliff:g> removed “<xliff:g id="item_name" example="Milk">%2$s</xliff:g>”</string>
+    <string name="log_removed_nobody">“<xliff:g id="item_name" example="Milk">%1$s</xliff:g>” was removed</string>
+    <string name="log_ticked_you">You ticked “<xliff:g id="item_name" example="Milk">%1$s</xliff:g>”</string>
+    <string name="log_ticked_named"><xliff:g id="member_name" example="Anna">%1$s</xliff:g> ticked “<xliff:g id="item_name" example="Milk">%2$s</xliff:g>”</string>
+    <string name="log_ticked_nobody">“<xliff:g id="item_name" example="Milk">%1$s</xliff:g>” was ticked</string>
+    <string name="log_unticked_you">You unticked “<xliff:g id="item_name" example="Milk">%1$s</xliff:g>”</string>
+    <string name="log_unticked_named"><xliff:g id="member_name" example="Anna">%1$s</xliff:g> unticked “<xliff:g id="item_name" example="Milk">%2$s</xliff:g>”</string>
+    <string name="log_unticked_nobody">“<xliff:g id="item_name" example="Milk">%1$s</xliff:g>” was unticked</string>
+    <string name="log_changed_you">You changed “<xliff:g id="item_name" example="Milk">%1$s</xliff:g>”</string>
+    <string name="log_changed_named"><xliff:g id="member_name" example="Anna">%1$s</xliff:g> changed “<xliff:g id="item_name" example="Milk">%2$s</xliff:g>”</string>
+    <string name="log_changed_nobody">“<xliff:g id="item_name" example="Milk">%1$s</xliff:g>” was changed</string>
+    <string name="log_renamed_you">You renamed “<xliff:g id="old_name" example="Milk">%1$s</xliff:g>” to “<xliff:g id="new_name" example="Oat milk">%2$s</xliff:g>”</string>
+    <string name="log_renamed_named"><xliff:g id="member_name" example="Anna">%1$s</xliff:g> renamed “<xliff:g id="old_name" example="Milk">%2$s</xliff:g>” to “<xliff:g id="new_name" example="Oat milk">%3$s</xliff:g>”</string>
+    <string name="log_renamed_nobody">“<xliff:g id="old_name" example="Milk">%1$s</xliff:g>” was renamed to “<xliff:g id="new_name" example="Oat milk">%2$s</xliff:g>”</string>
+    <string name="log_list_renamed_you">You renamed the list from “<xliff:g id="old_name" example="Food">%1$s</xliff:g>” to “<xliff:g id="new_name" example="Shopping">%2$s</xliff:g>”</string>
+    <string name="log_list_renamed_named"><xliff:g id="member_name" example="Anna">%1$s</xliff:g> renamed the list from “<xliff:g id="old_name" example="Food">%2$s</xliff:g>” to “<xliff:g id="new_name" example="Shopping">%3$s</xliff:g>”</string>
+    <string name="log_list_renamed_nobody">The list was renamed from “<xliff:g id="old_name" example="Food">%1$s</xliff:g>” to “<xliff:g id="new_name" example="Shopping">%2$s</xliff:g>”</string>
+    <string name="log_changed_something_you">You changed something in the list</string>
+    <string name="log_changed_something_named"><xliff:g id="member_name" example="Anna">%1$s</xliff:g> changed something in the list</string>
+    <string name="log_changed_something_nobody">Something in the list was changed</string>
+    <string name="log_release_year_changed">Release year changed from <xliff:g id="year" example="1986">%1$s</xliff:g> to <xliff:g id="year" example="1986">%2$s</xliff:g></string>
+    <string name="log_release_year_set">Release year set to <xliff:g id="year" example="1986">%1$s</xliff:g></string>
+    <string name="log_release_year_removed">Release year <xliff:g id="year" example="1986">%1$s</xliff:g> removed</string>
+    <string name="log_re_release_year_changed">Re-release year changed from <xliff:g id="year" example="1986">%1$s</xliff:g> to <xliff:g id="year" example="1986">%2$s</xliff:g></string>
+    <string name="log_re_release_year_set">Re-release year set to <xliff:g id="year" example="1986">%1$s</xliff:g></string>
+    <string name="log_re_release_year_removed">Re-release year <xliff:g id="year" example="1986">%1$s</xliff:g> removed</string>
+    <string name="log_release_year">Release year <xliff:g id="year" example="1986">%1$s</xliff:g></string>
+    <string name="log_item_ticked">Ticked</string>
+    <string name="log_with_undo">With Undo</string>
+    <string name="log_with_redo">With Redo</string>
 </resources>
