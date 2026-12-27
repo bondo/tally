@@ -101,6 +101,31 @@ class HomeNoticeNotAddedTest {
         }
 
     @Test
+    fun aCountCutOffByAnotherMessageIsNotLost() =
+        runTest {
+            open("l1", "Groceries")
+            full("l1", "1", "2", "3")
+            items.denials.tryEmit(ItemDenial("l1", "9", DeniedWrite.ItemRemoved)) shouldBe true
+            model.notice.value shouldBe OpenListNotice.ItemRemoved
+            full("l1", "4")
+            model.notice.value shouldBe ItemsNotAdded(4)
+            model.dismissNotice()
+            forgotten shouldBe listOf("l1/1", "l1/2", "l1/3", "l1/4")
+        }
+
+    @Test
+    fun aCountCutOffIsNotCarriedToTheNextOpen() =
+        runTest {
+            open("l1", "Groceries")
+            full("l1", "1", "2")
+            items.denials.tryEmit(ItemDenial("l1", "9", DeniedWrite.ItemRemoved)) shouldBe true
+            model.close()
+            model.open("l1")
+            full("l1", "3")
+            model.notice.value shouldBe ItemsNotAdded(1)
+        }
+
+    @Test
     fun anAddAndATickOfTheSameItemCountOnce() =
         runTest {
             open("l1", "Groceries")
