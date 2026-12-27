@@ -17,6 +17,8 @@ documents, TMap's full phase model, separate test-management tooling. The rows t
 | Acceptance | The stories' Given/When/Then lines (ATDD), on top of the levels above; the owner's device notes and charters | traced from any level (section 5); R10 issue | `trace` (M2-66) | `tasks` (M2-66) |
 
 `verify.sh` does not run the emulator androidTests; the `ui` job is their only runner (its parts, the job `ui-part`, M2-260), so a PR that adds one reads its result there.
+The CI jobs that run the emulators start them on JDK 25, which firebase-tools 16 will require; Gradle stays on JDK 21 (`scripts/check_emulator_jdk.py`,
+M2-382). A local run takes the `java` on `PATH`; the Nix shell holds no JDK.
 
 ## 2. Test types by quality characteristic (ISO/IEC 25010:2023)
 
