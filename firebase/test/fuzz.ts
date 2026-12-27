@@ -290,7 +290,13 @@ export const ENTRIES: [Written, ...Written[]] = [
     [YES, "remove", {}],
     [YES, "add", {}],
     [YES, "alone", {}],
-    [YES, "rename", { base: m.T0 }],
+    [YES, "rename", { base: m.T0, undoes: I1, step: "before" }],
+    [YES, "rename", { redoes: I2, step: "other" }],
+    [NO, "alone", { undoes: I9 }],
+    [NO, "alone", { redoes: I1 }],
+    [NO, "alone", { undoes: I1, redoes: I2 }],
+    [NO, "alone", { step: "other" }],
+    [NO, "alone", { undoes: I1, step: "both" }],
     [NO, "alone", { at: m.T0 }],
     [NO, "alone", { name: "Milk" }],
     [NO, "alone", { item: `${I9}/x/y` }],
@@ -866,8 +872,8 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
         const uid = [CAROL, ALICE, BOB, DAN][n % 4] ?? CAROL;
         return { ...draft(uid, world), read };
     },
-    // M3-08.1.1, write an entry with its change: ENTRIES by n >> 2, by writer(n), into their own log, G1; G2
-    // is bob's here.
+    // M3-08.1.1, write an entry with its change: ENTRIES by n >> 2, by writer(n), into their own log, G1, whose
+    // entries are I1, a change, and I2, its Undo (M3-08.1.1.1); G2 is bob's here.
     "entry: write": (n) => {
         const [uid, lid] = writer(n);
         const [, change, more, around = {}] = ENTRIES[(n >> 2) % ENTRIES.length] ?? ENTRIES[0];
@@ -875,6 +881,8 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
         const world = around.none ? { ...ITEMED } : logged(lid, around.list);
         world[log(lid, G1)] = { uid, since: m.T0 };
         world[log(lid, G2)] = { uid: BOB, since: m.T0 };
+        world[`${log(lid, G1)}/changes/${I1}`] = { item: I1, at: m.T0 };
+        world[`${log(lid, G1)}/changes/${I2}`] = { item: I1, at: m.T0, undoes: I1 };
         if (around.joinedAt) world[m.member(H1, uid)] = { ...MEMBER, joinedAt: around.joinedAt };
         const data: m.Doc = { item: I1, at: m.NOW, base: null, ...entry, ...more };
         const path = `${log(lid, around.log)}/changes/${around.cid ?? I3}`;
@@ -925,7 +933,7 @@ const KEYS: Record<string, string[]> = {
     items: [...m.ITEM_KEYS, ...m.YEARS],
     order: Object.keys(ORDER),
     history: ["uid", "since", "until"],
-    changes: ["item", "before", "after", "at", "base", "name", "mine"],
+    changes: ["item", "before", "after", "at", "base", "name", "undoes", "redoes", "step", "mine"],
 };
 
 const KINDS = "value value value field field field rename rename clone clone drop extra op id omit";
@@ -1008,9 +1016,10 @@ function change(d: Draft, t: Tweak, paths: string[]): void {
 // templates take one case in 8 by a value drawn last, so every other case is drawn as before them;
 // M2-11's list delete templates take two of the other values, one case in 16; M2-17's Undo and
 // anonymise two more; M2-270.2's order three more, for its many variants (fuzz-mutants.ts has their reach); M3-08's
-// start and logs three more, M3-08.1's entries one, M3-08.1.1's writing them two. M2-270.3's `order`, drawn after it, puts an order
-// beside some of the other cases (besides).
+// start and logs three more, M3-08.1's entries one, M3-08.1.1's writing them three, for their many variants.
+// M2-270.3's `order`, drawn after it, puts an order beside some of the other cases (besides).
 const ITEMS = [
+    "entry: write",
     "entry: write",
     "entry: write",
     "list: order",
@@ -1050,7 +1059,7 @@ export const cases = fc
         item: fc.noBias(fc.nat(31)),
         order: fc.noBias(fc.nat(15)),
     })
-    .map(({ item, ...c }) => ({ ...c, template: ITEMS[item - 15] ?? c.template }));
+    .map(({ item, ...c }) => ({ ...c, template: ITEMS[item - 14] ?? c.template }));
 type Drawn = typeof cases extends fc.Arbitrary<infer T> ? T : never;
 export type Case = Omit<Drawn, "order"> & { order?: number };
 const base = (template: string): Case => ({ template, n: 0, tweaks: [], background: [] });
@@ -1128,7 +1137,6 @@ export async function withFuzz(
     rules: string,
     run: (property: fc.IAsyncProperty<[Case]>) => Promise<void>,
 ): Promise<void> {
-    firebase.firestore.setLogLevel("error"); // no SDK warning per denied request in the CI log
     const env = await initializeTestEnvironment({ projectId: h.PROJECT, firestore: { rules } });
     try {
         const clients = new Map(UIDS.map((u) => [u, h.connect(env, u)]));

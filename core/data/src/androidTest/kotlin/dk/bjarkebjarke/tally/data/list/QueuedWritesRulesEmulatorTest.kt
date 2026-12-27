@@ -55,6 +55,7 @@ import java.util.concurrent.atomic.AtomicInteger
 // trace: M2-177 LIST-01.8
 // trace: M2-192 LIST-01.8
 // trace: M2-322
+// trace: M2-379
 
 private typealias OnMilk = suspend FirestoreItems.(listId: String, milk: ListItem) -> Unit
 
@@ -391,21 +392,26 @@ class QueuedWritesRulesEmulatorTest {
     // refused and the connection drops before the server is read: read again once it is back, the delete lands.
     @Test
     fun aRefusedDeleteWhoseReadBackLosesTheConnectionIsSentAgainOnceItIsBack() =
-        cutWhileChecked(DeniedWrite.Stale, bob = true, end = null)
+        cutWhileChecked(listOf(DeniedWrite.Stale), bob = true, end = null)
 
     // The same, but Ann taps Undo while the delete waits for the connection and Milk is back on her list (ITEM-03.1).
     @Test
     fun aRefusedDeleteUndoneWhileItsReadBackWaitsForTheConnectionIsNotSentAgain() =
-        cutWhileChecked(DeniedWrite.Superseded, bob = true, end = true, FirestoreItems::undo)
+        cutWhileChecked(
+            listOf(DeniedWrite.Superseded, DeniedWrite.Benign),
+            bob = true,
+            end = true,
+            FirestoreItems::undo,
+        )
 
     // Bob made the same delete or tick, and takes it back while Ann's waits: hers is told of, not sent over his.
     @Test
     fun aRefusedDeleteTheServerHeldIsNotSentOverAnUndoMadeWhileItWaited() =
-        cutWhileChecked(DeniedWrite.Rejected, bob = null, end = false, takenBack)
+        cutWhileChecked(listOf(DeniedWrite.Rejected), bob = null, end = false, takenBack)
 
     @Test
     fun aRefusedTickTheServerHeldIsNotSentOverAnUntickMadeWhileItWaited() =
-        cutWhileChecked(DeniedWrite.Rejected, bob = true, end = false, takenBack) { list, milk ->
+        cutWhileChecked(listOf(DeniedWrite.Rejected), bob = true, end = false, takenBack) { list, milk ->
             setHave(list, milk.id, true)
         }
 
@@ -427,9 +433,10 @@ class QueuedWritesRulesEmulatorTest {
     /**
      * Ann's [change], made offline, is refused as [bob] left Milk otherwise ([milkIs]), and the connection drops before
      * the server is read; [meanwhile] runs before it is back. Read once more then, it is [expected] and Milk is [end].
+     * An Undo meanwhile is read for too (M2-379), at once, as a transaction reaches the emulator here.
      */
     private fun cutWhileChecked(
-        expected: DeniedWrite,
+        expected: List<DeniedWrite>,
         bob: Boolean?,
         end: Boolean?,
         meanwhile: OnMilk = { _, _ -> },
@@ -454,10 +461,10 @@ class QueuedWritesRulesEmulatorTest {
         assertEquals(0, again.get()) // a transaction reaches the emulator here: the read waits for the connection
         phone.meanwhile(listId, milk)
         db.enableNetwork().await()
-        classified(expected)
+        classified(*expected.toTypedArray())
         on.assertCountsEqualARecount(listId, if (end == null) 0 else 1, if (end == true) 1 else 0)
-        assertEquals(1, again.get())
-        val lost = listOf(ItemDenial(listId, milk.id, expected)).filter { expected == DeniedWrite.Rejected }
+        assertEquals(expected.size, again.get())
+        val lost = expected.filter { it == DeniedWrite.Rejected }.map { ItemDenial(listId, milk.id, it) }
         assertEquals(lost, told.value)
     }
 
