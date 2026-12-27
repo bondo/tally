@@ -10,7 +10,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
 | M2 | Inventory lists | 546/607 (89%) | 61 |
-| M3 | Undo, redo and a log of changes | 51/84 (60%) | 33 |
+| M3 | Undo, redo and a log of changes | 52/84 (61%) | 32 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
 | M6 | Release | 70/74 (94%) | 4 |
@@ -1028,7 +1028,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-217.1 | Tooling&#58; CI runs the release-gate self-test on a change of a manifest that release or benchmark … | done | M2-217 | implementer |  |
 | M2-307 | Tooling&#58; a hand-started workflow that repeats a pair of emulator tests | done | M2-302 | implementer |  |
 | M2-O8 | Approve the new texts of code review 5 (en, da), the privacy words among them, or say what to… | owner to-do | none | owner | [#1755](https://github.com/bondo/tally/issues/1755) |
-| M2-388 | The message about a removed item with a long name takes at most three lines | ready | M3-05.2 | implementer |  |
+| M2-388 | The message about a removed item with a long name takes at most three lines | in progress | M3-05.2 | implementer | [#1758](https://github.com/bondo/tally/issues/1758) |
 | M2-328 | With Missing or Have on, a ticked row stays in its place until 2 seconds after the last tap | in progress | M2-326, M3-05.2, M2-324 | implementer | [#1749](https://github.com/bondo/tally/issues/1749) |
 | M2-378 | A refused invite checks whether the app is too old | done | none | implementer |  |
 | M2-368 | Create account with the right password of my own account signs me in, and an email that never… | done | M2-367 | implementer |  |
@@ -1164,7 +1164,7 @@ flowchart LR
     n46["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
     n47["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
     n48["M2-O8 Approve the new texts of code review … (owner to-do)"]:::owner
-    n49["M2-388 The message about a removed item wi… (ready)"]:::ready
+    n49["M2-388 The message about a removed item wi… (in progress)"]:::progress
     n50["M2-328 With Missing or Have on, a ticked ro… (in progress)"]:::progress
     n51["M2-128.4.2.2.5 Data: an item added to a refused new … (ready)"]:::ready
     n52["M2-128.4.2.2.6 Data: an untick of an item whose tick… (blocked)"]:::blocked
@@ -1278,7 +1278,7 @@ flowchart LR
 
 Undo and redo of my own changes in each list, also after a conflict, and a log of who changed what.
 
-**Progress:** 51/84 done (60%), 33 open.
+**Progress:** 52/84 done (61%), 32 open.
 
 ### Tasks
 
@@ -1315,8 +1315,8 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-08 | Rules 1&#58; a list starts a history, a person's log, and who finds the logs | done | M3-07 | implementer |  |
 | M3-08.1 | Rules 1b&#58; who reads the entries of a log | done | M3-08 | implementer |  |
 | M3-08.1.1 | Rules 1c&#58; write an entry of a log with its change | done | M3-08.1 | implementer |  |
-| M3-08.1.1.1 | Rules 1d&#58; the entry of an Undo or Redo | in progress | M3-08.1.1 | implementer | [#1722](https://github.com/bondo/tally/issues/1722) |
-| M3-09 | Rules 2&#58; the logs when a list is shared, when someone goes and when it is deleted | blocked | M3-08.1.1.1 | implementer |  |
+| M3-08.1.1.1 | Rules 1d&#58; the entry of an Undo or Redo | done | M3-08.1.1 | implementer |  |
+| M3-09 | Rules 2&#58; the logs when a list is shared, when someone goes and when it is deleted | ready | M3-08.1.1.1 | implementer |  |
 | M3-10 | Rules 3&#58; the fuzz model covers the history, and compat-1 runs on a list with history | blocked | M3-09 | implementer |  |
 | M3-11 | Domain&#58; the other side of a conflict | done | M3-02.1 | implementer |  |
 | M3-11.1 | Domain&#58; the two steps of Undo and Redo through a conflict of an edit | done | M3-11 | implementer |  |
@@ -1379,117 +1379,114 @@ flowchart LR
     n1["M3-O6 Raise the minimum app version to the… (owner to-do)"]:::owner
     n2["M3-O7 R10 device notes for M3 (docs/reviews… (owner to-do)"]:::owner
     n3["M3-05 UI, step 1: androidTest of Undo and Redo (in progress)"]:::progress
-    n4["M3-08.1.1.1 Rules 1d: the entry of an Undo or Redo (in progress)"]:::progress
-    n5["M3-09 Rules 2: the logs when a list is share… (blocked)"]:::blocked
-    n6["M3-10 Rules 3: the fuzz model covers the his… (blocked)"]:::blocked
-    n7["M3-11.1.3 Domain: a late Undo and a late Redo th… (in progress)"]:::progress
-    n8["M3-11.2 Domain: the several-phones simulation… (blocked)"]:::blocked
-    n9["M3-12 Data: deleting a list clears its logs … (blocked)"]:::blocked
-    n10["M3-13 Data: a person who leaves, is removed… (blocked)"]:::blocked
-    n11["M3-14.1 Privacy text: once the history words a… (in progress)"]:::progress
-    n12["M3-15 Data: the write shapes of the history … (blocked)"]:::blocked
-    n13["M3-15.1 Data: every item change writes its en… (blocked)"]:::blocked
-    n14["M3-16 Data: the open list reads my log, olde… (blocked)"]:::blocked
-    n15["M3-17 Data: Undo and Redo act on my log (blocked)"]:::blocked
-    n16["M3-17.1 Data: Undo and Redo through a conflict,… (blocked)"]:::blocked
-    n17["M3-18 UI: Undo shows the other side of a con… (blocked)"]:::blocked
-    n18["M3-19 Rules: the list's name in the history (blocked)"]:::blocked
-    n19["M3-19.1 Data: undo and redo of a list's rename… (blocked)"]:::blocked
-    n20["M3-20 Done-when: two phones, one conflict, … (blocked)"]:::blocked
-    n21["M3-21 R12 screens vs wireframes for M3 (is… (blocked)"]:::blocked
-    n22["M3-22 R8 milestone quality review for M3 (… (blocked)"]:::blocked
-    n23["M3-23 A monthly look at the stored size (doc… (blocked)"]:::blocked
-    n24["M3-24.4.1 Data: read the log of changes from Fir… (blocked)"]:::blocked
-    n25["M3-24.5.1 UI: the texts of the log of changes (in progress)"]:::progress
-    n26["M3-24.5.2 UI: the screen of the log of changes (blocked)"]:::blocked
-    n27["M3-24.7 UI: open the log of changes from a lis… (blocked)"]:::blocked
-    n28["M3-28 One tap on Undo or Redo passes over all… (in progress)"]:::progress
-    n29["M3-FU Follow-up burn-down for M3 (blocked)"]:::blocked
-    n30["M3-25 Undo and Redo of a move while the lis… (blocked)"]:::blocked
-    n31["M3-25.1 Rules: a move in the stored history (blocked)"]:::blocked
-    n32["M3-25.2 Data: Undo takes back moves from the … (blocked)"]:::blocked
-    n33["M2-385 Data: a former member's account id k… (ready)"]:::ext
-    n34["M2-270.10 UI: drag an item by its handle (blocked)"]:::ext
-    n35["M2-270.9 UI: move an item without dragging, f… (blocked)"]:::ext
+    n4["M3-09 Rules 2: the logs when a list is share… (ready)"]:::ready
+    n5["M3-10 Rules 3: the fuzz model covers the his… (blocked)"]:::blocked
+    n6["M3-11.1.3 Domain: a late Undo and a late Redo th… (in progress)"]:::progress
+    n7["M3-11.2 Domain: the several-phones simulation… (blocked)"]:::blocked
+    n8["M3-12 Data: deleting a list clears its logs … (blocked)"]:::blocked
+    n9["M3-13 Data: a person who leaves, is removed… (blocked)"]:::blocked
+    n10["M3-14.1 Privacy text: once the history words a… (in progress)"]:::progress
+    n11["M3-15 Data: the write shapes of the history … (blocked)"]:::blocked
+    n12["M3-15.1 Data: every item change writes its en… (blocked)"]:::blocked
+    n13["M3-16 Data: the open list reads my log, olde… (blocked)"]:::blocked
+    n14["M3-17 Data: Undo and Redo act on my log (blocked)"]:::blocked
+    n15["M3-17.1 Data: Undo and Redo through a conflict,… (blocked)"]:::blocked
+    n16["M3-18 UI: Undo shows the other side of a con… (blocked)"]:::blocked
+    n17["M3-19 Rules: the list's name in the history (blocked)"]:::blocked
+    n18["M3-19.1 Data: undo and redo of a list's rename… (blocked)"]:::blocked
+    n19["M3-20 Done-when: two phones, one conflict, … (blocked)"]:::blocked
+    n20["M3-21 R12 screens vs wireframes for M3 (is… (blocked)"]:::blocked
+    n21["M3-22 R8 milestone quality review for M3 (… (blocked)"]:::blocked
+    n22["M3-23 A monthly look at the stored size (doc… (blocked)"]:::blocked
+    n23["M3-24.4.1 Data: read the log of changes from Fir… (blocked)"]:::blocked
+    n24["M3-24.5.1 UI: the texts of the log of changes (in progress)"]:::progress
+    n25["M3-24.5.2 UI: the screen of the log of changes (blocked)"]:::blocked
+    n26["M3-24.7 UI: open the log of changes from a lis… (blocked)"]:::blocked
+    n27["M3-28 One tap on Undo or Redo passes over all… (in progress)"]:::progress
+    n28["M3-FU Follow-up burn-down for M3 (blocked)"]:::blocked
+    n29["M3-25 Undo and Redo of a move while the lis… (blocked)"]:::blocked
+    n30["M3-25.1 Rules: a move in the stored history (blocked)"]:::blocked
+    n31["M3-25.2 Data: Undo takes back moves from the … (blocked)"]:::blocked
+    n32["M2-385 Data: a former member's account id k… (ready)"]:::ext
+    n33["M2-270.10 UI: drag an item by its handle (blocked)"]:::ext
+    n34["M2-270.9 UI: move an item without dragging, f… (blocked)"]:::ext
+    n8 --> n1
     n9 --> n1
-    n10 --> n1
-    n17 --> n2
-    n19 --> n2
-    n27 --> n2
+    n16 --> n2
+    n18 --> n2
+    n26 --> n2
     n4 --> n5
-    n5 --> n6
-    n7 --> n8
-    n5 --> n9
-    n9 --> n10
-    n33 --> n10
-    n6 --> n12
+    n6 --> n7
+    n4 --> n8
+    n8 --> n9
+    n32 --> n9
+    n5 --> n11
+    n8 --> n11
     n9 --> n12
-    n10 --> n13
-    n11 --> n13
+    n10 --> n12
+    n11 --> n12
+    n1 --> n12
+    n7 --> n13
     n12 --> n13
-    n1 --> n13
-    n8 --> n14
     n13 --> n14
+    n27 --> n14
     n14 --> n15
-    n28 --> n15
     n15 --> n16
-    n16 --> n17
-    n6 --> n18
-    n13 --> n19
-    n15 --> n19
-    n18 --> n19
-    n17 --> n20
-    n3 --> n21
-    n17 --> n21
-    n27 --> n21
-    n19 --> n22
-    n20 --> n22
-    n21 --> n22
-    n23 --> n22
-    n27 --> n22
-    n34 --> n22
-    n32 --> n22
+    n5 --> n17
+    n12 --> n18
+    n14 --> n18
+    n17 --> n18
+    n16 --> n19
+    n3 --> n20
+    n16 --> n20
+    n26 --> n20
+    n18 --> n21
+    n19 --> n21
+    n20 --> n21
+    n22 --> n21
+    n26 --> n21
+    n33 --> n21
+    n31 --> n21
+    n12 --> n22
     n13 --> n23
-    n14 --> n24
+    n24 --> n25
+    n15 --> n26
+    n18 --> n26
+    n23 --> n26
     n25 --> n26
-    n16 --> n27
-    n19 --> n27
-    n24 --> n27
-    n26 --> n27
-    n3 --> n29
-    n4 --> n29
-    n5 --> n29
-    n6 --> n29
-    n7 --> n29
-    n8 --> n29
-    n9 --> n29
-    n10 --> n29
-    n11 --> n29
-    n12 --> n29
-    n13 --> n29
-    n14 --> n29
-    n15 --> n29
-    n16 --> n29
-    n17 --> n29
-    n18 --> n29
-    n19 --> n29
-    n20 --> n29
-    n21 --> n29
-    n22 --> n29
-    n23 --> n29
-    n24 --> n29
-    n25 --> n29
-    n26 --> n29
-    n27 --> n29
-    n28 --> n29
-    n30 --> n29
-    n31 --> n29
-    n32 --> n29
-    n35 --> n30
+    n3 --> n28
+    n4 --> n28
+    n5 --> n28
+    n6 --> n28
+    n7 --> n28
+    n8 --> n28
+    n9 --> n28
+    n10 --> n28
+    n11 --> n28
+    n12 --> n28
+    n13 --> n28
+    n14 --> n28
+    n15 --> n28
+    n16 --> n28
+    n17 --> n28
+    n18 --> n28
+    n19 --> n28
+    n20 --> n28
+    n21 --> n28
+    n22 --> n28
+    n23 --> n28
+    n24 --> n28
+    n25 --> n28
+    n26 --> n28
+    n27 --> n28
+    n29 --> n28
+    n30 --> n28
+    n31 --> n28
+    n34 --> n29
+    n29 --> n30
+    n17 --> n30
     n30 --> n31
-    n18 --> n31
-    n31 --> n32
-    n16 --> n32
+    n15 --> n31
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1839,7 +1836,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 126 | 32 |
+| Class A | 127 | 32 |
 | Class B | 106 | 16 |
 | Class C | 99 | 131 |
 
@@ -1878,8 +1875,7 @@ Apart, in no slice: 474 done rows without a class, 17 docs-only rows.
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
-- **PR to merge** [#1722](https://github.com/bondo/tally/issues/1722): M3-08.1.1.1&#58; the entry of an Undo or Redo (rules)
-- **PR to merge** [#1732](https://github.com/bondo/tally/issues/1732): M2-199.3.3.1&#58; Archive and Bring back in the list's menu
+- **PR to merge** [#1740](https://github.com/bondo/tally/issues/1740): M2-382.2&#58; clear the Gradle 10 deprecations in our build scripts
 - **PR to merge** [#1741](https://github.com/bondo/tally/issues/1741): M2-303.1.3.1 part 6&#58; more finished rows move to docs/tasks-done/ (data only)
 - **PR to merge** [#1743](https://github.com/bondo/tally/issues/1743): M3-05&#58; androidTest of Undo and Redo
 - **PR to merge** [#1745](https://github.com/bondo/tally/issues/1745): M2-374.2&#58; privacy text on the note that you were signed out (draft, en and da)
