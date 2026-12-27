@@ -207,6 +207,7 @@ class OrderChoiceEmulatorTest {
             here.add("Apples") // only the first phone's start has it, so it is last in the other's
             here.choose(ItemOrder.HAND)
             there.choose(ItemOrder.HAND)
+            there.untilMyOrder("Bread", "Eggs", "Milk") // a start of its own waits here
             here.online(true)
             here.sent()
             val first = start()
@@ -215,7 +216,7 @@ class OrderChoiceEmulatorTest {
             there.sent()
             there.untilMyOrder("Apples", "Bread", "Eggs", "Milk")
             assertEquals(first, start())
-            there.session.awaitRefusedChanges() // whatever follows a refusal has ended
+            there.session.awaitRefusedChanges() // had anything followed the refusal, it has ended
             yield()
             assertEquals(emptyList<ItemDenial>(), told)
             telling.cancel()
