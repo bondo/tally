@@ -36,10 +36,16 @@ internal fun NoticeSnackbar(
     onDismiss: () -> Unit,
     key: Any? = notice,
 ) {
-    val text =
+    val names = mutableListOf<String>()
+    // Each name is put in as a mark, so that [NoticeMessage] can shorten it and leave the app's words.
+    val mark = { name: String ->
+        names.add(name)
+        nameMark(names.lastIndex)
+    }
+    val template =
         when (notice) {
             is OpenListNotice.Removed -> {
-                stringResource(R.string.open_list_item_removed, notice.item.name)
+                stringResource(R.string.open_list_item_removed, mark(notice.item.name))
             }
 
             OpenListNotice.ItemRemoved -> {
@@ -47,11 +53,11 @@ internal fun NoticeSnackbar(
             }
 
             is OpenListNotice.Named -> {
-                namedText(notice)
+                namedText(notice, mark)
             }
 
             is OpenListNotice.Here -> {
-                hereText(notice)
+                hereText(notice, mark)
             }
 
             OpenListNotice.ListFull -> {
@@ -74,18 +80,21 @@ internal fun NoticeSnackbar(
                 null
             }
         }
+    val message = template?.let { NoticeMessage(it, names) }
     val undo = stringResource(R.string.open_list_undo)
     val undone by rememberUpdatedState(onUndo)
     val dismissed by rememberUpdatedState(onDismiss)
-    LaunchedEffect(key, text) {
-        if (text == null) return@LaunchedEffect
+    LaunchedEffect(key, message) {
+        if (message == null) return@LaunchedEffect
         val removed = notice is OpenListNotice.Removed
         val result =
             snackbar.showSnackbar(
-                text,
-                undo.takeIf { removed },
-                withDismissAction = removed,
-                duration = if (removed) SnackbarDuration.Indefinite else SnackbarDuration.Short,
+                NoticeVisuals(
+                    message,
+                    actionLabel = undo.takeIf { removed },
+                    withDismissAction = removed,
+                    duration = if (removed) SnackbarDuration.Indefinite else SnackbarDuration.Short,
+                ),
             )
         if (result == SnackbarResult.ActionPerformed) undone() else dismissed()
     }
@@ -93,36 +102,42 @@ internal fun NoticeSnackbar(
 
 @Composable
 @ReadOnlyComposable
-private fun namedText(notice: OpenListNotice.Named): String =
+private fun namedText(
+    notice: OpenListNotice.Named,
+    name: (String) -> String,
+): String =
     when (notice) {
         is OpenListNotice.ItemRemovedFrom -> {
-            stringResource(R.string.home_item_removed_from, notice.item, notice.list)
+            stringResource(R.string.home_item_removed_from, name(notice.item), name(notice.list))
         }
 
         is OpenListNotice.MoreItemsRemoved -> {
-            pluralStringResource(R.plurals.home_more_items_removed, notice.count, notice.count, notice.list)
+            pluralStringResource(R.plurals.home_more_items_removed, notice.count, notice.count, name(notice.list))
         }
 
         is OpenListNotice.ListArchived -> {
-            stringResource(R.string.home_list_archived, notice.list)
+            stringResource(R.string.home_list_archived, name(notice.list))
         }
 
         is OpenListNotice.NamedListFull -> {
-            stringResource(R.string.home_list_full, notice.list)
+            stringResource(R.string.home_list_full, name(notice.list))
         }
 
         is OpenListNotice.NotStepped -> {
-            notSteppedText(notice.step.name, notice.step.redo)
+            notSteppedText(name(notice.step.name), notice.step.redo)
         }
     }
 
 @Composable
 @ReadOnlyComposable
-private fun hereText(notice: OpenListNotice.Here): String? =
+private fun hereText(
+    notice: OpenListNotice.Here,
+    name: (String) -> String,
+): String? =
     when (notice) {
         is OpenListNotice.OfPin -> pinText(notice)
         is OpenListNotice.OfArchive -> archiveText(notice)
-        is OpenListNotice.Stepped -> stepText(notice)
+        is OpenListNotice.Stepped -> stepText(notice, name)
     }
 
 @Composable
@@ -155,7 +170,7 @@ internal fun SnackbarHosts(
 ) {
     Column {
         SnackbarHost(shared)
-        SnackbarHost(notices)
+        NoticeSnackbarHost(notices)
     }
 }
 

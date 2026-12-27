@@ -1,6 +1,7 @@
 package dk.bjarkebjarke.tally.data.list
 
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.FirebaseFirestoreException.Code.NOT_FOUND
 import com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED
@@ -29,12 +30,18 @@ import kotlinx.coroutines.tasks.await
  * deleted it: its `update()` finds no document, NOT_FOUND, or the rules see none and deny it) or a person rejoined.
  * That failure is benign (no SYNC-02 message, the page held nothing the user wrote): the list doc, the page's items
  * and their former uids' member docs are read again in one transaction ([reread]), and the pass goes on with the items
- * not sent yet, [PASSES] passes at most (PLAN 3.2). Any other failure (offline, signed out, the instance a sign-out
- * terminated), or a read again that finds the list gone, being deleted, shared otherwise or read-only for this version
- * (LIST-01.8), ends it: the next open tries again. A page sent when the connection drops stays in the write queue and
- * its wait suspends till the server answers; cancelling the caller leaves it queued, and the rules check it when it is
- * sent, so the caller must not wait on this call. [beforeRead] (with the path) and [beforePage] (with the page's item
- * ids) run before each server read and each page: the tests' hooks.
+ * not sent yet, till [PASSES] pages in a row failed so (PLAN 3.2). Any other failure (offline, signed out, the instance
+ * a sign-out terminated), or a read again that finds the list gone, being deleted, shared otherwise or read-only for
+ * this version (LIST-01.8), ends it: the next open tries again. A page sent when the connection drops stays in the
+ * write queue and its wait suspends till the server answers; cancelling the caller leaves it queued, and the rules
+ * check it when it is sent, so the caller must not wait on this call.
+ *
+ * It goes on after the list is left (M2-385, [FormerMemberPasses]; PLAN 3.2 has what meets it then), and never as the
+ * next user: it keeps to the instance it began on, and sends no page once another user is signed in. Left, the list
+ * has no listener, so the copy misses my edit on another phone, whose `updatedBy` a page may null; nothing shows it.
+ *
+ * [beforeRead] (with the path) and [beforePage] (with the page's item ids) run before each server read and each page:
+ * the tests' hooks.
  */
 internal class FirestoreFormerMembers(
     private val session: FirestoreSession,
@@ -42,23 +49,29 @@ internal class FirestoreFormerMembers(
     private val beforeRead: suspend (path: String) -> Unit = {},
     private val beforePage: suspend (itemIds: List<String>) -> Unit = {},
 ) {
-    /** Nulls the former members' uids on [items] of [list], both as the phone read them from the server. */
+    /** Nulls the former members' uids on [items] of [list], both as the phone read them from the server by [db]. */
     suspend fun anonymise(
         list: TallyList,
         items: List<ListItem>,
+        db: FirebaseFirestore = session.firestore(),
     ) {
         val uid = auth.currentUser?.uid ?: return
-        var pass = current(uid, list, items)?.let { Pass(list, items, it) }
+        var pass = current(db, uid, list, items)?.let { Pass(db, list, items, it) }
         var passes = 0
         while (pass != null) {
             val sent: Pass = pass
-            val failed = send(uid, sent)?.takeIf { ++passes < PASSES }
-            pass = failed?.let { (left, denied) -> reread(Pass(sent.list, left, sent.current), denied) }
+            val failed = send(uid, sent)
+            if (failed != null && failed.first.size < sent.items.size) passes = 0 // a page landed (M2-385)
+            pass =
+                failed?.takeIf { ++passes < PASSES }?.let { (left, denied) ->
+                    reread(Pass(db, sent.list, left, sent.current), denied)
+                }
         }
     }
 
-    /** The list, the items not sent yet and the current uids a pass runs on. */
+    /** The instance, the list, the items not sent yet and the current uids a pass runs on. */
     private class Pass(
+        val db: FirebaseFirestore,
         val list: TallyList,
         val items: List<ListItem>,
         val current: Set<String>,
@@ -77,7 +90,7 @@ internal class FirestoreFormerMembers(
             val ids = page.map(Anonymise::itemId)
             beforePage(ids)
             try {
-                unedited(pass.list.id, uid, page).takeIf { it.isNotEmpty() }?.let { commit(pass.list.id, it) }
+                unedited(pass, uid, page).takeIf { it.isNotEmpty() }?.let { commit(uid, pass, it) }
             } catch (expected: FirebaseFirestoreException) {
                 return (left to ids).takeIf { expected.code == PERMISSION_DENIED || expected.code == NOT_FOUND }
             }
@@ -92,23 +105,24 @@ internal class FirestoreFormerMembers(
      * stands for them, with no member read.
      */
     private suspend fun current(
+        db: FirebaseFirestore,
         uid: String,
         list: TallyList,
         items: List<ListItem>,
     ): Set<String>? {
         val household = list.sharedWith
         return if (household != null && FormerMembers.needsMembers(list, uid, items)) {
-            members(household)?.plus(uid)
+            db.members(household)?.plus(uid)
         } else {
             setOf(uid)
         }
     }
 
     /** The uids with a member doc in [householdId], from the server; null when the read fails. */
-    private suspend fun members(householdId: String): Set<String>? {
+    private suspend fun FirebaseFirestore.members(householdId: String): Set<String>? {
         val path = "households/$householdId/members".also { beforeRead(it) }
         return try {
-            started { session.firestore().collection(path).get(Source.SERVER) }.await().map { it.id }.toSet()
+            started { collection(path).get(Source.SERVER) }.await().map { it.id }.toSet()
         } catch (expected: FirebaseFirestoreException) {
             null
         }
@@ -140,14 +154,14 @@ internal class FirestoreFormerMembers(
         val paths = listOf("lists/${list.id}") + items + members
         paths.forEach { beforeRead(it) }
         return try {
-            val db = session.firestore()
+            val db = pass.db
             val docs = started { db.runTransaction { tx -> paths.map { tx.get(db.document(it)) } } }.await()
             val read = docs[0].takeIf { it.exists() }?.let(ListDocs::toList)?.takeUnless(TallyList::deleting)
             val fresh = docs.subList(1, 1 + items.size).filter { it.exists() }.associateBy { it.id }
             val rejoined = uids.filterIndexed { i, _ -> docs[1 + items.size + i].exists() }
             read?.takeIf { it.sharedWith == household }?.let { again ->
                 val left = pass.items.mapNotNull { if (it.id in denied) fresh[it.id]?.let(::item) else it }
-                Pass(again, left, pass.current + rejoined)
+                Pass(db, again, left, pass.current + rejoined)
             }
         } catch (expected: FirebaseFirestoreException) {
             null
@@ -156,34 +170,39 @@ internal class FirestoreFormerMembers(
 
     /** [page] without an `updatedBy` that the copy holds as [uid]'s (above), and without an update left empty. */
     private suspend fun unedited(
-        listId: String,
+        pass: Pass,
         uid: String,
         page: List<Anonymise>,
     ): List<Anonymise> =
         page.mapNotNull { update ->
-            val own = update.updatedBy && cachedUpdatedBy("lists/$listId/items/${update.itemId}") == uid
+            val path = "lists/${pass.list.id}/items/${update.itemId}"
+            val own = update.updatedBy && pass.db.cachedUpdatedBy(path) == uid
             if (own) update.copy(updatedBy = false).takeIf { it.createdBy } else update
         }
 
     /** The `updatedBy` of the copy's item at [path]; null when the copy does not hold it (the rules decide). */
-    private suspend fun cachedUpdatedBy(path: String): String? =
+    private suspend fun FirebaseFirestore.cachedUpdatedBy(path: String): String? =
         try {
-            started { session.firestore().document(path).get(Source.CACHE) }.await().getString("updatedBy")
+            started { document(path).get(Source.CACHE) }.await().getString("updatedBy")
         } catch (expected: FirebaseFirestoreException) {
             null
         }
 
-    /** [page] as one batch of `update()`s, each setting only its nulled keys to null; awaited. */
+    /**
+     * [page] as one batch of `update()`s, each setting only its nulled keys to null; awaited. Once [uid] is signed out
+     * nothing is sent, and it fails as on the instance a sign-out terminated.
+     */
     private suspend fun commit(
-        listId: String,
+        uid: String,
+        pass: Pass,
         page: List<Anonymise>,
     ) {
         started {
-            val db = session.firestore()
-            val batch = db.batch()
+            check(session.current(auth, uid, pass.db)) { "signed out" }
+            val batch = pass.db.batch()
             page.forEach { update ->
                 batch.update(
-                    db.document("lists/$listId/items/${update.itemId}"),
+                    pass.db.document("lists/${pass.list.id}/items/${update.itemId}"),
                     ItemPayloads.anonymised(update.createdBy, update.updatedBy).toFirestore(),
                 )
             }
@@ -192,7 +211,7 @@ internal class FirestoreFormerMembers(
     }
 
     private companion object {
-        /** The first pass and up to two more, each on a read again after a benign failure. */
+        /** The benign failures, with no page that landed between them, that end it; each but the last is read again. */
         const val PASSES = 3
     }
 }

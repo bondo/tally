@@ -42,7 +42,7 @@ class PhoneDevice(FakeDevice):
 class Phone(unittest.TestCase):
     def measure(self, device: PhoneDevice, sets: tuple[str, ...] = ("P", "O"), runs: int = 3) -> dict[str, Any]:
         clock = Clock()  # type: ignore[no-untyped-call]  # justified: test_startup_measure is not strict yet
-        result: dict[str, Any] = sm.measure_phone(sm.Adb(device), PKG, list(sets), runs, clock.sleep, clock.time)  # type: ignore[no-untyped-call]  # justified: startup_measure is not strict yet
+        result: dict[str, Any] = sm.measure_phone(sm.Adb(device), PKG, list(sets), runs, clock.sleep, clock.time)
         return result
 
     def test_p_and_o_are_labelled_phone(self) -> None:
@@ -124,7 +124,7 @@ class Phone(unittest.TestCase):
         self.assertFalse(any("uiautomator" in " ".join(c) for c in device.calls))
 
     def test_the_table_has_the_phone_label(self) -> None:
-        text = sm.markdown_table(self.measure(PhoneDevice()))  # type: ignore[no-untyped-call]  # justified: startup_measure is not strict yet
+        text = sm.markdown_table(self.measure(PhoneDevice()))
         self.assertIn("| P | phone |", text)
         self.assertIn("| O | phone |", text)
 
@@ -132,17 +132,17 @@ class Phone(unittest.TestCase):
 class Cli(unittest.TestCase):
     def refused(self, *argv: str) -> None:
         with self.assertRaises(SystemExit), redirect_stderr(io.StringIO()):
-            sm.parse_args(list(argv))  # type: ignore[no-untyped-call]  # justified: startup_measure is not strict yet
+            sm.parse_args(list(argv))
 
     def test_phone_mode_takes_no_apk(self) -> None:
-        args = sm.parse_args(["--phone"])  # type: ignore[no-untyped-call]  # justified: startup_measure is not strict yet
+        args = sm.parse_args(["--phone"])
         self.assertTrue(args.phone)
         self.assertEqual(args.sets, ["P"])
         self.refused("--phone", "--apk", "h")
         self.refused("--phone", "--base-apk", "b")
 
     def test_phone_mode_takes_p_and_o(self) -> None:
-        self.assertEqual(sm.parse_args(["--phone", "--sets", "P,O"]).sets, ["P", "O"])  # type: ignore[no-untyped-call]  # justified: startup_measure is not strict yet
+        self.assertEqual(sm.parse_args(["--phone", "--sets", "P,O"]).sets, ["P", "O"])
 
     def test_p_rtt_is_refused_with_phone(self) -> None:
         self.refused("--phone", "--sets", "P,P-RTT")
@@ -155,7 +155,7 @@ class Cli(unittest.TestCase):
         self.refused("--sets", "P")
 
     def test_phone_is_off_by_default(self) -> None:
-        self.assertFalse(sm.parse_args(["--apk", "h"]).phone)  # type: ignore[no-untyped-call]  # justified: startup_measure is not strict yet
+        self.assertFalse(sm.parse_args(["--apk", "h"]).phone)
 
 
 class Entry(unittest.TestCase):
@@ -175,7 +175,7 @@ class Entry(unittest.TestCase):
             mock.patch.object(sm, "time", fake_time),
             redirect_stderr(err),
         ):
-            code = sm.main(list(argv))  # type: ignore[no-untyped-call]  # justified: startup_measure is not strict yet
+            code = sm.main(list(argv))
         return code, err.getvalue()
 
     def paths(self) -> tuple[Path, Path]:
