@@ -60,9 +60,11 @@ class SharedListDeleteEmulatorTest {
     fun tearDown() = on.tearDown()
 
     @Test
-    fun onlineASharedListIsDeletedAlsoRightAfterAnAddOfThisPhone() =
+    fun onlineASharedListIsDeletedAlsoRightAfterAnAddAndATickOfThisPhone() =
         onAnnsPhone {
-            assertTrue(FirestoreItems(phone.session, phone.auth).add(id, ItemFields("Hers")) is ItemAdd.Added)
+            val items = FirestoreItems(phone.session, phone.auth)
+            val hers = (items.add(id, ItemFields("Hers")) as ItemAdd.Added).id
+            assertEquals(ItemTick.Queued, items.setHave(id, hers, true))
             assertEquals(ListDeletion.Deleted, delete())
             assertEquals(false, EmulatorAdminReads.exists("lists/$id"))
             assertEquals(emptyList<ItemDenial>(), told)

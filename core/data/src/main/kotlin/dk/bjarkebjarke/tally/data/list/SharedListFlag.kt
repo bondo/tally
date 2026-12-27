@@ -31,7 +31,7 @@ internal class SharedListFlag(
     private val list: DocumentReference,
     private val shown: DocumentSnapshot,
 ) {
-    /** The list as [shown] with its items, known from the first [send]; one sent again is still of that list. */
+    /** The list as [shown] with its items, known from the first [send]; one sent again is compared with it too. */
     private var seen: SeenList? = null
 
     /**
