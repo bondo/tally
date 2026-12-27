@@ -38,6 +38,7 @@ import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListSortStore
 import dk.bjarkebjarke.tally.domain.list.ListTypeFilter
 import dk.bjarkebjarke.tally.domain.list.Lists
+import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.PinnedLists
 import dk.bjarkebjarke.tally.domain.list.QueuedChangeStore
 import dk.bjarkebjarke.tally.domain.list.TallyList
@@ -156,6 +157,8 @@ class OpenListOfflineBannerWiringTest {
 
     private val sortStore = FakeListSortStore()
 
+    private var onTheirWay = false
+
     private val list = TallyList("l1", ListKind.PLAIN, "Indkøb", "sam", null, Instant.EPOCH, Instant.EPOCH, 0, 0)
 
     init {
@@ -193,7 +196,10 @@ class OpenListOfflineBannerWiringTest {
     }
 
     @BindValue @JvmField
-    val items: Items = fakeItems
+    val items: Items =
+        object : Items by fakeItems {
+            override fun open(listId: String) = if (onTheirWay) flowOf(OpenList.Loading) else fakeItems.open(listId)
+        }
 
     @BindValue @JvmField
     val lastOpened: LastOpenedStore = FakeLastOpenedStore()
@@ -280,6 +286,17 @@ class OpenListOfflineBannerWiringTest {
         openTheList()
         compose.waitForIdle()
         check(bannerCount() == 0) { "banner shown online" }
+    }
+
+    // trace: M2-384 ITEM-05.10
+    @Test
+    fun theOpenedListHasItsNameWhileItsItemsAreOnTheirWay() {
+        onTheirWay = true
+        openTheList()
+        // the Lists screen, which shows the name too, is gone once its button is
+        compose.waitUntil(TIMEOUT_MS) { compose.onAllNodesWithText("Create list").fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithText("Indkøb").assertIsDisplayed()
+        compose.onNodeWithText("Add item").assertDoesNotExist()
     }
 
     // trace: M2-128.1 SYNC-02.3 SYNC-02.4 SYNC-02.5
