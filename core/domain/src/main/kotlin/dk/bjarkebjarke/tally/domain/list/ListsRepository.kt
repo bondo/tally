@@ -41,7 +41,8 @@ interface Lists {
      * LIST-04, PLAN 3.1 Delete list (M2.md L4): the `deleting` flag, queued at once also offline (the list leaves the
      * overview), then once it is acknowledged the items read from the server, deleted in pages of 5, then the list.
      * Returns when that pass ends (a caller that must not wait runs it in the application scope); [finishDeletes]
-     * resumes it.
+     * resumes it. The delete of a shared list needs a connection (LIST-04.3): a screen runs it through
+     * `Connectivity.whenOnline`, as for [share].
      */
     suspend fun delete(listId: String): ListDeletion
 
@@ -107,6 +108,12 @@ sealed interface ListDeletion {
      * deleted.
      */
     data object Failed : ListDeletion
+
+    /**
+     * A shared list whose flag got no answer from the server, as the connection was lost: nothing is queued. The data
+     * layer still queues it, and answers this from M2-330.1 on.
+     */
+    data object NeedsConnection : ListDeletion
 }
 
 sealed interface ListCreation {
