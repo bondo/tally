@@ -55,6 +55,8 @@ H4: she wrote again before a Redo and Undo of mine that knew only her first vers
   Anna Milk>Oat/1979; 1 Milk>Mine/1980; 1 Mine/1980>Milk U3; Anna Milk>Soy/1979; 4 Milk>Mine/1980 R3; 4 Mine/1980>Oat/1979 U3 Other => Soy/1979 | Mine/1980
 H5: both my phones rename an item that I added, and I undo one name and the add: nobody else wrote it, so it stays off
   1 ->Milk; 2 Milk>Rye; 2 Milk>Mine; 2 Rye>Milk U3; 2 Milk>- U2 => - | Rye
+H5: the same, but she renamed the item too: it comes back
+  1 ->Milk; Anna Milk>Soy; 3 Soy>Rye; 2 Milk>Mine; 2 Mine>Milk U5; 2 Milk>- U2 => Rye, Soy | Mine
 H2: both my phones undo it, the second after she had renamed it again: that name is shown
   1 Milk>Mine; 2 Mine>Milk U2; Anna Milk>Oat; 2 Mine>Milk U2 => Oat | Milk
 H5: she put the item that I had taken off back herself, my rename lands on that: her name is shown
@@ -82,6 +84,7 @@ class LateTapConflictsTest :
                 world.text() shouldBe "Oat"
                 world.tap(undo = false)
                 world.text() shouldBe "-"
+                History.stacks(world.mine).next(redo = false)?.half shouldBe ConflictHalf.Other // nobody has looked
             }
             world.all(undo = false) shouldBe listOf(MILK, "Mine")
         }
