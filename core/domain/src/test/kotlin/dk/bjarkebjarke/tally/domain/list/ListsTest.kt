@@ -197,7 +197,7 @@ class ListsTest :
             }
         }
 
-        // trace: M2-330 LIST-04.3 LIST-04.4
+        // trace: M2-330
         test("a delete that loses the connection leaves a shared list as it was, and deletes a private one") {
             runTest {
                 val lists = FakeLists("me", householdId = "h").apply { dropsFlag = true }

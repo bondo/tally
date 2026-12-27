@@ -135,7 +135,7 @@ class DeleteListViewModelTest {
         model.confirm()
         asked shouldBe 0
         model.uiState.value shouldBe null
-        model.ended.value shouldBe DeleteEnded("s1", DeleteEnd.NeedsConnection)
+        ended(model) shouldBe ("s1" to DeleteEnd.NeedsConnection)
     }
 
     @Test
@@ -143,13 +143,13 @@ class DeleteListViewModelTest {
         lists.dropsFlag = true
         val model = model().also(::shared)
         model.confirm()
-        model.ended.value shouldBe DeleteEnded("s1", DeleteEnd.NeedsConnection)
+        ended(model) shouldBe ("s1" to DeleteEnd.NeedsConnection)
         lists.all.map { it.id } shouldBe listOf("l1", "l2", "s1")
 
         lists.dropsFlag = false
         model.open("s1", "Ours", 2, shared = true)
         model.confirm()
-        model.ended.value shouldBe DeleteEnded("s1", DeleteEnd.Deleted)
+        ended(model) shouldBe ("s1" to DeleteEnd.Deleted)
         lists.all.map { it.id } shouldBe listOf("l1", "l2")
     }
 
@@ -167,9 +167,9 @@ class DeleteListViewModelTest {
             val model = model(answering { deletion })
             model.open("s1", "Ours", 2, shared = true)
             model.confirm()
-            model.ended.value shouldBe DeleteEnded("s1", end)
-            model.deletes("s1") shouldBe false
-            model.endShown(DeleteEnded("s1", end))
+            ended(model) shouldBe ("s1" to end)
+            model.left("s1") shouldBe false // over
+            model.endShown(checkNotNull(model.ended.value))
             model.ended.value shouldBe null
         }
     }
@@ -180,16 +180,28 @@ class DeleteListViewModelTest {
         var ended = false
         val model = model(answering { answer.await().also { ended = true } })
         model.open("s1", "Ours", 2, shared = true)
-        model.deletes("s1") shouldBe false
+        model.left("s1") shouldBe false
         model.confirm()
         model.closed("l1") // another one
-        listOf("s1", "l1").map(model::deletes) shouldBe listOf(true, false)
-        model.closed("s1")
-        model.deletes("s1") shouldBe false
+        listOf("l1", "s1", "s1").map(model::left) shouldBe listOf(false, true, false) // left once
         answer.complete(ListDeletion.NeedsConnection)
         ended shouldBe true
         model.ended.value shouldBe null
     }
+
+    @Test
+    fun theSameEndASecondTimeIsANewOneAndTheFirstDoesNotTakeItAway() {
+        connectivity.online = false
+        val model = model().also(::shared)
+        model.confirm()
+        val first = checkNotNull(model.ended.value)
+        model.open("s1", "Ours", 2, shared = true)
+        model.confirm()
+        model.endShown(first)
+        ended(model) shouldBe ("s1" to DeleteEnd.NeedsConnection)
+    }
+
+    private fun ended(model: DeleteListViewModel) = model.ended.value?.let { it.listId to it.end }
 
     private fun answering(delete: suspend () -> ListDeletion): Lists =
         object : Lists by lists {

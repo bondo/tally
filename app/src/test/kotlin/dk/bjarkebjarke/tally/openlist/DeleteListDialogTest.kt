@@ -152,7 +152,7 @@ class DeleteListDialogTest {
         lists: FakeLists,
         shared: Boolean,
         online: Boolean = true,
-    ) {
+    ): DeleteListViewModel {
         val model = DeleteListViewModel(lists, FakeConnectivity(online), TestScope(UnconfinedTestDispatcher()))
         model.open("l1", "Games", 2, shared)
         val snackbar = SnackbarHostState()
@@ -162,6 +162,7 @@ class DeleteListDialogTest {
                 DeleteListRoute(model, "l1", snackbar, sending::plusAssign) { left++ }
             }
         }
+        return model
     }
 
     private fun sharedList() =
@@ -174,11 +175,15 @@ class DeleteListDialogTest {
     @Config(qualifiers = "en")
     fun offlineASharedListStaysAndItsScreenSaysItNeedsAConnection() {
         val lists = sharedList()
-        route(lists, shared = true, online = false)
+        val model = route(lists, shared = true, online = false)
         compose.onNodeWithText("Delete").performClick()
         compose.onNodeWithText("This needs a connection").assertIsDisplayed()
         compose.onNodeWithText("Delete list?").assertDoesNotExist()
         left to sending shouldBe (0 to listOf(true, false))
+        model.open("l1", "Games", 2, shared = true) // again, while the message still shows
+        compose.onNodeWithText("Delete").performClick()
+        compose.onNodeWithText("This needs a connection").assertIsDisplayed()
+        left to sending shouldBe (0 to listOf(true, false, true, false))
         lists.all.map { it.id } shouldBe listOf("l1")
     }
 

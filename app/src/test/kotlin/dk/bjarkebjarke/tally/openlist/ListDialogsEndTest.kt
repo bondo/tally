@@ -129,7 +129,7 @@ class ListDialogsEndTest {
             }
         }
         compose.onNodeWithText("This needs a connection").assertDoesNotExist()
-        delete.ended.value shouldBe DeleteEnded("l1", DeleteEnd.NeedsConnection)
+        delete.ended.value?.end shouldBe DeleteEnd.NeedsConnection
     }
 
     @Test
