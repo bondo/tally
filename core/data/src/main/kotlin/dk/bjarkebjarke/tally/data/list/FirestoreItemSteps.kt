@@ -147,7 +147,7 @@ internal class FirestoreItemSteps(
         return tap?.skipped?.answer(answer) ?: answer
     }
 
-    /** [take], on the main thread with the copy's answer; null too when what [tap] is of is not known, or changed. */
+    /** [take], on the main thread with the copy's answer; null too when what [tap] is of changed or is not known. */
     private suspend fun OpenHistory.tried(
         tap: StepTap,
         list: TallyList,

@@ -194,13 +194,15 @@ class SkippedStepsEmulatorTest {
         withFilms {
             films.forEach { tick(it) }
             rename()
-            assertTrue(undo() is ItemStep.Done)
+            tick(dune)
+            repeat(2) { assertTrue(undo() is ItemStep.Done) }
             films.forEach { _ -> assertTrue(undo() is ItemStep.Done) }
             elsewhere(have = true)
             val (count, end) = redo() as ItemStep.Skipped
             assertEquals(FILMS to "Dune", count to (end as ItemStep.Done).name)
+            assertTrue(redo() is ItemStep.Done) // the tick after it
             assertEquals(StepsOffered(undo = true), items.steps.offered(listId).first())
-            assertStored("Arrakis", have = FILMS)
+            assertStored("Arrakis", have = FILMS + 1)
         }
 
     private companion object {

@@ -499,6 +499,32 @@ class ItemStepsEmulatorTest {
             assertEquals(ItemStep.Nothing, waits(check, {}, again) { undo() })
         }
 
+    @Test
+    fun anUndoThatPassedOverAChangeWaitsForTheRefusedOneBelowIt() =
+        whileCheckedBelow { check ->
+            assertEquals(ItemStep.Skipped(2, ItemStep.Nothing), waits(check) { undo() })
+            db.waitForPendingWrites().await()
+            on.assertCountsEqualARecount(listId, 1, 0)
+        }
+
+    @Test
+    fun anUndoThatPassedOverAChangeAndWaitsEndsWhenTheListIsClosed() =
+        whileCheckedBelow { check ->
+            val tapped = waits(check, {}, { items.steps.close(listId) }) { undo() }
+            assertEquals(ItemStep.ChangedSince("Alien"), tapped)
+        }
+
+    /** As [whileChecked], and since the refused removal I ticked "Alien", which another phone took off. */
+    private fun whileCheckedBelow(block: suspend Screen.(check: TaskCompletionSource<Unit>) -> Unit) =
+        whileChecked { alien, check ->
+            items.setHave(listId, alien, true)
+            db.waitForPendingWrites().await()
+            elsewhere(have = false, alien)
+            list("haveCount" to int(1)) // "Dune" is ticked
+            until { open -> open.items.any { it.id == alien && !it.have && it.updatedBy == "bob" } }
+            block(check)
+        }
+
     @Test // R1-04 of #1620: a check that is not answered, as with no connection
     fun aStepAfterTheRefusedChangeIsUndoneAtOnceAndTheWaitForThatChangeHasAnEnd() {
         checkSeconds = 1
