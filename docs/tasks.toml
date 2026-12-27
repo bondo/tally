@@ -9898,6 +9898,17 @@ depends_on = ["M2-367"]
 notes = "SI-03 (minor) and the half of SI-04 (minor) that needs no text; the line is M2-373. Sign-in review (comment 8087842351 on #1207), owner decision 8089093813 on #1589. PasswordAccount.created. (1) When the email has an account, sign in with the password just typed. It fits: signed in, no second account; the verification email goes out only if the email is not verified, and then always, as for a new account today: the limits of Send again do not hold it back, but it counts for them, so the screen never speaks of an email that was not sent; two-step verification on: the code step, as at a sign-in. It does not fit, or the sign-in is refused in any other way (too many attempts, a Google-only email): the same screen and answers as today, nobody signed in. (2) saveName merges over what is there, so the typed name is saved only when the server says that none is saved; without an answer nothing is saved, and the name step asks. (3) A verified account needs an answer of its own beside CheckYourEmail: with the checkYourEmail flag set, Check your email would show after a later sign-out. (4) An email that could not be sent for lack of a connection or a failure is not counted, so Send again works at once. The same when the try to sign in got no answer, so that a cut connection does not tell whether the email has an account (AUTH-10). Update the KDoc (R3-01, R1-02) and M1.md where they say otherwise; M1.md section 2 and M1-15 have the note. Decision table over account, password, verified, two-step and connection; Auth emulator tests for the lost answer (1 email) and for sign out and create again. High: auth state. Tag AUTH-05.6, AUTH-05.8, AUTH-06.8, AUTH-10.1. About 50 lines and tests"
 
 [[task]]
+id = "M2-389"
+title = "Data: after a Deny, the items shown of a refused new list are not those the user made (property test)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-379"]
+notes = "area:sync-merge. Seen in a local verify.sh of #1724, which touches none of it, and reproduced on main at 8e5714d4: KeptListsPropertyTest, 'the items shown of a refused list are those the user made, and in the end the server's', fails after 1309 attempts with seed 5396285618508725054 (checkAll(PropTestConfig(seed = ..., iterations = 2000), ...)), at phone.check() after a Deny. Not yet known whether the fault is in KeptLists or in the test's RefusedPhone. CI draws a new seed each run, so it can turn a PR red."
+
+[[task]]
 id = "M2-338"
 title = "What is typed while an item is being added is kept"
 milestone = "M2"
