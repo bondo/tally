@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 567/617 (91%) | 50 |
+| M2 | Inventory lists | 568/618 (91%) | 50 |
 | M3 | Undo, redo and a log of changes | 58/91 (63%) | 33 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 567/617 done (91%), 50 open.
+**Progress:** 568/618 done (91%), 50 open.
 
 ### Tasks
 
@@ -832,6 +832,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-360.2 | Find why Firestore's connect goes unanswered after a network change (#1651) | done | M2-360.1 | implementer |  |
 | M2-360.3 | &#58;processdeath's network cut can leave a later connect on that emulator unanswered (#1651) | done | M2-360.2 | implementer |  |
 | M2-370 | The Lists screen names three removed items of a list and counts the rest (#1494) | done | M2-266 | implementer |  |
+| M2-391 | Tests&#58; the data emulator tests retire their Firestore sessions at tear-down | done | none | implementer |  |
 | M2-381 | When a connect hangs, sign-out stays on Account for about a minute&#58; find out whether the app can… | done | none | implementer |  |
 | M2-381.1 | Account says that signing out is still going on, when it takes long | done | M2-381, M2-O7 | implementer |  |
 | M2-381.2 | A new Account made while a sign-out still runs offers Sign out, and a tap asks about unsent chan… | ready | M2-381.1 | implementer |  |
@@ -1351,7 +1352,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-24.8 | Plan&#58; when someone leaves, their changes stay in the log without a name (docs) | done | M3-24 | planner |  |
 | M3-24.9 | Spike, part 3&#58; logs under a random id that one write closes, in the rules block and the script | done | M3-06.1, M3-24.8 | implementer |  |
 | M3-28 | One tap on Undo or Redo passes over all changes with nothing left to take back, with one message | done | M3-05.2, M3-26, M3-O13 | implementer |  |
-| M3-28.1 | Data&#58; one tap on Undo or Redo passes over all changes with nothing left to take back | ready | M3-05, M3-28 | implementer |  |
+| M3-28.1 | Data&#58; one tap on Undo or Redo passes over all changes with nothing left to take back | in progress | M3-05, M3-28 | implementer | [#1791](https://github.com/bondo/tally/issues/1791) |
 | M3-28.2 | The words for changes that one tap skips are approved (docs) | blocked | M3-28.1 | implementer |  |
 | M3-FU | Follow-up burn-down for M3 | blocked | M3-07, M3-06, M3-06.1, M3-27, M3-02, M3-02.1, M3-26, M3-03, M3-04, M3-04.1, M3-04.1.1, M3-04.3, M3-04.4, M3-04.2, M3-04.2.1, M3-01, M3-05, M3-05.1, M3-05.2, M3-08, M3-08.1, M3-08.1.1, M3-08.1.1.1, M3-09, M3-09.1, M3-10, M3-11, M3-11.1, M3-11.1.2, M3-11.1.1, M3-11.1.1.1, M3-11.1.1.2, M3-11.1.3, M3-11.1.3.1, M3-11.1.3.2, M3-11.2, M3-12, M3-13, M3-14, M3-14.1, M3-15, M3-15.1, M3-16, M3-17, M3-17.1, M3-18, M3-19, M3-19.1, M3-20, M3-21, M3-22, M3-23, M3-24, M3-24.1, M3-24.2, M3-24.2.1, M3-24.2.2, M3-24.3, M3-24.3.1, M3-24.4, M3-24.4.2, M3-24.4.4, M3-24.4.3, M3-24.4.1, M3-24.5, M3-24.5.1, M3-24.5.3, M3-24.5.4, M3-24.5.2, M3-24.6, M3-24.7, M3-24.8, M3-24.9, M3-28, M3-28.1, M3-28.2, M3-25, M3-25.1, M3-25.2 | implementer |  |
 | M3-O10 | Approve the words on the history of a list in the privacy text (M3-14), or say what to change | done | M3-14 | owner |  |
@@ -1392,7 +1393,7 @@ flowchart LR
     n24["M3-24.5.4 UI: the other texts of the screen of th… (blocked)"]:::blocked
     n25["M3-24.5.2 UI: the screen of the log of changes (blocked)"]:::blocked
     n26["M3-24.7 UI: open the log of changes from a lis… (blocked)"]:::blocked
-    n27["M3-28.1 Data: one tap on Undo or Redo passes ov… (ready)"]:::ready
+    n27["M3-28.1 Data: one tap on Undo or Redo passes ov… (in progress)"]:::progress
     n28["M3-28.2 The words for changes that one tap ski… (blocked)"]:::blocked
     n29["M3-FU Follow-up burn-down for M3 (blocked)"]:::blocked
     n30["M3-25 Undo and Redo of a move while the lis… (blocked)"]:::blocked
@@ -1829,7 +1830,7 @@ flowchart LR
 |---|---|---|
 | Class A | 130 | 35 |
 | Class B | 117 | 17 |
-| Class C | 102 | 137 |
+| Class C | 103 | 137 |
 
 Apart, in no slice: 474 done rows without a class, 19 docs-only rows.
 

@@ -137,7 +137,7 @@
 <path d="M1944 1501 H1948 V1536 H1957" class="edge s2 crit" data-from="M4-16" data-to="M4-18" marker-end="url(#ac2)"/>
 <path d="M2102 1541 H2106 V1506 H2115" class="edge s4 crit" data-from="M4-18" data-to="M4-FU" marker-end="url(#ac4)"/>
 <text x="34" y="140" class="fg h">M1 Accounts and households: 353/355 done, 2 open</text>
-<text x="34" y="242" class="fg h">M2 Inventory lists: 567/617 done, 50 open</text>
+<text x="34" y="242" class="fg h">M2 Inventory lists: 568/618 done, 50 open</text>
 <text x="34" y="1132" class="fg h">M3 Undo, redo and a log of changes: 58/91 done, 33 open</text>
 <text x="34" y="1410" class="fg h">M4 Packing lists and trips: 7/29 done, 22 open</text>
 <text x="34" y="1616" class="fg h">M6 Release: 73/77 done, 4 open</text>
@@ -221,7 +221,7 @@
 <g data-id="M3-24.5.4" data-state="blocked"><title>M3-24.5.4: UI: the other texts of the screen of the log of changes (blocked)</title><rect x="196" y="1176" width="144" height="24" rx="4" class="nd-blocked"/><rect x="202" y="1184" width="8" height="8" class="warn mk-blocked"/><text x="216" y="1193" class="fg n">M3-24.5.4</text></g>
 <g data-id="M3-24.5.2" data-state="blocked"><title>M3-24.5.2: UI: the screen of the log of changes (blocked)</title><rect x="356" y="1176" width="144" height="24" rx="4" class="nd-blocked"/><rect x="362" y="1184" width="8" height="8" class="warn mk-blocked"/><text x="376" y="1193" class="fg n">M3-24.5.2</text></g>
 <g data-id="M3-24.7" data-state="blocked"><title>M3-24.7: UI: open the log of changes from a list, with a test on two phones (blocked)</title><rect x="1321" y="1248" width="144" height="24" rx="4" class="nd-blocked"/><rect x="1327" y="1256" width="8" height="8" class="warn mk-blocked"/><text x="1341" y="1265" class="fg n">M3-24.7</text></g>
-<g data-id="M3-28.1" data-state="ready"><title>M3-28.1: Data: one tap on Undo or Redo passes over all changes with nothing left to take back (ready)</title><rect x="34" y="1284" width="144" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="1296" r="4.5" class="ok mk-ready"/><text x="54" y="1301" class="fg n">M3-28.1</text></g>
+<g data-id="M3-28.1" data-state="review"><title>M3-28.1: Data: one tap on Undo or Redo passes over all changes with nothing left to take back (in progress)</title><rect x="34" y="1284" width="144" height="24" rx="4" class="nd-review"/><polygon points="39,1300 49,1300 44,1291" class="info mk-progress"/><text x="54" y="1301" class="fg n">M3-28.1</text></g>
 <g data-id="M3-28.2" data-state="blocked"><title>M3-28.2: The words for changes that one tap skips are approved (docs) (blocked)</title><rect x="196" y="1320" width="144" height="24" rx="4" class="nd-blocked"/><rect x="202" y="1328" width="8" height="8" class="warn mk-blocked"/><text x="216" y="1337" class="fg n">M3-28.2</text></g>
 <g data-id="M3-FU" data-state="blocked"><title>M3-FU: Follow-up burn-down for M3 (blocked)</title><rect x="1800" y="1320" width="144" height="24" rx="4" class="nd-blocked"/><rect x="1806" y="1328" width="8" height="8" class="warn mk-blocked"/><text x="1820" y="1337" class="fg n">M3-FU</text></g>
 <g data-id="M3-25" data-state="blocked"><title>M3-25: Undo and Redo of a move while the list is open (blocked)</title><rect x="515" y="1146" width="144" height="24" rx="4" class="nd-blocked"/><rect x="521" y="1154" width="8" height="8" class="warn mk-blocked"/><text x="535" y="1163" class="fg n">M3-25</text></g>
@@ -290,5 +290,5 @@
 <text x="24" y="2150" class="muted s">Colours are the Okabe-Ito colour-blind-safe palette; tasks far apart may share one.</text>
 <text x="24" y="2170" class="muted s">Arrows point from dependency to dependent. Transitive arrows (A to C when A to B to C exists) are not drawn:</text>
 <text x="24" y="2190" class="muted s">77 transitive arrows hidden.</text>
-<text x="24" y="2210" class="muted s">Also not drawn: 935 dependencies on done or dropped tasks, 2 on whole milestones.</text>
+<text x="24" y="2210" class="muted s">Also not drawn: 936 dependencies on done or dropped tasks, 2 on whole milestones.</text>
 </svg>
