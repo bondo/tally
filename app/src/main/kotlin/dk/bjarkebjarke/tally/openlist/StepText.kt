@@ -13,7 +13,7 @@ import dk.bjarkebjarke.tally.domain.list.ItemStep
 @ReadOnlyComposable
 internal fun stepText(
     stepped: OpenListNotice.Stepped,
-    name: (String) -> String = { it },
+    name: (String) -> String,
 ): String? =
     when (val step = stepped.step) {
         is ItemStep.Done -> {

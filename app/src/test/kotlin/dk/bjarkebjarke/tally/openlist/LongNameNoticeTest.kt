@@ -146,7 +146,7 @@ class LongNameNoticeTest {
     }
 
     @Test
-    fun undoAndDismissStillWorkOnAShortenedMessage() {
+    fun undoStillWorksOnAShortenedMessage() {
         show(removed(named(200)), 2f)
         compose.onNodeWithText("Fortryd").performClick()
         compose.waitForIdle()

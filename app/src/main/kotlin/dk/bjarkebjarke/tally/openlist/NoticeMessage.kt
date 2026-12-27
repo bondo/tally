@@ -4,9 +4,11 @@ import android.icu.text.BreakIterator
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarData
 import androidx.compose.material3.SnackbarDefaults
@@ -14,8 +16,13 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarVisuals
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TooltipAnchorPosition
+import androidx.compose.material3.TooltipBox
+import androidx.compose.material3.TooltipDefaults
+import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -24,9 +31,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewFontScale
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.dp
 import dk.bjarkebjarke.tally.R
+import dk.bjarkebjarke.tally.Spacing
+import dk.bjarkebjarke.tally.TallyTheme
 import androidx.compose.material3.R as MaterialR
 
 private const val MAX_LINES = 3
@@ -78,7 +89,8 @@ internal fun shortenedNames(
             if (part.size <= keep) {
                 names[i]
             } else {
-                part.take(keep - keep / 2).joinToString("") + "…" + part.takeLast(keep / 2).joinToString("")
+                val start = part.take(keep - keep / 2).joinToString("").trimEnd()
+                start + "…" + part.takeLast(keep / 2).joinToString("").trimStart()
             }
         }
     if (fits(names) || !fits(cut(SHORTEST))) return names
@@ -101,6 +113,7 @@ internal fun NoticeSnackbarHost(state: SnackbarHostState) {
 }
 
 /** `Snackbar(data)` of Material 3, which takes its message as a string only, with [ShortenedText] in its place. */
+@OptIn(ExperimentalMaterial3Api::class) // TooltipBox, as in Material's own
 @Composable
 private fun NamedSnackbar(
     data: SnackbarData,
@@ -120,12 +133,17 @@ private fun NamedSnackbar(
             null
         } else {
             {
-                IconButton(onClick = data::dismiss) {
-                    Icon(painterResource(R.drawable.ic_close), stringResource(MaterialR.string.m3c_snackbar_dismiss))
+                val label = stringResource(MaterialR.string.m3c_snackbar_dismiss)
+                TooltipBox(
+                    TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
+                    tooltip = { PlainTooltip { Text(label) } },
+                    state = rememberTooltipState(),
+                ) {
+                    IconButton(onClick = data::dismiss) { Icon(painterResource(R.drawable.ic_close), label) }
                 }
             }
         }
-    Snackbar(Modifier.padding(12.dp), action = action, dismissAction = dismiss) { ShortenedText(notice) }
+    Snackbar(Modifier.padding(Spacing.m), action = action, dismissAction = dismiss) { ShortenedText(notice) }
 }
 
 /** Compose cuts a text in the middle on one line only, so this measures it. TalkBack reads the names in full. */
@@ -144,5 +162,19 @@ private fun ShortenedText(notice: NoticeMessage) {
             }
         val full = notice.text()
         Text(shown, if (shown == full) Modifier else Modifier.semantics { contentDescription = full })
+    }
+}
+
+@Preview(locale = "da")
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun ShortenedTextPreview() {
+    val name = "Havemøbler og hynder ".repeat(MAX_LINES * MAX_LINES)
+    TallyTheme {
+        Surface {
+            val template = stringResource(R.string.open_list_item_removed, nameMark(0))
+            Snackbar { ShortenedText(NoticeMessage(template, listOf(name))) }
+        }
     }
 }

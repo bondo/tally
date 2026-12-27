@@ -116,7 +116,7 @@ class StepTextTest {
     private fun said(): List<String?> {
         var said = emptyList<String?>()
         compose.setContent {
-            val texts = cases.map { stepText(OpenListNotice.Stepped(it.step, it.redo, 0)) }
+            val texts = cases.map { stepText(OpenListNotice.Stepped(it.step, it.redo, 0)) { name -> name } }
             SideEffect { said = texts }
         }
         compose.waitForIdle()
