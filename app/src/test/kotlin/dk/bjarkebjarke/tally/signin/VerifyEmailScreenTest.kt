@@ -3,6 +3,10 @@ package dk.bjarkebjarke.tally.signin
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -16,6 +20,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 // trace: M1-17 AUTH-06.1
+// trace: M2-373.1 AUTH-06.9
 
 /** M1-17 (AUTH-06, AUTH-10, wireframe 27): the check your email screen in English and Danish. */
 @RunWith(RobolectricTestRunner::class)
@@ -73,6 +78,26 @@ class VerifyEmailScreenTest {
         compose.onNodeWithText("Fortsæt").assertHasClickAction()
         compose.onNodeWithText("Send igen").assertHasClickAction()
         compose.onNodeWithText("Log ud").assertHasClickAction()
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun anUnsentEmailIsSaidInPlaceOfTheSentLine() {
+        show(VerifyEmailUiState(email = "kim@example.com", unsentTo = "kim@example.com"))
+        compose
+            .onNodeWithText("The email could not be sent. Tap Send again.")
+            .assert(
+                SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite),
+            )
+        compose.onNodeWithText("We sent a link to kim@example.com. Open it, then tap Continue.").assertDoesNotExist()
+        compose.onNodeWithText("Send again").assertHasClickAction()
+    }
+
+    @Test
+    @Config(qualifiers = "da")
+    fun anUnsentEmailIsSaidInDanish() {
+        show(VerifyEmailUiState(email = "kim@example.com", unsentTo = "kim@example.com"))
+        compose.onNodeWithText("E-mailen kunne ikke sendes. Tryk på Send igen.").assertExists()
     }
 
     @Test

@@ -11,7 +11,7 @@ Parts marked **M3** (undo and redo, section 5.1; an account deletion that takes 
 The log of changes, also M3 (section 5.2), is a draft until M3-O9.
 Parts marked **M4** (packing lists and trips, sections 4.1 and 5.4) are **owner-approved 2026-12-26** (M4-O2, comments 8073670572 and 8104247596 on issue 1704).
 The six texts of [section 8.1](#81-texts-of-code-review-4) are **owner-approved 2026-12-26** (M2-O6, comment 8103976316 on issue 1704).
-The texts and privacy words of [section 8.2](#82-texts-of-code-review-5) are **a draft until the owner approves them** (M2-O8).
+The texts and privacy words of [section 8.2](#82-texts-of-code-review-5) are **owner-approved 2026-12-27** (M2-O8, comments 8114871132 and 8114890318 on issue 1704).
 
 ## How to read this
 
@@ -843,7 +843,7 @@ No error is shown when the account picker is cancelled (AUTH-01). Danish text mu
 | | English | Danish | Where | Row |
 |---|---|---|---|---|
 | 1 | Signing in… | Logger ind… | A line under the button on Sign-in and Email sign-in, from the tap (with Google: once the account is picked) until the next screen or an error (AUTH-07.6) | M2-373 |
-| 2 | The email could not be sent. Tap Send again. | E-mailen kunne ikke sendes. Tryk på Send igen. | Verify email, in place of "We sent a link to …", until "Send again" has worked or the app is started again (AUTH-06.9) | M2-373 |
+| 2 | The email could not be sent. Tap Send again. | E-mailen kunne ikke sendes. Tryk på Send igen. | Verify email, in place of "We sent a link to …", until "Send again" has worked or the app is started again (AUTH-06.9) | M2-373.1 |
 | 3 | You were signed out. Sign in again. | Du er blevet logget ud. Log ind igen. | A line above the buttons of Sign-in, until someone signs in (AUTH-02.2) | M2-374 |
 | 4 | Changes that were not sent are lost. | Ændringer, der ikke var sendt, er gået tabt. | After text 3, only when the phone knew of such changes (AUTH-02.3) | M2-374 |
 | 5 | Your phone is out of storage. The change was not saved. | Din telefon har ikke mere lagerplads. Ændringen blev ikke gemt. | The short message at the bottom, on the open list and Lists (SYNC-01.6), and where a list is shared or the name is saved (SYNC-01.7) | M2-375, M2-372.1 |
@@ -853,7 +853,7 @@ TalkBack reads each one when it appears.
 
 ### 8.2 Texts of code review 5
 
-**A draft until the owner approves it** (M2-O8; 8103932019 on #1704). First what the screens say, then changes to the privacy text.
+**Owner-approved 2026-12-27** (M2-O8, comments 8114871132 and 8114890318 on issue 1704; asked for by 8103932019 on #1704). First what the screens say, then changes to the privacy text.
 
 | | English | Danish | Where | Row |
 |---|---|---|---|---|
@@ -865,7 +865,7 @@ TalkBack reads each one when it appears.
 
 TalkBack reads each one when it appears. "This list is full" stays where the phone knows it at the tap: on the add sheet and for Undo and Redo, also the Undo in the message about a removal. Texts 2 and 3 are for what the server refuses afterwards, an item that an Undo or Redo made offline was to bring back too.
 
-**Privacy text** (`docs/privacy`, M2-387). Those files stay as they are until the approval.
+**Privacy text** (`docs/privacy`, M2-387). M2-387 put these words into those files.
 
 **P1. When an account id goes from items** (section 7, "Items you added to other people's lists …"). In place of "the app then removes it":
 
@@ -877,7 +877,7 @@ TalkBack reads each one when it appears. "This list is full" stays where the pho
 * English: A deleted household is kept as a record without its name and its members. It still holds the random account id of its last owner (it is needed to clean the household up), when the household was made and, if it had invites, what section 2 says is kept about them. Other ids of people who are no longer members are removed from it when the household is deleted, and the app starts to remove them from items on lists when someone who can see the list next opens it. Your own name and email address are not kept with these ids.
 * Danish: En slettet husstand gemmes som en post uden navn og medlemmer. Den indeholder stadig det tilfældige konto-id for den sidste ejer (det skal bruges til at rydde husstanden op), hvornår husstanden blev oprettet, og, hvis den har haft invitationer, det, som afsnit 2 siger gemmes om dem. Andre id'er for folk, der ikke længere er medlemmer, fjernes fra den, når husstanden slettes, og appen begynder at fjerne dem fra tingene på listerne, når en, der kan se listen, næste gang åbner den. Dit eget navn og din e-mailadresse gemmes ikke sammen med disse id'er.
 
-**P3. The same for the history of a list** (section 7; these words also wait for M3-O10). In place of "Otherwise it is removed at the latest when … it stays":
+**P3. The same for the history of a list** (section 7; in the words on the history of a list, which M3-O10 approved in comment 8114953439 on issue 1704). In place of "Otherwise it is removed at the latest when … it stays":
 
 * English: Otherwise the app starts to remove it at the latest when someone who can see the list next opens it, and on a long list that can take some minutes. On a list that nobody opens, it stays.
 * Danish, in place of "Ellers fjernes det senest, når … bliver det stående": Ellers begynder appen at fjerne det, senest når en, der kan se listen, næste gang åbner den, og på en lang liste kan det tage nogle minutter. På en liste, ingen åbner, bliver det stående.

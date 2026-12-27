@@ -24,6 +24,7 @@ private val SIGNED_OUT = listOf("clear", "cleared", "signOut", "clearCredentialS
 
 // trace: M1-14 AUTH-03.1 AUTH-03.2 AUTH-03.3 AUTH-03.4 AUTH-03.5
 // trace: M2-323 AUTH-03.1 AUTH-03.2
+// trace: M2-381.1 AUTH-03.1
 
 /** One phone with fakes; [steps] is every fake's calls, in order. */
 private class Phone(
@@ -79,6 +80,18 @@ class SignOutTest :
                 Phone(backgroundScope, acknowledgeAfterMs = timeoutMs - 1).signOut() shouldBe SignOutResult.SignedOut
                 Phone(backgroundScope, acknowledgeAfterMs = timeoutMs).signOut() shouldBe
                     SignOutResult.ConfirmUnsentChanges(false)
+            }
+        }
+
+        test("M2-381.1: says that the clear starts only once nothing is asked, before the clear") {
+            checkAll(Arb.long(0L..10_000L).orNull(), Arb.boolean()) { acknowledgeAfterMs, online ->
+                runTest {
+                    val phone = Phone(backgroundScope, online = online, acknowledgeAfterMs = acknowledgeAfterMs)
+                    val result = phone.signOut(onClearing = { phone.steps += "clearing" })
+                    val signedOut = result == SignOutResult.SignedOut
+                    phone.steps.filter { it != WAIT } shouldBe
+                        if (signedOut) listOf("clearing") + SIGNED_OUT else emptyList()
+                }
             }
         }
 

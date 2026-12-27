@@ -968,7 +968,16 @@ export async function runCompat(
 ): Promise<string[]> {
     const env = await initializeTestEnvironment({ projectId: h.PROJECT, firestore: { rules } });
     const failures: string[] = [];
-    try {
+    // One client for each caller and one with rules off for the whole run, since a new client costs a new
+    // connection to the emulator: one per row was most of the run's time (M2-392, #1773).
+    const clients = new Map<string, h.Db>();
+    const clientOf = (uid: string, verified: boolean): h.Db => {
+        const key = `${uid} ${String(verified)}`;
+        const db = clients.get(key) ?? connectAs(env, uid, verified);
+        clients.set(key, db);
+        return db;
+    };
+    const send = async (adminDb: h.Db): Promise<void> => {
         for (const set of sets) {
             for (const g of groups(set)) {
                 if (opts.only !== undefined && !opts.only.includes(g.key)) continue;
@@ -1005,14 +1014,11 @@ export async function runCompat(
                                     ([, v]) => v !== undefined,
                                 ),
                             );
-                    await env.withSecurityRulesDisabled(async (admin) => {
-                        const db = admin.firestore();
-                        const seed = db.batch();
-                        for (const [p, data] of Object.entries(world))
-                            if (data !== null) seed.set(db.doc(p), data);
-                        await seed.commit();
-                    });
-                    const db = connectAs(env, uid, verified);
+                    const seed = adminDb.batch();
+                    for (const [p, data] of Object.entries(world))
+                        if (data !== null) seed.set(adminDb.doc(p), data);
+                    await seed.commit();
+                    const db = clientOf(uid, verified);
                     // A deny row also sends each write of a batch alone, so one write's own rule cannot hide behind
                     // the others (a users/ write is the caller's own on those rows, and allowed).
                     const sends: [string, Write[]][] = [[g.name, g.writes]];
@@ -1055,6 +1061,9 @@ export async function runCompat(
                 }
             }
         }
+    };
+    try {
+        await env.withSecurityRulesDisabled((admin) => send(admin.firestore()));
     } finally {
         await env.cleanup();
     }

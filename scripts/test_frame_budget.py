@@ -203,7 +203,7 @@ class Seeding(unittest.TestCase):
 
         emulators = mock.Mock(spec=sm.Emulators, firestore_url="http://x", project="demo-tally")
         emulators._call.side_effect = commit
-        list_id = fb.seed_list(emulators, sm.Seed("u1", "e", "p", "hh1", "m1"))  # type: ignore[no-untyped-call]  # justified: startup_measure is not typed yet
+        list_id = fb.seed_list(emulators, sm.Seed("u1", "e", "p", "hh1", "m1"))
         writes = [w["update"] for _, _, body in calls for w in body["writes"]]
         self.assertTrue(all(url.endswith("/documents:commit") for _, url, _ in calls))
         self.assertLessEqual(max(len(body["writes"]) for _, _, body in calls), 500)  # Firestore's limit
@@ -286,9 +286,9 @@ class Scrolling(unittest.TestCase):
         clock = Clock()  # type: ignore[no-untyped-call]  # justified: test_startup_measure is not typed yet
         apks = {label: f"/tmp/{label}.apk" for label in devices}
         current["device"] = devices[next(iter(devices))]
-        seed = sm.Seed("u1", "e", "p", "hh1", "m1")  # type: ignore[no-untyped-call]  # justified: startup_measure is not typed yet
+        seed = sm.Seed("u1", "e", "p", "hh1", "m1")
         with mock.patch.object(sm, "_prepare", return_value=seed), mock.patch.object(fb, "seed_list"):
-            device = sm.Adb(adb)  # type: ignore[no-untyped-call]  # justified: startup_measure is not typed yet
+            device = sm.Adb(adb)
             result = fb.measure_frames(device, mock.Mock(), apks, PKG, runs, swipes, clock.sleep, clock.time)
         return result, adb_log
 

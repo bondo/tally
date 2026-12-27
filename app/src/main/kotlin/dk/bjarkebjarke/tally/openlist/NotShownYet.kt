@@ -27,6 +27,20 @@ internal fun NotShownYet(
     }
 }
 
+/**
+ * The top bar's name: the list's once it is read, [listName] while it is on its way (M2-384), and none for one that is
+ * left, as [listName] can be from before a rename.
+ */
+internal fun titleOf(
+    state: OpenListUiState,
+    listName: String?,
+): String =
+    when (state) {
+        is OpenListUiState.Loaded -> state.name
+        OpenListUiState.Loading, OpenListUiState.NotOnPhone -> listName.orEmpty()
+        OpenListUiState.Gone, OpenListUiState.Archived -> ""
+    }
+
 @Preview(locale = "da")
 @PreviewLightDark
 @PreviewFontScale

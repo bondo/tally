@@ -4,7 +4,6 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.GoogleAuthProvider
 import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorFixture
-import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import kotlinx.coroutines.tasks.await
 
 /** A phone on [FirebaseEmulator.secondApp] (M2-21.1), signed in to accounts [on] made, by [on]'s fake Google tokens. */
@@ -13,7 +12,7 @@ internal class SecondPhone(
 ) {
     private val app = FirebaseEmulator.secondApp(InstrumentationRegistry.getInstrumentation().targetContext)
     val auth: FirebaseAuth = FirebaseAuth.getInstance(app)
-    val session = FirestoreSession { FirebaseEmulator.firestore(app) }
+    val session = on.sessions.session(app)
 
     /** Signs [name] in on this phone, on a new Firestore instance, as a user switch does (M1-14). */
     suspend fun signIn(name: String): String {

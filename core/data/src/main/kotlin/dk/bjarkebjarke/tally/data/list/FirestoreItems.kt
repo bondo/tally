@@ -483,6 +483,7 @@ private const val RE_RELEASE = "reReleaseYear"
 internal const val CREATED_BY = "createdBy"
 internal const val UPDATED_AT = "updatedAt"
 
+/** The doc [ref] gives as the phone holds it, pending writes too; null when it holds none. */
 internal suspend fun cached(ref: () -> DocumentReference): DocumentSnapshot? =
     try {
         started { ref().get(Source.CACHE) }.await().takeIf { it.exists() }

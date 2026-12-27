@@ -19,6 +19,9 @@ class StepWaits internal constructor(
     /** How many taps were made, and which of them wrote an entry ([StepTap.wrote]). */
     internal var taps = 0
     internal val tapped = mutableMapOf<String, Int>()
+
+    /** How many taps were made when it was known what follows the denial of an entry ([checked]). */
+    internal val answered = mutableMapOf<String, Int>()
     private val changed = MutableStateFlow(0)
     private val settled = MutableStateFlow(true)
     private val checked = MutableStateFlow<Set<String>>(emptySet())
@@ -40,7 +43,11 @@ class StepWaits internal constructor(
     fun checking(id: String) = update { checked.value += id }
 
     /** What follows that denial is done: the write was sent again ([OpenHistory.resent]), or will not be. */
-    fun checked(id: String) = update { checked.value -= id }
+    fun checked(id: String) =
+        update {
+            if (id in checked.value) answered[id] = taps
+            checked.value -= id
+        }
 
     /** The history is not used any more: a tap goes on, as a sign-out may leave what it waits for unanswered. */
     internal fun end() = update { closed = true }
@@ -64,6 +71,8 @@ class StepTap(
     private val history: OpenHistory,
     val redo: Boolean,
 ) {
+    /** The changes this tap passed over. */
+    val skipped = SkippedSteps()
     private val number = synchronized(history) { ++history.waits.taps }
     private var before: Set<HistoryEntry>? = null
     private var steps = whole()
@@ -91,13 +100,31 @@ class StepTap(
                 }
             }
 
-    /** It waits till [known], and leaves alone what is noted from now on: also what I did just before the tap. */
+    /**
+     * It waits till [known], or goes on past a step ([skips]), and leaves alone what is noted from
+     * now on: also what I did just before the tap.
+     */
     fun waiting() =
         synchronized(history) {
             if (before == null) {
                 before = history.entries.toSet()
                 steps = (steps + whole()).distinct().sortedBy { it.last.id } // an older one may have come back
             }
+        }
+
+    /**
+     * Nothing of [step] is left, and it is dropped. Whether the tap passes over it and goes on: not when it was refused
+     * since the tap, which was then of that one and not of an older one, also when it was sent again.
+     */
+    fun skips(step: HistoryStep): Boolean =
+        synchronized(history) {
+            val refused = setOf(step.id, step.last.id).any { (history.waits.answered[it] ?: 0) >= number }
+            if (!refused) {
+                waiting() // what I do from now on is after the tap
+                skipped.add(step, history.name(step.last.itemId))
+                steps = steps.filter { it.id != step.id } // refused later, it is not what the tap is of
+            }
+            !refused
         }
 
     /** What this tap did was noted as [id]. */
