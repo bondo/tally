@@ -3,6 +3,7 @@ package dk.bjarkebjarke.tally.home
 import dk.bjarkebjarke.tally.connectivity.DeviceBannerUpdates
 import dk.bjarkebjarke.tally.domain.household.CurrentUser
 import dk.bjarkebjarke.tally.domain.list.ListKind
+import dk.bjarkebjarke.tally.domain.list.ListTypeFilter
 import dk.bjarkebjarke.tally.domain.list.Lists
 import dk.bjarkebjarke.tally.domain.list.ListsOverview
 import dk.bjarkebjarke.tally.domain.list.TallyList
@@ -238,6 +239,56 @@ class ListsNotReadTest {
             advanceTimeBy(AWAY_MS)
             state().loaded().notOnPhone shouldBe true
             model.shown(true)
+            state().loaded().notOnPhone shouldBe true
+        }
+
+    @Test
+    fun theRowsOfAHouseholdLeftWhileNotShownGoAtOnce() =
+        runTest {
+            me.user = CurrentUser("sam", "h1")
+            val (model, state) = model()
+            server(MINE.copy(createdBy = "anna", sharedWith = "h1"))
+            model.shown(false)
+            advanceTimeBy(AWAY_MS)
+            move(null)
+            state().loaded().rows shouldBe emptyList()
+            model.shown(true)
+            state().loaded().rows shouldBe emptyList()
+        }
+
+    @Test
+    fun aSilentReadAfterAHouseholdIsLeftEndsInTheMessage() =
+        runTest {
+            me.user = CurrentUser("sam", "h1")
+            val (_, state) = model()
+            server(MINE.copy(createdBy = "anna", sharedWith = "h1"))
+            move(null)
+            advanceTimeBy(WAIT_MS)
+            state() shouldBe notOnPhone
+        }
+
+    @Test
+    fun anArchivedRowOrAHiddenListThatIsGoneGoesAtOnce() =
+        runTest {
+            val (model, state) = model()
+            model.showType(ListTypeFilter.COLLECTION)
+            copy(MINE)
+            state().loaded().allHidden shouldBe true
+            copy()
+            state().loaded().notOnPhone shouldBe true
+            archive.archive("a")
+            copy(MINE)
+            state().loaded().archived.size shouldBe 1
+            copy()
+            state().loaded().archived shouldBe emptyList()
+        }
+
+    @Test
+    fun aHalfReadAnswerIsNotTheServersAnswer() =
+        runTest {
+            val (_, state) = model()
+            reads.tryEmit(ListsOverview(listOf(MINE), partial = true))
+            copy()
             state().loaded().notOnPhone shouldBe true
         }
 }
