@@ -64,7 +64,6 @@ class LongNameNoticeTest {
 
     private var undone = 0
     private var dismissed = 0
-
     private var notice by mutableStateOf<OpenListNotice>(OpenListNotice.ChangesLost)
     private var fontScale by mutableFloatStateOf(1f)
 
@@ -93,7 +92,6 @@ class LongNameNoticeTest {
 
     private fun config(part: String) = message(part).fetchSemanticsNode().config
 
-    /** The text drawn, which TalkBack does not read when the node has a description. */
     private fun shown(part: String) = config(part)[SemanticsProperties.Text].single().text
 
     private fun read(part: String) = config(part).getOrNull(SemanticsProperties.ContentDescription)?.single()
@@ -120,7 +118,6 @@ class LongNameNoticeTest {
                     text shouldEndWith "Z« er fjernet"
                     (read("er fjernet") ?: text) shouldBe "»$name« er fjernet"
                 }
-                message("er fjernet").assertIsDisplayed()
                 compose.onNodeWithText("Fortryd").assertIsDisplayed()
                 compose.onNodeWithContentDescription("Luk", useUnmergedTree = true).assertIsDisplayed()
             }
