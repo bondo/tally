@@ -73,12 +73,15 @@ class FirestoreItemOrders(
             list == null -> OrderChoice.Failed
             plan == null -> OrderChoice.ReadOnly
             plan is OrderPlan.Start -> start(list)
-            plan is OrderPlan.Sort -> queue { session.list(listId).update(sortOf(plan.sort)) }
+            plan is OrderPlan.Sort -> sort(listId, plan.sort.name)
             else -> OrderChoice.Queued
         }
     }
 
-    private fun sortOf(order: ItemOrder) = ListPayloads.sort(order.name).toFirestore()
+    private fun sort(
+        listId: String,
+        sort: String,
+    ) = queue { session.list(listId).update(ListPayloads.sort(sort).toFirestore()) }
 
     private fun queue(write: () -> Unit) = queued(OrderChoice.Queued, OrderChoice.Failed, write)
 
@@ -93,7 +96,7 @@ class FirestoreItemOrders(
             session
                 .firestore()
                 .batch()
-                .update(doc, sortOf(ItemOrder.HAND))
+                .update(doc, ListPayloads.sort(ItemOrder.HAND.name).toFirestore())
                 .set(handOrderDoc(doc), OrderPayloads.start(ids).toFirestore())
                 .commit()
         }

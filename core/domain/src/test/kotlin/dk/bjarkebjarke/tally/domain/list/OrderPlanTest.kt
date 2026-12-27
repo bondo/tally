@@ -32,13 +32,7 @@ class OrderPlanTest :
         }
 
         test("the start holds the items that Missing hides, in today's order") {
-            val items =
-                listOf(
-                    "milk",
-                    "bread",
-                    "eggs",
-                    "apples",
-                ).map { handItem(it).copy(have = 'k' in it || 'g' in it) }
+            val items = "milk bread eggs apples".split(" ").map { handItem(it).copy(have = 'k' in it || 'g' in it) }
             filterItems(items, ItemFilter.MISSING).size shouldBe 2
 
             startIds(list(4), items, fromServer = false) shouldBe listOf("apples", "bread", "eggs", "milk")
