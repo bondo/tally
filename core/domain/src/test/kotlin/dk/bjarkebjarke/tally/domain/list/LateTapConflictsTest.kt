@@ -78,7 +78,7 @@ class LateTapConflictsTest :
                 "1 ->Milk; Anna Milk>Oat; 2 Milk>Rye; 2 Rye>Mine; 2 Mine>Rye U5; 2 Rye>Milk U4; 2 Milk>- U2" to
                     listOf("Rye", "Oat", MILK),
                 "1 ->Milk; Anna Milk>Oat; 2 Milk>Milk+; 2 Milk+>Milk U4; 2 Milk>- U2" to listOf("Oat", "Oat"),
-                "1 ->Milk; Anna Milk>Oat; 2 Milk>Rye; 2 Rye>Mine; 2 Milk>- U2" to listOf("Mine", "Rye", "Oat", MILK),
+                "1 ->Milk; Anna Milk>Oat/1979; 2 Milk>Rye; 2 Rye>B; 2 Milk>- U2" to listOf("B", "Rye", "Oat", MILK),
                 "Anna Milk>Oat/1979; 1 Milk>Mine; Anna Mine/1979>Oat; 1 Mine>Milk U3" to listOf("Oat"),
             )) {
                 val world = World().play(history)
