@@ -13,6 +13,7 @@ import io.kotest.property.checkAll
 // trace: M1-14 AUTH-01.3 AUTH-01.6 AUTH-01.7
 
 // trace: M2-134 AUTH-09.3
+// trace: M2-373 AUTH-07.6
 
 /** M1-14 (AUTH-01): "Continue with Google" with a fake Credential Manager wrapper and a fake Firebase. */
 class GoogleSignInTest :
@@ -40,6 +41,26 @@ class GoogleSignInTest :
         test("Firebase refusing the token fails the sign-in") {
             val authentication = FakeAuthentication(googleResult = GoogleSignInResult.Failed)
             googleSignIn(GoogleIdToken.Picked("token"), authentication)() shouldBe GoogleSignInResult.Failed
+        }
+
+        test("AUTH-07.6: the pick is told before Firebase is asked, and only a pick") {
+            val authentication = FakeAuthentication()
+            var askedAtPick: List<String>? = null
+            googleSignIn(GoogleIdToken.Picked("token"), authentication)(
+                onPicked = { askedAtPick = authentication.googleIdTokens.toList() },
+            )
+            askedAtPick shouldBe emptyList()
+            authentication.googleIdTokens shouldBe listOf("token")
+
+            val none = listOf(GoogleIdToken.Cancelled, GoogleIdToken.NoAccount, GoogleIdToken.Failed)
+            none.forEach { answer ->
+                var picks = 0
+                googleSignIn(answer)(onPicked = { picks++ })
+                picks shouldBe 0
+            }
+            var picks = 0
+            googleSignIn(GoogleIdToken.Picked("token"), online = false)(onPicked = { picks++ })
+            picks shouldBe 0
         }
 
         test("cancel, no account or a failed picker: Firebase is never asked") {
