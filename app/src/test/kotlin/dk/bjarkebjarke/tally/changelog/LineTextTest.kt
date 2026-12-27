@@ -24,7 +24,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.time.Instant
 import java.time.ZoneId
-import java.util.Locale
 
 // trace: M3-24.5.1 LIST-08.1 LIST-08.3 LIST-08.4 LIST-08.8
 
@@ -33,8 +32,7 @@ private const val DA = "da-rDK"
 
 private val zone = ZoneId.of("Europe/Copenhagen")
 private val names = mapOf("anna" to "Anna")
-private val anna = Who.Member("anna")
-private val whos = listOf(Who.Me, anna, Who.Nobody)
+private val whos = listOf(Who.Me, Who.Member("anna"), Who.Nobody)
 
 private fun at(time: String): Instant = Instant.parse("2026-12-10T$time:00+01:00")
 
@@ -152,7 +150,6 @@ class LineTextTest {
             )
     }
 
-    /** Everything under the sentence of each line, in one string: the years, the time and the mark. */
     private fun underTheLines() =
         said {
             listOf(
@@ -199,23 +196,16 @@ class LineTextTest {
 
     @Test
     @Config(qualifiers = "ja-rJP")
-    fun aLanguageWithoutTextsGetsEnglishTimesAndAMemberWithoutANameIsNotNamed() {
-        val text = said(hours = "12") { lineText(Who.Member("gone"), line(whats[0]), names, zone) }
-        text.what shouldBe "“Milk” was added"
-        text.time shouldBe "8:40\u202FAM"
-    }
-
-    @Test
-    @Config(qualifiers = DA)
-    fun theTimeFollowsTheFirstLanguageThereAreTextsFor() {
-        said {
-            val phone = Configuration(LocalConfiguration.current)
-            phone.setLocales(LocaleList(Locale.JAPAN, Locale.forLanguageTag("da-DK")))
-            val times = mutableListOf<String?>()
-            CompositionLocalProvider(LocalConfiguration provides phone) {
+    fun timesAreInTheLanguageOfTheTextsAndAMemberWithoutANameIsNotNamed() {
+        said(hours = "12") {
+            val english = lineText(Who.Member("gone"), line(whats[0]), names, zone)
+            val danish = Configuration(LocalConfiguration.current)
+            danish.setLocales(LocaleList.forLanguageTags("ja-JP,da-DK"))
+            val times = mutableListOf(english.what, english.time)
+            CompositionLocalProvider(LocalConfiguration provides danish) {
                 times += lineText(Who.Me, line(whats[0]), names, zone).time
             }
-            times.last()
-        } shouldBe "08.40"
+            times
+        } shouldBe listOf("“Milk” was added", "8:40 AM", "8.40\u202FAM")
     }
 }

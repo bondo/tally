@@ -16,6 +16,7 @@ import dk.bjarkebjarke.tally.domain.list.YearChange
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 /** One line of the log: what was done, the years under it, its time (null: not sent) and its Undo or Redo mark. */
 internal data class LineText(
@@ -77,10 +78,8 @@ internal fun lineText(
     details = details(line.what),
     time = line.at?.let { timeOf(it, zone) },
     mark =
-        when (line.mark) {
-            StepMark.Undo -> stringResource(R.string.log_with_undo)
-            StepMark.Redo -> stringResource(R.string.log_with_redo)
-            null -> null
+        line.mark?.let {
+            stringResource(if (it == StepMark.Undo) R.string.log_with_undo else R.string.log_with_redo)
         },
 )
 
@@ -121,17 +120,11 @@ private fun added(item: ItemValues): List<String> =
         if (item.have) stringResource(R.string.log_item_ticked) else null,
     )
 
-/** What can have happened to one year: changed, set where there was none, or taken away. */
-private class YearTexts(
-    val changed: Int,
-    val set: Int,
-    val removed: Int,
-)
-
+/** The strings for one year: changed, set where there was none, and taken away. */
 private val RELEASE =
-    YearTexts(R.string.log_release_year_changed, R.string.log_release_year_set, R.string.log_release_year_removed)
+    Triple(R.string.log_release_year_changed, R.string.log_release_year_set, R.string.log_release_year_removed)
 private val RE_RELEASE =
-    YearTexts(
+    Triple(
         R.string.log_re_release_year_changed,
         R.string.log_re_release_year_set,
         R.string.log_re_release_year_removed,
@@ -148,16 +141,24 @@ private fun changedYears(
 @ReadOnlyComposable
 private fun year(
     change: YearChange,
-    texts: YearTexts,
+    texts: Triple<Int, Int, Int>,
 ): String? {
     val (from, to) = change
     return when {
-        from != null && to != null -> stringResource(texts.changed, from.toString(), to.toString())
-        to != null -> stringResource(texts.set, to.toString())
-        from != null -> stringResource(texts.removed, from.toString())
+        from != null && to != null -> stringResource(texts.first, from.toString(), to.toString())
+        to != null -> stringResource(texts.second, to.toString())
+        from != null -> stringResource(texts.third, from.toString())
         else -> null
     }
 }
+
+/** The language of the texts on screen, with its region: the first of the phone's that has texts, else English. */
+@Composable
+@ReadOnlyComposable
+internal fun textLocale(): Locale =
+    LocalConfiguration.current.locales
+        .let { List(it.size(), it::get) }
+        .firstOrNull { it.language in setOf("da", "en") } ?: Locale.ENGLISH
 
 /** A time of day in the app's language, 12 or 24 hours as the phone is set. */
 @Composable
@@ -166,7 +167,7 @@ private fun timeOf(
     at: Instant,
     zone: ZoneId,
 ): String {
-    val locale = LocalConfiguration.current.locales[0]
+    val locale = textLocale()
     val skeleton = if (DateFormat.is24HourFormat(LocalContext.current)) "Hm" else "hm"
     val pattern = DateFormat.getBestDateTimePattern(locale, skeleton)
     return DateTimeFormatter.ofPattern(pattern, locale).format(at.atZone(zone))
