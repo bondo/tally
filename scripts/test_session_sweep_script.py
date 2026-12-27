@@ -555,6 +555,8 @@ class CommandLineTests(unittest.TestCase):
         self.assertIn("session_a | implementer | running | working | 25 | 1.50 |", done.stdout)
         self.assertNotEqual(subprocess.run([sys.executable, "-I", str(SCRIPT), "nope"], capture_output=True, text=True).returncode, 0)
 
+
+# trace: M2-382.5
 class TemporaryDirectoryTests(unittest.TestCase):
     """M2-382.5: every test removes its temporary directory itself, not the finalizer with a ResourceWarning."""
 
@@ -565,7 +567,8 @@ class TemporaryDirectoryTests(unittest.TestCase):
             done = subprocess.run(argv, capture_output=True, text=True, env={**os.environ, "TMPDIR": tmp})
             left = os.listdir(tmp)
         self.assertEqual(done.returncode, 0, done.stderr)
-        self.assertEqual((done.stderr.count("ResourceWarning"), left), (0, []))
+        self.assertNotIn("ResourceWarning", done.stderr)
+        self.assertEqual(left, [])
 
 
 if __name__ == "__main__":
