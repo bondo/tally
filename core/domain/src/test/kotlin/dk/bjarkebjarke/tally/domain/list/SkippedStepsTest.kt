@@ -82,13 +82,15 @@ class SkippedStepsTest :
             }
         }
 
-        test("a tap does not pass over a change whose Undo or Redo was refused since the tap") {
+        test("a tap does not pass over a change that was refused since the tap, or whose Undo was") {
             val id = noted("Milk")
             val undone = history.note("Milk", null, SetHave(false), undoes = id).also(history::settled)
-            val tap = StepTap(history, redo = true)
-            refused(undone)
-            sentAgain(undone)
-            tap.skips(history.stacks().redo.last()) shouldBe false
+            for (one in listOf(id, undone)) {
+                val tap = StepTap(history, redo = true)
+                refused(one)
+                sentAgain(one)
+                tap.skips(history.stacks().redo.last()) shouldBe false
+            }
         }
 
         test("a change passed over and refused after that does not end the tap") {
