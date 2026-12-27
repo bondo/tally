@@ -5878,14 +5878,25 @@ notes = "Bug #1773: firebase/test/compat-run.test.ts, the compat-1 run on today'
 
 [[task]]
 id = "M2-372"
-title = "Data: a change is not handed to Firestore when the phone has too little space left, so Tally stays open"
+title = "Data: a change of an item is not handed to Firestore when the phone has too little space left, so Tally stays open"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-128.4.2.2.1", "M2-379"]
-notes = "area:sync-merge. RA-03 (minor), without its own text (M2-375). Review of the released app (comment 8088501320 on #1207), owner decision 8089093813 on #1589. With no storage left Firestore ends the app at the next write, and the tick is lost. PLANNED ANEW (owner decision 8122053388 on #1704): the first plan, to commit only once the change is noted, does not work. Tried on an emulated phone (#1764): with 4 to 48 KB free the note, one block of 4 KB, was written and Firestore, which writes several pages for a tick, then ended the app, in 7 of 7 runs. Now: before a change is handed over the app reads the free space it may use on the volume of Firestore's files (StatFs.availableBytes, no write), and below a limit the change is neither noted nor committed: it is not shown and is told of on the denials with the text that exists (1 change could not be saved). For items (ItemCommits, resends too) and lists (ListCommits, the list delete). FIRST, before any app code, a trial on the emulated phone: over amounts of free space from 0 up, with a small and a big list, a long name and several unsent changes, show at which limit Firestore never ends the app, and that the figure read is true near zero. The limit gets a margin, and the PR says how it was derived. If no sensible limit holds, stop and report. Measure what the read adds to a tick. Accepted: another app can take the space in between, and Firestore also writes what others changed, and can end the app there. Not covered: pin, archive, the name and sharing (M2-372.1). M2-213.4 changes the same files, the later one merges main. Tests with too little space: tick, add, edit, delete, rename, new list, a resend; two quick taps keep their order. Split items from lists if it passes the size rule. Tag SYNC-01.2, SYNC-01.5. About 250 lines with tests"
+notes = "area:sync-merge. RA-03 (minor), without its own text (M2-375). Review of the released app (comment 8088501320 on #1207), owner decision 8089093813 on #1589. With no storage left Firestore ends the app at the next write, and the tick is lost. PLANNED ANEW (owner decision 8122053388 on #1704): the first plan, to commit only once the change is noted, does not work: with 4 to 48 KB free the note was written and Firestore then ended the app, in 7 of 7 runs on an emulated phone (#1764). Now: before a change of an item is noted or handed over, a resend or a give-back too, the app reads the free space it may use where Firestore keeps its files (StatFs.availableBytes, no write), and with under 1 MiB (FreeSpace) the change is not made and is told of on the denials with the text that exists (1 change could not be saved). The limit is from a trial on the emulated phone (#1764): one change took at most 104 KiB while it was written, ten quick ones 116 KiB, and Firestore ended the app only with 96 KiB or less left. Accepted: another app can take the space in between, and Firestore also writes what others changed, and can end the app there. Lists are M2-372.2, split off for size; pin, archive, the name and sharing M2-372.1. Tag SYNC-01.2, SYNC-01.5"
+
+[[task]]
+id = "M2-372.2"
+title = "Data: a new list, a rename and a list's delete on a full phone leave Tally open too"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-372"]
+notes = "area:sync-merge. Split off M2-372 for size. The same look at the free space (hasRoom, 1 MiB) before a new list, a rename and the delete of a list, before anything of the list is dropped (ListCommits.deleted), and before each is sent again (ListCommits, ListDelete); below it nothing is noted or committed, and it is told of on the denials. A new list not sent again takes its items along. The dialogs of a new list and a rename close then, as the message shows behind them (outcome NoRoom). The change and its tests were written and run once: the patch is in a comment on #1764. The pages in which a deleted list's items go only follow a flag that had room; say so in the PR. Tag SYNC-01.2, SYNC-01.5. About 180 lines with tests"
 
 [[task]]
 id = "M2-372.1"
@@ -7164,7 +7175,7 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M2-O6", "M2-372"]
+depends_on = ["M2-O6", "M2-372", "M2-372.2"]
 notes = "The text of RA-03. Review of the released app (comment 8088501320 on #1207), owner decision 8089093813 on #1589. flow.md 8.1, text 5 as M2-O6 approves it, in place of the general message of M2-372, on the open list and on the Lists screen, where the changes of a list that was left are told of. Two such changes in a row show it once at a time. Tag SYNC-01.6. About 60 lines with tests"
 
 [[task]]
