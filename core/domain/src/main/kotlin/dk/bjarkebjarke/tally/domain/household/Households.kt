@@ -47,7 +47,8 @@ interface Households {
 
     /**
      * Transfer ownership (PLAN 3.1) of [householdId] to [newOwner] as its owner, to a member read from the server: one
-     * batch sets `ownerUid` to them, the caller's role to member and theirs to owner. The caller may then Leave.
+     * batch sets `ownerUid` to them and `createdBy` to null, the caller's role to member and theirs to owner. The
+     * caller may then Leave.
      */
     suspend fun transferOwnership(
         householdId: String,

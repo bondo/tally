@@ -634,6 +634,12 @@ export const FORMS: Form[] = [
             [P.bob]: { viaInvite: undefined },
         },
     },
+    // A second hand-over: the first one emptied createdBy (M2-347).
+    {
+        name: "of a household that no longer names its creator",
+        groups: ["household.transfer"],
+        world: { [P.home]: { createdBy: null } },
+    },
     {
         name: "by an owner who did not create the household",
         groups: ["list.unshare"],

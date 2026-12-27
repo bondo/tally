@@ -94,3 +94,13 @@ risk = "normal"
 depends_on = []
 notes = "From MO-05's investigation (owner decision 7488933223 on #663). Done on #695: logcat showed UNREGISTERED_ON_API_CONSOLE (7520167082); the installed Play base.apk is signed (APK Signature Scheme v3) with SHA-1 10:81:0D:F1:EB:36:CA:2F:07:2A:BD:B1:40:A0:D2:FF:8D:4D:FA:C7 (7520218415), which none of the three Android OAuth clients had (7520357827): it is deployment_cert.der of the quantum-ready app signing key, which Play Console shows only in its Digital Asset Links JSON, while the two registered were the key's hybrid classical and post-quantum certificates (7520780779); the owner added it in Firebase and Google sign-in works on the Play build (7520425390). How to read it again: README, Play internal track"
 issue = 695
+
+[[task]]
+id = "MO-02"
+title = "assetlinks.json under site/.well-known/ with the Play app signing key's SHA-256, replacing the absence test"
+milestone = "MO"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-20.4", "MO-O13"]
+notes = "Derived from M1-20.4 (R1-01). Test-first: replace test_no_assetlinks_until_the_release_key_exists in scripts/test_build_site.py with a format and content test (package name, release key SHA-256, PLAN decision B). The served file is a prerequisite for the first external tester (OQ-40). Owner decision 7436548042 (Play internal track first): the first release key is the Play app signing key (MO-O13 posts its SHA-256; was the GitHub key, MO-O6). It is the only release key: MO-03 (the GitHub key's entry) was dropped by owner decision 7459587617 on #663. was M1-20.4.1 (7453732821)"
