@@ -1967,6 +1967,7 @@ class JvmLint(unittest.TestCase):
                 self.assertEqual(self.problems(body=None, module=self.MODULE.replace("tally.jvm.library", plugin)), [])
 
     def test_the_real_repository_analyzes_its_jvm_modules(self):
+        self.assertTrue(any(cbg.JVM_CONVENTION.search(cbg.read(ROOT, p)) for p in cbg.gradle_files(ROOT)), "not vacuous")
         self.assertEqual(cbg.jvm_lint_problems(ROOT), [])
 
     def test_main_reports_it(self):
