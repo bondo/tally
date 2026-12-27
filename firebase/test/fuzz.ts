@@ -857,6 +857,29 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
         const id = log(lid, v > 8 ? G3 : G1);
         return draft(uid, world, v === 8 ? up(id, { until: m.NOW }) : up(id, closed));
     },
+    // M3-09.1, delete a list with a history, deleting: by writer(n), its logs and entries from T0 (older than what
+    // carol reads) and OPENED; by (n >> 2) % 12: the later entry (0), the older one (1); her log, the later one (2), an older one
+    // (3); (0) and (2) while the list is not deleting (4, 5); historyCleared (6), with historyPrivate stored (7), on a list that is not
+    // deleting (8), or of false (9); the list's delete after it (10) and without it (11).
+    "history: delete": (n) => {
+        const [uid, lid] = writer(n);
+        const v = (n >> 2) % 12;
+        const world: Record<string, m.Doc> = {
+            ...logged(lid, {
+                historyFrom: new Date(OPENED.getTime() - 1000),
+                ...([4, 5, 8].includes(v) ? {} : { deleting: true }),
+                ...(v === 7 ? { historyPrivate: true } : {}),
+                ...(v === 10 ? { historyCleared: true } : {}),
+            }),
+            [log(lid, G1)]: { uid, since: OPENED },
+        };
+        const entry = (cid: string): string => `${log(lid, G3)}/changes/${cid}`;
+        world[entry(I1)] = { item: I1, at: m.T0 };
+        world[entry(I2)] = { item: I1, at: OPENED };
+        const gone = [entry(I2), entry(I1), log(lid, G1), log(lid, G3), entry(I2), log(lid, G1)][v];
+        if (gone ?? v > 9) return draft(uid, world, del(gone ?? list(lid)));
+        return draft(uid, world, up(list(lid), { historyCleared: v !== 9, updatedAt: m.NOW }));
+    },
     // M3-08, make a log: by writer(n); by (n >> 2) % 9: one's own (0); an id of 21 characters (1); bob's
     // uid (2); a uid of null (3); another since (4); with an until (5); the list without a history (6) or
     // deleting (7); over a stored log of carol's (8).
@@ -976,6 +999,7 @@ const KEYS: Record<string, string[]> = {
         "updatedBy",
         "historyFrom",
         "historyPrivate",
+        "historyCleared",
     ],
     items: [...m.ITEM_KEYS, ...m.YEARS],
     order: Object.keys(ORDER),
@@ -1064,9 +1088,10 @@ function change(d: Draft, t: Tweak, paths: string[]): void {
 // M2-11's list delete templates take two of the other values, one case in 16; M2-17's Undo and
 // anonymise two more; M2-270.2's order three more, for its many variants (fuzz-mutants.ts has their reach); M3-08's
 // start and logs three more, M3-08.1's entries one, M3-08.1.1's writing them three, for their many variants; M3-09's
-// share and closing one each.
+// share and closing one each; M3-09.1's deletes one.
 // M2-270.3's `order`, drawn after it, puts an order beside some of the other cases (besides).
 const ITEMS = [
+    "history: delete",
     "list: share",
     "log: close",
     "entry: write",
@@ -1109,7 +1134,7 @@ export const cases = fc
         item: fc.noBias(fc.nat(31)),
         order: fc.noBias(fc.nat(15)),
     })
-    .map(({ item, ...c }) => ({ ...c, template: ITEMS[item - 12] ?? c.template }));
+    .map(({ item, ...c }) => ({ ...c, template: ITEMS[item - 11] ?? c.template }));
 type Drawn = typeof cases extends fc.Arbitrary<infer T> ? T : never;
 export type Case = Omit<Drawn, "order"> & { order?: number };
 const base = (template: string): Case => ({ template, n: 0, tweaks: [], background: [] });

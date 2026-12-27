@@ -579,7 +579,7 @@ export const MUTANTS: [string, string, string][] = [
         "get(logDoc(lid, log)).data.uid == request.auth.uid",
         "get(logDoc(lid, log)).data.uid != null",
     ],
-    ["Entries: read without a start (H10)", "resource.data.at >= start && ", ""],
+    ["Entries: read without a start (H10)", "resource.data.at >= historyStart(list) && ", ""],
     [
         "Entries: a member's from before historyFrom (H10)",
         "? list.createdAt : list.historyFrom",
@@ -590,7 +590,52 @@ export const MUTANTS: [string, string, string][] = [
         "? list.createdAt : list.historyFrom",
         "? timestamp.value(0) : list.historyFrom",
     ],
-    ["Entries: read by anyone (H10)", "at >= start && followsList(list);", "at >= start;"],
+    [
+        "Entries: read by anyone (H10)",
+        "at >= historyStart(list) && followsList(list);",
+        "at >= historyStart(list);",
+    ],
+    [
+        "History delete: the list not deleting (H11)",
+        "return deleting(list) && (resource == null",
+        "return (resource == null",
+    ],
+    [
+        "History delete: what the caller cannot read (H11)",
+        "(resource == null || resource.data[time] >= historyStart(list))",
+        "true",
+    ],
+    [
+        "History delete: by anyone (H11)",
+        "[time] >= historyStart(list))\n        && followsList(list);",
+        "[time] >= historyStart(list));",
+    ],
+    [
+        "History cleared: on a list that is not deleting (H11)",
+        "\n            && deleting(before) && (",
+        "\n            && (",
+    ],
+    [
+        "History cleared: by a member, with older entries (H11)",
+        "(before.createdBy == request.auth.uid || !('historyPrivate' in before))\n            && ",
+        "",
+    ],
+    [
+        "History cleared: by anyone (H11)",
+        "!('historyPrivate' in before))\n            && followsList(before)",
+        "!('historyPrivate' in before))",
+    ],
+    ["History cleared: of false (H11)", "after.historyCleared == true", "true"],
+    [
+        "History cleared: with a rename (P4)",
+        "(['historyCleared', 'updatedAt'])",
+        "(['name', 'historyCleared', 'updatedAt'])",
+    ],
+    [
+        "List delete: with a history not cleared (H13)",
+        "resource.data.get('historyCleared', false) == true",
+        "true",
+    ],
     [
         "Entry: in another's log or a closed one (H8)",
         "return log.uid == request.auth.uid && ",
