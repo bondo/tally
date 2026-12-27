@@ -123,8 +123,9 @@ object ReadEstimate {
         inHousehold: Boolean,
     ): Int = overviewOpen(own, shared, inHousehold)
 
-    /** The export reads each list and its items once (L17). */
-    fun export(lists: List<ExportList>): Int = lists.sumOf { openList(it.items, it.shared) }
+    /** The export reads each list and its items once (L17), and the order document of one in My order (M2-270.7.1). */
+    fun export(lists: List<ExportList>): Int =
+        lists.sumOf { openList(it.items, it.shared) + if (it.hand) rulesPerDoc(it.shared) else 0 }
 
     /** A day of [users] who each open a list of [items] [listOpens] times and the overview of [lists] own lists. */
     fun day(
