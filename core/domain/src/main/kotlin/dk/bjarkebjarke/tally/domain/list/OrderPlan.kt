@@ -34,4 +34,8 @@ fun startIds(
     list: TallyList,
     items: List<ListItem>,
     fromServer: Boolean,
-): List<String>? = sortItems(list.kind, items).map { it.id }.takeIf { fromServer || items.size == list.itemCount }
+    unsent: List<ListItem> = emptyList(),
+): List<String>? {
+    val all = (items + unsent).distinctBy { it.id }
+    return sortItems(list.kind, all).map { it.id }.takeIf { fromServer || all.size == list.itemCount }
+}

@@ -46,6 +46,19 @@ class OrderPlanTest :
             startIds(list(0), emptyList(), fromServer = false) shouldBe emptyList()
         }
 
+        test("items still to be sent are in the start, but do not make up for one the phone's copy misses") {
+            val (a, b) = listOf(handItem("a"), handItem("b"))
+            startIds(list(0), emptyList(), fromServer = false, unsent = listOf(b, a)) shouldBe listOf("a", "b")
+            startIds(list(1), listOf(b), fromServer = false, unsent = listOf(b, a)) shouldBe listOf("a", "b")
+            startIds(list(2), listOf(a), fromServer = false, unsent = listOf(b)) shouldBe null
+        }
+
+        test("an item whose new name is still to be sent starts where that name puts it, as the screen shows it") {
+            val (a, b) = listOf(handItem("a"), handItem("b"))
+            val unsent = listOf(a.copy(name = "c"))
+            startIds(list(2), listOf(a, b), fromServer = false, unsent) shouldBe listOf("b", "a")
+        }
+
         test("the server's answer is the whole list, whatever the copy of the list counts") {
             startIds(list(9), listOf(handItem("b"), handItem("a")), fromServer = true) shouldBe listOf("a", "b")
             startIds(list(9), emptyList(), fromServer = true) shouldBe emptyList()

@@ -23,6 +23,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
@@ -136,6 +137,24 @@ class NewListOpenEmulatorTest {
             db.enableNetwork().await()
             new.settled()
             assertEquals(milk.id, new.on.read(orderPath(id)).getString("start"))
+        }
+
+    // trace: M2-270.6.1 ITEM-08.2
+    @Test // closed while it was sent again, so it is still kept: the copy's list counts another phone's Eggs too
+    fun myOrderOfAListStillKeptNeedsTheItemsAddedElsewhere() =
+        new.refusedTillReadBack { id, answer ->
+            new.refused(id, listens = false) {
+                coroutineScope { with(screen) { opened(id, new.items) { it.untilItems("Milk") } } }
+            }
+            new.settled()
+            answer.setResult(Unit)
+            new.settled()
+            val eggs = update("lists/$id/items/eggs", "name" to str("Eggs"))
+            EmulatorRest.commitAsAdmin(eggs, update("lists/$id", "itemCount" to int(2)))
+            withTimeout(WAIT_MS) { new.lists.overview().first { it?.lists?.singleOrNull()?.itemCount == 2 } }
+            val db = new.on.session.firestore()
+            db.disableNetwork().await()
+            assertEquals(OrderChoice.NeedsConnection, FirestoreItemOrders(new.on.session).choose(id, ItemOrder.HAND))
         }
 
     // trace: M2-128.4.2.2.1 SYNC-01.2
