@@ -55,7 +55,9 @@ internal class StackFold(
                 if (key.part == null || conflict == null) {
                     step.without(lost[key.id].orEmpty())
                 } else {
-                    conflict.undo(key.part, item, gone) { standing(key.id, it) }
+                    conflict.undo(key.part, item, gone) { values ->
+                        ItemField.entries.fold(values) { now, f -> now.with(setOf(f), standing(key.id, f, now)) }
+                    }
                 }
             }
 
@@ -66,25 +68,39 @@ internal class StackFold(
             }
 
     /**
-     * [values] from before my change [id]: where an earlier edit of mine wrote them, what is left of that edit now, as
-     * it may be undone, or show the other version, or as my Redo of the add wrote the whole item since.
+     * A later entry of mine wrote over all that the Undo of [step] left, so its Redo would find nothing to put on
+     * again. A step of a conflict says so only when it is tapped.
+     */
+    fun overwritten(step: HistoryStep): Boolean {
+        val (item, undo) = left.getValue(step.last.itemId) to step.change
+        return step.id !in conflicts && undo.written().none { item[it] == item.after(undo)[it] }
+    }
+
+    /**
+     * The values [now] from before my change [id], of which only [field] counts: where an earlier edit of mine wrote
+     * it, what is left of that edit, as it may be undone, or show the other version, or as my Redo of the add wrote the
+     * whole item since. Where an Undo of mine wrote it, what is left from before the edit that it took back.
      */
     private fun standing(
         id: String,
-        values: ItemFields,
-    ): ItemFields =
-        ItemField.entries.fold(values) { now, field ->
-            val wrote = writes.before[id to field]?.takeIf { it.undoes == null }
-            val edit = byId[wrote?.redoes ?: wrote?.id]
-            val was = (edit?.change as? HistoryChange.Edit)?.before
-            if (was == null || (wrote?.change as? HistoryChange.Edit)?.after?.get(field) != now[field]) return@fold now
-            val put = writes.about[edit.id to field]
-            val alone = logs.getValue(edit.itemId).takeWhile { it.first == null }.map { it.second }
-            val redone = alone.dropWhile { it != put }.filter { it.redoes != null }
-            val add = redone.firstNotNullOfOrNull { it.change as? HistoryChange.Add }
-            val left = add?.item?.fields ?: conflicts[edit.id]?.now?.fields ?: if (put?.undoes != null) was else now
-            now.with(setOf(field), if (put?.undoes != null) standing(edit.id, left) else left)
+        field: ItemField,
+        now: ItemFields,
+    ): ItemFields {
+        val wrote = writes.before[id to field]
+        val edit = byId[wrote?.undoes ?: wrote?.redoes ?: wrote?.id]
+        val was = (edit?.change as? HistoryChange.Edit)?.before
+        if (was == null || (wrote?.change as? HistoryChange.Edit)?.after?.get(field) != now[field]) return now
+        val put = writes.about[edit.id to field]
+        val alone = logs.getValue(edit.itemId).takeWhile { it.first == null }.map { it.second }
+        val redone = alone.dropWhile { it != put }.filter { it.redoes != null }
+        val add = redone.firstNotNullOfOrNull { it.change as? HistoryChange.Add }
+        val left = add?.item?.fields ?: conflicts[edit.id]?.now?.fields ?: if (put?.undoes != null) was else now
+        return when {
+            wrote?.undoes != null -> standing(edit.id, field, now)
+            put?.undoes != null -> standing(edit.id, field, left)
+            else -> left
         }
+    }
 
     private fun add(entry: HistoryEntry) {
         val id = entry.undoes ?: entry.redoes ?: entry.id

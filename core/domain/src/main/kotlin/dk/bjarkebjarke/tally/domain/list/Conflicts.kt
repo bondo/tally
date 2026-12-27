@@ -52,7 +52,7 @@ internal object Conflicts {
             } ?: return null
         val unseen = unseen(write, log)
         val late = write.undoes != null || write.redoes != null
-        val (now, writers) = replay(seen, unseen, late)
+        val (now, writers) = replay(seen, unseen, late, log)
 
         val wrote = change.written().filterNotNull().filter { it in writers }
         val differ = wrote.filter { now.fields[it] != seen.fields[it] }.toSet()
@@ -83,6 +83,7 @@ internal object Conflicts {
         seen: ItemValues,
         unseen: List<Pair<String?, HistoryEntry>>,
         late: Boolean,
+        log: List<Pair<String?, HistoryEntry>>,
     ): Pair<ItemValues, Map<ItemField?, String?>> {
         val writers = mutableMapOf<ItemField?, String?>()
         val now =
@@ -90,9 +91,17 @@ internal object Conflicts {
                 // It showed what is left of my other phone's change (H5), which is in my log all the same.
                 val showed = (entry.change as? HistoryChange.Edit)?.fields.orEmpty().filter { uid == GONE }
                 val left = showed.filter { writers[it] == null }
+                // One that brought the item back showed nothing where it is as the removal that it took back had it.
+                val was = removed(entry, log).takeIf { uid == GONE && entry.change is HistoryChange.Add }
                 val next =
                     item.after(entry.change).let { next ->
-                        next.with(left.filter { next[it] == seen[it] }, item)
+                        val mine =
+                            if (was == null) {
+                                left.filter { next[it] == seen[it] }
+                            } else {
+                                ItemField.entries.filter { next[it] == was[it] }
+                            }
+                        next.with(mine, item)
                     }
                 val same = late && (entry.change is HistoryChange.Edit || writers.isEmpty())
                 val wrote =
@@ -123,6 +132,17 @@ internal object Conflicts {
         }
         return unseen
     }
+
+    /** The item in the removal of mine, or its last Redo, that [undo] took back, by [log]; null: that was none. */
+    private fun removed(
+        undo: HistoryEntry,
+        log: List<Pair<String?, HistoryEntry>>,
+    ): ItemValues? =
+        log
+            .takeWhile { it.second != undo }
+            .filter { (uid, entry) -> uid == null && undo.undoes == (entry.redoes ?: entry.id) }
+            .mapNotNull { (_, entry) -> (entry.change as? HistoryChange.Remove)?.item }
+            .lastOrNull()
 
     /** My phone had seen [entry] on the server when I made this one. */
     fun HistoryEntry.saw(entry: HistoryEntry) = entry.at != null && base != null && entry.at <= base
