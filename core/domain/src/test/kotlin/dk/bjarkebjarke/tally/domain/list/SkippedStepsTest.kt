@@ -105,4 +105,16 @@ class SkippedStepsTest :
             milk.denied(newer)
             (tap.lost to tap.next?.id) shouldBe (null to older)
         }
+
+        test("a tap that passed over a change leaves one that I make after that") {
+            val milk = OpenHistory("me")
+            val change = { have: Boolean -> milk.note("Milk", null, SetHave(have)).also(milk::settled) }
+            change(true)
+            val newer = change(false)
+            val tap = StepTap(milk, redo = false)
+            milk.plan(checkNotNull(tap.next).also { it.id shouldBe newer }, null, null, 1)
+            tap.skips(HistoryStep(newer, milk.entries.last()))
+            change(true)
+            tap.next shouldBe null
+        }
     })

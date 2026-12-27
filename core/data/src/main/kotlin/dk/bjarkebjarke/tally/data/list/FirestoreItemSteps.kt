@@ -26,6 +26,7 @@ import dk.bjarkebjarke.tally.domain.list.StepTap
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.domain.list.Wanted
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeoutOrNull
 import java.time.Instant
@@ -115,6 +116,7 @@ internal class FirestoreItemSteps(
     /**
      * One step, planned again when a write of mine, or the denial of one, came while the copy was read. It waits for a
      * denied write being checked or held while that can change which step is next, some 3 s at most each time (M2-321).
+     * It goes on past each step with nothing left ([StepTap.skips], M3-28).
      */
     private suspend fun tap(
         listId: String,
@@ -126,20 +128,25 @@ internal class FirestoreItemSteps(
         var answer: ItemStep? = null
         while (answer == null) {
             val ready = tap == null || history.ready(tap, commits.seams.checkSeconds)
-            val list = uid?.let { session.cachedList(listId) }
             answer =
-                when {
-                    uid == null || list == null -> ItemStep.Failed
-                    !list.editable -> ItemStep.ReadOnly
-                    tap == null || session.histories.of(uid, listId) !== history -> ItemStep.Nothing
-                    !ready -> ItemStep.Failed
-                    else -> history.tried(tap, list, uid)
+                tap.inTurn {
+                    val list = uid?.let { session.cachedList(listId) }
+                    when {
+                        uid == null || list == null -> ItemStep.Failed
+                        !list.editable -> ItemStep.ReadOnly
+                        tap == null || session.histories.of(uid, listId) !== history -> ItemStep.Nothing
+                        !ready -> ItemStep.Failed
+                        else -> history.tried(tap, list, uid)
+                    }
                 }
         }
-        return answer
+        return tap?.skipped?.answer(answer) ?: answer
     }
 
-    /** [take], on the main thread with the copy's answer; null when what [tap] is of is not known, or changed since. */
+    /**
+     * [take], on the main thread with the copy's answer; null also when what [tap] is of is not known, or changed
+     * since.
+     */
     private suspend fun OpenHistory.tried(
         tap: StepTap,
         list: TallyList,
@@ -165,13 +172,14 @@ internal class FirestoreItemSteps(
             }.await()
     }
 
+    /** Null: [tap] passes over [step]. */
     private fun OpenHistory.take(
         step: HistoryStep,
         tap: StepTap,
         list: TallyList,
         doc: DocumentSnapshot?,
         uid: String,
-    ): ItemStep {
+    ): ItemStep? {
         val item = doc?.let(::item)
         val plan = plan(step, item, doc?.let(::addedAt), list.itemCount)
         val name = name(step.last.itemId)
@@ -184,7 +192,7 @@ internal class FirestoreItemSteps(
         }
         return when (plan) {
             is StepPlan.Write -> sent(plan)
-            StepPlan.ChangedSince -> ItemStep.ChangedSince(name)
+            StepPlan.ChangedSince -> if (tap.skips(step)) null else ItemStep.ChangedSince(name)
             StepPlan.ListFull -> ItemStep.ListFull
             StepPlan.NotKnown -> ItemStep.Failed // not from an OpenHistory, whose notes always answer
         }
@@ -200,6 +208,22 @@ private suspend fun OpenHistory.ready(
     if (tap.known) return true
     tap.waiting()
     return withTimeoutOrNull(limit.seconds) { waits.changes.first { tap.known } } != null
+}
+
+/**
+ * What [step] answers, again for each step that this tap passes over. Of taps made at once the first one comes to its
+ * end before the next one has its turn, so that it is the one that passes over them all.
+ */
+private suspend fun StepTap?.inTurn(step: suspend () -> ItemStep?): ItemStep? {
+    if (this == null) return step()
+    return turn.withLock {
+        var answer: ItemStep?
+        do {
+            val before = skipped.count
+            answer = step()
+        } while (answer == null && skipped.count > before)
+        answer
+    }
 }
 
 private fun payload(write: StepPlan.Write): Map<String, Any?> =
