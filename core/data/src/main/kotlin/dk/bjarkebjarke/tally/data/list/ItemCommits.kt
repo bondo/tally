@@ -9,6 +9,7 @@ import com.google.firebase.firestore.FirebaseFirestoreException.Code
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.data.session.hasRoom
 import dk.bjarkebjarke.tally.data.shape.ItemPayloads
 import dk.bjarkebjarke.tally.data.shape.key
 import dk.bjarkebjarke.tally.data.shape.toFirestore
@@ -316,8 +317,7 @@ internal class ItemCommits(
                         val stale = step.takeIf { kind == DeniedWrite.Stale }
                         session.told.tryEmit(ItemDenial(sent.listId, itemId, kind, stale))
                     }
-                    val lost = session.queued?.takeIf { sent.batch.write == ItemWrite.Create }
-                    lost?.refused(sent.listId, itemId)?.invoke() // at once, not after its message, until M2-213.4
+                    session.forgotten(sent.listId, sent.batch)
                     false
                 }
 
@@ -339,7 +339,7 @@ internal class ItemCommits(
      * [sent] planned again on [have], the server's item (null: not there), and queued under its change's number; not
      * when the server holds it already. A create names no adder but the caller ([UndoAdder.resent]); an edit only the
      * fields this client did not edit again since ([later], [CountedWrites.unrestated]; M2-79.1). Whether it was
-     * queued.
+     * queued; with no room for it on the phone it is told of instead (M2-372).
      */
     private fun resend(
         sent: Sent,
@@ -347,6 +347,8 @@ internal class ItemCommits(
         later: LaterChanges,
     ): Boolean {
         val again = CountedWrites.batch(CountedWrites.unrestated(sent.batch.change, later), have) ?: return false
+        val room = session.hasRoom(sent.listId, again.change.itemId)
+        if (!room) session.forgotten(sent.listId, sent.batch)
         val adder = UndoAdder.resent(sent.fields[CREATED_BY] as? String, sent.uid, sent.sends)
         val keys = (again.change as? ItemChange.Edit)?.fields?.map { it.key }
         val fields =
@@ -355,7 +357,7 @@ internal class ItemCommits(
                 keys != null -> sent.fields.filterKeys { it in keys }
                 else -> sent.fields
             }
-        return queued { queue(sent.copy(batch = again, fields = fields, sends = sent.sends + 1)) }
+        return room && queued { queue(sent.copy(batch = again, fields = fields, sends = sent.sends + 1)) }
     }
 
     /**
@@ -438,7 +440,7 @@ internal class ItemCommits(
      * each create's planned again on its have in the order they were made, the oldest create first
      * ([CountedWrites.replayed]), and queued, each under its own number as a resend, an edit with only the fields it
      * still sets; only for the user of [by], who made them, on [db], the instance they were queued on. #1137: on a list
-     * not [editable] by this app none is queued, and each is told of as dropped.
+     * not [editable] by this app none is queued, and each is told of as dropped, as is one the phone has no room for.
      */
     private fun giveBack(
         by: Sent,
@@ -458,8 +460,8 @@ internal class ItemCommits(
             val edit = batch.change as? ItemChange.Edit
             val fields =
                 edit?.fields?.map { it.key }?.let { keys -> sent.fields.filterKeys { it in keys } } ?: sent.fields
-            if (!editable) {
-                session.told.tryEmit(ItemDenial(listId, itemId, DeniedWrite.Rejected))
+            if (!editable) session.told.tryEmit(ItemDenial(listId, itemId, DeniedWrite.Rejected))
+            if (!editable || !session.hasRoom(listId, itemId)) {
                 lost(sent)
             } else if (!queued { queue(sent.copy(batch = batch, fields = fields, sends = sent.sends + 1)) }) {
                 return
@@ -511,6 +513,14 @@ internal fun FirestoreSession.current(
     uid: String,
     db: FirebaseFirestore,
 ): Boolean = auth.currentUser?.uid == uid && holds(db)
+
+/** [batch] was told of as lost: with an add, all queued on its item leaves the record, at once until M2-213.4. */
+private fun FirestoreSession.forgotten(
+    listId: String,
+    batch: ItemBatch,
+) {
+    if (batch.write == ItemWrite.Create) queued?.refused(listId, batch.change.itemId)?.invoke()
+}
 
 /** The item of [change] as [KeptLists.changed] takes it: with what [fields], the write's, set; [uid] made it now. */
 private fun itemOf(

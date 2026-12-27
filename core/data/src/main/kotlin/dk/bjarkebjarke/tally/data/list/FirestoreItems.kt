@@ -204,7 +204,7 @@ class FirestoreItems internal constructor(
             )
             ItemAdd.Added(item.id)
         } catch (expected: IllegalStateException) {
-            ItemAdd.Failed // the instance a sign-out terminated
+            ItemAdd.Failed // the instance a sign-out terminated, or no room, which is told of (M2-372)
         }
     }
 
@@ -320,7 +320,7 @@ class FirestoreItems internal constructor(
             }
             ItemSave.Saved
         } catch (expected: IllegalStateException) {
-            ItemSave.Failed // the instance a sign-out terminated
+            ItemSave.Failed // the instance a sign-out terminated, or no room, which is told of (M2-372)
         }
 
     override suspend fun setHave(
@@ -471,8 +471,9 @@ private suspend fun FirestoreSession.cachedItem(
 ): ListItem? = cached { items(listId).document(itemId.ifBlank { UNKNOWN }) }?.let(::item)
 
 /**
- * [ok] once [write] queued its batch, [failed] when it threw on the instance a sign-out terminated. Nothing in [write]
- * suspends, so the IllegalStateException is never a CancellationException.
+ * [ok] once [write] queued its batch, [failed] when it threw on the instance a sign-out terminated or on a full phone
+ * ([FirestoreItemSteps.commit]). Nothing in [write] suspends, so the IllegalStateException is never a
+ * CancellationException.
  */
 internal inline fun <R> queued(
     ok: R,
