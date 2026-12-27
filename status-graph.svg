@@ -17,7 +17,7 @@
 <path d="M343 393 H347 V426 H360" class="edge s3" data-from="M2-128.4.2.2.5" data-to="M2-128.4.2.2.6" marker-end="url(#ah3)"/>
 <path d="M505 424 H519" class="edge s4" data-from="M2-128.4.2.2.6" data-to="M2-128.4.2.2.2" marker-end="url(#ah4)"/>
 <path d="M343 901 H348 V884 H831 V702 H846" class="edge s1" data-from="M2-199.3" data-to="M2-FU" marker-end="url(#ah1)"/>
-<path d="M178 837 H185 V902 H198" class="edge s5" data-from="M2-199.3.3" data-to="M2-199.3" marker-end="url(#ah5)"/>
+<path d="M178 837 H185 V902 H198" class="edge s5" data-from="M2-199.3.3.1" data-to="M2-199.3" marker-end="url(#ah5)"/>
 <path d="M505 1062 H519" class="edge s3" data-from="M2-213.4" data-to="M2-363" marker-end="url(#ah3)"/>
 <path d="M178 997 H182 V1764 H198" class="edge s1" data-from="M2-213.4.2" data-to="MO-O36" marker-end="url(#ah1)"/>
 <path d="M822 993 H834 V708 H846" class="edge s0" data-from="M2-270.10" data-to="M2-FU" marker-end="url(#ah0)"/>
@@ -45,7 +45,7 @@
 <path d="M343 807 H347 V790 H829 V698 H846" class="edge s4" data-from="M2-336" data-to="M2-FU" marker-end="url(#ah4)"/>
 <path d="M505 965 H510 V948 H833 V706 H846" class="edge s4" data-from="M2-344" data-to="M2-FU" marker-end="url(#ah4)"/>
 <path d="M178 775 H182 V758 H828 V696 H846" class="edge s5" data-from="M2-347" data-to="M2-FU" marker-end="url(#ah5)"/>
-<path d="M178 583 H182 V598 H833 V684 H846" class="edge s5" data-from="M2-360.2" data-to="M2-FU" marker-end="url(#ah5)"/>
+<path d="M178 583 H182 V598 H833 V684 H846" class="edge s5" data-from="M2-360.3" data-to="M2-FU" marker-end="url(#ah5)"/>
 <path d="M343 837 H347 V960 H360" class="edge s3" data-from="M2-361" data-to="M2-344" marker-end="url(#ah3)"/>
 <path d="M664 1062 H677" class="edge s4" data-from="M2-363" data-to="M2-364" marker-end="url(#ah4)"/>
 <path d="M822 1063 H837 V714 H846" class="edge s3" data-from="M2-364" data-to="M2-FU" marker-end="url(#ah3)"/>
@@ -153,7 +153,7 @@
 <path d="M1949 1489 H1953 V1524 H1962" class="edge s3 crit" data-from="M4-16" data-to="M4-18" marker-end="url(#ac3)"/>
 <path d="M2107 1529 H2111 V1494 H2120" class="edge s5 crit" data-from="M4-18" data-to="M4-FU" marker-end="url(#ac5)"/>
 <text x="34" y="140" class="fg h">M1 Accounts and households: 353/355 done, 2 open</text>
-<text x="34" y="242" class="fg h">M2 Inventory lists: 528/584 done, 56 open</text>
+<text x="34" y="242" class="fg h">M2 Inventory lists: 530/586 done, 56 open</text>
 <text x="34" y="1108" class="fg h">M3 Undo, redo and a log of changes: 48/82 done, 34 open</text>
 <text x="34" y="1398" class="fg h">M4 Packing lists and trips: 7/29 done, 22 open</text>
 <text x="34" y="1604" class="fg h">M6 Release: 68/72 done, 4 open</text>
@@ -176,7 +176,7 @@
 <g data-id="M2-270.8" data-state="blocked"><title>M2-270.8: UI: choose My order, and the open list shown in it (blocked)</title><rect x="361" y="1020" width="144" height="24" rx="4" class="nd-blocked"/><rect x="367" y="1028" width="8" height="8" class="warn mk-blocked"/><text x="381" y="1037" class="fg n">M2-270.8</text></g>
 <g data-id="M2-270.9" data-state="blocked"><title>M2-270.9: UI: move an item without dragging, from the handle's menu and as TalkBack and switch actions (blocked)</title><rect x="520" y="984" width="144" height="24" rx="4" class="nd-blocked"/><rect x="526" y="992" width="8" height="8" class="warn mk-blocked"/><text x="540" y="1001" class="fg n">M2-270.9</text></g>
 <g data-id="M2-270.10" data-state="blocked"><title>M2-270.10: UI: drag an item by its handle (blocked)</title><rect x="678" y="984" width="144" height="24" rx="4" class="nd-blocked"/><rect x="684" y="992" width="8" height="8" class="warn mk-blocked"/><text x="698" y="1001" class="fg n">M2-270.10</text></g>
-<g data-id="M2-360.2" data-state="review"><title>M2-360.2: Find why Firestore's connect goes unanswered after a network change (#1651) (in progress)</title><rect x="34" y="570" width="144" height="24" rx="4" class="nd-review"/><polygon points="39,586 49,586 44,577" class="info mk-progress"/><text x="54" y="587" class="fg n">M2-360.2</text></g>
+<g data-id="M2-360.3" data-state="ready"><title>M2-360.3: :processdeath's network cut can leave a later connect on that emulator unanswered (#1651) (ready)</title><rect x="34" y="570" width="144" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="582" r="4.5" class="ok mk-ready"/><text x="54" y="587" class="fg n">M2-360.3</text></g>
 <g data-id="M2-381.1" data-state="blocked"><title>M2-381.1: Account says that signing out is still going on, when it takes long (blocked)</title><rect x="199" y="444" width="144" height="24" rx="4" class="nd-blocked"/><rect x="205" y="452" width="8" height="8" class="warn mk-blocked"/><text x="219" y="461" class="fg n">M2-381.1</text></g>
 <g data-id="M2-321.1.1" data-state="ready"><title>M2-321.1.1: An Undo that waits takes back a change made just before the tap (ready)</title><rect x="34" y="602" width="144" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="614" r="4.5" class="ok mk-ready"/><text x="54" y="619" class="fg n">M2-321.1.1</text></g>
 <g data-id="M2-361" data-state="blocked"><title>M2-361: Numbers in names sort as numbers: Bind 2 before Bind 10 (blocked)</title><rect x="199" y="824" width="144" height="24" rx="4" class="nd-blocked"/><rect x="205" y="832" width="8" height="8" class="warn mk-blocked"/><text x="219" y="841" class="fg n">M2-361</text></g>
@@ -197,7 +197,7 @@
 <g data-id="M2-335" data-state="blocked"><title>M2-335: Sharing on a slow connection: a second try that finds it done is no failure, and a late failure is… (blocked)</title><rect x="520" y="856" width="144" height="24" rx="4" class="nd-blocked"/><rect x="526" y="864" width="8" height="8" class="warn mk-blocked"/><text x="540" y="873" class="fg n">M2-335</text></g>
 <g data-id="M2-375" data-state="blocked"><title>M2-375: A change that a full phone could not keep says why (en, da) (blocked)</title><rect x="361" y="348" width="144" height="24" rx="4" class="nd-blocked"/><rect x="367" y="356" width="8" height="8" class="warn mk-blocked"/><text x="381" y="365" class="fg n">M2-375</text></g>
 <g data-id="M2-336" data-state="blocked"><title>M2-336: A phone that has not read any lists yet does not say that there are none (blocked)</title><rect x="199" y="794" width="144" height="24" rx="4" class="nd-blocked"/><rect x="205" y="802" width="8" height="8" class="warn mk-blocked"/><text x="219" y="811" class="fg n">M2-336</text></g>
-<g data-id="M2-376" data-state="ready"><title>M2-376: A refused invite points to the date and time of the phone (en, da) (ready)</title><rect x="34" y="730" width="144" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="742" r="4.5" class="ok mk-ready"/><text x="54" y="747" class="fg n">M2-376</text></g>
+<g data-id="M2-376" data-state="review"><title>M2-376: A refused invite points to the date and time of the phone (en, da) (in progress)</title><rect x="34" y="730" width="144" height="24" rx="4" class="nd-review"/><polygon points="39,746 49,746 44,737" class="info mk-progress"/><text x="54" y="747" class="fg n">M2-376</text></g>
 <g data-id="M2-326" data-state="review"><title>M2-326: Stories: what code review 3 changes for the person using the app (docs) (in progress)</title><rect x="34" y="794" width="144" height="24" rx="4" class="nd-review"/><polygon points="39,810 49,810 44,801" class="info mk-progress"/><text x="54" y="811" class="fg n">M2-326</text></g>
 <g data-id="M2-306.1" data-state="parked"><title>M2-306.1: Fix the cause of the flaky AddItemSheetKeyboardTest warm-up (#1587) from its report (parked)</title><rect x="34" y="856" width="144" height="24" rx="4" class="nd-parked"/><rect x="39" y="867" width="10" height="3" class="muted mk-parked"/><text x="54" y="873" class="fg n">M2-306.1</text></g>
 <g data-id="M2-O7" data-state="owner"><title>M2-O7: Approve the text that says signing out is still going on (M2-381.1) (owner to-do)</title><rect x="34" y="444" width="144" height="24" rx="4" class="nd-owner"/><polygon points="39,456 44,451 49,456 44,461" class="bad mk-owner"/><text x="54" y="461" class="fg n">M2-O7</text></g>
@@ -214,7 +214,7 @@
 <g data-id="M2-379" data-state="review"><title>M2-379: Data: the Undo of a removal that landed but was answered as denied brings the item back (in progress)</title><rect x="34" y="348" width="144" height="24" rx="4" class="nd-review"/><polygon points="39,364 49,364 44,355" class="info mk-progress"/><text x="54" y="365" class="fg n">M2-379</text></g>
 <g data-id="M2-329" data-state="blocked"><title>M2-329: An item added while the filter hides it turns the filter off (blocked)</title><rect x="361" y="920" width="144" height="24" rx="4" class="nd-blocked"/><rect x="367" y="928" width="8" height="8" class="warn mk-blocked"/><text x="381" y="937" class="fg n">M2-329</text></g>
 <g data-id="M2-199.3" data-state="blocked"><title>M2-199.3: UI: Archive, the Archived row with its screen, and Bring back (blocked)</title><rect x="199" y="888" width="144" height="24" rx="4" class="nd-blocked"/><rect x="205" y="896" width="8" height="8" class="warn mk-blocked"/><text x="219" y="905" class="fg n">M2-199.3</text></g>
-<g data-id="M2-199.3.3" data-state="review"><title>M2-199.3.3: UI: Archive and Bring back in the list's menu, with their messages (in progress)</title><rect x="34" y="824" width="144" height="24" rx="4" class="nd-review"/><polygon points="39,840 49,840 44,831" class="info mk-progress"/><text x="54" y="841" class="fg n">M2-199.3.3</text></g>
+<g data-id="M2-199.3.3.1" data-state="ready"><title>M2-199.3.3.1: UI: Archive and Bring back in the list's menu (ready)</title><rect x="34" y="824" width="144" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="836" r="4.5" class="ok mk-ready"/><text x="54" y="841" class="fg n">M2-199.3.3…</text></g>
 <g data-id="M2-99.1" data-state="parked"><title>M2-99.1: Fix the cause of the flaky SignUpSmokeTest same-account timeout (#1031) from the androidTests r… (parked)</title><rect x="34" y="888" width="144" height="24" rx="4" class="nd-parked"/><rect x="39" y="899" width="10" height="3" class="muted mk-parked"/><text x="54" y="905" class="fg n">M2-99.1</text></g>
 <g data-id="M3-O5" data-state="owner"><title>M3-O5: One console setting: stop indexing the history fields Tally never searches (owner to-do)</title><rect x="34" y="1236" width="144" height="24" rx="4" class="nd-owner"/><polygon points="39,1248 44,1243 49,1248 44,1253" class="bad mk-owner"/><text x="54" y="1253" class="fg n">M3-O5</text></g>
 <g data-id="M3-O6" data-state="owner"><title>M3-O6: Raise the minimum app version to the build that can share and delete lists with a history (owner to-do)</title><rect x="678" y="1340" width="144" height="24" rx="4" class="nd-owner"/><polygon points="683,1352 688,1347 693,1352 688,1357" class="bad mk-owner"/><text x="698" y="1357" class="fg n">M3-O6</text></g>
@@ -313,5 +313,5 @@
 <text x="24" y="2138" class="muted s">Colours are the Okabe-Ito colour-blind-safe palette; tasks far apart may share one.</text>
 <text x="24" y="2158" class="muted s">Arrows point from dependency to dependent. Transitive arrows (A to C when A to B to C exists) are not drawn:</text>
 <text x="24" y="2178" class="muted s">83 transitive arrows hidden.</text>
-<text x="24" y="2198" class="muted s">Also not drawn: 889 dependencies on done or dropped tasks, 2 on whole milestones.</text>
+<text x="24" y="2198" class="muted s">Also not drawn: 892 dependencies on done or dropped tasks, 2 on whole milestones.</text>
 </svg>

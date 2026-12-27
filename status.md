@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 528/584 (90%) | 56 |
+| M2 | Inventory lists | 530/586 (90%) | 56 |
 | M3 | Undo, redo and a log of changes | 48/82 (58%) | 34 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 528/584 done (90%), 56 open.
+**Progress:** 530/586 done (90%), 56 open.
 
 ### Tasks
 
@@ -782,7 +782,8 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-310 | Process&#58; the orchestrator asks the owner about a merge only after a refusal, or for one that stay… | done | none | implementer | [#1614](https://github.com/bondo/tally/issues/1614) |
 | M2-360 | Flaky ListWaitReportTest (#1651)&#58; a timed-out end of a flow test says what was stuck | done | none | implementer | [#1665](https://github.com/bondo/tally/issues/1665) |
 | M2-360.1 | Fix the cause of the flaky ListWaitReportTest timeout (#1651) from the stuck report | done | M2-360 | implementer |  |
-| M2-360.2 | Find why Firestore's connect goes unanswered after a network change (#1651) | in progress | M2-360.1 | implementer | [#1716](https://github.com/bondo/tally/issues/1716) |
+| M2-360.2 | Find why Firestore's connect goes unanswered after a network change (#1651) | done | M2-360.1 | implementer |  |
+| M2-360.3 | &#58;processdeath's network cut can leave a later connect on that emulator unanswered (#1651) | ready | M2-360.2 | implementer |  |
 | M2-370 | The Lists screen names three removed items of a list and counts the rest (#1494) | done | M2-266 | implementer |  |
 | M2-381 | When a connect hangs, sign-out stays on Account for about a minute&#58; find out whether the app can… | done | none | implementer |  |
 | M2-381.1 | Account says that signing out is still going on, when it takes long | blocked | M2-381, M2-O7 | implementer |  |
@@ -937,7 +938,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-336 | A phone that has not read any lists yet does not say that there are none | blocked | M2-326, M2-312, M2-324, M2-270.5 | implementer |  |
 | M2-346 | Rules&#58; handing over a household may also empty createdBy | done | M2-270.3, M2-324, M3-08.1 | implementer |  |
 | M2-O6 | Approve the new texts of code review 4 (en, da), or say what to change | done | none | owner |  |
-| M2-376 | A refused invite points to the date and time of the phone (en, da) | ready | M2-O6, M2-378 | implementer |  |
+| M2-376 | A refused invite points to the date and time of the phone (en, da) | in progress | M2-O6, M2-378 | implementer | [#1729](https://github.com/bondo/tally/issues/1729) |
 | M2-326 | Stories&#58; what code review 3 changes for the person using the app (docs) | in progress | none | implementer | [#1670](https://github.com/bondo/tally/issues/1670) |
 | M2-296 | Tooling&#58; session_sweep.py plan accepts an approver of several PRs | done | none | implementer |  |
 | M2-266 | The messages on the Lists screen name the item and the list (#1341) | done | M2-128.1 | implementer |  |
@@ -1059,11 +1060,12 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-199.1.2.2 | Data&#58; the archive repository over my users doc | done | M2-199.1.2.1 | implementer |  |
 | M2-199.1.3 | Data&#58; the Lists screen's rows leave out my archived lists | done | M2-199.1.2.2 | implementer |  |
 | M2-199.2 | Stories, flow, wireframes and privacy text for archived lists (docs) | done | M2-197.2 | implementer |  |
-| M2-199.3 | UI&#58; Archive, the Archived row with its screen, and Bring back | blocked | M2-199.1, M2-199.2, M2-197.5, MO-O35, M2-199.3.1, M2-199.3.2.1, M2-199.3.2, M2-199.3.3 | implementer |  |
+| M2-199.3 | UI&#58; Archive, the Archived row with its screen, and Bring back | blocked | M2-199.1, M2-199.2, M2-197.5, MO-O35, M2-199.3.1, M2-199.3.2.1, M2-199.3.2, M2-199.3.3, M2-199.3.3.1 | implementer |  |
 | M2-199.3.1 | UI&#58; the Archived row on the Lists screen | done | M2-199.1, M2-199.2, M2-197.5, MO-O35 | implementer |  |
 | M2-199.3.2 | UI&#58; the Archived screen, opened by the Archived row | done | M2-199.3.1, M2-199.3.2.1 | implementer |  |
 | M2-199.3.2.1 | UI&#58; TallyApp refactor before the Archived screen, with GateEntries | done | M2-199.3.1 | implementer |  |
-| M2-199.3.3 | UI&#58; Archive and Bring back in the list's menu, with their messages | in progress | M2-199.3.2 | implementer | [#1719](https://github.com/bondo/tally/issues/1719) |
+| M2-199.3.3 | UI&#58; Archive and Bring back, the view model and their messages | done | M2-199.3.2 | implementer |  |
+| M2-199.3.3.1 | UI&#58; Archive and Bring back in the list's menu | ready | M2-199.3.3 | implementer |  |
 | M2-159 | Tooling&#58; tasks.py validate refuses a new top-level row above the slot lines; next-id answers wi… | done | M1-184 | implementer |  |
 | M2-179 | Tooling&#58; Dependabot no longer updates the licence gate's test data (#1180) | done | none | implementer |  |
 | M2-129 | Sort long lists off the main thread (review U-04) | done | none | implementer |  |
@@ -1108,7 +1110,7 @@ flowchart LR
     n13["M2-270.8 UI: choose My order, and the open list… (blocked)"]:::blocked
     n14["M2-270.9 UI: move an item without dragging, f… (blocked)"]:::blocked
     n15["M2-270.10 UI: drag an item by its handle (blocked)"]:::blocked
-    n16["M2-360.2 Find why Firestore's connect goes unan… (in progress)"]:::progress
+    n16["M2-360.3 :processdeath's network cut can leave … (ready)"]:::ready
     n17["M2-381.1 Account says that signing out is still … (blocked)"]:::blocked
     n18["M2-321.1.1 An Undo that waits takes back a change… (ready)"]:::ready
     n19["M2-361 Numbers in names sort as numbers: Bi… (blocked)"]:::blocked
@@ -1129,7 +1131,7 @@ flowchart LR
     n34["M2-335 Sharing on a slow connection: a second… (blocked)"]:::blocked
     n35["M2-375 A change that a full phone could not ke… (blocked)"]:::blocked
     n36["M2-336 A phone that has not read any lists yet… (blocked)"]:::blocked
-    n37["M2-376 A refused invite points to the date and… (ready)"]:::ready
+    n37["M2-376 A refused invite points to the date and… (in progress)"]:::progress
     n38["M2-326 Stories: what code review 3 changes f… (in progress)"]:::progress
     n39["M2-306.1 Fix the cause of the flaky AddItemShee… (parked)"]:::parked
     n40["M2-O7 Approve the text that says signing out … (owner to-do)"]:::owner
@@ -1146,7 +1148,7 @@ flowchart LR
     n51["M2-379 Data: the Undo of a removal that lande… (in progress)"]:::progress
     n52["M2-329 An item added while the filter hides … (blocked)"]:::blocked
     n53["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
-    n54["M2-199.3.3 UI: Archive and Bring back in the list'… (in progress)"]:::progress
+    n54["M2-199.3.3.1 UI: Archive and Bring back in the list'… (ready)"]:::ready
     n55["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
     n56["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
     n57["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
@@ -1801,7 +1803,7 @@ flowchart LR
 | Milestone | Traced | Charter-only | Untraced | Name |
 |---|---|---|---|---|
 | M1 | 73 | 6 | 0 | Accounts and households |
-| M2 | 110 | 0 | 26 | Inventory lists |
+| M2 | 111 | 0 | 25 | Inventory lists |
 | M3 | 30 | 0 | 7 | Undo, redo and a log of changes |
 | M4 | 2 | 0 | 20 | Packing lists and trips |
 
@@ -1810,7 +1812,7 @@ flowchart LR
 | Class | Covered | Not covered |
 |---|---|---|
 | Class A | 122 | 32 |
-| Class B | 100 | 15 |
+| Class B | 101 | 16 |
 | Class C | 93 | 129 |
 
 Apart, in no slice: 474 done rows without a class, 15 docs-only rows.
@@ -1848,8 +1850,6 @@ Apart, in no slice: 474 done rows without a class, 15 docs-only rows.
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
-- **PR to merge** [#1716](https://github.com/bondo/tally/issues/1716): M2-360.2&#58; find why Firestore's connect goes unanswered after a network change (#1651)
-- **PR to merge** [#1719](https://github.com/bondo/tally/issues/1719): M2-199.3.3&#58; Archive and Bring back, the view model and their messages
 - **PR to merge** [#1720](https://github.com/bondo/tally/issues/1720): Process&#58; CLAUDE.md states the merge rule, so the auto-mode check can read it
 - **PR to merge** [#1725](https://github.com/bondo/tally/issues/1725): M2-382&#58; CI warnings triaged; the Firebase emulators run on JDK 25
 - **PR to merge** [#1726](https://github.com/bondo/tally/issues/1726): M6-05.1.20&#58; mypy --strict, step 2ze (merge_ready, spawn_msg)
@@ -1885,4 +1885,4 @@ Apart, in no slice: 474 done rows without a class, 15 docs-only rows.
 - **task** M2-128.4.2.2.2: waits on M2-128.4.2.2.6
 - **task** M2-128.4.2.2.3: waits on M2-128.4.2.2.5
 - **task** M2-329: waits on M2-326, M2-328
-- **task** M2-199.3: waits on M2-199.3.3
+- **task** M2-199.3: waits on M2-199.3.3.1
