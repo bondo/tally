@@ -170,7 +170,7 @@ class Cli(unittest.TestCase):
     def run_main(self, argv: list[str], device: UpgradeDevice) -> tuple[int, str, str]:
         out, err = io.StringIO(), io.StringIO()
         with redirect_stdout(out), redirect_stderr(err):
-            code = su.main(argv, adb=Adb(device), clock=Clock())  # type: ignore[no-untyped-call]  # justified: startup_measure and its test are not strict yet (RA2)
+            code = su.main(argv, adb=Adb(device), clock=Clock())  # type: ignore[no-untyped-call]  # justified: the fakes of test_startup_measure are not strict yet (RA2)
         return code, out.getvalue(), err.getvalue()
 
     def argv(self, suite: FakeSuite, tmp: str, *extra: str) -> list[str]:
