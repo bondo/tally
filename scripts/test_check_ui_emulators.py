@@ -208,9 +208,9 @@ class Wiring(unittest.TestCase):
         options = {}
         for path in sorted((ROOT / ".github/workflows").glob("*.y*ml")):
             for name, job in yaml_load.safe_load(path.read_text())["jobs"].items():
-                for step in job.get("steps", []):
+                for i, step in enumerate(job.get("steps", [])):
                     if str(step.get("uses", "")).startswith("reactivecircus/android-emulator-runner@"):
-                        options[f"{path.name} {name}"] = step["with"].get("emulator-options")
+                        options[f"{path.name} {name} step {i}"] = step["with"].get("emulator-options")
         self.assertGreaterEqual(len(options), 4, "the emulator jobs are not found")
         self.assertEqual(options, dict.fromkeys(options, f"{RUNNER_DEFAULTS} -no-metrics"))
 

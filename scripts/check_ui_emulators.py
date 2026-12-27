@@ -58,7 +58,8 @@ PART_SET_UP: list[dict[str, object]] = [
     *SET_UP[2:],
 ]
 # M2-382.1: the emulator runner's default options plus -no-metrics, which answers the emulator's metrics question before it becomes a prompt
-# that blocks a job. The input replaces the defaults, so they are restated; every frozen emulator step takes this.
+# that blocks a job. The input replaces the defaults, so they are restated (the runner's v2.38.0: compare them again when its pin moves);
+# every frozen emulator step takes this.
 EMULATOR_OPTIONS = "-no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics"
 EXPECTED_PART = {
     "name": "ui-part",
