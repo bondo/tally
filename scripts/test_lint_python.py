@@ -255,6 +255,10 @@ STRICT_MODULES = [
     "test_usage_gate",
     "test_wiring",
     "test_rules_deploy",
+    "test_session_sweep_collect",
+    "test_session_sweep",
+    "test_trace_check",
+    "startup_measure",
 ]
 
 

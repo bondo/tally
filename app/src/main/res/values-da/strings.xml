@@ -12,6 +12,7 @@
     </plurals>
     <string name="lists_archived_title">Arkiveret</string>
     <string name="home_household">Husstand</string>
+    <string name="lists_not_on_phone">Ingen lister på denne telefon endnu. <xliff:g id="app_name">Tally</xliff:g> ser efter igen, når du er online.</string>
     <string name="lists_empty_title">Ingen lister endnu</string>
     <string name="lists_empty_body">Lav en liste over det, du samler på eller mangler, og sæt flueben ved det, du har. En ny liste er privat, indtil du deler den.</string>
     <!-- SYNC-03: shown when an action needs the server and the phone is offline. -->
@@ -104,6 +105,7 @@
     <string name="account_sign_out">Log ud</string>
     <string name="account_sign_out_body">Fjerner dine lister fra denne telefon</string>
     <string name="account_sign_out_failed">Kunne ikke logge ud. Prøv igen.</string>
+    <string name="account_sign_out_slow">Du bliver stadig logget ud. Det kan tage cirka et minut.</string>
     <string name="account_crash_title">Send nedbrudsrapporter</string>
     <string name="account_crash_body">Slået fra, indtil du slår det til. Hjælper med at rette nedbrud.</string>
     <string name="account_export">Eksportér lister</string>
@@ -364,6 +366,11 @@
     <string name="open_list_redone_changed">Gentaget: »%1$s« ændret</string>
     <string name="open_list_not_undone">Ikke fortrudt: en anden har ændret »%1$s«</string>
     <string name="open_list_not_redone">Ikke gentaget: en anden har ændret »%1$s«</string>
+    <!-- A line of its own below the message of an Undo or Redo, or alone (M3-28). -->
+    <plurals name="open_list_steps_skipped">
+        <item quantity="one"><xliff:g id="change_count" example="1">%1$d</xliff:g> ændring sprunget over: det samme er ændret senere</item>
+        <item quantity="other"><xliff:g id="change_count" example="30">%1$d</xliff:g> ændringer sprunget over: det samme er ændret senere</item>
+    </plurals>
     <string name="open_list_item_gone">Denne ting er fjernet</string>
     <!-- On the Lists screen, which shows neither: %1$s and %2$s are the names (M2-266). -->
     <string name="home_item_removed_from">»%1$s« er fjernet fra %2$s</string>
@@ -405,4 +412,41 @@
     <string name="totp_off_text">Du skal kun bruge din adgangskode for at logge ind.</string>
     <string name="totp_off_confirm">Slå fra</string>
     <string name="totp_off_failed">Kunne ikke slå totrinsbekræftelse fra. Prøv igen.</string>
+    <string name="log_added_you">Du tilføjede »%1$s«</string>
+    <string name="log_added_named">%1$s tilføjede »%2$s«</string>
+    <string name="log_added_nobody">»%1$s« blev tilføjet</string>
+    <string name="log_put_back_you">Du lagde »%1$s« tilbage</string>
+    <string name="log_put_back_named">%1$s lagde »%2$s« tilbage</string>
+    <string name="log_put_back_nobody">»%1$s« blev lagt tilbage</string>
+    <string name="log_removed_you">Du fjernede »%1$s«</string>
+    <string name="log_removed_named">%1$s fjernede »%2$s«</string>
+    <string name="log_removed_nobody">»%1$s« blev fjernet</string>
+    <string name="log_ticked_you">Du satte flueben ved »%1$s«</string>
+    <string name="log_ticked_named">%1$s satte flueben ved »%2$s«</string>
+    <string name="log_ticked_nobody">Der blev sat flueben ved »%1$s«</string>
+    <string name="log_unticked_you">Du fjernede fluebenet ved »%1$s«</string>
+    <string name="log_unticked_named">%1$s fjernede fluebenet ved »%2$s«</string>
+    <string name="log_unticked_nobody">Fluebenet ved »%1$s« blev fjernet</string>
+    <string name="log_changed_you">Du ændrede »%1$s«</string>
+    <string name="log_changed_named">%1$s ændrede »%2$s«</string>
+    <string name="log_changed_nobody">»%1$s« blev ændret</string>
+    <string name="log_renamed_you">Du omdøbte »%1$s« til »%2$s«</string>
+    <string name="log_renamed_named">%1$s omdøbte »%2$s« til »%3$s«</string>
+    <string name="log_renamed_nobody">»%1$s« blev omdøbt til »%2$s«</string>
+    <string name="log_list_renamed_you">Du omdøbte listen fra »%1$s« til »%2$s«</string>
+    <string name="log_list_renamed_named">%1$s omdøbte listen fra »%2$s« til »%3$s«</string>
+    <string name="log_list_renamed_nobody">Listen blev omdøbt fra »%1$s« til »%2$s«</string>
+    <string name="log_changed_something_you">Du ændrede noget på listen</string>
+    <string name="log_changed_something_named">%1$s ændrede noget på listen</string>
+    <string name="log_changed_something_nobody">Noget på listen blev ændret</string>
+    <string name="log_release_year_changed">Udgivelsesår ændret fra %1$s til %2$s</string>
+    <string name="log_release_year_set">Udgivelsesår sat til %1$s</string>
+    <string name="log_release_year_removed">Udgivelsesår %1$s fjernet</string>
+    <string name="log_re_release_year_changed">Genudgivelsesår ændret fra %1$s til %2$s</string>
+    <string name="log_re_release_year_set">Genudgivelsesår sat til %1$s</string>
+    <string name="log_re_release_year_removed">Genudgivelsesår %1$s fjernet</string>
+    <string name="log_release_year">Udgivelsesår %1$s</string>
+    <string name="log_item_ticked">Flueben sat</string>
+    <string name="log_with_undo">Med Fortryd</string>
+    <string name="log_with_redo">Med Gentag</string>
 </resources>

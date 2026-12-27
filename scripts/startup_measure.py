@@ -46,6 +46,8 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from collections.abc import Callable, Iterable, Iterator, Sequence
+from typing import Any
 
 PACKAGE = "dk.bjarkebjarke.tally"
 ACTIVITY = ".MainActivity"
@@ -86,6 +88,13 @@ PHONE_SETS = ("P", "O")
 PHONE_LABEL = "phone"
 TABLE_BEGIN = "===== startup table begin ====="  # fixed, to grep the table out of the job log (M2-126)
 TABLE_END = "===== startup table end ====="
+Runner = Callable[[list[str]], tuple[int, str]]  # args without the command -> (returncode, output)
+Sleep = Callable[[float], object]
+Clock = Callable[[], float]
+Bounds = tuple[int, ...]  # x1, y1, x2, y2
+Figures = dict[str, Any]  # a run, a summary, a set or a whole result, as it goes into the JSON
+Apks = dict[str, str]  # label -> path, base first
+Upstream = tuple[int, str, int]  # a proxy's listen port, upstream host and upstream port
 
 
 class MeasureError(Exception):
@@ -101,7 +110,7 @@ class DelayUnavailable(MeasureError):
 
 
 class Seed:
-    def __init__(self, uid, email, password, household_id, marker_uid):
+    def __init__(self, uid: str, email: str, password: str, household_id: str, marker_uid: str) -> None:
         self.uid = uid
         self.email = email
         self.password = password
@@ -109,20 +118,20 @@ class Seed:
         self.marker_uid = marker_uid
 
 
-def _str(value):
+def _str(value: str) -> dict[str, str]:
     return {"stringValue": value}
 
 
 class Emulators:
     """The Auth and Firestore emulator REST APIs. The Firestore emulator treats `Authorization: Bearer owner` as an admin, past the rules."""
 
-    def __init__(self, auth_url, firestore_url, project, admin_token="owner"):
+    def __init__(self, auth_url: str, firestore_url: str, project: str, admin_token: str = "owner") -> None:
         self.auth_url = auth_url.rstrip("/")
         self.firestore_url = firestore_url.rstrip("/")
         self.project = project
         self.admin_token = admin_token
 
-    def _call(self, method, url, body=None, admin=True, ok=(200,)):
+    def _call(self, method: str, url: str, body: object = None, admin: bool = True, ok: tuple[int, ...] = (200,)) -> tuple[int, Any]:
         headers = {"Content-Type": "application/json"}
         if admin:
             headers["Authorization"] = "Bearer " + self.admin_token
@@ -140,22 +149,22 @@ class Emulators:
             raise MeasureError(f"{method} {url} answered {status}: {raw[:200].decode(errors='replace')}")
         return status, (json.loads(raw) if raw else {})
 
-    def _doc_url(self, path):
+    def _doc_url(self, path: str) -> str:
         return f"{self.firestore_url}/v1/projects/{self.project}/databases/(default)/documents/{path}"
 
-    def _put(self, path, fields):
+    def _put(self, path: str, fields: dict[str, Any]) -> None:
         self._call("PATCH", self._doc_url(path), {"fields": fields})
 
-    def seed_marker(self, seed):
+    def seed_marker(self, seed: Seed) -> None:
         """One leftover removed marker for a uid that is not a member and has no lists: the owner's marker work deletes it."""
         stamp = {"timestampValue": "2026-01-01T00:00:00Z"}
         self._put(f"households/{seed.household_id}/removed/{seed.marker_uid}", {"removedAt": stamp})
 
-    def marker_exists(self, seed):
+    def marker_exists(self, seed: Seed) -> bool:
         status, _ = self._call("GET", self._doc_url(f"households/{seed.household_id}/removed/{seed.marker_uid}"), ok=(200, 404))
         return status == 200
 
-    def seed_owner(self):
+    def seed_owner(self) -> Seed:
         tag = secrets.token_hex(4)
         email, password = f"owner-{tag}@example.test", secrets.token_hex(8)
         base = f"{self.auth_url}/identitytoolkit.googleapis.com/v1"
@@ -182,20 +191,20 @@ class Emulators:
 class Adb:
     """adb over a runner: runner(args) -> (returncode, output), args without the leading `adb`."""
 
-    def __init__(self, runner):
+    def __init__(self, runner: Runner) -> None:
         self.runner = runner
 
-    def run(self, *args):
+    def run(self, *args: str) -> tuple[int, str]:
         return self.runner(list(args))
 
-    def shell(self, *args):
+    def shell(self, *args: str) -> tuple[int, str]:
         return self.run("shell", *args)
 
 
-def subprocess_runner(adb="adb", serial=None):
+def subprocess_runner(adb: str = "adb", serial: str | None = None) -> Runner:
     prefix = [adb] + (["-s", serial] if serial else [])
 
-    def run(args):
+    def run(args: list[str]) -> tuple[int, str]:
         try:
             # errors="replace": a log can hold a character cut in the middle, and raising on it would lose the failure being reported
             done = subprocess.run(prefix + args, capture_output=True, text=True, errors="replace", timeout=180, check=False)
@@ -206,10 +215,10 @@ def subprocess_runner(adb="adb", serial=None):
     return run
 
 
-def tc_runner(command):
+def tc_runner(command: list[str]) -> Runner:
     """`tc` over subprocess: runner(args) -> (returncode, output), args without the command (which may be `sudo -n tc`)."""
 
-    def run(args):
+    def run(args: list[str]) -> tuple[int, str]:
         try:
             done = subprocess.run([*command, *args], capture_output=True, text=True, timeout=60, check=False)
         except (OSError, subprocess.TimeoutExpired) as error:
@@ -219,12 +228,12 @@ def tc_runner(command):
     return run
 
 
-def parse_total_time(output):
+def parse_total_time(output: str) -> int | None:
     match = re.search(r"TotalTime:\s*(\d+)", output)
     return int(match.group(1)) if match else None
 
 
-def parse_fully_drawn(log, package=PACKAGE):
+def parse_fully_drawn(log: str, package: str = PACKAGE) -> int | None:
     """The `Fully drawn pkg/.Activity: +1m2s3ms` line of ActivityTaskManager, in whole milliseconds; None when there is none."""
     pattern = rf"Fully drawn {re.escape(package)}/\S+: \+(?:(\d+)m(?!s))?(?:(\d+)s)?(?:(\d+)ms)?"
     match = re.search(pattern, log)
@@ -234,37 +243,37 @@ def parse_fully_drawn(log, package=PACKAGE):
     return (minutes * 60 + seconds) * 1000 + millis
 
 
-def input_text_arg(text):
+def input_text_arg(text: str) -> str:
     """`adb shell input text` takes %s for a space and the shell would eat these characters."""
     return re.sub(r"([&|;<>()$`\\\"'*?!#~^{}\[\]])", r"\\\1", text.replace(" ", "%s"))
 
 
-def _dump(adb):
+def _dump(adb: Adb) -> tuple[int, str, bool]:
     rc, out = adb.run("exec-out", "uiautomator", "dump", "/dev/tty")
     return rc, out, rc == 0 and "<hierarchy" in out
 
 
-def dump_screen(adb):
+def dump_screen(adb: Adb) -> str | None:
     """The uiautomator hierarchy as text, or None when the dump failed (a transition can fail it): a failed dump says nothing."""
     _, xml, worked = _dump(adb)
     return xml if worked else None
 
 
-def _nodes(xml):
+def _nodes(xml: str) -> list[dict[str, str]]:
     return [dict(re.findall(r'([\w-]+)="([^"]*)"', match.group(0))) for match in re.finditer(r"<node\b[^>]*>", xml)]
 
 
-def _listed(values):
+def _listed(values: Iterable[str | None]) -> str:
     unique = list(dict.fromkeys(v for v in values if v))
     more = f" (+{len(unique) - TAGS_SHOWN} more)" if len(unique) > TAGS_SHOWN else ""
     return ", ".join(unique[:TAGS_SHOWN]) + more if unique else "none"
 
 
-def _one_line(text):
+def _one_line(text: str) -> str:
     return " ".join(text.split())[:SHOWN_CHARS]
 
 
-def describe_screen(xml):
+def describe_screen(xml: str) -> str:
     """What a dump shows, for a failure message: the tags (resource ids), the packages and a system dialog's title; no other text."""
     nodes = _nodes(xml)
     shown = f"tags on screen: {_listed(n.get('resource-id') for n in nodes)}; packages: {_listed(n.get('package') for n in nodes)}"
@@ -272,11 +281,11 @@ def describe_screen(xml):
     return shown + "".join(f'; dialog title: "{title}"' for title in titles if title)
 
 
-def _failed(rc, out):
+def _failed(rc: int, out: str) -> str:
     return f"failed (exit {rc}: {_one_line(out)})"
 
 
-def _kept(rc, out, pattern, keep):
+def _kept(rc: int, out: str, pattern: str, keep: Callable[[list[str]], list[str]]) -> str:
     """The lines of a shell command's output that match, `keep` choosing among them, or why there are none."""
     if rc != 0:
         return _failed(rc, out)
@@ -284,7 +293,7 @@ def _kept(rc, out, pattern, keep):
     return " / ".join(keep(lines)) if lines else "nothing matched"
 
 
-def device_state(adb):
+def device_state(adb: Adb) -> str:
     """The focused window, the power state, the resumed activity, the load, the app's process and the latest ANR, crash and watchdog,
     and accessibility, lines of the log, on one line. Read only when a wait has already failed, so it is in no figure."""
     parts = [
@@ -307,15 +316,15 @@ class Screen:
     """The dumps of one wait: `dump` as dump_screen, and `seen` says for a failure what the last dump that worked showed, with the
     device's state when the last dump failed."""
 
-    def __init__(self, adb):
+    def __init__(self, adb: Adb) -> None:
         self.adb = adb
         self.dumps = 0
         self.failed = 0
-        self.last = None
+        self.last: str | None = None
         self.error = ""
         self.ended_failed = False
 
-    def dump(self):
+    def dump(self) -> str | None:
         rc, out, worked = _dump(self.adb)
         self.dumps += 1
         self.ended_failed = not worked
@@ -326,11 +335,11 @@ class Screen:
         self.error = f"exit {rc}: {_one_line(out)}"
         return None
 
-    def seen(self):
+    def seen(self) -> str:
         state = f"; device state: {device_state(self.adb)}" if self.ended_failed else ""
         return self._dumps_showed() + state
 
-    def _dumps_showed(self):
+    def _dumps_showed(self) -> str:
         if self.last is None:
             return f"nothing to show of the screen: all {self.dumps} uiautomator dumps failed (the last, {self.error})"
         shown = describe_screen(self.last)
@@ -339,7 +348,7 @@ class Screen:
         return f"{shown} (this is the last dump that worked; {self.failed} of {self.dumps} dumps failed, the last, {self.error})"
 
 
-def _tagged(xml, tag):
+def _tagged(xml: str, tag: str) -> tuple[dict[str, str], Bounds] | None:
     """The attributes and bounds of the node whose resource id is `tag` (M2-42 sets testTagsAsResourceId), or None."""
     for attrs in _nodes(xml):
         rid = attrs.get("resource-id", "")
@@ -349,18 +358,18 @@ def _tagged(xml, tag):
     return None
 
 
-def _centre(bounds):
+def _centre(bounds: Bounds) -> tuple[int, int]:
     x1, y1, x2, y2 = bounds
     return (x1 + x2) // 2, (y1 + y2) // 2
 
 
-def find_in(xml, tag):
+def find_in(xml: str, tag: str) -> tuple[int, int] | None:
     """The centre of the node tagged `tag`, or None."""
     node = _tagged(xml, tag)
     return _centre(node[1]) if node else None
 
 
-def wait_for(adb, tag, sleep, clock, seconds=SCREEN_WAIT_S):
+def wait_for(adb: Adb, tag: str, sleep: Sleep, clock: Clock, seconds: float = SCREEN_WAIT_S) -> tuple[int, int]:
     deadline = clock() + seconds
     screen = Screen(adb)
     while True:
@@ -373,7 +382,7 @@ def wait_for(adb, tag, sleep, clock, seconds=SCREEN_WAIT_S):
         sleep(1)
 
 
-def wait_until_still(adb, tag, sleep, clock, seconds=SCREEN_WAIT_S):
+def wait_until_still(adb: Adb, tag: str, sleep: Sleep, clock: Clock, seconds: float = SCREEN_WAIT_S) -> tuple[tuple[int, int], str]:
     """The centre of `tag` and the dump it was read from, once its bounds are the same in two working dumps in a row: a tap at bounds
     read before the form moved lands nowhere (#1204, the likely cause). A move after the second dump is not seen."""
     deadline = clock() + seconds
@@ -384,7 +393,7 @@ def wait_until_still(adb, tag, sleep, clock, seconds=SCREEN_WAIT_S):
         xml = screen.dump()
         node = None if xml is None else _tagged(xml, tag)
         bounds = node[1] if node else None
-        if bounds is not None and bounds == last:
+        if xml is not None and bounds is not None and bounds == last:
             return _centre(bounds), xml
         seen = seen or bounds is not None
         if xml is not None:  # a failed dump says nothing
@@ -395,14 +404,14 @@ def wait_until_still(adb, tag, sleep, clock, seconds=SCREEN_WAIT_S):
         sleep(1)
 
 
-def _holds(shown, typed, masked):
+def _holds(shown: str, typed: str, masked: bool) -> bool:
     """A password field's dump shows one mask character per typed one, so there only the length can be read back."""
     if masked:
         return len(shown) == len(typed) and (shown == typed or len(set(shown)) == 1)
     return shown == typed
 
 
-def _read_back(adb, tag, text, sleep, clock):
+def _read_back(adb: Adb, tag: str, text: str, sleep: Sleep, clock: Clock) -> None:
     """Goes on only once the field's own text is what was typed. No text is put in the failure: one of the two is the password."""
     deadline = clock() + SCREEN_WAIT_S
     screen = Screen(adb)
@@ -421,12 +430,12 @@ def _read_back(adb, tag, text, sleep, clock):
         sleep(1)
 
 
-def _content(xml):
+def _content(xml: str) -> list[tuple[str | None, str | None]]:
     """What a dump holds, wherever it is: a refused sign-in adds an error line, a moved or untouched form does not."""
     return [(n.get("resource-id"), n.get("text")) for n in _nodes(xml)]
 
 
-def _tap_and_type(adb, tag, text, sleep, clock):
+def _tap_and_type(adb: Adb, tag: str, text: str | None, sleep: Sleep, clock: Clock) -> str:
     """Returns the dump the tap was aimed from."""
     (x, y), before = wait_until_still(adb, tag, sleep, clock)
     adb.shell("input", "tap", str(x), str(y))
@@ -436,7 +445,7 @@ def _tap_and_type(adb, tag, text, sleep, clock):
     return before
 
 
-def sign_in(adb, seed, package, sleep, clock):
+def sign_in(adb: Adb, seed: Seed, package: str, sleep: Sleep, clock: Clock) -> None:
     """Once, through the real email sign-in screen (M2-42's route); the session stays in the app's data for every later run."""
     adb.shell("am", "start", "-n", f"{package}/{ACTIVITY}")
     _tap_and_type(adb, EMAIL_BUTTON_TAG, None, sleep, clock)
@@ -457,7 +466,7 @@ def sign_in(adb, seed, package, sleep, clock):
         sleep(1)
 
 
-def run_once(adb, package, sleep, clock):
+def run_once(adb: Adb, package: str, sleep: Sleep, clock: Clock) -> Figures:
     adb.shell("am", "force-stop", package)
     rc, out = adb.shell("cmd", "package", "compile", "--reset", package)
     if rc != 0:
@@ -478,14 +487,14 @@ def run_once(adb, package, sleep, clock):
         sleep(1)
 
 
-def _stats(values):
+def _stats(values: list[int]) -> dict[str, int]:
     ordered = sorted(values)
     n = len(ordered)
     median = ordered[n // 2] if n % 2 else (ordered[n // 2 - 1] + ordered[n // 2]) // 2  # whole numbers only
     return {"median": median, "min": ordered[0], "max": ordered[-1]}
 
 
-def summarize(runs):
+def summarize(runs: list[Figures]) -> Figures:
     """Median, min and max of every run after the first (the warm-up). A failed run is counted, never dropped."""
     rest = runs[1:]
     good = [r for r in rest if r["ok"]]
@@ -497,7 +506,7 @@ def summarize(runs):
     }
 
 
-def check_owner_path(adb, emulators, seed, sleep, clock, check_marker=True):
+def check_owner_path(adb: Adb, emulators: Emulators, seed: Seed, sleep: Sleep, clock: Clock, check_marker: bool = True) -> None:
     """After the warm-up run: the home's tag is on screen, and the seeded marker is gone within 30 s (the owner's marker work ran;
     not checked offline, where nothing can reach the suite)."""
     try:
@@ -513,13 +522,13 @@ def check_owner_path(adb, emulators, seed, sleep, clock, check_marker=True):
         sleep(1)
 
 
-def _install(adb, apk):
+def _install(adb: Adb, apk: str) -> None:
     rc, out = adb.run("install", "-r", "-g", "-d", apk)
     if rc != 0:
         raise MeasureError("adb install failed: " + out.strip()[:200])
 
 
-def _prepare(adb, emulators, apk, package, sleep, clock):
+def _prepare(adb: Adb, emulators: Emulators, apk: str, package: str, sleep: Sleep, clock: Clock) -> Seed:
     """A clean install, the seed, one sign-in, and the sign-in's own marker work finished; returns the seed with the app stopped."""
     adb.run("uninstall", package)
     _install(adb, apk)
@@ -536,7 +545,7 @@ def _prepare(adb, emulators, apk, package, sleep, clock):
     return seed
 
 
-def _warm_up(adb, emulators, seed, package, sleep, clock, online):
+def _warm_up(adb: Adb, emulators: Emulators, seed: Seed, package: str, sleep: Sleep, clock: Clock, online: bool) -> Figures:
     """The first run of an APK: its marker re-seeded first (online), then the owner-path check. Offline nothing can delete the marker."""
     if online:
         emulators.seed_marker(seed)
@@ -545,7 +554,7 @@ def _warm_up(adb, emulators, seed, package, sleep, clock, online):
     return result
 
 
-def measure_set(adb, emulators, apk, package, name, runs, sleep, clock):
+def measure_set(adb: Adb, emulators: Emulators, apk: str, package: str, name: str, runs: int, sleep: Sleep, clock: Clock) -> Figures:
     """One set: a clean install, the seed, one sign-in, the marker re-seeded, then `runs` runs with the owner-path check after the first."""
     seed = _prepare(adb, emulators, apk, package, sleep, clock)
     results = []
@@ -554,12 +563,12 @@ def measure_set(adb, emulators, apk, package, name, runs, sleep, clock):
     return {"set": name, "apk": apk, "runs": results, "summary": summarize(results)}
 
 
-def _entry(apk, results):
+def _entry(apk: str | None, results: list[Figures]) -> Figures:
     return {"apk": apk, "runs": results, "summary": summarize(results)}
 
 
 @contextlib.contextmanager
-def airplane_mode(adb):
+def airplane_mode(adb: Adb) -> Iterator[None]:
     """Offline for the runs; always back online, also when the set fails."""
     try:
         rc, out = adb.shell("cmd", "connectivity", "airplane-mode", "enable")
@@ -571,7 +580,7 @@ def airplane_mode(adb):
 
 
 @contextlib.contextmanager
-def _named(where):
+def _named(where: str) -> Iterator[None]:
     """A failure of the body says where it happened and keeps its type, which decides what the caller does with it."""
     try:
         yield
@@ -579,7 +588,18 @@ def _named(where):
         raise type(error)(f"{where}: {error}") from error
 
 
-def measure_pair(adb, emulators, apks, package, name, runs, sleep, clock, offline=False, delayed_by=None):
+def measure_pair(
+    adb: Adb,
+    emulators: Emulators,
+    apks: Apks,
+    package: str,
+    name: str,
+    runs: int,
+    sleep: Sleep,
+    clock: Clock,
+    offline: bool = False,
+    delayed_by: str | None = None,
+) -> Figures:
     """One set for one or two APKs (label -> path, base first): the runs alternate base, head, base, head on the same device, so
     device drift hits both alike. Each APK's first run is its warm-up with its own owner-path check (a faster path must fail the set).
     A failure names the set (`delayed_by`: P-RTT's way and delay) and the APK it happened on."""
@@ -588,7 +608,7 @@ def measure_pair(adb, emulators, apks, package, name, runs, sleep, clock, offlin
     where = {label: f"{shown}, {label} APK ({apks[label]})" for label in labels}
     with _named(where[labels[0]]):
         seed = _prepare(adb, emulators, apks[labels[0]], package, sleep, clock)
-    results = {label: [] for label in labels}
+    results: dict[str, list[Figures]] = {label: [] for label in labels}
     with airplane_mode(adb) if offline else contextlib.nullcontext():
         for index in range(runs):
             for label in labels:
@@ -603,7 +623,7 @@ def measure_pair(adb, emulators, apks, package, name, runs, sleep, clock, offlin
 
 
 @contextlib.contextmanager
-def emu_delay(adb, delay_ms):
+def emu_delay(adb: Adb, delay_ms: int) -> Iterator[None]:
     """`adb emu network delay <ms>` for the body, reset to none after it, also when the body fails or the command did not take."""
     try:
         rc, out = adb.run("emu", "network", "delay", str(delay_ms))
@@ -617,7 +637,7 @@ def emu_delay(adb, delay_ms):
 NETEM_DEV = "lo"
 
 
-def _netem_commands(ports, delay_ms):
+def _netem_commands(ports: list[int], delay_ms: int) -> list[list[str]]:
     """Root prio qdisc whose unfiltered traffic stays in band 1:1 (no delay); two netem bands, one per direction, that add up to the
     delay (a round trip waits it whole); a u32 filter per port and direction (to the port: band 1:2, from it: band 1:3)."""
     to_port = delay_ms // 2
@@ -635,7 +655,7 @@ def _netem_commands(ports, delay_ms):
 
 
 @contextlib.contextmanager
-def netem_delay(tc, ports, delay_ms):
+def netem_delay(tc: Runner, ports: list[int], delay_ms: int) -> Iterator[None]:
     """The third way: netem on the loopback for the body, limited to `ports`, removed after it, also when the body fails. A command that
     fails (tc missing, no right to change qdiscs, a root qdisc already there) is DelayUnavailable; a root qdisc that was not added by us
     is never deleted, and one that cannot be deleted fails the run (MeasureError): the loopback would stay delayed for everything after."""
@@ -662,16 +682,16 @@ class DelayProxy:
     arrival plus half the delay (not one sleep after another), so chunks keep their order and do not pile up delay. The upstream being
     unreachable closes the client. `port` is the listening port (the real one after start, when 0 was asked for)."""
 
-    def __init__(self, listen_port, host, port, delay_ms):
+    def __init__(self, listen_port: int, host: str, port: int, delay_ms: int) -> None:
         self.port = listen_port
         self.upstream = (host, port)
         self.delay_ms = delay_ms  # may be changed while the proxy runs: each chunk takes the value current when it is written
-        self.server = None
-        self.conns = []
+        self.server: socket.socket | None = None
+        self.conns: list[socket.socket] = []
         self.closed = False
         self.lock = threading.Lock()
 
-    def start(self):
+    def start(self) -> "DelayProxy":
         self.server = socket.socket()
         try:
             self.server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
@@ -684,7 +704,7 @@ class DelayProxy:
         threading.Thread(target=self._accept, daemon=True).start()
         return self
 
-    def close(self):
+    def close(self) -> None:
         with self.lock:
             self.closed = True
             conns, self.conns = self.conns, []
@@ -693,13 +713,14 @@ class DelayProxy:
                 sock.shutdown(socket.SHUT_RDWR)  # wakes the thread blocked on it
             sock.close()
 
-    def __enter__(self):
+    def __enter__(self) -> "DelayProxy":
         return self.start()
 
-    def __exit__(self, *exc):
+    def __exit__(self, *exc: object) -> None:
         self.close()
 
-    def _accept(self):
+    def _accept(self) -> None:
+        assert self.server is not None  # start() sets it before this thread runs
         while True:
             try:
                 client, _ = self.server.accept()
@@ -707,7 +728,7 @@ class DelayProxy:
                 return
             threading.Thread(target=self._serve, args=(client,), daemon=True).start()
 
-    def _serve(self, client):
+    def _serve(self, client: socket.socket) -> None:
         try:
             upstream = socket.create_connection(self.upstream, timeout=5)
         except OSError:
@@ -722,7 +743,7 @@ class DelayProxy:
             self.conns += [client, upstream]
         open_directions = [2]
 
-        def finished():
+        def finished() -> None:
             with self.lock:
                 open_directions[0] -= 1
                 last = open_directions[0] == 0
@@ -733,10 +754,10 @@ class DelayProxy:
         self._relay(client, upstream, finished)
         self._relay(upstream, client, finished)
 
-    def _relay(self, src, dst, finished):
-        chunks = queue.Queue()
+    def _relay(self, src: socket.socket, dst: socket.socket, finished: Callable[[], None]) -> None:
+        chunks: queue.Queue[tuple[float, bytes]] = queue.Queue()
 
-        def read():
+        def read() -> None:
             while True:
                 try:
                     data = src.recv(65536)
@@ -746,7 +767,7 @@ class DelayProxy:
                 if not data:
                     return
 
-        def write():
+        def write() -> None:
             while True:
                 arrived, data = chunks.get()
                 wait = arrived + self.delay_ms / 2000 - time.monotonic()
@@ -767,11 +788,22 @@ class DelayProxy:
         threading.Thread(target=write, daemon=True).start()
 
 
+ProxyFactory = Callable[[int, str, int, int], contextlib.AbstractContextManager[DelayProxy]]
+
+
 class Delay:
     """What P-RTT needs: the delay (ms), the sequential reads the delay must show (a lower bound on the growth), and the proxies to
     try second as (listen port, upstream host, upstream port); with a `tc` runner, netem on `netem_ports` is the third."""
 
-    def __init__(self, ms, reads=1, proxies=(), proxy_factory=None, tc=None, netem_ports=()):
+    def __init__(
+        self,
+        ms: int,
+        reads: int = 1,
+        proxies: Iterable[Upstream] = (),
+        proxy_factory: ProxyFactory | None = None,
+        tc: Runner | None = None,
+        netem_ports: Iterable[int] = (),
+    ) -> None:
         self.ms = ms
         self.reads = reads
         self.proxies = list(proxies)
@@ -781,7 +813,7 @@ class Delay:
 
 
 @contextlib.contextmanager
-def passthrough_proxies(delay):
+def passthrough_proxies(delay: Delay) -> Iterator[list[DelayProxy]]:
     """The proxies for the whole run, at 0 ms (a pass-through), so an APK built with the proxy ports reaches the suite in every set.
     That APK reaches the suite only through them, so a proxy that cannot listen fails the run at once with its reason (MeasureError)."""
     with contextlib.ExitStack() as stack:
@@ -793,7 +825,7 @@ def passthrough_proxies(delay):
 
 
 @contextlib.contextmanager
-def proxy_delay(proxies, delay_ms):
+def proxy_delay(proxies: Sequence[DelayProxy], delay_ms: int) -> Iterator[None]:
     """The proxy way: the running proxies delay by delay_ms for the body and are put back to a pass-through after, also on failure."""
     try:
         for proxy in proxies:
@@ -804,7 +836,7 @@ def proxy_delay(proxies, delay_ms):
             proxy.delay_ms = 0
 
 
-def delay_took_effect(online, delayed, delay_ms, reads):
+def delay_took_effect(online: Figures, delayed: Figures, delay_ms: int, reads: int) -> tuple[bool, str]:
     """(ok, why): every APK's Fully drawn median in the delayed set grew over the online set's by at least the delay times the
     sequential reads. A set without figures is no proof."""
     if not online["apks"]:
@@ -822,15 +854,27 @@ def delay_took_effect(online, delayed, delay_ms, reads):
     return not problems, "; ".join(problems)
 
 
-def measure_prtt(adb, emulators, apks, package, runs, sleep, clock, delay, online, proxies=()):
+def measure_prtt(
+    adb: Adb,
+    emulators: Emulators,
+    apks: Apks,
+    package: str,
+    runs: int,
+    sleep: Sleep,
+    clock: Clock,
+    delay: Delay,
+    online: Figures,
+    proxies: Sequence[DelayProxy] = (),
+) -> tuple[Figures | None, str | None]:
     """P-RTT by the first way that reaches the traffic: (entry, None), or (None, the reason every way failed). A set that fails
     (SetFailed) is not a way that failed: it propagates, after the delay is put back. `proxies` are the running pass-through proxies
     (run_sets starts them for the whole run)."""
-    ways = [("emu", lambda: emu_delay(adb, delay.ms))]
+    ways: list[tuple[str, Callable[[], contextlib.AbstractContextManager[None]]]] = [("emu", lambda: emu_delay(adb, delay.ms))]
+    tc = delay.tc
     if delay.proxies:
         ways.append(("proxy", lambda: proxy_delay(proxies, delay.ms)))
-    if delay.tc:
-        ways.append(("netem", lambda: netem_delay(delay.tc, delay.netem_ports, delay.ms)))
+    if tc:
+        ways.append(("netem", lambda: netem_delay(tc, delay.netem_ports, delay.ms)))
     reasons = []
     for method, make in ways:
         try:
@@ -850,16 +894,19 @@ def measure_prtt(adb, emulators, apks, package, runs, sleep, clock, delay, onlin
     return None, "; ".join(reasons)
 
 
-def run_sets(adb, emulators, apks, package, sets, runs, sleep, clock, delay=None):
+def run_sets(
+    adb: Adb, emulators: Emulators, apks: Apks, package: str, sets: list[str], runs: int, sleep: Sleep, clock: Clock, delay: Delay | None = None
+) -> Figures:
     """The sets in order: P (online) and O (offline); P-RTT last, whatever its place in the list, as it is checked against P."""
     if PRTT in sets and "P" not in sets:
         raise MeasureError("P-RTT needs set P in the same run: its delay check compares with P")
     if PRTT in sets and delay is None:
         raise MeasureError("P-RTT needs a delay")
     dropped = []
-    with passthrough_proxies(delay) if delay else contextlib.nullcontext([]) as proxies:
+    running: contextlib.AbstractContextManager[list[DelayProxy]] = passthrough_proxies(delay) if delay else contextlib.nullcontext([])
+    with running as proxies:
         entries = [measure_pair(adb, emulators, apks, package, name, runs, sleep, clock, offline=name == "O") for name in sets if name != PRTT]
-        if PRTT in sets:
+        if PRTT in sets and delay is not None:  # None was refused above
             online = next(entry for entry in entries if entry["set"] == "P")
             entry, reason = measure_prtt(adb, emulators, apks, package, runs, sleep, clock, delay, online, proxies)
             if entry:
@@ -869,7 +916,7 @@ def run_sets(adb, emulators, apks, package, sets, runs, sleep, clock, delay=None
     return {"sets": entries, "dropped": dropped}
 
 
-def measure_phone(adb, package, sets, runs, sleep, clock):
+def measure_phone(adb: Adb, package: str, sets: list[str], runs: int, sleep: Sleep, clock: Clock) -> Figures:
     """The owner's phone: no seeding, install or sign-in (signed in by hand), the app on it as it is. P and O only, no owner-path check."""
     if any(name not in PHONE_SETS for name in sets):
         raise MeasureError("phone mode takes the sets " + ", ".join(PHONE_SETS) + " only")
@@ -883,11 +930,11 @@ def measure_phone(adb, package, sets, runs, sleep, clock):
     return {"sets": entries, "dropped": []}
 
 
-def _cells(stats):
+def _cells(stats: dict[str, int] | None) -> list[str]:
     return [str(stats[k]) if stats else "n/a" for k in ("median", "min", "max")]
 
 
-def markdown_table(result):
+def markdown_table(result: Figures) -> str:
     """The job summary: per set and APK the median, min and max of Fully drawn and TotalTime (ms) and the failed runs."""
     lines = [
         "| Set | APK | Fully drawn median | min | max | TotalTime median | min | max | Failed runs |",
@@ -903,14 +950,14 @@ def markdown_table(result):
     return "\n".join(lines + (["", *dropped] if dropped else [])) + "\n"
 
 
-def _url_port(url):
+def _url_port(url: str) -> int | None:
     try:
         return urllib.parse.urlsplit(url).port
     except ValueError:  # a port out of range
         return None
 
 
-def _suite_port(parser, flag, url):
+def _suite_port(parser: argparse.ArgumentParser, flag: str, url: str) -> tuple[str, int]:
     try:
         parts = urllib.parse.urlsplit(url)
         host, port = parts.hostname, parts.port
@@ -921,7 +968,7 @@ def _suite_port(parser, flag, url):
     return host, port
 
 
-def parse_args(argv):
+def parse_args(argv: list[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--apk", default=None, help="the head benchmark APK (M2-42); not with --phone")
     parser.add_argument("--base-apk", default=None, help="the merge base's APK: base and head runs then alternate")
@@ -980,7 +1027,7 @@ def parse_args(argv):
     return args
 
 
-def main(argv=None):
+def main(argv: list[str] | None = None) -> int:
     args = parse_args(sys.argv[1:] if argv is None else argv)
     adb = Adb(subprocess_runner(args.adb, args.serial))
     try:

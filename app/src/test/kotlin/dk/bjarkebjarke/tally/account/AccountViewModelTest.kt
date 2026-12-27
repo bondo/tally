@@ -18,6 +18,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -33,6 +35,7 @@ import org.junit.Test
 // trace: M2-180.5
 // trace: M2-180.6
 // trace: M2-221
+// trace: M2-381.1
 
 /** M1-25 (AUTH-03): what the Account view model shows and what "Sign out" does, with fakes. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -44,8 +47,10 @@ class AccountViewModelTest {
     private val credentials = FakeGoogleCredentials(steps = steps)
     private val profile = AccountProfile(name = "Sam Jensen", email = "sam@example.com")
 
+    private val main = UnconfinedTestDispatcher()
+
     @Before
-    fun mainDispatcher() = Dispatchers.setMain(UnconfinedTestDispatcher())
+    fun mainDispatcher() = Dispatchers.setMain(main)
 
     @After
     fun resetDispatcher() = Dispatchers.resetMain()
@@ -357,5 +362,119 @@ class AccountViewModelTest {
         viewModel.uiState.value.passwordChanged shouldBe false
         viewModel.uiState.value.twoStepMessage shouldBe null
         viewModel.uiState.value.failed shouldBe false
+    }
+
+    private fun pass(milliseconds: Long) {
+        main.scheduler.advanceTimeBy(milliseconds)
+        main.scheduler.runCurrent()
+    }
+
+    @Test
+    fun aSignOutStillRunningAfterFiveSecondsSaysSoUntilItEnds() {
+        val gate = CompletableDeferred<Unit>()
+        userData.clearGate = gate
+        val viewModel = viewModel()
+        viewModel.signOut()
+        pass(4_999)
+        viewModel.uiState.value.takingLong shouldBe false
+        pass(1)
+        viewModel.uiState.value.takingLong shouldBe true
+        gate.complete(Unit)
+        viewModel.uiState.value.takingLong shouldBe false
+    }
+
+    @Test
+    fun aSignOutThatEndsSoonerNeverSaysSo() {
+        val viewModel = viewModel()
+        viewModel.signOut()
+        pass(60_000)
+        viewModel.uiState.value.takingLong shouldBe false
+    }
+
+    @Test
+    fun aSlowSignOutThatFailsStopsSayingSo() {
+        val gate = CompletableDeferred<Unit>()
+        userData.clearGate = gate
+        userData.clearFails = true
+        val viewModel = viewModel()
+        viewModel.signOut()
+        pass(5_000)
+        viewModel.uiState.value.takingLong shouldBe true
+        gate.complete(Unit)
+        viewModel.uiState.value.takingLong shouldBe false
+        viewModel.uiState.value.failed shouldBe true
+    }
+
+    /** The wait for unsent changes ends in the question at 5 s too: nothing is being signed out then. */
+    @Test
+    fun aWaitThatEndsInTheQuestionNeverSaysSigningOut() {
+        userData.acknowledgeAfterMs = null
+        // The marker is read from storage first, so the wait's 5 s start later than the tap's.
+        val slow =
+            object : DeletionMarker by marker {
+                override suspend fun uid(): String? {
+                    delay(1)
+                    return marker.uid()
+                }
+            }
+        val viewModel = viewModel(deletionMarker = slow)
+        val seen = mutableListOf<Boolean>()
+        CoroutineScope(main).launch { viewModel.uiState.collect { seen += it.takingLong } }
+        viewModel.signOut()
+        pass(60_000)
+        viewModel.uiState.value.question shouldBe SignOutQuestion.MayNotBeSent
+        seen.contains(true) shouldBe false
+    }
+
+    @Test
+    fun aWaitAndThenAHangingClearSayItFiveSecondsAfterTheTap() {
+        userData.acknowledgeAfterMs = 4_000
+        userData.clearGate = CompletableDeferred()
+        val viewModel = viewModel()
+        viewModel.signOut()
+        pass(4_999)
+        viewModel.uiState.value.takingLong shouldBe false
+        pass(1)
+        viewModel.uiState.value.takingLong shouldBe true
+    }
+
+    /** "Sign out anyway" is a sign-out of its own: its five seconds start at the tap. */
+    @Test
+    fun signOutAnywayCountsFromItsOwnStart() {
+        connectivity.online = false
+        val gate = CompletableDeferred<Unit>()
+        userData.clearGate = gate
+        val viewModel = viewModel()
+        viewModel.signOut()
+        pass(60_000)
+        viewModel.uiState.value.takingLong shouldBe false
+        viewModel.signOutAnyway()
+        pass(4_999)
+        viewModel.uiState.value.takingLong shouldBe false
+        pass(1)
+        viewModel.uiState.value.takingLong shouldBe true
+    }
+
+    /** M2-133: here "Sign out anyway" answers the deletion question, and the clear it starts is told the same way. */
+    @Test
+    fun signOutAnywayFromTheDeletionQuestionSaysSoToo() {
+        marker.saved = "me"
+        userData.clearGate = CompletableDeferred()
+        val viewModel = viewModel()
+        viewModel.signOut()
+        viewModel.signOutAnyway()
+        pass(5_000)
+        viewModel.uiState.value.takingLong shouldBe true
+    }
+
+    @Test
+    fun afterASignOutByTheSessionNothingSaysSigningOut() {
+        val gate = CompletableDeferred<Unit>()
+        userData.clearGate = gate
+        val viewModel = viewModel()
+        viewModel.signOut()
+        session.signedIn = false
+        pass(60_000)
+        viewModel.uiState.value.takingLong shouldBe false
     }
 }
