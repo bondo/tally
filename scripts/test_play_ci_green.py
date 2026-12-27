@@ -96,7 +96,12 @@ class Verdict(unittest.TestCase):
                 self.assertEqual(self.verdict(ci_run(status=status)), g.WAIT)
 
     def test_a_green_run_of_anything_else_never_counts(self) -> None:
-        other: dict[str, tuple[object, ...]] = {"head_sha": (OTHER,), "event": ("pull_request", "workflow_dispatch"), "head_branch": ("dev",), "path": (".github/workflows/codeql.yml", None)}
+        other: dict[str, tuple[object, ...]] = {
+            "head_sha": (OTHER,),
+            "event": ("pull_request", "workflow_dispatch"),
+            "head_branch": ("dev",),
+            "path": (".github/workflows/codeql.yml", None),
+        }
         other["head_repository"] = ({"full_name": "evil/r"}, None)  # M2-208: a fork's push to its own main
         for key, value in ((k, v) for k, values in other.items() for v in values):
             with self.subTest(key, value=value):
@@ -109,7 +114,15 @@ class Verdict(unittest.TestCase):
         self.assertEqual(self.verdict(ci_run(run_number=9), new_red), g.GREEN)
 
     def test_an_answer_of_another_shape_is_refused(self) -> None:
-        shapes: tuple[object, ...] = ({}, [], None, {"workflow_runs": None}, {"message": "Not Found"}, {"workflow_runs": ["x"]}, {"workflow_runs": [ci_run(run_number="7")]})
+        shapes: tuple[object, ...] = (
+            {},
+            [],
+            None,
+            {"workflow_runs": None},
+            {"message": "Not Found"},
+            {"workflow_runs": ["x"]},
+            {"workflow_runs": [ci_run(run_number="7")]},
+        )
         for answer in shapes:
             with self.subTest(answer), self.assertRaises(g.AnswerError):
                 g.verdict(answer, SHA)
@@ -206,7 +219,11 @@ class Waiting(Polls):
         self.assertEqual(self.go(mixed)[0], 0)
 
     def test_a_bad_environment_asks_nothing(self) -> None:
-        bad: dict[str, tuple[str | None, ...]] = {"GITHUB_SHA": ("", "main", SHA + "\n"), "GITHUB_REPOSITORY": ("", "o/r/../x"), "GITHUB_REF": ("refs/heads/dev", "refs/tags/main")}
+        bad: dict[str, tuple[str | None, ...]] = {
+            "GITHUB_SHA": ("", "main", SHA + "\n"),
+            "GITHUB_REPOSITORY": ("", "o/r/../x"),
+            "GITHUB_REF": ("refs/heads/dev", "refs/tags/main"),
+        }
         bad["PLAY_COMMIT"] = ("main", SHA[1:], SHA + "\n", SHA + "\nsha=x", None)  # None: not set
         for name, value in ((n, v) for n, values in bad.items() for v in values):
             with self.subTest(name, value=value):
@@ -362,7 +379,11 @@ class AtMostOnce(Polls):
 class Fetch(unittest.TestCase):
     def test_a_failing_or_hanging_gh_is_a_failed_read(self) -> None:
         failed = subprocess.CompletedProcess([], 1, "", "gh: Bad credentials (HTTP 401)")
-        effects: tuple[dict[str, Any], ...] = ({"return_value": failed}, {"side_effect": subprocess.TimeoutExpired("gh", 60)}, {"side_effect": FileNotFoundError("gh")})
+        effects: tuple[dict[str, Any], ...] = (
+            {"return_value": failed},
+            {"side_effect": subprocess.TimeoutExpired("gh", 60)},
+            {"side_effect": FileNotFoundError("gh")},
+        )
         for effect in effects:
             with self.subTest(effect), mock.patch.object(subprocess, "run", **effect), self.assertRaises(g.AnswerError):
                 g.gh_api("repos/o/r")

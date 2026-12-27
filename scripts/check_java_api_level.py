@@ -33,7 +33,7 @@ import struct
 import sys
 import xml.etree.ElementTree as ET
 from collections.abc import Callable, Iterator
-from typing import Any, NoReturn, cast
+from typing import Any, NoReturn
 
 Level = tuple[int, int]  # (major, minor)
 Span = tuple[Level, Level]  # (since, removed)
@@ -479,7 +479,9 @@ def parse_class(data: bytes) -> tuple[str | None, str | None, list[str | None], 
         refs = []
         for idx, e in pool.items():
             if e[0] in (9, 10, 11) and idx not in excluded:
-                owner, nat = cast(str, class_name(e[1])), pool[e[2]]  # None only for index 0, a corrupt file: check_ref fails on it
+                owner, nat = class_name(e[1]), pool[e[2]]
+                if owner is None:  # class index 0
+                    raise CheckError("class file is corrupt (a member reference names no class)")
                 n, d = utf8(nat[1]), utf8(nat[2])
                 refs.append((owner, f"F:{n}" if e[0] == 9 else f"M:{n}{d}", f"{owner}.{n}" if e[0] == 9 else f"{owner}.{n}{d}"))
                 named.update(type_classes(d))
