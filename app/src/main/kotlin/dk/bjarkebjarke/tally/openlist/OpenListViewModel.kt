@@ -1,5 +1,8 @@
 package dk.bjarkebjarke.tally.openlist
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -14,6 +17,7 @@ import dk.bjarkebjarke.tally.domain.list.HistoryChange
 import dk.bjarkebjarke.tally.domain.list.ItemDelete
 import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.ItemFilter
+import dk.bjarkebjarke.tally.domain.list.ItemSorter
 import dk.bjarkebjarke.tally.domain.list.ItemStep
 import dk.bjarkebjarke.tally.domain.list.ItemUndo
 import dk.bjarkebjarke.tally.domain.list.Items
@@ -32,7 +36,6 @@ import dk.bjarkebjarke.tally.domain.list.StepsOffered
 import dk.bjarkebjarke.tally.domain.list.fields
 import dk.bjarkebjarke.tally.domain.list.filterItems
 import dk.bjarkebjarke.tally.domain.list.progress
-import dk.bjarkebjarke.tally.domain.list.sortItems
 import dk.bjarkebjarke.tally.domain.start.UpdateRechecks
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
@@ -241,7 +244,10 @@ class OpenListWork(
     val lost: Flow<Unit> = emptyFlow(),
     val archive: ArchivedLists = NoArchive,
     val told: () -> Unit = {},
-)
+) {
+    /** One sorter for each open; the tests put a counting one here. */
+    internal var sorter: () -> ItemSorter = { ItemSorter() }
+}
 
 /** For the tests of what pins nothing; the app's model always gets the real ones. */
 private object NoPins : PinnedLists {
@@ -296,6 +302,10 @@ class OpenListViewModel(
 
     private val request = MutableStateFlow<Request?>(null)
     private var requests = 0
+
+    /** A new one for each [open] and [close], so a list opened anew waits again (M2-384.1). */
+    internal var fetchingWait by mutableStateOf(FetchingWait())
+        private set
 
     /** The filter chosen since the last [open]; null while the stored one still holds. */
     private val chosen = MutableStateFlow<ItemFilter?>(null)
@@ -476,12 +486,14 @@ class OpenListViewModel(
         elsewhere.opened(id)
         forHome.opened()
         request.value = Request(id, ++requests)
+        fetchingWait = FetchingWait()
     }
 
     /** The screen has left the list: nothing is shown until the next [open]. */
     fun close() {
         val left = request.value?.id
         request.value = null
+        fetchingWait = FetchingWait()
         staying.end()
         left?.let(items.steps::close) // its steps are for as long as it is on the screen (M3-04.3)
         // The Undo goes with the list; a message that was not over goes on to the home, as that of a list that is gone
@@ -540,6 +552,7 @@ class OpenListViewModel(
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun shown(id: String): Flow<OpenListUiState> {
         var stamped = false
+        val sorter = work.sorter() // of this open: it keeps the name keys and the last order
         val open =
             // flowOn moves what is above it: the snapshots become items off the main thread, the rest stays on it.
             // No queue: a snapshot waits for the one before it to be taken, so the data layer can drop stale ones
@@ -585,7 +598,8 @@ class OpenListViewModel(
                     .map {
                         withContext(work.background) {
                             // the newest ids, not those of when the inputs were combined
-                            state(it.read, user.uid, it.names, it.filter, staying.ids.value)
+                            sorter
+                                .state(it.read, user.uid, it.names, it.filter, staying.ids.value)
                                 .withOwn(it, user.uid)
                         }
                     }
@@ -648,7 +662,7 @@ private fun OpenListWork.marks(id: String): Flow<Marks> =
         ::Marks,
     ).distinctUntilChanged()
 
-private fun state(
+private fun ItemSorter.state(
     read: OpenList,
     myUid: String,
     names: Map<String, String>,
@@ -665,7 +679,7 @@ private fun state(
         }
 
         is OpenList.Open -> {
-            val sorted = sortItems(read.list.kind, read.items)
+            val sorted = sort(read.list.kind, read.items)
             OpenListUiState.Loaded(
                 name = read.list.name,
                 kind = read.list.kind,

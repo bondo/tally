@@ -46,6 +46,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -175,6 +176,24 @@ class ItemsEmulatorTest {
             )
             val list = on.read("lists/$listId")
             assertEquals(listOf(1L, 0L, id), listOf(list["itemCount"], list["haveCount"], list["countedItem"]))
+        }
+
+    // trace: M2-344 ITEM-04.1
+    @Test
+    fun anItemThatDidNotChangeStaysTheSameObjectOverLaterReports() =
+        withOpen { listId, shown ->
+            val kept = (items.add(listId, ItemFields("Dune")) as ItemAdd.Added).id
+            val ticked = (items.add(listId, ItemFields("Heat")) as ItemAdd.Added).id
+            synced()
+            confirmed(listId)
+            val read = shown.until { (it as? OpenList.Open)?.run { items.size == 2 && unconfirmed.isEmpty() } == true }
+            val before = (read as OpenList.Open).items.single { it.id == kept }
+            items.setHave(listId, ticked, true)
+            val after = shown.until { (it as? OpenList.Open)?.items?.any { item -> item.have } == true }
+            assertSame(before, (after as OpenList.Open).items.single { it.id == kept })
+            lists.rename(listId, "Movies")
+            val renamed = shown.until { (it as? OpenList.Open)?.list?.name == "Movies" }
+            assertSame(before, (renamed as OpenList.Open).items.single { it.id == kept })
         }
 
     // trace: M2-95 ITEM-01.10
