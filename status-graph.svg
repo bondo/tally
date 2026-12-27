@@ -86,8 +86,8 @@
 <path d="M984 1323 H988 V1342 H1629 V1356 H1638" class="edge s4" data-from="M3-23" data-to="M3-22" marker-end="url(#ah4)"/>
 <path d="M1143 1287 H1148 V1306 H1307 V1288 H1318" class="edge s3" data-from="M3-24.4.1" data-to="M3-24.7" marker-end="url(#ah3)"/>
 <path d="M499 1215 H503 V1230 H1307 V1280 H1318" class="edge s5" data-from="M3-24.5.2" data-to="M3-24.7" marker-end="url(#ah5)"/>
-<path d="M178 1214 H195" class="edge s4" data-from="M3-24.5.3" data-to="M3-24.5.4" marker-end="url(#ah4)"/>
 <path d="M340 1214 H354" class="edge s5" data-from="M3-24.5.4" data-to="M3-24.5.2" marker-end="url(#ah5)"/>
+<path d="M178 1214 H195" class="edge s4" data-from="M3-24.5.5" data-to="M3-24.5.4" marker-end="url(#ah4)"/>
 <path d="M1463 1291 H1468 V1360 H1478" class="edge s0" data-from="M3-24.7" data-to="M3-21" marker-end="url(#ah0)"/>
 <path d="M1463 1283 H1467 V1318 H1478" class="edge s0" data-from="M3-24.7" data-to="M3-O7" marker-end="url(#ah0)"/>
 <path d="M658 1185 H662 V1210 H681" class="edge s0" data-from="M3-25" data-to="M3-25.1" marker-end="url(#ah0)"/>
@@ -137,7 +137,7 @@
 <path d="M2100 1567 H2104 V1532 H2113" class="edge s3 crit" data-from="M4-18" data-to="M4-FU" marker-end="url(#ac3)"/>
 <text x="34" y="140" class="fg h">M1 Accounts and households: 353/355 done, 2 open</text>
 <text x="34" y="242" class="fg h">M2 Inventory lists: 570/619 done, 49 open</text>
-<text x="34" y="1158" class="fg h">M3 Undo, redo and a log of changes: 58/91 done, 33 open</text>
+<text x="34" y="1158" class="fg h">M3 Undo, redo and a log of changes: 59/92 done, 33 open</text>
 <text x="34" y="1436" class="fg h">M4 Packing lists and trips: 7/29 done, 22 open</text>
 <text x="34" y="1642" class="fg h">M6 Release: 73/77 done, 4 open</text>
 <text x="34" y="1774" class="fg h">MO Owner backlog: 22/37 done, 15 open</text>
@@ -215,7 +215,7 @@
 <g data-id="M3-22" data-state="blocked"><title>M3-22: R8 milestone quality review for M3 (issue 65 review catalogue) (blocked)</title><rect x="1639" y="1346" width="144" height="24" rx="4" class="nd-blocked"/><rect x="1645" y="1354" width="8" height="8" class="warn mk-blocked"/><text x="1659" y="1363" class="fg n">M3-22</text></g>
 <g data-id="M3-23" data-state="blocked"><title>M3-23: A monthly look at the stored size (docs) (blocked)</title><rect x="840" y="1310" width="144" height="24" rx="4" class="nd-blocked"/><rect x="846" y="1318" width="8" height="8" class="warn mk-blocked"/><text x="860" y="1327" class="fg n">M3-23</text></g>
 <g data-id="M3-24.4.1" data-state="blocked"><title>M3-24.4.1: Data: read the log of changes from Firestore (blocked)</title><rect x="999" y="1274" width="144" height="24" rx="4" class="nd-blocked"/><rect x="1005" y="1282" width="8" height="8" class="warn mk-blocked"/><text x="1019" y="1291" class="fg n">M3-24.4.1</text></g>
-<g data-id="M3-24.5.3" data-state="review"><title>M3-24.5.3: UI: the texts of many in a row and the day headings of the log of changes (in progress)</title><rect x="34" y="1202" width="144" height="24" rx="4" class="nd-review"/><polygon points="39,1218 49,1218 44,1209" class="info mk-progress"/><text x="54" y="1219" class="fg n">M3-24.5.3</text></g>
+<g data-id="M3-24.5.5" data-state="ready"><title>M3-24.5.5: UI: the times of many in a row, its unfolded items and the day headings of the log of changes (ready)</title><rect x="34" y="1202" width="144" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="1214" r="4.5" class="ok mk-ready"/><text x="54" y="1219" class="fg n">M3-24.5.5</text></g>
 <g data-id="M3-24.5.4" data-state="blocked"><title>M3-24.5.4: UI: the other texts of the screen of the log of changes (blocked)</title><rect x="196" y="1202" width="144" height="24" rx="4" class="nd-blocked"/><rect x="202" y="1210" width="8" height="8" class="warn mk-blocked"/><text x="216" y="1219" class="fg n">M3-24.5.4</text></g>
 <g data-id="M3-24.5.2" data-state="blocked"><title>M3-24.5.2: UI: the screen of the log of changes (blocked)</title><rect x="355" y="1202" width="144" height="24" rx="4" class="nd-blocked"/><rect x="361" y="1210" width="8" height="8" class="warn mk-blocked"/><text x="375" y="1219" class="fg n">M3-24.5.2</text></g>
 <g data-id="M3-24.7" data-state="blocked"><title>M3-24.7: UI: open the log of changes from a list, with a test on two phones (blocked)</title><rect x="1319" y="1274" width="144" height="24" rx="4" class="nd-blocked"/><rect x="1325" y="1282" width="8" height="8" class="warn mk-blocked"/><text x="1339" y="1291" class="fg n">M3-24.7</text></g>
@@ -249,7 +249,7 @@
 <g data-id="M4-27" data-state="blocked"><title>M4-27: Tooling: drop the actionlint ignore for the call of ci-slow.yml once a release reads $/ (blocked)</title><rect x="34" y="1482" width="144" height="24" rx="4" class="nd-blocked"/><rect x="40" y="1490" width="8" height="8" class="warn mk-blocked"/><text x="54" y="1499" class="fg n">M4-27</text></g>
 <g data-id="M6-05.1.1.5" data-state="parked"><title>M6-05.1.1.5: ruff format scripts/test_check_pit_config.py once guards.sh accepts its reflowed lines (issue 40;… (parked)</title><rect x="34" y="1656" width="144" height="24" rx="4" class="nd-parked"/><rect x="39" y="1667" width="10" height="3" class="muted mk-parked"/><text x="54" y="1673" class="fg n">M6-05.1.1.5</text></g>
 <g data-id="M6-05.1.1.6" data-state="parked"><title>M6-05.1.1.6: ruff format scripts/test_check_build_guards.py once the pre-push guard accepts its reflowed fixtu… (parked)</title><rect x="34" y="1686" width="144" height="24" rx="4" class="nd-parked"/><rect x="39" y="1697" width="10" height="3" class="muted mk-parked"/><text x="54" y="1703" class="fg n">M6-05.1.1.6</text></g>
-<g data-id="M6-05.1.25" data-state="ready"><title>M6-05.1.25: mypy --strict, step 2zj: test_play_ci_green and check_java_api_level, one per-module section each… (ready)</title><rect x="34" y="1716" width="144" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="1728" r="4.5" class="ok mk-ready"/><text x="54" y="1733" class="fg n">M6-05.1.25</text></g>
+<g data-id="M6-05.1.25" data-state="review"><title>M6-05.1.25: mypy --strict, step 2zj: test_play_ci_green and check_java_api_level, one per-module section each… (in progress)</title><rect x="34" y="1716" width="144" height="24" rx="4" class="nd-review"/><polygon points="39,1732 49,1732 44,1723" class="info mk-progress"/><text x="54" y="1733" class="fg n">M6-05.1.25</text></g>
 <g data-id="M6-FU" data-state="blocked"><title>M6-FU: Follow-up burn-down for M6 (blocked)</title><rect x="196" y="1716" width="144" height="24" rx="4" class="nd-blocked"/><rect x="202" y="1724" width="8" height="8" class="warn mk-blocked"/><text x="216" y="1733" class="fg n">M6-FU</text></g>
 <g data-id="MO-O3" data-state="owner"><title>MO-O3: Check once in the real project what the email and password emulator tests recorded (M1-121) (owner to-do)</title><rect x="34" y="1878" width="144" height="24" rx="4" class="nd-owner"/><polygon points="39,1890 44,1885 49,1890 44,1895" class="bad mk-owner"/><text x="54" y="1895" class="fg n">MO-O3</text></g>
 <g data-id="MO-O4" data-state="owner"><title>MO-O4: Check once in the real project, with Google sign-in on, what the Google emulator tests recorded … (owner to-do)</title><rect x="34" y="1908" width="144" height="24" rx="4" class="nd-owner"/><polygon points="39,1920 44,1915 49,1920 44,1925" class="bad mk-owner"/><text x="54" y="1925" class="fg n">MO-O4</text></g>
@@ -288,5 +288,5 @@
 <text x="24" y="2206" class="muted s">Colours are the Okabe-Ito colour-blind-safe palette; tasks far apart may share one.</text>
 <text x="24" y="2226" class="muted s">Arrows point from dependency to dependent. Transitive arrows (A to C when A to B to C exists) are not drawn:</text>
 <text x="24" y="2246" class="muted s">75 transitive arrows hidden.</text>
-<text x="24" y="2266" class="muted s">Also not drawn: 940 dependencies on done or dropped tasks, 2 on whole milestones.</text>
+<text x="24" y="2266" class="muted s">Also not drawn: 941 dependencies on done or dropped tasks, 2 on whole milestones.</text>
 </svg>

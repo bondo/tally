@@ -10,7 +10,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
 | M2 | Inventory lists | 570/619 (92%) | 49 |
-| M3 | Undo, redo and a log of changes | 58/91 (63%) | 33 |
+| M3 | Undo, redo and a log of changes | 59/92 (64%) | 33 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
 | M6 | Release | 73/77 (94%) | 4 |
@@ -1260,7 +1260,7 @@ flowchart LR
 
 Undo and redo of my own changes in each list, also after a conflict, and a log of who changed what.
 
-**Progress:** 58/91 done (63%), 33 open.
+**Progress:** 59/92 done (64%), 33 open.
 
 ### Tasks
 
@@ -1342,8 +1342,9 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-24.4.1 | Data&#58; read the log of changes from Firestore | blocked | M3-16, M3-24.4.3 | implementer |  |
 | M3-24.5 | UI&#58; the view model of the log of changes | done | M3-24.4.3, M3-O9 | implementer |  |
 | M3-24.5.1 | UI&#58; the texts of a line of the log of changes | done | M3-24.5 | implementer |  |
-| M3-24.5.3 | UI&#58; the texts of many in a row and the day headings of the log of changes | in progress | M3-24.5.1 | implementer | [#1788](https://github.com/bondo/tally/issues/1788) |
-| M3-24.5.4 | UI&#58; the other texts of the screen of the log of changes | blocked | M3-24.5.3 | implementer |  |
+| M3-24.5.3 | UI&#58; the texts of many in a row of the log of changes | done | M3-24.5.1 | implementer |  |
+| M3-24.5.5 | UI&#58; the times of many in a row, its unfolded items and the day headings of the log of changes | ready | M3-24.5.3 | implementer |  |
+| M3-24.5.4 | UI&#58; the other texts of the screen of the log of changes | blocked | M3-24.5.5 | implementer |  |
 | M3-24.5.2 | UI&#58; the screen of the log of changes | blocked | M3-24.5.4 | implementer |  |
 | M3-24.6 | UI&#58; the Lists screen stops listening while a list is open | done | M3-24 | implementer |  |
 | M3-24.7 | UI&#58; open the log of changes from a list, with a test on two phones | blocked | M3-17.1, M3-19.1, M3-24.4.1, M3-24.5.2, M3-24.6 | implementer |  |
@@ -1352,7 +1353,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-28 | One tap on Undo or Redo passes over all changes with nothing left to take back, with one message | done | M3-05.2, M3-26, M3-O13 | implementer |  |
 | M3-28.1 | Data&#58; one tap on Undo or Redo passes over all changes with nothing left to take back | in progress | M3-05, M3-28 | implementer | [#1791](https://github.com/bondo/tally/issues/1791) |
 | M3-28.2 | The words for changes that one tap skips are approved (docs) | blocked | M3-28.1 | implementer |  |
-| M3-FU | Follow-up burn-down for M3 | blocked | M3-07, M3-06, M3-06.1, M3-27, M3-02, M3-02.1, M3-26, M3-03, M3-04, M3-04.1, M3-04.1.1, M3-04.3, M3-04.4, M3-04.2, M3-04.2.1, M3-01, M3-05, M3-05.1, M3-05.2, M3-08, M3-08.1, M3-08.1.1, M3-08.1.1.1, M3-09, M3-09.1, M3-10, M3-11, M3-11.1, M3-11.1.2, M3-11.1.1, M3-11.1.1.1, M3-11.1.1.2, M3-11.1.3, M3-11.1.3.1, M3-11.1.3.2, M3-11.2, M3-12, M3-13, M3-14, M3-14.1, M3-15, M3-15.1, M3-16, M3-17, M3-17.1, M3-18, M3-19, M3-19.1, M3-20, M3-21, M3-22, M3-23, M3-24, M3-24.1, M3-24.2, M3-24.2.1, M3-24.2.2, M3-24.3, M3-24.3.1, M3-24.4, M3-24.4.2, M3-24.4.4, M3-24.4.3, M3-24.4.1, M3-24.5, M3-24.5.1, M3-24.5.3, M3-24.5.4, M3-24.5.2, M3-24.6, M3-24.7, M3-24.8, M3-24.9, M3-28, M3-28.1, M3-28.2, M3-25, M3-25.1, M3-25.2 | implementer |  |
+| M3-FU | Follow-up burn-down for M3 | blocked | M3-07, M3-06, M3-06.1, M3-27, M3-02, M3-02.1, M3-26, M3-03, M3-04, M3-04.1, M3-04.1.1, M3-04.3, M3-04.4, M3-04.2, M3-04.2.1, M3-01, M3-05, M3-05.1, M3-05.2, M3-08, M3-08.1, M3-08.1.1, M3-08.1.1.1, M3-09, M3-09.1, M3-10, M3-11, M3-11.1, M3-11.1.2, M3-11.1.1, M3-11.1.1.1, M3-11.1.1.2, M3-11.1.3, M3-11.1.3.1, M3-11.1.3.2, M3-11.2, M3-12, M3-13, M3-14, M3-14.1, M3-15, M3-15.1, M3-16, M3-17, M3-17.1, M3-18, M3-19, M3-19.1, M3-20, M3-21, M3-22, M3-23, M3-24, M3-24.1, M3-24.2, M3-24.2.1, M3-24.2.2, M3-24.3, M3-24.3.1, M3-24.4, M3-24.4.2, M3-24.4.4, M3-24.4.3, M3-24.4.1, M3-24.5, M3-24.5.1, M3-24.5.3, M3-24.5.5, M3-24.5.4, M3-24.5.2, M3-24.6, M3-24.7, M3-24.8, M3-24.9, M3-28, M3-28.1, M3-28.2, M3-25, M3-25.1, M3-25.2 | implementer |  |
 | M3-O10 | Approve the words on the history of a list in the privacy text (M3-14), or say what to change | done | M3-14 | owner |  |
 | M3-25 | Undo and Redo of a move while the list is open | blocked | M2-270.9, M3-04.2 | implementer |  |
 | M3-25.1 | Rules&#58; a move in the stored history | blocked | M3-25, M3-19 | implementer |  |
@@ -1387,7 +1388,7 @@ flowchart LR
     n20["M3-22 R8 milestone quality review for M3 (… (blocked)"]:::blocked
     n21["M3-23 A monthly look at the stored size (doc… (blocked)"]:::blocked
     n22["M3-24.4.1 Data: read the log of changes from Fir… (blocked)"]:::blocked
-    n23["M3-24.5.3 UI: the texts of many in a row and th… (in progress)"]:::progress
+    n23["M3-24.5.5 UI: the times of many in a row, its … (ready)"]:::ready
     n24["M3-24.5.4 UI: the other texts of the screen of th… (blocked)"]:::blocked
     n25["M3-24.5.2 UI: the screen of the log of changes (blocked)"]:::blocked
     n26["M3-24.7 UI: open the log of changes from a lis… (blocked)"]:::blocked
@@ -1696,7 +1697,7 @@ Play internal track from main once CI is green; App Check enforcement after the 
 | M6-05.1.22 | mypy --strict, step 2zg&#58; the next three modules, one per-module section each (issue 40; about 57… | done | M6-05.1.21 | implementer |  |
 | M6-05.1.23 | mypy --strict, step 2zh&#58; startup_measure (issue 40; 194 errors) | done | M6-05.1.22 | implementer |  |
 | M6-05.1.24 | mypy --strict, step 2zi&#58; test_check_play_internal and test_coverage_impact, one per-module secti… | done | M6-05.1.23 | implementer |  |
-| M6-05.1.25 | mypy --strict, step 2zj&#58; test_play_ci_green and check_java_api_level, one per-module section each… | ready | M6-05.1.24 | implementer |  |
+| M6-05.1.25 | mypy --strict, step 2zj&#58; test_play_ci_green and check_java_api_level, one per-module section each… | in progress | M6-05.1.24 | implementer | [#1794](https://github.com/bondo/tally/issues/1794) |
 | M6-05.19 | ruff format, chunk 19&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | done | M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1.1.1 | implementer |  |
 | M6-05.20 | ruff format, chunk 20&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | done | M6-05.19 | implementer |  |
 | M6-05.21 | ruff format, chunk 21&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | done | M6-05.20 | implementer |  |
@@ -1712,7 +1713,7 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 flowchart LR
     n0["M6-05.1.1.5 ruff format scripts/test_check_pit_con… (parked)"]:::parked
     n1["M6-05.1.1.6 ruff format scripts/test_check_build_g… (parked)"]:::parked
-    n2["M6-05.1.25 mypy --strict, step 2zj: test_play_ci_… (ready)"]:::ready
+    n2["M6-05.1.25 mypy --strict, step 2zj: test_play_ci_… (in progress)"]:::progress
     n3["M6-FU Follow-up burn-down for M6 (blocked)"]:::blocked
     n2 --> n3
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
@@ -1825,7 +1826,7 @@ flowchart LR
 | Class | Covered | Not covered |
 |---|---|---|
 | Class A | 130 | 35 |
-| Class B | 118 | 17 |
+| Class B | 119 | 17 |
 | Class C | 103 | 137 |
 
 Apart, in no slice: 474 done rows without a class, 20 docs-only rows.
