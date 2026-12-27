@@ -193,17 +193,6 @@ pr = 16
 notes = "Delivered by PR #16 (squash-merged to main): docs/FOLLOW-UPS.md, follow-up counts and burn-down checks in scripts/tasks.py. Protected-file edits are listed for M0-11"
 
 [[task]]
-id = "M0-14"
-title = "Turn the proposals the owner adopts (M0-O11) into PR-sized tasks with dependencies; open follow-up issues for the deferred ones"
-milestone = "M0"
-status = "done"
-assignee = "planner"
-risk = "normal"
-depends_on = ["M0-13", "M0-O11"]
-pr = 37
-notes = "Adds the adopted tasks to this file in the milestone they belong to (tooling work that must precede M0.5 goes in M0 and into M0-FU depends_on; validate enforces it). Tooling tasks are test-first with negative cases (ORCHESTRATION 2.0). Done by the PR that adds M0-15, M0-16, M0.5-05..15 and M1-03..07 (the id mapping and the rejected/deferred items are in the comment block above M0.5-05). Follow-up issues for the deferred items are open: P9 = #38, P18 = #39, P20 = #40 (labels follow-up, severity, target:M1; the deferred-tooling label was not used)"
-
-[[task]]
 id = "M0-15"
 title = "Lower the big-pr diff cap in ci.yml from 6000 to 1500 (D2)"
 milestone = "M0"
@@ -223,16 +212,6 @@ assignee = "process"
 risk = "normal"
 depends_on = ["M0-O6"]
 notes = "Owner decision D1 (logged on #15): freeze the PreToolUse shell model; the boundary is branch protection, CODEOWNERS review and squash-only. Gated on M0-O6: do not close before the owner confirms protection is on. Close #21-#26 as not planned with a comment linking the decision. The tripwire wording (ORCHESTRATION F18) is M0.5-14. #27 and #28 stay open for the M0-FU burn-down"
-
-[[task]]
-id = "M0-FU"
-title = "Follow-up burn-down for M0 (close or re-defer each open follow-up targeting M0)"
-milestone = "M0"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-depends_on = []
-notes = "Issue #19 was split into follow-up issues #21-#28 (target:M0, exactly the limit of 8 open follow-ups per milestone, so no further deferral to M0: fix it or target M1). Close or re-defer each of #21-#28 (#21-#26 are closed as by-design by M0-16, owner decision D1; #27 and #28 are fixed by this PR: the typealias guard matches the real JUnit Disabled* names, and the hook tests run through scripts/hooks/run_hook_tests.py, which fails on any skip). Findings deferred from PRs after #16 target M1 (docs/FOLLOW-UPS.md section 3)"
 
 [[task]]
 id = "M0-O1"
@@ -502,17 +481,6 @@ risk = "normal"
 depends_on = ["M0-O11"]
 pr = 41
 notes = "Normal env (docs only). Effort S. Orchestrator checks added to the merge-request step (review R2, R6): the PR body is refreshed and the request says squash. F18 records the frozen shell model of D1 (a tripwire, not a security boundary). Protected prompt parts go to M0.5-15."
-
-[[task]]
-id = "M0.5-15"
-title = "Prompts: design-reviewer role and checklist, PR-body refresh, delta review, environment pick (P23, C2)"
-milestone = "M0.5"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-depends_on = ["M0-11", "M0.5-14", "M0.5-23"]
-pr = 83
-notes = "Tooling env (agents/, REVIEW.md). Effort S. Fold into the M0-11 session if it has not started yet. The environment pick (tooling vs normal) is part of the prompt work (C2). Design-reviewer role (review R5, docs/reviews/README.md): scores the rubric, max 2 Opus rounds per design PR, then one joint hand-off comment on the PR that mentions the owner and the collaborator at the same time (same review sheet and screenshots, plus a #15 line); collaborator input is advisory, the owner decides (D5); `owner-todo` only after 7 days pending."
 
 [[task]]
 id = "M0.5-FU"
@@ -938,28 +906,6 @@ depends_on = ["M1-37"]
 notes = "Lengths as in docs/milestones/M1.md P4; property: a 50-code-point name with non-BMP characters passes"
 
 [[task]]
-id = "M1-89"
-title = "Clear the local data on every change to signed out, also when Firebase signs the user out itself (#357)"
-milestone = "M1"
-status = "done"
-assignee = "implementer"
-risk = "high"
-depends_on = ["M1-88"]
-pr = 398
-notes = "Split from M1-66 (PR 368). Burns down #357 (PR 348 S1-01, owner-ok): clear the local data on every change to signed out, also one Firebase starts by itself after a refused token refresh (until then the copy stays, and the next account that signs in on that phone shares Firestore's cache), with an Auth emulator test (disable or delete the user, then the cache is gone); then drop the M1-89 to-confirm marker in docs/privacy section 2 (en and da)"
-
-[[task]]
-id = "M1-89.1"
-title = "M1-FU batch 2: sign-out and clear retries (#405, #407, #542)"
-milestone = "M1"
-status = "done"
-pr = 637
-assignee = "implementer"
-risk = "high"
-depends_on = []
-notes = "M1-FU batch 2 (M1-FU.2) for the M1-FU burn-down (the id M1-FU.2 does not pass tasks.py validate, so it is derived from M1-89, where #405 and #407 came from); the burn-down starts early (owner decision 7454123724 on #593). Risk high as M1-89, whose code it changes (and that of M1-14, M1-15, M1-102 and M1-187): the issues' area is general, but area is not risk (R1-01 of PR 637). #405: a sign-in after a failed signed-out clear clears first and fails while it cannot (SignedOutCleanup remembers the failure; GoogleSignIn and PasswordAccount ask ClearBeforeSignIn). #407: the update gate's config/app read, cut by a clear, reads once more on the new instance (readAgainIfCut, FirestoreSession.holds). #542 (from M1-187): a start whose self-heal reads no householdId deletes a leftover household-name copy; PLAN 3.1 HH-06 household name names it"
-
-[[task]]
 id = "M1-16"
 title = "Sign-in UI part 1: SignInViewModel, its wiring and a plain sign-in screen with the Google button (AUTH-01, AUTH-02; sign-out UI is M1-25)"
 milestone = "M1"
@@ -978,16 +924,6 @@ assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-99"]
 notes = "Owner decisions 7242783951 (icon 04-4 Teal ground, adaptive launcher icon with a monochrome layer replacing the placeholder) and 7243432828 item 1 (the sign-in mark, wireframes 01 and 41, issue 345, uses the same Overhang shape on the theme surface, on the sign-in and update screens; issue 345), both on issue 399. The goldens show this signed-off design, so they fall under the approver rule 7243276183 (7243432828 item 1); they need the golden-update label"
-
-[[task]]
-id = "M1-134"
-title = "Email UI part 1a: email sign-in view model, sign-in flow slots and test bindings (AUTH-07)"
-milestone = "M1"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-depends_on = ["M1-15", "M1-121", "M1-16", "M1-62", "M1-86"]
-notes = "Split from M1-17 (about 1200 counted lines in full); split again (PR 439, about 860 counted lines): this part is EmailSignInViewModel (the one error, too many attempts, no connection, show/hide state) with its test, SignInFlow (sign-in screen with the email screen over it, Back returns) with its test, and the PasswordAuthentication test bindings the view model needs in the Hilt test graphs. The screen, the icons, the strings, the MainActivity wiring and the Google hint rule are M1-139"
 
 [[task]]
 id = "M1-140"
@@ -1093,16 +1029,6 @@ risk = "high"
 depends_on = ["M1-18"]
 notes = "Split from M1-18 (PR 395). The join screen's lookup of a code from a link (the invite's householdName, P2; expired checked on the client, used, revoked or never made denied by the rules) and the join batch of PLAN 3.1 (single use, displayName copied as in create, P9), with emulator tests for two and three users. A compiled, never-run draft of the join (a code check before any document path, InviteUnusable for a refused batch) with its emulator tests is in PR 395's commit b428104"
 
-[[task]]
-id = "M1-101"
-title = "Household data 1c: household and member reads with the household-name copy, revoke, expired-invite cleanup (emulator)"
-milestone = "M1"
-status = "done"
-assignee = "implementer"
-risk = "high"
-depends_on = ["M1-100"]
-notes = "Split from M1-18 (PR 395). For M1-19's screen: reads of the live household doc and its members (PLAN 3.1 Reads, M1-83); each read of the live household doc writes the household-name copy, an app-private {householdId, name} replacing a copy of another household (PLAN 3.1 HH-06 household name); revoke by the invite's creator or the owner (HH-02); expired invites cleaned when the household screen opens (PLAN 3.1 Expired invites, #280). Emulator tests with two and three users"
-
 # ---- Owner decisions of 2026-11-30 on #431 (planner PR for this block). Ahead of M1-102 (7269669470). Order: the #448
 # test-report artifact (M1-164, the next step after the #448 work), the privacy contact (7272832415 item 2), then the
 # 50 % handover with the orchestrator card (7269544123, 7269669470 group 1); then the verify.sh timing measurement
@@ -1121,17 +1047,6 @@ risk = "normal"
 depends_on = ["M1-28"]
 pr = 460
 notes = "Owner decision 7272832415 items 1 and 2 on #431. Docs only, normal env: replace `[contact]` in section 9 of docs/privacy/privacy-en.md and `[kontakt]` in docs/privacy/privacy-da.md with tally@bjarkebjarke.dk (the owner: \"can be publicized\"); no other privacy change. After a clean review round it goes to the approver (privacy docs are in its scope, 7123360368). A few changed lines"
-
-[[task]]
-id = "M1-151"
-title = "Process: orchestrator handover at about 50 % of a 1M window (ORCHESTRATION 5 and 8.1, orchestrator prompt, prompt_rules pins)"
-milestone = "M1"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-depends_on = []
-pr = 463
-notes = "Owner decision 7269544123 on #431: about 50 % of a 1M window replaces the 30 % of 7254118509 item 2 (from orchestrator #74 on); the 200k rule of 7158603054 item 2 is unchanged. Tooling env (process files). Writes it into docs/ORCHESTRATION.md sections 5 and 8.1, agents/prompts/orchestrator.md and the scripts/prompt_rules.py pins, test-first (the pins change first and fail on the old text). It only writes down a cited decision, so after a clean round it goes to the approver (7239676323 item 4). May share one PR with M1-152 (claim both) if the two stay at 400 counted lines or fewer"
 
 [[task]]
 id = "M1-166"
@@ -1173,16 +1088,6 @@ assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-159"]
 notes = "Owner decision 7269669470 group 3 on #431. Same environment rule as M1-159 (same file, so after it). Reads the saved JSON of a get_session reply and prints the metrics:session row (ORCHESTRATION 6.1) in the exact form agent_metrics.py parses; the test round-trips it (the printed row parses back to the same numbers). Test-first with negative cases: a missing usage field (an error naming it), a session with no turns"
-
-[[task]]
-id = "M1-176"
-title = "Docs: ORCHESTRATION 6.1 names agent_metrics.py session-row as the way to write the metrics:session row"
-milestone = "M1"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-depends_on = ["M1-160"]
-notes = "From M1-160 (PR 518). The subcommand prints the 6.1 block from a saved get_session reply (the orchestrator then adds nothing but the arguments the reply does not hold: date, batch, pr, tasks, role, env, result and the optional counts). Point 6.1 and the orchestrator card step that writes the row at it, naming the usage keys it reads. The usage key names were confirmed against real idle replies in review round 1 of PR 518 (the canonical names in USAGE_FIELDS). Tooling env (the orchestrator card is a process file). About 20 changed lines"
 
 [[task]]
 id = "M1-102"
@@ -1354,17 +1259,6 @@ depends_on = ["M1-32", "M1-O3"]
 notes = "moved to M2-49 (owner decision 7575777540)"
 
 [[task]]
-id = "M1-25"
-title = "Account view model and profile wiring (AUTH-03 over the M1-14 sign-out); the screen is M1-125, navigation M1-123, the Crashlytics opt-in M1-122"
-milestone = "M1"
-status = "done"
-pr = 419
-assignee = "implementer"
-risk = "normal"
-depends_on = ["M1-60", "M1-88"]
-notes = "P11: the screen is Account, not Settings. Split three ways, like M1-16 and M1-99: this task is the view model, AccountProfiles and their wiring (PR 419); M1-125 has the screen, the sign-out question and the privacy link (privacy Q10); M1-123 the home avatar (Q1 A) and navigation; M1-122 the Crashlytics opt-in (privacy Q3, Q13: sets no user id or custom keys, tested). Sign-out clearing all local app data incl. last-opened times is LocalUserData.clear() (M1-89, SignedOutCleanup); no last-opened store exists before M2"
-
-[[task]]
 id = "M1-26"
 title = "App Check: Play Integrity in release, debug provider in debug builds (not enforced)"
 milestone = "M1"
@@ -1491,17 +1385,6 @@ risk = "normal"
 depends_on = ["M1-37"]
 pr = 305
 notes = "Tooling env. Done: scripts/check_java_api_level.py walks the Code attributes (new, anewarray, multianewarray, checkcast, instanceof, ldc class, catch types) and the annotation attributes (types, enum types, class values, nested annotations, defaults) and looks each class up. Remaining gaps are M1-61"
-
-[[task]]
-id = "M1-61"
-title = "Java API level check: also look up classes named only in descriptors, Signature attributes, throws clauses, stack map frames and type annotations (follow-up of M1-56)"
-milestone = "M1"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-depends_on = ["M1-56"]
-pr = 438
-notes = "Tooling env. Done: scripts/check_java_api_level.py also looks up the classes named in descriptors (declared members, member references, MethodType, (invoke)dynamic call sites), Signature attributes (one strict grammar), the Exceptions attribute, StackMapTable frames and the type annotation attributes (class, field, method, Code); every read attribute must end at its length and anything malformed fails closed. Not read: LocalVariableTable, LocalVariableTypeTable and the Record attribute (record-component-only annotations are M1-138)"
 
 [[task]]
 id = "M1-63"
@@ -1653,27 +1536,6 @@ depends_on = ["M1-35.2"]
 notes = "App half of #281: under a tombstone the self-heal deletes the caller's own invites in pages of up to 10 before the member doc, whether or not that doc is still there; a failed page skips the rest until the next start. PLAN 3.1. Full notes: git show c84a3a576e4c:docs/tasks.toml"
 
 [[task]]
-id = "M1-36"
-title = "Product docs: start-up gates, M1 home, AUTH-06 wording, design status (owner answers Q1 A, Q2 A)"
-milestone = "M1"
-status = "done"
-assignee = "planner"
-risk = "normal"
-depends_on = ["M1-O7"]
-notes = "Owner merge (signed-off docs). Issues #194, #195, #196, #198 items 1 and 9, #210 item 4, #258 (naming.md says the rename is the owner's, M1-O10), #260 items 7 and 8 (pr fields, after v1)"
-
-[[task]]
-id = "M1-36.1"
-title = "M1-FU batch: docs consistency nits (#198, #254, #258, #260, #569, #570, #598)"
-milestone = "M1"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-risk_class = "C"
-depends_on = ["M1-35.2", "M1-40.2"]
-notes = "M1-FU burn-down batch (TO3; M1-FU stays todo; derived from M1-36, where most of its issues came from, the M1-89.1 pattern). Issues #198, #254, #258, #260, #569, #570, #598. Files: docs/PLAN.md, docs/BRANCH-PROTECTION.md, docs/FOLLOW-UPS.md, docs/ORCHESTRATION.md, design/tokens.json, wireframes.html, docs/tasks.toml. Environment: tooling. Size: about 250 changed lines. Tooling env (process docs). Depends on M1-40.2 (ORCHESTRATION 7.2.1) and M1-35.2 (docs/PLAN.md), which edit the same sections. Items: #198 items 4, 5, 6 and 8 only; items 2 and 3 are done (#295), 1 and 9 by M1-36, and 7 stays with M2-49 (the QR code library), so #198 closes only after M2-49. Read each item against main first; list those already fixed in the PR body. Seen already fixed on main: #254 (PLAN 514 and 561 say 80) and, in #260, the eight-jobs count and the ARCHITECTURE.md line. #258: owner tasks M1-O9 and M1-O10 exist and are done; check the rest. #198: design nits need re-rendered PNGs, split them off if over 400 lines"
-
-[[task]]
 id = "M1-37"
 title = "JVM modules: check Java API use against minSdk 26 with api-versions.xml (issue 228)"
 milestone = "M1"
@@ -1726,28 +1588,6 @@ depends_on = []
 notes = "Follow-up batch row for the M1-FU burn-down (the id M1-FU.1 does not pass tasks.py validate, so it is derived from M1-41, the task that built this check); the burn-down starts early (owner decision 7454123724 on #593). #226 and #227 were already fixed by M1-41 (dotted repositories.google(), raw strings, nested templates; tests in Hardening and Strings), so only the issue closing is left. #271: Google's Maven repository and Maven Central declared by URL. #272: a settings.gradle next to a settings.gradle.kts, and apply(from = ...). Tests first in scripts/test_check_gradle_repos.py"
 
 [[task]]
-id = "M1-42"
-title = "guards check 2c: actionlint flags and ruff --fix/--target-version, deferred nits (issues 164, 174)"
-milestone = "M1"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-depends_on = ["M1-01"]
-pr = 321
-notes = "Tooling env (process file), owner merge"
-
-[[task]]
-id = "M1-42.1"
-title = "M1-FU batch: guards check 2c: actionlint and ruff flag gaps (#164, #174)"
-milestone = "M1"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-depends_on = []
-pr = 989
-notes = "M1-FU burn-down batch (TO3; M1-FU stays todo; derived from M1-42, where most of its issues came from, the M1-89.1 pattern). Issues #164, #174. Files: scripts/guards.sh (process file), scripts/hooks/test_guards_sh.py, test_guards_cli_flags.py, test_guard_actionlint.py. Environment: tooling. Size: about 150 changed lines. Tooling env. #164: actionlint -ignore and empty -pyflakes=/-shellcheck= flagged, a justified: reason in scripts/install_linters.sh, optional .github/actionlint config in check 2b. #174: ruff check --fix and --target-version. Verify against main first: M1-42 (done) may already cover part of both. Verified on main: M1-42 (PR 321) and the allowlist of issue 177 already cover every item (no code change in this batch): actionlint -ignore and empty -pyflakes=/-shellcheck= (test_guards_cli_flags.py ActionlintFlags and UNKNOWN), the justified: reason in scripts/install_linters.sh line 64, .github/actionlint.y*ml in check 2b, ruff check --fix and --target-version (UNKNOWN), the YAML args keys and the npm -- tails (R1-06, R2-05); the per-flag blocklist concern of #174 is closed by the per-tool allowlist"
-
-[[task]]
 id = "M1-43"
 title = "prompt_rules.py: sentence-level negation for the resolve-thread rule (issue 153)"
 milestone = "M1"
@@ -1756,16 +1596,6 @@ assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-01"]
 notes = "Tooling env, owner merge; R3-01..R3-04 as failing tests first"
-
-[[task]]
-id = "M1-73"
-title = "Advanced CodeQL workflow: java-kotlin with a Gradle build, plus actions, javascript-typescript and python (issue 189 item 7, Q6 A)"
-milestone = "M1"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-depends_on = ["M1-01"]
-notes = "Tooling env (.github), owner merge. Split from M1-44. Q6 A (7058176190): java-kotlin with a Gradle build, weekly and on pushes to main only; it also takes over actions, javascript-typescript and python with their pull_request trigger kept (no build, as today), because GitHub rejects advanced uploads while default setup is on. Test-first: a workflow lint rule or test that fails without it; actions pinned by SHA; the first run's upload needs default setup off (M1-O9 at merge)"
 
 [[task]]
 id = "M1-45"
@@ -1853,16 +1683,6 @@ depends_on = []
 notes = "Process PR (2a). Owner decision 7076085601 item 2: the block holds usage, sessions, branches, triggers, the owner queue and next steps; the script validates it (unknown, missing and wrongly typed fields fail, every problem reported). Tooling env (ci.yml wiring), owner merge. Test-first with negative cases. Split 2026-11-23 for the 400-line scope: the summary renderer and tasks.py --state are M1-80"
 
 [[task]]
-id = "M1-78"
-title = "State issue part B: rotation (milestone end, ~250 comments or ~15 KB body), merge_ready.py --approval accepts the previous state issue"
-milestone = "M1"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-depends_on = ["M1-77"]
-notes = "Process PR (2b). Owner decision 7076313976 (amends item 3 of 7076085601): rotate only at a handover boundary; the successor opens the new issue after the release, links back and carries the standing owner decisions over once (the block's decisions list); state_body.py reports when a limit is passed; merge_ready.py --approval and every other check that reads approvals on #15 accept the current and the previous state issue. Tooling env, owner merge (scripts/merge_ready.py). Test-first with negative cases"
-
-[[task]]
 id = "M1-FU"
 title = "Follow-up burn-down for M1"
 milestone = "M1"
@@ -1871,17 +1691,6 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = []
-
-[[task]]
-id = "M1-O1"
-title = "Create the Firebase project (Spark), Firestore in eur3, email sign-in, google-services.json secret"
-milestone = "M1"
-status = "done"
-assignee = "owner"
-risk = "normal"
-depends_on = ["milestone:M0", "M0.5-O2", "M1-29", "M1-O10"]
-issue = 354
-notes = "Without Google sign-in (split off as M1-O16, now M3-O1, owner decision 7110501630). Done by the owner's report 7110544618: project tally-c1a15, eur3 production mode, Email/Password, enumeration protection, password policy Require/12, templates (sender and public-facing name Tally, EN/DA text), Android app registered, google-services.json secret. Steps: docs/milestones/M1.md R1 (database location eur3 cannot be changed; enumeration protection; password policy Require, 12; EN/DA email templates). After the rename M1-29, because the Android app is registered with its package name"
 
 [[task]]
 id = "M1-O2"
@@ -1966,16 +1775,6 @@ risk = "normal"
 depends_on = ["M1-33"]
 issue = 318
 notes = "M1-33 runs the release build with R8 in its own CI job `release-smoke`. test_firebase_ts.py requires every CI job to be a required check, so docs/BRANCH-PROTECTION.md and docs/PLAN.md list 12. Same sitting rule as M1-O11 (BRANCH-PROTECTION.md section 6): add it right after the M1-33 PR merges, never earlier, or every other open PR waits on `Expected, waiting for status` until it takes main in. Until then no ruleset rule requires `release-smoke`, so the M1-33 merge must confirm by hand that the job is green on the head"
-
-[[task]]
-id = "M1-O14"
-title = "Decide the licences of the 17 artifacts :app needs for Firebase Auth and Credential Manager (list on PR 319)"
-milestone = "M1"
-status = "done"
-assignee = "owner"
-risk = "normal"
-depends_on = []
-notes = "Found by M1-14 (PR 319), measured with licensee 1.14.1: 13 artifacts under the Android SDK terms (one config/licensee/google-sdk-terms.txt line each); com.google.android.play core-common and integrity under other Google terms, which google-sdk-terms.txt cannot list (a policy.gradle change); re2j and animal-sniffer-annotations, BSD-3-Clause and MIT texts at URLs licensee does not map (a policy.gradle change). Blocks M1-66, and with it every task that puts :core:data on the :app runtime classpath"
 
 [[task]]
 id = "M1-O15"
@@ -2111,26 +1910,6 @@ depends_on = ["M2-11", "M2-12", "M2-14"]
 notes = "area:security-rules. firebase/test/model.ts and fuzz.ts: lists (create, share, stop sharing, rename, deleting, delete, owner's unshare), items (counted create, tick, delete, edit, Undo, own-uid anonymise); the model and the rules agree on every random batch, and the counts equal a recount after each run (#207)"
 
 [[task]]
-id = "M2-22"
-title = "Data: list parts of Leave and the self-heal (unshare own lists before the batch or the clear)"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "high"
-depends_on = ["M2-21", "M2-14"]
-notes = "area:sync-merge. PLAN 3.1 order: Leave unshares the leaver's lists shared with hid (all pages) before the Leave batch; the removal and tombstone self-heal unshare before P6 and the clear; the owner's clear after the tombstone cleanup unshares the owner's lists first. Emulator tests: each path, a crash between unshare and batch resumes, and afterwards the others no longer read those lists (HH-05, HH-06). M2-46 (#713 fix 2b) later moves the whole self-heal off the first frame and waits for M2-23"
-
-[[task]]
-id = "M2-40"
-title = "Data: the AUTH-04 list calls over Firebase with emulator tests, not yet called by the account deletion"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "high"
-depends_on = ["M2-12", "M2-21", "M1-32"]
-notes = "area:sync-merge. Lands first (plan review R2-02): in :core:data, next to FirestoreAccountDeletion (M1-32.3), the own-uid anonymise of the caller's items on other people's lists shared with the household (queries createdBy == uid and updatedBy == uid per list, pages of 5) and the two-phase delete of every own list (M2-21), each with its emulator test; a list flagged deleting is not anonymised, its delete is finished first (PLAN 3.1 Account deletion; emulator test); nothing calls them yet, so the shipped deletion is unchanged. ~300"
-
-[[task]]
 id = "M2-26"
 title = "Last-opened store (OQ-35, privacy Q13)"
 milestone = "M2"
@@ -2251,46 +2030,6 @@ depends_on = ["M2-30.2"]
 notes = "Split from M2-34 (part 1): ShareListViewModel (confirm runs Lists.share or stopSharing through Connectivity.whenOnline, SYNC-03; message once) and the open list state's mine and household fields, with tests. The UI is M2-34"
 
 [[task]]
-id = "M2-35"
-title = "Offline banner (SYNC-01, OQ-14; wireframe 06)"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-depends_on = ["M2-31"]
-notes = "Shipped in PR #918 as planned except the source: shown while the phone is offline, from the connectivity helper only (planned: also snapshot metadata isFromCache and hasPendingWrites; split to M2-35.1, see M2.md L14); the banner text only, no counter (M2.md L14, #198 item 5); en and da. Compose tests, goldens. The MainActivity to OpenListRoute wiring test is M2-35.2"
-
-[[task]]
-id = "M2-35.1"
-title = "Offline banner 2: keep the bar until the waiting changes are sent (SYNC-01, OQ-14; wireframe 06)"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-depends_on = ["M2-35"]
-notes = "Split from M2-35 (PR #918, review R1-01, R2-02). M2-35 shows the bar only while the phone is offline. Wireframe 06 says the bar goes away when everything is sent, and the M2-35 note planned snapshot metadata (isFromCache, hasPendingWrites): after the network is back, writes can still be pending, and a validated network with Firestore unreachable shows no bar. Needs hasPendingWrites as a flow (UnsentChanges is a polled flag for the sign-out wording, L19): the list and item listeners report into a flow that the banner's view models combine with the connectivity state, one source for both screens. No counter (L14). The bar text says Offline, so decide with the owner whether the pending-while-online case needs its own wording before this starts. Test first: the bar stays after the network returns while a write is pending and goes when it is sent; no bar online with nothing pending; the Lists and open-list screens agree"
-
-[[task]]
-id = "M2-35.2"
-title = "Offline banner 3: the open-list banner through MainActivity (SYNC-01)"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-depends_on = ["M2-35"]
-notes = "Split from M2-35 (PR #918, review R1-03). Test-only: a Hilt wiring test of the real activity (HomeAvatarWiringTest style) with the bound FakeConnectivity offline and fake Lists, Items, LastOpenedStore, CurrentMembership and HouseholdDetails (HouseholdModule and ListModule are uninstalled, so the test binds what the activity needs from them) with one list; open it and assert the offline banner; online: the banner is gone; negative: deleting the offline argument at the route call in MainActivity fails it. About 150 changed lines"
-
-[[task]]
-id = "M2-35.3"
-title = "Fix main red: release-gate selftest expects the firestoreSession graph call from before the application scope"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-depends_on = ["M2-35.1"]
-notes = "Main selftests were red since #982: SessionModule.firestoreSession now takes @ApplicationScope, so the generated Hilt call has a second argument (singletonCImpl.applicationScopeProvider.get()). Test-only: the two expected strings in scripts/test_google_services_release_gate.py. Diagnosis by the #992 implementer"
-
-[[task]]
 id = "M2-51"
 title = "Flow tests 2: end-to-end journey, two users through the real UI: sign-up and verification, name, create household, invite, the second user joins"
 milestone = "M2"
@@ -2329,17 +2068,6 @@ assignee = "implementer"
 risk = "high"
 depends_on = []
 notes = "Release smoke signs a copy of the unsigned release APK with a throwaway key, starts it on the emulator and passes only when the sign-in screen shows within 60 s without a crash (scripts/release_launch.py). Owner decision 7576210653 item 2. Full notes: git show c84a3a576e4c:docs/tasks.toml"
-
-[[task]]
-id = "M2-58"
-title = "Device coverage 4: export lists to JSON and CSV on the emulator"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-risk_class = "B"
-depends_on = ["M2-52", "M2-28"]
-notes = "Owner decision 7576375018 item 1 (M2.md section 7, F12). Normal env. :app androidTest on M2-50.3's harness: Account's Export lists (L17) with the system picker's answer stubbed by Espresso-Intents (a file Uri the test owns); the JSON file has format tally-export, version 1 and the user's own and shared lists with their items; the CSV has one row per item. Negative cases: neither file holds a uid or an email (the test's two users'); a picker cancelled writes nothing and shows no error; offline the row says it needs a connection. Test-only row (F11). About 200 changed lines"
 
 [[task]]
 id = "M2-59"
@@ -2397,16 +2125,6 @@ depends_on = ["M2-44", "M2-31"]
 notes = "First part of M2-63 (split before review, ORCHESTRATION 7.1). scripts/frame_budget.py with the pure parts only: the `dumpsys gfxinfo <pkg> framestats` parser (columns by name, flagged and unfinished frames skipped, a malformed row an error), whole-number nearest-rank p50, p90 and p95, the janky share, the budget verdict (head p90 above the ceiling, more than 20 % above the base's, janky share more than 10 points above the base's; no base: the ceiling only), the table and the exit code (0, or 2 over the budget with the figures written first). Test first on recorded-shape dumps, in verify.sh and the CI tasks job; ci.yml is a process file, so tooling env and owner merge. About 300 changed lines"
 
 [[task]]
-id = "M2-36"
-title = "Done-when: two-client sync UI test (SYNC-02)"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-depends_on = ["M2-31", "M2-50.3"]
-notes = "M2.md L16. An androidTest with a second FirebaseApp (another verified user in the same household) on the emulator: client A ticks and renames an item, client B's open-list screen shows it within 10 s without a refresh; also a change on B while A is offline arrives after enableNetwork. Client B's screen runs on M2-50.3's harness (the app under test on the emulator suite; M2.md section 7, F3), not a second one; the sequential two-user journey through the screens is M2-51 and M2-52, so this row asserts only the concurrent case: live update within 10 s and the offline catch-up"
-
-[[task]]
 id = "M2-37"
 title = "Privacy text en/da and the stories wording after the M2 decisions (docs)"
 milestone = "M2"
@@ -2446,17 +2164,6 @@ risk = "normal"
 risk_class = "C"
 depends_on = ["M2-43.1", "M2-43.4", "M2-43.5", "M2-43.6", "M2-43.2"]
 notes = "startup.yml measures the cold start on a runner emulator (dispatch, main pushes to app/, core/ or gradle/, PRs labelled measure:startup), base and head alternately; figures in the job summary and the startup-figures artifact. Not a required check. #713, M2.md section 6. Full notes: git show c84a3a576e4c:docs/tasks.toml"
-
-[[task]]
-id = "M2-117"
-title = "A member removed, or whose household is deleted, while the app is in memory is told and can join again without a restart (review D-01)"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "high"
-risk_class = "A"
-depends_on = ["M2-23"]
-notes = "area:sync-merge. Finding D-01 of the data and sync review (comment 7929355211 on #1207); HH-06.7, HH-06.8. SelfHealNotices.recheck() checks again when the app comes to the front (at most once a minute after a check that ended with an answer) and when a household read is refused; it only raises the notice, after two reads that agree, and the writes stay the acknowledgement's. The join screen reads the invite once the household is cleared under it. M2-46 builds on this: recheck() publishes through the same held state pending() would"
 
 [[task]]
 id = "M2-46"
@@ -3316,93 +3023,6 @@ issue = 1468
 risk = "normal"
 depends_on = ["M3-06.1", "M3-24.9"]
 notes = "M3.md section 2 (not shown: production). About 10 minutes in the Firebase console, free plan, no payment and no real data: create a project, turn on Firestore and email sign-in, paste firebase/test/history-try.rules (as M3-24.9 leaves it, so after that has merged; every other step can be done before) into the Rules tab, and post the project id and its web API key (both public values) on the issue. The orchestrator writes the steps there. Delete the project when M3-07 has merged"
-
-[[task]]
-id = "M3-03"
-title = "Wireframes and flow for undo, redo and the conflict message (docs)"
-milestone = "M3"
-status = "done"
-assignee = "planner"
-risk = "normal"
-depends_on = ["M3-O3", "M2-170", "M2-170.1"]
-notes = "Files of open PRs #1308 and #1309 (wireframes.html, flow.md): start after they merge, and after M2-170.1. M3.md section 4: the two buttons on the open list (nothing to undo, offline, read-only), the messages for what was undone, for the other version with the name of who wrote it, for a step someone else changed since, for a step that needs a connection (H4), and for an account deletion that takes days (H16); light and dark, en and da; docs/product/flow.md sections 5 and 6. Design review, then M3-O4"
-
-[[task]]
-id = "M3-04"
-title = "Domain, step 1: my changes and what others wrote while a list is open, noted in memory"
-milestone = "M3"
-status = "done"
-assignee = "implementer"
-risk = "high"
-risk_class = "A"
-depends_on = ["M3-O3", "M3-02.1", "M2-128"]
-notes = "area:sync-merge. Pure Kotlin in core/domain (OpenHistory): the entries of one open list, the fields others wrote since each step, from the open list's snapshots (H4 without logs: all fields when only updatedAt moved), and the steps dropped as nothing is left. ITEM-06.1, .3, .4, .5, .7, .8, ITEM-07.1, .2, .3. Property tests: no step writes a field someone else wrote since, also with late snapshots; undoing all and redoing all. Split on size: its use by Items is M3-04.1, the two-phone tests M3-04.2. Its integration level comes with those"
-
-[[task]]
-id = "M3-04.1"
-title = "Domain, step 1: a history per open list, told of denied and resent writes"
-milestone = "M3"
-status = "done"
-assignee = "implementer"
-risk = "high"
-risk_class = "A"
-depends_on = ["M3-04"]
-notes = "area:sync-merge. Split before review (section 7.1): with the port, FakeItems and Firestore it was about 1,370 counted lines, so not only the snackbar is split off but M3-04.3 and M3-04.4. Pure Kotlin in core/domain. OpenHistory: denied(id), so a write the server refused is no step (S1-01 on #1420: two Undos after a denied tick and an accepted rename leave her tick), a denied Undo gives its step back, and what the write wrote counts as changed by others since, so an older tick of mine does not take hers off either; resent(id), so a denied write that ItemCommits sends again is a step again, still with that mark, as it may have landed on a change of hers that this phone never showed; whether each button is on; whether every write is settled; an item's last name, for the messages; the removal that a snackbar's Undo takes back. OpenHistories: one per open list and user, from begin to end or clear. Its integration level comes with M3-04.2"
-
-[[task]]
-id = "M3-04.1.1"
-title = "Domain, step 1: another person's removal that a later snapshot hides, and the random test that meets it"
-milestone = "M3"
-status = "done"
-assignee = "implementer"
-risk = "high"
-risk_class = "A"
-depends_on = ["M3-04.1"]
-notes = "area:sync-merge. Fixed the rare red seeds of OpenHistoryTest: an item that goes or comes back more often than my waiting writes explain was changed by someone else and counts as changed since. The limit of one held snapshot stays for a value. ITEM-06.3. Full notes: git show c84a3a576e4c:docs/tasks.toml"
-
-[[task]]
-id = "M3-04.3"
-title = "Domain and fake, step 1: the ItemSteps port, FakeItems and its contract tests"
-milestone = "M3"
-status = "done"
-assignee = "implementer"
-risk = "high"
-risk_class = "A"
-depends_on = ["M3-04.1"]
-notes = "area:sync-merge. Split from M3-04.1 for size (about 360 lines). Written and green there: commit 04c66a4 of #1452 (git fetch origin refs/pull/1452/head), taken out again by a later one; bring it over, retag its trace comments. ItemSteps: undo, redo, offered and close of a list, one tap at a time, with a typed ItemStep: done, changed by someone else since, a full or a read-only list, nothing to do, failed. FakeItems notes add, save, setHave, delete and the snackbar's undo, which names the removal's step and does nothing once that is taken back. Items gets its steps only in M3-04.4, so until then FakeItems' is no override. ITEM-06.1, .3 to .5, .7, .8, ITEM-07.1, .2, ITEM-03.1"
-
-[[task]]
-id = "M3-04.4"
-title = "Data, step 1: undo and redo of my own changes since the list was opened"
-milestone = "M3"
-status = "done"
-assignee = "implementer"
-risk = "high"
-risk_class = "A"
-depends_on = ["M3-04.3"]
-notes = "area:sync-merge. Items.steps with FirestoreItemSteps and OpenHistories: undo and redo of my own changes since the list was opened. Refused and resent writes, the snackbar's Undo and a full list went to M3-04.2, the two-phone tests to M3-04.2.1. An Undo after a conflict gives the value before both until M3-17.1 (M3.md section 5). Full notes: git show c84a3a576e4c:docs/tasks.toml"
-
-[[task]]
-id = "M3-04.2"
-title = "Data, step 1: refused writes and the snackbar's Undo in the undo history"
-milestone = "M3"
-status = "done"
-assignee = "implementer"
-risk = "high"
-risk_class = "A"
-depends_on = ["M3-04.4", "M3-04.1.1"]
-notes = "area:sync-merge. Split from M3-04 and M3-04.4; the second phone, its split point, is M3-04.2.1. ItemCommits tells the open list's history of each failed commit (OpenHistory.denied), so a refused tick of mine is no step, and when the write is queued again (resent), a give-back too. The snackbar's Undo is noted as the Undo of that removal, and sends nothing when ItemSteps took it back already. An Undo of a removal that the server refused as the list is full there (DeniedWrite.ListFull) can be taken again once there is room. ITEM-03.1, ITEM-06.3, .8. Its tests are also the integration level of M3-04.1, and of M3-04.1.1 only for this side: my own removal and its Undo are not taken for someone else's. That someone else's removal is not missed when a later snapshot hides it has component tests only"
-
-[[task]]
-id = "M3-04.2.1"
-title = "Emulator tests, step 1: undo and redo with a second phone, and across a share"
-milestone = "M3"
-status = "done"
-assignee = "implementer"
-risk = "high"
-risk_class = "A"
-depends_on = ["M3-04.2"]
-notes = "area:sync-merge. Split from M3-04.2 for size (about 210 lines). A new test class beside ItemStepsEmulatorTest, with the two-phone fixture of commit 0c076c8 (git fetch origin refs/pull/1452/head); its two tests are in ItemStepsEmulatorTest already, with the other phone's writes past the rules. On two phones: H4 (a) and (b); a step dropped as the other phone changed it, and her change of another field that stays; my Redo after her change of another item; an item removed before the share is back for a second member after Undo, without a question (H10). ITEM-06.3, .6, ITEM-07.3. Accepted limits, not tested: what others did unseen before a later write of mine. Tag trace: M3-02.1 and M3-04 too, and add trace: M3-04.2.1 to OpenHistoryTest's cases for H4 (a), (b) and ITEM-07.3, its component level"
 
 [[task]]
 id = "M3-05"
@@ -4915,17 +4535,6 @@ issue = 415
 notes = "Step 4 of the LISTICLES_TASK transition, after M1-94 merges and once every open tooling branch has main with M1-91 merged in (the orchestrator checks; a fresh session on an older branch would lose tooling rights). Environment settings: remove LISTICLES_TASK from Tally tooling; optionally drop the listicles2/scripts/requirements-lint.txt fallback line from the setup scripts of Tally and Tally tooling (the checkout is tally since 2026-11-23). Then the 7.1 smoke task on Tally tooling"
 
 [[task]]
-id = "M1-96"
-title = "Tooling: Nix dev shell with the pinned firebase-tools for the rules deploy (M1-O6)"
-milestone = "M1"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-depends_on = []
-pr = 394
-notes = "Owner decision 7136806608 on #373, extended by the owner via the orchestrator (flakes disabled on the owner's workstation): flake.nix and shell.nix (one shell definition, `nix develop` and `nix-shell`), flake.lock pins nixpkgs (shell.nix reads it), Node from that nixpkgs, firebase-tools from firebase/package-lock.json (npm ci, no second pin). scripts/check_nix_shell.py: static check (no network) plus --live (both entry points print the lockfile's firebase-tools version), wired into verify.sh and CI. M1.md R7 gets the commands. Build files: owner-only merge, approver-eligible. Scope is firebase-tools only (no JDK or Android)"
-
-[[task]]
 id = "M1-125"
 title = "Account screen UI (part of M1-25): AccountScreen with the sign-out question (wireframes 18, 39, 45), privacy link, en and da strings"
 milestone = "M1"
@@ -5197,72 +4806,6 @@ assignee = "owner"
 risk = "normal"
 depends_on = ["M3-14"]
 notes = "The words on the history of a list in docs/privacy sections 2, 3 and 7, en and da. Record the decision by comment id; M3-14.1 then removes the awaiting-approval mark and dates header and footer. Before M3-15.1. The orchestrator creates the issue (4.5). Approved: 8114953439 on #1704"
-
-[[task]]
-id = "M2-260"
-title = "Tooling: the `ui` job runs as three parallel jobs behind a final `ui` job"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "high"
-risk_class = "A"
-depends_on = ["M2-206.1", "M2-260.2", "M2-260.3"]
-notes = "Owner decision 8031249234 on #1430 (T-05 of 7929341938 on #1207). Release area: the Play upload waits for it on main. In two steps, split for size (577 counted lines together): step 1 (PR #1507) runs `ui` behind two parallel parts, data (:core:data with its coverage report and floor) and app; step 2, the two halves of data, is M2-260.3. ci-slow.yml: the job ui-part runs two halves of :core:data, and :app with :processdeath; the required check `ui` waits for it and passes only when all three did (after M2-260.3). MT1 before: 32.6 and 32.7 minutes (jobs 159372986307 and 159378417629); after: from real runs, runner minutes too."
-
-[[task]]
-id = "M2-260.3"
-title = "Tooling: the `data` part of the `ui` job runs as two parallel halves"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "high"
-risk_class = "A"
-depends_on = ["M2-260.2"]
-notes = "Step 2 of M2-260 (owner decision 8031249234 on #1430), after its step 1 (PR #1507) is merged. Release area. It is written and its script tests pass: commit 3342d3bf in the history of that PR (`git fetch origin pull/1507/head`) holds the whole switch; take the rest over with a three-way merge, tests first, never by checking files out whole. ci-slow.yml: the job ui-part runs data-1 and data-2 (numShards, shardIndex) and app; after each half scripts/ui_halves.py checks that it ran exactly its tests, then the half uploads its coverage. The final `ui` job downloads both by name, runs :core:data:deviceCoverageReport and checks the floor; coverage_impact.py --device wants data and a session of each half. Untried: JaCoCo data merged from two runners; compare the counts with a run of one runner. MT1: minutes of `ui` and runner minutes, before (after step 1) and after. Its PR sets M2-260 done too."
-
-[[task]]
-id = "M2-260.2"
-title = "Tooling: prove that the two halves of the :core:data tests run every test, and wait for a `ui` behind its parts"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "high"
-risk_class = "A"
-depends_on = ["M2-206.1"]
-notes = "First part of M2-260 (owner decision 8031249234 on #1430); no job changes. scripts/ui_halves.py computes the split of the test runner (numShards, shardIndex) from the sources: each test is in exactly one half, and after a half its results hold exactly its tests. merge_ready.py, and orch_wake.py and status_fetch.py through latest_runs, count a finished `ui` as pending while one of its parts (ui-part) is newer, because GitHub lists a job with needs only when those jobs have ended."
-
-[[task]]
-id = "M2-260.1"
-title = "Tooling: time each :core:data emulator test and shorten the slow ones without losing a check"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-risk_class = "B"
-depends_on = ["M2-260"]
-notes = "Second part of owner decision 8031249234 on #1430. The result XML of each half (core/data/build/outputs/androidTest-results) has the time of every test; scripts/ui_halves.py already reads those files. List the slowest, then shorten them (waits, repeated set-up) with every check kept. MT1: minutes of the two data parts of ui-part, before and after."
-
-[[task]]
-id = "M2-260.1.1"
-title = "Tooling: shorten the slow tests of the app part of the `ui` job without losing a check"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-risk_class = "B"
-depends_on = ["M2-260.1"]
-notes = "Found by M2-260.1: this part was the longest in 5 of 7 green runs of 2026-12-25 (14.1 to 22.3 minutes, median 18.2; data halves 12.7 to 19.3). Its slowest tests (a report of a failed run of 2026-12-24, :app and :processdeath): processdeath 162 s in 13 tests; HouseholdManagementTest 50 s, ItemCapListTest 58 s in 2, AccountFlowTest 54 s in 5, JourneyStepsTimeoutTest 51 s in 5 (waits it makes on purpose), ExportListsTest 35 s. MT1: minutes of the app part of ui-part, before and after."
-
-[[task]]
-id = "M2-260.1.2"
-title = "Tooling: the app part of `ui` names its slowest tests (building its APKs before the emulator boots was tried and dropped)"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "high"
-risk_class = "A"
-depends_on = ["M2-260.1.1"]
-notes = "Found by M2-260.1.1. Done: ui_halves.py --times prints the slowest tests of :app and :processdeath on a green run. Tried and dropped on #1597: a step that builds all APKs before the emulator boots, so that R8 does not run beside the first tests. Before, 29 green runs where R8 ran: job median 19.3 min (14.4 to 25.1), :app tests 581 s. With the step, one run (job 160264243770, R8 ran): job 22.2 min, :app tests 524 s; build step 467 s, then the emulator step 825 s. The tests won about a minute, the lost overlap cost more. Runs with R8 from the build cache take 14.8 min (15 runs), so a better hit rate may be worth more (not looked at). Left: UI steps of the flow tests (each has its accessibility check) and :processdeath (162 s in 13 tests, a fresh start and sign-in each)."
 
 [[task]]
 id = "M2-220"
@@ -5545,28 +5088,6 @@ risk = "normal"
 risk_class = "C"
 depends_on = []
 notes = "Finding U-05 of the review on #1207 (comment 7929277952). At 200 % Danish text the Create list button covered the end of the empty Lists text, and the last note of the sign-in and update screens was cut off. They scroll now; text of normal size stays where it was. Test first in LargeTextScrollTest."
-
-[[task]]
-id = "M2-210"
-title = "Flaky test: processdeath's return through Recents fails again (#1061)"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-risk_class = "C"
-depends_on = ["M2-102.1"]
-notes = "Issue #1061 (comment 8004493346), owner decision MG8; ui job 158797312781: Recents was open with the app's card (the screen before the steps showed Select), neither the card click nor the centre tap returned within 20 s each, the device ended on the launcher's Home and the task was still Recent #1. Which tap led Home, and why, is in no log: hypothesis, a tap during the Recents entry animation lands beside the card and closes Recents. Fix: the return no longer depends on the launcher's picture: the launcher's own intent brings the task to the front, and the helper checks that the activity records are the ones from before (restored, not started anew). A failure shows the process, Recents tasks, system log lines and the screen. The Recents helpers in core/testing-android (ReturnChain, HomeScreen, RecentsFailureMessage, ActOnFresh) now have no caller; M2-210.1 removes them. Normal env (processdeath and core/testing-android only)"
-
-[[task]]
-id = "M2-210.1"
-title = "Remove the Recents return helpers that no test calls since M2-210"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-risk_class = "C"
-depends_on = ["M2-210"]
-notes = "R1-02 of PR #1394. In core/testing-android, ReturnChain, HomeScreen, RecentsFailureMessage and ActOnFresh and their four test files have had no caller since M2-210 (about 300 lines with the tests). Delete them; nothing else. Normal env"
 
 [[task]]
 id = "M2-270"
@@ -6180,16 +5701,6 @@ depends_on = []
 notes = "Owner decision 7403948285 on state issue 545. scripts/agent_metrics.py pacing_figures and PACING_HELP; test first (target_pct 100, remaining_usd 1791.00; the 24 h boundary and the 90 % case kept)"
 
 [[task]]
-id = "M1-211"
-title = "Analysis: re-run the orchestrator handover-point analysis over about 10 sessions with the handover columns"
-milestone = "M1"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-depends_on = ["M1-210"]
-notes = "Owner decision 7485531888 item 2 on #663: once about 10 orchestrator metrics:session rows carry context_pct_first_checkin, context_pct_handover and checkin_turns (M1-210), re-run docs/proposals/orchestrator-handover-point.md over them (cost per context % and the % added per check-in, (handover - first check-in) / check-in turns) and put the result to the owner. Analysis only: no rule or roles.yaml change without the owner's decision, and the 30 % to 50 % docs follow-up is separate. Size about 100 changed lines"
-
-[[task]]
 id = "M1-221"
 title = "Decisions: fixed weekly budget B = $1,600 replaces PC2 recalibration (owner decision 7566120962)"
 milestone = "M1"
@@ -6652,17 +6163,6 @@ depends_on = ["M2-O6", "M2-367", "M2-368"]
 notes = "The texts of SI-02 and SI-04. Sign-in review (comment 8087842351 on #1207), owner decision 8089093813 on #1589. flow.md 8.1, texts 1 and 2 as M2-O6 approves them. (1) From the tap on Sign in or Continue with Google until the app leaves the screen, a line under the button, read out by TalkBack once; gone with an error. Not while the account picker is open. (2) When the email could not be sent, Check your email says so in place of the line that a link was sent, until Send again has worked or the app is started again, as it is kept in memory only; the same for an email that has an account (AUTH-10). Goldens of the three screens, light and dark, en and da, recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. Tag AUTH-07.6, AUTH-06.9. About 200 lines with tests"
 
 [[task]]
-id = "M2-343"
-title = "The user's name and the household are listened to only while a screen shows them"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-risk_class = "B"
-depends_on = ["M2-312"]
-notes = "R-02 (minor). Reads review of code review 3 (comment 8081253063 on #1207). YourNameViewModel and HouseholdViewModel listen for as long as the app lives, which keeps the server connection open. Listen while a screen shows them and 5 seconds after, as the lists do. Still working: the household screen after a join or create (joins.joining), the name dialog after a rotation, a sign-out that closes it. Update ADR 0005 if its text on the household listener no longer holds. After #1621, which changes HouseholdViewModel.kt. Tag HH-04.1, AUTH-12.4. About 25 lines and tests"
-
-[[task]]
 id = "M2-303"
 title = "docs/tasks.toml back under the 1 MB guard: long notes of done rows become one line (docs)"
 milestone = "M2"
@@ -6862,28 +6362,6 @@ depends_on = []
 notes = "Proposal 8 of comment 7973387338 on #1207, started by owner decision 7990252998 on #1088. Our own workflow (.github/workflows/dependency-submission.yml, frozen by scripts/check_dependency_submission.py) submits on pushes to main that change a Gradle input, and by hand, under the job correlator and detector name of GitHub's automatic submission, so its snapshot replaces the automatic one. The owner turns the automatic submission off in the repository settings once the workflow is on main."
 
 [[task]]
-id = "M2-183"
-title = "Rules tests: try each mutant's known case first"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "high"
-risk_class = "A"
-depends_on = []
-notes = "Proposal 2 of comment 7973387338 on #1207, started by owner decision 7973096830. area:security-rules, test code only; firestore.rules is not touched. The number of the seed-1 case that exposes each fuzz mutant is kept in firebase/test/fuzz-cases.json and that case is tried first; when it does not expose the mutant, or the number is missing or above the cap of 9,000, the full search runs as before, so an old number costs time and never hides a mutant. The run prints the numbers out of date and the command that renews them. The plain fuzz runs 9,000 cases instead of 3,000, because the long mutant searches also compared the rules with the model past case 3,000."
-
-[[task]]
-id = "M2-183.1"
-title = "Tooling: verify.sh shows the mutants' case numbers that are out of date"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-risk_class = "C"
-depends_on = ["M2-183"]
-notes = "Rest of finding R1-01 (minor) of #1340, review comment 7978161646. A passing firebase-rules step hides the report of old numbers in firebase/test/fuzz-cases.json, so a fast-check update or a new mutant makes the rules tests slower unseen (time only, no mutant is missed); M2-183 left comments in fuzz.ts and fuzz-mutants.ts. After `step_join firebase-rules`, show the report from firebase-rules.log, as the coverage-impact step does, with cases in scripts/test_verify_steps.py (shown when there is one, nothing otherwise). After #1242, which changes the lines next to it."
-
-[[task]]
 id = "M2-153"
 title = "Inject the startup trace sections' tracer and test each section (#759, follow-up of M2-41)"
 milestone = "M2"
@@ -7059,17 +6537,6 @@ risk = "normal"
 risk_class = "B"
 depends_on = []
 notes = "Finding P-03 on #1207 (comment 7929242114). While the deletion marker is the signed-in user's, Account's sign-out asks first, also with every change sent: signing out cancels the deletion, \"Finish deletion\" opens the Delete account flow, \"Sign out anyway\" stays. With no unfinished deletion the question is unchanged. Not C-09 (one state holder for the deletion dialogs), which comes after."
-
-[[task]]
-id = "M2-193"
-title = "Tooling: main is tested one CI run at a time, newest commit next (CI speed review, proposal 1)"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "high"
-risk_class = "A"
-depends_on = ["M2-137", "M2-165"]
-notes = "Owner decision 7985426907 on #1088 (yes to question 1 of the CI speed review, comment 7973387338 on #1207); changes 7929668571 item 2. Tooling environment. Release area (second reviewer): it changes the Play gate of M2-137. ci.yml and guards.yml: one concurrency group for the pushes to main, only a PR run is cancelled, so GitHub finishes the running one and keeps the newest waiting one. scripts/play_ci_green.py: a cancelled run without jobs and with a newer commit on main was replaced (green end, nothing built), else it is red. MT1: runs and minutes of ci.yml on main per merge."
 
 [[task]]
 id = "M2-223"
@@ -7250,39 +6717,6 @@ notes = "Section 2 of docs/privacy, the line on pinned lists and the line on the
 
 
 [[task]]
-id = "M2-214"
-title = "One Firestore listener helper: when a sign-out closes the connection the Lists overview no longer throws, and create and rename no longer say they were done (review C-08, first half)"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "high"
-risk_class = "A"
-depends_on = ["M2-128", "M2-176.1"]
-notes = "Finding C-08 of the code review on #1207 (comment 7929133630), the listener half. area:sync-merge. The four copies of 'follow this document or query' that C-08 names become one helper, which keeps the unsent-changes reports, the open list's second question after an old denial (M2-176.1) and the registering again of the user's doc (M2-107.1). A create or rename on the instance a sign-out terminated answers Failed: since M2-128.2 it no longer threw, but said that it was done. The unshare half is M2-214.1, a fifth copy M2-214.2"
-
-[[task]]
-id = "M2-214.1"
-title = "One paged unshare: unshareListsOf and unshareRemovedMembersLists share their query and write (review C-08, second half)"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "high"
-risk_class = "A"
-depends_on = ["M2-156.1", "M2-214"]
-notes = "Finding C-08 of the code review on #1207 (comment 7929133630), the half M2-214 left. area:sync-merge. unshareListsOf (ListUnshare.kt) and unshareRemovedMembersLists (RemovedMemberLists.kt) run the same query and the same write and differ in the page size, which the rules set (UNSHARE_PAGE, REMOVE_UNSHARE_PAGE: keep both). After M2-156.1, which changes how unshareListsOf writes its pages: if the two still differ then only in the page size, one helper takes it; if not, share the query only or drop this row with the reason. No behaviour change: the emulator tests of the Leave, the self-heal and Remove member stay as they are"
-
-[[task]]
-id = "M2-214.2"
-title = "The last-opened prune's listeners use the one helper too (the fifth copy, after review C-08)"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "high"
-risk_class = "A"
-depends_on = ["M2-214"]
-notes = "Split from M2-214 for its size. area:sync-merge. C-08 names four copies; FirestoreServerListIds.listening (M2-175, core/data) is a fifth, which already throws nothing on the instance a sign-out terminated. Replace it with snapshots() (data/session/Snapshots.kt) and an end that says null. The flow then ends once its listeners were refused, where it stayed silent before: LastOpenedPrune takes firstOrNull, so it stops waiting. ServerListIdsEmulatorTest stays as it is. About 70 changed lines"
-
-[[task]]
 id = "M2-164"
 title = "Tooling: write into the process docs that ordinary full review rounds stay on Sonnet (the trial has ended)"
 milestone = "M2"
@@ -7410,17 +6844,6 @@ assignee = "implementer"
 risk = "normal"
 depends_on = []
 notes = "Owner decision 7610874705 item 3 (a): agent_metrics.py pacing follows the replaces chain of state issues over the 7-day window; an identical duplicate row counts once; a later, higher row of a re-archived session replaces the earlier one, a lower one fails (M1-268). Full notes: git show c84a3a576e4c:docs/tasks.toml"
-
-[[task]]
-id = "M1-O24"
-title = "Add the new PIT job to the main ruleset required list (M1-213.5 added it; docs list it as required)"
-milestone = "M1"
-status = "done"
-issue = 800
-assignee = "owner"
-risk = "normal"
-depends_on = ["M1-213.5"]
-notes = "Owner decision 7521575637 on #663 approves check-speed item 5 (PIT in its own CI job, a new required check). test_firebase_ts.py requires every CI job to be a required check, so M1-213.5 adds the job to docs/BRANCH-PROTECTION.md and docs/PLAN.md. Same sitting rule as M1-O11 (BRANCH-PROTECTION.md section 6): add it to the ruleset, source GitHub Actions, right after the M1-213.5 PR merges, never earlier, or every other open PR waits on `Expected, waiting for status` until it takes main in. Until then no ruleset rule requires the job, so the M1-213.5 merge must confirm by hand that it is green on the head"
 
 [[task]]
 id = "M1-194"
@@ -7699,17 +7122,6 @@ depends_on = ["M2-213.3"]
 notes = "Section 2 of docs/privacy, the lines on the record the phone keeps of changes not yet settled, or say what to change. In before the first build that keeps the record, so M2-213 waits for this. The PR that records the approval dates it in the header and footer of both files. Approved 2026-12-24 (8038508439 item 1 on #1430), as quoted in #1469 at 4bc169cd"
 
 [[task]]
-id = "M2-225"
-title = "Data: an open list ends at AccessLost when the member is removed or the household is deleted, and stays live while it waits for queued writes (#790)"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "high"
-risk_class = "A"
-depends_on = ["M2-176"]
-notes = "Follow-up #790 of PR #781 (R1-06, R2-04). area:sync-merge. M2-176 closed R2-04 (a denied list shows the phone's own copy, live, until the queued writes are sent) and the test of a list unshared while it is open. Left, and done here: R1-06, a member removed or a household deleted while someone else's list is open. FirestoreItems.open() also listens to the household doc and the members query of the list's household, the two the open list's names already listen to, so the client sends no listen of its own and the app reads nothing more (PLAN 3.3). No rules change"
-
-[[task]]
 id = "MO-O35"
 title = "Approve the archived-list words of the privacy text (en, da)"
 milestone = "MO"
@@ -7882,16 +7294,6 @@ depends_on = ["MO-04"]
 notes = "Owner decisions 7486787483 and 7495806605 item 3 on #663: the owner approves the final text. The legal points left open for the owner, from review 7495050873 of PR 693: whether the crash-report switch is GDPR art. 8 consent (or ePrivacy consent), which country's age applies, and whether the contract basis holds for users under 18; section 10 carries a to-confirm marker for them and for the parent check. Record the decision on #663 by comment id; MO-04.1 then removes the draft marker. The orchestrator creates the issue (4.5)"
 
 [[task]]
-id = "M1-245"
-title = "Process: reviewers check their findings block with scripts/review_block.py before posting; a re-check restates every field"
-milestone = "M1"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-depends_on = []
-notes = "Owner decision 7695898772 item 2 on #910 (asked directly, over the cap, DECISIONS PC4). #902 comment 7692329162 and #907 comment 7693952661 posted re-check blocks the approver could not read, so approve_facts.py item 4 FAILed. scripts/review_block.py check FILE reuses findings.py (strict) plus the REVIEW.md fields, verdicts and a session_<x> id; reviewer.md, roles.yaml and ORCHESTRATION 7.2.3 say a re-check restates every field. Test-first, wired into verify.sh and CI. Tooling env, process files"
-
-[[task]]
 id = "M2-105"
 title = "Fix the flaky CreateListSurvivalTest.theNameAndTypeSurviveRotation (#1101)"
 milestone = "M2"
@@ -7901,17 +7303,6 @@ risk = "normal"
 risk_class = "B"
 depends_on = []
 notes = "Issue #1101: run 50444420423 job 155648044776, expected:<[Survival list]> but was:<[]> after rotateAndBack on a PR with no app code. Cause: fieldTexts() reads the screen once with no wait, and right after a rotation the recreated dialog can show no EditText yet (waitForIdle does not wait for the dialog). Fix: the test reads the fields through fieldsAfterRecreate (core/testing-android, JVM-tested, polls until a field shows, no sleep or retry of the assertion). Compare M2-102. Normal env (processdeath and core/testing-android only)"
-
-[[task]]
-id = "M2-115"
-title = "Export: replacing an older file leaves no old text behind, items keep the app's order, and the CSV opens with the right letters (review D-02, D-05)"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "high"
-risk_class = "A"
-depends_on = []
-notes = "Findings D-02 and D-05 of comment 7929355211 on #1207. D-02: the chosen document is opened with mode \"wt\", so a longer older file is emptied first. D-05: the CSV starts with the UTF-8 byte order mark and each list's items are written in the app's order (ITEM-05); the comma separator stays as decided (L17), changing it is the owner's choice. Class A: high impact (the export is the only backup, OQ-38) and medium likelihood (Android glue, view-model logic and the shared domain module); its integration level is ExportEmulatorTest. Normal env"
 
 [[task]]
 id = "M2-175"
@@ -7968,16 +7359,6 @@ risk_class = "B"
 depends_on = []
 notes = "Owner decision 7985666043 on #1088 (proposal 9 of the CI speed review, 7973387338 on #1207), narrowing 7562826131: every shared file is in the closed DOCUMENTS list and docs_check, trace_check and tasks.py validate pass on the merged tree, run from main's checkout."
 
-[[task]]
-id = "M2-O5"
-title = "Approve My order: the wireframes, the texts in English and Danish, the stories and the privacy line"
-milestone = "M2"
-status = "done"
-assignee = "owner"
-risk = "normal"
-depends_on = ["M2-270.1"]
-notes = "Design sign-off of M2-270.1 (M2.md section 9; 8038637539: screens and texts are approved before they are built): wireframes 72 to 86, flow.md 5.3 and the rows on a move in 5.1, story ITEM-08 and the changed ITEM-05, and the words on My order in docs/privacy section 2, en and da. The PR that records the approval dates the privacy words in the header and footer of both files; M2-270.8 takes the draft marks away. The two choices about Undo and where items can be moved are answered: 8046638875. Owner answer: comment 8062555976 on #1542, approved"
-
 # slot 6
 
 [[task]]
@@ -8012,17 +7393,6 @@ risk = "normal"
 risk_class = "C"
 depends_on = ["M2-O6", "M2-378"]
 notes = "The text of H-02 of code review 2 (comment 8075672231 on #1207). flow.md 8.1, text 6 as M2-O6 approves it, for an invite that the rules refused while the app is not too old: a clock more than an hour ahead does that. Other failures keep the text of today. Tag HH-02.5. About 20 lines with tests"
-
-[[task]]
-id = "M2-326"
-title = "Stories: what code review 3 changes for the person using the app (docs)"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-risk_class = "C"
-depends_on = []
-notes = "Stories and flow.md only, as a feature PR changes no docs/product. New or changed lines with ids, milestone M2, for: a ticked row stays in its place under Missing or Have until 2 seconds after the last tap (E-01, ITEM-05.6; owner decision 8087044782 on #1589); the filter goes off when it hides the item just added (E-03, as LIST-07.5); deleting a shared list needs a connection, a private one does not (L-01, LIST-04, SYNC-03.1; the same decision); a phone that has not read any lists yet does not say that there are none (L-05, LIST-01.3); numbers in names sort as numbers (E-10, owner decision 8087324179 on #1589: OQ-33, ITEM-05.1, ITEM-05.2, LIST-01.7); of many items removed elsewhere three are named and the rest counted (owner decision 8087343121 on #1589, SYNC-02.3). Findings: comments 8080693268 (E) and 8080930716 (L) on #1207"
 
 [[task]]
 id = "MO-O36"
@@ -8143,17 +7513,6 @@ depends_on = []
 notes = "Findings U-01 (major) and U-02 (minor) of the app and UI review, comment 7929277952 on #1207. U-01: after 5 s in the background the list was read again from Loading, which removed the rows and their scroll position; the last loaded list now stays drawn until the read answers. U-02: a list the phone has not read was a blank screen offline; it now shows the offline bar while loading and says the list needs a connection. UI only: no data-layer change. U-04 is not part of this row"
 
 [[task]]
-id = "M2-106"
-title = "Fix the flaky ui failure 'No compose hierarchies found in the app' (#1135)"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-risk_class = "B"
-depends_on = []
-notes = "Flaky test #1135 (MG8, fix first, outside the caps). Cause read from the code, not reproduced (no emulator): the steps' lookups run inside waitUntil, and fetchSemanticsNodes throws IllegalStateException while the activity has no Compose hierarchy (window not attached yet, or gone while an invite link restarts MainActivity); a throw ends waitUntil at once. Fix: JourneySteps.anyNode treats that one message as not found, and the polling lookups of the steps and of HouseholdManagementTest and StopSharingTest use it. JourneyStepsHierarchyTest (ui job) forces the state by destroying the activity. If the flake returns, the failure is not this one"
-
-[[task]]
 id = "M1-236"
 title = "Tooling: scripts/handover_check.py prints the incoming mismatches (5.2 step 2) and the outgoing handover comment skeleton (5.1 step 4)"
 milestone = "M1"
@@ -8183,17 +7542,6 @@ risk = "normal"
 depends_on = []
 pr = 622
 notes = "Owner decision 7443892009 item 1 on #593: written into ORCHESTRATION 3.5 and the rotation line of agents/prompts/orchestrator.md. Tooling env, process files"
-
-[[task]]
-id = "M1-206"
-title = "Tooling: verify.sh and lint_python.sh run the pinned ruff and mypy from requirements-lint.txt, whatever is installed"
-milestone = "M1"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-depends_on = []
-pr = 662
-notes = "Owner decision 7461398444 on #657 (follows 7461357405 item 2): the cached container image has ruff 0.17.5 while the lock pins 0.17.6 (Dependabot #623), so python-lint failed locally on every PR. lint_python.sh runs an installed tool that matches the lock as installed, and a mismatched one through uv tool run --from tool==pin (mypy with --with-requirements on the whole lock, stubs included), and without uv fails with the pip install command; only a plain version string reaches uv. Tests first in test_lint_python.py (PinnedToolFallback, a fake uv). Normal env"
 
 [[task]]
 id = "MO-06"
@@ -8329,17 +7677,6 @@ depends_on = ["M2-381"]
 notes = "Shown on Account once a sign-out has run for 5 s. en \"Still signing out. This can take about a minute.\", da \"Du bliver stadig logget ud. Det kan tage cirka et minut.\" Approve the texts, change them, or say that no text is wanted (then drop M2-381.1). The other way to shorten the wait, signing out of Firebase before the copy is deleted, reopens OQ-13 (M1-14) and risks AUTH-03.5. Approved: 8114917036 on #1704"
 
 [[task]]
-id = "M2-347"
-title = "Data: handing over a household empties createdBy"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "high"
-risk_class = "A"
-depends_on = ["M2-346"]
-notes = "R-02 (minor), part 2. Rules review of code review 3 (comment 8081657265 on #1207). The deploy comes between: merge this only after the rules-deploy run of M2-346 on main was approved by the owner and is green, as the older rules refuse this write and nobody could hand over a household. The orchestrator checks that run before the merge; that M2-346 is done is not enough. FirestoreTransferOwnership and HouseholdPayloads, the next free compat fixture (older ones unchanged), OldShape, label test:upgrade (orchestrator). A household handed over earlier keeps the id until its next hand-over. Integration test on the emulator. Tag HH-06.3"
-
-[[task]]
 id = "M2-377"
 title = "Opening a list that is read-only for this version writes nothing to it"
 milestone = "M2"
@@ -8360,17 +7697,6 @@ risk = "normal"
 risk_class = "B"
 depends_on = ["M3-05.2", "M2-313.1"]
 notes = "L-02 (major). Lists review of code review 3 (comment 8080930716 on #1207); and E-04, the same fault on an open list (comment 8080693268). One fix for both: at the top, stay at the top, as Rows in NoticedRows.kt does for the partial-read notice. Lists screen: sort by name, a list shared with me, a list I made, a type filter turned off. Open list: a new first item, the Undo of a removed first item. Scrolled down, the place stays. flow.md 5.1 stands: the list does not scroll for Undo and Redo. After #1606 and M2-313.1, which change Body in OpenListScreen.kt. Tag LIST-01.4, LIST-01.6, LIST-07.2, ITEM-01.1, ITEM-03.1. About 30 lines with tests"
-
-[[task]]
-id = "M2-337"
-title = "Line breaks in a pasted name become spaces"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-risk_class = "B"
-depends_on = ["M2-312"]
-notes = "E-02 (minor). Items review of code review 3 (comment 8080693268 on #1207). The fields for the names of items, lists, households and people: a run of line breaks (also CR LF) becomes one space as it is typed or pasted, so the field shows all of it and the hint that a name is already in the list works. One shared helper, not a copy per field. Not one item per line: that is an idea in docs/proposals/ai-features.md. Opening an item stored with line breaks changes nothing by itself. After #1621, which changes HouseholdScreen.kt. Tag ITEM-01.1, ITEM-01.9, LIST-02.1, LIST-03.1. The finding says about 15 lines for the item field; the others add to it"
 
 [[task]]
 id = "M2-297"
@@ -8602,17 +7928,6 @@ risk = "normal"
 risk_class = "C"
 depends_on = []
 notes = "#1295. Cause: the test JVM keeps one default FirebaseApp with the first test's database file, and AppGraphTest called terminate() without waiting, so the next client found the database locked and Firestore panicked with 'Internal error in Cloud Firestore' on the main looper of whichever test then ran; HomeAvatarWiringTest and theUpdateGatePassesWithNoMinimumRead left a client running. Fix in app tests only: FirebaseRule starts Firebase and ends the instance, waiting. The CI run had no stack trace, so that it was this throwable there is inferred"
-
-[[task]]
-id = "M2-147"
-title = "Data: a changed list no longer ends the owner's unshare (#1191), and a Leave unshares once more after its batch (#854)"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "high"
-risk_class = "A"
-depends_on = ["M2-22", "M2-23"]
-notes = "area:sync-merge. Follow-ups of PR #1176 (R1-02) and PR #852 (R1-01). #1191: a page denied because its creator unshared or deleted one of its lists after the query is listed and sent again (3 tries); the marker is deleted only when the person is a member again or the household is not live, and kept for the owner's next start otherwise. #854: after the Leave batch the leaver's shared lists are unshared once more, best effort, for a list a second phone shared before the batch. Emulator tests in the ui job, the decision's table in core/domain. PLAN 3.1 Leave and Remove member say so"
 
 [[task]]
 id = "M2-177"
@@ -8885,17 +8200,6 @@ depends_on = ["M2-326", "M3-05.2", "M2-324"]
 notes = "E-01 (major). Items review of code review 3 (comment 8080693268 on #1207). The length is the owner's choice: 2 seconds after the last tap (owner decision 8087044782 on #1589). The row stays where it is, shown as ticked (Missing) or unticked (Have); every further tap starts the 2 seconds again, then all such rows leave together. The count at the top changes at once. Choosing another filter or leaving the list ends the wait. Tests with virtual time, among them two taps 200 ms apart at the same two places. After M3-05.2 (#1606), which changes OpenListViewModel.kt. Tag ITEM-04.3, ITEM-05.6 and the new line of M2-326. About 50 lines with tests"
 
 [[task]]
-id = "M2-378"
-title = "A refused invite checks whether the app is too old"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-risk_class = "B"
-depends_on = []
-notes = "The app part of H-02 (major) of code review 2 (comment 8075672231 on #1207); its other two points are for the owner (#725, #1140). FirestoreHouseholds.createInvite answers Failed for everything but the limit: a refusal by the rules gets its own answer, and HouseholdViewModel.invite then asks UpdateRechecks, as the open list does, so an app too old for the rules shows Update the app. Any other failure stays as it is, and so does the text: the hint on the clock is M2-376. An emulator test for the refusal (a clock 61 minutes ahead is refused by the rules of today). Tag HH-02.4. About 40 lines with tests"
-
-[[task]]
 id = "M2-368"
 title = "Create account with the right password of my own account signs me in, and an email that never went out does not count"
 milestone = "M2"
@@ -8973,17 +8277,6 @@ depends_on = ["M2-49.5"]
 notes = "Issue #1302 (owner request 7959811119 and decision 7960339699 item 1 on #1088). The setup step: Open authenticator app, Copy key (sensitive), then the QR code and key; messages for no app, a start-over with a new key and losing the phone. A closed process cannot keep the setup (Firebase's secret lives in memory only and is never saved), so the start-over message answers it. Real authenticator apps: owner try-out M2-O4 (#1211)"
 
 [[task]]
-id = "M2-178"
-title = "Crash reports of the release build name the app's own classes and methods (#540)"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "high"
-risk_class = "A"
-depends_on = []
-notes = "Issue #540, batch C of the follow-up triage on #1207 (comment 7964442408). area:release, normal env. -dontobfuscate in app/proguard-rules.pro (the repository is public, so hiding names protects nothing); shrinking and optimization stay on. Test first: scripts/test_google_services_release_gate.py ReleaseNames reads R8's mapping and the shipped dex. ADR 0004 says what this fixes and what it does not (exact line numbers, and the class of code R8 moved into another one): those need the Crashlytics plugin with its mapping upload, a later step taken only if names turn out not to be enough. No plugin, credential or workflow change"
-
-[[task]]
 id = "M2-158"
 title = "A slow round in ListDeleteEmulatorTest names its step and the SDK's connection (#1279)"
 milestone = "M2"
@@ -9043,26 +8336,6 @@ assignee = "implementer"
 risk = "normal"
 depends_on = []
 notes = "Issue #1009, owner decision 7797500111 (fix flaky tests first, outside the caps). Failed ui runs of PR #995 and PR #994 on 2026-12-16 both timed out in aPageDeniedBecauseAnotherFinisherDeletedTheListEndsAsDeletedWithoutARetry. Fix the cause, not the timeout"
-
-[[task]]
-id = "M1-258"
-title = "Decisions-only PR: write the pending standing owner decisions into docs/DECISIONS.md"
-milestone = "M1"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-depends_on = []
-notes = "Owner OK in orchestrator #160's session (2026-12-18), over the cap (PC4). Docs only: DECISIONS RA5 (7804682580), MG5 (7730767085 item 2), MG6 and MG7 (7759872691 items 2-3), MG8 (7797500111, 7797993108), TO4 (7831394474), HO2 wording (7388825967 item 4), PC4 cross-reference; the rest of the pending comments (7688187519, 7695898772, 7714596259, 7795928328, 7829945878 item 4) are already in scripts or docs and are listed in the pointer list. Follow-up: approve_facts.py still prints FAIL for the RA5 shape"
-
-[[task]]
-id = "M2-108"
-title = "Fix the flaky ItemCapListTest seed: HTTP 499 from the Firestore emulator (#1147)"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-depends_on = []
-notes = "Issue #1147 (flaky tests first, outside the caps). ItemCapListTest.seed failed on the 499 of a small lists/ document write (ui job of PR #1144), so the request was not too large: the emulator closed it. Fix: EmulatorRest retries a 499 up to 3 attempts in all, for seed writes (seedDocument, seedFields) and for commitAsAdmin only when the caller says its writes are idempotent (ItemCapListTest does); no timeout is raised. Test first in EmulatorRestTimeoutTest, with negative cases (not asked for, other status codes, bounded). Tooling env"
 
 [[task]]
 id = "M2-128"
@@ -9409,17 +8682,6 @@ depends_on = []
 notes = "Follow-up #1181. actions/cache 5.0.5 to 6.1.0, pinned by commit SHA in ci-slow.yml (PIT's history cache, the only use) and in PIT_CACHE_USES of scripts/test_ci_scope.py."
 
 [[task]]
-id = "M2-209"
-title = "Tooling: the screenshots job runs only the screenshot tests (CI speed review, proposal 14)"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-risk_class = "B"
-depends_on = ["M1-03"]
-notes = "Proposal 14 of the CI speed review (comment 7973387338 on #1207). screenshots.sh verify runs :app:testDebugUnitTest in Roborazzi's verify mode with --tests filters (*ScreenshotTest, LauncherIconRenderTest); the unit job still runs every app test. check_screenshots.py fails a golden comparison in a class the filters miss or beside a top-level declaration another class could share (members of a test class are not judged), and a filtered unit job or test task. No golden, threshold or workflow change. Performance change (MT1): job times before and after in the PR."
-
-[[task]]
 id = "M2-199"
 title = "Rules: my archived lists, as list ids in my own users doc"
 milestone = "M2"
@@ -9708,16 +8970,6 @@ assignee = "implementer"
 risk = "normal"
 depends_on = []
 notes = "Owner decision 7452728764 item 2 on #593 and #623 R1-01: the file lists about 49 components that a fresh regeneration drops. Regenerate with the docs/ANDROID-BEST-PRACTICES.md command plus the osx and windows aapt2 jars, drop only entries no configuration resolves any more, keep dependency verification passing. Generated XML, excluded from the size limit. The documented command needs -Dorg.gradle.unsafe.isolated-projects=false since M1-98 (isolated projects conflicts with --no-configuration-cache)"
-
-[[task]]
-id = "M1-259"
-title = "Tooling: the ready query prints each task's downstream dependency-chain length"
-milestone = "M1"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-depends_on = []
-notes = "Owner request in orchestrator #160's session (2026-12-18), PC4 over the cap; owner decision 7831394474 on #1012 (longest-chain tie-break). `scripts/tasks.py ready` prints `chain=N` after the risk column: the length of the longest path of not-done tasks that transitively depend on the task (0 when none; milestone and burn-down dependencies included; a cycle is an error naming the ids). `--json` ready rows get a `chain` key. The ready order is unchanged (the tie-break stays the orchestrator's judgement). Tests first in scripts/test_tasks.py (already in verify.sh and CI)"
 
 [[task]]
 id = "M2-119"
