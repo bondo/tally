@@ -12,16 +12,24 @@ import dk.bjarkebjarke.tally.data.FirebaseEmulator
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
 import dk.bjarkebjarke.tally.domain.account.CrashReports
 import dk.bjarkebjarke.tally.domain.account.CrashReportsLocalUserData
+import dk.bjarkebjarke.tally.domain.list.QueuedRecord
+import dk.bjarkebjarke.tally.domain.list.Wanted
 import dk.bjarkebjarke.tally.domain.session.GoogleCredentials
 import dk.bjarkebjarke.tally.domain.session.GoogleIdToken
 import dk.bjarkebjarke.tally.domain.session.GoogleSignInResult
 import dk.bjarkebjarke.tally.domain.session.LocalUserData
+import dk.bjarkebjarke.tally.domain.session.SessionEnds
+import dk.bjarkebjarke.tally.domain.session.SessionNote
+import dk.bjarkebjarke.tally.domain.session.SessionNoteLocalUserData
 import dk.bjarkebjarke.tally.domain.session.SignOut
 import dk.bjarkebjarke.tally.domain.session.SignOutResult
 import dk.bjarkebjarke.tally.domain.session.SignedOutCleanup
+import dk.bjarkebjarke.tally.testing.FakeQueuedChangeStore
+import dk.bjarkebjarke.tally.testing.FakeSessionNoteStore
 import dk.bjarkebjarke.tally.testing.android.AuthDropReport
 import dk.bjarkebjarke.tally.testing.android.AuthEmulator
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
+import dk.bjarkebjarke.tally.testing.endAndAwait
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.SupervisorJob
@@ -52,6 +60,7 @@ import java.util.UUID
 // trace: M1-67 AUTH-01.3 AUTH-03.1 AUTH-03.2
 // trace: M1-89 AUTH-03.5
 // trace: M2-132
+// trace: M2-374.1 AUTH-02.2 AUTH-02.3
 
 /**
  * M1-67 against the Auth and Firestore emulators (`ui` job): Google sign-in with a Google-style credential, the session
@@ -84,11 +93,11 @@ class SessionEmulatorTest {
 
     @After
     fun tearDown() {
-        externalScope.cancel()
         if (::app.isInitialized) {
             // Whatever a test left (or the code under test failed to clear): a new Firestore instance with the network
             // on and an empty cache, and no session.
             emulatorTest {
+                externalScope.endAndAwait() // a clear runs on after a cancel, on the same files (#1466)
                 val firestore = FirebaseEmulator.firestore(app)
                 firestore.terminate().await()
                 firestore.clearPersistence().await()
@@ -349,6 +358,41 @@ class SessionEmulatorTest {
             assertFalse(cacheHas(path))
         }
 
+    /** M2-374: the watcher notes a session Firebase ends by itself, with a change unsent, but not a sign-out here. */
+    @Test
+    fun aSessionFirebaseEndsByItselfIsNotedAndASignOutIsNot() =
+        emulatorTest {
+            val notes = FakeSessionNoteStore()
+            val queued = QueuedRecord(FakeQueuedChangeStore(), externalScope)
+            userData = FirestoreSession(queued = queued) { FirebaseEmulator.firestore(app) }
+            val watched = ReportedClears(SessionNoteLocalUserData(userData, notes))
+            val ends = SessionEnds(notes, { false }, queued::unanswered)
+            SignedOutCleanup(authentication, watched, externalScope, ends).start()
+            watched.answers.receive() // the signed-out start
+            assertNull(notes.saved.value)
+
+            signIn(googleIdToken("note-${UUID.randomUUID()}@example.com"))
+            notes.saved.first { it == SessionNote.Open }
+            queued.queued("list", null, Wanted())
+            assertEquals(SignOutResult.SignedOut, signOut(watched).discardingUnsentChanges())
+            repeat(2) { assertTrue(watched.answers.receive()) } // the sign-out's clear and the watcher's
+            assertNull(notes.saved.value)
+
+            signIn(googleIdToken("noted-${UUID.randomUUID()}@example.com"))
+            notes.saved.first { it == SessionNote.Open }
+            queued.queued("list", null, Wanted())
+            val user = checkNotNull(auth.currentUser)
+            AuthEmulator.disableUser(user.uid)
+            try {
+                user.getIdToken(true).await()
+            } catch (expected: FirebaseAuthInvalidUserException) {
+                // The refusal that makes Firebase sign out.
+            }
+            assertTrue(watched.answers.receive())
+            assertEquals(SessionNote.EndedUnsentLost, notes.saved.value)
+            assertFalse(queued.unanswered())
+        }
+
     /** M2-132: a session Firebase ends by itself takes the crash-report choice with the copy; signed in, it stays. */
     @Test
     fun aSessionFirebaseEndsByItselfTurnsCrashReportsOff() =
@@ -439,7 +483,7 @@ class SessionEmulatorTest {
             .await()
             .exists()
 
-    private fun signOut() =
+    private fun signOut(userData: LocalUserData = this.userData) =
         SignOut(
             connectivity = { true },
             userData = userData,

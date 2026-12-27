@@ -285,6 +285,7 @@ class HouseholdViewModel(
                         when {
                             result == ConnectionResult.NeedsConnection -> HouseholdMessage.NeedsConnection
                             made is InviteResult.LimitReached -> HouseholdMessage.InviteLimitReached
+                            made == InviteResult.Refused -> HouseholdMessage.InviteRefused
                             code == null -> HouseholdMessage.InviteFailed
                             else -> null
                         },
@@ -423,6 +424,9 @@ enum class HouseholdMessage {
     CreateFailed,
     AlreadyInHousehold,
     InviteFailed,
+
+    /** The rules refused the invite: a phone clock more than an hour ahead does that (HH-02.5). */
+    InviteRefused,
     InviteLimitReached,
     RevokeFailed,
     TransferFirst,

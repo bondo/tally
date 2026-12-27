@@ -56,7 +56,12 @@ class CheckYourEmailColdStartTest {
 
     private val steps = mutableListOf<String>()
     private val connectivity = FakeConnectivity()
-    private val passwords = FakePasswordAuthentication(createUserAnswer = PasswordAnswer.EmailInUse, steps = steps)
+    private val passwords =
+        FakePasswordAuthentication(
+            createUserAnswer = PasswordAnswer.EmailInUse,
+            signInAnswer = PasswordAnswer.Refused, // another password than the account's
+            steps = steps,
+        )
     private val account = PasswordAccount(connectivity, passwords, NothingToClear) { 0L }
     private val signOut =
         SignOut(
@@ -118,6 +123,7 @@ class CheckYourEmailColdStartTest {
         compose.onNodeWithText("We sent a link to kim@example.com. Open it, then tap Continue.").assertExists()
         steps.contains("sendEmailVerification") shouldBe false
         steps.contains("saveName") shouldBe false
+        steps.contains("saveNameIfNone") shouldBe false
         compose.onNodeWithText("Sign out").performClick()
         compose.onNodeWithText("Sign in screen").assertExists()
         compose.onNodeWithText("Check your email").assertDoesNotExist()
