@@ -1911,6 +1911,73 @@ class TestInputs(unittest.TestCase):
         self.assertGreater(len(cbg.test_input_reads(ROOT)), 0)
 
 
+class DelegatedProperties(unittest.TestCase):
+    """M2-382.2: Gradle 10 removes the Kotlin DSL property delegates."""
+
+    def problems(self, text, name="app/build.gradle.kts"):
+        return cbg.delegate_problems(tree({name: text}))
+
+    def test_each_delegate_form_is_flagged(self):
+        for text in (
+            "val a by tasks.registering(Sync::class) { }\n",
+            "val a by tasks.registering\n",
+            "val a by configurations.creating { isCanBeConsumed = false }\n",
+            "val a by creating\n",
+            "val a: Configuration by configurations.getting\n",
+            "val a by tasks.existing(Copy::class)\n",
+            "val a by sourceSets .\n    creating\n",
+            "val a by\n    tasks.registering\n",
+            "val a by `tasks`.`registering`\n",
+            "val a: String by project\n",
+            "val a: String? by project.properties\n",
+            "val a: String by settings\n",
+            'val a by extra("x")\n',
+            "val a: String by rootDir.extra\n",
+            "val a: Ext by extensions\n",
+            'if (x) {\n    val a by tasks.registering(Check::class) { }\n}\n',
+        ):
+            with self.subTest(text=text):
+                found = self.problems(text)
+                self.assertEqual(len(found), 1, found)
+                self.assertIn("Gradle 10", found[0])
+
+    def test_the_line_of_the_by_is_named(self):
+        self.assertTrue(self.problems("// one\nval a by tasks.registering\n")[0].startswith("app/build.gradle.kts:2:"))
+
+    def test_build_logic_sources_and_settings_are_read(self):
+        for name in ("build-logic/src/main/kotlin/X.kt", "settings.gradle.kts", "a.gradle.kts"):
+            with self.subTest(name=name):
+                self.assertEqual(len(self.problems("val a by tasks.registering\n", name)), 1)
+
+    def test_other_code_passes(self):
+        for text in (
+            'val a = tasks.register<Sync>("a") { }\n',
+            'val a = configurations.create("a")\n',
+            "val a by lazy { 1 }\n",
+            "val a = list.sortedBy { existing }\n",
+            "val a by projectsProvider\n",
+            "class A(b: List<Int>) : List<Int> by b\n",
+            "// val a by tasks.registering\n",
+            "/* val a by project */\n",
+            'val a = "made by project"\n',
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(self.problems(text), [])
+
+    def test_app_sources_are_not_read(self):
+        self.assertEqual(self.problems("val a by extra\n", "app/src/main/kotlin/A.kt"), [])
+
+    def test_the_command_fails_on_a_delegate(self):
+        d = tree({"build.gradle.kts": "val a by tasks.registering\n"})
+        r = subprocess.run([sys.executable, "-I", os.path.join(HERE, "check_build_guards.py"), d], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("build.gradle.kts:1: ", r.stdout)
+        self.assertIn("Gradle 10", r.stdout)
+
+    def test_the_real_repository_has_none(self):
+        self.assertEqual(cbg.delegate_problems(ROOT), [])
+
+
 class Wiring(unittest.TestCase):
     def read(self, *parts):
         with open(os.path.join(ROOT, *parts), encoding="utf-8") as f:
