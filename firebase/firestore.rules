@@ -19,7 +19,8 @@ rules_version = '2';
 // their own invites under a tombstone (#281). M2-197: the pinned lists in the users doc; M2-199: the archived.
 // M2-270.2: a list's sort and its order document (My order); M2-270.2.1: the moves in it.
 // M3-08: the start of a list's history, and its logs; M3-08.1: who reads their entries; M3-08.1.1: writing them;
-// M3-08.1.1.1: those of an Undo or Redo; M3-09: the share of a list with a history, and closing a log.
+// M3-08.1.1.1: those of an Undo or Redo; M3-09: the share of a list with a history, and closing a log;
+// M3-09.1: deleting a list with its logs.
 // Every later allow statement starts `if signedIn() && ...` (rules.test.ts checks it), and its
 // allow tests go through verifiedOnly (firebase/test/harness.ts), which fails unless an unverified
 // token is denied.
@@ -472,6 +473,9 @@ service cloud.firestore {
     // Shape (7), the share of a list with a history (M3-09, H10, H13), which shape (2) then refuses: as there,
     // and historyFrom is set again, at the request time, with historyPrivate true after it, so that nobody but
     // the creator reads what is older. An older version, which does not know the two keys, cannot share it.
+    // Shape (8), the end of a list's history (M3-09.1, H11): historyCleared set true and updatedAt, only while the list
+    // is deleting, by the people of shape (1), but with historyPrivate by the creator alone: only they read and
+    // delete what is older than the share. The rules cannot see whether entries are left, as with the items (deletesList).
     function updatesList(lid) {
       let before = resource.data;
       let after = request.resource.data;
@@ -499,7 +503,10 @@ service cloud.firestore {
           || (changed.hasOnly(['sharedWith', 'historyFrom', 'historyPrivate', 'updatedAt'])
             && before.createdBy == request.auth.uid && before.sharedWith == null && 'historyFrom' in before
             && after.historyFrom == request.time && after.historyPrivate == true
-            && inLiveHousehold(after.sharedWith)));
+            && inLiveHousehold(after.sharedWith))
+          || (changed.hasOnly(['historyCleared', 'updatedAt']) && after.historyCleared == true
+            && deleting(before) && (!('historyPrivate' in before) || before.createdBy == request.auth.uid)
+            && followsList(before)));
     }
 
     // The owner's unshare in Remove member (PLAN 3.1 Remove member, OQ-5; M2-14): sharedWith from
@@ -521,9 +528,11 @@ service cloud.firestore {
     }
 
     // Delete list (PLAN 3.1 Delete list, items): only while it is deleting, by the people of Update
-    // list. Rules cannot see whether items are left (the accepted residual of L4).
+    // list. Rules cannot see whether items are left (the accepted residual of L4). One with a history needs
+    // historyCleared too (M3-09.1, M3.md H11), so an older version, which knows no history, leaves none behind.
     function deletesList() {
-      return deleting(resource.data) && followsList(resource.data);
+      return deleting(resource.data) && (!('historyFrom' in resource.data)
+          || resource.data.get('historyCleared', false) == true) && followsList(resource.data);
     }
 
     // The counter write's count (M2 plan L2, #207): `item`, the list's countedItem, changes in the
@@ -768,8 +777,22 @@ service cloud.firestore {
     // from historyFrom on, which each share sets again from M3-09 on, so nothing from before it. Rules are not
     // filters: a query must start there or later. With the log's document two calls for the creator, four for a member.
     function readsEntries(list) {
-      let start = list.createdBy == request.auth.uid ? list.createdAt : list.historyFrom;
-      return resource.data.at >= start && followsList(list);
+      return resource.data.at >= historyStart(list) && followsList(list);
+    }
+
+    // From when on the caller reads others' entries and deletes the history: its creator all of the list's. Makes no call.
+    function historyStart(list) {
+      return list.createdBy == request.auth.uid ? list.createdAt : list.historyFrom;
+    }
+
+    // Delete an entry or a log's document (M3-09.1, M3.md H11, H15), `time` the key of its time, at or since: only while
+    // the list is deleting, by the people of Delete list, and only what they can read (historyStart): the creator all
+    // of it, a member nothing from before the share; also one that is gone already, as with an item. So nobody opens
+    // entries they could not read by deleting their log and making it again. Accepted (S1-01 on #1656): who could read
+    // them can leave them behind without their log. One call, three for a member.
+    function deletesHistory(list, time) {
+      return deleting(list) && (resource == null || resource.data[time] >= historyStart(list))
+        && followsList(list);
     }
 
     // Write an entry with its change (M3-08.1.1, M3.md H7 to H9, H18): in one's own log that counts, now, on a list
@@ -931,7 +954,7 @@ service cloud.firestore {
       // The history's logs (M3-08), one a person or more: whose it is, is only in the document. One's own are
       // found by uid, with no call and no start (a phone leaves its unsent ones out of a query with one),
       // also after leaving. An update closes one (M3-09): one's own on its document alone, asked first, no call.
-      // No delete until M3-09.1.
+      // Deleted only with the list (M3-09.1); the app deletes its entries first.
       match /history/{log} {
         allow get, list: if signedIn()
           && (resource.data.uid == request.auth.uid || findsLogs(get(listDoc(lid)).data));
@@ -939,14 +962,16 @@ service cloud.firestore {
         allow update: if signedIn() && closesLog(resource.data, request.resource.data)
           && (resource.data.uid == request.auth.uid
             || closesOthersLog(resource.data.uid, get(listDoc(lid)).data));
+        allow delete: if signedIn() && deletesHistory(get(listDoc(lid)).data, 'since');
 
         // The entries of a log (M3-08.1). One's own open log is asked first and read whole, on its document alone,
         // one call: a phone leaves its unsent entries out of a query with a start; so also after leaving. Written
-        // with their change (M3-08.1.1), never changed.
+        // with their change (M3-08.1.1), never changed, deleted only with the list (M3-09.1).
         match /changes/{cid} {
           allow get, list: if signedIn() && (get(logDoc(lid, log)).data.uid == request.auth.uid
             || readsEntries(get(listDoc(lid)).data));
           allow create: if signedIn() && createsEntry(lid, log, cid);
+          allow delete: if signedIn() && deletesHistory(get(listDoc(lid)).data, 'at');
         }
       }
     }
