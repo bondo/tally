@@ -1934,6 +1934,11 @@ class DelegatedProperties(unittest.TestCase):
             'val a by extra("x")\n',
             "val a: String by rootDir.extra\n",
             "val a: Ext by extensions\n",
+            "val main: SourceSet by sourceSets\n",
+            "val a: Task by tasks\n",
+            "val a: Configuration by configurations\n",
+            "val a by tasks.withType<Test>().existing\n",
+            "val a by the<SourceSetContainer>().getting\n",
             'if (x) {\n    val a by tasks.registering(Check::class) { }\n}\n',
         ):
             with self.subTest(text=text):
@@ -1976,6 +1981,35 @@ class DelegatedProperties(unittest.TestCase):
 
     def test_the_real_repository_has_none(self):
         self.assertEqual(cbg.delegate_problems(ROOT), [])
+
+
+class ToolingParallel(unittest.TestCase):
+    """M2-382.2: Gradle 10 rejects org.gradle.parallel without an explicit org.gradle.tooling.parallel during model building."""
+
+    def problems(self, text):
+        return cbg.tooling_parallel_problems(tree({"gradle.properties": text}))
+
+    def test_parallel_without_the_tooling_setting_is_flagged(self):
+        for text in ("org.gradle.parallel=true\n", "org.gradle.parallel=true\n# org.gradle.tooling.parallel=true\n",
+                     "org.gradle.parallel: true\norg.gradle.tooling.parallel=yes\n"):
+            with self.subTest(text=text):
+                found = self.problems(text)
+                self.assertEqual(len(found), 1, found)
+                self.assertIn("org.gradle.tooling.parallel", found[0])
+
+    def test_an_explicit_setting_or_no_parallel_passes(self):
+        for text in ("org.gradle.parallel=true\norg.gradle.tooling.parallel=true\n",
+                     "org.gradle.parallel=true\norg.gradle.tooling.parallel=false\n", "org.gradle.parallel=false\n", ""):
+            with self.subTest(text=text):
+                self.assertEqual(self.problems(text), [])
+
+    def test_the_command_reports_it(self):
+        d = tree({"gradle.properties": "org.gradle.parallel=true\n"})
+        r = subprocess.run([sys.executable, "-I", os.path.join(HERE, "check_build_guards.py"), d], capture_output=True, text=True)
+        self.assertIn("org.gradle.tooling.parallel", r.stdout)
+
+    def test_the_real_repository_sets_it(self):
+        self.assertEqual(cbg.tooling_parallel_problems(ROOT), [])
 
 
 class Wiring(unittest.TestCase):
