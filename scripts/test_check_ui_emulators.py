@@ -36,6 +36,8 @@ PD_TASK = ":processdeath:connectedBenchmarkAndroidTest"
 ARG = "-Pandroid.testInstrumentationRunnerArguments."
 TIMES_IF = "        if: steps.scope.outputs.emulator != 'skip' && matrix.part == 'app'\n"
 EXEC = "firebase emulators:exec --only auth,firestore --project demo-tally"
+# reactivecircus/android-emulator-runner v2.38.0's default `emulator-options`, which the input replaces as a whole
+RUNNER_DEFAULTS = "-no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim"
 
 
 class Wiring(unittest.TestCase):
@@ -185,6 +187,9 @@ class Wiring(unittest.TestCase):
             "the times of nothing": ("--times ${{ matrix.outputs }}", "--times"),
             "the times are for the data halves": (TIMES_IF, TIMES_IF.replace("==", "!=")),
             "the times are read also on a skip": (TIMES_IF, "        if: matrix.part == 'app'\n"),
+            # M2-382.1: the emulator is told not to send metrics, and keeps the options the input replaces.
+            "the metrics question is unanswered": ("-no-boot-anim -no-metrics", "-no-boot-anim"),
+            "a default emulator option is lost": ("emulator-options: -no-window ", "emulator-options: "),
             # M2-382: firebase-tools takes `java` from PATH, Gradle takes JAVA_HOME (the last version listed).
             "no JDK for the emulators": ("            25\n            21\n", "            21\n"),
             "the emulators' JDK is the build's too": ("            25\n            21\n", "            21\n            25\n"),
@@ -196,6 +201,18 @@ class Wiring(unittest.TestCase):
                 fixture.single(ROOT, self.root)
                 placed = ["job ui-part is in neither ci.yml nor ci-slow.yml: it must be in exactly one"] if name == "no ui-part job" else []
                 self.assertEqual(self.mutated(CI, old, new), [*placed, c.PART_PROBLEM])
+
+    # trace: M2-382.1
+    def test_every_emulator_of_every_workflow_answers_the_metrics_question(self) -> None:
+        # Read from the real workflows, so a job no frozen check covers is seen too.
+        options = {}
+        for path in sorted((ROOT / ".github/workflows").glob("*.y*ml")):
+            for name, job in yaml_load.safe_load(path.read_text())["jobs"].items():
+                for step in job.get("steps", []):
+                    if str(step.get("uses", "")).startswith("reactivecircus/android-emulator-runner@"):
+                        options[f"{path.name} {name}"] = step["with"].get("emulator-options")
+        self.assertGreaterEqual(len(options), 4, "the emulator jobs are not found")
+        self.assertEqual(options, dict.fromkeys(options, f"{RUNNER_DEFAULTS} -no-metrics"))
 
     # trace: M2-242.1
     def test_a_failed_part_uploads_the_logcat_of_every_output_directory_it_runs(self) -> None:
