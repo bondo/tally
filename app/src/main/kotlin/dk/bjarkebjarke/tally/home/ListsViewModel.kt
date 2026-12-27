@@ -361,7 +361,7 @@ private class Sources(
             } else {
                 // an empty read that has not had its wait keeps what is on the screen (LIST-01.16)
                 last.overview
-                    .filterNot { it != null && !last.waited && last.notOnPhone(it) }
+                    .filterNot { it != null && !last.waited && !listsUp() && last.notOnPhone(it) }
                     .map { it?.copy(stale = true, answered = false) }
             }
         }
@@ -375,7 +375,7 @@ private class Sources(
     private fun live(last: LastRead): Flow<Overview> =
         channelFlow {
             val kept = last.overview.value
-            var held = Overview(emptyList()).takeIf { (kept == null || kept.lists?.isEmpty() == true) && !listsUp() }
+            var held = Overview(emptyList()).takeIf { kept == null || kept.lists?.isEmpty() == true }
             launch {
                 if (!last.waited) delay(NOT_ON_PHONE_WAIT_MS)
                 last.waited = true

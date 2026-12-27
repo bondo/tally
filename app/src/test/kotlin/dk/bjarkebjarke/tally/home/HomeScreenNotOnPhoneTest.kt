@@ -14,7 +14,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-// trace: M2-336 LIST-01.3 LIST-01.16 SYNC-01.1
+// trace: M2-336 LIST-01.3 LIST-01.16
 
 /** M2-336 (LIST-01.16): the Lists screen of a phone that has not read any lists yet. */
 @RunWith(RobolectricTestRunner::class)
