@@ -269,8 +269,8 @@ private class Conflict(
 ) {
     private val before = log.map { it.second }.takeWhile { it != write }
 
-    /** Whether someone else wrote the item too. */
-    private val touched = log.any { it.first != null }
+    /** Whether someone else wrote the item too: my Undo that showed theirs says so also without their log. */
+    private val touched = log.any { it.first != null } || side.theirs.any { it !in side.mine }
     private val edit = write.change as? HistoryChange.Edit
 
     /** Its two steps, the lower one first. */
