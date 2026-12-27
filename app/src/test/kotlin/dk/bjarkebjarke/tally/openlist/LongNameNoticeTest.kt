@@ -40,6 +40,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.Instant
 
+// trace: M2-388 ITEM-03.2
+
 private const val FAMILY = "\uD83D\uDC68\u200D\uD83D\uDC69\u200D\uD83D\uDC67"
 
 private fun named(length: Int) = "Havemøbler og hynder ".repeat(length).take(length - 1) + "Z"
