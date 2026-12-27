@@ -480,8 +480,9 @@ service cloud.firestore {
         && ((changed.hasOnly(['name', 'updatedAt']) && validListName(after.name)
             && (before.createdBy == request.auth.uid || inLiveHousehold(before.sharedWith)))
           || (changed.hasOnly(['sharedWith', 'updatedAt']) && before.createdBy == request.auth.uid
-            && (after.sharedWith == null || (!('historyFrom' in before)
-              && before.sharedWith == null && inLiveHousehold(after.sharedWith))))
+            && (after.sharedWith == null || !('historyFrom' in before))
+            && (after.sharedWith == null
+              || (before.sharedWith == null && inLiveHousehold(after.sharedWith))))
           || (changed.hasOnly(['sharedWith', 'updatedAt']) && after.sharedWith == null
             && before.sharedWith is string && before.createdBy is string && unsharesRemoved(before))
           || (changed.hasOnly(['itemCount', 'haveCount', 'countedItem', 'updatedAt'])

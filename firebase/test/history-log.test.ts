@@ -662,7 +662,7 @@ describe("closing a log", () => {
             for (const lid of ["private", "shared"])
                 for (const name of lid === "shared" ? ["bob", "closed"] : ["closed"]) {
                     const doc = c(uid).verified.doc(logDoc(lid, id(name)));
-                    for (const data of [CLOSE, { until: NOW }, { uid }, { uid: BOB }])
+                    for (const data of [CLOSE, { until: NOW }, { uid }, { uid, until: NOW }])
                         await assertFails(doc.update(data));
                     await assertFails(doc.set({ uid, since: NOW }));
                 }

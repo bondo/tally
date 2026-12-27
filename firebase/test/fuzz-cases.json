@@ -152,6 +152,8 @@
   "Share: a history started by it (H13)": 7,
   "Share: of a list with a history, from another household (H10)": 1012,
   "Share: of another's list with a history (VIS-02)": 5166,
+  "Share: of a list with a history, with any household (VIS-02)": 1052,
+  "Share: of a list with a history, a rename too": 3579,
   "Close a log: with another key or since (H9)": 73,
   "Close a log: another's uid in place of null (H9)": 126,
   "Close a log: at another time (H9)": 1137,
