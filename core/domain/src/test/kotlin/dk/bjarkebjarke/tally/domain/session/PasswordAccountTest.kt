@@ -68,6 +68,7 @@ private suspend fun <R> answers(
 // trace: M1-15 AUTH-10.2 AUTH-11.1 AUTH-11.2
 // trace: M2-49.3.3 AUTH-04.4 AUTH-09.3
 // trace: M2-368 AUTH-05.6 AUTH-05.8 AUTH-06.8 AUTH-10.1
+// trace: M2-373 AUTH-06.9 AUTH-10.1
 
 /** M1-15 (AUTH-05..08, AUTH-10) with a fake Firebase: no answer tells whether an email has an account. */
 class PasswordAccountTest :
@@ -84,6 +85,106 @@ class PasswordAccountTest :
                 firebase.account().createAccount(EMAIL, PASSWORD) { firebase.steps += "saveName" }
                 val tried = if (answer == PasswordAnswer.EmailInUse) listOf("signIn") else emptyList()
                 withClue(answer) { firebase.steps shouldBe listOf("createUser") + tried }
+            }
+        }
+
+        test("AUTH-06.9: a new account's email that did not go out is remembered for its address") {
+            PasswordAnswer.entries.forEach { sent ->
+                val account = FakePasswordAuthentication(verificationAnswer = sent).account()
+                account.createAccount(EMAIL, PASSWORD) {}
+                val went = sent == PasswordAnswer.Done || sent == PasswordAnswer.NotSignedIn
+                withClue(sent) { account.unsentEmail.value shouldBe EMAIL.takeUnless { went } }
+            }
+        }
+
+        test("AUTH-06.9, AUTH-10: an email that has an account says the same when nothing could be sent") {
+            PasswordAnswer.entries.forEach { answer ->
+                listOf(true, false).forEach { verified ->
+                    val firebase =
+                        FakePasswordAuthentication(
+                            createUserAnswer = PasswordAnswer.EmailInUse,
+                            verificationAnswer = PasswordAnswer.NoConnection,
+                        )
+                    firebase.signInAnswer = answer
+                    firebase.signedInEmailVerified = verified
+                    val account = firebase.account()
+                    account.createAccount(EMAIL, PASSWORD) {}
+                    val unsent =
+                        when (answer) {
+                            PasswordAnswer.Done -> !verified
+
+                            PasswordAnswer.NoConnection,
+                            PasswordAnswer.Failed,
+                            PasswordAnswer.TooManyAttempts,
+                            -> true
+
+                            // Refused and the like answer as a new account whose email went out.
+                            else -> false
+                        }
+                    withClue("$answer verified=$verified") {
+                        account.unsentEmail.value shouldBe EMAIL.takeIf { unsent }
+                    }
+                }
+            }
+        }
+
+        test("AUTH-06.9: only Send again that worked ends it, whatever it answered before") {
+            PasswordAnswer.entries.forEach { again ->
+                var now = 0L
+                val firebase = FakePasswordAuthentication(verificationAnswer = PasswordAnswer.Failed)
+                val account = firebase.account { now }
+                account.createAccount(EMAIL, PASSWORD) {}
+                now += COOLDOWN
+                firebase.verificationAnswer = again
+                val result = account.sendVerificationAgain()
+                withClue(again) {
+                    account.unsentEmail.value shouldBe EMAIL.takeUnless { result == VerificationResult.Sent }
+                }
+            }
+        }
+
+        test("AUTH-06.9: offline or too soon, Send again ends nothing") {
+            val connectivity = FakeConnectivity()
+            val firebase = FakePasswordAuthentication(verificationAnswer = PasswordAnswer.TooManyAttempts)
+            val account = PasswordAccount(connectivity, firebase, NothingToClear) { 0L }
+            account.createAccount(EMAIL, PASSWORD) {}
+            account.sendVerificationAgain() shouldBe VerificationResult.TryAgainLater
+            connectivity.online = false
+            account.sendVerificationAgain() shouldBe VerificationResult.NeedsConnection
+            account.unsentEmail.value shouldBe EMAIL
+        }
+
+        test("AUTH-06.9: a failed Send again after a link went out says nothing new") {
+            var now = 0L
+            val firebase = firebase()
+            val account = firebase.account { now }
+            account.createAccount(EMAIL, PASSWORD) {}
+            now += COOLDOWN
+            firebase.verificationAnswer = PasswordAnswer.Failed
+            account.sendVerificationAgain() shouldBe VerificationResult.Failed
+            account.unsentEmail.value shouldBe null
+        }
+
+        test("AUTH-06.9: a later sign-up's email to the same address ends it, one to another does not") {
+            val firebase = FakePasswordAuthentication(verificationAnswer = PasswordAnswer.Failed)
+            val account = firebase.account()
+            account.createAccount(EMAIL, PASSWORD) {}
+            firebase.verificationAnswer = PasswordAnswer.Done
+            account.createAccount("ben@example.com", PASSWORD) {}
+            account.unsentEmail.value shouldBe EMAIL
+            account.createAccount(EMAIL, PASSWORD) {}
+            account.unsentEmail.value shouldBe null
+        }
+
+        test("AUTH-06.9: the address is kept as the screen names it, trimmed and in lower case") {
+            checkAll(padding, Arb.element("Anna@Example.COM", "BEN@example.com", "cy@example.com"), padding) {
+                before,
+                address,
+                after,
+                ->
+                val account = FakePasswordAuthentication(verificationAnswer = PasswordAnswer.Failed).account()
+                account.createAccount(before + address + after, PASSWORD) {}
+                account.unsentEmail.value shouldBe address.lowercase()
             }
         }
 

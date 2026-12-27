@@ -13,7 +13,7 @@ class GoogleSignIn(
     private val authentication: Authentication,
     private val clearFirst: ClearBeforeSignIn,
 ) {
-    suspend operator fun invoke(): GoogleSignInResult =
+    suspend operator fun invoke(onPicked: () -> Unit = {}): GoogleSignInResult =
         when {
             !connectivity.isOnline() -> GoogleSignInResult.NeedsConnection
             !clearFirst.cleared() -> GoogleSignInResult.Failed

@@ -2,6 +2,8 @@ package dk.bjarkebjarke.tally.domain.session
 
 import dk.bjarkebjarke.tally.domain.Validation
 import dk.bjarkebjarke.tally.domain.connectivity.Connectivity
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 
 /**
  * Email and password sign-in (AUTH-05..08; M1.md, M1-15) and changing the password (AUTH-11, M1-22.1). No answer
@@ -25,6 +27,8 @@ class PasswordAccount(
     private val nowMs: () -> Long,
 ) {
     private val emails = EmailLimits()
+
+    val unsentEmail: StateFlow<String?> = MutableStateFlow(null)
 
     /**
      * "Create account" (AUTH-05): a new account is signed in, not verified, runs [saveName] (the name, M1-17 and M1-39)

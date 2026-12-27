@@ -85,7 +85,10 @@ data class VerifyEmailUiState(
     /** Firebase is working: the buttons wait. */
     val busy: Boolean = false,
     val message: VerifyEmailMessage? = null,
-)
+    val unsentTo: String? = null,
+) {
+    val emailUnsent: Boolean get() = false
+}
 
 /** What the snackbar says (wireframe 27). */
 enum class VerifyEmailMessage { NotVerifiedYet, TryAgainLater, SentAgain, NeedsConnection, Failed }
