@@ -1,6 +1,5 @@
 package dk.bjarkebjarke.tally.data.list
 
-import com.google.firebase.Timestamp
 import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestoreException
@@ -16,14 +15,14 @@ import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.data.shape.ListPayloads
 import dk.bjarkebjarke.tally.data.shape.toFirestore
+import dk.bjarkebjarke.tally.domain.list.SeenList
 import kotlinx.coroutines.tasks.await
 
 /**
  * The `deleting` flag of a shared [list] (M2-330.1, LIST-04.3), sent as the Leave's writes are ([sendIfStillMeant]):
  * one attempt that is never queued, so it cannot land after the connection was gone for hours and take with it what
  * others added meanwhile. One that hangs on its way can still land later, so it is only of the list as [shown], the
- * phone's copy when the user deleted it: every add, tick and removal moves the list's `updatedAt`, and one since then
- * refuses the flag.
+ * phone's copy when the user deleted it ([SeenList]): every add, tick and removal moves the list's `updatedAt`.
  * It goes past the phone's write queue, so what that holds is sent first: a change queued before the delete would be
  * refused after it.
  */
@@ -32,34 +31,29 @@ internal class SharedListFlag(
     private val list: DocumentReference,
     private val shown: DocumentSnapshot,
 ) {
-    /** The `updatedAt` of the list as [shown], known from the first [send]; one sent again is still of that list. */
-    private var seen: Timestamp? = null
+    /** The list as [shown] with its items, known from the first [send]; one sent again is still of that list. */
+    private var seen: SeenList? = null
 
-    /** Returns once the server holds the flag; throws any failure as Firestore's. */
+    /**
+     * Returns once the server holds the flag; throws any failure as Firestore's. The server's list is read in the
+     * transaction alone: the listeners of the open list answer any other read, and can lag (M2-299).
+     */
     suspend fun send() {
-        val of = seen ?: queueSent().also { seen = it }
+        val seen = seen ?: asShown().also { seen = it }
+        if (!session.queuedSent()) throw FirebaseFirestoreException("queued writes not sent", UNAVAILABLE)
         val unchanged =
-            StillMeant(listOf(list.path)) { (now) -> now.exists() && now.getTimestamp(UPDATED_AT) == of }
+            StillMeant(listOf(list.path)) { (doc) ->
+                val now = ListDocs.toList(doc)
+                now != null && seen.isStill(SeenList(ListDocs.written(doc), now.itemCount, now.haveCount))
+            }
         sendIfStillMeant(list.firestore, unchanged) { it.update(list, ListPayloads.deleting().toFirestore()) }
     }
 
-    /**
-     * Sends what the phone has queued, and gives [seen]. A change of this phone still queued as the list was [shown]
-     * leaves none, and the answer to it is of after what others did, read here or not. The server's list then counts as
-     * the one shown if it has the same items; it is read before them, so an add after this refuses the flag.
-     */
-    private suspend fun queueSent(): Timestamp? {
-        val at = shown.getTimestamp(UPDATED_AT)
-        val items = if (at == null) itemIds(Source.CACHE) else null
-        if (!session.queuedSent()) throw FirebaseFirestoreException("queued writes not sent", UNAVAILABLE)
-        if (items == null) return at
-        val now = started { list.get(Source.SERVER) }.await()
-        if (itemIds(Source.SERVER) != items) throw FirebaseFirestoreException("other items than shown", ABORTED)
-        return now.getTimestamp(UPDATED_AT)
+    /** The items are counted, as the count in [shown] can be of a server's answer and hold what is not read here. */
+    private suspend fun asShown(): SeenList {
+        val items = started { list.collection("items").get(Source.CACHE) }.await().documents
+        return SeenList(ListDocs.written(shown), items.size, items.count { it.getBoolean(HAVE) == true })
     }
-
-    private suspend fun itemIds(source: Source): Set<String> =
-        started { list.collection("items").get(source) }.await().documents.mapTo(mutableSetOf()) { it.id }
 }
 
 /** The list was changed or deleted since the phone read it: before the transaction's read, or after it. */

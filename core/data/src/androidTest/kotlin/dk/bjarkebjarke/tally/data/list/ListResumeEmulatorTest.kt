@@ -177,7 +177,8 @@ class ListResumeEmulatorTest {
             db.waitForPendingWrites().await() // Ann's flag on the server before her phone is cleared
             on.signIn("Bob")
             val bobs = (lists.create(ListKind.PLAIN, "Bob's") as ListCreation.Created).id // own, not flagged
-            on.read("lists/$deleted") // into Bob's copy, as his overview's listener puts it
+            on.read("lists/$deleted") // into Bob's copy, as the open list's listeners put it
+            db.collection("lists/$deleted/items").get(Source.SERVER).await()
             assertEquals(ListDeletion.Deleted, lists.delete(deleted))
             assertEquals(listOf(PassStep.FLAG, PassStep.READ, PassStep.PAGE, PassStep.PAGE), steps)
             steps.clear()

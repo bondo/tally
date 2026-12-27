@@ -42,8 +42,8 @@ interface Lists {
      * overview), then once it is acknowledged the items read from the server, deleted in pages of 5, then the list.
      * Returns when that pass ends (a caller that must not wait runs it in the application scope); [finishDeletes]
      * resumes it. The delete of a shared list needs a connection (LIST-04.3): a screen runs it through
-     * `Connectivity.whenOnline`, as for [share]. Its flag is never queued (M2-330.1): it is sent once, only while
-     * nobody added, ticked or removed an item, or changed the list, since the user saw it.
+     * `Connectivity.whenOnline`, as for [share]. Its flag is never queued (M2-330.1): it is sent only while the
+     * list is as the user saw it ([SeenList.isStill]), and once more when the rules refuse it.
      */
     suspend fun delete(listId: String): ListDeletion
 
