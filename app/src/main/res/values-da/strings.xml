@@ -44,6 +44,7 @@
     <string name="signin_failed">Kunne ikke logge ind. Prøv igen.</string>
     <!-- AUTH-07, wireframes 24, 25: email sign-in. The failed-sign-in text names Google only while Google sign-in is on (M1-86). -->
     <string name="email_signin_title">Log ind</string>
+    <string name="signin_signing_in">Logger ind…</string>
     <string name="email_signin_button">Log ind</string>
     <string name="email_signin_forgot">Glemt adgangskode?</string>
     <string name="email_signin_no_account">Har du ingen konto?</string>
