@@ -76,6 +76,8 @@ fun OpenListScreenNoOps(
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
     notice: OpenListNotice? = null,
     onStep: (Boolean) -> Unit = {},
+    fetching: Boolean = false,
+    listName: String? = null,
 ) = OpenListScreen(
     state,
     onBack,
@@ -95,6 +97,8 @@ fun OpenListScreenNoOps(
     banner,
     snackbar,
     notice,
+    fetching = fetching,
+    listName = listName,
 )
 
 @Composable
