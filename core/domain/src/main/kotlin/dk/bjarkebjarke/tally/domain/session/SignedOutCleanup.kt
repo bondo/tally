@@ -47,7 +47,12 @@ class SignedOutCleanup(
             .signedIn()
             .catch { emit(false) }
             .conflate()
-            .collect { signedIn -> if (signedIn) ends?.opened() else clearing.withLock { clear() } }
+            .collect { signedIn -> if (signedIn) ends?.opened() else clearing.withLock { endAndClear() } }
+
+    private suspend fun endAndClear() {
+        ends?.ended()
+        clear()
+    }
 
     /**
      * #405: waits for a clear that runs; then true at once while no clear has failed since the last one that worked,
