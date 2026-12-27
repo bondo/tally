@@ -70,7 +70,7 @@ internal class Noted(
 ) {
     /** It was queued for the [time]th time, the first time 1. */
     fun queued(time: Int) {
-        if (time > 1) history?.resent(id)
+        if (time > 1 || unsure) history?.resent(id)
     }
 
     fun answered(landed: Boolean) {
@@ -89,12 +89,7 @@ internal class Noted(
         history?.waits?.checked(id)
     }
 
-    /** Its denial was found to be [kind]; [never]: it was not sent at all and will not be, so it is no step. */
-    fun refused(
-        kind: DeniedWrite,
-        never: Boolean,
-    ) {
-        if (never) answered(landed = false)
+    fun refused(kind: DeniedWrite) {
         if (kind == DeniedWrite.ListFull) history?.denied(id, full = true)
     }
 
@@ -158,6 +153,7 @@ internal class ItemCommits(
         val sent = Sent(listId, batch, fields, uid, number, if (noted.unsure) 0 else 1, noted)
         if (!noted.unsure) return queue(sent)
         sent.entry = session.queued?.queued(listId, batch.change.itemId, Wanted.by(batch.change, noted.was))
+        noted.answered(landed = false) // no step till it is sent, so a tap on Undo waits for the check
         denied(sent, session.firestore())
     }
 
@@ -303,12 +299,11 @@ internal class ItemCommits(
         val itemId = sent.batch.change.itemId
         val later = record.after(sent.listId, itemId, sent.number)
         val kind = CountedWrites.classify(sent.batch, server, later)
+        sent.noted.refused(kind)
         val readable = server as? ServerView.Readable
         val step = sent.noted.step
-        val next = CountedWrites.after(kind, sent.sends, readable?.editable == true, late, step != null)
-        sent.noted.refused(kind, never = sent.sends == 0 && next != AfterDenial.Resend)
         val resent =
-            when (next) {
+            when (CountedWrites.after(kind, sent.sends, readable?.editable == true, late, step != null)) {
                 AfterDenial.Drop -> {
                     false
                 }
