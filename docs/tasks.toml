@@ -9113,3 +9113,14 @@ risk = "high"
 risk_class = "A"
 depends_on = ["M2-379"]
 notes = "area:sync-merge. Seen in a local verify.sh of #1724, which touches none of it, and reproduced on main at 8e5714d4: KeptListsPropertyTest, 'the items shown of a refused list are those the user made, and in the end the server's', fails after 1309 attempts with seed 5396285618508725054 (checkAll(PropTestConfig(seed = ..., iterations = 2000), ...)), at phone.check() after a Deny. Not yet known whether the fault is in KeptLists or in the test's RefusedPhone. CI draws a new seed each run, so it can turn a PR red."
+
+[[task]]
+id = "M2-390"
+title = "Tooling: every pit part stays well under its 30-minute limit"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "#1770: pit-part (1) was cancelled at 30 minutes, also on main. The parts of M2-309 were split by class name alone, and part 1 got about half of the PIT time. PIT now runs in four parts, the slowest classes dealt out by measured weight (core/domain/build.gradle.kts). Tooling environment."

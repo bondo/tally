@@ -83,6 +83,29 @@ pitest {
         ),
     )
     mutationThreshold.set(80)
+    // M2-390: CI runs PIT in four parts, and by name alone one part got most of the slow classes. These are the slowest, with the
+    // thread-seconds each took in one full local run (4 threads, 2026-12-27); PitestPlugin.kt deals them out by these weights.
+    // It only chooses the part: every class is mutated. Measure again when one part's CI time nears 20 minutes.
+    partWeights.set(
+        mapOf(
+            "dk.bjarkebjarke.tally.domain.list.Conflict" to 799,
+            "dk.bjarkebjarke.tally.domain.household.SelfHealNotices" to 658,
+            "dk.bjarkebjarke.tally.domain.list.Conflicts" to 533,
+            "dk.bjarkebjarke.tally.domain.list.OpenHistory" to 525,
+            "dk.bjarkebjarke.tally.domain.list.StackFold" to 520,
+            "dk.bjarkebjarke.tally.domain.account.DeleteAccount" to 510,
+            "dk.bjarkebjarke.tally.domain.session.PasswordAccount" to 334,
+            "dk.bjarkebjarke.tally.domain.list.QueuedRecord" to 250,
+            "dk.bjarkebjarke.tally.domain.session.SignedOutCleanup" to 241,
+            "dk.bjarkebjarke.tally.domain.list.StackFoldKt" to 213,
+            "dk.bjarkebjarke.tally.domain.list.LostAfterRestart" to 197,
+            "dk.bjarkebjarke.tally.domain.list.StepWaits" to 175,
+            "dk.bjarkebjarke.tally.domain.list.StepPlans" to 172,
+            "dk.bjarkebjarke.tally.domain.list.Placement" to 172,
+            "dk.bjarkebjarke.tally.domain.list.OpenHistories" to 167,
+            "dk.bjarkebjarke.tally.domain.session.CutReadsKt" to 164,
+        ),
+    )
     outputFormats.set(listOf("XML", "HTML"))
     timestampedReports.set(false)
 }

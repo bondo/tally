@@ -6,6 +6,7 @@ import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.plugins.JavaPluginExtension
 import org.gradle.api.provider.ListProperty
+import org.gradle.api.provider.MapProperty
 import org.gradle.api.provider.Property
 import org.gradle.api.tasks.Classpath
 import org.gradle.api.tasks.Input
@@ -49,13 +50,16 @@ private const val PART_PROPERTY = "tally.pitest.part"
 
 /**
  * Part [part] (`i/n`, i from 1 to n) of the classes under [classDirs] that [globs] match, as PIT class globs: each
- * outer class and its nested classes. A class goes to the part its outer name hashes to, so the n parts share no class
- * and miss none, and a new class moves no other one. Java specifies String.hashCode: every runner makes the same parts.
+ * outer class and its nested classes. The classes [weights] names are dealt first, heaviest first, each to the
+ * part with the least weight so far (M2-390); every other class goes to the part its outer name hashes to, so a new
+ * class moves no other one. The n parts share no class and miss none. Java specifies String.hashCode: every runner
+ * makes the same parts.
  */
 private fun classesOfPart(
     part: String,
     classDirs: Iterable<File>,
     globs: List<String>,
+    weights: Map<String, Int>,
 ): List<String> {
     val numbers = Regex("([0-9]{1,3})/([0-9]{1,3})").matchEntire(part)?.destructured
     val (index, count) = numbers?.let { (i, n) -> i.toInt() to n.toInt() } ?: (0 to 0)
@@ -77,11 +81,32 @@ private fun classesOfPart(
             }.filter { name -> wanted.any { it.matches(name) } }
             .map { it.substringBefore('$') }
             .toSortedSet()
-            .filter { it.hashCode().mod(count) == index - 1 }
+            .let { outer ->
+                val dealt = dealByWeight(outer, weights, count)
+                outer.filter { (dealt[it] ?: it.hashCode().mod(count)) == index - 1 }
+            }
     require(
         names.isNotEmpty(),
     ) { "$PART_PROPERTY=$part has no class to mutate: PIT would pass without testing anything" }
     return names.flatMap { listOf(it, "$it$*") }
+}
+
+/** The part (from 0) of each weighted class of [names]: heaviest first (ties by name) to the lightest part so far. */
+private fun dealByWeight(
+    names: Set<String>,
+    weights: Map<String, Int>,
+    count: Int,
+): Map<String, Int> {
+    require(weights.values.all { it > 0 }) { "partWeights: every weight must be positive, not $weights" }
+    val load = LongArray(count)
+    return names
+        .filter { it in weights }
+        .sortedWith(compareByDescending<String> { weights.getValue(it) }.thenBy { it })
+        .associateWith { name ->
+            val lightest = load.indices.minBy { load[it] }
+            load[lightest] += weights.getValue(name).toLong()
+            lightest
+        }
 }
 
 private fun hasKindsInOrder(
@@ -105,6 +130,9 @@ private const val ID_RESULT = "ObjectOutputStreamHistory\$IdResult"
 /** The settings of the module's PIT run (same names the gradle-pitest-plugin block used, M1-05). */
 abstract class PitestExtension {
     abstract val targetClasses: ListProperty<String>
+
+    /** Measured costs of the slow classes (outer names), so that the parts of a split run take about as long. */
+    abstract val partWeights: MapProperty<String, Int>
     abstract val targetTests: ListProperty<String>
     abstract val mutators: ListProperty<String>
     abstract val mutationThreshold: Property<Int>
@@ -118,6 +146,8 @@ internal abstract class PitestArguments : CommandLineArgumentProvider {
 
     @get:Input @get:Optional
     abstract val part: Property<String>
+
+    @get:Input abstract val partWeights: MapProperty<String, Int>
 
     @get:Input abstract val targetTests: ListProperty<String>
 
@@ -203,7 +233,8 @@ internal abstract class PitestArguments : CommandLineArgumentProvider {
 
     /** Every class of targetClasses, or one part of them ([PART_PROPERTY]). */
     private fun mutatedClasses(): List<String> =
-        part.orNull?.let { classesOfPart(it, mutableCode.files, targetClasses.get()) } ?: targetClasses.get()
+        part.orNull?.let { classesOfPart(it, mutableCode.files, targetClasses.get(), partWeights.get()) }
+            ?: targetClasses.get()
 
     /** The history prepareHistory chose, if any: on a pull request, tests unchanged, in the shape PIT reads. */
     private fun historyInput(): List<String> = historyInput?.let { listOf("--historyInputLocation=$it") }.orEmpty()
@@ -219,7 +250,8 @@ internal abstract class PitestArguments : CommandLineArgumentProvider {
  * Gradle's isolated projects mode rejects (M1-98), and it has no switch for that. PIT itself (pitest-command-line and
  * the JUnit 5 plugin, in the version catalog) runs in its own JVM; the task fails the build when the mutation score
  * is below mutationThreshold. The module configures the `pitest { }` block; scripts/check_pit_config.py pins it.
- * With -Ptally.pitest.part=i/n a run mutates one part of the classes and holds the threshold on that part (M2-309).
+ * With -Ptally.pitest.part=i/n a run mutates one part of the classes (balanced by partWeights, M2-390) and holds the
+ * threshold on that part (M2-309).
  * Tested by scripts/test_pit_task.py.
  */
 class PitestPlugin : Plugin<Project> {
@@ -245,6 +277,7 @@ class PitestPlugin : Plugin<Project> {
             val arguments = target.objects.newInstance(PitestArguments::class.java)
             arguments.targetClasses.set(extension.targetClasses)
             arguments.part.set(target.providers.gradleProperty(PART_PROPERTY))
+            arguments.partWeights.set(extension.partWeights)
             arguments.targetTests.set(extension.targetTests)
             arguments.mutators.set(extension.mutators)
             arguments.mutationThreshold.set(extension.mutationThreshold)
