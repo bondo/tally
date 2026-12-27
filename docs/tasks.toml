@@ -3413,7 +3413,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M3-05.2"]
-notes = "After M3-05.2: UndoRedoTest.kt (androidTest, M2-57 harness) from commit 70d12ed (`git fetch origin refs/pull/1585/head` first); never run on a device. ITEM-06.1, ITEM-07.1"
+notes = "After M3-05.2: UndoRedoTest.kt (androidTest, M2-57 harness) from commit 70d12ed (`git fetch origin refs/pull/1585/head` first); never run on a device. With a step for M3-28: another phone takes back what I ticked, and one tap on Undo passes over it to my change before, with both lines in one message. ITEM-06.1, ITEM-06.3, ITEM-07.1"
 
 [[task]]
 id = "M3-05.1"
@@ -4000,12 +4000,23 @@ notes = "area:security-rules. Test-only rules as in M3-06, nothing deployed. Bef
 id = "M3-28"
 title = "One tap on Undo or Redo passes over all changes with nothing left to take back, with one message"
 milestone = "M3"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-05.2", "M3-26", "M3-O13"]
-notes = "area:sync-merge. U-03 (minor) of code review 4 (8087466427 on #1207), as the owner chose (decision 8087500540 on #1589). M3.md H4, Nothing left; flow.md 5.1, with its texts in en and da as M3-O13 approves them (a plural). Split from M3-17 for size, and before it: from there on the steps are the whole history. ItemStep answers how many changes the tap passed over, beside what it did; FirestoreItemSteps.tap and FakeItemSteps go on after ChangedSince to the next step till one is written, stays (full, not known) or none is left; the message gets its second line. Changes are counted, not steps, and moves too once M3-25 is in (the later of the two rows adds that). A tap whose own change was refused while it waited does not go on (StepTap of M2-321; its tests stay green). Contract tests for the port, on the fake and Firestore: 30 ticks that someone else unticked and an older rename of mine, one tap, the rename is taken back and 30 are counted; the same with nothing older; one alone, with the message of today; a full list after passed changes; two quick taps; Redo. Screen tests of the message, with TalkBack reading both lines, and at a 200 % font. System level: a step in UndoRedoTest (M3-05), here or in M3-05 if that comes later. Takes the draft marks of M3-O13 out of flow.md and stories.md. ITEM-06.3, ITEM-07.1, ITEM-07.2. About 250 lines. No goldens"
+notes = "area:sync-merge. U-03 (minor) of code review 4 (8087466427 on #1207), as the owner chose (decision 8087500540 on #1589). M3.md H4, Nothing left; flow.md 5.1, with its texts in en and da as M3-O13 approves them (a plural). Split from M3-17 for size, and before it: from there on the steps are the whole history. ItemStep answers how many changes the tap passed over, beside what it did; FirestoreItemSteps.tap and FakeItemSteps go on after ChangedSince to the next step till one is written, stays (full, not known) or none is left; the message gets its second line. Changes are counted, not steps, and moves too once M3-25 is in (the later of the two rows adds that). A tap whose own change was refused while it waited does not go on (StepTap of M2-321; its tests stay green). Contract tests for the port, on the fake and Firestore: 30 ticks that someone else unticked and an older rename of mine, one tap, the rename is taken back and 30 are counted; the same with nothing older; one alone, with the message of today; a full list after passed changes; two quick taps; Redo. Screen tests of the message, with TalkBack reading both lines, and at a 200 % font. System level: a step in UndoRedoTest, with M3-05. The draft marks of M3-O13 in flow.md and stories.md: M3-28.1. ITEM-06.3, ITEM-07.1, ITEM-07.2. About 250 lines. No goldens"
+
+[[task]]
+id = "M3-28.1"
+title = "Docs: the words for changes that one tap skips are approved"
+milestone = "M3"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M3-28"]
+notes = "area:docs. Split from M3-28: docs/product/ changes go in a docs PR of their own. The owner approved the texts in en and da, also for Redo (M3-O13; comment 8103884923 on #1704), and the app says them since M3-28. Take the draft marks of M3-O13 out: flow.md line 10 and the row of section 5.1, and ITEM-06.3 in stories.md. About 5 lines"
 
 [[task]]
 id = "M3-FU"
