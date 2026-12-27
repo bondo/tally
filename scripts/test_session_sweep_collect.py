@@ -48,7 +48,7 @@ def use(call: str, sid: str | None, ago: int = 60, name: str = TOOL, args: dict[
     return {"type": "assistant", "timestamp": stamp(ago), "message": {"role": "assistant", "content": [block]}}
 
 
-def result(call: str, content: Any, ago: int = 60, error: bool | None = None) -> dict[str, Any]:
+def result(call: str, content: object, ago: int = 60, error: bool | None = None) -> dict[str, Any]:
     if isinstance(content, str):
         content = [{"type": "text", "text": content}]
     block = {"type": "tool_result", "tool_use_id": call, "content": content}
