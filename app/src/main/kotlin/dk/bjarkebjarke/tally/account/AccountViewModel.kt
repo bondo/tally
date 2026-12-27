@@ -10,6 +10,7 @@ import dk.bjarkebjarke.tally.domain.account.DeleteAccount
 import dk.bjarkebjarke.tally.domain.session.SessionState
 import dk.bjarkebjarke.tally.domain.session.SignOut
 import dk.bjarkebjarke.tally.domain.session.SignOutResult
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -116,31 +117,37 @@ class AccountViewModel
             val asked = signOuts
             val cancelled = cancels
             viewModelScope.launch {
+                // M2-381.1: a connect that hangs can hold the clear for about a minute, so the row says so.
+                val slow =
+                    launch {
+                        delay(TAKING_LONG_AFTER_MS)
+                        if (asked == signOuts) state.update { it.copy(takingLong = true) }
+                    }
                 val result = step()
+                slow.cancel()
                 val sending = crashReports.isSending()
                 if (asked != signOuts) return@launch
                 val left = cancelled != cancels
                 state.update {
+                    val ended = it.copy(signingOut = false, takingLong = false)
                     when (result) {
                         null -> {
-                            it.copy(
-                                signingOut = false,
+                            ended.copy(
                                 question = SignOutQuestion.DeletionUnfinished.takeUnless { left },
                             )
                         }
 
                         SignOutResult.SignedOut -> {
-                            it.copy(signingOut = false)
+                            ended
                         }
 
                         SignOutResult.Failed -> {
                             // M2-132: the failed clear turned "Send crash reports" off already.
-                            it.copy(signingOut = false, failed = true, sendCrashReports = sending)
+                            ended.copy(failed = true, sendCrashReports = sending)
                         }
 
                         is SignOutResult.ConfirmUnsentChanges -> {
-                            it.copy(
-                                signingOut = false,
+                            ended.copy(
                                 question = result.question().takeUnless { left },
                             )
                         }
@@ -149,6 +156,9 @@ class AccountViewModel
             }
         }
     }
+
+/** How long a sign-out runs before Account says that it is still going on (M2-O7). */
+private const val TAKING_LONG_AFTER_MS = 5_000L
 
 private fun SignOutResult.ConfirmUnsentChanges.question(): SignOutQuestion =
     if (unsentChangesSeen) SignOutQuestion.NotSentYet else SignOutQuestion.MayNotBeSent

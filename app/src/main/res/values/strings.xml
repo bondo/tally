@@ -121,6 +121,7 @@
     <!-- Second line of the Sign out row. -->
     <string name="account_sign_out_body">Removes your lists from this phone</string>
     <string name="account_sign_out_failed">Could not sign out. Try again.</string>
+    <string name="account_sign_out_slow">Still signing out. This can take about a minute.</string>
     <!-- Title and second line of the crash report switch in Account. -->
     <string name="account_crash_title">Send crash reports</string>
     <string name="account_crash_body">Off until you turn it on. Helps fix crashes.</string>
