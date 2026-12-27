@@ -512,9 +512,7 @@ class OpenListViewModel(
         have: Boolean,
     ) {
         val id = request.value?.id ?: return
-        // Only a filter can hide the row. Before the write, so the list with the new tick already keeps it
-        val filter = chosen.value ?: (uiState.value as? OpenListUiState.Loaded)?.filter
-        if (filter != ItemFilter.ALL) staying.tap(itemId)
+        staying.tap(itemId) // before the write, so the list with the new tick already keeps the row
         // Removed (a delete elsewhere) and Failed (signed out) change nothing on screen: the open list's own
         // listener shows the item gone, and the start gates leave a signed-out screen.
         viewModelScope.launch { items.setHave(id, itemId, have) }
