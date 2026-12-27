@@ -8,7 +8,6 @@ import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest
 import dk.bjarkebjarke.tally.data.household.inviteCode
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite
-import dk.bjarkebjarke.tally.domain.list.HistoryChange
 import dk.bjarkebjarke.tally.domain.list.ItemAdd
 import dk.bjarkebjarke.tally.domain.list.ItemDelete
 import dk.bjarkebjarke.tally.domain.list.ItemDenial
@@ -44,7 +43,6 @@ import org.junit.runner.RunWith
 // trace: M3-04
 // trace: M3-04.2.1 ITEM-06.3 ITEM-06.6 ITEM-07.3
 // trace: M3-26 ITEM-06.3
-// trace: M3-28 ITEM-06.3
 
 /**
  * Undo and Redo beside a second phone, against the Auth and Firestore emulators (`ui` job) with the project's rules
@@ -215,15 +213,16 @@ class ItemStepsTwoPhonesEmulatorTest {
         }
 
     @Test
-    fun aStepHeChangedSinceIsPassedOverByTheTapThatTakesTheOneBeforeBack() =
+    fun aStepHeChangedSinceIsDroppedAndTheNextTapGoesOn() =
         onTwoPhones {
             ann.tick("Dune")
             ann.edit("Dune", ItemFields("Arrakis", 1984))
             bob.sees(film("Arrakis", have = true))
             bob.edit("Arrakis", ItemFields("Dune: Part One", 1984))
             ann.sees(film("Dune: Part One", have = true))
-            val untick = ItemStep.Done(HistoryChange.SetHave(false), "Dune: Part One")
-            assertEquals(ItemStep.Skipped(1, untick), ann.undo())
+            assertEquals(ItemStep.ChangedSince("Dune: Part One"), ann.undo())
+            both(film("Dune: Part One", have = true))
+            assertTrue(ann.undo() is ItemStep.Done)
             both(film("Dune: Part One"))
         }
 
