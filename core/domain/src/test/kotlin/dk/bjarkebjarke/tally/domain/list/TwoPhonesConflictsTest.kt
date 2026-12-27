@@ -74,6 +74,10 @@ H5: my other phone's edit was made on what a Redo of mine wrote: the next Redo l
   1 Milk>Rye; 1 Rye>Milk U2; 1 Milk>Rye R2; 1 Milk>Mine/1980; 1 Rye>Milk U2; 1 Milk>Rye R2 => Rye, Milk | Rye/1980
 H5: one phone, offline: I undo a rename and the one below it, which an older Undo had put back: that does not stay
   1 Milk>Mine; 2 Mine>Rye; 3 Rye>Mine U3; Anna Mine>Oat; 4 Mine>Tea; 4 Tea>Mine U6; 4 Mine>Milk U2 => Oat, Milk | Tea
+H5: my other phone renames what I added twice and undoes the second, I remove it unseen: the add goes each time
+  1 ->Milk; 2 Milk>Tea; 2 Tea>Rye/1980; 4 Rye/1980>Tea U4; 2 Milk>- => Tea, Milk, - | -
+H5: the same, its Undo puts a year back that it had taken off
+  1 ->Milk; 2 Milk>Tea/1980; 2 Tea/1980>Tea; 2 Tea>Tea/1980 U4; 2 Milk>- => Tea/1980, Milk, - | -
 H2: two phones show my older name at the same time: that counts once
   1 Milk>Rye; 1 Milk>Mine; 3 Mine>Rye U3 Other; 3 Mine>Rye U3 Other => Milk | Mine
 """
@@ -106,6 +110,7 @@ class TwoPhonesConflictsTest :
             for ((history, end) in listOf(
                 "1 Milk>-; 2 ->Milk U2; 3 Milk>Rye; 4 Rye>Milk U4; 3 Milk>- R2" to "-",
                 "1 Milk>Rye; 2 Rye>Milk U2; 3 Milk>-; 4 ->Milk U4; 3 Milk>Rye R2" to "Rye",
+                "1 Milk>-; 2 ->Milk U2; 3 Milk>-; 3 ->Milk U4; 3 Milk>- R2" to "-",
             )) {
                 val world = World().play(history)
                 world.stacks().offered.redo shouldBe false
