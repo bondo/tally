@@ -1,4 +1,4 @@
-package dk.bjarkebjarke.tally.data
+package dk.bjarkebjarke.tally.testing.android
 
 import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
@@ -12,7 +12,7 @@ import java.nio.ByteBuffer
  * small documents. Stream
  * ids are of one connection: after a reconnect, new calls would lose messages too.
  */
-internal class ServerFrames {
+class ServerFrames {
     private class Lost(
         val text: String,
         val lastStream: Int,
