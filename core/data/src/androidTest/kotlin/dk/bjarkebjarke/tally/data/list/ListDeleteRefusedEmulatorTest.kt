@@ -124,6 +124,40 @@ class ListDeleteRefusedEmulatorTest {
             assertEquals(true, shows(id))
         }
 
+    @Test // M2-330.1
+    fun aDeleteOfASharedListRefusedOnceIsSentAgainAndDeletesTheListUntold() =
+        offline(asMember = true) { id ->
+            atStep = { step, _ -> if (step == PassStep.REFUSED) FirebaseEmulator.restoreProjectRules() }
+            assertEquals(ListDeletion.Deleted, deleted(id))
+            assertEquals(listOf(PassStep.REFUSED, PassStep.FLAG, PassStep.READ), steps)
+            assertEquals(emptyList<ItemDenial>(), told)
+            assertEquals(false, EmulatorAdminReads.exists("lists/$id"))
+        }
+
+    @Test // M2-330.1: the one sent again is still of the list as it was at the first
+    fun aDeleteOfASharedListChangedAfterItsRefusalIsNotSentAgainButToldOf() =
+        offline(asMember = true) { id ->
+            val changed = JSONObject().put("timestampValue", "2026-01-01T00:00:00Z")
+            atStep = { step, times ->
+                if (step == PassStep.REFUSED && times == 1) {
+                    EmulatorRest.commitAsAdmin(update("lists/$id", "updatedAt" to changed))
+                    FirebaseEmulator.restoreProjectRules()
+                }
+            }
+            assertEquals(ListDeletion.Failed, deleted(id))
+            assertEquals(listOf(PassStep.REFUSED, PassStep.REFUSED), steps)
+            assertEquals(listOf(ItemDenial(id, null, DeniedWrite.Rejected)), told)
+            assertEquals(null, on.read("lists/$id").getBoolean("deleting"))
+        }
+
+    @Test // M2-330.1
+    fun aRefusedDeleteOfASharedListIsNotToldOfToAUserSignedOutDuringTheCheck() =
+        offline(asMember = true) { id ->
+            val ended = deletedReading(id, shared = true) { failed().also { on.auth.signOut() } }
+            assertEquals(ListDeletion.Failed, ended)
+            assertEquals(emptyList<PassStep>() to emptyList<ItemDenial>(), steps to told)
+        }
+
     @Test
     fun theListIsShownAfterASignOutThoughTheFollowingOfItsRefusedDeleteNeverEnded() =
         offline { id ->
@@ -251,7 +285,7 @@ class ListDeleteRefusedEmulatorTest {
         val read = { answer(++reads) ?: list.get(Source.SERVER) }
         val uid = checkNotNull(on.auth.currentUser).uid
         val delete = ListDelete(list, uid, on.session, on.auth, after, read)
-        return withTimeout(WAIT_MS) { delete.run(shared) }.also { yield() }
+        return withTimeout(WAIT_MS) { delete.run(if (shared) on.read("lists/$id") else null) }.also { yield() }
     }
 
     /** A read that failed as with no connection. */

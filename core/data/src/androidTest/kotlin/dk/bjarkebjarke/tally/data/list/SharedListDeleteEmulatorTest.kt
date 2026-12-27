@@ -101,12 +101,32 @@ class SharedListDeleteEmulatorTest {
             stalled.await()
             bobAdds(id)
             phone.reconnected()
-            assertEquals(ListDeletion.Failed, deletion.await())
-            yield() // the collector is next on this event loop
-            assertEquals(listOf(ItemDenial(id, null, DeniedWrite.Rejected)), told)
-            assertEquals(listOf(PassStep.REFUSED), steps)
-            assertEquals(listOf(null, 1L), on.fields("lists/$id", "deleting", "itemCount"))
+            assertRefused(id, deletion.await(), items = 1)
         }
+
+    /** The answer to her add moves the list on her phone past his, which her phone has not read. */
+    @Test
+    fun aDeleteRightAfterAnAddOfThisPhoneIsNotSentWhenBobAddedJustBeforeThat() =
+        onAnnsPhone { phone, id ->
+            val his = phone.asItSends("Hers") { bobAdds(id) }
+            assertTrue(FirestoreItems(phone.session, phone.auth).add(id, ItemFields("Hers")) is ItemAdd.Added)
+            val ended = delete(phone, id)
+            his.await()
+            assertRefused(id, ended, items = 2)
+        }
+
+    /** The delete [ended] as one that someone's change refused, and is told of; the list has its [items]. */
+    private suspend fun assertRefused(
+        id: String,
+        ended: ListDeletion,
+        items: Int,
+    ) {
+        assertEquals(ListDeletion.Failed, ended)
+        yield() // the collector is next on this event loop
+        assertEquals(listOf(ItemDenial(id, null, DeniedWrite.Rejected)), told)
+        assertEquals(listOf(PassStep.REFUSED), steps)
+        assertEquals(listOf(null, items.toLong()), on.fields("lists/$id", "deleting", "itemCount"))
+    }
 
     @Test
     fun aDeleteOfWhichOnlyTheAnswerWasLostIsFinishedAtTheNextStart() =
