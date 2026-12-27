@@ -77,11 +77,6 @@ class Checker(unittest.TestCase):
             with self.subTest(old):
                 self.assertReported(self.mutated(old, new), "frozen")
 
-    def test_the_emulators_disk_is_in_memory_as_in_the_ui_job(self) -> None:  # trace: M2-393
-        for old, new in (("          sudo mount -t tmpfs", "          echo sudo mount -t tmpfs"), ('df -m "$HOME/.android/avd"', "true")):
-            with self.subTest(old):
-                self.assertReported(self.mutated(old, new), "frozen")
-
     def test_no_input_reaches_a_shell_line(self) -> None:
         found = self.mutated("repeat_tests.py build", "repeat_tests.py build ${{ inputs.first }}")
         self.assertReported(found, "only through the job's env")

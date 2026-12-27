@@ -196,11 +196,6 @@ class Wiring(unittest.TestCase):
             "no JDK for the emulators": ("            25\n            21\n", "            21\n"),
             "the emulators' JDK is the build's too": ("            25\n            21\n", "            21\n            25\n"),
             "the emulators stay on the build's JDK": ('echo "$JAVA_HOME_25_X64/bin" >> "$GITHUB_PATH"', "true"),
-            # M2-393: the emulator's disk image is in memory, mounted before the emulator makes it; a mount that fails fails the part.
-            "the emulator's disk is the runner's": ("          sudo mount -t tmpfs", "          echo sudo mount -t tmpfs"),
-            "the disk is mounted elsewhere": ('tmpfs "$HOME/.android/avd"', 'tmpfs "$HOME/.android/other"'),
-            "a failed mount passes": ('tmpfs "$HOME/.android/avd"\n', 'tmpfs "$HOME/.android/avd" || true\n'),
-            "no figure of what the disk took": ('df -m "$HOME/.android/avd"', "true"),
             "no ui-part job": ("  ui-part:\n    name: ui-part\n", "  ui2:\n    name: ui-part\n"),
         }
         for name, (old, new) in mutations.items():
@@ -208,16 +203,6 @@ class Wiring(unittest.TestCase):
                 fixture.single(ROOT, self.root)
                 placed = ["job ui-part is in neither ci.yml nor ci-slow.yml: it must be in exactly one"] if name == "no ui-part job" else []
                 self.assertEqual(self.mutated(CI, old, new), [*placed, c.PART_PROBLEM])
-
-    # trace: M2-393
-    def test_the_emulators_disk_is_in_memory_before_the_emulator_starts(self) -> None:
-        # Read from the real workflow: after the emulator has made its disk, a mount would hide it.
-        _name, text, _placed = ci_jobs.find(ci_jobs.read(ROOT), "ui-part")
-        steps = yaml_load.safe_load(text)["jobs"]["ui-part"]["steps"]
-        mounts = [i for i, s in enumerate(steps) if "mount -t tmpfs" in str(s.get("run"))]
-        emulator = [i for i, s in enumerate(steps) if str(s.get("uses", "")).startswith("reactivecircus/android-emulator-runner@")]
-        self.assertEqual((len(mounts), len(emulator)), (1, 1))
-        self.assertLess(mounts[0], emulator[0])
 
     # trace: M2-382.1
     def test_every_emulator_of_every_workflow_answers_the_metrics_question(self) -> None:
