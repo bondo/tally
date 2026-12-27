@@ -157,6 +157,8 @@ data class AccountUiState(
     val profile: AccountProfile,
     /** Sign-out is running: "Sign out" waits. */
     val signingOut: Boolean = false,
+    /** The sign-out has run for 5 s (M2-381.1): the row says that it is still going on. */
+    val takingLong: Boolean = false,
     val question: SignOutQuestion? = null,
     /** The copy on the phone could not be deleted, so the user is still signed in. */
     val failed: Boolean = false,

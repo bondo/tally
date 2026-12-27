@@ -33,6 +33,7 @@ import org.junit.Test
 // trace: M2-180.5
 // trace: M2-180.6
 // trace: M2-221
+// trace: M2-381.1 AUTH-03.1
 
 /** M1-25 (AUTH-03): what the Account view model shows and what "Sign out" does, with fakes. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -44,8 +45,10 @@ class AccountViewModelTest {
     private val credentials = FakeGoogleCredentials(steps = steps)
     private val profile = AccountProfile(name = "Sam Jensen", email = "sam@example.com")
 
+    private val main = UnconfinedTestDispatcher()
+
     @Before
-    fun mainDispatcher() = Dispatchers.setMain(UnconfinedTestDispatcher())
+    fun mainDispatcher() = Dispatchers.setMain(main)
 
     @After
     fun resetDispatcher() = Dispatchers.resetMain()
@@ -357,5 +360,73 @@ class AccountViewModelTest {
         viewModel.uiState.value.passwordChanged shouldBe false
         viewModel.uiState.value.twoStepMessage shouldBe null
         viewModel.uiState.value.failed shouldBe false
+    }
+
+    private fun pass(milliseconds: Long) {
+        main.scheduler.advanceTimeBy(milliseconds)
+        main.scheduler.runCurrent()
+    }
+
+    @Test
+    fun aSignOutStillRunningAfterFiveSecondsSaysSoUntilItEnds() {
+        val gate = CompletableDeferred<Unit>()
+        userData.clearGate = gate
+        val viewModel = viewModel()
+        viewModel.signOut()
+        pass(4_999)
+        viewModel.uiState.value.takingLong shouldBe false
+        pass(1)
+        viewModel.uiState.value.takingLong shouldBe true
+        gate.complete(Unit)
+        viewModel.uiState.value.takingLong shouldBe false
+    }
+
+    @Test
+    fun aSignOutThatEndsSoonerNeverSaysSo() {
+        val viewModel = viewModel()
+        viewModel.signOut()
+        pass(60_000)
+        viewModel.uiState.value.takingLong shouldBe false
+    }
+
+    @Test
+    fun aSlowSignOutThatFailsStopsSayingSo() {
+        val gate = CompletableDeferred<Unit>()
+        userData.clearGate = gate
+        userData.clearFails = true
+        val viewModel = viewModel()
+        viewModel.signOut()
+        pass(5_000)
+        gate.complete(Unit)
+        viewModel.uiState.value.takingLong shouldBe false
+        viewModel.uiState.value.failed shouldBe true
+    }
+
+    /** "Sign out anyway" is a sign-out of its own: its five seconds start at the tap. */
+    @Test
+    fun signOutAnywayCountsFromItsOwnStart() {
+        connectivity.online = false
+        val gate = CompletableDeferred<Unit>()
+        userData.clearGate = gate
+        val viewModel = viewModel()
+        viewModel.signOut()
+        pass(60_000)
+        viewModel.uiState.value.takingLong shouldBe false
+        viewModel.signOutAnyway()
+        pass(4_999)
+        viewModel.uiState.value.takingLong shouldBe false
+        pass(1)
+        viewModel.uiState.value.takingLong shouldBe true
+    }
+
+    @Test
+    fun afterASignOutByTheSessionNothingSaysSigningOut() {
+        val gate = CompletableDeferred<Unit>()
+        userData.clearGate = gate
+        val viewModel = viewModel()
+        viewModel.signOut()
+        session.signedIn = false
+        pass(60_000)
+        viewModel.uiState.value.takingLong shouldBe false
     }
 }
