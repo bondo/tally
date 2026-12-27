@@ -62,12 +62,8 @@ class FormerMembersGoOnEmulatorTest {
         val code = checkNotNull(on.households.inviteCode(home))
         on.signIn("Dan")
         assertEquals(Membership.Member(home), on.households.join(code))
-        val list =
-            on.session
-                .firestore()
-                .collection("lists")
-                .document()
-        listId = list.id
+        val lists = on.session.firestore().collection("lists")
+        listId = lists.document().id
         val time = JSONObject().put("timestampValue", "2026-01-01T00:00:00Z")
         val made = arrayOf("createdAt" to time, "updatedAt" to time)
         val shared = arrayOf("kind" to str("PLAIN"), "name" to str("Films"), "sharedWith" to str(home))
@@ -75,16 +71,15 @@ class FormerMembersGoOnEmulatorTest {
         val bobs = arrayOf("createdBy" to str(BOB), "updatedBy" to str(BOB), "have" to bool(false))
         val writes =
             List(items) {
-                val path = "lists/$listId/items/${list.collection("items").document().id}"
-                update(path, "name" to str("Bob's $it"), *bobs, *made)
+                update("lists/$listId/items/${lists.document().id}", "name" to str("Bob's $it"), *bobs, *made)
             } + update("lists/$listId", "createdBy" to str(ann), *shared, *counts, *made)
         EmulatorRest.commitAsAdmin(*writes.toTypedArray(), idempotent = true)
         on.signIn("Ann")
     }
 
     private fun former(
-        session: FirestoreSession = on.session,
-        auth: FirebaseAuth = on.auth,
+        session: FirestoreSession,
+        auth: FirebaseAuth,
     ) = FirestoreFormerMembers(session, auth, { reads += it }) { page ->
         pages += page
         atPage(pages.size)
@@ -111,24 +106,14 @@ class FormerMembersGoOnEmulatorTest {
 
     private suspend fun until(done: () -> Boolean) = withTimeout(WAIT_MS) { while (!done()) delay(POLL_MS) }
 
-    /** A pass that stops before it sends page [at], till [go]; [ended] once it was cancelled there. */
-    private inner class Held(
-        at: Int,
-    ) {
+    /** The pass stops before it sends its second page, till [go]; [ended] once it was cancelled there. */
+    private inner class Held {
         val go = CompletableDeferred<Unit>()
 
         @Volatile var ended = false
 
         init {
-            atPage = { page ->
-                if (page == at) {
-                    try {
-                        go.await()
-                    } finally {
-                        ended = !go.isCompleted
-                    }
-                }
-            }
+            atPage = { page -> if (page == 2) go.runCatching { await() }.onFailure { ended = true }.getOrThrow() }
         }
     }
 
@@ -148,7 +133,7 @@ class FormerMembersGoOnEmulatorTest {
     fun aSecondOpenEndsThePassOfTheFirstAndDoesTheRest() =
         test {
             bobsItems(SHORT)
-            val first = Held(at = 2)
+            val first = Held()
             openAndLeave(till = 2)
             assertEquals(false, first.ended) // it goes on without the screen
             openAndLeave(till = 3)
@@ -161,7 +146,7 @@ class FormerMembersGoOnEmulatorTest {
     fun aSignOutWaitsForNoPassAndThePassDoesNotGoOnAsTheNextUser() =
         test {
             bobsItems(SHORT)
-            val pass = Held(at = 2)
+            val pass = Held()
             openAndLeave(till = 2)
             withTimeout(WAIT_MS) {
                 assertTrue(on.session.awaitPendingWrites())
@@ -182,15 +167,10 @@ class FormerMembersGoOnEmulatorTest {
         test {
             bobsItems(SHORT)
             val list = checkNotNull(ListDocs.toList(on.read("lists/$listId")))
-            val all =
-                serverItems(
-                    on.session
-                        .items(listId)
-                        .get(Source.SERVER)
-                        .await(),
-                )
-            val pass = Held(at = 2)
-            val running = launch { former().anonymise(list, all) }
+            val query = on.session.items(listId)
+            val all = serverItems(query.get(Source.SERVER).await())
+            val pass = Held()
+            val running = launch { former(on.session, on.auth).anonymise(list, all) }
             until { pages.size == 2 }
             on.signIn("Dan")
             pass.go.complete(Unit)
@@ -204,7 +184,7 @@ class FormerMembersGoOnEmulatorTest {
     fun aDeleteOfTheListWaitsForNoPassAndEndsIt() =
         test {
             bobsItems(SHORT)
-            val pass = Held(at = 2)
+            val pass = Held()
             openAndLeave(till = 2)
             assertEquals(ListDeletion.Deleted, withTimeout(WAIT_MS) { lists().delete(listId) })
             pass.go.complete(Unit)
@@ -218,7 +198,7 @@ class FormerMembersGoOnEmulatorTest {
     fun aListThatStopsBeingSharedStillLosesTheIds() =
         test {
             bobsItems(SHORT)
-            val pass = Held(at = 2)
+            val pass = Held()
             openAndLeave(till = 2)
             assertEquals(ListSharing.Done, withTimeout(WAIT_MS) { lists().stopSharing(listId) })
             pass.go.complete(Unit)

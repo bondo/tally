@@ -1,7 +1,6 @@
 package dk.bjarkebjarke.tally.data.list
 
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.FirebaseFirestoreException.Code.NOT_FOUND
@@ -75,9 +74,7 @@ internal class FirestoreFormerMembers(
         val list: TallyList,
         val items: List<ListItem>,
         val current: Set<String>,
-    ) {
-        fun item(id: String): DocumentReference = db.document("lists/${list.id}/items/$id")
-    }
+    )
 
     /**
      * [pass]'s pages; on a benign failure (above) the items not sent yet, and the page that failed, else null: sent,
@@ -180,14 +177,18 @@ internal class FirestoreFormerMembers(
         page: List<Anonymise>,
     ): List<Anonymise> =
         page.mapNotNull { update ->
-            val own = update.updatedBy && cachedUpdatedBy { pass.item(update.itemId) } == uid
+            val own =
+                update.updatedBy && cachedUpdatedBy(pass.db, "lists/${pass.list.id}/items/${update.itemId}") == uid
             if (own) update.copy(updatedBy = false).takeIf { it.createdBy } else update
         }
 
-    /** The `updatedBy` of the copy's [item]; null when the copy does not hold it (the rules decide). */
-    private suspend fun cachedUpdatedBy(item: () -> DocumentReference): String? =
+    /** The `updatedBy` of the copy's item at [path]; null when the copy does not hold it (the rules decide). */
+    private suspend fun cachedUpdatedBy(
+        db: FirebaseFirestore,
+        path: String,
+    ): String? =
         try {
-            started { item().get(Source.CACHE) }.await().getString("updatedBy")
+            started { db.document(path).get(Source.CACHE) }.await().getString("updatedBy")
         } catch (expected: FirebaseFirestoreException) {
             null
         }
@@ -205,8 +206,10 @@ internal class FirestoreFormerMembers(
             check(session.current(auth, uid, pass.db)) { "signed out" }
             val batch = pass.db.batch()
             page.forEach { update ->
-                val nulled = ItemPayloads.anonymised(update.createdBy, update.updatedBy)
-                batch.update(pass.item(update.itemId), nulled.toFirestore())
+                batch.update(
+                    pass.db.document("lists/${pass.list.id}/items/${update.itemId}"),
+                    ItemPayloads.anonymised(update.createdBy, update.updatedBy).toFirestore(),
+                )
             }
             batch.commit()
         }.await()
