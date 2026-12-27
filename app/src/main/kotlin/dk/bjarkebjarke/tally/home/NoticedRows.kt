@@ -14,7 +14,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -23,6 +22,7 @@ import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
+import dk.bjarkebjarke.tally.StayAtTop
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.list.ListRow
 import dk.bjarkebjarke.tally.domain.list.ListTypeFilter
@@ -42,13 +42,7 @@ internal fun Rows(
 ) {
     val scroll = rememberLazyListState()
     val notice = state.partialNotice
-    val showed = remember { mutableStateOf(notice != null) }
-    if ((notice != null) != showed.value) {
-        showed.value = notice != null
-        // a list keeps its first row in place: at the top, the new item would else be above the screen
-        val atTop = Snapshot.withoutReadObservation { !scroll.canScrollBackward }
-        if (notice != null && atTop) scroll.requestScrollToItem(0)
-    }
+    StayAtTop(scroll, if (notice != null) NOTICE_KEY else state.rows.firstOrNull()?.id)
     LazyColumn(
         Modifier.fillMaxSize(),
         state = scroll,
