@@ -12,8 +12,8 @@ The test runner splits them itself (`numShards`, `shardIndex`), so a new test cl
 The command also prints what the half's time went on (M2-260.1): the sum of the tests' times, the slowest tests and the slowest classes. It is a
 report only: a time that is missing or unreadable counts as nothing, and no time changes the exit code.
 
-`--times` prints that report alone, one per directory, for the app and process-death parts, whose tests are not split (M2-260.1.2). It checks nothing: results it
-cannot read are named, and the exit code stays 0.
+`--times` prints that report alone, one per directory, for the app and process-death parts, whose tests are not split (M2-260.1.2). It checks
+nothing: results it cannot read are named, and the exit code stays 0.
 
 Usage: TASKS=<the Gradle arguments> python3 -I scripts/ui_halves.py <build-outputs-dir>
        python3 -I scripts/ui_halves.py --times <build-outputs-dir>...
