@@ -340,7 +340,7 @@ class OpenListViewModel(
                             if (left?.n == request.n) left.to else state
                         }.onStart { emit(OpenListUiState.Loading) }
                         // Back after 5 s in the background: what was last shown stays, with its scroll position, until
-                        // the list is read again (M2-116)
+                        // the list is read again (M2-116), and while its My order is read (M2-270.8.1)
                         .filter {
                             loaded != request || it is OpenListUiState.Loaded || it is OpenListUiState.Gone ||
                                 it is OpenListUiState.Archived
@@ -598,7 +598,11 @@ class OpenListViewModel(
                         .combine(chosen) { stored, now -> now ?: stored }
                         .combine(staying.ids) { shown, _ -> shown } // again when rows stop staying
                 // Starts as not read: it emits nothing while the phone's copy has no list
-                val order = work.orders.open(id).onStart { emit(OpenOrder.Loading) }
+                val order =
+                    work.orders
+                        .open(id)
+                        .flowOn(work.background)
+                        .onStart { emit(OpenOrder.Loading) }
                 combine(
                     combine(open, order, ::Pair),
                     names,
