@@ -1,7 +1,6 @@
 package dk.bjarkebjarke.tally.openlist
 
 import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -20,7 +19,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-// trace: M2-199.3.3 LIST-06.1 LIST-06.4 LIST-01.8
+// trace: M2-199.3.3.1 LIST-06.1 LIST-06.3 LIST-06.4 LIST-01.8
 
 private fun state(
     archived: Boolean,
@@ -37,7 +36,7 @@ private fun state(
     readOnly = readOnly,
 )
 
-/** M2-199.3.3: the list menu offers Archive, or Bring back without Pin on an archived list; and their messages. */
+/** M2-199.3.3.1: the list menu offers Archive, or Bring back without Pin on an archived list. */
 @RunWith(RobolectricTestRunner::class)
 class ArchiveListMenuTest {
     @get:Rule
@@ -57,14 +56,6 @@ class ArchiveListMenuTest {
         compose.onNodeWithText(entry).performClick()
         chosen shouldBe listOf(!state.archived)
         compose.onAllNodesWithText(entry).assertCountEquals(0)
-    }
-
-    private fun says(
-        notice: OpenListNotice,
-        text: String,
-    ) {
-        compose.setContent { TallyTheme(false) { OpenListScreenNoOps(state(false), notice = notice) } }
-        compose.onNodeWithText(text).assertIsDisplayed()
     }
 
     @Test
@@ -92,30 +83,4 @@ class ArchiveListMenuTest {
     @Test
     @Config(qualifiers = "da")
     fun theBringBackEntryIsInDanish() = choose(state(true), "Listemenu", "Hent tilbage", listOf("Arkivér liste"))
-
-    @Test
-    @Config(qualifiers = "en")
-    fun whereAnArchivedListIsIsSaid() =
-        says(OpenListNotice.ListArchived("l1", "Board games"), "“Board games” moved to Archived")
-
-    @Test
-    @Config(qualifiers = "en")
-    fun aBringBackIsSaid() = says(OpenListNotice.BroughtBack, "List brought back")
-
-    @Test
-    @Config(qualifiers = "en")
-    fun theLimitIsSaid() = says(OpenListNotice.ArchiveFull, "You cannot archive more than 500 lists")
-
-    @Test
-    @Config(qualifiers = "da")
-    fun whereAnArchivedListIsIsSaidInDanish() =
-        says(OpenListNotice.ListArchived("l1", "Brætspil"), "»Brætspil« er flyttet til Arkiveret")
-
-    @Test
-    @Config(qualifiers = "da")
-    fun aBringBackIsSaidInDanish() = says(OpenListNotice.BroughtBack, "Listen er hentet tilbage")
-
-    @Test
-    @Config(qualifiers = "da")
-    fun theLimitIsSaidInDanish() = says(OpenListNotice.ArchiveFull, "Du kan højst arkivere 500 lister")
 }
