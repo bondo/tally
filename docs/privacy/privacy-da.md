@@ -3,8 +3,9 @@
 > Godkendt af ejeren (opgave MO-O2, OQ-30; ændringer i afsnit 2, 3, 5 og 7 godkendt 2026-12-22, i afsnit 5
 > igen 2026-12-23 og i afsnit 2 igen 2026-12-24, ordene om arkiverede lister i det (de gemte id'er og
 > eksporten; opgave MO-O35) godkendt 2026-12-24, ordene om Min rækkefølge i det (opgave M2-O5) godkendt
-> 2026-12-25, og ordene i det om noten om, at du er blevet logget ud (opgave MO-O37), godkendt 2026-12-27), undtagen ordene om listernes historik i afsnit 2, 3 og 7, der afventer
-> godkendelse (opgave M3-14), og afsnit 10, et udkast der afventer godkendelse (opgave MO-04).
+> 2026-12-25, og ordene i det om noten om, at du er blevet logget ud (opgave MO-O37), godkendt 2026-12-27),
+> undtagen ordene om listernes historik i afsnit 2, 3 og 7, der afventer godkendelse (opgave M3-14), og afsnit
+> 10, et udkast der afventer godkendelse (opgave MO-04).
 > Ikke juridisk rådgivning og ingen påstand om, at appen overholder nogen lov.
 > Tekst i `[Skal bekræftes ...]` mangler stadig at blive bekræftet.
 > Den engelske tekst er `privacy-en.md`; de har de samme afsnit.

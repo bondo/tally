@@ -1,10 +1,11 @@
 # Privacy in Tally
 
-> Approved by the owner (task MO-O2, OQ-30; changes to sections 2, 3, 5 and 7 approved 2026-12-22,
-> to section 5 again 2026-12-23 and to section 2 again 2026-12-24, the words on archived lists in it (the stored
-> ids and the export; task MO-O35) approved 2026-12-24, the words on My order in it (task M2-O5) approved
-> 2026-12-25, and the words in it on the note that you were signed out (task MO-O37) approved 2026-12-27), except the words on the history of a list in sections 2, 3 and 7, awaiting
-> approval (task M3-14), and section 10, a draft awaiting approval (task MO-04).
+> Approved by the owner (task MO-O2, OQ-30; changes to sections 2, 3, 5 and 7 approved 2026-12-22, to section
+> 5 again 2026-12-23 and to section 2 again 2026-12-24, the words on archived lists in it (the stored ids and
+> the export; task MO-O35) approved 2026-12-24, the words on My order in it (task M2-O5) approved 2026-12-25,
+> and the words in it on the note that you were signed out (task MO-O37) approved 2026-12-27), except the
+> words on the history of a list in sections 2, 3 and 7, awaiting approval (task M3-14), and section 10, a
+> draft awaiting approval (task MO-04).
 > Not legal advice, and not a claim that the app meets any law. Text in
 > `[To confirm ...]` is still to be confirmed. The Danish text is
 > `privacy-da.md`; both have the same sections.
