@@ -4757,7 +4757,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M6-05.1.22"]
-notes = "Done: startup_measure. test_check_play_internal moved to M6-05.1.24 (with it the PR was over 500 counted lines)."
+notes = "Done: startup_measure. test_check_play_internal moved to M6-05.1.24 (with it the PR was estimated at over 500 counted lines)."
 
 [[task]]
 id = "M6-05.1.24"
