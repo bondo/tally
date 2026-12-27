@@ -36,6 +36,7 @@ import java.time.Instant
 // trace: M2-336 LIST-01.3 LIST-01.16 SYNC-01.1
 
 private const val WAIT_MS = 3_000L
+private const val AWAY_MS = 6_000L
 
 private val MINE = TallyList("a", ListKind.PLAIN, "na", "sam", null, Instant.EPOCH, Instant.EPOCH, 0, 0)
 
@@ -43,11 +44,12 @@ private val MINE = TallyList("a", ListKind.PLAIN, "na", "sam", null, Instant.EPO
 @OptIn(ExperimentalCoroutinesApi::class)
 class ListsNotReadTest {
     private val fake = FakeLists("sam")
-    private val reads = MutableSharedFlow<ListsOverview?>(replay = 1)
+    private var reads = MutableSharedFlow<ListsOverview?>(replay = 1)
     private val scripted =
         object : Lists by fake {
             override fun overview() = reads
         }
+    private val me = FakeCurrentMembership().apply { user = CurrentUser("sam", null) }
     private val archive = FakeArchivedLists()
     private val connectivity = FakeConnectivity()
 
@@ -62,10 +64,7 @@ class ListsNotReadTest {
             ListsViewModel(
                 source,
                 ListViewSources(FakeLastOpenedStore(), FakeListSortStore(), FakePinnedLists(), archive),
-                ListsAccount(
-                    FakeCurrentMembership().apply { user = CurrentUser("sam", null) },
-                    FakeEmailVerification(),
-                ),
+                ListsAccount(me, FakeEmailVerification()),
                 FakeHouseholdDetails(),
                 DeviceBannerUpdates(connectivity) { fake.unsent.updates },
                 PartialNoticeSources(FakeHouseholdNotices(), connectivity),
@@ -81,6 +80,12 @@ class ListsNotReadTest {
     private fun copy(vararg lists: TallyList) = reads.tryEmit(ListsOverview(lists.toList(), answered = false))
 
     private fun server(vararg lists: TallyList) = reads.tryEmit(ListsOverview(lists.toList()))
+
+    /** The household changes, and the read for it says nothing until the test does. */
+    private fun move(household: String?) {
+        reads = MutableSharedFlow(replay = 1)
+        me.user = CurrentUser("sam", household)
+    }
 
     private fun ListsUiState.loaded() = this as ListsUiState.Loaded
 
@@ -173,5 +178,66 @@ class ListsNotReadTest {
             model.retry()
             advanceTimeBy(WAIT_MS * 2)
             state() shouldBe failed
+        }
+
+    @Test
+    fun aListDeletedWithinTheWaitGoesAtOnce() =
+        runTest {
+            val (_, state) = model()
+            copy(MINE)
+            state().loaded().rows.map { it.id } shouldBe listOf("a")
+            copy()
+            state() shouldBe notOnPhone
+        }
+
+    @Test
+    fun theRowsOfAHouseholdLeftGoAtOnce() =
+        runTest {
+            me.user = CurrentUser("sam", "h1")
+            val (_, state) = model()
+            server(MINE.copy(createdBy = "anna", sharedWith = "h1"))
+            move(null)
+            copy()
+            state() shouldBe notOnPhone
+        }
+
+    @Test
+    fun aSilentReadOfANewHouseholdDoesNotGoOnSayingThereAreNone() =
+        runTest {
+            val (_, state) = model()
+            server()
+            move("h1")
+            advanceTimeBy(WAIT_MS - 1)
+            state() shouldBe ListsUiState.Loaded(emptyList())
+            advanceTimeBy(1)
+            state() shouldBe notOnPhone
+        }
+
+    @Test
+    fun aHouseholdJoinedWhileNotShownWaitsForTheServerToo() =
+        runTest {
+            val (model, state) = model()
+            server()
+            model.shown(false)
+            advanceTimeBy(AWAY_MS)
+            move("h1")
+            model.shown(true)
+            copy()
+            advanceTimeBy(WAIT_MS - 1)
+            state().loaded().notOnPhone shouldBe false
+            advanceTimeBy(1)
+            state().loaded().notOnPhone shouldBe true
+        }
+
+    @Test
+    fun theMessageStaysThroughATimeAway() =
+        runTest {
+            val (model, state) = model()
+            advanceTimeBy(WAIT_MS)
+            model.shown(false)
+            advanceTimeBy(AWAY_MS)
+            state().loaded().notOnPhone shouldBe true
+            model.shown(true)
+            state().loaded().notOnPhone shouldBe true
         }
 }
