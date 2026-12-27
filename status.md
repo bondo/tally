@@ -10,7 +10,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
 | M2 | Inventory lists | 577/622 (92%) | 45 |
-| M3 | Undo, redo and a log of changes | 59/92 (64%) | 33 |
+| M3 | Undo, redo and a log of changes | 60/92 (65%) | 32 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
 | M6 | Release | 74/78 (94%) | 4 |
@@ -838,7 +838,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-381 | When a connect hangs, sign-out stays on Account for about a minute&#58; find out whether the app can… | done | none | implementer |  |
 | M2-381.1 | Account says that signing out is still going on, when it takes long | done | M2-381, M2-O7 | implementer |  |
 | M2-381.2 | A new Account made while a sign-out still runs offers Sign out, and a tap asks about unsent chan… | done | M2-381.1 | implementer |  |
-| M2-381.2.1 | Decide what the start shows while a sign-out still runs (SignOut.running) | ready | M2-381.2 | implementer |  |
+| M2-381.2.1 | Decide what the start shows while a sign-out still runs (SignOut.running) | in progress | M2-381.2 | implementer | [#1802](https://github.com/bondo/tally/issues/1802) |
 | M2-321 | Undo waits while a refused change is being checked | done | M3-04.2 | implementer |  |
 | M2-321.1 | Undo waits while a refused tick or edit is held behind its item's refused add | done | M2-321 | implementer |  |
 | M2-321.1.1 | An Undo that waits takes back a change made just before the tap | ready | M2-321.1 | implementer |  |
@@ -900,7 +900,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-382.8.3 | Build&#58; detekt alpha.7, which ends its Gradle 10 deprecation | blocked | M2-382.8.2 | implementer |  |
 | M2-382.9 | Build&#58; Kover's Configuration.setVisible deprecation (Gradle 11) | blocked | M2-382.8 | implementer |  |
 | M2-383 | The keyboard's Done key on New list closes the keyboard and makes no list | done | none | implementer |  |
-| M2-333 | Sharing and Stop sharing are not queued when the connection drops | ready | M2-330.1 | implementer |  |
+| M2-333 | Sharing and Stop sharing are not queued when the connection drops | in progress | M2-330.1 | implementer | [#1803](https://github.com/bondo/tally/issues/1803) |
 | M2-363 | An Undo of a refused removal brings the item back though someone else removed it too | blocked | M2-213.4, M2-321, M2-128.4.2.2.1 | implementer |  |
 | M2-373 | Signing in says so (en, da) | done | M2-O6, M2-367, M2-368 | implementer |  |
 | M2-373.1 | Check your email says when the email could not be sent (en, da) | done | M2-O6, M2-367, M2-368, M2-373 | implementer |  |
@@ -1143,7 +1143,7 @@ flowchart LR
     n10["M2-270.8 UI: choose My order, and the open list… (ready)"]:::ready
     n11["M2-270.9 UI: move an item without dragging, f… (blocked)"]:::blocked
     n12["M2-270.10 UI: drag an item by its handle (blocked)"]:::blocked
-    n13["M2-381.2.1 Decide what the start shows while a … (ready)"]:::ready
+    n13["M2-381.2.1 Decide what the start shows while a … (in progress)"]:::progress
     n14["M2-321.1.1 An Undo that waits takes back a change… (ready)"]:::ready
     n15["M2-311 Fix the flaky JourneyTest wait for the… (parked)"]:::parked
     n16["M2-281.2 Fix the cause of the flaky release-smo… (parked)"]:::parked
@@ -1155,7 +1155,7 @@ flowchart LR
     n22["M2-382.8.2 Lint: convert the strings that StringSh… (blocked)"]:::blocked
     n23["M2-382.8.3 Build: detekt alpha.7, which ends its … (blocked)"]:::blocked
     n24["M2-382.9 Build: Kover's Configuration.setVisible… (blocked)"]:::blocked
-    n25["M2-333 Sharing and Stop sharing are not queued… (ready)"]:::ready
+    n25["M2-333 Sharing and Stop sharing are not queued… (in progress)"]:::progress
     n26["M2-363 An Undo of a refused removal brings th… (blocked)"]:::blocked
     n27["M2-303.1.3.1 docs/tasks.toml: the rest of the finis… (ready)"]:::ready
     n28["M2-213.4 A refused change stays on the record un… (blocked)"]:::blocked
@@ -1252,7 +1252,7 @@ flowchart LR
 
 Undo and redo of my own changes in each list, also after a conflict, and a log of who changed what.
 
-**Progress:** 59/92 done (64%), 33 open.
+**Progress:** 60/92 done (65%), 32 open.
 
 ### Tasks
 
@@ -1335,8 +1335,8 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-24.5 | UI&#58; the view model of the log of changes | done | M3-24.4.3, M3-O9 | implementer |  |
 | M3-24.5.1 | UI&#58; the texts of a line of the log of changes | done | M3-24.5 | implementer |  |
 | M3-24.5.3 | UI&#58; the texts of many in a row of the log of changes | done | M3-24.5.1 | implementer |  |
-| M3-24.5.5 | UI&#58; the times of many in a row, its unfolded items and the day headings of the log of changes | in progress | M3-24.5.3 | implementer | [#1797](https://github.com/bondo/tally/issues/1797) |
-| M3-24.5.4 | UI&#58; the other texts of the screen of the log of changes | blocked | M3-24.5.5 | implementer |  |
+| M3-24.5.5 | UI&#58; the times of many in a row, its unfolded items and the day headings of the log of changes | done | M3-24.5.3 | implementer |  |
+| M3-24.5.4 | UI&#58; the other texts of the screen of the log of changes | ready | M3-24.5.5 | implementer |  |
 | M3-24.5.2 | UI&#58; the screen of the log of changes | blocked | M3-24.5.4 | implementer |  |
 | M3-24.6 | UI&#58; the Lists screen stops listening while a list is open | done | M3-24 | implementer |  |
 | M3-24.7 | UI&#58; open the log of changes from a list, with a test on two phones | blocked | M3-17.1, M3-19.1, M3-24.4.1, M3-24.5.2, M3-24.6 | implementer |  |
@@ -1380,23 +1380,22 @@ flowchart LR
     n20["M3-22 R8 milestone quality review for M3 (… (blocked)"]:::blocked
     n21["M3-23 A monthly look at the stored size (doc… (blocked)"]:::blocked
     n22["M3-24.4.1 Data: read the log of changes from Fir… (blocked)"]:::blocked
-    n23["M3-24.5.5 UI: the times of many in a row, its … (in progress)"]:::progress
-    n24["M3-24.5.4 UI: the other texts of the screen of th… (blocked)"]:::blocked
-    n25["M3-24.5.2 UI: the screen of the log of changes (blocked)"]:::blocked
-    n26["M3-24.7 UI: open the log of changes from a lis… (blocked)"]:::blocked
-    n27["M3-28.1 Data: one tap on Undo or Redo passes ov… (in progress)"]:::progress
-    n28["M3-28.2 The words for changes that one tap ski… (blocked)"]:::blocked
-    n29["M3-FU Follow-up burn-down for M3 (blocked)"]:::blocked
-    n30["M3-25 Undo and Redo of a move while the lis… (blocked)"]:::blocked
-    n31["M3-25.1 Rules: a move in the stored history (blocked)"]:::blocked
-    n32["M3-25.2 Data: Undo takes back moves from the … (blocked)"]:::blocked
-    n33["M2-270.10 UI: drag an item by its handle (blocked)"]:::ext
-    n34["M2-270.9 UI: move an item without dragging, f… (blocked)"]:::ext
+    n23["M3-24.5.4 UI: the other texts of the screen of th… (ready)"]:::ready
+    n24["M3-24.5.2 UI: the screen of the log of changes (blocked)"]:::blocked
+    n25["M3-24.7 UI: open the log of changes from a lis… (blocked)"]:::blocked
+    n26["M3-28.1 Data: one tap on Undo or Redo passes ov… (in progress)"]:::progress
+    n27["M3-28.2 The words for changes that one tap ski… (blocked)"]:::blocked
+    n28["M3-FU Follow-up burn-down for M3 (blocked)"]:::blocked
+    n29["M3-25 Undo and Redo of a move while the lis… (blocked)"]:::blocked
+    n30["M3-25.1 Rules: a move in the stored history (blocked)"]:::blocked
+    n31["M3-25.2 Data: Undo takes back moves from the … (blocked)"]:::blocked
+    n32["M2-270.10 UI: drag an item by its handle (blocked)"]:::ext
+    n33["M2-270.9 UI: move an item without dragging, f… (blocked)"]:::ext
     n8 --> n1
     n9 --> n1
     n15 --> n2
     n17 --> n2
-    n26 --> n2
+    n25 --> n2
     n3 --> n4
     n5 --> n6
     n6 --> n7
@@ -1410,7 +1409,7 @@ flowchart LR
     n7 --> n12
     n11 --> n12
     n12 --> n13
-    n27 --> n13
+    n26 --> n13
     n13 --> n14
     n14 --> n15
     n4 --> n16
@@ -1419,57 +1418,55 @@ flowchart LR
     n16 --> n17
     n15 --> n18
     n15 --> n19
-    n26 --> n19
+    n25 --> n19
     n17 --> n20
     n18 --> n20
     n19 --> n20
     n21 --> n20
-    n26 --> n20
-    n33 --> n20
+    n25 --> n20
     n32 --> n20
+    n31 --> n20
     n11 --> n21
     n12 --> n22
     n23 --> n24
+    n14 --> n25
+    n17 --> n25
+    n22 --> n25
     n24 --> n25
-    n14 --> n26
-    n17 --> n26
-    n22 --> n26
-    n25 --> n26
+    n26 --> n27
+    n3 --> n28
+    n4 --> n28
+    n5 --> n28
+    n6 --> n28
+    n7 --> n28
+    n8 --> n28
+    n9 --> n28
+    n10 --> n28
+    n11 --> n28
+    n12 --> n28
+    n13 --> n28
+    n14 --> n28
+    n15 --> n28
+    n16 --> n28
+    n17 --> n28
+    n18 --> n28
+    n19 --> n28
+    n20 --> n28
+    n21 --> n28
+    n22 --> n28
+    n23 --> n28
+    n24 --> n28
+    n25 --> n28
+    n26 --> n28
     n27 --> n28
-    n3 --> n29
-    n4 --> n29
-    n5 --> n29
-    n6 --> n29
-    n7 --> n29
-    n8 --> n29
-    n9 --> n29
-    n10 --> n29
-    n11 --> n29
-    n12 --> n29
-    n13 --> n29
-    n14 --> n29
-    n15 --> n29
-    n16 --> n29
-    n17 --> n29
-    n18 --> n29
-    n19 --> n29
-    n20 --> n29
-    n21 --> n29
-    n22 --> n29
-    n23 --> n29
-    n24 --> n29
-    n25 --> n29
-    n26 --> n29
-    n27 --> n29
-    n28 --> n29
-    n30 --> n29
-    n31 --> n29
-    n32 --> n29
-    n34 --> n30
+    n29 --> n28
+    n30 --> n28
+    n31 --> n28
+    n33 --> n29
+    n29 --> n30
+    n16 --> n30
     n30 --> n31
-    n16 --> n31
-    n31 --> n32
-    n14 --> n32
+    n14 --> n31
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1819,7 +1816,7 @@ flowchart LR
 | Class | Covered | Not covered |
 |---|---|---|
 | Class A | 132 | 35 |
-| Class B | 123 | 17 |
+| Class B | 124 | 17 |
 | Class C | 104 | 138 |
 
 Apart, in no slice: 474 done rows without a class, 20 docs-only rows.
