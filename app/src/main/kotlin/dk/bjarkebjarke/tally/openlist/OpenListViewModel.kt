@@ -597,12 +597,20 @@ class OpenListViewModel(
                     flow { emit(lastOpened.filter(id)) }
                         .combine(chosen) { stored, now -> now ?: stored }
                         .combine(staying.ids) { shown, _ -> shown } // again when rows stop staying
-                combine(open, names, filter, householdName, marks, ::Inputs)
+                // Starts as not read: it emits nothing while the phone's copy has no list
+                val order = work.orders.open(id).onStart { emit(OpenOrder.Loading) }
+                combine(
+                    combine(open, order, ::Pair),
+                    names,
+                    filter,
+                    householdName,
+                    marks,
+                ) { (read, hand), named, kept, household, own -> Inputs(read, hand, named, kept, household, own) }
                     .conflate() // while a sort runs, only the newest of what arrives is sorted next
                     .map {
                         withContext(work.background) {
                             // the newest ids, not those of when the inputs were combined
-                            state(it.read, user.uid, it.names, it.filter, staying.ids.value)
+                            state(it, user.uid, staying.ids.value)
                                 .withOwn(it, user.uid)
                         }
                     }
@@ -666,13 +674,11 @@ private fun OpenListWork.marks(id: String): Flow<Marks> =
     ).distinctUntilChanged()
 
 private fun state(
-    read: OpenList,
+    inputs: Inputs,
     myUid: String,
-    names: Map<String, String>,
-    filter: ItemFilter,
     staying: Set<String>,
 ): OpenListUiState =
-    when (read) {
+    when (val read = inputs.read) {
         OpenList.Loading -> {
             OpenListUiState.NotOnPhone
         }
@@ -682,20 +688,39 @@ private fun state(
         }
 
         is OpenList.Open -> {
-            val sorted = sortItems(read.list.kind, read.items)
-            OpenListUiState.Loaded(
-                name = read.list.name,
-                kind = read.list.kind,
-                progress = progress(read.items),
-                sharing = ListRows.sharingOf(read.list, myUid, names),
-                rows = sorted.filter { it.id in staying || filterItems(listOf(it), filter).isNotEmpty() },
-                filter = filter,
-                empty = read.items.isEmpty(),
-                items = read.items,
-                readOnly = !read.list.editable,
-            )
+            read.shown(inputs, myUid, staying) ?: OpenListUiState.Loading
         }
     }
+
+/** The list as the screen shows it; null while it is in My order and that is not read yet (M2.md K13). */
+private fun OpenList.Open.shown(
+    inputs: Inputs,
+    myUid: String,
+    staying: Set<String>,
+): OpenListUiState.Loaded? {
+    val sorted = inOrder(inputs.order) ?: return null
+    return OpenListUiState.Loaded(
+        name = list.name,
+        kind = list.kind,
+        progress = progress(items),
+        sharing = ListRows.sharingOf(list, myUid, inputs.names),
+        rows = sorted.filter { it.id in staying || filterItems(listOf(it), inputs.filter).isNotEmpty() },
+        filter = inputs.filter,
+        empty = items.isEmpty(),
+        items = items,
+        readOnly = !list.editable,
+    )
+}
+
+/** The items in the list's order; null while My order is not read ([OpenOrder.Today] beside it means that too). */
+private fun OpenList.Open.inOrder(hand: OpenOrder): List<ListItem>? {
+    if (list.sort != ItemOrder.HAND) return sortItems(list.kind, items)
+    return when (hand) {
+        is OpenOrder.ByHand -> hand.order.sort(items, unconfirmed)
+        OpenOrder.NoDocument -> sortItems(list.kind, items)
+        OpenOrder.Loading, OpenOrder.Today -> null
+    }
+}
 
 /** What is the user's own about the list: that they made it, their household, their pin and archive mark. */
 private fun OpenListUiState.withOwn(
@@ -740,6 +765,7 @@ private const val STOP_TIMEOUT_MS = 5_000L
 /** What one state of the open list is made of. */
 private data class Inputs(
     val read: OpenList,
+    val order: OpenOrder,
     val names: Map<String, String>,
     val filter: ItemFilter,
     val household: String?,
