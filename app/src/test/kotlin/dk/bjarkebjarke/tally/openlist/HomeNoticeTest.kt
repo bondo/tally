@@ -315,6 +315,25 @@ class HomeNoticeTest {
             home() shouldBe null
         }
 
+    // trace: M2-330 LIST-04.3 SYNC-02.6
+    @Test
+    fun aSharedListLeavesWithoutAMessageOnceItsDeleteIsSentAndItsLossIsToldOfAfterADeleteThatEndedWithIt() =
+        runTest {
+            openList()
+            model.elsewhere.deletedHere("l1", open = true)
+            items.denials.tryEmit(ItemDenial("l1", null, DeniedWrite.Rejected))
+            model.notice.value shouldBe OpenListNotice.ChangesDropped(1) // the list is still open
+            items.seed(list().copy(deleting = true))
+            home() shouldBe null
+
+            items.seed(list())
+            openList()
+            model.elsewhere.deletedHere("l1", open = true)
+            model.elsewhere.opened("l1")
+            items.seed(list().copy(deleting = true)) // by another member
+            home() shouldBe OpenListNotice.ListGone
+        }
+
     // trace: M2-324 SYNC-02.6
     @Test
     fun aRefusedDeleteOfAListIsSaidThoughTheUserDeletedItHere() =

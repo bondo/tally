@@ -52,7 +52,8 @@ class ListDialogsEndTest {
     fun resetDispatcher() = Dispatchers.resetMain()
 
     private val rename = RenameListViewModel(lists, FakeSessionState(), SavedStateHandle())
-    private val delete = DeleteListViewModel(lists, TestScope(UnconfinedTestDispatcher()))
+    private val delete =
+        DeleteListViewModel(lists, FakeConnectivity(online = false), TestScope(UnconfinedTestDispatcher()))
     private val share = ShareListViewModel(lists, FakeConnectivity(online = false), FakeSessionState())
 
     private var shown by mutableStateOf(true)
@@ -63,7 +64,7 @@ class ListDialogsEndTest {
         compose.setContent {
             if (shown) {
                 RenameListRoute(rename, "l1") { changing }
-                DeleteListRoute(delete, "l1", { changing }) {}
+                DeleteListRoute(delete, "l1", snackbar, changingConfigurations = { changing }) {}
                 ShareListRoute(share, "l1", snackbar) { changing }
             }
         }
@@ -113,6 +114,22 @@ class ListDialogsEndTest {
         rename.uiState.value shouldBe RenameDraft("Films", null)
         delete.uiState.value shouldBe DeleteAsk("Films", 1)
         share.uiState.value shouldBe ShareUiState(ShareAsk(ShareKind.Share, "Home"))
+    }
+
+    // trace: M2-330 LIST-04.3
+    @Test
+    fun aDeleteMessageOfOneListDoesNotShowOnAnotherThatIsAlreadyThere() {
+        delete.open("l1", "Games", 2, shared = true)
+        delete.confirm() // offline
+        compose.setContent {
+            val snackbar = SnackbarHostState()
+            TallyTheme(false) {
+                OpenListScreenNoOps(OpenListUiState.Loading, snackbar = snackbar)
+                DeleteListRoute(delete, "l2", snackbar) {}
+            }
+        }
+        compose.onNodeWithText("This needs a connection").assertDoesNotExist()
+        delete.ended.value shouldBe DeleteEnded("l1", DeleteEnd.NeedsConnection)
     }
 
     @Test

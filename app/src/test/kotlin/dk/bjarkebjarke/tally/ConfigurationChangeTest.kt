@@ -118,7 +118,7 @@ class ConfigurationChangeTest {
 
     private val lists = FakeLists("sam", "h1")
     private val rename = RenameListViewModel(lists, FakeSessionState(), SavedStateHandle())
-    private val delete = DeleteListViewModel(lists, TestScope())
+    private val delete = DeleteListViewModel(lists, FakeConnectivity(), TestScope())
     private val share = ShareListViewModel(lists, FakeConnectivity(), FakeSessionState())
 
     private fun showListDialogs() {
@@ -129,8 +129,9 @@ class ConfigurationChangeTest {
             if (shown) {
                 TallyTheme(false) {
                     RenameListRoute(rename, "l1")
-                    DeleteListRoute(delete, "l1") {}
-                    ShareListRoute(share, "l1", remember { SnackbarHostState() })
+                    val snackbar = remember { SnackbarHostState() }
+                    DeleteListRoute(delete, "l1", snackbar) {}
+                    ShareListRoute(share, "l1", snackbar)
                 }
             }
         }

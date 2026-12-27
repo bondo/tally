@@ -197,6 +197,18 @@ class ListsTest :
             }
         }
 
+        // trace: M2-330 LIST-04.3 LIST-04.4
+        test("a delete that loses the connection leaves a shared list as it was, and deletes a private one") {
+            runTest {
+                val lists = FakeLists("me", householdId = "h").apply { dropsFlag = true }
+                val shared = listOf(seeded("s", "you", "h"), seeded("m", "me", "h"))
+                (shared + seeded("a", "me", null)).forEach(lists::seed)
+                listOf("s", "m").forEach { lists.delete(it) shouldBe ListDeletion.NeedsConnection }
+                lists.delete("a") shouldBe ListDeletion.Deleted
+                lists.all shouldBe shared
+            }
+        }
+
         test("finishDeletes finishes the flagged lists of both start queries, each once, and nothing else") {
             runTest {
                 val lists = FakeLists("me", householdId = "h")

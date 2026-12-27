@@ -1,5 +1,6 @@
 package dk.bjarkebjarke.tally.openlist
 
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -12,6 +13,7 @@ import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.Progress
 import dk.bjarkebjarke.tally.domain.list.Sharing
 import dk.bjarkebjarke.tally.domain.list.TallyList
+import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeLists
 import dk.bjarkebjarke.tally.testing.shown
 import io.kotest.matchers.shouldBe
@@ -120,9 +122,10 @@ class DeleteListDialogTest {
         val model =
             DeleteListViewModel(
                 FakeLists("sam"),
+                FakeConnectivity(),
                 TestScope(UnconfinedTestDispatcher()),
             ).apply { open("l1", "Games", 2) }
-        compose.setContent { TallyTheme(false) { DeleteListRoute(model, "l2") {} } }
+        compose.setContent { TallyTheme(false) { DeleteListRoute(model, "l2", SnackbarHostState()) {} } }
         compose.onNodeWithText("Delete list?").assertDoesNotExist()
     }
 
@@ -133,12 +136,73 @@ class DeleteListDialogTest {
             FakeLists("sam").apply {
                 seed(TallyList("l1", ListKind.PLAIN, "Games", "sam", null, Instant.EPOCH, Instant.EPOCH, 2, 0))
             }
-        val model = DeleteListViewModel(lists, TestScope(UnconfinedTestDispatcher())).apply { open("l1", "Games", 2) }
-        var left = 0
-        compose.setContent { TallyTheme(false) { DeleteListRoute(model, "l1") { left++ } } }
+        route(lists, shared = false, online = false) // a private list, also offline (LIST-04.4)
         compose.onNodeWithText("Delete").performClick()
         left shouldBe 1
+        sending shouldBe emptyList()
         compose.onNodeWithText("Delete list?").assertDoesNotExist()
         runBlocking { lists.shown().map { it.id } } shouldBe emptyList()
+    }
+
+    private var left = 0
+    private val sending = mutableListOf<Boolean>()
+
+    /** The route of the list l1 over the open list, whose own host shows the message; its delete is asked about. */
+    private fun route(
+        lists: FakeLists,
+        shared: Boolean,
+        online: Boolean = true,
+    ) {
+        val model = DeleteListViewModel(lists, FakeConnectivity(online), TestScope(UnconfinedTestDispatcher()))
+        model.open("l1", "Games", 2, shared)
+        val snackbar = SnackbarHostState()
+        compose.setContent {
+            TallyTheme(false) {
+                OpenListScreenNoOps(OpenListUiState.Loading, snackbar = snackbar)
+                DeleteListRoute(model, "l1", snackbar, sending::plusAssign) { left++ }
+            }
+        }
+    }
+
+    private fun sharedList() =
+        FakeLists("sam", "h1").apply {
+            seed(TallyList("l1", ListKind.PLAIN, "Games", "sam", "h1", Instant.EPOCH, Instant.EPOCH, 2, 0))
+        }
+
+    // trace: M2-330 LIST-04.3 SYNC-03.1
+    @Test
+    @Config(qualifiers = "en")
+    fun offlineASharedListStaysAndItsScreenSaysItNeedsAConnection() {
+        val lists = sharedList()
+        route(lists, shared = true, online = false)
+        compose.onNodeWithText("Delete").performClick()
+        compose.onNodeWithText("This needs a connection").assertIsDisplayed()
+        compose.onNodeWithText("Delete list?").assertDoesNotExist()
+        left to sending shouldBe (0 to listOf(true, false))
+        lists.all.map { it.id } shouldBe listOf("l1")
+    }
+
+    // trace: M2-330 LIST-04.3 SYNC-03.1
+    @Test
+    @Config(qualifiers = "da")
+    fun aConnectionThatDropsAsTheDeleteIsSentIsSaidInDanishToo() {
+        val lists = sharedList().apply { dropsFlag = true }
+        route(lists, shared = true)
+        compose.onNodeWithText("Slet").performClick()
+        compose.onNodeWithText("Det kræver internetforbindelse").assertIsDisplayed()
+        left to sending shouldBe (0 to listOf(true, false))
+    }
+
+    // trace: M2-330 LIST-04.1
+    @Test
+    @Config(qualifiers = "en")
+    fun onlineASharedListIsLeftOnceItIsDeleted() {
+        val lists = sharedList()
+        route(lists, shared = true)
+        compose.onNodeWithText("Delete").performClick()
+        compose.waitForIdle()
+        left to sending shouldBe (1 to listOf(true))
+        compose.onNodeWithText("This needs a connection").assertDoesNotExist()
+        lists.all shouldBe emptyList()
     }
 }
