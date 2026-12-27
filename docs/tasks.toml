@@ -6780,6 +6780,17 @@ risk_class = "B"
 depends_on = ["M2-313"]
 notes = "Findings A-09 and A-10 of the accessibility review on #1207. Split from M2-313 for size. Built test-first and passing at commit 54cbfa4 of PR #1616 (git fetch origin pull/1616/head): take OpenListScreen.kt, ReadOnlyPrompt.kt and OpenListAccessibilityTest.kt from there, on top of what main holds then (M3-05.2 also changes the open list). UI task: scripts/verify.sh --fast"
 
+[[task]]
+id = "M2-393"
+title = "Tooling: the emulator tests of the ui job take less time (CI speed)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-260"]
+notes = "area:release (as M2-260: the Play upload waits for ui on main). Asked for by the owner on 27 December 2026. Before, the median of 14 green runs of 27 December (job, of it the tests): data-1 1232 s (974 s), data-2 1314 s (1039 s), app 1318 s (788 s: 608 s of :app, 163 s of :processdeath, no wait between them). The rest is setup, boot and build. Goal: the slowest part well under that, every test still run exactly once, and no test, retry rule, threshold or floor weakened; runner minutes count too. Tooling env"
+
 # slot 4
 
 [[task]]
