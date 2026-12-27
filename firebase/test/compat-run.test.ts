@@ -1,4 +1,5 @@
 import * as path from "node:path";
+import firebase from "firebase/compat/app";
 import * as c from "./compat";
 import * as h from "./harness";
 
@@ -32,6 +33,8 @@ const CREATE = ["item.create"];
 // list, one of a deleted household or one in My order, a name at the limit and of one code point, the last item, the
 // first and last year, a re-release year alone or before the release year).
 const DROPPED_ROWS = 11;
+// Alice and bob, each verified and not, zed, and the one with rules off.
+const CLIENTS = 6;
 const DENY_ROWS = [
     "as a non-member on the actor's documents",
     "as a non-member on its own uid",
@@ -59,6 +62,26 @@ test(
         expect(await c.runCompat(h.RULES, c.setsFrom(ALL, FLOOR.shapeSet))).toEqual([]);
     },
     5 * h.SETUP_TIMEOUT,
+);
+
+// trace: M2-392
+// A new client costs a new connection to the emulator, so one per row was most of the time of the run above (#1773).
+test(
+    "a run opens one client for each caller and one with rules off, not new ones for each row",
+    async () => {
+        const opened = jest.spyOn(firebase, "initializeApp");
+        try {
+            const only = ["list.rename", "item.tick"];
+            expect(await c.runCompat(h.RULES, FIRST, { only })).toEqual([]);
+            // More rows than clients, or the bound below would say nothing.
+            const rows = c.FORMS.filter((f) => f.groups.some((g) => only.includes(g))).length;
+            expect(rows).toBeGreaterThan(CLIENTS);
+            expect(opened.mock.calls).toHaveLength(CLIENTS);
+        } finally {
+            opened.mockRestore();
+        }
+    },
+    h.SETUP_TIMEOUT,
 );
 
 test(

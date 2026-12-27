@@ -39,6 +39,7 @@ import org.robolectric.annotation.GraphicsMode
 // trace: M1-16 AUTH-01.2 AUTH-01.7
 // trace: M1-130 AUTH-10.3
 // trace: M2-218.1.2 SYNC-03.1
+// trace: M2-373 AUTH-07.6
 // trace: M2-374 AUTH-02.2 AUTH-02.3
 
 /** M1-16 (AUTH-01, wireframe 01): the sign-in screen in English and Danish, its two buttons and its messages. */
@@ -62,6 +63,34 @@ class SignInScreenTest {
                 false,
             ) { SignInScreen(state, { google++ }, { email++ }, { shown++ }, Modifier, googleEnabled, sessionEnd) }
         }
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun signingInIsALineUnderTheGoogleButtonReadOut() {
+        show(SignInUiState(busy = true, signingIn = true))
+        val line = compose.onNodeWithText("Signing in…")
+        line.assert(
+            SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite),
+        )
+        val button = compose.onNodeWithText("Continue with Google").getUnclippedBoundsInRoot()
+        val email = compose.onNodeWithText("Use email and password").getUnclippedBoundsInRoot()
+        line.getUnclippedBoundsInRoot().top shouldBeGreaterThanOrEqualTo button.bottom
+        line.getUnclippedBoundsInRoot().bottom shouldBeLessThanOrEqualTo email.top
+    }
+
+    @Test
+    @Config(qualifiers = "da")
+    fun signingInDanish() {
+        show(SignInUiState(busy = true, signingIn = true))
+        compose.onNodeWithText("Logger ind…").assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun noSigningInLineWhileThePickerIsOpen() {
+        show(SignInUiState(busy = true))
+        compose.onNodeWithText("Signing in…").assertDoesNotExist()
     }
 
     @Test

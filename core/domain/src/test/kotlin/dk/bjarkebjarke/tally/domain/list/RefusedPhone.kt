@@ -89,7 +89,7 @@ internal class RefusedPhone {
         tell()
     }
 
-    private fun copy() = LinkedHashMap(read).also { items -> queue.forEach { it.on(items) } }
+    private fun copy(of: List<RefusedWrite> = queue) = LinkedHashMap(read).also { items -> of.forEach { it.on(items) } }
 
     private fun tell() {
         val items = copy().values.toList()
@@ -221,14 +221,15 @@ internal class RefusedPhone {
         there: ListItem? = copy()[now.id],
     ) {
         val have = (there ?: shown.find { it.id == now.id })?.have.takeIf { change !is Create }
-        // a flip the copy has already is sent when an add still queued may be why
-        val adds = queue.any { it.adds && it.id == now.id }
-        val batch = CountedWrites.batch(change, have) ?: CountedWrites.batch(change, have?.not()).takeIf { adds }
+        // a flip the copy has already is sent when a write of the item on its way may be why: it may be refused
+        val onItsWay = queue.any { it.id == now.id }
+        val batch = CountedWrites.batch(change, have) ?: CountedWrites.batch(change, have?.not()).takeIf { onItsWay }
         val sent = RefusedWrite(record.note("l", change), batch ?: ItemBatch(change, ItemWrite.Update, 0, 0), now)
         noted(sent)
         if (change is Create && there != null) {
             creates.back("l", now.id, sent.number) // it is there: what an older add held is not needed
-            restored(sent, there)
+            // a tick or name it has only by an older change not answered yet counts as differing too (M2-389)
+            restored(sent, there, copy(queue.filterNot { it.update })[now.id] ?: there)
             settled(sent.number, landed = false)
         } else if (batch == null) {
             settled(sent.number, landed = false)
@@ -255,18 +256,20 @@ internal class RefusedPhone {
         creates.sent("l", sent.id, sent.number)
     }
 
-    /** What [undo] brings back and [there] has otherwise is sent, unless the user changed it again since. */
+    /** What [undo] brings back and [there] or [sure] has otherwise is sent, unless the user changed it again since. */
     private fun restored(
         undo: RefusedWrite,
         there: ListItem,
+        sure: ListItem = there,
     ) {
         val later = record.after("l", undo.id, undo.number)
         val name = Edit(undo.id, setOf(ItemField.Name))
         val flip = SetHave(undo.id, undo.now.have)
-        val differs = undo.now.name != there.name && later.fields.isEmpty()
-        listOfNotNull(name.takeIf { differs }, flip.takeIf { it.have != there.have && !later.have }).forEach {
+        val renamed = listOf(there, sure).any { it.name != undo.now.name } && later.fields.isEmpty()
+        val on = listOf(there, sure).find { it.have != flip.have } // the flip is planned on that one
+        listOfNotNull(name.takeIf { renamed }, flip.takeIf { on != null && !later.have }).forEach {
             seen += "restored"
-            made(it, mine[undo.id] ?: undo.now, there)
+            made(it, mine[undo.id] ?: undo.now, on ?: there)
         }
     }
 
@@ -316,6 +319,9 @@ internal class RefusedPhone {
             }
         }
     }
+
+    /** Whether a tick or untick of [id] is on its way. */
+    private fun flips(id: String) = queue.any { it.id == id && it.batch?.change is SetHave }
 
     private fun held(sent: RefusedWrite) =
         lists.changeDenied("l", sent.number, sent) == ListDenial.Held || heldByAdd(sent)
@@ -382,7 +388,8 @@ internal class RefusedPhone {
 
     /**
      * As ItemCommits.checkedBack: what changes nothing on the item its add was found with is left out, but for a change
-     * held here; the rest is planned on the item as read then. When that fails, a change held here is sent anyway.
+     * held here; the rest is planned on the item as read then. When that fails, a change held here is sent anyway,
+     * as it is while an older flip is on its way, which may land after that read (R1-02 of #1754).
      */
     private fun giveBack(backs: List<GivenBack<RefusedWrite>>) {
         val (due, not) =
@@ -397,7 +404,8 @@ internal class RefusedPhone {
             val now = backs.map { back -> GivenBack(have ?: back.have, back.changes.filter { it.first in due }) }
             val planned = CountedWrites.replayed(now, later).toMap()
             due.forEach { sent ->
-                val flip = (sent.change as? SetHave)?.takeIf { have == null && sent.here && !later(sent).have }
+                val unsure = have == null || flips(sent.id)
+                val flip = (sent.change as? SetHave)?.takeIf { unsure && sent.here && !later(sent).have }
                 val batch = planned[sent] ?: flip?.let { CountedWrites.batch(it, !it.have) }
                 if (batch != null) queue += sent.copy(batch = batch, sends = sent.sends + 1)
                 if (batch == null) settled(sent.number, landed = false) else seen += "given back"

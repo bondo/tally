@@ -518,7 +518,7 @@ so that I know at a glance what I have.
   too long, and no part is cut off (owner decision 7959970721). <!-- ac: ITEM-05.7 M2 -->
 * Given a list whose items are not on this phone yet, when I open it from the Lists screen, then its name shows at once. <!-- ac: ITEM-05.10 M2 -->
 * Given that and a connection, when the items have not come after a second, then the screen says "Fetching the items…" / "Henter tingene…" until they
-  show or the connection is lost (draft until M2-O8). <!-- ac: ITEM-05.11 M2 -->
+  show or the connection is lost. <!-- ac: ITEM-05.11 M2 -->
 
 **ITEM-06 Undo my changes** *(M3, owner-approved 2026-12-24, 8029096135; docs/milestones/M3.md)*. As a user, I want to take back my own changes in a
 list one at a time, so that a wrong tap or edit never costs me anything (owner, 7960339699 and 7960457991).
@@ -686,7 +686,7 @@ so that we never work on an old copy.
   <!-- ac: SYNC-02.7 M2 -->
 * Given I added items without a network and the list became full meanwhile, when the network returns, then the message says how many of mine were
   not added, on the open list or, with the list's name, on the Lists screen: "The list is full: 6 items were not added" / "Listen er
-  fuld: 6 ting blev ikke tilføjet" (draft until M2-O8). <!-- ac: SYNC-02.9 M2 -->
+  fuld: 6 ting blev ikke tilføjet". <!-- ac: SYNC-02.9 M2 -->
 
 **SYNC-03 Actions that need the network.** As a user, I want a clear message when something needs a connection, so that
 I don't wait for nothing.

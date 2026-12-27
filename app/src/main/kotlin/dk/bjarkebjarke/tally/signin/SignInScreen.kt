@@ -152,6 +152,7 @@ private fun SignInContent(
                 Button(onGoogle, Modifier.fillMaxWidth(), enabled = !state.busy) {
                     ButtonLabel(R.drawable.ic_login, R.string.signin_google, SIGN_IN_GOOGLE_ICON_TAG)
                 }
+                if (state.signingIn) SigningInLine()
             }
             OutlinedButton(onEmail, Modifier.fillMaxWidth().testTag(SIGN_IN_EMAIL_BUTTON_TAG)) {
                 ButtonLabel(

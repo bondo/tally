@@ -32,14 +32,20 @@ class SignOut(
     private val externalScope: CoroutineScope,
     private val pendingWritesTimeoutMs: Long = PENDING_WRITES_TIMEOUT_MS,
 ) {
-    /** "Sign out": steps 1 to 6, or the question when not every change was saved, or given up, in time. */
-    suspend operator fun invoke(): SignOutResult {
+    /**
+     * "Sign out": steps 1 to 6, or the question when not every change was saved, or given up, in time.
+     * [onClearing] is called when step 1 is over with nothing to ask, so that a screen can tell the waits apart.
+     */
+    suspend operator fun invoke(onClearing: () -> Unit = {}): SignOutResult {
         val allSent =
             connectivity.isOnline() &&
                 withTimeoutOrNull(pendingWritesTimeoutMs) {
                     userData.awaitPendingWrites().also { if (it) userData.awaitRefusedChanges() }
                 } == true
-        if (allSent) return discardingUnsentChanges()
+        if (allSent) {
+            onClearing()
+            return discardingUnsentChanges()
+        }
         return SignOutResult.ConfirmUnsentChanges(userData.unsentChangesSeen())
     }
 

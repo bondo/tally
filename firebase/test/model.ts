@@ -388,6 +388,13 @@ function counts(x: Ctx, lid: string, iid: string, items: number, haves: number):
     const moved = (k: string, by: number): boolean => after?.[k] === num(list?.[k]) + by;
     return after?.countedItem === iid && moved("itemCount", items) && moved("haveCount", haves);
 }
+// Close a log (M3-09, H9): only its uid goes and until comes, now: one's own, on its document alone; another's by
+// whoever follows the list once its writer is a former member, on a private list anyone but its creator.
+function closesLog(x: At, lid: string): boolean {
+    const shape = only(x.old, x.doc, ["uid", "until"]) && x.doc.uid === null && x.doc.until === NOW;
+    const left = follows(x, lid) && former(x, x.old?.uid, x.before.get(`lists/${lid}`));
+    return x.signedIn && shape && (x.old?.uid === x.uid || left);
+}
 // The adder of a create (M2-12, L5, PLAN 3.2 Undo): the caller, null, the list's creator, or a uid
 // with a member doc in the list's sharedWith household.
 function addedBy(x: Ctx, uid: Value | undefined, lid: string): boolean {
@@ -603,7 +610,10 @@ export const ROWS: Readonly<Record<string, Partial<Record<Method, Row>>>> = {
             const now = x.doc.updatedAt === NOW && listInts(x.doc);
             const rename = only(x.old, x.doc, ["name", "updatedAt"]) && validName(x.doc.name, 80);
             const to = x.doc.sharedWith;
-            const share = to === null || (x.old?.sharedWith === null && shares(x, to));
+            const unshared = own && x.old?.sharedWith === null;
+            // M3-09: a list with a history is shared by shape 7 alone, which starts what others read anew.
+            const past = !!x.old && "historyFrom" in x.old;
+            const share = to === null || (unshared && !past && shares(x, to));
             // M2-14, the owner's unshare in Remove member: to null, by the owner of the live
             // sharedWith household, the creator without a member doc there after the request.
             const [from, creator] = [x.old?.sharedWith, x.old?.createdBy];
@@ -629,9 +639,13 @@ export const ROWS: Readonly<Record<string, Partial<Record<Method, Row>>>> = {
             const first = !!x.old && !("historyFrom" in x.old) && x.doc.historyFrom === NOW;
             const shape6 =
                 only(x.old, x.doc, ["historyFrom", "updatedAt"]) && first && !deleting(x.old);
+            const hidden = x.doc.historyFrom === NOW && x.doc.historyPrivate === true;
+            const shareKeys = ["sharedWith", "historyFrom", "historyPrivate", "updatedAt"];
+            const shape7 =
+                only(x.old, x.doc, shareKeys) && unshared && past && hidden && shares(x, to);
             const people = own || shares(x, x.old?.sharedWith);
             const shapes = rename || shape3 || shape4 || shape5 || shape6;
-            return x.signedIn && now && ((shapes && people) || shape2);
+            return x.signedIn && now && ((shapes && people) || shape2 || shape7);
         },
         delete: (x) =>
             x.signedIn &&
@@ -677,12 +691,13 @@ export const ROWS: Readonly<Record<string, Partial<Record<Method, Row>>>> = {
         delete: (x, lid) => deleting(x.before.get(`lists/${lid}`)) && follows(x, lid),
     },
     // The logs of a list (M3-08): one's own always; the others' by whoever follows the list (seesLogs). A
-    // log is made (makesLog), and never changed or deleted until M3-09.
+    // log is made (makesLog) and closed (M3-09, closesLog), and never deleted until M3-09.1.
     "lists/{lid}/history/{log}": {
         get: (x, lid) =>
             x.signedIn && !!x.old && (x.old.uid === x.uid || seesLogs(x, lid, x.old.since)),
         list: (x, lid) => x.signedIn && (x.where.uid === x.uid || seesLogs(x, lid, x.from)),
         create: makesLog,
+        update: closesLog,
     },
     // The entries of a log (M3-08.1, readsEntry); a get of one that is not there, in one's own log too. Written
     // with their change (M3-08.1.1, writesEntry), never changed.
