@@ -31,7 +31,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.concurrent.CopyOnWriteArrayList
 
-// trace: M2-25 HH-05.3
+// trace: M2-385 HH-05.3 HH-05.4
 
 /**
  * M2-385 against the Auth and Firestore emulators (`ui` job) with the project's rules: what an open list started to
