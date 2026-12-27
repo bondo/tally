@@ -52,8 +52,8 @@ private const val PART_PROPERTY = "tally.pitest.part"
  * Part [part] (`i/n`, i from 1 to n) of the classes under [classDirs] that [globs] match, as PIT class globs: each
  * outer class and its nested classes. The classes [weights] names are dealt first, heaviest first, each to the
  * part with the least weight so far (M2-390); every other class goes to the part its outer name hashes to, so a new
- * class moves no other one. The n parts share no class and miss none. Java specifies String.hashCode: every runner
- * makes the same parts.
+ * class without a weight moves no other one. The n parts share no class and miss none. Java specifies
+ * String.hashCode: every runner makes the same parts.
  */
 private fun classesOfPart(
     part: String,
@@ -98,6 +98,8 @@ private fun dealByWeight(
     count: Int,
 ): Map<String, Int> {
     require(weights.values.all { it > 0 }) { "partWeights: every weight must be positive, not $weights" }
+    // A warning, not a failure: a renamed class only unbalances the parts. println, as CI runs Gradle with -q.
+    (weights.keys - names).forEach { println("partWeights: no class $it") }
     val load = LongArray(count)
     return names
         .filter { it in weights }
@@ -250,8 +252,8 @@ internal abstract class PitestArguments : CommandLineArgumentProvider {
  * Gradle's isolated projects mode rejects (M1-98), and it has no switch for that. PIT itself (pitest-command-line and
  * the JUnit 5 plugin, in the version catalog) runs in its own JVM; the task fails the build when the mutation score
  * is below mutationThreshold. The module configures the `pitest { }` block; scripts/check_pit_config.py pins it.
- * With -Ptally.pitest.part=i/n a run mutates one part of the classes (balanced by partWeights, M2-390) and holds the
- * threshold on that part (M2-309).
+ * With -Ptally.pitest.part=i/n a run mutates one part of the classes and holds the threshold on that part (M2-309).
+ * The module's partWeights balance the parts (M2-390).
  * Tested by scripts/test_pit_task.py.
  */
 class PitestPlugin : Plugin<Project> {

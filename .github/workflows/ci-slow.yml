@@ -29,9 +29,10 @@ jobs:
   # 7956734919: the draft `if:` below is the exception to the no-`if:` rule above.
   # M2-207.1: so is the Gradle step's, which a PR that changes no PIT input skips.
   # M2-309: "this job" above is now the `pit-part` jobs, and `pit` needs them.
-  # M2-309: parts side by side, one job near its 30 minutes before. Each mutates a part of the classes (PitestPlugin.kt), with all their
-  # tests and the threshold on that part, and keeps its own history. `pit` below is the required check.
-  # M2-390: four parts, the slowest classes dealt out by measured weight (core/domain/build.gradle.kts).
+  # M2-309: three parts side by side, one job near its 30 minutes before. Each mutates a third of the classes, by name (PitestPlugin.kt), with all their
+  # tests and the threshold on that third, and keeps its own history. `pit` below is the required check.
+  # M2-390 (#1770, part 1 of 3 cancelled at 30 minutes): four parts, the slowest classes dealt out by weight (core/domain/build.gradle.kts),
+  # the rest by name; the threshold holds on each part.
   pit-part:
     name: pit-part
     if: github.event_name != 'pull_request' || github.event.pull_request.draft != true
