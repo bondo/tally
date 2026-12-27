@@ -64,15 +64,18 @@ class SignUpSmokeTest {
         assertEquals(1, AuthEmulator.accounts(email).length())
     }
 
-    /** AUTH-05, AUTH-10: a second sign-up with the same email looks the same and makes no second account. */
+    // trace: M2-368 AUTH-05.8
+
+    /** AUTH-05.8: a second sign-up with the same email and password signs in to the account and makes no other. */
     @Test
-    fun creatingTheSameAccountAgainLandsOnTheSameScreenWithNoFieldError() {
+    fun creatingTheSameAccountAgainSignsInToIt() {
         val email = freshEmail()
         createAccount(email, PASSWORD)
         awaitText(R.string.verify_title)
         // R1-02: the sign-up is finished only when its last network step (the verification email) is done; signing
         // out earlier can leave the second run on Check your email.
         compose.waitUntil(TIMEOUT_MS) { AuthEmulator.oobCodes(email, "VERIFY_EMAIL").isNotEmpty() }
+        val uid = checkNotNull(FirebaseAuth.getInstance().currentUser).uid
         compose.onNodeWithText(context.getString(R.string.account_sign_out)).performClick()
         awaitTag(SIGN_IN_EMAIL_BUTTON_TAG)
 
@@ -82,6 +85,8 @@ class SignUpSmokeTest {
         awaitText(R.string.verify_title)
         compose.onNodeWithText(context.getString(R.string.verify_body, email)).assertExists()
         assertEquals(1, AuthEmulator.accounts(email).length())
+        compose.waitUntil(TIMEOUT_MS) { AuthEmulator.oobCodes(email, "VERIFY_EMAIL").size == 2 }
+        assertEquals(uid, FirebaseAuth.getInstance().currentUser?.uid)
     }
 
     @Test
