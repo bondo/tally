@@ -186,6 +186,53 @@ class ProfileEmulatorTest {
             assertEquals(mapOf("householdId" to null), read("users/$ann").data)
         }
 
+    // trace: M2-368 AUTH-05.8
+
+    /** The cache knows no doc, as right after a sign-in: only the server says whether a name is saved. */
+    @Test
+    fun saveNameIfNoneKeepsASavedNameAndSavesOneWhereThereIsNone() =
+        fixture {
+            val ann = signIn("Ann")
+            check(session.clear())
+            profiles.saveNameIfNone("Annie")
+            assertTrue(session.awaitPendingWrites())
+            assertEquals("Ann", read("users/$ann")["name"])
+
+            val bob = signIn("Bob", nameSaved = false)
+            check(session.clear())
+            profiles.saveNameIfNone("Bob")
+            assertTrue(session.awaitPendingWrites())
+            assertEquals("Bob", read("users/$bob")["name"])
+        }
+
+    /** A sign-up whose answer was lost left no users doc at all. */
+    @Test
+    fun saveNameIfNoneWithNoUsersDocMakesOne() =
+        fixture {
+            val ann = signIn("Ann")
+            session
+                .firestore()
+                .document("users/$ann")
+                .delete()
+                .await()
+            check(session.clear())
+            profiles.saveNameIfNone("Ann Smith")
+            assertTrue(session.awaitPendingWrites())
+            assertEquals(mapOf("householdId" to null, "name" to "Ann Smith"), read("users/$ann").data)
+        }
+
+    @Test
+    fun saveNameIfNoneWithNoAnswerSavesNothing() =
+        fixture {
+            val ann = signIn("Ann", nameSaved = false)
+            check(session.clear())
+            session.firestore().disableNetwork().await()
+            withTimeout(OFFLINE_SAVE_MS) { profiles.saveNameIfNone("Ann") }
+            session.firestore().enableNetwork().await()
+            assertTrue(session.awaitPendingWrites())
+            assertNull(read("users/$ann")["name"])
+        }
+
     /** Takes emissions until [expected] arrives (each a latest state, so repeats and earlier states pass). */
     private suspend fun <T> Channel<T>.until(expected: T) {
         while (receive() != expected) continue

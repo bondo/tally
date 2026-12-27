@@ -68,6 +68,42 @@ class CreateAccountViewModelTest {
         viewModel.uiState.value.busy shouldBe false
     }
 
+    // trace: M2-368 AUTH-05.8
+
+    @Test
+    fun theOwnAccountsPasswordKeepsTheFormBusyWithNoCheckYourEmailFlag() {
+        authentication.createUserAnswer = PasswordAnswer.EmailInUse
+        authentication.signedInEmailVerified = true
+        val viewModel = filled()
+        viewModel.createAccount()
+        profiles.saved shouldBe listOf("Kim Larsen")
+        steps shouldBe listOf("createUser", "signIn", "saveNameIfNone")
+        viewModel.uiState.value.busy shouldBe true
+        viewModel.uiState.value.checkYourEmail shouldBe false
+        viewModel.uiState.value.name shouldBe "  Kim Larsen "
+    }
+
+    @Test
+    fun aSavedNameIsNotWrittenOverByTheTypedOne() {
+        authentication.createUserAnswer = PasswordAnswer.EmailInUse
+        profiles.name.value = "Kim"
+        filled().createAccount()
+        profiles.saved shouldBe emptyList()
+    }
+
+    @Test
+    fun anAccountWithTwoStepVerificationAsksForTheCodeStepOnce() {
+        authentication.createUserAnswer = PasswordAnswer.EmailInUse
+        authentication.signInAnswer = PasswordAnswer.SecondFactorRequired
+        val viewModel = filled()
+        viewModel.createAccount()
+        profiles.saved shouldBe emptyList()
+        viewModel.uiState.value shouldBe
+            CreateAccountUiState(name = "  Kim Larsen ", email = " kim@example.com ", secondFactorNeeded = true)
+        viewModel.secondFactorShown()
+        viewModel.uiState.value.secondFactorNeeded shouldBe false
+    }
+
     @Test
     fun anEmptyOrBlankNameShowsAFieldErrorAndCreatesNothing() {
         for (name in listOf("", "   ", "  ")) {
@@ -119,12 +155,13 @@ class CreateAccountViewModelTest {
     @Test
     fun anEmailThatHasAnAccountEndsLikeANewOneWithNoNameSaved() {
         authentication.createUserAnswer = PasswordAnswer.EmailInUse
+        authentication.signInAnswer = PasswordAnswer.Refused // another password than the account's
         val viewModel = filled()
         viewModel.createAccount()
         viewModel.uiState.value.checkYourEmail shouldBe true
         viewModel.uiState.value.error shouldBe null
         profiles.saved shouldBe emptyList()
-        steps shouldBe listOf("createUser")
+        steps shouldBe listOf("createUser", "signIn")
     }
 
     @Test
@@ -241,6 +278,7 @@ class CreateAccountViewModelTest {
     @Test
     fun anEmailThatHasAnAccountGetsTheSameStateAndNobodyIsSignedIn() {
         authentication.createUserAnswer = PasswordAnswer.EmailInUse
+        authentication.signInAnswer = PasswordAnswer.Refused // another password than the account's
         val viewModel = filled()
         viewModel.createAccount()
         viewModel.uiState.value shouldBe CreateAccountUiState(checkYourEmail = true, checkedEmail = "kim@example.com")

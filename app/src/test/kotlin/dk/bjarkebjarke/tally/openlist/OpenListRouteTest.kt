@@ -35,6 +35,7 @@ import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.domain.start.UpdateRechecks
 import dk.bjarkebjarke.tally.itemsheet.ItemSheetViewModel
+import dk.bjarkebjarke.tally.testing.FakeArchivedLists
 import dk.bjarkebjarke.tally.testing.FakeCurrentMembership
 import dk.bjarkebjarke.tally.testing.FakeHouseholdDetails
 import dk.bjarkebjarke.tally.testing.FakeItems
@@ -60,6 +61,7 @@ import org.robolectric.annotation.Config
 import java.time.Instant
 
 // trace: M2-197.5 LIST-05.1
+// trace: M2-199.3.3.1 LIST-06.1 LIST-06.4
 // trace: M2-79 SYNC-02.6
 // trace: M2-79.2 SYNC-02.6
 // trace: M2-32 ITEM-01.1 ITEM-01.3 ITEM-01.8 ITEM-01.9 ITEM-02.1
@@ -91,12 +93,14 @@ class OpenListRouteTest {
     private val lost = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     private var told = 0
     private val pins = FakePinnedLists()
-    private val work = OpenListWork(rechecks, lost = lost, pins = pins) { told++ }
+    private val archive = FakeArchivedLists(pins = pins)
+    private val work = OpenListWork(rechecks, lost = lost, pins = pins, archive = archive) { told++ }
     private val model = OpenListViewModel(items, opened, me, FakeHouseholdDetails(), work) { 9_000L }
 
     private val sheet = ItemSheetViewModel(items, { 9_000L }, SavedStateHandle())
 
     private var backs = 0
+    private var shownLists = 0
     private var id by mutableStateOf("l1")
     private var covered by mutableStateOf(false)
 
@@ -107,7 +111,7 @@ class OpenListRouteTest {
                     _,
                     _,
                     ->
-                }, onShare = { _, _ -> }, covered = covered)
+                }, onShare = { _, _ -> }, covered = covered, onShowLists = { shownLists++ })
             }
         }
 
@@ -132,6 +136,31 @@ class OpenListRouteTest {
         compose.onNodeWithText("Pin list").performClick()
         compose.waitForIdle()
         pins.ids shouldBe setOf("l1")
+    }
+
+    @Test
+    fun archiveInTheMenuArchivesTheListAndShowsTheListsScreen() {
+        items.seed(list("l1"), emptyList())
+        show()
+        compose.onNodeWithContentDescription("List menu").performClick()
+        compose.onNodeWithText("Archive list").performClick()
+        compose.waitForIdle()
+        archive.ids shouldBe setOf("l1")
+        shownLists shouldBe 1
+        backs shouldBe 0
+    }
+
+    @Test
+    fun bringBackInTheMenuStaysOnTheList() {
+        items.seed(list("l1"), emptyList())
+        archive.ids = setOf("l1")
+        show()
+        compose.onNodeWithContentDescription("List menu").performClick()
+        compose.onNodeWithText("Bring back").performClick()
+        compose.waitForIdle()
+        archive.ids shouldBe emptySet()
+        shownLists shouldBe 0
+        backs shouldBe 0
     }
 
     @Test

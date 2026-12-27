@@ -26,6 +26,12 @@ class FakeProfileRepository(
         saved += name
     }
 
+    /** As the server would: saves only while [name] is null. */
+    override suspend fun saveNameIfNone(name: String) {
+        steps += "saveNameIfNone"
+        if (this.name.value == null) saved += name
+    }
+
     override suspend fun rename(name: String): Renaming {
         renamed += name
         renameGate?.await()
