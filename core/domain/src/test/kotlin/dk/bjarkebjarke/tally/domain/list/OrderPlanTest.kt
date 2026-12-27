@@ -51,6 +51,7 @@ class OrderPlanTest :
             startIds(list(0), emptyList(), fromServer = false, unsent = listOf(b, a)) shouldBe listOf("a", "b")
             startIds(list(1), listOf(b), fromServer = false, unsent = listOf(b, a)) shouldBe listOf("a", "b")
             startIds(list(2), listOf(a), fromServer = false, unsent = listOf(b)) shouldBe null
+            startIds(list(9), listOf(b), fromServer = true, unsent = listOf(a)) shouldBe listOf("a", "b")
         }
 
         test("an item whose new name is still to be sent starts where that name puts it, as the screen shows it") {

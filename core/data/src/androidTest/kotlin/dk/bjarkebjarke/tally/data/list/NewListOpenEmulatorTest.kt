@@ -140,7 +140,7 @@ class NewListOpenEmulatorTest {
         }
 
     // trace: M2-270.6.1 ITEM-08.2
-    @Test // closed while it was sent again, so it is still kept: the copy's list counts another phone's Eggs too
+    @Test // closed before it was refused, so it stays kept when sent: the copy's list counts another phone's Eggs too
     fun myOrderOfAListStillKeptNeedsTheItemsAddedElsewhere() =
         new.refusedTillReadBack { id, answer ->
             new.refused(id, listens = false) {
@@ -152,6 +152,7 @@ class NewListOpenEmulatorTest {
             val eggs = update("lists/$id/items/eggs", "name" to str("Eggs"))
             EmulatorRest.commitAsAdmin(eggs, update("lists/$id", "itemCount" to int(2)))
             withTimeout(WAIT_MS) { new.lists.overview().first { it?.lists?.singleOrNull()?.itemCount == 2 } }
+            assertEquals(listOf("Milk"), kept.value[id]?.items?.map { it.name })
             val db = new.on.session.firestore()
             db.disableNetwork().await()
             assertEquals(OrderChoice.NeedsConnection, FirestoreItemOrders(new.on.session).choose(id, ItemOrder.HAND))

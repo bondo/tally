@@ -27,9 +27,9 @@ fun orderPlan(
     }
 
 /**
- * The ids My order of [list] starts with, in today's order: all [items], also those a filter hides, and the [unsent]
- * ones of a new list that is sent again, as the screen shows them. They can never be changed, so null unless [items]
- * are the whole list: the server's answer, or a copy with as many as [list] counts, whatever is still unsent.
+ * The ids My order of [list] starts with, in today's order: all [items], also those a filter hides, and [unsent]: what
+ * is shown of a new list till all of it is sent again, which wins over the same item in [items]. They can never be
+ * changed, so null unless [items] are the whole list: the server's answer, or a copy with as many as [list] counts.
  */
 fun startIds(
     list: TallyList,
