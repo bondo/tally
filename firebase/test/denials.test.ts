@@ -1,0 +1,85 @@
+import { spawnSync } from "node:child_process";
+import * as path from "node:path";
+import { isDenial, withoutDenials } from "./denials";
+import * as h from "./harness";
+
+// trace: M2-382.4
+// M2-382.4: the log of the rules tests drops the SDK's warning for a request that the rules deny, and
+// no other.
+const STAMP = "[2026-12-27T01:22:54.136Z]  @firebase/firestore:";
+const MESSAGE = "Firestore (12.19.0): GrpcConnection RPC 'Write' stream 0x521dcac7 error. Code:";
+const REASON = "7 PERMISSION_DENIED: \nfalse for 'create' @ L805";
+const DENIAL = [STAMP, MESSAGE, "7", "Message:", REASON];
+const changed = (i: number, arg: unknown): unknown[] => DENIAL.map((a, j) => (j === i ? arg : a));
+
+test("the SDK's warning for a denied write is a denial", () => {
+    expect(isDenial(DENIAL)).toBe(true);
+});
+
+test.each<[string, unknown[]]>([
+    ["another stamp", changed(0, "[2026-12-27T01:22:54.136Z]  @firebase/auth:")],
+    ["another message of the SDK", changed(1, "Firestore (12.19.0): Could not reach the backend.")],
+    ["a stream of another kind", changed(1, MESSAGE.replace("'Write'", "'Listen'"))],
+    ["text before the message", changed(1, `Also: ${MESSAGE}`)],
+    ["another status", changed(2, "14")],
+    ["another status that starts with 7", changed(2, "70")],
+    ["another label", changed(3, "Details:")],
+    ["another reason under status 7", changed(4, "7 UNAVAILABLE: no connection")],
+    ["a reason that only quotes a denial", changed(4, `14 UNAVAILABLE: ${REASON}`)],
+    ["an argument that is no string", changed(2, 7)],
+    ["one argument more", [...DENIAL, "and more"]],
+    ["one argument less", DENIAL.slice(0, 4)],
+    ["a warning of our own about a denial", [REASON]],
+    ["no argument", []],
+])("no denial: %s", (_what, args) => {
+    expect(isDenial(args)).toBe(false);
+});
+
+test("the filter drops a denial and passes every other warning on as it was", () => {
+    const got: unknown[][] = [];
+    const warn = withoutDenials((...args) => got.push(args));
+    const error = new Error("lost");
+    warn(...DENIAL);
+    warn("a warning", error, 7);
+    warn(...changed(2, "14"));
+    expect(got).toEqual([["a warning", error, 7], changed(2, "14")]);
+});
+
+// What jest prints for denials.fixture.ts, a denied write and a warning of our own, with `args`.
+function printed(...args: string[]): string {
+    const done = spawnSync(
+        process.execPath,
+        [
+            require.resolve("jest/bin/jest"),
+            ...args,
+            "--testMatch=**/denials.fixture.ts",
+            "--reporters=default",
+            "--colors=false",
+        ],
+        { cwd: path.join(__dirname, ".."), encoding: "utf8" },
+    );
+    const out = done.stdout + done.stderr;
+    if (done.status !== 0) throw new Error(`jest exit ${String(done.status)}: ${out}`);
+    return out;
+}
+
+test(
+    "npm test's jest config keeps a real denial out of the log, and our own warning in it",
+    () => {
+        const out = printed();
+        expect(out).toContain("1 passed");
+        expect(out).toContain("a warning of our own");
+        expect(out).not.toContain("PERMISSION_DENIED");
+    },
+    h.SETUP_TIMEOUT,
+);
+
+test(
+    "is needed: without that config the SDK prints the denial",
+    () => {
+        const out = printed(`--config={"preset":"ts-jest","testEnvironment":"node"}`);
+        expect(out).toContain("GrpcConnection RPC 'Write' stream");
+        expect(out).toContain("7 PERMISSION_DENIED");
+    },
+    h.SETUP_TIMEOUT,
+);
