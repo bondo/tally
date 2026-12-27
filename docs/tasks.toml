@@ -3628,12 +3628,12 @@ notes = "docs/privacy sections 2, 3 and 7: each change is stored in a log that h
 id = "M3-14.1"
 title = "Privacy text: once the history words are approved, date header and footer and remove the awaiting-approval mark (en and da)"
 milestone = "M3"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M3-14", "M3-O10"]
-notes = "From R1-01 of PR 1618. The words on the history of a list in docs/privacy sections 2, 3 and 7 (M3-14) are published marked as awaiting approval. The approval is of the words, as for My order (M2-O5): a merge approval of a docs/privacy change is not one (as MO-04.1). Once M3-O10 records it by a comment id, this row cites it, removes the mark from the header and footer of both files and dates the words there. The owner is asked in M3-O10. M3-15.1 waits for this row, so no build writes a history under unapproved words. Docs only"
+notes = "From R1-01 of PR 1618. The words on the history of a list in docs/privacy sections 2, 3 and 7 (M3-14) are published marked as awaiting approval. The approval is of the words, as for My order (M2-O5): a merge approval of a docs/privacy change is not one (as MO-04.1). Once M3-O10 records it by a comment id, this row cites it, removes the mark from the header and footer of both files and dates the words there. The owner is asked in M3-O10. M3-15.1 waits for this row, so no build writes a history under unapproved words. Docs only. Done: M3-O10 is recorded by comment 8114953439 on #1704 (approved 2026-12-27, the words as at c88c34f); section 10 still awaits approval"
 
 [[task]]
 id = "M3-15"
