@@ -14,6 +14,7 @@ import kotlin.random.Random
 
 // trace: M2-321 ITEM-06.3
 // trace: M3-28 ITEM-06.3
+// trace: M3-28.1 ITEM-06.3
 
 private const val ME = "me"
 
@@ -164,6 +165,12 @@ class StepWaitsTest :
             taps.last().known shouldBe false
             checked(removal, false)
             taps.last().lost shouldBe "Milk"
+        }
+
+        test("taps on one list take turns, an Undo with a Redo too, and not with those on another list") {
+            StepTap(history, redo = false).turn.tryLock() shouldBe true
+            StepTap(history, redo = true).turn.tryLock() shouldBe false
+            StepTap(OpenHistory(ME), redo = false).turn.tryLock() shouldBe true
         }
 
         test("of two refused changes the newest tells what a tap is of, also while the other is checked") {
