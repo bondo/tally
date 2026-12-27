@@ -52,8 +52,8 @@ import java.time.Instant
  * Create and rename are queued and not awaited: offline they would never answer, and the change shows at once (M2.md
  * L4); [ListCommits] follows one the rules deny. Delete queues its flag the same way, so
  * the list leaves the overview at once, then awaits it and runs [ListDeletePass] ([ListDelete], which also follows a
- * refused flag), which [ListDeleteResume] runs on every flagged list (at each signed-in start from M2-21.2). The flag
- * of a shared list is not queued ([SharedListFlag], M2-330.1); share and stop sharing await their write (SYNC-03).
+ * refused flag), which [ListDeleteResume] runs on every flagged list (at each signed-in start from M2-21.2); share and
+ * stop sharing await their write (SYNC-03).
  */
 class FirestoreLists internal constructor(
     private val session: FirestoreSession,
@@ -209,12 +209,8 @@ class FirestoreLists internal constructor(
             }
 
             else -> {
-                val shared = snapshot?.getString(SHARED_WITH) != null
-                if (!shared) commits.deleted(listId)
-                val ended = ListDelete(document, user.uid, session, auth, afterStep).run(shared)
-                // a shared list can be there still: what was refused of it before is then told of
-                if (ended == ListDeletion.Deleted || ended == ListDeletion.Left) commits.deleted(listId)
-                ended
+                commits.deleted(listId)
+                ListDelete(document, user.uid, session, auth, afterStep).run()
             }
         }
     }

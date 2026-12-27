@@ -120,7 +120,6 @@ class ListDeleteEmulatorTest {
             assertGone(id)
         }
 
-    // trace: M2-330.1 LIST-04.4
     @Test
     fun offlineTheFlagIsWrittenAndTheListHiddenAtOnceAndThePassRunsOnceOnline() =
         emulatorTest {

@@ -15,8 +15,7 @@ import java.time.Instant
 
 /**
  * Whether a write of the user's way out of a household still has its reason: [holds] of the docs at [paths], in that
- * order ([sendIfStillMeant]). The user can have done the same on another device, and be in a household again. Also of
- * the delete of a shared list, which others can have changed (`SharedListFlag`, M2-330.1).
+ * order ([sendIfStillMeant]). The user can have done the same on another device, and be in a household again.
  */
 internal class StillMeant(
     val paths: List<String>,

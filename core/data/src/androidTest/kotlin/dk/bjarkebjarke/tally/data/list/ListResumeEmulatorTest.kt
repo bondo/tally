@@ -9,8 +9,6 @@ import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest
 import dk.bjarkebjarke.tally.data.household.inviteCode
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
-import dk.bjarkebjarke.tally.data.shape.ListPayloads
-import dk.bjarkebjarke.tally.data.shape.toFirestore
 import dk.bjarkebjarke.tally.domain.household.CurrentMembership
 import dk.bjarkebjarke.tally.domain.list.FinishedDeletes
 import dk.bjarkebjarke.tally.domain.list.ItemAdd
@@ -247,7 +245,7 @@ class ListResumeEmulatorTest {
 
     // trace: M2-142
     @Test
-    fun aSharedListWhoseFlagIsStillQueuedWhenTheResumeQueriesIsLeftToTheNextStart() =
+    fun aListWhoseFlagIsStillQueuedWhenTheResumeQueriesIsLeftToTheDeleteThatQueuedIt() =
         on.emulatorTest {
             val home = homeWithBob()
             val id = listWith(2, home)
@@ -255,6 +253,7 @@ class ListResumeEmulatorTest {
             on.read("lists/$id") // into Bob's copy, as his overview's listener puts it
             val asked = CompletableDeferred<Unit>()
             val answer = CompletableDeferred<Unit>()
+            val flagSent = CompletableDeferred<Unit>()
             val real = FirestoreCurrentMembership(on.session, on.auth)
             // The resume has waited for the queued writes and run its own query when it asks for the household.
             val late =
@@ -267,19 +266,19 @@ class ListResumeEmulatorTest {
                         }
                 }
             val resuming = FirestoreLists(on.session, on.auth, late) {}
-            val flag =
+            atStep = { if (it == PassStep.FLAG) flagSent.complete(Unit) }
+            val delete =
                 HeldDocument("lists/$id").use {
                     val resume = async { resuming.finishDeletes() }
                     withTimeout(WAIT_MS) { asked.await() }
-                    // Queued as an app from before M2-330.1 did, and still there while the document is held
-                    val flag = db.document("lists/$id").update(ListPayloads.deleting().toFirestore())
+                    val delete = async { lists.delete(id) } // its flag stays queued while the document is held
+                    withTimeout(WAIT_MS) { flagSent.await() }
                     answer.complete(Unit) // the shared query now finds the list, flagged by the pending write only
                     // A resume that takes the list would time out here: its pass waits behind the held flag.
                     assertEquals(finished(), withTimeout(WAIT_MS) { resume.await() })
-                    flag
+                    delete
                 }
-            withTimeout(WAIT_MS) { flag.await() }
-            assertEquals(finished(id), lists.finishDeletes()) // the next start's
+            assertEquals(ListDeletion.Deleted, withTimeout(WAIT_MS) { delete.await() })
             assertGone(id)
         }
 
