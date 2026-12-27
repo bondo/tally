@@ -9,11 +9,11 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 531/592 (89%) | 61 |
+| M2 | Inventory lists | 538/592 (90%) | 54 |
 | M3 | Undo, redo and a log of changes | 49/82 (59%) | 33 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
-| M6 | Release | 69/73 (94%) | 4 |
+| M6 | Release | 70/74 (94%) | 4 |
 | MO | Owner backlog | 21/36 (58%) | 15 |
 
 ## M0 Foundation and process
@@ -70,9 +70,10 @@ User stories, app flow, design tokens and the test, lint and review guardrails, 
 | Task | Title | Status | Depends on | Who | PR |
 |---|---|---|---|---|---|
 | M0.5-28 | R6 retro of M0.5&#58; compare the Agent Usage Redesign pilot with its baseline and propose at most … | done | M0.5-01, M0.5-02, M0.5-03, M0.5-04, M0.5-05, M0.5-06, M0.5-07, M0.5-08, M0.5-09, M0.5-10, M0.5-11, M0.5-12, M0.5-13, M0.5-14, M0.5-15, M0.5-27, M0.5-16, M0.5-17, M0.5-18, M0.5-19, M0.5-20, M0.5-21, M0.5-22, M0.5-23, M0.5-24, M0.5-25, M0.5-26, M0.5-29 | retro | [#137](https://github.com/bondo/tally/issues/137) |
+| M0.5-03 | Screen wireframes and design tokens (colors, type, spacing, dark mode) as an artifact | done | M0.5-01, M0.5-16 | planner | [#113](https://github.com/bondo/tally/issues/113) |
+| M0.5-25 | Orchestrator prompt&#58; R3 weekly digest step, ledger row after each review, R10 owner-todo per … | done | M0.5-19, M0.5-21, M0.5-23 | implementer | [#74](https://github.com/bondo/tally/issues/74) |
 | M0.5-01 | User stories with acceptance criteria (docs/product/stories.md) | done | all of M0 | planner | [#94](https://github.com/bondo/tally/issues/94) |
 | M0.5-02 | App-flow diagram (docs/product/flow.md, Mermaid) | done | M0.5-01 | planner | [#103](https://github.com/bondo/tally/issues/103) |
-| M0.5-03 | Screen wireframes and design tokens (colors, type, spacing, dark mode) as an artifact | done | M0.5-01, M0.5-16 | planner | [#113](https://github.com/bondo/tally/issues/113) |
 | M0.5-04 | App and repo name shortlist (#17)&#58; 5-8 candidates with Play Store, GitHub and domain availabilit… | done | all of M0 | planner | [#77](https://github.com/bondo/tally/issues/77) |
 | M0.5-05 | guards.sh&#58; suppressions of new linters (noqa, type&#58; ignore, eslint-disable, &#64;ts-*, coverage, for… | done | M0-O11 | implementer | [#43](https://github.com/bondo/tally/issues/43) |
 | M0.5-06 | CI&#58; shellcheck, actionlint, zizmor; SHA-pin actions; persist-credentials false (P2) | done | M0.5-05 | implementer | [#102](https://github.com/bondo/tally/issues/102) |
@@ -85,7 +86,7 @@ User stories, app flow, design tokens and the test, lint and review guardrails, 
 | M0.5-13 | Metrics&#58; orchestrator CSV comments per ORCHESTRATION 6 and scripts/agent_metrics.py to docs/age… | done | M0-O11 | implementer | [#58](https://github.com/bondo/tally/issues/58) |
 | M0.5-14 | ORCHESTRATION.md retro changes&#58; delta review, one batch per PR, env pick, default deferral, early… | done | M0-O11 | process | [#41](https://github.com/bondo/tally/issues/41) |
 | M0.5-15 | Prompts&#58; design-reviewer role and checklist, PR-body refresh, delta review, environment pick (P… | done | M0-11, M0.5-14, M0.5-23 | implementer | [#83](https://github.com/bondo/tally/issues/83) |
-| M0.5-FU | Follow-up burn-down for M0.5 | done | M0.5-28, M0.5-01, M0.5-02, M0.5-03, M0.5-04, M0.5-05, M0.5-06, M0.5-07, M0.5-08, M0.5-09, M0.5-10, M0.5-11, M0.5-12, M0.5-13, M0.5-14, M0.5-15, M0.5-27, M0.5-16, M0.5-17, M0.5-18, M0.5-19, M0.5-20, M0.5-21, M0.5-22, M0.5-23, M0.5-24, M0.5-25, M0.5-26, M0.5-29 | implementer |  |
+| M0.5-FU | Follow-up burn-down for M0.5 | done | M0.5-28, M0.5-03, M0.5-25, M0.5-01, M0.5-02, M0.5-04, M0.5-05, M0.5-06, M0.5-07, M0.5-08, M0.5-09, M0.5-10, M0.5-11, M0.5-12, M0.5-13, M0.5-14, M0.5-15, M0.5-27, M0.5-16, M0.5-17, M0.5-18, M0.5-19, M0.5-20, M0.5-21, M0.5-22, M0.5-23, M0.5-24, M0.5-26, M0.5-29 | implementer |  |
 | M0.5-27 | Status picture on the README&#58; scripts render docs/tasks.toml plus PR and issue state to an SVG, a… | done | none | implementer | [#71](https://github.com/bondo/tally/issues/71) |
 | M0.5-O1 | Approve stories, flow and design | done | M0.5-01, M0.5-02, M0.5-03 | owner |  |
 | M0.5-O2 | Pick the app and repo name from the shortlist | done | M0.5-04 | owner | [#77](https://github.com/bondo/tally/issues/77) |
@@ -99,7 +100,6 @@ User stories, app flow, design tokens and the test, lint and review guardrails, 
 | M0.5-22 | CLAUDE.md&#58; allow one reviewer session to review several small docs-only PRs (the pending bulle… | done | M0.5-21 | implementer | [#93](https://github.com/bondo/tally/issues/93) |
 | M0.5-23 | docs/reviews/README.md&#58; review catalogue R1-R12, procedures, visual-quality rubric, meta-revie… | done | M0.5-21 | implementer | [#72](https://github.com/bondo/tally/issues/72) |
 | M0.5-24 | scripts/agent_metrics.py&#58; &#96;review&#96; row type (ledger of docs/reviews/README.md section 5), fai… | done | M0.5-23 | implementer | [#73](https://github.com/bondo/tally/issues/73) |
-| M0.5-25 | Orchestrator prompt&#58; R3 weekly digest step, ledger row after each review, R10 owner-todo per … | done | M0.5-19, M0.5-21, M0.5-23 | implementer | [#74](https://github.com/bondo/tally/issues/74) |
 | M0.5-26 | REVIEW.md&#58; R9 visual-rubric item (agent score below 3 is a minor finding) and R7 rules allow/… | done | M0.5-03, M0.5-15, M0.5-23 | implementer | [#133](https://github.com/bondo/tally/issues/133) |
 | M0.5-O4 | Collaborator invite sent and accepted | done | M0.5-19, M0.5-O3 | owner |  |
 | M0.5-O5 | Confirm the collaborator's 2FA and run the live test | done | M0.5-O4 | owner |  |
@@ -250,6 +250,37 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-214 | Issue 724&#58; the household shows 'no longer available' right after the user's own create | done | none | implementer |  |
 | M1-244 | Process&#58; drop the no-closing-keyword rule (merge_ready.py, approve_facts.py, approver item 6, pr… | done | none | implementer |  |
 | M1-265 | Tooling&#58; scripts/spawn_msg.py recheck and fixround messages and a reviewer --profile (model an… | done | none | implementer |  |
+| M1-15 | Auth data&#58; email and password steps in core/domain (sign-up, sign-in, verification, reset, error… | done | M1-88, M1-62 | implementer | [#396](https://github.com/bondo/tally/issues/396) |
+| M1-132 | Household-name copy&#58; the app-private store (SharedPreferences) behind M1-101's HouseholdNameStore | done | M1-101 | implementer |  |
+| M1-161 | Tooling&#58; scripts/spawn_msg.py part 1&#58; the implementer spawn message from PR data | done | M1-152 | implementer | [#522](https://github.com/bondo/tally/issues/522) |
+| M1-162 | Tooling&#58; a Stop hook keeps an implementer from ending its turn while scripts/verify.sh runs | done | none | implementer |  |
+| M1-20 | Invite link and join screen (HH-03), incl. signed-out routing through sign-in | done | M1-19, M1-17, M1-171, M1-20.1, M1-20.2, M1-20.3, M1-20.4 | implementer |  |
+| M1-20.1 | Invite link and join, part 1&#58; InviteLink format and reader, PendingInvite, the https intent filter… | done | M1-19, M1-17 | implementer | [#578](https://github.com/bondo/tally/issues/578) |
+| M1-20.2 | Invite link and join, part 2&#58; JoinViewModel (HH-03 read, join, already in a household, offline, r… | done | M1-20.1 | implementer |  |
+| M1-20.3 | Invite link and join, part 3&#58; JoinScreen en/da, the join entry over the home in TallyApp, MainAct… | done | M1-20.2 | implementer |  |
+| M1-20.4 | Invite page and deletion page under site/ (en/da); assetlinks.json is MO-02 | done | M1-20.1, M1-171 | implementer |  |
+| M1-39 | Your name (AUTH-12)&#58; users/{uid}.name, name step at first Google sign-in and at start, edit in A… | done | M1-08, M1-10, M1-18, M1-17, M1-25, M1-125, M1-123, M1-62, M1-39.1, M1-39.2, M1-39.3, M1-39.4 | implementer |  |
+| M1-39.1 | Your name 1&#58; users/{uid}.name over Firestore, saveName (queued, never throws) and the name gat… | done | M1-08, M1-136, M1-62 | implementer | [#594](https://github.com/bondo/tally/issues/594) |
+| M1-39.2 | Your name 2&#58; the name step (wireframe 42) at start and at the first Google sign-in, prefilled f… | done | M1-39.1, M1-62, M1-17 | implementer | [#619](https://github.com/bondo/tally/issues/619) |
+| M1-39.3 | Your name 3&#58; the rename batch, users/{uid}.name with the own member doc's displayName (need… | done | M1-39.1, M1-10, M1-18 | implementer | [#603](https://github.com/bondo/tally/issues/603) |
+| M1-39.4 | Your name 4&#58; Edit your name in Account (wireframe 43) | done | M1-39.3, M1-25, M1-123 | implementer | [#617](https://github.com/bondo/tally/issues/617) |
+| M1-39.5 | M1-FU batch&#58; profile rename race and offline first start (#604, #609) | done | none | implementer |  |
+| M1-40 | Process docs wording&#58; owner-merge exceptions next to the merge-agent rule (issue 147), dispatch… | done | M1-01 | implementer | [#293](https://github.com/bondo/tally/issues/293) |
+| M1-40.1 | M1-FU batch&#58; owner-merge and approval wording in process docs (#563, #564, #567, #568) | done | none | implementer |  |
+| M1-40.2 | M1-FU batch&#58; process text&#58; pacing, wake rule, protected-path lists, check-in (#442, #561, #562, #… | done | M1-40.1 | implementer |  |
+| M1-40.3 | M1-FU&#58; process text&#58; implementer handoff at 30 percent and the fix-round implementer (#565) | done | M1-40.1 | implementer |  |
+| M1-90 | Blank names&#58; one definition for the rules (trim strips code points up to U+0020) and the app (Kot… | done | M1-06 | implementer | [#402](https://github.com/bondo/tally/issues/402) |
+| M1-122 | Crashlytics opt-in (split from M1-25)&#58; Send crash reports switch, manifest flag off, no Analyti… | done | M1-25, M1-125 | implementer |  |
+| M1-122.1 | M1-FU batch&#58; Crashlytics mapping upload or build id (#540) | done | none | implementer |  |
+| M1-123 | Account navigation (part B of M1-25)&#58; home top-bar avatar opens Account over the home, wiring i… | done | M1-25, M1-125 | implementer |  |
+| M1-275 | M1-FU batch&#58; a cheaper session sweep (#1010, #1020, #1160) | done | none | implementer |  |
+| M1-O25 | Add the new Nix check job to the main ruleset required list (M1-213.6 added it; docs list it as … | done | M1-213.6 | owner |  |
+| M1-246 | Tooling&#58; round_rows.py credits the primary reviewer, not the first-posted comment | done | none | implementer |  |
+| M1-247 | approve_facts.py&#58; apply the compile-stub rule, read big-pr outside --low-risk, match deferrals t… | done | none | implementer |  |
+| M1-188 | Process&#58; the approver takes every owner-only PR merge (owner decision 7379631488 on #520) | done | none | implementer |  |
+| M1-268 | Tooling&#58; a re-archived session's later cumulative metrics&#58;session row replaces the earlier one (… | done | M1-224, M1-226 | implementer |  |
+| M1-268.1 | Tooling&#58; the archive sweep flags a re-archived session (check-archive --posted, session-sweep.md… | done | M1-268, M1-261 | implementer |  |
+| M1-269 | Tooling&#58; what an implementer does when the golden guard refuses (#1162) | done | M1-126 | implementer |  |
 | M1-01 | Plan M1&#58; docs/milestones/M1.md and PR-sized tasks in this file | done | all of M0.5 | planner | [#124](https://github.com/bondo/tally/issues/124) |
 | M1-03 | Roborazzi screenshots (light/dark x en/da), scripts/screenshots.sh, CI diff artifact, ATF and enabl… | done | M1-01 | implementer |  |
 | M1-04 | Design tokens&#58; Theme.kt parity test against design/tokens.json and WCAG AA contrast test (P22) | done | M0.5-03, M1-03 | implementer | [#295](https://github.com/bondo/tally/issues/295) |
@@ -272,7 +303,6 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-13 | Domain&#58; email, password and name validation (12+ code points, name 1-50), property tests | done | M1-37 | implementer | [#303](https://github.com/bondo/tally/issues/303) |
 | M1-89 | Clear the local data on every change to signed out, also when Firebase signs the user out itself (… | done | M1-88 | implementer | [#398](https://github.com/bondo/tally/issues/398) |
 | M1-89.1 | M1-FU batch 2&#58; sign-out and clear retries (#405, #407, #542) | done | none | implementer | [#637](https://github.com/bondo/tally/issues/637) |
-| M1-15 | Auth data&#58; email and password steps in core/domain (sign-up, sign-in, verification, reset, error… | done | M1-88, M1-62 | implementer | [#396](https://github.com/bondo/tally/issues/396) |
 | M1-16 | Sign-in UI part 1&#58; SignInViewModel, its wiring and a plain sign-in screen with the Google butto… | done | M1-88, M1-03, M1-49 | implementer | [#397](https://github.com/bondo/tally/issues/397) |
 | M1-131 | Launcher icon and in-app mark&#58; icon 04-4 (adaptive, monochrome, sign-in mark), goldens | done | M1-99 | implementer |  |
 | M1-134 | Email UI part 1a&#58; email sign-in view model, sign-in flow slots and test bindings (AUTH-07) | done | M1-15, M1-121, M1-16, M1-62, M1-86 | implementer |  |
@@ -287,7 +317,6 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-18 | Household data 1&#58; create household, create invite (emulator) | done | M1-54, M1-88, M1-60, M1-62, M1-02, M1-83 | implementer | [#395](https://github.com/bondo/tally/issues/395) |
 | M1-100 | Household data 1b&#58; invite lookup and join (HH-03) (emulator) | done | M1-18 | implementer |  |
 | M1-101 | Household data 1c&#58; household and member reads with the household-name copy, revoke, expired-inv… | done | M1-100 | implementer |  |
-| M1-132 | Household-name copy&#58; the app-private store (SharedPreferences) behind M1-101's HouseholdNameStore | done | M1-101 | implementer |  |
 | M1-150 | Privacy text&#58; Tally's public contact email in section 9 (en and da) | done | M1-28 | implementer | [#460](https://github.com/bondo/tally/issues/460) |
 | M1-151 | Process&#58; orchestrator handover at about 50 % of a 1M window (ORCHESTRATION 5 and 8.1, orchestrat… | done | none | implementer | [#463](https://github.com/bondo/tally/issues/463) |
 | M1-166 | Tooling&#58; ci_scope.py local-scope ignores shallow cuts that no tip reaches, so the slow Gradle gat… | done | M1-165 | implementer |  |
@@ -295,17 +324,10 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-153 | Tooling&#58; main-push debug APK signed with the stable test key and built with the real google-serv… | done | M1-63, M1-164 | implementer |  |
 | M1-160 | Tooling&#58; agent_metrics.py turns a get_session usage reply into a metrics&#58;session row | done | M1-159 | implementer |  |
 | M1-176 | Docs&#58; ORCHESTRATION 6.1 names agent_metrics.py session-row as the way to write the metrics&#58;se… | done | M1-160 | implementer |  |
-| M1-161 | Tooling&#58; scripts/spawn_msg.py part 1&#58; the implementer spawn message from PR data | done | M1-152 | implementer | [#522](https://github.com/bondo/tally/issues/522) |
-| M1-162 | Tooling&#58; a Stop hook keeps an implementer from ending its turn while scripts/verify.sh runs | done | none | implementer |  |
 | M1-102 | Household data 1d&#58; start-up self-heal (removed, tombstone), HH-06 and removal notices with the … | done | M1-101, M1-132 | implementer |  |
 | M1-171 | Tooling&#58; pages.yml main-only GitHub Pages deploy of site/, its frozen checker, the id-token excep… | done | M1-170, M1-O21 | implementer |  |
 | M1-173 | Tooling&#58; local verify.sh skips firebase-rules, hook-tests and prompt-rules-tests when their input… | done | M1-166 | implementer | [#502](https://github.com/bondo/tally/issues/502) |
 | M1-O21 | Owner&#58; enable GitHub Pages for bondo/tally (source GitHub Actions), set the custom domain tally.… | done | none | owner |  |
-| M1-20 | Invite link and join screen (HH-03), incl. signed-out routing through sign-in | done | M1-19, M1-17, M1-171, M1-20.1, M1-20.2, M1-20.3, M1-20.4 | implementer |  |
-| M1-20.1 | Invite link and join, part 1&#58; InviteLink format and reader, PendingInvite, the https intent filter… | done | M1-19, M1-17 | implementer | [#578](https://github.com/bondo/tally/issues/578) |
-| M1-20.2 | Invite link and join, part 2&#58; JoinViewModel (HH-03 read, join, already in a household, offline, r… | done | M1-20.1 | implementer |  |
-| M1-20.3 | Invite link and join, part 3&#58; JoinScreen en/da, the join entry over the home in TallyApp, MainAct… | done | M1-20.2 | implementer |  |
-| M1-20.4 | Invite page and deletion page under site/ (en/da); assetlinks.json is MO-02 | done | M1-20.1, M1-171 | implementer |  |
 | M1-21 | Leave, remove, transfer and delete household UI, household-deleted dialog (HH-05, HH-06) | done | M1-19, M1-31, M1-186, M1-21.1, M1-21.2, M1-21.3 | implementer |  |
 | M1-21.1 | Household notice dialogs&#58; removed and household-deleted dialogs to acknowledge (HH-06, P8) | done | M1-19, M1-186 | implementer | [#581](https://github.com/bondo/tally/issues/581) |
 | M1-21.2 | Household member menu&#58; make owner and remove a member, with confirmations (HH-04, HH-06) | done | M1-21.1, M1-31 | implementer |  |
@@ -350,17 +372,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-36.1 | M1-FU batch&#58; docs consistency nits (#198, #254, #258, #260, #569, #570, #598) | done | M1-35.2, M1-40.2 | implementer |  |
 | M1-37 | JVM modules&#58; check Java API use against minSdk 26 with api-versions.xml (issue 228) | done | M1-01 | implementer | [#288](https://github.com/bondo/tally/issues/288) |
 | M1-38 | Run the licensee and warnings gate self-tests only when their inputs change; licensee version as … | done | M1-01 | implementer |  |
-| M1-39 | Your name (AUTH-12)&#58; users/{uid}.name, name step at first Google sign-in and at start, edit in A… | done | M1-08, M1-10, M1-18, M1-17, M1-25, M1-125, M1-123, M1-62, M1-39.1, M1-39.2, M1-39.3, M1-39.4 | implementer |  |
-| M1-39.1 | Your name 1&#58; users/{uid}.name over Firestore, saveName (queued, never throws) and the name gat… | done | M1-08, M1-136, M1-62 | implementer | [#594](https://github.com/bondo/tally/issues/594) |
-| M1-39.2 | Your name 2&#58; the name step (wireframe 42) at start and at the first Google sign-in, prefilled f… | done | M1-39.1, M1-62, M1-17 | implementer | [#619](https://github.com/bondo/tally/issues/619) |
-| M1-39.3 | Your name 3&#58; the rename batch, users/{uid}.name with the own member doc's displayName (need… | done | M1-39.1, M1-10, M1-18 | implementer | [#603](https://github.com/bondo/tally/issues/603) |
-| M1-39.4 | Your name 4&#58; Edit your name in Account (wireframe 43) | done | M1-39.3, M1-25, M1-123 | implementer | [#617](https://github.com/bondo/tally/issues/617) |
-| M1-39.5 | M1-FU batch&#58; profile rename race and offline first start (#604, #609) | done | none | implementer |  |
 | M1-195 | Home avatar letter from the saved name (AUTH-12) instead of the sign-in's displayName | done | M1-39.4, M1-123 | implementer |  |
-| M1-40 | Process docs wording&#58; owner-merge exceptions next to the merge-agent rule (issue 147), dispatch… | done | M1-01 | implementer | [#293](https://github.com/bondo/tally/issues/293) |
-| M1-40.1 | M1-FU batch&#58; owner-merge and approval wording in process docs (#563, #564, #567, #568) | done | none | implementer |  |
-| M1-40.2 | M1-FU batch&#58; process text&#58; pacing, wake rule, protected-path lists, check-in (#442, #561, #562, #… | done | M1-40.1 | implementer |  |
-| M1-40.3 | M1-FU&#58; process text&#58; implementer handoff at 30 percent and the fix-round implementer (#565) | done | M1-40.1 | implementer |  |
 | M1-41 | check_gradle_repos.py&#58; dotted repositories.google(), raw strings and nested templates (issues 226… | done | M1-01 | implementer |  |
 | M1-41.1 | Follow-up batch&#58; check_gradle_repos.py gaps (#226, #227, #271, #272) | done | none | implementer | [#633](https://github.com/bondo/tally/issues/633) |
 | M1-42 | guards check 2c&#58; actionlint flags and ruff --fix/--target-version, deferred nits (issues 164, 174) | done | M1-01 | implementer | [#321](https://github.com/bondo/tally/issues/321) |
@@ -376,7 +388,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-34 | guards.sh&#58; compare line length per tool across all style files, with ruff and flake8 defaults (is… | done | none | implementer |  |
 | M1-77 | State issue part A&#58; one JSON block in the body, typed schema, scripts/state_body.py validate | done | none | implementer | [#340](https://github.com/bondo/tally/issues/340) |
 | M1-78 | State issue part B&#58; rotation (milestone end, ~250 comments or ~15 KB body), merge_ready.py --ap… | done | M1-77 | implementer |  |
-| M1-FU | Follow-up burn-down for M1 | done | M1-121, M1-164, M1-154, M1-156, M1-169, M1-157, M1-179, M1-186, M1-187, M1-170, M1-172, M1-79, M1-222, M1-130, M1-91, M1-92, M1-124, M1-127, M1-182, M1-240, M1-220, M1-271, M1-252, M1-243, M1-204, M1-254, M1-235, M1-205, M1-255, M1-228, M1-198, M1-208, M1-239, M1-189, M1-82, M1-66, M1-99, M1-139, M1-152, M1-165, M1-168, M1-180, M1-175, M1-48, M1-48.1, M1-48.2, M1-48.3, M1-80, M1-86, M1-133, M1-261, M1-263, M1-263.1, M1-263.1.1, M1-263.2, M1-203, M1-193, M1-193.1, M1-256, M1-256.1, M1-207, M1-67, M1-88, M1-158, M1-19, M1-19.1, M1-19.2, M1-19.3, M1-19.4, M1-32, M1-32.1, M1-32.2, M1-32.3, M1-32.4, M1-32.5, M1-32.5.1, M1-32.6, M1-32.6.2, M1-32.6.1, M1-32.7, M1-32.8, M1-32.8.1, M1-44, M1-44.1, M1-74, M1-84, M1-84.1, M1-223, M1-129, M1-178, M1-210, M1-201, M1-192, M1-242, M1-185, M1-216, M1-217, M1-217.1, M1-02, M1-95, M1-14, M1-17, M1-159, M1-163, M1-31, M1-31.1, M1-31.2, M1-31.3, M1-31.3.1, M1-31.4, M1-31.5, M1-31.5.1, M1-31.6, M1-97, M1-126, M1-137, M1-183, M1-190, M1-260, M1-212, M1-262, M1-262.1, M1-262.2, M1-262.3, M1-184, M1-214, M1-244, M1-265, M1-01, M1-03, M1-04, M1-05, M1-06, M1-07, M1-29, M1-08, M1-09, M1-10, M1-11, M1-12, M1-30, M1-60, M1-62, M1-64, M1-65, M1-71, M1-81, M1-13, M1-89, M1-89.1, M1-15, M1-16, M1-131, M1-134, M1-140, M1-141, M1-135, M1-142, M1-136, M1-143, M1-143.1, M1-24, M1-18, M1-100, M1-101, M1-132, M1-150, M1-151, M1-166, M1-167, M1-153, M1-160, M1-176, M1-161, M1-162, M1-102, M1-171, M1-173, M1-20, M1-20.1, M1-20.2, M1-20.3, M1-20.4, M1-21, M1-21.1, M1-21.2, M1-21.3, M1-22, M1-22.1, M1-22.2, M1-22.4, M1-22.5, M1-22.3, M1-22.6, M1-23, M1-25, M1-26, M1-27, M1-27.1, M1-28, M1-33, M1-52, M1-53, M1-54, M1-83, M1-55, M1-49, M1-56, M1-61, M1-63, M1-70, M1-75, M1-75.1, M1-76, M1-50, M1-57, M1-51, M1-58, M1-59, M1-35, M1-35.1, M1-… | implementer |  |
+| M1-FU | Follow-up burn-down for M1 | done | M1-121, M1-164, M1-154, M1-156, M1-169, M1-157, M1-179, M1-186, M1-187, M1-170, M1-172, M1-79, M1-222, M1-130, M1-91, M1-92, M1-124, M1-127, M1-182, M1-240, M1-220, M1-271, M1-252, M1-243, M1-204, M1-254, M1-235, M1-205, M1-255, M1-228, M1-198, M1-208, M1-239, M1-189, M1-82, M1-66, M1-99, M1-139, M1-152, M1-165, M1-168, M1-180, M1-175, M1-48, M1-48.1, M1-48.2, M1-48.3, M1-80, M1-86, M1-133, M1-261, M1-263, M1-263.1, M1-263.1.1, M1-263.2, M1-203, M1-193, M1-193.1, M1-256, M1-256.1, M1-207, M1-67, M1-88, M1-158, M1-19, M1-19.1, M1-19.2, M1-19.3, M1-19.4, M1-32, M1-32.1, M1-32.2, M1-32.3, M1-32.4, M1-32.5, M1-32.5.1, M1-32.6, M1-32.6.2, M1-32.6.1, M1-32.7, M1-32.8, M1-32.8.1, M1-44, M1-44.1, M1-74, M1-84, M1-84.1, M1-223, M1-129, M1-178, M1-210, M1-201, M1-192, M1-242, M1-185, M1-216, M1-217, M1-217.1, M1-02, M1-95, M1-14, M1-17, M1-159, M1-163, M1-31, M1-31.1, M1-31.2, M1-31.3, M1-31.3.1, M1-31.4, M1-31.5, M1-31.5.1, M1-31.6, M1-97, M1-126, M1-137, M1-183, M1-190, M1-260, M1-212, M1-262, M1-262.1, M1-262.2, M1-262.3, M1-184, M1-214, M1-244, M1-265, M1-15, M1-132, M1-161, M1-162, M1-20, M1-20.1, M1-20.2, M1-20.3, M1-20.4, M1-39, M1-39.1, M1-39.2, M1-39.3, M1-39.4, M1-39.5, M1-40, M1-40.1, M1-40.2, M1-40.3, M1-90, M1-122, M1-122.1, M1-123, M1-275, M1-246, M1-247, M1-188, M1-268, M1-268.1, M1-269, M1-01, M1-03, M1-04, M1-05, M1-06, M1-07, M1-29, M1-08, M1-09, M1-10, M1-11, M1-12, M1-30, M1-60, M1-62, M1-64, M1-65, M1-71, M1-81, M1-13, M1-89, M1-89.1, M1-16, M1-131, M1-134, M1-140, M1-141, M1-135, M1-142, M1-136, M1-143, M1-143.1, M1-24, M1-18, M1-100, M1-101, M1-150, M1-151, M1-166, M1-167, M1-153, M1-160, M1-176, M1-102, M1-171, M1-173, M1-21, M1-21.1, M1-21.2, M1-21.3, M1-22, M1-22.1, M1-22.2, M1-22.4, M1-22.5, M1-22.3, M1-22.6, M1-23, M1-25, M1-26, M1-… | implementer |  |
 | M1-O1 | Create the Firebase project (Spark), Firestore in eur3, email sign-in, google-services.json secret | done | all of M0, M0.5-O2, M1-29, M1-O10 | owner |  |
 | M1-O2 | Register the SHA-1 and SHA-256 fingerprints of the debug key in Firebase (Google sign-in) | dropped | M1-O1, M1-O16 | owner |  |
 | M1-O3 | Check the Identity Platform upgrade needs no billing (OQ-25); if so, upgrade and enable TOTP via R… | done | M1-O1 | owner |  |
@@ -391,7 +403,6 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-O16 | Enable Google sign-in in Firebase (needs a public support email for Tally) | dropped | M1-O1 | owner |  |
 | M1-85 | Repo name and checkout path from one place, so the scripts work before and after the repo rename | done | none | implementer |  |
 | M1-87 | Repo rename follow-up&#58; the old repo name and checkout path in process files, docs, README and a… | done | none | implementer |  |
-| M1-90 | Blank names&#58; one definition for the rules (trim strips code points up to U+0020) and the app (Kot… | done | M1-06 | implementer | [#402](https://github.com/bondo/tally/issues/402) |
 | M1-120 | Tooling&#58; leaner orchestrator state body at the same 15000-byte rotation limit | done | none | implementer | [#412](https://github.com/bondo/tally/issues/412) |
 | M1-93 | Build names&#58; rootProject.name tally, convention plugin ids tally.*, catalog aliases, tallyChecks … | done | M1-68 | implementer | [#414](https://github.com/bondo/tally/issues/414) |
 | M1-94 | Tooling&#58; drop LISTICLES_TASK and the dev/listicles package root; docs name TALLY_TASK=tooling | done | M1-O17, M1-91, M1-92 | implementer | [#413](https://github.com/bondo/tally/issues/413) |
@@ -399,9 +410,6 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-O17 | Owner&#58; add TALLY_TASK=tooling to the Tally tooling environment (keep LISTICLES_TASK for now) | done | M1-91 | owner |  |
 | M1-O18 | Owner&#58; remove LISTICLES_TASK from the Tally tooling environment; drop the listicles2 path in th… | done | M1-94 | owner |  |
 | M1-96 | Tooling&#58; Nix dev shell with the pinned firebase-tools for the rules deploy (M1-O6) | done | none | implementer | [#394](https://github.com/bondo/tally/issues/394) |
-| M1-122 | Crashlytics opt-in (split from M1-25)&#58; Send crash reports switch, manifest flag off, no Analyti… | done | M1-25, M1-125 | implementer |  |
-| M1-122.1 | M1-FU batch&#58; Crashlytics mapping upload or build id (#540) | done | none | implementer |  |
-| M1-123 | Account navigation (part B of M1-25)&#58; home top-bar avatar opens Account over the home, wiring i… | done | M1-25, M1-125 | implementer |  |
 | M1-125 | Account screen UI (part of M1-25)&#58; AccountScreen with the sign-out question (wireframes 18, 39,… | done | M1-25 | implementer |  |
 | M1-138 | Java API level check&#58; also look up classes named only in annotations on record components (follo… | parked | M1-61 | implementer |  |
 | M1-174 | Tooling&#58; the CI workflow runs scripts/test_verify_steps.py (the verify.sh step runner tests, M1-… | done | M1-167 | implementer |  |
@@ -439,12 +447,9 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-O24 | Add the new PIT job to the main ruleset required list (M1-213.5 added it; docs list it as requir… | done | M1-213.5 | owner |  |
 | M1-194 | Task schema&#58; a &#96;parked&#96; status (deferred, not ready) in docs/tasks.toml; M1-138 moves to it | done | none | implementer |  |
 | M1-264 | Tooling&#58; scripts/state_body.py intent verbs (claim, spawned, archived, merged, trigger add/drop)… | done | none | implementer |  |
-| M1-275 | M1-FU batch&#58; a cheaper session sweep (#1010, #1020, #1160) | done | none | implementer |  |
 | M1-225 | Tooling&#58; owner usage readings as rows, and an agent_metrics.py &#96;calibrate&#96; command that fits B… | done | M1-224 | implementer |  |
 | M1-215 | Household screen&#58; Open invites follow joins (#726) | done | none | implementer |  |
-| M1-O25 | Add the new Nix check job to the main ruleset required list (M1-213.6 added it; docs list it as … | done | M1-213.6 | owner |  |
 | M1-245 | Process&#58; reviewers check their findings block with scripts/review_block.py before posting; a re-… | done | none | implementer |  |
-| M1-246 | Tooling&#58; round_rows.py credits the primary reviewer, not the first-posted comment | done | none | implementer |  |
 | M1-236 | Tooling&#58; scripts/handover_check.py prints the incoming mismatches (5.2 step 2) and the outgoing … | done | M1-231, M1-232, M1-233, M1-235 | implementer |  |
 | M1-226 | Tooling&#58; one cost ledger that is never rotated (session rows leave the state issues) | done | M1-224 | implementer |  |
 | M1-196 | Process&#58; the orchestrator may prune superseded decisions from the state block; rotation stays for… | done | none | implementer | [#622](https://github.com/bondo/tally/issues/622) |
@@ -454,19 +459,14 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-287 | M1-FU batch&#58; the usage read and the session sweep start cheaper (#1016, #1019) | done | none | implementer |  |
 | M1-267 | Decisions&#58; the orchestrator or its delegate may make exceptions to the test-first rule (owner de… | done | none | implementer |  |
 | M1-257 | Process&#58; the instructions say the goal is to hit the weekly usage limit at the reset | done | none | implementer |  |
-| M1-247 | approve_facts.py&#58; apply the compile-stub rule, read big-pr outside --low-risk, match deferrals t… | done | none | implementer |  |
 | M1-237 | Tooling&#58; scripts/pr_size.py prints the counted size with the guard's pathspec, and pre-push runs t… | done | M1-234, M1-235, M1-236 | implementer |  |
 | M1-227 | Tooling&#58; agent_metrics.py &#96;unrowed&#96; lists idle sessions with no cost row, and the session-swee… | done | M1-224 | implementer |  |
 | M1-197 | Field error semantics on CreateAccount, EmailSignIn and ResetPassword (TalkBack says 'Invalid in… | done | M1-139, M1-142, M1-143 | implementer |  |
 | M1-277 | Tooling&#58; shorter process reads for the approver (#1022) and the orchestrator bootstrap (#1017) | done | none | implementer |  |
 | M1-248 | Tooling&#58; state_body.py renders a slim summary (counts, no per-session or per-branch lines) and a… | done | none | implementer |  |
 | M1-238 | Tooling&#58; spawn_msg.py oneoff and design, and a --profile line (model, effort, environment, tags) | done | M1-234, M1-235, M1-236 | implementer |  |
-| M1-188 | Process&#58; the approver takes every owner-only PR merge (owner decision 7379631488 on #520) | done | none | implementer |  |
 | M1-218 | Join has the race of #724&#58; listen again to household, members and invites when the join is done | done | M1-214 | implementer |  |
 | M1-258 | Decisions-only PR&#58; write the pending standing owner decisions into docs/DECISIONS.md | done | none | implementer |  |
-| M1-268 | Tooling&#58; a re-archived session's later cumulative metrics&#58;session row replaces the earlier one (… | done | M1-224, M1-226 | implementer |  |
-| M1-268.1 | Tooling&#58; the archive sweep flags a re-archived session (check-archive --posted, session-sweep.md… | done | M1-268, M1-261 | implementer |  |
-| M1-269 | Tooling&#58; what an implementer does when the golden guard refuses (#1162) | done | M1-126 | implementer |  |
 | M1-249 | Tooling&#58; findings.open_above_nit()&#58; open and disputed findings block approve_facts (incl. --low-ri… | done | none | implementer |  |
 | M1-229 | Tooling&#58; tasks.py followups reports unlabelled follow-ups when the total and the severity sum d… | done | none | implementer |  |
 | M1-219 | Process&#58; align the process docs with docs/DECISIONS.md (50 % handover, pacing ceil and 100 %, dec… | done | none | implementer |  |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 531/592 done (89%), 61 open.
+**Progress:** 538/592 done (90%), 54 open.
 
 ### Tasks
 
@@ -635,20 +635,48 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-288 | Tooling&#58; from review round 2 on, the first reviewer of a sync-merge or security-rules PR runs a… | done | none | implementer |  |
 | M2-138 | Find the state issue by its label; the read-only tools use it (review C-04, part 1) | done | none | implementer |  |
 | M2-138.1 | merge_ready.py and the veto check read the state issue by label; remove the pointer (review C-04… | done | M2-138, M2-143 | implementer |  |
+| M2-13 | Rules&#58; anonymise former members (M2.md L6, Q1 A) and its PLAN 3.1 and 3.2 rows | done | M2-12, M2-O1, M2-17 | implementer |  |
+| M2-18 | Data&#58; lists 1, the Lists contract, the overview merge, unsent changes and FakeLists (part 1 of 2;… | done | M2-04, M2-08 | implementer |  |
+| M2-18.1 | Data&#58; lists 1, Firestore create, rename, the overview listeners, unsent changes wiring and the r… | done | M2-18 | implementer |  |
+| M2-69 | Trace 4&#58; trace tags on the existing tests of HH, LANG and SYNC-03 (M1 lines) and of the M2 rows … | done | M2-67 | implementer |  |
+| M2-380 | Tooling&#58; repeat_tests.py runs the pair once as a warm-up that is not counted | done | none | implementer |  |
+| M2-291 | Tooling&#58; merge_ready.py waits out mergeable_state unknown | done | none | implementer |  |
+| M2-121 | Tooling&#58; the &#96;ui&#96; job skips the emulator on a PR that cannot affect it (review T-04) | done | none | implementer |  |
+| M2-91 | Fix&#58; CountedRacesEmulatorTest AccessLost assertion is flaky in the ui job (#928) | done | none | implementer | [#952](https://github.com/bondo/tally/issues/952) |
+| M2-342 | A start with an expired sign-in token shows the lists at once | done | M2-366 | implementer |  |
+| M2-142 | Tests for the queued-writes wait, the delete resume with a pending write, and the export sourc… | done | none | implementer |  |
+| M2-173 | The start-time list delete runs again after an offline start (#874) | done | M2-21.2 | implementer |  |
+| M2-173.1 | The start-time list delete no longer fails the self-heal's unshare (#873) | done | M2-173, M2-22, M2-147, M2-156.1 | implementer |  |
+| M2-323 | Sign-out waits for refused changes that are still being followed, and asks before it drops them | done | M2-128.4.1, M2-213 | implementer |  |
+| M2-194 | Tooling&#58; the check scripts and their tests read YAML with the C parser (CI speed review, proposa… | done | none | implementer |  |
+| M2-365 | A tapped invite link opens in the Tally that is already open | done | none | implementer |  |
+| M2-85 | Fix&#58; ItemsEmulatorTest.anOfflineEditAndTickOfAnItemAnotherPhoneDeletedDoNotBringItBack times ou… | done | none | implementer |  |
+| M2-346 | Rules&#58; handing over a household may also empty createdBy | done | M2-270.3, M2-324, M3-08.1 | implementer |  |
+| M2-O6 | Approve the new texts of code review 4 (en, da), or say what to change | done | none | owner |  |
+| M2-206 | Tooling&#58; the CI checkers find a job in ci.yml or ci-slow.yml (CI speed review, proposal 4, part… | done | M2-165, M2-193 | implementer |  |
+| M2-206.1 | Tooling&#58; marking a PR ready starts only the slow CI jobs (CI speed review, proposal 4, part 2) | done | M2-206, M2-211 | implementer |  |
+| M2-206.1.1 | Check the call of ci-slow.yml on main and on a ready PR, once M2-206.1 is merged | done | M2-206.1 | implementer |  |
+| M2-367 | The sign-in forms stay as they are until the app leaves them | done | none | implementer | [#1681](https://github.com/bondo/tally/issues/1681) |
+| M2-367.1 | The typed email goes along to Reset password and back | done | M2-367 | implementer |  |
+| M2-348 | Rules tests&#58; a tick or a choice of order that also sets schemaVersion is denied | done | M2-270.3 | implementer |  |
+| M2-198 | Plan&#58; pinned and archived lists, and a type filter (docs) | done | none | planner |  |
+| M2-198.1 | The Lists screen can show one type of list&#58; domain, device store and view model | done | none | implementer |  |
+| M2-198.2 | UI&#58; the type filter in the sort menu, its chip, and the empty result | done | M2-198.1 | implementer |  |
+| M2-299 | Data&#58; the check when the app comes to the front no longer repeats a false removal (#1306) | done | M2-156 | implementer |  |
+| M2-149 | Kover figures per module are recorded, and &#58;core&#58;data is measured (issue 865) | done | none | implementer |  |
+| M2-149.1 | &#58;core&#58;data coverage counts its emulator tests and has a floor | done | M2-149 | implementer |  |
+| M2-149.2 | Why the core&#58;data JVM coverage figure fell from 376 to 209 lines (docs) | done | M2-149 | implementer |  |
 | M2-O1 | Answer the M2 planning questions Q1-Q3 (docs/milestones/M2.md section 3) | done | none | owner |  |
 | M2-O2 | R10 device notes for M2 (docs/reviews/README.md 3.5) | owner to-do | M2-29, M2-30.1, M2-30.2, M2-30.3, M2-30.4, M2-31, M2-32, M2-33, M2-34, M2-35, M2-28 | owner |  |
 | M2-03 | PLAN amendments from the M2 plan&#58; lists data model, names, counters, caps, two-phase delete,… | done | none | implementer | [#646](https://github.com/bondo/tally/issues/646) |
 | M2-04 | Domain&#58; list and item models and validation (list name 1-80, item name 1-200, years 1900 to c… | done | none | implementer |  |
 | M2-05 | Domain&#58; item order per type, show only missing, progress, duplicate-name hint, overview order | done | M2-04 | implementer |  |
 | M2-12 | Rules&#58; Undo create with the original adder, and the own-uid anonymise | done | M2-10 | implementer |  |
-| M2-13 | Rules&#58; anonymise former members (M2.md L6, Q1 A) and its PLAN 3.1 and 3.2 rows | done | M2-12, M2-O1, M2-17 | implementer |  |
 | M2-15 | Rules and data&#58; invite cap of 20 per household per 24-hour window (Create invite batch) | done | M2-03 | implementer |  |
 | M2-15.1 | Rules&#58; the invite create requires the household's invite-cap update (getAfter, countedInvite == the… | done | M2-15 | implementer |  |
 | M2-15.2 | App&#58; the invite limit message (both window shapes denied, 20 in a live window) | done | M2-15 | implementer |  |
 | M2-16 | Rules and data&#58; the household soft delete also nulls createdBy (M2.md L7, Q1 A) | done | M2-O1, M2-03 | implementer |  |
 | M2-17 | Rules fuzzing&#58; extend the M1-06 reference model and fuzzer to lists and items | done | M2-11, M2-12, M2-14 | implementer |  |
-| M2-18 | Data&#58; lists 1, the Lists contract, the overview merge, unsent changes and FakeLists (part 1 of 2;… | done | M2-04, M2-08 | implementer |  |
-| M2-18.1 | Data&#58; lists 1, Firestore create, rename, the overview listeners, unsent changes wiring and the r… | done | M2-18 | implementer |  |
 | M2-22 | Data&#58; list parts of Leave and the self-heal (unshare own lists before the batch or the clear) | done | M2-21, M2-14 | implementer |  |
 | M2-40 | Data&#58; the AUTH-04 list calls over Firebase with emulator tests, not yet called by the account del… | done | M2-12, M2-21, M1-32 | implementer |  |
 | M2-26 | Last-opened store (OQ-35, privacy Q13) | done | M2-05 | implementer |  |
@@ -686,7 +714,6 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-46 | Self-heal off the first frame&#58; pending() emits no notice first and runs its server reads in the b… | done | M2-44, M2-O3, M2-45, M2-23, M2-117, M2-156 | implementer |  |
 | M2-66 | Trace 1&#58; acceptance-line ids in the stories file and the trace check's id rules, run by verify.sh a… | done | none | implementer |  |
 | M2-67 | Trace 2&#58; trace tags in test files, the untraced-line check for closed milestones and --milestone,… | done | M2-66 | implementer |  |
-| M2-69 | Trace 4&#58; trace tags on the existing tests of HH, LANG and SYNC-03 (M1 lines) and of the M2 rows … | done | M2-67 | implementer |  |
 | M2-72 | Process&#58; REVIEW.md test-strategy item, a CLAUDE.md line and the role prompts (risk class, tech… | done | M2-66, M2-70 | implementer |  |
 | M2-73 | Coverage model&#58; story, risk-class and system-level coverage computed from repository data | done | M2-67, M2-70 | implementer |  |
 | M2-73.1 | CI steps for the coverage model tests and script | done | M2-73 | implementer |  |
@@ -727,9 +754,8 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-O4 | Owner try-out of TOTP on a device with the real project, before release | owner to-do | M2-49.5 | owner |  |
 | M2-38 | R12 screens vs wireframes for M2 (issue 65 review catalogue) | blocked | M2-29, M2-30.1, M2-30.2, M2-30.3, M2-30.4, M2-31, M2-32, M2-33, M2-34, M2-35, M2-28, M2-49 | process |  |
 | M2-39 | R8 milestone quality review for M2 (issue 65 review catalogue) | blocked | M2-03, M2-04, M2-05, M2-06, M2-07, M2-08, M2-09, M2-10, M2-11, M2-12, M2-13, M2-14, M2-15, M2-15.1, M2-15.2, M2-16, M2-17, M2-18, M2-18.1, M2-19, M2-19.1, M2-19.1.1, M2-20, M2-20.1, M2-20.2, M2-20.3, M2-20.4, M2-20.4.1, M2-21, M2-21.1, M2-21.1.1, M2-21.2, M2-22, M2-23, M2-24, M2-25, M2-25.1, M2-25.2, M2-26, M2-27, M2-28, M2-29, M2-30.1, M2-30.2, M2-30.3, M2-30.4, M2-31, M2-32, M2-33, M2-34, M2-35, M2-36, M2-37, M2-38, M2-40, M2-01, M2-02, M2-41, M2-42, M2-43, M2-43.3, M2-43.1, M2-43.4, M2-43.2, M2-44, M2-45, M2-46, M2-47, M2-48, M2-49, M2-50, M2-50.1, M2-50.2, M2-50.3, M2-50.4, M2-51, M2-52, M2-53, M2-54, M2-55, M2-56, M2-57, M2-58, M2-59, M2-60, M2-61, M2-62, M2-63, M2-64, M2-65, M2-66, M2-67, M2-68, M2-69, M2-70, M2-71, M2-72, M2-73, M2-74, M2-75, M2-76, M2-77, M2-78, M2-79, M2-80 | process |  |
-| M2-FU | Follow-up burn-down for M2 | blocked | M2-01, M2-10, M2-19, M2-19.1, M2-19.1.1, M2-24, M2-55, M2-56, M2-61, M2-62, M2-64, M2-45, M2-68, M2-75, M2-150, M2-90, M2-81, M2-102, M2-102.1, M2-92, M2-156, M2-156.1, M2-156.1.1, M2-86, M2-96, M2-96.2, M2-02, M2-08, M2-11, M2-32, M2-32.1, M2-32.2, M2-32.3, M2-32.4, M2-32.5, M2-50, M2-50.4, M2-50.2, M2-50.3, M2-50.1, M2-53, M2-57, M2-57.1, M2-48, M2-70, M2-77, M2-77.2, M2-77.3, M2-77.1, M2-79, M2-79.1, M2-79.2, M2-101, M2-182, M2-103, M2-94, M2-94.1, M2-94.2, M2-94.3, M2-94.4, M2-94.5, M2-94.6, M2-95, M2-139, M2-06, M2-07, M2-09, M2-14, M2-65, M2-43, M2-43.3, M2-43.1, M2-43.4, M2-43.5, M2-43.6, M2-43.2, M2-47, M2-290, M2-110, M2-294, M2-294.1, M2-294.2, M2-294.3, M2-294.4, M2-294.5, M2-294.6, M2-294.7, M2-294.8, M2-294.9, M2-294.10, M2-366, M2-287, M2-137, M2-208, M2-369, M2-289, M2-20, M2-20.3, M2-20.1, M2-20.2, M2-20.2.1, M2-20.4, M2-20.4.1, M2-20.4.2, M2-21, M2-21.1, M2-21.1.1, M2-21.2, M2-23, M2-25, M2-25.1, M2-25.2, M2-31, M2-31.1, M2-31.2, M2-31.2.1, M2-31.3, M2-71, M2-252, M2-163, M2-163.1, M2-163.2, M2-163.3, M2-163.4, M2-163.5, M2-163.5.1, M2-93, M2-93.1, M2-113, M2-124, M2-288, M2-138, M2-138.1, M2-03, M2-04, M2-05, M2-12, M2-13, M2-15, M2-15.1, M2-15.2, M2-16, M2-17, M2-18, M2-18.1, M2-22, M2-40, M2-26, M2-27, M2-28, M2-29, M2-30, M2-30.1, M2-30.4, M2-30.2, M2-30.3, M2-33, M2-34, M2-34.1, M2-35, M2-35.1, M2-35.2, M2-35.3, M2-51, M2-52, M2-84, M2-54, M2-58, M2-59, M2-59.1, M2-60, M2-63, M2-63.1, M2-36, M2-37, M2-41, M2-42, M2-44, M2-117, M2-46, M2-66, M2-67, M2-69, M2-72, M2-73, M2-73.1, M2-74, M2-76, M2-76.1, M2-76.2, M2-76.3, M2-76.4, M2-76.5, M2-76.6, M2-78, M2-78.1, M2-80, M2-80.1, M2-80.2, M2-80.3, M2-80.4, M2-49, M2-49.1, M2-49.2, M2-49.3, M2-49.3.1, M2-49.3.2, M2-49.3.3, M2-49.3.4, M2-49.4, M2-49.4.1, M2-49.4.2, M2-49.5, M2-49.5.1, M2-4… | implementer |  |
-| M2-380 | Tooling&#58; repeat_tests.py runs the pair once as a warm-up that is not counted | done | none | implementer |  |
-| M2-330 | Deleting a shared list needs a connection; a private list can still be deleted offline | blocked | M2-326, M2-324, M2-270.5 | implementer |  |
+| M2-FU | Follow-up burn-down for M2 | blocked | M2-01, M2-10, M2-19, M2-19.1, M2-19.1.1, M2-24, M2-55, M2-56, M2-61, M2-62, M2-64, M2-45, M2-68, M2-75, M2-150, M2-90, M2-81, M2-102, M2-102.1, M2-92, M2-156, M2-156.1, M2-156.1.1, M2-86, M2-96, M2-96.2, M2-02, M2-08, M2-11, M2-32, M2-32.1, M2-32.2, M2-32.3, M2-32.4, M2-32.5, M2-50, M2-50.4, M2-50.2, M2-50.3, M2-50.1, M2-53, M2-57, M2-57.1, M2-48, M2-70, M2-77, M2-77.2, M2-77.3, M2-77.1, M2-79, M2-79.1, M2-79.2, M2-101, M2-182, M2-103, M2-94, M2-94.1, M2-94.2, M2-94.3, M2-94.4, M2-94.5, M2-94.6, M2-95, M2-139, M2-06, M2-07, M2-09, M2-14, M2-65, M2-43, M2-43.3, M2-43.1, M2-43.4, M2-43.5, M2-43.6, M2-43.2, M2-47, M2-290, M2-110, M2-294, M2-294.1, M2-294.2, M2-294.3, M2-294.4, M2-294.5, M2-294.6, M2-294.7, M2-294.8, M2-294.9, M2-294.10, M2-366, M2-287, M2-137, M2-208, M2-369, M2-289, M2-20, M2-20.3, M2-20.1, M2-20.2, M2-20.2.1, M2-20.4, M2-20.4.1, M2-20.4.2, M2-21, M2-21.1, M2-21.1.1, M2-21.2, M2-23, M2-25, M2-25.1, M2-25.2, M2-31, M2-31.1, M2-31.2, M2-31.2.1, M2-31.3, M2-71, M2-252, M2-163, M2-163.1, M2-163.2, M2-163.3, M2-163.4, M2-163.5, M2-163.5.1, M2-93, M2-93.1, M2-113, M2-124, M2-288, M2-138, M2-138.1, M2-13, M2-18, M2-18.1, M2-69, M2-380, M2-291, M2-121, M2-91, M2-342, M2-142, M2-173, M2-173.1, M2-323, M2-194, M2-365, M2-85, M2-346, M2-206, M2-206.1, M2-206.1.1, M2-367, M2-367.1, M2-348, M2-198, M2-198.1, M2-198.2, M2-299, M2-149, M2-149.1, M2-149.2, M2-03, M2-04, M2-05, M2-12, M2-15, M2-15.1, M2-15.2, M2-16, M2-17, M2-22, M2-40, M2-26, M2-27, M2-28, M2-29, M2-30, M2-30.1, M2-30.4, M2-30.2, M2-30.3, M2-33, M2-34, M2-34.1, M2-35, M2-35.1, M2-35.2, M2-35.3, M2-51, M2-52, M2-84, M2-54, M2-58, M2-59, M2-59.1, M2-60, M2-63, M2-63.1, M2-36, M2-37, M2-41, M2-42, M2-44, M2-117, M2-46, M2-66, M2-67, M2-72, M2-73, M2-73.1, M2-74, M2-76, M2-76.1, M2-76.2, M2… | implementer |  |
+| M2-330 | Deleting a shared list needs a connection; a private list can still be deleted offline | ready | M2-326, M2-324, M2-270.5 | implementer |  |
 | M2-340 | Fetching the lists for an export can be cancelled | done | M2-339 | implementer |  |
 | M2-260 | Tooling&#58; the &#96;ui&#96; job runs as three parallel jobs behind a final &#96;ui&#96; job | done | M2-206.1, M2-260.2, M2-260.3 | implementer |  |
 | M2-260.3 | Tooling&#58; the &#96;data&#96; part of the &#96;ui&#96; job runs as two parallel halves | done | M2-260.2 | implementer |  |
@@ -769,9 +795,9 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-270.4 | Domain&#58; places, My order and moves | done | M2-270.1, M2-270.4.1 | implementer |  |
 | M2-270.4.1 | Domain&#58; places and the order of My order | done | M2-270.1 | implementer |  |
 | M2-270.5 | Data&#58; a list's sort, its order document's parser and unconfirmed adds | done | M2-270.2.1, M2-270.4 | implementer |  |
-| M2-270.5.1 | Data&#58; follow a list's order document | in progress | M2-270.5 | implementer | [#1721](https://github.com/bondo/tally/issues/1721) |
+| M2-270.5.1 | Data&#58; follow a list's order document | done | M2-270.5 | implementer |  |
 | M2-270.6 | Data&#58; the write shapes of a list's order | done | M2-270.3 | implementer |  |
-| M2-270.6.1 | Data&#58; choose My order or today's order, also offline | blocked | M2-270.5.1, M2-270.6 | implementer |  |
+| M2-270.6.1 | Data&#58; choose My order or today's order, also offline | ready | M2-270.5.1, M2-270.6 | implementer |  |
 | M2-270.6.2 | Data&#58; move an item, also offline and on two phones | blocked | M2-270.6.1 | implementer |  |
 | M2-270.7 | Data&#58; a deleted list takes its order along | done | M2-270.5 | implementer |  |
 | M2-270.7.1 | Data&#58; the export follows My order | in progress | M2-270.7 | implementer | [#1731](https://github.com/bondo/tally/issues/1731) |
@@ -783,7 +809,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-360 | Flaky ListWaitReportTest (#1651)&#58; a timed-out end of a flow test says what was stuck | done | none | implementer | [#1665](https://github.com/bondo/tally/issues/1665) |
 | M2-360.1 | Fix the cause of the flaky ListWaitReportTest timeout (#1651) from the stuck report | done | M2-360 | implementer |  |
 | M2-360.2 | Find why Firestore's connect goes unanswered after a network change (#1651) | done | M2-360.1 | implementer |  |
-| M2-360.3 | &#58;processdeath's network cut can leave a later connect on that emulator unanswered (#1651) | in progress | M2-360.2 | implementer | [#1737](https://github.com/bondo/tally/issues/1737) |
+| M2-360.3 | &#58;processdeath's network cut can leave a later connect on that emulator unanswered (#1651) | done | M2-360.2 | implementer |  |
 | M2-370 | The Lists screen names three removed items of a list and counts the rest (#1494) | done | M2-266 | implementer |  |
 | M2-381 | When a connect hangs, sign-out stays on Account for about a minute&#58; find out whether the app can… | done | none | implementer |  |
 | M2-381.1 | Account says that signing out is still going on, when it takes long | blocked | M2-381, M2-O7 | implementer |  |
@@ -791,11 +817,10 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-321.1 | Undo waits while a refused tick or edit is held behind its item's refused add | done | M2-321 | implementer |  |
 | M2-321.1.1 | An Undo that waits takes back a change made just before the tap | ready | M2-321.1 | implementer |  |
 | M2-341 | The CSV export has a row for a list without items | done | none | implementer |  |
-| M2-361 | Numbers in names sort as numbers&#58; Bind 2 before Bind 10 | blocked | M2-326 | implementer |  |
+| M2-361 | Numbers in names sort as numbers&#58; Bind 2 before Bind 10 | ready | M2-326 | implementer |  |
 | M2-311 | Fix the flaky JourneyTest wait for the invite button from the next failure's create log (#1453) | parked | M2-228 | implementer |  |
 | M2-371 | A refused delete of a whole list is checked again when the connection drops during its check | done | M2-322, M2-324 | implementer |  |
 | M2-301 | Tooling&#58; the Claude Docs connector stays switched off under its new name | done | M2-287 | implementer |  |
-| M2-291 | Tooling&#58; merge_ready.py waits out mergeable_state unknown | done | none | implementer |  |
 | M2-251 | Flaky test&#58; the app journey tests wait for a new list to reach the server before sharing it (#143… | done | none | implementer |  |
 | M2-281 | release-smoke says why the app process is gone (#1481) | done | none | implementer |  |
 | M2-281.1 | release_launch.py says which app a "not responding" dialog names, with the log's ANR lines (#148… | done | none | implementer |  |
@@ -804,7 +829,6 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-211 | Tooling&#58; guards.sh lets a check setting move from ci.yml to ci-slow.yml unchanged | done | none | implementer |  |
 | M2-201 | The Recents picture never holds the two-step setup's QR code and key (#1312) | done | none | implementer |  |
 | M2-141 | Typed text survives process death on the sign-in, reset, your-name and rename screens (#866) | done | none | implementer |  |
-| M2-121 | Tooling&#58; the &#96;ui&#96; job skips the emulator on a PR that cannot affect it (review T-04) | done | none | implementer |  |
 | M2-161 | End the Opus check of the Sonnet review trial (OPUS_CHECK = False, ORCHESTRATION 7.2.4 End) | done | none | implementer |  |
 | M2-181 | Account screen follows wireframe 18&#58; icons, chevrons, grouping, version line (#785) | done | none | implementer |  |
 | M2-181.1 | Account's Household row (wireframe 18, #785) | done | M2-181 | implementer |  |
@@ -812,13 +836,11 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-131 | The join screen follows wireframes 16 and 17 and says bliv medlem in Danish (review U-07, #78… | done | none | implementer |  |
 | M2-131.1 | The invite web page says bliv medlem in Danish, not deltage (site/) | done | none | implementer |  |
 | M2-131.2 | The Danish export text says ting, and a test holds the decided Danish words (U-07) | done | M2-131 | implementer |  |
-| M2-91 | Fix&#58; CountedRacesEmulatorTest AccessLost assertion is flaky in the ui job (#928) | done | none | implementer | [#952](https://github.com/bondo/tally/issues/952) |
 | M2-111 | Fix the flaky ExportListsTest add-item timeout (#1196) | done | none | implementer |  |
 | M2-171 | Tooling&#58; the guard no longer takes a Kotlin error argument in app code for a check setting (#1310) | done | none | implementer |  |
 | M2-191 | One state holder finishes an account deletion, on Account and at the start of the app (review C-09) | done | none | implementer |  |
 | M2-372 | Data&#58; a change that cannot be noted on a full phone is not handed to Firestore, so Tally stays open | blocked | M2-128.4.2.2.1, M2-379 | implementer |  |
 | M2-372.1 | Data&#58; pin, archive, the name and sharing on a full phone leave Tally open too | blocked | M2-372, M2-375 | implementer |  |
-| M2-342 | A start with an expired sign-in token shows the lists at once | done | M2-366 | implementer |  |
 | M2-302 | A failed processdeath launch names what was in front (#1567) | done | none | implementer |  |
 | M2-302.1 | Fix the cause of the flaky processdeath launch from the next failure's message (#1567) | parked | M2-302 | implementer |  |
 | M2-292 | Tooling&#58; the wake digest knows the last review round of every open PR | done | none | implementer |  |
@@ -828,7 +850,6 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-192 | A give-back sends nothing to a list that became read-only (#1326, #1327) | done | M2-177 | implementer |  |
 | M2-202 | CI&#58; CodeQL runs on a PR only when it changes a script, web or workflow file | done | none | implementer |  |
 | M2-172 | Screenshot goldens for check your email, reset password, the sign-out question and the sign-in m… | done | none | implementer |  |
-| M2-142 | Tests for the queued-writes wait, the delete resume with a pending write, and the export sourc… | done | none | implementer |  |
 | M2-162 | Delete account dialogs&#58; no unseen cut-off text at 200 % font in Danish (#787) | done | none | implementer |  |
 | M2-112 | Fix main&#58; make the three no-op callback defaults from #1189 required (#1202) | done | none | implementer |  |
 | M2-82 | Tooling&#58; scripts/session_sweep.py formats the session-sweep lines from saved list_sessions and … | done | none | implementer |  |
@@ -839,11 +860,11 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-312 | Household&#58; errors in sight, full dialogs at 200 % text, and invites that can be told apart | done | none | implementer |  |
 | M2-322 | A refused change is checked again when the connection drops during its check, and told of when it… | done | M2-213 | implementer |  |
 | M2-382 | CI warnings&#58; triage them all, and fix the Java and emulator-cache warnings of the Firebase emu… | done | none | implementer |  |
-| M2-382.1 | CI&#58; answer the Android emulator's metrics question before it becomes a blocking prompt | in progress | M2-382 | implementer | [#1735](https://github.com/bondo/tally/issues/1735) |
+| M2-382.1 | CI&#58; answer the Android emulator's metrics question before it becomes a blocking prompt | done | M2-382 | implementer |  |
 | M2-382.2 | Build&#58; clear the Gradle deprecations that Gradle 10 will reject | in progress | none | implementer | [#1740](https://github.com/bondo/tally/issues/1740) |
-| M2-382.3 | Lint also analyzes &#58;core&#58;domain | in progress | none | implementer | [#1739](https://github.com/bondo/tally/issues/1739) |
+| M2-382.3 | Lint also analyzes &#58;core&#58;domain | done | none | implementer |  |
 | M2-382.4 | Rules tests&#58; the log no longer prints every denial that a deny test expects | in progress | none | implementer | [#1736](https://github.com/bondo/tally/issues/1736) |
-| M2-382.5 | Tooling&#58; test_session_sweep_script.py removes its temporary directories | in progress | none | implementer | [#1733](https://github.com/bondo/tally/issues/1733) |
+| M2-382.5 | Tooling&#58; test_session_sweep_script.py removes its temporary directories | done | none | implementer |  |
 | M2-333 | Sharing and Stop sharing are not queued when the connection drops | blocked | M2-330 | implementer |  |
 | M2-363 | An Undo of a refused removal brings the item back though someone else removed it too | blocked | M2-213.4, M2-321, M2-128.4.2.2.1 | implementer |  |
 | M2-373 | Signing in says so, and Check your email says when the email could not be sent (en, da) | blocked | M2-O6, M2-367, M2-368 | implementer |  |
@@ -873,11 +894,8 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-83 | Process&#58; orchestrator handover at 400k tokens or 80% of the window, whichever first, or the hook… | done | none | implementer |  |
 | M2-143 | The /orchestrator skill finds the state issue by its label (review C-04, before M2-138) | done | none | implementer |  |
 | M2-133 | Sign-out says so when an account deletion is unfinished, and offers to finish it (review P-03) | done | none | implementer |  |
-| M2-173 | The start-time list delete runs again after an offline start (#874) | done | M2-21.2 | implementer |  |
-| M2-173.1 | The start-time list delete no longer fails the self-heal's unshare (#873) | done | M2-173, M2-22, M2-147, M2-156.1 | implementer |  |
 | M2-193 | Tooling&#58; main is tested one CI run at a time, newest commit next (CI speed review, proposal 1) | done | M2-137, M2-165 | implementer |  |
 | M2-223 | Tooling&#58; the hook tests get one combined isolation run instead of two (CI speed review, proposal… | done | none | implementer |  |
-| M2-323 | Sign-out waits for refused changes that are still being followed, and asks before it drops them | done | M2-128.4.1, M2-213 | implementer |  |
 | M2-243 | Tests&#58; the parts of the record of queued writes that nothing fails without (follow-up #1432) | done | M2-213.2 | implementer |  |
 | M2-313 | Item sheets&#58; focus after an add and a rotation, and the added item read out | done | none | implementer |  |
 | M2-313.1 | Open list&#58; the filtered-empty message is read out, and a read-only list gives its items room | done | M2-313 | implementer |  |
@@ -887,7 +905,6 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-324 | A refused delete of a whole list is sent once more, and told of when it is not saved | done | M2-128.2 | implementer |  |
 | M2-314 | Sign-in says why the code step ended after a restart, and forms read out their real error | done | none | implementer |  |
 | M2-244 | M2-FU&#58; a merge conflict on a pin line no longer locks the session that merges (#1343) | done | none | implementer |  |
-| M2-194 | Tooling&#58; the check scripts and their tests read YAML with the C parser (CI speed review, proposa… | done | none | implementer |  |
 | M2-214 | One Firestore listener helper&#58; when a sign-out closes the connection the Lists overview no longer… | done | M2-128, M2-176.1 | implementer |  |
 | M2-214.1 | One paged unshare&#58; unshareListsOf and unshareRemovedMembersLists share their query and write (r… | done | M2-156.1, M2-214 | implementer |  |
 | M2-214.2 | The last-opened prune's listeners use the one helper too (the fifth copy, after review C-08) | done | M2-214 | implementer |  |
@@ -910,7 +927,6 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-335 | Sharing on a slow connection&#58; a second try that finds it done is no failure, and a late failure is… | blocked | M2-333, M3-05.2 | implementer |  |
 | M2-345 | The read estimate counts a list I made and share twice | done | M2-324, M2-270.5 | implementer |  |
 | M2-375 | A change that a full phone could not keep says why (en, da) | blocked | M2-O6, M2-372 | implementer |  |
-| M2-365 | A tapped invite link opens in the Tally that is already open | done | none | implementer |  |
 | M2-325 | Rules&#58; the owner's transfer and soft delete keep the household's invite count a whole number | done | M2-15 | implementer |  |
 | M2-315 | A join or create whose answer was lost says that it worked | done | none | implementer |  |
 | M2-315.1 | A second phone cannot bring a deleted account back | done | M2-315 | implementer |  |
@@ -932,7 +948,6 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-135.3 | Tooling&#58; remove the deletion exemption for the two prompt-wording checker files | done | M2-135, M2-135.4 | implementer |  |
 | M2-135.4 | Tooling&#58; guards.sh accepts the removal of the three test lines of the removed deletion exemption | done | M2-135 | implementer |  |
 | M2-135.5 | Tooling&#58; take the exemption for the three removed test lines out of guards.sh | done | M2-135.3 | implementer |  |
-| M2-85 | Fix&#58; ItemsEmulatorTest.anOfflineEditAndTickOfAnItemAnotherPhoneDeletedDoNotBringItBack times ou… | done | none | implementer |  |
 | M2-105 | Fix the flaky CreateListSurvivalTest.theNameAndTypeSurviveRotation (#1101) | done | none | implementer |  |
 | M2-115 | Export&#58; replacing an older file leaves no old text behind, items keep the app's order, and the CSV… | done | none | implementer |  |
 | M2-175 | Things nothing uses&#58; last-opened times of lists you cannot see are dropped (review C-10, app part) | done | none | implementer |  |
@@ -941,18 +956,13 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-175.3 | The handoff files of branches that no longer exist go (review C-10) (docs) | done | none | implementer |  |
 | M2-205 | Tooling&#58; merge_ready.py merges without an update when only documents overlap with newer main | done | none | implementer |  |
 | M2-O5 | Approve My order&#58; the wireframes, the texts in English and Danish, the stories and the privacy l… | done | M2-270.1 | owner |  |
-| M2-336 | A phone that has not read any lists yet does not say that there are none | blocked | M2-326, M2-312, M2-324, M2-270.5 | implementer |  |
-| M2-346 | Rules&#58; handing over a household may also empty createdBy | done | M2-270.3, M2-324, M3-08.1 | implementer |  |
-| M2-O6 | Approve the new texts of code review 4 (en, da), or say what to change | done | none | owner |  |
+| M2-336 | A phone that has not read any lists yet does not say that there are none | ready | M2-326, M2-312, M2-324, M2-270.5 | implementer |  |
 | M2-376 | A refused invite points to the date and time of the phone (en, da) | in progress | M2-O6, M2-378 | implementer | [#1729](https://github.com/bondo/tally/issues/1729) |
-| M2-326 | Stories&#58; what code review 3 changes for the person using the app (docs) | in progress | none | implementer | [#1670](https://github.com/bondo/tally/issues/1670) |
+| M2-326 | Stories&#58; what code review 3 changes for the person using the app (docs) | done | none | implementer |  |
 | M2-296 | Tooling&#58; session_sweep.py plan accepts an approver of several PRs | done | none | implementer |  |
 | M2-266 | The messages on the Lists screen name the item and the list (#1341) | done | M2-128.1 | implementer |  |
 | M2-216 | Tooling&#58; a class A row whose code is in app/ can have an integration-level test (#1367) | done | M2-180.4 | implementer |  |
 | M2-196 | PLAN records the accepted shared-quota risk and the last counted invite code (#204, #706) (docs) | done | none | implementer |  |
-| M2-206 | Tooling&#58; the CI checkers find a job in ci.yml or ci-slow.yml (CI speed review, proposal 4, part… | done | M2-165, M2-193 | implementer |  |
-| M2-206.1 | Tooling&#58; marking a PR ready starts only the slow CI jobs (CI speed review, proposal 4, part 2) | done | M2-206, M2-211 | implementer |  |
-| M2-206.1.1 | Check the call of ci-slow.yml on main and on a ready PR, once M2-206.1 is merged | done | M2-206.1 | implementer |  |
 | M2-176 | A list opened right after it is created no longer stays empty (#1264, #790) | done | none | implementer |  |
 | M2-176.1 | A list closed or refused before the server answered both its listeners opens the next time (from… | done | M2-176 | implementer |  |
 | M2-136 | A closed owner to-do no longer turns every PR red (review C-02) | done | none | implementer |  |
@@ -966,10 +976,8 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-306.1 | Fix the cause of the flaky AddItemSheetKeyboardTest warm-up (#1587) from its report | parked | M2-306 | implementer |  |
 | M2-316 | The link of my own household, invites after a new owner, and a running account deletion say wh… | done | none | implementer |  |
 | M2-O7 | Approve the text that says signing out is still going on (M2-381.1) | owner to-do | M2-381 | owner |  |
-| M2-347 | Data&#58; handing over a household empties createdBy | in progress | M2-346 | implementer | [#1713](https://github.com/bondo/tally/issues/1713) |
+| M2-347 | Data&#58; handing over a household empties createdBy | done | M2-346 | implementer |  |
 | M2-377 | Opening a list that is read-only for this version writes nothing to it | done | none | implementer |  |
-| M2-367 | The sign-in forms stay as they are until the app leaves them | done | none | implementer | [#1681](https://github.com/bondo/tally/issues/1681) |
-| M2-367.1 | The typed email goes along to Reset password and back | done | M2-367 | implementer |  |
 | M2-327 | A list that is at its top stays there when its first row changes (Lists screen and open list) | ready | M3-05.2, M2-313.1 | implementer |  |
 | M2-337 | Line breaks in a pasted name become spaces | done | M2-312 | implementer |  |
 | M2-297 | M2-FU batch&#58; merge_ready.py re-checks the task-row, round and golden-note facts of a low-risk r… | done | none | implementer |  |
@@ -1008,18 +1016,14 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-217 | Tooling&#58; CI runs the release-gate self-test on a PR that changes the Hilt graph (#1004) | done | none | implementer |  |
 | M2-217.1 | Tooling&#58; CI runs the release-gate self-test on a change of a manifest that release or benchmark … | done | M2-217 | implementer |  |
 | M2-307 | Tooling&#58; a hand-started workflow that repeats a pair of emulator tests | done | M2-302 | implementer |  |
-| M2-328 | With Missing or Have on, a ticked row stays in its place until 2 seconds after the last tap | blocked | M2-326, M3-05.2, M2-324 | implementer |  |
+| M2-328 | With Missing or Have on, a ticked row stays in its place until 2 seconds after the last tap | ready | M2-326, M3-05.2, M2-324 | implementer |  |
 | M2-378 | A refused invite checks whether the app is too old | done | none | implementer |  |
 | M2-368 | Create account with the right password of my own account signs me in, and an email that never… | in progress | M2-367 | implementer | [#1724](https://github.com/bondo/tally/issues/1724) |
 | M2-338 | What is typed while an item is being added is kept | done | none | implementer |  |
-| M2-348 | Rules tests&#58; a tick or a choice of order that also sets schemaVersion is denied | done | M2-270.3 | implementer |  |
 | M2-308 | Rules&#58; the anonymise shape checks that an item's years stay whole numbers | done | M2-13 | implementer |  |
 | M2-298 | Tooling&#58; retire the empty cost ledger | done | none | implementer |  |
 | M2-278 | Tooling&#58; a PR that changes only documents skips &#96;screenshots&#96; and &#96;release-smoke&#96; (CI speed revie… | done | M2-206.1 | implementer |  |
 | M2-228 | Fix the cause of the flaky JourneyTest wait for the invite button after Create household (#1453) | done | none | implementer |  |
-| M2-198 | Plan&#58; pinned and archived lists, and a type filter (docs) | done | none | planner |  |
-| M2-198.1 | The Lists screen can show one type of list&#58; domain, device store and view model | done | none | implementer |  |
-| M2-198.2 | UI&#58; the type filter in the sort menu, its chip, and the empty result | done | M2-198.1 | implementer |  |
 | M2-168 | Turn on two-step verification with the authenticator app on the same phone | done | M2-49.5 | implementer |  |
 | M2-178 | Crash reports of the release build name the app's own classes and methods (#540) | done | none | implementer |  |
 | M2-158 | A slow round in ListDeleteEmulatorTest names its step and the SDK's connection (#1279) | done | none | implementer |  |
@@ -1051,7 +1055,6 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-379 | Data&#58; the Undo of a removal that landed but was answered as denied brings the item back | in progress | M2-321.1, M2-377, M3-26 | implementer | [#1727](https://github.com/bondo/tally/issues/1727) |
 | M2-329 | An item added while the filter hides it turns the filter off | blocked | M2-326, M2-328 | implementer |  |
 | M2-339 | An export that cannot be saved says so instead of closing the app | done | none | implementer |  |
-| M2-299 | Data&#58; the check when the app comes to the front no longer repeats a false removal (#1306) | done | M2-156 | implementer |  |
 | M2-269 | Story, wireframe and texts&#58; a notice when some lists could not be loaded (docs) | done | none | implementer |  |
 | M2-269.1 | Data&#58; the Lists overview says that one read failed, and when the membership check ended (#1284) | done | M2-269, MO-O26 | implementer |  |
 | M2-269.1.2 | UI state&#58; when the notice that some lists could not be loaded shows, and how a retry ends (#128… | done | M2-269.1, M3-24.6, M2-197.1.3 | implementer |  |
@@ -1081,9 +1084,6 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-89 | Screen callbacks without no-op defaults, and an architecture test that rejects &#96;on...&#58; () -&gt; Unit … | done | M2-88 | implementer |  |
 | M2-89.1 | Screen action bundles without no-op defaults&#58; AccountActions, ExportActions, ManageActions and th… | done | M2-89 | implementer |  |
 | M2-119 | Two tests that JUnit silently skipped now run, and the build fails on the next one (review T-02) | done | none | implementer |  |
-| M2-149 | Kover figures per module are recorded, and &#58;core&#58;data is measured (issue 865) | done | none | implementer |  |
-| M2-149.1 | &#58;core&#58;data coverage counts its emulator tests and has a floor | done | M2-149 | implementer |  |
-| M2-149.2 | Why the core&#58;data JVM coverage figure fell from 376 to 209 lines (docs) | done | M2-149 | implementer |  |
 | M2-169 | An open list shows its type&#58; icon and word first in the summary line | done | none | implementer |  |
 | M2-219 | Tooling&#58; four kinds of commit need no test-first exception | done | none | implementer |  |
 | M2-219.1 | Tooling&#58; approve_facts.py proves test-first kind 4 | done | M2-219 | implementer |  |
@@ -1107,65 +1107,58 @@ flowchart LR
     n4["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
     n5["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
     n6["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
-    n7["M2-330 Deleting a shared list needs a connecti… (blocked)"]:::blocked
+    n7["M2-330 Deleting a shared list needs a connecti… (ready)"]:::ready
     n8["M2-120.1 Tooling: the ui job reaches the Firebas… (parked)"]:::parked
-    n9["M2-270.5.1 Data: follow a list's order document (in progress)"]:::progress
-    n10["M2-270.6.1 Data: choose My order or today's order… (blocked)"]:::blocked
-    n11["M2-270.6.2 Data: move an item, also offline and … (blocked)"]:::blocked
-    n12["M2-270.7.1 Data: the export follows My order (in progress)"]:::progress
-    n13["M2-270.8 UI: choose My order, and the open list… (blocked)"]:::blocked
-    n14["M2-270.9 UI: move an item without dragging, f… (blocked)"]:::blocked
-    n15["M2-270.10 UI: drag an item by its handle (blocked)"]:::blocked
-    n16["M2-360.3 :processdeath's network cut can leave … (in progress)"]:::progress
-    n17["M2-381.1 Account says that signing out is still … (blocked)"]:::blocked
-    n18["M2-321.1.1 An Undo that waits takes back a change… (ready)"]:::ready
-    n19["M2-361 Numbers in names sort as numbers: Bi… (blocked)"]:::blocked
-    n20["M2-311 Fix the flaky JourneyTest wait for the… (parked)"]:::parked
-    n21["M2-281.2 Fix the cause of the flaky release-smo… (parked)"]:::parked
-    n22["M2-372 Data: a change that cannot be noted on … (blocked)"]:::blocked
-    n23["M2-372.1 Data: pin, archive, the name and shari… (blocked)"]:::blocked
-    n24["M2-302.1 Fix the cause of the flaky processdeath… (parked)"]:::parked
-    n25["M2-382.1 CI: answer the Android emulator's me… (in progress)"]:::progress
-    n26["M2-382.2 Build: clear the Gradle deprecations th… (in progress)"]:::progress
-    n27["M2-382.3 Lint also analyzes :core:domain (in progress)"]:::progress
-    n28["M2-382.4 Rules tests: the log no longer prints e… (in progress)"]:::progress
-    n29["M2-382.5 Tooling: test_session_sweep_script.py … (in progress)"]:::progress
-    n30["M2-333 Sharing and Stop sharing are not queued… (blocked)"]:::blocked
-    n31["M2-363 An Undo of a refused removal brings th… (blocked)"]:::blocked
-    n32["M2-373 Signing in says so, and Check your ema… (blocked)"]:::blocked
-    n33["M2-303.1.3.1 docs/tasks.toml: the rest of the finis… (ready)"]:::ready
-    n34["M2-213.4 A refused change stays on the record un… (blocked)"]:::blocked
-    n35["M2-213.4.2 Privacy text: the record also keeps a r… (ready)"]:::ready
-    n36["M2-364 A removal taken back with Undo while… (blocked)"]:::blocked
-    n37["M2-374 The sign-in screen says that the sessio… (ready)"]:::ready
-    n38["M2-344 A tick reads, sorts and redraws an ope… (blocked)"]:::blocked
-    n39["M2-335 Sharing on a slow connection: a second… (blocked)"]:::blocked
-    n40["M2-375 A change that a full phone could not ke… (blocked)"]:::blocked
-    n41["M2-336 A phone that has not read any lists yet… (blocked)"]:::blocked
-    n42["M2-376 A refused invite points to the date and… (in progress)"]:::progress
-    n43["M2-326 Stories: what code review 3 changes f… (in progress)"]:::progress
-    n44["M2-306.1 Fix the cause of the flaky AddItemShee… (parked)"]:::parked
-    n45["M2-O7 Approve the text that says signing out … (owner to-do)"]:::owner
-    n46["M2-347 Data: handing over a household empties… (in progress)"]:::progress
-    n47["M2-327 A list that is at its top stays there … (ready)"]:::ready
-    n48["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
-    n49["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
-    n50["M2-328 With Missing or Have on, a ticked ro… (blocked)"]:::blocked
-    n51["M2-368 Create account with the right passwor… (in progress)"]:::progress
-    n52["M2-128.4.2.2.5 Data: an item added to a refused new … (blocked)"]:::blocked
-    n53["M2-128.4.2.2.6 Data: an untick of an item whose tick… (blocked)"]:::blocked
-    n54["M2-128.4.2.2.2 Data: the items of a refused new list… (blocked)"]:::blocked
-    n55["M2-128.4.2.2.3 Data: a refused new list can be renam… (blocked)"]:::blocked
-    n56["M2-379 Data: the Undo of a removal that lande… (in progress)"]:::progress
-    n57["M2-329 An item added while the filter hides … (blocked)"]:::blocked
-    n58["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
-    n59["M2-199.3.3.1 UI: Archive and Bring back in the list'… (in progress)"]:::progress
-    n60["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
-    n61["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n62["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
-    n63["MO-O36 Approve the privacy text on refused cha… (owner to-do)"]:::ext
-    n61 --> n1
-    n62 --> n1
+    n9["M2-270.6.1 Data: choose My order or today's order… (ready)"]:::ready
+    n10["M2-270.6.2 Data: move an item, also offline and … (blocked)"]:::blocked
+    n11["M2-270.7.1 Data: the export follows My order (in progress)"]:::progress
+    n12["M2-270.8 UI: choose My order, and the open list… (blocked)"]:::blocked
+    n13["M2-270.9 UI: move an item without dragging, f… (blocked)"]:::blocked
+    n14["M2-270.10 UI: drag an item by its handle (blocked)"]:::blocked
+    n15["M2-381.1 Account says that signing out is still … (blocked)"]:::blocked
+    n16["M2-321.1.1 An Undo that waits takes back a change… (ready)"]:::ready
+    n17["M2-361 Numbers in names sort as numbers: Bi… (ready)"]:::ready
+    n18["M2-311 Fix the flaky JourneyTest wait for the… (parked)"]:::parked
+    n19["M2-281.2 Fix the cause of the flaky release-smo… (parked)"]:::parked
+    n20["M2-372 Data: a change that cannot be noted on … (blocked)"]:::blocked
+    n21["M2-372.1 Data: pin, archive, the name and shari… (blocked)"]:::blocked
+    n22["M2-302.1 Fix the cause of the flaky processdeath… (parked)"]:::parked
+    n23["M2-382.2 Build: clear the Gradle deprecations th… (in progress)"]:::progress
+    n24["M2-382.4 Rules tests: the log no longer prints e… (in progress)"]:::progress
+    n25["M2-333 Sharing and Stop sharing are not queued… (blocked)"]:::blocked
+    n26["M2-363 An Undo of a refused removal brings th… (blocked)"]:::blocked
+    n27["M2-373 Signing in says so, and Check your ema… (blocked)"]:::blocked
+    n28["M2-303.1.3.1 docs/tasks.toml: the rest of the finis… (ready)"]:::ready
+    n29["M2-213.4 A refused change stays on the record un… (blocked)"]:::blocked
+    n30["M2-213.4.2 Privacy text: the record also keeps a r… (ready)"]:::ready
+    n31["M2-364 A removal taken back with Undo while… (blocked)"]:::blocked
+    n32["M2-374 The sign-in screen says that the sessio… (ready)"]:::ready
+    n33["M2-344 A tick reads, sorts and redraws an ope… (blocked)"]:::blocked
+    n34["M2-335 Sharing on a slow connection: a second… (blocked)"]:::blocked
+    n35["M2-375 A change that a full phone could not ke… (blocked)"]:::blocked
+    n36["M2-336 A phone that has not read any lists yet… (ready)"]:::ready
+    n37["M2-376 A refused invite points to the date and… (in progress)"]:::progress
+    n38["M2-306.1 Fix the cause of the flaky AddItemShee… (parked)"]:::parked
+    n39["M2-O7 Approve the text that says signing out … (owner to-do)"]:::owner
+    n40["M2-327 A list that is at its top stays there … (ready)"]:::ready
+    n41["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
+    n42["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
+    n43["M2-328 With Missing or Have on, a ticked ro… (ready)"]:::ready
+    n44["M2-368 Create account with the right passwor… (in progress)"]:::progress
+    n45["M2-128.4.2.2.5 Data: an item added to a refused new … (blocked)"]:::blocked
+    n46["M2-128.4.2.2.6 Data: an untick of an item whose tick… (blocked)"]:::blocked
+    n47["M2-128.4.2.2.2 Data: the items of a refused new list… (blocked)"]:::blocked
+    n48["M2-128.4.2.2.3 Data: a refused new list can be renam… (blocked)"]:::blocked
+    n49["M2-379 Data: the Undo of a removal that lande… (in progress)"]:::progress
+    n50["M2-329 An item added while the filter hides … (blocked)"]:::blocked
+    n51["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
+    n52["M2-199.3.3.1 UI: Archive and Bring back in the list'… (in progress)"]:::progress
+    n53["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
+    n54["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n55["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n56["MO-O36 Approve the privacy text on refused cha… (owner to-do)"]:::ext
+    n54 --> n1
+    n55 --> n1
     n3 --> n2
     n2 --> n4
     n4 --> n5
@@ -1184,10 +1177,10 @@ flowchart LR
     n15 --> n6
     n16 --> n6
     n17 --> n6
-    n18 --> n6
-    n19 --> n6
-    n22 --> n6
+    n20 --> n6
+    n21 --> n6
     n23 --> n6
+    n24 --> n6
     n25 --> n6
     n26 --> n6
     n27 --> n6
@@ -1201,12 +1194,12 @@ flowchart LR
     n35 --> n6
     n36 --> n6
     n37 --> n6
-    n38 --> n6
-    n39 --> n6
     n40 --> n6
     n41 --> n6
     n42 --> n6
     n43 --> n6
+    n44 --> n6
+    n45 --> n6
     n46 --> n6
     n47 --> n6
     n48 --> n6
@@ -1214,46 +1207,33 @@ flowchart LR
     n50 --> n6
     n51 --> n6
     n52 --> n6
-    n53 --> n6
-    n54 --> n6
-    n55 --> n6
-    n56 --> n6
-    n57 --> n6
-    n58 --> n6
-    n59 --> n6
-    n43 --> n7
     n9 --> n10
-    n10 --> n11
+    n9 --> n12
+    n11 --> n12
     n10 --> n13
     n12 --> n13
-    n11 --> n14
     n13 --> n14
-    n14 --> n15
-    n45 --> n17
-    n43 --> n19
-    n56 --> n22
-    n22 --> n23
-    n40 --> n23
-    n7 --> n30
-    n34 --> n31
-    n51 --> n32
-    n35 --> n34
-    n63 --> n34
-    n34 --> n36
-    n31 --> n36
-    n19 --> n38
-    n30 --> n39
-    n22 --> n40
-    n43 --> n41
-    n48 --> n49
+    n39 --> n15
+    n49 --> n20
+    n20 --> n21
+    n35 --> n21
+    n7 --> n25
+    n29 --> n26
+    n44 --> n27
+    n30 --> n29
+    n56 --> n29
+    n29 --> n31
+    n26 --> n31
+    n17 --> n33
+    n25 --> n34
+    n20 --> n35
+    n41 --> n42
+    n49 --> n45
+    n45 --> n46
+    n46 --> n47
+    n45 --> n48
     n43 --> n50
-    n56 --> n52
-    n52 --> n53
-    n53 --> n54
-    n52 --> n55
-    n43 --> n57
-    n50 --> n57
-    n59 --> n58
+    n52 --> n51
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1276,6 +1256,10 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-06 | Spike&#58; history logs in the rules, the call counts and the offline queue; ADR 0006 | done | none | implementer |  |
 | M3-06.1 | Spike, part 2&#58; the rules file and the script for the try on a real project | done | M3-06 | implementer |  |
 | M3-27 | Domain&#58; how much of my own log the next Undo needs (KDoc and tests) | done | none | implementer |  |
+| M3-02 | Domain&#58; history entries, their order, and the Undo and Redo stacks | done | none | implementer |  |
+| M3-02.1 | Domain&#58; what the next Undo or Redo may write, and when it is left alone | done | M3-02 | implementer |  |
+| M3-26 | Data&#58; an Undo or Redo that the server refuses does not delete an item that someone else has ticked | done | M3-04.2, M2-321 | implementer |  |
+| M3-O13 | Approve the message for the changes that one tap on Undo or Redo skips (en, da), or say what to c… | done | none | owner |  |
 | M3-O1 | Enable Google sign-in in Firebase (needs a public support email for Tally) | done | M1-O1 | owner |  |
 | M3-O2 | Register the SHA-1 and SHA-256 fingerprints of the debug key in Firebase (Google sign-in) | done | M1-O1, M3-O1 | owner |  |
 | M3-01 | Plan M3&#58; docs/milestones/M3.md and PR-sized tasks in this file | done | none | planner |  |
@@ -1285,8 +1269,6 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-O6 | Raise the minimum app version to the build that can share and delete lists with a history | owner to-do | M3-12, M3-13, M2-369 | owner |  |
 | M3-O7 | R10 device notes for M3 (docs/reviews/README.md 3.5) | owner to-do | M3-18, M3-19.1, M3-24.7 | owner |  |
 | M3-O8 | A throwaway Firebase project to try the history query for real | done | M3-06.1, M3-24.9 | owner |  |
-| M3-02 | Domain&#58; history entries, their order, and the Undo and Redo stacks | done | none | implementer |  |
-| M3-02.1 | Domain&#58; what the next Undo or Redo may write, and when it is left alone | done | M3-02 | implementer |  |
 | M3-03 | Wireframes and flow for undo, redo and the conflict message (docs) | done | M3-O3, M2-170, M2-170.1 | planner |  |
 | M3-04 | Domain, step 1&#58; my changes and what others wrote while a list is open, noted in memory | done | M3-O3, M3-02.1, M2-128 | implementer |  |
 | M3-04.1 | Domain, step 1&#58; a history per open list, told of denied and resent writes | done | M3-04 | implementer |  |
@@ -1346,10 +1328,8 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-24.7 | UI&#58; open the log of changes from a list, with a test on two phones | blocked | M3-17.1, M3-19.1, M3-24.4.1, M3-24.5, M3-24.6 | implementer |  |
 | M3-24.8 | Plan&#58; when someone leaves, their changes stay in the log without a name (docs) | done | M3-24 | planner |  |
 | M3-24.9 | Spike, part 3&#58; logs under a random id that one write closes, in the rules block and the script | done | M3-06.1, M3-24.8 | implementer |  |
-| M3-26 | Data&#58; an Undo or Redo that the server refuses does not delete an item that someone else has ticked | done | M3-04.2, M2-321 | implementer |  |
 | M3-28 | One tap on Undo or Redo passes over all changes with nothing left to take back, with one message | ready | M3-05.2, M3-26, M3-O13 | implementer |  |
-| M3-O13 | Approve the message for the changes that one tap on Undo or Redo skips (en, da), or say what to c… | done | none | owner |  |
-| M3-FU | Follow-up burn-down for M3 | blocked | M3-07, M3-06, M3-06.1, M3-27, M3-01, M3-02, M3-02.1, M3-03, M3-04, M3-04.1, M3-04.1.1, M3-04.3, M3-04.4, M3-04.2, M3-04.2.1, M3-05, M3-05.1, M3-05.2, M3-08, M3-08.1, M3-08.1.1, M3-08.1.1.1, M3-09, M3-10, M3-11, M3-11.1, M3-11.1.2, M3-11.1.1, M3-11.1.1.1, M3-11.1.1.2, M3-11.1.3, M3-11.2, M3-12, M3-13, M3-14, M3-14.1, M3-15, M3-15.1, M3-16, M3-17, M3-17.1, M3-18, M3-19, M3-19.1, M3-20, M3-21, M3-22, M3-23, M3-24, M3-24.1, M3-24.2, M3-24.2.1, M3-24.2.2, M3-24.3, M3-24.3.1, M3-24.4, M3-24.4.2, M3-24.4.4, M3-24.4.3, M3-24.4.1, M3-24.5, M3-24.6, M3-24.7, M3-24.8, M3-24.9, M3-26, M3-28, M3-25, M3-25.1, M3-25.2 | implementer |  |
+| M3-FU | Follow-up burn-down for M3 | blocked | M3-07, M3-06, M3-06.1, M3-27, M3-02, M3-02.1, M3-26, M3-01, M3-03, M3-04, M3-04.1, M3-04.1.1, M3-04.3, M3-04.4, M3-04.2, M3-04.2.1, M3-05, M3-05.1, M3-05.2, M3-08, M3-08.1, M3-08.1.1, M3-08.1.1.1, M3-09, M3-10, M3-11, M3-11.1, M3-11.1.2, M3-11.1.1, M3-11.1.1.1, M3-11.1.1.2, M3-11.1.3, M3-11.2, M3-12, M3-13, M3-14, M3-14.1, M3-15, M3-15.1, M3-16, M3-17, M3-17.1, M3-18, M3-19, M3-19.1, M3-20, M3-21, M3-22, M3-23, M3-24, M3-24.1, M3-24.2, M3-24.2.1, M3-24.2.2, M3-24.3, M3-24.3.1, M3-24.4, M3-24.4.2, M3-24.4.4, M3-24.4.3, M3-24.4.1, M3-24.5, M3-24.6, M3-24.7, M3-24.8, M3-24.9, M3-28, M3-25, M3-25.1, M3-25.2 | implementer |  |
 | M3-O10 | Approve the words on the history of a list in the privacy text (M3-14), or say what to change | owner to-do | M3-14 | owner |  |
 | M3-25 | Undo and Redo of a move while the list is open | blocked | M2-270.9, M3-04.2 | implementer |  |
 | M3-25.1 | Rules&#58; a move in the stored history | blocked | M3-25, M3-19 | implementer |  |
@@ -1616,7 +1596,7 @@ Not planned yet.
 
 Play internal track from main once CI is green; App Check enforcement after the monitoring period.
 
-**Progress:** 69/73 done (94%), 4 open.
+**Progress:** 70/74 done (94%), 4 open.
 
 ### Tasks
 
@@ -1624,6 +1604,7 @@ Play internal track from main once CI is green; App Check enforcement after the 
 |---|---|---|---|---|---|
 | M6-01 | Release build&#58; version code from -Ptally.versionCode and optional upload-key signing from the env… | done | none | implementer |  |
 | M6-02 | scripts/play_upload.py&#58; upload an AAB to the Play internal track through the Play Developer API | done | none | implementer |  |
+| M6-06 | Version name shows the Play build number | done | M6-01 | implementer |  |
 | M6-O5 | Register a standard Google Play developer account now (does not wait for #120) | done | none | owner |  |
 | M6-05 | scripts/play_gate.py&#58; the Play workflow's off switch (build and upload decisions, the notice na… | done | none | implementer |  |
 | M6-05.1 | M6-FU batch 1&#58; follow-ups #611 (play_gate.py unopenable runner file), #614 (static job headroom,… | done | none | implementer | [#644](https://github.com/bondo/tally/issues/644) |
@@ -1687,14 +1668,14 @@ Play internal track from main once CI is green; App Check enforcement after the 
 | M6-05.1.18 | mypy --strict, step 2zc&#58; the next three modules, one per-module section each (issue 40; about 30… | done | M6-05.1.17 | implementer |  |
 | M6-05.1.19 | mypy --strict, step 2zd&#58; the next three modules, one per-module section each (issue 40; about 47… | done | M6-05.1.18 | implementer |  |
 | M6-05.1.20 | mypy --strict, step 2ze&#58; the next three modules, one per-module section each (issue 40; about 49… | done | M6-05.1.19 | implementer |  |
-| M6-05.1.21 | mypy --strict, step 2zf&#58; the next three modules, one per-module section each (issue 40; about 51… | in progress | M6-05.1.20 | implementer | [#1734](https://github.com/bondo/tally/issues/1734) |
+| M6-05.1.21 | mypy --strict, step 2zf&#58; the next three modules, one per-module section each (issue 40; about 51… | done | M6-05.1.20 | implementer |  |
+| M6-05.1.22 | mypy --strict, step 2zg&#58; the next three modules, one per-module section each (issue 40; about 57… | ready | M6-05.1.21 | implementer |  |
 | M6-05.19 | ruff format, chunk 19&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | done | M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1.1.1 | implementer |  |
 | M6-05.20 | ruff format, chunk 20&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | done | M6-05.19 | implementer |  |
 | M6-05.21 | ruff format, chunk 21&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | done | M6-05.20 | implementer |  |
 | M6-05.22 | ruff format, chunk 22&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | dropped | M6-05.21 | implementer |  |
 | M6-03 | Play internal workflow&#58; each merge to main uploads an upload-key-signed AAB (version code = run… | done | M6-01, M6-02, M6-05 | implementer |  |
-| M6-06 | Version name shows the Play build number | done | M6-01 | implementer |  |
-| M6-FU | Follow-up burn-down for M6 | blocked | M6-01, M6-02, M6-05, M6-05.1, M6-05.1.1, M6-05.1.1.1, M6-05.1.1.1.1, M6-05.1.1.1.1.1, M6-05.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2, M6-05.1.1.1.1.1.1.1.1.2.1, M6-05.1.1.1.1.1.1.1.1.2.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.1, M6-05.1.1.3, M6-05.1.1.4, M6-05.1.1.4.1, M6-05.1.1.5, M6-05.1.1.6, M6-05.1.1.2, M6-05.1.2, M6-05.1.2.1, M6-05.1.2.2, M6-05.1.2.2.1, M6-05.1.2.2.1.1, M6-05.1.2.2.1.1.1, M6-05.1.2.2.1.1.1.1, M6-05.1.2.2.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1.1.1.1, M6-05.1.2.2.2, M6-05.1.2.2.3, M6-05.1.2.2.4, M6-05.1.3, M6-05.1.4, M6-05.1.5, M6-05.1.6, M6-05.1.7, M6-05.1.8, M6-05.1.9, M6-05.1.10, M6-05.1.11, M6-05.1.12, M6-05.1.13, M6-05.1.14, M6-05.1.15, M6-05.1.16, M6-05.1.17, M6-05.1.18, M6-05.1.19, M6-05.1.20, M6-05.1.21, M6-05.19, M6-05.20, M6-05.21, M6-05.22, M6-03, M6-06 | implementer |  |
+| M6-FU | Follow-up burn-down for M6 | blocked | M6-01, M6-02, M6-06, M6-05, M6-05.1, M6-05.1.1, M6-05.1.1.1, M6-05.1.1.1.1, M6-05.1.1.1.1.1, M6-05.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2, M6-05.1.1.1.1.1.1.1.1.2.1, M6-05.1.1.1.1.1.1.1.1.2.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.1, M6-05.1.1.3, M6-05.1.1.4, M6-05.1.1.4.1, M6-05.1.1.5, M6-05.1.1.6, M6-05.1.1.2, M6-05.1.2, M6-05.1.2.1, M6-05.1.2.2, M6-05.1.2.2.1, M6-05.1.2.2.1.1, M6-05.1.2.2.1.1.1, M6-05.1.2.2.1.1.1.1, M6-05.1.2.2.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1.1.1.1, M6-05.1.2.2.2, M6-05.1.2.2.3, M6-05.1.2.2.4, M6-05.1.3, M6-05.1.4, M6-05.1.5, M6-05.1.6, M6-05.1.7, M6-05.1.8, M6-05.1.9, M6-05.1.10, M6-05.1.11, M6-05.1.12, M6-05.1.13, M6-05.1.14, M6-05.1.15, M6-05.1.16, M6-05.1.17, M6-05.1.18, M6-05.1.19, M6-05.1.20, M6-05.1.21, M6-05.1.22, M6-05.19, M6-05.20, M6-05.21, M6-05.22, M6-03 | implementer |  |
 
 ### Open tasks and what blocks them
 
@@ -1704,7 +1685,7 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 flowchart LR
     n0["M6-05.1.1.5 ruff format scripts/test_check_pit_con… (parked)"]:::parked
     n1["M6-05.1.1.6 ruff format scripts/test_check_build_g… (parked)"]:::parked
-    n2["M6-05.1.21 mypy --strict, step 2zf: the next thre… (in progress)"]:::progress
+    n2["M6-05.1.22 mypy --strict, step 2zg: the next thre… (ready)"]:::ready
     n3["M6-FU Follow-up burn-down for M6 (blocked)"]:::blocked
     n2 --> n3
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
@@ -1734,6 +1715,7 @@ Owner to-dos and the agent tasks waiting on them, kept out of the feature milest
 | MO-O11 | Create the app in Play Console with Play App Signing on; upload the first AAB by hand to the inter… | done | M6-O5, MO-O10, M6-03 | owner |  |
 | MO-O14 | Play Console declarations for an internal release&#58; privacy policy link, data safety, content rating… | done | MO-O11 | owner |  |
 | MO-O16 | Read why Google sign-in stops on the Play build&#58; logcat status and the installed APK's signing cer… | done | none | owner |  |
+| MO-02 | assetlinks.json under site/.well-known/ with the Play app signing key's SHA-256, replacing the a… | done | M1-20.4, MO-O13 | implementer |  |
 | MO-O1 | Enable the Play Integrity API for the Firebase project in the Google Cloud console | done | M1-O1, M1-26 | owner |  |
 | MO-O2 | Approve the privacy text (OQ-30) before anyone but the owner installs the app | done | M1-28, M1-150, MO-01, M2-37 | owner |  |
 | MO-O3 | Check once in the real project what the email and password emulator tests recorded (M1-121) | owner to-do | M1-O1, M1-121, M1-129, M1-17 | owner |  |
@@ -1744,14 +1726,13 @@ Owner to-dos and the agent tasks waiting on them, kept out of the feature milest
 | MO-O8 | Register App Check (Play Integrity, device integrity only) with the first release key; watch met… | owner to-do | MO-O13, MO-O1 | owner |  |
 | MO-O9 | Adopt Git LFS for screenshot goldens (deferred&#58; only when the revisit trigger fires) | owner to-do | none | owner |  |
 | MO-01 | Privacy text&#58; replace the MO-O5 to-confirm marker in section 2 (en and da) with what the real … | blocked | MO-O5 | implementer |  |
-| MO-02 | assetlinks.json under site/.well-known/ with the Play app signing key's SHA-256, replacing the a… | done | M1-20.4, MO-O13 | implementer |  |
 | MO-03 | assetlinks.json also lists the GitHub release key's SHA-256 | dropped | MO-02 | implementer |  |
 | MO-04 | Privacy text&#58; a section for users aged 13 to 17 (Play target age 13+) | done | none | implementer |  |
 | MO-04.1 | Privacy text&#58; once the owner approves section 10, remove its draft marker and set the approval d… | blocked | MO-04, MO-O15 | implementer |  |
 | MO-O18 | API keys, step 2&#58; trim the Android key's API restrictions to the nine APIs the app uses plus any … | owner to-do | MO-O17 | owner |  |
 | MO-O20 | API keys, step 4&#58; restrict the Browser key to the Auth action pages by HTTP referrer and to Identi… | owner to-do | MO-O17 | owner |  |
 | MO-07 | Docs&#58; record the hardened API key settings in M1.md R8 (final API lists, restrictions, skipped st… | blocked | MO-O18, MO-O19, MO-O20 | implementer |  |
-| MO-FU | Follow-up burn-down for MO | blocked | MO-05, MO-01, MO-02, MO-03, MO-04, MO-04.1, MO-07, MO-06 | implementer |  |
+| MO-FU | Follow-up burn-down for MO | blocked | MO-05, MO-02, MO-01, MO-03, MO-04, MO-04.1, MO-07, MO-06 | implementer |  |
 | MO-O21 | Record in floor.json the version code of the first Play build that writes compat-1 | owner to-do | M2-77 | owner |  |
 | MO-O22 | Grant the rules deploy's service account read on Firestore documents, for the minVersionCode chec… | owner to-do | M2-78 | owner |  |
 | MO-O24 | Approve the pinned-list line of the privacy text (en, da) | done | M2-197.2 | owner |  |
@@ -1809,7 +1790,7 @@ flowchart LR
 | Milestone | Traced | Charter-only | Untraced | Name |
 |---|---|---|---|---|
 | M1 | 73 | 6 | 0 | Accounts and households |
-| M2 | 111 | 0 | 25 | Inventory lists |
+| M2 | 113 | 0 | 29 | Inventory lists |
 | M3 | 31 | 0 | 6 | Undo, redo and a log of changes |
 | M4 | 2 | 0 | 20 | Packing lists and trips |
 
@@ -1817,11 +1798,11 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 122 | 32 |
-| Class B | 102 | 16 |
-| Class C | 95 | 129 |
+| Class A | 123 | 32 |
+| Class B | 104 | 16 |
+| Class C | 97 | 131 |
 
-Apart, in no slice: 474 done rows without a class, 15 docs-only rows.
+Apart, in no slice: 474 done rows without a class, 16 docs-only rows.
 
 ### System level
 
@@ -1854,35 +1835,22 @@ Apart, in no slice: 474 done rows without a class, 15 docs-only rows.
 - **owner to-do** [#1183](https://github.com/bondo/tally/issues/1183): &#91;owner&#93; M2-O2&#58; Write the R10 device notes for M2
 - **owner to-do** [#1199](https://github.com/bondo/tally/issues/1199): &#91;owner&#93; MO-O22&#58; grant the rules deploy service account a custom role with only datastore.entiti…
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
+- **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
-- **PR to merge** [#1712](https://github.com/bondo/tally/issues/1712): Code review 5&#58; task rows for list types, settings, privacy and large data (docs)
 - **PR to merge** [#1715](https://github.com/bondo/tally/issues/1715): M3-24.5&#58; the view model of the log of changes
 - **PR to merge** [#1720](https://github.com/bondo/tally/issues/1720): Process&#58; CLAUDE.md states the merge rule, so the auto-mode check can read it
-- **PR to merge** [#1721](https://github.com/bondo/tally/issues/1721): M2-270.5.1&#58; Data&#58; follow a list's order document
 - **PR to merge** [#1722](https://github.com/bondo/tally/issues/1722): M3-08.1.1.1&#58; the entry of an Undo or Redo (rules)
-- **PR to merge** [#1728](https://github.com/bondo/tally/issues/1728): M2-303.1.3.1 part 5&#58; more finished rows move to docs/tasks-done/ (data only)
-- **PR to merge** [#1729](https://github.com/bondo/tally/issues/1729): M2-376&#58; a refused invite points to the date and time of the phone (en, da)
-- **PR to merge** [#1731](https://github.com/bondo/tally/issues/1731): M2-270.7.1&#58; Data&#58; the export follows My order
 - **PR to merge** [#1732](https://github.com/bondo/tally/issues/1732): M2-199.3.3.1&#58; Archive and Bring back in the list's menu
-- **PR to merge** [#1733](https://github.com/bondo/tally/issues/1733): M2-382.5&#58; test_session_sweep_script.py removes its temporary directories
-- **PR to merge** [#1734](https://github.com/bondo/tally/issues/1734): M6-05.1.21&#58; mypy --strict, step 2zf (test_usage_gate, test_wiring, test_rules_deploy)
-- **PR to merge** [#1735](https://github.com/bondo/tally/issues/1735): M2-382.1&#58; CI&#58; answer the Android emulator's metrics question (-no-metrics)
-- **PR to merge** [#1736](https://github.com/bondo/tally/issues/1736): M2-382.4&#58; the rules tests' log no longer prints the expected denials
-- **PR to merge** [#1737](https://github.com/bondo/tally/issues/1737): M2-360.3&#58; &#58;processdeath takes Firestore offline instead of cutting the emulator's network
-- **PR to merge** [#1739](https://github.com/bondo/tally/issues/1739): M2-382.3&#58; lint also analyzes &#58;core&#58;domain
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
-- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +48
-- **task** M2-330: waits on M2-326
-- **task** M2-270.6.1: waits on M2-270.5.1
+- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +41
 - **task** M2-270.6.2: waits on M2-270.6.1
 - **task** M2-270.8: waits on M2-270.6.1, M2-270.7.1
 - **task** M2-270.9: waits on M2-270.6.2, M2-270.8
 - **task** M2-270.10: waits on M2-270.9
 - **task** M2-381.1: waits on M2-O7
-- **task** M2-361: waits on M2-326
 - **task** M2-372: waits on M2-379
 - **task** M2-372.1: waits on M2-372, M2-375
 - **task** M2-333: waits on M2-330
@@ -1893,12 +1861,10 @@ Apart, in no slice: 474 done rows without a class, 15 docs-only rows.
 - **task** M2-344: waits on M2-361
 - **task** M2-335: waits on M2-333
 - **task** M2-375: waits on M2-372
-- **task** M2-336: waits on M2-326
 - **task** M2-127.4: waits on M2-127.1
-- **task** M2-328: waits on M2-326
 - **task** M2-128.4.2.2.5: waits on M2-379
 - **task** M2-128.4.2.2.6: waits on M2-128.4.2.2.5
 - **task** M2-128.4.2.2.2: waits on M2-128.4.2.2.6
 - **task** M2-128.4.2.2.3: waits on M2-128.4.2.2.5
-- **task** M2-329: waits on M2-326, M2-328
+- **task** M2-329: waits on M2-328
 - **task** M2-199.3: waits on M2-199.3.3.1
