@@ -70,6 +70,8 @@ sealed interface ListsUiState {
         val partialNotice: PartialNotice? = null,
         /** The archived lists, in the chosen order and whatever their type (LIST-06.2). */
         val archived: List<ListRow> = emptyList(),
+        /** The server has not answered and the phone holds no list: not "no lists" (LIST-01.16). */
+        val notOnPhone: Boolean = false,
     ) : ListsUiState
 }
 
