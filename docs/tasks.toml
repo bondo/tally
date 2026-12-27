@@ -4779,12 +4779,23 @@ notes = "docs/FOLLOW-UPS.md section 8"
 id = "M2-330"
 title = "Deleting a shared list needs a connection; a private list can still be deleted offline"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-326", "M2-324", "M2-270.5"]
-notes = "area:sync-merge. L-01 (major). Lists review of code review 3 (comment 8080930716 on #1207). The owner's choice (owner decision 8087044782 on #1589). Offline a shared list is not deleted and the screen says This needs a connection (the text exists), as sharing does. The delete flag of a shared list must not stay queued either when the connection drops as it is sent, or the same loss comes back: send it as Leave does (sendIfStillMeant, StillMeant.kt). Private lists stay as they are. Write the change into M2.md L4 and PLAN 3.1 (Delete list). Emulator tests: offline refused, the link cut as it is sent, a private list offline. The flag is sent in ListDelete.kt since M2-324. After M2-270.5 (#1668, FirestoreLists.kt) and #1674 (M2-371, ListDelete.kt and the same PLAN row; main has no row of it yet, so not in depends_on). Tag LIST-04.1, SYNC-03.1 and the new line of M2-326. More than the finding's 25 lines, for the flag"
+notes = "area:sync-merge. L-01 (major). Lists review of code review 3 (comment 8080930716 on #1207). The owner's choice (owner decision 8087044782 on #1589). Offline a shared list is not deleted and the screen says This needs a connection (the text exists), as sharing does. The delete flag of a shared list must not stay queued either when the connection drops as it is sent, or the same loss comes back: send it as Leave does (sendIfStillMeant, StillMeant.kt). Private lists stay as they are. Write the change into M2.md L4 and PLAN 3.1 (Delete list). Emulator tests: offline refused, the link cut as it is sent, a private list offline. The flag is sent in ListDelete.kt since M2-324. After M2-270.5 (#1668, FirestoreLists.kt) and #1674 (M2-371, ListDelete.kt and the same PLAN row; main has no row of it yet, so not in depends_on). Tag LIST-04.1, SYNC-03.1 and the new line of M2-326. In two steps, split for size (about 850 counted lines together): this one is the app half, which asks for a connection first and keeps the list open till its delete is sent; the flag that is not queued is M2-330.1"
+
+[[task]]
+id = "M2-330.1"
+title = "The delete of a shared list is not queued when the connection drops as it is sent"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-330"]
+notes = "area:sync-merge. The data half of M2-330 (L-01, owner decision 8087044782 on #1589, LIST-04.3), split for size. The flag of a shared list goes as sendIfStillMeant sends the Leave's writes: after the phone's queue, one attempt, only while the list's updatedAt is the one this phone last read, so an add of someone else refuses one that hangs. A lost connection answers ListDeletion.NeedsConnection, which the app shows since M2-330; one refused by a change is told of (SYNC-02.6). Written and compiled with its emulator tests, not yet run on the emulator: commit e8e399dbbdfa on the PR of M2-330 (git fetch origin pull/1744/head, then cherry-pick it), reverted there. The list then stays open till the server answers: decide what Back does meanwhile (a lost connection then says nothing) and a second Delete. The system Back goes through NavDisplay (TallyApp.kt), not through MainActivity's onBack, so left and deletedHere do not run then, only closed (R1-04 of #1744). About 400 lines with tests. Tag LIST-04.1, LIST-04.3, LIST-04.4, SYNC-03.1"
 
 [[task]]
 id = "M2-340"
@@ -6137,8 +6148,8 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M2-330"]
-notes = "area:sync-merge. L-03 (minor). Lists review of code review 3 (comment 8080930716 on #1207). ListWrites.shared awaits a queued update, so a drop at that moment shows Private while the others still have the list, and the other way round for Share. Send it the way Leave does (one attempt, no queue; M2-156.1.1); a lost connection then says Could not change sharing. Try again. After M2-330, which sends the delete of a shared list the same way. Emulator tests with the link cut as the change is sent, both ways. Tag SYNC-03.1, VIS-02.1, VIS-04.1. About 25 lines with tests"
+depends_on = ["M2-330.1"]
+notes = "area:sync-merge. L-03 (minor). Lists review of code review 3 (comment 8080930716 on #1207). ListWrites.shared awaits a queued update, so a drop at that moment shows Private while the others still have the list, and the other way round for Share. Send it the way Leave does (one attempt, no queue; M2-156.1.1); a lost connection then says Could not change sharing. Try again. After M2-330.1, which sends the delete of a shared list the same way. Emulator tests with the link cut as the change is sent, both ways. Tag SYNC-03.1, VIS-02.1, VIS-04.1. About 25 lines with tests"
 
 [[task]]
 id = "M2-363"
