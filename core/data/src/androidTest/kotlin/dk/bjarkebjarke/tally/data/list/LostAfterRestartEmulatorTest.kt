@@ -302,7 +302,7 @@ class LostAfterRestartEmulatorTest {
                 val told = async(start = CoroutineStart.UNDISPATCHED) { withTimeout(WAIT_MS) { session.told.first() } }
                 addTicked(listId, "Eggs")
                 online(FirebaseEmulator::loadWritesDeniedRules, after = FirebaseEmulator::restoreProjectRules)
-                assertEquals(listId to DeniedWrite.Rejected, told.await().run { this.listId to kind })
+                assertEquals(listId to true, told.await().run { this.listId to noRoom })
             }
             forgotten()
         }

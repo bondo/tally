@@ -68,13 +68,13 @@ class FullPhoneEmulatorTest {
         offline { listId, milk ->
             on.sessions.freeSpace = { FreeSpace.LEAST - 1 }
             assertEquals(ItemTick.Failed, items.setHave(listId, milk.id, true))
-            assertEquals(ItemAdd.Failed, items.add(listId, ItemFields("Eggs")))
+            assertEquals(ItemAdd.NoRoom, items.add(listId, ItemFields("Eggs")))
             // the name and the tick are two writes, but one change to the user
             assertEquals(ItemSave.Failed, items.save(listId, milk, ItemFields("Oat milk"), true))
             assertEquals(ItemDelete.Failed, items.delete(listId, milk.id))
             assertEquals(ItemUndo.Failed, items.undo(listId, milk.copy(id = "gone")))
             val all = toldOf(5)
-            assertEquals(setOf(listId to DeniedWrite.Rejected), all.map { it.listId to it.kind }.toSet())
+            assertEquals(setOf(listId to true), all.map { it.listId to it.noRoom }.toSet())
             assertEquals(3, all.count { it.itemId == milk.id })
             assertNothingUnsent(listId)
             until { items -> items.map { it.name to it.have } == listOf("Milk" to false) }
@@ -86,7 +86,7 @@ class FullPhoneEmulatorTest {
             assertEquals(ItemTick.Queued, items.setHave(listId, milk.id, true))
             on.sessions.freeSpace = { 0 }
             assertEquals(ItemStep.Failed, items.steps.undo(listId))
-            assertEquals(rejected(listId, milk.id), toldOf(1))
+            assertEquals(refused(listId, milk.id), toldOf(1))
             until { it.single().have }
             on.sessions.freeSpace = { FreeSpace.LEAST }
             assertTrue(items.steps.undo(listId) is ItemStep.Done)
@@ -104,7 +104,7 @@ class FullPhoneEmulatorTest {
             on.sessions.freeSpace = { if (reads++ == 0) 0 else FreeSpace.LEAST }
             assertEquals(ItemDelete.Failed, items.delete(listId, milk.id))
             assertEquals(ItemTick.Queued, items.setHave(listId, milk.id, true))
-            assertEquals(rejected(listId, milk.id), toldOf(1))
+            assertEquals(refused(listId, milk.id), toldOf(1))
             db.enableNetwork().await()
             db.waitForPendingWrites().await()
             assertEquals(true, on.read("lists/$listId/items/${milk.id}").getBoolean("have"))
@@ -118,15 +118,16 @@ class FullPhoneEmulatorTest {
             val add = (items.add(listId, ItemFields(LONG)) as ItemAdd.Added).id
             on.sessions.freeSpace = { 0 }
             online(2) // one answer each: neither was sent again
-            assertEquals((rejected(listId, milk.id) + rejected(listId, add)).toSet(), toldOf(2).toSet())
+            assertEquals((refused(listId, milk.id) + refused(listId, add)).toSet(), toldOf(2).toSet())
+            assertTrue(kinds.tryReceive().isFailure)
             until { all -> all.map { it.name } == listOf("Milk") }
             assertNothingUnsent(listId)
         }
 
-    private fun rejected(
+    private fun refused(
         listId: String,
         itemId: String,
-    ) = listOf(ItemDenial(listId, itemId, DeniedWrite.Rejected))
+    ) = listOf(ItemDenial.noRoom(listId, itemId))
 
     /** What was told of, once it is [count] denials, and no more. */
     private suspend fun toldOf(count: Int): List<ItemDenial> {

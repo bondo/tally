@@ -275,6 +275,25 @@ class ItemSheetViewModelTest {
             m.state().target shouldBe ItemSheetTarget.Add("nope", ListKind.PLAIN)
         }
 
+    // trace: M2-372 SYNC-01.5
+    @Test
+    fun anAddThePhoneHasNoRoomForClosesTheSheetSoTheMessageBehindItShows() =
+        runTest {
+            val full =
+                object : Items by fake {
+                    override suspend fun add(
+                        listId: String,
+                        fields: ItemFields,
+                        have: Boolean,
+                    ) = ItemAdd.NoRoom
+                }
+            val m = ItemSheetViewModel(full, { NOW_2026 }, SavedStateHandle())
+            m.openAdd("l1", ListKind.PLAIN, emptyList())
+            m.setName("Milk")
+            m.add()
+            m.state() shouldBe model().state()
+        }
+
     @Test
     fun doneClosesWithoutWritingAndDropsTheText() =
         runTest {
