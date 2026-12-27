@@ -15,7 +15,10 @@ internal class FormerMemberPasses(
 ) {
     private val running = mutableMapOf<String, Job>()
 
-    /** Runs [pass] on [listId], once the one that still runs there has ended, which this cancels. */
+    /**
+     * Runs [pass] on [listId] and cancels the one that still runs there, waiting for its end. A page that one had on
+     * its way is still sent; should it be denied, its items are left to the next open.
+     */
     fun start(
         listId: String,
         pass: suspend () -> Unit,

@@ -2,6 +2,7 @@ package dk.bjarkebjarke.tally.data.list
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest
@@ -30,7 +31,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.concurrent.CopyOnWriteArrayList
 
-// trace: M2-385 HH-05.3 HH-05.4
+// trace: M2-25 HH-05.3
 
 /**
  * M2-385 against the Auth and Firestore emulators (`ui` job) with the project's rules: what an open list started to
@@ -123,8 +124,11 @@ class FormerMembersGoOnEmulatorTest {
     fun aLongListLeftAtOnceLosesEveryIdOfAFormerMember() =
         test {
             bobsItems(LONG)
+            val pass = Held()
             openAndLeave(till = 2)
-            assertTrue("done before the list was left", bobs() > LONG / 2)
+            assertEquals(LONG - 3, bobs())
+            pass.go.complete(Unit)
+            until { pages.size == LONG / 3 }
             until { bobs() == 0 }
             assertEquals(LONG / 3, pages.size) // one pass, each page once
         }
@@ -161,9 +165,18 @@ class FormerMembersGoOnEmulatorTest {
             until { bobs() == 0 }
         }
 
-    /** As above, but the sign-out does not know of the pass: it holds on to its own instance and user. */
+    /** As above, but nothing ends the pass: it keeps to the instance it began on. */
     @Test
-    fun aPassNobodyEndedSendsNothingAsTheNextUser() =
+    fun aPassNobodyEndedSendsNothingOnTheNextUsersInstance() = nothingIsSentAfter { on.signIn("Dan") }
+
+    /** Firebase can change the user by itself, before anything clears the instance: the pass keeps to its user too. */
+    @Test
+    fun aPassSendsNothingOnceAnotherUserIsSignedInOnItsInstance() =
+        nothingIsSentAfter {
+            on.auth.signInWithCredential(GoogleAuthProvider.getCredential(on.googleToken("Dan"), null)).await()
+        }
+
+    private fun nothingIsSentAfter(change: suspend () -> Unit) =
         test {
             bobsItems(SHORT)
             val list = checkNotNull(ListDocs.toList(on.read("lists/$listId")))
@@ -172,7 +185,7 @@ class FormerMembersGoOnEmulatorTest {
             val pass = Held()
             val running = launch { former(on.session, on.auth).anonymise(list, all) }
             until { pages.size == 2 }
-            on.signIn("Dan")
+            change()
             pass.go.complete(Unit)
             withTimeout(WAIT_MS) { running.join() }
             assertTrue(on.session.awaitPendingWrites())

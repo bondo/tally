@@ -30,11 +30,11 @@ import kotlinx.coroutines.tasks.await
  * deleted it: its `update()` finds no document, NOT_FOUND, or the rules see none and deny it) or a person rejoined.
  * That failure is benign (no SYNC-02 message, the page held nothing the user wrote): the list doc, the page's items
  * and their former uids' member docs are read again in one transaction ([reread]), and the pass goes on with the items
- * not sent yet, [PASSES] passes at most (PLAN 3.2). Any other failure (offline, signed out, the instance a sign-out
- * terminated), or a read again that finds the list gone, being deleted, shared otherwise or read-only for this version
- * (LIST-01.8), ends it: the next open tries again. A page sent when the connection drops stays in the write queue and
- * its wait suspends till the server answers; cancelling the caller leaves it queued, and the rules check it when it is
- * sent, so the caller must not wait on this call.
+ * not sent yet, till [PASSES] pages in a row failed so (PLAN 3.2). Any other failure (offline, signed out, the instance
+ * a sign-out terminated), or a read again that finds the list gone, being deleted, shared otherwise or read-only for
+ * this version (LIST-01.8), ends it: the next open tries again. A page sent when the connection drops stays in the
+ * write queue and its wait suspends till the server answers; cancelling the caller leaves it queued, and the rules
+ * check it when it is sent, so the caller must not wait on this call.
  *
  * It goes on after the list is left (M2-385, [FormerMemberPasses]), and nothing waits for more of it than the page on
  * its way. A sign-out ends it, and it never goes on as the next user: it keeps to the instance it began on, and sends
@@ -63,8 +63,12 @@ internal class FirestoreFormerMembers(
         var passes = 0
         while (pass != null) {
             val sent: Pass = pass
-            val failed = send(uid, sent)?.takeIf { ++passes < PASSES }
-            pass = failed?.let { (left, denied) -> reread(Pass(db, sent.list, left, sent.current), denied) }
+            val failed = send(uid, sent)
+            if (failed != null && failed.first.size < sent.items.size) passes = 0 // a page landed (M2-385)
+            pass =
+                failed?.takeIf { ++passes < PASSES }?.let { (left, denied) ->
+                    reread(Pass(db, sent.list, left, sent.current), denied)
+                }
         }
     }
 
@@ -216,7 +220,7 @@ internal class FirestoreFormerMembers(
     }
 
     private companion object {
-        /** The first pass and up to two more, each on a read again after a benign failure. */
+        /** The benign failures, with no page that landed between them, that end it; each but the last is read again. */
         const val PASSES = 3
     }
 }
