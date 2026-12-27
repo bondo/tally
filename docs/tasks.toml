@@ -6629,14 +6629,14 @@ notes = "On detekt alpha.6: 162 findings on 161 lines in 35 files with alpha.7. 
 
 [[task]]
 id = "M2-382.8.3"
-title = "Build: detekt alpha.7 or later, which ends its Gradle 10 deprecation"
+title = "Build: detekt alpha.7, which ends its Gradle 10 deprecation"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M2-382.8.2"]
-notes = "With the matching compose-rules (0.6.10 for alpha.7, 0.7.0 for alpha.8, which also covers M2-127.4). :app:detektBenchmark then raises no artifact transform warning. Seen with alpha.7: testDetektRules fails (violating-typed misses InjectDispatcher, LongParameterList, UnusedPrivateFunction, UnusedPrivateProperty) and :app:detektDebug uses the output of kspDebugKotlin without declaring it. Update gradle/verification-metadata.xml and docs/adr/0001-detekt-version.md. Environment: normal unless it touches a path in PROTECTED"
+notes = "With compose-rules 0.6.10; alpha.8 and compose-rules 0.7.0 stay with M2-127.4. Needed before the Gradle 10 wrapper update. :app:detektBenchmark then raises no artifact transform warning. Seen with alpha.7: testDetektRules fails (violating-typed misses InjectDispatcher, LongParameterList, UnusedPrivateFunction, UnusedPrivateProperty) and :app:detektDebug uses the output of kspDebugKotlin without declaring it. Update gradle/verification-metadata.xml and docs/adr/0001-detekt-version.md. Environment: normal unless it touches a path in PROTECTED"
 
 [[task]]
 id = "M2-382.9"
@@ -6647,7 +6647,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M2-382.8"]
-notes = "Found in M2-382.8: Kover 0.9.11 calls Configuration.setVisible while the plugin is applied (removed in Gradle 11). detekt alpha.6 does too, alpha.7 does not. Take a Kover release that fixes it"
+notes = "Found in M2-382.8: Kover 0.9.11 calls Configuration.setVisible while the plugin is applied (removed in Gradle 11). detekt alpha.6 does too, alpha.7 does not. Take a Kover release that fixes it: do not start before one that no longer calls setVisible"
 
 # slot 3
 
@@ -8732,8 +8732,8 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
-depends_on = ["M2-127.1"]
-notes = "compose-rules 0.7.0 pulls detekt-core 2.0.0-alpha.8 (Kotlin 2.5.0), which clashes with the pinned detekt 2.0.0-alpha.6; bump detekt with it"
+depends_on = ["M2-127.1", "M2-382.8.3"]
+notes = "compose-rules 0.7.0 pulls detekt-core 2.0.0-alpha.8 (Kotlin 2.5.0), which clashes with an older pinned detekt (alpha.6, or alpha.7 after M2-382.8.3); bump detekt with it"
 
 [[task]]
 id = "M2-127.5"
