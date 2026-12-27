@@ -776,13 +776,17 @@ describe("deleting a list with a history", () => {
         },
     );
 
-    test("denied: an entry, a log, historyCleared and the list, by a tombstone member", () =>
+    test("denied: an entry, a log and historyCleared, by a tombstone member", () =>
         onlyWhileLive(
             remove(entry("toms", "bob", 5)),
             remove(logDoc("toms", id("bob"))),
             update("toms"),
-            remove(listDoc("toms")),
         ));
+
+    test("denied: the list once it is cleared, by a tombstone member", async () => {
+        await seedLists({ ...DELETING, historyCleared: true });
+        await onlyWhileLive(remove(listDoc("toms")));
+    });
 
     test.each(PEOPLE)(
         "verified only: historyCleared, then the list, by %s",

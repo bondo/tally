@@ -68,7 +68,8 @@ lists/{lid}                      { kind: PLAIN|COLLECTION, name, createdBy, shar
                                    itemCount, haveCount,                  // stored counters (section 3.3)
                                    countedItem?, deleting?,               // counter rule, two-phase delete (section 3.1)
                                    sort?: HAND|KIND,                      // the order everyone sees; missing or unknown = KIND (M2.md 9.2)
-                                   historyFrom?, historyPrivate? }        // the start of the history (M3); missing = none; set by a share: older entries are the creator's
+                                   historyFrom?, historyPrivate?,         // the start of the history (M3); missing = none; set by a share: older entries are the creator's
+                                   historyCleared? }                      // set while the list is being deleted, when its history is gone (M3)
 lists/{lid}/items/{iid}          { name, have: bool, releaseYear?, reReleaseYear?,   // years: COLLECTION only
                                    createdBy|null, createdAt, updatedAt, updatedBy|null }  // null = anonymised (proposal, OQ-18)
 lists/{lid}/order/hand           { start, startedAt, placed }          // My order (M2.md 9.2): the item ids of the day it was first chosen,

@@ -3129,8 +3129,8 @@ title = "Rules: the test-only rules of the history spike go"
 milestone = "M3"
 status = "todo"
 assignee = "implementer"
-risk = "normal"
-risk_class = "C"
+risk = "high"
+risk_class = "A"
 depends_on = ["M3-09.1"]
 notes = "area:security-rules. Split from M3-09.1 for size (R1-01 on #1774). Delete history-try.rules, history-try.ts and history.test.ts in firebase/test, whose rules M3-08 to M3-09.1 moved to firestore.rules with full tests: 1,002 lines, and the size check counts deleted ones, so a PR of its own that needs the big-pr label (one mechanical concern). First check that history-log.test.ts holds each case of history.test.ts that is about the shipped rules, and move one that is missing (look at the offline queue of the SDK and the two blind renames). ADR 0006 then says that the files are in the history of this repository. No production change"
 
@@ -3143,7 +3143,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-09.1"]
-notes = "area:security-rules. File of open PR #1328. The rows of model.ts and fuzz.ts for each method and shape come with M3-08 to M3-09.1 (R1-01 on #1573); here the random histories over them, entries with their name (H18) too: the model and the rules agree on random batches, no entry before historyFrom reaches another member, a closed log takes no entry, never gets a uid again and keeps its entries till the list is deleted, and no log document goes while an entry of it stays that only the creator can read. compat-run: every compat-1 item write passes on a list with history; its share and its list delete are denied there (H13) and pass without history"
+notes = "area:security-rules. File of open PR #1328. The rows of model.ts and fuzz.ts for each method and shape come with M3-08 to M3-09.1 (R1-01 on #1573); here the random histories over them, entries with their name (H18) too: the model and the rules agree on random batches, no entry before historyFrom reaches another member, a closed log takes no entry, never gets a uid again and keeps its entries till the list is deleted, and nobody but the creator deletes a log document while an entry of it stays that only the creator can read (the creator can: accepted, PLAN 3.1, M3-09.1). compat-run: every compat-1 item write passes on a list with history; its share and its list delete are denied there (H13) and pass without history"
 
 [[task]]
 id = "M3-11"
