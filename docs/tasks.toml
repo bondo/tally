@@ -3408,12 +3408,12 @@ notes = "area:sync-merge. Split from M3-04.2 for size (about 210 lines). A new t
 id = "M3-05"
 title = "UI, step 1: androidTest of Undo and Redo"
 milestone = "M3"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M3-05.2"]
-notes = "After M3-05.2: UndoRedoTest.kt (androidTest, M2-57 harness) from commit 70d12ed (`git fetch origin refs/pull/1585/head` first); never run on a device. ITEM-06.1, ITEM-07.1"
+notes = "After M3-05.2: UndoRedoTest.kt (androidTest, M2-57 harness) from commit 70d12ed (`git fetch origin refs/pull/1585/head` first). ITEM-06.1, ITEM-07.1"
 
 [[task]]
 id = "M3-05.1"
