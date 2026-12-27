@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 575/621 (92%) | 46 |
+| M2 | Inventory lists | 576/622 (92%) | 46 |
 | M3 | Undo, redo and a log of changes | 59/92 (64%) | 33 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 575/621 done (92%), 46 open.
+**Progress:** 576/622 done (92%), 46 open.
 
 ### Tasks
 
@@ -784,7 +784,8 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-FU | Follow-up burn-down for M2 | blocked | M2-01, M2-10, M2-19, M2-19.1, M2-19.1.1, M2-24, M2-55, M2-56, M2-61, M2-62, M2-64, M2-45, M2-68, M2-75, M2-150, M2-90, M2-81, M2-102, M2-102.1, M2-92, M2-156, M2-156.1, M2-156.1.1, M2-86, M2-96, M2-96.2, M2-02, M2-08, M2-11, M2-32, M2-32.1, M2-32.2, M2-32.3, M2-32.4, M2-32.5, M2-50, M2-50.4, M2-50.2, M2-50.3, M2-50.1, M2-53, M2-57, M2-57.1, M2-48, M2-70, M2-77, M2-77.2, M2-77.3, M2-77.1, M2-79, M2-79.1, M2-79.2, M2-101, M2-182, M2-103, M2-94, M2-94.1, M2-94.2, M2-94.3, M2-94.4, M2-94.5, M2-94.6, M2-95, M2-139, M2-06, M2-07, M2-09, M2-14, M2-65, M2-43, M2-43.3, M2-43.1, M2-43.4, M2-43.5, M2-43.6, M2-43.2, M2-47, M2-290, M2-110, M2-294, M2-294.1, M2-294.2, M2-294.3, M2-294.4, M2-294.5, M2-294.6, M2-294.7, M2-294.8, M2-294.9, M2-294.10, M2-366, M2-287, M2-137, M2-208, M2-369, M2-289, M2-20, M2-20.3, M2-20.1, M2-20.2, M2-20.2.1, M2-20.4, M2-20.4.1, M2-20.4.2, M2-21, M2-21.1, M2-21.1.1, M2-21.2, M2-23, M2-25, M2-25.1, M2-25.2, M2-31, M2-31.1, M2-31.2, M2-31.2.1, M2-31.3, M2-71, M2-252, M2-163, M2-163.1, M2-163.2, M2-163.3, M2-163.4, M2-163.5, M2-163.5.1, M2-93, M2-93.1, M2-113, M2-124, M2-288, M2-138, M2-138.1, M2-13, M2-18, M2-18.1, M2-69, M2-380, M2-291, M2-121, M2-91, M2-342, M2-142, M2-173, M2-173.1, M2-323, M2-194, M2-365, M2-85, M2-346, M2-206, M2-206.1, M2-206.1.1, M2-367, M2-367.1, M2-348, M2-198, M2-198.1, M2-198.2, M2-299, M2-149, M2-149.1, M2-149.2, M2-22, M2-40, M2-35, M2-35.1, M2-35.2, M2-35.3, M2-58, M2-36, M2-117, M2-260, M2-260.3, M2-260.2, M2-260.1, M2-260.1.1, M2-260.1.2, M2-210, M2-210.1, M2-343, M2-183, M2-183.1, M2-193, M2-214, M2-214.1, M2-214.2, M2-225, M2-115, M2-326, M2-106, M2-347, M2-337, M2-147, M2-378, M2-178, M2-108, M2-209, M2-03, M2-04, M2-05, M2-12, M2-15, M2-15.1, M2-15.2, M2-16, M2-17, M2-26, M2-27, M2-28, M2-29, M2-30, M2-30.… | implementer |  |
 | M2-390 | Tooling&#58; every pit part stays well under its 30-minute limit | done | none | implementer |  |
 | M2-330 | Deleting a shared list needs a connection; a private list can still be deleted offline | done | M2-326, M2-324, M2-270.5 | implementer |  |
-| M2-330.1 | The delete of a shared list is not queued when the connection drops as it is sent | in progress | M2-330 | implementer | [#1771](https://github.com/bondo/tally/issues/1771) |
+| M2-330.1 | The delete of a shared list is not queued when the connection drops as it is sent | done | M2-330 | implementer |  |
+| M2-330.1.1 | The home says that a delete of a shared list needed a connection when the list was left while i… | ready | M2-330.1 | implementer |  |
 | M2-340 | Fetching the lists for an export can be cancelled | done | M2-339 | implementer |  |
 | M2-220 | Flaky test&#58; sharing a new list no longer races its own create in the list emulator tests (#1434) | done | none | implementer |  |
 | M2-170 | Missing and Have, part 1&#58; wireframes, docs, the filter and its per-list store | done | M2-169 | implementer |  |
@@ -899,7 +900,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-382.8.3 | Build&#58; detekt alpha.7, which ends its Gradle 10 deprecation | blocked | M2-382.8.2 | implementer |  |
 | M2-382.9 | Build&#58; Kover's Configuration.setVisible deprecation (Gradle 11) | blocked | M2-382.8 | implementer |  |
 | M2-383 | The keyboard's Done key on New list closes the keyboard and makes no list | done | none | implementer |  |
-| M2-333 | Sharing and Stop sharing are not queued when the connection drops | blocked | M2-330.1 | implementer |  |
+| M2-333 | Sharing and Stop sharing are not queued when the connection drops | ready | M2-330.1 | implementer |  |
 | M2-363 | An Undo of a refused removal brings the item back though someone else removed it too | blocked | M2-213.4, M2-321, M2-128.4.2.2.1 | implementer |  |
 | M2-373 | Signing in says so (en, da) | done | M2-O6, M2-367, M2-368 | implementer |  |
 | M2-373.1 | Check your email says when the email could not be sent (en, da) | done | M2-O6, M2-367, M2-368, M2-373 | implementer |  |
@@ -1136,7 +1137,7 @@ flowchart LR
     n4["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
     n5["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
     n6["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
-    n7["M2-330.1 The delete of a shared list is not queu… (in progress)"]:::progress
+    n7["M2-330.1.1 The home says that a delete of a share… (ready)"]:::ready
     n8["M2-120.1 Tooling: the ui job reaches the Firebas… (parked)"]:::parked
     n9["M2-270.6.2 Data: move an item, also offline and … (in progress)"]:::progress
     n10["M2-270.8 UI: choose My order, and the open list… (ready)"]:::ready
@@ -1154,7 +1155,7 @@ flowchart LR
     n22["M2-382.8.2 Lint: convert the strings that StringSh… (blocked)"]:::blocked
     n23["M2-382.8.3 Build: detekt alpha.7, which ends its … (blocked)"]:::blocked
     n24["M2-382.9 Build: Kover's Configuration.setVisible… (blocked)"]:::blocked
-    n25["M2-333 Sharing and Stop sharing are not queued… (blocked)"]:::blocked
+    n25["M2-333 Sharing and Stop sharing are not queued… (ready)"]:::ready
     n26["M2-363 An Undo of a refused removal brings th… (blocked)"]:::blocked
     n27["M2-303.1.3.1 docs/tasks.toml: the rest of the finis… (ready)"]:::ready
     n28["M2-213.4 A refused change stays on the record un… (blocked)"]:::blocked
@@ -1229,7 +1230,6 @@ flowchart LR
     n21 --> n22
     n22 --> n23
     n20 --> n24
-    n7 --> n25
     n28 --> n26
     n48 --> n28
     n28 --> n29
@@ -1820,7 +1820,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 131 | 35 |
+| Class A | 132 | 35 |
 | Class B | 122 | 17 |
 | Class C | 104 | 138 |
 
@@ -1870,7 +1870,6 @@ Apart, in no slice: 474 done rows without a class, 20 docs-only rows.
 - **task** M2-382.8.2: waits on M2-382.8.1
 - **task** M2-382.8.3: waits on M2-382.8.2
 - **task** M2-382.9: waits on M2-382.8
-- **task** M2-333: waits on M2-330.1
 - **task** M2-363: waits on M2-213.4
 - **task** M2-213.4: waits on MO-O36
 - **task** M2-364: waits on M2-213.4, M2-363
