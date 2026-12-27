@@ -10,10 +10,10 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
 | M2 | Inventory lists | 566/616 (91%) | 50 |
-| M3 | Undo, redo and a log of changes | 57/90 (63%) | 33 |
+| M3 | Undo, redo and a log of changes | 58/91 (63%) | 33 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
-| M6 | Release | 72/76 (94%) | 4 |
+| M6 | Release | 73/77 (94%) | 4 |
 | MO | Owner backlog | 22/37 (59%) | 15 |
 
 ## M0 Foundation and process
@@ -1260,7 +1260,7 @@ flowchart LR
 
 Undo and redo of my own changes in each list, also after a conflict, and a log of who changed what.
 
-**Progress:** 57/90 done (63%), 33 open.
+**Progress:** 58/91 done (63%), 33 open.
 
 ### Tasks
 
@@ -1298,8 +1298,9 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-08.1 | Rules 1b&#58; who reads the entries of a log | done | M3-08 | implementer |  |
 | M3-08.1.1 | Rules 1c&#58; write an entry of a log with its change | done | M3-08.1 | implementer |  |
 | M3-08.1.1.1 | Rules 1d&#58; the entry of an Undo or Redo | done | M3-08.1.1 | implementer |  |
-| M3-09 | Rules 2&#58; the logs when a list is shared, when someone goes and when it is deleted | in progress | M3-08.1.1.1 | implementer | [#1774](https://github.com/bondo/tally/issues/1774) |
-| M3-10 | Rules 3&#58; the fuzz model covers the history, and compat-1 runs on a list with history | blocked | M3-09 | implementer |  |
+| M3-09 | Rules 2&#58; the logs when a list is shared and when someone goes | done | M3-08.1.1.1 | implementer |  |
+| M3-09.1 | Rules 2a&#58; the logs when a list is deleted | ready | M3-09 | implementer |  |
+| M3-10 | Rules 3&#58; the fuzz model covers the history, and compat-1 runs on a list with history | blocked | M3-09.1 | implementer |  |
 | M3-11 | Domain&#58; the other side of a conflict | done | M3-02.1 | implementer |  |
 | M3-11.1 | Domain&#58; the two steps of Undo and Redo through a conflict of an edit | done | M3-11 | implementer |  |
 | M3-11.1.2 | Domain&#58; Undo and Redo taken before the other version was seen, and a later name without an entry | done | M3-11.1 | implementer |  |
@@ -1310,7 +1311,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-11.1.3.1 | Domain&#58; Undo and Redo of an item that both my phones changed | in progress | M3-11.1.3 | implementer | [#1777](https://github.com/bondo/tally/issues/1777) |
 | M3-11.1.3.2 | Domain&#58; who wrote what an Undo or Redo step shows, and when | blocked | M3-11.1.3.1 | implementer |  |
 | M3-11.2 | Domain&#58; the several-phones simulation with undo and redo | blocked | M3-11.1.3.2 | implementer |  |
-| M3-12 | Data&#58; deleting a list clears its logs within a daily budget, sharing hides the earlier ones | blocked | M3-09 | implementer |  |
+| M3-12 | Data&#58; deleting a list clears its logs within a daily budget, sharing hides the earlier ones | blocked | M3-09.1 | implementer |  |
 | M3-13 | Data&#58; a person who leaves, is removed or deletes their account is taken out of their changes | blocked | M3-12, M3-O4, M2-377, M2-385 | implementer |  |
 | M3-14 | Privacy text en and da&#58; the history says who changed what, who can see it and when it goes (doc… | done | M3-07 | implementer |  |
 | M3-14.1 | Privacy text&#58; once the history words are approved, date header and footer and remove the awaitin… | done | M3-14, M3-O10 | implementer |  |
@@ -1351,7 +1352,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-28 | One tap on Undo or Redo passes over all changes with nothing left to take back, with one message | done | M3-05.2, M3-26, M3-O13 | implementer |  |
 | M3-28.1 | Data&#58; one tap on Undo or Redo passes over all changes with nothing left to take back | ready | M3-05, M3-28 | implementer |  |
 | M3-28.2 | The words for changes that one tap skips are approved (docs) | blocked | M3-28.1 | implementer |  |
-| M3-FU | Follow-up burn-down for M3 | blocked | M3-07, M3-06, M3-06.1, M3-27, M3-02, M3-02.1, M3-26, M3-03, M3-04, M3-04.1, M3-04.1.1, M3-04.3, M3-04.4, M3-04.2, M3-04.2.1, M3-01, M3-05, M3-05.1, M3-05.2, M3-08, M3-08.1, M3-08.1.1, M3-08.1.1.1, M3-09, M3-10, M3-11, M3-11.1, M3-11.1.2, M3-11.1.1, M3-11.1.1.1, M3-11.1.1.2, M3-11.1.3, M3-11.1.3.1, M3-11.1.3.2, M3-11.2, M3-12, M3-13, M3-14, M3-14.1, M3-15, M3-15.1, M3-16, M3-17, M3-17.1, M3-18, M3-19, M3-19.1, M3-20, M3-21, M3-22, M3-23, M3-24, M3-24.1, M3-24.2, M3-24.2.1, M3-24.2.2, M3-24.3, M3-24.3.1, M3-24.4, M3-24.4.2, M3-24.4.4, M3-24.4.3, M3-24.4.1, M3-24.5, M3-24.5.1, M3-24.5.3, M3-24.5.4, M3-24.5.2, M3-24.6, M3-24.7, M3-24.8, M3-24.9, M3-28, M3-28.1, M3-28.2, M3-25, M3-25.1, M3-25.2 | implementer |  |
+| M3-FU | Follow-up burn-down for M3 | blocked | M3-07, M3-06, M3-06.1, M3-27, M3-02, M3-02.1, M3-26, M3-03, M3-04, M3-04.1, M3-04.1.1, M3-04.3, M3-04.4, M3-04.2, M3-04.2.1, M3-01, M3-05, M3-05.1, M3-05.2, M3-08, M3-08.1, M3-08.1.1, M3-08.1.1.1, M3-09, M3-09.1, M3-10, M3-11, M3-11.1, M3-11.1.2, M3-11.1.1, M3-11.1.1.1, M3-11.1.1.2, M3-11.1.3, M3-11.1.3.1, M3-11.1.3.2, M3-11.2, M3-12, M3-13, M3-14, M3-14.1, M3-15, M3-15.1, M3-16, M3-17, M3-17.1, M3-18, M3-19, M3-19.1, M3-20, M3-21, M3-22, M3-23, M3-24, M3-24.1, M3-24.2, M3-24.2.1, M3-24.2.2, M3-24.3, M3-24.3.1, M3-24.4, M3-24.4.2, M3-24.4.4, M3-24.4.3, M3-24.4.1, M3-24.5, M3-24.5.1, M3-24.5.3, M3-24.5.4, M3-24.5.2, M3-24.6, M3-24.7, M3-24.8, M3-24.9, M3-28, M3-28.1, M3-28.2, M3-25, M3-25.1, M3-25.2 | implementer |  |
 | M3-O10 | Approve the words on the history of a list in the privacy text (M3-14), or say what to change | done | M3-14 | owner |  |
 | M3-25 | Undo and Redo of a move while the list is open | blocked | M2-270.9, M3-04.2 | implementer |  |
 | M3-25.1 | Rules&#58; a move in the stored history | blocked | M3-25, M3-19 | implementer |  |
@@ -1366,7 +1367,7 @@ flowchart LR
     n0["M3-O5 One console setting: stop indexing the … (owner to-do)"]:::owner
     n1["M3-O6 Raise the minimum app version to the… (owner to-do)"]:::owner
     n2["M3-O7 R10 device notes for M3 (docs/reviews… (owner to-do)"]:::owner
-    n3["M3-09 Rules 2: the logs when a list is share… (in progress)"]:::progress
+    n3["M3-09.1 Rules 2a: the logs when a list is dele… (ready)"]:::ready
     n4["M3-10 Rules 3: the fuzz model covers the his… (blocked)"]:::blocked
     n5["M3-11.1.3.1 Domain: Undo and Redo of an item that… (in progress)"]:::progress
     n6["M3-11.1.3.2 Domain: who wrote what an Undo or R… (blocked)"]:::blocked
@@ -1619,7 +1620,7 @@ Not planned yet.
 
 Play internal track from main once CI is green; App Check enforcement after the monitoring period.
 
-**Progress:** 72/76 done (94%), 4 open.
+**Progress:** 73/77 done (94%), 4 open.
 
 ### Tasks
 
@@ -1693,14 +1694,15 @@ Play internal track from main once CI is green; App Check enforcement after the 
 | M6-05.1.20 | mypy --strict, step 2ze&#58; the next three modules, one per-module section each (issue 40; about 49… | done | M6-05.1.19 | implementer |  |
 | M6-05.1.21 | mypy --strict, step 2zf&#58; the next three modules, one per-module section each (issue 40; about 51… | done | M6-05.1.20 | implementer |  |
 | M6-05.1.22 | mypy --strict, step 2zg&#58; the next three modules, one per-module section each (issue 40; about 57… | done | M6-05.1.21 | implementer |  |
-| M6-05.1.23 | mypy --strict, step 2zh&#58; startup_measure and test_check_play_internal, one per-module section ea… | done | M6-05.1.22 | implementer |  |
-| M6-05.1.24 | mypy --strict, step 2zi&#58; test_check_play_internal and test_coverage_impact, one per-module secti… | in progress | M6-05.1.23 | implementer | [#1783](https://github.com/bondo/tally/issues/1783) |
+| M6-05.1.23 | mypy --strict, step 2zh&#58; startup_measure (issue 40; 194 errors) | done | M6-05.1.22 | implementer |  |
+| M6-05.1.24 | mypy --strict, step 2zi&#58; test_check_play_internal and test_coverage_impact, one per-module secti… | done | M6-05.1.23 | implementer |  |
+| M6-05.1.25 | mypy --strict, step 2zj&#58; test_play_ci_green and check_java_api_level, one per-module section each… | ready | M6-05.1.24 | implementer |  |
 | M6-05.19 | ruff format, chunk 19&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | done | M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1.1.1 | implementer |  |
 | M6-05.20 | ruff format, chunk 20&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | done | M6-05.19 | implementer |  |
 | M6-05.21 | ruff format, chunk 21&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | done | M6-05.20 | implementer |  |
 | M6-05.22 | ruff format, chunk 22&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | dropped | M6-05.21 | implementer |  |
 | M6-03 | Play internal workflow&#58; each merge to main uploads an upload-key-signed AAB (version code = run… | done | M6-01, M6-02, M6-05 | implementer |  |
-| M6-FU | Follow-up burn-down for M6 | blocked | M6-01, M6-02, M6-06, M6-05, M6-05.1, M6-05.1.1, M6-05.1.1.1, M6-05.1.1.1.1, M6-05.1.1.1.1.1, M6-05.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2, M6-05.1.1.1.1.1.1.1.1.2.1, M6-05.1.1.1.1.1.1.1.1.2.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.1, M6-05.1.1.3, M6-05.1.1.4, M6-05.1.1.4.1, M6-05.1.1.5, M6-05.1.1.6, M6-05.1.1.2, M6-05.1.2, M6-05.1.2.1, M6-05.1.2.2, M6-05.1.2.2.1, M6-05.1.2.2.1.1, M6-05.1.2.2.1.1.1, M6-05.1.2.2.1.1.1.1, M6-05.1.2.2.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1.1.1.1, M6-05.1.2.2.2, M6-05.1.2.2.3, M6-05.1.2.2.4, M6-05.1.3, M6-05.1.4, M6-05.1.5, M6-05.1.6, M6-05.1.7, M6-05.1.8, M6-05.1.9, M6-05.1.10, M6-05.1.11, M6-05.1.12, M6-05.1.13, M6-05.1.14, M6-05.1.15, M6-05.1.16, M6-05.1.17, M6-05.1.18, M6-05.1.19, M6-05.1.20, M6-05.1.21, M6-05.1.22, M6-05.1.23, M6-05.1.24, M6-05.19, M6-05.20, M6-05.21, M6-05.22, M6-03 | implementer |  |
+| M6-FU | Follow-up burn-down for M6 | blocked | M6-01, M6-02, M6-06, M6-05, M6-05.1, M6-05.1.1, M6-05.1.1.1, M6-05.1.1.1.1, M6-05.1.1.1.1.1, M6-05.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2, M6-05.1.1.1.1.1.1.1.1.2.1, M6-05.1.1.1.1.1.1.1.1.2.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.1, M6-05.1.1.3, M6-05.1.1.4, M6-05.1.1.4.1, M6-05.1.1.5, M6-05.1.1.6, M6-05.1.1.2, M6-05.1.2, M6-05.1.2.1, M6-05.1.2.2, M6-05.1.2.2.1, M6-05.1.2.2.1.1, M6-05.1.2.2.1.1.1, M6-05.1.2.2.1.1.1.1, M6-05.1.2.2.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1.1.1.1, M6-05.1.2.2.2, M6-05.1.2.2.3, M6-05.1.2.2.4, M6-05.1.3, M6-05.1.4, M6-05.1.5, M6-05.1.6, M6-05.1.7, M6-05.1.8, M6-05.1.9, M6-05.1.10, M6-05.1.11, M6-05.1.12, M6-05.1.13, M6-05.1.14, M6-05.1.15, M6-05.1.16, M6-05.1.17, M6-05.1.18, M6-05.1.19, M6-05.1.20, M6-05.1.21, M6-05.1.22, M6-05.1.23, M6-05.1.24, M6-05.1.25, M6-05.19, M6-05.20, M6-05.21, M6-05.22, M6-03 | implementer |  |
 
 ### Open tasks and what blocks them
 
@@ -1710,7 +1712,7 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 flowchart LR
     n0["M6-05.1.1.5 ruff format scripts/test_check_pit_con… (parked)"]:::parked
     n1["M6-05.1.1.6 ruff format scripts/test_check_build_g… (parked)"]:::parked
-    n2["M6-05.1.24 mypy --strict, step 2zi: test_check_pl… (in progress)"]:::progress
+    n2["M6-05.1.25 mypy --strict, step 2zj: test_play_ci_… (ready)"]:::ready
     n3["M6-FU Follow-up burn-down for M6 (blocked)"]:::blocked
     n2 --> n3
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
@@ -1817,16 +1819,16 @@ flowchart LR
 |---|---|---|---|---|
 | M1 | 73 | 6 | 0 | Accounts and households |
 | M2 | 128 | 0 | 20 | Inventory lists |
-| M3 | 31 | 0 | 6 | Undo, redo and a log of changes |
+| M3 | 32 | 0 | 5 | Undo, redo and a log of changes |
 | M4 | 2 | 0 | 20 | Packing lists and trips |
 
 ### Done rows by risk class
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 129 | 35 |
+| Class A | 130 | 35 |
 | Class B | 117 | 17 |
-| Class C | 101 | 136 |
+| Class C | 101 | 137 |
 
 Apart, in no slice: 474 done rows without a class, 19 docs-only rows.
 
@@ -1863,9 +1865,6 @@ Apart, in no slice: 474 done rows without a class, 19 docs-only rows.
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
-- **PR to merge** [#1763](https://github.com/bondo/tally/issues/1763): M2-373&#58; Signing in says so (en, da)
-- **PR to merge** [#1774](https://github.com/bondo/tally/issues/1774): M3-09&#58; a list's logs when it is shared and when someone goes (rules)
-- **PR to merge** [#1783](https://github.com/bondo/tally/issues/1783): M6-05.1.24&#58; mypy --strict, step 2zi (test_check_play_internal, test_coverage_impact)
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
