@@ -550,7 +550,7 @@ list one at a time, so that a wrong tap or edit never costs me anything (owner, 
   still redo mine. <!-- ac: ITEM-07.3 M3 -->
 * Given I have nothing to redo, then "Redo" is shown but off. <!-- ac: ITEM-07.4 M3 -->
 
-**ITEM-08 Put the items in my own order** *(draft, not owner-approved: M2-O5; docs/milestones/M2.md section 9; 8038637539 and 8046638875)*. As a household member, I want to arrange a list by hand,
+**ITEM-08 Put the items in my own order** *(owner-approved: M2-O5, 8062555976; docs/milestones/M2.md section 9; 8038637539 and 8046638875)*. As a household member, I want to arrange a list by hand,
 so that it follows the shop or our own ranking.
 * Given a list where nobody has chosen an order, then it is sorted by name, or by release year in a collection. <!-- ac: ITEM-08.1 M2 -->
 * Given any list, when someone who can change it chooses "My order" under "Sort order" in the list's menu, then everyone who can see it sees the items in My order, the first time in the order the list had just then, hidden items too. <!-- ac: ITEM-08.2 M2 -->

@@ -396,7 +396,7 @@ Redo is **"Gentag"** in Danish (owner, 2026-12-24, 8026746539).
 | of a new name only | Undone: “Milk” renamed to “Oat milk” | Fortrudt: »Mælk« omdøbt til »Havremælk« |
 | of any other edit | Undone: “Heart” changed | Fortrudt: »Heart« ændret |
 | of the list's new name (ITEM-06.11) | Undone: list renamed to “Mobiles” | Fortrudt: listen omdøbt til »Mobiles« |
-| of a move in My order (ITEM-08.15; draft, M2-O5) | Undone: “Milk” moved | Fortrudt: »Mælk« flyttet |
+| of a move in My order (ITEM-08.15) | Undone: “Milk” moved | Fortrudt: »Mælk« flyttet |
 | Redo of an added item | Redone: “Heart” added | Gentaget: »Heart« tilføjet |
 | of a removed item | Redone: “Heart” removed | Gentaget: »Heart« fjernet |
 | of any other change | Redone: … (as at Undo) | Gentaget: … (as at Undo) |
@@ -412,7 +412,7 @@ Redo is **"Gentag"** in Danish (owner, 2026-12-24, 8026746539).
 | the same at Redo | Not redone: someone else changed “Dove” | Ikke gentaget: en anden har ændret »Dove« |
 | Someone else renamed the list since (ITEM-06.11) | Not undone: someone else renamed the list | Ikke fortrudt: en anden har omdøbt listen |
 | the same at Redo | Not redone: someone else renamed the list | Ikke gentaget: en anden har omdøbt listen |
-| The place has changed since a move, and nothing else is left to undo (ITEM-08.15; draft, M2-O5) | Not undone: the order has changed since “Milk” was moved | Ikke fortrudt: rækkefølgen er ændret, siden »Mælk« blev flyttet |
+| The place has changed since a move, and nothing else is left to undo (ITEM-08.15) | Not undone: the order has changed since “Milk” was moved | Ikke fortrudt: rækkefølgen er ændret, siden »Mælk« blev flyttet |
 | the same at Redo | Not redone: the order has changed since “Milk” was moved | Ikke gentaget: rækkefølgen er ændret, siden »Mælk« blev flyttet |
 | Cannot tell while offline, Undo or Redo | This needs a connection: someone else may have changed “Dove” | Det kræver internetforbindelse: en anden kan have ændret »Dove« |
 | the same for the list's name | This needs a connection: someone else may have renamed the list | Det kræver internetforbindelse: en anden kan have omdøbt listen |
@@ -544,7 +544,7 @@ Every text is one whole string per language and case. Only separate facts stand 
 
 ### 5.3 My order
 
-**A draft until the owner approves it** (M2-O5; Undo and Redo of a move are for M3). Wireframes 72 to 86; the rules behind it are in section 9 of [M2](../milestones/M2.md).
+**Owner-approved** (M2-O5, comment 8062555976 on #1542; Undo and Redo of a move are for M3). Wireframes 72 to 86; the rules behind it are in section 9 of [M2](../milestones/M2.md).
 
 ```mermaid
 flowchart TD
