@@ -152,11 +152,29 @@ enum class AfterDenial {
     Show,
 }
 
+/** What a tap on the Undo of a removal's snackbar does first ([CountedWrites.undo], M2-379). */
+enum class UndoStart {
+    /** It creates the item again. */
+    Send,
+
+    /**
+     * It reads the server before it sends anything, as after a denial of its create ([CountedWrites.after] with no send
+     * yet): the item is created when it is not there, and nothing is written when it is.
+     */
+    Check,
+
+    /** It writes nothing. */
+    Nothing,
+
+    /** It writes nothing, and says that the list is full. */
+    Full,
+}
+
 /**
  * This client's changes of each item, numbered in the order it made them (M2-20.2): the later change of a denied one,
  * which [CountedWrites.classify] takes, is the last change of its item noted after it. Kept for the instance's life:
- * the last change of each item and the numbers of its last tick, delete and edit of each field (M2-79.1, [after]),
- * all that [CountedWrites.classify] reads. A resend keeps its number.
+ * the last change of each item and the numbers of its last tick, delete, create (M2-379, [removed]) and edit of each
+ * field (M2-79.1, [after]), all that [CountedWrites.classify] and [CountedWrites.undo] read. A resend keeps its number.
  */
 class ChangeRecord {
     private var count = 0L
@@ -176,7 +194,7 @@ class ChangeRecord {
             is ItemChange.SetHave -> at[HAVE] = count
             is ItemChange.Edit -> change.fields.forEach { at[it.name] = count }
             is ItemChange.Delete -> at[DELETE] = count
-            is ItemChange.Create -> Unit
+            is ItemChange.Create -> at[CREATE] = count
         }
         return count
     }
@@ -188,6 +206,13 @@ class ChangeRecord {
         itemId: String,
         number: Long,
     ): ItemChange? = last[listId to itemId]?.takeIf { it.first > number }?.second
+
+    /** Whether this client removed [itemId] on [listId] and did not create it again since. */
+    @Synchronized
+    fun removed(
+        listId: String,
+        itemId: String,
+    ): Boolean = slots[listId to itemId].orEmpty().let { (it[DELETE] ?: 0L) > (it[CREATE] ?: 0L) }
 
     /** This client's changes of [itemId] on [listId] noted after the change numbered [number]. */
     @Synchronized
@@ -205,6 +230,7 @@ class ChangeRecord {
     private companion object {
         const val HAVE = "have"
         const val DELETE = "delete"
+        const val CREATE = "create"
     }
 }
 
@@ -246,6 +272,7 @@ object CountedWrites {
      * the change, if not read back at once (M2-322): another phone may have taken back a [Rejected] tick or delete.
      * [stepped]: the delete of an Undo or Redo: [Stale] or [Rejected], it is told of and not sent again, so an item
      * that someone else ticked stays (M3-26; M3.md H4, Refused).
+     * An Undo that was only checked ([UndoStart.Check], M2-379) was sent 0 times: [Rejected], it is sent now.
      */
     fun after(
         kind: DeniedWrite,
@@ -260,7 +287,27 @@ object CountedWrites {
             Stale if stepped -> AfterDenial.Show
             Stale -> if (editable && sends < MAX_SENDS) AfterDenial.Resend else AfterDenial.Drop
             Rejected if (stepped || late is ItemChange.SetHave || late is ItemChange.Delete) -> AfterDenial.Show
-            Rejected -> if (editable && sends == 1) AfterDenial.Resend else AfterDenial.Show
+            Rejected -> if (editable && sends <= 1) AfterDenial.Resend else AfterDenial.Show
+        }
+
+    /**
+     * What the Undo of a removal does first (M2-379): it creates the item again, unless that removal was taken back
+     * already ([undone]) or the phone's copy has the item: then this phone or another put it [back], and nothing is
+     * written. But when this client [removed] it last, the copy may have it only as the server refused that removal,
+     * and till the listener has caught up. The item can be gone from the server all the same, as when the removal
+     * landed and its answer was lost, so only the server can tell, also whether the list is [full].
+     */
+    fun undo(
+        back: Boolean,
+        undone: Boolean,
+        removed: Boolean,
+        full: Boolean,
+    ): UndoStart =
+        when {
+            undone -> UndoStart.Nothing
+            !back -> if (full) UndoStart.Full else UndoStart.Send
+            removed -> UndoStart.Check
+            else -> UndoStart.Nothing
         }
 
     /** The add item UI says the list is full instead of adding (L8). */
