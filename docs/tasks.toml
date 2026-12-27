@@ -6131,13 +6131,13 @@ notes = "Found (PR 1716, packet captures of run 52016737116, :processdeath): 9 c
 id = "M2-360.3"
 title = ":processdeath's network cut can leave a later connect on that emulator unanswered (#1651)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 issue = 1651
 risk = "normal"
 risk_class = "B"
 depends_on = ["M2-360.2"]
-notes = "Found by M2-360.2: RefusedChangeAfterRestartTest keeps a real network cut, and in 448 repeats 3 of 4 emulators stopped on a failed sign-in with an unanswered connect (run 52016737116). Other tests run later on the same emulator can draw such a port too. Find a cut that leaves no open connection behind, or a way to do without one, and check it with the repeat workflow; not a longer wait or a retry"
+notes = "Found by M2-360.2: RefusedChangeAfterRestartTest keeps a real network cut, and in 448 repeats 3 of 4 emulators stopped on a failed sign-in with an unanswered connect (run 52016737116). Other tests run later on the same emulator can draw such a port too. Find a cut that leaves no open connection behind, or a way to do without one, and check it with the repeat workflow; not a longer wait or a retry. Done: no cut; a receiver in the benchmark build calls Firestore's disableNetwork(), and the test checks that the tick is unanswered at the kill. The no-network-cut guard now reads :processdeath too. The app's offline banner is no longer part of this test"
 
 [[task]]
 id = "M2-370"

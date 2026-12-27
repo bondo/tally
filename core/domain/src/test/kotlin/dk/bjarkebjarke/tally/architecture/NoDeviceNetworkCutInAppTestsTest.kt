@@ -6,7 +6,8 @@ import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import java.io.File
 
-// trace: M2-360.1, M2-360.3
+// trace: M2-360.1
+// trace: M2-360.3
 
 /**
  * #1651: an instrumented test that turns the emulator's Wi-Fi and mobile data off and on can leave a later connect
