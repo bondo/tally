@@ -13,6 +13,7 @@ import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.QuerySnapshot
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
+import dk.bjarkebjarke.tally.data.household.cacheFromServer
 import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.data.session.reportedSnapshots
@@ -53,7 +54,7 @@ import java.time.Instant
  * L4); [ListCommits] follows one the rules deny. Delete queues its flag the same way, so
  * the list leaves the overview at once, then awaits it and runs [ListDeletePass] ([ListDelete], which also follows a
  * refused flag), which [ListDeleteResume] runs on every flagged list (at each signed-in start from M2-21.2). The flag
- * of a shared list is not queued ([SharedListFlag], M2-330.1); share and stop sharing await their write (SYNC-03).
+ * of a shared list is not queued ([SharedListFlag], M2-330.1); nor are share and stop sharing (SYNC-03, M2-333).
  */
 class FirestoreLists internal constructor(
     private val session: FirestoreSession,
@@ -162,8 +163,9 @@ class FirestoreLists internal constructor(
 
     /**
      * Update list shape 2 (PLAN 3.1): `sharedWith` to the caller's household, or back to null, on their own list as the
-     * server holds it, with `updatedAt`; awaited. Offline the server read fails at once (SYNC-03), also while the
-     * connection returns and its listen is sent: a listener of its own waits for that answer (M2-176.1).
+     * server holds it, with `updatedAt`; never queued ([ListWrites.shared], M2-333). Offline the server read fails at
+     * once (SYNC-03), also while the connection returns and its listen is sent: a listener of its own waits for that
+     * answer (M2-176.1).
      */
     private suspend fun sharing(
         listId: String,
@@ -184,7 +186,9 @@ class FirestoreLists internal constructor(
             if (list != null && ListWrites.readOnly(list, uid)) {
                 ListSharing.ReadOnly
             } else {
-                ListWrites.shared(membership, read, list, uid, share)
+                ListWrites.shared(session, membership, read, uid, share).also {
+                    if (it == ListSharing.Done) cacheFromServer(read.reference) // a transaction skips the copy
+                }
             }
         } catch (expected: FirebaseFirestoreException) {
             ListSharing.Failed // offline, denied, or the instance a sign-out terminated

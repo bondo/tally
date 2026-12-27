@@ -87,22 +87,18 @@ class SharingDropEmulatorTest {
             assertTrue(on.session.awaitPendingWrites())
             phone.reconnected()
             assertEquals(ListSharing.Done, stopping.await())
-            val list =
-                phone.session
-                    .firestore()
-                    .document("lists/$id")
-                    .get(Source.SERVER)
-                    .await()
+            val list = phone.server()
             assertEquals(listOf(null, 1L), listOf(list["sharedWith"], list["itemCount"]))
         }
 
-    /** What was queued is sent first, so a change of this phone on its way does not refuse its share. */
+    /** What was queued is sent first, so the changes of this phone on their way do not refuse its share. */
     @Test
-    fun aShareRightAfterAnAddOfThisPhoneSharesTheListWithTheItem() =
+    fun aShareRightAfterAddsOfThisPhoneSharesTheListWithTheItems() =
         onAnnsPhone(shared = false) { phone ->
-            assertTrue(FirestoreItems(phone.session, phone.auth).add(id, ItemFields("Hers")) is ItemAdd.Added)
+            val items = FirestoreItems(phone.session, phone.auth)
+            repeat(ADDS) { assertTrue(items.add(id, ItemFields("Hers $it")) is ItemAdd.Added) }
             assertEquals(ListSharing.Done, ended { phone.lists().share(id) })
-            assertEquals(listOf(home, 1L), on.fields("lists/$id", "sharedWith", "itemCount"))
+            assertEquals(listOf(home, ADDS.toLong()), on.fields("lists/$id", "sharedWith", "itemCount"))
         }
 
     /** A delete right after it reads there whether the list is shared (LIST-04.3). */
@@ -117,10 +113,12 @@ class SharingDropEmulatorTest {
 
     private suspend fun sharedWith() = on.fields("lists/$id", "sharedWith").single()
 
-    private suspend fun LinkedPhone.copy(): String? {
-        val list = session.firestore().document("lists/$id")
-        return list.get(Source.CACHE).await().getString("sharedWith")
-    }
+    private val LinkedPhone.list get() = session.firestore().document("lists/$id")
+
+    private suspend fun LinkedPhone.server() = list.get(Source.SERVER).await()
+
+    /** `sharedWith` in the phone's own copy. */
+    private suspend fun LinkedPhone.copy() = list.get(Source.CACHE).await().getString("sharedWith")
 
     /** Null when [change] still waits for the connection. */
     private suspend fun ended(change: suspend () -> ListSharing) = withTimeoutOrNull(ENDED_MS) { change() }
@@ -146,12 +144,16 @@ class SharingDropEmulatorTest {
             assertEquals(Membership.Member(home), on.households.join(invite))
             on.read("lists/$id") // into their copy, as the overview's listener puts it
         }
-        on.withLinkedPhone("Ann") { block(it) }
+        on.withLinkedPhone("Ann") {
+            it.server() // into her phone's copy
+            block(it)
+        }
     }
 
     private companion object {
         /** Only the write of the change names it: the reads of the list before it do not. */
         const val CHANGE = "sharedWith"
+        const val ADDS = 10
         const val ENDED_MS = 20_000L
     }
 }
