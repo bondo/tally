@@ -3474,12 +3474,12 @@ notes = "area:security-rules. Split from M3-08.1 at its split point, which has t
 id = "M3-08.1.1.1"
 title = "Rules 1d: the entry of an Undo or Redo"
 milestone = "M3"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-08.1.1"]
-notes = "area:security-rules. Split from M3-08.1.1 for size; its rule, tests, model and fuzz variants are written and passed there: commit b4ba6d1 of #1694 (functions followsStep and entryDoc, the keys undoes, redoes and step). H2, H5; PLAN 3.1, the History row on writing an entry. undoes or redoes, never both nor null, names the step before it of the same change, in the same log: the change itself, else my last Undo or Redo of it (one call more, a get, so that a Redo that names a plain change is refused; the domain's HistoryStep.last has that id). So a Redo after a refused Undo and an Undo after a refused Redo are refused, and overwrite nobody (deny cases, end to end). step: other or before, only beside undoes or redoes. Deny also: an entry its log does not hold, one in my other log. In the same PR model.ts, fuzz.ts and fuzz-mutants.ts, H2 of M3.md, PLAN 3 and ADR 0006, and the notes of M3-15 (what the builders write) and M3-16 (the reader follows the names back to the change before the stacks see them, as the merged stacks name the change; a name whose entry is not loaded is unknown). ITEM-06.6. Cases: 7978532697 on #1299. About 200 lines"
+notes = "area:security-rules. Split from M3-08.1.1 for size; its rule, tests, model and fuzz variants are written and passed there: commit b4ba6d1 of #1694 (functions followsStep and entryDoc, the keys undoes, redoes and step). H2, H5; PLAN 3.1, the History row on writing an entry. undoes or redoes, never both nor null, names the step before it of the same change, in the same log: the change itself, else my last Undo or Redo of it (one call more, a get, so that a Redo that names a plain change is refused; the domain's HistoryStep.last has that id only without a conflict, M3-15). So a Redo after a refused Undo and an Undo after a refused Redo are refused, and overwrite nobody (deny cases, end to end). step: other or before, only beside undoes or redoes. Deny also: an entry its log does not hold, one in my other log. In the same PR model.ts, fuzz.ts and fuzz-mutants.ts, H2 of M3.md, PLAN 3 and ADR 0006, and the notes of M3-15 (what the builders write) and M3-16 (the reader follows the names back to the change before the stacks see them, as the merged stacks name the change; a name whose entry is not loaded is unknown). ITEM-06.6. Cases: 7978532697 on #1299. About 200 lines"
 
 [[task]]
 id = "M3-09"
@@ -3610,8 +3610,8 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M3-12", "M3-O4", "M2-377"]
-notes = "area:sync-merge. Files of open PRs #1263, #1309, #1330 and #1331 (strings). H9, H16 (owner, 8046639211). The query of a list's log documents starts at the list's createdAt (PLAN 3.1), as a refusal is silent here; my own logs are found by uid without a range. One write closes a log, nothing is copied, and no entry is deleted but with its list. Always first the items, then the log (H9). Leave and removal do nothing at once, as for items; account deletion closes them beside the own-uid anonymise of M2-40, before it leaves, and waits for that; it also waits for the own lists, over several days if needed: the marker of M1-32.4 resumes it, and the account screen says so (en and da). The open list closes what is left, beside FirestoreFormerMembers and as that does it (the members read from the server, a refusal is silent): a member and the creator the log of anyone who is no member any more, the creator every log but their own when the list is not shared, also when that happens while the list is open; for which FirestoreFormerMembers' pass, once an open today, runs again; and on someone else's list only, my own log from before my joinedAt or historyFrom, after nulling my uid on the items I added or last changed before that (M2-12's rule allows it; H9; the creator keeps theirs, H10). A log is closed only when the pass over the items has ended without one left. ReadEstimate and the PLAN 3.3 row: 1 write a person and list. Emulator tests, each with every entry still there: leave, removal, stop sharing, a deleted household, account deletion; a crash after the items, between two logs and after them, and the next run does the rest; closed twice at once; closed offline, sent after the person is back: refused, no message; an account with more entries on its own lists than one budget goes on at the next start; removed and back before anyone opened the list, and stopped and shared again: a member's old steps do not count, the new ones do; the creator's steps from before the share are still there after they open the shared list; no uid of a former member is left on the list, in its items or its logs, after its creator opens it; left and back, removed and back, and stopped and shared again with the list open all the time: no item that a closed log names has the uid from before. Split point, above 400 lines: first the own logs with the account screen, then the open list. ITEM-06.12, AUTH-04.5, LIST-08.8"
+depends_on = ["M3-12", "M3-O4", "M2-377", "M2-385"]
+notes = "area:sync-merge. Files of open PRs #1263, #1309, #1330 and #1331 (strings). H9, H16 (owner, 8046639211). The query of a list's log documents starts at the list's createdAt (PLAN 3.1), as a refusal is silent here; my own logs are found by uid without a range. One write closes a log, nothing is copied, and no entry is deleted but with its list. Always first the items, then the log (H9). Leave and removal do nothing at once, as for items; account deletion closes them beside the own-uid anonymise of M2-40, before it leaves, and waits for that; it also waits for the own lists, over several days if needed: the marker of M1-32.4 resumes it, and the account screen says so (en and da). The open list closes what is left, beside FirestoreFormerMembers and as that does it (the members read from the server, a refusal is silent): a member and the creator the log of anyone who is no member any more, the creator every log but their own when the list is not shared, also when that happens while the list is open; for which FirestoreFormerMembers' pass, once an open today, runs again; and on someone else's list only, my own log from before my joinedAt or historyFrom, after nulling my uid on the items I added or last changed before that (M2-12's rule allows it; H9; the creator keeps theirs, H10). A log is closed only when the pass over the items has ended without one left. On a long list that takes minutes, so the pass, and the logs with it, go on after the list is left (M2-385, LT-03 of code review 5), and the next open takes up what a closed app left. ReadEstimate and the PLAN 3.3 row: 1 write a person and list. Emulator tests, each with every entry still there: leave, removal, stop sharing, a deleted household, account deletion; a crash after the items, between two logs and after them, and the next run does the rest; closed twice at once; closed offline, sent after the person is back: refused, no message; an account with more entries on its own lists than one budget goes on at the next start; removed and back before anyone opened the list, and stopped and shared again: a member's old steps do not count, the new ones do; the creator's steps from before the share are still there after they open the shared list; no uid of a former member is left on the list, in its items or its logs, after its creator opens it; left and back, removed and back, and stopped and shared again with the list open all the time: no item that a closed log names has the uid from before. Split point, above 400 lines: first the own logs with the account screen, then the open list. ITEM-06.12, AUTH-04.5, LIST-08.8"
 
 [[task]]
 id = "M3-14"
@@ -3644,7 +3644,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-10", "M3-12"]
-notes = "area:sync-merge. File of open PR #1328. H7, H8, H13, H18. Builders in Payloads and WriteShapes for the log document (a random id, uid and since), its closing (H9), historyFrom and every kind of entry (add, edit, tick, remove, undo, redo with step; the item's name on a tick and on an edit that leaves the name alone, H18), the compat-3 fixture, or the next free number (the older ones unchanged), OldShape for a list without historyFrom, label test:upgrade. Nothing calls the builders yet, so no build of this PR writes a history"
+notes = "area:sync-merge. File of open PR #1328. H7, H8, H13, H18. Builders in Payloads and WriteShapes for the log document (a random id, uid and since), its closing (H9), historyFrom and every kind of entry (add, edit, tick, remove, undo, redo with step; an Undo or Redo names the step before it of the same change: my newest entry about HistoryStep.id in that log, its last Undo or Redo of either half, sent or not, else HistoryStep.id itself. HistoryStep.last is that entry only without a conflict, as each half has its own, so the domain has to give this id; the rules of M3-08.1.1.1 refuse a Redo that names the change, but cannot see another wrong name, and then a step after a refused one overwrites someone. Tests: the two Undos and two Redos of a conflict, an Undo after an early Undo of a removal in conflict, a plain change undone and redone twice. Correct the KDoc of HistoryStep, which says that the next Undo or Redo names the change, and of HistoryStacks, which says that the Undo of a refused change can be there; the item's name on a tick and on an edit that leaves the name alone, H18), the compat-3 fixture, or the next free number (the older ones unchanged), OldShape for a list without historyFrom, label test:upgrade. Nothing calls the builders yet, so no build of this PR writes a history"
 
 [[task]]
 id = "M3-15.1"
@@ -3666,7 +3666,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-11.2", "M3-15.1", "M3-27"]
-notes = "area:sync-merge. Once an open: my own logs by uid, without a range on since, as a log this phone made offline is not in a query with one (PLAN 3.1; test: first change offline, close and open the list offline, Undo still offers it and no second log is made), and the others' log documents with since from the list's createdAt on (the rule asks for that start, and for the creator's query of another log too; without a confirmed createdAt there is no other log yet); a listener on my newest 20 entries while the list is open, in each log of mine that counts (H7: nearly always one), without a range on at, as a phone leaves its unsent changes out of such a query (H10; test: a member's offline tick is the next Undo), 20 older ones at a time when Undo needs them or HistoryStacks.unknown names a change, till the end of the log and not all of it again at each open (a refused change has no entry, its Undo may have one), and also, with nothing unknown, back to the base of the change that is next for Undo and of each change that an entry after that change is about, undone or not, but no tick, and an add only if it was undone (null: to the start of the log; with two logs of mine, only what is newer than the oldest entry loaded from each log that has more counts as my newest entries; asked again after each read, as another change can be next then), as my other phone's unseen change of the same item can lie there (KDoc of HistoryStacks; U-02 of code review 4, 8087466427 on #1207; tested on the domain by M3-27; test: 20 ticks after a rename on one phone, then the late rename of my other phone, and Undo shows the first rename; the same with a late removal of my other phone that it has undone; and a read that makes another change the next one, with an older base; these are also the integration level of M3-27: tag them trace: M3-27 too); what it loads keeps each entry's name (H18) and also the entries Undo cannot use (an unknown kind, a move), so that M3-24.4.1 need not read my log again; an entry marked move is no step and, in my log or another's, no change of the item for H3 and H4 (H12; tests with seeded moves: I add Milk, rename it and undo the rename, someone else moves it, and my next Undo, which now looks up their log, still takes Milk off; I add Milk, then a move of mine, and my next Undo is still the add); after a saved edit or removal, and when Undo or Redo is tapped, before it takes a step, for each edit or removal that the rule for my own log names and that this phone has not looked up yet (also a later one that is undone; not at each open, as PLAN 3.3 has no room for those reads; test: offline I tick Bread, remove Milk and undo that, and close the list before it is sent, Anna had renamed Milk to Oat milk; when I open it again no entry of another log is read, and the next Undo gives Oat milk, SYNC-04.6), and without a tap only when my whole log is read and nothing is left for Undo, however it came to that (at the open, after a tap, also one that passed over changes with nothing left, or after an entry of my other phone), then for each edit or removal in it not looked up yet, as each is undone or passed over (offline: once the network is back); after each look the rule is asked again, as another change can be next then (tests: the same without the tick of Bread, Undo is on at the open and gives Oat milk; the same with the tick of Bread last, the first Undo unticks Bread, Undo stays on and the next gives Oat milk; the same, but my other phone undoes the tick while the list is open), the other logs between base (historyFrom when that is later) and it, for a change that was redone as a whole up to its last such Redo (H3); before an Undo or Redo of an item whose updatedAt is not the step's, the other logs from the step on, in pages kept while the list is open (H4); closed logs are other logs too, but none whose until is before the window (H9; test: no read of it); on someone else's list only, my own steps count from joinedAt and historyFrom on (H9), the creator's all count (H10); the PLAN 3.3 rows and ReadEstimate, per open and of a change. Emulator tests: my second phone sees the same next Undo; after a sign-out and sign-in too; offline only what the phone holds; no log yet; access lost; no query when updatedAt is the step's and its window was looked up. ITEM-06.2, .5"
+notes = "area:sync-merge. Once an open: my own logs by uid, without a range on since, as a log this phone made offline is not in a query with one (PLAN 3.1; test: first change offline, close and open the list offline, Undo still offers it and no second log is made), and the others' log documents with since from the list's createdAt on (the rule asks for that start, and for the creator's query of another log too; without a confirmed createdAt there is no other log yet); a listener on my newest 20 entries while the list is open, in each log of mine that counts (H7: nearly always one), without a range on at, as a phone leaves its unsent changes out of such a query (H10; test: a member's offline tick is the next Undo), 20 older ones at a time when Undo needs them or HistoryStacks.unknown names an entry, till the end of the log and not all of it again at each open, and also, with nothing unknown, back to the base of the change that is next for Undo and of each change that an entry after that change is about, undone or not, but no tick, and an add only if it was undone (null: to the start of the log; with two logs of mine, only what is newer than the oldest entry loaded from each log that has more counts as my newest entries; asked again after each read, as another change can be next then), as my other phone's unseen change of the same item can lie there (KDoc of HistoryStacks; U-02 of code review 4, 8087466427 on #1207; tested on the domain by M3-27; test: 20 ticks after a rename on one phone, then the late rename of my other phone, and Undo shows the first rename; the same with a late removal of my other phone that it has undone; and a read that makes another change the next one, with an older base; these are also the integration level of M3-27: tag them trace: M3-27 too); what it loads keeps each entry's name (H18) and also the entries Undo cannot use (an unknown kind, a move), so that M3-24.4.1 need not read my log again; an Undo or Redo names the step before it, not always the change (H2, M3-08.1.1.1), so the reader follows the names back to the change before the stacks see them, as the merged stacks name the change (tests: an Undo, its Redo and an Undo again; the two Undos of a conflict and their Redos), and a name whose entry is not loaded is unknown; an entry marked move is no step and, in my log or another's, no change of the item for H3 and H4 (H12; tests with seeded moves: I add Milk, rename it and undo the rename, someone else moves it, and my next Undo, which now looks up their log, still takes Milk off; I add Milk, then a move of mine, and my next Undo is still the add); after a saved edit or removal, and when Undo or Redo is tapped, before it takes a step, for each edit or removal that the rule for my own log names and that this phone has not looked up yet (also a later one that is undone; not at each open, as PLAN 3.3 has no room for those reads; test: offline I tick Bread, remove Milk and undo that, and close the list before it is sent, Anna had renamed Milk to Oat milk; when I open it again no entry of another log is read, and the next Undo gives Oat milk, SYNC-04.6), and without a tap only when my whole log is read and nothing is left for Undo, however it came to that (at the open, after a tap, also one that passed over changes with nothing left, or after an entry of my other phone), then for each edit or removal in it not looked up yet, as each is undone or passed over (offline: once the network is back); after each look the rule is asked again, as another change can be next then (tests: the same without the tick of Bread, Undo is on at the open and gives Oat milk; the same with the tick of Bread last, the first Undo unticks Bread, Undo stays on and the next gives Oat milk; the same, but my other phone undoes the tick while the list is open), the other logs between base (historyFrom when that is later) and it, for a change that was redone as a whole up to its last such Redo (H3); before an Undo or Redo of an item whose updatedAt is not the step's, the other logs from the step on, in pages kept while the list is open (H4); closed logs are other logs too, but none whose until is before the window (H9; test: no read of it); on someone else's list only, my own steps count from joinedAt and historyFrom on (H9), the creator's all count (H10); the PLAN 3.3 rows and ReadEstimate, per open and of a change. Emulator tests: my second phone sees the same next Undo; after a sign-out and sign-in too; offline only what the phone holds; no log yet; access lost; no query when updatedAt is the step's and its window was looked up. ITEM-06.2, .5"
 
 [[task]]
 id = "M3-17"
@@ -5159,11 +5159,11 @@ notes = "E-06 (minor). Items review of code review 3 (comment 8080693268 on #120
 id = "M3-O10"
 title = "Approve the words on the history of a list in the privacy text (M3-14), or say what to change"
 milestone = "M3"
-status = "todo"
+status = "done"
 assignee = "owner"
 risk = "normal"
 depends_on = ["M3-14"]
-notes = "The words on the history of a list in docs/privacy sections 2, 3 and 7, en and da. Record the decision by comment id; M3-14.1 then removes the awaiting-approval mark and dates header and footer. Before M3-15.1. The orchestrator creates the issue (4.5)"
+notes = "The words on the history of a list in docs/privacy sections 2, 3 and 7, en and da. Record the decision by comment id; M3-14.1 then removes the awaiting-approval mark and dates header and footer. Before M3-15.1. The orchestrator creates the issue (4.5). Approved: 8114953439 on #1704"
 
 [[task]]
 id = "M2-260"
@@ -6553,6 +6553,17 @@ notes = "From the review of M2-382.4. In a terminal jest gives its workers FORCE
 # slot 3
 
 [[task]]
+id = "M2-383"
+title = "The keyboard's Done key on New list closes the keyboard and makes no list"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "LT-01 (minor), first of the findings of code review 5. Code review 5 (comment 8089670868 on #1207), owner decision 8103932019 on #1704. No new text, so it does not wait for M2-O8. CreateListDialog.kt: Done called Create, so someone who only wants to reach the type below the name gets a plain list, and a type cannot be changed later. Done now only closes the keyboard; the list is made by the Create button alone. The other forms keep Done as their main button (M2-118), as they have nothing to choose below the last field. Tests on the real dialog and view model: name typed and Done: the keyboard is hidden, the dialog is open with the name, no list; Collection chosen after that and Create: one collection; Done with no name: no list and no error yet. M4 puts two more types in the same dialog. Tag LIST-02.5. About 3 lines and a test"
+
+[[task]]
 id = "M2-333"
 title = "Sharing and Stop sharing are not queued when the connection drops"
 milestone = "M2"
@@ -7052,6 +7063,28 @@ notes = "Findings A-09 and A-10 of the accessibility review on #1207. Split from
 # slot 4
 
 [[task]]
+id = "M2-384"
+title = "An open list shows its name at once, also while its items are on their way"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M3-05.2"]
+notes = "LT-02 (minor), the half without a text; the line is M2-384.1. Code review 5 (comment 8089670868 on #1207), owner decision 8103932019 on #1704. A list of 2,000 items opened for the first time was an empty screen for 6.6 s at 1 Mbit/s and 23.6 s at 250 kbit/s. The top bar takes the name from the list until it is loaded, then as today. Decided here, cheap to change: the name comes from what the Lists screen already has (ListsViewModel, archived lists too), so the data layer stays as it is and this is not area:sync-merge; when it is not known (a start that Android restores on the list) the bar is empty as today until it is. Only the name: the menu, the summary and Add item wait for the list. Offline, with a list that is not on the phone, the name shows above the text that exists. A list that is gone still closes. After M3-05.2 (#1606), which changes OpenListScreen.kt, OpenListRoute.kt and OpenListViewModel.kt; M2-327, M2-328 and M2-335 change some of them too, the later one merges main. Tests: the name before the first read, the new name when a rename comes with the read, another list opened next never shows the first one's name. Tag ITEM-05.10. About 20 lines with tests"
+
+[[task]]
+id = "M2-384.1"
+title = "A long list on its way says that its items are being fetched (en, da)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-384", "M2-O8"]
+notes = "The text of LT-02. Code review 5 (comment 8089670868 on #1207), owner decision 8103932019 on #1704. flow.md 8.2, text 1 as M2-O8 approves it, in NotShownYet.kt where the items will be: from one second after the list was opened until the items show, for Loading and for NotOnPhone, as Firestore says the latter only after a while on a slow connection. Not when the offline bar shows: then the text that exists. The second keeps it away when a list opens at once. Read out by TalkBack once, when it appears. Tests with virtual time: before and after the second, items that come just before it, the connection lost and back, another list opened. Goldens of the new state, light and dark, en and da, recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. Tag ITEM-05.11. About 30 lines with tests"
+
+[[task]]
 id = "M2-364"
 title = "A removal taken back with Undo while it is checked is not told of at the next start"
 milestone = "M2"
@@ -7435,6 +7468,17 @@ pr = 1598
 notes = "Follow-up from #749 (R1-03). The separator wraps with the part that follows it. The Lists goldens are recorded and committed last, pushed after the orchestrator labels the PR `golden-update` (§1.1); do not add the label."
 
 # slot 5
+
+[[task]]
+id = "M2-385"
+title = "Data: a former member's account id keeps being taken off the items after the list is left"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = []
+notes = "area:sync-merge. LT-03 (minor), fixed in the app as the owner chose; the privacy words are in M2-387. Code review 5 (comment 8089670868 on #1207), owner decision 8103932019 on #1704. No text on a screen, so it does not wait for M2-O8. The pass of FirestoreFormerMembers that FirestoreItems.open starts ends with the screen today: of 300 items, 234 still held the id after a list was open for 5 s. It goes on until it is done, the process ends or the user is signed out, in a scope of the session (as UnansweredListens has, forgotten by FirestoreSession.clear), not the screen's. It must never go on as the next user: after a clear, session.firestore() is a new instance. Decided here, cheap to change: a new open of the same list ends the pass that still runs and starts its own on what the server holds then, so there is one per list; passes of different lists may run side by side; nothing is taken up again at the start of the app, the next open does that. Read what sign-out, account deletion and a list delete do while it runs, and write it down; none of them may wait for the whole pass. PLAN 3.2 and 3.3 follow in this PR: one open can now cost 2,000 writes, a tenth of a day's free writes for everyone, where leaving the list used to stop it. Emulator tests: 300 items of a former member, opened and left, none is left; opened twice in a row; signed out half-way, and another user signs in; the list deleted, and its sharing stopped, half-way; the connection lost and back. JVM tests of the bookkeeping: one pass per list, a new open ends the old one, clear ends them all. Measure a tick on another list while it runs. M3-13 (M3.md H9) plans the same promise for the history on the same pass, and comes after this. Tag HH-05.3, HH-05.4. About 150 lines with tests"
 
 [[task]]
 id = "M2-335"
@@ -7882,6 +7926,17 @@ notes = "Design sign-off of M2-270.1 (M2.md section 9; 8038637539: screens and t
 # slot 6
 
 [[task]]
+id = "M2-386"
+title = "A list that filled up while I was offline says how many of my items were not added (en, da)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-O8", "M3-05.2"]
+notes = "LT-04 (minor). Code review 5 (comment 8089670868 on #1207), owner decision 8103932019 on #1704. flow.md 8.2, texts 2 and 3 as M2-O8 approves them. Not split: counting without the text changes nothing for the user. Eight items added offline, six of them gone, and the message only said that the list is full. The refusals come one by one (DeniedWrite.ListFull): count the items, each once however many of its changes were refused, as ChangesDropped is counted: the message grows while it shows. On the open list, and on the Lists screen per list with its name; left before it was over, the home says the same number. Which message, by path: refused at the tap, as the phone knows that the list is full (the add sheet, Undo in the message about a removal, a step of Undo or Redo), it stays This list is full, on Lists too with the list's name as today; refused by the server afterwards (DeniedWrite.ListFull), it is counted, the create of an Undo or Redo made offline too. A restart keeps the general message (SYNC-02.7). item_sheet_full and home_list_full stay for the first path; two new plurals, for the open list and for Lists. After M3-05.2 and so M3-26 (#1606, #1696), which change OpenListViewModel.kt, LostElsewhere.kt and NoticeSnackbar.kt; M2-375 and M2-388 change the last one too, the later one merges main. Tests: 1 and 6 items, two lists at once, an add and a tick of the same item, a list whose name is not known, Undo of a removal on a list known to be full (This list is full) and one made offline that the server refuses (1 item). Tag SYNC-02.9. About 80 lines with tests"
+
+[[task]]
 id = "M2-336"
 title = "A phone that has not read any lists yet does not say that there are none"
 milestone = "M2"
@@ -8188,6 +8243,17 @@ notes = "H-03, H-05 and H-06 of the code review in #1207 (comment 8075672231). T
 # slot 7
 
 [[task]]
+id = "M2-387"
+title = "Privacy text: when an account id goes, who can read an invite, and what the phone and a deleted household keep, en and da (docs)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-O8", "M2-385"]
+notes = "LT-05 (minor) and the words of LT-03. Code review 5 (comment 8089670868 on #1207), owner decision 8103932019 on #1704. docs/privacy sections 2, 3 and 7, both languages, with the words P1 to P7 of flow.md 8.2 as M2-O8 approves them, and nothing else. After M2-385, as P1 says what the app does then. Compare each one with the code once more before it goes in (Payloads.kt, the invite rules, DataStoreListSortStore.kt, Export.kt). Date the change in the header and footer of both files, naming M2-O8 and the comment id: the approval is of the words, a merge approval is not one (as M3-14.1). P3 is in the words on the history of a list, which wait for M3-O10: if those are approved first, P3 changes one sentence of them. M3-14.1, M2-213.4.2, MO-01 and MO-04.1 change the same files, the later one merges main. Docs only, approver. About 40 lines"
+
+[[task]]
 id = "MO-O37"
 title = "Approve the privacy text on the note of a session that ended by itself (en, da)"
 milestone = "MO"
@@ -8201,11 +8267,11 @@ notes = "Section 2 of docs/privacy, the words M2-374.2 adds on the note the phon
 id = "M2-O7"
 title = "Approve the text that says signing out is still going on (M2-381.1)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "owner"
 risk = "normal"
 depends_on = ["M2-381"]
-notes = "Shown on Account once a sign-out has run for 5 s. en \"Still signing out. This can take about a minute.\", da \"Du bliver stadig logget ud. Det kan tage cirka et minut.\" Approve the texts, change them, or say that no text is wanted (then drop M2-381.1). The other way to shorten the wait, signing out of Firebase before the copy is deleted, reopens OQ-13 (M1-14) and risks AUTH-03.5"
+notes = "Shown on Account once a sign-out has run for 5 s. en \"Still signing out. This can take about a minute.\", da \"Du bliver stadig logget ud. Det kan tage cirka et minut.\" Approve the texts, change them, or say that no text is wanted (then drop M2-381.1). The other way to shorten the wait, signing out of Firebase before the copy is deleted, reopens OQ-13 (M1-14) and risks AUTH-03.5. Approved: 8114917036 on #1704"
 
 [[task]]
 id = "M2-347"
@@ -8743,6 +8809,27 @@ notes = "To catch a flake that shows about once in 1,000 launches: repeat-tests.
 # slot 8
 
 [[task]]
+id = "M2-O8"
+title = "Approve the new texts of code review 5 (en, da), the privacy words among them, or say what to change"
+milestone = "M2"
+status = "todo"
+assignee = "owner"
+risk = "normal"
+depends_on = []
+notes = "All of them are written out in flow.md 8.2, a draft until then: three texts on the screens (the items are being fetched; the list is full and how many items were not added, on the open list and on Lists), and seven changes to the privacy text, P1 to P7 (when a former member's account id goes from items and from the history; who can read an invite; what is kept about invites; the two choices that stay on the phone; the export file; what a deleted household keeps). The owner sees new texts before they are built in (8103932019 on #1704). M2-384.1, M2-386 and M2-387 wait for this; M2-383, M2-384, M2-385 and M2-388 do not. P3 belongs to the words that M3-O10 asks about. Record the decision by comment id; the PR that does so takes out the draft marks in flow.md and stories.md. The orchestrator creates the issue (4.5)"
+
+[[task]]
+id = "M2-388"
+title = "The message about a removed item with a long name takes at most three lines"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M3-05.2"]
+notes = "LT-06 (nit). Code review 5 (comment 8089670868 on #1207), owner decision 8103932019 on #1704. No new text, so it does not wait for M2-O8. NoticeSnackbar.kt: a name of 200 characters made the message 160 dp high, and 375 dp for one of 100 characters at 200 % text, over most of the items, until the user acts on it. The name is shortened in the middle until the message fits on three lines, so its start and end and the word removed still show. Decided here, cheap to change: only names are shortened, in every message of this file that has one (an item or a list), never the app's own words, so a message that is longer than three lines without its name stays whole; TalkBack reads the full name. Undo and the close button stay (a quick try lost the close button, and a test caught it). Compose cuts in the middle on one line only, so measure the text. After M3-05.2 (#1606) and so M3-26 (#1696), which changes this file. Tests at 360 x 640 dp in Danish: 20 and 200 characters, at 100, 130 and 200 % text, and a name with emoji is not cut inside one. Goldens only if one changes, then recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. Tag ITEM-03.2. About 30 lines with tests"
+
+[[task]]
 id = "M2-328"
 title = "With Missing or Have on, a ticked row stays in its place until 2 seconds after the last tap"
 milestone = "M2"
@@ -8768,7 +8855,7 @@ notes = "The app part of H-02 (major) of code review 2 (comment 8075672231 on #1
 id = "M2-368"
 title = "Create account with the right password of my own account signs me in, and an email that never went out does not count"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
@@ -9096,7 +9183,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-128.4.2.2.6"]
-notes = "area:sync-merge. About 380 counted lines. FirestoreItems.open shows what the class of M2-128.4.2.2 keeps, in place of shownState, and again when that changes without a snapshot. A tick and a remove go by the rules of .5 and .6; what a remove answers, so what its Undo brings back, is the kept item, as the copy's may lack a held tick or name. In the same PR, as an item that shows but does not react is worse than one that is gone. A removed one has only this phone's estimate of createdAt, so note it in FirestoreItems.estimated: its Undo asks for the server's time. An Undo that finds its item on the server (the list or the item had landed, its answer was lost) is Benign for CountedWrites.classify, so a tick or name that differs there is lost, and the screen then shows the server's: send what differs as an edit and a flip, told to KeptLists before the Undo is settled. The same for an Undo whose first add landed meanwhile, as that add's held tick may still wait for its check, and for one tapped when the copy has the item again because its removal was denied: nothing is sent then today, and a rename made before the removal is lost (R1-03 of #1590). In that last case tell DeniedCreates of the Undo (sent, then back) before what differs is sent: held behind the older add instead, that is dropped with it, and the item stays on the screen for good (found by the property of .4). A tick or name that the copy has only by an older change not answered yet counts as differing too, and is sent: the server may still refuse that change, which nobody is told of, as the removal came after it (R1-04 of #1647). The snackbar's Undo is not held but queued, a create as the Add of .5: its item is then in the copy with its count. A list opened again meanwhile (its screen stops listening after 5 s in the background) shows what is kept at once: its new listeners tell nothing while the copy has no list. Emulator tests in NewListOpenEmulatorTest: no item leaves the screen from the refusal till the list has landed and one ticked and renamed before shows so all along (check the names and ticks of every state shown, not only the last); the same when the phone goes offline as soon as the list has landed, and an untick then; a tick, a remove, and a remove with its Undo, also of an item whose tick is still held, each on the screen at once and on the server in the end, counts recounted; a removed item not counted when the list is refused for good; an item refused on its own leaves the screen with its message; opened again meanwhile; nothing kept after a sign-out. Split point above 500: opened again. Known limit, to say in the PR and not to fix here: Undo and Redo of M3-04.4 (Items.steps) fail while the copy has no list, and may say changed since for an item that came back. SYNC-01.2, SYNC-02.6, ITEM-03.1, ITEM-04.1. Trace tags M2-128.4.2.2 and M2-128.4.2.2.4 too, and this id on the first row's cases of a tick, a remove and an Undo. The Open that KeptLists builds must carry unconfirmed for the kept items whose add the server has not confirmed, with a test (M2-270.5)"
+notes = "area:sync-merge. About 380 counted lines. FirestoreItems.open shows what the class of M2-128.4.2.2 keeps, in place of shownState, and again when that changes without a snapshot. A tick and a remove go by the rules of .5 and .6; what a remove answers, so what its Undo brings back, is the kept item, as the copy's may lack a held tick or name. In the same PR, as an item that shows but does not react is worse than one that is gone. A removed one has only this phone's estimate of createdAt, so note it in FirestoreItems.estimated: its Undo asks for the server's time. An Undo that finds its item on the server (the list or the item had landed, its answer was lost) is Benign for CountedWrites.classify, so a tick or name that differs there is lost, and the screen then shows the server's: send what differs as an edit and a flip, told to KeptLists before the Undo is settled. The same for an Undo whose first add landed meanwhile, as that add's held tick may still wait for its check, and for one tapped when the copy has the item again because its removal was denied: since M2-379 that one is checked first (UndoStart.Check, Noted.unsure in ItemCommits.commit), told to DeniedCreates as a denied create of its own, and creates the item when the server has none; found there it is Benign and writes nothing, and a rename made before the removal is lost (R1-03 of #1590). RefusedPhone.made (KeptListsPropertyTest) still settles that Undo by the copy: let it be checked there too. So send what differs in that case too, once DeniedCreates was told that the Undo is found: held behind the older add instead, that is dropped with it, and the item stays on the screen for good (found by the property of .4). A tick or name that the copy has only by an older change not answered yet counts as differing too, and is sent: the server may still refuse that change, which nobody is told of, as the removal came after it (R1-04 of #1647). The snackbar's Undo is not held but queued, a create as the Add of .5: its item is then in the copy with its count. A list opened again meanwhile (its screen stops listening after 5 s in the background) shows what is kept at once: its new listeners tell nothing while the copy has no list. Emulator tests in NewListOpenEmulatorTest: no item leaves the screen from the refusal till the list has landed and one ticked and renamed before shows so all along (check the names and ticks of every state shown, not only the last); the same when the phone goes offline as soon as the list has landed, and an untick then; a tick, a remove, and a remove with its Undo, also of an item whose tick is still held, each on the screen at once and on the server in the end, counts recounted; a removed item not counted when the list is refused for good; an item refused on its own leaves the screen with its message; opened again meanwhile; nothing kept after a sign-out. Split point above 500: opened again. Known limit, to say in the PR and not to fix here: Undo and Redo of M3-04.4 (Items.steps) fail while the copy has no list, and may say changed since for an item that came back. SYNC-01.2, SYNC-02.6, ITEM-03.1, ITEM-04.1. Trace tags M2-128.4.2.2 and M2-128.4.2.2.4 too, and this id on the first row's cases of a tick, a remove and an Undo. The Open that KeptLists builds must carry unconfirmed for the kept items whose add the server has not confirmed, with a test (M2-270.5)"
 
 [[task]]
 id = "M2-128.4.2.2.3"
@@ -9181,12 +9268,23 @@ notes = "Wireframe 01 and flow.md section 8 (M2-218.1, owner decision 8008704582
 id = "M2-379"
 title = "Data: the Undo of a removal that landed but was answered as denied brings the item back"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-321.1", "M2-377", "M3-26"]
 notes = "area:sync-merge. Flake hunt (comment 8098160752 on #1567), seen once, on an emulator just after its network came back (run 51952712527, emulator 4). SHOWN: the removal was on the server; the app's stream closed with UNKNOWN and the delete was then answered PERMISSION_DENIED (nothing left to delete); after the tap on the snackbar's Undo the item did not come back in 20 s, and no refused write was logged for it. LIKELY, read from the code, not proven: the refusal puts the item back in the phone's copy till the listener catches up, so FirestoreItems.undo finds it there (back), notes the Undo and writes nothing; the check of the refusal finds no item on the server and drops the removal, and the listener then takes the item away. FIRST a failing emulator test: the removal is on the server, the phone's own delete is denied, its listener has not heard of it yet (SlowLink.loseFromServer or a like seam), Undo is tapped, and the item must be on the server and stay on the screen. Two cases: the tap while the refusal is checked, and the tap after that check but before the listener, where a wait for the check alone does not help. If the test does not fail, STOP and report on the PR: change nothing. THEN: that Undo goes by what the check found on the server, not by the copy: no item there: it is created again, as any Undo does; still there: as today, nothing is written and the removal is not sent again. The hunt proposes to wait for the check as Undo and Redo do since M2-321; with no answer (no connection) the Undo must not be lost either. Another phone's Undo and a second tap still write nothing. ORDER: undo and ItemCommits have open work: after #1693 (M2-321.1), #1691 (M2-377) and #1696 (M3-26); M2-128.4.2.2.5 and M2-372 wait for this row, and M2-128.4.2.2.2, which changes the same branch of undo, comes later through .5 (bring its note up to date). #1668 (M2-270.5) changes neither file: merge main if Items.kt or FakeItems.kt clash. Not here, read from the code only: such a removal stays denied in OpenHistory, so the Undo button of M3-05.2 may pass over it; check that, and report it for a row of its own. Component level: the choice (send, or write nothing) as a rule in core/domain with a table test. Tag ITEM-03.1. About 150 lines with tests"
+
+[[task]]
+id = "M2-379.1"
+title = "Data: the Undo button does not pass over a removal that landed but was answered as denied"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-379", "M3-26"]
+notes = "area:sync-merge. Found by M2-379. A removal that landed and was then answered as denied (its answer was lost) is found gone by its check (Benign, ItemCommits.answer), but it stays refused in OpenHistory.denied, so it is no step: once its snackbar is gone, Undo passes over it and takes the change before it back, or has none. The check cannot tell it from an item that someone else removed first, where M3.md H2 wants no step (a denied batch leaves no entry). Decide first which of the two an Undo should follow when they look the same: the snackbar's Undo brings the item back in both (M2-379). If the removal is to be a step again, tell the history of it as of a write sent again (OpenHistory.resent), but only when the check found no item. Then a domain test, and an emulator test on the setup of UndoLandedRemovalEmulatorTest: the button's Undo brings the item back once, and one after the snackbar's Undo, which is noted as an add of its own as the removal counts as refused, leaves the item. So it does since M2-379: that Undo is no step till it is sent, a tap on the button while it is checked waits, and one after it answers ChangedSince (UndoLandedRemovalEmulatorTest); keep that. ITEM-06.3. About 60 lines with tests"
 
 [[task]]
 id = "M2-329"
@@ -9369,7 +9467,7 @@ notes = "M2.md 8.6 LIST-06 into the stories; flow.md sections 1 and 4; wireframe
 id = "M2-199.3"
 title = "UI: Archive, the Archived row with its screen, and Bring back"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
@@ -9424,7 +9522,7 @@ notes = "First part of the rest of M2-199.3 (its row has the details), split for
 id = "M2-199.3.3.1"
 title = "UI: Archive and Bring back in the list's menu"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
@@ -9697,3 +9795,14 @@ risk = "normal"
 risk_class = "C"
 depends_on = []
 notes = "The one pit job ran 989 to 1742 s of PIT on main and was cancelled at 30 minutes (#1594, main run 51830300412). Its restored history reused no result in the runs read (the test classes differ on almost every run that reaches PIT). PIT now runs as three parts (job pit-part), each mutating a third of the classes, by name, with the threshold on it; the required check pit waits for all. Tooling env"
+
+[[task]]
+id = "M2-389"
+title = "Data: after a Deny, the items shown of a refused new list are not those the user made (property test)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-379"]
+notes = "area:sync-merge. Seen in a local verify.sh of #1724, which touches none of it, and reproduced on main at 8e5714d4: KeptListsPropertyTest, 'the items shown of a refused list are those the user made, and in the end the server's', fails after 1309 attempts with seed 5396285618508725054 (checkAll(PropTestConfig(seed = ..., iterations = 2000), ...)), at phone.check() after a Deny. Not yet known whether the fault is in KeptLists or in the test's RefusedPhone. CI draws a new seed each run, so it can turn a PR red."
