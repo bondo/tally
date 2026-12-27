@@ -10,7 +10,7 @@ import kotlinx.coroutines.tasks.await
 /** The path of [listId]'s order document. */
 internal fun orderPath(listId: String) = "lists/$listId/order/hand"
 
-/** Chooses My order for [listId] the first time, with [ids], on the server: the app has no call for it yet. */
+/** Chooses My order for [listId] the first time, with [ids] as they are, on the server. */
 internal suspend fun startOrder(
     db: FirebaseFirestore,
     listId: String,

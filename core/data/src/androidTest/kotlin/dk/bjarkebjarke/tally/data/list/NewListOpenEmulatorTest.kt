@@ -7,12 +7,14 @@ import dk.bjarkebjarke.tally.domain.list.DeniedWrite
 import dk.bjarkebjarke.tally.domain.list.ItemAdd
 import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.ItemFields
+import dk.bjarkebjarke.tally.domain.list.ItemOrder
 import dk.bjarkebjarke.tally.domain.list.ItemSave
 import dk.bjarkebjarke.tally.domain.list.ItemTick
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListRename
 import dk.bjarkebjarke.tally.domain.list.ListSchema
 import dk.bjarkebjarke.tally.domain.list.OpenList
+import dk.bjarkebjarke.tally.domain.list.OrderChoice
 import dk.bjarkebjarke.tally.testing.android.EmulatorAdminReads
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import kotlinx.coroutines.CoroutineDispatcher
@@ -21,6 +23,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
@@ -120,6 +123,39 @@ class NewListOpenEmulatorTest {
             new.settled()
             new.assertThere(id, listOf("Milk", "Eggs"), have = 0) // and nothing more told of
             shown.untilItems("Milk", "Eggs")
+        }
+
+    // trace: M2-270.6.1 ITEM-08.2
+    @Test // offline before it is sent again: the copy has the list, which counts no item that is still to be sent
+    fun myOrderOfAListSentAgainStartsWithItsItemsStillToBeSent() =
+        openWhileRefused { id, _, answer ->
+            val db = new.on.session.firestore()
+            db.disableNetwork().await()
+            answer.setResult(Unit)
+            until { FirestoreItemOrders(new.on.session).choose(id, ItemOrder.HAND) == OrderChoice.Queued }
+            val milk = checkNotNull(kept.value[id]).items.single()
+            db.enableNetwork().await()
+            new.settled()
+            assertEquals(milk.id, new.on.read(orderPath(id)).getString("start"))
+        }
+
+    // trace: M2-270.6.1 ITEM-08.2
+    @Test // closed before it was refused, so it stays kept when sent: the copy's list counts another phone's Eggs too
+    fun myOrderOfAListStillKeptNeedsTheItemsAddedElsewhere() =
+        new.refusedTillReadBack { id, answer ->
+            new.refused(id, listens = false) {
+                coroutineScope { with(screen) { opened(id, new.items) { it.untilItems("Milk") } } }
+            }
+            new.settled()
+            answer.setResult(Unit)
+            new.settled()
+            val eggs = update("lists/$id/items/eggs", "name" to str("Eggs"))
+            EmulatorRest.commitAsAdmin(eggs, update("lists/$id", "itemCount" to int(2)))
+            withTimeout(WAIT_MS) { new.lists.overview().first { it?.lists?.singleOrNull()?.itemCount == 2 } }
+            assertEquals(listOf("Milk"), kept.value[id]?.items?.map { it.name })
+            val db = new.on.session.firestore()
+            db.disableNetwork().await()
+            assertEquals(OrderChoice.NeedsConnection, FirestoreItemOrders(new.on.session).choose(id, ItemOrder.HAND))
         }
 
     // trace: M2-128.4.2.2.1 SYNC-01.2
