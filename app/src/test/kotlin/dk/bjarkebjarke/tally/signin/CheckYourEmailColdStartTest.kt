@@ -15,6 +15,8 @@ import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
 import dk.bjarkebjarke.tally.domain.session.PasswordAccount
 import dk.bjarkebjarke.tally.domain.session.PasswordAnswer
+import dk.bjarkebjarke.tally.domain.session.SessionNote
+import dk.bjarkebjarke.tally.domain.session.SessionNoteLocalUserData
 import dk.bjarkebjarke.tally.domain.session.SignOut
 import dk.bjarkebjarke.tally.testing.FakeAccountProfiles
 import dk.bjarkebjarke.tally.testing.FakeAuthentication
@@ -23,6 +25,7 @@ import dk.bjarkebjarke.tally.testing.FakeGoogleCredentials
 import dk.bjarkebjarke.tally.testing.FakeLocalUserData
 import dk.bjarkebjarke.tally.testing.FakePasswordAuthentication
 import dk.bjarkebjarke.tally.testing.FakeProfileRepository
+import dk.bjarkebjarke.tally.testing.FakeSessionNoteStore
 import dk.bjarkebjarke.tally.testing.FakeSessionState
 import dk.bjarkebjarke.tally.testing.NothingToClear
 import io.kotest.matchers.shouldBe
@@ -42,6 +45,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 // trace: M1-17 AUTH-05.6 AUTH-10.1
+// trace: M2-374 AUTH-02.2
 
 /**
  * M1-17, R3-01 (AUTH-05, AUTH-06, AUTH-10): sign-up with an email that has an account ends on "check your email" with
@@ -63,10 +67,11 @@ class CheckYourEmailColdStartTest {
             steps = steps,
         )
     private val account = PasswordAccount(connectivity, passwords, NothingToClear) { 0L }
+    private val notes = FakeSessionNoteStore(SessionNote.Ended)
     private val signOut =
         SignOut(
             connectivity,
-            FakeLocalUserData(),
+            SessionNoteLocalUserData(FakeLocalUserData(), notes),
             FakeAuthentication(),
             FakeGoogleCredentials(),
             CoroutineScope(SupervisorJob() + UnconfinedTestDispatcher()),
@@ -127,6 +132,7 @@ class CheckYourEmailColdStartTest {
         compose.onNodeWithText("Sign out").performClick()
         compose.onNodeWithText("Sign in screen").assertExists()
         compose.onNodeWithText("Check your email").assertDoesNotExist()
+        notes.saved.value shouldBe null // as after a sign-out of a new account, so the line does not tell them apart
     }
 
     @Test
