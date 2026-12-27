@@ -5680,7 +5680,7 @@ notes = "area:sync-merge. M2.md section 9. K19 and K20; the export (K18) is M2-2
 id = "M2-270.7.1"
 title = "Data: the export follows My order"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
@@ -5743,6 +5743,18 @@ risk_class = "C"
 depends_on = []
 pr = 1614
 notes = "Docs only (ORCHESTRATION 1.1, 5.1, 7.5, 9 and the orchestrator card): no ask before a merge the rules allow; after an auto-mode refusal, one question naming the PRs and asking for a standing yes; the handover names refused PRs. No change to who may merge or approve. Source: #1589 comments 8072720867 and 8074962021 (the refusals) and 8075312329. Tooling env"
+
+[[task]]
+id = "M2-310.1"
+title = "Process: CLAUDE.md states the merge rule, so the auto-mode check can read it (docs)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-310"]
+pr = 1720
+notes = "Docs only: a Merging section in CLAUDE.md with the existing rule, the findings in ORCHESTRATION 7.5. No change to who may merge or approve. The owner approves the PR in person. Source: #1688 comment 8097657401 (the refusals of the merges of #1689 and #1683). Tooling env"
 
 [[task]]
 id = "M2-360"
@@ -6509,7 +6521,7 @@ notes = "From the warnings table of M2-382: lint says it treats :core:domain as 
 id = "M2-382.4"
 title = "Rules tests: the log no longer prints every denial that a deny test expects"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
@@ -6529,14 +6541,14 @@ notes = "From the warnings table of M2-382: 25 ResourceWarning lines in the task
 
 [[task]]
 id = "M2-382.6"
-title = "Build: the Gradle 10 deprecations that Kover and detekt still raise"
+title = "Rules tests: emulator-keepalive.test.ts passes when npm test runs in a terminal"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
-depends_on = ["M2-382.2"]
-notes = "Left by M2-382.2, both raised while tasks run, neither from our build scripts: Kover 0.9.11 calls Task.getAnt() in its report tasks, and :app:detektBenchmark reads an artifact transform output that is not a declared input (-Dorg.gradle.deprecation.trace=true --warning-mode all). That this one is detekt 2.0.0-alpha.6's wiring is by elimination (the stack has only Gradle frames), so confirm it before counting on a detekt release. Take plugin releases that fix them; needed before the Gradle 10 wrapper update"
+depends_on = []
+notes = "From the review of M2-382.4. In a terminal jest gives its workers FORCE_COLOR=1, the child node of both tests inherits it, and the number it prints comes with colour codes (Number gives NaN). Fails on main. Give the child FORCE_COLOR=0, as denials.test.ts does, with a test that inherits FORCE_COLOR=1"
 
 [[task]]
 id = "M2-382.7"
@@ -6548,6 +6560,17 @@ risk = "normal"
 risk_class = "C"
 depends_on = ["M2-382.2"]
 notes = "Found in M2-382.2. The Gradle 9 upgrade guide deprecates the unsafe name (no warning yet; removed in a later release). check_build_guards.py check 5 and its tests require the old name and reject any other spelling, so they change with it"
+
+[[task]]
+id = "M2-382.8"
+title = "Build: the Gradle 10 deprecations that Kover and detekt still raise"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-382.2"]
+notes = "Left by M2-382.2, both raised while tasks run, neither from our build scripts: Kover 0.9.11 calls Task.getAnt() in its report tasks, and :app:detektBenchmark reads an artifact transform output that is not a declared input (-Dorg.gradle.deprecation.trace=true --warning-mode all). That this one is detekt 2.0.0-alpha.6's wiring is by elimination (the stack has only Gradle frames), so confirm it before counting on a detekt release. Take plugin releases that fix them; needed before the Gradle 10 wrapper update"
 
 # slot 3
 
@@ -7069,8 +7092,41 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
+depends_on = ["M2-O6", "M2-374.1", "MO-O37"]
+notes = "area:sync-merge. The domain half is M2-374.1, done; left here, for size: the app half, a patch of which, with its unit tests run, is comment 8108971717 on #1730 (the note's store, the graph, the line and its strings, the flow test in AccountFlowTest). Its goldens are the 12 files SignInMessageSessionEnded* of SignInMessageScreenshotTest. In SessionModule the note's decorator goes around every other store, Send crash reports too, and inside the deletion marker's. The patch is 476 counted lines, close to the 500 at which a PR is split, so SignedOutCleanup requiring its SessionEnds is M2-374.3. The rest of these notes is the task as planned: the domain half has one value of three in place of the two yes or no values. SI-05 (minor). Sign-in review (comment 8087842351 on #1207), owner decision 8089093813 on #1589. flow.md 8.1, texts 3 and 4 as M2-O6 approves them. SignedOutCleanup sees each end of a session: when neither SignOut nor the deletion of the account on this phone ended it, it notes that before it clears the copy, and also whether QueuedRecord held a change without an answer (not one marked refused). Two yes or no values and nothing of the account, kept outside the data that is cleared, so they outlive a stopped process; gone once anyone signs in. A signed-out start that finds no copy says nothing. The sign-in screen shows them as a line above the buttons, read out by TalkBack, until then. An account deleted on another phone ends the same way and gets the same line, as Firebase does not say why. Check the privacy text for the two values; a change there needs the owner. Tests: each way a session ends, with and without unsent changes, and a process stopped before the screen showed. Goldens, recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. Tag AUTH-02.2, AUTH-02.3. About 480 lines with tests"
+
+[[task]]
+id = "M2-374.1"
+title = "Domain half of M2-374: the signed-out cleanup notes a session that nobody ended on this phone"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
 depends_on = ["M2-O6"]
-notes = "area:sync-merge. SI-05 (minor). Sign-in review (comment 8087842351 on #1207), owner decision 8089093813 on #1589. flow.md 8.1, texts 3 and 4 as M2-O6 approves them. SignedOutCleanup sees each end of a session: when neither SignOut nor the deletion of the account on this phone ended it, it notes that before it clears the copy, and also whether QueuedRecord held a change without an answer (not one marked refused). Two yes or no values and nothing of the account, kept outside the data that is cleared, so they outlive a stopped process; gone once anyone signs in. A signed-out start that finds no copy says nothing. The sign-in screen shows them as a line above the buttons, read out by TalkBack, until then. An account deleted on another phone ends the same way and gets the same line, as Firebase does not say why. Check the privacy text for the two values; a change there needs the owner. Tests: each way a session ends, with and without unsent changes, and a process stopped before the screen showed. Goldens, recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. Tag AUTH-02.2, AUTH-02.3. About 250 lines with tests"
+notes = "area:sync-merge. SessionNote (one value: open, ended, or ended with unsent changes lost), SessionEnds, SessionNoteLocalUserData, QueuedRecord.unanswered, and SignedOutCleanup, which notes the end before it clears the copy. Open is how a start finds that a session ended while no process saw it: a sign-out here takes it away with the copy. The app gives the cleanup no SessionEnds before M2-374, so nothing is noted yet"
+
+[[task]]
+id = "M2-374.2"
+title = "Privacy text: the phone notes that a session ended by itself, and whether unsent changes were lost (docs)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-374.1"]
+notes = "Docs only. docs/privacy section 2 (en and da) names what the app keeps on the phone and says that signing out clears it. From M2-374 the phone also keeps one word on the session, nothing of the account and never sent: that someone is signed in, or that the session ended without a sign-out here, and whether changes that were not sent were lost. The first goes at a sign-out, the others stay until someone signs in. Say so before that ships, as a draft awaiting the owner's approval (MO-O37)"
+
+[[task]]
+id = "M2-374.3"
+title = "SignedOutCleanup requires its SessionEnds"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-374"]
+notes = "area:sync-merge. Split from M2-374 for size. The ends parameter of SignedOutCleanup is null by default only until the app passes one (M2-374). Then no default and no null: a cleanup built without it would tell nobody that the session ended, and nothing would fail. 11 constructor calls in six test files must then pass one. No change in behaviour, so no test can fail first: ask the orchestrator for a test-first exception (docs/DECISIONS.md RA6); the compiler finds each call. Tag M2-374.3 on the changed tests of SignedOutCleanupTest and SessionEmulatorTest. About 40 lines"
 
 [[task]]
 id = "M2-344"
@@ -7862,7 +7918,7 @@ notes = "L-05 (minor). Lists review of code review 3 (comment 8080930716 on #120
 id = "M2-376"
 title = "A refused invite points to the date and time of the phone (en, da)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
@@ -8152,6 +8208,16 @@ depends_on = []
 notes = "H-03, H-05 and H-06 of the code review in #1207 (comment 8075672231). The screen for one's own household's link, the invites read again when the owner changes, and a line while an account deletion runs"
 
 # slot 7
+
+[[task]]
+id = "MO-O37"
+title = "Approve the privacy text on the note of a session that ended by itself (en, da)"
+milestone = "MO"
+status = "todo"
+assignee = "owner"
+risk = "normal"
+depends_on = ["M2-374.2"]
+notes = "Section 2 of docs/privacy, the words M2-374.2 adds on the note the phone keeps until someone signs in; or say what to change. In before the first build that does so, so M2-374 waits for this. The PR that records the approval dates it in the header and footer of both files"
 
 [[task]]
 id = "M2-O7"
@@ -9041,7 +9107,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-128.4.2.2.6"]
-notes = "area:sync-merge. About 380 counted lines. FirestoreItems.open shows what the class of M2-128.4.2.2 keeps, in place of shownState, and again when that changes without a snapshot. A tick and a remove go by the rules of .5 and .6; what a remove answers, so what its Undo brings back, is the kept item, as the copy's may lack a held tick or name. In the same PR, as an item that shows but does not react is worse than one that is gone. A removed one has only this phone's estimate of createdAt, so note it in FirestoreItems.estimated: its Undo asks for the server's time. An Undo that finds its item on the server (the list or the item had landed, its answer was lost) is Benign for CountedWrites.classify, so a tick or name that differs there is lost, and the screen then shows the server's: send what differs as an edit and a flip, told to KeptLists before the Undo is settled. The same for an Undo whose first add landed meanwhile, as that add's held tick may still wait for its check, and for one tapped when the copy has the item again because its removal was denied: nothing is sent then today, and a rename made before the removal is lost (R1-03 of #1590). In that last case tell DeniedCreates of the Undo (sent, then back) before what differs is sent: held behind the older add instead, that is dropped with it, and the item stays on the screen for good (found by the property of .4). A tick or name that the copy has only by an older change not answered yet counts as differing too, and is sent: the server may still refuse that change, which nobody is told of, as the removal came after it (R1-04 of #1647). The snackbar's Undo is not held but queued, a create as the Add of .5: its item is then in the copy with its count. A list opened again meanwhile (its screen stops listening after 5 s in the background) shows what is kept at once: its new listeners tell nothing while the copy has no list. Emulator tests in NewListOpenEmulatorTest: no item leaves the screen from the refusal till the list has landed and one ticked and renamed before shows so all along (check the names and ticks of every state shown, not only the last); the same when the phone goes offline as soon as the list has landed, and an untick then; a tick, a remove, and a remove with its Undo, also of an item whose tick is still held, each on the screen at once and on the server in the end, counts recounted; a removed item not counted when the list is refused for good; an item refused on its own leaves the screen with its message; opened again meanwhile; nothing kept after a sign-out. Split point above 500: opened again. Known limit, to say in the PR and not to fix here: Undo and Redo of M3-04.4 (Items.steps) fail while the copy has no list, and may say changed since for an item that came back. SYNC-01.2, SYNC-02.6, ITEM-03.1, ITEM-04.1. Trace tags M2-128.4.2.2 and M2-128.4.2.2.4 too, and this id on the first row's cases of a tick, a remove and an Undo. The Open that KeptLists builds must carry unconfirmed for the kept items whose add the server has not confirmed, with a test (M2-270.5)"
+notes = "area:sync-merge. About 380 counted lines. FirestoreItems.open shows what the class of M2-128.4.2.2 keeps, in place of shownState, and again when that changes without a snapshot. A tick and a remove go by the rules of .5 and .6; what a remove answers, so what its Undo brings back, is the kept item, as the copy's may lack a held tick or name. In the same PR, as an item that shows but does not react is worse than one that is gone. A removed one has only this phone's estimate of createdAt, so note it in FirestoreItems.estimated: its Undo asks for the server's time. An Undo that finds its item on the server (the list or the item had landed, its answer was lost) is Benign for CountedWrites.classify, so a tick or name that differs there is lost, and the screen then shows the server's: send what differs as an edit and a flip, told to KeptLists before the Undo is settled. The same for an Undo whose first add landed meanwhile, as that add's held tick may still wait for its check, and for one tapped when the copy has the item again because its removal was denied: since M2-379 that one is checked first (UndoStart.Check, Noted.unsure in ItemCommits.commit), told to DeniedCreates as a denied create of its own, and creates the item when the server has none; found there it is Benign and writes nothing, and a rename made before the removal is lost (R1-03 of #1590). RefusedPhone.made (KeptListsPropertyTest) still settles that Undo by the copy: let it be checked there too. So send what differs in that case too, once DeniedCreates was told that the Undo is found: held behind the older add instead, that is dropped with it, and the item stays on the screen for good (found by the property of .4). A tick or name that the copy has only by an older change not answered yet counts as differing too, and is sent: the server may still refuse that change, which nobody is told of, as the removal came after it (R1-04 of #1647). The snackbar's Undo is not held but queued, a create as the Add of .5: its item is then in the copy with its count. A list opened again meanwhile (its screen stops listening after 5 s in the background) shows what is kept at once: its new listeners tell nothing while the copy has no list. Emulator tests in NewListOpenEmulatorTest: no item leaves the screen from the refusal till the list has landed and one ticked and renamed before shows so all along (check the names and ticks of every state shown, not only the last); the same when the phone goes offline as soon as the list has landed, and an untick then; a tick, a remove, and a remove with its Undo, also of an item whose tick is still held, each on the screen at once and on the server in the end, counts recounted; a removed item not counted when the list is refused for good; an item refused on its own leaves the screen with its message; opened again meanwhile; nothing kept after a sign-out. Split point above 500: opened again. Known limit, to say in the PR and not to fix here: Undo and Redo of M3-04.4 (Items.steps) fail while the copy has no list, and may say changed since for an item that came back. SYNC-01.2, SYNC-02.6, ITEM-03.1, ITEM-04.1. Trace tags M2-128.4.2.2 and M2-128.4.2.2.4 too, and this id on the first row's cases of a tick, a remove and an Undo. The Open that KeptLists builds must carry unconfirmed for the kept items whose add the server has not confirmed, with a test (M2-270.5)"
 
 [[task]]
 id = "M2-128.4.2.2.3"
@@ -9126,12 +9192,23 @@ notes = "Wireframe 01 and flow.md section 8 (M2-218.1, owner decision 8008704582
 id = "M2-379"
 title = "Data: the Undo of a removal that landed but was answered as denied brings the item back"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-321.1", "M2-377", "M3-26"]
 notes = "area:sync-merge. Flake hunt (comment 8098160752 on #1567), seen once, on an emulator just after its network came back (run 51952712527, emulator 4). SHOWN: the removal was on the server; the app's stream closed with UNKNOWN and the delete was then answered PERMISSION_DENIED (nothing left to delete); after the tap on the snackbar's Undo the item did not come back in 20 s, and no refused write was logged for it. LIKELY, read from the code, not proven: the refusal puts the item back in the phone's copy till the listener catches up, so FirestoreItems.undo finds it there (back), notes the Undo and writes nothing; the check of the refusal finds no item on the server and drops the removal, and the listener then takes the item away. FIRST a failing emulator test: the removal is on the server, the phone's own delete is denied, its listener has not heard of it yet (SlowLink.loseFromServer or a like seam), Undo is tapped, and the item must be on the server and stay on the screen. Two cases: the tap while the refusal is checked, and the tap after that check but before the listener, where a wait for the check alone does not help. If the test does not fail, STOP and report on the PR: change nothing. THEN: that Undo goes by what the check found on the server, not by the copy: no item there: it is created again, as any Undo does; still there: as today, nothing is written and the removal is not sent again. The hunt proposes to wait for the check as Undo and Redo do since M2-321; with no answer (no connection) the Undo must not be lost either. Another phone's Undo and a second tap still write nothing. ORDER: undo and ItemCommits have open work: after #1693 (M2-321.1), #1691 (M2-377) and #1696 (M3-26); M2-128.4.2.2.5 and M2-372 wait for this row, and M2-128.4.2.2.2, which changes the same branch of undo, comes later through .5 (bring its note up to date). #1668 (M2-270.5) changes neither file: merge main if Items.kt or FakeItems.kt clash. Not here, read from the code only: such a removal stays denied in OpenHistory, so the Undo button of M3-05.2 may pass over it; check that, and report it for a row of its own. Component level: the choice (send, or write nothing) as a rule in core/domain with a table test. Tag ITEM-03.1. About 150 lines with tests"
+
+[[task]]
+id = "M2-379.1"
+title = "Data: the Undo button does not pass over a removal that landed but was answered as denied"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-379", "M3-26"]
+notes = "area:sync-merge. Found by M2-379. A removal that landed and was then answered as denied (its answer was lost) is found gone by its check (Benign, ItemCommits.answer), but it stays refused in OpenHistory.denied, so it is no step: once its snackbar is gone, Undo passes over it and takes the change before it back, or has none. The check cannot tell it from an item that someone else removed first, where M3.md H2 wants no step (a denied batch leaves no entry). Decide first which of the two an Undo should follow when they look the same: the snackbar's Undo brings the item back in both (M2-379). If the removal is to be a step again, tell the history of it as of a write sent again (OpenHistory.resent), but only when the check found no item. Then a domain test, and an emulator test on the setup of UndoLandedRemovalEmulatorTest: the button's Undo brings the item back once, and one after the snackbar's Undo, which is noted as an add of its own as the removal counts as refused, leaves the item. So it does since M2-379: that Undo is no step till it is sent, a tap on the button while it is checked waits, and one after it answers ChangedSince (UndoLandedRemovalEmulatorTest); keep that. ITEM-06.3. About 60 lines with tests"
 
 [[task]]
 id = "M2-329"

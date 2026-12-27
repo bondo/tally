@@ -70,6 +70,8 @@ test(
             expect(f).toContain("compat-1");
             expect(f).toContain("item.create");
             expect(f).toContain("allowed");
+            // M2-382.4: the SDK's warning for a denial is no longer printed, so the line keeps the reason.
+            expect(f).toMatch(/PERMISSION_DENIED:.*@ L\d+/);
         }
     },
     h.SETUP_TIMEOUT,
