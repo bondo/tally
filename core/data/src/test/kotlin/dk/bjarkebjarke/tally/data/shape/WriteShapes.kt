@@ -155,7 +155,7 @@ internal object WriteShapes {
                 HOUSEHOLD,
                 "owner",
                 "household.transfer",
-                HouseholdPayloads.ownerUid("u"),
+                HouseholdPayloads.handOver("u"),
             ),
             WriteShape(
                 "household.transfer.oldOwner",
@@ -198,7 +198,8 @@ internal object WriteShapes {
             WriteShape("list.unshare", Method.Update, LIST, "creator", "list.unshare", ListPayloads.sharedWith(null)),
             WriteShape("list.flagDeleting", Method.Update, LIST, "creator", null, ListPayloads.deleting()),
             WriteShape("list.deleteItem", Method.Delete, ITEM, "creator", "list.delete.items"),
-            WriteShape("list.delete", Method.Delete, LIST, "creator", null),
+            WriteShape("list.delete", Method.Delete, LIST, "creator", "list.delete"),
+            WriteShape("list.delete.order", Method.Delete, ORDER, "creator", "list.delete"),
             WriteShape("order.start", Method.Set, ORDER, "member", "order.start", OrderPayloads.start(listOf("i"))),
             WriteShape("order.start.list", Method.Update, LIST, "member", "order.start", ListPayloads.sort("s")),
             WriteShape("list.sort", Method.Update, LIST, "member", null, ListPayloads.sort("s")),

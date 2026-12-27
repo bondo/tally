@@ -1,11 +1,14 @@
 package dk.bjarkebjarke.tally.account
 
+import android.os.SystemClock
+import android.view.MotionEvent
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.test.espresso.Espresso
 import dk.bjarkebjarke.tally.NoOpDeleteActions
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
@@ -18,6 +21,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowDialog
 
 // trace: M2-28
 
@@ -135,5 +139,50 @@ class ExportScreenTest {
     fun theRowIsDisabledWhileTheReadRuns() {
         show(ExportUiState(working = true))
         compose.onNodeWithText("Export lists").performScrollTo().assertIsNotEnabled()
+    }
+
+    // trace: M2-340
+
+    @Test
+    @Config(qualifiers = "en")
+    fun theReadCanBeCancelled() {
+        show(ExportUiState(working = true))
+        compose.onNodeWithText("Cancel").performClick()
+        calls shouldBe listOf("cancel")
+    }
+
+    @Test
+    @Config(qualifiers = "da")
+    fun theCancelOfTheReadIsDanish() {
+        show(ExportUiState(working = true))
+        compose.onNodeWithText("Annuller").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun backCancelsTheRead() {
+        show(ExportUiState(working = true))
+        compose.onNodeWithText("Reading your lists…").assertIsDisplayed()
+        Espresso.pressBackUnconditionally()
+        compose.waitForIdle()
+        calls shouldBe listOf("cancel")
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun aTapBesideTheReadingDialogDoesNotCancelTheRead() {
+        show(ExportUiState(working = true))
+        compose.onNodeWithText("Reading your lists…").assertIsDisplayed()
+        compose.runOnUiThread {
+            val dialog = ShadowDialog.getLatestDialog()
+            val now = SystemClock.uptimeMillis()
+            for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+                val tap = MotionEvent.obtain(now, now, action, -20f, -20f, 0)
+                dialog.onTouchEvent(tap)
+                tap.recycle()
+            }
+        }
+        compose.waitForIdle()
+        calls shouldBe emptyList()
     }
 }

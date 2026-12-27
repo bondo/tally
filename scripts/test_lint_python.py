@@ -244,6 +244,17 @@ STRICT_MODULES = [
     "test_check_repeat_workflow",
     "test_findings",
     "test_frame_budget",
+    "test_moved_rows",
+    "test_build_site",
+    "test_defer",
+    "test_review_block",
+    "session_sweep",
+    "test_coverage_model",
+    "merge_ready",
+    "spawn_msg",
+    "test_usage_gate",
+    "test_wiring",
+    "test_rules_deploy",
 ]
 
 

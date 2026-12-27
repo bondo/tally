@@ -15,8 +15,9 @@ import kotlinx.coroutines.flow.update
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * A message the home shows ([OpenListViewModel.homeNotice]); [onOver] once it was shown to its end: one cut off by
- * leaving the home is shown again. Two are equal only when they are the same one, so an equal text is shown again.
+ * A message the home or the Archived screen shows ([OpenListViewModel.homeNotice]); [onOver] once it was shown to its
+ * end: one cut off by leaving the screen is shown again. Two are equal only when they are the same one, so an equal
+ * text is shown again.
  */
 class HomeNotice(
     val notice: OpenListNotice,
@@ -32,12 +33,13 @@ class HomeNotice(
 }
 
 /**
- * The SYNC-02 messages that wait for the home (#964, M2-128): the open list is gone, or a change was lost on a list
- * that is not open. In the order they came: one per kind however many changes were lost, with the dropped changes
- * counted (SYNC-02.6), and one per name where [names] has it (M2-266), but of a list's removed items only the first
- * [NAMED] messages name them and one counts the rest (M2-370). A lost list and dropped changes do not wait behind
- * these. What the record on the phone keeps of a loss goes with its message ([ItemDenial.onShown]):
- * forgotten once that was shown to its end, and not when a sign-out cuts it off (M2-213.4). On the main thread only.
+ * The messages that wait for the home: the SYNC-02 ones (#964, M2-128), that the open list is gone or a change was lost
+ * on a list that is not open, and where an archived list is (LIST-06.1). In the order they came: one per kind however
+ * many changes were lost, with the dropped changes counted (SYNC-02.6), and one per name where [names] has it (M2-266),
+ * but of a list's removed items only the first [NAMED] messages name them and one counts the rest (M2-370). A lost list
+ * and dropped changes do not wait behind these. What the record on the phone keeps of a loss goes with its message
+ * ([ItemDenial.onShown]): forgotten once that was shown to its end, and not when a sign-out cuts it off (M2-213.4). On
+ * the main thread only.
  */
 internal class LostElsewhere(
     private val names: SeenNames,
@@ -58,6 +60,10 @@ internal class LostElsewhere(
 
     /** The lists the user deleted here and has not opened since. */
     private val deletedHere = mutableSetOf<String>()
+
+    /** The list [listId] is on the Lists screen again: a message that it was archived, still waiting, is not true. */
+    fun broughtBack(listId: String) =
+        waiting.update { now -> now.filterNot { (it.notice as? OpenListNotice.ListArchived)?.listId == listId } }
 
     fun opened(listId: String) {
         known -= listId
@@ -92,7 +98,8 @@ internal class LostElsewhere(
             DeniedWrite.ItemRemoved, DeniedWrite.ListFull -> tell(names.notice(denial), denial, denial.onShown)
             DeniedWrite.AccessLost -> lost(denial.listId, denial.onShown)
             DeniedWrite.Rejected -> tell(OpenListNotice.ChangesDropped(1), onShown = denial.onShown)
-            else -> Unit // benign, stale and the rest show nothing (SYNC-02)
+            DeniedWrite.Stale -> denial.step?.let { tell(OpenListNotice.NotStepped(it), onShown = denial.onShown) }
+            else -> Unit // benign and the rest show nothing (SYNC-02)
         }
     }
 
@@ -171,8 +178,6 @@ internal class LostElsewhere(
         if (waiting.value.ofRestart() == null) add(OpenListNotice.ChangesLost, over)
     }
 
-    private fun List<HomeNotice>.ofRestart() = firstOrNull { it.notice == OpenListNotice.ChangesLost }
-
     /**
      * [notice] as a new message of the queue, which it leaves once it is over; [over] runs then. In place of [old] it
      * takes that one's turn and tells of what [old] told of too.
@@ -209,6 +214,8 @@ internal class LostElsewhere(
                 known.values.removeAll { waits -> waits }
             }
 }
+
+private fun List<HomeNotice>.ofRestart() = firstOrNull { it.notice == OpenListNotice.ChangesLost }
 
 /** How many of a list's removed items are named one by one before the rest are counted (owner, 8087343121). */
 private const val NAMED = 3
@@ -272,11 +279,14 @@ internal class SeenNames {
 /**
  * The losses that the open list's message tells of: a removed item and a full list without names. [of] gives the home
  * their form with names, one each, should the list be left before it is over (M2-266), and what to run when it is over
- * (M2-213.4). A message cut off by another one or by another open is not: the next start tells of its changes.
+ * (M2-213.4). A message cut off by another one or by another open is not: the next start tells of its changes. Only a
+ * refused Undo or Redo waits for the message before it, and comes again after one that cut it off ([over]), as nothing
+ * tells of it later (M3-26).
  */
 internal class ForHome {
     private var here: OpenListNotice? = null
     private var kept = emptyList<HomeNotice>()
+    private var waiting = emptyList<HomeNotice>()
 
     /** Shows [here] in [shown], the open list's message, and keeps [home], what the home would say of [denial]. */
     fun say(
@@ -287,11 +297,34 @@ internal class ForHome {
     ) {
         val now = shown.value
         val more = now == here || (now is OpenListNotice.ChangesDropped && here is OpenListNotice.ChangesDropped)
-        kept = (if (more) kept else emptyList()) + HomeNotice(home, denial, denial.onShown)
+        val told = HomeNotice(home, denial, denial.onShown)
+        if (now == null || now != this.here) {
+            waiting = emptyList()
+        } else if (here is OpenListNotice.NotStepped && !more) {
+            waiting.firstOrNull { it.notice == here }?.join(denial.onShown) ?: run { waiting += told }
+            return
+        } else if (now is OpenListNotice.NotStepped && !more) {
+            waiting = listOf(kept.reduce { one, same -> one.apply { join(same.onOver) } }) + waiting
+        }
+        kept = (if (more) kept else emptyList()) + told
         this.here = here
         shown.value = here
     }
 
-    /** What [left], the open list's message that is over or was left, told of; nothing for one that told of no loss. */
-    fun of(left: OpenListNotice?): List<HomeNotice> = if (left == here) kept else emptyList()
+    /** What [left], the message as the open list was left, told of, and what waits; nothing for one of no loss. */
+    fun of(left: OpenListNotice?): List<HomeNotice> = if (left == here) kept + waiting else emptyList()
+
+    /** The open list's message [told] is over: what goes with it runs, and [shown] is the one that waited longest. */
+    fun over(
+        told: OpenListNotice?,
+        shown: MutableStateFlow<OpenListNotice?>,
+    ) {
+        if (told != here) return
+        kept.forEach { it.onOver() }
+        val first = waiting.firstOrNull() ?: return
+        here = first.notice
+        kept = listOf(first)
+        waiting = waiting.drop(1)
+        shown.value = here
+    }
 }

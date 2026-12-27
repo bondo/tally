@@ -72,6 +72,11 @@ class Checker(unittest.TestCase):
     def test_the_matrix_cannot_grow(self) -> None:
         self.assertReported(self.mutated("emulator: [1, 2, 3, 4]", "emulator: [1, 2, 3, 4, 5, 6, 7, 8]"), "frozen")
 
+    def test_the_emulator_options_are_frozen(self) -> None:  # trace: M2-382.1
+        for old, new in (("-no-boot-anim -no-metrics", "-no-boot-anim"), ("emulator-options: -no-window ", "emulator-options: ")):
+            with self.subTest(old):
+                self.assertReported(self.mutated(old, new), "frozen")
+
     def test_no_input_reaches_a_shell_line(self) -> None:
         found = self.mutated("repeat_tests.py build", "repeat_tests.py build ${{ inputs.first }}")
         self.assertReported(found, "only through the job's env")

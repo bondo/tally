@@ -25,7 +25,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -130,29 +130,62 @@ class FirebasePasswordAuthentication internal constructor(
     }
 
     /**
-     * The `email_verified` claim of the signed-in user's ID token, which the rules check, so the gate never opens
-     * before they would allow the user's writes; false while nobody is signed in. Firebase calls the listener at every
-     * sign-in, sign-out and new token. Offline with an expired token the claim cannot be read: then the email as last
-     * read. A claim that says verified before the email as last read does reloads the user, beside the gate (M2-366).
+     * The `email_verified` claim of the signed-in user's ID token, which the rules check, so the gate does not open
+     * before they would allow the user's writes (but see M2-342 below); false while nobody is signed in. Firebase
+     * calls the listener at every sign-in, sign-out and new token. Offline with an expired token the claim cannot be
+     * read: then the email as last read. A claim that says verified before the email as last read does reloads the
+     * user, beside the gate (M2-366).
+     * A start with an expired token does not wait for the new one when the email as last read is verified (M2-342).
      */
     override fun verified(): Flow<Boolean> =
-        callbackFlow {
-            val listener = FirebaseAuth.IdTokenListener { trySend(Unit) }
-            auth.addIdTokenListener(listener)
-            awaitClose { auth.removeIdTokenListener(listener) }
-        }.conflate().map { tokenVerified() }.distinctUntilChanged()
+        gateAnswers(
+            callbackFlow {
+                val listener = FirebaseAuth.IdTokenListener { trySend(Unit) }
+                auth.addIdTokenListener(listener)
+                awaitClose { auth.removeIdTokenListener(listener) }
+            }.conflate(),
+            ::tokenRead,
+        )
 
-    private suspend fun tokenVerified(): Boolean {
-        val user = auth.currentUser ?: return false
-        return claimOrLastRead({
-            val claim = user.getIdToken(false).await().claims["email_verified"]
-            // M2-366: not awaited, so the start never waits. A lost connection leaves it to the
-            // next token; an account that is disabled or gone is signed out by the SDK, as at a token refresh.
-            rememberVerified(claim, user.isEmailVerified) { user.reload() }
-            claim
-        }) { user.isEmailVerified }
+    private fun tokenRead(): TokenRead {
+        val user = auth.currentUser ?: return TokenRead(early = false) { false }
+        val token = user.getIdToken(false) // already complete when the token on the phone still holds
+        return TokenRead(early = !token.isComplete && user.isEmailVerified) {
+            claimOrLastRead({
+                val claim = token.await().claims["email_verified"]
+                // M2-366: not awaited, so the start never waits. A lost connection leaves it to the
+                // next token; an account that is disabled or gone is signed out by the SDK, as at a token refresh.
+                rememberVerified(claim, user.isEmailVerified) { user.reload() }
+                claim
+            }) { user.isEmailVerified }
+        }
     }
 }
+
+/** One token event of the gate: its [answer], and whether [early] true may be said while that is still being read. */
+internal class TokenRead(
+    val early: Boolean,
+    val answer: suspend () -> Boolean,
+)
+
+/**
+ * M2-342: the gate over the token events. Only the first of each collection is a start and may say true early; its
+ * token's answer follows, and the verify step comes then if that says otherwise. Later the gate waits for the claim
+ * (M1-129).
+ */
+internal fun gateAnswers(
+    events: Flow<Unit>,
+    read: () -> TokenRead,
+): Flow<Boolean> =
+    flow {
+        var start = true
+        events.collect {
+            val token = read()
+            if (start && token.early) emit(true)
+            start = false
+            emit(token.answer())
+        }
+    }.distinctUntilChanged()
 
 /**
  * [call]'s outcome as a [PasswordAnswer]: [PasswordAnswer.Done] when it returns; [PasswordAnswer.SecondFactorRequired]

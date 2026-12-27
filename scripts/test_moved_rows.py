@@ -61,8 +61,10 @@ def move(text: str) -> tuple[str, dict[str, str]]:
 
 
 class MovedRows(unittest.TestCase):
+    root: Path
+
     @classmethod
-    def setUpClass(cls):
+    def setUpClass(cls) -> None:
         tmp = tempfile.TemporaryDirectory()
         cls.addClassCleanup(tmp.cleanup)
         cls.root = Path(tmp.name)
@@ -79,16 +81,16 @@ class MovedRows(unittest.TestCase):
             with (cls.root / "docs" / "tasks-done" / f"{milestone}.toml").open("a", encoding="utf-8") as f:
                 f.write("\n" + rows)
 
-    def run_in_copy(self, *args):
+    def run_in_copy(self, *args: str) -> None:
         r = subprocess.run([sys.executable, "-I", *args], cwd=self.root, capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stdout[-2000:] + r.stderr[-4000:])
 
-    def test_the_copy_has_moved_rows_and_validates(self):
+    def test_the_copy_has_moved_rows_and_validates(self) -> None:
         done = (self.root / "docs" / "tasks-done").glob("*.toml")
         self.assertGreater(sum(len(tomllib.loads(p.read_text(encoding="utf-8"))["task"]) for p in done), 100)
         self.run_in_copy("scripts/tasks.py", "validate", "--file", "docs/tasks.toml")
 
-    def test_the_tests_of_real_rows_pass(self):
+    def test_the_tests_of_real_rows_pass(self) -> None:
         for name, tests in READERS.items():
             with self.subTest(name):
                 self.run_in_copy(f"scripts/{name}", *tests)

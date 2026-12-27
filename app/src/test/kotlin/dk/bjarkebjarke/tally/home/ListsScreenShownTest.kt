@@ -24,6 +24,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 // trace: M3-24.6
+// trace: M2-199.3.2 LIST-06.2
 
 /** M3-24.6: the Lists screen says when it shows, and when something else covers it. */
 @RunWith(RobolectricTestRunner::class)
@@ -70,6 +71,19 @@ class ListsScreenShownTest {
     fun theHouseholdScreenCoversItToo() {
         show(rows)
         compose.onNodeWithContentDescription("Household").performClick()
+        compose.waitForIdle()
+        shown shouldBe 0
+        back()
+        shown shouldBe 1
+    }
+
+    @Test
+    fun theArchivedScreenCountsAsAListsScreenShowing() {
+        show(rows.copy(archived = rows.rows))
+        compose.onNodeWithText("Archived (1)").performClick()
+        compose.waitForIdle()
+        shown shouldBe 1
+        compose.onNodeWithText("Groceries").performClick()
         compose.waitForIdle()
         shown shouldBe 0
         back()

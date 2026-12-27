@@ -5,7 +5,6 @@ import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.EventListener
 import com.google.firebase.firestore.FirebaseFirestoreException
-import com.google.firebase.firestore.FirebaseFirestoreException.Code
 import com.google.firebase.firestore.ListenSource
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.QuerySnapshot
@@ -14,7 +13,6 @@ import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.household.lostHousehold
 import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
-import dk.bjarkebjarke.tally.data.session.reportedSnapshots
 import dk.bjarkebjarke.tally.data.shape.ItemPayloads
 import dk.bjarkebjarke.tally.data.shape.NewItem
 import dk.bjarkebjarke.tally.data.shape.Sentinel
@@ -49,11 +47,8 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
@@ -72,10 +67,11 @@ import java.util.concurrent.atomic.AtomicBoolean
  * is M2-19.1's split of [ItemSavePlan] on the open list's copy of the item; an Undo is a counted create of the deleted
  * item (M2-20.3). Per-process state: a delete notes an unsent add's estimated `createdAt`, which only an Undo through
  * the same instance reads, so it is bound `@Singleton` (the app's ListModule and its test module, M2-31.1) and a delete
- * and its Undo go through one instance. An open list's first state read from the server runs the lazy anonymise of
- * former members beside the screen ([FirestoreFormerMembers], M2-25.2). Every item write goes through [ItemCommits],
- * which classifies a denied one and resends, drops or tells of it ([denials], M2-20.2, M2-20.2.1); a Save of an item
- * no longer there is told of there too (M2-128.3). Each write is noted for Undo and Redo ([steps], M3-04.4).
+ * and its Undo go through one instance. An editable open list's first state read from the server runs the lazy
+ * anonymise of former members beside the screen ([FirestoreFormerMembers], M2-25.2). Every item write goes through
+ * [ItemCommits], which classifies a denied one and resends, drops or tells of it ([denials], M2-20.2, M2-20.2.1); a
+ * Save of an item no longer there is told of there too (M2-128.3). Each write is noted for Undo and Redo ([steps],
+ * M3-04.4).
  */
 class FirestoreItems internal constructor(
     private val session: FirestoreSession,
@@ -107,11 +103,11 @@ class FirestoreItems internal constructor(
     override fun open(listId: String): Flow<OpenList> {
         val local = UnsentSince(listId) // of the list doc's snapshots, which had a write of this phone's (R1-01, S3-01)
         val list =
-            followed(listKey(listId), DocumentSnapshot::getMetadata, local, local::seen) { source, listener ->
+            session.followed(listKey(listId), DocumentSnapshot::getMetadata, local, local::seen) { source, listener ->
                 listenTo(session.list(listId), source, listener)
             }
         val items =
-            followed(itemsKey(listId), QuerySnapshot::getMetadata, local) { source, listener ->
+            session.followed(itemsKey(listId), QuerySnapshot::getMetadata, local) { source, listener ->
                 val all = session.items(listId)
                 // the copy's limit, which no list reaches, makes it a query of its own, as [listenTo]'s
                 val query = if (source == ListenSource.CACHE) all.limit(Int.MAX_VALUE.toLong()) else all
@@ -122,9 +118,9 @@ class FirestoreItems internal constructor(
             }
         val anonymised = AtomicBoolean() // once per open, also across a retry
         // A denied listen is unreadable (SYNC-02) unless the list listener saw a write unsent: a create can land after
-        // the listens, and after only one of them was denied. The first Open state read from the server, with nothing
-        // unsent on the list doc, starts the anonymise of former members on the items the server holds, beside the
-        // screen and never awaited: it ends with the collector, and a page it sent stays queued
+        // the listens, and after only one of them was denied. The first editable Open state read from the server, with
+        // nothing unsent on the list doc, starts the anonymise of former members on the items the server holds, beside
+        // the screen and never awaited: it ends with the collector, and a page it sent stays queued
         // (FirestoreFormerMembers). A state waits for the collector, as combine's did.
         // Someone else's list is lost with its household, which the list doc does not tell (M2-225). Only the server's
         // list doc names that household: the phone's copy may name one the list has since left. The denials of the
@@ -151,9 +147,10 @@ class FirestoreItems internal constructor(
                     val state = openState(doc, snap)
                     val read = (state as? OpenList.Open)?.list.takeUnless { doc.metadata.isFromCache }
                     household.value = read?.readThrough(uid)
-                    val server =
-                        !doc.metadata.isFromCache && !doc.metadata.hasPendingWrites() && !snap.metadata.isFromCache
-                    if (server && state is OpenList.Open && anonymised.compareAndSet(false, true)) {
+                    val server = asOnServer(doc, snap) // also of a read-only list, for what is kept of it
+                    // nothing is written to a list that is read-only for this version (LIST-01.8, M2-377)
+                    val writable = server && state is OpenList.Open && state.list.editable
+                    if (writable && anonymised.compareAndSet(false, true)) {
                         // it catches every Firestore failure; anything else is a bug and fails the screen's flow
                         launch { formerMembers.anonymise(state.list, serverItems(snap)) }
                     }
@@ -170,49 +167,6 @@ class FirestoreItems internal constructor(
                 it != OpenList.AccessLost && it != OpenList.NeverSaved
             }
     }
-
-    /**
-     * [register]'s listener on the server, again after a denial while [local] had a write unsent since it began; until
-     * the queued writes are sent it shows the phone's own copy (#790 R2-04), and so till a denied create of the list is
-     * answered for good (M2-128.4.2). [report] gets each `hasPendingWrites`.
-     *
-     * The open list's other listener stays registered meanwhile (M2-176, #1264): the Firestore client (27.2.0) does not
-     * count the denial of a listen removed before it came as its answer, takes the server's snapshot for that answer
-     * when the query is listened to again, and drops it, so the list stays empty. So [UnansweredListens] keeps the
-     * listener a collector leaves till its answer (M2-176.1). A denial that may answer such a listen from before this
-     * one says nothing of the list now: the listener asks again.
-     */
-    private fun <S : Any> followed(
-        key: String,
-        metadata: (S) -> SnapshotMetadata,
-        local: UnsentSince,
-        report: (Boolean) -> Unit = {},
-        register: (ListenSource, EventListener<S>) -> ListenerRegistration,
-    ): Flow<S> =
-        flow {
-            var mark = 0
-            var joined = false
-            val server =
-                session.reportedSnapshots(key, metadata, report) {
-                    report(false) // a new listener of the list doc tells by its first snapshot, at once
-                    mark = local.mark()
-                    joined = session.unanswered.on(key)
-                    session.unanswered.register(key, { snap -> metadata(snap).isFromCache }, it) { listener ->
-                        register(ListenSource.DEFAULT, listener)
-                    }
-                }
-            val copy = session.reportedSnapshots(key, metadata, report) { register(ListenSource.CACHE, it) }
-            emitAll(
-                server.retryWhen { cause, _ ->
-                    when {
-                        cause !is FirebaseFirestoreException -> false
-                        joined && cause.code == Code.PERMISSION_DENIED -> true
-                        local.since(mark) -> emitUntil(copy, session::awaitPendingWrites)
-                        else -> emitTillCreated(local.listId, session.deniedLists.creates, copy)
-                    }
-                },
-            )
-        }
 
     override suspend fun add(
         listId: String,
@@ -478,6 +432,12 @@ class FirestoreItems internal constructor(
 }
 
 private const val UNKNOWN = "unknown"
+
+/** Whether an open list's [doc] and [snap] were read from the server, with nothing unsent on the list doc. */
+private fun asOnServer(
+    doc: DocumentSnapshot,
+    snap: QuerySnapshot,
+): Boolean = !doc.metadata.isFromCache && !doc.metadata.hasPendingWrites() && !snap.metadata.isFromCache
 
 internal fun FirestoreSession.list(listId: String) =
     firestore().collection("lists").document(

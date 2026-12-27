@@ -35,9 +35,12 @@ data class GivenBack<T>(
  * read-back found its item ([found]) came after its own denial, not after the ticks and edits queued before the
  * read-back: a rejection restarts the write stream. It holds their denials too and gives all back once each of them is
  * [answered] (S1-01 of #957, R4-01 of #667); till then a later create's give-back does not forget it, and each found
- * create done waiting gives back, the oldest first (S1-01 of #973). Only while the process lives.
+ * create done waiting gives back, the oldest first (S1-01 of #973). Only while the process lives. M2-321.1:
+ * [dropped] is told, once, of each change held that will not be given back.
  */
-class DeniedCreates<T : Any> {
+class DeniedCreates<T : Any>(
+    private val dropped: (T) -> Unit = {},
+) {
     private val creates = HashMap<Pair<String, String>, TreeMap<Long, Create<T>>>()
     private var latest = 0L // the largest number noted by [sent] or [updateSent], in whatever order (S2-01 of #926)
 
@@ -130,12 +133,16 @@ class DeniedCreates<T : Any> {
     ): List<Pair<T, ItemChange>> {
         val item = creates[listId to itemId]
         val create = item?.get(number)?.takeIf { it.state != State.Gone } ?: return emptyList()
-        item.remove(number)
-        item.headMap(number).values.removeIf { it.state != State.Found || it.open.isEmpty() } // S1-01 of #973
+        val older = item.headMap(number).filterValues { it.state != State.Found || it.open.isEmpty() } // S1-01 of #973
+        item -= older.keys + number
         if (item.isEmpty()) creates -= listId to itemId
-        return create.held.mapNotNull { (made, held) ->
-            rest(held.second, create.queued.tailMap(made, false).values)?.let { held.first to it }
-        }
+        val rests =
+            create.held.map { (made, held) ->
+                held.first to rest(held.second, create.queued.tailMap(made, false).values)
+            }
+        older.values.forEach { it.drop() }
+        rests.forEach { (payload, rest) -> if (rest == null) dropped(payload) }
+        return rests.mapNotNull { (payload, rest) -> rest?.let { payload to it } }
     }
 
     /**
@@ -184,7 +191,13 @@ class DeniedCreates<T : Any> {
         val create = creates[listId to itemId]?.get(number) ?: return
         create.state = State.Gone
         create.lostAt = latest
-        create.held.clear()
+        create.drop()
+    }
+
+    private fun Create<T>.drop() {
+        val payloads = held.values.map { it.first }
+        held.clear()
+        payloads.forEach(dropped)
     }
 
     /**

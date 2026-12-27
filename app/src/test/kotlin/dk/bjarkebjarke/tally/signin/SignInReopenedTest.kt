@@ -249,6 +249,23 @@ class SignInReopenedTest {
         reset.uiState.value shouldBe ResetPasswordUiState(email = "sam@example.com", sent = true)
     }
 
+    // trace: M2-367.1 AUTH-08.5
+
+    /** M2-367.1: opening Reset password again carries the same email, which is not an edit. */
+    @Test
+    fun theSameEmailCarriedAgainKeepsTheSentMessage() {
+        showEmail()
+        openReset()
+        act {
+            reset.emailChanged("sam@example.com")
+            reset.sendLink()
+        }
+        back()
+        openReset()
+        act { reset.carried("sam@example.com") }
+        reset.uiState.value shouldBe ResetPasswordUiState(email = "sam@example.com", sent = true)
+    }
+
     @Test
     fun aRecreatedEmailScreenKeepsItsPasswordAndError() {
         showEmail()
@@ -324,8 +341,9 @@ class SignInReopenedTest {
         refusedSignUp()
         back()
         act { session.signedIn = true }
-        create.uiState.value shouldBe CreateAccountUiState()
         kept() shouldBe emptyList<String>()
+        act { session.signedIn = false }
+        create.uiState.value shouldBe CreateAccountUiState()
     }
 
     @Test
@@ -346,14 +364,16 @@ class SignInReopenedTest {
 
     /** A new account is signed in before its sign-up answers. */
     @Test
-    fun aSignInWhileTheSignUpRunsEmptiesTheFormAndTheSignUpStaysBusyUntilItAnswers() {
+    fun aSignInWhileTheSignUpRunsKeepsTheFormUntilItAnswers() {
         val answer = CompletableDeferred<Unit>()
         signUpGate = answer
         showEmail()
         openCreate()
         signUp()
         act { session.signedIn = true }
-        create.uiState.value shouldBe CreateAccountUiState(busy = true)
+        create.uiState.value shouldBe
+            CreateAccountUiState(name = "Sam", email = "sam@example.com", password = "twelve chars!", busy = true)
+        kept() shouldBe emptyList<String>()
         act { answer.complete(Unit) }
         create.uiState.value shouldBe CreateAccountUiState(checkYourEmail = true, checkedEmail = "sam@example.com")
     }

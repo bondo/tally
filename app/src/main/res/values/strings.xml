@@ -13,6 +13,8 @@
         <item quantity="one">Archived, <xliff:g id="count" example="1">%1$d</xliff:g> list</item>
         <item quantity="other">Archived, <xliff:g id="count" example="3">%1$d</xliff:g> lists</item>
     </plurals>
+    <!-- Title of the screen with the archived lists. -->
+    <string name="lists_archived_title">Archived</string>
     <!-- Screen reader label of the household icon button on the Lists screen. -->
     <string name="home_household">Household</string>
     <string name="lists_empty_title">No lists yet</string>
@@ -376,6 +378,14 @@
     <plurals name="open_list_pins_full">
         <item quantity="one">You cannot pin more than <xliff:g id="max" example="500">%1$d</xliff:g> list</item>
         <item quantity="other">You cannot pin more than <xliff:g id="max" example="500">%1$d</xliff:g> lists</item>
+    </plurals>
+    <!-- Short messages after a list is brought back, after it is archived on the Lists screen (%1$s is the list's name,
+         Archived the row there), and at the limit of archived lists (%1$d is that limit). -->
+    <string name="home_list_archived">“<xliff:g id="list_name" example="Board games">%1$s</xliff:g>” moved to Archived</string>
+    <string name="open_list_brought_back">List brought back</string>
+    <plurals name="open_list_archive_full">
+        <item quantity="one">You cannot archive more than <xliff:g id="max" example="500">%1$d</xliff:g> list</item>
+        <item quantity="other">You cannot archive more than <xliff:g id="max" example="500">%1$d</xliff:g> lists</item>
     </plurals>
     <string name="open_list_rename">Rename list</string>
     <string name="rename_list_confirm">Rename</string>

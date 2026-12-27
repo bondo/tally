@@ -246,6 +246,54 @@ class NewListOpenEmulatorTest {
             sent(id, listOf("Milk"), have = 0)
         }
 
+    // trace: M2-377 LIST-01.8
+    @Test // its tick waits for its check, so it is still kept when the screen opens it as a newer app left it
+    fun aRefusedListStillKeptThatOpensReadOnlyIsNotWrittenToAndIsKeptNoLonger() =
+        new.refusedTillReadBack { id, answer ->
+            new.refused(id, listens = false) {
+                coroutineScope {
+                    with(screen) {
+                        opened(id, new.items) { shown ->
+                            shown.untilItems("Milk")
+                            val milk = (shown.value as OpenList.Open).items.single().id
+                            assertEquals(ItemTick.Queued, new.items.setHave(id, milk, true))
+                        }
+                    }
+                }
+            }
+            new.settled()
+            val milk = checkNotNull(kept.value[id]).items.single().id
+            val check = TaskCompletionSource<Unit>()
+            new.checks = check.task
+            answer.setResult(Unit)
+            until { new.readBacks == 1 }
+            EmulatorRest.commitAsAdmin(
+                update("lists/$id", "schemaVersion" to int(ListSchema.KNOWN_VERSION + 1)),
+                update("lists/$id/items/$milk", "updatedBy" to str("a former member")), // which an open would remove
+            )
+            val before = stored(id, milk)
+            coroutineScope {
+                with(screen) {
+                    opened(id, new.items) { shown ->
+                        shown.until("the list read-only") { (it as? OpenList.Open)?.list?.editable == false }
+                        delay(QUIET_MS)
+                        assertEquals(setOf(id), kept.value.keys)
+                        check.setResult(Unit)
+                        new.settled()
+                        assertEquals(before, stored(id, milk))
+                        new.assertToldOfAsNotSaved(id, milk)
+                        sent(id, listOf("Milk"), have = 0)
+                    }
+                }
+            }
+        }
+
+    /** The list [id] and its item [milk] as the server holds them. */
+    private suspend fun stored(
+        id: String,
+        milk: String,
+    ) = listOf("lists/$id", "lists/$id/items/$milk").map { new.on.read(it).data }
+
     // trace: M2-128.4.2.2.1
     @Test
     fun aRefusedListIsNotKeptOnceItsListensAreDenied() =
@@ -364,5 +412,6 @@ class NewListOpenEmulatorTest {
     private companion object {
         const val WAIT_MS = 10_000L
         const val POLL_MS = 20L
+        const val QUIET_MS = 1_000L // time for a write to be queued, had the open sent one
     }
 }

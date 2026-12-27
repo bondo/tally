@@ -1,5 +1,15 @@
 import fc from "fast-check";
-import { BASES, build, cases, EXTENSIONS, fuzz, ORDERS, STRANGERS, type Case } from "./fuzz";
+import {
+    BASES,
+    build,
+    cases,
+    ENTRIES,
+    EXTENSIONS,
+    fuzz,
+    ORDERS,
+    STRANGERS,
+    type Case,
+} from "./fuzz";
 import { RUNS, TIMEOUT } from "./fuzz-mutants";
 import * as h from "./harness";
 import * as m from "./model";
@@ -202,6 +212,19 @@ test.each<[string, number[], number[]]>([
     expect(got).toEqual(allowed);
 });
 
+// M3-08.1.1's variants, each by carol, a member of L2, and by alice, removed from H1.
+// trace: M3-08.1.1
+test("the model on writing an entry: every variant, and none by a former member", () => {
+    const decided = (n: number): string => {
+        const { world, caller, request } = build({
+            ...{ template: "entry: write", n, tweaks: [], background: [] },
+        });
+        return m.decide(world, caller, request);
+    };
+    for (const [v, [want, ...what]] of ENTRIES.entries())
+        expect([what, decided(4 * v), decided(4 * v + 1)]).toEqual([what, want, "denied"]);
+});
+
 // R1-01: an Undo variant whose adder only addedBy's creator operand admits: the list's creator,
 // not the caller, with no member doc in its sharedWith household; the model allows it.
 test("the Undo template restores a list's creator who is no member, and the model allows it", () => {
@@ -370,6 +393,18 @@ test.each(["itemCount", "haveCount"])("the model denies a counted create with %s
     expect(m.decide(world, caller, create({ itemCount: 1, haveCount: 0, [key]: m.NOW }))).toBe(
         "denied",
     );
+});
+
+// The hand-over as today's app sends it (0), with createdBy emptied (1) and with another id there (2).
+// trace: M2-346
+test("the model lets a hand-over empty createdBy, and nothing else there", () => {
+    const got = [0, 1, 2].map((n) => {
+        const { world, caller, request } = build({
+            ...{ template: "transfer", n, tweaks: [], background: [] },
+        });
+        return m.decide(world, caller, request);
+    });
+    expect(got).toEqual(["allowed", "allowed", "denied"]);
 });
 
 // The household's invite count in the owner's two updates, as the rename's counts above: -0 on a stored 0

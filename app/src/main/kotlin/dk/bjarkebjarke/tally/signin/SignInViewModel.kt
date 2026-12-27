@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dk.bjarkebjarke.tally.domain.session.GoogleSignIn
 import dk.bjarkebjarke.tally.domain.session.GoogleSignInResult
+import dk.bjarkebjarke.tally.domain.session.SessionState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -14,20 +15,42 @@ import javax.inject.Inject
 
 /**
  * The sign-in screen's state (AUTH-01): "Continue with Google" runs [GoogleSignIn] and leaves a [SignInMessage] for the
- * outcomes the user must hear about. A signed-in session needs no state here: the start gates leave sign-in (AUTH-02).
+ * outcomes the user must hear about. After a sign-in that worked the button stays off until the start gates have left
+ * sign-in (AUTH-02): [screenLeft] frees it, as does a session that ends before that.
  */
 @HiltViewModel
 class SignInViewModel
     @Inject
     constructor(
         private val googleSignIn: GoogleSignIn,
+        session: SessionState,
     ) : ViewModel() {
         private val state = MutableStateFlow(SignInUiState())
         val uiState: StateFlow<SignInUiState> = state.asStateFlow()
 
+        /** Bumped by [screenLeft]: a try that answers after it belongs to an earlier screen. */
+        private var screen = 0
+
+        init {
+            viewModelScope.launch {
+                var signedIn = false
+                session.signedIn().collect { now ->
+                    if (signedIn && !now) screenLeft()
+                    signedIn = now
+                }
+            }
+        }
+
+        /** The app left sign-in, or the session ended before it did: the next visit finds the screen as new. */
+        fun screenLeft() {
+            screen++
+            state.value = SignInUiState()
+        }
+
         fun continueWithGoogle() {
             if (state.value.busy) return
             state.value = SignInUiState(busy = true)
+            val startedOn = screen
             viewModelScope.launch {
                 val result = googleSignIn()
                 val message =
@@ -45,8 +68,10 @@ class SignInViewModel
                         GoogleSignInResult.SecondFactorNeeded,
                         -> null
                     }
+                if (startedOn != screen) return@launch
                 state.value =
                     SignInUiState(
+                        busy = result == GoogleSignInResult.SignedIn,
                         message = message,
                         secondFactorNeeded = result == GoogleSignInResult.SecondFactorNeeded,
                     )
@@ -77,7 +102,7 @@ class SignInViewModel
     }
 
 data class SignInUiState(
-    /** The picker or Firebase is working: the Google button waits. */
+    /** The picker or Firebase is working, or signed in and not left yet: the Google button waits. */
     val busy: Boolean = false,
     val message: SignInMessage? = null,
     /** Google was right and two-step verification is on: the code step follows (AUTH-09.3, wireframe 31). */

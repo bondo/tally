@@ -74,6 +74,7 @@ fun OpenListScreenNoOps(
     banner: BannerState = BannerState.None,
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
     notice: OpenListNotice? = null,
+    onStep: (Boolean) -> Unit = {},
 ) = OpenListScreen(
     state,
     onBack,
@@ -87,6 +88,7 @@ fun OpenListScreenNoOps(
     onPin,
     onUndo,
     onDismissNotice,
+    onStep,
     modifier,
     banner,
     snackbar,
@@ -145,6 +147,7 @@ fun TallyAppNoOps(
     onDismissTransferFirst: () -> Unit = {},
     onCreateList: () -> Unit = {},
     onListsShowing: (Boolean) -> Unit = {},
+    homeNotice: HomeNotice? = null,
     createList: @Composable (onCreated: (String) -> Unit) -> Unit = {},
     openList: @Composable (id: String, onBack: () -> Unit) -> Unit = { _, _ -> },
 ) = TallyApp(
@@ -168,6 +171,7 @@ fun TallyAppNoOps(
     finishSecondFactor = finishSecondFactor,
     avatarInitial = avatarInitial,
     lists = lists,
+    homeNotice = homeNotice,
     createList = createList,
     openList = openList,
 )
