@@ -78,6 +78,19 @@ class DataExportTest :
             content(ExportFormat.Csv) shouldBe Export.toCsv(ordered)
         }
 
+        // trace: M2-361 ITEM-05.1 ITEM-05.2
+        test("a series without leading zeros is written by number, in both formats") {
+            fun named(name: String) = item.copy(id = "id-$name", name = name)
+            val series = ExportedList(list, listOf(named("Bind 10"), named("Bind 1"), named("Bind 2")))
+            val export = DataExport({ true }, Source(ExportRead.Lists(listOf(series)))) { at }
+            val ordered = listOf(series.copy(items = listOf(series.items[1], series.items[2], series.items[0])))
+
+            suspend fun content(format: ExportFormat) =
+                ((export.prepare(format) as ConnectionResult.Done).value as ExportOutcome.Ready).file.content
+            content(ExportFormat.Json) shouldBe Export.toJson(at, ordered)
+            content(ExportFormat.Csv) shouldBe Export.toCsv(ordered)
+        }
+
         test("a failed read is a failure, not an empty file") {
             val export = DataExport({ true }, Source(ExportRead.Failed)) { at }
             export.prepare(ExportFormat.Csv) shouldBe ConnectionResult.Done(ExportOutcome.Failed)
