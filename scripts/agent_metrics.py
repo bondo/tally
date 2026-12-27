@@ -628,7 +628,7 @@ def _load_comments(path: str) -> Comments:
 
 
 def posted_sessions(paths: Iterable[str]) -> tuple[dict[str, tuple[Any, list[Figures]]], list[str]]:
-    """({session_id: [id of the comment of its latest posted row, the session_figures of its posted rows, latest last]},
+    """({session_id: (id of the comment of its latest posted row, [the session_figures of its posted rows, latest last])},
     error strings) from saved state-issue comment lists, the comments read in the order they were posted (M1-268)."""
     errors: list[str] = []
     found: list[tuple[datetime.datetime, int, Any, Row]] = []
