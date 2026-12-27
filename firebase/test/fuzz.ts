@@ -820,8 +820,8 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
     },
     // M3-09, the share of a list with a history: L1 is the caller's and private, by n % 4 carol's (0) and alice's
     // (1), as a member of H1 and not; carol's share of bob's (2); dan's with his tombstone (3); by (n >> 2) % 8: the
-    // share (0); historyFrom as it was (1), at another time (2); without historyPrivate (3), or false (4); with a
-    // rename (5); from H2 to H1 (6); the list without a history (7).
+    // share (0); as an older version's, with neither key (1); historyFrom at another time (2); without historyPrivate
+    // (3), or false (4); with a rename (5); from H2 to H1 (6); the list without a history (7).
     "list: share": (n) => {
         const v = (n >> 2) % 8;
         const uid = [CAROL, ALICE, CAROL, DAN][n % 4] ?? CAROL;
@@ -833,7 +833,7 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
         const changed: m.Doc = {
             ...share,
             ...(v === 1 ? {} : { historyFrom: v === 2 ? OPENED : m.NOW }),
-            ...(v === 3 ? {} : { historyPrivate: v !== 4 }),
+            ...(v === 1 || v === 3 ? {} : { historyPrivate: v !== 4 }),
             ...(v === 5 ? { name: "Fish" } : {}),
         };
         const world = { ...ITEMED, [list(L1)]: { ...ITEMED[list(L1)], ...stored } };

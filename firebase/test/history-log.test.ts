@@ -521,6 +521,7 @@ describe("sharing a list with a history", () => {
 
     // Each differs from the allowed share in one thing.
     test.each<[string, Fields, Fields?]>([
+        ["neither key, as an older version's", SHARE],
         ["historyFrom as it was", { ...SHARE, historyPrivate: true }],
         ["a historyFrom of the phone's own", { ...AGAIN, historyFrom: at(9) }],
         [
