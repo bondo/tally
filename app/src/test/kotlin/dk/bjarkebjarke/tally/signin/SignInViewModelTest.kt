@@ -52,7 +52,7 @@ class SignInViewModelTest {
     fun signedInShowsNothingAndSignsInWithThePickedToken() {
         val viewModel = viewModel()
         viewModel.continueWithGoogle()
-        viewModel.uiState.value shouldBe SignInUiState(busy = true)
+        viewModel.uiState.value shouldBe SignInUiState(busy = true, signingIn = true)
         authentication.googleIdTokens shouldBe listOf("fake-google-id-token")
     }
 
@@ -77,7 +77,7 @@ class SignInViewModelTest {
         viewModel.uiState.value shouldBe SignInUiState(message = SignInMessage.NeedsConnection)
         connectivity.online = true
         viewModel.continueWithGoogle()
-        viewModel.uiState.value shouldBe SignInUiState(busy = true)
+        viewModel.uiState.value shouldBe SignInUiState(busy = true, signingIn = true)
     }
 
     @Test
@@ -193,7 +193,7 @@ class SignInViewModelTest {
         viewModel.continueWithGoogle()
         connectivity.online = true
         viewModel.continueWithGoogle()
-        viewModel.uiState.value shouldBe SignInUiState(busy = true)
+        viewModel.uiState.value shouldBe SignInUiState(busy = true, signingIn = true)
     }
 
     /** R1-02: while the picker is open the screen is busy, a second tap opens no second picker, and busy ends after. */
@@ -208,7 +208,7 @@ class SignInViewModelTest {
         viewModel.continueWithGoogle()
         picker.pickers shouldBe 1
         gate.complete(GoogleIdToken.Picked("t"))
-        viewModel.uiState.value shouldBe SignInUiState(busy = true)
+        viewModel.uiState.value shouldBe SignInUiState(busy = true, signingIn = true)
         authentication.googleIdTokens shouldBe listOf("t")
     }
 

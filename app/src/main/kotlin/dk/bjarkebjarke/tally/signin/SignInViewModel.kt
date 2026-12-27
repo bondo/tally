@@ -52,7 +52,10 @@ class SignInViewModel
             state.value = SignInUiState(busy = true)
             val startedOn = screen
             viewModelScope.launch {
-                val result = googleSignIn()
+                val result =
+                    googleSignIn(onPicked = {
+                        if (startedOn == screen) state.update { it.copy(signingIn = true) }
+                    })
                 val message =
                     when (result) {
                         GoogleSignInResult.NeedsConnection -> SignInMessage.NeedsConnection
@@ -72,6 +75,7 @@ class SignInViewModel
                 state.value =
                     SignInUiState(
                         busy = result == GoogleSignInResult.SignedIn,
+                        signingIn = result == GoogleSignInResult.SignedIn,
                         message = message,
                         secondFactorNeeded = result == GoogleSignInResult.SecondFactorNeeded,
                     )
@@ -104,6 +108,7 @@ class SignInViewModel
 data class SignInUiState(
     /** The picker or Firebase is working, or signed in and not left yet: the Google button waits. */
     val busy: Boolean = false,
+    /** An account is picked and the sign-in runs, or worked and the screen is not left yet (AUTH-07.6). */
     val signingIn: Boolean = false,
     val message: SignInMessage? = null,
     /** Google was right and two-step verification is on: the code step follows (AUTH-09.3, wireframe 31). */
