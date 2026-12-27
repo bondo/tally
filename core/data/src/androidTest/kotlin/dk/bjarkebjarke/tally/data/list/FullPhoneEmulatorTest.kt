@@ -30,6 +30,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.yield
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -77,12 +78,11 @@ class FullPhoneEmulatorTest {
             assertEquals(ItemSave.Failed, items.save(listId, milk, ItemFields("Oat milk"), true))
             assertEquals(ItemDelete.Failed, items.delete(listId, milk.id))
             assertEquals(ItemUndo.Failed, items.undo(listId, milk.copy(id = "gone")))
-            assertEquals(5, told.value.size)
-            assertEquals(setOf(DeniedWrite.Rejected), told.value.map { it.kind }.toSet())
-            assertEquals(setOf(listId), told.value.map { it.listId }.toSet())
-            assertEquals(3, told.value.count { it.itemId == milk.id })
+            val all = toldOf(5)
+            assertEquals(setOf(listId to DeniedWrite.Rejected), all.map { it.listId to it.kind }.toSet())
+            assertEquals(3, all.count { it.itemId == milk.id })
             assertNothingUnsent(listId)
-            assertEquals(listOf(milk), shown())
+            until { items -> items.map { it.name to it.have } == listOf("Milk" to false) }
         }
 
     @Test
@@ -91,7 +91,7 @@ class FullPhoneEmulatorTest {
             assertEquals(ItemTick.Queued, items.setHave(listId, milk.id, true))
             on.freeSpace = { 0 }
             assertEquals(ItemStep.Failed, items.steps.undo(listId))
-            assertEquals(rejected(listId, milk.id), told.value)
+            assertEquals(rejected(listId, milk.id), toldOf(1))
             until { it.single().have }
             on.freeSpace = { FreeSpace.LEAST }
             assertTrue(items.steps.undo(listId) is ItemStep.Done)
@@ -109,7 +109,7 @@ class FullPhoneEmulatorTest {
             on.freeSpace = { if (reads++ == 0) 0 else FreeSpace.LEAST }
             assertEquals(ItemDelete.Failed, items.delete(listId, milk.id))
             assertEquals(ItemTick.Queued, items.setHave(listId, milk.id, true))
-            assertEquals(rejected(listId, milk.id), told.value)
+            assertEquals(rejected(listId, milk.id), toldOf(1))
             db.enableNetwork().await()
             db.waitForPendingWrites().await()
             assertEquals(true, on.read("lists/$listId/items/${milk.id}").getBoolean("have"))
@@ -123,8 +123,7 @@ class FullPhoneEmulatorTest {
             val add = (items.add(listId, ItemFields(LONG)) as ItemAdd.Added).id
             on.freeSpace = { 0 }
             online(FirebaseEmulator::loadShortItemNameRules, 2) // one answer each: neither was sent again
-            assertEquals((rejected(listId, milk.id) + rejected(listId, add)).toSet(), told.value.toSet())
-            assertEquals(2, told.value.size)
+            assertEquals((rejected(listId, milk.id) + rejected(listId, add)).toSet(), toldOf(2).toSet())
             until { all -> all.map { it.name } == listOf("Milk") }
             assertNothingUnsent(listId)
         }
@@ -133,12 +132,12 @@ class FullPhoneEmulatorTest {
     fun noChangeOfAListIsQueuedAndEachIsToldOfOnce() =
         offline { listId, milk ->
             on.freeSpace = { FreeSpace.LEAST - 1 }
-            assertEquals(ListCreation.Failed, lists.create(ListKind.PLAIN, "Films"))
-            assertEquals(ListRename.Failed, lists.rename(listId, "Food"))
+            assertEquals(ListCreation.NoRoom, lists.create(ListKind.PLAIN, "Films"))
+            assertEquals(ListRename.NoRoom, lists.rename(listId, "Food"))
             assertEquals(ListDeletion.Failed, lists.delete(listId))
-            assertEquals(3, told.value.size)
-            assertEquals(rejected(listId, null) + rejected(listId, null), told.value.drop(1))
-            assertEquals(listOf(null to DeniedWrite.Rejected), told.value.take(1).map { it.itemId to it.kind })
+            val all = toldOf(3)
+            assertEquals(rejected(listId, null) + rejected(listId, null), all.drop(1))
+            assertEquals(null to DeniedWrite.Rejected, all.first().run { itemId to kind })
             assertNothingUnsent(listId)
             assertEquals(listOf("Groceries"), overview())
             on.freeSpace = { FreeSpace.LEAST } // what the refused delete left is still whole
@@ -155,8 +154,7 @@ class FullPhoneEmulatorTest {
             val add = (items.add(new, ItemFields("Eggs")) as ItemAdd.Added).id
             on.freeSpace = { 0 }
             online(FirebaseEmulator::loadShortListNameRules, 1)
-            withTimeout(WAIT_MS) { told.first { it.size == 2 } }
-            assertEquals((rejected(new, null) + rejected(new, add)).toSet(), told.value.toSet())
+            assertEquals((rejected(new, null) + rejected(new, add)).toSet(), toldOf(2).toSet())
             assertEquals(listOf("Groceries"), overview { LONG !in it })
         }
 
@@ -165,7 +163,12 @@ class FullPhoneEmulatorTest {
         itemId: String?,
     ) = listOf(ItemDenial(listId, itemId, DeniedWrite.Rejected))
 
-    private fun shown(): List<ListItem> = (open.value as? OpenList.Open)?.items.orEmpty()
+    /** What was told of, once it is [count] denials, and no more. */
+    private suspend fun toldOf(count: Int): List<ItemDenial> {
+        withTimeout(WAIT_MS) { told.first { it.size >= count } }
+        yield() // what else was told of by now is collected too
+        return told.value.also { assertEquals(count, it.size) }
+    }
 
     private suspend fun until(test: (List<ListItem>) -> Boolean) =
         withTimeout(WAIT_MS) { open.first { it is OpenList.Open && test(it.items) } }
