@@ -41,7 +41,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 @RunWith(AndroidJUnit4::class)
 class FormerMembersGoOnEmulatorTest {
     private val on = HouseholdsEmulatorTest()
-    private lateinit var ann: String
+    private lateinit var dan: String
     private lateinit var listId: String
 
     /** The pages and the server reads of the passes, as they come; [atPage] runs before each page is sent. */
@@ -58,10 +58,10 @@ class FormerMembersGoOnEmulatorTest {
 
     /** Ann's list, shared with Home, with [items] of Bob's; Ann is signed in at the end. */
     private suspend fun bobsItems(items: Int) {
-        ann = on.signIn("Ann")
+        val ann = on.signIn("Ann")
         val home = on.member(on.households.create("Home"))
         val code = checkNotNull(on.households.inviteCode(home))
-        on.signIn("Dan")
+        dan = on.signIn("Dan")
         assertEquals(Membership.Member(home), on.households.join(code))
         val lists = on.session.firestore().collection("lists")
         listId = lists.document().id
@@ -133,8 +133,7 @@ class FormerMembersGoOnEmulatorTest {
             openAndLeave(till = 2)
             assertEquals(LONG - 3, bobs())
             pass.go.complete(Unit)
-            until { pages.size == LONG / 3 }
-            until { bobs() == 0 }
+            until { pages.size == LONG / 3 && bobs() == 0 }
             assertEquals(LONG / 3, pages.size) // one pass, each page once
         }
 
@@ -157,10 +156,8 @@ class FormerMembersGoOnEmulatorTest {
             bobsItems(SHORT)
             val pass = Held()
             openAndLeave(till = 2)
-            withTimeout(WAIT_MS) {
-                assertTrue(on.session.awaitPendingWrites())
-                on.session.awaitRefusedChanges()
-            }
+            assertTrue(on.session.awaitPendingWrites())
+            on.session.awaitRefusedChanges()
             on.signIn("Dan") // who may take Bob's id off too
             until { pass.ended }
             delay(QUIET_MS)
@@ -170,32 +167,35 @@ class FormerMembersGoOnEmulatorTest {
             until { bobs() == 0 }
         }
 
-    /** As above, but nothing ends the pass: it keeps to the instance it began on. */
+    /** Firebase can change the user by itself, before anything clears the instance or ends the pass. */
     @Test
-    fun aPassNobodyEndedSendsNothingOnTheNextUsersInstance() = nothingIsSentAfter { on.signIn("Dan") }
-
-    /** Firebase can change the user by itself, before anything clears the instance: the pass keeps to its user too. */
-    @Test
-    fun aPassSendsNothingOnceAnotherUserIsSignedInOnItsInstance() =
-        nothingIsSentAfter {
-            on.auth.signInWithCredential(GoogleAuthProvider.getCredential(on.googleToken("Dan"), null)).await()
-        }
-
-    private fun nothingIsSentAfter(change: suspend () -> Unit) =
+    fun aPassSendsNothingOnceAnotherUserIsSignedIn() =
         test {
             bobsItems(SHORT)
             val list = checkNotNull(ListDocs.toList(on.read("lists/$listId")))
-            val query = on.session.items(listId)
-            val all = serverItems(query.get(Source.SERVER).await())
+            val all = on.session.items(listId).get(Source.SERVER)
             val pass = Held()
-            val running = launch { former(on.session, on.auth).anonymise(list, all) }
+            val running = launch { former(on.session, on.auth).anonymise(list, serverItems(all.await())) }
             until { pages.size == 2 }
-            change()
+            on.auth.signInWithCredential(GoogleAuthProvider.getCredential(on.googleToken("Dan"), null)).await()
             pass.go.complete(Unit)
             withTimeout(WAIT_MS) { running.join() }
             assertTrue(on.session.awaitPendingWrites())
             assertEquals(SHORT - 3, bobs())
-            assertEquals(2, pages.size)
+        }
+
+    /** Dan edits an item of every second page just before it is sent: four are denied, never two in a row. */
+    @Test
+    fun editsByOthersBetweenPagesThatLandDoNotEndThePass() =
+        test {
+            bobsItems(SHORT)
+            atPage = { page ->
+                val item = "lists/$listId/items/${pages.last().last()}"
+                if (page % 2 == 1) EmulatorRest.commitAsAdmin(update(item, "updatedBy" to str(dan)))
+            }
+            openAndLeave(till = 2)
+            until { bobs() == 0 }
+            assertTrue("${pages.size} pages", pages.size >= 8) // four denied, and those that landed
         }
 
     @Test

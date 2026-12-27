@@ -57,11 +57,10 @@ class FormerMemberPassesTest {
             told += "old page"
         }
         scope.runCurrent()
-        val new = start("films", "new")
+        start("films", "new")
         told.shouldBeEmpty()
         answered(page)
         told shouldContainExactly listOf("old page", "new 1")
-        answered(new)
     }
 
     @Test
@@ -79,17 +78,9 @@ class FormerMemberPassesTest {
     }
 
     @Test
-    fun aPassThatEndedDoesNotTakeTheNextOneOfItsListWithIt() {
-        answered(start("films", "old"))
-        val new = start("films", "new")
-        passes.clear()
-        answered(new)
-        told.shouldBeEmpty() // clear still knew the new one
-    }
-
-    @Test
     fun clearEndsEveryPassAndTheNextUsersStart() {
-        val both = arrayOf(start("films", "one"), start("books", "two"))
+        start("films", "old")
+        val both = arrayOf(start("films", "one"), start("books", "two")) // the old one's end is not theirs
         passes.clear()
         answered(*both)
         told.shouldBeEmpty()

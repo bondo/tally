@@ -31,7 +31,6 @@ import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -418,29 +417,6 @@ class FormerMembersEmulatorTest {
             assertEquals(3, changed.toSet().size) // three passes, each denied on its first page
             val expected = bobs.associateWith { listOf(bob, bob) } + changed.associateWith { listOf(dan, dan) }
             assertEquals(expected, stored(listId)) // the fourth item was never sent
-        }
-
-    // M2-385: a long pass meets more than three such changes
-    @Test
-    fun aPageThatLandsBetweenFailedOnesLetsThePassGoOn() =
-        on.emulatorTest {
-            val (home, listId) = home()
-            add("Bob", listId, *Array(12) { "B$it" })
-            on.signIn("Ann")
-            on.removeMember(home, uid.getValue("Bob"))
-            val dan = uid.getValue("Dan")
-            var page = 0
-            // Dan edits an item of every second page just before it is sent: four are denied, never two in a row
-            anonymise(read(listId)) {
-                if (page++ % 2 ==
-                    0
-                ) {
-                    seed("lists/$listId/items/${it.last()}", mapOf("updatedBy" to dan))
-                }
-            }
-            synced()
-            assertEquals(emptyList<Any>(), stored(listId).values.filter { uid.getValue("Bob") in it })
-            assertTrue("$page pages", page >= 8) // four denied, and those that landed
         }
 
     @Test

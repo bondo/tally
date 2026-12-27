@@ -36,12 +36,9 @@ import kotlinx.coroutines.tasks.await
  * write queue and its wait suspends till the server answers; cancelling the caller leaves it queued, and the rules
  * check it when it is sent, so the caller must not wait on this call.
  *
- * It goes on after the list is left (M2-385, [FormerMemberPasses]), and nothing waits for more of it than the page on
- * its way. A sign-out ends it, and it never goes on as the next user: it keeps to the instance it began on, and sends
- * no page once another user is signed in. A list deleted meanwhile, or one I lost access to, denies the next page, and
- * the read again ends it. When my own list stops being shared, the rules let the rest through. Left, the list has no
- * listener, so the copy does not hold my edit on another phone, whose `updatedBy` a page may then null; nothing shows
- * it.
+ * It goes on after the list is left (M2-385, [FormerMemberPasses]; PLAN 3.2 has what meets it then), and never as the
+ * next user: it keeps to the instance it began on, and sends no page once another user is signed in. Left, the list
+ * has no listener, so the copy misses my edit on another phone, whose `updatedBy` a page may null; nothing shows it.
  *
  * [beforeRead] (with the path) and [beforePage] (with the page's item ids) run before each server read and each page:
  * the tests' hooks.
