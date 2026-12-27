@@ -5702,7 +5702,7 @@ notes = "area:sync-merge. M2.md section 9. K19 and K20; the export (K18) is M2-2
 id = "M2-270.7.1"
 title = "Data: the export follows My order"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
@@ -5765,6 +5765,18 @@ risk_class = "C"
 depends_on = []
 pr = 1614
 notes = "Docs only (ORCHESTRATION 1.1, 5.1, 7.5, 9 and the orchestrator card): no ask before a merge the rules allow; after an auto-mode refusal, one question naming the PRs and asking for a standing yes; the handover names refused PRs. No change to who may merge or approve. Source: #1589 comments 8072720867 and 8074962021 (the refusals) and 8075312329. Tooling env"
+
+[[task]]
+id = "M2-310.1"
+title = "Process: CLAUDE.md states the merge rule, so the auto-mode check can read it (docs)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-310"]
+pr = 1720
+notes = "Docs only: a Merging section in CLAUDE.md with the existing rule, the findings in ORCHESTRATION 7.5. No change to who may merge or approve. The owner approves the PR in person. Source: #1688 comment 8097657401 (the refusals of the merges of #1689 and #1683). Tooling env"
 
 [[task]]
 id = "M2-360"
@@ -6531,7 +6543,7 @@ notes = "From the warnings table of M2-382: lint says it treats :core:domain as 
 id = "M2-382.4"
 title = "Rules tests: the log no longer prints every denial that a deny test expects"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
@@ -6548,6 +6560,17 @@ risk = "normal"
 risk_class = "C"
 depends_on = []
 notes = "From the warnings table of M2-382: 25 ResourceWarning lines in the tasks job, from the TemporaryDirectory in scripts/test_session_sweep_script.py that is never cleaned up. Tooling env"
+
+[[task]]
+id = "M2-382.6"
+title = "Rules tests: emulator-keepalive.test.ts passes when npm test runs in a terminal"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "From the review of M2-382.4. In a terminal jest gives its workers FORCE_COLOR=1, the child node of both tests inherits it, and the number it prints comes with colour codes (Number gives NaN). Fails on main. Give the child FORCE_COLOR=0, as denials.test.ts does, with a test that inherits FORCE_COLOR=1"
 
 # slot 3
 
@@ -7069,8 +7092,41 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
+depends_on = ["M2-O6", "M2-374.1", "MO-O37"]
+notes = "area:sync-merge. The domain half is M2-374.1, done; left here, for size: the app half, a patch of which, with its unit tests run, is comment 8108971717 on #1730 (the note's store, the graph, the line and its strings, the flow test in AccountFlowTest). Its goldens are the 12 files SignInMessageSessionEnded* of SignInMessageScreenshotTest. In SessionModule the note's decorator goes around every other store, Send crash reports too, and inside the deletion marker's. The patch is 476 counted lines, close to the 500 at which a PR is split, so SignedOutCleanup requiring its SessionEnds is M2-374.3. The rest of these notes is the task as planned: the domain half has one value of three in place of the two yes or no values. SI-05 (minor). Sign-in review (comment 8087842351 on #1207), owner decision 8089093813 on #1589. flow.md 8.1, texts 3 and 4 as M2-O6 approves them. SignedOutCleanup sees each end of a session: when neither SignOut nor the deletion of the account on this phone ended it, it notes that before it clears the copy, and also whether QueuedRecord held a change without an answer (not one marked refused). Two yes or no values and nothing of the account, kept outside the data that is cleared, so they outlive a stopped process; gone once anyone signs in. A signed-out start that finds no copy says nothing. The sign-in screen shows them as a line above the buttons, read out by TalkBack, until then. An account deleted on another phone ends the same way and gets the same line, as Firebase does not say why. Check the privacy text for the two values; a change there needs the owner. Tests: each way a session ends, with and without unsent changes, and a process stopped before the screen showed. Goldens, recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. Tag AUTH-02.2, AUTH-02.3. About 480 lines with tests"
+
+[[task]]
+id = "M2-374.1"
+title = "Domain half of M2-374: the signed-out cleanup notes a session that nobody ended on this phone"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
 depends_on = ["M2-O6"]
-notes = "area:sync-merge. SI-05 (minor). Sign-in review (comment 8087842351 on #1207), owner decision 8089093813 on #1589. flow.md 8.1, texts 3 and 4 as M2-O6 approves them. SignedOutCleanup sees each end of a session: when neither SignOut nor the deletion of the account on this phone ended it, it notes that before it clears the copy, and also whether QueuedRecord held a change without an answer (not one marked refused). Two yes or no values and nothing of the account, kept outside the data that is cleared, so they outlive a stopped process; gone once anyone signs in. A signed-out start that finds no copy says nothing. The sign-in screen shows them as a line above the buttons, read out by TalkBack, until then. An account deleted on another phone ends the same way and gets the same line, as Firebase does not say why. Check the privacy text for the two values; a change there needs the owner. Tests: each way a session ends, with and without unsent changes, and a process stopped before the screen showed. Goldens, recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. Tag AUTH-02.2, AUTH-02.3. About 250 lines with tests"
+notes = "area:sync-merge. SessionNote (one value: open, ended, or ended with unsent changes lost), SessionEnds, SessionNoteLocalUserData, QueuedRecord.unanswered, and SignedOutCleanup, which notes the end before it clears the copy. Open is how a start finds that a session ended while no process saw it: a sign-out here takes it away with the copy. The app gives the cleanup no SessionEnds before M2-374, so nothing is noted yet"
+
+[[task]]
+id = "M2-374.2"
+title = "Privacy text: the phone notes that a session ended by itself, and whether unsent changes were lost (docs)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-374.1"]
+notes = "Docs only. docs/privacy section 2 (en and da) names what the app keeps on the phone and says that signing out clears it. From M2-374 the phone also keeps one word on the session, nothing of the account and never sent: that someone is signed in, or that the session ended without a sign-out here, and whether changes that were not sent were lost. The first goes at a sign-out, the others stay until someone signs in. Say so before that ships, as a draft awaiting the owner's approval (MO-O37)"
+
+[[task]]
+id = "M2-374.3"
+title = "SignedOutCleanup requires its SessionEnds"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-374"]
+notes = "area:sync-merge. Split from M2-374 for size. The ends parameter of SignedOutCleanup is null by default only until the app passes one (M2-374). Then no default and no null: a cleanup built without it would tell nobody that the session ended, and nothing would fail. 11 constructor calls in six test files must then pass one. No change in behaviour, so no test can fail first: ask the orchestrator for a test-first exception (docs/DECISIONS.md RA6); the compiler finds each call. Tag M2-374.3 on the changed tests of SignedOutCleanupTest and SessionEmulatorTest. About 40 lines"
 
 [[task]]
 id = "M2-344"
@@ -7862,7 +7918,7 @@ notes = "L-05 (minor). Lists review of code review 3 (comment 8080930716 on #120
 id = "M2-376"
 title = "A refused invite points to the date and time of the phone (en, da)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
@@ -8152,6 +8208,16 @@ depends_on = []
 notes = "H-03, H-05 and H-06 of the code review in #1207 (comment 8075672231). The screen for one's own household's link, the invites read again when the owner changes, and a line while an account deletion runs"
 
 # slot 7
+
+[[task]]
+id = "MO-O37"
+title = "Approve the privacy text on the note of a session that ended by itself (en, da)"
+milestone = "MO"
+status = "todo"
+assignee = "owner"
+risk = "normal"
+depends_on = ["M2-374.2"]
+notes = "Section 2 of docs/privacy, the words M2-374.2 adds on the note the phone keeps until someone signs in; or say what to change. In before the first build that does so, so M2-374 waits for this. The PR that records the approval dates it in the header and footer of both files"
 
 [[task]]
 id = "M2-O7"

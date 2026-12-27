@@ -403,6 +403,7 @@ class HouseholdManagementTest {
         val errors =
             listOf(
                 R.string.household_invite_failed,
+                R.string.household_invite_refused,
                 R.string.household_invite_limit_unknown,
                 R.string.needs_connection,
                 R.string.household_manage_failed,
