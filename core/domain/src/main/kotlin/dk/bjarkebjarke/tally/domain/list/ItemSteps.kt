@@ -10,9 +10,18 @@ sealed interface ItemStep {
         val name: String,
     ) : ItemStep
 
-    /** The item, last seen as [name], was changed since, or my change refused: nothing written; the next goes on. */
+    /** The one item with a change of mine, last seen as [name], was changed since, or that refused: nothing written. */
     data class ChangedSince(
         val name: String,
+    ) : ItemStep
+
+    /**
+     * [count] changes of mine had nothing left to take back: the tap passed over them (M3-28; M3.md H4) and came to
+     * [end], of an older one: [Done] or [ListFull]; any other says that it took nothing back.
+     */
+    data class Skipped(
+        val count: Int,
+        val end: ItemStep,
     ) : ItemStep
 
     /** The item cannot come back past [CountedWrites.MAX_ITEMS] items (M2.md L8): nothing written, the step stays. */
@@ -35,8 +44,10 @@ sealed interface ItemStep {
 interface ItemSteps {
     /**
      * Takes back the newest change of [listId] that still stands, per field and never over what someone else wrote
-     * since, written as [Items] writes such a change. Taps go one at a time, each on what the one before left. An edit
-     * goes back to the item as its sheet opened it. A tap may wait a few seconds for what follows a refused change.
+     * since, written as [Items] writes such a change. One with nothing left to take back is passed over, and the same
+     * tap goes on ([ItemStep.Skipped]), but not past one that was refused while the tap was under way. Taps go one at a
+     * time, each on what the one before left. An edit goes back to the item as its sheet opened it. A tap may wait a
+     * few seconds for what follows a refused change.
      */
     suspend fun undo(listId: String): ItemStep
 

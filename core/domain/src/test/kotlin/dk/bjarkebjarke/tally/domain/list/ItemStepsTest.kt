@@ -12,6 +12,8 @@ import io.kotest.property.Arb
 import io.kotest.property.arbitrary.long
 import io.kotest.property.checkAll
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -22,6 +24,7 @@ import kotlin.random.Random
 
 // trace: M3-04.3 ITEM-06.1 ITEM-06.4 ITEM-06.7 ITEM-07.1 ITEM-07.2 ITEM-07.4
 // trace: M3-04.4
+// trace: M3-28 ITEM-06.3 ITEM-07.1 ITEM-07.2
 
 private val LIST = TallyList("l1", ListKind.COLLECTION, "L", "me", null, Instant.EPOCH, Instant.EPOCH, 1, 0)
 private val ALIEN = ListItem("i1", "Alien", false, 1979, null, "anna", Instant.EPOCH, Instant.EPOCH, "anna")
@@ -46,6 +49,15 @@ private fun opened(test: suspend TestScope.(FakeItems) -> Unit) =
         items.now()
         test(items)
     }
+
+private val HERS = List(30) { ALIEN.copy(id = "t$it", name = "Tick $it") }
+
+/** The list with [HERS] too, and [done] by me to each; Anna then took all of that back. */
+private suspend fun FakeItems.takenBackByAnna(done: suspend (String) -> Unit) {
+    HERS.forEach { done(it.id) }
+    val left = now().items.filter { item -> HERS.none { it.id == item.id } }
+    seed(now().list, left + HERS.map { it.copy(updatedBy = "anna") })
+}
 
 /** A change of mine of a random item, or none when it would write nothing. */
 private suspend fun FakeItems.random(rnd: Random) {
@@ -127,15 +139,14 @@ class ItemStepsTest :
         }
 
         // trace: M3-04.3 ITEM-06.3
-        test("a change of someone else since is not written over: the step is dropped and the next tap goes on") {
+        test("a change of someone else since is not written over: the step is dropped and the same tap goes on") {
             opened { items ->
                 items.setHave("l1", "i1", true)
                 items.save("l1", items.item(), ItemFields("Alien 1", 1979), have = true)
                 val hers = items.item().copy(name = "Alien 2", updatedBy = "anna")
                 items.seed(items.now().list, listOf(hers))
-                items.steps.undo("l1") shouldBe ItemStep.ChangedSince("Alien 2")
-                items.now().items shouldBe listOf(hers)
-                items.steps.undo("l1") shouldBe ItemStep.Done(SetHave(false), "Alien 2")
+                items.steps.undo("l1") shouldBe ItemStep.Skipped(1, ItemStep.Done(SetHave(false), "Alien 2"))
+                items.item().kept(null) shouldBe hers.copy(have = false).kept(null)
                 items.item().updatedAt shouldBe items.now().list.updatedAt // both moved on, as a tick does
                 items.steps.redo("l1") shouldBe ItemStep.Done(SetHave(true), "Alien 2")
                 items.steps.undo("l1")
@@ -157,6 +168,90 @@ class ItemStepsTest :
                 items.steps.undo("l1") shouldBe ItemStep.ChangedSince("Alien")
                 items.item().kept(null) shouldBe ALIEN.copy(have = true).kept(null)
             }
+        }
+
+        for ((what, older) in listOf("an older rename" to true, "nothing older" to false)) {
+            test("one tap passes over 30 ticks that someone else unticked since, with $what") {
+                opened { items ->
+                    items.seed(LIST, listOf(ALIEN) + HERS)
+                    if (older) items.save("l1", ALIEN, ItemFields("Aliens", 1979), have = false)
+                    items.takenBackByAnna { items.setHave("l1", it, true) }
+                    val renamed = ItemStep.Done(Edit(ItemFields("Aliens", 1979), ALIEN.fields), "Aliens")
+                    val end = if (older) renamed else ItemStep.Nothing
+                    items.steps.undo("l1") shouldBe ItemStep.Skipped(30, end)
+                    items.now().items.map { it.kept(null) } shouldBe (listOf(ALIEN) + HERS).map { it.kept(null) }
+                    items.offered() shouldBe StepsOffered(redo = older)
+                    items.steps.undo("l1") shouldBe ItemStep.Nothing // said once
+                }
+            }
+        }
+
+        test("one tap on Redo passes over 30 ticks that someone else ticked since, to the change undone before them") {
+            opened { items ->
+                items.seed(LIST, listOf(ALIEN) + HERS)
+                HERS.forEach { items.setHave("l1", it.id, true) }
+                items.setHave("l1", "i1", true)
+                repeat(31) { items.steps.undo("l1").shouldBeInstanceOf<ItemStep.Done>() }
+                val (list, mine) = items.now()
+                items.seed(list, mine.take(2) + mine.drop(2).map { it.copy(have = true, updatedBy = "anna") })
+                items.steps.redo("l1") shouldBe ItemStep.Done(SetHave(true), "Tick 0")
+                items.steps.redo("l1") shouldBe ItemStep.Skipped(29, ItemStep.Done(SetHave(true), "Alien"))
+                items.offered() shouldBe StepsOffered(undo = true)
+            }
+        }
+
+        test("a removal that finds the list full after changes passed over stays, and is taken once there is room") {
+            opened { items ->
+                items.seed(LIST, listOf(ALIEN) + HERS)
+                items.delete("l1", "i1")
+                items.takenBackByAnna { items.setHave("l1", it, true) }
+                val (list, left) = items.now()
+                items.seed(list.copy(itemCount = CountedWrites.MAX_ITEMS), left)
+                items.steps.undo("l1") shouldBe ItemStep.Skipped(30, ItemStep.ListFull)
+                items.steps.undo("l1") shouldBe ItemStep.ListFull
+                items.seed(list, left)
+                (items.steps.undo("l1") as ItemStep.Done).name shouldBe "Alien"
+            }
+        }
+
+        test("of two quick taps the first passes over all that is gone, and the second is of the change before") {
+            opened { items ->
+                items.seed(LIST, listOf(ALIEN) + HERS)
+                items.save("l1", ALIEN, ItemFields("Aliens", 1979), have = true)
+                items.takenBackByAnna { items.setHave("l1", it, true) }
+                val taps = List(2) { async { items.steps.undo("l1") } }.awaitAll()
+                taps.first() shouldBe ItemStep.Skipped(30, ItemStep.Done(SetHave(false), "Aliens"))
+                (taps.last() as ItemStep.Done).name shouldBe "Aliens"
+                items.item().kept(null) shouldBe ALIEN.kept(null)
+            }
+        }
+
+        test("whatever I and someone else change, a tap that takes nothing back leaves nothing to undo, nor to redo") {
+            var skipped = 0
+            checkAll(200, Arb.long()) { seed ->
+                val rnd = Random(seed)
+                opened { items ->
+                    repeat(3) {
+                        repeat(4) { items.random(rnd) }
+                        val (list, left) = items.now()
+                        val hers =
+                            left.map { item ->
+                                if (rnd.nextBoolean()) item else item.copy(have = !item.have, updatedBy = "anna")
+                            }
+                        items.seed(list, hers)
+                    }
+                    for (tap in listOf(items.steps::undo, items.steps::redo)) {
+                        var answer: ItemStep
+                        do {
+                            answer = tap("l1")
+                            if (answer is ItemStep.Skipped) skipped++
+                        } while (((answer as? ItemStep.Skipped)?.end ?: answer) is ItemStep.Done)
+                        tap("l1") shouldBe ItemStep.Nothing
+                    }
+                    items.offered().redo shouldBe false
+                }
+            }
+            (skipped > 50) shouldBe true
         }
 
         test("an edit goes back to the item as its sheet opened it, but for a field someone else changed since") {

@@ -64,6 +64,8 @@ class StepTap(
     private val history: OpenHistory,
     val redo: Boolean,
 ) {
+    /** The changes this tap passed over. */
+    val skipped = SkippedSteps()
     private val number = synchronized(history) { ++history.waits.taps }
     private var before: Set<HistoryEntry>? = null
     private var steps = whole()
@@ -99,6 +101,12 @@ class StepTap(
                 steps = (steps + whole()).distinct().sortedBy { it.last.id } // an older one may have come back
             }
         }
+
+    /**
+     * Nothing of [step] is left, and it is dropped. Whether the tap passes over it and goes on: not when it was refused
+     * since the tap, which was then of that one and not of an older one, also when it was sent again.
+     */
+    fun skips(step: HistoryStep): Boolean = TODO("$step")
 
     /** What this tap did was noted as [id]. */
     fun wrote(id: String) = synchronized(history) { history.waits.tapped[id] = number }

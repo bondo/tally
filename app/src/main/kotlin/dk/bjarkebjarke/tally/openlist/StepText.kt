@@ -21,6 +21,10 @@ internal fun stepText(stepped: OpenListNotice.Stepped): String? =
             notSteppedText(step.name, stepped.redo)
         }
 
+        is ItemStep.Skipped -> {
+            stepText(stepped.copy(step = step.end))
+        }
+
         ItemStep.ListFull -> {
             stringResource(R.string.item_sheet_full)
         }
