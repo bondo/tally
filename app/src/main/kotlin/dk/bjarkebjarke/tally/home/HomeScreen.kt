@@ -151,7 +151,7 @@ fun HomeScreen(
                             state.failed && state.archived.isEmpty() -> UnreadLists(actions.onRetry)
                             state.failed || state.allHidden -> HiddenLists(state, actions, onOpenArchive)
                             state.archived.isNotEmpty() -> Rows(state, actions, onOpenList, onOpenArchive)
-                            else -> EmptyLists()
+                            else -> NoLists(state.notOnPhone)
                         }
                     }
                 }
@@ -291,7 +291,7 @@ private const val SMALL_ICON_PERCENT = 75
 private const val PERCENT = 100
 
 @Composable
-private fun EmptyLists(modifier: Modifier = Modifier) {
+internal fun EmptyLists(modifier: Modifier = Modifier) {
     CentredMessage(modifier) {
         Surface(
             Modifier.padding(bottom = Spacing.s).size(EmptyStateBubble),

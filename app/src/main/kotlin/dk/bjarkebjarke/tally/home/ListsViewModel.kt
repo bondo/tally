@@ -34,6 +34,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
@@ -256,6 +257,9 @@ private const val STOP_TIMEOUT_MS = 5_000L
 private const val RETRY_MIN_MS = 1_000L
 private const val RETRY_MAX_MS = 10_000L
 
+/** How long a Lists screen with no list to show waits for the server before it says so (LIST-01.16). */
+private const val NOT_ON_PHONE_WAIT_MS = 3_000L
+
 /**
  * What picks and orders the rows: the last-opened times (epoch ms by list id), the [pinned] and [archived] lists, the
  * [sort] and the [type] shown.
@@ -313,6 +317,12 @@ private class LastRead(
             },
         )
     var names: Map<String, String> = emptyMap()
+
+    /** The server has answered about [user]'s lists, so an empty read later on means there are none (LIST-01.16). */
+    var heard = false
+
+    /** Whether [read] holds no list and the server has not said that there is none. */
+    fun notOnPhone(read: Overview): Boolean = !heard && read.lists?.isEmpty() == true
 }
 
 /** What the rows are read from, the overview and the household's members only while [showing] (M3-24.6). */
@@ -336,16 +346,42 @@ private class Sources(
     fun overview(last: LastRead): Flow<Overview?> =
         showing.flatMapLatest { shown ->
             if (shown) {
-                lists.overview().map { read ->
+                live(last)
+            } else {
+                last.overview.map { it?.copy(stale = true, answered = false) }
+            }
+        }
+
+    /**
+     * The overview as the lists tell it. With no list and no answer yet, it is held back for [NOT_ON_PHONE_WAIT_MS], so
+     * that a normal start does not flash the message; a read that stays silent is one of no list by then (LIST-01.16),
+     * unless an earlier one left something to show.
+     */
+    private fun live(last: LastRead): Flow<Overview> =
+        channelFlow {
+            var held = Overview(emptyList()).takeIf { last.overview.value == null }
+            var waiting = true
+            launch {
+                delay(NOT_ON_PHONE_WAIT_MS)
+                waiting = false
+                held?.let { send(it) }
+            }
+            lists.overview().collect { read ->
+                val now =
                     Overview(
                         read?.lists,
                         partial = read?.partial == true,
                         checking = read?.checking == true,
                         answered = read?.answered != false,
-                    ).also { last.overview.value = it }
+                    )
+                if (read != null && read.answered && !read.partial) last.heard = true
+                last.overview.value = now
+                if (waiting && last.notOnPhone(now)) {
+                    held = now
+                } else {
+                    held = null
+                    send(now)
                 }
-            } else {
-                last.overview.map { it?.copy(stale = true, answered = false) }
             }
         }
 
@@ -407,6 +443,7 @@ private fun listsState(
                         stale = read.stale,
                         partialNotice = notice.takeUnless { unread },
                         archived = rows(away),
+                        notOnPhone = last.notOnPhone(read),
                     )
                 }
             }
