@@ -272,7 +272,7 @@ class RunTextTest {
                 "Yesterday",
                 "Tuesday 8 December",
                 "Thursday 1 January",
-                "Thursday 20 November 2025",
+                "Thursday, 20 November 2025",
                 "Not sent yet",
             )
     }
@@ -286,7 +286,7 @@ class RunTextTest {
                 "I går",
                 "Tirsdag 8. december",
                 "Torsdag 1. januar",
-                "Torsdag 20. november 2025",
+                "Torsdag den 20. november 2025",
                 "Ikke sendt endnu",
             )
     }
@@ -297,6 +297,6 @@ class RunTextTest {
     fun yesterdayAcrossTheYear() {
         val newYear = LocalDate.of(2027, 1, 1)
         said { listOf(newYear.minusDays(1), newYear.minusDays(2)).map { dayText(it, newYear) } } shouldBe
-            listOf("Yesterday", "Wednesday 30 December 2026")
+            listOf("Yesterday", "Wednesday, 30 December 2026")
     }
 }

@@ -525,4 +525,74 @@
     <string name="log_item_ticked">Ticked</string>
     <string name="log_with_undo">With Undo</string>
     <string name="log_with_redo">With Redo</string>
+    <plurals name="log_ticks_you">
+        <item quantity="one">You ticked <xliff:g id="count" example="12">%1$d</xliff:g> item</item>
+        <item quantity="other">You ticked <xliff:g id="count" example="12">%1$d</xliff:g> items</item>
+    </plurals>
+    <plurals name="log_ticks_named">
+        <item quantity="one"><xliff:g id="member_name" example="Anna">%1$s</xliff:g> ticked <xliff:g id="count" example="12">%2$d</xliff:g> item</item>
+        <item quantity="other"><xliff:g id="member_name" example="Anna">%1$s</xliff:g> ticked <xliff:g id="count" example="12">%2$d</xliff:g> items</item>
+    </plurals>
+    <plurals name="log_ticks_nobody">
+        <item quantity="one"><xliff:g id="count" example="12">%1$d</xliff:g> item was ticked</item>
+        <item quantity="other"><xliff:g id="count" example="12">%1$d</xliff:g> items were ticked</item>
+    </plurals>
+    <string name="log_ticks_several_you">You ticked several items</string>
+    <string name="log_ticks_several_named"><xliff:g id="member_name" example="Anna">%1$s</xliff:g> ticked several items</string>
+    <string name="log_ticks_several_nobody">Several items were ticked</string>
+    <plurals name="log_unticks_you">
+        <item quantity="one">You unticked <xliff:g id="count" example="12">%1$d</xliff:g> item</item>
+        <item quantity="other">You unticked <xliff:g id="count" example="12">%1$d</xliff:g> items</item>
+    </plurals>
+    <plurals name="log_unticks_named">
+        <item quantity="one"><xliff:g id="member_name" example="Anna">%1$s</xliff:g> unticked <xliff:g id="count" example="12">%2$d</xliff:g> item</item>
+        <item quantity="other"><xliff:g id="member_name" example="Anna">%1$s</xliff:g> unticked <xliff:g id="count" example="12">%2$d</xliff:g> items</item>
+    </plurals>
+    <plurals name="log_unticks_nobody">
+        <item quantity="one"><xliff:g id="count" example="12">%1$d</xliff:g> item was unticked</item>
+        <item quantity="other"><xliff:g id="count" example="12">%1$d</xliff:g> items were unticked</item>
+    </plurals>
+    <string name="log_unticks_several_you">You unticked several items</string>
+    <string name="log_unticks_several_named"><xliff:g id="member_name" example="Anna">%1$s</xliff:g> unticked several items</string>
+    <string name="log_unticks_several_nobody">Several items were unticked</string>
+    <plurals name="log_adds_you">
+        <item quantity="one">You added <xliff:g id="count" example="12">%1$d</xliff:g> item</item>
+        <item quantity="other">You added <xliff:g id="count" example="12">%1$d</xliff:g> items</item>
+    </plurals>
+    <plurals name="log_adds_named">
+        <item quantity="one"><xliff:g id="member_name" example="Anna">%1$s</xliff:g> added <xliff:g id="count" example="12">%2$d</xliff:g> item</item>
+        <item quantity="other"><xliff:g id="member_name" example="Anna">%1$s</xliff:g> added <xliff:g id="count" example="12">%2$d</xliff:g> items</item>
+    </plurals>
+    <plurals name="log_adds_nobody">
+        <item quantity="one"><xliff:g id="count" example="12">%1$d</xliff:g> item was added</item>
+        <item quantity="other"><xliff:g id="count" example="12">%1$d</xliff:g> items were added</item>
+    </plurals>
+    <string name="log_adds_several_you">You added several items</string>
+    <string name="log_adds_several_named"><xliff:g id="member_name" example="Anna">%1$s</xliff:g> added several items</string>
+    <string name="log_adds_several_nobody">Several items were added</string>
+    <plurals name="log_removals_you">
+        <item quantity="one">You removed <xliff:g id="count" example="12">%1$d</xliff:g> item</item>
+        <item quantity="other">You removed <xliff:g id="count" example="12">%1$d</xliff:g> items</item>
+    </plurals>
+    <plurals name="log_removals_named">
+        <item quantity="one"><xliff:g id="member_name" example="Anna">%1$s</xliff:g> removed <xliff:g id="count" example="12">%2$d</xliff:g> item</item>
+        <item quantity="other"><xliff:g id="member_name" example="Anna">%1$s</xliff:g> removed <xliff:g id="count" example="12">%2$d</xliff:g> items</item>
+    </plurals>
+    <plurals name="log_removals_nobody">
+        <item quantity="one"><xliff:g id="count" example="12">%1$d</xliff:g> item was removed</item>
+        <item quantity="other"><xliff:g id="count" example="12">%1$d</xliff:g> items were removed</item>
+    </plurals>
+    <string name="log_removals_several_you">You removed several items</string>
+    <string name="log_removals_several_named"><xliff:g id="member_name" example="Anna">%1$s</xliff:g> removed several items</string>
+    <string name="log_removals_several_nobody">Several items were removed</string>
+    <string name="log_names_three">“<xliff:g id="item_name" example="Milk">%1$s</xliff:g>”, “<xliff:g id="item_name" example="Bread">%2$s</xliff:g>”, “<xliff:g id="item_name" example="Eggs">%3$s</xliff:g>”</string>
+    <plurals name="log_names_more_count">
+        <item quantity="one">“<xliff:g id="item_name" example="Milk">%1$s</xliff:g>”, “<xliff:g id="item_name" example="Bread">%2$s</xliff:g>”, “<xliff:g id="item_name" example="Eggs">%3$s</xliff:g>” and <xliff:g id="count" example="9">%4$d</xliff:g> more</item>
+        <item quantity="other">“<xliff:g id="item_name" example="Milk">%1$s</xliff:g>”, “<xliff:g id="item_name" example="Bread">%2$s</xliff:g>”, “<xliff:g id="item_name" example="Eggs">%3$s</xliff:g>” and <xliff:g id="count" example="9">%4$d</xliff:g> more</item>
+    </plurals>
+    <string name="log_names_more">“<xliff:g id="item_name" example="Milk">%1$s</xliff:g>”, “<xliff:g id="item_name" example="Bread">%2$s</xliff:g>”, “<xliff:g id="item_name" example="Eggs">%3$s</xliff:g>” and more</string>
+    <string name="log_time_range"><xliff:g id="first_time" example="08:40">%1$s</xliff:g>–<xliff:g id="last_time" example="08:52">%2$s</xliff:g></string>
+    <string name="log_day_today">Today</string>
+    <string name="log_day_yesterday">Yesterday</string>
+    <string name="log_day_not_sent">Not sent yet</string>
 </resources>
