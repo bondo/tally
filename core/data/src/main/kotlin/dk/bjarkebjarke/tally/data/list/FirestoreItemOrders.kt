@@ -1,15 +1,27 @@
 package dk.bjarkebjarke.tally.data.list
 
+import com.google.android.gms.tasks.Task
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.DocumentSnapshot.ServerTimestampBehavior
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.ListenSource
+import com.google.firebase.firestore.QuerySnapshot
+import com.google.firebase.firestore.Source
+import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.data.session.snapshots
+import dk.bjarkebjarke.tally.data.shape.ListPayloads
+import dk.bjarkebjarke.tally.data.shape.OrderPayloads
+import dk.bjarkebjarke.tally.data.shape.toFirestore
 import dk.bjarkebjarke.tally.domain.list.ItemOrder
 import dk.bjarkebjarke.tally.domain.list.ItemOrders
+import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.OpenOrder
 import dk.bjarkebjarke.tally.domain.list.OrderChoice
+import dk.bjarkebjarke.tally.domain.list.OrderPlan
+import dk.bjarkebjarke.tally.domain.list.TallyList
+import dk.bjarkebjarke.tally.domain.list.orderPlan
+import dk.bjarkebjarke.tally.domain.list.startIds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -21,11 +33,16 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * [ItemOrders] over Firestore (M2-270.5.1, M2.md K13). The list's `sort` comes from the phone's copy of the list doc,
  * so it costs no read; while it is HAND, the order document has a listener of its own, kept and followed as the open
  * list's other two ([followed], [UnansweredListens], L19).
+ *
+ * A choice is queued and not awaited, as in [FirestoreLists] (M2-270.6.1). Nothing follows one that the server refuses,
+ * so none reaches the session's denials: the copy then shows the order the server has (K8).
  */
 class FirestoreItemOrders(
     private val session: FirestoreSession,
@@ -48,13 +65,66 @@ class FirestoreItemOrders(
     override suspend fun choose(
         listId: String,
         order: ItemOrder,
-    ): OrderChoice = OrderChoice.Failed
+    ): OrderChoice {
+        val doc = cached { session.list(listId) }
+        val list = doc?.let(ListDocs::toList)?.takeUnless(TallyList::deleting)
+        val plan = list?.takeIf(TallyList::editable)?.let { orderPlan(it.sort, hasHandOrder(doc), order) }
+        return when {
+            list == null -> OrderChoice.Failed
+            plan == null -> OrderChoice.ReadOnly
+            plan is OrderPlan.Start -> start(list)
+            plan is OrderPlan.Sort -> queue { session.list(listId).update(sortOf(plan.sort)) }
+            else -> OrderChoice.Queued
+        }
+    }
+
+    private fun sortOf(order: ItemOrder) = ListPayloads.sort(order.name).toFirestore()
+
+    private fun queue(write: () -> Unit) = queued(OrderChoice.Queued, OrderChoice.Failed, write)
+
+    /** The sort and the order document in one batch (K8), with the phone's items or, if some miss, the server's. */
+    private suspend fun start(list: TallyList): OrderChoice {
+        val ids =
+            read { session.items(list.id).get(Source.CACHE) }?.let { startIds(list, it, fromServer = false) }
+                ?: read { serverItems(list.id) }?.let { startIds(list, it, fromServer = true) }
+                ?: return OrderChoice.NeedsConnection
+        return queue {
+            val doc = session.list(list.id)
+            session
+                .firestore()
+                .batch()
+                .update(doc, sortOf(ItemOrder.HAND))
+                .set(handOrderDoc(doc), OrderPayloads.start(ids).toFirestore())
+                .commit()
+        }
+    }
+
+    /**
+     * The server's answer, which fails at once offline, also while the connection returns and its listen is sent: a
+     * listener of its own waits for that answer, as for a Share's read (M2-176.1).
+     */
+    private fun serverItems(listId: String): Task<QuerySnapshot> {
+        val items = session.items(listId)
+        session.unanswered
+            .register<QuerySnapshot>(itemsKey(listId), { it.metadata.isFromCache }, { _, _ -> }) {
+                items.addSnapshotListener(listenOptions(ListenSource.DEFAULT), it)
+            }.remove()
+        return items.get(Source.SERVER)
+    }
+
+    /** The items [get] answers within [READ_MS]; null when it fails, or never answers as a sign-out terminated it. */
+    private suspend fun read(get: () -> Task<QuerySnapshot>): List<ListItem>? =
+        try {
+            withTimeoutOrNull(READ_MS) { started(get).await().documents.mapNotNull(::item) }
+        } catch (expected: FirebaseFirestoreException) {
+            null
+        }
 
     private fun byHand(
         listId: String,
         local: UnsentSince,
     ): Flow<OpenOrder> {
-        val doc = session.list(listId).collection("order").document("hand")
+        val doc = handOrderDoc(session.list(listId))
         return session
             .followed(orderKey(listId), DocumentSnapshot::getMetadata, local) { source, listener ->
                 listenTo(doc, source, listener)
@@ -71,4 +141,9 @@ class FirestoreItemOrders(
      */
     private fun openOrder(doc: DocumentSnapshot): OpenOrder =
         doc.getData(ServerTimestampBehavior.NONE)?.let { OpenOrder.ByHand(handOrder(it)) } ?: OpenOrder.NoDocument
+
+    private companion object {
+        /** As long as the client itself waits for a connection before it answers that it is offline. */
+        const val READ_MS = 10_000L
+    }
 }

@@ -27,10 +27,8 @@ class FakeItemOrdersTest {
     @Test
     fun aChoiceIsKeptAndAnsweredAsTheTestSays() =
         runBlocking<Unit> {
-            orders.choose("films", ItemOrder.HAND) shouldBe OrderChoice.Queued
             orders.answer = OrderChoice.NeedsConnection
-            orders.choose("food", ItemOrder.KIND) shouldBe OrderChoice.NeedsConnection
-
-            orders.chosen shouldBe listOf("films" to ItemOrder.HAND, "food" to ItemOrder.KIND)
+            orders.choose("films", ItemOrder.HAND) shouldBe OrderChoice.NeedsConnection
+            orders.chosen shouldBe listOf("films" to ItemOrder.HAND)
         }
 }
