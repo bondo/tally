@@ -30,7 +30,8 @@ const val DELETE_LIST_DIALOG_TAG = "delete_list_dialog"
 /**
  * The confirmation while [model] holds an ask for the list [id] (LIST-04); one for another list shows nothing.
  * Confirm deletes a private list (the flag is queued at once, also offline, M2.md L4) and leaves it through [onLeave].
- * A shared one is left once it is deleted (LIST-04.3); when that needs a connection, [snackbar] says so and it stays.
+ * A shared one is left as it goes from the phone's copy, or once it is deleted (LIST-04.3); when that needs a
+ * connection, [snackbar] says so and it stays.
  * [onSending]: true as the delete of a shared list starts, false when it ended with the list still there.
  */
 @Composable

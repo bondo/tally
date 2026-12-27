@@ -86,7 +86,7 @@ internal class LostElsewhere(
 
     /**
      * The user deletes the list [listId] here: its loss is not told of, but other late denials are (#920). [open]: a
-     * shared one, which stays open till the server has the delete (LIST-04.3); it is [opened] again if it is kept.
+     * shared one, still open while its delete is sent (LIST-04.3); it is [opened] again if it is kept.
      */
     fun deletedHere(
         listId: String,

@@ -32,8 +32,8 @@ data class DeleteAsk(
  */
 enum class DeleteEnd { Deleted, NeedsConnection, Kept }
 
-/** The delete of the shared list [listId] ended, for its screen to act on once. */
-data class DeleteEnded(
+/** The delete of the shared list [listId] ended, for its screen to act on once. No two are equal. */
+class DeleteEnded(
     val listId: String,
     val end: DeleteEnd,
 )
@@ -76,13 +76,13 @@ class DeleteListViewModel
         /** Whether the confirmation, if any, is for the list [id]. */
         fun isFor(id: String): Boolean = listId == id
 
-        /** Whether the shared list [id], still open, is being deleted now. */
-        fun deletes(id: String): Boolean = awaited?.listId == id
+        /** The screen leaves the list [id]: whether its delete still ran, whose end it then no longer waits for. */
+        fun left(id: String): Boolean = (awaited?.listId == id).also { if (it) awaited = null }
 
         /** The list [id] closed: its dialog goes with it, and what comes of its delete; another list's stays. */
         fun closed(id: String) {
             if (isFor(id)) cancel()
-            if (deletes(id)) awaited = null
+            left(id)
             if (end.value?.listId == id) end.value = null
         }
 

@@ -259,12 +259,17 @@ class MainActivity : ComponentActivity() {
             shareListModel.uiState
                 .collectAsStateWithLifecycle()
                 .value.ask != null
+        val elsewhere = openListModel.elsewhere
+        val deletedHere = {
+            elsewhere.deletedHere(id)
+            listsModel.deletedHere(id)
+        }
         OpenListRoute(
             openListModel,
             id,
             itemSheetModel,
             onBack = {
-                if (deleteListModel.deletes(id)) listsModel.deletedHere(id) // left as its flag came, or before
+                if (deleteListModel.left(id)) deletedHere() // a shared list, as its delete is sent
                 onBack()
             },
             onRename = { renameListModel.open(id, it) },
@@ -277,11 +282,9 @@ class MainActivity : ComponentActivity() {
             covered = renaming || deleting || sharing,
         )
         RenameListRoute(renameListModel, id)
-        val elsewhere = openListModel.elsewhere
         val onSending = { sent: Boolean -> if (sent) elsewhere.deletedHere(id, open = true) else elsewhere.opened(id) }
         DeleteListRoute(deleteListModel, id, snackbar, onSending) {
-            elsewhere.deletedHere(id)
-            listsModel.deletedHere(id)
+            deletedHere()
             onBack()
         }
         ShareListRoute(shareListModel, id, snackbar)
