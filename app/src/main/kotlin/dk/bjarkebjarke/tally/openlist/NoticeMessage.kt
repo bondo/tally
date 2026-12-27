@@ -155,8 +155,10 @@ private fun ShortenedText(notice: NoticeMessage) {
         val width = Constraints(maxWidth = constraints.maxWidth)
         val shown =
             remember(notice, measurer, style, width) {
+                // A line of its own below (M3-28) has no name and comes on top of the three.
+                val named = notice.copy(template = notice.template.substringBefore('\n'))
                 val fits = { names: List<String> ->
-                    measurer.measure(notice.text(names), style, constraints = width).lineCount <= MAX_LINES
+                    measurer.measure(named.text(names), style, constraints = width).lineCount <= MAX_LINES
                 }
                 notice.text(shortenedNames(notice.names, fits))
             }
