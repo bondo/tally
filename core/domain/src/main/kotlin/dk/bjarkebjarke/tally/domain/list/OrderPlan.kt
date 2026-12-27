@@ -27,15 +27,16 @@ fun orderPlan(
     }
 
 /**
- * The ids My order of [list] starts with: all [items] in today's order, also those a filter hides. They can never be
- * changed, so null unless [items] are the whole list: the server's answer, or a copy with as many as the list counts.
+ * The ids My order of [list] starts with, in today's order: all [items], also those a filter hides, and the [unsent]
+ * ones of a new list that is sent again, as the screen shows them. They can never be changed, so null unless [items]
+ * are the whole list: the server's answer, or a copy with as many as [list] counts, whatever is still unsent.
  */
 fun startIds(
     list: TallyList,
     items: List<ListItem>,
     fromServer: Boolean,
     unsent: List<ListItem> = emptyList(),
-): List<String>? {
-    val all = (items + unsent).distinctBy { it.id }
-    return sortItems(list.kind, all).map { it.id }.takeIf { fromServer || all.size == list.itemCount }
-}
+): List<String>? =
+    sortItems(list.kind, (unsent + items).distinctBy { it.id })
+        .map { it.id }
+        .takeIf { fromServer || items.size == list.itemCount }
