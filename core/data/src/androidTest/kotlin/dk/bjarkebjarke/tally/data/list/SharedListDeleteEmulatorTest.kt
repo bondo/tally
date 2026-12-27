@@ -2,7 +2,6 @@ package dk.bjarkebjarke.tally.data.list
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.firebase.firestore.Source
-import dk.bjarkebjarke.tally.data.SlowLink
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorFixture
 import dk.bjarkebjarke.tally.data.household.LinkedPhone
@@ -50,6 +49,10 @@ class SharedListDeleteEmulatorTest {
     private val told = mutableListOf<ItemDenial>()
     private val steps = mutableListOf<PassStep>()
 
+    /** Ann's phone and the list she shares with Bob ([onAnnsPhone]). */
+    private lateinit var phone: LinkedPhone
+    private lateinit var id: String
+
     @Before
     fun setUp() = on.setUp()
 
@@ -58,37 +61,37 @@ class SharedListDeleteEmulatorTest {
 
     @Test
     fun onlineASharedListIsDeletedAlsoRightAfterAnAddOfThisPhone() =
-        onAnnsPhone { phone, id ->
+        onAnnsPhone {
             assertTrue(FirestoreItems(phone.session, phone.auth).add(id, ItemFields("Hers")) is ItemAdd.Added)
-            assertEquals(ListDeletion.Deleted, delete(phone, id))
+            assertEquals(ListDeletion.Deleted, delete())
             assertEquals(false, EmulatorAdminReads.exists("lists/$id"))
             assertEquals(emptyList<ItemDenial>(), told)
         }
 
     @Test
     fun withNoConnectionTheListStaysAndTheDeleteIsNotSentLater() =
-        onAnnsPhone { phone, id ->
+        onAnnsPhone {
             phone.link.cut()
-            assertEquals(ListDeletion.NeedsConnection, delete(phone, id))
-            assertKeptWithBobsItem(phone, id)
+            assertEquals(ListDeletion.NeedsConnection, delete())
+            assertKeptWithBobsItem()
         }
 
     @Test
     fun aDeleteWithAChangeOfThisPhoneStillQueuedSendsThatChangeAloneOnceOnline() =
-        onAnnsPhone { phone, id ->
+        onAnnsPhone {
             phone.link.cut()
             assertTrue(FirestoreItems(phone.session, phone.auth).add(id, ItemFields("Hers")) is ItemAdd.Added)
-            assertEquals(ListDeletion.NeedsConnection, delete(phone, id))
-            assertKeptWithBobsItem(phone, id, items = 2)
+            assertEquals(ListDeletion.NeedsConnection, delete())
+            assertKeptWithBobsItem(items = 2)
         }
 
     @Test
     fun aDeleteWhoseConnectionDropsAsItIsSentIsNotSentLater() =
-        onAnnsPhone { phone, id ->
+        onAnnsPhone {
             val lost = phone.asItSends(FLAG) { phone.link.cut() }
-            assertEquals(ListDeletion.NeedsConnection, delete(phone, id))
+            assertEquals(ListDeletion.NeedsConnection, delete())
             lost.await()
-            assertKeptWithBobsItem(phone, id)
+            assertKeptWithBobsItem()
         }
 
     @Test
@@ -96,74 +99,69 @@ class SharedListDeleteEmulatorTest {
 
     /** What the phone asks before the flag is stalled, so its answer is of after the add. */
     @Test
-    fun aDeleteStalledAtItsReadIsNotSentAfterAnAddOfBobAndToldOf() = stalled { "/lists/$it" }
+    fun aDeleteStalledAtItsReadIsNotSentAfterAnAddOfBobAndToldOf() = stalled { "/lists/$id" }
 
-    private fun stalled(text: (id: String) -> String) =
-        onAnnsPhone { phone, id ->
-            val stalled = phone.asItSends(text(id)) { phone.link.stall() }
-            val deletion = async { delete(phone, id) }
+    private fun stalled(text: () -> String) =
+        onAnnsPhone {
+            val stalled = phone.asItSends(text()) { phone.link.stall() }
+            val deletion = async { delete() }
             stalled.await()
-            bobAdds(id)
+            bobAdds()
             phone.reconnected()
-            assertRefused(id, deletion.await(), items = 1)
+            assertEquals(ListDeletion.Failed, deletion.await())
+            assertRefusedAndTold(items = 1)
         }
 
     @Test
-    fun aDeleteRightAfterAnAddOfThisPhoneIsNotSentWhenBobAddedJustBeforeThat() = afterHerAdd(items = 2, his = ::bobAdds)
+    fun aDeleteRightAfterAnAddOfThisPhoneIsNotSentWhenBobAddedJustBeforeThat() = afterHerAdd(items = 3) { bobAdds() }
 
     @Test
     fun aDeleteOnceAnAddOfThisPhoneIsAnsweredIsNotSentWhenBobAddedJustBeforeThat() =
-        afterHerAdd(items = 2, answered = true, his = ::bobAdds)
+        afterHerAdd(items = 3, answered = true) { bobAdds() }
 
     @Test
     fun aDeleteRightAfterAnAddOfThisPhoneIsNotSentWhenBobTickedAnItemJustBeforeThat() =
-        afterHerAdd(items = 2, before = ::bobAdds) { id ->
+        afterHerAdd(items = 2) {
             val item = EmulatorAdminReads.ids("lists/$id/items").single()
             assertEquals(ItemTick.Queued, FirestoreItems(on.session, on.auth).setHave(id, item, true))
             assertTrue(on.session.awaitPendingWrites())
         }
 
-    /** The answer to her add moves the list on her phone past [his] change, which her phone has not read. */
+    /** The answer to her add moves the list, of one item, on her phone past [his] change, which that has not read. */
     private fun afterHerAdd(
         items: Int,
         answered: Boolean = false,
-        before: suspend (id: String) -> Unit = {},
-        his: suspend (id: String) -> Unit,
-    ) = onAnnsPhone { phone, id ->
-        before(id)
-        read(phone, id)
-        val changed = phone.asItSends("Hers") { his(id) }
+        his: suspend () -> Unit,
+    ) = onAnnsPhone {
+        bobAdds()
+        read()
+        val changed = phone.asItSends("Hers", his)
         assertTrue(FirestoreItems(phone.session, phone.auth).add(id, ItemFields("Hers")) is ItemAdd.Added)
         if (answered) assertTrue(phone.session.awaitPendingWrites())
-        val ended = delete(phone, id)
+        assertEquals(ListDeletion.Failed, delete())
         changed.await()
-        assertRefused(id, ended, items)
+        assertRefusedAndTold(items)
     }
 
     /** The listeners of an open list answer the reads of the server, and hear of her add only after its answer. */
     @Test
     fun aDeleteOfTheOpenListRightAfterAnAddOfThisPhoneIsSentThoughItsListenersLag() =
-        onAnnsPhone(framed = true) { phone, id ->
+        onAnnsPhone(framed = true) {
             val items = FirestoreItems(phone.session, phone.auth)
             val shown = MutableStateFlow<OpenList>(OpenList.Loading)
             val open = launch { items.open(id).collect(shown) }
             withTimeout(DELETE_MS) { shown.first { it is OpenList.Open } }
-            read(phone, id) // both listeners were answered
+            read() // both listeners were answered
             phone.link.loseFromServer("")
             assertTrue(items.add(id, ItemFields("Hers")) is ItemAdd.Added)
-            assertEquals(ListDeletion.Deleted, delete(phone, id))
+            assertEquals(ListDeletion.Deleted, delete())
             assertEquals(emptyList<ItemDenial>(), told)
             assertEquals(emptyList<String>(), EmulatorAdminReads.ids("lists/$id/items").toList())
             open.cancel()
         }
 
-    /** The delete [ended] as one that someone's change refused, and is told of; the list has its [items]. */
-    private suspend fun assertRefused(
-        id: String,
-        ended: ListDeletion,
-        items: Int,
-    ) {
-        assertEquals(ListDeletion.Failed, ended)
+    /** Someone's change refused the delete, which is told of; the list has its [items]. */
+    private suspend fun assertRefusedAndTold(items: Int) {
         yield() // the collector is next on this event loop
         assertEquals(listOf(ItemDenial(id, null, DeniedWrite.Rejected)), told)
         assertEquals(listOf(PassStep.REFUSED), steps)
@@ -172,9 +170,9 @@ class SharedListDeleteEmulatorTest {
 
     @Test
     fun aDeleteOfWhichOnlyTheAnswerWasLostIsFinishedAtTheNextStart() =
-        onAnnsPhone { phone, id ->
+        onAnnsPhone {
             val sent = phone.asItSends(FLAG) { phone.link.delayMs = LATE_MS }
-            val deletion = async { delete(phone, id) }
+            val deletion = async { delete() }
             sent.await()
             withTimeout(LATE_MS) { while (on.fields("lists/$id", "deleting") != listOf(true)) delay(POLL_MS) }
             phone.link.cut()
@@ -182,17 +180,13 @@ class SharedListDeleteEmulatorTest {
             assertEquals(ListDeletion.NeedsConnection, deletion.await())
             phone.reconnected()
             val finished = FinishedDeletes(mapOf(id to ListDeletion.Deleted), answered = true)
-            assertEquals(finished, listsOn(phone).finishDeletes())
+            assertEquals(finished, lists.finishDeletes())
             assertEquals(false, EmulatorAdminReads.exists("lists/$id"))
         }
 
     /** The phone is online again and has sent what it queued: the list is as it was, with what Bob added meanwhile. */
-    private suspend fun assertKeptWithBobsItem(
-        phone: LinkedPhone,
-        id: String,
-        items: Int = 1,
-    ) {
-        bobAdds(id)
+    private suspend fun assertKeptWithBobsItem(items: Int = 1) {
+        bobAdds()
         phone.reconnected()
         assertEquals(listOf(null, items.toLong()), on.fields("lists/$id", "deleting", "itemCount"))
         assertEquals(items, EmulatorAdminReads.ids("lists/$id/items").size)
@@ -200,48 +194,43 @@ class SharedListDeleteEmulatorTest {
         assertEquals(emptyList<ItemDenial>(), told) // the screen says it (LIST-04.3)
     }
 
-    /** The list and its items as the server holds them, into the copy of her [phone]. */
-    private suspend fun read(
-        phone: LinkedPhone,
-        id: String,
-    ) {
+    /** The list and its items as the server holds them, into the copy of her phone. */
+    private suspend fun read() {
         val list = phone.session.firestore().document("lists/$id")
         list.get(Source.SERVER).await()
         list.collection("items").get(Source.SERVER).await()
     }
 
-    private suspend fun bobAdds(id: String) {
+    private suspend fun bobAdds() {
         assertTrue(FirestoreItems(on.session, on.auth).add(id, ItemFields("His")) is ItemAdd.Added)
         assertTrue(on.session.awaitPendingWrites())
     }
 
-    private suspend fun delete(
-        phone: LinkedPhone,
-        id: String,
-    ) = withTimeout(DELETE_MS) { listsOn(phone).delete(id) }
+    private suspend fun delete() = withTimeout(DELETE_MS) { lists.delete(id) }
 
-    private fun listsOn(phone: LinkedPhone) =
+    private val lists get() =
         FirestoreLists(phone.session, phone.auth, FirestoreCurrentMembership(phone.session, phone.auth)) { steps += it }
 
     /** [block] with the list Ann shares with Bob, empty, also in the copy of her phone; Bob is on the fixture's. */
     private fun onAnnsPhone(
         framed: Boolean = false,
-        block: suspend CoroutineScope.(LinkedPhone, id: String) -> Unit,
+        block: suspend CoroutineScope.() -> Unit,
     ) = on.emulatorTest {
         on.signIn("Ann")
         val home = on.member(on.households.create("Home"))
         val toBob = checkNotNull(on.households.inviteCode(home))
-        val lists = FirestoreLists(on.session, on.auth, FirestoreCurrentMembership(on.session, on.auth))
-        val id = (lists.create(ListKind.PLAIN, "Films") as ListCreation.Created).id
+        val anns = FirestoreLists(on.session, on.auth, FirestoreCurrentMembership(on.session, on.auth))
+        id = (anns.create(ListKind.PLAIN, "Films") as ListCreation.Created).id
         assertTrue(on.session.awaitPendingWrites())
-        assertEquals(ListSharing.Done, lists.share(id))
+        assertEquals(ListSharing.Done, anns.share(id))
         on.signIn("Bob")
         assertEquals(Membership.Member(home), on.households.join(toBob))
         on.read("lists/$id") // into Bob's copy, as his overview's listener puts it
-        on.withLinkedPhone("Ann", framed) { phone ->
+        on.withLinkedPhone("Ann", framed) {
+            phone = it
             val job = launch(start = CoroutineStart.UNDISPATCHED) { phone.session.told.collect { told += it } }
-            read(phone, id)
-            block(phone, id)
+            read()
+            block()
             job.cancel()
         }
     }

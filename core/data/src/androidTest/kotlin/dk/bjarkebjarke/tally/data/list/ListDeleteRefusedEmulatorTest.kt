@@ -165,8 +165,7 @@ class ListDeleteRefusedEmulatorTest {
         offline(asMember = true) { id ->
             assertEquals(ListRename.Renamed, lists.rename(id, "Movies"))
             assertEquals(ListDeletion.Failed, deleted(id))
-            withTimeout(WAIT_MS) { on.session.awaitRefusedChanges() }
-            yield()
+            followed()
             assertEquals(List(2) { ItemDenial(id, null, DeniedWrite.Rejected) }, told)
         }
 
@@ -183,8 +182,7 @@ class ListDeleteRefusedEmulatorTest {
             assertEquals(ListRename.Renamed, lists.rename(id, "M".repeat(FirebaseEmulator.SHORT_ITEM_NAME + 1)))
             assertEquals(ListDeletion.Deleted, withTimeout(WAIT_MS) { lists.delete(id) })
             ended.setResult(Unit)
-            withTimeout(WAIT_MS) { on.session.awaitRefusedChanges() }
-            yield()
+            followed()
             assertEquals(emptyList<ItemDenial>(), told)
         }
 
@@ -331,6 +329,9 @@ class ListDeleteRefusedEmulatorTest {
     /** Whether the overview has the list [id], once the server has answered it. */
     private suspend fun shows(id: String): Boolean =
         withTimeout(WAIT_MS) { lists.overview().filterNotNull().first { it.answered } }.lists.any { it.id == id }
+
+    /** What was refused is followed, and [told] of. */
+    private suspend fun followed() = withTimeout(WAIT_MS) { on.session.awaitRefusedChanges() }.also { yield() }
 
     /** How the delete of [id] ended, once [told] has what was told of it: the collector is next on this event loop. */
     private suspend fun deleted(id: String) = withTimeout(WAIT_MS) { lists.delete(id) }.also { yield() }
