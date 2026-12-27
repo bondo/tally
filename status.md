@@ -9,12 +9,12 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 559/610 (91%) | 51 |
+| M2 | Inventory lists | 560/611 (91%) | 51 |
 | M3 | Undo, redo and a log of changes | 54/86 (62%) | 32 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
 | M6 | Release | 71/75 (94%) | 4 |
-| MO | Owner backlog | 21/37 (56%) | 16 |
+| MO | Owner backlog | 22/37 (59%) | 15 |
 
 ## M0 Foundation and process
 
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 559/610 done (91%), 51 open.
+**Progress:** 560/611 done (91%), 51 open.
 
 ### Tasks
 
@@ -783,7 +783,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-39 | R8 milestone quality review for M2 (issue 65 review catalogue) | blocked | M2-03, M2-04, M2-05, M2-06, M2-07, M2-08, M2-09, M2-10, M2-11, M2-12, M2-13, M2-14, M2-15, M2-15.1, M2-15.2, M2-16, M2-17, M2-18, M2-18.1, M2-19, M2-19.1, M2-19.1.1, M2-20, M2-20.1, M2-20.2, M2-20.3, M2-20.4, M2-20.4.1, M2-21, M2-21.1, M2-21.1.1, M2-21.2, M2-22, M2-23, M2-24, M2-25, M2-25.1, M2-25.2, M2-26, M2-27, M2-28, M2-29, M2-30.1, M2-30.2, M2-30.3, M2-30.4, M2-31, M2-32, M2-33, M2-34, M2-35, M2-36, M2-37, M2-38, M2-40, M2-01, M2-02, M2-41, M2-42, M2-43, M2-43.3, M2-43.1, M2-43.4, M2-43.2, M2-44, M2-45, M2-46, M2-47, M2-48, M2-49, M2-50, M2-50.1, M2-50.2, M2-50.3, M2-50.4, M2-51, M2-52, M2-53, M2-54, M2-55, M2-56, M2-57, M2-58, M2-59, M2-60, M2-61, M2-62, M2-63, M2-64, M2-65, M2-66, M2-67, M2-68, M2-69, M2-70, M2-71, M2-72, M2-73, M2-74, M2-75, M2-76, M2-77, M2-78, M2-79, M2-80 | process |  |
 | M2-FU | Follow-up burn-down for M2 | blocked | M2-01, M2-10, M2-19, M2-19.1, M2-19.1.1, M2-24, M2-55, M2-56, M2-61, M2-62, M2-64, M2-45, M2-68, M2-75, M2-150, M2-90, M2-81, M2-102, M2-102.1, M2-92, M2-156, M2-156.1, M2-156.1.1, M2-86, M2-96, M2-96.2, M2-02, M2-08, M2-11, M2-32, M2-32.1, M2-32.2, M2-32.3, M2-32.4, M2-32.5, M2-50, M2-50.4, M2-50.2, M2-50.3, M2-50.1, M2-53, M2-57, M2-57.1, M2-48, M2-70, M2-77, M2-77.2, M2-77.3, M2-77.1, M2-79, M2-79.1, M2-79.2, M2-101, M2-182, M2-103, M2-94, M2-94.1, M2-94.2, M2-94.3, M2-94.4, M2-94.5, M2-94.6, M2-95, M2-139, M2-06, M2-07, M2-09, M2-14, M2-65, M2-43, M2-43.3, M2-43.1, M2-43.4, M2-43.5, M2-43.6, M2-43.2, M2-47, M2-290, M2-110, M2-294, M2-294.1, M2-294.2, M2-294.3, M2-294.4, M2-294.5, M2-294.6, M2-294.7, M2-294.8, M2-294.9, M2-294.10, M2-366, M2-287, M2-137, M2-208, M2-369, M2-289, M2-20, M2-20.3, M2-20.1, M2-20.2, M2-20.2.1, M2-20.4, M2-20.4.1, M2-20.4.2, M2-21, M2-21.1, M2-21.1.1, M2-21.2, M2-23, M2-25, M2-25.1, M2-25.2, M2-31, M2-31.1, M2-31.2, M2-31.2.1, M2-31.3, M2-71, M2-252, M2-163, M2-163.1, M2-163.2, M2-163.3, M2-163.4, M2-163.5, M2-163.5.1, M2-93, M2-93.1, M2-113, M2-124, M2-288, M2-138, M2-138.1, M2-13, M2-18, M2-18.1, M2-69, M2-380, M2-291, M2-121, M2-91, M2-342, M2-142, M2-173, M2-173.1, M2-323, M2-194, M2-365, M2-85, M2-346, M2-206, M2-206.1, M2-206.1.1, M2-367, M2-367.1, M2-348, M2-198, M2-198.1, M2-198.2, M2-299, M2-149, M2-149.1, M2-149.2, M2-22, M2-40, M2-35, M2-35.1, M2-35.2, M2-35.3, M2-58, M2-36, M2-117, M2-260, M2-260.3, M2-260.2, M2-260.1, M2-260.1.1, M2-260.1.2, M2-210, M2-210.1, M2-343, M2-183, M2-183.1, M2-193, M2-214, M2-214.1, M2-214.2, M2-225, M2-115, M2-326, M2-106, M2-347, M2-337, M2-147, M2-378, M2-178, M2-108, M2-209, M2-03, M2-04, M2-05, M2-12, M2-15, M2-15.1, M2-15.2, M2-16, M2-17, M2-26, M2-27, M2-28, M2-29, M2-30, M2-30.… | implementer |  |
 | M2-330 | Deleting a shared list needs a connection; a private list can still be deleted offline | done | M2-326, M2-324, M2-270.5 | implementer |  |
-| M2-330.1 | The delete of a shared list is not queued when the connection drops as it is sent | ready | M2-330 | implementer |  |
+| M2-330.1 | The delete of a shared list is not queued when the connection drops as it is sent | in progress | M2-330 | implementer | [#1771](https://github.com/bondo/tally/issues/1771) |
 | M2-340 | Fetching the lists for an export can be cancelled | done | M2-339 | implementer |  |
 | M2-220 | Flaky test&#58; sharing a new list no longer races its own create in the list emulator tests (#1434) | done | none | implementer |  |
 | M2-170 | Missing and Have, part 1&#58; wireframes, docs, the filter and its per-list store | done | M2-169 | implementer |  |
@@ -923,7 +923,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-384 | An open list shows its name at once, also while its items are on their way | in progress | M3-05.2 | implementer | [#1769](https://github.com/bondo/tally/issues/1769) |
 | M2-384.1 | A long list on its way says that its items are being fetched (en, da) | blocked | M2-384, M2-O8 | implementer |  |
 | M2-364 | A removal taken back with Undo while it is checked is not told of at the next start | blocked | M2-213.4, M2-363 | implementer |  |
-| M2-374 | The sign-in screen says that the session ended, and that unsent changes are lost (en, da) | blocked | M2-O6, M2-374.1, MO-O37 | implementer |  |
+| M2-374 | The sign-in screen says that the session ended, and that unsent changes are lost (en, da) | ready | M2-O6, M2-374.1, MO-O37 | implementer |  |
 | M2-374.1 | Domain half of M2-374&#58; the signed-out cleanup notes a session that nobody ended on this phone | done | M2-O6 | implementer |  |
 | M2-374.2 | Privacy text&#58; the phone notes that a session ended by itself, and whether unsent changes were los… | done | M2-374.1 | implementer |  |
 | M2-374.3 | SignedOutCleanup requires its SessionEnds | blocked | M2-374 | implementer |  |
@@ -998,7 +998,8 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-387 | Privacy text&#58; when an account id goes, who can read an invite, and what the phone and a deleted … | ready | M2-O8, M2-385 | implementer |  |
 | M2-O7 | Approve the text that says signing out is still going on (M2-381.1) | done | M2-381 | owner |  |
 | M2-377 | Opening a list that is read-only for this version writes nothing to it | done | none | implementer |  |
-| M2-327 | A list that is at its top stays there when its first row changes (Lists screen and open list) | in progress | M3-05.2, M2-313.1 | implementer | [#1752](https://github.com/bondo/tally/issues/1752) |
+| M2-327 | A list that is at its top stays there when its first row changes (Lists screen and open list) | done | M3-05.2, M2-313.1 | implementer |  |
+| M2-327.1 | The Archived lists screen at its top stays there when its first row changes | ready | M2-327 | implementer |  |
 | M2-297 | M2-FU batch&#58; merge_ready.py re-checks the task-row, round and golden-note facts of a low-risk r… | done | none | implementer |  |
 | M2-237 | Tooling&#58; the orchestrator's context fills more slowly | done | M2-237.1, M2-237.2 | implementer |  |
 | M2-237.1 | Tooling&#58; worker spawn prompts of a few lines | done | none | implementer |  |
@@ -1125,7 +1126,7 @@ flowchart LR
     n4["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
     n5["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
     n6["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
-    n7["M2-330.1 The delete of a shared list is not queu… (ready)"]:::ready
+    n7["M2-330.1 The delete of a shared list is not queu… (in progress)"]:::progress
     n8["M2-120.1 Tooling: the ui job reaches the Firebas… (parked)"]:::parked
     n9["M2-270.6.1 Data: choose My order or today's order… (in progress)"]:::progress
     n10["M2-270.6.2 Data: move an item, also offline and … (blocked)"]:::blocked
@@ -1150,7 +1151,7 @@ flowchart LR
     n29["M2-384 An open list shows its name at once, … (in progress)"]:::progress
     n30["M2-384.1 A long list on its way says that its i… (blocked)"]:::blocked
     n31["M2-364 A removal taken back with Undo while… (blocked)"]:::blocked
-    n32["M2-374 The sign-in screen says that the sessio… (blocked)"]:::blocked
+    n32["M2-374 The sign-in screen says that the sessio… (ready)"]:::ready
     n33["M2-374.3 SignedOutCleanup requires its SessionEn… (blocked)"]:::blocked
     n34["M2-344 A tick reads, sorts and redraws an ope… (ready)"]:::ready
     n35["M2-335 Sharing on a slow connection: a second… (blocked)"]:::blocked
@@ -1158,7 +1159,7 @@ flowchart LR
     n37["M2-386 A list that filled up while I was off… (ready)"]:::ready
     n38["M2-306.1 Fix the cause of the flaky AddItemShee… (parked)"]:::parked
     n39["M2-387 Privacy text: when an account id goes,… (ready)"]:::ready
-    n40["M2-327 A list that is at its top stays there … (in progress)"]:::progress
+    n40["M2-327.1 The Archived lists screen at its top st… (ready)"]:::ready
     n41["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
     n42["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
     n43["M2-128.4.2.2.5 Data: an item added to a refused new … (ready)"]:::ready
@@ -1172,7 +1173,6 @@ flowchart LR
     n51["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
     n52["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
     n53["MO-O36 Approve the privacy text on refused cha… (owner to-do)"]:::ext
-    n54["MO-O37 Approve the privacy text on the note of… (owner to-do)"]:::ext
     n51 --> n1
     n52 --> n1
     n3 --> n2
@@ -1235,7 +1235,6 @@ flowchart LR
     n29 --> n30
     n27 --> n31
     n24 --> n31
-    n54 --> n32
     n32 --> n33
     n23 --> n35
     n18 --> n36
@@ -1712,7 +1711,7 @@ flowchart LR
 
 Owner to-dos and the agent tasks waiting on them, kept out of the feature milestones so those can finish.
 
-**Progress:** 21/37 done (56%), 16 open.
+**Progress:** 22/37 done (59%), 15 open.
 
 ### Tasks
 
@@ -1754,7 +1753,7 @@ Owner to-dos and the agent tasks waiting on them, kept out of the feature milest
 | MO-O36 | Approve the privacy text on refused changes the phone keeps until they are told of (en, da) | owner to-do | M2-213.4.2 | owner |  |
 | MO-O26 | Approve the screen and texts of the notice that some lists could not be loaded (M2-269) | done | M2-269 | owner |  |
 | MO-06 | Docs&#58; the immutable OIDC subject in MO-O12, M1-O19 and the README | done | MO-O12 | implementer |  |
-| MO-O37 | Approve the privacy text on the note of a session that ended by itself (en, da) | owner to-do | M2-374.2 | owner | [#1766](https://github.com/bondo/tally/issues/1766) |
+| MO-O37 | Approve the privacy text on the note of a session that ended by itself (en, da) | done | M2-374.2 | owner |  |
 
 ### Open tasks and what blocks them
 
@@ -1777,8 +1776,7 @@ flowchart LR
     n12["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::owner
     n13["MO-O15 Approve section 10 of the privacy text … (owner to-do)"]:::owner
     n14["MO-O36 Approve the privacy text on refused cha… (owner to-do)"]:::owner
-    n15["MO-O37 Approve the privacy text on the note of… (owner to-do)"]:::owner
-    n16["M2-213.4.2 Privacy text: the record also keeps a r… (ready)"]:::ext
+    n15["M2-213.4.2 Privacy text: the record also keeps a r… (ready)"]:::ext
     n2 --> n5
     n13 --> n6
     n7 --> n9
@@ -1786,7 +1784,7 @@ flowchart LR
     n5 --> n10
     n6 --> n10
     n9 --> n10
-    n16 --> n14
+    n15 --> n14
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1813,7 +1811,7 @@ flowchart LR
 | Class | Covered | Not covered |
 |---|---|---|
 | Class A | 129 | 33 |
-| Class B | 112 | 17 |
+| Class B | 113 | 17 |
 | Class C | 100 | 134 |
 
 Apart, in no slice: 474 done rows without a class, 18 docs-only rows.
@@ -1852,7 +1850,6 @@ Apart, in no slice: 474 done rows without a class, 18 docs-only rows.
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
 - **PR to merge** [#1746](https://github.com/bondo/tally/issues/1746): M3-14.1&#58; privacy text&#58; date the approved history words and remove the mark (en, da)
-- **PR to merge** [#1752](https://github.com/bondo/tally/issues/1752): M2-327&#58; a list at its top stays there when its first row changes
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
@@ -1868,7 +1865,6 @@ Apart, in no slice: 474 done rows without a class, 18 docs-only rows.
 - **task** M2-213.4: waits on M2-213.4.2, MO-O36
 - **task** M2-384.1: waits on M2-384
 - **task** M2-364: waits on M2-213.4, M2-363
-- **task** M2-374: waits on MO-O37
 - **task** M2-374.3: waits on M2-374
 - **task** M2-335: waits on M2-333
 - **task** M2-375: waits on M2-372
