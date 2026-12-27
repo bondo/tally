@@ -12,14 +12,17 @@ import dk.bjarkebjarke.tally.domain.list.ItemStep
 /** The message of flow.md 5.1 for [stepped]. */
 @Composable
 @ReadOnlyComposable
-internal fun stepText(stepped: OpenListNotice.Stepped): String? =
+internal fun stepText(
+    stepped: OpenListNotice.Stepped,
+    name: (String) -> String,
+): String? =
     when (val step = stepped.step) {
         is ItemStep.Done -> {
-            if (stepped.redo) redoneText(step) else undoneText(step)
+            if (stepped.redo) redoneText(step, name) else undoneText(step, name)
         }
 
         is ItemStep.ChangedSince -> {
-            notSteppedText(step.name, stepped.redo)
+            notSteppedText(name(step.name), stepped.redo)
         }
 
         is ItemStep.Skipped -> {
@@ -48,26 +51,29 @@ internal fun notSteppedText(
 /** [done]'s change is the one an Undo queued: the reverse of what it took back. */
 @Composable
 @ReadOnlyComposable
-private fun undoneText(done: ItemStep.Done): String =
+private fun undoneText(
+    done: ItemStep.Done,
+    name: (String) -> String,
+): String =
     when (val change = done.change) {
         is HistoryChange.Remove -> {
-            stringResource(R.string.open_list_undone_added, change.item.fields.name)
+            stringResource(R.string.open_list_undone_added, name(change.item.fields.name))
         }
 
         is HistoryChange.Add -> {
-            stringResource(R.string.open_list_is_back, change.item.fields.name)
+            stringResource(R.string.open_list_is_back, name(change.item.fields.name))
         }
 
         is HistoryChange.SetHave -> {
             val ticked = if (change.have) R.string.open_list_undone_unticked else R.string.open_list_undone_ticked
-            stringResource(ticked, done.name)
+            stringResource(ticked, name(done.name))
         }
 
         is HistoryChange.Edit -> {
             if (change.fields == setOf(ItemField.Name)) {
-                stringResource(R.string.open_list_undone_renamed, change.after.name, change.before.name)
+                stringResource(R.string.open_list_undone_renamed, name(change.after.name), name(change.before.name))
             } else {
-                stringResource(R.string.open_list_undone_changed, nameAfter(done, change))
+                stringResource(R.string.open_list_undone_changed, name(nameAfter(done, change)))
             }
         }
     }
@@ -75,26 +81,29 @@ private fun undoneText(done: ItemStep.Done): String =
 /** [done]'s change is the one a Redo queued. */
 @Composable
 @ReadOnlyComposable
-private fun redoneText(done: ItemStep.Done): String =
+private fun redoneText(
+    done: ItemStep.Done,
+    name: (String) -> String,
+): String =
     when (val change = done.change) {
         is HistoryChange.Remove -> {
-            stringResource(R.string.open_list_redone_removed, change.item.fields.name)
+            stringResource(R.string.open_list_redone_removed, name(change.item.fields.name))
         }
 
         is HistoryChange.Add -> {
-            stringResource(R.string.open_list_redone_added, change.item.fields.name)
+            stringResource(R.string.open_list_redone_added, name(change.item.fields.name))
         }
 
         is HistoryChange.SetHave -> {
             val ticked = if (change.have) R.string.open_list_redone_ticked else R.string.open_list_redone_unticked
-            stringResource(ticked, done.name)
+            stringResource(ticked, name(done.name))
         }
 
         is HistoryChange.Edit -> {
             if (change.fields == setOf(ItemField.Name)) {
-                stringResource(R.string.open_list_redone_renamed, change.before.name, change.after.name)
+                stringResource(R.string.open_list_redone_renamed, name(change.before.name), name(change.after.name))
             } else {
-                stringResource(R.string.open_list_redone_changed, nameAfter(done, change))
+                stringResource(R.string.open_list_redone_changed, name(nameAfter(done, change)))
             }
         }
     }

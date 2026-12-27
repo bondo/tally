@@ -12,6 +12,7 @@
     </plurals>
     <string name="lists_archived_title">Arkiveret</string>
     <string name="home_household">Husstand</string>
+    <string name="lists_not_on_phone">Ingen lister på denne telefon endnu. <xliff:g id="app_name">Tally</xliff:g> ser efter igen, når du er online.</string>
     <string name="lists_empty_title">Ingen lister endnu</string>
     <string name="lists_empty_body">Lav en liste over det, du samler på eller mangler, og sæt flueben ved det, du har. En ny liste er privat, indtil du deler den.</string>
     <!-- SYNC-03: shown when an action needs the server and the phone is offline. -->

@@ -140,10 +140,10 @@ class StepTextTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private fun said(): List<String?> {
+    private fun said(mark: (String) -> String = { it }): List<String?> {
         var said = emptyList<String?>()
         compose.setContent {
-            val texts = cases.map { stepText(OpenListNotice.Stepped(it.step, it.redo, 0)) }
+            val texts = cases.map { stepText(OpenListNotice.Stepped(it.step, it.redo, 0), mark) }
             SideEffect { said = texts }
         }
         compose.waitForIdle()
@@ -154,6 +154,12 @@ class StepTextTest {
     @Config(qualifiers = "en")
     fun english() {
         said() shouldBe cases.map { it.en }
+    }
+
+    @Test // M2-388: a name that is not passed through the function is never shortened
+    @Config(qualifiers = "en")
+    fun everyNameGoesThroughTheFunctionThatShortensIt() {
+        said { "<$it>" } shouldBe cases.map { it.en?.replace(Regex("“([^”]*)”"), "“<$1>”") }
     }
 
     @Test
