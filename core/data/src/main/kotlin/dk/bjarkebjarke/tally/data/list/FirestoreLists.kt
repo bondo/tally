@@ -13,7 +13,6 @@ import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.QuerySnapshot
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
-import dk.bjarkebjarke.tally.data.household.cacheFromServer
 import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.data.session.reportedSnapshots
@@ -157,15 +156,16 @@ class FirestoreLists internal constructor(
         }
     }
 
-    override suspend fun share(listId: String): ListSharing = sharing(listId, share = true)
+    override suspend fun share(listId: String): ListSharing = session.awaitedAtSignOut { sharing(listId, share = true) }
 
-    override suspend fun stopSharing(listId: String): ListSharing = sharing(listId, share = false)
+    override suspend fun stopSharing(listId: String): ListSharing =
+        session.awaitedAtSignOut { sharing(listId, share = false) }
 
     /**
      * Update list shape 2 (PLAN 3.1): `sharedWith` to the caller's household, or back to null, on their own list as the
-     * server holds it, with `updatedAt`; never queued ([ListWrites.shared], M2-333). Offline the server read fails at
-     * once (SYNC-03), also while the connection returns and its listen is sent: a listener of its own waits for that
-     * answer (M2-176.1).
+     * server holds it, with `updatedAt`; never queued ([ListWrites.shared], M2-333), so a sign-out waits for it here.
+     * Offline the server read fails at once (SYNC-03), also while the connection returns and its listen is sent: a
+     * listener of its own waits for that answer (M2-176.1).
      */
     private suspend fun sharing(
         listId: String,
@@ -187,7 +187,7 @@ class FirestoreLists internal constructor(
                 ListSharing.ReadOnly
             } else {
                 ListWrites.shared(session, membership, read, uid, share).also {
-                    if (it == ListSharing.Done) cacheFromServer(read.reference) // a transaction skips the copy
+                    if (it == ListSharing.Done) ListWrites.cached(session, uid, listId)
                 }
             }
         } catch (expected: FirebaseFirestoreException) {

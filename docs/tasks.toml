@@ -6361,6 +6361,17 @@ depends_on = ["M2-330.1"]
 notes = "area:sync-merge. L-03 (minor). Lists review of code review 3 (comment 8080930716 on #1207). ListWrites.shared awaits a queued update, so a drop at that moment shows Private while the others still have the list, and the other way round for Share. Send it the way Leave does (one attempt, no queue; M2-156.1.1); a lost connection then says Could not change sharing. Try again. After M2-330.1, which sends the delete of a shared list the same way. Emulator tests with the link cut as the change is sent, both ways. Tag SYNC-03.1, VIS-02.1, VIS-04.1. About 25 lines with tests"
 
 [[task]]
+id = "M2-333.1"
+title = "The home says that a share or stop sharing failed when the list was left while it was sent"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-333", "M2-330.1.1"]
+notes = "area:sync-merge. Found in the self-review of M2-333. Since then a Share or Stop sharing that loses the connection is not sent later, and ShareListViewModel.confirm drops the answer when its list was closed meanwhile (closesOf), so nobody is told; only the list still shows as it was. Say Could not change sharing. Try again. on the home then (the text exists), as M2-330.1.1 does for the delete of a shared list: after it, and in its way. An answer from before a sign-out stays dropped. Unit tests of the view model and an emulator test in app/src/androidTest with the link cut as the change is sent. Tag SYNC-03.1, VIS-02.1, VIS-04.1. About 100 lines with tests"
+
+[[task]]
 id = "M2-363"
 title = "An Undo of a refused removal brings the item back though someone else removed it too"
 milestone = "M2"
