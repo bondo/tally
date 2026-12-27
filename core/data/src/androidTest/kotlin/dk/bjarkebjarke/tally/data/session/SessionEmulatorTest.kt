@@ -9,6 +9,7 @@ import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.FirebaseEmulator
+import dk.bjarkebjarke.tally.data.TestSessions
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
 import dk.bjarkebjarke.tally.domain.account.CrashReports
 import dk.bjarkebjarke.tally.domain.account.CrashReportsLocalUserData
@@ -75,6 +76,7 @@ class SessionEmulatorTest {
     private lateinit var auth: FirebaseAuth
     private lateinit var authentication: FirebaseAuthentication
     private lateinit var userData: FirestoreSession
+    private val sessions = TestSessions()
     private val credentials = FakeCredentialState()
     private val externalScope = CoroutineScope(SupervisorJob())
     private var rulesReplaced = false
@@ -86,7 +88,7 @@ class SessionEmulatorTest {
         auth = FirebaseAuth.getInstance(app)
         auth.signOut() // Firebase restores a user an earlier run left signed in
         authentication = FirebaseAuthentication(auth)
-        userData = FirestoreSession { FirebaseEmulator.firestore(app) }
+        userData = sessions.session(app)
         // The documents below are outside the project's rules: these tests are about the copy on the phone.
         rulesReplaced = true
         FirebaseEmulator.loadAllowAllRules()
@@ -99,6 +101,7 @@ class SessionEmulatorTest {
             // on and an empty cache, and no session.
             emulatorTest {
                 externalScope.endAndAwait() // a clear runs on after a cancel, on the same files (#1466)
+                sessions.retire()
                 val firestore = FirebaseEmulator.firestore(app)
                 firestore.terminate().await()
                 firestore.clearPersistence().await()
@@ -365,7 +368,7 @@ class SessionEmulatorTest {
         emulatorTest {
             val notes = FakeSessionNoteStore()
             val queued = QueuedRecord(FakeQueuedChangeStore(), externalScope)
-            userData = FirestoreSession(queued = queued) { FirebaseEmulator.firestore(app) }
+            userData = sessions.session(app, queued)
             val watched = ReportedClears(SessionNoteLocalUserData(userData, notes))
             val ends = SessionEnds(notes, { false }, queued::unanswered)
             SignedOutCleanup(authentication, watched, externalScope, ends).start()

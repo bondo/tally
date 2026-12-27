@@ -12,7 +12,8 @@ import * as h from "./harness";
 // They find a list's logs by a query from its createdAt on, and anyone their own by uid. M3-08.1 (H10): they
 // read the entries of a log. M3-08.1.1 (H7 to H9, H18): each writes entries into their own, with the change;
 // M3-08.1.1.1 (H2, H5): that of an Undo or Redo names the step before it.
-// Closing a log is M3-09's. Each test seeds its world with rules off.
+// M3-09 (H9, H10): a share of a list with a history starts what a member reads anew, and a log is closed when
+// its writer goes. Each test seeds its world with rules off.
 // trace: M3-08
 type Fields = Record<string, unknown>;
 type Query = firebase.firestore.Query;
@@ -447,7 +448,7 @@ describe("reading the entries of a log", () => {
         },
     );
 
-    // The limit of the test above: M3-09 decides whether it stays (S1-01 on #1656). No rule deletes a log until then.
+    // The limit of the test above: M3-09.1 decides whether it stays (S1-01 on #1656). No rule deletes a log until then.
     test("whoever makes a log again under its id reads the entries left behind in it", async () => {
         await seed({
             [listDoc("shared")]: { ...LISTS.shared, createdAt: at(6), historyFrom: at(7) },
@@ -471,6 +472,200 @@ describe("reading the entries of a log", () => {
                 await assertFails(doc.update(data));
             await assertFails(doc.delete());
         }
+    });
+});
+
+// trace: M3-09 ITEM-06.6
+describe("sharing a list with a history", () => {
+    const SHARE: Fields = { sharedWith: HOME, updatedAt: NOW };
+    const AGAIN: Fields = { ...SHARE, historyFrom: NOW, historyPrivate: true };
+    const AWAY = "household00000000003"; // eve's
+    const update =
+        (data: Fields, lid = "private"): Request =>
+        (db) =>
+            db.doc(listDoc(lid)).update(data);
+    beforeEach(async () => {
+        await seedLists();
+        await seed({
+            [`households/${AWAY}`]: { name: "Away", ownerUid: EVE, deleted: false },
+            [`households/${AWAY}/members/${EVE}`]: { role: "owner", joinedAt: at(0) },
+        });
+    });
+
+    test("verified only: by its creator, again after a stop, which keeps both; a member reads from then on", async () => {
+        const entry = (log: string): string => `${logDoc("private", log)}/changes/${id("one")}`;
+        for (const [log, data] of Object.entries(LOGS))
+            await seed({ [logDoc("private", log)]: data, [entry(log)]: { at: at(9) } });
+        const stored = async (): Promise<Fields | undefined> =>
+            (await c(ALICE).verified.doc(listDoc("private")).get()).data();
+        await h.verifiedOnly(c(ALICE), update(AGAIN));
+        const first = await stored();
+        expect(first).toMatchObject({ sharedWith: HOME, historyPrivate: true });
+        for (const log of Object.keys(LOGS))
+            await assertFails(c(CAROL).verified.doc(entry(log)).get());
+        await assertSucceeds(
+            c(ALICE)
+                .verified.doc(entry(id("rita")))
+                .get(),
+        );
+        const changes = c(CAROL).verified.collection(`${logDoc("private", id("alice"))}/changes`);
+        await assertSucceeds(changes.where("at", ">=", first?.historyFrom).get());
+        await h.verifiedOnly(c(ALICE), update({ ...SHARE, sharedWith: null }));
+        expect(await stored()).toMatchObject({
+            ...{ sharedWith: null, historyFrom: first?.historyFrom, historyPrivate: true },
+        });
+        await assertFails(update(SHARE)(c(ALICE).verified));
+        await assertSucceeds(update({ ...SHARE, historyFrom: NOW })(c(ALICE).verified)); // private already
+        expect((await stored())?.historyFrom).not.toEqual(first?.historyFrom);
+    });
+
+    // Each differs from the allowed share in one thing.
+    test.each<[string, Fields, Fields?]>([
+        ["neither key, as an older version's", SHARE],
+        ["historyFrom as it was", { ...SHARE, historyPrivate: true }],
+        ["a historyFrom of the phone's own", { ...AGAIN, historyFrom: at(9) }],
+        [
+            "historyFrom taken out",
+            { ...AGAIN, historyFrom: firebase.firestore.FieldValue.delete() },
+        ],
+        ["no historyPrivate", { ...SHARE, historyFrom: NOW }],
+        ["a historyPrivate of false", { ...AGAIN, historyPrivate: false }],
+        ["no updatedAt", { ...AGAIN, updatedAt: at(0) }],
+        ["a rename", { ...AGAIN, name: "Food" }],
+        ["historyCleared", { ...AGAIN, historyCleared: true }],
+        ["a household she is no member of", { ...AGAIN, sharedWith: AWAY }],
+        ["nobody", { ...AGAIN, sharedWith: null }],
+        ["another household than now", AGAIN, { sharedWith: AWAY }],
+        ["nobody, once shared", { ...AGAIN, sharedWith: null }, { sharedWith: HOME }],
+        ["the same household again", AGAIN, { sharedWith: HOME }],
+    ])("denied: a share with %s", async (_, data, stored = {}) => {
+        await seedLists({ historyFrom: at(3), ...stored });
+        await assertFails(update(data)(c(ALICE).verified));
+        await seedLists();
+        await assertSucceeds(update(AGAIN)(c(ALICE).verified));
+    });
+
+    test("denied: by a member who did not make it, and by its creator who left the household", async () => {
+        await assertFails(update(AGAIN)(c(CAROL).verified));
+        await seedLists({ historyFrom: at(3), createdBy: RITA });
+        await assertFails(update(AGAIN)(c(RITA).verified));
+    });
+
+    test("denied: with a tombstone, by a member whose document is still there", async () => {
+        await seedLists({ historyFrom: at(3), createdBy: DAN, sharedWith: null });
+        await onlyWhileLive(update({ ...AGAIN, sharedWith: TOMB }, "toms"));
+    });
+
+    // H13: as today, by any version.
+    test("a list without a history is shared without the new keys, never with them", async () => {
+        await seedLists({});
+        await assertFails(update(AGAIN)(c(ALICE).verified));
+        await assertFails(update({ ...SHARE, historyPrivate: true })(c(ALICE).verified));
+        await h.verifiedOnly(c(ALICE), update(SHARE));
+    });
+});
+
+// trace: M3-09 ITEM-06.12
+describe("closing a log", () => {
+    const CLOSE: Fields = { uid: null, until: NOW };
+    const close =
+        (log: string, lid = "shared", data = CLOSE): Request =>
+        (db) =>
+            db.doc(logDoc(lid, id(log))).update(data);
+    const reopen = (...names: string[]): Promise<void> =>
+        seed(
+            Object.fromEntries(
+                ["private", "shared"].flatMap((lid) =>
+                    names.map((n) => [logDoc(lid, id(n)), LOGS[id(n)] ?? {}]),
+                ),
+            ),
+        );
+    const gone = (path: string): Promise<void> =>
+        env.withSecurityRulesDisabled((admin) => admin.firestore().doc(path).delete());
+    beforeEach(async () => {
+        await seedLists();
+        await reopen("alice", "closed", "rita", "bob");
+    });
+
+    test("verified only: my own on its document alone, also when I left or the list is gone", async () => {
+        await h.verifiedOnly(c(ALICE), close("alice"));
+        await h.verifiedOnly(c(BOB), close("bob"));
+        const mine = c(RITA).verified.doc(logDoc("shared", id("rita")));
+        await h.verifiedOnly(c(RITA), close("rita"));
+        await assertFails(mine.get()); // not hers any more
+        const closed = await c(ALICE).verified.doc(mine.path).get();
+        expect(closed.data()).toMatchObject({ uid: null, since: at(2) });
+        expect(Object.keys(closed.data() ?? {}).sort()).toEqual(["since", "uid", "until"]);
+        await reopen("rita");
+        await gone(listDoc("shared"));
+        await h.verifiedOnly(c(RITA), close("rita"));
+    });
+
+    test("my own under a tombstone too", async () => {
+        await seed({ [logDoc("toms", id("dan"))]: { uid: DAN, since: at(1) } });
+        await h.verifiedOnly(c(DAN), close("dan", "toms"));
+    });
+
+    test.each<[string, string, string, string[]]>([
+        ["a former member's, by the list's creator", ALICE, "shared", ["rita"]],
+        ["a former member's, by a member", CAROL, "shared", ["rita"]],
+        [
+            "anyone's of a list that is not shared, by its creator",
+            ALICE,
+            "private",
+            ["rita", "bob"],
+        ],
+    ])("verified only: %s", async (_, uid, lid, names) => {
+        for (const name of names) await h.verifiedOnly(c(uid), close(name, lid));
+    });
+
+    test("denied: a current member's, till they are gone, and the creator's, also when she left", async () => {
+        for (const uid of [ALICE, CAROL]) await assertFails(close("bob")(c(uid).verified));
+        await gone(`households/${HOME}/members/${ALICE}`);
+        for (const uid of [BOB, CAROL]) await assertFails(close("alice")(c(uid).verified));
+        await gone(`households/${HOME}/members/${BOB}`);
+        await assertSucceeds(close("bob")(c(CAROL).verified));
+    });
+
+    test.each(OTHERS)("denied: another's, by %s", async (_, uid, lid) => {
+        await seed({ [logDoc(lid, id("tom"))]: { uid: TOM, since: at(1) } });
+        await assertFails(close("tom", lid)(c(uid).verified));
+        await assertSucceeds(close("tom", lid)(c(ALICE).verified));
+    });
+
+    test("denied: a former member's, by a tombstone member", async () => {
+        await seed({ [logDoc("toms", id("rita"))]: { uid: RITA, since: at(1) } });
+        await onlyWhileLive(close("rita", "toms"));
+    });
+
+    test.each<[string, Fields]>([
+        ["another's uid in place of null", { ...CLOSE, uid: CAROL }],
+        ["my own uid", { until: NOW }],
+        ["no uid", { ...CLOSE, uid: firebase.firestore.FieldValue.delete() }],
+        ["no until", { uid: null }],
+        ["an until of the phone's own", { ...CLOSE, until: at(9) }],
+        ["another since", { ...CLOSE, since: at(1) }],
+        ["another key", { ...CLOSE, name: "Rita" }],
+    ])("denied: my own and a former member's, with %s", async (_, wrong) => {
+        for (const [name, uid] of [
+            ["bob", BOB],
+            ["rita", CAROL],
+        ] as const) {
+            await assertFails(close(name, "shared", wrong)(c(uid).verified));
+            await assertSucceeds(close(name)(c(uid).verified));
+        }
+    });
+
+    test("denied: a second time, and a uid put back, mine or another's", async () => {
+        await close("bob")(c(BOB).verified);
+        for (const uid of [ALICE, BOB, CAROL])
+            for (const lid of ["private", "shared"])
+                for (const name of lid === "shared" ? ["bob", "closed"] : ["closed"]) {
+                    const doc = c(uid).verified.doc(logDoc(lid, id(name)));
+                    for (const data of [CLOSE, { until: NOW }, { uid }, { uid, until: NOW }])
+                        await assertFails(doc.update(data));
+                    await assertFails(doc.set({ uid, since: NOW }));
+                }
     });
 });
 
@@ -629,6 +824,16 @@ describe("writing an entry with its change", () => {
         for (const log of ["bob", "closed"])
             await assertFails(write(ALICE, RENAMED, {}, "shared", log)(c(ALICE).verified));
         expect(await stored(itemDoc("shared"))).toMatchObject(MILK);
+    });
+
+    // trace: M3-09 ITEM-06.12
+    test("denied, with its change: into my log once it is closed; a new one takes both", async () => {
+        const db = c(BOB).verified;
+        await db.doc(logDoc("shared", id("bob"))).update({ uid: null, until: NOW });
+        await assertFails(write(BOB, RENAMED)(db));
+        expect(await stored(itemDoc("shared"))).toMatchObject(MILK);
+        await db.doc(logDoc("shared", id("new"))).set({ uid: BOB, since: NOW });
+        await assertSucceeds(write(BOB, RENAMED, {}, "shared", "new")(db));
     });
 
     // H9: bob's log is from 5 ms, alice's from 0; hers, on her own list, always counts.

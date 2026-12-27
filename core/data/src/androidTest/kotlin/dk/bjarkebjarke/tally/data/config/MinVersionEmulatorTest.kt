@@ -5,6 +5,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import dk.bjarkebjarke.tally.data.FirebaseEmulator
+import dk.bjarkebjarke.tally.data.TestSessions
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import kotlinx.coroutines.async
@@ -30,6 +31,7 @@ import org.junit.runner.RunWith
 class MinVersionEmulatorTest {
     private lateinit var app: FirebaseApp
     private lateinit var session: FirestoreSession
+    private val sessions = TestSessions()
     private lateinit var remote: FirestoreMinVersionRemote
 
     @Before
@@ -37,7 +39,7 @@ class MinVersionEmulatorTest {
         EmulatorRest.requireRunning()
         app = FirebaseEmulator.app(InstrumentationRegistry.getInstrumentation().targetContext)
         FirebaseAuth.getInstance(app).signOut()
-        session = FirestoreSession { FirebaseEmulator.firestore(app) }
+        session = sessions.session(app)
         remote = FirestoreMinVersionRemote(session)
         FirebaseEmulator.restoreProjectRules()
         setConfig(null)
@@ -47,6 +49,7 @@ class MinVersionEmulatorTest {
     fun tearDown() {
         if (::app.isInitialized) setConfig(null)
         FirebaseEmulator.restoreProjectRules()
+        runBlocking { withTimeout(WAIT_MS) { sessions.retire() } }
     }
 
     /** Writes (or, with null, deletes) `config/app` under allow-all rules, then puts the project's rules back. */
