@@ -148,7 +148,8 @@ class ListOrderDeleteEmulatorTest {
             homeWithBob()
             val (deleted, ended) = List(2) { newList(7).also { id -> assertEquals(ListSharing.Done, lists.share(id)) } }
             on.signIn("Bob")
-            for (id in listOf(deleted, ended)) on.read("lists/$id") // into Bob's copy, as his overview's listener does
+            for (id in listOf(deleted, ended)) on.read("lists/$id") // into Bob's copy, as the open list's listeners do
+            for (id in listOf(deleted, ended)) db.collection("lists/$id/items").get(Source.SERVER).await()
 
             assertEquals(ListDeletion.Deleted, lists.delete(deleted))
 

@@ -296,7 +296,7 @@ private const val QUEUED_MS = 5_000L
  * Whether what the phone has queued reached the server within [QUEUED_MS], before a write that goes past the queue:
  * false with no connection and something queued.
  */
-private suspend fun FirestoreSession.queuedSent(): Boolean =
+internal suspend fun FirestoreSession.queuedSent(): Boolean =
     withTimeoutOrNull(QUEUED_MS) { awaitPendingWrites() } ?: false
 
 internal const val INVITE_WINDOW = "inviteWindow"
