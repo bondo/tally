@@ -582,6 +582,19 @@ class CheckerTest(unittest.TestCase):
                 self.assertEqual(rc, 2, out)
                 self.assertIn("not a class", out)
 
+    def test_a_member_reference_without_a_class_fails_closed(self):
+        # A Fieldref, Methodref or InterfaceMethodref with class index 0 names no owner: exit 2, not a crash that reads as a violation.
+        name_and_type = b"\x0c\x00\x05\x00\x06"  # pool #9: the name #5 "f" and the descriptor #6 "()V"
+        for tag in (9, 10, 11):
+            with self.subTest(tag=tag):
+                path = os.path.join(self.tmp.name, f"no-owner-{tag}.class")
+                with open(path, "wb") as f:
+                    f.write(synthetic_class(extra_pool=[bytes([tag]) + b"\x00\x00\x00\x09", name_and_type]))
+                rc, out = run("--api-versions", self.api, "--min-sdk", "26", path)
+                self.assertEqual(rc, 2, out)
+                self.assertNotIn("Traceback", out)
+                self.assertIn("names no class", out)
+
     def test_a_minimal_synthetic_class_with_a_class_handler_passes(self):
         # ldc of the class constant #2 (Synth itself) then return: nothing above minSdk, so the walk above fails only for its own reason.
         path = os.path.join(self.tmp.name, "minimal.class")

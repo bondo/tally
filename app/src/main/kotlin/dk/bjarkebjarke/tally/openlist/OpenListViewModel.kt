@@ -1,5 +1,8 @@
 package dk.bjarkebjarke.tally.openlist
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -281,6 +284,10 @@ class OpenListViewModel(
     private val request = MutableStateFlow<Request?>(null)
     private var requests = 0
 
+    /** A new one for each [open] and [close], so a list opened anew waits again (M2-384.1). */
+    internal var fetchingWait by mutableStateOf(FetchingWait())
+        private set
+
     /** The filter chosen since the last [open]; null while the stored one still holds. */
     private val chosen = MutableStateFlow<ItemFilter?>(null)
 
@@ -457,12 +464,14 @@ class OpenListViewModel(
         info.value = null
         elsewhere.opened(id)
         request.value = Request(id, ++requests)
+        fetchingWait = FetchingWait()
     }
 
     /** The screen has left the list: nothing is shown until the next [open]. */
     fun close() {
         val left = request.value?.id
         request.value = null
+        fetchingWait = FetchingWait()
         staying.end()
         left?.let(items.steps::close) // its steps are for as long as it is on the screen (M3-04.3)
         // The Undo goes with the list; a message that was not over goes on to the home, as that of a list that is gone
