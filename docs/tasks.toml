@@ -5159,11 +5159,11 @@ notes = "E-06 (minor). Items review of code review 3 (comment 8080693268 on #120
 id = "M3-O10"
 title = "Approve the words on the history of a list in the privacy text (M3-14), or say what to change"
 milestone = "M3"
-status = "todo"
+status = "done"
 assignee = "owner"
 risk = "normal"
 depends_on = ["M3-14"]
-notes = "The words on the history of a list in docs/privacy sections 2, 3 and 7, en and da. Record the decision by comment id; M3-14.1 then removes the awaiting-approval mark and dates header and footer. Before M3-15.1. The orchestrator creates the issue (4.5)"
+notes = "The words on the history of a list in docs/privacy sections 2, 3 and 7, en and da. Record the decision by comment id; M3-14.1 then removes the awaiting-approval mark and dates header and footer. Before M3-15.1. The orchestrator creates the issue (4.5). Approved: 8114953439 on #1704"
 
 [[task]]
 id = "M2-260"
@@ -8201,11 +8201,11 @@ notes = "Section 2 of docs/privacy, the words M2-374.2 adds on the note the phon
 id = "M2-O7"
 title = "Approve the text that says signing out is still going on (M2-381.1)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "owner"
 risk = "normal"
 depends_on = ["M2-381"]
-notes = "Shown on Account once a sign-out has run for 5 s. en \"Still signing out. This can take about a minute.\", da \"Du bliver stadig logget ud. Det kan tage cirka et minut.\" Approve the texts, change them, or say that no text is wanted (then drop M2-381.1). The other way to shorten the wait, signing out of Firebase before the copy is deleted, reopens OQ-13 (M1-14) and risks AUTH-03.5"
+notes = "Shown on Account once a sign-out has run for 5 s. en \"Still signing out. This can take about a minute.\", da \"Du bliver stadig logget ud. Det kan tage cirka et minut.\" Approve the texts, change them, or say that no text is wanted (then drop M2-381.1). The other way to shorten the wait, signing out of Firebase before the copy is deleted, reopens OQ-13 (M1-14) and risks AUTH-03.5. Approved: 8114917036 on #1704"
 
 [[task]]
 id = "M2-347"
