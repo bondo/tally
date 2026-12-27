@@ -6,9 +6,12 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.domain.list.LineWhat
+import dk.bjarkebjarke.tally.domain.list.LogLine
 import dk.bjarkebjarke.tally.domain.list.LogRow
 import dk.bjarkebjarke.tally.domain.list.RunKind
 import dk.bjarkebjarke.tally.domain.list.Who
+import java.time.LocalDate
+import java.time.ZoneId
 
 /** How many items the folded line names. */
 private const val NAMED = 3
@@ -17,6 +20,7 @@ private const val NAMED = 3
 internal data class RunText(
     val what: String,
     val names: String,
+    val time: String? = null,
 )
 
 /** One kind's strings: with a count, and "several" when not all are loaded. */
@@ -68,7 +72,8 @@ private fun many(kind: RunKind) =
 internal fun runText(
     run: LogRow.Run,
     names: Map<String, String>,
-) = RunText(what = said(run, names), names = named(run))
+    zone: ZoneId,
+) = RunText(what = said(run, names), names = named(run), time = zone.id)
 
 @Composable
 @ReadOnlyComposable
@@ -109,3 +114,15 @@ private fun itemName(what: LineWhat): String? =
         is LineWhat.Checked -> what.name
         is LineWhat.Renamed, is LineWhat.Changed, is LineWhat.ListRenamed -> null
     }
+
+/** Stub: no behaviour yet. */
+internal fun unfoldedText(
+    line: LogLine,
+    zone: ZoneId,
+) = LineText(what = line.entryId + zone.id)
+
+/** Stub: no behaviour yet. */
+internal fun dayText(
+    date: LocalDate?,
+    today: LocalDate,
+): String = "$date $today"
