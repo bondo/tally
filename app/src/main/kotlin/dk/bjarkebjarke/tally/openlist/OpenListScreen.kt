@@ -124,7 +124,7 @@ fun OpenListScreen(
             TopAppBar(
                 title = {
                     Text(
-                        loaded?.name ?: listName.orEmpty(),
+                        titleOf(state, listName),
                         Modifier.semantics { heading() },
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
