@@ -8,6 +8,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.job
+import kotlinx.coroutines.tasks.await
 
 /**
  * The sessions one test makes on the shared apps (M2-391, #1772). The app has one session per process, whose `clear()`
@@ -39,18 +40,22 @@ internal class TestSessions {
     }
 
     /**
-     * Clears each session, which also drops the instance it holds, and then ends its settling scope. One after the
-     * other: each is retired before the next one's clear runs.
+     * Clears each session, which also drops the instance it holds, and then ends its settling scope. Before the first
+     * clear every session holds an instance and is retired: so from the first delete of files on, a session answers
+     * what it holds or a throwaway, never a new instance on the shared files, also between its drop and the end of its
+     * clear. All are terminated before the first delete, as a session can hold an older instance of an app whose files
+     * another one's still has open.
      */
     suspend fun retire() {
-        val ending = made.toList()
-        made.clear()
-        for (one in ending) {
-            one.session.clear()
-            one.ended.value = true
+        val held = made.map { it.session.firestore() }
+        made.forEach { it.ended.value = true }
+        held.forEach { it.terminate().await() }
+        for (one in made) {
+            if (!one.session.clear()) Log.w(TAG, "a test session's clear failed")
             one.settling.coroutineContext.job
                 .cancelAndJoin()
         }
+        made.clear()
     }
 
     private class Ended {

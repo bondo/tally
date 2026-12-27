@@ -47,9 +47,9 @@ class MinVersionEmulatorTest {
 
     @After
     fun tearDown() {
-        runBlocking { withTimeout(WAIT_MS) { sessions.retire() } }
         if (::app.isInitialized) setConfig(null)
         FirebaseEmulator.restoreProjectRules()
+        runBlocking { withTimeout(WAIT_MS) { sessions.retire() } }
     }
 
     /** Writes (or, with null, deletes) `config/app` under allow-all rules, then puts the project's rules back. */

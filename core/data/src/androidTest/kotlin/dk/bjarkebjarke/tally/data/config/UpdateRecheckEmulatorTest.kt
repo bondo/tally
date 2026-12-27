@@ -52,9 +52,9 @@ class UpdateRecheckEmulatorTest {
 
     @After
     fun tearDown() {
-        runBlocking { withTimeout(WAIT_MS) { sessions.retire() } }
         if (::app.isInitialized) deleteConfig()
         FirebaseEmulator.restoreProjectRules()
+        runBlocking { withTimeout(WAIT_MS) { sessions.retire() } }
     }
 
     /** Written by the emulator's admin REST, past this client's cache, as the owner raises it elsewhere. */
