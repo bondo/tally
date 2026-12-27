@@ -1,8 +1,12 @@
 package dk.bjarkebjarke.tally.changelog
 
+import android.content.res.Configuration
+import android.os.LocaleList
 import android.provider.Settings
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.core.app.ApplicationProvider
 import dk.bjarkebjarke.tally.domain.list.ItemFields
@@ -20,6 +24,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.time.Instant
 import java.time.ZoneId
+import java.util.Locale
 
 // trace: M3-24.5.1 LIST-08.1 LIST-08.3 LIST-08.4 LIST-08.8
 
@@ -147,12 +152,6 @@ class LineTextTest {
             )
     }
 
-    @Test
-    @Config(qualifiers = EN)
-    fun aMemberWhoseNameIsNotThereIsNotNamed() {
-        said { lineText(Who.Member("gone"), line(whats[0]), names, zone).what } shouldBe "“Milk” was added"
-    }
-
     /** Everything under the sentence of each line, in one string: the years, the time and the mark. */
     private fun underTheLines() =
         said {
@@ -199,8 +198,24 @@ class LineTextTest {
     }
 
     @Test
-    @Config(qualifiers = EN)
-    fun theClockIsAsThePhoneIsSet() {
-        said(hours = "12") { lineText(Who.Me, line(whats[0]), names, zone).time } shouldBe "8:40\u202Fam"
+    @Config(qualifiers = "ja-rJP")
+    fun aLanguageWithoutTextsGetsEnglishTimesAndAMemberWithoutANameIsNotNamed() {
+        val text = said(hours = "12") { lineText(Who.Member("gone"), line(whats[0]), names, zone) }
+        text.what shouldBe "“Milk” was added"
+        text.time shouldBe "8:40\u202FAM"
+    }
+
+    @Test
+    @Config(qualifiers = DA)
+    fun theTimeFollowsTheFirstLanguageThereAreTextsFor() {
+        said {
+            val phone = Configuration(LocalConfiguration.current)
+            phone.setLocales(LocaleList(Locale.JAPAN, Locale.forLanguageTag("da-DK")))
+            val times = mutableListOf<String?>()
+            CompositionLocalProvider(LocalConfiguration provides phone) {
+                times += lineText(Who.Me, line(whats[0]), names, zone).time
+            }
+            times.last()
+        } shouldBe "08.40"
     }
 }
