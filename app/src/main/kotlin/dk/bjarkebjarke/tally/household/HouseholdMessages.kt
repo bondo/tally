@@ -84,6 +84,7 @@ private fun HouseholdMessage.text(): Int =
         HouseholdMessage.CreateFailed -> R.string.household_create_failed
         HouseholdMessage.AlreadyInHousehold -> R.string.household_already
         HouseholdMessage.InviteFailed -> R.string.household_invite_failed
+        HouseholdMessage.InviteRefused -> R.string.household_invite_refused
         HouseholdMessage.InviteLimitReached -> R.string.household_invite_limit_unknown
         HouseholdMessage.RevokeFailed -> R.string.household_revoke_failed
         HouseholdMessage.TransferFirst -> R.string.household_transfer_first
