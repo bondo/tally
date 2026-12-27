@@ -115,20 +115,17 @@ internal class FirestoreFormerMembers(
     ): Set<String>? {
         val household = list.sharedWith
         return if (household != null && FormerMembers.needsMembers(list, uid, items)) {
-            members(db, household)?.plus(uid)
+            db.members(household)?.plus(uid)
         } else {
             setOf(uid)
         }
     }
 
     /** The uids with a member doc in [householdId], from the server; null when the read fails. */
-    private suspend fun members(
-        db: FirebaseFirestore,
-        householdId: String,
-    ): Set<String>? {
+    private suspend fun FirebaseFirestore.members(householdId: String): Set<String>? {
         val path = "households/$householdId/members".also { beforeRead(it) }
         return try {
-            started { db.collection(path).get(Source.SERVER) }.await().map { it.id }.toSet()
+            started { collection(path).get(Source.SERVER) }.await().map { it.id }.toSet()
         } catch (expected: FirebaseFirestoreException) {
             null
         }
@@ -181,18 +178,15 @@ internal class FirestoreFormerMembers(
         page: List<Anonymise>,
     ): List<Anonymise> =
         page.mapNotNull { update ->
-            val own =
-                update.updatedBy && cachedUpdatedBy(pass.db, "lists/${pass.list.id}/items/${update.itemId}") == uid
+            val path = "lists/${pass.list.id}/items/${update.itemId}"
+            val own = update.updatedBy && pass.db.cachedUpdatedBy(path) == uid
             if (own) update.copy(updatedBy = false).takeIf { it.createdBy } else update
         }
 
     /** The `updatedBy` of the copy's item at [path]; null when the copy does not hold it (the rules decide). */
-    private suspend fun cachedUpdatedBy(
-        db: FirebaseFirestore,
-        path: String,
-    ): String? =
+    private suspend fun FirebaseFirestore.cachedUpdatedBy(path: String): String? =
         try {
-            started { db.document(path).get(Source.CACHE) }.await().getString("updatedBy")
+            started { document(path).get(Source.CACHE) }.await().getString("updatedBy")
         } catch (expected: FirebaseFirestoreException) {
             null
         }

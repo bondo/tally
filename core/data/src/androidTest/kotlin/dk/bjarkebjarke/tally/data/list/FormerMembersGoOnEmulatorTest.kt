@@ -69,7 +69,12 @@ class FormerMembersGoOnEmulatorTest {
         val made = arrayOf("createdAt" to time, "updatedAt" to time)
         val shared = arrayOf("kind" to str("PLAIN"), "name" to str("Films"), "sharedWith" to str(home))
         val counts = arrayOf("schemaVersion" to int(1), "itemCount" to int(items), "haveCount" to int(0))
-        val bobs = arrayOf("createdBy" to str(BOB), "updatedBy" to str(BOB), "have" to bool(false))
+        val bobs =
+            arrayOf(
+                "createdBy" to str(BOB),
+                "updatedBy" to str(BOB),
+                "have" to JSONObject().put("booleanValue", false),
+            )
         val writes =
             List(items) {
                 update("lists/$listId/items/${lists.document().id}", "name" to str("Bob's $it"), *bobs, *made)
@@ -243,7 +248,5 @@ class FormerMembersGoOnEmulatorTest {
         const val WAIT_MS = 100_000L
         const val POLL_MS = 100L
         const val QUIET_MS = 1_000L // time for a page to be sent, had the pass gone on
-
-        fun bool(value: Boolean): JSONObject = JSONObject().put("booleanValue", value)
     }
 }

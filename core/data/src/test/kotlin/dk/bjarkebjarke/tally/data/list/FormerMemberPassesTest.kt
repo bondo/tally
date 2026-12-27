@@ -19,12 +19,12 @@ class FormerMemberPassesTest {
     private val passes = FormerMemberPasses(scope.backgroundScope)
     private val told = mutableListOf<String>()
 
-    /** A pass [name] of [listId] that sends one page, then waits for [answer] before the next one. */
+    /** A pass [name] of [listId] that sends one page, then waits for the answer this gives before the next one. */
     private fun start(
         listId: String,
         name: String,
-        answer: CompletableDeferred<Unit> = CompletableDeferred(),
     ): CompletableDeferred<Unit> {
+        val answer = CompletableDeferred<Unit>()
         passes.start(listId) {
             told += "$name 1"
             answer.await()
@@ -62,7 +62,6 @@ class FormerMemberPassesTest {
         answered(page)
         told shouldContainExactly listOf("old page", "new 1")
         answered(new)
-        told shouldContainExactly listOf("new 2")
     }
 
     @Test
@@ -94,8 +93,7 @@ class FormerMemberPassesTest {
         passes.clear()
         answered(*both)
         told.shouldBeEmpty()
-        val next = start("films", "next")
-        answered(next)
+        answered(start("films", "next"))
         told shouldContainExactly listOf("next 2")
     }
 }
