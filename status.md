@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 563/615 (91%) | 52 |
+| M2 | Inventory lists | 564/616 (91%) | 52 |
 | M3 | Undo, redo and a log of changes | 56/88 (63%) | 32 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 563/615 done (91%), 52 open.
+**Progress:** 564/616 done (91%), 52 open.
 
 ### Tasks
 
@@ -833,7 +833,8 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-360.3 | &#58;processdeath's network cut can leave a later connect on that emulator unanswered (#1651) | done | M2-360.2 | implementer |  |
 | M2-370 | The Lists screen names three removed items of a list and counts the rest (#1494) | done | M2-266 | implementer |  |
 | M2-381 | When a connect hangs, sign-out stays on Account for about a minute&#58; find out whether the app can… | done | none | implementer |  |
-| M2-381.1 | Account says that signing out is still going on, when it takes long | in progress | M2-381, M2-O7 | implementer | [#1761](https://github.com/bondo/tally/issues/1761) |
+| M2-381.1 | Account says that signing out is still going on, when it takes long | done | M2-381, M2-O7 | implementer |  |
+| M2-381.2 | A new Account made while a sign-out still runs offers Sign out, and a tap asks about unsent chan… | ready | M2-381.1 | implementer |  |
 | M2-321 | Undo waits while a refused change is being checked | done | M3-04.2 | implementer |  |
 | M2-321.1 | Undo waits while a refused tick or edit is held behind its item's refused add | done | M2-321 | implementer |  |
 | M2-321.1.1 | An Undo that waits takes back a change made just before the tap | ready | M2-321.1 | implementer |  |
@@ -1137,7 +1138,7 @@ flowchart LR
     n11["M2-270.8 UI: choose My order, and the open list… (blocked)"]:::blocked
     n12["M2-270.9 UI: move an item without dragging, f… (blocked)"]:::blocked
     n13["M2-270.10 UI: drag an item by its handle (blocked)"]:::blocked
-    n14["M2-381.1 Account says that signing out is still … (in progress)"]:::progress
+    n14["M2-381.2 A new Account made while a sign-out … (ready)"]:::ready
     n15["M2-321.1.1 An Undo that waits takes back a change… (ready)"]:::ready
     n16["M2-311 Fix the flaky JourneyTest wait for the… (parked)"]:::parked
     n17["M2-281.2 Fix the cause of the flaky release-smo… (parked)"]:::parked
@@ -1823,7 +1824,7 @@ flowchart LR
 | Class | Covered | Not covered |
 |---|---|---|
 | Class A | 129 | 34 |
-| Class B | 115 | 17 |
+| Class B | 116 | 17 |
 | Class C | 101 | 136 |
 
 Apart, in no slice: 474 done rows without a class, 18 docs-only rows.
