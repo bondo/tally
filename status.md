@@ -920,7 +920,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-243 | Tests&#58; the parts of the record of queued writes that nothing fails without (follow-up #1432) | done | M2-213.2 | implementer |  |
 | M2-313 | Item sheets&#58; focus after an add and a rotation, and the added item read out | done | none | implementer |  |
 | M2-313.1 | Open list&#58; the filtered-empty message is read out, and a read-only list gives its items room | done | M2-313 | implementer |  |
-| M2-384 | An open list shows its name at once, also while its items are on their way | ready | M3-05.2 | implementer |  |
+| M2-384 | An open list shows its name at once, also while its items are on their way | in progress | M3-05.2 | implementer | [#1769](https://github.com/bondo/tally/issues/1769) |
 | M2-384.1 | A long list on its way says that its items are being fetched (en, da) | blocked | M2-384, M2-O8 | implementer |  |
 | M2-364 | A removal taken back with Undo while it is checked is not told of at the next start | blocked | M2-213.4, M2-363 | implementer |  |
 | M2-374 | The sign-in screen says that the session ended, and that unsent changes are lost (en, da) | blocked | M2-O6, M2-374.1, MO-O37 | implementer |  |
@@ -1147,7 +1147,7 @@ flowchart LR
     n26["M2-303.1.3.1 docs/tasks.toml: the rest of the finis… (ready)"]:::ready
     n27["M2-213.4 A refused change stays on the record un… (blocked)"]:::blocked
     n28["M2-213.4.2 Privacy text: the record also keeps a r… (ready)"]:::ready
-    n29["M2-384 An open list shows its name at once, … (ready)"]:::ready
+    n29["M2-384 An open list shows its name at once, … (in progress)"]:::progress
     n30["M2-384.1 A long list on its way says that its i… (blocked)"]:::blocked
     n31["M2-364 A removal taken back with Undo while… (blocked)"]:::blocked
     n32["M2-374 The sign-in screen says that the sessio… (blocked)"]:::blocked
@@ -1681,7 +1681,7 @@ Play internal track from main once CI is green; App Check enforcement after the 
 | M6-05.1.20 | mypy --strict, step 2ze&#58; the next three modules, one per-module section each (issue 40; about 49… | done | M6-05.1.19 | implementer |  |
 | M6-05.1.21 | mypy --strict, step 2zf&#58; the next three modules, one per-module section each (issue 40; about 51… | done | M6-05.1.20 | implementer |  |
 | M6-05.1.22 | mypy --strict, step 2zg&#58; the next three modules, one per-module section each (issue 40; about 57… | done | M6-05.1.21 | implementer |  |
-| M6-05.1.23 | mypy --strict, step 2zh&#58; startup_measure and test_check_play_internal, one per-module section ea… | ready | M6-05.1.22 | implementer |  |
+| M6-05.1.23 | mypy --strict, step 2zh&#58; startup_measure and test_check_play_internal, one per-module section ea… | in progress | M6-05.1.22 | implementer | [#1768](https://github.com/bondo/tally/issues/1768) |
 | M6-05.19 | ruff format, chunk 19&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | done | M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1.1.1 | implementer |  |
 | M6-05.20 | ruff format, chunk 20&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | done | M6-05.19 | implementer |  |
 | M6-05.21 | ruff format, chunk 21&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | done | M6-05.20 | implementer |  |
@@ -1697,7 +1697,7 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 flowchart LR
     n0["M6-05.1.1.5 ruff format scripts/test_check_pit_con… (parked)"]:::parked
     n1["M6-05.1.1.6 ruff format scripts/test_check_build_g… (parked)"]:::parked
-    n2["M6-05.1.23 mypy --strict, step 2zh: startup_meas… (ready)"]:::ready
+    n2["M6-05.1.23 mypy --strict, step 2zh: startup_meas… (in progress)"]:::progress
     n3["M6-FU Follow-up burn-down for M6 (blocked)"]:::blocked
     n2 --> n3
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
@@ -1852,6 +1852,7 @@ Apart, in no slice: 474 done rows without a class, 18 docs-only rows.
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
 - **PR to merge** [#1746](https://github.com/bondo/tally/issues/1746): M3-14.1&#58; privacy text&#58; date the approved history words and remove the mark (en, da)
+- **PR to merge** [#1752](https://github.com/bondo/tally/issues/1752): M2-327&#58; a list at its top stays there when its first row changes
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
