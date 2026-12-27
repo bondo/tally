@@ -9,8 +9,8 @@ open is marked **OQ-n** as in [stories section 11](stories.md#11-open-questions)
 [section 10](#10-new-open-questions).
 Parts marked **M3** (undo and redo, section 5.1; an account deletion that takes days) come after v1; **owner-approved 2026-12-24** (M3-O4, comment 8029096135 on #1430), but the words for changes that one tap skips, a draft until M3-O13.
 The log of changes, also M3 (section 5.2), is a draft until M3-O9.
-Parts marked **M4** (packing lists and trips, sections 4.1 and 5.4) are **a draft until the owner approves them** (M4-O2).
-The six texts of [section 8.1](#81-texts-of-code-review-4) are **a draft until the owner approves them** (M2-O6).
+Parts marked **M4** (packing lists and trips, sections 4.1 and 5.4) are **owner-approved 2026-12-26** (M4-O2, comments 8073670572 and 8104247596 on issue 1704).
+The six texts of [section 8.1](#81-texts-of-code-review-4) are **owner-approved 2026-12-26** (M2-O6, comment 8103976316 on issue 1704).
 
 ## How to read this
 
@@ -256,7 +256,7 @@ tests):
 
 ### 4.1 Starting a trip
 
-For M4, **a draft until the owner approves it** (M4-O2). Wireframes 87 to 90, 96 to 101, 106 and 112 to 114; the rules behind it are K1 to K17 in [M4](../milestones/M4.md).
+For M4, **owner-approved 2026-12-26** (M4-O2). Wireframes 87 to 90, 96 to 101, 106 and 112 to 114; the rules behind it are K1 to K17 in [M4](../milestones/M4.md).
 
 ```mermaid
 flowchart TD
@@ -597,7 +597,7 @@ Every text is one whole string per language. The messages for Undo and Redo of a
 
 ### 5.4 Packing lists and trips
 
-For M4, **a draft until the owner approves it** (M4-O2). Wireframes 91 to 95, 102 to 105 and 107 to 111. Both are lists: what sections 4 to 6 say holds for them too, except for what is here.
+For M4, **owner-approved 2026-12-26** (M4-O2). Wireframes 91 to 95, 102 to 105 and 107 to 111. Both are lists: what sections 4 to 6 say holds for them too, except for what is here.
 
 ```mermaid
 flowchart TD
@@ -606,7 +606,7 @@ flowchart TD
     line -- "Add or Save" --> pl
     pl -- "Start a trip" --> start["Section 4.1<br>TRIP-01, wireframe 96"] --> tr["Open trip: nights and people at the top, each number in front of its name<br>TRIP-02.1, wireframe 102"]
     tr -- "tap the box" --> tick["Packed: all of that line; stays in place, everyone sees it<br>TRIP-02.2"] --> tr
-    tr -- "Not packed or Packed" --> only["Only those; Everything is packed when none is left<br>TRIP-02.1, wireframes 103, 104"] -- "tap the active one" --> tr
+    tr -- "Not packed or Packed" --> only["Only those; Everything is packed when none is left<br>TRIP-02.7, wireframes 103, 104"] -- "tap the active one" --> tr
     tr -- "Add item, or tap a row" --> tline["Name, number 1 to 9,999, Packed; only this trip changes<br>TRIP-02.3, wireframe 105"] --> tr
     tr -- "Undo or Redo" --> undo["My own changes, never what the start put in: section 5.1<br>TRIP-02.4, wireframes 107 to 109"]
 ```
@@ -836,7 +836,7 @@ No error is shown when the account picker is cancelled (AUTH-01). Danish text mu
 
 ### 8.1 Texts of code review 4
 
-**A draft until the owner approves it** (M2-O6; 8089093813 on #1589).
+**Owner-approved 2026-12-26** (M2-O6, comment 8103976316 on #1704); the texts were asked for in 8089093813 on #1589.
 
 | | English | Danish | Where | Row |
 |---|---|---|---|---|

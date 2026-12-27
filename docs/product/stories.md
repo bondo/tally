@@ -27,7 +27,7 @@ security review, comment 6927207374), and [the plan](../PLAN.md). Decided questi
   *List type* = chosen when a list is created and not changed in v1 (OQ-32): a *plain list* (the default) or a
   *collection list*. *Item* = one line in a list: in a plain list a name and an "I have it" checkbox; in a collection
   list also an optional release year and an optional re-release year (Q2, OQ-6, list types decided 2026-11-16).
-  M4 adds two types (drafts, section 4.1): a *packing list*, what I always bring for one kind of journey, with a number on each line and no
+  M4 adds two types (section 4.1): a *packing list*, what I always bring for one kind of journey, with a number on each line and no
   checkbox; and a *trip*, one journey, made from a packing list, with the numbers worked out and a "Packed" checkbox.
 * The first use case (Q1): a user keeps a collection checklist, for example which Georg Jensen Christmas mobiles they
   own. They make a collection list, type in the items themselves (name, years) and tick the ones they have. A shopping list is just a shared
@@ -76,9 +76,9 @@ prefer, so that my lists follow me to a new phone.
 once.
 * Given I am signed in, when I restart the app (also with no network), then I see my lists without signing in again. <!-- ac: AUTH-02.1 M1 -->
 * Given my session ended and I did not end it on this phone (for example my password was reset on another one), then the sign-in
-  screen says "You were signed out. Sign in again." / "Du er blevet logget ud. Log ind igen." until someone signs in (draft until M2-O6). <!-- ac: AUTH-02.2 M2 -->
+  screen says "You were signed out. Sign in again." / "Du er blevet logget ud. Log ind igen." until someone signs in. <!-- ac: AUTH-02.2 M2 -->
 * Given that, and changes that the phone had not sent, then it also says "Changes that were not sent are lost." /
-  "Ændringer, der ikke var sendt, er gået tabt." (draft until M2-O6). <!-- ac: AUTH-02.3 M2 -->
+  "Ændringer, der ikke var sendt, er gået tabt." <!-- ac: AUTH-02.3 M2 -->
 
 **AUTH-03 Sign out.** As a user, I want to sign out, so that someone else can use this phone without seeing my lists.
 * Given I am signed in and the wait for my pending changes finishes (online, everything sent), when I sign out, then I
@@ -145,7 +145,7 @@ owner of the address can use the account.
 * Given the account was created but the email could not be sent, when I tap "Send again", then it is sent at once, with no
   "Try again later" (AUTH-06.5 counts only emails that went out). <!-- ac: AUTH-06.8 M2 -->
 * Given that, then the screen says "The email could not be sent. Tap Send again." / "E-mailen kunne ikke sendes. Tryk på
-  Send igen." and not that a link was sent, until "Send again" has worked or the app is started again (draft until M2-O6). <!-- ac: AUTH-06.9 M2 -->
+  Send igen." and not that a link was sent, until "Send again" has worked or the app is started again. <!-- ac: AUTH-06.9 M2 -->
 
 **AUTH-07 Sign in with email and password.** As a user with a password account, I want to sign in with my email and
 password, so that I reach my lists on any phone.
@@ -159,8 +159,7 @@ password, so that I reach my lists on any phone.
 * Given there is no network, when I confirm, then I see a message that the first sign-in needs a connection. <!-- ac: AUTH-07.4 M1 -->
 * Given the sign-in worked and the app is still getting ready, then what I typed stays and the button stays off until the next screen
   shows (the same for "Continue with Google" and "Create account"); after a sign-out the form is empty. <!-- ac: AUTH-07.5 M2 -->
-* Given I tap "Sign in" or pick a Google account, then "Signing in…" / "Logger ind…" shows until the next screen or an error
-  (draft until M2-O6). <!-- ac: AUTH-07.6 M2 -->
+* Given I tap "Sign in" or pick a Google account, then "Signing in…" / "Logger ind…" shows until the next screen or an error. <!-- ac: AUTH-07.6 M2 -->
 
 **AUTH-08 Reset my password.** As a user who forgot my password, I want a reset email, so that I can get back in.
 * Given I enter an email and confirm, then I always see "If an account exists for this email, we sent an email with a
@@ -254,7 +253,7 @@ people I live with.
   too old for the rules shows "Update the app" (START-01). <!-- ac: HH-02.4 M2 -->
 * Given that, and an app that is not too old, then I see "The invite could not be made. Check that your phone's date and time are
   right, then try again." / "Invitationen kunne ikke oprettes. Tjek, at telefonens dato og klokkeslæt er rigtige, og prøv
-  igen." (draft until M2-O6). <!-- ac: HH-02.5 M2 -->
+  igen." <!-- ac: HH-02.5 M2 -->
 
 **HH-03 Join a household.** As an invited person, I want to open the link and join, so that I see the household's shared
 lists.
@@ -358,10 +357,10 @@ ownership or delete the household, so that the household stays under control.
 **LIST-02 Create a list.** As a user, I want to create a list with a name and a type, so that I can start collecting
 items.
 * Given I enter a name and confirm, then the list exists, is **private** (Q3), is a plain list unless I chose
-  "Collection" (draft for M4, M4-O2: also "Packing list", PACK-01.1; the fourth type, "Trip", creates nothing yet
+  "Collection" (M4: also "Packing list", PACK-01.1; the fourth type, "Trip", creates nothing yet
   but opens "Start a trip", as the button on an open packing list does, TRIP-01.1), and opens empty. <!-- ac: LIST-02.1 M2 -->
 * Given I created a list, then its type cannot be changed afterwards (OQ-32). <!-- ac: LIST-02.2 M2 -->
-* Given the name is empty or only spaces, when I confirm, then no list is created and the field shows an error (draft for M4, M4-O2: with
+* Given the name is empty or only spaces, when I confirm, then no list is created and the field shows an error (M4: with
   "Trip" chosen, "Next" goes on without a name, and "Start a trip" asks for it, TRIP-01.5). <!-- ac: LIST-02.3 M2 -->
 * Given a name with spaces at the start or end, when I confirm, then they are removed. <!-- ac: LIST-02.4 M2 -->
 
@@ -422,7 +421,7 @@ nothing is lost.
 * Given no list of the chosen type, then a message says so and offers "Show all". <!-- ac: LIST-07.4 M2 -->
 * Given a filter is on, when I create a list of another type, then the filter is off and the new list is on the Lists
   screen. <!-- ac: LIST-07.5 M2 -->
-* Given the Lists screen, when I open the sort menu, then "Packing lists" and "Trips" are among the types to choose *(draft for M4, not owner-approved: M4-O2)*. <!-- ac: LIST-07.6 M4 -->
+* Given the Lists screen, when I open the sort menu, then "Packing lists" and "Trips" are among the types to choose. <!-- ac: LIST-07.6 M4 -->
 
 **LIST-08 See what changed in a list** *(draft for M3, not owner-approved: M3-O9; docs/milestones/M3.md H17 to H22)*. As a user, I want to see who changed what in a list,
 so that I know why something is there, gone or checked (owner, 8038637539).
@@ -563,7 +562,7 @@ so that it follows the shop or our own ranking.
 
 ### 4.1 Packing lists and trips (M4)
 
-*Drafts for M4, not owner-approved: M4-O2. Source: the [M4 plan](../milestones/M4.md) with the owner's answers of 2026-12-23 (its section 5). Undo and Redo (ITEM-06, ITEM-07)
+*Owner-approved 2026-12-26 (M4-O2, comment 8104247596 on issue 1704). Source: the [M4 plan](../milestones/M4.md) with the owner's answers of 2026-12-23 (its section 5). Undo and Redo (ITEM-06, ITEM-07)
 are written as M3 plans them; M4-04.1 checks these stories against M3 when it is done.*
 
 **PACK-01 Write a packing list.** As someone who travels, I want to write once what I always bring, so that I don't start from nothing each time.
@@ -599,6 +598,7 @@ nights and people; 7986037286: one packing list per trip).
 * Given the Lists screen, then trips and packing lists are among my other lists, each with the icon of its type (owner, 7986242120), and a trip shows how many of its
   lines are packed. <!-- ac: TRIP-02.6 M4 -->
 * Given a trip, then its two filters are called "Not packed" and "Packed" and work as "Missing" and "Have" do on other lists (ITEM-05.6). <!-- ac: TRIP-02.7 M4 -->
+* Given my trip, then I can share it with my household, as any list. <!-- ac: TRIP-02.8 M4 -->
 
 ## 5. Private and shared lists
 
@@ -644,7 +644,7 @@ bad connection never stops me.
 * Given the phone has no storage left for a change to an item, or for a list that I make, rename or delete, when I make it, then the app stays open, the change is not shown, and a
   message says that it could not be saved. <!-- ac: SYNC-01.5 M2 -->
 * Given that, then the message is "Your phone is out of storage. The change was not saved." / "Din telefon har ikke mere
-  lagerplads. Ændringen blev ikke gemt." (draft until M2-O6). <!-- ac: SYNC-01.6 M2 -->
+  lagerplads. Ændringen blev ikke gemt." <!-- ac: SYNC-01.6 M2 -->
 * Given the same, when I pin or archive a list, share it or stop sharing it, or save my name at the name step, then the app stays open
   too, nothing changes, and I see that message. <!-- ac: SYNC-01.7 M2 -->
 
@@ -784,7 +784,7 @@ Answered by the owner on 2026-11-15 to 2026-11-19 (state issue #15); the stories
 | OQ-4 | **Decided:** stopping sharing is in v1; the list becomes private to its creator again and the other members lose access. | VIS-04 |
 | OQ-5 | **Decided:** in v1 every list a person created goes with them when they leave the household, are removed, or delete their account, including the shared lists they created (the other members lose those lists); items they added to other people's lists stay (OQ-18). Later the leaver chooses per shared list whether it stays (section 9). | AUTH-04, HH-05, HH-06 |
 | OQ-6 | **Decided:** the year is optional, valid from 1900 to the current year plus 50. An item can have two years: the original release year and, optionally, a re-release year (rules between them: OQ-19). | ITEM-01, ITEM-02, ITEM-05 |
-| OQ-7 | **Decided (2026-11-16):** the checkbox is always "I have it" ("Jeg har den") in v1; it may depend on the list type later. Draft for M4 (M4-O2): on a trip it is "Packed" ("Pakket"); a packing list has none. | ITEM-04, TRIP-02 |
+| OQ-7 | **Decided (2026-11-16):** the checkbox is always "I have it" ("Jeg har den") in v1; it may depend on the list type later. M4: on a trip it is "Packed" ("Pakket"); a packing list has none. | ITEM-04, TRIP-02 |
 | OQ-8 | **Decided (2026-11-16):** items sorted per list type (ITEM-05); lists by most recently used by default, or by name when the user chooses (amended, issue #966: a sort menu on the Lists screen, the choice kept on the device); the Lists screen can show all types of list or one, also kept on the device (amended, owner decision 7986563170); "Missing" and "Have" filters in v1, one at a time, remembered per list on the phone only and deleted with the account's other data there (amended, owner decisions 7960339699 and 7960457991); no search; every list can also be shown in My order, which its members arrange by hand and share (amended, owner decisions 8038637539 and 8046638875). Checked items stay in place. Pinned lists come first (amended, owner decision 7986242120). Archived lists are behind the "Archived" row (amended, owner decision 7986391877). | LIST-01, LIST-05, LIST-06, LIST-07, ITEM-05, ITEM-08 |
 | OQ-9 | **Decided (2026-11-16):** progress ("12 of 30") as small text under the list name and at the top of the list. | LIST-01, ITEM-05 |
 | OQ-10 | **Decided (2026-11-16):** deleting an item has no confirmation and an undo (timing: OQ-39); deleting a list asks to confirm first. | LIST-04, ITEM-03 |
