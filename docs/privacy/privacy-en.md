@@ -4,7 +4,8 @@
 > 5 again 2026-12-23 and to section 2 again 2026-12-24, the words on archived lists in it (the stored ids and
 > the export; task MO-O35) approved 2026-12-24, the words on My order in it (task M2-O5) approved 2026-12-25,
 > the words in it on the note that you were signed out (task MO-O37) approved 2026-12-27, and the words on the
-> history of a list in sections 2, 3 and 7 (task M3-O10) approved 2026-12-27), except section 10, a draft
+> history of a list in sections 2, 3 and 7 (task M3-O10) approved 2026-12-27), except the words in section 2 on a
+> refused change in the record the phone keeps, a draft awaiting approval (task MO-O36), and section 10, a draft
 > awaiting approval (task MO-04).
 > Not legal advice, and not a claim that the app meets any law. Text in
 > `[To confirm ...]` is still to be confirmed. The Danish text is
@@ -80,8 +81,10 @@ ids of the list and the item, and what the change should lead to (that the list 
 removed, whether "I have it" is set and, for a new name or new years, when it was last changed before that, if the app
 knows it). The record holds no names, years or account ids, and the app does not send it anywhere. It keeps only the
 latest change of each list or item, until the app has finished with it: usually when it has been saved, is no longer
-wanted or you have been told it could not be saved. The whole record is removed in the same way as the other data when
-you sign out.
+wanted or you have been told it could not be saved. One exception: if a change was refused while the app was running
+and the app is to tell you so, it is marked as refused and stays, also beside a later change of the same list or item,
+until that message has been shown to you or you delete the list. The whole record is removed in the same way
+as the other data when you sign out.
 
 So that the sign-in screen can tell you that you were signed out, the phone also keeps one short note: that someone is
 signed in, or that they were signed out without having signed out themselves or deleted the account on this phone, and
@@ -233,4 +236,4 @@ Tally does not check anyone's age, so it relies on you to follow this.
   `[To confirm (MO-04): what exactly the check is, and what the account holder is told; whether the consent age covers crash reports, and
   whether the contract basis holds for users under 18.]`
 
-_Sections 1 to 9 approved 2026-12-06; changes to sections 2, 3, 5 and 7 approved 2026-12-22, to section 5 again 2026-12-23 and to section 2 again 2026-12-24; the words on archived lists in section 2 (the stored ids and the export; task MO-O35) approved 2026-12-24. The words on My order in section 2 (task M2-O5) approved 2026-12-25. The words in section 2 on the note that you were signed out (task MO-O37) approved 2026-12-27. The words on the history of a list in sections 2, 3 and 7 (task M3-O10) approved 2026-12-27. Section 10 awaits approval._
+_Sections 1 to 9 approved 2026-12-06; changes to sections 2, 3, 5 and 7 approved 2026-12-22, to section 5 again 2026-12-23 and to section 2 again 2026-12-24; the words on archived lists in section 2 (the stored ids and the export; task MO-O35) approved 2026-12-24. The words on My order in section 2 (task M2-O5) approved 2026-12-25. The words in section 2 on the note that you were signed out (task MO-O37) approved 2026-12-27. The words on the history of a list in sections 2, 3 and 7 (task M3-O10) approved 2026-12-27. The words in section 2 on a refused change in the record the phone keeps (task MO-O36) and section 10 await approval._
