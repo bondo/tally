@@ -44,9 +44,11 @@ import json
 import math
 import re
 import sys
+from collections.abc import Callable, Iterable, Sequence
 from decimal import Decimal
 from fractions import Fraction
 from pathlib import Path
+from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import gh_pages  # noqa: E402  # justified: must follow the sys.path insert above
@@ -54,6 +56,10 @@ import merge_ready  # noqa: E402  # justified: must follow the sys.path insert a
 import repo_slug  # noqa: E402  # justified: must follow the sys.path insert above
 
 ROOT = Path(__file__).resolve().parent.parent
+Row = dict[str, str]
+Comments = list[dict[str, Any]]  # parsed gh api comment objects
+Sources = list[tuple[str, Comments]]  # (file or issue name, its comments)
+Figures = tuple[Fraction | int, ...]  # session_figures
 MARKER = re.compile(r"^\s*#\s*metrics:(\S*)\s*$")
 INT = re.compile(r"^(0|[1-9][0-9]*)$")  # ASCII digits only: \d would accept e.g. Arabic-Indic digits
 MONEY = re.compile(r"^[0-9]+(\.[0-9]+)?$")
@@ -208,7 +214,7 @@ COLUMNS = [
 TYPE_ORDER = {"session": 0, "round": 1, "incident": 2, "review": 3, "escaped": 4, "usage": 5}
 
 
-def _parse_date(value):
+def _parse_date(value: str) -> datetime.date | None:
     """The date for a YYYY-MM-DD string, or None."""
     try:
         return datetime.date.fromisoformat(value) if DATE.match(value) else None
@@ -216,7 +222,7 @@ def _parse_date(value):
         return None
 
 
-def _check_review(row):
+def _check_review(row: Row) -> list[str]:
     problems = []
     for field in REVIEW_REQ:
         if field != "cost_usd" and not row.get(field):
@@ -242,7 +248,7 @@ def _check_review(row):
     return problems
 
 
-def _check_escaped(row):
+def _check_escaped(row: Row) -> list[str]:
     problems = []
     for field in ("bug", "caused_by"):
         value = row.get(field, "")
@@ -257,7 +263,7 @@ def _check_escaped(row):
     return problems
 
 
-def _check_usage(row):
+def _check_usage(row: Row) -> list[str]:
     problems = []
     for field in USAGE_REQ:
         if not row.get(field):
@@ -265,7 +271,7 @@ def _check_usage(row):
     percent = row.get("percent", "")
     if INT.match(percent) and not 1 <= int(percent) <= 100:
         problems.append(f"percent {percent} is not from 1 to 100 (a reading of 0 fits nothing)")
-    moments = {}
+    moments: dict[str, Any] = {}
     for field in ("read_at", "resets_at"):
         value = row.get(field, "")
         if value:
@@ -281,9 +287,10 @@ def _check_usage(row):
     return problems
 
 
-def caused_by(body):
+def caused_by(body: str) -> int | None:
     """N from the one `Caused by: #N` line of an issue body (outside code fences), or None (none, malformed or two different)."""
-    found, fenced = set(), False
+    found: set[int] = set()
+    fenced = False
     for line in body.splitlines():
         if line.lstrip().startswith("```"):
             fenced = not fenced
@@ -292,7 +299,7 @@ def caused_by(body):
     return found.pop() if len(found) == 1 else None
 
 
-def _check_values(kind, row):
+def _check_values(kind: str, row: Row) -> list[str]:
     problems = []
     date = row.get("date", "")
     if date and _parse_date(date) is None:
@@ -332,7 +339,7 @@ def _check_values(kind, row):
     return problems
 
 
-def _parse_block(kind, lines, start, name, errors):
+def _parse_block(kind: str, lines: list[str], start: int, name: str, errors: list[str]) -> tuple[list[tuple[int, Row]], int]:
     """lines[start] is the header line. Returns (rows as (lineno, dict), index after the block)."""
     required, optional = SCHEMA[kind]
     i = start
@@ -358,7 +365,7 @@ def _parse_block(kind, lines, start, name, errors):
         if col not in header:
             errors.append(f"{name}:{start + 1}: missing column {col!r} for metrics:{kind}")
             ok = False
-    rows = []
+    rows: list[tuple[int, Row]] = []
     while i < len(lines):
         line = lines[i]
         if not line.strip() or line.lstrip().startswith(("```", "#")):
@@ -389,12 +396,12 @@ def _parse_block(kind, lines, start, name, errors):
 TOKEN_COLUMNS = ("input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens")
 
 
-def session_figures(row):
+def session_figures(row: Row) -> Figures:
     """(cost as a Fraction, the four token counts) of a metrics:session row; an empty figure reads as 0."""
     return (Fraction(row["cost_usd"] or 0), *(int(row[c] or 0) for c in TOKEN_COLUMNS))
 
 
-def rearchive(earlier, row):
+def rearchive(earlier: list[Figures], row: Row) -> str:
     """How one more row of a session_id relates to the rows of it read so far (M1-268; `earlier`: their session_figures, latest last).
     "same": it repeats a row already read, so it counts once. "later": its cost and every token count are at least the latest
     row's, a cumulative re-archive that replaces it. "lower": a figure fell, which is an error."""
@@ -404,12 +411,18 @@ def rearchive(earlier, row):
     return "later" if all(new >= old for new, old in zip(figures, earlier[-1], strict=True)) else "lower"
 
 
-def build(texts, names=None, only=None):
+def build(texts: Sequence[str], names: Sequence[str] | None = None, only: tuple[str, ...] | None = None) -> tuple[list[Row], list[str]]:
     """Parse comment bodies. Returns (sorted rows as dicts keyed by COLUMNS, error strings). only: a tuple of kinds whose rows
     are kept and duplicate-checked (blocks of other kinds are still parsed for errors but their rows are dropped)."""
     names = names or [f"input{n + 1}" for n in range(len(texts))]
-    errors, out, copies = [], [], {}  # copies: (kind, the row's figures) -> the first block that holds it
-    sessions, rounds, reviews, bugs, readings = {}, {}, {}, {}, {}  # sessions: id -> [first at, block, figures, index in out]
+    errors: list[str] = []
+    out: list[Row] = []
+    copies: dict[tuple[object, ...], tuple[str, int]] = {}  # copies: (kind, the row's figures) -> the first block that holds it
+    sessions: dict[str, tuple[str, tuple[str, int], list[Figures], int]] = {}  # id -> (first at, block, figures, index in out)
+    rounds: dict[tuple[str, str], str] = {}
+    reviews: dict[tuple[str, str], str] = {}
+    bugs: dict[str, str] = {}
+    readings: dict[str, str] = {}
     for text, name in zip(texts, names, strict=True):
         lines = text.splitlines()
         i = 0
@@ -434,23 +447,23 @@ def build(texts, names=None, only=None):
                 if kind not in ("session", "incident") and copies.setdefault((kind, *sorted(row.items())), block_at) != block_at:
                     continue
                 if kind == "session" and row["session_id"]:
-                    prev = sessions.get(row["session_id"])
-                    if prev is None:
-                        sessions[row["session_id"]] = [f"{name}:{lineno}", block_at, [session_figures(row)], len(out)]
-                    elif prev[1] == block_at:  # two rows of one block: never a re-archive
-                        errors.append(f"{name}:{lineno}: duplicate session_id {row['session_id']!r} (first at {prev[0]})")
+                    seen = sessions.get(row["session_id"])
+                    if seen is None:
+                        sessions[row["session_id"]] = (f"{name}:{lineno}", block_at, [session_figures(row)], len(out))
+                    elif seen[1] == block_at:  # two rows of one block: never a re-archive
+                        errors.append(f"{name}:{lineno}: duplicate session_id {row['session_id']!r} (first at {seen[0]})")
                         continue
                     else:
-                        verdict = rearchive(prev[2], row)
+                        verdict = rearchive(seen[2], row)
                         if verdict == "lower":  # a re-archive is cumulative: a figure that fell is a mistake
                             errors.append(
                                 f"{name}:{lineno}: duplicate session_id {row['session_id']!r} with a lower cost or token "
-                                f"count than the earlier row (first at {prev[0]})"
+                                f"count than the earlier row (first at {seen[0]})"
                             )
                         if verdict != "later":
                             continue
-                        replaces = prev[3]
-                        sessions[row["session_id"]] = [f"{name}:{lineno}", block_at, [*prev[2], session_figures(row)], prev[3]]
+                        replaces = seen[3]
+                        sessions[row["session_id"]] = (f"{name}:{lineno}", block_at, [*seen[2], session_figures(row)], seen[3])
                 if kind == "round":
                     key = (row["pr"], row["round"])
                     prev = rounds.setdefault(key, f"{name}:{lineno}")
@@ -483,7 +496,7 @@ def build(texts, names=None, only=None):
     return out, errors
 
 
-def render(rows):
+def render(rows: Iterable[Row]) -> str:
     buf = io.StringIO()
     writer = csv.DictWriter(buf, fieldnames=COLUMNS, lineterminator="\n")
     writer.writeheader()
@@ -524,14 +537,14 @@ usable cost_usd or a session_id seen again with a lower cost or token count is a
 Nothing is read from the network: B, the reset time, "now", O and r are arguments (times: ISO 8601 with a zone, or epoch seconds)."""
 
 
-def _fraction(value, what, positive=True):
+def _fraction(value: str, what: str, positive: bool = True) -> Fraction:
     """A Fraction from a plain decimal argument (no exponent, sign or text), or a ValueError naming the argument."""
     if not MONEY.match(value) or (positive and Fraction(value) == 0):
         raise ValueError(f"{what} {value!r} is not a plain {'positive ' if positive else ''}decimal number")
     return Fraction(value)
 
 
-def _instant(value, what):
+def _instant(value: str, what: str) -> datetime.datetime:
     """An aware datetime from epoch seconds or an ISO 8601 string with a zone, or a ValueError naming the argument."""
     try:
         if INT.match(value):
@@ -548,11 +561,11 @@ def _instant(value, what):
         raise ValueError(f"{what} {value!r} is not epoch seconds or an ISO 8601 time with a zone") from None
 
 
-def _stamp(moment):
+def _stamp(moment: datetime.datetime) -> str:
     return moment.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def _money(x):
+def _money(x: Fraction) -> str:
     """x (a Fraction) as dollars with two decimals, rounded half away from zero."""
     cents = math.floor(abs(x) * 100 + Fraction(1, 2))
     return f"{'-' if x < 0 and cents else ''}{cents // 100}.{cents % 100:02d}"
@@ -561,7 +574,7 @@ def _money(x):
 WRAPPER_OPEN = re.compile(r'<other-session\s+nonce="([^"\s]+)"[^>]*>')
 
 
-def reply_json_text(text, allow_after=False):
+def reply_json_text(text: str, allow_after: bool = False) -> str:
     """The JSON text of one saved MCP reply (#906): bare JSON as it is, or one <other-session nonce="N" ...> block around a
     prose preamble and one JSON value, closed by </other-session nonce="N">, unwrapped. Raises ValueError for any other shape
     (no matching closing nonce, text after the closing tag, no JSON or more than one value inside). allow_after (a list_sessions page,
@@ -589,12 +602,12 @@ def reply_json_text(text, allow_after=False):
     return rest[:end]
 
 
-def load_reply(path, allow_after=False):
+def load_reply(path: str | Path, allow_after: bool = False) -> Any:
     """json.loads of one saved reply file (floats as Decimal), unwrapped by reply_json_text; raises OSError or ValueError."""
     return json.loads(reply_json_text(Path(path).read_text(encoding="utf-8"), allow_after), parse_float=Decimal)
 
 
-def _load_comments(path):
+def _load_comments(path: str) -> Comments:
     """The comments of one saved gh api JSON file (a list, or a list of pages), or raises ValueError."""
     try:
         data = json.loads(Path(path).read_text(encoding="utf-8"))
@@ -614,10 +627,11 @@ def _load_comments(path):
     return comments
 
 
-def posted_sessions(paths):
+def posted_sessions(paths: Iterable[str]) -> tuple[dict[str, tuple[Any, list[Figures]]], list[str]]:
     """({session_id: [id of the comment of its latest posted row, the session_figures of its posted rows, latest last]},
     error strings) from saved state-issue comment lists, the comments read in the order they were posted (M1-268)."""
-    errors, found = [], []
+    errors: list[str] = []
+    found: list[tuple[datetime.datetime, int, Any, Row]] = []
     for path in paths:
         try:
             comments = _load_comments(path)
@@ -637,17 +651,17 @@ def posted_sessions(paths):
             rows, row_errors = build([body], [name], only=("session",))
             errors += row_errors
             found += [(created, len(found), c.get("id", "?"), row) for row in rows if row["cost_usd"] and row["session_id"]]
-    posted = {}
+    posted: dict[str, tuple[Any, list[Figures]]] = {}
     for _, _, cid, row in sorted(found, key=lambda r: r[:2]):
         entry = posted.get(row["session_id"])
         if entry is None:
-            posted[row["session_id"]] = [cid, [session_figures(row)]]
+            posted[row["session_id"]] = (cid, [session_figures(row)])
         elif rearchive(entry[1], row) == "later":
-            posted[row["session_id"]] = [cid, [*entry[1], session_figures(row)]]
+            posted[row["session_id"]] = (cid, [*entry[1], session_figures(row)])
     return posted, errors
 
 
-def _load_live(path):
+def _load_live(path: str) -> list[tuple[str, str, Fraction]]:
     """The live sessions of one saved JSON list of {session_id, role, cost_usd} as (id, role, Fraction), or raises ValueError."""
     try:
         data = json.loads(Path(path).read_text(encoding="utf-8"), parse_float=Decimal)
@@ -657,7 +671,8 @@ def _load_live(path):
         raise ValueError(f"{path}: not JSON ({e})") from None
     if not isinstance(data, list):
         raise ValueError(f"{path}: expected a JSON list of {{session_id, role, cost_usd}}")
-    live, seen = [], set()
+    live: list[tuple[str, str, Fraction]] = []
+    seen: set[str] = set()
     for n, item in enumerate(data, 1):
         item = item if isinstance(item, dict) else {}
         sid, role, cost = item.get("session_id"), item.get("role"), item.get("cost_usd")
@@ -677,13 +692,13 @@ def _load_live(path):
 REPLACES = re.compile(r"\breplaces[ \t]+#(\d+)", re.IGNORECASE)
 
 
-def fetch_issue(number):
+def fetch_issue(number: int) -> tuple[str, Comments]:
     """(body, comments) of one GitHub issue through gh api, or raises ValueError. The one place that reads the network."""
     import subprocess
 
     repo = "{owner}/{repo}"
 
-    def gh(args):  # every comment page goes through gh_pages, counted against the issue's own `comments` (M1-253)
+    def gh(args: list[str]) -> str:  # every comment page goes through gh_pages, counted against the issue's own `comments` (M1-253)
         return subprocess.run(["gh", "api", *args], capture_output=True, text=True, check=True, timeout=300).stdout
 
     try:
@@ -694,10 +709,12 @@ def fetch_issue(number):
         raise ValueError(f"#{number}: cannot read the issue ({str(e)[:100]})") from None
 
 
-def chain_sources(newest, cutoff):
+def chain_sources(newest: int, cutoff: datetime.datetime) -> tuple[Sources, list[str]]:
     """[(name, comments)] for the newest state issue and each 'replaces #N' predecessor until an issue whose comments are all
     older than cutoff; (sources, error strings)."""
-    sources, seen, number = [], [], newest
+    sources: Sources = []
+    seen: list[int] = []
+    number = newest
     while True:
         if number in seen:
             return [], [f"state issue chain loop: #{number} is reached again after {' -> '.join(f'#{n}' for n in seen)}"]
@@ -725,10 +742,10 @@ def chain_sources(newest, cutoff):
 METRICS_LABEL = "orchestrator-metrics"  # the issue new metrics rows are posted on (M1-289, #1026)
 
 
-def metrics_issues(api=None, repo=None):
+def metrics_issues(api: Any = None, repo: str | None = None) -> tuple[list[int], list[int]]:
     """(open numbers, all numbers) of the issues labelled METRICS_LABEL that the owner opened; a ValueError when the list cannot be read or does not
     end, which is never the same as an empty list. The rules of merge_ready.find_state_issues, with its own loop: the guard pins merge_ready.py."""
-    found = {}
+    found: dict[int, str] = {}
     try:
         api, repo = api or merge_ready.GhApi(), repo or repo_slug.resolve(owner=merge_ready.OWNER)
         for page in range(1, merge_ready.STATE_MAX_PAGES + 1):
@@ -748,7 +765,7 @@ def metrics_issues(api=None, repo=None):
         raise ValueError(f"the {METRICS_LABEL} issue cannot be told ({type(e).__name__}: {str(e)[:150]})") from None
 
 
-def metrics_note(opened):
+def metrics_note(opened: list[int]) -> str:
     """The line that says why no single metrics issue is there to post on, or "" when there is one."""
     if len(opened) == 1:
         return ""
@@ -758,7 +775,7 @@ def metrics_note(opened):
     return f"NOTE: {len(opened)} open issues labelled `{METRICS_LABEL}` ({listed}): all are read; no row is posted until only one is open"
 
 
-def metrics_sources():
+def metrics_sources() -> Sources:
     """[(name, comments)] of every metrics issue, open or closed; the note, if any, goes to stderr."""
     opened, numbers = metrics_issues()
     if note := metrics_note(opened):
@@ -766,7 +783,7 @@ def metrics_sources():
     return [(f"#{n}", fetch_issue(n)[1]) for n in numbers]
 
 
-def row_sources(newest, cutoff):
+def row_sources(newest: int, cutoff: datetime.datetime) -> tuple[Sources, list[str]]:
     """(sources, error strings): the state-issue chain (chain_sources, rows posted before the metrics issue) and the metrics issues."""
     chain, errors = chain_sources(newest, cutoff)
     if errors:
@@ -783,7 +800,7 @@ target --state-issue N   where to post a new block: the open metrics issue; with
 comments                 every comment of every metrics issue, open or closed, as one JSON list, for the commands that read saved files."""
 
 
-def metrics_issue_main(argv):
+def metrics_issue_main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(prog="agent_metrics.py metrics-issue", description=METRICS_ISSUE_HELP, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="action", required=True)
     sub.add_parser("target").add_argument("--state-issue", type=int, required=True, help="the current state issue")
@@ -805,14 +822,14 @@ def metrics_issue_main(argv):
     return 0
 
 
-def _fixed(x, places):
+def _fixed(x: Fraction, places: int) -> str:
     """x (a Fraction) with the given decimals, rounded half away from zero."""
     scaled = math.floor(abs(x) * 10**places + Fraction(1, 2))
     whole, frac = divmod(scaled, 10**places)
     return f"{'-' if x < 0 and scaled else ''}{whole}" + (f".{frac:0{places}d}" if places else "")
 
 
-def _usd(x, places, group=False):
+def _usd(x: Fraction, places: int, group: bool = False) -> str:
     text = _fixed(abs(x), places)
     if group:
         whole, dot, frac = text.partition(".")
@@ -820,7 +837,17 @@ def _usd(x, places, group=False):
     return f"{'-' if x < 0 and _fixed(x, places).startswith('-') else ''}${text}"
 
 
-def pacing_compute(paths, resets_at, now, budget, orch_rate, worker_rate, live=Fraction(0), live_sessions=(), chain=()):
+def pacing_compute(
+    paths: Iterable[str],
+    resets_at: datetime.datetime,
+    now: datetime.datetime,
+    budget: Fraction,
+    orch_rate: Fraction | None,
+    worker_rate: Fraction,
+    live: Fraction = Fraction(0),
+    live_sessions: Iterable[tuple[str, str, Fraction]] = (),
+    chain: Iterable[tuple[str, Comments]] = (),
+) -> tuple[dict[str, Any] | None, list[str]]:
     """(exact figures as a dict, error strings) for the daily pacing rule. orch_rate None: O is the last 24 h of
     orchestrator cost (posted rows and live sessions) per hour. Live sessions that already have a posted row count once.
     chain: extra (name, comments) sources, the state-issue chain and the metrics issues. A session_id twice with the same figures
@@ -835,16 +862,18 @@ def pacing_compute(paths, resets_at, now, budget, orch_rate, worker_rate, live=F
     if resets_at - now > datetime.timedelta(days=7):
         return None, [f"resetsAt {_stamp(resets_at)} is more than 7 days after now {_stamp(now)}: a weekly reset is never that far"]
     hours = seconds / 3600
-    errors, posted, counted, seen = [], Fraction(0), 0, {}
+    errors: list[str] = []
+    seen: dict[str, list[Any]] = {}  # session_id -> [name, cost_usd, created, role, figures]
+    posted, counted = Fraction(0), 0
     day = {"orchestrator": Fraction(0), "worker": Fraction(0)}
-    sources = []
+    sources: Sources = []
     for path in paths:
         try:
             sources.append((path, _load_comments(path)))
         except ValueError as e:
             errors.append(str(e))
     sources += list(chain)
-    rows_read = []  # (created, source order, comment name, row): folded oldest comment first (M1-268)
+    rows_read: list[tuple[datetime.datetime, int, str, Row]] = []  # (created, source order, comment name, row): folded oldest comment first (M1-268)
     for path, comments in sources:
         for c in comments:
             body = c.get("body") or ""
@@ -863,8 +892,8 @@ def pacing_compute(paths, resets_at, now, budget, orch_rate, worker_rate, live=F
         if not row["cost_usd"]:
             errors.append(f"{name}: session {row['session_id'] or '?'} has no cost_usd (never estimated, never zero)")
             continue
-        entry = seen.get(row["session_id"])
-        verdict = "new" if entry is None else rearchive(entry[4], row)
+        entry = seen.get(row["session_id"], [])
+        verdict = "new" if not entry else rearchive(entry[4], row)
         if verdict == "later" and not row["session_id"]:
             verdict = "lower"  # rows with no session_id are not one session: only an identical one counts once, as before
         if verdict == "same":
@@ -924,7 +953,7 @@ def pacing_compute(paths, resets_at, now, budget, orch_rate, worker_rate, live=F
     }, []
 
 
-def _figures(v):
+def _figures(v: dict[str, Any]) -> list[tuple[str, str]]:
     """The figures of pacing_compute as ordered (name, value) text pairs."""
     return [
         ("week_start", _stamp(v["week_start"])),
@@ -946,15 +975,15 @@ def _figures(v):
     ]
 
 
-def pacing_figures(*args, **kwargs):
+def pacing_figures(*args: Any, **kwargs: Any) -> tuple[list[tuple[str, str]], list[str]]:
     """(figures as ordered (name, value) pairs, error strings) for the daily pacing rule; the arguments of pacing_compute."""
     v, errors = pacing_compute(*args, **kwargs)
-    return ([], errors) if errors else (_figures(v), [])
+    return ([], errors) if v is None or errors else (_figures(v), [])
 
 
-def pacing_line(v, worker_arg, worker_given):
+def pacing_line(v: dict[str, Any], worker_arg: str, worker_given: bool) -> str:
     """The one-line pacing text of the state issue (the shape of 7464798328) from pacing_compute's figures."""
-    stamp = lambda m: m.strftime("%Y-%m-%dT%H:%MZ")  # noqa: E731  # justified: a one-line local formatter
+    stamp: Callable[[datetime.datetime], str] = lambda m: m.strftime("%Y-%m-%dT%H:%MZ")  # noqa: E731  # justified: a one-line local formatter
     s_n, l_n = v["counted"], v["live_count"]
     rate = f"${worker_arg}"
     if v["orch_given"]:
@@ -981,7 +1010,7 @@ def pacing_line(v, worker_arg, worker_given):
     )
 
 
-def _state_issues():
+def _state_issues() -> tuple[int, ...]:
     """(current,) or (current, previous), found by their label (ORCHESTRATION 3.4); a ValueError when it cannot be told."""
     try:
         return merge_ready.find_state_issues(merge_ready.GhApi(), repo_slug.resolve(owner=merge_ready.OWNER))
@@ -989,7 +1018,7 @@ def _state_issues():
         raise ValueError(f"the state issue cannot be told ({e}); pass --state-issue") from None
 
 
-def pacing_main(argv):
+def pacing_main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(prog="agent_metrics.py pacing", description=PACING_HELP, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument(
         "comments", nargs="*", metavar="COMMENTS_JSON", help="saved gh api comment lists; none: read the metrics issues and the state-issue chain with gh api"
@@ -1012,7 +1041,7 @@ def pacing_main(argv):
         orch = None if args.orchestrator_rate is None else _fraction(args.orchestrator_rate, "--orchestrator-rate", positive=False)
         live_sessions = _load_live(args.live_json) if args.live_json else []
         resets, now = _instant(args.resets_at, "--resets-at"), _instant(args.now, "--now")
-        chain = []
+        chain: Sources = []
         if not args.comments:
             chain, chain_errors = row_sources(
                 _state_issues()[0] if args.state_issue is None else args.state_issue,
@@ -1034,7 +1063,7 @@ def pacing_main(argv):
         )
     except ValueError as e:
         v, errors = None, [str(e)]
-    if errors:
+    if errors or v is None:
         print("\n".join(errors), file=sys.stderr)
         return 1
     if args.line:
@@ -1100,7 +1129,7 @@ USAGE_FIELDS = {  # column -> accepted usage names, the first being the canonica
 }
 
 
-def _usage_value(usage, column):
+def _usage_value(usage: dict[str, Any], column: str) -> tuple[str | None, str | None]:
     """(value as text, error). Whole tokens as digits, cost as a plain decimal; floats are never formed."""
     names = USAGE_FIELDS[column]
     name = next((n for n in names if n in usage), None)
@@ -1118,16 +1147,16 @@ def _usage_value(usage, column):
     return str(value), None
 
 
-def _same_model(configured, served):
+def _same_model(configured: str, served: str) -> bool:
     """True when the served model is the configured one: a bare family alias (opus, sonnet, haiku) pins no version, so it
     matches by family; a model id matches exactly, without its [1m]-style context suffix."""
     configured = re.sub(r"\[.*?\]$", "", configured)
     return configured in served.split("-") if re.fullmatch(r"[a-z]+", configured) else configured == served
 
 
-def session_row(reply, meta):
+def session_row(reply: dict[str, Any], meta: dict[str, str]) -> tuple[str | None, list[str], list[str]]:
     """(the row text, notes, errors) for a parsed get_session reply and the arguments the reply does not hold."""
-    body = reply.get("ccr") if isinstance(reply.get("ccr"), dict) else reply
+    body: dict[str, Any] = reply["ccr"] if isinstance(reply.get("ccr"), dict) else reply
     session_id = body.get("id")
     if not isinstance(session_id, str) or not session_id:
         return None, [], ["the reply has no session id (id)"]
@@ -1136,7 +1165,8 @@ def session_row(reply, meta):
     usage = em.get("usage")
     if not isinstance(usage, dict) or not usage:
         return None, [], [f"session {session_id} has no turns: external_metadata.usage is missing or empty"]
-    figures, errors = {}, []
+    figures: dict[str, Any] = {}
+    errors: list[str] = []
     for column in USAGE_FIELDS:
         figures[column], error = _usage_value(usage, column)
         if error:
@@ -1179,7 +1209,7 @@ def session_row(reply, meta):
     return text, notes, []
 
 
-def session_row_main(argv):
+def session_row_main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(prog="agent_metrics.py session-row", description=SESSION_ROW_HELP, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("reply", metavar="REPLY_JSON", help="the saved get_session reply")
     ap.add_argument("--date", required=True, help="YYYY-MM-DD")
@@ -1217,7 +1247,7 @@ def session_row_main(argv):
         except OSError as e:
             print(f"{args.handover_comment}: cannot read ({e.strerror})", file=sys.stderr)
             return 1
-        if error:
+        if error or figures is None:
             print(f"{args.handover_comment}: {error}", file=sys.stderr)
             return 1
         meta = {**figures, **{k: v for k, v in meta.items() if k in figures and v}, **{k: v for k, v in meta.items() if k not in figures}}
@@ -1268,7 +1298,7 @@ changes only by a decisions PR (PC2). No judgement is made here."""
 GAP_FLAG = 15  # points
 
 
-def reading_main(argv):
+def reading_main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(prog="agent_metrics.py reading", description=READING_HELP, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--percent", required=True)
     ap.add_argument("--spent", required=True)
@@ -1293,15 +1323,16 @@ def reading_main(argv):
     return 0
 
 
-def _truncated(x):
+def _truncated(x: Fraction) -> str:
     """x (a Fraction, not negative) with one decimal, cut off, never rounded up: a shown 15.0 is always 15 or more."""
     tenths = math.floor(x * 10)
     return f"{tenths // 10}.{tenths % 10}"
 
 
-def calibrate_readings(sources, resets):
+def calibrate_readings(sources: Iterable[tuple[str, Comments]], resets: datetime.datetime) -> tuple[list[tuple[str, int, Fraction]], list[str]]:
     """(the window's readings as (read_at, percent, S as a Fraction) oldest first, error strings) from (name, comments) sources."""
-    errors, seen = [], {}
+    errors: list[str] = []
+    seen: dict[str, tuple[str, tuple[int, Fraction]]] = {}
     for path, comments in sources:
         for c in comments:
             body = c.get("body") or ""
@@ -1320,7 +1351,7 @@ def calibrate_readings(sources, resets):
     return ([] if errors else [(at, *figures) for at, (_, figures) in sorted(seen.items())]), errors
 
 
-def calibrate_report(readings, budget, resets):
+def calibrate_report(readings: list[tuple[str, int, Fraction]], budget: int, resets: datetime.datetime) -> str:
     """The text of the calibrate report for the window's readings and the given budget (a whole number of dollars)."""
     if not readings:
         return f"no usage readings for the window resetting at {_stamp(resets)}: nothing to fit\n"
@@ -1338,7 +1369,7 @@ def calibrate_report(readings, budget, resets):
     return "\n".join(lines) + "\n"
 
 
-def calibrate_main(argv):
+def calibrate_main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(prog="agent_metrics.py calibrate", description=CALIBRATE_HELP, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument(
         "comments", nargs="*", metavar="COMMENTS_JSON", help="saved gh api comment lists; none: read the metrics issues and the state-issue chain with gh api"
@@ -1386,7 +1417,7 @@ UNROWED_LISTED = {"IDLE", "COMPLETED", "ARCHIVED", "FAILED"}
 ROLE_TAG = re.compile(r"^role:(.+)$")
 
 
-def _load_replies(path):
+def _load_replies(path: str) -> list[tuple[str, str, str, str]]:
     """[(id, status, role, cost text)] of one saved get_session reply file (an object or a list of them), or raises ValueError."""
     try:
         data = load_reply(path)
@@ -1394,7 +1425,7 @@ def _load_replies(path):
         raise ValueError(f"{path}: cannot read ({e.strerror})") from None
     except ValueError as e:
         raise ValueError(f"{path}: not JSON ({e})") from None
-    found = []
+    found: list[tuple[str, str, str, str]] = []
     for n, item in enumerate(data if isinstance(data, list) else [data], 1):
         where = f"{path}: item {n}" if isinstance(data, list) else path
         body = item.get("ccr") if isinstance(item, dict) and isinstance(item.get("ccr"), dict) else item
@@ -1409,7 +1440,7 @@ def _load_replies(path):
         status = status.removeprefix("SESSION_STATUS_")
         if status not in UNROWED_ACTIVE | UNROWED_LISTED:
             raise ValueError(f"{where}: session {sid} has an unknown session_status {body['session_status']!r}")
-        tags = body.get("tags") if isinstance(body.get("tags"), list) else []
+        tags: list[Any] = body["tags"] if isinstance(body.get("tags"), list) else []
         roles = [m.group(1) for t in tags if isinstance(t, str) and (m := ROLE_TAG.match(t))]
         em = body.get("external_metadata")
         usage = em.get("usage") if isinstance(em, dict) else None
@@ -1426,7 +1457,7 @@ def _load_replies(path):
     return found
 
 
-def unrowed_main(argv):
+def unrowed_main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(prog="agent_metrics.py unrowed", description=UNROWED_HELP, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("replies", nargs="*", metavar="REPLY_JSON", help="saved get_session replies")
     ap.add_argument("--ledger", action="append", metavar="FILE", help="a metrics file (repeatable; default docs/metrics/*.txt)")
@@ -1440,7 +1471,8 @@ def unrowed_main(argv):
     ap.add_argument("--now", help="the current time, for --since (epoch seconds or ISO 8601 with a zone; default: the clock)")
     ap.add_argument("--since", help="the chain stops at the first issue whose comments are all older (default: 7 days before --now)")
     args = ap.parse_args(argv)
-    errors, sessions = [], []
+    errors: list[str] = []
+    sessions: list[tuple[str, str, str, str]] = []
     for path in args.replies:
         try:
             sessions += _load_replies(path)
@@ -1452,14 +1484,15 @@ def unrowed_main(argv):
     wanted = [s for s in sessions if s[1] not in UNROWED_ACTIVE]
     if not wanted:
         return 0
-    texts, names = [], []
+    texts: list[str] = []
+    names: list[str] = []
     for path in args.ledger or sorted(str(p) for p in (ROOT / "docs/metrics").glob("*.txt")):
         try:
             texts.append(Path(path).read_text(encoding="utf-8"))
             names.append(path)
         except OSError as e:
             errors.append(f"{path}: cannot read ({e.strerror})")
-    sources = []
+    sources: Sources = []
     try:
         if args.comments is not None:
             for path in args.comments:
@@ -1480,7 +1513,7 @@ def unrowed_main(argv):
             if any(MARKER.match(line) for line in body.splitlines()):
                 texts.append(body)
                 names.append(f"{name}#{c.get('id', '?')}")
-    have = set()
+    have: set[str] = set()
     for text, name in zip(texts, names, strict=True):
         rows, row_errors = build([text], [name], only=("session",))
         errors += row_errors
@@ -1508,7 +1541,7 @@ LEDGER_HELP = """List the open review runs and those past window_end (M1-240). -
 the CSV is done and not listed. A run is past when window_end is before --today (default: today, UTC)."""
 
 
-def _read_csv_rows(path):
+def _read_csv_rows(path: str) -> tuple[list[Row] | None, str | None]:
     try:
         with open(path, encoding="utf-8", newline="") as f:
             return list(csv.DictReader(f)), None
@@ -1516,7 +1549,7 @@ def _read_csv_rows(path):
         return None, f"{path}: cannot read ({e.strerror})"
 
 
-def _top(counts, label):
+def _top(counts: dict[str, Any], label: str) -> str:
     """`label a x, b y, +N more` for a dict of name -> text, biggest first."""
     items = list(counts)[:DIGEST_LIST]
     text = ", ".join(items)
@@ -1525,9 +1558,9 @@ def _top(counts, label):
     return f"{label}: {text}" if items else f"{label}: none"
 
 
-def digest_lines(rows, week):
+def digest_lines(rows: list[Row], week: str) -> list[str]:
     """The digest body lines for ISO week `week` (YYYY-Www) from CSV rows (dicts), or the one skip line."""
-    year, number = (int(x) for x in WEEK_ARG.match(week).groups())
+    year, number = (int(x) for x in WEEK_ARG.findall(week)[0])
     try:
         monday = datetime.date.fromisocalendar(year, number, 1)
     except ValueError:
@@ -1537,6 +1570,8 @@ def digest_lines(rows, week):
     sessions = [r for r in mine if r.get("row_type") == "session"]
     if not sessions:
         return [f"{week}: no session rows in the week, digest skipped"]
+    per_role: dict[str, Fraction]
+    per_pr: dict[str, Fraction]
     total, per_role, per_pr = Fraction(0), {}, {}
     for r in sessions:
         cost = Fraction(r["cost_usd"]) if r.get("cost_usd") else Fraction(0)
@@ -1544,6 +1579,8 @@ def digest_lines(rows, week):
         per_role[r.get("role") or "?"] = per_role.get(r.get("role") or "?", Fraction(0)) + cost
         if r.get("pr"):
             per_pr[r["pr"]] = per_pr.get(r["pr"], Fraction(0)) + cost
+    rounds: dict[str, int]
+    incidents: dict[str, int]
     rounds, incidents = {}, {}
     for r in mine:
         if r["row_type"] == "round":
@@ -1555,7 +1592,7 @@ def digest_lines(rows, week):
     reviews = [r for r in rows if r.get("row_type") == "review"]
     counts = {f: sum(int(r[f]) for r in reviews if r.get(f)) for f in REVIEW_COUNTS}
 
-    def by_cost(d):
+    def by_cost(d: dict[str, Fraction]) -> dict[str, Fraction]:
         return dict(sorted(d.items(), key=lambda kv: (-kv[1], str(kv[0]))))
 
     cap = "over the cap" if total > WEEK_CAP else "within the cap"
@@ -1572,7 +1609,7 @@ def digest_lines(rows, week):
     ][:DIGEST_MAX_LINES]
 
 
-def digest_main(argv):
+def digest_main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(prog="agent_metrics.py digest", description=DIGEST_HELP)
     ap.add_argument("--week", required=True, help="the ISO week, YYYY-Www")
     ap.add_argument("--csv", default=str(ROOT / "docs/agent-metrics.csv"), help="the metrics CSV (default docs/agent-metrics.csv)")
@@ -1581,7 +1618,7 @@ def digest_main(argv):
         print(f"--week {args.week!r} is not an ISO week (YYYY-Www, 01..53)", file=sys.stderr)
         return 1
     rows, error = _read_csv_rows(args.csv)
-    if error:
+    if rows is None:
         print(error, file=sys.stderr)
         return 1
     try:
@@ -1593,9 +1630,10 @@ def digest_main(argv):
     return 0
 
 
-def parse_open_runs(text, name):
+def parse_open_runs(text: str, name: str) -> tuple[list[tuple[str, str, datetime.date]], list[str]]:
     """([(review_id, run_ref, window_end date)], error strings) for the open-runs file."""
-    runs, errors = [], []
+    runs: list[tuple[str, str, datetime.date]] = []
+    errors: list[str] = []
     for number, line in enumerate(text.splitlines(), 1):
         if not line.strip() or line.lstrip().startswith("#"):
             continue
@@ -1608,14 +1646,14 @@ def parse_open_runs(text, name):
             errors.append(f"{name}:{number}: review_id {review_id!r} is not R1..R12 (R2 is not ledgered)")
         elif not RUN_REF.match(run_ref):
             errors.append(f"{name}:{number}: run_ref {run_ref!r} is not a PR number, an ISO week or a milestone")
-        elif _parse_date(end) is None:
+        elif (closes := _parse_date(end)) is None:
             errors.append(f"{name}:{number}: window_end {end!r} is not YYYY-MM-DD")
         else:
-            runs.append((review_id, run_ref, _parse_date(end)))
+            runs.append((review_id, run_ref, closes))
     return runs, errors
 
 
-def ledger_main(argv):
+def ledger_main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(prog="agent_metrics.py ledger", description=LEDGER_HELP)
     ap.add_argument("--open", required=True, metavar="FILE", help="the open review runs, one `REVIEW_ID RUN_REF WINDOW_END` per line")
     ap.add_argument("--csv", default=str(ROOT / "docs/agent-metrics.csv"), help="the metrics CSV (default docs/agent-metrics.csv)")
@@ -1626,7 +1664,7 @@ def ledger_main(argv):
         print(f"--today {args.today!r} is not YYYY-MM-DD", file=sys.stderr)
         return 1
     rows, error = _read_csv_rows(args.csv)
-    if error:
+    if rows is None:
         print(error, file=sys.stderr)
         return 1
     try:
@@ -1648,7 +1686,7 @@ def ledger_main(argv):
     return 0
 
 
-def main(argv=None):
+def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     if argv[:1] == ["pacing"]:
         return pacing_main(argv[1:])
