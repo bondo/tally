@@ -12,6 +12,7 @@ import io.kotest.property.checkAll
 
 // trace: M2-128.4.2.2.4 SYNC-01.2 SYNC-02.6
 // trace: M2-128.4.2.2 SYNC-01.2 SYNC-02.6
+// trace: M2-389 SYNC-01.2
 
 /** The list and its first item are refused: every other run starts so, as a random one seldom gets there. */
 private val refused = listOf(Event.Add, Event.Deny, Event.Answer).map { it to 0 }
@@ -24,6 +25,29 @@ private val gone =
 /** Repeated, all that is on its way is answered, and the list and its items are read. */
 private val rest = listOf(Event.Answer, Event.Check, Event.List, Event.Items).map { it to 0 }
 
+/**
+ * M2-389: an item with [changes] held behind its add, one a tick, is removed and brought back; its add lands, and they
+ * are queued again behind a second removal, refused as it counts the tick: the copy has the item with the changes.
+ */
+private fun changedAndRemoved(changes: List<Event>) =
+    (listOf(Event.Deny, Event.Add, Event.Answer) + changes)
+        .plus(listOf(Event.Remove, Event.Undo, Event.Answer, Event.Check, Event.Answer, Event.Remove))
+        .plus(listOf(Event.Answer, Event.Deny))
+        .map { it to 0 } + listOf(Event.Check to 1, Event.Offline to 0, Event.Answer to 0)
+
+/** The phone after [events], and then all is sent and read; checked after each. */
+private fun followed(events: List<Pair<Event, Int>>): RefusedPhone {
+    val phone = RefusedPhone()
+    val rounds = generateSequence { rest }.takeWhile { !phone.idle }.take(200).flatten()
+    for ((event, pick) in events.asSequence() + rounds + rest) {
+        phone.on(event, pick)
+        if (phone.over) break
+        withClue("after $event of $events") { phone.check() }
+    }
+    if (!phone.over) withClue("the end of $events") { phone.checkEnd() }
+    return phone
+}
+
 class KeptListsPropertyTest :
     FunSpec({
         // Property: over random refusals, resends, finds, losses and changes, also by another member, the items shown
@@ -32,7 +56,6 @@ class KeptListsPropertyTest :
         test("the items shown of a refused list are those the user made, and in the end the server's") {
             val seen = mutableSetOf<String>()
             checkAll(2000, Arb.list(Arb.pair(Arb.element(Event.entries), Arb.int(0..5)), 10..60)) { run ->
-                val phone = RefusedPhone()
                 val events =
                     when {
                         run.size % 2 == 0 -> refused + run
@@ -42,16 +65,21 @@ class KeptListsPropertyTest :
                         // short, as a later change hides a fault here
                         else -> run
                     }
-                val rounds = generateSequence { rest }.takeWhile { !phone.idle }.take(200).flatten()
-                for ((event, pick) in events.asSequence() + rounds + rest) {
-                    phone.on(event, pick)
-                    if (phone.over) break
-                    withClue("after $event of $events") { phone.check() }
-                }
-                if (!phone.over) withClue("the end of $events") { phone.checkEnd() }
+                val phone = followed(events)
                 seen += phone.seen + if (phone.over) "list lost" else "let in"
             }
             val changes = setOf("restored", "held here", "given back", "theirs")
             seen shouldBe changes + setOf("unseen", "item found", "item lost", "list lost", "let in")
+        }
+
+        // The changes the copy has are not answered yet: refused, nothing says so, as the removal came after them.
+        for (changes in listOf(listOf(Event.Tick), listOf(Event.Tick, Event.Name))) {
+            for (answer in listOf(Event.Deny, Event.Answer)) {
+                test("an Undo keeps what the copy has only by an older $changes, each then answered by $answer") {
+                    val undone = listOf(Event.Undo) + changes.map { answer }
+                    val phone = followed(changedAndRemoved(changes) + undone.map { it to 0 })
+                    phone.over shouldBe false
+                }
+            }
         }
     })
