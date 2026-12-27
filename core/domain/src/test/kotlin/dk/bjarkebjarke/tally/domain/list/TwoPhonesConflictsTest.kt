@@ -6,14 +6,17 @@ import dk.bjarkebjarke.tally.domain.list.HistoryChange.Remove
 import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.concurrent.shouldCompleteWithin
 import io.kotest.matchers.shouldBe
 import io.kotest.property.Arb
 import io.kotest.property.arbitrary.long
 import io.kotest.property.checkAll
+import java.util.concurrent.TimeUnit
 import kotlin.random.Random
 
 // trace: M3-11.1.3.1 SYNC-04.1 SYNC-04.2 SYNC-04.3 SYNC-04.4 SYNC-04.5 SYNC-04.6
 
+private const val ME = "me"
 private const val ANNA = "anna"
 private const val MILK = "Milk"
 
@@ -63,6 +66,16 @@ H5: both my phones remove the item, she had put the old name back: her last vers
   Anna Milk>Oat; Anna Oat>Milk/1985; 1 Milk>-; 1 ->Milk U4; 1 Milk>-; 2 ->Oat U6 Other => Milk/1985 | -
 H5: the same with one phone, an early Undo of the removal and of a rename
   1 Milk>Oat; Anna Oat>Soy; Anna Soy>Oat/1979; 2 Oat>-; 2 ->Oat U5; 2 Oat>Milk U2 => Oat/1979 | -
+H5: I edit it, my other phone removes it twice: her name is still shown
+  Anna Milk>Soy/1985; 1 Milk>Rye; 1 Milk>-; 1 ->Milk U4; 1 Rye>Milk U3; 1 Milk>Rye R3; 1 Rye>Milk U3; 1 Milk>- R4 => Milk/1985, Soy/1985, Milk/1985 | -
+H5: she put the old name back before my other phone's removal: after a Redo, Undo takes mine off again
+  1 Milk>Rye/1979; Anna Rye/1979>Milk/1979; 1 Milk>-; 1 ->Milk U4; 2 Rye/1979>Milk U2 => Milk | -
+H5: my other phone's removal was made on what a Redo of mine wrote: it stays above that
+  1 Milk>Rye; Anna Rye>Milk/1980; 1 Rye>Milk U2; 1 Milk>-; 1 ->Milk U5; 1 Milk>Rye R2 => Rye/1980, Milk/1980 | -
+H5: one phone, offline: I undo a rename and the one below it, which an older Undo had put back: that does not stay
+  1 Milk>Mine; 2 Mine>Rye; 3 Rye>Mine U3; Anna Mine>Oat; 4 Mine>Tea; 4 Tea>Mine U6; 4 Mine>Milk U2 => Oat, Milk | Tea
+H2: two phones show my older name at the same time: that counts once
+  1 Milk>Rye; 1 Milk>Mine; 3 Mine>Rye U3 Other; 3 Mine>Rye U3 Other => Milk | Mine
 """
 
 /** A phone offline from the start: it edits or removes Milk once, and taps Undo and Redo of that. */
@@ -81,6 +94,29 @@ class TwoPhonesConflictsTest :
         for ((name, case) in CASES.trim().lines().chunked(2)) {
             val (history, shown, mine) = case.trim().split(" => ", " | ")
             test(name) { TapCase(name, history, shown, mine).check() }
+        }
+
+        // trace: M3-11.1.3.1 ITEM-07.4
+        test("Redo is off once another change of mine wrote over the Undo, but not when she did: that is said (H4)") {
+            for (new in listOf("Rye", "Milk+")) {
+                val world = World().play("1 Milk>$new; 1 Milk>$new; 1 $new>Milk U2; 1 $new>Milk U3")
+                world.all(undo = false).size shouldBe 1
+                world.text() shouldBe new
+            }
+            val hers = World().play("1 Milk>Rye; 2 Rye>Milk U2; Anna Milk>Soy")
+            hers.tap(undo = false) shouldBe StepPlan.ChangedSince
+        }
+
+        test("H5: many edits of all fields, all undone, below one that replaced her name: each step is there at once") {
+            val world = World()
+            val fields = List(40) { if (it == 0) ItemFields(MILK) else ItemFields("Mine $it", it, it) }
+            for ((old, new) in fields.zipWithNext()) world.by(ME, MILK, Edit(old, new))
+            val seen = world.clock
+            world.by(ANNA, MILK, Edit(fields.last(), fields.last().copy(name = "Soy")))
+            world.by(ME, MILK, Edit(fields.last(), ItemFields("Rye")), seen)
+            shouldCompleteWithin(30, TimeUnit.SECONDS) { world.all() } shouldBe
+                listOf("Soy") + fields.reversed().map { it.name }
+            world.values(MILK).fields shouldBe ItemFields(MILK)
         }
 
         // She writes first, then the entries of two phones of mine that are offline from the start land in turn.

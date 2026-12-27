@@ -248,11 +248,11 @@ class HistoryTest :
             val world = World().play("1 Milk>Rye; 1 Milk>Mine; $late")
             val others = mapOf(ANNA to world.annas)
             val next = { count: Int -> History.stacks(world.mine.takeLast(count), others = others).next(true)?.change }
-            next(5) shouldBe rename("Mine", MILK)
+            next(5) shouldBe null // as if my Tea had written over that Undo
             next(6) shouldBe rename("Tea", MILK)
         }
 
-        // trace: M3-11.1.3.1 SYNC-04.1 SYNC-04.6
+        // trace: M3-11.1.3.1
         test("a Redo leaves my other phone's removal above it: the entries go back to the base of that one too") {
             val world = World(MILK, "Bread")
             world.play("1 Milk>Rye/1970; 2 Rye/1970>Mine/1970; 1 Milk>-; Anna ->Mine/1970")
