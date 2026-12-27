@@ -437,7 +437,7 @@ val testLicenseeGate =
 // Compose and extra detekt rules gate (issue 38): the fixtures under config/detekt/fixtures are never part of an
 // app source set. The violating fixture must produce every expected rule; the clean one must produce nothing.
 // Type-resolved fixtures (InjectDispatcher needs types) get kotlinx-coroutines on the detekt classpath.
-val detektFixtureClasspath by configurations.creating { isCanBeConsumed = false }
+val detektFixtureClasspath = configurations.create("detektFixtureClasspath") { isCanBeConsumed = false }
 
 dependencies { detektFixtureClasspath(libs.kotlinx.coroutines.core) }
 

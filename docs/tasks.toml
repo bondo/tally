@@ -6888,7 +6888,7 @@ notes = "From the warnings table of M2-382. Every job with an Android emulator p
 id = "M2-382.2"
 title = "Build: clear the Gradle deprecations that Gradle 10 will reject"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
@@ -6927,6 +6927,17 @@ risk = "normal"
 risk_class = "C"
 depends_on = []
 notes = "From the warnings table of M2-382: 25 ResourceWarning lines in the tasks job, from the TemporaryDirectory in scripts/test_session_sweep_script.py that is never cleaned up. Tooling env"
+
+[[task]]
+id = "M2-382.6"
+title = "Build: the Gradle 10 deprecations that Kover and detekt still raise"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-382.2"]
+notes = "Left by M2-382.2, both raised while tasks run, neither from our build scripts: Kover 0.9.11 calls Task.getAnt() in its report tasks, and detekt 2.0.0-alpha.6 :app:detektBenchmark reads an artifact transform output that is not a declared input (-Dorg.gradle.deprecation.trace=true --warning-mode all). Take plugin releases that fix them; needed before the Gradle 10 wrapper update"
 
 # slot 3
 

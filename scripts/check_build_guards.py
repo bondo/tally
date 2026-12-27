@@ -94,6 +94,11 @@ build file cannot make the check pass vacuously. Comments and strings are ignore
    `reports.filters`, `kover.reports.filters`, `filtersAppend`, a `configure<...>` block) fails, except the one read in the statement
    (its lines, by indentation) of app/build.gradle.kts's `val koverFilterSets`.
 
+7. Property delegates (M2-382.2). Gradle 10 removes the Kotlin DSL delegates, so no `*.gradle.kts` file or build-logic/ Kotlin source
+   delegates with `by` to `creating`, `registering`, `getting`, `existing` (bare or on a container), `project`, `settings`, `extra` or
+   `extensions` (use `create`, `register`, `getByName`, `named`, `property` and the like). Comments and strings are ignored. Known gap:
+   a delegate to a `Property`, a provider or a container held in a variable reads like any other delegation.
+
 Run: python3 -I scripts/check_build_guards.py [repo root]   (exit 1 and one `build-guards: ...` line per problem; one line when fine)
 """
 
@@ -1372,11 +1377,32 @@ def test_input_problems(root):
     return problems
 
 
+DELEGATE = re.compile(
+    r"(?<![\w$.`])by\s+(?:`?\w+`?(?:\([^()\n]*\))?\s*\??\.\s*)*`?(?:creating|registering|getting|existing|project|settings|extra|extensions)(?![\w$])"
+)
+
+
+def delegate_problems(root):
+    """Kotlin DSL property delegates in the build's Kotlin text, which Gradle 10 removes."""
+    problems = []
+    for rel in walk(root):
+        if not (rel.endswith(".gradle.kts") or (rel.startswith("build-logic/") and rel.endswith(".kt"))):
+            continue
+        code = strip(read(root, rel), blank_strings=True, kotlin=True)
+        for m in DELEGATE.finditer(code):
+            line = code.count("\n", 0, m.start()) + 1
+            problems.append(
+                f"{rel}:{line}: a Kotlin DSL property delegate, which Gradle 10 removes; call create, register, getByName, "
+                "named or property instead (M2-382.2)"
+            )
+    return problems
+
+
 def main(argv):
     root = os.path.abspath(argv[1]) if len(argv) > 1 else os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
     problems = catalog_problems(root) + target_sdk_problems(root) + manifest_problems(root) + convention_problems(root) + aggregation_problems(root)
     problems += isolated_projects_problems(root) + detekt_type_resolution_problems(root) + kover_problems(root)
-    problems += test_input_problems(root)
+    problems += test_input_problems(root) + delegate_problems(root)
     if problems:
         for p in problems:
             print(f"build-guards: {p}")
