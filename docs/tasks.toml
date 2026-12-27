@@ -3270,12 +3270,12 @@ notes = "docs/privacy sections 2, 3 and 7: each change is stored in a log that h
 id = "M3-14.1"
 title = "Privacy text: once the history words are approved, date header and footer and remove the awaiting-approval mark (en and da)"
 milestone = "M3"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M3-14", "M3-O10"]
-notes = "From R1-01 of PR 1618. The words on the history of a list in docs/privacy sections 2, 3 and 7 (M3-14) are published marked as awaiting approval. The approval is of the words, as for My order (M2-O5): a merge approval of a docs/privacy change is not one (as MO-04.1). Once M3-O10 records it by a comment id, this row cites it, removes the mark from the header and footer of both files and dates the words there. The owner is asked in M3-O10. M3-15.1 waits for this row, so no build writes a history under unapproved words. Docs only"
+notes = "From R1-01 of PR 1618. The words on the history of a list in docs/privacy sections 2, 3 and 7 (M3-14) are published marked as awaiting approval. The approval is of the words, as for My order (M2-O5): a merge approval of a docs/privacy change is not one (as MO-04.1). Once M3-O10 records it by a comment id, this row cites it, removes the mark from the header and footer of both files and dates the words there. The owner is asked in M3-O10. M3-15.1 waits for this row, so no build writes a history under unapproved words. Docs only. Done: M3-O10 is recorded by comment 8114953439 on #1704 (approved 2026-12-27, the words as at c88c34f); section 10 still awaits approval"
 
 [[task]]
 id = "M3-15"
@@ -4372,12 +4372,23 @@ notes = "Done: test_session_sweep_collect, test_session_sweep, test_trace_check.
 id = "M6-05.1.23"
 title = "mypy --strict, step 2zh: startup_measure and test_check_play_internal, one per-module section each (issue 40; about 400 errors)"
 milestone = "M6"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M6-05.1.22"]
-notes = "Tooling env (mypy.ini is owner-controlled), owner merge. Same method as M6-05.1.22: re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts`; startup_measure 194, test_check_play_internal 202 (test_coverage_impact 204 is next); about 400 changed lines or fewer. Leave out modules changed or deleted by open PRs. Typing startup_measure makes many `# type: ignore[no-untyped-call]` in startup_upgrade, frame_budget and the startup tests unused (about 60 lines name startup_measure), which counts against the size: if both modules do not fit, take startup_measure alone. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). hooks/test_guards_mentions, hooks/test_guards_yaml_fold, hooks/test_guards_rewrap and hooks/test_guards_runner_options are strict already; the errors the global --strict run still shows there (6, 4, 4 and 8 lines) go when test_guards_sh is typed. Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row under the first free M6-05.1.x id (checked against docs/tasks.toml and the open PRs); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task)"
+notes = "Done: startup_measure. test_check_play_internal moved to M6-05.1.24 (with it the PR was estimated at over 500 counted lines)."
+
+[[task]]
+id = "M6-05.1.24"
+title = "mypy --strict, step 2zi: test_check_play_internal and test_coverage_impact, one per-module section each (issue 40; about 400 errors)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M6-05.1.23"]
+notes = "Tooling env (mypy.ini is owner-controlled), owner merge. Same method as M6-05.1.23: re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts`; test_check_play_internal 202, test_coverage_impact 204 (test_play_ci_green 216 is next); about 400 changed lines or fewer (a changed line counts twice: if both modules do not fit, take test_check_play_internal alone). Leave out modules changed or deleted by open PRs. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). hooks/test_guards_mentions, hooks/test_guards_yaml_fold, hooks/test_guards_rewrap and hooks/test_guards_runner_options are strict already; the errors the global --strict run still shows there go when test_guards_sh is typed. Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row under the first free M6-05.1.x id (checked against docs/tasks.toml and the open PRs); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task)"
 
 [[task]]
 id = "M6-05.19"
