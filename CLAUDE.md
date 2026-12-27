@@ -44,6 +44,15 @@ lists app: Kotlin, Compose, Firebase (Firestore + Auth), no Cloud Functions, Eng
   reclaimed, so end every turn with all work committed and pushed and the handoff file current. On the next message check your
   branch head against `git ls-remote`, rerun `scripts/install-hooks.sh`, and treat anything not on the remote as lost.
 
+## Merging (owner decisions 7379631488, 7412178313, 8088970830)
+- Only the orchestrator session that holds the lock merges, and only with `python3 -I scripts/merge_ready.py`, from a clean
+  checkout of `origin/main`. Every other session never merges.
+- Except as the next bullet says, a PR with clean reviews and green checks is merged without asking the owner, also when no
+  human has reviewed it: separate reviewer agents do the reviews, and an owner-only PR also needs its `batch approval:` record.
+- A PR that touches `.claude/`, a network allowlist or a licence or permission acceptance still needs the owner's own
+  approval. `veto #N` stops a merge. A merge the auto-mode check refuses is not repeated without the owner's word in that
+  session, and is never made another way. Details: `docs/ORCHESTRATION.md` §1.1 and §7.5.
+
 ## Reviews
 - Process and finding format: `REVIEW.md`. Every round is a fresh reviewer with the whole PR diff. Max 4 rounds per batch (a one-batch PR: per PR).
   If round 4 still has findings above nit, one escalation reviewer per PR decides fix, split or owner; a fix gets one more fresh round,

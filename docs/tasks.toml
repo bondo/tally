@@ -5745,6 +5745,18 @@ pr = 1614
 notes = "Docs only (ORCHESTRATION 1.1, 5.1, 7.5, 9 and the orchestrator card): no ask before a merge the rules allow; after an auto-mode refusal, one question naming the PRs and asking for a standing yes; the handover names refused PRs. No change to who may merge or approve. Source: #1589 comments 8072720867 and 8074962021 (the refusals) and 8075312329. Tooling env"
 
 [[task]]
+id = "M2-310.1"
+title = "Process: CLAUDE.md states the merge rule, so the auto-mode check can read it (docs)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-310"]
+pr = 1720
+notes = "Docs only: a Merging section in CLAUDE.md with the existing rule, the findings in ORCHESTRATION 7.5. No change to who may merge or approve. The owner approves the PR in person. Source: #1688 comment 8097657401 (the refusals of the merges of #1689 and #1683). Tooling env"
+
+[[task]]
 id = "M2-360"
 title = "Flaky ListWaitReportTest (#1651): a timed-out end of a flow test says what was stuck"
 milestone = "M2"
