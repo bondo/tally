@@ -49,6 +49,10 @@ H5: both my phones change what I added, and I undo one change and the add: undoi
   1 ->Milk; 2 Milk>Mine/1970; 2 Milk>Rye; 2 Rye>Milk U4; 2 Milk>- U2 => -, - | Rye
 H5: the same, both changes are undone and not the add: the older name does not come back
   1 ->Milk; 2 Milk>Rye/1970; 2 Milk>Mine; 2 Rye/1970>Milk U3; 2 Mine>Milk U4 => - | Mine/1970
+H5: my other phone ticks what I added, and I remove it unseen: undoing all takes the add back each time
+  1 ->Milk; 2 Milk>Milk+; 2 Milk>- => Milk+, Milk, - | -
+H5: under a step of my other phone is what is left of an older one, in two steps, over her name and year
+  Anna Milk>Rice/1979; 1 Milk>Rye/1980; 1 Rye/1980>Mine; 2 Rice/1979>Mine/1970 => Mine, Rye/1980, Rice/1979, Milk | Mine/1970
 H5: Redo all ends, when one of my phones undid, redid and undid what it had taken off
   Anna Milk>Soy/1979; 1 Milk>Milk/1980; 1 Milk>Tea/1970; 1 Milk/1980>Milk; 1 Milk>Milk/1980 U5; 1 Milk/1980>Milk U3 => Tea/1970, Soy, Milk, Milk/1979, Milk | Tea
 H5: my other phone removes the item and undoes that, I edit it and undo that: her version stays
@@ -97,8 +101,8 @@ class TwoPhonesConflictsTest :
                     ids[next.id] = world.offline(next.change, ids[next.undoes], ids[next.redoes])
                 }
                 withClue("${world.mine} ${world.annas}") {
-                    val ends = List(4) { world.all(undo = it % 2 == 0).let { world.state() } }
-                    ends.drop(2) shouldBe ends.take(2)
+                    val ends = List(6) { world.all(undo = it % 2 == 0).let { world.state() } }
+                    ends.drop(2) shouldBe ends.dropLast(2)
                     listOf("A", "B", "C") shouldNotContain ends.first()[MILK]?.fields?.name
                 }
             }
