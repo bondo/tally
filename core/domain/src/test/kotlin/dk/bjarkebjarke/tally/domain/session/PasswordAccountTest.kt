@@ -145,7 +145,8 @@ class PasswordAccountTest :
             listOf(PasswordAnswer.Done, PasswordAnswer.EmailInUse).forEach { created ->
                 PasswordAnswer.entries.forEach { sent ->
                     val firebase = FakePasswordAuthentication(createUserAnswer = created, verificationAnswer = sent)
-                    val account = firebase.account()
+                    var now = 0L // moves at each reading, so only the counted time gives its slot back
+                    val account = firebase.account { ++now }
                     account.createAccount(EMAIL, PASSWORD) {} shouldBe SignUpResult.CheckYourEmail
                     firebase.verificationAnswer = PasswordAnswer.Done
                     val counted =
