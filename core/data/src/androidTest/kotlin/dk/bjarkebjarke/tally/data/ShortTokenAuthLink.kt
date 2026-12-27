@@ -16,9 +16,9 @@ import kotlin.concurrent.thread
 
 /**
  * An HTTP forwarder on this device's loopback to the Auth emulator under which every ID token has run out as soon as
- * the phone has it (M2-366): the emulator's last an hour, longer than a test can wait. [link] and [lookups] make the
- * whole connection, or only the reading of the account (what `reload` asks for), lost or silent. One request per
- * connection.
+ * the phone has it (M2-366), unless [runsOut] is false. The emulator's last an hour, longer than a test can wait.
+ * [link] and [lookups] make the whole connection, or only the reading of the account (what `reload` asks for), lost or
+ * silent. One request per connection.
  */
 class ShortTokenAuthLink : Closeable {
     enum class State { UP, CUT, SILENT }
@@ -28,6 +28,9 @@ class ShortTokenAuthLink : Closeable {
 
     /** As [link], for the account lookups alone. */
     @Volatile var lookups = State.UP
+
+    /** False leaves a token its hour (M2-342), so one that still holds can be had from the same Auth. */
+    @Volatile var runsOut = true
 
     private val cut = AtomicInteger()
 
@@ -107,7 +110,8 @@ class ShortTokenAuthLink : Closeable {
         val status = upstream.responseCode
         val stream = if (status < HttpURLConnection.HTTP_BAD_REQUEST) upstream.inputStream else upstream.errorStream
         val text = stream?.use { it.readBytes().decodeToString() }.orEmpty()
-        val answer = LIFETIME.replace(text) { "\"${it.groupValues[1]}\":\"$SECONDS\"" }.encodeToByteArray()
+        val cutShort = LIFETIME.replace(text) { "\"${it.groupValues[1]}\":\"$SECONDS\"" }
+        val answer = (if (runsOut) cutShort else text).encodeToByteArray()
         val head =
             "HTTP/1.1 $status Answer\r\nContent-Type: application/json\r\n" +
                 "Content-Length: ${answer.size}\r\nConnection: close\r\n\r\n"

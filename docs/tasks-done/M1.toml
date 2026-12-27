@@ -654,3 +654,389 @@ assignee = "implementer"
 risk = "normal"
 depends_on = []
 notes = "Owner decision 7464932794 on #663 (orchestrators were about $9.65/h of a $28/h burn, 7464798328: cost is about calls times context size). New agents/prompts/session-sweep.md (mode sweep: one compact line per session; mode archive: metrics:session rows from scripts/agent_metrics.py session-row, one comment on the state issue, then archive_session), role session-sweep in roles.yaml (haiku, no .claude/ definition), named in the card (steps 5 and 12) and in ORCHESTRATION 5.2, 6.1, 7.3 and 7.4; the line that a routine result sends no message in implementer.md, reviewer.md and the 8.2 and 8.3 texts spawn_msg.py prints (7457791636 item 1). Tests first: test_session_sweep.py and test_spawn_msg.py. About 270 changed lines. Tooling env (process files), approver merge"
+
+[[task]]
+id = "M1-67"
+title = "Auth data 2: Firebase session state, Google ID-token sign-in, per-session Firestore holder in :core:data (Auth and Firestore emulator tests)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M1-14"]
+pr = 348
+notes = "Split from M1-14 (PR 319). Implements the M1-14 domain interfaces: SessionState and Authentication over FirebaseAuth (signInWithCredential with GoogleAuthProvider), LocalUserData over a per-session Firestore holder (waitForPendingWrites; terminate, then clearPersistence; a new instance at the next use, step 6). Emulator tests from docs/milestones/M1.md (M1-14): a Google-style credential signs in and the token has email_verified; sign-out clears the session; Sign out anyway drops a write no listener saw; the holder makes a new instance. Also check and record which fields the Firebase Auth record keeps for Google sign-in: name, email, photo link (feeds privacy Q5; moved here from M1-14). No licence question: :core:data has no licensee gate until M1-66. A compiled, never-run draft is on PR 319"
+
+[[task]]
+id = "M1-88"
+title = "Auth wiring 2: Hilt bindings for session, sign-in and sign-out (replace the M1-60 stand-in SessionModule), MainActivity for the account picker"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M1-66"]
+pr = 381
+notes = "Split from M1-66 (PR 368; a compiled, tested draft is its comment 7119090146). FirebaseAuthentication binds SessionState and Authentication; one FirestoreSession binds LocalUserData, its newInstance the app's only FirebaseFirestore.getInstance (M1-67, its KDoc); CredentialManagerGoogleCredentials with CredentialManager.create, its companion's web client id and a ForegroundActivity that MainActivity observes itself (application-wide activity callbacks would also see the picker's translucent activity, whose stop would clear it while MainActivity stays started); GoogleSignIn; SignOut with an application CoroutineScope (SupervisorJob). Tests: AppGraphTest, the started activity, SignedOutStartTest (it uninstalls SessionModule)"
+
+[[task]]
+id = "M1-158"
+title = "Tooling: state_body.py apply: fetch the state body, edit the JSON block, render, validate, write"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-152"]
+notes = "Owner decision 7269669470 group 2 on #431. Tooling env (ORCHESTRATION section 3 and the card then use it), owner merge. One command for the orchestrator's state writes: fetch the issue body (gh api), apply an edit to the JSON block (the PR picks the input form, the simplest that covers claims, in_review, sessions and next), render the body as state_body.py does today, run validate on the result (with --comments), and write it with one PATCH only when validate passes and the body has not changed since the fetch (re-read and compare before writing); --dry-run prints the diff. After M1-152 (the card names it). Test-first with a fake gh: a good edit, an edit that fails validate (nothing written), an empty fetch (error), a concurrent change (refused)"
+
+[[task]]
+id = "M1-19"
+title = "Household UI: create, members, invite share sheet, revoke (HH-01, HH-02, HH-04)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-101", "M1-132", "M1-19.3"]
+notes = "Adds the household icon to the M1 home top bar (Q1 A, see #194), leading to this screen; M1-60 left it out until the screen exists. Split (size: about 1130 changed lines in full, guard 600) into four rows: M1-19.1 (CurrentMembership interface, fakes, HouseholdViewModel with tests; PR 534), M1-19.2 (screen frame, create form, route, messages), M1-19.4 (members, invites, revoke, share sheet, retry UI) and M1-19.3 (Firestore CurrentMembership, bindings, navigation entry, the home top bar icon). This row stays todo until M1-19.3 is done"
+
+[[task]]
+id = "M1-19.1"
+title = "Household UI part 1: CurrentMembership interface, household fakes, HouseholdViewModel (HH-01, HH-02, HH-04)"
+milestone = "M1"
+status = "done"
+pr = 534
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-101", "M1-132"]
+notes = "Split from M1-19 (size). CurrentMembership and CurrentUser (core/domain), FakeCurrentMembership, FakeHouseholds and FakeHouseholdDetails (core/testing), HouseholdViewModel (create with name validation, members, open invites with days left, invite, revoke, messages) with tests over fakes. Left unannotated for Hilt: the graph has no bindings for its interfaces until M1-19.3"
+
+[[task]]
+id = "M1-19.2"
+title = "Household UI screen part 1: HouseholdScreen frame, HH-01 create form, messages, HouseholdRoute (without the share sheet), strings en/da, Compose tests"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-19.1"]
+notes = "Split from M1-19 (size). Planned about 380 counted lines. Wireframe 14 (HH-01) over M1-19.1's HouseholdViewModel. Takes from the tested draft (commit 0a12497 on m1/household-ui-19, also refs/pull/534/head (git fetch origin pull/534/head; restore its files with git checkout 0a12497 -- <paths>)) the screen frame, CreateForm and Message with the name-error and message mappers, HouseholdRoute without shareInvite and inviteLink, the create and message strings en/da, ic_home, and the test setup with the create and message tests (HouseholdScreenTest). Also restores the KDoc that the PR 534 size budget dropped (accepted nit R3-03, recorded here, no follow-up issue): retryInvites, invite(), HouseholdUiState.loaded and householdId (dropped in b03d7a5, in HouseholdViewModel.kt), and the class KDoc of FakeCurrentMembership, FakeHouseholds and FakeHouseholdDetails (dropped in c35461a, in FakeHouseholds.kt). M1-19.4 adds the members, invites and share sheet to this screen"
+
+[[task]]
+id = "M1-19.3"
+title = "Household UI wiring: Firestore CurrentMembership, bindings for Households and HouseholdDetails, navigation entry, household icon in the home top bar"
+milestone = "M1"
+status = "done"
+pr = 559
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-19.1", "M1-19.2", "M1-19.4"]
+notes = "Split from M1-19 (size). Annotates HouseholdViewModel with @HiltViewModel and @Inject (M1-19.1 leaves them out: Hilt needs the bindings below). Implements CurrentMembership (core/domain) over a snapshot listener on users/{uid} (householdId), with emulator tests; binds FirestoreHouseholds and FirestoreHouseholdDetails with M1-132's store (PreferencesHouseholdNameStore); adds the Household entry to the Navigation 3 root and the household icon to the home top bar (Q1 A, see #194) leading to HouseholdRoute, with a Compose test; the invite link format in inviteLink() (HouseholdRoute.kt, where the draft has it) is M1-20's to confirm. Then M1-19 and this task are done together"
+
+[[task]]
+id = "M1-19.4"
+title = "Household UI screen part 2: HH-04 members, HH-02 open invites and revoke, share sheet, retry for failed invite reads, strings en/da, Compose tests"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-19.2"]
+notes = "Split from M1-19 (size). Planned about 250 counted lines. Wireframe 15 (HH-02, HH-04) on the screen of M1-19.2, which it edits (the same screen, strings and test files, hence the dependency). Takes from the tested draft (commit 0a12497 on m1/household-ui-19, also refs/pull/534/head (git fetch origin pull/534/head; restore its files with git checkout 0a12497 -- <paths>)) Members, MemberList and Invites with revoke, the share sheet (shareInvite and inviteLink, in HouseholdRoute.kt), the member and invite strings en/da, ic_link and ic_share, and their Compose tests. New work: the retry for a failed invite read (HouseholdUiState.invitesFailed and retryInvites(), R1-03 of PR 534), which the draft lacks. The invite link format in inviteLink() is M1-20's to confirm. Members menu, Leave and Delete are M1-21"
+
+[[task]]
+id = "M1-32"
+title = "Account: delete account (AUTH-04) with recent sign-in, resumable"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M1-22", "M1-21", "M1-32.1", "M1-32.2", "M1-32.3", "M1-32.4", "M1-32.5", "M1-32.5.1", "M1-32.6", "M1-32.6.1", "M1-32.6.2", "M1-32.7", "M1-32.8", "M1-32.8.1"]
+notes = "Split 2026-12-06 (size: about 1500 counted lines in full) into M1-32.1 (the recent sign-in), M1-32.2 (the deletion order in the domain; split from M1-32.1 by size), M1-32.3 (the Firebase calls and the emulator tests), M1-32.4 (resume at the next start), M1-32.5 (the view model), M1-32.5.1 (its other results and the next-start message; split from M1-32.5 by size), M1-32.6 (the row, split by size into M1-32.6.2, the dialogs and the strings, and M1-32.6.1, their goldens) and M1-32.7 (check(), split from M1-32.2 by size), M1-32.8 (the resume logic, split from M1-32.4 by size) and M1-32.8.1 (the start's wiring of it, split from M1-32.8 by size); this row stays todo until all twelve are done, then it is done with the last of them. Its notes before the split: The page site/delete-account/ names this screen by account_title and the delete button by its own label; the delete-account string must match the page (or extend the label test in scripts/test_build_site.py then), en and da (M1-20.4 R1-03)."
+
+[[task]]
+id = "M1-32.1"
+title = "Delete account: the recent sign-in before the first write (password or Google)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M1-22.1"]
+pr = 635
+notes = "Split from M1-32 (size), then split again (the whole domain part came to about 700 counted lines): Reauthentication, the recent sign-in before the deletion's first write (PLAN 3.1 Account deletion), with the password through PasswordAuthentication.reauthenticate of M1-22.1 (an empty one is wrong without asking) or the account picker and AccountDeletion.reauthenticateWithGoogle; RecentSignIn (the password never in a log) and DeleteAccountResult. Tests: each Firebase and picker answer as its result, and nothing else called. About 200 counted lines"
+
+[[task]]
+id = "M1-32.2"
+title = "Delete account: the deletion order in the domain, resumable by running it again"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M1-32.1", "M1-31"]
+pr = 641
+notes = "DeleteAccount in core/domain: each step reads the server first, so running it again resumes a stopped run (P7); an owner with members transfers first; offline nothing is asked or written. check() went to M1-32.7. PLAN 3.1. Full notes: git show c84a3a576e4c:docs/tasks.toml"
+
+[[task]]
+id = "M1-32.3"
+title = "Delete account: the Firebase calls and the emulator tests"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M1-32.2"]
+pr = 647
+notes = "Split from M1-32 (size). AccountDeletion over Auth and Firestore: re-auth with a Google credential (another Google account than the signed-in one is Refused, ERROR_USER_MISMATCH), the server read of the household's members, the users/{uid} delete, FirebaseUser.delete with FirebaseAuthRecentLoginRequiredException as RecentSignInRequired; DeleteAccount in the app graph. Emulator tests (Auth and Firestore): a member, a last member and no household end with no member doc, no users doc and no Auth user; an owner with other members deletes nothing; P7 (PLAN 3.1): a crash after the soft delete, run again, then no member doc remains and the account is gone. Add users/{uid} delete allow and deny tests in firebase/test if the existing ones miss a case. Done: FirebaseAccountDeletion (:core:data), the graph in DeleteAccountModule and HouseholdModule; the emulator tests run in the `ui` job (not run on the author's container, which has no Android emulator); firebase/test base.test.ts already allows and denies the users/{uid} delete in every case (null, live, stale, tombstone, none, another uid, unverified), so no rules test was added"
+
+[[task]]
+id = "M1-32.4"
+title = "Delete account: resume at the next start"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M1-32.3"]
+pr = 666
+notes = "Split from M1-32 (size). A crash after the users-doc delete leaves an Auth user without users/{uid}, and the name gate (AUTH-12) would make a new one. So: an app-private marker for the uid, saved after the recent sign-in and before the first write and deleted by the sign-out steps; at the next start for that uid DeleteAccount runs again before the start gates. When Firebase then wants a recent sign-in again (about 5 minutes after the last), the user is asked to sign in again to finish. A run that ends before any write (the sign-in refused, transfer first, offline, the first household read failed) deletes the marker, so the next start does not delete without asking; a run that ended after a write keeps it, and its failure message says the deletion finishes at the next start (DeleteAccountRun.wrote tells the two apart; it covers one run only, so a run again after a run that wrote keeps the marker even when it wrote nothing itself). Transfer first deletes the marker even after a write (a member made the caller owner during their leave): the user transfers first. DeleteAccount.invoke always signs in again first and has no step between the sign-in and the first write, so this row adds a resume entry without the re-auth (asking for the sign-in only at SignInAgain) and the save point after the re-auth, with their tests (R1-03 of #641). Tests: a crash after each write, restart, the account is gone; a run that wrote nothing leaves no marker; a marker of another uid does nothing. Done here: the marker, the save point, resume() and the sign-out's delete; the start's call and its screens are M1-32.8"
+
+[[task]]
+id = "M1-32.5"
+title = "Delete account view model"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M1-32.2", "M1-32.3", "M1-32.7"]
+pr = 671
+notes = "Split from M1-32 (size). DeleteAccountViewModel over DeleteAccount: Delete account runs check(): transfer first (wireframe 38, OK and Go to household) or the confirm (wireframe 19); Delete account in the confirm asks for the recent sign-in by the account's method (AccountProfile.hasPassword: the password; else the Google picker), then runs the deletion, one at a time; Deleted empties the form (the root shows sign-in, AUTH-04), a wrong password marks its field, transfer first shows wireframe 38, and every other result shows Failed until M1-32.5.1. Split again (PR #671 came to 578 counted lines): the messages of the other results and the next-start message are M1-32.5.1. The second factor is M1-23"
+
+[[task]]
+id = "M1-32.5.1"
+title = "Delete account view model: the other results and the next-start message"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M1-32.5", "M1-32.4"]
+notes = "Split from M1-32.5 (size). The results M1-32.5 shows as Failed get their own state: wrong Google account, a closed picker (no message), sign in again, too many attempts, needs a connection after the confirm, each on the step it happened on, with a run again that goes on; the show/hide of the password prompt (wireframe 32's field) and the phone with no Google account (Failed from Reauthentication, no message of its own: M1-32.1 R0-04). The failure message says the deletion finishes at the next start when the deletion marker (M1-32.4) is kept after the run: after a run that wrote, and after a run again that wrote nothing while an earlier run's marker stays (DeleteAccountRun.wrote is false then). This row adds that signal to the domain: a DeleteAccountRun field such as `resumes`, true when the marker is kept, with its DeleteAccountTest cases (R1-03 of #666; #666's M1-32.5 row text moves here). It waits for #666 (M1-32.4), whose DeleteAccountRun change it extends. About 250 counted lines"
+
+[[task]]
+id = "M1-32.6"
+title = "Delete account row on Account and the Account route's Go to household link (wireframe 18)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M1-32.5", "M1-32.5.1", "M1-32.4"]
+notes = "Split from M1-32 (size). The Delete account row on Account (wireframe 18), the dialogs of wireframes 19 and 38 and the password prompt of the recent sign-in (it has no wireframe; the owner was asked on #635: follow wireframe 32's intro line and Current password field with show/hide unless the owner decides otherwise), Go to household to the household screen, strings en and da, Compose tests and goldens (light and dark, en and da, Danish light at 200 % font scale; may split off by size). The page site/delete-account/ names the button by its label: the delete-account string must match it (Delete account, Slet konto), checked by extending the label test in scripts/test_build_site.py (M1-20.4 R1-03). Split again 2026-12-07 (PR #696 above 500 counted lines): this row keeps the Delete account row (account_delete, the label test), its wiring to the view model, TallyApp's third account callback that opens the household screen, and the Account goldens; the dialogs of wireframes 19 and 38, the password prompt and their strings are M1-32.6.2, their goldens M1-32.6.1"
+
+[[task]]
+id = "M1-32.6.2"
+title = "Delete account dialogs and strings (wireframes 19, 38 and the password prompt)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M1-32.6"]
+notes = "Split from M1-32.6 (size: PR #696 came to 687 changed lines). Recover the work from commit 46d1f4aecae868325c31833bc8680c7d4655baa4 of PR #696 (git fetch origin pull/696/head; the branch is deleted at the merge, the PR ref stays): DeleteAccountDialogs.kt and DeleteAccountActions.kt (the confirm of wireframe 19, transfer first of wireframe 38 with Go to household, the password prompt following wireframe 32, the error lines and the next-start message), the delete_account_* strings en and da, DeleteAccountDialogsTest, and Account's wiring (DeleteAccountViewModel into AccountRoute and AccountScreens, the dialogs in AccountScreen, onGoToHousehold to the household screen over M1-32.6's third account callback). Test-first again"
+
+[[task]]
+id = "M1-32.6.1"
+title = "Delete account dialogs: goldens (wireframes 19 and 38, the password prompt)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-32.6.2"]
+notes = "Split from M1-32.6 (size). Goldens of the confirm (wireframe 19), transfer first (wireframe 38), the password prompt with a wrong password and the error message, over the Account screen, in light and dark in English and Danish and Danish light at 200 % font scale (the pattern of YourNameDialogScreenshotTest). M1-32.6.2 has the Compose tests of the dialogs"
+
+[[task]]
+id = "M1-32.7"
+title = "Delete account: check() before the confirm (transfer first, wireframe 38)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M1-32.2"]
+notes = "Split from M1-32.2 (size). DeleteAccount.check() and DeleteAccountCheck, from the parked DeleteAccount.kt of #635 (5990ba3) with its tests from 4b0bb6f (git fetch origin pull/635/head; the check test and the check line of the owner-with-members test), over DeleteAccountTest's server model: offline NeedsConnection with nothing asked, signed out or a failed household or members read Failed, the owner of a live household with other members TransferFirst (AccountDeletion.hasOtherMembers), everyone else Confirm (no household, a plain member, the last member, removed, a tombstone). About 80 counted lines"
+
+[[task]]
+id = "M1-32.8"
+title = "Delete account: finish at the start (the resume before the start gates)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M1-32.4", "M1-32.5", "M1-32.6", "M1-32.6.2"]
+notes = "Split from M1-32.4 (size). M1-32.4 added DeleteAccount.resume() (null when there is no marker of the signed-in uid) and the marker; nothing calls it yet. The start (StartViewModel, P10) calls it once per start for the signed-in uid before the gates: Deleted shows sign-in (AUTH-04); SignInAgain asks for the recent sign-in by the account's method (M1-32.6.2's password prompt, or the Google picker) and then runs DeleteAccount(signIn); TransferFirst goes on to the gates with the transfer-first message (wireframe 38). Decide what NeedsConnection and Failed show before the gates (the name gate, AUTH-12, would make a new users doc, which the next start's resume deletes again): a retry with the message that the deletion finishes at the next start, en and da. The signal (DeleteAccountRun `resumes`) and the message that the deletion finishes at the next start are M1-32.5.1's (added by #671). Compose and view-model tests, goldens. Split by size (PR #711 came to 733 changed lines): M1-32.8 is ResumeDeletion (the resume logic and its dialog changes: DeleteAccountUiState.required, the retry button, delete_account_try_again) with its tests; the start's wiring is M1-32.8.1"
+
+[[task]]
+id = "M1-32.8.1"
+title = "Delete account: the start's wiring of the resume (StartViewModel, TallyApp)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M1-32.8"]
+notes = "ResumeDeletion is wired into the start: StartUiState.FinishDeletion shows the finish dialogs, Ready can carry transferFirst (wireframe 38, once). The Account screen's dialogs are M1-32.6.2, their goldens M1-32.6.1. Full notes: git show c84a3a576e4c:docs/tasks.toml"
+
+[[task]]
+id = "M1-44"
+title = "CI hardening nits: job timeouts, pinned python and node, gitleaks download, npm install scripts (issues 189, 127)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-01"]
+pr = 331
+notes = "Tooling env (.github), owner merge. Issue 189 item 6 as an ADR line (docs/adr/0003). Split for the size guard (600 lines, the generated hash lock alone is 287): the CodeQL workflow of Q6 A (7058176190) is M1-73, the pip hash lock (issue 189 item 5) is M1-74. npm ci --ignore-scripts needs no npm rebuild: the emulators and the rules tests pass without re2 (an optional dependency of the hosting emulator)"
+
+[[task]]
+id = "M1-44.1"
+title = "M1-FU batch: CI hardening: wireframes checker end-tag regex, ui job name, Gradle-python rule, deploy-pages pin (#127, #189, #297, #336, #494)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "M1-FU burn-down batch (TO3; M1-FU stays todo; derived from M1-44, where most of its issues came from, the M1-89.1 pattern). Issues #127, #189, #297, #336, #494. Files: scripts/check_ci_hardening.py, check_ui_emulators.py, check_rules_deploy.py, check_pages_deploy.py, test_ci_scope.py, wireframes checker, .github/workflows/ci.yml. Environment: tooling. Size: about 250 changed lines. Tooling env (.github and scripts, owner merge). Check main first: most of #127 and #189 is already on main (setup-node pin at ci.yml:166/191/236; job timeouts, setup-python, --ignore-scripts, --require-hashes, gitleaks download, CodeQL scope done by M1-44, M1-73, M1-74). Open: #127 the wireframes checker script end-tag regex (test-first with the </script-x> and </script.x> negative cases); #189 item 8, the unprotected status branch, a ruleset and so an owner repo setting: the orchestrator gives it an owner task, and #189 stays open until that is done; #297 a second job named ui cannot stand in; #336 the Gradle-python rule reads the build files, not a fixed task list; #494 the deploy-pages pin is checked against the real commit"
+
+[[task]]
+id = "M1-74"
+title = "Hash-locked pip requirements for the lint tools (issue 189 item 5)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-44"]
+pr = 355
+notes = "Tooling env (.github, scripts/), owner merge. Tested in M1-44: scripts/requirements-lint.in (top level) compiled with pip-compile --generate-hashes --allow-unsafe --strip-extras on the Python CI pins (3.13; 284-line lock from a 3.12 trial: ruff, mypy, types-PyYAML and ast-serialize, librt, mypy-extensions, pathspec, typing-extensions); CI installs with pip install --require-hashes; lint_python.sh must read the version from the hashed format (sed on the ruff==X line); test_lint_python.py's pin regex and CODEOWNERS (.in) change with it; add the lock rules to scripts/check_ci_hardening.py test-first (every entry pinned with == and at least one sha256 hash, the only pip install is the hashed one). scripts/requirements-ci.txt (PyYAML, M1-44) can be hashed the same way. Check that Dependabot (pip, /scripts) still updates the .in and recompiles the .txt"
+
+[[task]]
+id = "M1-84"
+title = "Isolated projects: module build files read the root through isolated.rootProject, check 4 denies other rootProject/parent reads"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-68"]
+pr = 384
+notes = "Found in the M1-68 part B3 self-review. Isolated projects rejects rootProject.<member> reads: rootProject.file in app/build.gradle.kts (policy.gradle, check_test_results.py), core/data (firestore.rules) and core/domain (policy.gradle), rootProject.layout in app. Move them to isolated.rootProject.projectDirectory, then add check 4 deny cases for rootProject.<member> (not isolated.rootProject), parent, gradle.rootProject { }, a project(...) held in a variable and configure(listOf(project(...))) { } (scripts/check_build_guards.py known gaps). Tooling env, test-first with negative cases. Done (PR 384): the modules and policy.gradle read through isolated.rootProject.projectDirectory; check 4 denies any other rootProject (settings: only the descriptor name/buildFileName/projectDir), gradle.projectsLoaded/projectsEvaluated, parent, and a project(...) that is not a direct argument of a statement-level dependency declaration (an allowlist)"
+
+[[task]]
+id = "M1-84.1"
+title = "M1-FU batch: Gradle and Kover check gaps (#217, #386, #400)"
+milestone = "M1"
+status = "done"
+pr = 998
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "M1-FU burn-down batch (TO3; M1-FU stays todo; derived from M1-84, where most of its issues came from, the M1-89.1 pattern). Issues #217, #386, #400. Files: scripts/check_build_guards.py, build.gradle.kts, app/build.gradle.kts, core/*/build.gradle.kts, KoverExclusionsTest. Environment: tooling. Size: about 350 changed lines. Tooling env (scripts). #400: check 4 passes reflection helpers, Groovy dynamic dispatch and implicit-receiver declaredFields (R5-01..R5-03). #386: a test ties the root Kover Dagger exclusion to the app one. #217: build nits (convention plugins, :core:testing classpath, fixture verification), the ones still open on main; list any not applicable in the PR body"
+
+[[task]]
+id = "M1-223"
+title = "Guard burn-down: unevaluated expansions and stale values (#282)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Batch M1-FU (follow-up burn-down, owner decision 7565299318 on #733), split off #767 (M1-222, #283 #284) for size. A push, commit, merge, am, cherry-pick or rebase word with an unexpanded $ or backtick is denied except an option's quoted value; an assignment after && || &, in a pipeline, coproc, if, loop, case or { } body leaves the variable unknown (also after a newline that follows an operator; a case pattern named fi, done or esac closes nothing); a loop body's assignments are unknown from its first pass, a { } body's names stay unknown after it (a call replays it), ${F:=x} and ${F[k]:=x} forget F, a nameref (also one in a loop body) or a DEBUG/RETURN/ERR trap stops tracking, and eval is checked in this shell's state. Tooling env, process files (scripts/hooks/)"
+
+[[task]]
+id = "M1-129"
+title = "Email-verified start gate over Firebase (split from M1-121): EmailVerification from the ID token's email_verified claim, replacing the GateModule stand-in"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "high"
+pr = 450
+depends_on = ["M1-121"]
+notes = "Split from M1-121 (about 680 counted lines in full). Not stacked: a PR from main after M1-121 merges, rebuilt from commit 728fafa of PR 423 (branch m1/auth-data-121, also refs/pull/423/head) (the full version; tests first in 0db143e): FirebasePasswordAuthentication also implements EmailVerification, an ID-token listener that reads the email_verified claim (getIdToken(false); offline with an expired token, isEmailVerified), so the gate never opens before the rules allow writes; SessionModule binds it in place of GateModule's stand-in (SignInAndSignOutWiringTest then binds FakeEmailVerification, as it uninstalls SessionModule); AppGraphTest checks the binding; PasswordEmulatorTest's gate cases (closed until Continue after the link, open for Google, closed signed out). About 90 changed lines"
+
+[[task]]
+id = "M1-178"
+title = "Orchestration: ORCHESTRATION 7.6 item 2(e) and accident_check.py judge foreign commits on every agent branch, not only claude/*"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-157"]
+notes = "Found in M1-157. 7.6 item 2(e) says open `claude/*` PR branches, and accident_check.py (AGENT_BRANCH) follows it. Task branches the orchestrator names (m1/orch-wake-157) are agent branches too, so a collaborator's web edit on one is not judged on a wake. Owner decision 7403202708 item 1 on #545: an agent branch is one listed in the state issue body's `branches` rows (not a prefix); accident_check.py reads that list, and a branch missing from it is not judged (a collaborator's PR is all foreign commits by design). Change the sentence in 7.6 item 2(e) (owner-only doc) and AGENT_BRANCH with tests: one fixture per branch kind and its clean twin. Tooling env, owner merge"
+
+[[task]]
+id = "M1-210"
+title = "Orchestrator handover metrics: context % at startup and at handover, check-in turns"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-209"]
+notes = "Owner decision 7485531888 on #663 (keep the 50 % handover point of 7465274043 and measure it; the docs' 30 % reverting to 50 % is a separate tooling follow-up). The orchestrator handover comment carries one `handover-metrics:` line (context % at the first check-in, context % at handover, check-in turns), and the metrics:session row gets the optional columns context_pct_first_checkin, context_pct_handover and checkin_turns (scripts/agent_metrics.py, session-row with arguments or --handover-comment), written in ORCHESTRATION 5.1, 5.2, 6.1 and orchestrator-card step 15. Tests first in test_agent_metrics.py. Re-running docs/proposals/orchestrator-handover-point.md over about 10 sessions is the row M1-211. Tooling env, process files"
+
+[[task]]
+id = "M1-201"
+title = "Tooling: spawn_msg.py: the implementer message for a new branch without a PR (--branch)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7453628849 item 2 on #593: the orchestrator hand-wrote the ORCHESTRATION 8.2 block for new tasks because spawn_msg.py refused without --pr or --offline; implementer --branch B (excludes --pr and --offline; reviewer and approver refuse it) fills the same 8.2 block with the PR written 'none yet', and a task id not in tasks.toml needs --title in this mode; test first with negative cases. Tooling env"
+
+[[task]]
+id = "M1-192"
+title = "Tooling: context_guard re-arms its reminders after a compaction, and the 1M hard stage fires before autocompaction"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+pr = 560
+notes = "Owner decision 7403086226 item 3 on #545: one tooling task for follow-ups #555 and #554, no orchestrator rule change. scripts/hooks/context_guard.py clears its .soft and .warned flags, and the pre-compaction status-line %, on SessionStart with matcher compact (.claude/settings.json; R1-01 of #560: a 200k session never falls below the percent cut-off), and also when context falls clearly below the first stage (below half of it), so a compacted session is reminded again; the 1M hard stage moves from 80 % to 70 % (autocompaction runs at 784000 of 1000000 tokens), mirrored in scripts/statusline.sh, agents/roles.yaml, CLAUDE.md, PLAN 9.3, the handoff template and the prompt rules. Tests first in scripts/hooks/test_context_guard.py with negative cases (no repeat without a drop, subagent calls). Tooling env, owner merge (scripts/hooks/)"
+
+[[task]]
+id = "M1-242"
+title = "Tooling: the orchestrator card step 4 says the wake digest's Drift section carries drift (no hand run)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-229"]
+notes = "Review R1-02 on #837 (M1-229): orch_wake.py now prints `## Drift` (tasks.py drift on the fetched files), but the orchestrator card (agents/prompts/orchestrator-card.md) step 4 still says `drift` stays as written and runs `review` and `drift` by hand. The card is a process file: only a session started with TALLY_TASK=tooling may edit it. Change that one sentence to say the wake digest's `## Drift` section carries drift (an unavailable section is a PROBLEM line, never no drift), and keep the by-hand run only for a digest whose Drift section is not available. Test-first where a check reads the card (test_orchestrator_skill.py or prompt_rules, if either covers it). Environment: tooling. Profile implementer-sonnet. About 10 changed lines"
+
+[[task]]
+id = "M1-185"
+title = "Process: the orchestrator posts the owner's batch approvals given in its session, accepted by the merge agent like the owner's own (Trust orchestrator)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+pr = 531
+notes = "Owner decisions 7377322851, 7377376183 and 7378458193 item 2 on #520 (after merge agent #20 refused the relayed approval 7377323223). ORCHESTRATION 1.1, 7.5 and 8.6 (the merge agent's spawn text; there is no merge-agent prompt file), the orchestrator prompt and the card: when the owner approves merges in the orchestrator's session, the orchestrator posts the batch approval record itself with a note naming where it was given, and never without an owner approval in its session; the merge agent accepts it like the owner's own, with no event check (the owner chose Trust orchestrator over a get_event check and accepts the risk). Approver records unchanged. prompt_rules.py pins it (failing tests first); merge_ready.py unchanged, it already reads the note (test added)"
+
+[[task]]
+id = "M1-216"
+title = "The Update screen opens Tally on Google Play (market:// link, https Play URL as fallback), not GitHub Releases"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-27"]
+notes = "Owner decision 7522837739 on #663 item 1 (START-01, wireframe 41; follows the GitHub APK drop, 7459587617). Normal env, size S. app/src/main/kotlin/dk/bjarkebjarke/tally/update/UpdateScreen.kt: replace RELEASES_URL by an intent to market://details?id=dk.bjarkebjarke.tally, and https://play.google.com/store/apps/details?id=dk.bjarkebjarke.tally when no app handles the market link. The gate_update_note string changes in values/ and values-da/. No in-app update API. Test-first: a test that the link is the market one, that the https URL is the fallback when no store handles it, and that no github.com URL is left in the screen; the existing screen test and its golden follow the note change."
+
+[[task]]
+id = "M1-217"
+title = "Tooling: drop the debug APK from CI (test-key signing, the tally-debug artifact, check_debug_apk.py, README Debug APK)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-217.1"]
+notes = "Owner decision 7522837739 item 2: the debug APK, its test-key signing and scripts/check_debug_apk.py are gone from CI; the Play internal track is the only install channel. Owner steps: delete the TALLY_TEST_KEYSTORE secrets and the test-key OAuth client. Full notes: git show c84a3a576e4c:docs/tasks.toml"
+
+[[task]]
+id = "M1-217.1"
+title = "Tooling: carry the ci.yml secret ban and surface rules of check_debug_apk.py into check_ci_hardening.py (review R1-02 on #742)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Split of M1-217 (orchestrator, review round 1 of #742: the deletion alone is 1612 changed lines, over the 1500 big-pr limit, and the deleted check's ci.yml-wide secret ban had no successor). Tooling env, owner merge, size S (about 240 added lines, no deletions). First: check_ci_hardening.py gains, with tests first and negative cases (wired already: verify.sh and the CI tasks job run it), ci.yml names no secret outside the unit job's steps (job, step, `if`, env, `with`, `secrets:` on a job, the whole context), no other workflow names TALLY_TEST_KEYSTORE_B64, TALLY_TEST_KEYSTORE_PASSWORD, GOOGLE_SERVICES_JSON (play-internal.yml may name GOOGLE_SERVICES_JSON) or the whole context, the ci.yml permissions and trigger rules, uploads only in the unit and screenshots jobs, and the frozen failure-only unit test report upload (EXPECTED_REPORTS) after the unit tests. These pass at base, so check_debug_apk.py still runs beside them until M1-217 deletes it and extends the secret ban to the unit job's steps."

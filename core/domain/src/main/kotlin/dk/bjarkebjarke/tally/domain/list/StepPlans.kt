@@ -150,7 +150,7 @@ object StepPlans {
 
 /** These fields with [fields] as in [from]. */
 internal fun ItemFields.with(
-    fields: Collection<ItemField>,
+    fields: Collection<ItemField?>,
     from: ItemFields,
 ) = ItemFields(
     if (ItemField.Name in fields) from.name else name,
