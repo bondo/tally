@@ -96,7 +96,8 @@ build file cannot make the check pass vacuously. Comments and strings are ignore
 
 7. Property delegates (M2-382.2). Gradle 10 removes the Kotlin DSL delegates, so no `*.gradle.kts` file or build-logic/ Kotlin source
    delegates with `by` to `creating`, `registering`, `getting`, `existing` (bare or on a container), `project`, `settings`, `extra`,
-   `extensions`, `tasks`, `configurations` or `sourceSets` (use `create`, `register`, `getByName`, `named`, `property` and the like).
+   `extensions`, `rootProject`, `tasks`, `configurations`,
+   `sourceSets`, `buildTypes`, `signingConfigs` or `productFlavors` (use `create`, `register`, `getByName`, `named`, `property` and the like).
    Comments and strings are ignored. Known gap: a delegate to a `Property`, a provider, a container held in a variable or in
    parentheses, or a receiver whose arguments nest parentheses reads like any other delegation; Kotlin class delegation to a parameter
    with one of those names is flagged too. gradle.properties with `org.gradle.parallel=true` also sets `org.gradle.tooling.parallel`
@@ -1382,7 +1383,8 @@ def test_input_problems(root):
 
 DELEGATE = re.compile(
     r"(?<![\w$.`])by\s+(?:`?\w+`?(?:<[\w.?*, ]*>)?(?:\([^()\n]*\))?\s*\??\.\s*)*"
-    r"`?(?:creating|registering|getting|existing|project|settings|extra|extensions|tasks|configurations|sourceSets)(?![\w$])"
+    r"`?(?:creating|registering|getting|existing|project|settings|extra|extensions"
+    r"|rootProject|tasks|configurations|sourceSets|buildTypes|signingConfigs|productFlavors)(?![\w$])"
 )
 
 
