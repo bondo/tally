@@ -104,6 +104,7 @@
     <string name="account_sign_out">Log ud</string>
     <string name="account_sign_out_body">Fjerner dine lister fra denne telefon</string>
     <string name="account_sign_out_failed">Kunne ikke logge ud. Prøv igen.</string>
+    <string name="account_sign_out_slow">Du bliver stadig logget ud. Det kan tage cirka et minut.</string>
     <string name="account_crash_title">Send nedbrudsrapporter</string>
     <string name="account_crash_body">Slået fra, indtil du slår det til. Hjælper med at rette nedbrud.</string>
     <string name="account_export">Eksportér lister</string>
