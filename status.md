@@ -10,7 +10,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
 | M2 | Inventory lists | 560/611 (91%) | 51 |
-| M3 | Undo, redo and a log of changes | 54/86 (62%) | 32 |
+| M3 | Undo, redo and a log of changes | 55/86 (63%) | 31 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
 | M6 | Release | 72/76 (94%) | 4 |
@@ -923,7 +923,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-384 | An open list shows its name at once, also while its items are on their way | in progress | M3-05.2 | implementer | [#1769](https://github.com/bondo/tally/issues/1769) |
 | M2-384.1 | A long list on its way says that its items are being fetched (en, da) | blocked | M2-384, M2-O8 | implementer |  |
 | M2-364 | A removal taken back with Undo while it is checked is not told of at the next start | blocked | M2-213.4, M2-363 | implementer |  |
-| M2-374 | The sign-in screen says that the session ended, and that unsent changes are lost (en, da) | ready | M2-O6, M2-374.1, MO-O37 | implementer |  |
+| M2-374 | The sign-in screen says that the session ended, and that unsent changes are lost (en, da) | in progress | M2-O6, M2-374.1, MO-O37 | implementer | [#1779](https://github.com/bondo/tally/issues/1779) |
 | M2-374.1 | Domain half of M2-374&#58; the signed-out cleanup notes a session that nobody ended on this phone | done | M2-O6 | implementer |  |
 | M2-374.2 | Privacy text&#58; the phone notes that a session ended by itself, and whether unsent changes were los… | done | M2-374.1 | implementer |  |
 | M2-374.3 | SignedOutCleanup requires its SessionEnds | blocked | M2-374 | implementer |  |
@@ -1151,7 +1151,7 @@ flowchart LR
     n29["M2-384 An open list shows its name at once, … (in progress)"]:::progress
     n30["M2-384.1 A long list on its way says that its i… (blocked)"]:::blocked
     n31["M2-364 A removal taken back with Undo while… (blocked)"]:::blocked
-    n32["M2-374 The sign-in screen says that the sessio… (ready)"]:::ready
+    n32["M2-374 The sign-in screen says that the sessio… (in progress)"]:::progress
     n33["M2-374.3 SignedOutCleanup requires its SessionEn… (blocked)"]:::blocked
     n34["M2-344 A tick reads, sorts and redraws an ope… (ready)"]:::ready
     n35["M2-335 Sharing on a slow connection: a second… (blocked)"]:::blocked
@@ -1254,7 +1254,7 @@ flowchart LR
 
 Undo and redo of my own changes in each list, also after a conflict, and a log of who changed what.
 
-**Progress:** 54/86 done (62%), 32 open.
+**Progress:** 55/86 done (63%), 31 open.
 
 ### Tasks
 
@@ -1307,7 +1307,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-12 | Data&#58; deleting a list clears its logs within a daily budget, sharing hides the earlier ones | blocked | M3-09 | implementer |  |
 | M3-13 | Data&#58; a person who leaves, is removed or deletes their account is taken out of their changes | blocked | M3-12, M3-O4, M2-377, M2-385 | implementer |  |
 | M3-14 | Privacy text en and da&#58; the history says who changed what, who can see it and when it goes (doc… | done | M3-07 | implementer |  |
-| M3-14.1 | Privacy text&#58; once the history words are approved, date header and footer and remove the awaitin… | in progress | M3-14, M3-O10 | implementer | [#1746](https://github.com/bondo/tally/issues/1746) |
+| M3-14.1 | Privacy text&#58; once the history words are approved, date header and footer and remove the awaitin… | done | M3-14, M3-O10 | implementer |  |
 | M3-15 | Data&#58; the write shapes of the history entries | blocked | M3-10, M3-12 | implementer |  |
 | M3-15.1 | Data&#58; every item change writes its entry | blocked | M3-04.2, M3-13, M3-14, M3-14.1, M3-15, M3-O6 | implementer |  |
 | M3-16 | Data&#58; the open list reads my log, older entries in pages, and the other side | blocked | M3-11.2, M3-15.1, M3-27 | implementer |  |
@@ -1363,106 +1363,103 @@ flowchart LR
     n7["M3-11.2 Domain: the several-phones simulation… (blocked)"]:::blocked
     n8["M3-12 Data: deleting a list clears its logs … (blocked)"]:::blocked
     n9["M3-13 Data: a person who leaves, is removed… (blocked)"]:::blocked
-    n10["M3-14.1 Privacy text: once the history words a… (in progress)"]:::progress
-    n11["M3-15 Data: the write shapes of the history … (blocked)"]:::blocked
-    n12["M3-15.1 Data: every item change writes its en… (blocked)"]:::blocked
-    n13["M3-16 Data: the open list reads my log, olde… (blocked)"]:::blocked
-    n14["M3-17 Data: Undo and Redo act on my log (blocked)"]:::blocked
-    n15["M3-17.1 Data: Undo and Redo through a conflict,… (blocked)"]:::blocked
-    n16["M3-18 UI: Undo shows the other side of a con… (blocked)"]:::blocked
-    n17["M3-19 Rules: the list's name in the history (blocked)"]:::blocked
-    n18["M3-19.1 Data: undo and redo of a list's rename… (blocked)"]:::blocked
-    n19["M3-20 Done-when: two phones, one conflict, … (blocked)"]:::blocked
-    n20["M3-21 R12 screens vs wireframes for M3 (is… (blocked)"]:::blocked
-    n21["M3-22 R8 milestone quality review for M3 (… (blocked)"]:::blocked
-    n22["M3-23 A monthly look at the stored size (doc… (blocked)"]:::blocked
-    n23["M3-24.4.1 Data: read the log of changes from Fir… (blocked)"]:::blocked
-    n24["M3-24.5.1 UI: the texts of the log of changes (in progress)"]:::progress
-    n25["M3-24.5.2 UI: the screen of the log of changes (blocked)"]:::blocked
-    n26["M3-24.7 UI: open the log of changes from a lis… (blocked)"]:::blocked
-    n27["M3-28 One tap on Undo or Redo passes over all… (in progress)"]:::progress
-    n28["M3-FU Follow-up burn-down for M3 (blocked)"]:::blocked
-    n29["M3-25 Undo and Redo of a move while the lis… (blocked)"]:::blocked
-    n30["M3-25.1 Rules: a move in the stored history (blocked)"]:::blocked
-    n31["M3-25.2 Data: Undo takes back moves from the … (blocked)"]:::blocked
-    n32["M2-270.10 UI: drag an item by its handle (blocked)"]:::ext
-    n33["M2-270.9 UI: move an item without dragging, f… (blocked)"]:::ext
+    n10["M3-15 Data: the write shapes of the history … (blocked)"]:::blocked
+    n11["M3-15.1 Data: every item change writes its en… (blocked)"]:::blocked
+    n12["M3-16 Data: the open list reads my log, olde… (blocked)"]:::blocked
+    n13["M3-17 Data: Undo and Redo act on my log (blocked)"]:::blocked
+    n14["M3-17.1 Data: Undo and Redo through a conflict,… (blocked)"]:::blocked
+    n15["M3-18 UI: Undo shows the other side of a con… (blocked)"]:::blocked
+    n16["M3-19 Rules: the list's name in the history (blocked)"]:::blocked
+    n17["M3-19.1 Data: undo and redo of a list's rename… (blocked)"]:::blocked
+    n18["M3-20 Done-when: two phones, one conflict, … (blocked)"]:::blocked
+    n19["M3-21 R12 screens vs wireframes for M3 (is… (blocked)"]:::blocked
+    n20["M3-22 R8 milestone quality review for M3 (… (blocked)"]:::blocked
+    n21["M3-23 A monthly look at the stored size (doc… (blocked)"]:::blocked
+    n22["M3-24.4.1 Data: read the log of changes from Fir… (blocked)"]:::blocked
+    n23["M3-24.5.1 UI: the texts of the log of changes (in progress)"]:::progress
+    n24["M3-24.5.2 UI: the screen of the log of changes (blocked)"]:::blocked
+    n25["M3-24.7 UI: open the log of changes from a lis… (blocked)"]:::blocked
+    n26["M3-28 One tap on Undo or Redo passes over all… (in progress)"]:::progress
+    n27["M3-FU Follow-up burn-down for M3 (blocked)"]:::blocked
+    n28["M3-25 Undo and Redo of a move while the lis… (blocked)"]:::blocked
+    n29["M3-25.1 Rules: a move in the stored history (blocked)"]:::blocked
+    n30["M3-25.2 Data: Undo takes back moves from the … (blocked)"]:::blocked
+    n31["M2-270.10 UI: drag an item by its handle (blocked)"]:::ext
+    n32["M2-270.9 UI: move an item without dragging, f… (blocked)"]:::ext
     n8 --> n1
     n9 --> n1
-    n16 --> n2
-    n18 --> n2
-    n26 --> n2
+    n15 --> n2
+    n17 --> n2
+    n25 --> n2
     n3 --> n4
     n5 --> n6
     n6 --> n7
     n3 --> n8
     n8 --> n9
-    n4 --> n11
-    n8 --> n11
-    n9 --> n12
-    n10 --> n12
+    n4 --> n10
+    n8 --> n10
+    n9 --> n11
+    n10 --> n11
+    n1 --> n11
+    n7 --> n12
     n11 --> n12
-    n1 --> n12
-    n7 --> n13
     n12 --> n13
+    n26 --> n13
     n13 --> n14
-    n27 --> n14
     n14 --> n15
-    n15 --> n16
-    n4 --> n17
-    n12 --> n18
-    n14 --> n18
-    n17 --> n18
-    n16 --> n19
-    n16 --> n20
-    n26 --> n20
-    n18 --> n21
-    n19 --> n21
-    n20 --> n21
-    n22 --> n21
-    n26 --> n21
-    n32 --> n21
-    n31 --> n21
+    n4 --> n16
+    n11 --> n17
+    n13 --> n17
+    n16 --> n17
+    n15 --> n18
+    n15 --> n19
+    n25 --> n19
+    n17 --> n20
+    n18 --> n20
+    n19 --> n20
+    n21 --> n20
+    n25 --> n20
+    n31 --> n20
+    n30 --> n20
+    n11 --> n21
     n12 --> n22
-    n13 --> n23
+    n23 --> n24
+    n14 --> n25
+    n17 --> n25
+    n22 --> n25
     n24 --> n25
-    n15 --> n26
-    n18 --> n26
-    n23 --> n26
-    n25 --> n26
-    n3 --> n28
-    n4 --> n28
-    n5 --> n28
-    n6 --> n28
-    n7 --> n28
-    n8 --> n28
-    n9 --> n28
-    n10 --> n28
-    n11 --> n28
-    n12 --> n28
-    n13 --> n28
-    n14 --> n28
-    n15 --> n28
-    n16 --> n28
-    n17 --> n28
-    n18 --> n28
-    n19 --> n28
-    n20 --> n28
-    n21 --> n28
-    n22 --> n28
-    n23 --> n28
-    n24 --> n28
-    n25 --> n28
-    n26 --> n28
-    n27 --> n28
-    n29 --> n28
-    n30 --> n28
-    n31 --> n28
-    n33 --> n29
+    n3 --> n27
+    n4 --> n27
+    n5 --> n27
+    n6 --> n27
+    n7 --> n27
+    n8 --> n27
+    n9 --> n27
+    n10 --> n27
+    n11 --> n27
+    n12 --> n27
+    n13 --> n27
+    n14 --> n27
+    n15 --> n27
+    n16 --> n27
+    n17 --> n27
+    n18 --> n27
+    n19 --> n27
+    n20 --> n27
+    n21 --> n27
+    n22 --> n27
+    n23 --> n27
+    n24 --> n27
+    n25 --> n27
+    n26 --> n27
+    n28 --> n27
+    n29 --> n27
+    n30 --> n27
+    n32 --> n28
+    n28 --> n29
+    n16 --> n29
     n29 --> n30
-    n17 --> n30
-    n30 --> n31
-    n15 --> n31
+    n14 --> n30
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1813,7 +1810,7 @@ flowchart LR
 |---|---|---|
 | Class A | 129 | 33 |
 | Class B | 113 | 17 |
-| Class C | 100 | 135 |
+| Class C | 100 | 136 |
 
 Apart, in no slice: 474 done rows without a class, 18 docs-only rows.
 
