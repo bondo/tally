@@ -43,8 +43,10 @@ fun OpenListRoute(
     covered: Boolean = false,
     changingConfigurations: () -> Boolean = rememberConfigurationChange(),
     onShowLists: () -> Unit = onBack,
+    listName: String? = null,
 ) {
     val state by model.uiState.collectAsStateWithLifecycle()
+    remember(listName) {}
     // Open with the route, close when it leaves: the next open does not start from this one's state. A configuration
     // change (rotation, theme, language) recreates the route over the same model: it keeps the list, the filter and the
     // listener, and does not stamp the time again.
