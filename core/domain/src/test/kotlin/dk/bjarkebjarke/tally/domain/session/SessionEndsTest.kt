@@ -56,7 +56,7 @@ private class Process(
     val session = FakeSessionState(signedIn)
     val record = QueuedRecord(disk.queue, scope)
     val firestore = FakeLocalUserData()
-    private val untold = mutableListOf<() -> Unit>()
+    private val untold = mutableListOf<() -> Unit>() // a message never shown, so never run
     private val copy =
         object : LocalUserData by firestore {
             override suspend fun clear() = firestore.clear() && record.clear()
@@ -132,6 +132,19 @@ class SessionEndsTest :
                 phone.signOut.discardingUnsentChanges() shouldBe SignOutResult.Failed
                 phone.session(signedIn = false)
                 phone.told() shouldBe SessionNote.Ended
+            }
+        }
+
+        test("a sign-out that failed at the marker closed the note: the next signed-in start opens it again") {
+            runTest {
+                val phone = Process(this, Disk(), signedIn = true)
+                phone.disk.marker.deleteFails = true
+                phone.signOut.discardingUnsentChanges() shouldBe SignOutResult.Failed
+                phone.disk.notes.saved.value shouldBe null
+                phone.stop()
+                val next = Process(this, phone.disk, signedIn = true)
+                next.session(signedIn = false)
+                next.told() shouldBe SessionNote.Ended
             }
         }
 

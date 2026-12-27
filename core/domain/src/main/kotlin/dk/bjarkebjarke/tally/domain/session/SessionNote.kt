@@ -27,8 +27,10 @@ interface SessionNoteStore {
 /**
  * How the last session ended, if nobody ended it on this phone. [SignedOutCleanup] calls [opened] and [ended]. A
  * sign-out here clears the phone first ([SessionNoteLocalUserData]), so it leaves no [SessionNote.Open]; [deleting]
- * tells of a deletion of the account on this phone, whose marker goes only after that note. Accepted: a session that
- * ends elsewhere while such a deletion is unfinished goes untold. [unsent]: whether a change has no answer yet.
+ * tells of a deletion of the account on this phone, whose marker goes only after that note. [unsent]: whether a change
+ * has no answer yet. Accepted: a session that ends elsewhere while such a deletion is unfinished goes untold; a change
+ * that landed counts as lost when the process and the session ended before its answer came; and when the phone cannot
+ * write its files, a note can be missing or stay.
  */
 class SessionEnds(
     private val store: SessionNoteStore,
@@ -54,7 +56,9 @@ class SessionEnds(
 
 /**
  * The phone's [userData], and the note of an open session, which goes last: [SignOut] then leaves none, while a clear
- * that failed keeps the session open. An end that is told of stays until someone signs in.
+ * of [userData] that failed keeps the session open. An end that is told of stays until someone signs in. Every other
+ * store belongs inside, so that its failure keeps the note too, but the deletion's marker around it ([SessionEnds]).
+ * Accepted: a sign-out that failed at that marker alone has closed the note, until the next signed-in start.
  */
 class SessionNoteLocalUserData(
     private val userData: LocalUserData,
