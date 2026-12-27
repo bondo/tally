@@ -23,7 +23,8 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
-// trace: M3-24.5.3 M3-24.5.5 LIST-08.3 LIST-08.5 LIST-08.8 LIST-08.9
+// trace: M3-24.5.3 LIST-08.3 LIST-08.5 LIST-08.8
+// trace: M3-24.5.5 LIST-08.5 LIST-08.9
 
 private const val EN = "en-rGB"
 private const val DA = "da-rDK"
@@ -33,7 +34,7 @@ private val names = mapOf("anna" to "Anna")
 private val whos = listOf(Who.Me, Who.Member("anna"), Who.Nobody)
 private val today = LocalDate.of(2026, 12, 10)
 
-private fun at(time: String): Instant = Instant.parse("2026-12-10T$time:00+01:00")
+private fun at(time: String): Instant = Instant.parse("2026-12-10T$time+01:00")
 
 private fun item(
     name: String,
@@ -44,7 +45,7 @@ private fun item(
 
 private fun line(
     what: LineWhat,
-    at: Instant? = at("08:40"),
+    at: Instant? = at("08:40:00"),
 ) = LogLine("log", "entry", at, null, what)
 
 private fun whatOf(
@@ -70,12 +71,12 @@ private fun run(
     who,
     kind,
     List(size) { n ->
-        line(whatOf(kind, items.getOrElse(n) { "Item $n" }), if (sent) at("08:52").minusSeconds(60L * n) else null)
+        line(whatOf(kind, items.getOrElse(n) { "Item $n" }), if (sent) at("08:52:00").minusSeconds(60L * n) else null)
     },
     complete,
 )
 
-/** M3-24.5.3: many in a row, an unfolded item and the day headings of the log (flow.md 5.2), in English and Danish. */
+/** M3-24.5.3 and .5: many in a row, an unfolded item and the day headings (flow.md 5.2), in English and Danish. */
 @RunWith(RobolectricTestRunner::class)
 class RunTextTest {
     @get:Rule
@@ -198,7 +199,11 @@ class RunTextTest {
 
     private fun times() =
         said {
-            val sameMinute = run(3).let { it.copy(lines = List(3) { _ -> it.lines.first() }) }
+            // Three instants within 08:52, so only the texts are the same.
+            val sameMinute =
+                run(3).let { run ->
+                    run.copy(lines = run.lines.mapIndexed { n, line -> line.copy(at = at("08:52:${50 - 20 * n}")) })
+                }
             listOf(run(13), sameMinute, run(3, sent = false)).map { runText(it, names, zone).time }
         }
 
