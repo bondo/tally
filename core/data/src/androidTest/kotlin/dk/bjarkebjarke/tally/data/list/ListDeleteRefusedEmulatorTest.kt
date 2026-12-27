@@ -2,6 +2,7 @@ package dk.bjarkebjarke.tally.data.list
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.android.gms.tasks.Task
+import com.google.android.gms.tasks.TaskCompletionSource
 import com.google.android.gms.tasks.Tasks
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.Source
@@ -14,6 +15,7 @@ import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListDeletion
 import dk.bjarkebjarke.tally.domain.list.ListKind
+import dk.bjarkebjarke.tally.domain.list.ListRename
 import dk.bjarkebjarke.tally.domain.list.ListSchema
 import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.testing.android.EmulatorAdminReads
@@ -156,6 +158,34 @@ class ListDeleteRefusedEmulatorTest {
             val ended = deletedReading(id, shared = true) { failed().also { on.auth.signOut() } }
             assertEquals(ListDeletion.Failed, ended)
             assertEquals(emptyList<PassStep>() to emptyList<ItemDenial>(), steps to told)
+        }
+
+    @Test // M2-330.1: the list is still there, so what was refused of it before is told of too
+    fun aRefusedRenameIsToldOfThoughTheSharedListWasThenDeletedInVain() =
+        offline(asMember = true) { id ->
+            assertEquals(ListRename.Renamed, lists.rename(id, "Movies"))
+            assertEquals(ListDeletion.Failed, deleted(id))
+            withTimeout(WAIT_MS) { on.session.awaitRefusedChanges() }
+            yield()
+            assertEquals(List(2) { ItemDenial(id, null, DeniedWrite.Rejected) }, told)
+        }
+
+    @Test // M2-330.1
+    fun aRefusedRenameOfASharedListDeletedSinceIsNotToldOf() =
+        offline(asMember = true) { id ->
+            FirebaseEmulator.loadShortListNameRules()
+            val ended = TaskCompletionSource<Unit>()
+            val commits =
+                ListCommits(on.session, on.auth, {}) { store, list ->
+                    ended.task.onSuccessTask { _ -> on.session.serverList(store, list) }
+                }
+            val lists = FirestoreLists(on.session, on.auth, FirestoreCurrentMembership(on.session, on.auth), commits) {}
+            assertEquals(ListRename.Renamed, lists.rename(id, "M".repeat(FirebaseEmulator.SHORT_ITEM_NAME + 1)))
+            assertEquals(ListDeletion.Deleted, withTimeout(WAIT_MS) { lists.delete(id) })
+            ended.setResult(Unit)
+            withTimeout(WAIT_MS) { on.session.awaitRefusedChanges() }
+            yield()
+            assertEquals(emptyList<ItemDenial>(), told)
         }
 
     @Test

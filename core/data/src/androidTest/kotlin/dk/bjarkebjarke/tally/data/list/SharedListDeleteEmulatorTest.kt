@@ -14,15 +14,19 @@ import dk.bjarkebjarke.tally.domain.list.FinishedDeletes
 import dk.bjarkebjarke.tally.domain.list.ItemAdd
 import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.ItemFields
+import dk.bjarkebjarke.tally.domain.list.ItemTick
 import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListDeletion
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListSharing
+import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.testing.android.EmulatorAdminReads
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
@@ -104,15 +108,53 @@ class SharedListDeleteEmulatorTest {
             assertRefused(id, deletion.await(), items = 1)
         }
 
-    /** The answer to her add moves the list on her phone past his, which her phone has not read. */
     @Test
-    fun aDeleteRightAfterAnAddOfThisPhoneIsNotSentWhenBobAddedJustBeforeThat() =
-        onAnnsPhone { phone, id ->
-            val his = phone.asItSends("Hers") { bobAdds(id) }
-            assertTrue(FirestoreItems(phone.session, phone.auth).add(id, ItemFields("Hers")) is ItemAdd.Added)
-            val ended = delete(phone, id)
-            his.await()
-            assertRefused(id, ended, items = 2)
+    fun aDeleteRightAfterAnAddOfThisPhoneIsNotSentWhenBobAddedJustBeforeThat() = afterHerAdd(items = 2, his = ::bobAdds)
+
+    @Test
+    fun aDeleteOnceAnAddOfThisPhoneIsAnsweredIsNotSentWhenBobAddedJustBeforeThat() =
+        afterHerAdd(items = 2, answered = true, his = ::bobAdds)
+
+    @Test
+    fun aDeleteRightAfterAnAddOfThisPhoneIsNotSentWhenBobTickedAnItemJustBeforeThat() =
+        afterHerAdd(items = 2, before = ::bobAdds) { id ->
+            val item = EmulatorAdminReads.ids("lists/$id/items").single()
+            assertEquals(ItemTick.Queued, FirestoreItems(on.session, on.auth).setHave(id, item, true))
+            assertTrue(on.session.awaitPendingWrites())
+        }
+
+    /** The answer to her add moves the list on her phone past [his] change, which her phone has not read. */
+    private fun afterHerAdd(
+        items: Int,
+        answered: Boolean = false,
+        before: suspend (id: String) -> Unit = {},
+        his: suspend (id: String) -> Unit,
+    ) = onAnnsPhone { phone, id ->
+        before(id)
+        read(phone, id)
+        val changed = phone.asItSends("Hers") { his(id) }
+        assertTrue(FirestoreItems(phone.session, phone.auth).add(id, ItemFields("Hers")) is ItemAdd.Added)
+        if (answered) assertTrue(phone.session.awaitPendingWrites())
+        val ended = delete(phone, id)
+        changed.await()
+        assertRefused(id, ended, items)
+    }
+
+    /** The listeners of an open list answer the reads of the server, and hear of her add only after its answer. */
+    @Test
+    fun aDeleteOfTheOpenListRightAfterAnAddOfThisPhoneIsSentThoughItsListenersLag() =
+        onAnnsPhone(framed = true) { phone, id ->
+            val items = FirestoreItems(phone.session, phone.auth)
+            val shown = MutableStateFlow<OpenList>(OpenList.Loading)
+            val open = launch { items.open(id).collect(shown) }
+            withTimeout(DELETE_MS) { shown.first { it is OpenList.Open } }
+            read(phone, id) // both listeners were answered
+            phone.link.loseFromServer("")
+            assertTrue(items.add(id, ItemFields("Hers")) is ItemAdd.Added)
+            assertEquals(ListDeletion.Deleted, delete(phone, id))
+            assertEquals(emptyList<ItemDenial>(), told)
+            assertEquals(emptyList<String>(), EmulatorAdminReads.ids("lists/$id/items").toList())
+            open.cancel()
         }
 
     /** The delete [ended] as one that someone's change refused, and is told of; the list has its [items]. */
@@ -158,6 +200,16 @@ class SharedListDeleteEmulatorTest {
         assertEquals(emptyList<ItemDenial>(), told) // the screen says it (LIST-04.3)
     }
 
+    /** The list and its items as the server holds them, into the copy of her [phone]. */
+    private suspend fun read(
+        phone: LinkedPhone,
+        id: String,
+    ) {
+        val list = phone.session.firestore().document("lists/$id")
+        list.get(Source.SERVER).await()
+        list.collection("items").get(Source.SERVER).await()
+    }
+
     private suspend fun bobAdds(id: String) {
         assertTrue(FirestoreItems(on.session, on.auth).add(id, ItemFields("His")) is ItemAdd.Added)
         assertTrue(on.session.awaitPendingWrites())
@@ -172,29 +224,27 @@ class SharedListDeleteEmulatorTest {
         FirestoreLists(phone.session, phone.auth, FirestoreCurrentMembership(phone.session, phone.auth)) { steps += it }
 
     /** [block] with the list Ann shares with Bob, empty, also in the copy of her phone; Bob is on the fixture's. */
-    private fun onAnnsPhone(block: suspend CoroutineScope.(LinkedPhone, id: String) -> Unit) =
-        on.emulatorTest {
-            on.signIn("Ann")
-            val home = on.member(on.households.create("Home"))
-            val toBob = checkNotNull(on.households.inviteCode(home))
-            val lists = FirestoreLists(on.session, on.auth, FirestoreCurrentMembership(on.session, on.auth))
-            val id = (lists.create(ListKind.PLAIN, "Films") as ListCreation.Created).id
-            assertTrue(on.session.awaitPendingWrites())
-            assertEquals(ListSharing.Done, lists.share(id))
-            on.signIn("Bob")
-            assertEquals(Membership.Member(home), on.households.join(toBob))
-            on.read("lists/$id") // into Bob's copy, as his overview's listener puts it
-            on.withLinkedPhone("Ann") { phone ->
-                val job = launch(start = CoroutineStart.UNDISPATCHED) { phone.session.told.collect { told += it } }
-                phone.session
-                    .firestore()
-                    .document("lists/$id")
-                    .get(Source.SERVER)
-                    .await()
-                block(phone, id)
-                job.cancel()
-            }
+    private fun onAnnsPhone(
+        framed: Boolean = false,
+        block: suspend CoroutineScope.(LinkedPhone, id: String) -> Unit,
+    ) = on.emulatorTest {
+        on.signIn("Ann")
+        val home = on.member(on.households.create("Home"))
+        val toBob = checkNotNull(on.households.inviteCode(home))
+        val lists = FirestoreLists(on.session, on.auth, FirestoreCurrentMembership(on.session, on.auth))
+        val id = (lists.create(ListKind.PLAIN, "Films") as ListCreation.Created).id
+        assertTrue(on.session.awaitPendingWrites())
+        assertEquals(ListSharing.Done, lists.share(id))
+        on.signIn("Bob")
+        assertEquals(Membership.Member(home), on.households.join(toBob))
+        on.read("lists/$id") // into Bob's copy, as his overview's listener puts it
+        on.withLinkedPhone("Ann", framed) { phone ->
+            val job = launch(start = CoroutineStart.UNDISPATCHED) { phone.session.told.collect { told += it } }
+            read(phone, id)
+            block(phone, id)
+            job.cancel()
         }
+    }
 
     private companion object {
         /** Only the write of the flag names it: neither a query nor the read before it does. */
