@@ -5,7 +5,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import dk.bjarkebjarke.tally.data.FirebaseEmulator
-import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.data.TestSessions
 import dk.bjarkebjarke.tally.domain.config.MinVersionGate
 import dk.bjarkebjarke.tally.domain.config.MinVersionStore
 import dk.bjarkebjarke.tally.domain.start.UpdateRechecks
@@ -35,6 +35,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class UpdateRecheckEmulatorTest {
     private lateinit var app: FirebaseApp
+    private val sessions = TestSessions()
     private lateinit var rechecks: UpdateRechecks
     private lateinit var answers: Channel<Boolean>
 
@@ -51,6 +52,7 @@ class UpdateRecheckEmulatorTest {
 
     @After
     fun tearDown() {
+        runBlocking { withTimeout(WAIT_MS) { sessions.retire() } }
         if (::app.isInitialized) deleteConfig()
         FirebaseEmulator.restoreProjectRules()
     }
@@ -77,7 +79,7 @@ class UpdateRecheckEmulatorTest {
             val gate =
                 rechecks.rechecked(
                     MinVersionGate(
-                        FirestoreMinVersionRemote(FirestoreSession { FirebaseEmulator.firestore(app) }),
+                        FirestoreMinVersionRemote(sessions.session(app)),
                         store,
                         INSTALLED,
                     ),
