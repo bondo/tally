@@ -64,8 +64,9 @@ def row(sid, tag="tally:M2-1", bucket="working"):
 
 
 class Files:
-    def __init__(self):
+    def __init__(self, test):
         self.dir = tempfile.TemporaryDirectory()
+        test.addCleanup(self.dir.cleanup)
         self.n = 0
 
     def save(self, obj, raw=None):
@@ -98,8 +99,7 @@ class StateIdsTests(unittest.TestCase):
     """#1010 (M1-275): the default sweep takes its ids from the state body's session rows, not from the whole session history."""
 
     def setUp(self):
-        self.f = Files()
-        self.addCleanup(self.f.dir.cleanup)
+        self.f = Files(self)
 
     def test_every_session_row_is_printed_once_in_body_order_whatever_its_status(self):
         path = self.f.save(None, raw=state_body(("session_b", "running"), ("session_a", "idle-with-result"), ("session_c", "failed")))
@@ -135,8 +135,7 @@ class StateIdsTests(unittest.TestCase):
 
 class IdsTests(unittest.TestCase):
     def setUp(self):
-        self.f = Files()
-        self.addCleanup(self.f.dir.cleanup)
+        self.f = Files(self)
 
     def test_keeps_tally_and_listicles_rows_that_are_not_completed_across_pages(self):
         p1 = self.f.save(
@@ -177,8 +176,7 @@ class IdsTests(unittest.TestCase):
 
 class LinesTests(unittest.TestCase):
     def setUp(self):
-        self.f = Files()
-        self.addCleanup(self.f.dir.cleanup)
+        self.f = Files(self)
 
     def lines(self, *replies):
         code, out, err = run("lines", [self.f.save(r) for r in replies])
@@ -309,7 +307,7 @@ class WrapperTests(unittest.TestCase):
     """#906: get_session replies arrive in an <other-session nonce=..> block; the script unwraps one, bare JSON still works."""
 
     def setUp(self):
-        self.f = Files()
+        self.f = Files(self)
 
     def lines(self, text):
         code, out, err = run("lines", [self.f.save(None, raw=text)])
@@ -437,7 +435,7 @@ class ArchiveCheckTests(unittest.TestCase):
     """M1-261: archive comment 7861076815 had 1 of 7 requested round blocks; the post is refused when a block is missing."""
 
     def setUp(self):
-        self.f = Files()
+        self.f = Files(self)
 
     def check(self, text, *args):
         return run("check-archive", [self.f.save(None, raw=text), *args])
@@ -479,8 +477,7 @@ class ReArchiveCheckTests(unittest.TestCase):
     """M1-268: the sweep reports a session that already has a posted row (`re-archive: supersedes <comment id>`)."""
 
     def setUp(self):
-        self.f = Files()
-        self.addCleanup(self.f.dir.cleanup)
+        self.f = Files(self)
 
     def posted(self, *comments):
         return self.f.save([{"id": cid, "created_at": at, "body": "Archived.\n" + body} for cid, at, body in comments])
@@ -552,8 +549,7 @@ class ReArchiveCheckTests(unittest.TestCase):
 
 class CommandLineTests(unittest.TestCase):
     def test_runs_isolated_and_an_unknown_subcommand_exits_nonzero(self):
-        f = Files()
-        self.addCleanup(f.dir.cleanup)
+        f = Files(self)
         done = subprocess.run([sys.executable, "-I", str(SCRIPT), "lines", f.save(reply("session_a"))], capture_output=True, text=True)
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertIn("session_a | implementer | running | working | 25 | 1.50 |", done.stdout)
