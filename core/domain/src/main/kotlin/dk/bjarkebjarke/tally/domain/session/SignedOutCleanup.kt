@@ -22,11 +22,13 @@ import java.util.concurrent.atomic.AtomicBoolean
  * written to the copy while a clear runs, so a session that came and went needs one more clear at most, and a sign-out
  * that a sign-in followed never reaches the live session's copy. A failing session counts as signed out, as at the
  * start-up root, and ends the watch.
+ * M2-374: [ends] notes each session, and its end before the copy goes, for the sign-in screen.
  */
 class SignedOutCleanup(
     private val session: SessionState,
     private val userData: LocalUserData,
     private val externalScope: CoroutineScope,
+    private val ends: SessionEnds? = null,
 ) : ClearBeforeSignIn {
     private val started = AtomicBoolean(false)
     private val clearing = Mutex() // one clear at a time, the watcher's or a sign-in's
@@ -45,7 +47,7 @@ class SignedOutCleanup(
             .signedIn()
             .catch { emit(false) }
             .conflate()
-            .collect { signedIn -> if (!signedIn) clearing.withLock { clear() } }
+            .collect { signedIn -> if (signedIn) ends?.opened() else clearing.withLock { clear() } }
 
     /**
      * #405: waits for a clear that runs; then true at once while no clear has failed since the last one that worked,
