@@ -595,6 +595,12 @@ class SignedOutStartTest {
         createAccount()
         val title = compose.activity.getString(R.string.second_factor_title)
         compose.waitUntil(START_TIMEOUT_MS) { compose.onAllNodesWithText(title).fetchSemanticsNodes().isNotEmpty() }
+
+        // The request is spent: a later sign-in that needs a code gets its own screen.
+        val back = compose.activity.getString(R.string.account_back)
+        repeat(2) { compose.onNodeWithContentDescription(back).performClick() }
+        signInByEmail()
+        compose.waitUntil(START_TIMEOUT_MS) { compose.onAllNodesWithText(title).fetchSemanticsNodes().isNotEmpty() }
     }
 
     private inline fun <reified T : ViewModel> model(): T = ViewModelProvider(compose.activity)[T::class.java]

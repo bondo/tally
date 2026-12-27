@@ -171,6 +171,15 @@ class PasswordAccountTest :
             account.sendVerificationAgain() shouldBe VerificationResult.TryAgainLater
         }
 
+        test("AUTH-06.8: the sign-up's email counts before the name is saved, so Send again cannot slip in") {
+            listOf(PasswordAnswer.Done, PasswordAnswer.EmailInUse).forEach { created ->
+                val account = FakePasswordAuthentication(createUserAnswer = created).account()
+                account.createAccount(EMAIL, PASSWORD) {
+                    account.sendVerificationAgain() shouldBe VerificationResult.TryAgainLater
+                }
+            }
+        }
+
         test("create account: Firebase's other answers") {
             answers(
                 { createAccount(EMAIL, PASSWORD) {} },
