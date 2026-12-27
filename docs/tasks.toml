@@ -4875,6 +4875,17 @@ notes = "docs/FOLLOW-UPS.md section 8"
 # slot 0
 
 [[task]]
+id = "M2-390"
+title = "Tooling: every pit part stays well under its 30-minute limit"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "#1770: pit-part (1) was cancelled at 30 minutes, also on main. The parts of M2-309 were split by class name alone, and part 1 got about half of the PIT time. PIT now runs in four parts, the slowest classes dealt out by measured weight (core/domain/build.gradle.kts). Tooling environment."
+
+[[task]]
 id = "M2-330"
 title = "Deleting a shared list needs a connection; a private list can still be deleted offline"
 milestone = "M2"
