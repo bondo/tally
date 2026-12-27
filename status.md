@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 555/609 (91%) | 54 |
+| M2 | Inventory lists | 556/610 (91%) | 54 |
 | M3 | Undo, redo and a log of changes | 54/86 (62%) | 32 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 555/609 done (91%), 54 open.
+**Progress:** 556/610 done (91%), 54 open.
 
 ### Tasks
 
@@ -782,7 +782,8 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-38 | R12 screens vs wireframes for M2 (issue 65 review catalogue) | blocked | M2-29, M2-30.1, M2-30.2, M2-30.3, M2-30.4, M2-31, M2-32, M2-33, M2-34, M2-35, M2-28, M2-49 | process |  |
 | M2-39 | R8 milestone quality review for M2 (issue 65 review catalogue) | blocked | M2-03, M2-04, M2-05, M2-06, M2-07, M2-08, M2-09, M2-10, M2-11, M2-12, M2-13, M2-14, M2-15, M2-15.1, M2-15.2, M2-16, M2-17, M2-18, M2-18.1, M2-19, M2-19.1, M2-19.1.1, M2-20, M2-20.1, M2-20.2, M2-20.3, M2-20.4, M2-20.4.1, M2-21, M2-21.1, M2-21.1.1, M2-21.2, M2-22, M2-23, M2-24, M2-25, M2-25.1, M2-25.2, M2-26, M2-27, M2-28, M2-29, M2-30.1, M2-30.2, M2-30.3, M2-30.4, M2-31, M2-32, M2-33, M2-34, M2-35, M2-36, M2-37, M2-38, M2-40, M2-01, M2-02, M2-41, M2-42, M2-43, M2-43.3, M2-43.1, M2-43.4, M2-43.2, M2-44, M2-45, M2-46, M2-47, M2-48, M2-49, M2-50, M2-50.1, M2-50.2, M2-50.3, M2-50.4, M2-51, M2-52, M2-53, M2-54, M2-55, M2-56, M2-57, M2-58, M2-59, M2-60, M2-61, M2-62, M2-63, M2-64, M2-65, M2-66, M2-67, M2-68, M2-69, M2-70, M2-71, M2-72, M2-73, M2-74, M2-75, M2-76, M2-77, M2-78, M2-79, M2-80 | process |  |
 | M2-FU | Follow-up burn-down for M2 | blocked | M2-01, M2-10, M2-19, M2-19.1, M2-19.1.1, M2-24, M2-55, M2-56, M2-61, M2-62, M2-64, M2-45, M2-68, M2-75, M2-150, M2-90, M2-81, M2-102, M2-102.1, M2-92, M2-156, M2-156.1, M2-156.1.1, M2-86, M2-96, M2-96.2, M2-02, M2-08, M2-11, M2-32, M2-32.1, M2-32.2, M2-32.3, M2-32.4, M2-32.5, M2-50, M2-50.4, M2-50.2, M2-50.3, M2-50.1, M2-53, M2-57, M2-57.1, M2-48, M2-70, M2-77, M2-77.2, M2-77.3, M2-77.1, M2-79, M2-79.1, M2-79.2, M2-101, M2-182, M2-103, M2-94, M2-94.1, M2-94.2, M2-94.3, M2-94.4, M2-94.5, M2-94.6, M2-95, M2-139, M2-06, M2-07, M2-09, M2-14, M2-65, M2-43, M2-43.3, M2-43.1, M2-43.4, M2-43.5, M2-43.6, M2-43.2, M2-47, M2-290, M2-110, M2-294, M2-294.1, M2-294.2, M2-294.3, M2-294.4, M2-294.5, M2-294.6, M2-294.7, M2-294.8, M2-294.9, M2-294.10, M2-366, M2-287, M2-137, M2-208, M2-369, M2-289, M2-20, M2-20.3, M2-20.1, M2-20.2, M2-20.2.1, M2-20.4, M2-20.4.1, M2-20.4.2, M2-21, M2-21.1, M2-21.1.1, M2-21.2, M2-23, M2-25, M2-25.1, M2-25.2, M2-31, M2-31.1, M2-31.2, M2-31.2.1, M2-31.3, M2-71, M2-252, M2-163, M2-163.1, M2-163.2, M2-163.3, M2-163.4, M2-163.5, M2-163.5.1, M2-93, M2-93.1, M2-113, M2-124, M2-288, M2-138, M2-138.1, M2-13, M2-18, M2-18.1, M2-69, M2-380, M2-291, M2-121, M2-91, M2-342, M2-142, M2-173, M2-173.1, M2-323, M2-194, M2-365, M2-85, M2-346, M2-206, M2-206.1, M2-206.1.1, M2-367, M2-367.1, M2-348, M2-198, M2-198.1, M2-198.2, M2-299, M2-149, M2-149.1, M2-149.2, M2-22, M2-40, M2-35, M2-35.1, M2-35.2, M2-35.3, M2-58, M2-36, M2-117, M2-260, M2-260.3, M2-260.2, M2-260.1, M2-260.1.1, M2-260.1.2, M2-210, M2-210.1, M2-343, M2-183, M2-183.1, M2-193, M2-214, M2-214.1, M2-214.2, M2-225, M2-115, M2-326, M2-106, M2-347, M2-337, M2-147, M2-378, M2-178, M2-108, M2-209, M2-03, M2-04, M2-05, M2-12, M2-15, M2-15.1, M2-15.2, M2-16, M2-17, M2-26, M2-27, M2-28, M2-29, M2-30, M2-30.… | implementer |  |
-| M2-330 | Deleting a shared list needs a connection; a private list can still be deleted offline | in progress | M2-326, M2-324, M2-270.5 | implementer | [#1744](https://github.com/bondo/tally/issues/1744) |
+| M2-330 | Deleting a shared list needs a connection; a private list can still be deleted offline | done | M2-326, M2-324, M2-270.5 | implementer |  |
+| M2-330.1 | The delete of a shared list is not queued when the connection drops as it is sent | ready | M2-330 | implementer |  |
 | M2-340 | Fetching the lists for an export can be cancelled | done | M2-339 | implementer |  |
 | M2-220 | Flaky test&#58; sharing a new list no longer races its own create in the list emulator tests (#1434) | done | none | implementer |  |
 | M2-170 | Missing and Have, part 1&#58; wireframes, docs, the filter and its per-list store | done | M2-169 | implementer |  |
@@ -889,7 +890,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-382.7 | Build&#58; rename org.gradle.unsafe.isolated-projects to org.gradle.isolated-projects | ready | M2-382.2 | implementer |  |
 | M2-382.8 | Build&#58; the Gradle 10 deprecations that Kover and detekt still raise | ready | M2-382.2 | implementer |  |
 | M2-383 | The keyboard's Done key on New list closes the keyboard and makes no list | done | none | implementer |  |
-| M2-333 | Sharing and Stop sharing are not queued when the connection drops | blocked | M2-330 | implementer |  |
+| M2-333 | Sharing and Stop sharing are not queued when the connection drops | blocked | M2-330.1 | implementer |  |
 | M2-363 | An Undo of a refused removal brings the item back though someone else removed it too | blocked | M2-213.4, M2-321, M2-128.4.2.2.1 | implementer |  |
 | M2-373 | Signing in says so, and Check your email says when the email could not be sent (en, da) | in progress | M2-O6, M2-367, M2-368 | implementer | [#1763](https://github.com/bondo/tally/issues/1763) |
 | M2-303 | docs/tasks.toml back under the 1 MB guard&#58; long notes of done rows become one line (docs) | done | none | implementer | [#1576](https://github.com/bondo/tally/issues/1576) |
@@ -1124,7 +1125,7 @@ flowchart LR
     n4["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
     n5["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
     n6["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
-    n7["M2-330 Deleting a shared list needs a connecti… (in progress)"]:::progress
+    n7["M2-330.1 The delete of a shared list is not queu… (ready)"]:::ready
     n8["M2-120.1 Tooling: the ui job reaches the Firebas… (parked)"]:::parked
     n9["M2-270.6.1 Data: choose My order or today's order… (in progress)"]:::progress
     n10["M2-270.6.2 Data: move an item, also offline and … (blocked)"]:::blocked
@@ -1813,7 +1814,7 @@ flowchart LR
 | Milestone | Traced | Charter-only | Untraced | Name |
 |---|---|---|---|---|
 | M1 | 73 | 6 | 0 | Accounts and households |
-| M2 | 123 | 0 | 25 | Inventory lists |
+| M2 | 125 | 0 | 23 | Inventory lists |
 | M3 | 31 | 0 | 6 | Undo, redo and a log of changes |
 | M4 | 2 | 0 | 20 | Packing lists and trips |
 
@@ -1821,7 +1822,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 127 | 33 |
+| Class A | 128 | 33 |
 | Class B | 111 | 17 |
 | Class C | 99 | 134 |
 
@@ -1842,7 +1843,7 @@ Apart, in no slice: 474 done rows without a class, 18 docs-only rows.
 
 | Stories | System level | Only below | Untraced |
 |---|---|---|---|
-| Stories | 15 | 30 | 3 |
+| Stories | 17 | 28 | 3 |
 
 ## Blockers
 
@@ -1860,8 +1861,8 @@ Apart, in no slice: 474 done rows without a class, 18 docs-only rows.
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
-- **PR to merge** [#1744](https://github.com/bondo/tally/issues/1744): M2-330&#58; Deleting a shared list needs a connection; a private list can still be deleted offline
 - **PR to merge** [#1746](https://github.com/bondo/tally/issues/1746): M3-14.1&#58; privacy text&#58; date the approved history words and remove the mark (en, da)
+- **PR to merge** [#1748](https://github.com/bondo/tally/issues/1748): M2-361&#58; numbers in names sort as numbers
 - **PR to merge** [#1752](https://github.com/bondo/tally/issues/1752): M2-327&#58; a list at its top stays there when its first row changes
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
@@ -1873,7 +1874,7 @@ Apart, in no slice: 474 done rows without a class, 18 docs-only rows.
 - **task** M2-270.9: waits on M2-270.6.2, M2-270.8
 - **task** M2-270.10: waits on M2-270.9
 - **task** M2-372.1: waits on M2-372, M2-375
-- **task** M2-333: waits on M2-330
+- **task** M2-333: waits on M2-330.1
 - **task** M2-363: waits on M2-213.4
 - **task** M2-213.4: waits on M2-213.4.2, MO-O36
 - **task** M2-384.1: waits on M2-384

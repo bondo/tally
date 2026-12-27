@@ -30,7 +30,7 @@
 <path d="M178 643 H182 V658 H831 V808 H845" class="edge s3" data-from="M2-321.1.1" data-to="M2-FU" marker-end="url(#ah3)"/>
 <path d="M178 875 H183 V854 H825 V824 H845" class="edge s4" data-from="M2-327" data-to="M2-FU" marker-end="url(#ah4)"/>
 <path d="M178 971 H182 V954 H828 V830 H845" class="edge s3" data-from="M2-329" data-to="M2-FU" marker-end="url(#ah3)"/>
-<path d="M178 330 H196" class="edge s4" data-from="M2-330" data-to="M2-333" marker-end="url(#ah4)"/>
+<path d="M178 330 H196" class="edge s4" data-from="M2-330.1" data-to="M2-333" marker-end="url(#ah4)"/>
 <path d="M341 330 H357" class="edge s5" data-from="M2-333" data-to="M2-335" marker-end="url(#ah5)"/>
 <path d="M502 331 H506 V346 H825 V796 H845" class="edge s4" data-from="M2-335" data-to="M2-FU" marker-end="url(#ah4)"/>
 <path d="M341 485 H345 V500 H827 V800 H845" class="edge s5" data-from="M2-344" data-to="M2-FU" marker-end="url(#ah5)"/>
@@ -141,7 +141,7 @@
 <path d="M1947 1699 H1951 V1734 H1960" class="edge s0 crit" data-from="M4-16" data-to="M4-18" marker-end="url(#ac0)"/>
 <path d="M2105 1739 H2109 V1704 H2118" class="edge s2 crit" data-from="M4-18" data-to="M4-FU" marker-end="url(#ac2)"/>
 <text x="34" y="140" class="fg h">M1 Accounts and households: 353/355 done, 2 open</text>
-<text x="34" y="242" class="fg h">M2 Inventory lists: 555/609 done, 54 open</text>
+<text x="34" y="242" class="fg h">M2 Inventory lists: 556/610 done, 54 open</text>
 <text x="34" y="1336" class="fg h">M3 Undo, redo and a log of changes: 54/86 done, 32 open</text>
 <text x="34" y="1608" class="fg h">M4 Packing lists and trips: 7/29 done, 22 open</text>
 <text x="34" y="1814" class="fg h">M6 Release: 71/75 done, 4 open</text>
@@ -155,7 +155,7 @@
 <g data-id="M2-38" data-state="blocked"><title>M2-38: R12 screens vs wireframes for M2 (issue 65 review catalogue) (blocked)</title><rect x="358" y="286" width="144" height="24" rx="4" class="nd-blocked"/><rect x="364" y="294" width="8" height="8" class="warn mk-blocked"/><text x="378" y="303" class="fg n">M2-38</text></g>
 <g data-id="M2-39" data-state="blocked"><title>M2-39: R8 milestone quality review for M2 (issue 65 review catalogue) (blocked)</title><rect x="517" y="286" width="144" height="24" rx="4" class="nd-blocked"/><rect x="523" y="294" width="8" height="8" class="warn mk-blocked"/><text x="537" y="303" class="fg n">M2-39</text></g>
 <g data-id="M2-FU" data-state="blocked"><title>M2-FU: Follow-up burn-down for M2 (blocked)</title><rect x="846" y="790" width="144" height="60" rx="4" class="nd-blocked"/><rect x="852" y="816" width="8" height="8" class="warn mk-blocked"/><text x="866" y="825" class="fg n">M2-FU</text></g>
-<g data-id="M2-330" data-state="review"><title>M2-330: Deleting a shared list needs a connection; a private list can still be deleted offline (in progress)</title><rect x="34" y="318" width="144" height="24" rx="4" class="nd-review"/><polygon points="39,334 49,334 44,325" class="info mk-progress"/><text x="54" y="335" class="fg n">M2-330</text></g>
+<g data-id="M2-330.1" data-state="ready"><title>M2-330.1: The delete of a shared list is not queued when the connection drops as it is sent (ready)</title><rect x="34" y="318" width="144" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="330" r="4.5" class="ok mk-ready"/><text x="54" y="335" class="fg n">M2-330.1</text></g>
 <g data-id="M2-120.1" data-state="parked"><title>M2-120.1: Tooling: the ui job reaches the Firebase emulators through adb reverse, if that lowers its failur… (parked)</title><rect x="34" y="350" width="144" height="24" rx="4" class="nd-parked"/><rect x="39" y="361" width="10" height="3" class="muted mk-parked"/><text x="54" y="367" class="fg n">M2-120.1</text></g>
 <g data-id="M2-270.6.1" data-state="review"><title>M2-270.6.1: Data: choose My order or today's order, also offline (in progress)</title><rect x="34" y="1084" width="144" height="24" rx="4" class="nd-review"/><polygon points="39,1100 49,1100 44,1091" class="info mk-progress"/><text x="54" y="1101" class="fg n">M2-270.6.1</text></g>
 <g data-id="M2-270.6.2" data-state="blocked"><title>M2-270.6.2: Data: move an item, also offline and on two phones (blocked)</title><rect x="197" y="1244" width="144" height="24" rx="4" class="nd-blocked"/><rect x="203" y="1252" width="8" height="8" class="warn mk-blocked"/><text x="217" y="1261" class="fg n">M2-270.6.2</text></g>
@@ -298,5 +298,5 @@
 <text x="24" y="2378" class="muted s">Colours are the Okabe-Ito colour-blind-safe palette; tasks far apart may share one.</text>
 <text x="24" y="2398" class="muted s">Arrows point from dependency to dependent. Transitive arrows (A to C when A to B to C exists) are not drawn:</text>
 <text x="24" y="2418" class="muted s">76 transitive arrows hidden.</text>
-<text x="24" y="2438" class="muted s">Also not drawn: 926 dependencies on done or dropped tasks, 2 on whole milestones.</text>
+<text x="24" y="2438" class="muted s">Also not drawn: 925 dependencies on done or dropped tasks, 2 on whole milestones.</text>
 </svg>
