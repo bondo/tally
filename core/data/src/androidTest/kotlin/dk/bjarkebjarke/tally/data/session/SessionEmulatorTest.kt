@@ -29,6 +29,7 @@ import dk.bjarkebjarke.tally.testing.FakeSessionNoteStore
 import dk.bjarkebjarke.tally.testing.android.AuthDropReport
 import dk.bjarkebjarke.tally.testing.android.AuthEmulator
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
+import dk.bjarkebjarke.tally.testing.endAndAwait
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.SupervisorJob
@@ -92,11 +93,11 @@ class SessionEmulatorTest {
 
     @After
     fun tearDown() {
-        externalScope.cancel()
         if (::app.isInitialized) {
             // Whatever a test left (or the code under test failed to clear): a new Firestore instance with the network
             // on and an empty cache, and no session.
             emulatorTest {
+                externalScope.endAndAwait() // a clear runs on after a cancel, on the same files (#1466)
                 val firestore = FirebaseEmulator.firestore(app)
                 firestore.terminate().await()
                 firestore.clearPersistence().await()
