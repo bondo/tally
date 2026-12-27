@@ -1503,7 +1503,7 @@ class Aggregation(unittest.TestCase):
 
 
 IP = "org.gradle.unsafe.isolated-projects"
-PROPS = f"org.gradle.parallel=true\norg.gradle.configuration-cache=true\n{IP}=true\nkotlin.code.style=official\n"
+PROPS = f"org.gradle.parallel=true\norg.gradle.tooling.parallel=true\norg.gradle.configuration-cache=true\n{IP}=true\nkotlin.code.style=official\n"
 
 
 class IsolatedProjects(unittest.TestCase):

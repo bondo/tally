@@ -96,12 +96,11 @@ build file cannot make the check pass vacuously. Comments and strings are ignore
 
 7. Property delegates (M2-382.2). Gradle 10 removes the Kotlin DSL delegates, so no `*.gradle.kts` file or build-logic/ Kotlin source
    delegates with `by` to `creating`, `registering`, `getting`, `existing` (bare or on a container), `project`, `settings`, `extra`,
-   `extensions`, `tasks`, `configurations` or `sourceSets` (use `create`, `register`, `getByName`, `named`, `property` and the like). Comments and strings are ignored.
-   Known gap:
-   a delegate to a `Property`, a provider, a container held in a variable or in parentheses, or a receiver whose arguments nest
-   parentheses reads like any other delegation; Kotlin class delegation to a parameter with one of those names is flagged too.
-   gradle.properties with `org.gradle.parallel=true` also sets `org.gradle.tooling.parallel` to `true` or `false`, which Gradle 10
-   requires when an IDE builds the model.
+   `extensions`, `tasks`, `configurations` or `sourceSets` (use `create`, `register`, `getByName`, `named`, `property` and the like).
+   Comments and strings are ignored. Known gap: a delegate to a `Property`, a provider, a container held in a variable or in
+   parentheses, or a receiver whose arguments nest parentheses reads like any other delegation; Kotlin class delegation to a parameter
+   with one of those names is flagged too. gradle.properties with `org.gradle.parallel=true` also sets `org.gradle.tooling.parallel`
+   to `true` or `false`, which Gradle 10 requires when an IDE builds the model.
 
 Run: python3 -I scripts/check_build_guards.py [repo root]   (exit 1 and one `build-guards: ...` line per problem; one line when fine)
 """
