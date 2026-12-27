@@ -19,3 +19,13 @@ assignee = "implementer"
 risk = "high"
 depends_on = []
 notes = "Owner decision 7436548042, part 2 of 4 of the Play workflow (M6-01, M6-05, M6-03). Release area: second reviewer. Test-first against a local fake of the API (no network in tests), with negative cases, wired into verify.sh and the CI scripts job. With a short-lived access token read from the environment (never an argument, never printed or logged) it opens an edit for dk.bjarkebjarke.tally, uploads the bundle, sets the internal track to that bundle's version code with status completed, and commits the edit; on any failure it deletes the edit and exits non-zero with the HTTP status and Google's error message, the token redacted. Python standard library only (urllib), so the job that holds the token installs nothing new; no third-party upload action. The API accepts only draft releases while the app is a draft app, which MO-O12's order covers (upload on after the first manual release rolled out); the error message for that case says so"
+
+[[task]]
+id = "M6-06"
+title = "Version name shows the Play build number"
+milestone = "M6"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M6-01"]
+notes = "Owner request in orchestrator #123's session, 2026-12-08: the fixed versionName 0.0.1 hid which Play build is installed. :app's versionName is now \"0.0.1 (<versionCode>)\", so -Ptally.versionCode=68 gives \"0.0.1 (68)\" and a local build without the property gives \"0.0.1 (1)\" (the number always equals the version code, and the default code is 1, so no second placeholder to explain). Version code logic and the Play workflow are unchanged. Tests: scripts/test_release_build_gate.py VersionCode (merged manifest versionName with and without the property, not the bare 0.0.1); invalid values keep failing as before. No in-app screen shows the version, so no strings"

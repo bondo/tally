@@ -89,6 +89,8 @@ jobs:
           api-level: 34
           arch: x86_64
           target: google_apis
+          # M2-382.1: -no-metrics answers the emulator's metrics question; the input replaces the action's defaults, so they are restated.
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
           script: cd firebase && npx --no-install firebase emulators:exec --only auth,firestore --project demo-tally "cd .. && python3 -I scripts/repeat_tests.py run --out $RUNNER_TEMP/repeat --summary $GITHUB_STEP_SUMMARY"
       - name: the logcat, screen and dumps of the caught failure
         if: always()

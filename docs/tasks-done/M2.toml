@@ -1405,3 +1405,338 @@ risk = "high"
 risk_class = "A"
 depends_on = ["M2-138", "M2-143"]
 notes = "Owner decision 7929668571 item 6 (replaces the pointer rule of 7076313976). The /orchestrator skill no longer reads the `STATE_ISSUE = ` line (M2-143). To do: merge_ready.batch_problems, approve_facts.veto_facts and spawn_msg.py's --state-issue default call find_state_issues (they move together: the approver posts where the message says, and the gate reads there); delete STATE_ISSUE, PREVIOUS_STATE_ISSUE and state_issues(); `previous` is the newest closed_at, so an old owner issue labelled and closed later would take the real previous one's place and hide its vetoes: settle that for the veto read, and that a page cannot be checked against a count. Rewrite StateIssueRotationTests and the tests that read the constants (test_orch_wake, test_approve_facts, test_pipeline_e2e, test_spawn_msg); docstrings in state_body.py and orchestrator_skill.py; the pointer-PR rule in agents/prompts/orchestrator.md; ORCHESTRATION 3.4, 3.5, 5.4; DECISIONS HO3 and its pointer-PR mention; the merge_ready.py pin in pretooluse_guard.py."
+
+[[task]]
+id = "M2-13"
+title = "Rules: anonymise former members (M2.md L6, Q1 A) and its PLAN 3.1 and 3.2 rows"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M2-12", "M2-O1", "M2-17"]
+notes = "Only under Q1 A (else dropped). area:security-rules. Anyone who may update an item may null a createdBy or updatedBy uid that is neither the list creator nor M(uid) of sharedWith. Allow: a removed member's, a leaver's uid, any other uid on a private list. Deny: a current member's uid, the creator's, another field changed, updatedAt changed. ADR 0002 (e): 3 items a batch. Writes the former-member half of PLAN 3.1 and closes the open paragraph of PLAN 3.1 Account deletion. Update firebase/test/model.ts and fuzz.ts for the new path (after M2-17, so the fuzzer keeps agreeing)"
+
+[[task]]
+id = "M2-18"
+title = "Data: lists 1, the Lists contract, the overview merge, unsent changes and FakeLists (part 1 of 2; M2-18.1 is the rest)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M2-04", "M2-08"]
+notes = "Split before review (orchestrator, section 7.1): this PR holds the domain part (Lists, ListOverview, UnsentChanges, FakeLists and their tests); the Firestore part, the emulator tests and the read estimate are M2-18.1. Original notes: M2.md L19, L20. :core:data over Firestore with a fake in :core:testing: create (auto-id, counts 0), rename with update() of the changed fields, the overview from two listeners (createdBy == uid; sharedWith == householdId while in a household), deleting lists hidden, ServerTimestampBehavior.ESTIMATE, hasPendingWrites into LocalUserData.unsentChangesSeen (sign-out wireframe 39). Emulator tests; PLAN 3.3 gets the per-screen read estimate with re-reads and rules reads, and an emulator test counts reads where it can"
+
+[[task]]
+id = "M2-18.1"
+title = "Data: lists 1, Firestore create, rename, the overview listeners, unsent changes wiring and the read-cost estimate (part 2 of M2-18)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M2-18"]
+notes = "FirestoreLists (create with auto-id and counts 0, rename with update() of name and updatedAt, the overview from two listeners, ServerTimestampBehavior.ESTIMATE), FirestoreSession.unsentChangesSeen from the listeners' hasPendingWrites (M2.md L19), ReadEstimate and the PLAN 3.3 per-screen estimate (L20), and ListsEmulatorTest (counts the documents the queries return)"
+
+[[task]]
+id = "M2-69"
+title = "Trace 4: trace tags on the existing tests of HH, LANG and SYNC-03 (M1 lines) and of the M2 rows done so far"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-67"]
+notes = "Owner decision 7576740539 item 2 (docs/TESTING.md section 5). Risk class C. Normal env. As M2-68, for the M1 lines of HH-01 to HH-06, LANG-01, LANG-02 and SYNC-03, and for every M2 line that a test of an M2 row done when this row starts already asserts (for example ListsViewModelTest's M2-29 LIST-01, and the rules tests in firebase/test for M2-07 to M2-10). Runs beside M2-68. M2 lines with no test yet are not gaps here: their rows are still open. M1 gaps are listed in the PR body for M1-48. `trace_check.py check` passes; the reviewer samples at least 10 tags. About 250 changed lines"
+
+[[task]]
+id = "M2-380"
+title = "Tooling: repeat_tests.py runs the pair once as a warm-up that is not counted"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Flake hunt (comment 8098160752 on #1567). SHOWN: in run 51962019297 emulators 1 and 3 stopped in repeat 1, about 15 s after the boot, as a sign-in took 10.5 s and 5.8 s against the test's 5 s, with a Firestore connect of 0.2 s: a cold start, no flake, and half of the run was gone. Test first in scripts/test_repeat_tests.py: loop runs the pair once before repeat 1, with a clean log, within the 90 minutes; it is not in the passed count nor in REPEATS. Decided here, cheap to change: a warm-up whose test fails does not stop the loop and does not change the exit code, but it is never hidden: the summary says so with its problem, and its evidence goes to a folder warm-up in --out, which the workflow uploads already. A flake that shows only at the first, cold run (the guess for #1587) is then still found there. Negative cases: a warm-up that never ran the pair, or a device that is gone, is no verdict (exit 2) as today; one that hangs ends the run as today; a failure in repeat 1 after a good warm-up is still caught as repeat 1, with its own evidence. No workflow change: .github/ and check_repeat_workflow.py stay as they are. About 60 lines with tests"
+
+[[task]]
+id = "M2-291"
+title = "Tooling: merge_ready.py waits out mergeable_state unknown"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "Picked by the owner (8046639482 on #1430); plan 7865240221 on #1088. Finding T5 of docs/reviews/tooling-review-1.md. GitHub reports unknown for some seconds after another merge and merge_ready.py refuses; 16 of 54 handovers say to call again. When unknown is the only reason, evaluate again every few seconds, for at most one minute, also without --wait; every check runs again before a merge. Tests first in scripts/test_merge_ready.py: unknown then clean merges; unknown to the end refuses; unknown beside any other reason refuses at once (except a pending required check under --wait, which waits as today); a head that moves during the wait refuses. Owner merge (process file). Tooling env"
+
+[[task]]
+id = "M2-121"
+title = "Tooling: the `ui` job skips the emulator on a PR that cannot affect it (review T-04)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Finding T-04 of the tests and CI review on #1207: 147 of 364 finished ui runs on PRs since 2026-12-18 (about 24 minutes each) were for PRs that touch only docs, scripts, prompts and the like. Decided inside the job, as selftests does with scripts/ci_scope.py, so the required check still reports: `ci_scope.py emulator` answers `skip` only when every changed path is in a short list of safe places and none is a file the ui job or the build names (a test keeps that set equal to what they name, the lesson of #1004). Unknown paths, an empty or unreadable file list and every push run the emulator; the job summary says when and why it was skipped. Tooling env (ci.yml). About 250 changed lines"
+
+[[task]]
+id = "M2-91"
+title = "Fix: CountedRacesEmulatorTest AccessLost assertion is flaky in the ui job (#928)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+depends_on = []
+pr = 952
+notes = "Follow-up #928 (four ui-job failures of aDeniedReadBackAnsweredForTheSameUserTellsOfTheLostListOnce, expected [ItemDenial(..., AccessLost)] but was []; owner priority 7730767085). A late collector, not a lost event: ItemCommits emits the denial before it classifies, but heldReadBack's collector ran on the runBlocking loop, so when the main thread classified before the test waited, the receive did not suspend and telling.cancel() took the collector's queued turn. Failing test first: heldReadBack waits for the classification on a blocking queue, pinning that order. Fix: the collector runs on Dispatchers.Unconfined (in the emit); assertion unchanged, no retry or longer wait. area:sync-merge. Caused by: #912"
+
+[[task]]
+id = "M2-342"
+title = "A start with an expired sign-in token shows the lists at once"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-366"]
+notes = "R-01 (major). Reads review of code review 3 (comment 8081253063 on #1207). When the token has run out and the phone already knows that the email is verified, the start goes on at once and checks the new token behind the screen; if that says otherwise, the verify step comes then. Only for a start with an expired token: a token that still holds is read on the phone as today, and right after the email was verified the gate still waits for the claim (M1-129), as the rules refuse everything before it. High because a mistake here locks people out. Integration test on the Auth emulator; before and after times in the PR. Row C of the first analysis on #713. Tag AUTH-02.1, AUTH-06.2, AUTH-06.6. About 15 lines and tests"
+
+[[task]]
+id = "M2-142"
+title = "Tests for the queued-writes wait, the delete resume with a pending write, and the export source (#908, #860, #828)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = []
+notes = "Tests only; no main source changed. #908: AccountListsEmulatorTest holds a list on the server (core/testing-android HeldDocument, a REST transaction) so a write of this phone stays queued, and the account's list call must not end. #860: ListResumeEmulatorTest queues a delete's flag the same way between the resume's two queries; the resume must leave that list. #828: ExportEmulatorTest covers own and household lists once each, a list being deleted, another user's private list, offline with a filled copy, and items the rules deny. Class A: the area is sync-merge, a protected area, which is always class A (docs/TESTING.md section 3), also for a tests-only row."
+
+[[task]]
+id = "M2-173"
+title = "The start-time list delete runs again after an offline start (#874)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-21.2"]
+notes = "area:sync-merge, follow-up #874 of #861. Lists.finishDeletes answers FinishedDeletes (the lists, and whether the server answered every query); StartListDeletes keeps its once-per-process latch only for a complete run, so a start offline, or one whose pass stopped in the middle, runs it again at the next home or notice or when the app comes to the front. #873 is M2-173.1. Tests: StartListDeletesTest, ListsTest, ListResumeEmulatorTest."
+
+[[task]]
+id = "M2-173.1"
+title = "The start-time list delete no longer fails the self-heal's unshare (#873)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-173", "M2-22", "M2-147", "M2-156.1"]
+notes = "Split from M2-173 for size. area:sync-merge, follow-up #873 of #861. A list the start's resume deletes between the unshare's query and its page denies the whole page, so the self-heal's member-doc delete and clear, and the clear after Delete household, waited for the next process start. ListUnshare.kt lists and sends again, up to WRITE_ATTEMPTS, on a denial (triesUntilAllowed): the self-heal's and an account deletion's transactions, Delete household and the Leave's last unshare (unshareListsInTries). The Leave's first unshare keeps leaveOnce's own tries. Lists the server holds as deleting are left out of the pages (unshareListsOf), as four or more of them used up the tries. Tests: LateUnshareEmulatorTest (self-heal, SlowLink.beforeSending), LeaveListsEmulatorTest (Delete household, SlowLink.beforeSending since M2-156.1.1), HH-06.6; HouseholdsTest (the tries)."
+
+[[task]]
+id = "M2-323"
+title = "Sign-out waits for refused changes that are still being followed, and asks before it drops them"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-128.4.1", "M2-213"]
+notes = "area:sync-merge. Finding 2 of the second code review (comment 8075952607 on #1207). A refusal is an answer, so Firestore has nothing pending while the app checks a refused change and sends it again; sign-out then cleared the phone and the change was lost unseen. The session counts the steps after each write (its answer, a check, a resend), and sign-out waits for them in a wait of its own, within its 5 seconds, else it asks. Not awaitPendingWrites, which the open list uses too. A check that fails with no connection still gives the change up: finding 1, M2-322, whose wait for the connection has to count as such a step"
+
+[[task]]
+id = "M2-194"
+title = "Tooling: the check scripts and their tests read YAML with the C parser (CI speed review, proposal 3, part 1)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "CI speed review (comment 7973387338 on #1207), sections 2 and 4 part B, the YAML bullet. One helper, scripts/yaml_load.py: libyaml (CSafeLoader) where it reads like the Python parser, the Python parser for the texts where the two differ and when PyYAML has no libyaml. Every check script and script test reads through it. Tests first in scripts/test_yaml_load.py (verify.sh and the CI tasks job): same result as yaml.safe_load, the fallback, and no script with a reader of its own. Performance change (MT1): before and after step times. Every test case is kept. The test servers and test_orch_wake.py are M2-195. Tooling env"
+
+[[task]]
+id = "M2-365"
+title = "A tapped invite link opens in the Tally that is already open"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "RA-01 (minor), first of the findings of code review 4. Review of the released app (comment 8088501320 on #1207), owner decision 8089093813 on #1589. android:launchMode singleTask on MainActivity, and a line in ManifestSurfaceTest. Take FLAG_ACTIVITY_SINGLE_TOP out of the four tests that send a link with it (JourneyTest, HouseholdManagementTest, StopSharingTest, ExportListsTest), as it hid the fault. Test: three links sent as another app sends them leave one activity, and the join screen shows. Check what opens over Tally and comes back to it: the share sheet, the file picker of the export, the Google account picker, the authenticator app. Tag HH-03.8. About 10 lines and tests"
+
+[[task]]
+id = "M2-85"
+title = "Fix: ItemsEmulatorTest.anOfflineEditAndTickOfAnItemAnotherPhoneDeletedDoNotBringItBack times out intermittently in the ui job"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Root cause (PR 833): a test race, not a code bug. synced() returns on the write's ack, which can come before the watch's event for the item; a phone that goes offline in between resumes its items listen from a token that predates the item, so another phone's delete never reaches it and the item stays in its copy (2 of 121 stress runs on ui, state Open(items=[Dune], itemCount=0)). The test now waits for the items listen to hold the server's copy before going offline, and the open-list wait reports what the list showed when it times out. No retry, no longer timeout"
+
+[[task]]
+id = "M2-346"
+title = "Rules: handing over a household may also empty createdBy"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-270.3", "M2-324", "M3-08.1"]
+notes = "area:security-rules. R-02 (minor), part 1. Rules review of code review 3 (comment 8081657265 on #1207). The transfer in updatesHousehold may also set createdBy to null; today's transfer still passes, another id there is refused, and so is createdBy without the transfer. The invite count check of M2-325 stays. PLAN 3.1 (the transfer row, the keys, the exceptions), the model and the fuzz test. An allow and a deny per condition. After M3-08.1 (#1656), which changes the rules, the model, the fuzz test and PLAN 3.1. M3-09 changes them again: the later one merges main. The app follows in M2-347, only once this is live. Tag HH-06.3. With M2-347 about 90 lines"
+
+[[task]]
+id = "M2-O6"
+title = "Approve the new texts of code review 4 (en, da), or say what to change"
+milestone = "M2"
+status = "done"
+assignee = "owner"
+risk = "normal"
+depends_on = []
+notes = "Six texts in flow.md 8.1, a draft until then, with where each one shows: Signing in; the email could not be sent; you were signed out; unsent changes are lost; the phone is out of storage; an invite refused because of the clock. The owner sees new texts before they are built (8089093813 on #1589); M2-373 to M2-376 wait for this, the other rows of the review do not. Record the decision by comment id; the PR that does so takes out the draft marks in flow.md and stories.md. The orchestrator creates the issue (4.5). Done: the owner approved all six texts, en and da (comment 8103976316 on #1704). The draft marks of these texts in flow.md and stories.md are taken out by the docs PR of branch m4/drop-draft-marks"
+
+[[task]]
+id = "M2-206"
+title = "Tooling: the CI checkers find a job in ci.yml or ci-slow.yml (CI speed review, proposal 4, part 1)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-165", "M2-193"]
+notes = "Proposal 4 of the CI speed review, comment 7973387338 on #1207. No job moved. scripts/ci_jobs.py: a job is in ci.yml or ci-slow.yml, in exactly one; the checkers of the slow jobs read the file that has it. Where ci-slow.yml exists, check_ci_hardening.py holds its jobs to the rules of ci.yml and pins its layout: a ready PR starts it, ci.yml calls it on a push to main. The move is M2-206.1."
+
+[[task]]
+id = "M2-206.1"
+title = "Tooling: marking a PR ready starts only the slow CI jobs (CI speed review, proposal 4, part 2)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-206", "M2-211"]
+notes = "Proposal 4, comment 7973387338 on #1207. Release area (second reviewer). Marking a PR ready starts ci-slow.yml only, with firebase, pit, release-smoke, screenshots and ui moved byte for byte; ci.yml has no ready_for_review and calls it on a push to main (job slow), so main keeps one run per commit. ci-slow.yml is not in AWAITED of play_ci_green.py: its jobs on main are part of the ci.yml run, and play-wake needs slow. The call is `$/.github/workflows/ci-slow.yml`, tried on GitHub (run 51544433157): zizmor refuses `./`, and actionlint 1.7.12 does not know `$/`, so lint_workflows.sh has one -ignore for that message about that path (owner decision 8026746539 on #1430). MT1 before: the quick jobs a READY repeated, median 26.8 runner minutes (mean 25.5, min 13.9, max 43.3; 30 READY runs, 2026-12-22 to 23); after: 0 expected."
+
+[[task]]
+id = "M2-206.1.1"
+title = "Check the call of ci-slow.yml on main and on a ready PR, once M2-206.1 is merged"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-206.1"]
+notes = "Read-only, from real runs; no PR unless something is wrong. (1) The first ci.yml run on main starts slow / <job> for all five, and play-wake runs after them. (2) The first red called job on main turns that ci.yml run red and starts no Play upload; until seen, the Play gate relies on GitHub's documented behaviour. (3) A push to a ready PR: the skipped job slow in ci.yml does not cancel the PR's own ci-slow.yml run (same concurrency group name; a cancelled check would only refuse the merge). (4) MT1 after: marking ready starts no quick job; the Gradle cache still hits under the workflow name CI slow. Done when (1), (3) and (4) are seen; (2) is noted if a called job has been red on main by then, and does not hold the row open."
+
+[[task]]
+id = "M2-367"
+title = "The sign-in forms stay as they are until the app leaves them"
+milestone = "M2"
+status = "done"
+pr = 1681
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "Part A of the row as planned, split for size (orchestrator #242); the email to Reset password (SI-06) is M2-367.1. SI-02 (major) without its text, which is M2-373. Sign-in review (comment 8087842351 on #1207), owner decision 8089093813 on #1589. (1) After a sign-in that worked the form keeps the email and its button stays off until the app has left the screen; the same for Continue with Google and Create account. Today EmailSignInViewModel, SignInViewModel and CreateAccountViewModel empty the form as soon as Firebase answers, or as soon as the session is signed in. The password is kept in memory at most, never in the saved state. Once the screen is left the form is emptied, as the view models outlive it: after a sign-out it is empty and its button works, also when the session ends by itself before the lists came. The code step works as today. Tests with a held-back name gate, for each of the three ways in. Tag AUTH-07.5"
+
+[[task]]
+id = "M2-367.1"
+title = "The typed email goes along to Reset password and back"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-367"]
+notes = "SI-06 (nit). Sign-in review (comment 8087842351 on #1207), owner decision 8089093813 on #1589. Part B of M2-367. The source is commit 3bda521, reached after the squash merge of #1681 with git fetch origin refs/pull/1681/head; start from main. The email typed on Sign in is filled in on Reset password, and the other way when the user goes back (arrow and system Back); an email already typed there is not written over by an empty one. Take from the source: carryEmail in SignInFlow; carried() in EmailSignInViewModel and ResetPasswordViewModel; the wiring and resetPasswordModel.screenLeft() in MainActivity; the whole ResetPasswordViewModel change (nothing saved while signed in, emptied when the session begins or ends: without it a carried email survives a sign-out, the major of the self-review); the ResetPasswordViewModel row of ADR 0005; the tests of SignedOutStartTest (theTypedEmailGoesAlongToResetPasswordAndBack, anEmptyEmailDoesNotWriteOverATypedOne, anEmailCarriedWhileSignedInIsGoneAfterASignOut, aSessionThatEndsOnResetPasswordLeavesBothFormsEmpty) and anEmailCarriedToResetWhileSignedInIsNotSaved in TypedTextProcessDeathTest, retagged M2-367.1. The fix of that major was not re-verified. Left as they are, not for this row to fix: a recreation during the leave animation or after the gates passed in the background skips screenLeft() (noted in the KDoc); the rotation check covers only the email form; Back after an accepted code step reaches the email form with its email and an enabled button. Tag AUTH-08.5. About 130 lines and tests"
+
+[[task]]
+id = "M2-348"
+title = "Rules tests: a tick or a choice of order that also sets schemaVersion is denied"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-270.3"]
+notes = "area:security-rules. R-03 (minor). Rules review of code review 3 (comment 8081657265 on #1207). Tests only, today's rules are right. Four denied tests, each with the same write allowed without the fault: the counter write and the choice of order that also set schemaVersion; a year sent as a double along with a tick, and an invite count sent as a double in the +1 (both over REST, as in M2-308 and M2-325, whose tests cover other writes). Show each one failing on rules loosened for it. After #1633, which adds the order to the random tests: read first whether it covers a part. Best before M3-08.1, which changes the same rules. Tag the task id alone. About 40 lines"
+
+[[task]]
+id = "M2-198"
+title = "Plan: pinned and archived lists, and a type filter (docs)"
+milestone = "M2"
+status = "done"
+assignee = "planner"
+risk = "normal"
+depends_on = []
+notes = "Owner decisions 7986242120, 7986391877, 7986510698 and 7986563170 on #1088. docs/milestones/M2.md section 8 and the rows M2-197, M2-198.1, M2-198.2 and M2-199. No implementer starts before a fresh review of the plan is clean"
+
+[[task]]
+id = "M2-198.1"
+title = "The Lists screen can show one type of list: domain, device store and view model"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "Owner decision 7986563170. M2.md 8.5 N17 to N23. No Firestore or rules change, waits for neither pins nor archive. Domain: a filter of all or one ListKind over the visible lists before the order (property tests: only that kind, none lost, the order as without the filter), the stored name with an unknown one read as all. The choice in a DataStore beside ListSortStore, not cleared at sign-out, with a fake; the view model applies a choice at once, also when it cannot be saved, says whether a filter hides every list, and drops the filter when a list of a hidden type is created: CreateListViewModel hands on the kind beside the id, and ListsViewModel drops both the choice it holds and the stored one (test: choose Collections, create a plain list, go back, it is there). LIST-07 into docs/product/stories.md, and OQ-8. Negative cases: an unreadable store, an unknown stored type, no lists at all, a failed read. File of open PR #1344 (ListModule). About 250 changed lines"
+
+[[task]]
+id = "M2-198.2"
+title = "UI: the type filter in the sort menu, its chip, and the empty result"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-198.1"]
+notes = "M2.md 8.5 N17, N20, N21. The sort menu gets a second group, Show, with All types, Plain lists and Collections, the current one marked and selected; the icon's label becomes Sort and filter. The chip above the lists while a filter is on, with a TalkBack text that a tap shows all; the message and Show all when no list has the type; the first-use text without the chip when there are no lists. Strings en and da, wireframe 03 with the filter on, light and dark, flow.md section 4. An androidTest step on the M2-57 harness: filter, restart, show all. Files of open PRs #1330 and #1345 (strings). Goldens recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. About 300 changed lines"
+
+[[task]]
+id = "M2-299"
+title = "Data: the check when the app comes to the front no longer repeats a false removal (#1306)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-156"]
+notes = "Follow-up #1306 (R2-02 of #1289). area:sync-merge. An open listener on users/{uid} that has not heard of the other phone's clear answered both reads of recheck() with the old householdId, so the refused household looked like a removal. FirestoreHouseholdStart now takes a refused household without an own member doc only when a transaction read (ended before its commit) of users/{uid} still has that household; none reads as no household, another one as no answer. That choice is pastTheListener (core/domain, table test). So the start's check and the OK get it too. Emulator tests with a listener that loses the server's change (SlowLink.loseFromServer). No rules, domain or string changes"
+
+[[task]]
+id = "M2-149"
+title = "Kover figures per module are recorded, and :core:data is measured (issue 865)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Issue #865 (R8 finding R8-04). docs/metrics/coverage.csv holds the baseline; scripts/coverage_impact.py --figures writes the rows, tests in scripts/test_coverage_impact.py; :core:data applies Kover for a report of its JVM tests only (the baseline core/data row is b464d36 plus this build change; no rule, not in the aggregate, no threshold or exclusion changed). Not done here: CI writing the figures on each main build (ci.yml is owner-only and open PRs edit it), so R8 takes them at each milestone (docs/TESTING.md section 6); :core:data in a floor is M2-149.1."
+
+[[task]]
+id = "M2-149.1"
+title = ":core:data coverage counts its emulator tests and has a floor"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-149"]
+notes = "Tooling env (it edits the CI workflow). Split from M2-149 (issue #865). :core:data's JVM tests cover 376/1717 lines and 74/1001 branches (main b464d36); its Firestore and Auth layer is tested by androidTest files on the emulator, which Kover does not measure. Collect coverage from the emulator job (Android coverage, merged with the JVM figure) and add it to docs/metrics/coverage.csv, then set a floor at or below the measured figure. Needs more than a small build change. Never lower an existing threshold or widen an exclusion."
+
+[[task]]
+id = "M2-149.2"
+title = "Why the core:data JVM coverage figure fell from 376 to 209 lines (docs)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-149"]
+notes = "Cause: 229485d9 (M2-175.1, #1354) moved WriteShape.kt and WriteShapes.kt, which only tests use, from core/data src/main to src/test, so Kover no longer counts them: 249 lines and 18 branches, all covered. Nothing is wrong. Measured with :core:data:koverXmlReport (lines, branches): b464d36 plus the Kover plugin 376/1717, 74/1001 (the baseline row, reproduced); 5b04c29d (before the move, plugin added) 398/1855, 92/1073; 229485d9 (after, plugin added) 149/1606, 74/1055, with the same 76 test cases as before the move and no other class changed; bd8ae577 (the main side of the CI merge a8fae2fb of the 24 December row) 209/1753, 97/1176, 86 test cases, none of the baseline's 62 lost. M2's R8 compares like with like: without the two files the baseline is 127/1468 lines (8.7 %) and 56/983 branches (5.7 %), so 209/1753 (11.9 %) and 97/1176 (8.2 %) are a rise. 229485d9 also moved ReadEstimate.kt out of core/domain src/main (that module's effect not measured here). The baseline rows in docs/metrics/coverage.csv stay as measured; no threshold changed"

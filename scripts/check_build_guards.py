@@ -103,6 +103,10 @@ build file cannot make the check pass vacuously. Comments and strings are ignore
    with one of those names is flagged too. gradle.properties with `org.gradle.parallel=true` also sets `org.gradle.tooling.parallel`
    to `true` or `false`, which Gradle 10 requires when an IDE builds the model.
 
+8. Lint on the JVM modules (M2-382.3). Where a Gradle file applies the tally.jvm.library convention plugin, build-logic's configureJvmModule
+   applies `com.android.lint` with `warningsAsErrors = true` and `abortOnError = true`, and app/build.gradle.kts keeps
+   `checkDependencies = true`, so `:app:lintDebug` analyzes those modules. It reads text: a module's own `lint { }` block is not seen.
+
 Run: python3 -I scripts/check_build_guards.py [repo root]   (exit 1 and one `build-guards: ...` line per problem; one line when fine)
 """
 
@@ -1108,6 +1112,37 @@ def detekt_type_resolution_problems(root):
     ]
 
 
+# -- 8. lint on the JVM modules (M2-382.3) -----------------------------------------------------------------------------------------
+
+CONVENTIONS = "build-logic/src/main/kotlin/Conventions.kt"
+JVM_CONVENTION = re.compile(r"\balias\s*\(\s*libs\.plugins\.tally\.jvm\.library\s*\)|\bid\s*\(\s*\"tally\.jvm\.library\"\s*\)")
+JVM_FUNCTION = re.compile(r"(?ms)^internal fun Project\.configureJvmModule\(.*?^\}")
+LINT_PLUGIN = re.compile(r'(?m)^\s*pluginManager\.apply\("com\.android\.lint"\)\s*$')
+
+
+def jvm_lint_problems(root):
+    """Lint skips a pure JVM module unless it applies com.android.lint, with warnings as errors, and :app's lint checks its
+    dependencies (that is how `:app:lintDebug` reaches the module). No module on tally.jvm.library: nothing to check
+    (tally.jvm.testsupport never ships, so :app's lint does not reach it)."""
+    jvm = [p for p in gradle_files(root) if JVM_CONVENTION.search(strip(read(root, p)))]
+    if not jvm:
+        return []
+    problems = []
+    text = strip(read(root, CONVENTIONS), kotlin=True) if os.path.isfile(os.path.join(root, *CONVENTIONS.split("/"))) else ""
+    function = JVM_FUNCTION.search(text)
+    body = function.group() if function else ""
+    if not LINT_PLUGIN.search(body) or not all(re.search(rf"(?m)^\s*{s} = true\s*$", body) for s in ("warningsAsErrors", "abortOnError")):
+        problems.append(
+            f'{CONVENTIONS}: configureJvmModule must apply "com.android.lint" with warningsAsErrors = true and abortOnError = true '
+            "(M2-382.3: lint does not analyze a JVM module without it)"
+        )
+    app = "app/build.gradle.kts"
+    checks = os.path.isfile(os.path.join(root, *app.split("/"))) and re.search(r"(?m)^\s*checkDependencies = true\s*$", strip(read(root, app)))
+    if not checks:
+        problems.append(f"{app}: lint needs checkDependencies = true, or :app:lintDebug does not analyze the JVM modules (M2-382.3)")
+    return problems
+
+
 # -- 6. Kover filters of the root and :app (issue 386) ------------------------------------------------------------------------------------
 
 KOVER_BLOCK = re.compile(r"(?<![\w$.])kover\s*\{")
@@ -1417,7 +1452,7 @@ def main(argv):
     root = os.path.abspath(argv[1]) if len(argv) > 1 else os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
     problems = catalog_problems(root) + target_sdk_problems(root) + manifest_problems(root) + convention_problems(root) + aggregation_problems(root)
     problems += isolated_projects_problems(root) + detekt_type_resolution_problems(root) + kover_problems(root)
-    problems += test_input_problems(root) + delegate_problems(root) + tooling_parallel_problems(root)
+    problems += test_input_problems(root) + delegate_problems(root) + tooling_parallel_problems(root) + jvm_lint_problems(root)
     if problems:
         for p in problems:
             print(f"build-guards: {p}")

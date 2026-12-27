@@ -55,7 +55,7 @@ class LaunchStep(unittest.TestCase):
     def test_the_emulator_runner_is_pinned_and_configured_as_in_the_ui_job(self) -> None:
         mine, theirs = emulator_step(job_steps()), emulator_step(ui_steps())
         self.assertEqual(mine["uses"], theirs["uses"])
-        for key in ("api-level", "arch", "target"):
+        for key in ("api-level", "arch", "target", "emulator-options"):
             self.assertEqual(mine["with"][key], theirs["with"][key], key)
 
     def test_kvm_is_enabled_as_in_the_ui_job_and_before_the_emulator(self) -> None:
@@ -197,6 +197,14 @@ class Wiring(unittest.TestCase):
             self.assertIn(pin + install + nxt, tail)
             (self.root / CI).write_text(head + job + tail.replace(pin + install + nxt, without, 1))
             self.assertEqual(c.problems(self.root), [JOB_PROBLEM])
+
+    def test_the_emulator_options_are_frozen(self) -> None:  # trace: M2-382.1
+        step = "\n          script: python3 -I scripts/release_launch.py"
+        options = "emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics"
+        for bad in (options.removesuffix(" -no-metrics"), options.replace("-no-window ", "")):
+            with self.subTest(bad):
+                self.setUp()
+                self.assertEqual(self.mutated(CI, options + step, bad + step), [JOB_PROBLEM])
 
     def test_dropping_the_flag_is_reported(self) -> None:
         self.assertEqual(self.mutated(CI, f"--console=plain {FLAG} :app:assembleRelease", "--console=plain :app:assembleRelease"), [JOB_PROBLEM])
