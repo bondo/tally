@@ -58,7 +58,8 @@ test("no file of the rules tests lowers the SDK's log level", () => {
 });
 
 // What jest prints for denials.fixture.ts, a denied write and a warning of our own, with `args`, when it
-// inherits `env`.
+// inherits `env`. Without colours, whose codes would split the lines asserted on: FORCE_COLOR, which the
+// workers of a jest in a terminal get, wins over any --colors flag.
 function printed(env: NodeJS.ProcessEnv, ...args: string[]): string {
     const done = spawnSync(
         process.execPath,
@@ -67,10 +68,14 @@ function printed(env: NodeJS.ProcessEnv, ...args: string[]): string {
             ...args,
             "--testMatch=**/denials.fixture.ts",
             "--reporters=default",
-            "--colors=false",
         ],
         // spawnSync blocks Jest's own timer, so a child that hangs is stopped here.
-        { cwd: path.dirname(__dirname), env, encoding: "utf8", timeout: h.SETUP_TIMEOUT - 5_000 },
+        {
+            cwd: path.dirname(__dirname),
+            env: { ...env, FORCE_COLOR: "0" },
+            encoding: "utf8",
+            timeout: h.SETUP_TIMEOUT - 5_000,
+        },
     );
     const out = done.stdout + done.stderr;
     if (done.status !== 0) throw new Error(`jest exit ${String(done.status)}: ${out}`);
