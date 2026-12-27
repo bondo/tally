@@ -68,7 +68,8 @@ function printed(...args: string[]): string {
             "--reporters=default",
             "--colors=false",
         ],
-        { cwd: path.join(__dirname, ".."), encoding: "utf8" },
+        // spawnSync blocks Jest's own timer, so a child that hangs is stopped here.
+        { cwd: path.join(__dirname, ".."), encoding: "utf8", timeout: h.SETUP_TIMEOUT - 5_000 },
     );
     const out = done.stdout + done.stderr;
     if (done.status !== 0) throw new Error(`jest exit ${String(done.status)}: ${out}`);
@@ -81,6 +82,8 @@ test(
         const out = printed();
         expect(out).toContain("1 passed");
         expect(out).toContain("a warning of our own");
+        // The caller's line is still in the trace of a warning that passes.
+        expect(out).toMatch(/at .*denials\.fixture\.ts:\d+:\d+/);
         expect(out).not.toContain("PERMISSION_DENIED");
     },
     h.SETUP_TIMEOUT,
