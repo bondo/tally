@@ -9,11 +9,13 @@ UI: choose My order, and the open list shown in it (docs/milestones/M2.md sectio
 - Code and tests committed; app unit tests green; draft marks of ITEM-08 and screens 72 to 86 removed.
 
 ## Next (in order)
-1. Wait for the orchestrator: the branch is 900+ counted lines, so no PR is open yet (split proposed, or `big-pr`).
-   A: rows in My order (view model, bindings, their tests), about 330. B: the choice (menu, dialog, messages,
-   strings, `MyOrderTest`, ListMenu goldens), about 470. C: the one-word title, `SortOrderDialogScreenshotTest` with
-   its goldens, the draft marks, about 170. `tasks.toml` is "done" only in the last part.
-2. Draft PR, then the golden commit (below), last and golden files only.
+Split in three (orchestrator, session_013srDQfqT7b6Qe9DqayiiLu); this branch stays as the source and is not pushed over.
+- M2-270.8.1: rows in My order, branch m2/my-order-rows-270-8-1.
+- M2-270.8.2 (after .8.1 is merged): the choice. From 2a3392b and 36515384: SortOrderDialog.kt without OneWordTitle,
+  menu entry, chooseOrder, ListMark.Order, messages, strings, Loaded.sort, the dialog cases of SortOrderTest (66b5748),
+  MyOrderTest, ScreenCoverage entry; records the ListMenu goldens.
+- M2-270.8.3 (after .8.2): OneWordTitle and its two tests, SortOrderDialogScreenshotTest and its goldens, the draft
+  marks and wireframe pictures (a647db2, without tasks.toml and this file).
 
 ## Commands to resume
 ```
