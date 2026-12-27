@@ -22,6 +22,24 @@ sealed interface OpenOrder {
     ) : OpenOrder
 }
 
+/** A choice of a list's order (ITEM-08.2, .3), queued at once, also offline (M2.md K7, K8). */
+enum class OrderChoice {
+    /**
+     * Queued, or nothing to send: the list is in that order already. Of two phones that start My order at the same time
+     * the server refuses the second, which loses nothing: no message, and the first one's order shows.
+     */
+    Queued,
+
+    /** The first choice of My order needs every item, which neither the phone nor the server gave: nothing written. */
+    NeedsConnection,
+
+    /** The list's `schemaVersion` is newer than this app knows (M2-80): nothing written. */
+    ReadOnly,
+
+    /** The list is not in the phone's copy (not open, gone or being deleted), or the instance a sign-out terminated. */
+    Failed,
+}
+
 /** The order documents of lists (M2-270.5.1): a port of its own, beside [Items]. Throws only CancellationException. */
 interface ItemOrders {
     /**
@@ -32,4 +50,13 @@ interface ItemOrders {
      * two gives this one a start value.
      */
     fun open(listId: String): Flow<OpenOrder>
+
+    /**
+     * Puts [listId] in [order] for everyone who sees it; the first time, My order starts as today's order is now. That
+     * start can wait for the server's items and is written after them, so a newer choice must cancel this call.
+     */
+    suspend fun choose(
+        listId: String,
+        order: ItemOrder,
+    ): OrderChoice
 }
