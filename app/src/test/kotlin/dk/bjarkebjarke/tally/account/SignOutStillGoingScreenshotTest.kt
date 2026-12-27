@@ -19,7 +19,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-// trace: M2-381.1 AUTH-03.1
+// trace: M2-381.1
 
 /**
  * M2-381.1 goldens of Account while a sign-out has taken long, scrolled to the "Sign out" row: light and dark in

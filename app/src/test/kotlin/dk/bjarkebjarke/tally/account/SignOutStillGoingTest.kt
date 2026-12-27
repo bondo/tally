@@ -18,7 +18,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-// trace: M2-381.1 AUTH-03.1
+// trace: M2-381.1
 
 /** M2-381.1: the "Sign out" row says that signing out is still going on, in English and Danish. */
 @RunWith(RobolectricTestRunner::class)

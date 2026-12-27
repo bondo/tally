@@ -35,7 +35,7 @@ import org.junit.Test
 // trace: M2-180.5
 // trace: M2-180.6
 // trace: M2-221
-// trace: M2-381.1 AUTH-03.1
+// trace: M2-381.1
 
 /** M1-25 (AUTH-03): what the Account view model shows and what "Sign out" does, with fakes. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -452,6 +452,18 @@ class AccountViewModelTest {
         pass(4_999)
         viewModel.uiState.value.takingLong shouldBe false
         pass(1)
+        viewModel.uiState.value.takingLong shouldBe true
+    }
+
+    /** M2-133: here "Sign out anyway" answers the deletion question, and the clear it starts is told the same way. */
+    @Test
+    fun signOutAnywayFromTheDeletionQuestionSaysSoToo() {
+        marker.saved = "me"
+        userData.clearGate = CompletableDeferred()
+        val viewModel = viewModel()
+        viewModel.signOut()
+        viewModel.signOutAnyway()
+        pass(5_000)
         viewModel.uiState.value.takingLong shouldBe true
     }
 
