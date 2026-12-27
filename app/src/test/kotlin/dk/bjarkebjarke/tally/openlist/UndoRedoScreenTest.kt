@@ -58,6 +58,7 @@ import java.time.Instant
 
 // trace: M3-05.2 ITEM-06.1 ITEM-06.3 ITEM-06.4 ITEM-06.8 ITEM-06.9 ITEM-07.1 ITEM-07.2 ITEM-07.4
 // trace: M3-28 ITEM-06.3
+// trace: M2-199.3.3.1 LIST-06.1 LIST-06.4
 
 private fun list(
     count: Int,
@@ -90,7 +91,8 @@ class UndoRedoScreenTest {
     private val me = FakeCurrentMembership().apply { user = CurrentUser("sam", "h1") }
     private val restartLoss = MutableSharedFlow<Unit>(replay = 1)
     private val pins = FakePinnedLists()
-    private val work = OpenListWork(pins = pins, lost = restartLoss, archive = FakeArchivedLists(pins = pins))
+    private val archive = FakeArchivedLists(pins = pins)
+    private val work = OpenListWork(pins = pins, lost = restartLoss, archive = archive)
 
     /** Holds an Undo back until a test completes it; completed for every other test. */
     private var gate = CompletableDeferred(Unit)
@@ -135,6 +137,40 @@ class UndoRedoScreenTest {
     private fun tick() {
         runBlocking { items.setHave("l1", "1", true) }
         compose.waitForIdle()
+    }
+
+    private fun choose(entry: String) {
+        compose.onNodeWithContentDescription("List menu").performClick()
+        compose.onNodeWithText(entry).performClick()
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun anArchivedListHasUndoAndBringBackAndTheirMessagesTakeEachOthersPlace() {
+        archive.ids = setOf("l1")
+        show()
+        tick()
+        tap("Undo")
+        undo().assertIsNotEnabled()
+        redo().assertIsEnabled()
+        choose("Bring back")
+        says("List brought back")
+        tap("Redo")
+        (model.notice.value is OpenListNotice.Stepped) shouldBe true
+        undo().assertIsEnabled()
+    }
+
+    @Test
+    fun archiveAfterAnUndoLeavesTheListAndSaysWhereItIsOnly() {
+        show()
+        tick()
+        tap("Undo")
+        choose("Archive list")
+        model.uiState.value shouldBe OpenListUiState.Archived
+        shown = false
+        compose.waitForIdle()
+        model.homeNotice.value?.notice shouldBe OpenListNotice.ListArchived("l1", "Indkøb")
+        model.notice.value shouldBe null
     }
 
     private fun remove() {
