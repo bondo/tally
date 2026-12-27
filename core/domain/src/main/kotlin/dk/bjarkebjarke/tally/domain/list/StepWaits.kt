@@ -3,7 +3,9 @@ package dk.bjarkebjarke.tally.domain.list
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * What a tap on Undo or Redo of one [OpenHistory] waits for: each write noted, till it is settled, and the refused ones
@@ -17,7 +19,9 @@ class StepWaits internal constructor(
     private val unsettled = mutableSetOf<String>()
     private var closed = false
 
+    /** Taps go one at a time ([StepTap.inTurn]), and which have the turn or wait for it. */
     internal val turn = Mutex()
+    internal val queue = mutableSetOf<StepTap>()
 
     /** How many taps were made, and which of them wrote an entry ([StepTap.wrote]). */
     internal var taps = 0
@@ -74,9 +78,6 @@ class StepTap(
     private val history: OpenHistory,
     val redo: Boolean,
 ) {
-    /** Held by a tap while it reads and plans steps, not while it waits till [known] (M3-28.1). */
-    val turn: Mutex get() = history.waits.turn
-
     /** The changes this tap passed over. */
     val skipped = SkippedSteps()
     private val number = synchronized(history) { ++history.waits.taps }
@@ -107,8 +108,8 @@ class StepTap(
             }
 
     /**
-     * It waits till [known] or for its [turn], or goes on past a step ([skips]), and leaves alone what is noted from
-     * now on: also what I did just before the tap.
+     * It waits till [known], or it or a tap ahead of it goes on past a step ([skips]), and it leaves alone what is
+     * noted from now on: also what I did just before the tap.
      */
     fun waiting() =
         synchronized(history) {
@@ -126,12 +127,37 @@ class StepTap(
         synchronized(history) {
             val refused = setOf(step.id, step.last.id).any { (history.waits.answered[it] ?: 0) >= number }
             if (!refused) {
-                waiting() // what I do from now on is after the tap
+                (history.waits.queue + this).forEach { it.waiting() } // what I do from now on is after these taps
                 skipped.add(step, history.name(step.last.itemId))
                 steps = steps.filter { it.id != step.id } // refused later, it is not what the tap is of
             }
             !refused
         }
+
+    /**
+     * What [step] answers once it is this tap's turn and every write is settled. A null asks it again while the tap is
+     * [known], so of taps made at once the first passes over all changes that are gone; else the tap gives its turn
+     * away with that null, to wait till it is known.
+     */
+    suspend fun inTurn(step: suspend () -> ItemStep?): ItemStep? {
+        val waits = history.waits
+        synchronized(history) {
+            if (waits.queue.any { it.before != null }) waiting() // one ahead has passed over a change already
+            waits.queue += this
+        }
+        try {
+            return waits.turn.withLock {
+                var answer: ItemStep?
+                do {
+                    waits.quiet.first { it }
+                    answer = step()
+                } while (answer == null && known)
+                answer
+            }
+        } finally {
+            synchronized(history) { waits.queue -= this }
+        }
+    }
 
     /** What this tap did was noted as [id]. */
     fun wrote(id: String) = synchronized(history) { history.waits.tapped[id] = number }

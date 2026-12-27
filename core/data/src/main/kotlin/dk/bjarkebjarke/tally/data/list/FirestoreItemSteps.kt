@@ -26,7 +26,6 @@ import dk.bjarkebjarke.tally.domain.list.StepTap
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.domain.list.Wanted
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeoutOrNull
 import java.time.Instant
@@ -120,7 +119,7 @@ internal class FirestoreItemSteps(
     /**
      * One step, planned again when a write of mine, or the denial of one, came while the copy was read. It waits for a
      * denied write being checked or held while that can change which step is next, some 3 s at most each time (M2-321).
-     * It goes on past each step with nothing left ([StepTap.skips], M3-28.1).
+     * It goes on past each step with nothing left ([StepTap.skips], M3-28.1), in turn with other taps.
      */
     private suspend fun tap(
         listId: String,
@@ -132,8 +131,8 @@ internal class FirestoreItemSteps(
         var answer: ItemStep? = null
         while (answer == null) {
             val ready = tap == null || history.ready(tap, commits.seams.checkSeconds)
-            answer =
-                tap.inTurn {
+            val step =
+                suspend {
                     val list = uid?.let { session.cachedList(listId) }
                     when {
                         uid == null || list == null -> ItemStep.Failed
@@ -143,6 +142,7 @@ internal class FirestoreItemSteps(
                         else -> history.tried(tap, list, uid)
                     }
                 }
+            answer = if (tap == null) step() else tap.inTurn(step)
         }
         return tap?.skipped?.answer(answer) ?: answer
     }
@@ -209,23 +209,6 @@ private suspend fun OpenHistory.ready(
     if (tap.known) return true
     tap.waiting()
     return withTimeoutOrNull(limit.seconds) { waits.changes.first { tap.known } } != null
-}
-
-/**
- * What [step] answers, again for each step that this tap passes over. Of taps made at once the first one passes over
- * them all, unless it has to wait again on the way, and what I do while another one waits for its turn is after it.
- */
-private suspend fun StepTap?.inTurn(step: suspend () -> ItemStep?): ItemStep? {
-    if (this == null) return step()
-    if (turn.isLocked) waiting()
-    return turn.withLock {
-        var answer: ItemStep?
-        do {
-            val before = skipped.count
-            answer = step()
-        } while (answer == null && skipped.count > before)
-        answer
-    }
 }
 
 private fun payload(write: StepPlan.Write): Map<String, Any?> =
