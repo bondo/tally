@@ -19,9 +19,8 @@ import org.robolectric.annotation.GraphicsMode
 // trace: M2-336 LIST-01.16 SYNC-01.1
 
 /**
- * M2-336 goldens of the Lists screen of a phone that has not read any lists yet (LIST-01.16), offline, in
- * the six cases of [GoldenCases.online]
- * (en and da, light and dark, 200 % font).
+ * M2-336 goldens of the Lists screen of a phone that has not read any lists yet (LIST-01.16), offline, in the six cases
+ * of [GoldenCases.online] (en and da, light and dark, 200 % font).
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
