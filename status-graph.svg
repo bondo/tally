@@ -26,7 +26,7 @@
 <path d="M343 997 H347 V1034 H360" class="edge s5" data-from="M2-270.6.1" data-to="M2-270.6.2" marker-end="url(#ah5)"/>
 <path d="M343 1005 H349 V1070 H360" class="edge s5" data-from="M2-270.6.1" data-to="M2-270.8" marker-end="url(#ah5)"/>
 <path d="M505 1032 H519" class="edge s2" data-from="M2-270.6.2" data-to="M2-270.9" marker-end="url(#ah2)"/>
-<path d="M178 969 H182 V984 H348 V1062 H360" class="edge s2" data-from="M2-270.7" data-to="M2-270.8" marker-end="url(#ah2)"/>
+<path d="M178 969 H182 V984 H348 V1062 H360" class="edge s2" data-from="M2-270.7.1" data-to="M2-270.8" marker-end="url(#ah2)"/>
 <path d="M505 1069 H510 V1034 H519" class="edge s1" data-from="M2-270.8" data-to="M2-270.9" marker-end="url(#ah1)"/>
 <path d="M664 1032 H677" class="edge s1" data-from="M2-270.9" data-to="M2-270.10" marker-end="url(#ah1)"/>
 <path d="M664 1033 H668 V1182 H677" class="edge s1" data-from="M2-270.9" data-to="M3-25" marker-end="url(#ah1)"/>
@@ -154,7 +154,7 @@
 <path d="M1949 1525 H1953 V1560 H1962" class="edge s4 crit" data-from="M4-16" data-to="M4-18" marker-end="url(#ac4)"/>
 <path d="M2107 1565 H2111 V1530 H2120" class="edge s0 crit" data-from="M4-18" data-to="M4-FU" marker-end="url(#ac0)"/>
 <text x="34" y="140" class="fg h">M1 Accounts and households: 353/355 done, 2 open</text>
-<text x="34" y="242" class="fg h">M2 Inventory lists: 526/583 done, 57 open</text>
+<text x="34" y="242" class="fg h">M2 Inventory lists: 527/584 done, 57 open</text>
 <text x="34" y="1144" class="fg h">M3 Undo, redo and a log of changes: 48/82 done, 34 open</text>
 <text x="34" y="1434" class="fg h">M4 Packing lists and trips: 7/29 done, 22 open</text>
 <text x="34" y="1640" class="fg h">M6 Release: 68/72 done, 4 open</text>
@@ -173,7 +173,7 @@
 <g data-id="M2-270.5.1" data-state="review"><title>M2-270.5.1: Data: follow a list's order document (in progress)</title><rect x="34" y="988" width="144" height="24" rx="4" class="nd-review"/><polygon points="39,1004 49,1004 44,995" class="info mk-progress"/><text x="54" y="1005" class="fg n">M2-270.5.1</text></g>
 <g data-id="M2-270.6.1" data-state="blocked"><title>M2-270.6.1: Data: choose My order or today's order, also offline (blocked)</title><rect x="199" y="988" width="144" height="24" rx="4" class="nd-blocked"/><rect x="205" y="996" width="8" height="8" class="warn mk-blocked"/><text x="219" y="1005" class="fg n">M2-270.6.1</text></g>
 <g data-id="M2-270.6.2" data-state="blocked"><title>M2-270.6.2: Data: move an item, also offline and on two phones (blocked)</title><rect x="361" y="1020" width="144" height="24" rx="4" class="nd-blocked"/><rect x="367" y="1028" width="8" height="8" class="warn mk-blocked"/><text x="381" y="1037" class="fg n">M2-270.6.2</text></g>
-<g data-id="M2-270.7" data-state="review"><title>M2-270.7: Data: a deleted list takes its order along, and the export follows it (in progress)</title><rect x="34" y="956" width="144" height="24" rx="4" class="nd-review"/><polygon points="39,972 49,972 44,963" class="info mk-progress"/><text x="54" y="973" class="fg n">M2-270.7</text></g>
+<g data-id="M2-270.7.1" data-state="ready"><title>M2-270.7.1: Data: the export follows My order (ready)</title><rect x="34" y="956" width="144" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="968" r="4.5" class="ok mk-ready"/><text x="54" y="973" class="fg n">M2-270.7.1</text></g>
 <g data-id="M2-270.8" data-state="blocked"><title>M2-270.8: UI: choose My order, and the open list shown in it (blocked)</title><rect x="361" y="1056" width="144" height="24" rx="4" class="nd-blocked"/><rect x="367" y="1064" width="8" height="8" class="warn mk-blocked"/><text x="381" y="1073" class="fg n">M2-270.8</text></g>
 <g data-id="M2-270.9" data-state="blocked"><title>M2-270.9: UI: move an item without dragging, from the handle's menu and as TalkBack and switch actions (blocked)</title><rect x="520" y="1020" width="144" height="24" rx="4" class="nd-blocked"/><rect x="526" y="1028" width="8" height="8" class="warn mk-blocked"/><text x="540" y="1037" class="fg n">M2-270.9</text></g>
 <g data-id="M2-270.10" data-state="blocked"><title>M2-270.10: UI: drag an item by its handle (blocked)</title><rect x="678" y="1020" width="144" height="24" rx="4" class="nd-blocked"/><rect x="684" y="1028" width="8" height="8" class="warn mk-blocked"/><text x="698" y="1037" class="fg n">M2-270.10</text></g>
@@ -315,5 +315,5 @@
 <text x="24" y="2174" class="muted s">Colours are the Okabe-Ito colour-blind-safe palette; tasks far apart may share one.</text>
 <text x="24" y="2194" class="muted s">Arrows point from dependency to dependent. Transitive arrows (A to C when A to B to C exists) are not drawn:</text>
 <text x="24" y="2214" class="muted s">83 transitive arrows hidden.</text>
-<text x="24" y="2234" class="muted s">Also not drawn: 888 dependencies on done or dropped tasks, 2 on whole milestones.</text>
+<text x="24" y="2234" class="muted s">Also not drawn: 890 dependencies on done or dropped tasks, 2 on whole milestones.</text>
 </svg>
