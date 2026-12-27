@@ -11,6 +11,7 @@ import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -23,6 +24,7 @@ import java.time.Instant
 
 // trace: M2-30.3 LIST-04.1 LIST-04.2
 // trace: M2-330 LIST-04.3 SYNC-03.1
+// trace: M2-330.1.1 LIST-04.1 LIST-04.3 SYNC-03.1
 
 /** M2-30.3 (LIST-04): the confirmation's state and what confirm and cancel do, with a fake. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -146,21 +148,55 @@ class DeleteListViewModelTest {
     }
 
     @Test
-    fun aListLeftOrClosedBeforeItsDeleteEndedIsToldOfNothingAndTheDeleteGoesOn() {
+    fun theEndOfADeleteWhoseListWasLeftOrClosedIsForTheHomeUnlessTheListIsGone() {
+        val ends =
+            mapOf(
+                ListDeletion.NeedsConnection to listOf("s1" to DeleteEnd.NeedsConnection),
+                ListDeletion.Failed to listOf("s1" to DeleteEnd.Kept),
+                ListDeletion.Deleted to emptyList(),
+            )
         listOf<(DeleteListViewModel) -> Unit>({ it.left("s1") shouldBe true }, { it.closed("s1") }).forEach { leave ->
-            val answer = CompletableDeferred<ListDeletion>()
-            var ended = false
-            val model = model(answering { answer.await().also { ended = true } })
-            model.open("s1", "Ours", 2)
-            model.left("s1") shouldBe false
-            model.confirm(shared = true)
-            model.closed("l1") // another one
-            leave(model)
-            model.left("s1") shouldBe false // once
-            answer.complete(ListDeletion.NeedsConnection)
-            ended shouldBe true
-            model.ended.value shouldBe null
+            ends.forEach { (deletion, told) ->
+                val answer = CompletableDeferred<ListDeletion>()
+                val model = model(answering { answer.await() })
+                val away = away(model)
+                model.open("s1", "Ours", 2)
+                model.left("s1") shouldBe false
+                model.confirm(shared = true)
+                model.closed("l1") // another one
+                leave(model)
+                model.left("s1") shouldBe false // once
+                away shouldBe emptyList()
+                answer.complete(deletion)
+                away shouldBe told
+                model.ended.value shouldBe null
+            }
         }
+    }
+
+    @Test
+    fun aSecondDeleteOfASharedListWhileItsFirstIsSentWaitsForThatOne() {
+        val answers = mutableListOf<CompletableDeferred<ListDeletion>>()
+        val model = model(answering { CompletableDeferred<ListDeletion>().also(answers::add).await() })
+        val away = away(model)
+        val again = { shared: Boolean ->
+            model.open("s1", "Ours", 2)
+            model.confirm(shared)
+            model.uiState.value shouldBe null
+        }
+        again(true)
+        again(true)
+        answers.size shouldBe 1
+        answers.first().complete(ListDeletion.NeedsConnection)
+        ended(model) shouldBe ("s1" to DeleteEnd.NeedsConnection)
+        away shouldBe emptyList() // its own screen says it
+        again(true) // the first is over
+        answers.size shouldBe 2
+        again(false) // no longer shared: its flag is queued
+        answers.size shouldBe 3
+        model.left("s1")
+        again(true) // opened again
+        answers.size shouldBe 4
     }
 
     @Test
@@ -176,6 +212,12 @@ class DeleteListViewModelTest {
         model.closed("s1")
         model.ended.value shouldBe null
     }
+
+    /** What [DeleteListViewModel.endedAway] tells of from now on. */
+    private fun away(model: DeleteListViewModel) =
+        mutableListOf<Pair<String, DeleteEnd>>().also { told ->
+            scope.backgroundScope.launch { model.endedAway.collect { told += it.listId to it.end } }
+        }
 
     private fun ended(model: DeleteListViewModel) = model.ended.value?.let { it.listId to it.end }
 
