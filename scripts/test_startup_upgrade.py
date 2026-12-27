@@ -94,11 +94,11 @@ class Upgrade(unittest.TestCase):
     def setUp(self) -> None:
         self.suite = FakeSuite()  # type: ignore[no-untyped-call]  # justified: the fakes of test_startup_measure are not strict yet (RA2)
         self.addCleanup(self.suite.close)
-        self.emulators = Emulators(self.suite.url, self.suite.url, "demo-tally")  # type: ignore[no-untyped-call]  # justified: startup_measure is not strict yet (RA2)
+        self.emulators = Emulators(self.suite.url, self.suite.url, "demo-tally")
         self.clock = Clock()  # type: ignore[no-untyped-call]  # justified: the fakes of test_startup_measure are not strict yet (RA2)
 
     def upgrade(self, device: UpgradeDevice, base_rev: str = "aaa", head_rev: str = "bbb") -> dict[str, Any]:
-        return su.run_upgrade(Adb(device), self.emulators, "/x/base.apk", "/x/head.apk", PKG, base_rev, head_rev, self.clock.sleep, self.clock.time)  # type: ignore[no-untyped-call]  # justified: startup_measure and its test are not strict yet (RA2)
+        return su.run_upgrade(Adb(device), self.emulators, "/x/base.apk", "/x/head.apk", PKG, base_rev, head_rev, self.clock.sleep, self.clock.time)
 
     def test_the_head_installed_over_the_base_stays_signed_in_on_the_home_with_the_household_name(self) -> None:
         device = UpgradeDevice(self.suite)
