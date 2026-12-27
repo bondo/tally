@@ -206,6 +206,31 @@ class OpenListScreenshotTest {
     @Config(qualifiers = "en-$DEVICE")
     fun notOnPhoneEnglishDark200() = captureNotOnPhone("OpenListNotOnPhone_en_dark_font200.png", true, FONT_200)
 
+    // M2-384.1: online, a list whose items have not come after a second.
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun fetchingEnglishLight() = captureFetching("OpenListFetching_en_light.png", false)
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun fetchingEnglishDark() = captureFetching("OpenListFetching_en_dark.png", true)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun fetchingDanishLight() = captureFetching("OpenListFetching_da_light.png", false)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun fetchingDanishDark() = captureFetching("OpenListFetching_da_dark.png", true)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun fetchingDanishLight200() = captureFetching("OpenListFetching_da_light_font200.png", false, FONT_200)
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun fetchingEnglishDark200() = captureFetching("OpenListFetching_en_dark_font200.png", true, FONT_200)
+
     // M3-05.2: the message of an Undo (wireframe 47), Undo and Redo on; the other goldens show both off (46).
     @Test
     @Config(qualifiers = "en-$DEVICE")
@@ -251,6 +276,22 @@ class OpenListScreenshotTest {
         dark: Boolean,
         fontScale: Float = 1f,
     ) = capture(fileName, OpenListUiState.NotOnPhone, dark, fontScale, BannerState.Offline)
+
+    private fun captureFetching(
+        fileName: String,
+        dark: Boolean,
+        fontScale: Float = 1f,
+    ) {
+        compose.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
+                TallyTheme(dark) {
+                    OpenListScreenNoOps(OpenListUiState.NotOnPhone, fetching = true, listName = "Indkøb")
+                }
+            }
+        }
+        compose.onRoot().captureGolden(fileName)
+    }
 
     private fun capture(
         fileName: String,
