@@ -3591,18 +3591,18 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M3-24.5.1"]
-notes = "Split at 500 counted lines: this is runText (changelog/RunText.kt) in en and da, the folded line of flow.md 5.2: the count or several, per voice, with plurals, the three names and the two forms of more, and the range of times. LIST-08.5 and .8. The unfolded item and the day headings are M3-24.5.5"
+notes = "Split at 500 counted lines: this is runText (changelog/RunText.kt) in en and da, the folded line of flow.md 5.2: the count or several, per voice, with plurals, and the three names and the two forms of more. LIST-08.5 and .8. The range of times, the unfolded item and the day headings are M3-24.5.5"
 
 [[task]]
 id = "M3-24.5.5"
-title = "UI: one item of an unfolded line and the day headings of the log of changes"
+title = "UI: the times of many in a row, its unfolded items and the day headings of the log of changes"
 milestone = "M3"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M3-24.5.3"]
-notes = "Rest of M3-24.5.3: flow.md 5.2, one item of an unfolded line (its name, an added one's years and Ticked, its time) and the headings Today, Yesterday, weekday and date (with the year when it is not this one) and Not sent yet, in en and da. LIST-08.5 and .9. Written and tested in commit b9be2a2 of M3-24.5.3's pull request (unfoldedText, dayText, the log_day strings, their tests): take them from there. The platform pattern writes a date with a year as 'Thursday, 20 November 2025' and 'Torsdag den 20. november 2025'. About 160 lines"
+notes = "Rest of M3-24.5.3: flow.md 5.2, the range of times of a folded line (from the oldest to the newest, one time when they read the same, none when not sent), one item of an unfolded line (its name, an added one's years and Ticked, its time) and the headings Today, Yesterday, weekday and date (with the year when it is not this one) and Not sent yet, in en and da. LIST-08.5 and .9. Written and tested in commit b9be2a2 of M3-24.5.3's pull request (RunText.time, unfoldedText, dayText, the log_time_range and log_day strings, their tests; f312b6e adds a 12-hour range test, where the platform writes a narrow no-break space before am): take them from there. The platform pattern writes a date with a year as 'Thursday, 20 November 2025' and 'Torsdag den 20. november 2025'. About 230 lines"
 
 [[task]]
 id = "M3-24.5.4"

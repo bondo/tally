@@ -1,11 +1,8 @@
 package dk.bjarkebjarke.tally.changelog
 
-import android.content.Context
-import android.provider.Settings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.test.core.app.ApplicationProvider
 import dk.bjarkebjarke.tally.domain.list.ItemFields
 import dk.bjarkebjarke.tally.domain.list.ItemValues
 import dk.bjarkebjarke.tally.domain.list.LineWhat
@@ -19,26 +16,16 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import java.time.Instant
-import java.time.ZoneId
 
-// trace: M3-24.5.3 LIST-08.3 LIST-08.5 LIST-08.8 LIST-08.9
+// trace: M3-24.5.3 LIST-08.3 LIST-08.5 LIST-08.8
 
 private const val EN = "en-rGB"
 private const val DA = "da-rDK"
 
-private val zone = ZoneId.of("Europe/Copenhagen")
 private val names = mapOf("anna" to "Anna")
 private val whos = listOf(Who.Me, Who.Member("anna"), Who.Nobody)
 
-private fun at(time: String): Instant = Instant.parse("2026-12-10T$time:00+01:00")
-
 private fun item(name: String) = ItemValues(ItemFields(name, null, null), have = false, createdAt = null)
-
-private fun line(
-    what: LineWhat,
-    at: Instant? = at("08:40"),
-) = LogLine("log", "entry", at, null, what)
 
 private fun whatOf(
     kind: RunKind,
@@ -52,18 +39,17 @@ private fun whatOf(
 
 private val items = listOf("Milk", "Bread", "Eggs", "Rice", "Tea")
 
-/** A run of [size] lines, newest first, a minute apart, the newest at 08:52. */
+/** A run of [size] lines, newest first. */
 private fun run(
     size: Int,
     kind: RunKind = RunKind.Ticked,
     who: Who = Who.Me,
     complete: Boolean = true,
-    sent: Boolean = true,
 ) = LogRow.Run(
     who,
     kind,
     List(size) { n ->
-        line(whatOf(kind, items.getOrElse(n) { "Item $n" }), if (sent) at("08:52").minusSeconds(60L * n) else null)
+        LogLine("log", "entry$n", null, null, whatOf(kind, items.getOrElse(n) { "Item $n" }))
     },
     complete,
 )
@@ -74,13 +60,7 @@ class RunTextTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private val app = ApplicationProvider.getApplicationContext<Context>()
-
-    private fun <T> said(
-        hours: String = "24",
-        texts: @Composable () -> T,
-    ): T {
-        Settings.System.putString(app.contentResolver, Settings.System.TIME_12_24, hours)
+    private fun <T> said(texts: @Composable () -> T): T {
         val said = mutableListOf<T>()
         compose.setContent {
             val now = texts()
@@ -93,7 +73,7 @@ class RunTextTest {
     private fun whats(complete: Boolean) =
         said {
             RunKind.entries.map { kind ->
-                whos.map { runText(run(12, kind, it, complete), names, zone).what }
+                whos.map { runText(run(12, kind, it, complete), names).what }
             }
         }
 
@@ -169,8 +149,8 @@ class RunTextTest {
                 run(4),
                 run(12),
                 run(4, complete = false),
-            ).map { runText(it, names, zone).names } +
-                RunKind.entries.map { runText(run(3, it), names, zone).names }
+            ).map { runText(it, names).names } +
+                RunKind.entries.map { runText(run(3, it), names).names }
         }
 
     @Test
@@ -189,35 +169,11 @@ class RunTextTest {
             listOf(three, three, "$three og 1 til", "$three og 9 til", "$three og flere") + List(4) { three }
     }
 
-    private fun times() =
-        said {
-            val sameMinute = run(3).let { it.copy(lines = List(3) { _ -> it.lines.first() }) }
-            listOf(run(13), sameMinute, run(3, sent = false)).map { runText(it, names, zone).time }
-        }
-
-    @Test
-    @Config(qualifiers = EN)
-    fun theRangeOfTimesInEnglish() {
-        times() shouldBe listOf("08:40–08:52", "08:52", null)
-    }
-
-    @Test
-    @Config(qualifiers = DA)
-    fun theRangeOfTimesInDanish() {
-        times() shouldBe listOf("08.40–08.52", "08.52", null)
-    }
-
-    @Test
-    @Config(qualifiers = EN)
-    fun theRangeOfTimesOnATwelveHourPhone() {
-        said(hours = "12") { runText(run(13), names, zone).time } shouldBe "8:40\u202Fam–8:52\u202Fam"
-    }
-
     @Test
     @Config(qualifiers = EN)
     fun aMemberWithoutANameIsNotNamed() {
         said {
-            listOf(true, false).map { runText(run(3, who = Who.Member("gone"), complete = it), names, zone).what }
+            listOf(true, false).map { runText(run(3, who = Who.Member("gone"), complete = it), names).what }
         } shouldBe listOf("3 items were ticked", "Several items were ticked")
     }
 }

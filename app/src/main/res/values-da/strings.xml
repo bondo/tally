@@ -508,5 +508,4 @@
         <item quantity="other">»%1$s«, »%2$s«, »%3$s« og %4$d til</item>
     </plurals>
     <string name="log_names_more">»%1$s«, »%2$s«, »%3$s« og flere</string>
-    <string name="log_time_range">%1$s–%2$s</string>
 </resources>

@@ -9,16 +9,14 @@ import dk.bjarkebjarke.tally.domain.list.LineWhat
 import dk.bjarkebjarke.tally.domain.list.LogRow
 import dk.bjarkebjarke.tally.domain.list.RunKind
 import dk.bjarkebjarke.tally.domain.list.Who
-import java.time.ZoneId
 
 /** How many items the folded line names. */
 private const val NAMED = 3
 
-/** The folded line for many in a row: what was done, the newest names, and from when to when (null: not sent). */
+/** The folded line for many in a row: what was done and the newest names. */
 internal data class RunText(
     val what: String,
     val names: String,
-    val time: String? = null,
 )
 
 /** One kind's strings: with a count, and "several" when not all are loaded. */
@@ -64,18 +62,13 @@ private fun many(kind: RunKind) =
         RunKind.Removed -> REMOVALS
     }
 
-/** The folded texts of [run]; [names] holds the members' names by uid, and the times are those of [zone]. */
+/** The folded texts of [run]; [names] holds the members' names by uid. */
 @Composable
 @ReadOnlyComposable
 internal fun runText(
     run: LogRow.Run,
     names: Map<String, String>,
-    zone: ZoneId,
-) = RunText(
-    what = said(run, names),
-    names = named(run),
-    time = times(run, zone),
-)
+) = RunText(what = said(run, names), names = named(run))
 
 @Composable
 @ReadOnlyComposable
@@ -116,27 +109,3 @@ private fun itemName(what: LineWhat): String? =
         is LineWhat.Checked -> what.name
         is LineWhat.Renamed, is LineWhat.Changed, is LineWhat.ListRenamed -> null
     }
-
-/** From the oldest to the newest, or the one time when they read the same. */
-@Composable
-@ReadOnlyComposable
-private fun times(
-    run: LogRow.Run,
-    zone: ZoneId,
-): String? {
-    val newest =
-        run.lines
-            .first()
-            .at
-            ?.let { timeOf(it, zone) }
-    val oldest =
-        run.lines
-            .last()
-            .at
-            ?.let { timeOf(it, zone) }
-    return if (newest == null || oldest == null || oldest == newest) {
-        newest
-    } else {
-        stringResource(R.string.log_time_range, oldest, newest)
-    }
-}

@@ -169,7 +169,7 @@ internal fun textLocale(): Locale =
 /** A time of day in the app's language, 12 or 24 hours as the phone is set. */
 @Composable
 @ReadOnlyComposable
-internal fun timeOf(
+private fun timeOf(
     at: Instant,
     zone: ZoneId,
 ): String {
