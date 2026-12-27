@@ -238,6 +238,16 @@ class HistoryTest :
             next(4)?.change shouldBe rename(SKIMMED, MILK)
         }
 
+        // The late Redo's own base is after my first rename: from there on, the next Redo would write Mine.
+        test("the next step is a late Redo: the entries go back to the bases from the change on that it redid") {
+            val late = "3 Mine>Tea; 1 Mine>Milk U3; 4 Tea>Mine U4; Anna Mine>Soy; 4 Mine>Tea R4"
+            val world = World().play("1 Milk>Rye; 1 Milk>Mine; $late")
+            val others = mapOf(ANNA to world.annas)
+            val next = { count: Int -> History.stacks(world.mine.takeLast(count), others = others).next(true)?.change }
+            next(5) shouldBe rename("Mine", MILK)
+            next(6) shouldBe rename("Tea", MILK)
+        }
+
         test(
             "random: the newest entries of two phones give the next Undo and Redo of the whole log, back to the bases",
         ) {
@@ -251,7 +261,8 @@ class HistoryTest :
                     val stacks = History.stacks(newest, others = others)
                     val undo = stacks.next(redo = false)
                     if (undo == null || stacks.unknown.isNotEmpty()) continue
-                    val about = newest.dropWhile { it.id != undo.id }.map { it.undoes ?: it.redoes ?: it.id }.toSet()
+                    val change = newest.first { it.id == undo.id }.let { it.undoes ?: it.redoes ?: it.id }
+                    val about = newest.dropWhile { it.id != change }.map { it.undoes ?: it.redoes ?: it.id }.toSet()
                     val bases = newest.filter { it.id in about && it.canConflict(newest) }.map { it.base }
                     val far = older.none { entry -> bases.any { it == null || entry.at!! > it } }
                     val same = listOf(undo, stacks.next(redo = true)).map { it.means() } == whole.map { it.means() }
