@@ -113,6 +113,8 @@ EXPECTED_PART = {
                 # M2-190.1: the answer's headers go to the log, and the step fails unless the Auth emulator announces the preload's timeout.
                 '"cd .. && curl -sS -D $RUNNER_TEMP/auth-headers -o /dev/null http://127.0.0.1:9099/ && cat $RUNNER_TEMP/auth-headers '
                 "&& grep -qi '^keep-alive:.timeout=600[^0-9]' $RUNNER_TEMP/auth-headers "
+                # M2-393: the phone's Wi-Fi holds every new connection to the host for half a second.
+                "&& python3 -I scripts/emulator_wifi_off.py "
                 "&& ./gradlew --console=plain ${{ matrix.tasks }} "
                 '|| (python3 -I scripts/failing_tests.py --summary $GITHUB_STEP_SUMMARY ${{ matrix.outputs }} ; false)"',
             },
