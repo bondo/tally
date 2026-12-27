@@ -3,10 +3,6 @@ package dk.bjarkebjarke.tally.domain.connectivity
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
-import io.kotest.property.Arb
-import io.kotest.property.arbitrary.boolean
-import io.kotest.property.arbitrary.list
-import io.kotest.property.checkAll
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf

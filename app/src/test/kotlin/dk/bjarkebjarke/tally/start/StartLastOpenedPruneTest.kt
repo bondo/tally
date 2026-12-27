@@ -3,7 +3,6 @@ package dk.bjarkebjarke.tally.start
 import dk.bjarkebjarke.tally.domain.list.FinishedDeletes
 import dk.bjarkebjarke.tally.domain.list.LastOpenedPrune
 import dk.bjarkebjarke.tally.domain.list.Lists
-import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
 import dk.bjarkebjarke.tally.domain.start.StartStep
 import dk.bjarkebjarke.tally.testing.FakeLastOpenedStore
 import dk.bjarkebjarke.tally.testing.FakeLists

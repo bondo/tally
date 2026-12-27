@@ -5,7 +5,6 @@ import androidx.compose.ui.test.onRoot
 import dk.bjarkebjarke.tally.GoldenCase
 import dk.bjarkebjarke.tally.GoldenCases
 import dk.bjarkebjarke.tally.TallyAppNoOps
-import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.captureGolden
 import dk.bjarkebjarke.tally.domain.start.StartStep
 import dk.bjarkebjarke.tally.start.StartUiState

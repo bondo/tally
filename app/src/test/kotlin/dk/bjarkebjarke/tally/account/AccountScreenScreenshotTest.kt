@@ -10,7 +10,6 @@ import androidx.compose.ui.unit.Density
 import dk.bjarkebjarke.tally.NoOpDeleteActions
 import dk.bjarkebjarke.tally.NoOpExportActions
 import dk.bjarkebjarke.tally.R
-import dk.bjarkebjarke.tally.TallyApp
 import dk.bjarkebjarke.tally.TallyAppNoOps
 import dk.bjarkebjarke.tally.captureGolden
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
