@@ -15,7 +15,8 @@ const IN_A_TERMINAL = { ...process.env, FORCE_COLOR: "1" };
 function keepAliveTimeout(nodeArgs: string[], env: NodeJS.ProcessEnv): number {
     return Number(
         execFileSync(process.execPath, [...nodeArgs, "-e", PRINT_TIMEOUT], {
-            env,
+            // Without colours, whose codes make the printed number NaN.
+            env: { ...env, FORCE_COLOR: "0" },
             encoding: "utf8",
         }),
     );
