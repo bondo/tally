@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 564/616 (91%) | 52 |
+| M2 | Inventory lists | 565/616 (91%) | 51 |
 | M3 | Undo, redo and a log of changes | 56/88 (63%) | 32 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 564/616 done (91%), 52 open.
+**Progress:** 565/616 done (91%), 51 open.
 
 ### Tasks
 
@@ -1000,11 +1000,11 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-306 | Flaky AddItemSheetKeyboardTest warm-up (#1587)&#58; report the keyboard state at the next failure | done | none | implementer |  |
 | M2-306.1 | Fix the cause of the flaky AddItemSheetKeyboardTest warm-up (#1587) from its report | parked | M2-306 | implementer |  |
 | M2-316 | The link of my own household, invites after a new owner, and a running account deletion say wh… | done | none | implementer |  |
-| M2-387 | Privacy text&#58; when an account id goes, who can read an invite, and what the phone and a deleted … | in progress | M2-O8, M2-385 | implementer | [#1775](https://github.com/bondo/tally/issues/1775) |
+| M2-387 | Privacy text&#58; when an account id goes, who can read an invite, and what the phone and a deleted … | done | M2-O8, M2-385 | implementer |  |
 | M2-O7 | Approve the text that says signing out is still going on (M2-381.1) | done | M2-381 | owner |  |
 | M2-377 | Opening a list that is read-only for this version writes nothing to it | done | none | implementer |  |
 | M2-327 | A list that is at its top stays there when its first row changes (Lists screen and open list) | done | M3-05.2, M2-313.1 | implementer |  |
-| M2-327.1 | The Archived lists screen at its top stays there when its first row changes | in progress | M2-327 | implementer | [#1778](https://github.com/bondo/tally/issues/1778) |
+| M2-327.1 | The Archived lists screen at its top stays there when its first row changes | ready | M2-327 | implementer |  |
 | M2-297 | M2-FU batch&#58; merge_ready.py re-checks the task-row, round and golden-note facts of a low-risk r… | done | none | implementer |  |
 | M2-237 | Tooling&#58; the orchestrator's context fills more slowly | done | M2-237.1, M2-237.2 | implementer |  |
 | M2-237.1 | Tooling&#58; worker spawn prompts of a few lines | done | none | implementer |  |
@@ -1165,22 +1165,21 @@ flowchart LR
     n38["M2-375 A change that a full phone could not ke… (blocked)"]:::blocked
     n39["M2-386 A list that filled up while I was off… (ready)"]:::ready
     n40["M2-306.1 Fix the cause of the flaky AddItemShee… (parked)"]:::parked
-    n41["M2-387 Privacy text: when an account id goes,… (in progress)"]:::progress
-    n42["M2-327.1 The Archived lists screen at its top st… (in progress)"]:::progress
-    n43["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
-    n44["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
-    n45["M2-128.4.2.2.5 Data: an item added to a refused new … (in progress)"]:::progress
-    n46["M2-128.4.2.2.6 Data: an untick of an item whose tick… (blocked)"]:::blocked
-    n47["M2-128.4.2.2.2 Data: the items of a refused new list… (blocked)"]:::blocked
-    n48["M2-128.4.2.2.3 Data: a refused new list can be renam… (blocked)"]:::blocked
-    n49["M2-379.1 Data: the Undo button does not pass ove… (ready)"]:::ready
-    n50["M2-329 An item added while the filter hides … (ready)"]:::ready
-    n51["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
-    n52["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n53["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
-    n54["MO-O36 Approve the privacy text on refused cha… (owner to-do)"]:::ext
+    n41["M2-327.1 The Archived lists screen at its top st… (ready)"]:::ready
+    n42["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
+    n43["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
+    n44["M2-128.4.2.2.5 Data: an item added to a refused new … (in progress)"]:::progress
+    n45["M2-128.4.2.2.6 Data: an untick of an item whose tick… (blocked)"]:::blocked
+    n46["M2-128.4.2.2.2 Data: the items of a refused new list… (blocked)"]:::blocked
+    n47["M2-128.4.2.2.3 Data: a refused new list can be renam… (blocked)"]:::blocked
+    n48["M2-379.1 Data: the Undo button does not pass ove… (ready)"]:::ready
+    n49["M2-329 An item added while the filter hides … (ready)"]:::ready
+    n50["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
+    n51["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n52["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n53["MO-O36 Approve the privacy text on refused cha… (owner to-do)"]:::ext
+    n51 --> n1
     n52 --> n1
-    n53 --> n1
     n3 --> n2
     n2 --> n4
     n4 --> n5
@@ -1227,7 +1226,6 @@ flowchart LR
     n47 --> n6
     n48 --> n6
     n49 --> n6
-    n50 --> n6
     n9 --> n10
     n9 --> n11
     n10 --> n12
@@ -1241,17 +1239,17 @@ flowchart LR
     n7 --> n26
     n30 --> n27
     n31 --> n30
-    n54 --> n30
+    n53 --> n30
     n30 --> n33
     n27 --> n33
     n34 --> n35
     n26 --> n37
     n18 --> n38
-    n43 --> n44
-    n24 --> n44
+    n42 --> n43
+    n24 --> n43
+    n44 --> n45
     n45 --> n46
-    n46 --> n47
-    n45 --> n48
+    n44 --> n47
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1345,7 +1343,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-24.4.1 | Data&#58; read the log of changes from Firestore | blocked | M3-16, M3-24.4.3 | implementer |  |
 | M3-24.5 | UI&#58; the view model of the log of changes | done | M3-24.4.3, M3-O9 | implementer |  |
 | M3-24.5.1 | UI&#58; the texts of a line of the log of changes | done | M3-24.5 | implementer |  |
-| M3-24.5.3 | UI&#58; the texts of many in a row and the day headings of the log of changes | ready | M3-24.5.1 | implementer |  |
+| M3-24.5.3 | UI&#58; the texts of many in a row and the day headings of the log of changes | in progress | M3-24.5.1 | implementer | [#1788](https://github.com/bondo/tally/issues/1788) |
 | M3-24.5.4 | UI&#58; the other texts of the screen of the log of changes | blocked | M3-24.5.3 | implementer |  |
 | M3-24.5.2 | UI&#58; the screen of the log of changes | blocked | M3-24.5.4 | implementer |  |
 | M3-24.6 | UI&#58; the Lists screen stops listening while a list is open | done | M3-24 | implementer |  |
@@ -1388,7 +1386,7 @@ flowchart LR
     n20["M3-22 R8 milestone quality review for M3 (… (blocked)"]:::blocked
     n21["M3-23 A monthly look at the stored size (doc… (blocked)"]:::blocked
     n22["M3-24.4.1 Data: read the log of changes from Fir… (blocked)"]:::blocked
-    n23["M3-24.5.3 UI: the texts of many in a row and th… (ready)"]:::ready
+    n23["M3-24.5.3 UI: the texts of many in a row and th… (in progress)"]:::progress
     n24["M3-24.5.4 UI: the other texts of the screen of th… (blocked)"]:::blocked
     n25["M3-24.5.2 UI: the screen of the log of changes (blocked)"]:::blocked
     n26["M3-24.7 UI: open the log of changes from a lis… (blocked)"]:::blocked
@@ -1827,7 +1825,7 @@ flowchart LR
 | Class B | 116 | 17 |
 | Class C | 101 | 136 |
 
-Apart, in no slice: 474 done rows without a class, 18 docs-only rows.
+Apart, in no slice: 474 done rows without a class, 19 docs-only rows.
 
 ### System level
 
@@ -1863,12 +1861,12 @@ Apart, in no slice: 474 done rows without a class, 18 docs-only rows.
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
 - **PR to merge** [#1763](https://github.com/bondo/tally/issues/1763): M2-373&#58; Signing in says so (en, da)
-- **PR to merge** [#1775](https://github.com/bondo/tally/issues/1775): M2-387&#58; privacy words on account ids, invites, the phone and a deleted household (en, da)
+- **PR to merge** [#1783](https://github.com/bondo/tally/issues/1783): M6-05.1.24&#58; mypy --strict, step 2zi (test_check_play_internal, test_coverage_impact)
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
-- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +40
+- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +39
 - **task** M2-270.6.2: waits on M2-270.6.1
 - **task** M2-270.8: waits on M2-270.6.1
 - **task** M2-270.9: waits on M2-270.6.2, M2-270.8
