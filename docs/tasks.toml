@@ -6108,13 +6108,25 @@ notes = "Part 2 of M2-360. When the end of a flow test times out again, its mess
 id = "M2-360.2"
 title = "Find why Firestore's connect goes unanswered after a network change (#1651)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 issue = 1651
 risk = "normal"
 risk_class = "B"
 depends_on = ["M2-360.1"]
-notes = "M2-360.1 removed the trigger from the app's flow tests only. Open: why the connect stays in SYN_SENT (comment 8095521605 on #1651; printing its local port would test the guess there); whether a phone that changes network just before a sign-out stays on Account for about a minute (not tested); and the real cut that :processdeath keeps"
+notes = "Found (PR 1716, packet captures of run 52016737116, :processdeath): 9 connects got no answer and never reached the runner, each on the same local and emulator port as an earlier connection with no FIN or RST seen, left by a network cut. Of 17 such reuses on the Wi-Fi address 9 were unanswered and 8 were answered only after a RST and a second SYN (there the runner side closes the old connection then, so the emulator still held it; for the 9 that is inferred); 0 of 8147 connects with no such reuse were unanswered. One of the 9 was sent as the link went down. Not known: why the emulator answers some and not others (its source was not read); the port of #1651's own hang in :app (same symptom, same cause assumed). No app change: the app's flow tests no longer cut the network (M2-360.1); what :processdeath keeps is M2-360.3. Not tested: a real phone and server; the one-minute sign-out is M2-381"
+
+[[task]]
+id = "M2-360.3"
+title = ":processdeath's network cut can leave a later connect on that emulator unanswered (#1651)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+issue = 1651
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-360.2"]
+notes = "Found by M2-360.2: RefusedChangeAfterRestartTest keeps a real network cut, and in 448 repeats 3 of 4 emulators stopped on a failed sign-in with an unanswered connect (run 52016737116). Other tests run later on the same emulator can draw such a port too. Find a cut that leaves no open connection behind, or a way to do without one, and check it with the repeat workflow; not a longer wait or a retry"
 
 [[task]]
 id = "M2-370"
