@@ -54,6 +54,7 @@ import java.util.Collections
 import javax.inject.Inject
 import javax.inject.Provider
 
+// trace: M2-381.2
 // trace: M1-88 AUTH-01.3
 
 /**
@@ -131,6 +132,9 @@ class SignInAndSignOutWiringTest {
     lateinit var signOut: SignOut
 
     @Inject
+    lateinit var signOuts: Provider<SignOut>
+
+    @Inject
     lateinit var passwordAccount: PasswordAccount
 
     @Inject
@@ -174,6 +178,14 @@ class SignInAndSignOutWiringTest {
         }
 
         steps shouldBe listOf("clear", "cleared", "signOut", "clearCredentialState")
+    }
+
+    /** M2-381.2: a new screen can see the sign-out that another one started only on the same [SignOut]. */
+    @Test
+    fun signOutIsOneForTheWholeApp() {
+        hilt.inject()
+
+        signOuts.get() shouldBeSameInstanceAs signOuts.get()
     }
 
     /**

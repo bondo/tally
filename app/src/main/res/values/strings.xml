@@ -334,6 +334,8 @@
     <string name="open_list_read_only">Update the app to edit this list</string>
     <!-- SYNC-01: offline, a list whose items this phone does not hold (under the offline banner). -->
     <string name="open_list_not_on_phone">The items of this list are not on this phone yet. It needs a connection.</string>
+    <!-- An open list whose items have not come after a second (online). -->
+    <string name="open_list_fetching">Fetching the items…</string>
     <!-- Screen reader label of the back arrow on an open list. -->
     <string name="open_list_back">Back</string>
     <!-- Screen reader label of an item's checkbox; %1$s is the item's name. -->
@@ -599,4 +601,8 @@
         <item quantity="other">“<xliff:g id="item_name" example="Milk">%1$s</xliff:g>”, “<xliff:g id="item_name" example="Bread">%2$s</xliff:g>”, “<xliff:g id="item_name" example="Eggs">%3$s</xliff:g>” and <xliff:g id="count" example="9">%4$d</xliff:g> more</item>
     </plurals>
     <string name="log_names_more">“<xliff:g id="item_name" example="Milk">%1$s</xliff:g>”, “<xliff:g id="item_name" example="Bread">%2$s</xliff:g>”, “<xliff:g id="item_name" example="Eggs">%3$s</xliff:g>” and more</string>
+    <string name="log_time_range"><xliff:g id="first_time" example="08:40">%1$s</xliff:g>–<xliff:g id="last_time" example="08:52">%2$s</xliff:g></string>
+    <string name="log_day_today">Today</string>
+    <string name="log_day_yesterday">Yesterday</string>
+    <string name="log_day_not_sent">Not sent yet</string>
 </resources>

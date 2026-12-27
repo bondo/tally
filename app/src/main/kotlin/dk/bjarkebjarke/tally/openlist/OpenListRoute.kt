@@ -65,8 +65,7 @@ fun OpenListRoute(
     if (state == OpenListUiState.Archived) SideEffect(onShowLists)
     val sheetState by sheet.uiState.collectAsStateWithLifecycle()
     val loaded = state as? OpenListUiState.Loaded
-    val items = loaded?.items
-    SideEffect { if (items != null) sheet.listItems(items) }
+    SideEffect { loaded?.let { sheet.listItems(it.items) } }
     // Only a list that is gone takes its sheet with it: a sheet restored while the list is still being read is kept.
     SideEffect { if (state == OpenListUiState.Gone) sheet.close() }
     val latest by model.notice.collectAsStateWithLifecycle()
@@ -80,11 +79,10 @@ fun OpenListRoute(
         onStep = model::step,
         onDismissNotice = { model.dismissNotice(notice) },
         listName = listName,
+        fetching = fetchingDue(model.fetchingWait),
         onBack = onBack,
         onSetHave = model::setHave,
-        onEditItem = { itemId ->
-            loaded?.items?.firstOrNull { it.id == itemId }?.let { sheet.openEdit(id, loaded.kind, it, loaded.items) }
-        },
+        onEditItem = lastingEdit(id, sheet, loaded),
         onAddItem = { loaded?.let { sheet.openAdd(id, it.kind, it.items) } },
         onFilter = model::setFilter,
         onRename = onRename,
@@ -111,4 +109,21 @@ fun OpenListRoute(
             sheet.close()
         },
     )
+}
+
+/** One edit action for as long as the list and its sheet are the same: a new one would draw every row again. */
+@Composable
+private fun lastingEdit(
+    id: String,
+    sheet: ItemSheetViewModel,
+    loaded: OpenListUiState.Loaded?,
+): (String) -> Unit {
+    val current by rememberUpdatedState(loaded)
+    return remember(sheet, id) {
+        { itemId ->
+            current?.let { list ->
+                list.items.firstOrNull { it.id == itemId }?.let { sheet.openEdit(id, list.kind, it, list.items) }
+            }
+        }
+    }
 }
