@@ -5,7 +5,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -23,7 +27,9 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import dk.bjarkebjarke.tally.HomeScreenNoOps
 import dk.bjarkebjarke.tally.TallyTheme
+import dk.bjarkebjarke.tally.domain.list.ItemStep
 import dk.bjarkebjarke.tally.domain.list.ListItem
+import dk.bjarkebjarke.tally.domain.list.RefusedStep
 import dk.bjarkebjarke.tally.home.ArchivedListsScreen
 import dk.bjarkebjarke.tally.home.ListsUiState
 import io.kotest.assertions.withClue
@@ -60,12 +66,19 @@ class LongNameNoticeTest {
     private var undone = 0
     private var dismissed = 0
 
+    private var notice by mutableStateOf<OpenListNotice>(OpenListNotice.ChangesLost)
+    private var fontScale by mutableFloatStateOf(1f)
+
     private fun show(
-        notice: OpenListNotice,
-        fontScale: Float,
-    ) = compose.setContent {
-        CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
-            TallyTheme(false) { Notice(notice) }
+        first: OpenListNotice = OpenListNotice.ChangesLost,
+        scale: Float = 2f,
+    ) {
+        notice = first
+        fontScale = scale
+        compose.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
+                TallyTheme(false) { Notice(notice) }
+            }
         }
     }
 
@@ -97,9 +110,11 @@ class LongNameNoticeTest {
         fontScale: Float,
     ) {
         val name = named(length)
-        show(removed(name), fontScale)
+        notice = removed(name)
+        this.fontScale = fontScale
+        compose.waitForIdle()
         val text = shown("er fjernet")
-        withClue(text) {
+        withClue("$fontScale: $text") {
             lines("er fjernet") shouldBeLessThanOrEqual 3
             text shouldStartWith "»Ha"
             text shouldEndWith "Z« er fjernet"
@@ -111,22 +126,27 @@ class LongNameNoticeTest {
     }
 
     @Test
-    fun aNameOf20CharactersAt100Percent() = removedFitsInThreeLines(20, 1f)
+    fun aNameOf20Or200CharactersFitsInThreeLinesAtEveryTextSize() {
+        show()
+        for (length in listOf(20, 200)) for (scale in listOf(1f, 1.3f, 2f)) removedFitsInThreeLines(length, scale)
+    }
 
     @Test
-    fun aNameOf20CharactersAt130Percent() = removedFitsInThreeLines(20, 1.3f)
-
-    @Test
-    fun aNameOf20CharactersAt200Percent() = removedFitsInThreeLines(20, 2f)
-
-    @Test
-    fun aNameOf200CharactersAt100Percent() = removedFitsInThreeLines(200, 1f)
-
-    @Test
-    fun aNameOf200CharactersAt130Percent() = removedFitsInThreeLines(200, 1.3f)
-
-    @Test
-    fun aNameOf200CharactersAt200Percent() = removedFitsInThreeLines(200, 2f)
+    fun everyOtherMessageWithANameFitsInThreeLinesToo() {
+        val name = named(200)
+        show()
+        listOf(
+            OpenListNotice.MoreItemsRemoved(2, name) to "fjernet fra",
+            OpenListNotice.ListArchived("l1", name) to "er flyttet til",
+            OpenListNotice.NamedListFull(name) to "er fuld",
+            OpenListNotice.NotStepped(RefusedStep(name, redo = false)) to "Ikke fortrudt",
+            OpenListNotice.Stepped(ItemStep.ChangedSince(name), redo = true, n = 1) to "Ikke gentaget",
+        ).forEach { (next, part) ->
+            notice = next
+            compose.waitForIdle()
+            withClue(part) { lines(part) shouldBeLessThanOrEqual 3 }
+        }
+    }
 
     @Test
     fun aShortNameStaysAsItIs() {
@@ -207,7 +227,8 @@ class LongNameNoticeTest {
 
     @Test
     fun aMessageThatIsNotAboutANameStaysAsItIs() {
-        show(OpenListNotice.ChangesLost, 2f)
+        show()
+        compose.onNodeWithText("Nogle ændringer kunne ikke gemmes").assertIsDisplayed()
         compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.ContentDescription)).assertDoesNotExist()
     }
 }
