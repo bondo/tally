@@ -81,8 +81,8 @@ fun VerifyEmailRoute(
 }
 
 /**
- * AUTH-06, AUTH-10, wireframe 27: the same text for every email, whether or not it has an account; the answers to
- * "Continue" and "Send again" come as snackbars.
+ * AUTH-06, AUTH-10, wireframe 27: the same text for every email, whether or not it has an account, but that an
+ * email that could not be sent is said so (AUTH-06.9); the answers to "Continue" and "Send again" come as snackbars.
  */
 @Composable
 fun VerifyEmailScreen(

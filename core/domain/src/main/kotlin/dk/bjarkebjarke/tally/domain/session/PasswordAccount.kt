@@ -34,7 +34,8 @@ class PasswordAccount(
 
     /**
      * The address of a sign-up whose verification email could not be sent, in lower case as Firebase keeps it, until
-     * Send again works (AUTH-06.9). In memory only, so a new start of the app has none. Only the latest is kept.
+     * Send again works (AUTH-06.9). In memory only, so a new start of the app has none. Only the latest is kept, and
+     * any Send again that works ends it.
      */
     val unsentEmail: StateFlow<String?> = unsent.address
 
@@ -219,15 +220,10 @@ class PasswordAccount(
                 SignUpResult.CheckYourEmail
             }
 
-            // Counted, but said to be unsent, as for a new account whose email Firebase would not take (AUTH-10).
-            PasswordAnswer.TooManyAttempts -> {
-                emails.count(nowMs())
-                unsent.signUp(address, VerificationResult.Failed)
-                SignUpResult.CheckYourEmail
-            }
-
+            // A throttled sign-in too: wrong passwords can cause it, so it must answer as a sent email (AUTH-10).
             else -> {
                 emails.count(nowMs())
+                unsent.signUp(address, VerificationResult.Sent)
                 SignUpResult.CheckYourEmail
             }
         }
