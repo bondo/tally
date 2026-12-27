@@ -1,6 +1,8 @@
 package dk.bjarkebjarke.tally.domain.session
 
 import dk.bjarkebjarke.tally.domain.account.DeletionMarkerLocalUserData
+import dk.bjarkebjarke.tally.domain.list.QueuedChange
+import dk.bjarkebjarke.tally.domain.list.QueuedChangeStore
 import dk.bjarkebjarke.tally.domain.list.QueuedRecord
 import dk.bjarkebjarke.tally.domain.list.Wanted
 import dk.bjarkebjarke.tally.testing.FakeAuthentication
@@ -21,9 +23,12 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -243,6 +248,53 @@ class SessionEndsTest :
                 userData.clear() shouldBe (!clearFails && !writeFails)
                 val closed = note == SessionNote.Open && !clearFails && !writeFails
                 notes.saved.value shouldBe note.takeUnless { closed }
+            }
+        }
+
+        test("a change that is still being written when the session ends counts as unsent") {
+            runTest {
+                val store = FakeQueuedChangeStore()
+                val slow =
+                    object : QueuedChangeStore by store {
+                        override suspend fun update(change: (List<QueuedChange>) -> List<QueuedChange>): Boolean {
+                            delay(5)
+                            return store.update(change)
+                        }
+                    }
+                val record = QueuedRecord(slow, backgroundScope)
+                val notes = FakeSessionNoteStore(SessionNote.Open)
+                record.queued("l", "i", Wanted())
+                SessionEnds(notes, { false }, record::unanswered).ended()
+                notes.saved.value shouldBe SessionNote.EndedUnsentLost
+            }
+        }
+
+        test("a sign-in that comes while the end is noted waits for the clear (#405)") {
+            runTest {
+                val noting = CompletableDeferred<Boolean>()
+                val ends = SessionEnds(FakeSessionNoteStore(), noting::await) { false }
+                val cleanup = SignedOutCleanup(FakeSessionState(false), FakeLocalUserData(), backgroundScope, ends)
+                cleanup.start()
+                runCurrent()
+                val answer = async { cleanup.cleared() }
+                runCurrent()
+                answer.isCompleted shouldBe false
+                noting.complete(false)
+                answer.await() shouldBe true
+            }
+        }
+
+        test("a clear whose caller is cancelled still closes the note") {
+            runTest {
+                val notes = FakeSessionNoteStore(SessionNote.Open)
+                val clearing = CompletableDeferred<Unit>()
+                val copy = FakeLocalUserData().apply { clearGate = clearing }
+                val caller = launch { SessionNoteLocalUserData(copy, notes).clear() }
+                runCurrent()
+                caller.cancel()
+                clearing.complete(Unit)
+                runCurrent()
+                notes.saved.value shouldBe null
             }
         }
     })
