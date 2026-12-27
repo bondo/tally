@@ -492,6 +492,17 @@ class ItemStepsEmulatorTest {
             on.assertCountsEqualARecount(listId, 1, 0)
         }
 
+    @Test // R1-01 of #1791: the tick is noted while the second tap waits for its turn
+    fun twoUndosTappedRightAfterATickTakeItAndTheChangeBeforeBack() =
+        withOpen {
+            val tick = suspend { items.setHave(listId, id, true) }
+            val taps = withContext(Dispatchers.Main) { awaitAll(async { tick() }, async { undo() }, async { undo() }) }
+            assertEquals(ItemStep.Done(HistoryChange.SetHave(false), "Dune"), taps[1])
+            assertTrue("${taps[2]}", taps[2] is ItemStep.Done) // the add
+            db.waitForPendingWrites().await()
+            on.assertCountsEqualARecount(listId, 0, 0)
+        }
+
     @Test
     fun aTapThatWaitsEndsWhenTheListIsClosedAlsoWhenItIsOpenedAgain() =
         whileChecked { _, check ->
@@ -512,6 +523,16 @@ class ItemStepsEmulatorTest {
         whileCheckedBelow { check ->
             val tapped = waits(check, {}, { items.steps.close(listId) }) { undo() }
             assertEquals(ItemStep.ChangedSince("Alien"), tapped)
+        }
+
+    @Test // R1-02 of #1791: it does not keep the turn of the taps
+    fun anUndoThatPassedOverAChangeAndWaitsDoesNotHoldUpARedo() =
+        whileCheckedBelow { check ->
+            val alien = until { true }.items.single { it.name == "Alien" }
+            assertEquals(ItemSave.Saved, items.save(listId, alien, ItemFields("Aliens", 1979), alien.have))
+            assertTrue(undo() is ItemStep.Done)
+            val redone = suspend { assertTrue(withTimeout(WAIT_MS) { redo() } is ItemStep.Done) }
+            assertEquals(ItemStep.ChangedSince("Alien"), waits(check, meanwhile = redone) { undo() })
         }
 
     /** As [whileChecked], and since the refused removal I ticked "Alien", which another phone took off. */
