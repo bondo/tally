@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 546/607 (89%) | 61 |
+| M2 | Inventory lists | 548/607 (90%) | 59 |
 | M3 | Undo, redo and a log of changes | 52/84 (61%) | 32 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 546/607 done (89%), 61 open.
+**Progress:** 548/607 done (90%), 59 open.
 
 ### Tasks
 
@@ -1083,12 +1083,12 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-199.1.2.2 | Data&#58; the archive repository over my users doc | done | M2-199.1.2.1 | implementer |  |
 | M2-199.1.3 | Data&#58; the Lists screen's rows leave out my archived lists | done | M2-199.1.2.2 | implementer |  |
 | M2-199.2 | Stories, flow, wireframes and privacy text for archived lists (docs) | done | M2-197.2 | implementer |  |
-| M2-199.3 | UI&#58; Archive, the Archived row with its screen, and Bring back | blocked | M2-199.1, M2-199.2, M2-197.5, MO-O35, M2-199.3.1, M2-199.3.2.1, M2-199.3.2, M2-199.3.3, M2-199.3.3.1 | implementer |  |
+| M2-199.3 | UI&#58; Archive, the Archived row with its screen, and Bring back | done | M2-199.1, M2-199.2, M2-197.5, MO-O35, M2-199.3.1, M2-199.3.2.1, M2-199.3.2, M2-199.3.3, M2-199.3.3.1 | implementer |  |
 | M2-199.3.1 | UI&#58; the Archived row on the Lists screen | done | M2-199.1, M2-199.2, M2-197.5, MO-O35 | implementer |  |
 | M2-199.3.2 | UI&#58; the Archived screen, opened by the Archived row | done | M2-199.3.1, M2-199.3.2.1 | implementer |  |
 | M2-199.3.2.1 | UI&#58; TallyApp refactor before the Archived screen, with GateEntries | done | M2-199.3.1 | implementer |  |
 | M2-199.3.3 | UI&#58; Archive and Bring back, the view model and their messages | done | M2-199.3.2 | implementer |  |
-| M2-199.3.3.1 | UI&#58; Archive and Bring back in the list's menu | in progress | M2-199.3.3 | implementer | [#1732](https://github.com/bondo/tally/issues/1732) |
+| M2-199.3.3.1 | UI&#58; Archive and Bring back in the list's menu | done | M2-199.3.3 | implementer |  |
 | M2-159 | Tooling&#58; tasks.py validate refuses a new top-level row above the slot lines; next-id answers wi… | done | M1-184 | implementer |  |
 | M2-179 | Tooling&#58; Dependabot no longer updates the licence gate's test data (#1180) | done | none | implementer |  |
 | M2-129 | Sort long lists off the main thread (review U-04) | done | none | implementer |  |
@@ -1172,16 +1172,14 @@ flowchart LR
     n54["M2-128.4.2.2.3 Data: a refused new list can be renam… (blocked)"]:::blocked
     n55["M2-379.1 Data: the Undo button does not pass ove… (ready)"]:::ready
     n56["M2-329 An item added while the filter hides … (blocked)"]:::blocked
-    n57["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
-    n58["M2-199.3.3.1 UI: Archive and Bring back in the list'… (in progress)"]:::progress
-    n59["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
-    n60["M2-389 Data: after a Deny, the items shown o… (in progress)"]:::progress
-    n61["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n62["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
-    n63["MO-O36 Approve the privacy text on refused cha… (owner to-do)"]:::ext
-    n64["MO-O37 Approve the privacy text on the note of… (owner to-do)"]:::ext
-    n61 --> n1
-    n62 --> n1
+    n57["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
+    n58["M2-389 Data: after a Deny, the items shown o… (in progress)"]:::progress
+    n59["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n60["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n61["MO-O36 Approve the privacy text on refused cha… (owner to-do)"]:::ext
+    n62["MO-O37 Approve the privacy text on the note of… (owner to-do)"]:::ext
+    n59 --> n1
+    n60 --> n1
     n3 --> n2
     n2 --> n4
     n4 --> n5
@@ -1234,9 +1232,7 @@ flowchart LR
     n54 --> n6
     n55 --> n6
     n56 --> n6
-    n57 --> n6
     n58 --> n6
-    n60 --> n6
     n9 --> n10
     n9 --> n11
     n10 --> n12
@@ -1247,12 +1243,12 @@ flowchart LR
     n7 --> n25
     n29 --> n26
     n30 --> n29
-    n63 --> n29
+    n61 --> n29
     n31 --> n32
     n48 --> n32
     n29 --> n33
     n26 --> n33
-    n64 --> n34
+    n62 --> n34
     n34 --> n36
     n16 --> n37
     n25 --> n39
@@ -1265,7 +1261,6 @@ flowchart LR
     n52 --> n53
     n51 --> n54
     n50 --> n56
-    n58 --> n57
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1837,7 +1832,7 @@ flowchart LR
 | Class | Covered | Not covered |
 |---|---|---|
 | Class A | 127 | 32 |
-| Class B | 106 | 16 |
+| Class B | 107 | 17 |
 | Class C | 99 | 131 |
 
 Apart, in no slice: 474 done rows without a class, 17 docs-only rows.
@@ -1884,7 +1879,7 @@ Apart, in no slice: 474 done rows without a class, 17 docs-only rows.
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
-- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +48
+- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +46
 - **task** M2-270.6.2: waits on M2-270.6.1
 - **task** M2-270.8: waits on M2-270.6.1
 - **task** M2-270.9: waits on M2-270.6.2, M2-270.8
@@ -1907,4 +1902,3 @@ Apart, in no slice: 474 done rows without a class, 17 docs-only rows.
 - **task** M2-128.4.2.2.2: waits on M2-128.4.2.2.6
 - **task** M2-128.4.2.2.3: waits on M2-128.4.2.2.5
 - **task** M2-329: waits on M2-328
-- **task** M2-199.3: waits on M2-199.3.3.1
