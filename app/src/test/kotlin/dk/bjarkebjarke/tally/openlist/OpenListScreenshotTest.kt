@@ -285,7 +285,9 @@ class OpenListScreenshotTest {
         compose.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
-                TallyTheme(dark) { OpenListScreenNoOps(OpenListUiState.NotOnPhone, fetching = true) }
+                TallyTheme(dark) {
+                    OpenListScreenNoOps(OpenListUiState.NotOnPhone, fetching = true, listName = "Indkøb")
+                }
             }
         }
         compose.onRoot().captureGolden(fileName)

@@ -77,6 +77,7 @@ fun OpenListScreenNoOps(
     notice: OpenListNotice? = null,
     onStep: (Boolean) -> Unit = {},
     fetching: Boolean = false,
+    listName: String? = null,
 ) = OpenListScreen(
     state,
     onBack,
@@ -97,6 +98,7 @@ fun OpenListScreenNoOps(
     snackbar,
     notice,
     fetching = fetching,
+    listName = listName,
 )
 
 @Composable
