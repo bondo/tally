@@ -35,6 +35,7 @@ import dk.bjarkebjarke.tally.home.CreateListRoute
 import dk.bjarkebjarke.tally.home.CreateListViewModel
 import dk.bjarkebjarke.tally.home.ListsViewModel
 import dk.bjarkebjarke.tally.home.listsActions
+import dk.bjarkebjarke.tally.home.nameOf
 import dk.bjarkebjarke.tally.household.HouseholdRoute
 import dk.bjarkebjarke.tally.household.HouseholdViewModel
 import dk.bjarkebjarke.tally.itemsheet.ItemSheetViewModel
@@ -50,6 +51,7 @@ import dk.bjarkebjarke.tally.openlist.RenameListRoute
 import dk.bjarkebjarke.tally.openlist.RenameListViewModel
 import dk.bjarkebjarke.tally.openlist.ShareListRoute
 import dk.bjarkebjarke.tally.openlist.ShareListViewModel
+import dk.bjarkebjarke.tally.openlist.showsShared
 import dk.bjarkebjarke.tally.secondfactor.SecondFactorHost
 import dk.bjarkebjarke.tally.secondfactor.SecondFactorRoute
 import dk.bjarkebjarke.tally.secondfactor.SecondFactorSlot
@@ -259,11 +261,21 @@ class MainActivity : ComponentActivity() {
             shareListModel.uiState
                 .collectAsStateWithLifecycle()
                 .value.ask != null
+        val elsewhere = openListModel.elsewhere
+        val deletedHere = {
+            elsewhere.deletedHere(id)
+            listsModel.deletedHere(id)
+        }
+        val lists = listsModel.uiState.collectAsStateWithLifecycle()
+        val listName by remember(id) { derivedStateOf { lists.value.nameOf(id) } }
         OpenListRoute(
             openListModel,
             id,
             itemSheetModel,
-            onBack,
+            onBack = {
+                if (deleteListModel.left(id)) deletedHere() // a shared list, as its delete is sent
+                onBack()
+            },
             onRename = { renameListModel.open(id, it) },
             onDelete = { name, count -> deleteListModel.open(id, name, count) },
             banner = banner,
@@ -273,11 +285,12 @@ class MainActivity : ComponentActivity() {
             snackbar = snackbar,
             covered = renaming || deleting || sharing,
             onShowLists = onShowLists,
+            listName = listName,
         )
         RenameListRoute(renameListModel, id)
-        DeleteListRoute(deleteListModel, id) {
-            openListModel.elsewhere.deletedHere(id)
-            listsModel.deletedHere(id)
+        val onSending = { sent: Boolean -> if (sent) elsewhere.deletedHere(id, open = true) else elsewhere.opened(id) }
+        DeleteListRoute(deleteListModel, id, snackbar, openListModel::showsShared, onSending) {
+            deletedHere()
             onBack()
         }
         ShareListRoute(shareListModel, id, snackbar)

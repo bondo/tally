@@ -62,6 +62,8 @@ const PLACE = "'[0-9A-Za-z]{0,49}[1-9A-Za-z](,[0-9A-Za-z]{0,49}[1-9A-Za-z])*'";
 // its 30 on seed 1 within 2778, but a move that changes start too 5268; of the older ones none past the 8327 of the
 // join batch, which did not move. The rarest seven, counted on the model alone in 9000 cases of each of seeds 1 to
 // 20, have at least two cases each; with two places in ITEMS (fuzz.ts) instead of three, two once had none (R1-03).
+// M3-09's share and closing took two more of the 32 values of `item` (fuzz.ts), so the templates outside ITEMS get 12, not
+// 14: the older mutants on seed 1 within 8554 (an invite's secret of 21 or 23 characters), close to RUNS.
 // A new or renamed mutant has no number in fuzz-cases.json yet: `npm run renew-fuzz-cases` adds it.
 export const MUTANTS: [string, string, string][] = [
     ["Signed in without a verified email", "token.email_verified == true", "token != null"],
@@ -510,7 +512,11 @@ export const MUTANTS: [string, string, string][] = [
         "(deletesOrder(get(listDoc(lid)).data) || deletesOrder(getAfter(listDoc(lid)).data))",
     ],
     ["History: started a second time (H7)", " || 'historyFrom' in before", ""],
-    ["History: started at another time (H10)", "after.historyFrom == request.time", "true"],
+    [
+        "History: started at another time (H10)",
+        "after.historyFrom == request.time && followsList",
+        "followsList",
+    ],
     ["History: started on a deleting list (H13)", "deleting(before) || ", ""],
     ["History: started with a rename (P4)", "(['historyFrom',", "(['name', 'historyFrom',"],
     ["History: started by anyone", "request.time && followsList(before)", "request.time"],
@@ -521,6 +527,51 @@ export const MUTANTS: [string, string, string][] = [
     ["Log: on a list without a history (H13)", "'historyFrom' in list && ", ""],
     ["Log: on a deleting list (H11)", "&& !deleting(list) && 'historyFrom'", "&& 'historyFrom'"],
     ["Log: made by anyone", "in list && followsList(list);", "in list;"],
+    [
+        "Share: of a list with a history, historyFrom as it was (H10)",
+        "\n            && (after.sharedWith == null || !('historyFrom' in before))",
+        "",
+    ],
+    [
+        "Share: historyFrom at another time (H10)",
+        "after.historyFrom == request.time && after.historyPrivate",
+        "after.historyPrivate",
+    ],
+    ["Share: without historyPrivate (H11)", " && after.historyPrivate == true", ""],
+    [
+        "Share: a history started by it (H13)",
+        "before.sharedWith == null && 'historyFrom' in before",
+        "before.sharedWith == null",
+    ],
+    [
+        "Share: of a list with a history, from another household (H10)",
+        "before.sharedWith == null && 'historyFrom' in before",
+        "'historyFrom' in before",
+    ],
+    [
+        "Share: of another's list with a history (VIS-02)",
+        "&& before.createdBy == request.auth.uid && before.sharedWith",
+        "&& before.sharedWith",
+    ],
+    [
+        "Share: of a list with a history, with any household (VIS-02)",
+        "after.historyPrivate == true\n            && inLiveHousehold(after.sharedWith)",
+        "after.historyPrivate == true",
+    ],
+    [
+        "Share: of a list with a history, a rename too",
+        "['sharedWith', 'historyFrom',",
+        "['name', 'sharedWith', 'historyFrom',",
+    ],
+    ["Close a log: with another key or since (H9)", ".hasOnly(['uid', 'until'])", ".size() > 0"],
+    ["Close a log: another's uid in place of null (H9)", "after.uid == null && ", ""],
+    ["Close a log: at another time (H9)", " && after.until == request.time", ""],
+    ["Close a log: a current member's (H9)", "formerUid(uid, list) && followsList", "followsList"],
+    [
+        "Close a log: by anyone (H9)",
+        "formerUid(uid, list) && followsList(list)",
+        "formerUid(uid, list)",
+    ],
     ["Logs: found without a start (H10)", "resource.data.since >= list.createdAt && ", ""],
     ["Logs: found by anyone (H10)", "list.createdAt && followsList(list);", "list.createdAt;"],
     [

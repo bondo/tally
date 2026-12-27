@@ -80,10 +80,11 @@ build file cannot make the check pass vacuously. Comments and strings are ignore
    The root build's `val tallyModules = listOf(...)` names exactly the settings modules, and detekt depends on each one's
    `tallyChecks` by task path (aggregation_problems; M1-68 part B2: each module runs its own checks, the root reads none).
 
-5. Isolated projects (M1-98). gradle.properties sets `org.gradle.unsafe.isolated-projects=true`, so Gradle itself rejects at configuration
+5. Isolated projects (M1-98). gradle.properties sets `org.gradle.isolated-projects=true`, so Gradle itself rejects at configuration
    time the cross-project access check 4 can only read in the text. The file is read as java.util.Properties reads it (`#`/`!` comments,
    `=`, `:` or whitespace separators, backslash continuations and escapes; the last definition wins), and the value must be exactly
-   `true`. No other gradle.properties key names the mode (`systemProp.`..., another spelling), and no shell script, gradlew, git hook or
+   `true`. No other gradle.properties key names the mode (`systemProp.`..., another spelling, the deprecated `org.gradle.unsafe.` name,
+   M2-382.7), and no shell script, gradlew, git hook or
    .github yaml file names it outside a `#` comment line, and no scripts/*.py or *.nix passes it as a Gradle argument (`-D`, `-P`,
    `--project-prop`), so nothing turns it off on the command line. No settings.gradle.kts: skipped.
 
@@ -93,6 +94,15 @@ build file cannot make the check pass vacuously. Comments and strings are ignore
    A missing filters block fails; no `kover { }` block in either file skips it. Any other way to reach the filters (a dotted
    `reports.filters`, `kover.reports.filters`, `filtersAppend`, a `configure<...>` block) fails, except the one read in the statement
    (its lines, by indentation) of app/build.gradle.kts's `val koverFilterSets`.
+
+7. Property delegates (M2-382.2). Gradle 10 removes the Kotlin DSL delegates, so no `*.gradle.kts` file or build-logic/ Kotlin source
+   delegates with `by` to `creating`, `registering`, `getting`, `existing` (bare or on a container), `project`, `settings`, `extra`,
+   `extensions`, `rootProject`, `tasks`, `configurations`,
+   `sourceSets`, `buildTypes`, `signingConfigs` or `productFlavors` (use `create`, `register`, `getByName`, `named`, `property` and the like).
+   Comments and strings are ignored. Known gap: a delegate to a `Property`, a provider, a container held in a variable or in
+   parentheses, or a receiver whose arguments nest parentheses reads like any other delegation; Kotlin class delegation to a parameter
+   with one of those names is flagged too. gradle.properties with `org.gradle.parallel=true` also sets `org.gradle.tooling.parallel`
+   to `true` or `false`, which Gradle 10 requires when an IDE builds the model.
 
 8. Lint on the JVM modules (M2-382.3). Where a Gradle file applies the tally.jvm.library convention plugin, build-logic's configureJvmModule
    applies `com.android.lint` with `warningsAsErrors = true` and `abortOnError = true`, and app/build.gradle.kts keeps
@@ -1212,7 +1222,7 @@ def kover_problems(root):
 
 # -- 5. isolated projects (M1-98) --------------------------------------------------------------------------------------------------
 
-ISOLATED_PROJECTS = "org.gradle.unsafe.isolated-projects"
+ISOLATED_PROJECTS = "org.gradle.isolated-projects"
 ISOLATED_NAME = re.compile(r"isolated[-_.]?projects", re.I)  # any spelling of the mode's name, in a key or on a command line
 PROPERTY_SEPARATORS = "=: \t\f"
 PROPERTY_ESCAPE = re.compile(r"\\(u[0-9a-fA-F]{4}|.)", re.S)
@@ -1407,11 +1417,43 @@ def test_input_problems(root):
     return problems
 
 
+DELEGATE = re.compile(
+    r"(?<![\w$.`])by\s+(?:`?\w+`?(?:<[\w.?*, ]*>)?(?:\([^()\n]*\))?\s*\??\.\s*)*"
+    r"`?(?:creating|registering|getting|existing|project|settings|extra|extensions"
+    r"|rootProject|tasks|configurations|sourceSets|buildTypes|signingConfigs|productFlavors)(?![\w$])"
+)
+
+
+def delegate_problems(root):
+    """Kotlin DSL property delegates in the build's Kotlin text, which Gradle 10 removes."""
+    problems = []
+    for rel in walk(root):
+        if not (rel.endswith(".gradle.kts") or (rel.startswith("build-logic/") and rel.endswith(".kt"))):
+            continue
+        code = strip(read(root, rel), blank_strings=True, kotlin=True)
+        for m in DELEGATE.finditer(code):
+            line = code.count("\n", 0, m.start()) + 1
+            problems.append(
+                f"{rel}:{line}: a Kotlin DSL property delegate, which Gradle 10 removes; call create, register, getByName, named or property instead (M2-382.2)"
+            )
+    return problems
+
+
+def tooling_parallel_problems(root):
+    path = os.path.join(root, "gradle.properties")
+    if not os.path.isfile(path):
+        return []
+    set_ = dict(properties(read(root, "gradle.properties")))
+    if set_.get("org.gradle.parallel") != "true" or set_.get("org.gradle.tooling.parallel") in ("true", "false"):
+        return []
+    return ["gradle.properties: org.gradle.parallel=true needs org.gradle.tooling.parallel=true or false, or Gradle 10 fails model building (M2-382.2)"]
+
+
 def main(argv):
     root = os.path.abspath(argv[1]) if len(argv) > 1 else os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
     problems = catalog_problems(root) + target_sdk_problems(root) + manifest_problems(root) + convention_problems(root) + aggregation_problems(root)
     problems += isolated_projects_problems(root) + detekt_type_resolution_problems(root) + kover_problems(root)
-    problems += test_input_problems(root) + jvm_lint_problems(root)
+    problems += test_input_problems(root) + delegate_problems(root) + tooling_parallel_problems(root) + jvm_lint_problems(root)
     if problems:
         for p in problems:
             print(f"build-guards: {p}")

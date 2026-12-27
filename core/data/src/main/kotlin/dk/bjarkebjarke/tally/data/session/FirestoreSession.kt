@@ -3,6 +3,7 @@ package dk.bjarkebjarke.tally.data.session
 import com.google.android.gms.tasks.Task
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
+import dk.bjarkebjarke.tally.data.list.FormerMemberPasses
 import dk.bjarkebjarke.tally.data.list.HeldChange
 import dk.bjarkebjarke.tally.data.list.ListDelete
 import dk.bjarkebjarke.tally.data.list.UnansweredListens
@@ -128,6 +129,9 @@ class FirestoreSession(
     @Volatile internal var unanswered = UnansweredListens(settling)
         private set
 
+    /** What takes former members' uids off the lists opened, also once they are left (M2-385); [clear] ends it. */
+    internal val formerMembers = FormerMemberPasses(settling)
+
     /** The item changes denied behind a new list's denied create (M2-128.4.1); [clear] forgets them. */
     @Volatile internal var deniedLists = DeniedLists<HeldChange>()
         private set
@@ -173,6 +177,7 @@ class FirestoreSession(
                 unsent.clear()
                 instance.terminate().await()
                 followUps.clear() // a terminated instance may never answer
+                formerMembers.clear()
                 unanswered = UnansweredListens(settling)
                 deniedLists = DeniedLists()
                 keptLists = KeptLists()

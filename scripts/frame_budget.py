@@ -30,8 +30,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import startup_measure as sm  # noqa: E402  # justified: must follow the sys.path insert above
 
 MeasureError = sm.MeasureError
-# startup_measure.py is not under strict typing yet, so its untyped helpers are reached through Any; the arguments and results here are typed.
-_sm: Any = sm  # justified: startup_measure has no annotations yet (M6-05 types it in its own step)
 Sleep = Callable[[float], None]
 Clock = Callable[[], float]
 LIST_NAME = "Big collection"
@@ -182,7 +180,7 @@ def last_item_seen(xml: str) -> str | None:
 def _wait_text(adb: Any, text: str, sleep: Sleep, clock: Clock) -> tuple[int, int]:
     deadline = clock() + sm.SCREEN_WAIT_S
     while True:
-        xml = _sm.dump_screen(adb)
+        xml = sm.dump_screen(adb)
         found = find_text(xml, text) if xml else None
         if found:
             return found
@@ -221,11 +219,11 @@ def scroll_once(adb: Any, package: str, swipes: int, sleep: Sleep, clock: Clock)
     last item is on screen (checked every CHECK_EVERY swipes, after the fling settled) or `swipes` is spent (an error). The frames."""
     adb.shell("am", "force-stop", package)
     adb.shell("am", "start", "-n", f"{package}/{sm.ACTIVITY}")
-    _sm.wait_for(adb, sm.HOME_TAG, sleep, clock)
+    sm.wait_for(adb, sm.HOME_TAG, sleep, clock)
     x, y = _wait_text(adb, LIST_NAME, sleep, clock)
     adb.shell("input", "tap", str(x), str(y))
     try:
-        _sm.wait_for(adb, ITEMS_TAG, sleep, clock)
+        sm.wait_for(adb, ITEMS_TAG, sleep, clock)
     except MeasureError as error:
         raise MeasureError(f"the list was not opened: {error}") from error
     width, height = _screen_size(adb)
@@ -239,7 +237,7 @@ def scroll_once(adb: Any, package: str, swipes: int, sleep: Sleep, clock: Clock)
         if step % CHECK_EVERY == 0 or step == swipes:
             sleep(2)  # the fling settles; its last frames are read before the screen dump costs any
             log.add(adb.shell(read)[1])
-            xml = _sm.dump_screen(adb)
+            xml = sm.dump_screen(adb)
             seen = (xml and last_item_seen(xml)) or seen
             if xml and LAST_ITEM in xml:
                 break
@@ -258,14 +256,14 @@ def measure_frames(
 ) -> dict[str, dict[str, Any]]:
     """{label: {"runs": per-run stats, "stats": the pooled stats of every run after the first}} for base and head alternating."""
     labels = list(apks)
-    seed = _sm._prepare(adb, emulators, apks[labels[0]], package, sleep, clock)
+    seed = sm._prepare(adb, emulators, apks[labels[0]], package, sleep, clock)
     seed_list(emulators, seed)
     runs_of: dict[str, list[dict[str, int]]] = {label: [] for label in labels}
     pooled: dict[str, list[Frame]] = {label: [] for label in labels}
     for index in range(runs):
         for label in labels:
             if not (index == 0 and label == labels[0]):  # the first APK is still installed from the prepare
-                _sm._install(adb, apks[label])
+                sm._install(adb, apks[label])
             frames = scroll_once(adb, package, swipes, sleep, clock)
             runs_of[label].append(frame_stats(frames))
             if index > 0:
@@ -329,7 +327,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     _positive(parser, args, "ceiling_ms", "swipes")
     if args.runs < 2:
         parser.error("--runs must be at least 2 (the first run is discarded)")
-    upstreams = [_sm._suite_port(parser, flag, url) for flag, url in (("--auth-url", args.auth_url), ("--firestore-url", args.firestore_url))]
+    upstreams = [sm._suite_port(parser, flag, url) for flag, url in (("--auth-url", args.auth_url), ("--firestore-url", args.firestore_url))]
     ports = [args.proxy_auth_port, args.proxy_firestore_port]
     if not all(0 < port < 65536 for port in ports) or ports[0] == ports[1] or {p for _, p in upstreams} & set(ports):
         parser.error("the proxy ports must be valid, differ from each other and differ from the suite's own ports")
@@ -339,11 +337,11 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(sys.argv[1:] if argv is None else argv)
-    adb = _sm.Adb(_sm.subprocess_runner(args.adb, args.serial))
+    adb = sm.Adb(sm.subprocess_runner(args.adb, args.serial))
     try:
-        emulators = _sm.Emulators(args.auth_url, args.firestore_url, args.project)
+        emulators = sm.Emulators(args.auth_url, args.firestore_url, args.project)
         apks = ({"base": args.base_apk} if args.base_apk else {}) | {"head": args.apk}
-        with _sm.passthrough_proxies(_sm.Delay(0, 1, args.proxies)):  # the APK reaches the suite only through its proxies
+        with sm.passthrough_proxies(sm.Delay(0, 1, args.proxies)):  # the APK reaches the suite only through its proxies
             result = measure_frames(adb, emulators, apks, args.package, args.runs, args.swipes, time.sleep, time.monotonic)
     except MeasureError as error:
         print("frame_budget: " + str(error), file=sys.stderr)

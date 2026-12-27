@@ -86,3 +86,90 @@ assignee = "owner"
 risk = "normal"
 depends_on = []
 notes = "From U-03 of code review 4 (8087466427 on #1207). The owner chose that one tap passes over them, and sees the text before it is built (8087500540 on #1589). flow.md 5.1, the row marked draft and the point above the table: 30 changes skipped: the same things were changed later (da: 30 ændringer sprunget over: det samme er ændret senere), on a line below the usual message. It names nobody, as a move can also be skipped after a later move of my own (M2.md K16). Also that Redo does the same: the decision names only Undo. Record the decision by comment id. The orchestrator creates the issue (4.5). Done: the owner approved the texts in en and da, also for Redo (comment 8103884923 on #1704)"
+
+[[task]]
+id = "M3-03"
+title = "Wireframes and flow for undo, redo and the conflict message (docs)"
+milestone = "M3"
+status = "done"
+assignee = "planner"
+risk = "normal"
+depends_on = ["M3-O3", "M2-170", "M2-170.1"]
+notes = "Files of open PRs #1308 and #1309 (wireframes.html, flow.md): start after they merge, and after M2-170.1. M3.md section 4: the two buttons on the open list (nothing to undo, offline, read-only), the messages for what was undone, for the other version with the name of who wrote it, for a step someone else changed since, for a step that needs a connection (H4), and for an account deletion that takes days (H16); light and dark, en and da; docs/product/flow.md sections 5 and 6. Design review, then M3-O4"
+
+[[task]]
+id = "M3-04"
+title = "Domain, step 1: my changes and what others wrote while a list is open, noted in memory"
+milestone = "M3"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M3-O3", "M3-02.1", "M2-128"]
+notes = "area:sync-merge. Pure Kotlin in core/domain (OpenHistory): the entries of one open list, the fields others wrote since each step, from the open list's snapshots (H4 without logs: all fields when only updatedAt moved), and the steps dropped as nothing is left. ITEM-06.1, .3, .4, .5, .7, .8, ITEM-07.1, .2, .3. Property tests: no step writes a field someone else wrote since, also with late snapshots; undoing all and redoing all. Split on size: its use by Items is M3-04.1, the two-phone tests M3-04.2. Its integration level comes with those"
+
+[[task]]
+id = "M3-04.1"
+title = "Domain, step 1: a history per open list, told of denied and resent writes"
+milestone = "M3"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M3-04"]
+notes = "area:sync-merge. Split before review (section 7.1): with the port, FakeItems and Firestore it was about 1,370 counted lines, so not only the snackbar is split off but M3-04.3 and M3-04.4. Pure Kotlin in core/domain. OpenHistory: denied(id), so a write the server refused is no step (S1-01 on #1420: two Undos after a denied tick and an accepted rename leave her tick), a denied Undo gives its step back, and what the write wrote counts as changed by others since, so an older tick of mine does not take hers off either; resent(id), so a denied write that ItemCommits sends again is a step again, still with that mark, as it may have landed on a change of hers that this phone never showed; whether each button is on; whether every write is settled; an item's last name, for the messages; the removal that a snackbar's Undo takes back. OpenHistories: one per open list and user, from begin to end or clear. Its integration level comes with M3-04.2"
+
+[[task]]
+id = "M3-04.1.1"
+title = "Domain, step 1: another person's removal that a later snapshot hides, and the random test that meets it"
+milestone = "M3"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M3-04.1"]
+notes = "area:sync-merge. Fixed the rare red seeds of OpenHistoryTest: an item that goes or comes back more often than my waiting writes explain was changed by someone else and counts as changed since. The limit of one held snapshot stays for a value. ITEM-06.3. Full notes: git show c84a3a576e4c:docs/tasks.toml"
+
+[[task]]
+id = "M3-04.3"
+title = "Domain and fake, step 1: the ItemSteps port, FakeItems and its contract tests"
+milestone = "M3"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M3-04.1"]
+notes = "area:sync-merge. Split from M3-04.1 for size (about 360 lines). Written and green there: commit 04c66a4 of #1452 (git fetch origin refs/pull/1452/head), taken out again by a later one; bring it over, retag its trace comments. ItemSteps: undo, redo, offered and close of a list, one tap at a time, with a typed ItemStep: done, changed by someone else since, a full or a read-only list, nothing to do, failed. FakeItems notes add, save, setHave, delete and the snackbar's undo, which names the removal's step and does nothing once that is taken back. Items gets its steps only in M3-04.4, so until then FakeItems' is no override. ITEM-06.1, .3 to .5, .7, .8, ITEM-07.1, .2, ITEM-03.1"
+
+[[task]]
+id = "M3-04.4"
+title = "Data, step 1: undo and redo of my own changes since the list was opened"
+milestone = "M3"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M3-04.3"]
+notes = "area:sync-merge. Items.steps with FirestoreItemSteps and OpenHistories: undo and redo of my own changes since the list was opened. Refused and resent writes, the snackbar's Undo and a full list went to M3-04.2, the two-phone tests to M3-04.2.1. An Undo after a conflict gives the value before both until M3-17.1 (M3.md section 5). Full notes: git show c84a3a576e4c:docs/tasks.toml"
+
+[[task]]
+id = "M3-04.2"
+title = "Data, step 1: refused writes and the snackbar's Undo in the undo history"
+milestone = "M3"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M3-04.4", "M3-04.1.1"]
+notes = "area:sync-merge. Split from M3-04 and M3-04.4; the second phone, its split point, is M3-04.2.1. ItemCommits tells the open list's history of each failed commit (OpenHistory.denied), so a refused tick of mine is no step, and when the write is queued again (resent), a give-back too. The snackbar's Undo is noted as the Undo of that removal, and sends nothing when ItemSteps took it back already. An Undo of a removal that the server refused as the list is full there (DeniedWrite.ListFull) can be taken again once there is room. ITEM-03.1, ITEM-06.3, .8. Its tests are also the integration level of M3-04.1, and of M3-04.1.1 only for this side: my own removal and its Undo are not taken for someone else's. That someone else's removal is not missed when a later snapshot hides it has component tests only"
+
+[[task]]
+id = "M3-04.2.1"
+title = "Emulator tests, step 1: undo and redo with a second phone, and across a share"
+milestone = "M3"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M3-04.2"]
+notes = "area:sync-merge. Split from M3-04.2 for size (about 210 lines). A new test class beside ItemStepsEmulatorTest, with the two-phone fixture of commit 0c076c8 (git fetch origin refs/pull/1452/head); its two tests are in ItemStepsEmulatorTest already, with the other phone's writes past the rules. On two phones: H4 (a) and (b); a step dropped as the other phone changed it, and her change of another field that stays; my Redo after her change of another item; an item removed before the share is back for a second member after Undo, without a question (H10). ITEM-06.3, .6, ITEM-07.3. Accepted limits, not tested: what others did unseen before a later write of mine. Tag trace: M3-02.1 and M3-04 too, and add trace: M3-04.2.1 to OpenHistoryTest's cases for H4 (a), (b) and ITEM-07.3, its component level"

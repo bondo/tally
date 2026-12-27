@@ -1,5 +1,6 @@
 package dk.bjarkebjarke.tally.signin
 
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
@@ -10,6 +11,7 @@ import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -25,6 +27,7 @@ import androidx.compose.ui.unit.Dp
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.drawnText
+import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
 import io.kotest.matchers.floats.plusOrMinus
 import io.kotest.matchers.shouldBe
 import org.junit.Rule
@@ -220,6 +223,38 @@ class EmailSignInScreenTest {
         show()
         compose.onNodeWithTag(SIGN_IN_BUTTON_TAG).assertIsEnabled().performClick()
         signedIn shouldBe 1
+    }
+
+    // trace: M2-373 AUTH-07.6
+    @Test
+    @Config(qualifiers = "en")
+    fun signingInIsALineUnderTheButtonReadOut() {
+        show(EmailSignInUiState(busy = true))
+        val line = compose.onNodeWithText("Signing in…")
+        line.assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+        val button = compose.onNodeWithTag(SIGN_IN_BUTTON_TAG).getUnclippedBoundsInRoot()
+        line.getUnclippedBoundsInRoot().top shouldBeGreaterThanOrEqualTo button.bottom
+    }
+
+    @Test
+    @Config(qualifiers = "da")
+    fun signingInDanish() {
+        show(EmailSignInUiState(busy = true))
+        compose.onNodeWithText("Logger ind…").assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun noSigningInLineWithAnError() {
+        show(EmailSignInUiState(error = EmailSignInError.Failed))
+        compose.onNodeWithText("Signing in…").assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun noSigningInLineBeforeTheTap() {
+        show(EmailSignInUiState())
+        compose.onNodeWithText("Signing in…").assertDoesNotExist()
     }
 
     @Test
