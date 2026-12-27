@@ -9,7 +9,6 @@ import androidx.activity.viewModels
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -51,7 +50,6 @@ import dk.bjarkebjarke.tally.openlist.RenameListRoute
 import dk.bjarkebjarke.tally.openlist.RenameListViewModel
 import dk.bjarkebjarke.tally.openlist.ShareListRoute
 import dk.bjarkebjarke.tally.openlist.ShareListViewModel
-import dk.bjarkebjarke.tally.openlist.deleteEnded
 import dk.bjarkebjarke.tally.openlist.showsShared
 import dk.bjarkebjarke.tally.secondfactor.SecondFactorHost
 import dk.bjarkebjarke.tally.secondfactor.SecondFactorRoute
@@ -213,7 +211,6 @@ class MainActivity : ComponentActivity() {
             val draft = createListModel.uiState.collectAsStateWithLifecycle()
             val creating by remember { derivedStateOf { draft.value != null } }
             val yourName by yourNameModel.uiState.collectAsStateWithLifecycle()
-            LaunchedEffect(Unit) { deleteListModel.endedAway.collect(openListModel.elsewhere::deleteEnded) }
             TallyApp(
                 start,
                 household = { onBack -> HouseholdRoute(householdModel, onBack) },

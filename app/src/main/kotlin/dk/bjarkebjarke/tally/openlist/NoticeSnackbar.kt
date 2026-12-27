@@ -126,10 +126,6 @@ private fun namedText(
         is OpenListNotice.NotStepped -> {
             notSteppedText(name(notice.step.name), notice.step.redo)
         }
-
-        OpenListNotice.NeedsConnection -> {
-            stringResource(R.string.needs_connection)
-        }
     }
 
 @Composable
