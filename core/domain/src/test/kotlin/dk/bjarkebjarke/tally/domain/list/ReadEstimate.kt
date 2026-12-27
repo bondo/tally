@@ -21,10 +21,11 @@ object ReadEstimate {
     /** Items per delete batch of the list delete's pass (`ListDeletePass.PAGE`). */
     const val DELETE_PAGE = 5
 
-    /** One list of the export: its [items] and whether it is shared. */
+    /** One list of the export: its [items], whether it is shared and whether it is in My order ([hand]). */
     data class ExportList(
         val items: Int,
         val shared: Boolean,
+        val hand: Boolean = false,
     )
 
     /** The two overview queries: [own] and [shared] list docs returned; the shared query runs only [inHousehold]. */
