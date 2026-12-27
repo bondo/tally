@@ -328,9 +328,9 @@ test(
 
 // trace: M2-347
 test(
-    "compat-5's hand-over is sent, and rules from before M2-346 fail each row that empties createdBy",
+    "compat-6's hand-over is sent, and rules from before M2-346 fail each row that empties createdBy",
     async () => {
-        const sets = ALL.filter((s) => s.shapeSet === "compat-5");
+        const sets = ALL.filter((s) => s.shapeSet === "compat-6");
         const only = ["household.transfer"];
         expect(sets.flatMap((s) => c.sentWrites(s))).toContain("household.transfer.household");
         expect(await c.runCompat(h.RULES, sets, { only })).toEqual([]);
@@ -342,9 +342,9 @@ test(
             .flatMap((s) => c.groups(s))
             .filter((g) => g.key === "household.transfer")
             .flatMap((g) => [
-                `compat-5 ${g.name} as its actor`,
+                `compat-6 ${g.name} as its actor`,
                 ...c.FORMS.filter((f) => f.groups.includes(g.key) && f.name !== EMPTIED).map(
-                    (f) => `compat-5 ${g.name} ${f.name}`,
+                    (f) => `compat-6 ${g.name} ${f.name}`,
                 ),
             ]);
         expect(rows.length).toBeGreaterThan(1);

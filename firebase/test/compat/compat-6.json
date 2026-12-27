@@ -1,5 +1,5 @@
 {
-  "shapeSet": "compat-5",
+  "shapeSet": "compat-6",
   "writes": [
     {
       "id": "user.saveName",
