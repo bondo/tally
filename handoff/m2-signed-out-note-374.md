@@ -18,6 +18,6 @@ The app half of M2-374: the sign-in screen says that the session ended by itself
   `{en_light,en_dark,da_light,da_dark,da_light_font200,en_dark_font200}.png`.
 
 ## Facts that save time
-- KSP fails with "Number of loaded files in snapshots differs": delete `app/build/kspCaches` and `app/build/generated/ksp`.
+- KSP fails with "Number of loaded files in snapshots differs": delete the two KSP folders of the app module's build output.
 - `SignedOutStartTest` is at detekt's class size limit.
 - #1763, #1762 and #1761 touch the same screens and strings: the later one merges `main`.
