@@ -44,7 +44,7 @@ internal fun World.offline(
 ) = by(ME, MILK, change, START) { it.copy(undoes = undoes, redoes = redoes) }.id
 
 /** A phone offline from the start: some edits of the name and the year or a removal, an Undo or a Redo in between. */
-private fun offlinePhone(rnd: Random): World {
+internal fun offlinePhone(rnd: Random): World {
     val phone = World()
     repeat(rnd.nextInt(1, 6)) {
         val now = phone.items[MILK]?.values
@@ -493,7 +493,7 @@ class ConflictsTest :
         }
 
         // My phone is offline from the start: its edits, Undos and Redos land in between Anna's. World.tap checks that
-        // no Undo writes what she wrote since. What a late Undo or Redo of mine replaced is for M3-11.1.3.
+        // no Undo writes what she wrote since. What a late Undo or Redo of mine replaced is in LateTapConflictsTest.
         test("random: undoing all shows her last name that an edit of mine replaced unseen; redoing all undoes that") {
             var (shown, redone) = 0 to 0
             checkAll(1000, Arb.long()) { seed ->

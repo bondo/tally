@@ -45,7 +45,8 @@ class RemovalConflictsTest :
             }
         }
 
-        test("H4: offline I remove, undo and redo, and she wrote it again: her first value is not shown") {
+        // trace: M3-11.1.3 SYNC-04.1 SYNC-04.4
+        test("H4: offline I remove, undo and redo, and she wrote it again: only her second value is shown") {
             for ((first, second) in listOf(
                 rename(MILK, OAT) to rename(MILK, "Soy milk"),
                 SetHave(true).let { it to it },
@@ -57,14 +58,14 @@ class RemovalConflictsTest :
                 world.by(ANNA, MILK, second)
                 world.offline(REMOVAL, redoes = mine)
                 repeat(2) {
-                    world.all() shouldBe listOf(MILK) // that her second one is shown first is for M3-11.1.3
-                    world.values(MILK) shouldBe SEEN
+                    world.all() shouldBe listOf((second as? Edit)?.after?.name ?: MILK)
+                    world.values(MILK).have shouldBe (second is SetHave)
                     world.all(undo = false)
                 }
             }
         }
 
-        test("H4: offline I remove, undo and redo, and she only ticked it before the Redo: her name is still shown") {
+        test("H4: offline I remove, undo and redo, and she only ticked it before the Redo: both are shown") {
             val world = World()
             world.by(ANNA, MILK, rename(MILK, OAT))
             val mine = world.offline(REMOVAL)
@@ -72,9 +73,9 @@ class RemovalConflictsTest :
             world.by(ANNA, MILK, SetHave(true))
             world.offline(REMOVAL, redoes = mine)
             repeat(2) {
-                world.all() shouldBe listOf(OAT)
-                world.values(MILK).have shouldBe false // her tick, which the late Redo replaced, is for M3-11.1.3
-                world.all(undo = false) shouldBe listOf("(removed)")
+                world.all().last() shouldBe OAT
+                world.values(MILK).have shouldBe true
+                world.all(undo = false).last() shouldBe "(removed)"
             }
         }
 
@@ -257,7 +258,7 @@ class RemovalConflictsTest :
             }
         }
 
-        test("H4: her name was shown, she renames it, offline I redo, undo and redo: the next tap still works") {
+        test("H4: her name was shown, she renames it, offline I redo, undo and redo: undoing all shows her last") {
             for (taps in 1..3) {
                 val world = World()
                 world.by(ANNA, MILK, rename(MILK, OAT))
@@ -274,7 +275,7 @@ class RemovalConflictsTest :
                         )
                     }
                 }
-                world.all(undo = taps != 2) shouldBe listOf(if (taps == 2) "(removed)" else OAT)
+                world.all(undo = taps != 2).last() shouldBe if (taps == 2) "(removed)" else "Soy milk"
             }
         }
 
@@ -311,12 +312,13 @@ class RemovalConflictsTest :
                     world.stacks().next(redo = true)?.since shouldBe redo.at // not her Soy milk, from before it
                     world.by(ME, MILK, rename(OAT, MILK), seen) { it.copy(redoes = mine, half = ConflictHalf.Other) }
                     world.by(ME, MILK, REMOVAL, seen) { it.copy(redoes = mine) }
-                    world.stacks().undo.map { it.half to it.by } shouldBe listOf(null to emptySet())
+                    world.stacks().undo.map { it.half to it.by } shouldBe
+                        listOf(ConflictHalf.Other to setOf(ANNA), null to emptySet())
                 } else {
                     world.all(undo = false) shouldBe listOf("(removed)")
                 }
-                world.all() shouldBe listOf(if (more) MILK else OAT)
-                world.all(undo = false) shouldBe listOf("(removed)")
+                world.all().last() shouldBe "Soy milk"
+                world.all(undo = false).last() shouldBe "(removed)"
             }
         }
 
@@ -332,7 +334,7 @@ class RemovalConflictsTest :
                 world.by(ANNA, MILK, Edit(ItemFields(MILK), third))
                 world.by(ME, MILK, REMOVAL, seen) { it.copy(redoes = mine) }
                 repeat(2) {
-                    world.all() shouldBe listOf(MILK)
+                    world.all() shouldBe listOf(third.name)
                     world.all(undo = false) shouldBe listOf("(removed)")
                 }
             }
