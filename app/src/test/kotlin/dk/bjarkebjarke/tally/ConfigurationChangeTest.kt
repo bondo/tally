@@ -130,7 +130,7 @@ class ConfigurationChangeTest {
                 TallyTheme(false) {
                     RenameListRoute(rename, "l1")
                     val snackbar = remember { SnackbarHostState() }
-                    DeleteListRoute(delete, "l1", snackbar, {}) {}
+                    DeleteListRoute(delete, "l1", snackbar, { false }, {}) {}
                     ShareListRoute(share, "l1", snackbar)
                 }
             }

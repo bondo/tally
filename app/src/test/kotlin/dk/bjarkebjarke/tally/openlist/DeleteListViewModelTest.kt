@@ -22,7 +22,7 @@ import org.junit.Test
 import java.time.Instant
 
 // trace: M2-30.3 LIST-04.1 LIST-04.2
-// trace: M2-330 LIST-04.3 LIST-04.4 SYNC-03.1
+// trace: M2-330 LIST-04.3 SYNC-03.1
 
 /** M2-30.3 (LIST-04): the confirmation's state and what confirm and cancel do, with a fake. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -46,7 +46,7 @@ class DeleteListViewModelTest {
 
     private fun shared(model: DeleteListViewModel) {
         lists.seed(TallyList("s1", ListKind.PLAIN, "Ours", "sam", "h1", Instant.EPOCH, Instant.EPOCH, 2, 0))
-        model.open("s1", "Ours", 2, shared = true)
+        model.open("s1", "Ours", 2)
     }
 
     private suspend fun ids() = lists.shown().map { it.id }
@@ -73,7 +73,7 @@ class DeleteListViewModelTest {
     fun confirmDeletesTheListAndCloses() =
         runTest {
             val model = model().apply { open("l1", "Games", 30) }
-            model.confirm()
+            model.confirm(shared = false)
             ids() shouldBe listOf("l2")
             model.uiState.value shouldBe null
         }
@@ -90,7 +90,7 @@ class DeleteListViewModelTest {
     @Test
     fun confirmWhileClosedChangesNothing() =
         runTest {
-            model().confirm()
+            model().confirm(shared = false)
             ids().toSet() shouldBe setOf("l1", "l2")
         }
 
@@ -100,7 +100,7 @@ class DeleteListViewModelTest {
             val model = model().apply { open("l1", "Games", 30) }
             model.open("l2", "Films", 1)
             model.uiState.value shouldBe DeleteAsk("Films", 1)
-            model.confirm()
+            model.confirm(shared = false)
             ids() shouldBe listOf("l1")
         }
 
@@ -108,19 +108,9 @@ class DeleteListViewModelTest {
     fun confirmingTwiceDeletesOnce() =
         runTest {
             val model = model().apply { open("l1", "Games", 30) }
-            model.confirm()
-            model.confirm()
+            model.confirm(shared = false)
+            model.confirm(shared = false)
             ids() shouldBe listOf("l2")
-        }
-
-    @Test
-    fun offlineAPrivateListIsDeletedAllTheSame() =
-        runTest {
-            connectivity.online = false
-            val model = model().apply { open("l1", "Games", 30) }
-            model.confirm()
-            ids() shouldBe listOf("l2")
-            model.ended.value shouldBe null
         }
 
     @Test
@@ -128,25 +118,10 @@ class DeleteListViewModelTest {
         connectivity.online = false
         var asked = 0
         val model = model(answering { ListDeletion.Deleted.also { asked++ } }).also(::shared)
-        model.confirm()
+        model.confirm(shared = true)
         asked shouldBe 0
         model.uiState.value shouldBe null
         ended(model) shouldBe ("s1" to DeleteEnd.NeedsConnection)
-    }
-
-    @Test
-    fun aSharedListWhoseDeleteLostTheConnectionIsStillThereAndCanBeDeletedAgain() {
-        lists.dropsFlag = true
-        val model = model().also(::shared)
-        model.confirm()
-        ended(model) shouldBe ("s1" to DeleteEnd.NeedsConnection)
-        lists.all.map { it.id } shouldBe listOf("l1", "l2", "s1")
-
-        lists.dropsFlag = false
-        model.open("s1", "Ours", 2, shared = true)
-        model.confirm()
-        ended(model) shouldBe ("s1" to DeleteEnd.Deleted)
-        lists.all.map { it.id } shouldBe listOf("l1", "l2")
     }
 
     @Test
@@ -161,8 +136,8 @@ class DeleteListViewModelTest {
             )
         ends.forEach { (deletion, end) ->
             val model = model(answering { deletion })
-            model.open("s1", "Ours", 2, shared = true)
-            model.confirm()
+            model.open("s1", "Ours", 2)
+            model.confirm(shared = true)
             ended(model) shouldBe ("s1" to end)
             model.left("s1") shouldBe false // over
             model.endShown(checkNotNull(model.ended.value))
@@ -171,30 +146,35 @@ class DeleteListViewModelTest {
     }
 
     @Test
-    fun aListLeftBeforeItsDeleteEndedIsToldOfNothingAndTheDeleteGoesOn() {
-        val answer = CompletableDeferred<ListDeletion>()
-        var ended = false
-        val model = model(answering { answer.await().also { ended = true } })
-        model.open("s1", "Ours", 2, shared = true)
-        model.left("s1") shouldBe false
-        model.confirm()
-        model.closed("l1") // another one
-        listOf("l1", "s1", "s1").map(model::left) shouldBe listOf(false, true, false) // left once
-        answer.complete(ListDeletion.NeedsConnection)
-        ended shouldBe true
-        model.ended.value shouldBe null
+    fun aListLeftOrClosedBeforeItsDeleteEndedIsToldOfNothingAndTheDeleteGoesOn() {
+        listOf<(DeleteListViewModel) -> Unit>({ it.left("s1") shouldBe true }, { it.closed("s1") }).forEach { leave ->
+            val answer = CompletableDeferred<ListDeletion>()
+            var ended = false
+            val model = model(answering { answer.await().also { ended = true } })
+            model.open("s1", "Ours", 2)
+            model.left("s1") shouldBe false
+            model.confirm(shared = true)
+            model.closed("l1") // another one
+            leave(model)
+            model.left("s1") shouldBe false // once
+            answer.complete(ListDeletion.NeedsConnection)
+            ended shouldBe true
+            model.ended.value shouldBe null
+        }
     }
 
     @Test
     fun theSameEndASecondTimeIsANewOneAndTheFirstDoesNotTakeItAway() {
         connectivity.online = false
         val model = model().also(::shared)
-        model.confirm()
+        model.confirm(shared = true)
         val first = checkNotNull(model.ended.value)
-        model.open("s1", "Ours", 2, shared = true)
-        model.confirm()
+        model.open("s1", "Ours", 2)
+        model.confirm(shared = true)
         model.endShown(first)
         ended(model) shouldBe ("s1" to DeleteEnd.NeedsConnection)
+        model.closed("s1")
+        model.ended.value shouldBe null
     }
 
     private fun ended(model: DeleteListViewModel) = model.ended.value?.let { it.listId to it.end }

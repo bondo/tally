@@ -575,8 +575,8 @@ sealed interface ListMark {
     ) : ListMark
 }
 
-/** Whether the list shown is shared, so that its delete needs a connection (LIST-04.3). */
-fun OpenListViewModel.showsShared(): Boolean = (uiState.value as? OpenListUiState.Loaded)?.sharing is Sharing.Shared
+/** Whether the list shown is shared, or not known to be private: its delete then needs a connection (LIST-04.3). */
+fun OpenListViewModel.showsShared(): Boolean = (uiState.value as? OpenListUiState.Loaded)?.sharing != Sharing.Private
 
 /** Pins or unpins the list shown (LIST-05), also a read-only one. */
 fun OpenListViewModel.setPinned(pinned: Boolean) = mark(ListMark.Pin(pinned))

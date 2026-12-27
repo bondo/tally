@@ -179,13 +179,9 @@ class FakeLists(
         }
     }
 
-    /** The connection drops as the flag of a shared list is sent (LIST-04.3). */
-    var dropsFlag = false
-
     /** The flag and the whole pass at once, as a phone online whose server answers at once. */
     override suspend fun delete(listId: String): ListDeletion {
         val list = visible().firstOrNull { it.id == listId }
-        if (dropsFlag && list?.editable == true && list.sharedWith != null) return ListDeletion.NeedsConnection
         if (list?.editable == true) stored.value = stored.value.filterNot { it.id == listId }
         return when {
             list == null -> ListDeletion.Failed

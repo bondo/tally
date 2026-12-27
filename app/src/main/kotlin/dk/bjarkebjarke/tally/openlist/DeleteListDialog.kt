@@ -32,13 +32,15 @@ const val DELETE_LIST_DIALOG_TAG = "delete_list_dialog"
  * Confirm deletes a private list (the flag is queued at once, also offline, M2.md L4) and leaves it through [onLeave].
  * A shared one is left as it goes from the phone's copy, or once it is deleted (LIST-04.3); when that needs a
  * connection, [snackbar] says so and it stays.
- * [onSending]: true as the delete of a shared list starts, false when it ended with the list still there.
+ * [isShared] is asked at the confirm, as the list can be shared while its dialog is open. [onSending]: true as the
+ * delete of a shared list starts, false when it ended with the list still there.
  */
 @Composable
 fun DeleteListRoute(
     model: DeleteListViewModel,
     id: String,
     snackbar: SnackbarHostState,
+    isShared: () -> Boolean,
     onSending: (Boolean) -> Unit,
     changingConfigurations: () -> Boolean = rememberConfigurationChange(),
     onLeave: () -> Unit,
@@ -57,9 +59,10 @@ fun DeleteListRoute(
     DeleteListDialog(
         ask,
         onConfirm = {
-            if (ask.shared) onSending(true)
-            model.confirm()
-            if (!ask.shared) onLeave()
+            val shared = isShared()
+            if (shared) onSending(true)
+            model.confirm(shared)
+            if (!shared) onLeave()
         },
         onCancel = model::cancel,
     )

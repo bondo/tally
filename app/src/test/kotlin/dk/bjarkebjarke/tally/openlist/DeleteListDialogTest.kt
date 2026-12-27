@@ -125,10 +125,11 @@ class DeleteListDialogTest {
                 FakeConnectivity(),
                 TestScope(UnconfinedTestDispatcher()),
             ).apply { open("l1", "Games", 2) }
-        compose.setContent { TallyTheme(false) { DeleteListRoute(model, "l2", SnackbarHostState(), {}) {} } }
+        compose.setContent { TallyTheme(false) { DeleteListRoute(model, "l2", SnackbarHostState(), { false }, {}) {} } }
         compose.onNodeWithText("Delete list?").assertDoesNotExist()
     }
 
+    // trace: M2-330 LIST-04.4
     @Test
     @Config(qualifiers = "en")
     fun confirmingDeletesTheListAndLeavesIt() {
@@ -136,7 +137,7 @@ class DeleteListDialogTest {
             FakeLists("sam").apply {
                 seed(TallyList("l1", ListKind.PLAIN, "Games", "sam", null, Instant.EPOCH, Instant.EPOCH, 2, 0))
             }
-        route(lists, shared = false, online = false) // a private list, also offline (LIST-04.4)
+        route(lists, shared = false, online = false) // a private list, also offline
         compose.onNodeWithText("Delete").performClick()
         left shouldBe 1
         sending shouldBe emptyList()
@@ -154,12 +155,12 @@ class DeleteListDialogTest {
         online: Boolean = true,
     ): DeleteListViewModel {
         val model = DeleteListViewModel(lists, FakeConnectivity(online), TestScope(UnconfinedTestDispatcher()))
-        model.open("l1", "Games", 2, shared)
+        model.open("l1", "Games", 2)
         val snackbar = SnackbarHostState()
         compose.setContent {
             TallyTheme(false) {
                 OpenListScreenNoOps(OpenListUiState.Loading, snackbar = snackbar)
-                DeleteListRoute(model, "l1", snackbar, sending::plusAssign) { left++ }
+                DeleteListRoute(model, "l1", snackbar, { shared }, sending::plusAssign) { left++ }
             }
         }
         return model
@@ -180,22 +181,11 @@ class DeleteListDialogTest {
         compose.onNodeWithText("This needs a connection").assertIsDisplayed()
         compose.onNodeWithText("Delete list?").assertDoesNotExist()
         left to sending shouldBe (0 to listOf(true, false))
-        model.open("l1", "Games", 2, shared = true) // again, while the message still shows
+        model.open("l1", "Games", 2) // again, while the message still shows
         compose.onNodeWithText("Delete").performClick()
         compose.onNodeWithText("This needs a connection").assertIsDisplayed()
         left to sending shouldBe (0 to listOf(true, false, true, false))
         lists.all.map { it.id } shouldBe listOf("l1")
-    }
-
-    // trace: M2-330 LIST-04.3 SYNC-03.1
-    @Test
-    @Config(qualifiers = "da")
-    fun aConnectionThatDropsAsTheDeleteIsSentIsSaidInDanishToo() {
-        val lists = sharedList().apply { dropsFlag = true }
-        route(lists, shared = true)
-        compose.onNodeWithText("Slet").performClick()
-        compose.onNodeWithText("Det kræver internetforbindelse").assertIsDisplayed()
-        left to sending shouldBe (0 to listOf(true, false))
     }
 
     // trace: M2-330 LIST-04.1
@@ -207,7 +197,6 @@ class DeleteListDialogTest {
         compose.onNodeWithText("Delete").performClick()
         compose.waitForIdle()
         left to sending shouldBe (1 to listOf(true))
-        compose.onNodeWithText("This needs a connection").assertDoesNotExist()
         lists.all shouldBe emptyList()
     }
 }

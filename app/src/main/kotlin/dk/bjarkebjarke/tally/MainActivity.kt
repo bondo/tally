@@ -274,7 +274,7 @@ class MainActivity : ComponentActivity() {
                 onBack()
             },
             onRename = { renameListModel.open(id, it) },
-            onDelete = { name, count -> deleteListModel.open(id, name, count, openListModel.showsShared()) },
+            onDelete = { name, count -> deleteListModel.open(id, name, count) },
             banner = banner,
             // the open animation: the rows keep their order until it has finished (M2-92, #956)
             transitionRunning = isTransitioning(),
@@ -285,7 +285,7 @@ class MainActivity : ComponentActivity() {
         )
         RenameListRoute(renameListModel, id)
         val onSending = { sent: Boolean -> if (sent) elsewhere.deletedHere(id, open = true) else elsewhere.opened(id) }
-        DeleteListRoute(deleteListModel, id, snackbar, onSending) {
+        DeleteListRoute(deleteListModel, id, snackbar, openListModel::showsShared, onSending) {
             deletedHere()
             onBack()
         }

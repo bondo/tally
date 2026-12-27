@@ -16,14 +16,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/**
- * What the delete-list confirmation names (LIST-04; wireframe 11): the list's name and its number of items; [shared]:
- * its delete needs a connection (LIST-04.3).
- */
+/** What the delete-list confirmation names (LIST-04; wireframe 11): the list's name and its number of items. */
 data class DeleteAsk(
     val name: String,
     val itemCount: Int,
-    val shared: Boolean = false,
 )
 
 /**
@@ -67,10 +63,9 @@ class DeleteListViewModel
             listId: String,
             name: String,
             itemCount: Int,
-            shared: Boolean = false,
         ) {
             this.listId = listId
-            state.value = DeleteAsk(name, itemCount, shared)
+            state.value = DeleteAsk(name, itemCount)
         }
 
         /** Whether the confirmation, if any, is for the list [id]. */
@@ -91,12 +86,15 @@ class DeleteListViewModel
             state.value = null
         }
 
-        /** Deletes the list (LIST-04.1) and closes; nothing happens while closed. */
-        fun confirm() {
+        /**
+         * Deletes the list (LIST-04.1) and closes; nothing happens while closed. [shared], as the list is now: it needs
+         * a connection (LIST-04.3).
+         */
+        fun confirm(shared: Boolean) {
             val id = listId ?: return
-            val ask = state.value ?: return
+            if (state.value == null) return
             state.value = null
-            if (ask.shared) deleteShared(DeleteAwaited(id)) else scope.launch { lists.delete(id) }
+            if (shared) deleteShared(DeleteAwaited(id)) else scope.launch { lists.delete(id) }
         }
 
         private fun deleteShared(delete: DeleteAwaited) {
