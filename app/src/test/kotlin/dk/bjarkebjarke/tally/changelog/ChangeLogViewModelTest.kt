@@ -172,6 +172,27 @@ class ChangeLogViewModelTest {
         }
 
     @Test
+    fun aFirstReadThatEndsWithGapsWhileTheScreenIsGoneIsMadeAgain() =
+        test {
+            world.unsent(me, LoggedWhat.Check(true), "Unsent")
+            gate = CompletableDeferred()
+            val model = ChangeLogViewModel(counted, ConnectivityUpdates { network })
+            val shown = screen(model)
+            model.open("l1", ZoneOffset.UTC)
+            runCurrent()
+            shown.cancel()
+            advanceTimeBy(5_001)
+            // Only the fake's phone and the network flow: nothing follows the network now.
+            online(false)
+            gate?.complete(Unit)
+            runCurrent()
+            network.emit(true)
+            screen(model)
+            runCurrent()
+            reads shouldBe 2
+        }
+
+    @Test
     fun offlineWithNothingOnThePhoneLoadsByItselfWhenOnline() =
         test {
             world.online(me, false)
@@ -237,6 +258,23 @@ class ChangeLogViewModelTest {
             model.retry()
             runCurrent()
             model.lines().size shouldBe 1
+        }
+
+    @Test
+    fun tryAgainTakesTheReadAlreadyOnItsWay() =
+        test {
+            world.failReads(world.creator, true)
+            val model = opened()
+            gate = CompletableDeferred()
+            online(false)
+            online(true)
+            reads shouldBe 2
+            model.retry()
+            runCurrent()
+            gate?.complete(Unit)
+            advanceTimeBy(1_001)
+            reads shouldBe 2
+            model.uiState.value shouldBe ChangeLogUiState.Failed(offline = false, retrying = false)
         }
 
     @Test
@@ -360,7 +398,12 @@ class ChangeLogViewModelTest {
             model.shown().loadingOlder shouldBe false
             model.lines().size shouldBe ChangeLog.PAGE
             world.failReads(world.creator, false)
+            gate = CompletableDeferred()
             model.showOlder()
+            runCurrent()
+            // The next tap takes the old problem away at once, not only when it has read.
+            model.shown().problem shouldBe null
+            gate?.complete(Unit)
             runCurrent()
             model.lines().size shouldBe ChangeLog.PAGE + 1
             (model.shown().text.end is LogEnd.More) shouldBe false
