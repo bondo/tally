@@ -432,7 +432,7 @@ private fun edit(
 ) = HistoryChange.Edit(opened.fields, fields.copy(name = ListValidation.normalizedItemName(fields.name)))
 
 /** [itemId] in the phone's copy of the open list; null when the copy does not hold it. */
-internal suspend fun FirestoreSession.cachedItem(
+private suspend fun FirestoreSession.cachedItem(
     listId: String,
     itemId: String,
 ): ListItem? = cached { items(listId).document(itemId.ifBlank { UNKNOWN }) }?.let(::item)

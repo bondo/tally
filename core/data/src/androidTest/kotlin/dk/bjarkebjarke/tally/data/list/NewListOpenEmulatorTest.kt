@@ -192,7 +192,7 @@ class NewListOpenEmulatorTest {
             assertEquals(setOf(ItemDenial(it, milk.id, DeniedWrite.ItemRemoved)), new.told.toSet())
         }
 
-    /** The list and Milk landed, both answers lost: a rename is held till they are found, a tick after not; [end]. */
+    /** The list and Milk landed, both answers lost: a rename is held till they are found, a tick then is not. */
     private fun savedOnceFound(end: suspend (String) -> Unit) =
         openWhileRefused(listens = true, landed = true) { id, _, answer ->
             db.disableNetwork().await()
@@ -500,10 +500,8 @@ class NewListOpenEmulatorTest {
     ) = assertEquals(ItemSave.Saved, new.items.save(id, opened, ItemFields(name), have))
 
     /** The phone's copy of the list [id], as the home shows it, counts no tick while it has no item. */
-    private suspend fun assertNoneTicked(id: String) {
-        val list = new.on.session.cachedList(id)
-        assertEquals(0, list?.haveCount)
-    }
+    private suspend fun assertNoneTicked(id: String) =
+        with(new.on.session) { assertEquals(0, cachedList(id)?.haveCount) }
 
     /**
      * Every change was sent, or found not needed: [names] are there, nothing is told of, and nothing is kept once the
