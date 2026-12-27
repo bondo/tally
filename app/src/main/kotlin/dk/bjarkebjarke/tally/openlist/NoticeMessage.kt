@@ -103,7 +103,7 @@ internal fun shortenedNames(
     return cut(low)
 }
 
-/** A [SnackbarHost] whose messages with a name take at most three lines (M2-388). */
+/** A [SnackbarHost] whose messages with a name take at most three lines (M2-388), and a skipped line below (M3-28). */
 @Composable
 internal fun NoticeSnackbarHost(state: SnackbarHostState) {
     SnackbarHost(state) { data ->
