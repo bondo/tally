@@ -87,13 +87,16 @@ class LateTapConflictsTest :
         }
 
         test("H5: she put my old name back before my late Undos of the edit and the add: Redo removes the item again") {
-            val world = World().play("1 ->Milk; 2 Milk>Mine; Anna Mine>Milk; 3 Mine>Milk U3; 3 Milk>- U2")
-            world.all() shouldBe listOf(MILK)
-            for (text in listOf("-", MILK, "Mine")) {
-                world.tap(undo = false)
-                world.text() shouldBe text
+            for (again in listOf(false, true)) {
+                val world = World().play("1 ->Milk; 2 Milk>Mine; Anna Mine>Milk; 3 Mine>Milk U3; 3 Milk>- U2")
+                world.all() shouldBe listOf(MILK)
+                if (again) world.play("6 ->Milk U5 Other") // my other phone undoes it too: that counts once (H2)
+                for (text in listOf("-", MILK, "Mine")) {
+                    world.tap(undo = false)
+                    world.text() shouldBe text
+                }
+                world.stacks().offered.redo shouldBe false
             }
-            world.stacks().offered.redo shouldBe false
         }
 
         // The second Undo all takes the same steps, and none that says that nothing was left.
