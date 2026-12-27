@@ -4370,7 +4370,7 @@ notes = "Done: test_session_sweep_collect, test_session_sweep, test_trace_check.
 
 [[task]]
 id = "M6-05.1.23"
-title = "mypy --strict, step 2zh: startup_measure and test_check_play_internal, one per-module section each (issue 40; about 400 errors)"
+title = "mypy --strict, step 2zh: startup_measure (issue 40; 194 errors)"
 milestone = "M6"
 status = "done"
 assignee = "implementer"
@@ -4383,12 +4383,23 @@ notes = "Done: startup_measure. test_check_play_internal moved to M6-05.1.24 (wi
 id = "M6-05.1.24"
 title = "mypy --strict, step 2zi: test_check_play_internal and test_coverage_impact, one per-module section each (issue 40; about 400 errors)"
 milestone = "M6"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M6-05.1.23"]
-notes = "Tooling env (mypy.ini is owner-controlled), owner merge. Same method as M6-05.1.23: re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts`; test_check_play_internal 202, test_coverage_impact 204 (test_play_ci_green 216 is next); about 400 changed lines or fewer (a changed line counts twice: if both modules do not fit, take test_check_play_internal alone). Leave out modules changed or deleted by open PRs. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). hooks/test_guards_mentions, hooks/test_guards_yaml_fold, hooks/test_guards_rewrap and hooks/test_guards_runner_options are strict already; the errors the global --strict run still shows there go when test_guards_sh is typed. Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row under the first free M6-05.1.x id (checked against docs/tasks.toml and the open PRs); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task)"
+notes = "Done: test_check_play_internal, test_coverage_impact."
+
+[[task]]
+id = "M6-05.1.25"
+title = "mypy --strict, step 2zj: test_play_ci_green and check_java_api_level, one per-module section each (issue 40; about 430 errors)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M6-05.1.24"]
+notes = "Tooling env (mypy.ini is owner-controlled), owner merge. Same method as M6-05.1.24: re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts`; test_play_ci_green 216, check_java_api_level 217 (agent_metrics 218 is next); about 400 changed lines or fewer (a changed line counts twice: if both modules do not fit, take test_play_ci_green alone). Leave out modules changed or deleted by open PRs. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). hooks/test_guards_mentions, hooks/test_guards_yaml_fold, hooks/test_guards_rewrap and hooks/test_guards_runner_options are strict already; the errors the global --strict run still shows there go when test_guards_sh is typed. Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row under the first free M6-05.1.x id (checked against docs/tasks.toml and the open PRs); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task)"
 
 [[task]]
 id = "M6-05.19"
