@@ -80,10 +80,11 @@ build file cannot make the check pass vacuously. Comments and strings are ignore
    The root build's `val tallyModules = listOf(...)` names exactly the settings modules, and detekt depends on each one's
    `tallyChecks` by task path (aggregation_problems; M1-68 part B2: each module runs its own checks, the root reads none).
 
-5. Isolated projects (M1-98). gradle.properties sets `org.gradle.unsafe.isolated-projects=true`, so Gradle itself rejects at configuration
+5. Isolated projects (M1-98). gradle.properties sets `org.gradle.isolated-projects=true`, so Gradle itself rejects at configuration
    time the cross-project access check 4 can only read in the text. The file is read as java.util.Properties reads it (`#`/`!` comments,
    `=`, `:` or whitespace separators, backslash continuations and escapes; the last definition wins), and the value must be exactly
-   `true`. No other gradle.properties key names the mode (`systemProp.`..., another spelling), and no shell script, gradlew, git hook or
+   `true`. No other gradle.properties key names the mode (`systemProp.`..., another spelling, the deprecated `org.gradle.unsafe.` name,
+   M2-382.7), and no shell script, gradlew, git hook or
    .github yaml file names it outside a `#` comment line, and no scripts/*.py or *.nix passes it as a Gradle argument (`-D`, `-P`,
    `--project-prop`), so nothing turns it off on the command line. No settings.gradle.kts: skipped.
 
@@ -1221,7 +1222,7 @@ def kover_problems(root):
 
 # -- 5. isolated projects (M1-98) --------------------------------------------------------------------------------------------------
 
-ISOLATED_PROJECTS = "org.gradle.unsafe.isolated-projects"
+ISOLATED_PROJECTS = "org.gradle.isolated-projects"
 ISOLATED_NAME = re.compile(r"isolated[-_.]?projects", re.I)  # any spelling of the mode's name, in a key or on a command line
 PROPERTY_SEPARATORS = "=: \t\f"
 PROPERTY_ESCAPE = re.compile(r"\\(u[0-9a-fA-F]{4}|.)", re.S)

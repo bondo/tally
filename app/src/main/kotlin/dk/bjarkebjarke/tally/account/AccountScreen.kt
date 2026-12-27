@@ -196,13 +196,7 @@ fun AccountScreen(
                     openLink(uriHandler::openUri, privacyUrl)
                 }
                 GroupDivider()
-                ActionRow(
-                    R.string.account_sign_out,
-                    RowIcons(R.drawable.ic_logout),
-                    stringResource(R.string.account_sign_out_body),
-                    enabled = !state.signingOut,
-                    onClick = actions.onSignOut,
-                )
+                SignOutRow(state, actions.onSignOut)
                 ActionRow(
                     R.string.account_delete,
                     icons = RowIcons(R.drawable.ic_delete_forever),

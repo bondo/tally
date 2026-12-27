@@ -258,6 +258,9 @@ STRICT_MODULES = [
     "test_session_sweep_collect",
     "test_session_sweep",
     "test_trace_check",
+    "startup_measure",
+    "test_check_play_internal",
+    "test_coverage_impact",
 ]
 
 
