@@ -913,7 +913,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-213.3 | Stories line SYNC-02.7 and the privacy text for the record of unsettled changes, part of M2-213 (d… | done | M2-213.2 | implementer |  |
 | M2-213.4 | A refused change stays on the record until its message was shown, so one never shown is told at… | blocked | M2-213, M2-128.4.2, M2-213.4.1, M2-213.4.2, MO-O36 | implementer |  |
 | M2-213.4.1 | Domain and app half of M2-213.4&#58; a denial carries what forgets it, run once its message was sh… | done | M2-213, M2-128.4.2 | implementer |  |
-| M2-213.4.2 | Privacy text&#58; the record also keeps a refused change until its message was shown (docs) | ready | M2-213.4.1 | implementer |  |
+| M2-213.4.2 | Privacy text&#58; the record also keeps a refused change until its message was shown (docs) | in progress | M2-213.4.1 | implementer | [#1780](https://github.com/bondo/tally/issues/1780) |
 | M2-203 | CI&#58; the Gradle dependency list is submitted on main only, when build files change | done | none | implementer |  |
 | M2-153 | Inject the startup trace sections' tracer and test each section (#759, follow-up of M2-41) | done | M2-41 | implementer |  |
 | M2-123 | Dependency updates&#58; npm tar and org.jsoup&#58;jsoup to patched versions, by the policy in docs/SECURIT… | done | none | implementer |  |
@@ -1154,7 +1154,7 @@ flowchart LR
     n28["M2-373 Signing in says so, and Check your ema… (in progress)"]:::progress
     n29["M2-303.1.3.1 docs/tasks.toml: the rest of the finis… (ready)"]:::ready
     n30["M2-213.4 A refused change stays on the record un… (blocked)"]:::blocked
-    n31["M2-213.4.2 Privacy text: the record also keeps a r… (ready)"]:::ready
+    n31["M2-213.4.2 Privacy text: the record also keeps a r… (in progress)"]:::progress
     n32["M2-384 An open list shows its name at once, … (in progress)"]:::progress
     n33["M2-384.1 A long list on its way says that its i… (blocked)"]:::blocked
     n34["M2-364 A removal taken back with Undo while… (blocked)"]:::blocked
@@ -1791,7 +1791,7 @@ flowchart LR
     n12["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::owner
     n13["MO-O15 Approve section 10 of the privacy text … (owner to-do)"]:::owner
     n14["MO-O36 Approve the privacy text on refused cha… (owner to-do)"]:::owner
-    n15["M2-213.4.2 Privacy text: the record also keeps a r… (ready)"]:::ext
+    n15["M2-213.4.2 Privacy text: the record also keeps a r… (in progress)"]:::ext
     n2 --> n5
     n13 --> n6
     n7 --> n9
