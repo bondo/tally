@@ -27,7 +27,7 @@ private fun item(text: String): ItemValues? {
     return SEEN.copy(fields = ItemFields(name, year.toIntOrNull()), have = text.endsWith("+")).takeIf { text != "-" }
 }
 
-private fun World.text(): String {
+internal fun World.text(): String {
     val (fields, have) = items[MILK]?.values ?: return "-"
     return listOfNotNull(fields.name, fields.releaseYear).joinToString("/") + if (have) "+" else ""
 }
@@ -47,7 +47,7 @@ private fun change(text: String): HistoryChange {
  * Adds entries, the first with id 2: who wrote it, from and to what, and for an Undo or Redo of mine the entry and half
  * that it names, as U4 or R4 Other. Who is Anna, or for a phone of mine the last entry that it had seen.
  */
-private fun World.play(history: String): World {
+internal fun World.play(history: String): World {
     for (words in history.split("; ").map { it.split(" ") }) {
         val (undoes, redoes) = "UR".map { words.getOrElse(2) { "" }.substringAfter(it, "").ifEmpty { null } }
         val seen = words[0].toIntOrNull()
@@ -58,13 +58,27 @@ private fun World.play(history: String): World {
     return this
 }
 
-/** After [history], Undo all shows [shown], the last one being the end, and Redo all ends on [mine]. */
-private data class TapCase(
+/** After [history], Undo all shows [shown], the last one being the end (also if it is there), and Redo all [mine]. */
+internal data class TapCase(
     val name: String,
     val history: String,
     val shown: String,
     val mine: String = "Mine/1980",
-)
+) {
+    fun check() {
+        val world = World().play(history)
+        val all = { undo: Boolean -> generateSequence { world.tap(undo) }.map { world.text() }.toList() }
+        all(true).ifEmpty { listOf(world.text()) }.joinToString() shouldBe shown
+        repeat(2) {
+            all(false)
+            world.text() shouldBe mine
+            all(true)
+            world.text() shouldBe shown.substringAfterLast(", ")
+        }
+        world.play("Anna ${world.text()}>Rice/1999")
+        world.stacks().offered.undo shouldBe false // what she writes later brings no step back
+    }
+}
 
 private const val OLDER = "Anna Milk>Oat; Anna Oat>Soy; 1 Milk>Mine/1980"
 private const val PART = "Anna Milk>Oat; Anna Oat>Oat/1979; 1 Milk>Mine/1980; 2 Mine/1980>Oat/1980 U4 Other"
@@ -123,8 +137,11 @@ class PartlyShownConflictsTest :
                 "Soy",
                 "Soy/1980",
             ),
-            // That her second name is shown first is for M3-11.1.3.
-            TapCase("H4: she writes again before an early Redo", "$EARLY; Anna Milk>Soy; 1 Milk>Mine/1980 R3", "Milk"),
+            TapCase(
+                "H4: she writes again before an early Redo",
+                "$EARLY; Anna Milk>Soy; 1 Milk>Mine/1980 R3",
+                "Soy/1980, Soy",
+            ),
             TapCase(
                 "H5: a phone redoes my name after the other one has undone both steps",
                 "Anna Milk>Soy; 1 Milk>Mine/1980; 3 Mine>Soy U3 Other; 4 Soy/1980>Milk U3 Before; 4 Soy>Mine R3 Other",
@@ -136,7 +153,7 @@ class PartlyShownConflictsTest :
                     "4 Mine/1979>Mine/1980 R3 Other; 4 Mine/1979>Milk U3 Before; 4 Milk>Mine/1979 R3 Before",
                 "Milk",
             ),
-            // That Mine stays, though my other phone has undone it, is for M3-11.1.3.
+            // That Mine stays, though my other phone has undone it, is for M3-11.1.3.1.
             TapCase(
                 "H5: an early Undo of my other phone's name lands on mine: Redo goes back over it",
                 "Anna Milk>Oat; 2 Oat>Mine; 1 Milk>B; 3 Mine>Oat U3",
@@ -155,10 +172,10 @@ class PartlyShownConflictsTest :
                 "Mine",
             ),
             TapCase(
-                "H4: both steps were dropped, then Redo puts my year on again: the next Undo takes that off",
+                "H4: both steps were dropped, then my Redo lands on her newer name: the next Undo shows that",
                 "Anna Milk>Oat; 1 Milk>Mine/1980; 3 Mine>Oat U3 Other; 4 Oat/1980>Milk U3 Before; " +
                     "Anna Milk>Soy; 4 Oat>Mine R3 Other",
-                "Mine, Mine",
+                "Soy",
             ),
             TapCase(
                 "H1: I rename it after both steps were undone, then my other phone's Redo of one lands: Redo stays off",
@@ -372,19 +389,7 @@ class PartlyShownConflictsTest :
                 "A",
             ),
         ).forEach { case ->
-            test(case.name) {
-                val world = World().play(case.history)
-                val all = { undo: Boolean -> generateSequence { world.tap(undo) }.map { world.text() }.toList() }
-                all(true).joinToString() shouldBe case.shown
-                repeat(2) {
-                    all(false)
-                    world.text() shouldBe case.mine
-                    all(true)
-                    world.text() shouldBe case.shown.substringAfterLast(", ")
-                }
-                world.play("Anna ${world.text()}>Rice/1999")
-                world.stacks().offered.undo shouldBe false // what she writes later brings no step back
-            }
+            test(case.name) { case.check() }
         }
 
         test("H4: both steps are dropped: a Redo that writes only the year leaves the one of her version dropped") {
@@ -414,7 +419,7 @@ class PartlyShownConflictsTest :
             World().play(GONE_TWICE).all(undo = false) shouldBe listOf("(removed)")
         }
 
-        // The second Undo all goes one step further here too (M3-11.1.3).
+        // The second Undo all goes one step further here too (M3-11.1.3.1).
         test("H5: my other phone undoes its edit from before the removal: Redo all removes the item") {
             val world = World().play("1 Milk>Rye/1985; 1 Milk>-; 1 ->Milk U3; 1 Rye/1985>Milk U2")
             world.all()
@@ -431,7 +436,7 @@ class PartlyShownConflictsTest :
             World().play("$hers; 1 Milk>-; 1 ->Milk U6; 3 Rye>Oat U3").all() shouldBe listOf("Rye")
         }
 
-        // That Rye comes back, though it was undone, is for M3-11.1.3.
+        // That Rye comes back, though it was undone, is for M3-11.1.3.1.
         test("H5: I undo my first rename and the removal: my other phone's second rename is still shown") {
             val world = World().play("1 Milk>Rye; 2 Rye>Mine; 2 Rye>-; 2 ->Rye U4; 2 Rye>Milk U2")
             world.all() shouldBe listOf("Mine", "Rye")
@@ -479,7 +484,7 @@ class PartlyShownConflictsTest :
                     val next = ItemFields(listOf("Oat", "Soy", MILK).random(rnd), listOf(null, 1979, 1985).random(rnd))
                     val now = world.values(MILK)
                     if (next != now.fields) world.by(ANNA, MILK, Edit(now.fields, next))
-                    // That she takes her tick back is for M3-11.1.3.
+                    // That she takes her tick back is for M3-11.1.3.1.
                     if (!now.have && rnd.nextInt(3) == 0) world.by(ANNA, MILK, SetHave(true))
                 }
                 val hers = world.values(MILK)

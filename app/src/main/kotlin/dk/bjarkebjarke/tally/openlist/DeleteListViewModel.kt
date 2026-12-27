@@ -1,10 +1,16 @@
 package dk.bjarkebjarke.tally.openlist
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dk.bjarkebjarke.tally.ApplicationScope
+import dk.bjarkebjarke.tally.domain.connectivity.ConnectionResult
+import dk.bjarkebjarke.tally.domain.connectivity.Connectivity
+import dk.bjarkebjarke.tally.domain.connectivity.whenOnline
+import dk.bjarkebjarke.tally.domain.list.ListDeletion
 import dk.bjarkebjarke.tally.domain.list.Lists
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -17,19 +23,40 @@ data class DeleteAsk(
 )
 
 /**
+ * What came of the delete of a shared list. [NeedsConnection] and [Kept]: the list is still there; of [Kept] the
+ * list's own messages tell (SYNC-02.6).
+ */
+enum class DeleteEnd { Deleted, NeedsConnection, Kept }
+
+/** The delete of the shared list [listId] ended, for its screen to act on once. No two are equal. */
+class DeleteEnded(
+    val listId: String,
+    val end: DeleteEnd,
+)
+
+/**
  * The delete-list confirmation's state (LIST-04); null while closed. Confirm runs the delete in the application
- * scope: the flag is queued at once, also offline (M2.md L4), and the pass must outlive the screen that left.
+ * scope, as the pass must outlive the screen that left. A private list's flag is queued at once, also offline (M2.md
+ * L4); a shared list's needs a connection (LIST-04.3), so its screen waits for [ended].
  */
 @HiltViewModel
 class DeleteListViewModel
     @Inject
     constructor(
         private val lists: Lists,
+        private val connectivity: Connectivity,
         @ApplicationScope private val scope: CoroutineScope,
     ) : ViewModel() {
         private var listId: String? = null
         private val state = MutableStateFlow<DeleteAsk?>(null)
         val uiState: StateFlow<DeleteAsk?> = state
+
+        /** The delete whose end the open screen waits for; none once its list was left. */
+        private var awaited: DeleteAwaited? = null
+        private val end = MutableStateFlow<DeleteEnded?>(null)
+
+        /** What came of the last delete of a shared list, until [endShown]; null for none. */
+        val ended: StateFlow<DeleteEnded?> = end
 
         /** Asks about [listId], named [name] with [itemCount] items; a draft for another list is dropped. */
         fun open(
@@ -44,9 +71,14 @@ class DeleteListViewModel
         /** Whether the confirmation, if any, is for the list [id]. */
         fun isFor(id: String): Boolean = listId == id
 
-        /** The list [id] closed: its dialog goes with it; another list's stays. */
+        /** The screen leaves the list [id]: whether its delete still ran, whose end it then no longer waits for. */
+        fun left(id: String): Boolean = (awaited?.listId == id).also { if (it) awaited = null }
+
+        /** The list [id] closed: its dialog goes with it, and what comes of its delete; another list's stays. */
         fun closed(id: String) {
             if (isFor(id)) cancel()
+            left(id)
+            if (end.value?.listId == id) end.value = null
         }
 
         /** Cancel changes nothing (LIST-04.2). */
@@ -54,11 +86,41 @@ class DeleteListViewModel
             state.value = null
         }
 
-        /** Deletes the list (LIST-04.1) and closes; nothing happens while closed. */
-        fun confirm() {
+        /**
+         * Deletes the list (LIST-04.1) and closes; nothing happens while closed. [shared], as the list is now: it needs
+         * a connection (LIST-04.3).
+         */
+        fun confirm(shared: Boolean) {
             val id = listId ?: return
             if (state.value == null) return
             state.value = null
-            scope.launch { lists.delete(id) }
+            if (shared) deleteShared(DeleteAwaited(id)) else scope.launch { lists.delete(id) }
+        }
+
+        private fun deleteShared(delete: DeleteAwaited) {
+            awaited = delete
+            end.value = null
+            viewModelScope.launch {
+                val result = connectivity.whenOnline { scope.async { lists.delete(delete.listId) }.await() }
+                val came =
+                    when ((result as? ConnectionResult.Done)?.value) {
+                        null, ListDeletion.NeedsConnection -> DeleteEnd.NeedsConnection
+                        ListDeletion.Deleted, ListDeletion.Left -> DeleteEnd.Deleted
+                        ListDeletion.ReadOnly, ListDeletion.Failed -> DeleteEnd.Kept
+                    }
+                if (awaited !== delete) return@launch
+                awaited = null
+                end.value = DeleteEnded(delete.listId, came)
+            }
+        }
+
+        /** The screen has acted on [shown]; a newer end stays. */
+        fun endShown(shown: DeleteEnded) {
+            end.compareAndSet(shown, null)
         }
     }
+
+/** One delete of the shared list [listId]; two of one list are not the same. */
+private class DeleteAwaited(
+    val listId: String,
+)
