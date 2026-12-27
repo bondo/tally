@@ -103,6 +103,14 @@ class TwoPhonesConflictsTest :
                 world.all(undo = false).size shouldBe 1
                 world.text() shouldBe new
             }
+            for ((history, end) in listOf(
+                "1 Milk>-; 2 ->Milk U2; 3 Milk>Rye; 4 Rye>Milk U4; 3 Milk>- R2" to "-",
+                "1 Milk>Rye; 2 Rye>Milk U2; 3 Milk>-; 4 ->Milk U4; 3 Milk>Rye R2" to "Rye",
+            )) {
+                val world = World().play(history)
+                world.stacks().offered.redo shouldBe false
+                world.text() shouldBe end
+            }
             val hers = World().play("1 Milk>Rye; 2 Rye>Milk U2; Anna Milk>Soy")
             hers.tap(undo = false) shouldBe StepPlan.ChangedSince
         }
