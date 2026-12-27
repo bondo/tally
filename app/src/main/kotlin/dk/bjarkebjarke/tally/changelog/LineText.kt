@@ -152,13 +152,11 @@ private fun year(
     }
 }
 
-/** The language of the texts on screen, with its region: the first of the phone's that has texts, else English. */
+/** The language of the texts on screen, with its region: Android puts the one it chose first; else English. */
 @Composable
 @ReadOnlyComposable
 internal fun textLocale(): Locale =
-    LocalConfiguration.current.locales
-        .let { List(it.size(), it::get) }
-        .firstOrNull { it.language in setOf("da", "en") } ?: Locale.ENGLISH
+    LocalConfiguration.current.locales[0].takeIf { it.language in setOf("da", "en") } ?: Locale.ENGLISH
 
 /** A time of day in the app's language, 12 or 24 hours as the phone is set. */
 @Composable
