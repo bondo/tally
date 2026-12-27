@@ -155,6 +155,7 @@ fun EmailSignInScreen(
                 Modifier.fillMaxWidth().padding(top = Spacing.l).testTag(SIGN_IN_BUTTON_TAG),
                 enabled = canSignIn,
             ) { Text(stringResource(R.string.email_signin_button)) }
+            if (state.busy) SigningInLine()
             Links(actions)
         }
     }

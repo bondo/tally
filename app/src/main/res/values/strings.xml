@@ -52,6 +52,7 @@
     <string name="signin_failed">Could not sign in. Try again.</string>
     <!-- AUTH-07, wireframes 24, 25: email sign-in. The failed-sign-in text names Google only while Google sign-in is on (M1-86). -->
     <string name="email_signin_title">Sign in</string>
+    <string name="signin_signing_in">Signing in…</string>
     <string name="email_signin_button">Sign in</string>
     <string name="email_signin_forgot">Forgot password?</string>
     <string name="email_signin_no_account">No account yet?</string>
