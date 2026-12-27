@@ -196,6 +196,9 @@ class Wiring(unittest.TestCase):
             "no JDK for the emulators": ("            25\n            21\n", "            21\n"),
             "the emulators' JDK is the build's too": ("            25\n            21\n", "            21\n            25\n"),
             "the emulators stay on the build's JDK": ('echo "$JAVA_HOME_25_X64/bin" >> "$GITHUB_PATH"', "true"),
+            # M2-393: the phone emulator's Wi-Fi holds every new connection to the host for half a second.
+            "the Wi-Fi stays on": ("&& python3 -I scripts/emulator_wifi_off.py ", ""),
+            "a Wi-Fi that stays on passes": ("scripts/emulator_wifi_off.py &&", "scripts/emulator_wifi_off.py ;"),
             "no ui-part job": ("  ui-part:\n    name: ui-part\n", "  ui2:\n    name: ui-part\n"),
         }
         for name, (old, new) in mutations.items():
