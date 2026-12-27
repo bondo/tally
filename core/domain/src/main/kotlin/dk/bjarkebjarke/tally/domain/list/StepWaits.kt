@@ -3,6 +3,7 @@ package dk.bjarkebjarke.tally.domain.list
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
 
 /**
  * What a tap on Undo or Redo of one [OpenHistory] waits for: each write noted, till it is settled, and the refused ones
@@ -15,6 +16,8 @@ class StepWaits internal constructor(
 ) {
     private val unsettled = mutableSetOf<String>()
     private var closed = false
+
+    internal val turn = Mutex()
 
     /** How many taps were made, and which of them wrote an entry ([StepTap.wrote]). */
     internal var taps = 0
@@ -71,6 +74,9 @@ class StepTap(
     private val history: OpenHistory,
     val redo: Boolean,
 ) {
+    /** Held by a tap while it reads and plans steps, not while it waits till [known] (M3-28.1). */
+    val turn: Mutex get() = history.waits.turn
+
     /** The changes this tap passed over. */
     val skipped = SkippedSteps()
     private val number = synchronized(history) { ++history.waits.taps }
@@ -101,7 +107,7 @@ class StepTap(
             }
 
     /**
-     * It waits till [known], or goes on past a step ([skips]), and leaves alone what is noted from
+     * It waits till [known] or for its [turn], or goes on past a step ([skips]), and leaves alone what is noted from
      * now on: also what I did just before the tap.
      */
     fun waiting() =
