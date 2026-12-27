@@ -1,8 +1,8 @@
 {
-  "blockers": 56,
+  "blockers": 60,
   "current_milestone": "M2",
   "followups": 9,
-  "generated_at": "2026-12-27T02:45:30Z",
+  "generated_at": "2026-12-27T07:17:37Z",
   "milestones": [
     {
       "done": 28,
@@ -29,7 +29,7 @@
       "total": 592
     },
     {
-      "done": 48,
+      "done": 49,
       "id": "M3",
       "title": "Undo, redo and a log of changes",
       "total": 82
@@ -60,5 +60,5 @@
     }
   ],
   "outside_questions": 0,
-  "owner_queue": 13
+  "owner_queue": 25
 }
