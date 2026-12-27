@@ -1,6 +1,7 @@
 package dk.bjarkebjarke.tally.home
 
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -9,7 +10,11 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewFontScale
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dk.bjarkebjarke.tally.R
+import dk.bjarkebjarke.tally.TallyTheme
 
 /** No list at all: the empty state, or, before the server has answered (LIST-01.16), that none are on this phone. */
 @Composable
@@ -29,4 +34,12 @@ private fun NotOnPhoneLists() {
             textAlign = TextAlign.Center,
         )
     }
+}
+
+@Preview(locale = "da")
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun NoListsPreview() {
+    TallyTheme { Surface { NoLists(notOnPhone = true) } }
 }
