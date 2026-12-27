@@ -9,7 +9,11 @@ UI: choose My order, and the open list shown in it (docs/milestones/M2.md sectio
 - Code and tests committed; app unit tests green; draft marks of ITEM-08 and screens 72 to 86 removed.
 
 ## Next (in order)
-1. Draft PR, then the golden commit (below), last and golden files only.
+1. Wait for the orchestrator: the branch is 900+ counted lines, so no PR is open yet (split proposed, or `big-pr`).
+   A: rows in My order (view model, bindings, their tests), about 330. B: the choice (menu, dialog, messages,
+   strings, `MyOrderTest`, ListMenu goldens), about 470. C: the one-word title, `SortOrderDialogScreenshotTest` with
+   its goldens, the draft marks, about 170. `tasks.toml` is "done" only in the last part.
+2. Draft PR, then the golden commit (below), last and golden files only.
 
 ## Commands to resume
 ```
