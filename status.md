@@ -13,7 +13,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M3 | Undo, redo and a log of changes | 54/86 (62%) | 32 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
-| M6 | Release | 71/75 (94%) | 4 |
+| M6 | Release | 72/76 (94%) | 4 |
 | MO | Owner backlog | 22/37 (59%) | 15 |
 
 ## M0 Foundation and process
@@ -999,7 +999,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-O7 | Approve the text that says signing out is still going on (M2-381.1) | done | M2-381 | owner |  |
 | M2-377 | Opening a list that is read-only for this version writes nothing to it | done | none | implementer |  |
 | M2-327 | A list that is at its top stays there when its first row changes (Lists screen and open list) | done | M3-05.2, M2-313.1 | implementer |  |
-| M2-327.1 | The Archived lists screen at its top stays there when its first row changes | ready | M2-327 | implementer |  |
+| M2-327.1 | The Archived lists screen at its top stays there when its first row changes | in progress | M2-327 | implementer | [#1778](https://github.com/bondo/tally/issues/1778) |
 | M2-297 | M2-FU batch&#58; merge_ready.py re-checks the task-row, round and golden-note facts of a low-risk r… | done | none | implementer |  |
 | M2-237 | Tooling&#58; the orchestrator's context fills more slowly | done | M2-237.1, M2-237.2 | implementer |  |
 | M2-237.1 | Tooling&#58; worker spawn prompts of a few lines | done | none | implementer |  |
@@ -1060,7 +1060,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-128.4.2.2 | Domain&#58; what an open list shows of a refused new list and its items, with the user's changes,… | done | M2-128.4.2 | implementer |  |
 | M2-128.4.2.2.4 | Tests&#58; a property test of what is shown of a refused new list, on a simulated phone and server … | done | M2-128.4.2.2 | implementer |  |
 | M2-128.4.2.2.1 | Data&#58; what is kept of a refused new list is told of every state, change and end (part 6 of the fo… | done | M2-128.4.2.2.4, M3-04.2 | implementer |  |
-| M2-128.4.2.2.5 | Data&#58; an item added to a refused new list, or a Save of one of its items, is kept and sent once … | ready | M2-128.4.2.2.1, M2-379 | implementer |  |
+| M2-128.4.2.2.5 | Data&#58; an item added to a refused new list, or a Save of one of its items, is kept and sent once … | in progress | M2-128.4.2.2.1, M2-379 | implementer | [#1776](https://github.com/bondo/tally/issues/1776) |
 | M2-128.4.2.2.6 | Data&#58; an untick of an item whose tick is held is not lost, nor is one held here behind an older t… | blocked | M2-128.4.2.2.5 | implementer |  |
 | M2-128.4.2.2.2 | Data&#58; the items of a refused new list stay on the open list, and can be ticked, removed and brou… | blocked | M2-128.4.2.2.6 | implementer |  |
 | M2-128.4.2.2.3 | Data&#58; a refused new list can be renamed, and also deleted once it was found on the server (part … | blocked | M2-128.4.2.2.5 | implementer |  |
@@ -1159,10 +1159,10 @@ flowchart LR
     n37["M2-386 A list that filled up while I was off… (ready)"]:::ready
     n38["M2-306.1 Fix the cause of the flaky AddItemShee… (parked)"]:::parked
     n39["M2-387 Privacy text: when an account id goes,… (in progress)"]:::progress
-    n40["M2-327.1 The Archived lists screen at its top st… (ready)"]:::ready
+    n40["M2-327.1 The Archived lists screen at its top st… (in progress)"]:::progress
     n41["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
     n42["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
-    n43["M2-128.4.2.2.5 Data: an item added to a refused new … (ready)"]:::ready
+    n43["M2-128.4.2.2.5 Data: an item added to a refused new … (in progress)"]:::progress
     n44["M2-128.4.2.2.6 Data: an untick of an item whose tick… (blocked)"]:::blocked
     n45["M2-128.4.2.2.2 Data: the items of a refused new list… (blocked)"]:::blocked
     n46["M2-128.4.2.2.3 Data: a refused new list can be renam… (blocked)"]:::blocked
@@ -1301,7 +1301,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-11.1.1.1 | Domain&#58; an other version that an Undo of an edit showed only in part, and an Undo or Redo of one … | done | M3-11.1.1 | implementer |  |
 | M3-11.1.1.2 | Domain&#58; an other version that an Undo of a removal showed only in part | done | M3-11.1.1.1 | implementer |  |
 | M3-11.1.3 | Domain&#58; a late Undo and a late Redo through a conflict | done | M3-11.1.1.2 | implementer |  |
-| M3-11.1.3.1 | Domain&#58; Undo and Redo of an item that both my phones changed | ready | M3-11.1.3 | implementer |  |
+| M3-11.1.3.1 | Domain&#58; Undo and Redo of an item that both my phones changed | in progress | M3-11.1.3 | implementer | [#1777](https://github.com/bondo/tally/issues/1777) |
 | M3-11.1.3.2 | Domain&#58; who wrote what an Undo or Redo step shows, and when | blocked | M3-11.1.3.1 | implementer |  |
 | M3-11.2 | Domain&#58; the several-phones simulation with undo and redo | blocked | M3-11.1.3.2 | implementer |  |
 | M3-12 | Data&#58; deleting a list clears its logs within a daily budget, sharing hides the earlier ones | blocked | M3-09 | implementer |  |
@@ -1358,7 +1358,7 @@ flowchart LR
     n2["M3-O7 R10 device notes for M3 (docs/reviews… (owner to-do)"]:::owner
     n3["M3-09 Rules 2: the logs when a list is share… (in progress)"]:::progress
     n4["M3-10 Rules 3: the fuzz model covers the his… (blocked)"]:::blocked
-    n5["M3-11.1.3.1 Domain: Undo and Redo of an item that… (ready)"]:::ready
+    n5["M3-11.1.3.1 Domain: Undo and Redo of an item that… (in progress)"]:::progress
     n6["M3-11.1.3.2 Domain: who wrote what an Undo or R… (blocked)"]:::blocked
     n7["M3-11.2 Domain: the several-phones simulation… (blocked)"]:::blocked
     n8["M3-12 Data: deleting a list clears its logs … (blocked)"]:::blocked
@@ -1606,7 +1606,7 @@ Not planned yet.
 
 Play internal track from main once CI is green; App Check enforcement after the monitoring period.
 
-**Progress:** 71/75 done (94%), 4 open.
+**Progress:** 72/76 done (94%), 4 open.
 
 ### Tasks
 
@@ -1680,13 +1680,14 @@ Play internal track from main once CI is green; App Check enforcement after the 
 | M6-05.1.20 | mypy --strict, step 2ze&#58; the next three modules, one per-module section each (issue 40; about 49… | done | M6-05.1.19 | implementer |  |
 | M6-05.1.21 | mypy --strict, step 2zf&#58; the next three modules, one per-module section each (issue 40; about 51… | done | M6-05.1.20 | implementer |  |
 | M6-05.1.22 | mypy --strict, step 2zg&#58; the next three modules, one per-module section each (issue 40; about 57… | done | M6-05.1.21 | implementer |  |
-| M6-05.1.23 | mypy --strict, step 2zh&#58; startup_measure and test_check_play_internal, one per-module section ea… | in progress | M6-05.1.22 | implementer | [#1768](https://github.com/bondo/tally/issues/1768) |
+| M6-05.1.23 | mypy --strict, step 2zh&#58; startup_measure and test_check_play_internal, one per-module section ea… | done | M6-05.1.22 | implementer |  |
+| M6-05.1.24 | mypy --strict, step 2zi&#58; test_check_play_internal and test_coverage_impact, one per-module secti… | ready | M6-05.1.23 | implementer |  |
 | M6-05.19 | ruff format, chunk 19&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | done | M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1.1.1 | implementer |  |
 | M6-05.20 | ruff format, chunk 20&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | done | M6-05.19 | implementer |  |
 | M6-05.21 | ruff format, chunk 21&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | done | M6-05.20 | implementer |  |
 | M6-05.22 | ruff format, chunk 22&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | dropped | M6-05.21 | implementer |  |
 | M6-03 | Play internal workflow&#58; each merge to main uploads an upload-key-signed AAB (version code = run… | done | M6-01, M6-02, M6-05 | implementer |  |
-| M6-FU | Follow-up burn-down for M6 | blocked | M6-01, M6-02, M6-06, M6-05, M6-05.1, M6-05.1.1, M6-05.1.1.1, M6-05.1.1.1.1, M6-05.1.1.1.1.1, M6-05.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2, M6-05.1.1.1.1.1.1.1.1.2.1, M6-05.1.1.1.1.1.1.1.1.2.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.1, M6-05.1.1.3, M6-05.1.1.4, M6-05.1.1.4.1, M6-05.1.1.5, M6-05.1.1.6, M6-05.1.1.2, M6-05.1.2, M6-05.1.2.1, M6-05.1.2.2, M6-05.1.2.2.1, M6-05.1.2.2.1.1, M6-05.1.2.2.1.1.1, M6-05.1.2.2.1.1.1.1, M6-05.1.2.2.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1.1.1.1, M6-05.1.2.2.2, M6-05.1.2.2.3, M6-05.1.2.2.4, M6-05.1.3, M6-05.1.4, M6-05.1.5, M6-05.1.6, M6-05.1.7, M6-05.1.8, M6-05.1.9, M6-05.1.10, M6-05.1.11, M6-05.1.12, M6-05.1.13, M6-05.1.14, M6-05.1.15, M6-05.1.16, M6-05.1.17, M6-05.1.18, M6-05.1.19, M6-05.1.20, M6-05.1.21, M6-05.1.22, M6-05.1.23, M6-05.19, M6-05.20, M6-05.21, M6-05.22, M6-03 | implementer |  |
+| M6-FU | Follow-up burn-down for M6 | blocked | M6-01, M6-02, M6-06, M6-05, M6-05.1, M6-05.1.1, M6-05.1.1.1, M6-05.1.1.1.1, M6-05.1.1.1.1.1, M6-05.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2, M6-05.1.1.1.1.1.1.1.1.2.1, M6-05.1.1.1.1.1.1.1.1.2.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.1, M6-05.1.1.3, M6-05.1.1.4, M6-05.1.1.4.1, M6-05.1.1.5, M6-05.1.1.6, M6-05.1.1.2, M6-05.1.2, M6-05.1.2.1, M6-05.1.2.2, M6-05.1.2.2.1, M6-05.1.2.2.1.1, M6-05.1.2.2.1.1.1, M6-05.1.2.2.1.1.1.1, M6-05.1.2.2.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1.1.1.1, M6-05.1.2.2.2, M6-05.1.2.2.3, M6-05.1.2.2.4, M6-05.1.3, M6-05.1.4, M6-05.1.5, M6-05.1.6, M6-05.1.7, M6-05.1.8, M6-05.1.9, M6-05.1.10, M6-05.1.11, M6-05.1.12, M6-05.1.13, M6-05.1.14, M6-05.1.15, M6-05.1.16, M6-05.1.17, M6-05.1.18, M6-05.1.19, M6-05.1.20, M6-05.1.21, M6-05.1.22, M6-05.1.23, M6-05.1.24, M6-05.19, M6-05.20, M6-05.21, M6-05.22, M6-03 | implementer |  |
 
 ### Open tasks and what blocks them
 
@@ -1696,7 +1697,7 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 flowchart LR
     n0["M6-05.1.1.5 ruff format scripts/test_check_pit_con… (parked)"]:::parked
     n1["M6-05.1.1.6 ruff format scripts/test_check_build_g… (parked)"]:::parked
-    n2["M6-05.1.23 mypy --strict, step 2zh: startup_meas… (in progress)"]:::progress
+    n2["M6-05.1.24 mypy --strict, step 2zi: test_check_pl… (ready)"]:::ready
     n3["M6-FU Follow-up burn-down for M6 (blocked)"]:::blocked
     n2 --> n3
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
@@ -1812,7 +1813,7 @@ flowchart LR
 |---|---|---|
 | Class A | 129 | 33 |
 | Class B | 113 | 17 |
-| Class C | 100 | 134 |
+| Class C | 100 | 135 |
 
 Apart, in no slice: 474 done rows without a class, 18 docs-only rows.
 
@@ -1849,8 +1850,7 @@ Apart, in no slice: 474 done rows without a class, 18 docs-only rows.
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
-- **PR to merge** [#1746](https://github.com/bondo/tally/issues/1746): M3-14.1&#58; privacy text&#58; date the approved history words and remove the mark (en, da)
-- **PR to merge** [#1756](https://github.com/bondo/tally/issues/1756): M3-24.5.1&#58; the texts of a line of the log of changes
+- **PR to merge** [#1761](https://github.com/bondo/tally/issues/1761): M2-381.1&#58; Account says that signing out is still going on
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
