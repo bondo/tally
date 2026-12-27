@@ -995,7 +995,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-306 | Flaky AddItemSheetKeyboardTest warm-up (#1587)&#58; report the keyboard state at the next failure | done | none | implementer |  |
 | M2-306.1 | Fix the cause of the flaky AddItemSheetKeyboardTest warm-up (#1587) from its report | parked | M2-306 | implementer |  |
 | M2-316 | The link of my own household, invites after a new owner, and a running account deletion say wh… | done | none | implementer |  |
-| M2-387 | Privacy text&#58; when an account id goes, who can read an invite, and what the phone and a deleted … | ready | M2-O8, M2-385 | implementer |  |
+| M2-387 | Privacy text&#58; when an account id goes, who can read an invite, and what the phone and a deleted … | in progress | M2-O8, M2-385 | implementer | [#1775](https://github.com/bondo/tally/issues/1775) |
 | M2-O7 | Approve the text that says signing out is still going on (M2-381.1) | done | M2-381 | owner |  |
 | M2-377 | Opening a list that is read-only for this version writes nothing to it | done | none | implementer |  |
 | M2-327 | A list that is at its top stays there when its first row changes (Lists screen and open list) | done | M3-05.2, M2-313.1 | implementer |  |
@@ -1158,7 +1158,7 @@ flowchart LR
     n36["M2-375 A change that a full phone could not ke… (blocked)"]:::blocked
     n37["M2-386 A list that filled up while I was off… (ready)"]:::ready
     n38["M2-306.1 Fix the cause of the flaky AddItemShee… (parked)"]:::parked
-    n39["M2-387 Privacy text: when an account id goes,… (ready)"]:::ready
+    n39["M2-387 Privacy text: when an account id goes,… (in progress)"]:::progress
     n40["M2-327.1 The Archived lists screen at its top st… (ready)"]:::ready
     n41["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
     n42["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
@@ -1292,7 +1292,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-08.1 | Rules 1b&#58; who reads the entries of a log | done | M3-08 | implementer |  |
 | M3-08.1.1 | Rules 1c&#58; write an entry of a log with its change | done | M3-08.1 | implementer |  |
 | M3-08.1.1.1 | Rules 1d&#58; the entry of an Undo or Redo | done | M3-08.1.1 | implementer |  |
-| M3-09 | Rules 2&#58; the logs when a list is shared, when someone goes and when it is deleted | ready | M3-08.1.1.1 | implementer |  |
+| M3-09 | Rules 2&#58; the logs when a list is shared, when someone goes and when it is deleted | in progress | M3-08.1.1.1 | implementer | [#1774](https://github.com/bondo/tally/issues/1774) |
 | M3-10 | Rules 3&#58; the fuzz model covers the history, and compat-1 runs on a list with history | blocked | M3-09 | implementer |  |
 | M3-11 | Domain&#58; the other side of a conflict | done | M3-02.1 | implementer |  |
 | M3-11.1 | Domain&#58; the two steps of Undo and Redo through a conflict of an edit | done | M3-11 | implementer |  |
@@ -1356,7 +1356,7 @@ flowchart LR
     n0["M3-O5 One console setting: stop indexing the … (owner to-do)"]:::owner
     n1["M3-O6 Raise the minimum app version to the… (owner to-do)"]:::owner
     n2["M3-O7 R10 device notes for M3 (docs/reviews… (owner to-do)"]:::owner
-    n3["M3-09 Rules 2: the logs when a list is share… (ready)"]:::ready
+    n3["M3-09 Rules 2: the logs when a list is share… (in progress)"]:::progress
     n4["M3-10 Rules 3: the fuzz model covers the his… (blocked)"]:::blocked
     n5["M3-11.1.3.1 Domain: Undo and Redo of an item that… (ready)"]:::ready
     n6["M3-11.1.3.2 Domain: who wrote what an Undo or R… (blocked)"]:::blocked
@@ -1850,6 +1850,7 @@ Apart, in no slice: 474 done rows without a class, 18 docs-only rows.
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
 - **PR to merge** [#1746](https://github.com/bondo/tally/issues/1746): M3-14.1&#58; privacy text&#58; date the approved history words and remove the mark (en, da)
+- **PR to merge** [#1756](https://github.com/bondo/tally/issues/1756): M3-24.5.1&#58; the texts of a line of the log of changes
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
