@@ -13,6 +13,7 @@ import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.household.lostHousehold
 import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.data.session.NoRoomException
 import dk.bjarkebjarke.tally.data.shape.ItemPayloads
 import dk.bjarkebjarke.tally.data.shape.NewItem
 import dk.bjarkebjarke.tally.data.shape.Sentinel
@@ -203,8 +204,10 @@ class FirestoreItems internal constructor(
                 Made(null, HistoryChange.Add(ItemValues(stored, have, null))),
             )
             ItemAdd.Added(item.id)
+        } catch (expected: NoRoomException) {
+            ItemAdd.NoRoom
         } catch (expected: IllegalStateException) {
-            ItemAdd.Failed // the instance a sign-out terminated, or no room, which is told of (M2-372)
+            ItemAdd.Failed // the instance a sign-out terminated
         }
     }
 

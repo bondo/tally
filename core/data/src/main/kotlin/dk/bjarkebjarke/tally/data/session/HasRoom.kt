@@ -1,6 +1,5 @@
 package dk.bjarkebjarke.tally.data.session
 
-import dk.bjarkebjarke.tally.domain.list.DeniedWrite
 import dk.bjarkebjarke.tally.domain.list.FreeSpace
 import dk.bjarkebjarke.tally.domain.list.ItemDenial
 
@@ -14,6 +13,9 @@ internal fun FirestoreSession.hasRoom(
     itemId: String,
 ): Boolean {
     val room = FreeSpace.enough(freeSpace())
-    if (!room) told.tryEmit(ItemDenial(listId, itemId, DeniedWrite.Rejected))
+    if (!room) told.tryEmit(ItemDenial.noRoom(listId, itemId))
     return room
 }
+
+/** Thrown before anything of a change is noted, when the phone has no room for it ([hasRoom]). */
+internal class NoRoomException : IllegalStateException("too little free space")

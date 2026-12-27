@@ -91,6 +91,9 @@ sealed interface ItemAdd {
 
     /** Nobody is signed in, or the list is not in the phone's copy (not open, gone or being deleted). */
     data object Failed : ItemAdd
+
+    /** The phone has too little free space ([FreeSpace]): nothing written, and told of on [Items.denials] (M2-372). */
+    data object NoRoom : ItemAdd
 }
 
 sealed interface ItemSave {
@@ -194,6 +197,8 @@ data class ItemDenial(
     val itemId: String?,
     val kind: DeniedWrite,
     val step: RefusedStep? = null,
+    /** It was not made, or not sent again, as the phone has too little free space ([FreeSpace], M2-372). */
+    val noRoom: Boolean = false,
 ) {
     /** Outside the equality, as two denials that say the same are equal, and not in a copy. */
     var onShown: () -> Unit = {}
@@ -209,6 +214,12 @@ data class ItemDenial(
             listId: String,
             opened: ListItem,
         ) = ItemDenial(listId, opened.id, DeniedWrite.ItemRemoved)
+
+        /** Not saved, as [DeniedWrite.Rejected] is, but the server did not say so ([noRoom]). */
+        fun noRoom(
+            listId: String,
+            itemId: String,
+        ) = ItemDenial(listId, itemId, DeniedWrite.Rejected, noRoom = true)
     }
 }
 

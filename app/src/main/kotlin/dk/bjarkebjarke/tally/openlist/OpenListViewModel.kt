@@ -346,7 +346,8 @@ class OpenListViewModel(
         viewModelScope.launch {
             items.denials.collect { denial ->
                 // V4 (M2-79): a change the live rules rejected may mean the app is too old: the update gate reads again
-                if (denial.kind == DeniedWrite.Rejected) work.rechecks.ask()
+                // but not one this phone had no room for: the server was not asked, and the read writes too (M2-372)
+                if (denial.kind == DeniedWrite.Rejected && !denial.noRoom) work.rechecks.ask()
                 if (denial.listId != request.value?.id || elsewhere.isDeletedHere(denial.listId)) {
                     return@collect elsewhere.denied(denial)
                 }
