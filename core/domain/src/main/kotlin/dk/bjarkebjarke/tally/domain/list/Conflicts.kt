@@ -62,13 +62,17 @@ internal object Conflicts {
         val undos = unseen.filter { it.first == GONE }.map { it.second.change }
         val found = differ + theirs.filter { field -> all || undos.any { seen.after(it)[field] != seen[field] } }
         val same = wrote.filter { change is HistoryChange.Edit && now.fields[it] == change.after[it] }
-        val changed = found - same.filter { field -> undos.none { field in it.written() } }.toSet()
-        val have = now.have.takeIf { change is HistoryChange.Remove && it != seen.have }
+        val again = undos.filter { it !is HistoryChange.Add }.flatMap { it.written() } + writers.late(late)
+        val changed = found - same.filter { it !in again }.toSet()
+        val have = now.have.takeIf { change is HistoryChange.Remove && (it != seen.have || null in writers.late(late)) }
         val mine = (differ + setOfNotNull(have).map { null }).filter { writers[it] == null }.toSet()
         val by = (changed + setOfNotNull(have).map { null }).mapNotNull { writers[it] }.toSet() - GONE
         return OtherSide(now.fields, changed, have, mine, by)
             .takeIf { changed.isNotEmpty() || mine.isNotEmpty() || have != null }
     }
+
+    /** What someone else wrote last. A [late] one replaced that also when it is what I saw or wrote; else nothing. */
+    private fun Map<ItemField?, String?>.late(late: Boolean) = filterValues { late && it != null && it != GONE }.keys
 
     /**
      * The item I had [seen] after [unseen], and who wrote each field and the check last. My Undo ([GONE]) wrote only

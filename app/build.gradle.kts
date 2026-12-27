@@ -325,51 +325,55 @@ abstract class CheckNoDebugAppCheckInRelease : DefaultTask() {
     }
 }
 
-val checkNoDebugAppCheckInRelease by tasks.registering(CheckNoDebugAppCheckInRelease::class) {
-    releaseModules.set(
-        configurations
-            .named("releaseRuntimeClasspath")
-            .flatMap { it.incoming.resolutionResult.rootComponent }
-            .map { root ->
-                val seen = mutableSetOf<ResolvedComponentResult>()
-                val pending = ArrayDeque(listOf(root))
-                while (pending.isNotEmpty()) {
-                    val next = pending.removeFirst()
-                    if (seen.add(next)) {
-                        val dependencies = next.dependencies.filterIsInstance<ResolvedDependencyResult>()
-                        pending.addAll(dependencies.map { it.selected })
+val checkNoDebugAppCheckInRelease =
+    tasks.register<CheckNoDebugAppCheckInRelease>("checkNoDebugAppCheckInRelease") {
+        releaseModules.set(
+            configurations
+                .named("releaseRuntimeClasspath")
+                .flatMap { it.incoming.resolutionResult.rootComponent }
+                .map { root ->
+                    val seen = mutableSetOf<ResolvedComponentResult>()
+                    val pending = ArrayDeque(listOf(root))
+                    while (pending.isNotEmpty()) {
+                        val next = pending.removeFirst()
+                        if (seen.add(next)) {
+                            val dependencies = next.dependencies.filterIsInstance<ResolvedDependencyResult>()
+                            pending.addAll(dependencies.map { it.selected })
+                        }
                     }
-                }
-                seen.mapNotNull { it.moduleVersion?.let { id -> "${id.group}:${id.name}" } }
-            },
-    )
-}
+                    seen.mapNotNull { it.moduleVersion?.let { id -> "${id.group}:${id.name}" } }
+                },
+        )
+    }
 
 tasks.matching { it.name == "preReleaseBuild" }.configureEach { dependsOn(checkNoDebugAppCheckInRelease) }
 
 if (uploadKeystore != null && uploadKeystorePassword != null) {
-    val checkUploadKey by tasks.registering(CheckUploadKey::class) {
-        keystore.set(uploadKeystore)
-        password.set(uploadKeystorePassword)
-        alias.set(uploadKeyAlias)
-    }
+    val checkUploadKey =
+        tasks.register<CheckUploadKey>("checkUploadKey") {
+            keystore.set(uploadKeystore)
+            password.set(uploadKeystorePassword)
+            alias.set(uploadKeyAlias)
+        }
     tasks.matching { it.name == "preReleaseBuild" }.configureEach { dependsOn(checkUploadKey) }
 }
 
 // Issue 213: Robolectric downloads its android-all jar at test runtime unless it is told where the jar is, and the
 // test JVM blocks the network (core/testing). So Gradle resolves the jar (verified by gradle/verification-metadata.xml)
 // and copies it to a directory, and every test JVM runs Robolectric offline from there. A missing jar fails the test.
-val robolectricAndroidAll by configurations.creating {
-    isCanBeConsumed = false
-    isCanBeResolved = true
-}
+val robolectricAndroidAll =
+    configurations.create("robolectricAndroidAll") {
+        isCanBeConsumed = false
+        isCanBeResolved = true
+    }
 
 val robolectricAndroidAllDir = layout.buildDirectory.dir("robolectric-android-all")
 
-val syncRobolectricAndroidAll by tasks.registering(Sync::class) {
-    from(robolectricAndroidAll)
-    into(robolectricAndroidAllDir)
-}
+val syncRobolectricAndroidAll =
+    tasks.register<Sync>("syncRobolectricAndroidAll") {
+        from(robolectricAndroidAll)
+        into(robolectricAndroidAllDir)
+    }
 
 class RobolectricOfflineArgs(
     @get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) val dependencyDir: Provider<Directory>,
@@ -479,12 +483,13 @@ val filteredTestRun =
     gradle.startParameter.taskRequests.any { request ->
         request.args.any { it == "--tests" || it.startsWith("--tests=") }
     }
-val checkUnitTestResults by tasks.registering(Exec::class) {
-    commandLine(
-        listOf("python3", "-I", gateScript, gateSources, gateResults) +
-            listOfNotNull("--filtered".takeIf { filteredTestRun }),
-    )
-}
+val checkUnitTestResults =
+    tasks.register<Exec>("checkUnitTestResults") {
+        commandLine(
+            listOf("python3", "-I", gateScript, gateSources, gateResults) +
+                listOfNotNull("--filtered".takeIf { filteredTestRun }),
+        )
+    }
 
 tasks.withType<Test>().configureEach {
     systemProperty("tally.googleServicesStandIn", googleServicesStandIn)
