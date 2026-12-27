@@ -235,8 +235,8 @@ class RealRepo(unittest.TestCase):
         sum_line = next(ln for ln in PROPS.read_text(encoding="utf-8").splitlines() if ln.startswith("distributionSha256Sum="))
         url_line = next(ln for ln in PROPS.read_text(encoding="utf-8").splitlines() if ln.startswith("distributionUrl="))
         patch = f"@@ -1,2 +1,2 @@\n-{url_line}\n+{url_line}\n-{sum_line}\n+distributionSha256Sum={'a' * 64}"
-        self.assertTrue(merge_ready.wrapper_only(patch))  # type: ignore[no-untyped-call]  # justified: merge_ready is not typed yet
-        self.assertFalse(merge_ready.wrapper_only(patch + "\n+validateDistributionUrl=false"))  # type: ignore[no-untyped-call]  # justified: merge_ready is not typed yet
+        self.assertTrue(merge_ready.wrapper_only(patch))
+        self.assertFalse(merge_ready.wrapper_only(patch + "\n+validateDistributionUrl=false"))
 
 
 def runs(text: str, cmd: str) -> bool:

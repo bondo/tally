@@ -27,12 +27,20 @@ object ReadEstimate {
         val shared: Boolean,
     )
 
-    /** The two overview queries: [own] and [shared] list docs returned; the shared query runs only [inHousehold]. */
+    /**
+     * The two overview queries: the [own] list docs, and the household's, which runs only [inHousehold] and returns the
+     * [shared] lists of others and the [ownShared] of my own, billed by both queries (M2-345).
+     */
     fun overviewOpen(
         own: Int,
         shared: Int,
         inHousehold: Boolean,
-    ): Int = billed(own) + if (inHousehold) billed(shared) + SHARED_RULES_READS else 0
+        ownShared: Int = 0,
+    ): Int {
+        require(ownShared in 0..own) { "only lists of my own are shared by me" }
+        require(inHousehold || ownShared == 0) { "a list is shared with a household" }
+        return billed(own) + if (inHousehold) billed(shared + ownShared) + SHARED_RULES_READS else 0
+    }
 
     /**
      * The lazy anonymise's counts on one open (M2-25.2), [openList]'s; none by default. [returned] is the nulled items
@@ -80,6 +88,9 @@ object ReadEstimate {
     /** At most the rules' read of the list doc and, on a shared list, the household's two, per document read. */
     private fun rulesPerDoc(shared: Boolean): Int = 1 + ITEMS_LIST_READ + if (shared) SHARED_RULES_READS else 0
 
+    /** The order document of a list in My order (M2.md 9.5): the document itself and the rules' reads of the list. */
+    fun openOrder(shared: Boolean): Int = rulesPerDoc(shared)
+
     /** The anonymise's members query of [members] docs, with the household's two rules reads; none when 0. */
     private fun membersQuery(members: Int): Int = if (members > 0) members + SHARED_RULES_READS else 0
 
@@ -112,7 +123,10 @@ object ReadEstimate {
         return passes * (list + query + pages + last) + (passes - 1) * list
     }
 
-    /** What one change of a shared list costs the overview listeners of [phones] phones on the Lists screen. */
+    /**
+     * What one change of a shared list costs the overview listeners of [phones] phones on the Lists screen, other than
+     * the creator's, which reads the list doc once more.
+     */
     fun overviewChange(phones: Int): Int = phones * (1 + SHARED_RULES_READS)
 
     /** The resume at a signed-in start runs the overview's two queries with `deleting == true`, billed alike. */
@@ -120,7 +134,8 @@ object ReadEstimate {
         own: Int,
         shared: Int,
         inHousehold: Boolean,
-    ): Int = overviewOpen(own, shared, inHousehold)
+        ownShared: Int = 0,
+    ): Int = overviewOpen(own, shared, inHousehold, ownShared)
 
     /** The export reads each list and its items once (L17). */
     fun export(lists: List<ExportList>): Int = lists.sumOf { openList(it.items, it.shared) }

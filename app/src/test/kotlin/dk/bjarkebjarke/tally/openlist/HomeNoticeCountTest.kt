@@ -26,7 +26,7 @@ import org.junit.Before
 import org.junit.Test
 import java.time.Instant
 
-// trace: M2-370 SYNC-02.3 SYNC-02.5 SYNC-02.6
+// trace: M2-370 SYNC-02.3 SYNC-02.5 SYNC-02.6 SYNC-02.8
 
 private val NAMES = listOf("Milk", "Eggs", "Rice", "Salt", "Oats", "Jam")
 

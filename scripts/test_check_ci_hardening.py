@@ -919,6 +919,7 @@ def runs(text):
 # The checkers that ask for a command of the `tasks` job, and the test file whose command each asks for.
 TASKS_CHECKERS = {
     "check_ci_hardening": "test_check_ci_hardening",
+    "check_emulator_jdk": "test_check_emulator_jdk",
     "check_nix_shell": "test_check_nix_shell",
     "check_pages_deploy": "test_pages_deploy",
     "check_pit_config": "test_check_pit_config",
