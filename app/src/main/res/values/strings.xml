@@ -504,9 +504,9 @@
     <string name="log_renamed_you">You renamed “<xliff:g id="old_name" example="Milk">%1$s</xliff:g>” to “<xliff:g id="new_name" example="Oat milk">%2$s</xliff:g>”</string>
     <string name="log_renamed_named"><xliff:g id="member_name" example="Anna">%1$s</xliff:g> renamed “<xliff:g id="old_name" example="Milk">%2$s</xliff:g>” to “<xliff:g id="new_name" example="Oat milk">%3$s</xliff:g>”</string>
     <string name="log_renamed_nobody">“<xliff:g id="old_name" example="Milk">%1$s</xliff:g>” was renamed to “<xliff:g id="new_name" example="Oat milk">%2$s</xliff:g>”</string>
-    <string name="log_list_renamed_you">You renamed the list from “<xliff:g id="old_name" example="Milk">%1$s</xliff:g>” to “<xliff:g id="new_name" example="Oat milk">%2$s</xliff:g>”</string>
-    <string name="log_list_renamed_named"><xliff:g id="member_name" example="Anna">%1$s</xliff:g> renamed the list from “<xliff:g id="old_name" example="Milk">%2$s</xliff:g>” to “<xliff:g id="new_name" example="Oat milk">%3$s</xliff:g>”</string>
-    <string name="log_list_renamed_nobody">The list was renamed from “<xliff:g id="old_name" example="Milk">%1$s</xliff:g>” to “<xliff:g id="new_name" example="Oat milk">%2$s</xliff:g>”</string>
+    <string name="log_list_renamed_you">You renamed the list from “<xliff:g id="old_name" example="Food">%1$s</xliff:g>” to “<xliff:g id="new_name" example="Shopping">%2$s</xliff:g>”</string>
+    <string name="log_list_renamed_named"><xliff:g id="member_name" example="Anna">%1$s</xliff:g> renamed the list from “<xliff:g id="old_name" example="Food">%2$s</xliff:g>” to “<xliff:g id="new_name" example="Shopping">%3$s</xliff:g>”</string>
+    <string name="log_list_renamed_nobody">The list was renamed from “<xliff:g id="old_name" example="Food">%1$s</xliff:g>” to “<xliff:g id="new_name" example="Shopping">%2$s</xliff:g>”</string>
     <string name="log_changed_something_you">You changed something in the list</string>
     <string name="log_changed_something_named"><xliff:g id="member_name" example="Anna">%1$s</xliff:g> changed something in the list</string>
     <string name="log_changed_something_nobody">Something in the list was changed</string>

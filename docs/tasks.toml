@@ -3926,7 +3926,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M3-24.4.3", "M3-O9"]
-notes = "Split at the row's split point: this is ChangeLogViewModel on the port of M3-24.4 with its tests, not yet reachable. The texts are M3-24.5.1, the screen M3-24.5.2"
+notes = "Split at the row's split point: this is ChangeLogViewModel on the port of M3-24.4 with its tests, not yet reachable. The texts are M3-24.5.1, .3 and .4, the screen M3-24.5.2"
 
 
 [[task]]

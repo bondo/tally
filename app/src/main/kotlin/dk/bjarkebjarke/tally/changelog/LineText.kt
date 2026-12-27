@@ -1,7 +1,6 @@
 package dk.bjarkebjarke.tally.changelog
 
 import android.text.format.DateFormat
-import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.platform.LocalConfiguration
@@ -122,44 +121,40 @@ private fun added(item: ItemValues): List<String> =
         if (item.have) stringResource(R.string.log_item_ticked) else null,
     )
 
+/** What can have happened to one year: changed, set where there was none, or taken away. */
+private class YearTexts(
+    val changed: Int,
+    val set: Int,
+    val removed: Int,
+)
+
+private val RELEASE =
+    YearTexts(R.string.log_release_year_changed, R.string.log_release_year_set, R.string.log_release_year_removed)
+private val RE_RELEASE =
+    YearTexts(
+        R.string.log_re_release_year_changed,
+        R.string.log_re_release_year_set,
+        R.string.log_re_release_year_removed,
+    )
+
 @Composable
 @ReadOnlyComposable
 private fun changedYears(
     release: YearChange?,
     reRelease: YearChange?,
-): List<String> =
-    listOfNotNull(
-        release?.let {
-            year(
-                it,
-                R.string.log_release_year_changed,
-                R.string.log_release_year_set,
-                R.string.log_release_year_removed,
-            )
-        },
-        reRelease?.let {
-            year(
-                it,
-                R.string.log_re_release_year_changed,
-                R.string.log_re_release_year_set,
-                R.string.log_re_release_year_removed,
-            )
-        },
-    )
+): List<String> = listOfNotNull(release?.let { year(it, RELEASE) }, reRelease?.let { year(it, RE_RELEASE) })
 
 @Composable
 @ReadOnlyComposable
 private fun year(
     change: YearChange,
-    @StringRes changed: Int,
-    @StringRes set: Int,
-    @StringRes removed: Int,
+    texts: YearTexts,
 ): String? {
     val (from, to) = change
     return when {
-        from != null && to != null -> stringResource(changed, from, to)
-        to != null -> stringResource(set, to)
-        from != null -> stringResource(removed, from)
+        from != null && to != null -> stringResource(texts.changed, from, to)
+        to != null -> stringResource(texts.set, to)
+        from != null -> stringResource(texts.removed, from)
         else -> null
     }
 }

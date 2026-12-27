@@ -21,7 +21,7 @@ import org.robolectric.annotation.Config
 import java.time.Instant
 import java.time.ZoneId
 
-// trace: M3-24.5.1 LIST-08.1 LIST-08.2 LIST-08.3 LIST-08.4 LIST-08.8
+// trace: M3-24.5.1 LIST-08.1 LIST-08.3 LIST-08.4 LIST-08.8
 
 private const val EN = "en-rGB"
 private const val DA = "da-rDK"
@@ -161,6 +161,7 @@ class LineTextTest {
                 LineWhat.Changed("Heart", YearChange(1991, null), YearChange(2021, null)),
                 LineWhat.Added(item("Star", 1985, 2015, have = true)),
                 LineWhat.Added(item("Milk")),
+                whats[1],
             ).map { lineText(Who.Me, line(it), names, zone).details }
         }
 
@@ -174,6 +175,7 @@ class LineTextTest {
                 listOf("Release year 1991 removed", "Re-release year 2021 removed"),
                 listOf("Release year 1985", "Re-released 2015", "Ticked"),
                 emptyList(),
+                emptyList(),
             )
     }
 
@@ -186,6 +188,7 @@ class LineTextTest {
                 listOf("Udgivelsesår sat til 1986", "Genudgivelsesår ændret fra 2015 til 2016"),
                 listOf("Udgivelsesår 1991 fjernet", "Genudgivelsesår 2021 fjernet"),
                 listOf("Udgivelsesår 1985", "Genudgivet 2015", "Flueben sat"),
+                emptyList(),
                 emptyList(),
             )
     }
