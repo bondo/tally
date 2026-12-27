@@ -13,6 +13,7 @@ import java.time.Instant
 import kotlin.random.Random
 
 // trace: M2-321 ITEM-06.3
+// trace: M3-28 ITEM-06.3
 
 private const val ME = "me"
 
@@ -173,16 +174,18 @@ class StepWaitsTest :
             (tap.known to tap.lost) shouldBe (true to "Milk")
         }
 
-        test("random changes, answers and taps: no tap takes a step older than one it saw that was refused since") {
+        test("random changes, answers and taps: no tap comes to a step older than one it saw refused since") {
             var (taken, lost) = 0 to 0
+            var (passed, ended) = 0 to 0
             checkAll(500, Arb.long()) { seed ->
                 val rnd = Random(seed)
                 val random = OpenHistory(ME)
                 val (unsettled, checking) = List(2) { mutableSetOf<String>() }
                 val taps = mutableListOf<Pair<StepTap, List<HistoryStep>>>()
+                val answered = mutableMapOf<StepTap, MutableSet<String>>() // since each tap, of its steps not passed
                 repeat(40) { _ ->
                     val any = random.entries.randomOrNull(rnd)?.id
-                    val op = if (any == null) 0 else rnd.nextInt(8)
+                    val op = if (any == null) 0 else rnd.nextInt(9)
                     val redo = rnd.nextInt(3) == 0
                     val (tap, saw) = taps.randomOrNull(rnd) ?: (null to emptyList())
                     if (tap?.known == false) tap.waiting()
@@ -192,10 +195,12 @@ class StepWaitsTest :
                     if (op == 2 && any !in checking) random.denied(any!!)
                     if (op == 3 && any in random.denied) random.waits.checking(any!!.also(checking::add))
                     if (op == 4 && any in checking) random.resent(any!!)
+                    if (op == 5 && any in checking) answered.values.forEach { it += any!! }
                     if (op == 5) random.waits.checked(any!!.also(checking::remove))
                     if (op == 6) {
                         val whole = random.stacks(random.denied - checking)
                         taps += StepTap(random, redo) to if (redo) whole.redo else whole.undo
+                        answered[taps.last().first] = mutableSetOf()
                     }
                     if (op == 7 && step != null) {
                         val refused = random.denied - checking
@@ -206,12 +211,22 @@ class StepWaitsTest :
                         unsettled += id.also(tap::wrote)
                         taken++
                     }
+                    val meant = op < 7 && step?.id in answered[tap].orEmpty() // seldom, so at any such operation
+                    if (step != null && (op == 8 || meant)) {
+                        random.plan(step, null, null, 0) shouldBe StepPlan.ChangedSince
+                        val since = answered.getValue(tap)
+                        val goesOn = tap.skips(step)
+                        goesOn shouldBe (step.id !in since && step.last.id !in since)
+                        taps.remove(tap to saw)
+                        if (goesOn) taps += tap to saw.filter { it.id != step.id }
+                        if (goesOn) passed++ else ended++
+                    }
                     if (tap?.lost != null) lost++
                     random.quiet.value shouldBe unsettled.isEmpty()
                     random.waits.checks.value shouldBe checking
                 }
             }
-            (taken > 200 && lost > 500) shouldBe true
+            (taken > 200 && lost > 500 && passed > 200 && ended > 5) shouldBe true
         }
     }) {
     override fun isolationMode() = IsolationMode.InstancePerTest

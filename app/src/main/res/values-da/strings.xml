@@ -365,6 +365,11 @@
     <string name="open_list_redone_changed">Gentaget: »%1$s« ændret</string>
     <string name="open_list_not_undone">Ikke fortrudt: en anden har ændret »%1$s«</string>
     <string name="open_list_not_redone">Ikke gentaget: en anden har ændret »%1$s«</string>
+    <!-- A line of its own below the message of an Undo or Redo, or alone (M3-28). -->
+    <plurals name="open_list_steps_skipped">
+        <item quantity="one"><xliff:g id="change_count" example="1">%1$d</xliff:g> ændring sprunget over: det samme er ændret senere</item>
+        <item quantity="other"><xliff:g id="change_count" example="30">%1$d</xliff:g> ændringer sprunget over: det samme er ændret senere</item>
+    </plurals>
     <string name="open_list_item_gone">Denne ting er fjernet</string>
     <!-- On the Lists screen, which shows neither: %1$s and %2$s are the names (M2-266). -->
     <string name="home_item_removed_from">»%1$s« er fjernet fra %2$s</string>

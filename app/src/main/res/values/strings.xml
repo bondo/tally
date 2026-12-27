@@ -438,6 +438,11 @@
     <string name="open_list_redone_changed">Redone: “<xliff:g id="item_name" example="Heart">%1$s</xliff:g>” changed</string>
     <string name="open_list_not_undone">Not undone: someone else changed “<xliff:g id="item_name" example="Heart">%1$s</xliff:g>”</string>
     <string name="open_list_not_redone">Not redone: someone else changed “<xliff:g id="item_name" example="Heart">%1$s</xliff:g>”</string>
+    <!-- A line of its own below the message of an Undo or Redo, or alone (M3-28). -->
+    <plurals name="open_list_steps_skipped">
+        <item quantity="one"><xliff:g id="change_count" example="1">%1$d</xliff:g> change skipped: the same thing was changed later</item>
+        <item quantity="other"><xliff:g id="change_count" example="30">%1$d</xliff:g> changes skipped: the same things were changed later</item>
+    </plurals>
     <string name="open_list_item_gone">This item was removed</string>
     <!-- On the Lists screen, which shows neither: %1$s and %2$s are the names (M2-266). -->
     <string name="home_item_removed_from">“<xliff:g id="item_name" example="Milk">%1$s</xliff:g>” was removed from <xliff:g id="list_name" example="Groceries">%2$s</xliff:g></string>

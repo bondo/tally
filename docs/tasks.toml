@@ -3318,7 +3318,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M3-05.2", "M3-16", "M3-28"]
+depends_on = ["M3-05.2", "M3-16", "M3-28.1"]
 notes = "area:sync-merge. Files of open PRs #1256, #1319 and #1324. H1, H2, H4, H6, H8, H12, H13. Replaces the memory of M3-04, but for moves in My order when M3-25 is in: they stay in memory till M3-25.2 and take their turn among the steps of the log (M2.md K16; test: rename, move, tick, move, then four Undos and four Redos; ITEM-08.15 stays green). An Undo or Redo goes into the log that holds the entry it names (H2; test with two logs of mine). A step from before the share is undone like any other (H10); emulator test: the item is back for a second member, who still cannot read the entry it came from. An item brought back from the log has me as adder if I added it, else null. The notes of M3-04 about others' changes stay for H4 without a connection. Emulator tests: my two phones press Undo at once, H4 (a) and (b) with a second member, online, offline, and offline after the list was opened again, on a private list opened again offline a tick and a rename are both undone without the needs-a-connection answer (H4), a write without an entry, a full list, a refused undo is told of; a refused delete of an Undo or Redo is not sent again (M3-26) and leaves no entry, so its step stays dropped; 30 ticks that someone else unticked, the list opened again, and one tap passes over them all (M3-28; H4), with the other's entries read once, and offline it stops at the first change it cannot tell of; an Undo made offline while I was removed and added again, one of an edit and one of an add, arrives in my new log as a plain entry, without undoes, redoes or step (H9, which goes before M3-26: the refusal is about my log; but when someone ticked the added item meanwhile it stays; U-05 of code review 4, 8087466427 on #1207; decision 8087500540 on #1589). ITEM-06.1 to .8, ITEM-07.1 to .4, SYNC-04.5. Cases: 7978532697 on #1299 (the refused Undo of an add is M3-26). Split point, above 400 lines: last, in a PR of its own, the resend into a new log and the emulator tests of two logs of mine, of a step from before the share and of H4 offline"
 
 [[task]]
@@ -3664,12 +3664,34 @@ notes = "area:security-rules. Test-only rules as in M3-06, nothing deployed. Bef
 id = "M3-28"
 title = "One tap on Undo or Redo passes over all changes with nothing left to take back, with one message"
 milestone = "M3"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-05.2", "M3-26", "M3-O13"]
-notes = "area:sync-merge. U-03 (minor) of code review 4 (8087466427 on #1207), as the owner chose (decision 8087500540 on #1589). M3.md H4, Nothing left; flow.md 5.1, with its texts in en and da as M3-O13 approves them (a plural). Split from M3-17 for size, and before it: from there on the steps are the whole history. ItemStep answers how many changes the tap passed over, beside what it did; FirestoreItemSteps.tap and FakeItemSteps go on after ChangedSince to the next step till one is written, stays (full, not known) or none is left; the message gets its second line. Changes are counted, not steps, and moves too once M3-25 is in (the later of the two rows adds that). A tap whose own change was refused while it waited does not go on (StepTap of M2-321; its tests stay green). Contract tests for the port, on the fake and Firestore: 30 ticks that someone else unticked and an older rename of mine, one tap, the rename is taken back and 30 are counted; the same with nothing older; one alone, with the message of today; a full list after passed changes; two quick taps; Redo. Screen tests of the message, with TalkBack reading both lines, and at a 200 % font. System level: a step in UndoRedoTest (M3-05), here or in M3-05 if that comes later. Takes the draft marks of M3-O13 out of flow.md and stories.md. ITEM-06.3, ITEM-07.1, ITEM-07.2. About 250 lines. No goldens"
+notes = "area:sync-merge. U-03 (minor) of code review 4 (8087466427 on #1207), as the owner chose (decision 8087500540 on #1589). M3.md H4, Nothing left; flow.md 5.1, with its texts in en and da as M3-O13 approves them (a plural). Split from M3-17 for size, and before it: from there on the steps are the whole history. ItemStep answers how many changes the tap passed over, beside what it did; FirestoreItemSteps.tap and FakeItemSteps go on after ChangedSince to the next step till one is written, stays (full, not known) or none is left; the message gets its second line. Changes are counted, not steps, and moves too once M3-25 is in (the later of the two rows adds that). A tap whose own change was refused while it waited does not go on (StepTap of M2-321; its tests stay green). Contract tests for the port, on the fake and Firestore: 30 ticks that someone else unticked and an older rename of mine, one tap, the rename is taken back and 30 are counted; the same with nothing older; one alone, with the message of today; a full list after passed changes; two quick taps; Redo. Screen tests of the message, with TalkBack reading both lines, and at a 200 % font. Split for size: here the domain, the fake and the message; Firestore, and so the app, in M3-28.1, with the integration tests and the step on a device (UndoRedoTest). The draft marks of M3-O13 in flow.md and stories.md: M3-28.2. ITEM-06.3, ITEM-07.1, ITEM-07.2. About 250 lines. No goldens"
+
+[[task]]
+id = "M3-28.1"
+title = "Data: one tap on Undo or Redo passes over all changes with nothing left to take back"
+milestone = "M3"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M3-05", "M3-28"]
+notes = "area:sync-merge. Split from M3-28 for size, and written: core/data and StepTap.turn of commit 206285c (`git fetch origin refs/pull/1757/head` first). Take over what changed in FirestoreItemSteps.kt since (M2-379). A tap goes on after a step with nothing left (StepTap.skips). Of quick taps the first passes over them all (the lock StepTap.turn), and what I do while another tap waits for its turn is not taken back. Commit the emulator tests first: SkippedStepsEmulatorTest (30 ticks taken off by another phone, with an older rename, with nothing older and with a full list; two quick taps; a tick made meanwhile; Redo) and the changed ones of ItemStepsEmulatorTest and ItemStepsTwoPhonesEmulatorTest. Those of M2-321 stay green; only the tap made after a check ended now goes on. Takes Firestore's from M3-28.1 out of the KDoc of ItemSteps.undo. Its emulator tests are also the integration level of M3-28: tag them trace: M3-28.1 and trace: M3-28, and ItemStepsTest trace: M3-28.1 for the component level of this row. System level, for both rows: a step in UndoRedoTest (M3-05): another phone takes back what I ticked, and one tap on Undo passes over it to my change before, with both lines in one message. ITEM-06.3, ITEM-07.1, ITEM-07.2. About 340 lines. No goldens"
+
+[[task]]
+id = "M3-28.2"
+title = "The words for changes that one tap skips are approved (docs)"
+milestone = "M3"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M3-28.1"]
+notes = "area:docs. Split from M3-28: docs/product/ changes go in a docs PR of their own. The owner approved the texts in en and da, also for Redo (M3-O13; comment 8103884923 on #1704), and the app says them since M3-28.1. Take the draft marks of M3-O13 out: flow.md line 10 and the row of section 5.1, and ITEM-06.3 in stories.md. About 5 lines"
 
 [[task]]
 id = "M3-FU"
