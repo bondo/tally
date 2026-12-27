@@ -113,18 +113,28 @@ class PasswordAccountTest :
                         when (answer) {
                             PasswordAnswer.Done -> !verified
 
-                            PasswordAnswer.NoConnection,
-                            PasswordAnswer.Failed,
-                            PasswordAnswer.TooManyAttempts,
-                            -> true
+                            PasswordAnswer.NoConnection, PasswordAnswer.Failed -> true
 
-                            // Refused and the like answer as a new account whose email went out.
+                            // Refused and the like answer as a new account whose email went out, a throttled
+                            // sign-in too: wrong passwords can cause it, so it must tell nothing.
                             else -> false
                         }
                     withClue("$answer verified=$verified") {
                         account.unsentEmail.value shouldBe EMAIL.takeIf { unsent }
                     }
                 }
+            }
+        }
+
+        test("AUTH-10.1: a later sign-up answered as sent is not left saying that the email could not be sent") {
+            listOf(PasswordAnswer.Refused, PasswordAnswer.TooManyAttempts).forEach { answer ->
+                val firebase = FakePasswordAuthentication(createUserAnswer = PasswordAnswer.EmailInUse)
+                firebase.signInAnswer = PasswordAnswer.NoConnection
+                val account = firebase.account()
+                account.createAccount(EMAIL, PASSWORD) {}
+                firebase.signInAnswer = answer
+                account.createAccount(EMAIL, PASSWORD) {}
+                withClue(answer) { account.unsentEmail.value shouldBe null }
             }
         }
 

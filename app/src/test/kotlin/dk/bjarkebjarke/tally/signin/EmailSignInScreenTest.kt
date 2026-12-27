@@ -245,8 +245,15 @@ class EmailSignInScreenTest {
 
     @Test
     @Config(qualifiers = "en")
-    fun noSigningInLineWithAnErrorOrBeforeTheTap() {
+    fun noSigningInLineWithAnError() {
         show(EmailSignInUiState(error = EmailSignInError.Failed))
+        compose.onNodeWithText("Signing in…").assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun noSigningInLineBeforeTheTap() {
+        show(EmailSignInUiState())
         compose.onNodeWithText("Signing in…").assertDoesNotExist()
     }
 
