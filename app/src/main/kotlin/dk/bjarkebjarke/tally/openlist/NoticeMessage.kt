@@ -170,11 +170,14 @@ private fun ShortenedText(notice: NoticeMessage) {
 @PreviewFontScale
 @Composable
 private fun ShortenedTextPreview() {
-    val name = "Havemøbler og hynder ".repeat(MAX_LINES * MAX_LINES)
     TallyTheme {
         Surface {
             val template = stringResource(R.string.open_list_item_removed, nameMark(0))
-            Snackbar { ShortenedText(NoticeMessage(template, listOf(name))) }
+            Snackbar {
+                ShortenedText(
+                    NoticeMessage(template, listOf("Havemøbler og hynder ".repeat(MAX_LINES * MAX_LINES))),
+                )
+            }
         }
     }
 }

@@ -77,30 +77,18 @@ class LongNameNoticeTest {
 
     private fun message(part: String) = compose.onNodeWithText(part, substring = true, useUnmergedTree = true)
 
+    private fun config(part: String) = message(part).fetchSemanticsNode().config
+
     /** The text drawn, which TalkBack does not read when the node has a description. */
-    private fun shown(part: String): String =
-        message(part)
-            .fetchSemanticsNode()
-            .config[SemanticsProperties.Text]
-            .single()
-            .text
+    private fun shown(part: String) = config(part)[SemanticsProperties.Text].single().text
+
+    private fun read(part: String) = config(part).getOrNull(SemanticsProperties.ContentDescription)?.single()
 
     private fun lines(part: String): Int {
         val layouts = mutableListOf<TextLayoutResult>()
-        message(part)
-            .fetchSemanticsNode()
-            .config[SemanticsActions.GetTextLayoutResult]
-            .action
-            ?.invoke(layouts)
+        config(part)[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
         return layouts.single().lineCount
     }
-
-    private fun read(part: String): String? =
-        message(part)
-            .fetchSemanticsNode()
-            .config
-            .getOrNull(SemanticsProperties.ContentDescription)
-            ?.single()
 
     private fun removedFitsInThreeLines(
         length: Int,
