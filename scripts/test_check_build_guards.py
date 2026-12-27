@@ -1502,10 +1502,12 @@ class Aggregation(unittest.TestCase):
         self.assertEqual(cbg.main(["x", d]), 1)
 
 
-IP = "org.gradle.unsafe.isolated-projects"
+IP = "org.gradle.isolated-projects"
+OLD_IP = "org.gradle.unsafe.isolated-projects"  # M2-382.7: deprecated by Gradle 9, removed in a later release
 PROPS = f"org.gradle.parallel=true\norg.gradle.tooling.parallel=true\norg.gradle.configuration-cache=true\n{IP}=true\nkotlin.code.style=official\n"
 
 
+# trace: M2-382.7
 class IsolatedProjects(unittest.TestCase):
     """M1-98, check 5: gradle.properties keeps Gradle's isolated projects mode on, read as java.util.Properties reads it, and
     nothing that starts Gradle (shell scripts, gradlew, workflows, git hooks) sets it again on the command line."""
@@ -1526,7 +1528,7 @@ class IsolatedProjects(unittest.TestCase):
     def test_on_passes_in_every_spelling_java_properties_reads(self):
         for props in (PROPS, f"{IP}=true", f"{IP} = true\n", f"  {IP}:true\n", f"{IP} true\n", f"{IP}\t=\ttrue\n",
                       f"{IP}=false\n{IP}=true\n", f"{IP}=tr\\\n    ue\n", f"# {IP}=false \\\n{IP}=true\n",
-                      f"! {IP}=false\n{IP}=true\n", "org.gradle.unsafe.isolated\\-projects=true\n", f"{IP}=\\u0074rue\n",
+                      f"! {IP}=false\n{IP}=true\n", "org.gradle.isolated\\-projects=true\n", f"{IP}=\\u0074rue\n",
                       f"{IP}=true\r\nandroid.useAndroidX=true\r\n"):
             with self.subTest(props=props):
                 self.assertEqual(self.problems(props), [])
@@ -1540,15 +1542,21 @@ class IsolatedProjects(unittest.TestCase):
     def test_commented_out_or_swallowed_by_a_continuation_counts_as_missing(self):
         for props in ("", PROPS.replace(f"{IP}=true\n", ""), f"# {IP}=true\n", f"! {IP}=true\n", f"   # {IP}=true\n",
                       f"kotlin.code.style=official \\\n{IP}=true\n", f"{IP}x=true\n", f"x.{IP}=true\n",
-                      "org.gradle.unsafe.isolated_projects=true\n"):
+                      "org.gradle.isolated_projects=true\n"):
             with self.subTest(props=props):
                 found = self.problems(props)
                 self.assertTrue(found and found[0].startswith(self.MISSING), f"{props!r} -> {found}")
 
     def test_another_key_for_the_same_mode_is_flagged(self):
-        for key in (f"systemProp.{IP}", "org.gradle.isolated-projects", f"{IP}.enabled", "org.gradle.unsafe.isolatedProjects"):
+        for key in (f"systemProp.{IP}", OLD_IP, f"{IP}.enabled", "org.gradle.isolatedProjects"):
             with self.subTest(key=key):
                 self.assert_flagged(f"gradle.properties: {key} also names isolated projects", PROPS + f"{key}=false\n")
+
+    def test_the_deprecated_name_does_not_stand_in_for_the_new_one(self):
+        found = self.problems(PROPS.replace(f"{IP}=true", f"{OLD_IP}=true"))
+        self.assertEqual(len(found), 2, found)
+        self.assertTrue(found[0].startswith(self.MISSING), found)
+        self.assertIn(f"gradle.properties: {OLD_IP} also names isolated projects", found[1])
 
     def test_only_java_line_ends_split_properties(self):
         # java.util.Properties ends a line at \\n, \\r or \\r\\n only: a vertical tab keeps the mode inside the previous value
