@@ -23,6 +23,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.yield
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -168,6 +169,23 @@ class SkippedStepsEmulatorTest {
             assertEquals(FILMS to "Arrakis", count to (end as ItemStep.Done).name)
             assertEquals("Dune", (taps.last() as ItemStep.Done).name)
             assertStored("Dune")
+        }
+
+    @Test
+    fun aChangeMadeWhileTwoTapsPassOverOthersIsLeftAlone() =
+        withFilms {
+            ticksTakenOff()
+            val history = checkNotNull(on.session.histories.of(on.auth.currentUser?.uid, listId))
+            withContext(Dispatchers.Main.immediate) {
+                val taps = List(2) { async { undo() } }
+                while (history.stacks().undo.size > FILMS - 3) yield()
+                tick(dune)
+                assertTrue(
+                    taps.awaitAll().none { it is ItemStep.Done || (it as? ItemStep.Skipped)?.end is ItemStep.Done },
+                )
+            }
+            db.waitForPendingWrites().await()
+            assertEquals(true, on.read("lists/$listId/items/$dune")["have"])
         }
 
     @Test

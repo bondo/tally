@@ -57,7 +57,7 @@ import org.robolectric.annotation.GraphicsMode
 import java.time.Instant
 
 // trace: M3-05.2 ITEM-06.1 ITEM-06.3 ITEM-06.4 ITEM-06.8 ITEM-06.9 ITEM-07.1 ITEM-07.2 ITEM-07.4
-// trace: M3-28 ITEM-06.3 ITEM-07.1 ITEM-07.2
+// trace: M3-28 ITEM-06.3
 
 private fun list(
     count: Int,

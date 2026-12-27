@@ -74,7 +74,7 @@ class StepTap(
     private val history: OpenHistory,
     val redo: Boolean,
 ) {
-    /** For taps one at a time: held while a step is read and planned, not while a tap waits till [known] (M3-28). */
+    /** Held by a tap while it reads and plans steps, not while it waits till [known] (M3-28). */
     val turn: Mutex get() = history.waits.turn
 
     /** The changes this tap passed over. */
@@ -106,7 +106,10 @@ class StepTap(
                 }
             }
 
-    /** It waits till [known], and leaves alone what is noted from now on: also what I did just before the tap. */
+    /**
+     * It waits till [known] or for its [turn], or goes on past a step ([skips]), and leaves alone what is noted from
+     * now on: also what I did just before the tap.
+     */
     fun waiting() =
         synchronized(history) {
             if (before == null) {

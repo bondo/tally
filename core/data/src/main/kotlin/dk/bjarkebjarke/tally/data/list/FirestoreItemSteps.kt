@@ -211,11 +211,12 @@ private suspend fun OpenHistory.ready(
 }
 
 /**
- * What [step] answers, again for each step that this tap passes over. Of taps made at once the first one comes to its
- * end before the next one has its turn, so that it is the one that passes over them all.
+ * What [step] answers, again for each step that this tap passes over. Of taps made at once the first one passes over
+ * them all, unless it has to wait again on the way, and what I do while another one waits for its turn is after it.
  */
 private suspend fun StepTap?.inTurn(step: suspend () -> ItemStep?): ItemStep? {
     if (this == null) return step()
+    if (turn.isLocked) waiting()
     return turn.withLock {
         var answer: ItemStep?
         do {
