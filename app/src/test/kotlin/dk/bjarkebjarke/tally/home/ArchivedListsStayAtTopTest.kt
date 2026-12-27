@@ -1,10 +1,13 @@
 package dk.bjarkebjarke.tally.home
 
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollToIndex
@@ -60,5 +63,21 @@ class ArchivedListsStayAtTopTest {
         rows = listOf(row("new", "Arrived first")) + all
         compose.onNodeWithText("List 15").assertIsDisplayed()
         compose.onNodeWithText("Arrived first").assertDoesNotExist()
+    }
+
+    @Test
+    fun aRestoredPlaceStaysWhenTheRowsArriveLater() {
+        val tester = StateRestorationTester(compose)
+        var atStart = all
+        lateinit var read: MutableState<List<ListRow>>
+        tester.setContent {
+            read = remember { mutableStateOf(atStart) }
+            TallyTheme(false) { ArchivedListsScreen(read.value, {}, {}) }
+        }
+        scrollTo(15)
+        atStart = emptyList()
+        tester.emulateSavedInstanceStateRestore()
+        read.value = all
+        compose.onNodeWithText("List 15").assertIsDisplayed()
     }
 }
