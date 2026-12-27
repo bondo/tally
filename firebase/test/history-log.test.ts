@@ -551,6 +551,7 @@ describe("writing an entry with its change", () => {
         ["a cleared year", CLEARED, { name: "Oat milk" }],
         ["an Undo", RENAMED, { undoes: cid(1) }],
         ["the second Undo of a conflict", RENAMED, { undoes: cid(2), step: "before" }],
+        ["an Undo of a Redo, the first of a conflict", RENAMED, { undoes: cid(0), step: "other" }],
         ["a Redo", RENAMED, { redoes: cid(2), step: "before" }],
         ["the second Redo of a conflict", RENAMED, { redoes: cid(0), step: "other" }],
     ])("verified only: %s, by a member and by a list's creator", async (_, change, more) => {
@@ -606,6 +607,7 @@ describe("writing an entry with its change", () => {
         ["an Undo of an entry its log does not hold", RENAMED, { undoes: cid(3) }],
         ["a Redo of an entry its log does not hold", RENAMED, { redoes: cid(3) }],
         ["an Undo of itself", RENAMED, { undoes: cid(9) }],
+        ["a Redo of itself", RENAMED, { redoes: cid(9) }],
         ["a Redo of a change, not of its Undo", RENAMED, { redoes: cid(1) }],
         ["an Undo of an id with a / after it", RENAMED, { undoes: `${cid(1)}/` }],
         ["a Redo of an id with a / after it", RENAMED, { redoes: `${cid(2)}/` }],
@@ -641,6 +643,9 @@ describe("writing an entry with its change", () => {
         await joined(5);
         await films(6);
         await assertFails(write(BOB, TICKED)(c(BOB).verified));
+        // Entry 1 is from 5 ms: the creator undoes a change from before the share.
+        const back = write(ALICE, RENAMED, { undoes: cid(1) }, "shared", ALICE, cid(8));
+        await assertSucceeds(back(c(ALICE).verified));
         await films(5);
         await assertSucceeds(write(BOB, TICKED)(c(BOB).verified));
     });
