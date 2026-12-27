@@ -27,26 +27,34 @@ internal data class LineText(
 )
 
 /** One line's three strings; [named] takes the member's name before what the others take. */
-private class Voices(
+internal class Voices(
     val you: Int,
     val named: Int,
     val nobody: Int,
 )
 
+/** The string for [who], with a member's name; one whose name the caller does not have is not named. */
+internal fun Voices.of(
+    who: Who,
+    names: Map<String, String>,
+): Pair<Int, String?> {
+    val name = (who as? Who.Member)?.let { names[it.uid] }
+    return when {
+        who == Who.Me -> you to null
+        name != null -> named to name
+        else -> nobody to null
+    }
+}
+
 @Composable
 @ReadOnlyComposable
-private fun Voices.say(
+internal fun Voices.say(
     who: Who,
     names: Map<String, String>,
     vararg args: Any,
 ): String {
-    // A member whose name the caller does not have is not named.
-    val name = (who as? Who.Member)?.let { names[it.uid] }
-    return when {
-        who == Who.Me -> stringResource(you, *args)
-        name != null -> stringResource(named, name, *args)
-        else -> stringResource(nobody, *args)
-    }
+    val (id, name) = of(who, names)
+    return if (name == null) stringResource(id, *args) else stringResource(id, name, *args)
 }
 
 private val ADDED = Voices(R.string.log_added_you, R.string.log_added_named, R.string.log_added_nobody)
