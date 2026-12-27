@@ -64,6 +64,7 @@ const PLACE = "'[0-9A-Za-z]{0,49}[1-9A-Za-z](,[0-9A-Za-z]{0,49}[1-9A-Za-z])*'";
 // 20, have at least two cases each; with two places in ITEMS (fuzz.ts) instead of three, two once had none (R1-03).
 // M3-09's share and closing took two more of the 32 values of `item` (fuzz.ts), so the templates outside ITEMS get 12, not
 // 14: the older mutants on seed 1 within 8554 (an invite's secret of 21 or 23 characters), close to RUNS.
+// M3-09.1's deletes took one more (11 now): its own within 4926, the older ones still within 8554.
 // A new or renamed mutant has no number in fuzz-cases.json yet: `npm run renew-fuzz-cases` adds it.
 export const MUTANTS: [string, string, string][] = [
     ["Signed in without a verified email", "token.email_verified == true", "token != null"],

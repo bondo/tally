@@ -857,14 +857,14 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
         const id = log(lid, v > 8 ? G3 : G1);
         return draft(uid, world, v === 8 ? up(id, { until: m.NOW }) : up(id, closed));
     },
-    // M3-09.1, delete a list with a history, deleting: by writer(n), its logs and entries from T0 (older than what
+    // M3-09.1, delete a list with a history, deleting: by writer(n), or (5, 7 to 9, 11) carol or alice in her L1, its logs and entries from T0 (older than what
     // carol reads) and OPENED; by (n >> 2) % 12: the later entry (0), the older one (1); her log, the later one (2), an older one
     // (3); (0) while the list is not deleting (4); historyCleared (6), with a rename (5), with historyPrivate stored (7), on a list that is not
     // deleting (8), or of false (9); the list's delete after it (10) and without it (11); an
     // entry that is gone (12).
     "history: delete": (n) => {
-        const [uid, lid] = writer(n);
         const v = (n >> 2) % 13;
+        const [uid, lid] = writer([5, 7, 8, 9, 11].includes(v) ? n & 2 : n);
         const world: Record<string, m.Doc> = {
             ...logged(lid, {
                 historyFrom: new Date(OPENED.getTime() - 1000),
