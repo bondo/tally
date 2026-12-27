@@ -48,9 +48,9 @@ scripts/verify.sh
 
 ## Facts that save time
 - "Number of loaded files in snapshots differs" from a `ksp...Kotlin` task is stale local state, not the code: run
-  `./gradlew --stop`, delete `app/build/kspCaches` and try again. Gradle builds side by side in two worktrees bring it on.
+  `./gradlew --stop`, delete the directory kspCaches in the build directory of `app` and try again. Gradle builds side by side in two worktrees bring it on.
 - After a merge of `main` the pre-push hook runs the hook tests and all unit tests, about 15 minutes: push in the background.
-- Size: 442 counted lines before this file; stay under 500.
+- Size: 442 counted lines without this file, 499 with it, so delete it in the same push as the fixes; stay under 500.
 - The orchestrator changes often: take the one that holds the lock in the state issue, #1704.
 
 ## Waiting on the owner
