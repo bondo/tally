@@ -1,5 +1,6 @@
 package dk.bjarkebjarke.tally.changelog
 
+import android.content.Context
 import android.content.res.Configuration
 import android.os.LocaleList
 import android.provider.Settings
@@ -7,7 +8,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.core.app.ApplicationProvider
 import dk.bjarkebjarke.tally.domain.list.ItemFields
@@ -69,15 +69,13 @@ class LineTextTest {
     @get:Rule
     val compose = createComposeRule()
 
+    private val app = ApplicationProvider.getApplicationContext<Context>()
+
     private fun <T> said(
         hours: String = "24",
         texts: @Composable () -> T,
     ): T {
-        Settings.System.putString(
-            ApplicationProvider.getApplicationContext<android.content.Context>().contentResolver,
-            Settings.System.TIME_12_24,
-            hours,
-        )
+        Settings.System.putString(app.contentResolver, Settings.System.TIME_12_24, hours)
         val said = mutableListOf<T>()
         compose.setContent {
             val now = texts()
@@ -204,11 +202,7 @@ class LineTextTest {
             for (languages in listOf("ja-JP,da-DK", "kl-GL,da-DK")) {
                 val phone = Configuration(LocalConfiguration.current)
                 phone.setLocales(LocaleList.forLanguageTags(languages))
-                // Android puts the language it takes the texts from first.
-                val chosen =
-                    LocalContext.current
-                        .createConfigurationContext(phone)
-                        .resources.configuration
+                val chosen = app.createConfigurationContext(phone).resources.configuration // Android chooses
                 CompositionLocalProvider(LocalConfiguration provides chosen) {
                     texts += lineText(Who.Me, line(whats[0]), names, zone).time
                 }
