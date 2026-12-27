@@ -153,68 +153,49 @@ class LineTextTest {
         said { lineText(Who.Member("gone"), line(whats[0]), names, zone).what } shouldBe "“Milk” was added"
     }
 
+    /** Everything under the sentence of each line, in one string: the years, the time and the mark. */
     private fun underTheLines() =
         said {
             listOf(
-                LineWhat.Changed("Heart", YearChange(1968, 1986), YearChange(null, 2021)),
-                LineWhat.Renamed("a", "b", YearChange(null, 1986), YearChange(2015, 2016)),
-                LineWhat.Changed("Heart", YearChange(1991, null), YearChange(2021, null)),
-                LineWhat.Added(item("Star", 1985, 2015, have = true)),
-                LineWhat.Added(item("Milk")),
-                whats[1],
-            ).map { lineText(Who.Me, line(it), names, zone).details }
-        }
-
-    @Test
-    @Config(qualifiers = EN)
-    fun theYearsUnderALineInEnglish() {
-        underTheLines() shouldBe
-            listOf(
-                listOf("Release year changed from 1968 to 1986", "Re-release year set to 2021"),
-                listOf("Release year set to 1986", "Re-release year changed from 2015 to 2016"),
-                listOf("Release year 1991 removed", "Re-release year 2021 removed"),
-                listOf("Release year 1985", "Re-released 2015", "Ticked"),
-                emptyList(),
-                emptyList(),
-            )
-    }
-
-    @Test
-    @Config(qualifiers = DA)
-    fun theYearsUnderALineInDanish() {
-        underTheLines() shouldBe
-            listOf(
-                listOf("Udgivelsesår ændret fra 1968 til 1986", "Genudgivelsesår sat til 2021"),
-                listOf("Udgivelsesår sat til 1986", "Genudgivelsesår ændret fra 2015 til 2016"),
-                listOf("Udgivelsesår 1991 fjernet", "Genudgivelsesår 2021 fjernet"),
-                listOf("Udgivelsesår 1985", "Genudgivet 2015", "Flueben sat"),
-                emptyList(),
-                emptyList(),
-            )
-    }
-
-    private fun timesAndMarks() =
-        said {
-            listOf(
-                line(whats[0]),
+                line(LineWhat.Changed("Heart", YearChange(1968, 1986), YearChange(null, 2021))),
+                line(LineWhat.Renamed("a", "b", YearChange(null, 1986), YearChange(2015, 2016))),
+                line(LineWhat.Changed("Heart", YearChange(1991, null), YearChange(2021, null))),
+                line(LineWhat.Added(item("Star", 1985, 2015, have = true))),
                 line(whats[0], at = null),
                 line(whats[1], mark = StepMark.Undo),
                 line(whats[2], mark = StepMark.Redo),
-            ).map { lineText(Who.Me, it, names, zone) }.map { it.time to it.mark }
+            ).map { lineText(Who.Me, it, names, zone) }
+                .map { (it.details + listOfNotNull(it.time, it.mark)).joinToString(" | ") }
         }
 
     @Test
     @Config(qualifiers = EN)
-    fun timeAndMarkInEnglish() {
-        timesAndMarks() shouldBe
-            listOf("08:40" to null, null to null, "08:40" to "With Undo", "08:40" to "With Redo")
+    fun underTheLinesInEnglish() {
+        underTheLines() shouldBe
+            listOf(
+                "Release year changed from 1968 to 1986 | Re-release year set to 2021 | 08:40",
+                "Release year set to 1986 | Re-release year changed from 2015 to 2016 | 08:40",
+                "Release year 1991 removed | Re-release year 2021 removed | 08:40",
+                "Release year 1985 | Re-released 2015 | Ticked | 08:40",
+                "",
+                "08:40 | With Undo",
+                "08:40 | With Redo",
+            )
     }
 
     @Test
     @Config(qualifiers = DA)
-    fun timeAndMarkInDanish() {
-        timesAndMarks() shouldBe
-            listOf("08.40" to null, null to null, "08.40" to "Med Fortryd", "08.40" to "Med Gentag")
+    fun underTheLinesInDanish() {
+        underTheLines() shouldBe
+            listOf(
+                "Udgivelsesår ændret fra 1968 til 1986 | Genudgivelsesår sat til 2021 | 08.40",
+                "Udgivelsesår sat til 1986 | Genudgivelsesår ændret fra 2015 til 2016 | 08.40",
+                "Udgivelsesår 1991 fjernet | Genudgivelsesår 2021 fjernet | 08.40",
+                "Udgivelsesår 1985 | Genudgivet 2015 | Flueben sat | 08.40",
+                "",
+                "08.40 | Med Fortryd",
+                "08.40 | Med Gentag",
+            )
     }
 
     @Test
