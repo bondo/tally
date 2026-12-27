@@ -92,6 +92,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowStatFs
 import org.robolectric.shadows.ShadowSystemClock
 import java.time.Duration
 import java.util.Optional
@@ -244,9 +245,23 @@ class AppGraphTest {
                 Optional.of(FirestoreEmulator("10.0.2.2", 8080)),
                 CoroutineScope(SupervisorJob()),
                 QueuedRecord(FakeQueuedChangeStore(), CoroutineScope(SupervisorJob())),
+                RuntimeEnvironment.getApplication(),
             )
         // The second is a new instance after the first ended, as after a sign-out's clear.
         repeat(2) { hostOfANewInstance(session) shouldBe "10.0.2.2:8080" }
+    }
+
+    // trace: M2-372 SYNC-01.5
+    // Before each change the session reads what the app may still use, not all that is free.
+    @Test
+    fun theSessionReadsTheSpaceTheAppMayStillUse() {
+        hilt.inject()
+        val data = RuntimeEnvironment.getApplication().dataDir.path
+        val free = field<() -> Long>(firestoreSession, "freeSpace")
+        listOf(0, 3, 256).forEach { blocks ->
+            ShadowStatFs.registerStats(data, 1_000, 500, blocks)
+            free() shouldBe blocks * ShadowStatFs.BLOCK_SIZE.toLong()
+        }
     }
 
     /** Where an instance from [session]'s factory connects (by name: no Firestore here); then ended, by a clear. */

@@ -91,6 +91,24 @@ class CreateListViewModelTest {
             model.uiState.value shouldBe CreateListDraft("M", ListKind.PLAIN, null)
         }
 
+    // trace: M2-372 SYNC-01.5
+    @Test
+    fun aListThatCouldNotBeSavedClosesTheDialogSoTheMessageBehindItShows() =
+        runTest {
+            val refusing =
+                object : Lists by lists {
+                    override suspend fun create(
+                        kind: ListKind,
+                        name: String,
+                    ) = ListCreation.NoRoom
+                }
+            val model = CreateListViewModel(refusing, SavedStateHandle(), session).apply { open() }
+            model.nameChanged("Movies")
+            model.create()
+            model.uiState.value shouldBe null
+            model.created.value shouldBe null
+        }
+
     @Test
     fun createsAPrivatePlainListWithTheTrimmedNameClosesAndReportsTheId() =
         runTest {

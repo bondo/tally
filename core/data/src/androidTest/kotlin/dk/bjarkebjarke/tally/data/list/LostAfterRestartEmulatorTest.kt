@@ -178,6 +178,17 @@ class LostAfterRestartEmulatorTest {
             forgotten()
         }
 
+    // trace: M2-372 SYNC-01.5
+    @Test // nor does the tick that the add held stay, when the phone has no room to send either again
+    fun changesDeniedOnAFullPhoneLeaveTheRecordEmpty() =
+        restarted(lost = false, FirebaseEmulator::loadShortItemNameRules) { listId, milk ->
+            assertEquals(ItemSave.Saved, items.save(listId, milk, ItemFields(LONG), false))
+            addTicked(listId, LONG)
+            freeSpace = 0
+            online(FirebaseEmulator::loadShortItemNameRules)
+            forgotten()
+        }
+
     @Test // #1432: the add sent again waits for the network when the app ends, and is refused at the next start
     fun anAddSentAgainWhenTheAppEndedIsToldOf() =
         restarted(lost = true, FirebaseEmulator::loadShortItemNameRules) { listId, _ ->
@@ -342,7 +353,9 @@ class LostAfterRestartEmulatorTest {
         store: FakeQueuedChangeStore,
     ) {
         val record = QueuedRecord(store, on.appScope)
-        val session = FirestoreSession(queued = record) { FirebaseEmulator.firestore(on.auth.app) }
+        var freeSpace = Long.MAX_VALUE
+        val session =
+            FirestoreSession(queued = record, freeSpace = { freeSpace }) { FirebaseEmulator.firestore(on.auth.app) }
         val db get() = session.firestore()
         val lists = FirestoreLists(session, on.auth, FirestoreCurrentMembership(session, on.auth))
         private val former = FirestoreFormerMembers(session, on.auth)

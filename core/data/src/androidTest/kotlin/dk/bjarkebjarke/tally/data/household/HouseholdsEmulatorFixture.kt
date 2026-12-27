@@ -48,6 +48,9 @@ open class HouseholdsEmulatorFixture {
     internal val details by lazy { FirestoreHouseholdDetails(session, auth, names) { now } }
     internal val start by lazy { FirestoreHouseholdStart(session, auth, names, AndroidSectionTracer) }
 
+    /** What the phone has left, in bytes, as [session] reads it before a change (M2-372): enough, till a test says. */
+    internal var freeSpace: () -> Long = { Long.MAX_VALUE }
+
     /** The application scope of the self-heal's marker delete (#574), standing in for the app's. */
     internal val appScope = CoroutineScope(SupervisorJob())
 
@@ -63,7 +66,7 @@ open class HouseholdsEmulatorFixture {
         FirebaseEmulator.restoreProjectRules()
         val app = FirebaseEmulator.app(InstrumentationRegistry.getInstrumentation().targetContext)
         auth = FirebaseAuth.getInstance(app)
-        session = FirestoreSession { FirebaseEmulator.firestore(app) }
+        session = FirestoreSession(freeSpace = { freeSpace() }) { FirebaseEmulator.firestore(app) }
     }
 
     @After
