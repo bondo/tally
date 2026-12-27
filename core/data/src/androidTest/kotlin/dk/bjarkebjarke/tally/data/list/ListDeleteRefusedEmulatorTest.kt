@@ -37,6 +37,7 @@ import org.junit.runner.RunWith
 
 // trace: M2-324 SYNC-02.6 LIST-04.1 LIST-01.8
 // trace: M2-371 SYNC-02.6 LIST-04.1
+// trace: M2-330.1 LIST-04.3 SYNC-02.6
 
 /**
  * Finding 7 of the review of refused changes, on the emulators: Ann deletes a list offline, rules that refuse it are
@@ -109,6 +110,17 @@ class ListDeleteRefusedEmulatorTest {
             atStep = { step, times -> if (step == PassStep.REFUSED) shown += shows(id) else refuse(step, times) }
             assertEquals(ListDeletion.Failed, deleted(id))
             assertEquals(listOf(false, false), shown)
+            assertEquals(true, shows(id))
+            assertEquals(listOf(ItemDenial(id, null, DeniedWrite.Rejected)), told)
+        }
+
+    @Test // M2-330.1: a shared list's delete does not wait for the connection to be sent again
+    fun aRefusedDeleteOfASharedListNeedsAConnectionWhenThatIsLostDuringTheCheck() =
+        offline(asMember = true) { id ->
+            assertEquals(ListDeletion.NeedsConnection, deletedReading(id, shared = true) { failed() })
+            assertEquals(emptyList<PassStep>(), steps)
+            assertEquals(emptyList<ItemDenial>(), told)
+            assertEquals(1, reads)
             assertEquals(true, shows(id))
         }
 
@@ -232,12 +244,14 @@ class ListDeleteRefusedEmulatorTest {
     /** As [deleted], but the [reads]th read of the list after a denial answers what [answer] says, if not null. */
     private suspend fun deletedReading(
         id: String,
+        shared: Boolean = false,
         answer: (Int) -> Task<DocumentSnapshot>?,
     ): ListDeletion {
         val list = on.session.list(id)
         val read = { answer(++reads) ?: list.get(Source.SERVER) }
         val uid = checkNotNull(on.auth.currentUser).uid
-        return withTimeout(WAIT_MS) { ListDelete(list, uid, on.session, on.auth, after, read).run() }.also { yield() }
+        val delete = ListDelete(list, uid, on.session, on.auth, after, read)
+        return withTimeout(WAIT_MS) { delete.run(shared) }.also { yield() }
     }
 
     /** A read that failed as with no connection. */
@@ -259,7 +273,7 @@ class ListDeleteRefusedEmulatorTest {
 
     /**
      * [block] with Ann offline and her empty list, which the server holds; back online under rules without writes.
-     * [asMember]: she shared the list, and it is Bob who is offline.
+     * [asMember]: she shared the list, and it is Bob who deletes it: online, as that needs a connection (M2-330.1).
      */
     private fun offline(
         asMember: Boolean = false,
@@ -276,11 +290,15 @@ class ListDeleteRefusedEmulatorTest {
             assertEquals(true, shows(id)) // also in his phone's copy, for the delete
         }
         val job = launch(start = CoroutineStart.UNDISPATCHED) { on.session.told.collect { told += it } }
-        db.disableNetwork().await()
-        atStep = { step, times ->
-            if (step == PassStep.FLAG && times == 1) {
-                FirebaseEmulator.loadWritesDeniedRules()
-                db.enableNetwork().await()
+        if (asMember) {
+            FirebaseEmulator.loadWritesDeniedRules()
+        } else {
+            db.disableNetwork().await()
+            atStep = { step, times ->
+                if (step == PassStep.FLAG && times == 1) {
+                    FirebaseEmulator.loadWritesDeniedRules()
+                    db.enableNetwork().await()
+                }
             }
         }
         block(id) // a failure cancels the job too

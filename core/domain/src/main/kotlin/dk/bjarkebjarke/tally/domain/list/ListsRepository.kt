@@ -42,7 +42,8 @@ interface Lists {
      * overview), then once it is acknowledged the items read from the server, deleted in pages of 5, then the list.
      * Returns when that pass ends (a caller that must not wait runs it in the application scope); [finishDeletes]
      * resumes it. The delete of a shared list needs a connection (LIST-04.3): a screen runs it through
-     * `Connectivity.whenOnline`, as for [share].
+     * `Connectivity.whenOnline`, as for [share]. Its flag is never queued (M2-330.1): it is sent once, only while
+     * nobody changed the list since this phone last read it.
      */
     suspend fun delete(listId: String): ListDeletion
 
@@ -104,14 +105,14 @@ sealed interface ListDeletion {
 
     /**
      * Signed out, the list not one of the visible ones, or the server refused the flag, also when it was sent once
-     * more, or its check was never answered; the user is told of a refused one ([Items.denials], SYNC-02.6). Nothing
-     * deleted.
+     * more, or its check was never answered; the user is told of a refused one ([Items.denials], SYNC-02.6). So is a
+     * shared list that someone changed just before the flag came. Nothing deleted.
      */
     data object Failed : ListDeletion
 
     /**
-     * A shared list whose flag got no answer from the server, as the connection was lost: nothing is queued. The data
-     * layer still queues it, and answers this from M2-330.1 on.
+     * A shared list whose flag got no answer from the server, as the connection was lost: nothing is queued
+     * (M2-330.1). When only the answer was lost, the server holds the flag, and a later start finishes the delete.
      */
     data object NeedsConnection : ListDeletion
 }
