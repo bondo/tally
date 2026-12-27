@@ -34,13 +34,11 @@ class OrderPlanTest :
         test("the start holds the items that Missing hides, in today's order") {
             val items = "milk bread eggs apples".split(" ").map { handItem(it).copy(have = 'k' in it || 'g' in it) }
             filterItems(items, ItemFilter.MISSING).size shouldBe 2
-
             startIds(list(4), items, fromServer = false) shouldBe listOf("apples", "bread", "eggs", "milk")
         }
 
         test("the phone's copy starts the order only with as many items as the list counts") {
             val items = listOf(handItem("a"), handItem("b"))
-
             startIds(list(1), items, fromServer = false) shouldBe null
             startIds(list(2), items, fromServer = false) shouldBe listOf("a", "b")
             startIds(list(3), items, fromServer = false) shouldBe null
@@ -67,7 +65,6 @@ class OrderPlanTest :
                     }
                 val today = sortItems(kind, items)
                 val order = HandOrder(checkNotNull(startIds(list(items.size, kind), items, false)), emptyMap())
-
                 order.sort(items) shouldBe today
                 val added = handItem("a", 9)
                 order.sort(items + added) shouldBe today + added
