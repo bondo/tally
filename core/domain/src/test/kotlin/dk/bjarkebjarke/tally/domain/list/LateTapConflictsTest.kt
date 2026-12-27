@@ -15,95 +15,111 @@ import kotlin.random.Random
 private const val ANNA = "anna"
 private const val MILK = "Milk"
 
-/** A late Undo or Redo of mine that replaced something of the others unseen; histories as in [TapCase]. */
+/** Each a name, and under it a [TapCase]: its history => what Undo all shows | where Redo all ends. */
+private const val CASES = """
+H5: offline I undo an earlier change and redo it: the next Undo shows her name and stops there
+  2 Milk>Mine; Anna Mine>Oat; 2 Mine>Milk U2; 2 Milk>Mine R2 => Oat | Mine
+H5: my late Undo lands on the name that it took back, which she had written again: that is shown
+  2 Milk>Mine; Anna Mine>Oat; Anna Oat>Mine; 2 Mine>Milk U2 => Mine | Mine
+H5: my early Undo of a conflict lands on a newer name of hers: the next Undo shows that one only
+  Anna Milk>Oat; 1 Milk>Mine/1980; Anna Mine>Soy; 1 Mine/1980>Milk U3 => Soy | Mine/1980
+H5: a late Undo of an add takes away what she wrote: the item comes back as she left it
+  1 ->Milk; Anna Milk>Oat; Anna Oat>Oat+; 2 Milk>- U2 => Oat+ | Milk
+H5: the same when she had ticked it and taken that back: it comes back too
+  1 ->Milk; Anna Milk>Milk+; Anna Milk+>Milk; 2 Milk>- U2 => Milk | Milk
+H5: a late Redo of an add after such an Undo: her name is shown, and the add is not taken back
+  1 ->Milk; Anna Milk>Oat; 2 Milk>- U2; 2 ->Milk R2 => Oat | Milk
+H5: a late Redo of a removal takes away her name: the item comes back with it
+  1 Milk>-; 2 ->Milk U2; Anna Milk>Oat; 3 Milk>- R2 => Oat | -
+H5: the same, and I undo that offline too
+  1 Milk>-; 2 ->Milk U2; Anna Milk>Oat; 3 Milk>- R2; 3 ->Milk U2 => Oat | -
+H5: my late Redo of a removal replaced her newer name, my other phone shows the older: then her newer is shown
+  Anna Milk>Oat; 1 Milk>-; 1 ->Milk U3; Anna Milk>Soy; 1 Milk>- R3; 2 ->Oat U3 Other => Soy | -
+H5: she put the removed item back herself before my late Redo and Undo: Redo removes it again
+  Anna Milk>Milk+; 1 Milk>-; Anna ->Rye+; 1 Rye+>- R3; 1 ->Milk U3 => Rye, Rye+ | -
+H5: offline I edit an item that I added and undo both, she had renamed it: it comes back with that
+  1 ->Milk; Anna Milk>Oat; 2 Milk>Mine; 2 Mine>Milk U4; 2 Milk>- U2 => Oat, Milk | Mine
+H5: offline I undo a rename and the add, she had renamed it too: it comes back with her name
+  1 ->Milk; 2 Milk>Mine; Anna Mine>Oat; 3 Mine>Milk U3; 3 Milk>- U2 => Oat | Mine
+H5: the same with a year of mine: that is taken back after a Redo too
+  1 ->Milk; 2 Milk>Mine/1979; Anna Mine/1979>Oat/1979; 3 Mine/1979>Milk U3; 3 Milk>- U2 => Oat | Mine/1979
+H5: my early Undo lands on her name, which she had written again: Undo shows it and stops there
+  Anna Milk>Oat; 1 Milk>Mine; Anna Mine>Oat; 1 Mine>Milk U3 => Oat | Mine
+H5: my late Undo and Redo each replaced something of hers: one Undo each shows them
+  1 Milk>Mine/1985; Anna Mine/1985>Mine/1979; 1 Mine/1985>Milk U2; Anna Milk>Soy; 1 Milk>Mine/1985 R2 => Soy/1985, Soy/1979 | Mine/1985
+H4: my late Undo lands on the value that it writes: what an older one replaced is gone
+  1 Milk>Mine; 2 Mine>Milk U2; Anna Milk>Soy; 2 Milk>Mine R2; Anna Mine>Milk; 5 Mine>Milk U2 => Milk | Mine
+H5: she took my year off before my late Undo: after a Redo, Undo takes it off again
+  1 Milk>Mine/1980; Anna Mine/1980>Oat; 1 Mine/1980>Milk U2 => Oat | Mine/1980
+H4: the same, and she writes her name once more after my late Undo
+  1 Milk>Mine/1980; Anna Mine/1980>Oat; 1 Mine/1980>Milk U2; Anna Milk>Oat => Oat | Oat/1980
+"""
+
+/** A late Undo or Redo of mine that replaced something of the others unseen. */
 class LateTapConflictsTest :
     FunSpec({
-        listOf(
-            TapCase(
-                "H5: offline I undo an earlier change and redo it: the next Undo shows her name and stops there",
-                "2 Milk>Mine; Anna Mine>Oat; 2 Mine>Milk U2; 2 Milk>Mine R2",
-                "Oat",
-                "Mine",
-            ),
-            TapCase(
-                "H5: my late Undo lands on the name that it took back, which she had written again: that is shown",
-                "2 Milk>Mine; Anna Mine>Oat; Anna Oat>Mine; 2 Mine>Milk U2",
-                "Mine",
-                "Mine",
-            ),
-            TapCase(
-                "H5: my early Undo of a conflict lands on a newer name of hers: the next Undo shows that one only",
-                "Anna Milk>Oat; 1 Milk>Mine/1980; Anna Mine>Soy; 1 Mine/1980>Milk U3",
-                "Soy",
-            ),
-            TapCase(
-                "H5: a late Undo of an add takes away what she wrote: the item comes back as she left it",
-                "1 ->Milk; Anna Milk>Oat; Anna Oat>Oat+; 2 Milk>- U2",
-                "Oat+",
-                "Milk",
-            ),
-            TapCase(
-                "H5: the same when she had ticked it and taken that back: it comes back too",
-                "1 ->Milk; Anna Milk>Milk+; Anna Milk+>Milk; 2 Milk>- U2",
-                "Milk",
-                "Milk",
-            ),
-            TapCase(
-                "H5: a late Redo of an add after such an Undo: her name is shown, and the add is not taken back",
-                "1 ->Milk; Anna Milk>Oat; 2 Milk>- U2; 2 ->Milk R2",
-                "Oat",
-                "Milk",
-            ),
-            TapCase(
-                "H5: a late Redo of a removal takes away her name: the item comes back with it",
-                "1 Milk>-; 2 ->Milk U2; Anna Milk>Oat; 3 Milk>- R2",
-                "Oat",
-                "-",
-            ),
-            TapCase(
-                "H5: the same, and I undo that offline too",
-                "1 Milk>-; 2 ->Milk U2; Anna Milk>Oat; 3 Milk>- R2; 3 ->Milk U2",
-                "Oat",
-                "-",
-            ),
-            TapCase(
-                "H5: she wrote again before my late Redo of the removal, my other phone shows her older name: " +
-                    "the next Undo shows her last",
-                "Anna Milk>Oat; 1 Milk>-; 1 ->Milk U3; Anna Milk>Soy; 1 Milk>- R3; 2 ->Oat U3 Other",
-                "Soy",
-                "-",
-            ),
-            TapCase(
-                "H5: she put the removed item back herself before my late Redo and Undo: Redo removes it again",
-                "Anna Milk>Milk+; 1 Milk>-; Anna ->Rye+; 1 Rye+>- R3; 1 ->Milk U3",
-                "Rye, Rye+",
-                "-",
-            ),
-            TapCase(
-                "H5: offline I undo a rename and the add, she had renamed it too: it comes back with her name",
-                "1 ->Milk; 2 Milk>Mine; Anna Mine>Oat; 3 Mine>Milk U3; 3 Milk>- U2",
-                "Oat",
-                "Mine",
-            ),
-        ).forEach { case ->
-            test(case.name) { case.check() }
+        for ((name, case) in CASES.trim().lines().chunked(2)) {
+            val (history, shown, mine) = case.trim().split(" => ", " | ")
+            test(name) { TapCase(name, history, shown, mine).check() }
         }
 
-        test("H9: her log is gone after an Undo showed what my late Undo replaced: the steps are the same") {
+        test("H5: a late Undo of my add took her name away: Undo and Redo walk back and forth over it") {
+            val world = World().play("1 ->Milk; 2 Milk>Mine; Anna Mine>Oat; 3 Mine>Milk U3; 3 Milk>- U2")
+            repeat(2) {
+                world.tap()
+                world.text() shouldBe "Oat"
+                world.tap(undo = false)
+                world.text() shouldBe "-"
+            }
+            world.all(undo = false) shouldBe listOf(MILK, "Mine")
+        }
+
+        // The second Undo all takes the same steps, and none that says that nothing was left.
+        test("H5: Undo all, Redo all and Undo all again: a later change stays above the one that it was made on") {
+            for ((history, names) in listOf(
+                "1 ->Milk; Anna Milk>Oat; 2 Milk>Rye; 2 Rye>Mine; 2 Mine>Rye U5; 2 Rye>Milk U4; 2 Milk>- U2" to
+                    listOf("Rye", "Oat", MILK),
+                "1 ->Milk; Anna Milk>Oat; 2 Milk>Milk+; 2 Milk+>Milk U4; 2 Milk>- U2" to listOf("Oat", "Oat"),
+                "1 ->Milk; Anna Milk>Oat/1979; 2 Milk>Rye; 2 Rye>Mine; 2 Milk>-" to listOf("Mine", "Rye", "Oat", MILK),
+                "Anna Milk>Oat/1979; 1 Milk>Mine; Anna Mine/1979>Oat; 1 Mine>Milk U3" to listOf("Oat"),
+            )) {
+                val world = World().play(history)
+                world.all()
+                world.all(undo = false)
+                world.all() shouldBe names
+            }
+        }
+
+        test("H4: her name is dropped from two steps of the same Redo, one of them shows her year all the same") {
+            val redo = "Anna Milk>Rye; 1 Milk>-; 1 ->Milk U3; Anna Milk>Milk/1979; 4 Milk>- R3"
+            val world = World().play("$redo; 4 ->Milk U3; Anna Milk>Milk/1980")
+            world.all() shouldBe listOf("${StepPlan.ChangedSince}", "Rye")
+            world.text() shouldBe "Rye/1980"
+        }
+
+        test("H4: what my late Undo replaced on one item changes no step of another") {
+            val world = World(MILK, "Bread")
+            world.by("me", "Bread", HistoryChange.Edit(ItemFields("Bread"), ItemFields("Bun")))
+            world.by(ANNA, "Bread", HistoryChange.Edit(ItemFields("Bun"), ItemFields("Rye")))
+            world.by("me", "Bread", HistoryChange.Edit(ItemFields("Bun"), ItemFields("Rolls")), 2)
+            world.play("4 Milk>Mine; Anna Mine>Oat; 5 Mine>Milk U5")
+            repeat(3) { world.tap() }
+            world.values("Bread").fields.name shouldBe "Bun"
+        }
+
+        test(
+            "H9: the step of a late Undo names who wrote what that replaced, and stays the same when her log is gone",
+        ) {
             val world = World().play("2 Milk>Mine; Anna Mine>Oat; 2 Mine>Milk U2")
+            History.stacks(world.mine).undo shouldBe emptyList() // nobody has looked
+            world.stacks().undo.map { Triple(it.id, it.half, it.by) } shouldBe
+                listOf(Triple("4", ConflictHalf.Other, setOf(ANNA)))
             world.tap()
             val steps = { with(world.stacks()) { undo.map { it.half to it.change } to redo.map { it.change } } }
             val before = steps()
             world.annas.clear()
             steps() shouldBe before
             before.second.size shouldBe 2
-        }
-
-        test("H5: a late Undo replaced her name: the step names who wrote that, and is the change that Undo took") {
-            val world = World().play("2 Milk>Mine; Anna Mine>Oat; 2 Mine>Milk U2")
-            world.stacks().undo.map { Triple(it.id, it.half, it.by) } shouldBe
-                listOf(Triple("4", ConflictHalf.Other, setOf(ANNA)))
-            History.stacks(world.mine).undo shouldBe emptyList() // nobody has looked
         }
 
         // My phone is offline from the start: its changes, Undos and Redos land in between Anna's. Her names are never
