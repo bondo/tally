@@ -213,7 +213,6 @@ export async function recount(
     params: fc.Parameters<[Step[]]>,
     model = true,
 ): Promise<void> {
-    firebase.firestore.setLogLevel("error");
     const env = await initializeTestEnvironment({ projectId: h.PROJECT, firestore: { rules } });
     try {
         const clients = new Map([BOB, CAROL, ALICE].map((u) => [u, h.connect(env, u).verified]));

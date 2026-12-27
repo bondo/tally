@@ -1045,8 +1045,10 @@ export async function runCompat(
                                 : assertFails(batch.commit()));
                         } catch (e) {
                             const want = allowed ? "allowed" : "denied";
+                            // On one line, with the reason: a denial's rules lines are on its second.
+                            const why = String(e).replaceAll("\n", " ");
                             failures.push(
-                                `${set.shapeSet} ${name} ${label}: expected ${want}: ${String(e).split("\n")[0] ?? ""}`,
+                                `${set.shapeSet} ${name} ${label}: expected ${want}: ${why}`,
                             );
                         }
                     }

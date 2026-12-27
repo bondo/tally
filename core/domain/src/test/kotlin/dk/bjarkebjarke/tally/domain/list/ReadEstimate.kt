@@ -21,10 +21,11 @@ object ReadEstimate {
     /** Items per delete batch of the list delete's pass (`ListDeletePass.PAGE`). */
     const val DELETE_PAGE = 5
 
-    /** One list of the export: its [items] and whether it is shared. */
+    /** One list of the export: its [items], whether it is shared and whether it is in My order ([hand]). */
     data class ExportList(
         val items: Int,
         val shared: Boolean,
+        val hand: Boolean = false,
     )
 
     /**
@@ -137,8 +138,9 @@ object ReadEstimate {
         ownShared: Int = 0,
     ): Int = overviewOpen(own, shared, inHousehold, ownShared)
 
-    /** The export reads each list and its items once (L17). */
-    fun export(lists: List<ExportList>): Int = lists.sumOf { openList(it.items, it.shared) }
+    /** The export reads each list and its items once (L17), and the order document of one in My order (M2-270.7.1). */
+    fun export(lists: List<ExportList>): Int =
+        lists.sumOf { openList(it.items, it.shared) + if (it.hand) rulesPerDoc(it.shared) else 0 }
 
     /** A day of [users] who each open a list of [items] [listOpens] times and the overview of [lists] own lists. */
     fun day(

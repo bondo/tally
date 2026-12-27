@@ -6,8 +6,8 @@ import kotlinx.coroutines.flow.Flow
  * The signed-in user's profile record (`users/{uid}`, P9), over Firestore in `:core:data` (M1-39.1).
  * [saveName] receives the name already validated and trimmed
  * ([dk.bjarkebjarke.tally.domain.Validation.normalizedName]). It is createAccount's saveName step (AUTH-05, M1-15),
- * which only a new account runs (R1-02), and the name step's Continue (AUTH-12, M1-39.2) for a signed-in account with
- * no saved name.
+ * which only a signed-in account runs (R1-02; one that already existed through [saveNameIfNone]), and the name step's
+ * Continue (AUTH-12, M1-39.2) for a signed-in account with no saved name.
  */
 interface ProfileRepository {
     /**
@@ -16,6 +16,12 @@ interface ProfileRepository {
      * app and a wait would leave the screen busy with no verification email sent.
      */
     suspend fun saveName(name: String)
+
+    /**
+     * [saveName] for an account that already existed (AUTH-05.8): only when the server says that no name is saved.
+     * Without an answer nothing is saved, and the name step asks. It never throws.
+     */
+    suspend fun saveNameIfNone(name: String)
 
     /**
      * Edit your name (AUTH-12, P9, M1-39.3): [name], validated and trimmed by the screen, in one batch as
