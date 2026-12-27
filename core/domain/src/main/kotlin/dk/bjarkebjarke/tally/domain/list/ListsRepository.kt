@@ -43,7 +43,7 @@ interface Lists {
      * Returns when that pass ends (a caller that must not wait runs it in the application scope); [finishDeletes]
      * resumes it. The delete of a shared list needs a connection (LIST-04.3): a screen runs it through
      * `Connectivity.whenOnline`, as for [share]. Its flag is never queued (M2-330.1): it is sent once, only while
-     * nobody changed the list since this phone last read it.
+     * nobody added, ticked or removed an item, or changed the list, since the user saw it.
      */
     suspend fun delete(listId: String): ListDeletion
 

@@ -209,8 +209,8 @@ class FirestoreLists internal constructor(
             }
 
             else -> {
-                val shared = snapshot?.getString(SHARED_WITH) != null
-                if (!shared) commits.deleted(listId)
+                val shared = snapshot?.takeIf { it.getString(SHARED_WITH) != null }
+                if (shared == null) commits.deleted(listId)
                 val ended = ListDelete(document, user.uid, session, auth, afterStep).run(shared)
                 // a shared list can be there still: what was refused of it before is then told of
                 if (ended == ListDeletion.Deleted || ended == ListDeletion.Left) commits.deleted(listId)

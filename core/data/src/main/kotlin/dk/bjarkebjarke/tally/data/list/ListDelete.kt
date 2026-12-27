@@ -24,8 +24,9 @@ import kotlinx.coroutines.tasks.await
  * on a list a newer app wrote (LIST-01.8), then told of on the session's denials; neither once a sign-out came between.
  * With no connection the list is read again once there is one, and a flag whose check is never answered is told of as
  * not saved (M2-371, [readBack]).
- * The flag of a list others share is a [SharedListFlag]: never queued (M2-330.1, LIST-04.3). A lost connection, also
- * while a refusal is checked, ends it as [ListDeletion.NeedsConnection]; one that someone's change refused is told of.
+ * The flag of a list others share is a [SharedListFlag]: never queued (M2-330.1, LIST-04.3). A lost connection or a
+ * server error, also while a refusal is checked, ends it as [ListDeletion.NeedsConnection]; one that someone's change
+ * refused is told of.
  * [after] runs after each [PassStep], and [read] reads the list after a denial (tests).
  */
 internal class ListDelete(
@@ -39,9 +40,12 @@ internal class ListDelete(
     /** The flag of a list others share; null for a private list, whose flag is queued. */
     private var shared: SharedListFlag? = null
 
-    /** The delete; until it ended, its list is on [FirestoreSession.deletes] and a sign-out waits for it (M2-323). */
-    suspend fun run(shared: Boolean = false): ListDeletion {
-        if (shared) this.shared = SharedListFlag(session, list)
+    /**
+     * The delete; until it ended, its list is on [FirestoreSession.deletes] and a sign-out waits for it (M2-323).
+     * [shown]: the phone's copy of a list others share, null for a private one.
+     */
+    suspend fun run(shown: DocumentSnapshot? = null): ListDeletion {
+        shared = shown?.let { SharedListFlag(session, list, it) }
         session.deletes.update { it + list.id }
         return try {
             session.awaitedAtSignOut { send(1) }
