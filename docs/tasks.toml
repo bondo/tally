@@ -3412,8 +3412,8 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M3-05.2", "M3-28.1"]
-notes = "After M3-05.2: UndoRedoTest.kt (androidTest, M2-57 harness) from commit 70d12ed (`git fetch origin refs/pull/1585/head` first); never run on a device. With a step for M3-28.1: another phone takes back what I ticked, and one tap on Undo passes over it to my change before, with both lines in one message. ITEM-06.1, ITEM-06.3, ITEM-07.1"
+depends_on = ["M3-05.2"]
+notes = "After M3-05.2: UndoRedoTest.kt (androidTest, M2-57 harness) from commit 70d12ed (`git fetch origin refs/pull/1585/head` first); never run on a device. ITEM-06.1, ITEM-07.1"
 
 [[task]]
 id = "M3-05.1"
@@ -4005,7 +4005,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-05.2", "M3-26", "M3-O13"]
-notes = "area:sync-merge. U-03 (minor) of code review 4 (8087466427 on #1207), as the owner chose (decision 8087500540 on #1589). M3.md H4, Nothing left; flow.md 5.1, with its texts in en and da as M3-O13 approves them (a plural). Split from M3-17 for size, and before it: from there on the steps are the whole history. ItemStep answers how many changes the tap passed over, beside what it did; FirestoreItemSteps.tap and FakeItemSteps go on after ChangedSince to the next step till one is written, stays (full, not known) or none is left; the message gets its second line. Changes are counted, not steps, and moves too once M3-25 is in (the later of the two rows adds that). A tap whose own change was refused while it waited does not go on (StepTap of M2-321; its tests stay green). Contract tests for the port, on the fake and Firestore: 30 ticks that someone else unticked and an older rename of mine, one tap, the rename is taken back and 30 are counted; the same with nothing older; one alone, with the message of today; a full list after passed changes; two quick taps; Redo. Screen tests of the message, with TalkBack reading both lines, and at a 200 % font. System level: a step in UndoRedoTest, with M3-05. Split for size: here the domain, the fake and the message; Firestore, and so the app, in M3-28.1. The draft marks of M3-O13 in flow.md and stories.md: M3-28.2. ITEM-06.3, ITEM-07.1, ITEM-07.2. About 250 lines. No goldens"
+notes = "area:sync-merge. U-03 (minor) of code review 4 (8087466427 on #1207), as the owner chose (decision 8087500540 on #1589). M3.md H4, Nothing left; flow.md 5.1, with its texts in en and da as M3-O13 approves them (a plural). Split from M3-17 for size, and before it: from there on the steps are the whole history. ItemStep answers how many changes the tap passed over, beside what it did; FirestoreItemSteps.tap and FakeItemSteps go on after ChangedSince to the next step till one is written, stays (full, not known) or none is left; the message gets its second line. Changes are counted, not steps, and moves too once M3-25 is in (the later of the two rows adds that). A tap whose own change was refused while it waited does not go on (StepTap of M2-321; its tests stay green). Contract tests for the port, on the fake and Firestore: 30 ticks that someone else unticked and an older rename of mine, one tap, the rename is taken back and 30 are counted; the same with nothing older; one alone, with the message of today; a full list after passed changes; two quick taps; Redo. Screen tests of the message, with TalkBack reading both lines, and at a 200 % font. Split for size: here the domain, the fake and the message; Firestore, and so the app, in M3-28.1, with the integration tests and the step on a device (UndoRedoTest). The draft marks of M3-O13 in flow.md and stories.md: M3-28.2. ITEM-06.3, ITEM-07.1, ITEM-07.2. About 250 lines. No goldens"
 
 [[task]]
 id = "M3-28.1"
@@ -4015,12 +4015,12 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M3-28"]
-notes = "area:sync-merge. Split from M3-28 for size, and written: core/data and StepTap.turn of commit 206285c (`git fetch origin refs/pull/1757/head` first). Take over what changed in FirestoreItemSteps.kt since (M2-379). A tap goes on after a step with nothing left (StepTap.skips). Of quick taps the first passes over them all (the lock StepTap.turn), and what I do while another tap waits for its turn is not taken back. Commit the emulator tests first: SkippedStepsEmulatorTest (30 ticks taken off by another phone, with an older rename, with nothing older and with a full list; two quick taps; a tick made meanwhile; Redo) and the changed ones of ItemStepsEmulatorTest and ItemStepsTwoPhonesEmulatorTest. Those of M2-321 stay green; only the tap made after a check ended now goes on. Takes Firestore's from M3-28.1 out of the KDoc of ItemSteps.undo. ITEM-06.3, ITEM-07.1, ITEM-07.2. About 320 lines. No goldens"
+depends_on = ["M3-05", "M3-28"]
+notes = "area:sync-merge. Split from M3-28 for size, and written: core/data and StepTap.turn of commit 206285c (`git fetch origin refs/pull/1757/head` first). Take over what changed in FirestoreItemSteps.kt since (M2-379). A tap goes on after a step with nothing left (StepTap.skips). Of quick taps the first passes over them all (the lock StepTap.turn), and what I do while another tap waits for its turn is not taken back. Commit the emulator tests first: SkippedStepsEmulatorTest (30 ticks taken off by another phone, with an older rename, with nothing older and with a full list; two quick taps; a tick made meanwhile; Redo) and the changed ones of ItemStepsEmulatorTest and ItemStepsTwoPhonesEmulatorTest. Those of M2-321 stay green; only the tap made after a check ended now goes on. Takes Firestore's from M3-28.1 out of the KDoc of ItemSteps.undo. Its emulator tests are also the integration level of M3-28: tag them trace: M3-28.1 and trace: M3-28, and ItemStepsTest trace: M3-28.1 for the component level of this row. System level, for both rows: a step in UndoRedoTest (M3-05): another phone takes back what I ticked, and one tap on Undo passes over it to my change before, with both lines in one message. ITEM-06.3, ITEM-07.1, ITEM-07.2. About 340 lines. No goldens"
 
 [[task]]
 id = "M3-28.2"
-title = "Docs: the words for changes that one tap skips are approved"
+title = "The words for changes that one tap skips are approved (docs)"
 milestone = "M3"
 status = "todo"
 assignee = "implementer"
