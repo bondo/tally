@@ -6,6 +6,7 @@ import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Source
+import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.data.shape.ListPayloads
 import dk.bjarkebjarke.tally.data.shape.toFirestore
@@ -23,6 +24,8 @@ import kotlinx.coroutines.tasks.await
  * on a list a newer app wrote (LIST-01.8), then told of on the session's denials; neither once a sign-out came between.
  * With no connection the list is read again once there is one, and a flag whose check is never answered is told of as
  * not saved (M2-371, [readBack]).
+ * The flag of a list others share is a [SharedListFlag]: never queued (M2-330.1, LIST-04.3). A lost connection, also
+ * while a refusal is checked, ends it as [ListDeletion.NeedsConnection]; one that someone's change refused is told of.
  * [after] runs after each [PassStep], and [read] reads the list after a denial (tests).
  */
 internal class ListDelete(
@@ -33,8 +36,12 @@ internal class ListDelete(
     private val after: suspend (PassStep) -> Unit,
     private val read: () -> Task<DocumentSnapshot> = { list.get(Source.SERVER) },
 ) {
+    /** The flag of a list others share; null for a private list, whose flag is queued. */
+    private var shared: SharedListFlag? = null
+
     /** The delete; until it ended, its list is on [FirestoreSession.deletes] and a sign-out waits for it (M2-323). */
-    suspend fun run(): ListDeletion {
+    suspend fun run(shared: Boolean = false): ListDeletion {
+        if (shared) this.shared = SharedListFlag(session, list)
         session.deletes.update { it + list.id }
         return try {
             session.awaitedAtSignOut { send(1) }
@@ -44,11 +51,13 @@ internal class ListDelete(
     }
 
     /** [sends]: how often the flag is sent with this one. Failed also on the instance a sign-out terminated. */
-    private suspend fun send(sends: Int): ListDeletion {
+    private suspend fun send(sends: Int): ListDeletion = shared?.let { sendShared(it, sends) } ?: sendQueued(sends)
+
+    private suspend fun sendQueued(sends: Int): ListDeletion {
         val flag = flag() ?: return ListDeletion.Failed
         after(PassStep.FLAG)
         val pass = ListDeletePass(list, after, read)
-        val failure = flag.failure()
+        val failure = failure { flag.await() }
         return when {
             failure == null -> followed(pass.run {}, sends, known = true)
             failure.isDenial() -> refused(pass, sends)
@@ -56,7 +65,36 @@ internal class ListDelete(
         }
     }
 
-    /** The server refused the flag: the list is read again, till answered, and followed; Left after a sign-out. */
+    private suspend fun sendShared(
+        flag: SharedListFlag,
+        sends: Int,
+    ): ListDeletion {
+        val pass = ListDeletePass(list, after, read)
+        val failure = failure { flag.send() }
+        val refused = failure != null && (failure.isDenial() || failure.isConflict())
+        val check = if (refused) started(read).ended() else null
+        return when {
+            failure == null -> {
+                after(PassStep.FLAG)
+                followed(pass.run {}, sends, known = true)
+            }
+
+            check?.answered() == true -> {
+                followed(pass.ended(check) ?: pass.run {}, sends, known = failure.isDenial())
+            }
+
+            // not on the instance a sign-out terminated, where no call is answered
+            session.current(auth, uid, list.firestore) -> {
+                ListDeletion.NeedsConnection
+            }
+
+            else -> {
+                ListDeletion.Failed
+            }
+        }
+    }
+
+    /** The server refused the queued flag: the list is read till answered, and followed; Left after a sign-out. */
     private suspend fun refused(
         pass: ListDeletePass,
         sends: Int,
@@ -98,10 +136,10 @@ internal class ListDelete(
             null
         }
 
-    /** Why this write failed; null once the server holds it. */
-    private suspend fun Task<*>.failure(): FirebaseFirestoreException? =
+    /** Why [write] failed; null once the server holds it. */
+    private suspend fun failure(write: suspend () -> Unit): FirebaseFirestoreException? =
         try {
-            await()
+            write()
             null
         } catch (e: FirebaseFirestoreException) {
             e
