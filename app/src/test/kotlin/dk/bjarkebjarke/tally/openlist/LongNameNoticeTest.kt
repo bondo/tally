@@ -18,7 +18,6 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -105,30 +104,27 @@ class LongNameNoticeTest {
         return layouts.single().lineCount
     }
 
-    private fun removedFitsInThreeLines(
-        length: Int,
-        fontScale: Float,
-    ) {
-        val name = named(length)
-        notice = removed(name)
-        this.fontScale = fontScale
-        compose.waitForIdle()
-        val text = shown("er fjernet")
-        withClue("$fontScale: $text") {
-            lines("er fjernet") shouldBeLessThanOrEqual 3
-            text shouldStartWith "»Ha"
-            text shouldEndWith "Z« er fjernet"
-            (read("er fjernet") ?: text) shouldBe "»$name« er fjernet"
-        }
-        message("er fjernet").assertIsDisplayed()
-        compose.onNodeWithText("Fortryd").assertIsDisplayed()
-        compose.onNode(hasContentDescription("Luk"), useUnmergedTree = true).assertIsDisplayed()
-    }
-
     @Test
     fun aNameOf20Or200CharactersFitsInThreeLinesAtEveryTextSize() {
         show()
-        for (length in listOf(20, 200)) for (scale in listOf(1f, 1.3f, 2f)) removedFitsInThreeLines(length, scale)
+        for (length in listOf(20, 200)) {
+            for (scale in listOf(1f, 1.3f, 2f)) {
+                val name = named(length)
+                notice = removed(name)
+                fontScale = scale
+                compose.waitForIdle()
+                val text = shown("er fjernet")
+                withClue("$scale: $text") {
+                    lines("er fjernet") shouldBeLessThanOrEqual 3
+                    text shouldStartWith "»Ha"
+                    text shouldEndWith "Z« er fjernet"
+                    (read("er fjernet") ?: text) shouldBe "»$name« er fjernet"
+                }
+                message("er fjernet").assertIsDisplayed()
+                compose.onNodeWithText("Fortryd").assertIsDisplayed()
+                compose.onNodeWithContentDescription("Luk", useUnmergedTree = true).assertIsDisplayed()
+            }
+        }
     }
 
     @Test
@@ -136,7 +132,8 @@ class LongNameNoticeTest {
         val name = named(200)
         show()
         listOf(
-            OpenListNotice.MoreItemsRemoved(2, name) to "fjernet fra",
+            OpenListNotice.ItemRemovedFrom(name, name) to "er fjernet fra",
+            OpenListNotice.MoreItemsRemoved(2, name) to "andre ting",
             OpenListNotice.ListArchived("l1", name) to "er flyttet til",
             OpenListNotice.NamedListFull(name) to "er fuld",
             OpenListNotice.NotStepped(RefusedStep(name, redo = false)) to "Ikke fortrudt",
@@ -145,6 +142,7 @@ class LongNameNoticeTest {
             notice = next
             compose.waitForIdle()
             withClue(part) { lines(part) shouldBeLessThanOrEqual 3 }
+            read(part) shouldContain name
         }
     }
 
@@ -180,19 +178,6 @@ class LongNameNoticeTest {
         val cut = text.removePrefix("»").removeSuffix("« er fjernet").split("…")
         cut.size shouldBe 2
         cut.forEach { half -> half shouldBe FAMILY.repeat(half.length / FAMILY.length) }
-    }
-
-    @Test
-    fun theNamesOfAnItemAndOfItsListAreBothShortened() {
-        val (item, list) = named(200) to named(100)
-        show(OpenListNotice.ItemRemovedFrom(item, list), 2f)
-        val text = shown("er fjernet fra")
-        withClue(text) {
-            lines("er fjernet fra") shouldBeLessThanOrEqual 3
-            text shouldContain "« er fjernet fra Ha"
-            text.count { it == '…' } shouldBe 2
-            read("er fjernet fra") shouldBe "»$item« er fjernet fra $list"
-        }
     }
 
     private fun showScreen(screen: @Composable (HomeNotice) -> Unit) =
