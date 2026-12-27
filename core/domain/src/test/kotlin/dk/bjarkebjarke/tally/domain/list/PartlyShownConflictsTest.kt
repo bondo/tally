@@ -153,11 +153,10 @@ class PartlyShownConflictsTest :
                     "4 Mine/1979>Mine/1980 R3 Other; 4 Mine/1979>Milk U3 Before; 4 Milk>Mine/1979 R3 Before",
                 "Milk",
             ),
-            // That Mine stays, though my other phone has undone it, is for M3-11.1.3.1.
             TapCase(
-                "H5: an early Undo of my other phone's name lands on mine: Redo goes back over it",
+                "H5: an early Undo of my other phone's name lands on mine: that name does not come back",
                 "Anna Milk>Oat; 2 Oat>Mine; 1 Milk>B; 3 Mine>Oat U3",
-                "Mine",
+                "Oat",
                 "Mine",
             ),
             TapCase(
@@ -238,7 +237,7 @@ class PartlyShownConflictsTest :
             TapCase(
                 "H5: offline both my phones change it and undo that: Redo all brings my newest each time",
                 "Anna Milk>Oat/1979; 1 Milk>Rye; 1 Milk>Mine/1980; 1 Mine/1980>Milk U4; 1 Rye>Milk U3",
-                "Rye/1979, Rye, Oat, Milk",
+                "Milk/1979, Milk, Oat, Milk",
             ),
             TapCase(
                 "H5: my other phone redoes the year before my Undo of the lower step lands: it can still be undone",
@@ -469,10 +468,9 @@ class PartlyShownConflictsTest :
             world.text() shouldBe "Soy+"
         }
 
-        // The second Undo all goes one step further, on main too, so this is no row of the table.
         test("H5: offline I rename it again and undo both, over an unseen name of hers: Redo all brings my second") {
             val world = World().play("1 Milk>Rye; Anna Rye>Oat; 2 Rye>Mine; 2 Mine>Rye U4; 2 Rye>Milk U2")
-            world.all() shouldBe listOf("Oat", "Rye")
+            world.all() shouldBe listOf("Oat", "Milk")
             world.all(undo = false).last() shouldBe "Mine"
         }
 

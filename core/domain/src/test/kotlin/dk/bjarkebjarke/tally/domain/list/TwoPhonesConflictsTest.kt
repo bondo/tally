@@ -1,0 +1,106 @@
+package dk.bjarkebjarke.tally.domain.list
+
+import dk.bjarkebjarke.tally.domain.list.HistoryChange.Add
+import dk.bjarkebjarke.tally.domain.list.HistoryChange.Edit
+import dk.bjarkebjarke.tally.domain.list.HistoryChange.Remove
+import io.kotest.assertions.withClue
+import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.shouldBe
+import io.kotest.property.Arb
+import io.kotest.property.arbitrary.long
+import io.kotest.property.checkAll
+import kotlin.random.Random
+
+// trace: M3-11.1.3.1 SYNC-04.1 SYNC-04.2 SYNC-04.3 SYNC-04.4 SYNC-04.5 SYNC-04.6
+
+private const val ANNA = "anna"
+private const val MILK = "Milk"
+
+/** Each a name, and under it a [TapCase]: its history => what Undo all shows | where Redo all ends. */
+private const val CASES = """
+H5: two offline renames, both undone, the first from before hers: undoing all ends on my first name
+  1 Milk>Oat; Anna Oat>Soy; 2 Oat>Mine; 2 Mine>Oat U4; 2 Oat>Milk U2 => Soy, Milk | Mine
+H5: the same over her name, and I undo mine too
+  Anna Milk>Oat; 1 Milk>Rye; 1 Milk>Mine; 1 Rye>Milk U3; 1 Mine>Milk U4 => Oat, Milk | Mine
+H5: the same with my year: undoing all takes that off
+  1 Milk>Mine/1980; Anna Mine/1980>Soy/1985; 2 Mine/1980>Mine; 2 Mine>Mine/1980 U4; 2 Mine/1980>Milk U2 => Soy, Soy/1985, Soy | Mine
+H5: my other phone's unseen name that it has undone since does not come back
+  1 Milk>Oat; 1 Milk>Mine; 1 Oat>Milk U2 => Milk | Oat
+H5: the same with a year, in an item that I added: that is taken back too
+  1 ->Milk; 2 Milk>Mine/1970; 2 Milk>Rye/1980; 2 Mine/1970>Milk U3 => - | Mine/1970
+H5: my other phone's Undo put her year back before I undo mine: undoing all takes that off
+  Anna Milk>Milk/1979; 1 Milk>Oat/1985; 2 Milk/1979>Soy/1985; 2 Soy/1985>Milk/1979 U4 => Oat/1979, Milk, Milk/1979, Milk | Soy/1985
+H5: the same with her name too, and both my phones wrote the same year
+  Anna Milk>Rice/1970; 1 Milk>Mine/1980; 2 Rice/1970>Rye/1980; 2 Rye/1980>Rice/1970 U4 => Mine/1970, Rice/1970, Milk | Rye/1980
+H5: both my phones wrote the same year and one undid its own: once Redo puts it on, Undo takes it off
+  1 Milk>Rye/1980; 1 Milk>Mine/1980; 1 Mine/1980>Milk U3 => Rye, Milk | Mine/1980
+H5: both my phones undo their own rename, the older one first: Redo all ends on my newest
+  1 Milk>Rye; 1 Milk>Mine; 2 Rye>Milk U2; 1 Mine>Milk U3 => Milk | Mine
+H5: the same with a year on the newest: undoing all takes that off too
+  1 Milk>Rye; 1 Milk>Mine/1970; 1 Rye>Milk U2; 1 Mine/1970>Milk U3 => Milk | Mine/1970
+H5: the same, the newest one first and over her name
+  Anna Milk>Oat; 1 Milk>Mine; 1 Milk>Rye/1970; 1 Rye/1970>Milk U4; 1 Mine>Milk U3 => Oat, Milk | Rye/1970
+H5: my other phone undid the same name, then I put mine on again: Undo takes it off
+  1 Milk>Mine/1980; 1 Milk>Mine; 1 Mine/1980>Milk U2; 1 Mine>Milk U3; 1 Milk>Mine R3 => Milk | Mine/1980
+H5: both my phones wrote the same name, one undid and redid its own offline: one Undo takes it off
+  1 Milk>Oat; 1 Milk>Oat; 1 Oat>Milk U3; 1 Milk>Oat R3 => Milk | Oat
+H5: both my phones change what I added, and I undo one change and the add: undoing all takes it off again
+  1 ->Milk; 2 Milk>Mine/1970; 2 Milk>Rye; 2 Rye>Milk U4; 2 Milk>- U2 => -, - | Rye
+H5: the same, both changes are undone and not the add: the older name does not come back
+  1 ->Milk; 2 Milk>Rye/1970; 2 Milk>Mine; 2 Rye/1970>Milk U3; 2 Mine>Milk U4 => - | Mine/1970
+H5: Redo all ends, when one of my phones undid, redid and undid what it had taken off
+  Anna Milk>Soy/1979; 1 Milk>Milk/1980; 1 Milk>Tea/1970; 1 Milk/1980>Milk; 1 Milk>Milk/1980 U5; 1 Milk/1980>Milk U3 => Tea/1970, Soy, Milk, Milk/1979, Milk | Tea
+H5: my other phone removes the item and undoes that, I edit it and undo that: her version stays
+  Anna Milk>Oat/1985; 1 Milk>-; 1 ->Milk U3; 2 Oat/1985>Oat; 2 Oat>Oat/1985 U5 => Oat/1985 | Milk
+H5: the same, and she had put the old name back: an early Undo of the removal did not show that
+  Anna Milk>Oat/1985; Anna Oat/1985>Milk/1985; 1 Milk>-; 1 ->Milk U4; 2 Oat/1985>Milk; 2 Milk>Oat/1985 U6 => Milk/1985 | Milk
+H5: both my phones remove the item, she had put the old name back: her last version is shown
+  Anna Milk>Oat; Anna Oat>Milk/1985; 1 Milk>-; 1 ->Milk U4; 1 Milk>-; 2 ->Oat U6 Other => Milk/1985 | -
+H5: the same with one phone, an early Undo of the removal and of a rename
+  1 Milk>Oat; Anna Oat>Soy; Anna Soy>Oat/1979; 2 Oat>-; 2 ->Oat U5; 2 Oat>Milk U2 => Oat/1979 | -
+"""
+
+/** A phone offline from the start: it edits or removes Milk once, and taps Undo and Redo of that. */
+private fun oneChange(rnd: Random): World {
+    val phone = World()
+    val new = ItemFields("ABC".random(rnd).toString(), listOf(null, 1979).random(rnd))
+    val remove = rnd.nextInt(5) == 0
+    phone.offline(if (remove) Remove(phone.values(MILK), mine = false) else Edit(ItemFields(MILK), new))
+    repeat(rnd.nextInt(5)) { phone.tap(undo = rnd.nextBoolean()) }
+    return phone
+}
+
+/** Undo and Redo of an item that both my phones changed, each before it saw what the other did. */
+class TwoPhonesConflictsTest :
+    FunSpec({
+        for ((name, case) in CASES.trim().lines().chunked(2)) {
+            val (history, shown, mine) = case.trim().split(" => ", " | ")
+            test(name) { TapCase(name, history, shown, mine).check() }
+        }
+
+        // She writes first, then the entries of two phones of mine that are offline from the start land in turn.
+        test("random: two phones that never saw each other: Undo all takes mine back, and ends the same each time") {
+            checkAll(1000, Arb.long()) { seed ->
+                val (rnd, world) = Random(seed) to World()
+                repeat(rnd.nextInt(3)) {
+                    val now = world.values(MILK).fields
+                    val new = ItemFields(listOf("Oat", "Soy", MILK).random(rnd), listOf(null, 1985).random(rnd))
+                    if (new != now) world.by(ANNA, MILK, Edit(now, new))
+                }
+                val logs = List(2) { oneChange(rnd).mine }
+                val landed = List(2) { mutableMapOf<String?, String>() }
+                for (phone in logs.flatMapIndexed { phone, log -> log.map { phone } }.shuffled(rnd)) {
+                    val (next, ids) = logs[phone].removeFirst() to landed[phone]
+                    val known = (next.undoes ?: next.redoes).let { it == null || it in ids }
+                    if (!known || (next.change is Add) == (MILK in world.items)) continue
+                    ids[next.id] = world.offline(next.change, ids[next.undoes], ids[next.redoes])
+                }
+                withClue("${world.mine} ${world.annas}") {
+                    val ends = List(4) { world.all(undo = it % 2 == 0).let { world.state() } }
+                    ends.drop(2) shouldBe ends.take(2)
+                    listOf("A", "B", "C") shouldNotContain ends.first()[MILK]?.fields?.name
+                }
+            }
+        }
+    })

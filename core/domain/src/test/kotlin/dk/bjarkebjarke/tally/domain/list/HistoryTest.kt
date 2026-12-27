@@ -128,6 +128,10 @@ private fun twoPhones(rnd: Random): World {
 private fun HistoryEntry.canConflict(entries: List<HistoryEntry>) =
     change !is SetHave && (change !is Add || entries.any { it.undoes == id })
 
+/** What I did to the item of [redo] from the change that it puts on again up to it: that may stay above it. */
+private fun List<HistoryEntry>.under(redo: HistoryEntry) =
+    takeWhile { it != redo }.dropWhile { it.id != redo.redoes }.filter { it.itemId == redo.itemId }
+
 /** What this step takes back, beside its entries: of an edit only the fields that it changes. */
 private fun HistoryStep?.means(): Any? {
     val edit = this?.change as? Edit ?: return this
@@ -248,6 +252,18 @@ class HistoryTest :
             next(6) shouldBe rename("Tea", MILK)
         }
 
+        // trace: M3-11.1.3.1 SYNC-04.1 SYNC-04.6
+        test("a Redo leaves my other phone's removal above it: the entries go back to the base of that one too") {
+            val world = World(MILK, "Bread")
+            world.play("1 Milk>Rye/1970; 2 Rye/1970>Mine/1970; 1 Milk>-; Anna ->Mine/1970")
+            world.by(ME, "Bread", SetHave(true))
+            world.play("2 Mine/1970>Rye/1970 U3; 7 Rye/1970>Mine/1970 R3")
+            val others = mapOf(ANNA to world.annas)
+            val next = { count: Int -> History.stacks(world.mine.takeLast(count), others = others).next(false)?.last }
+            next(5) shouldBe world.mine[3]
+            next(6) shouldBe world.mine[2]
+        }
+
         test(
             "random: the newest entries of two phones give the next Undo and Redo of the whole log, back to the bases",
         ) {
@@ -262,7 +278,8 @@ class HistoryTest :
                     val undo = stacks.next(redo = false)
                     if (undo == null || stacks.unknown.isNotEmpty()) continue
                     val change = newest.first { it.id == undo.id }.let { it.undoes ?: it.redoes ?: it.id }
-                    val about = newest.dropWhile { it.id != change }.map { it.undoes ?: it.redoes ?: it.id }.toSet()
+                    val since = newest.dropWhile { it.id != change }
+                    val about = (since + since.flatMap(newest::under)).map { it.undoes ?: it.redoes ?: it.id }.toSet()
                     val bases = newest.filter { it.id in about && it.canConflict(newest) }.map { it.base }
                     val far = older.none { entry -> bases.any { it == null || entry.at!! > it } }
                     val same = listOf(undo, stacks.next(redo = true)).map { it.means() } == whole.map { it.means() }
