@@ -70,7 +70,9 @@ class SignOutStillGoingTest {
     @Config(qualifiers = "en")
     fun aSignOutThatJustStartedSaysNothingNew() {
         show(AccountUiState(profile, signingOut = true))
-        compose.onNodeWithText("Removes your lists from this phone").assertExists()
+        compose
+            .onNodeWithText("Removes your lists from this phone")
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.LiveRegion))
         compose.onNodeWithText("Still signing out. This can take about a minute.").assertDoesNotExist()
     }
 }

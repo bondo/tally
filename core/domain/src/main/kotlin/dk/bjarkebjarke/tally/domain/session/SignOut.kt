@@ -33,7 +33,8 @@ class SignOut(
     private val pendingWritesTimeoutMs: Long = PENDING_WRITES_TIMEOUT_MS,
 ) {
     /** "Sign out": steps 1 to 6, or the question when not every change was saved, or given up, in time. */
-    suspend operator fun invoke(): SignOutResult {
+    suspend operator fun invoke(onClearing: () -> Unit = {}): SignOutResult {
+        onClearing()
         val allSent =
             connectivity.isOnline() &&
                 withTimeoutOrNull(pendingWritesTimeoutMs) {

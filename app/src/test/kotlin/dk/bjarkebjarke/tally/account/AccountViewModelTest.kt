@@ -18,6 +18,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -397,9 +399,43 @@ class AccountViewModelTest {
         val viewModel = viewModel()
         viewModel.signOut()
         pass(5_000)
+        viewModel.uiState.value.takingLong shouldBe true
         gate.complete(Unit)
         viewModel.uiState.value.takingLong shouldBe false
         viewModel.uiState.value.failed shouldBe true
+    }
+
+    /** The wait for unsent changes ends in the question at 5 s too: nothing is being signed out then. */
+    @Test
+    fun aWaitThatEndsInTheQuestionNeverSaysSigningOut() {
+        userData.acknowledgeAfterMs = null
+        // The marker is read from storage first, so the wait's 5 s start later than the tap's.
+        val slow =
+            object : DeletionMarker by marker {
+                override suspend fun uid(): String? {
+                    delay(1)
+                    return marker.uid()
+                }
+            }
+        val viewModel = viewModel(deletionMarker = slow)
+        val seen = mutableListOf<Boolean>()
+        CoroutineScope(main).launch { viewModel.uiState.collect { seen += it.takingLong } }
+        viewModel.signOut()
+        pass(60_000)
+        viewModel.uiState.value.question shouldBe SignOutQuestion.MayNotBeSent
+        seen.contains(true) shouldBe false
+    }
+
+    @Test
+    fun aWaitAndThenAHangingClearSayItFiveSecondsAfterTheTap() {
+        userData.acknowledgeAfterMs = 4_000
+        userData.clearGate = CompletableDeferred()
+        val viewModel = viewModel()
+        viewModel.signOut()
+        pass(4_999)
+        viewModel.uiState.value.takingLong shouldBe false
+        pass(1)
+        viewModel.uiState.value.takingLong shouldBe true
     }
 
     /** "Sign out anyway" is a sign-out of its own: its five seconds start at the tap. */
