@@ -843,7 +843,7 @@ No error is shown when the account picker is cancelled (AUTH-01). Danish text mu
 | | English | Danish | Where | Row |
 |---|---|---|---|---|
 | 1 | Signing in… | Logger ind… | A line under the button on Sign-in and Email sign-in, from the tap (with Google: once the account is picked) until the next screen or an error (AUTH-07.6) | M2-373 |
-| 2 | The email could not be sent. Tap Send again. | E-mailen kunne ikke sendes. Tryk på Send igen. | Verify email, in place of "We sent a link to …", until "Send again" has worked or the app is started again (AUTH-06.9) | M2-373 |
+| 2 | The email could not be sent. Tap Send again. | E-mailen kunne ikke sendes. Tryk på Send igen. | Verify email, in place of "We sent a link to …", until "Send again" has worked or the app is started again (AUTH-06.9) | M2-373.1 |
 | 3 | You were signed out. Sign in again. | Du er blevet logget ud. Log ind igen. | A line above the buttons of Sign-in, until someone signs in (AUTH-02.2) | M2-374 |
 | 4 | Changes that were not sent are lost. | Ændringer, der ikke var sendt, er gået tabt. | After text 3, only when the phone knew of such changes (AUTH-02.3) | M2-374 |
 | 5 | Your phone is out of storage. The change was not saved. | Din telefon har ikke mere lagerplads. Ændringen blev ikke gemt. | The short message at the bottom, on the open list and Lists (SYNC-01.6), and where a list is shared or the name is saved (SYNC-01.7) | M2-375, M2-372.1 |

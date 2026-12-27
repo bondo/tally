@@ -66,6 +66,7 @@
     <string name="verify_title">Tjek din e-mail</string>
     <string name="verify_body">Vi har sendt et link til %1$s. Åbn det, og tryk så på Fortsæt.</string>
     <string name="verify_body_no_email">Vi har sendt et link til din e-mail. Åbn det, og tryk så på Fortsæt.</string>
+    <string name="verify_body_unsent">E-mailen kunne ikke sendes. Tryk på Send igen.</string>
     <string name="verify_note">Har du allerede en konto med denne e-mail, sendes der ingen ny e-mail. Log ind på den måde, du oprettede kontoen.</string>
     <string name="verify_continue">Fortsæt</string>
     <string name="verify_send_again">Send igen</string>
@@ -450,4 +451,70 @@
     <string name="log_item_ticked">Flueben sat</string>
     <string name="log_with_undo">Med Fortryd</string>
     <string name="log_with_redo">Med Gentag</string>
+    <plurals name="log_ticks_you">
+        <item quantity="one">Du satte flueben ved %1$d ting</item>
+        <item quantity="other">Du satte flueben ved %1$d ting</item>
+    </plurals>
+    <plurals name="log_ticks_named">
+        <item quantity="one">%1$s satte flueben ved %2$d ting</item>
+        <item quantity="other">%1$s satte flueben ved %2$d ting</item>
+    </plurals>
+    <plurals name="log_ticks_nobody">
+        <item quantity="one">Der blev sat flueben ved %1$d ting</item>
+        <item quantity="other">Der blev sat flueben ved %1$d ting</item>
+    </plurals>
+    <string name="log_ticks_several_you">Du satte flueben ved flere ting</string>
+    <string name="log_ticks_several_named">%1$s satte flueben ved flere ting</string>
+    <string name="log_ticks_several_nobody">Der blev sat flueben ved flere ting</string>
+    <plurals name="log_unticks_you">
+        <item quantity="one">Du fjernede fluebenet ved %1$d ting</item>
+        <item quantity="other">Du fjernede fluebenet ved %1$d ting</item>
+    </plurals>
+    <plurals name="log_unticks_named">
+        <item quantity="one">%1$s fjernede fluebenet ved %2$d ting</item>
+        <item quantity="other">%1$s fjernede fluebenet ved %2$d ting</item>
+    </plurals>
+    <plurals name="log_unticks_nobody">
+        <item quantity="one">Fluebenet blev fjernet ved %1$d ting</item>
+        <item quantity="other">Fluebenet blev fjernet ved %1$d ting</item>
+    </plurals>
+    <string name="log_unticks_several_you">Du fjernede fluebenet ved flere ting</string>
+    <string name="log_unticks_several_named">%1$s fjernede fluebenet ved flere ting</string>
+    <string name="log_unticks_several_nobody">Fluebenet blev fjernet ved flere ting</string>
+    <plurals name="log_adds_you">
+        <item quantity="one">Du tilføjede %1$d ting</item>
+        <item quantity="other">Du tilføjede %1$d ting</item>
+    </plurals>
+    <plurals name="log_adds_named">
+        <item quantity="one">%1$s tilføjede %2$d ting</item>
+        <item quantity="other">%1$s tilføjede %2$d ting</item>
+    </plurals>
+    <plurals name="log_adds_nobody">
+        <item quantity="one">%1$d ting blev tilføjet</item>
+        <item quantity="other">%1$d ting blev tilføjet</item>
+    </plurals>
+    <string name="log_adds_several_you">Du tilføjede flere ting</string>
+    <string name="log_adds_several_named">%1$s tilføjede flere ting</string>
+    <string name="log_adds_several_nobody">Flere ting blev tilføjet</string>
+    <plurals name="log_removals_you">
+        <item quantity="one">Du fjernede %1$d ting</item>
+        <item quantity="other">Du fjernede %1$d ting</item>
+    </plurals>
+    <plurals name="log_removals_named">
+        <item quantity="one">%1$s fjernede %2$d ting</item>
+        <item quantity="other">%1$s fjernede %2$d ting</item>
+    </plurals>
+    <plurals name="log_removals_nobody">
+        <item quantity="one">%1$d ting blev fjernet</item>
+        <item quantity="other">%1$d ting blev fjernet</item>
+    </plurals>
+    <string name="log_removals_several_you">Du fjernede flere ting</string>
+    <string name="log_removals_several_named">%1$s fjernede flere ting</string>
+    <string name="log_removals_several_nobody">Flere ting blev fjernet</string>
+    <string name="log_names_three">»%1$s«, »%2$s«, »%3$s«</string>
+    <plurals name="log_names_more_count">
+        <item quantity="one">»%1$s«, »%2$s«, »%3$s« og %4$d til</item>
+        <item quantity="other">»%1$s«, »%2$s«, »%3$s« og %4$d til</item>
+    </plurals>
+    <string name="log_names_more">»%1$s«, »%2$s«, »%3$s« og flere</string>
 </resources>
