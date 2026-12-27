@@ -818,6 +818,45 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
         const world = v === 1 ? logged(lid) : v === 5 ? flagged(lid) : ITEMED;
         return draft(uid, world, up(list(lid), { ...start, ...wrong[v - 2] }));
     },
+    // M3-09, the share of a list with a history: L1 is the caller's and private, by n % 4 carol's (0) and alice's
+    // (1), as a member of H1 and not; carol's share of bob's (2); dan's with his tombstone (3); by (n >> 2) % 8: the
+    // share (0); historyFrom as it was (1), at another time (2); without historyPrivate (3), or false (4); with a
+    // rename (5); from H2 to H1 (6); the list without a history (7).
+    "list: share": (n) => {
+        const v = (n >> 2) % 8;
+        const uid = [CAROL, ALICE, CAROL, DAN][n % 4] ?? CAROL;
+        const stored: m.Doc = {
+            ...{ createdBy: n % 4 === 2 ? BOB : uid, sharedWith: v === 6 ? H2 : null },
+            ...(v === 7 ? {} : { historyFrom: m.T0 }),
+        };
+        const share: m.Doc = { sharedWith: uid === DAN ? H2 : H1, updatedAt: m.NOW };
+        const changed: m.Doc = {
+            ...share,
+            ...(v === 1 ? {} : { historyFrom: v === 2 ? OPENED : m.NOW }),
+            ...(v === 3 ? {} : { historyPrivate: v !== 4 }),
+            ...(v === 5 ? { name: "Fish" } : {}),
+        };
+        const world = { ...ITEMED, [list(L1)]: { ...ITEMED[list(L1)], ...stored } };
+        return draft(uid, world, up(list(L1), changed));
+    },
+    // M3-09, close a log: by writer(n); by (n >> 2) % 11: one's own (0); that of dan, no member of H1 (1; in L3, by
+    // dan, alice's), of dan as one (2), of alice as the list's creator, removed from H1 (3, her own by her); one's own again with
+    // another until (4), another since (5), another key (6), bob's uid (7), or no uid (8); the closed one once more
+    // (9), or with one's own uid (10).
+    "log: close": (n) => {
+        const [uid, lid] = writer(n);
+        const v = (n >> 2) % 11;
+        const of = v === 3 || uid === DAN ? ALICE : DAN;
+        const world: Record<string, m.Doc> = {
+            ...logged(lid, v === 3 ? { createdBy: ALICE } : {}),
+            ...(v === 2 ? { [m.member(H1, DAN)]: MEMBER } : {}),
+            [log(lid, G1)]: { uid: v > 0 && v < 4 ? of : uid, since: m.T0 },
+        };
+        const wrong: m.Doc[] = [{ until: m.T0 }, { since: OPENED }, { name: "C" }, { uid: BOB }];
+        const closed: m.Doc = { uid: v === 10 ? uid : null, until: m.NOW, ...wrong[v - 4] };
+        const id = log(lid, v > 8 ? G3 : G1);
+        return draft(uid, world, v === 8 ? up(id, { until: m.NOW }) : up(id, closed));
+    },
     // M3-08, make a log: by writer(n); by (n >> 2) % 9: one's own (0); an id of 21 characters (1); bob's
     // uid (2); a uid of null (3); another since (4); with an until (5); the list without a history (6) or
     // deleting (7); over a stored log of carol's (8).
@@ -929,7 +968,15 @@ const KEYS: Record<string, string[]> = {
     households: [...Object.keys(LIVE), "inviteWindow", "invitesInWindow", "countedInvite"],
     members: [...Object.keys(MEMBER), "viaInvite"],
     invites: Object.keys(ASKED),
-    lists: [...m.LIST_KEYS, "countedItem", "deleting", "sort", "updatedBy", "historyFrom"],
+    lists: [
+        ...m.LIST_KEYS,
+        "countedItem",
+        "deleting",
+        "sort",
+        "updatedBy",
+        "historyFrom",
+        "historyPrivate",
+    ],
     items: [...m.ITEM_KEYS, ...m.YEARS],
     order: Object.keys(ORDER),
     history: ["uid", "since", "until"],
@@ -1016,9 +1063,12 @@ function change(d: Draft, t: Tweak, paths: string[]): void {
 // templates take one case in 8 by a value drawn last, so every other case is drawn as before them;
 // M2-11's list delete templates take two of the other values, one case in 16; M2-17's Undo and
 // anonymise two more; M2-270.2's order three more, for its many variants (fuzz-mutants.ts has their reach); M3-08's
-// start and logs three more, M3-08.1's entries one, M3-08.1.1's writing them three, for their many variants.
+// start and logs three more, M3-08.1's entries one, M3-08.1.1's writing them three, for their many variants; M3-09's
+// share and closing one each.
 // M2-270.3's `order`, drawn after it, puts an order beside some of the other cases (besides).
 const ITEMS = [
+    "list: share",
+    "log: close",
     "entry: write",
     "entry: write",
     "entry: write",
@@ -1059,7 +1109,7 @@ export const cases = fc
         item: fc.noBias(fc.nat(31)),
         order: fc.noBias(fc.nat(15)),
     })
-    .map(({ item, ...c }) => ({ ...c, template: ITEMS[item - 14] ?? c.template }));
+    .map(({ item, ...c }) => ({ ...c, template: ITEMS[item - 12] ?? c.template }));
 type Drawn = typeof cases extends fc.Arbitrary<infer T> ? T : never;
 export type Case = Omit<Drawn, "order"> & { order?: number };
 const base = (template: string): Case => ({ template, n: 0, tweaks: [], background: [] });

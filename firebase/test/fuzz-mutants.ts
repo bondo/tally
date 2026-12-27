@@ -265,8 +265,8 @@ export const MUTANTS: [string, string, string][] = [
     ],
     [
         "Share: from one household to another",
-        "(before.sharedWith == null && inLiveHousehold",
-        "(inLiveHousehold",
+        "&& before.sharedWith == null && inLiveHousehold",
+        "&& inLiveHousehold",
     ],
     [
         "Share: a rename too",
@@ -510,7 +510,11 @@ export const MUTANTS: [string, string, string][] = [
         "(deletesOrder(get(listDoc(lid)).data) || deletesOrder(getAfter(listDoc(lid)).data))",
     ],
     ["History: started a second time (H7)", " || 'historyFrom' in before", ""],
-    ["History: started at another time (H10)", "after.historyFrom == request.time", "true"],
+    [
+        "History: started at another time (H10)",
+        "after.historyFrom == request.time && followsList",
+        "followsList",
+    ],
     ["History: started on a deleting list (H13)", "deleting(before) || ", ""],
     ["History: started with a rename (P4)", "(['historyFrom',", "(['name', 'historyFrom',"],
     ["History: started by anyone", "request.time && followsList(before)", "request.time"],
@@ -521,6 +525,41 @@ export const MUTANTS: [string, string, string][] = [
     ["Log: on a list without a history (H13)", "'historyFrom' in list && ", ""],
     ["Log: on a deleting list (H11)", "&& !deleting(list) && 'historyFrom'", "&& 'historyFrom'"],
     ["Log: made by anyone", "in list && followsList(list);", "in list;"],
+    [
+        "Share: of a list with a history, historyFrom as it was (H10)",
+        "(!('historyFrom' in before)\n              && ",
+        "(",
+    ],
+    [
+        "Share: historyFrom at another time (H10)",
+        "after.historyFrom == request.time && after.historyPrivate",
+        "after.historyPrivate",
+    ],
+    ["Share: without historyPrivate (H11)", " && after.historyPrivate == true", ""],
+    [
+        "Share: a history started by it (H13)",
+        "before.sharedWith == null && 'historyFrom' in before",
+        "before.sharedWith == null",
+    ],
+    [
+        "Share: of a list with a history, from another household (H10)",
+        "before.sharedWith == null && 'historyFrom' in before",
+        "'historyFrom' in before",
+    ],
+    [
+        "Share: of another's list with a history (VIS-02)",
+        "&& before.createdBy == request.auth.uid && before.sharedWith",
+        "&& before.sharedWith",
+    ],
+    ["Close a log: with another key or since (H9)", ".hasOnly(['uid', 'until'])", ".size() > 0"],
+    ["Close a log: another's uid in place of null (H9)", "after.uid == null && ", ""],
+    ["Close a log: at another time (H9)", " && after.until == request.time", ""],
+    ["Close a log: a current member's (H9)", "formerUid(uid, list) && followsList", "followsList"],
+    [
+        "Close a log: by anyone (H9)",
+        "formerUid(uid, list) && followsList(list)",
+        "formerUid(uid, list)",
+    ],
     ["Logs: found without a start (H10)", "resource.data.since >= list.createdAt && ", ""],
     ["Logs: found by anyone (H10)", "list.createdAt && followsList(list);", "list.createdAt;"],
     [

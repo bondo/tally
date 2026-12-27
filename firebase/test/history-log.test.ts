@@ -448,7 +448,7 @@ describe("reading the entries of a log", () => {
         },
     );
 
-    // The limit of the test above: M3-09 decides whether it stays (S1-01 on #1656). No rule deletes a log until then.
+    // The limit of the test above: M3-09.1 decides whether it stays (S1-01 on #1656). No rule deletes a log until then.
     test("whoever makes a log again under its id reads the entries left behind in it", async () => {
         await seed({
             [listDoc("shared")]: { ...LISTS.shared, createdAt: at(6), historyFrom: at(7) },
