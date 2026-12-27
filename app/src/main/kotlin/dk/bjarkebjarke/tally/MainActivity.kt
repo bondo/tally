@@ -50,6 +50,7 @@ import dk.bjarkebjarke.tally.openlist.RenameListRoute
 import dk.bjarkebjarke.tally.openlist.RenameListViewModel
 import dk.bjarkebjarke.tally.openlist.ShareListRoute
 import dk.bjarkebjarke.tally.openlist.ShareListViewModel
+import dk.bjarkebjarke.tally.openlist.showsShared
 import dk.bjarkebjarke.tally.secondfactor.SecondFactorHost
 import dk.bjarkebjarke.tally.secondfactor.SecondFactorRoute
 import dk.bjarkebjarke.tally.secondfactor.SecondFactorSlot
@@ -262,9 +263,12 @@ class MainActivity : ComponentActivity() {
             openListModel,
             id,
             itemSheetModel,
-            onBack,
+            onBack = {
+                if (deleteListModel.deletes(id)) listsModel.deletedHere(id) // left as its flag came, or before
+                onBack()
+            },
             onRename = { renameListModel.open(id, it) },
-            onDelete = { name, count -> deleteListModel.open(id, name, count) },
+            onDelete = { name, count -> deleteListModel.open(id, name, count, openListModel.showsShared()) },
             banner = banner,
             // the open animation: the rows keep their order until it has finished (M2-92, #956)
             transitionRunning = isTransitioning(),
@@ -273,8 +277,10 @@ class MainActivity : ComponentActivity() {
             covered = renaming || deleting || sharing,
         )
         RenameListRoute(renameListModel, id)
-        DeleteListRoute(deleteListModel, id) {
-            openListModel.elsewhere.deletedHere(id)
+        val elsewhere = openListModel.elsewhere
+        val onSending = { sent: Boolean -> if (sent) elsewhere.deletedHere(id, open = true) else elsewhere.opened(id) }
+        DeleteListRoute(deleteListModel, id, snackbar, onSending) {
+            elsewhere.deletedHere(id)
             listsModel.deletedHere(id)
             onBack()
         }
