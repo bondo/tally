@@ -50,7 +50,10 @@ internal class FetchingWait {
     var over by mutableStateOf(false)
 }
 
-/** Whether that second is over; it runs while the screen is shown. */
+/**
+ * Whether that second is over; it runs while the screen is shown. A rotation inside the second starts it anew, so the
+ * text then comes at most a second late.
+ */
 @Composable
 internal fun fetchingDue(wait: FetchingWait): Boolean {
     LaunchedEffect(wait) {

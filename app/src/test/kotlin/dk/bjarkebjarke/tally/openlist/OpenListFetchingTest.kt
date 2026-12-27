@@ -175,6 +175,37 @@ class OpenListFetchingTest {
     }
 
     @Test
+    fun offlineWithNothingReadItIsNotSaidEither() {
+        silent = true
+        banner = BannerState.Offline
+        open()
+        pass(SECOND)
+        says().assertDoesNotExist()
+    }
+
+    @Test
+    fun aListThatIsBeingLeftSaysNothing() {
+        var state by mutableStateOf<OpenListUiState>(OpenListUiState.Gone)
+        compose.setContent { TallyTheme(false) { NotShownYet(state, BannerState.None, fetching = true) } }
+        says().assertDoesNotExist()
+        state = OpenListUiState.Archived
+        compose.waitForIdle()
+        says().assertDoesNotExist()
+        state = OpenListUiState.Loading
+        compose.waitForIdle()
+        says().assertIsDisplayed()
+    }
+
+    @Test
+    fun aClosedListLeavesNoFinishedSecondBehind() {
+        open()
+        pass(SECOND)
+        check(model.fetchingWait.over) { "the second is not over" }
+        compose.runOnUiThread { model.close() }
+        check(!model.fetchingWait.over) { "the next open would start with the text" }
+    }
+
+    @Test
     fun aConnectionLostTakesTheTextAwayAndOneBackBringsItAtOnce() {
         open()
         pass(SECOND)
