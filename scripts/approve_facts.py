@@ -238,7 +238,7 @@ def task_rows(api: Api, repo: str, base: str, sha: str, files: Sequence[File]) -
     """(new ids, problems): the task rows at the merge base and the head, read as merge_ready.tasks_problems reads them; an existing row may only
     change its pr line and flip an agent task from todo to done (R1-02 of #894)."""
     try:
-        a, b = ({t["id"]: t for t in tomllib.loads(text).get("task", [])} for text in merge_ready.task_texts(api, repo, base, sha, files))  # type: ignore[no-untyped-call]  # justified: merge_ready is not typed yet
+        a, b = ({t["id"]: t for t in tomllib.loads(text).get("task", [])} for text in merge_ready.task_texts(api, repo, base, sha, files))
     except (merge_ready.ApiError, KeyError, ValueError, TypeError) as e:
         return [], [f"docs/tasks.toml unreadable at the merge base or the head ({type(e).__name__})"]
 
@@ -261,12 +261,12 @@ def low_risk_facts(
 ) -> list[Fact]:
     """Item 2 as facts for the orchestrator's own record (7680868799): scope and labels (merge_ready.low_risk_scope), goldens and task rows."""
     labels = {x.get("name") for x in pr.get("labels") or []}
-    wide = [p for p in merge_ready.low_risk_scope(files, labels) if not p.startswith("labelled")]  # type: ignore[no-untyped-call]  # justified: merge_ready is not typed yet
+    wide = [p for p in merge_ready.low_risk_scope(files, labels) if not p.startswith("labelled")]
     try:
-        wide += merge_ready.general_content_problems(api, repo, pr["base"]["ref"], sha, files)  # type: ignore[no-untyped-call]  # justified: merge_ready is not typed yet
+        wide += merge_ready.general_content_problems(api, repo, pr["base"]["ref"], sha, files)
     except merge_ready.ApiError as e:
         wide.append(f"general's content checks unreadable: {e}")
-    bad = merge_ready.low_risk_scope((), labels)  # type: ignore[no-untyped-call]  # justified: merge_ready is not typed yet
+    bad = merge_ready.low_risk_scope((), labels)
     out = [
         (
             "2",
@@ -478,7 +478,7 @@ def veto_facts(
     for the run, #1021) holds each state issue's comments once read. State issues that cannot be told are a problem (StateIssueError), never a
     verdict. The older issues searched besides are read for a veto only: their records must not pass an item."""
     cache = {} if cache is None else cache
-    found = merge_ready.veto_state_issues(api, repo, since)  # type: ignore[no-untyped-call]  # justified: merge_ready is not typed yet
+    found = merge_ready.veto_state_issues(api, repo, since)
     given = {state_issue} if state_issue else set()
     issues, record_issues = set(found) | given, set(found[:2]) | given  # found: current, previous, then older ones
     hits: list[str] = []
@@ -621,7 +621,7 @@ def facts(
     status, text = test_first(api, repo, commits, files, pr["base"]["ref"], head, search or search_checkout)
     out.append(("3", "test-first", status, text))
     try:
-        problems = merge_ready.check_problems(api, repo, pr["base"]["ref"], sha)  # type: ignore[no-untyped-call]  # justified: merge_ready is not typed yet
+        problems = merge_ready.check_problems(api, repo, pr["base"]["ref"], sha)
     except merge_ready.ApiError as e:
         problems = [f"checks of {sha[:7]} unreadable: {e}"]
     out.append(("5", "checks", "FAIL" if problems else "PASS", "; ".join(problems) or "every required check succeeded on the head"))
