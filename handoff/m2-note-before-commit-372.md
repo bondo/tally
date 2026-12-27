@@ -3,56 +3,36 @@
 Delete this file in the PR's final commit (squash merge keeps it off `main`).
 
 ## Goal
-M2-372: a change that cannot be noted on a full phone is not handed to Firestore, so Tally stays open (SYNC-01.2,
-SYNC-01.5). The row says: first show that the note fails when Firestore would; if it does not, stop and report.
+M2-372, as planned anew (owner decision 8122053388 on #1704): before each change the app looks at how much space is free
+on the phone, and refuses the change, with the message that exists, when too little is left (SYNC-01.2, SYNC-01.5).
 
 ## Done
-- The fault was tried on an emulated phone. **The note does not fail when Firestore would, so the work stopped there.**
-  No product code and no test was written.
+- The first plan (note first, then commit) does not work: comment 8121346910 on #1764.
+- The trial of the free-space check on an emulated phone, before any app code: a limit holds, 1 MiB. Figures below.
+- Tests first (af11259), then the change (3894194): `FreeSpace` (domain), `FirestoreSession.hasRoom`, asked in
+  `FirestoreItemSteps.commit` (every item change), `ItemCommits.resend` and `giveBack`, `FirestoreLists` (new list,
+  rename, delete), `ListCommits.followed` and `ListDelete.again` (resends).
+- The dialogs for a new list and a rename close when there is no room, as the message shows behind them (`NoRoom`).
 
-## What was measured
-Emulated Android 14 phone (API 34 `google_apis` x86_64, `/data` on ext4), Firestore 27.3.0, offline, a list of 100 items.
-A debug test process of the app filled its storage till a write of 4 KB failed, gave some KB back, then ticked: the note
-with the app's own `DataStoreQueuedChangeStore`, then a counted batch as a tick sends it. It called both directly, not
-through `ItemCommits`. The source of the test is in a comment on the PR.
-
-| Free when it began | The note | Firestore's write after it |
-|---|---|---|
-| 0 KB | not written (1 run) | not made; without a note before it, it ended the app (1 run) |
-| 4 KB | written | ended the app at tick 1 (1 run) |
-| 8 KB | written | ended the app at tick 1 (2 runs) |
-| 16 KB | written | ended the app at tick 1 (1 run) |
-| 32 KB | written | ended the app at tick 1 (2 runs; also 1 run without a note) |
-| 48 KB | written | 5 ticks were stored, the 6th ended the app (1 run) |
-| 64 KB | not tried together | without a note: 40 ticks stored, no crash (1 run) |
-
-- So in 7 of 7 runs with 4 to 48 KB free the note was written and the app still ended ("Internal error in Cloud Firestore").
-- Why: the note is a file of some 150 bytes, one block of 4 KB. Firestore's SQLite keeps a rollback journal, so one tick
-  writes several pages of 4 KB.
-- The note alone, with 0 KB free: it failed at once in 3 of 4 tries; in the other, 7 were written first. Other apps
-  free and take space all the time.
-- Left out: a first run in which the list was still being stored when the storage was filled.
-
-## A way that worked in the trial
-Before the note, write 256 KB to a file, sync it and delete it; when that fails, neither note nor commit. In one run over
-ten amounts (0, 8, 32, 64, 128, 200, 240, 260, 280 and 320 KB free) it refused at 240 KB and below, 26 ticks went through
-above that, and Firestore never ended the app.
-- 256 KB is a guess, not derived. A bigger list, a long name or many unsent changes were not tried.
-- It is not a guarantee: another app can take the space between the trial write and the commit, and Firestore also writes
-  what others changed (the row accepts that one).
-- It costs 256 KB of writing for each change.
-
-## Not known
-- What the wait adds to a tick. This phone ran without hardware acceleration, so its times say nothing. Measure on CI's
-  emulator (it has KVM) or a real phone.
-- A phone with f2fs, as many real ones have; only ext4 was tried.
+## The trial
+Emulated Android 14 phone, ext4, Firestore 27.3.0, offline. Lists of 10 and 2000 items, item names of 13 characters and of
+200 emoji, 0 and 300 changes unsent; tick, add, edit, delete, rename, new list, one at a time and ten at once.
+- The figure is true near zero: with 0, 4, 8 and 16 to 4096 KB left by filling the storage, `StatFs.availableBytes` said
+  the same (once 0 for 8), and from 16 KB up at least that much could be written; below that nothing. `freeBytes` said
+  142 MB at zero: it counts what is kept for the system, so it is of no use here.
+- What a change takes while it is written: at most 104 KB, and 116 KB for ten at once.
+- Firestore ended the app with 96 KB or less left, never above.
+- So 1 MiB is some 9 times the most that was needed and 10 times the level at which the app ended.
 
 ## Next (in order)
-1. The orchestrator or planner decides: the trial write above, another way, or drop the row. M2-372.1 and M2-375 depend on it.
-2. Then test-first, as the row says. See the facts below.
+1. Run `FullPhoneEmulatorTest`, `LostAfterRestartEmulatorTest` and the tests near them on an emulator.
+2. Measure what the read adds to a tick.
+3. Full `scripts/verify.sh`, the verifier's review, the PR's text, then the row to `done` and this file away.
 
 ## Decisions made
-- Stopped before any code: the row and the task message both say so.
+- The check stays synchronous, on the tap's path, so taps keep their order by themselves.
+- Not in this PR: the pages in which a deleted list's items go (`ListDeletePass`), which only follow a flag that had
+  room, and what M2-372.1 names.
 
 ## Open findings
 - none (no review round)
@@ -65,13 +45,10 @@ scripts/verify.sh
 ```
 
 ## Facts that save time
-- Emulator without KVM: `ANDROID_I_WANT_MY_TCG=yes`, `-accel off`; the first start takes some 15 minutes. Then turn off the
-  Google apps, or a test process does not start within 3 minutes.
-- DataStore is on the test classpath of `:app`, not of `:core:data`, whose dependency verification lacks its metadata.
-- Read from the code, for whoever builds it: `FirestoreItems` plans a tick on the phone's copy, so while a note is being
-  written the copy does not have that tick yet, and a second tap on the item would plan on the old have. The whole call
-  (read, plan, note, commit) has to keep the order of the taps, not only the commit. `FirestoreItemSteps.commit` asks the
-  copy right after the commit to settle the history, and expects to be on the main thread; that has to come after too.
+- Emulator without KVM: `ANDROID_I_WANT_MY_TCG=yes`, `-accel off`; the first start takes some 20 minutes. Turn off the Google
+  apps and `cmd package bg-dexopt-job --disable`: its compiling takes 200 KB of storage a second and spoils the figures.
+  Shut it down with `adb shell reboot -p`, never by killing it.
+- "Number of loaded files in snapshots differs" from KSP: delete the `kspCaches` folders under `build/`.
 
 ## Waiting on the owner
 - none
