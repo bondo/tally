@@ -96,6 +96,9 @@ class QueuedRecord(
     /** What earlier processes left unanswered. */
     suspend fun left(): List<QueuedChange> = order.withLock { store.all().filterNot { it.id.startsWith("$run/") } }
 
+    /** Whether a change has no answer, of any process; one the server refused has (M2-374). */
+    suspend fun unanswered(): Boolean = order.withLock { store.all().any { !it.refused } }
+
     /** Forgets everything, at a sign-out; false when it could not be written. */
     suspend fun clear(): Boolean = order.withLock { store.update { emptyList() } }
 

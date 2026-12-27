@@ -314,12 +314,14 @@ class MainActivity : ComponentActivity() {
             },
             createAccount = { onBack -> CreateAccountRoute(createAccountModel, onBack) },
             resetPassword = { onBack -> ResetPasswordRoute(resetPasswordModel, onBack) },
-            secondFactorNeeded = emailSignIn.secondFactorNeeded || googleSignIn.secondFactorNeeded,
+            secondFactorNeeded =
+                emailSignIn.secondFactorNeeded || googleSignIn.secondFactorNeeded || created.secondFactorNeeded,
             spendSecondFactor = {
                 // A new code step drops what an earlier one left, as on the account screens.
                 secondFactorModel.reset()
                 emailSignInModel.secondFactorShown()
                 signInModel.secondFactorShown()
+                createAccountModel.secondFactorShown()
             },
             secondFactorEnded = { byEmail ->
                 if (byEmail) emailSignInModel.codeStepEnded() else signInModel.codeStepEnded()

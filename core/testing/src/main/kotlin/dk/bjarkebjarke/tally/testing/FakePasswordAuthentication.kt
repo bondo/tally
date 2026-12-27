@@ -17,6 +17,7 @@ class FakePasswordAuthentication(
 ) : PasswordAuthentication {
     var reauthenticateAnswer = PasswordAnswer.Done
     var updatePasswordAnswer = PasswordAnswer.Done
+    override var signedInEmailVerified = false
     val emails = mutableListOf<String>()
     val passwords = mutableListOf<String>()
 

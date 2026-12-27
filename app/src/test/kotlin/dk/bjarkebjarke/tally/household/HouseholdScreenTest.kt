@@ -168,6 +168,8 @@ class HouseholdScreenTest {
                 HouseholdMessage.CreateFailed to "The household could not be created. Try again.",
                 HouseholdMessage.AlreadyInHousehold to "You are already in a household",
                 HouseholdMessage.InviteFailed to "The invite could not be made. Try again.",
+                HouseholdMessage.InviteRefused to
+                    "The invite could not be made. Check that your phone's date and time are right, then try again.",
                 HouseholdMessage.RevokeFailed to "The invite could not be revoked. Try again.",
                 HouseholdMessage.TransferFirst to "Transfer ownership before you leave the household",
                 HouseholdMessage.ManageFailed to "That could not be done. Try again.",
