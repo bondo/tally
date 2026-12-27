@@ -8,6 +8,7 @@ import dk.bjarkebjarke.tally.HomeWait
 import dk.bjarkebjarke.tally.account.DeleteAccountActions
 import dk.bjarkebjarke.tally.account.DeleteAccountUiState
 import dk.bjarkebjarke.tally.domain.session.SessionState
+import dk.bjarkebjarke.tally.domain.session.SignOut
 import dk.bjarkebjarke.tally.domain.start.EmailVerification
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotices
@@ -174,6 +175,8 @@ class LaterGates
         val notices: HouseholdNotices,
         /** Where every gate's section goes, the update gate's too (M2-153). */
         val sections: SectionTracer,
+        /** Not a gate: a sign-out that still runs when the start is made can keep the gates from answering. */
+        val signOut: SignOut,
     )
 
 /** The gates after the update gate. Signed out stops at sign-in without asking the later gates (no account yet). */
