@@ -1612,8 +1612,9 @@ class IsolatedProjects(unittest.TestCase):
 
     def test_main_reports_it(self):
         d = tree({"settings.gradle.kts": SETTINGS, "build.gradle.kts": ROOT_BUILD,
-                  "app/build.gradle.kts": APP + "dependencies {\n    implementation(libs.a)\n}\n",
+                  "app/build.gradle.kts": APP + "dependencies {\n    implementation(libs.a)\n}\n" + JvmLint.CHECKS,
                   "core/domain/build.gradle.kts": DOMAIN, "gradle.properties": f"{IP}=false\n",
+                  cbg.CONVENTIONS: JvmLint.CONVENTIONS,
                   "app/src/main/AndroidManifest.xml": manifest('android:allowBackup="false"')})
         self.assertEqual(cbg.main(["x", d]), 1)
         with open(os.path.join(d, "gradle.properties"), "w", encoding="utf-8") as f:
@@ -1915,9 +1916,11 @@ class JvmLint(unittest.TestCase):
     """M2-382.3: lint analyzes the JVM modules too (com.android.lint through :app's checkDependencies)."""
 
     MODULE = "plugins {\n    alias(libs.plugins.tally.jvm.library)\n}\n"
-    APP = "plugins {\n    alias(libs.plugins.tally.android.application)\n}\nandroid {\n    lint {\n        checkDependencies = true\n    }\n}\n"
-    APPLY = '    pluginManager.apply("com.android.lint")\n'
-    STRICT = "    extensions.configure<Lint> {\n        warningsAsErrors = true\n        abortOnError = true\n    }\n"
+    CHECKS = "android {\n    lint {\n        checkDependencies = true\n    }\n}\n"
+    APP = "plugins {\n    alias(libs.plugins.tally.android.application)\n}\n" + CHECKS
+    APPLY = '        pluginManager.apply("com.android.lint")\n'
+    STRICT = "        extensions.configure<Lint> {\n            warningsAsErrors = true\n            abortOnError = true\n        }\n"
+    CONVENTIONS = f"internal fun Project.configureJvmModule(jdkRelease: Boolean) {{\n    if (jdkRelease) {{\n{APPLY}{STRICT}    }}\n}}\n"
 
     def problems(self, body=APPLY + STRICT, app=APP, module=MODULE, after=""):
         files = {
@@ -1946,7 +1949,7 @@ class JvmLint(unittest.TestCase):
 
     def test_lenient_settings_are_flagged(self):
         for setting in ("warningsAsErrors", "abortOnError"):
-            for strict in (self.STRICT.replace(f"{setting} = true", f"{setting} = false"), self.STRICT.replace(f"        {setting} = true\n", "")):
+            for strict in (self.STRICT.replace(f"{setting} = true", f"{setting} = false"), self.STRICT.replace(f"            {setting} = true\n", "")):
                 with self.subTest(strict=strict):
                     self.assertEqual(len(self.problems(body=self.APPLY + strict)), 1)
 
@@ -1958,9 +1961,10 @@ class JvmLint(unittest.TestCase):
     def test_a_missing_conventions_file_is_flagged(self):
         self.assertEqual(len(self.problems(body=None)), 1)
 
-    def test_no_jvm_module_skips_it(self):
-        android = self.MODULE.replace("tally.jvm.library", "tally.android.library")
-        self.assertEqual(self.problems(body=None, module=android), [])
+    def test_no_jvm_library_module_skips_it(self):
+        for plugin in ("tally.android.library", "tally.jvm.testsupport"):  # test support never ships, so :app's lint skips it
+            with self.subTest(plugin=plugin):
+                self.assertEqual(self.problems(body=None, module=self.MODULE.replace("tally.jvm.library", plugin)), [])
 
     def test_the_real_repository_analyzes_its_jvm_modules(self):
         self.assertEqual(cbg.jvm_lint_problems(ROOT), [])
