@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import * as fs from "node:fs";
 import * as path from "node:path";
 import { isDenial, withoutDenials } from "./denials";
 import * as h from "./harness";
@@ -45,6 +46,15 @@ test("the filter drops a denial and passes every other warning on as it was", ()
     warn("a warning", error, 7);
     warn(...changed(3, "14"));
     expect(got).toEqual([["a warning", error, 7], changed(3, "14")]);
+});
+
+// A log level would hide the SDK's other warnings with the denials; the filter does not need one.
+test("no file of the rules tests lowers the SDK's log level", () => {
+    const lowers = fs
+        .readdirSync(__dirname)
+        .filter((f) => f.endsWith(".ts"))
+        .filter((f) => /setLogLevel\s*\(/.test(fs.readFileSync(path.join(__dirname, f), "utf8")));
+    expect(lowers).toEqual([]);
 });
 
 // What jest prints for denials.fixture.ts, a denied write and a warning of our own, with `args`.
