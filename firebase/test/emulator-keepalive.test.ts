@@ -9,18 +9,26 @@ const PRELOAD = path.join(__dirname, "..", "emulator-keepalive.cjs");
 const PRINT_TIMEOUT = `const server = require("node:http").createServer();
 server.listen(0, () => { console.log(server.keepAliveTimeout); server.close(); });`;
 
-function keepAliveTimeout(nodeArgs: string[]): number {
+// As under `npm test` in a terminal, whose jest gives its workers FORCE_COLOR=1.
+const IN_A_TERMINAL = { ...process.env, FORCE_COLOR: "1" };
+
+function keepAliveTimeout(nodeArgs: string[], env: NodeJS.ProcessEnv): number {
     return Number(
-        execFileSync(process.execPath, [...nodeArgs, "-e", PRINT_TIMEOUT], { encoding: "utf8" }),
+        execFileSync(process.execPath, [...nodeArgs, "-e", PRINT_TIMEOUT], {
+            env,
+            encoding: "utf8",
+        }),
     );
 }
 
 describe("the keep-alive preload of the emulators", () => {
     it("keeps an idle connection longer than Android does", () => {
-        expect(keepAliveTimeout(["--require", PRELOAD])).toBeGreaterThan(ANDROID_KEEPS_MS);
+        expect(keepAliveTimeout(["--require", PRELOAD], IN_A_TERMINAL)).toBeGreaterThan(
+            ANDROID_KEEPS_MS,
+        );
     });
 
     it("is needed: Node alone closes it before Android does", () => {
-        expect(keepAliveTimeout([])).toBeLessThan(ANDROID_KEEPS_MS);
+        expect(keepAliveTimeout([], IN_A_TERMINAL)).toBeLessThan(ANDROID_KEEPS_MS);
     });
 });
