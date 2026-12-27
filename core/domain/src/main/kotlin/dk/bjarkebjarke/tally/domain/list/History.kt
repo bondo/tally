@@ -128,8 +128,9 @@ object History {
      * stack, its Redo back. A second Undo or Redo of the same change counts once, and one that names no known change
      * does nothing. A Redo that lands after a new change ended the redo still puts its change back on the undo stack,
      * as it wrote the item. [dropped]: the [HistoryStep.key]s of the steps with nothing left to take back (H4), left
-     * out till a newer entry of mine that counts (not a second Undo or Redo) writes the change again. Redo is off for a
-     * change without a conflict when a later entry of mine wrote over what its Undo left (ITEM-07.4).
+     * out till a newer entry of mine that counts (not a second Undo or Redo) writes the change again.
+     * Redo is off for an edit, a tick or a removal without a conflict when a later entry of mine wrote over what its
+     * Undo left (ITEM-07.4).
      *
      * [others]: the other members' logs of the list by uid, at least from the base of each entry of mine to it, and
      * on to its last Redo as a whole; null when nobody has looked: then no conflict is found, not with my other

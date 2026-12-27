@@ -69,8 +69,8 @@ internal class StackFold(
 
     /**
      * A later entry of mine wrote over what the Undo of [step] left, so its Redo would find nothing to put on again: of
-     * an edit over all of it, of an add or a removal over any of it, as an item is taken as a whole. A step of a
-     * conflict says so only when it is tapped.
+     * an edit over all of it, of a removal over any of it, as an item is taken as a whole. The Redo of an add and that
+     * of a conflict say so only when they are tapped.
      */
     fun overwritten(step: HistoryStep): Boolean {
         val (item, undo) = left.getValue(step.last.itemId) to step.change
@@ -78,7 +78,7 @@ internal class StackFold(
         val same = undo.written().filter { item[it] == item.after(undo)[it] }
         return step.id !in conflicts &&
             when (undo) {
-                is HistoryChange.Remove -> !gone
+                is HistoryChange.Remove -> false
                 is HistoryChange.Add -> gone || same.size < undo.written().size
                 else -> gone || same.isEmpty()
             }
