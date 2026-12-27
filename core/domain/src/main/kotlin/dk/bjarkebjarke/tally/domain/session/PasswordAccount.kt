@@ -4,6 +4,8 @@ import dk.bjarkebjarke.tally.domain.Validation
 import dk.bjarkebjarke.tally.domain.connectivity.Connectivity
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import java.util.Locale
 
 /**
  * Email and password sign-in (AUTH-05..08; M1.md, M1-15) and changing the password (AUTH-11, M1-22.1). No answer
@@ -28,7 +30,14 @@ class PasswordAccount(
 ) {
     private val emails = EmailLimits()
 
-    val unsentEmail: StateFlow<String?> = MutableStateFlow(null)
+    private val unsent = UnsentEmail()
+
+    /**
+     * The address of a sign-up whose verification email could not be sent, in lower case as Firebase keeps it, until
+     * Send again works (AUTH-06.9). In memory only, so a new start of the app has none. Only the latest is kept, and
+     * any Send again that works ends it.
+     */
+    val unsentEmail: StateFlow<String?> = unsent.address
 
     /**
      * "Create account" (AUTH-05): a new account is signed in, not verified, runs [saveName] (the name, M1-17 and M1-39)
@@ -89,7 +98,9 @@ class PasswordAccount(
 
             else -> {
                 val now = nowMs()
-                if (emails.take(now)) sendCounted(now) else VerificationResult.TryAgainLater
+                val result = if (emails.take(now)) sendCounted(now) else VerificationResult.TryAgainLater
+                if (result == VerificationResult.Sent) unsent.clear()
+                result
             }
         }
 
@@ -155,12 +166,12 @@ class PasswordAccount(
                 val sentAt = emails.count(nowMs()) // before the name: "Send again" already shows meanwhile
                 saveName(false)
                 // Whatever this answers, the user checks their email: the verify screen has "Send again" (AUTH-06).
-                sendCounted(sentAt)
+                unsent.signUp(address, sendCounted(sentAt))
                 SignUpResult.CheckYourEmail
             }
 
             PasswordAnswer.EmailInUse -> {
-                existing(authentication.signIn(address, password), saveName)
+                existing(address, authentication.signIn(address, password), saveName)
             }
 
             PasswordAnswer.InvalidEmail -> {
@@ -186,6 +197,7 @@ class PasswordAccount(
 
     /** The sign-up's email had an account, and [signIn] is how signing in to it with the typed password went. */
     private suspend fun existing(
+        address: String,
         signIn: PasswordAnswer,
         saveName: suspend (onlyIfNone: Boolean) -> Unit,
     ): SignUpResult =
@@ -194,7 +206,7 @@ class PasswordAccount(
                 val verified = authentication.signedInEmailVerified
                 val sentAt = if (verified) null else emails.count(nowMs())
                 saveName(true)
-                sentAt?.let { sendCounted(it) }
+                sentAt?.let { unsent.signUp(address, sendCounted(it)) }
                 if (verified) SignUpResult.SignedIn else SignUpResult.CheckYourEmail
             }
 
@@ -204,11 +216,14 @@ class PasswordAccount(
 
             // No answer: counted as little as an email that never went out, so a cut connection tells nothing.
             PasswordAnswer.NoConnection, PasswordAnswer.Failed -> {
+                unsent.signUp(address, VerificationResult.Failed)
                 SignUpResult.CheckYourEmail
             }
 
+            // A throttled sign-in too: wrong passwords can cause it, so it must answer as a sent email (AUTH-10).
             else -> {
                 emails.count(nowMs())
+                unsent.signUp(address, VerificationResult.Sent)
                 SignUpResult.CheckYourEmail
             }
         }
@@ -254,6 +269,26 @@ private class EmailLimits {
 
     fun remove(now: Long) {
         synchronized(sent) { sent.remove(now) }
+    }
+}
+
+/** [PasswordAccount.unsentEmail]'s value. */
+private class UnsentEmail {
+    private val state = MutableStateFlow<String?>(null)
+    val address: StateFlow<String?> = state.asStateFlow()
+
+    /** A sign-up's email to [email] ended in [result]: only [VerificationResult.Sent] means that one went out. */
+    fun signUp(
+        email: String,
+        result: VerificationResult,
+    ) {
+        val kept = email.lowercase(Locale.ROOT)
+        if (result == VerificationResult.Sent) state.compareAndSet(kept, null) else state.value = kept
+    }
+
+    /** Send again worked. */
+    fun clear() {
+        state.value = null
     }
 }
 

@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.util.Locale
 import javax.inject.Inject
 
 /**
@@ -29,8 +30,17 @@ class VerifyEmailViewModel
         private val signOutSteps: SignOut,
         private val profiles: AccountProfiles,
     ) : ViewModel() {
-        private val state = MutableStateFlow(VerifyEmailUiState(email = profiles.current().email))
+        private val state =
+            MutableStateFlow(
+                VerifyEmailUiState(email = profiles.current().email, unsentTo = account.unsentEmail.value),
+            )
         val uiState: StateFlow<VerifyEmailUiState> = state.asStateFlow()
+
+        init {
+            viewModelScope.launch {
+                account.unsentEmail.collect { unsent -> state.update { it.copy(unsentTo = unsent) } }
+            }
+        }
 
         /** The screen opened: the account signed in now (a view model outlives a sign-out in its activity). */
         fun opened() = state.update { it.copy(email = profiles.current().email, message = null) }
@@ -85,9 +95,11 @@ data class VerifyEmailUiState(
     /** Firebase is working: the buttons wait. */
     val busy: Boolean = false,
     val message: VerifyEmailMessage? = null,
+    /** The address whose sign-up email could not be sent ([PasswordAccount.unsentEmail]). */
     val unsentTo: String? = null,
 ) {
-    val emailUnsent: Boolean get() = false
+    /** The screen says that the email could not be sent, not that a link was sent (AUTH-06.9). */
+    val emailUnsent: Boolean get() = unsentTo != null && email?.lowercase(Locale.ROOT) == unsentTo
 }
 
 /** What the snackbar says (wireframe 27). */
