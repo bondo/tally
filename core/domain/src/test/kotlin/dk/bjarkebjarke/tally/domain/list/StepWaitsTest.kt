@@ -9,11 +9,11 @@ import io.kotest.matchers.shouldBe
 import io.kotest.property.Arb
 import io.kotest.property.arbitrary.long
 import io.kotest.property.checkAll
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import java.time.Instant
 import kotlin.random.Random
@@ -173,61 +173,67 @@ class StepWaitsTest :
             taps.last().lost shouldBe "Milk"
         }
 
-        // It is the turn of this tap till the answer is completed; it may pass over a step in it.
+        // It is the turn of this tap till this is cancelled; it may pass over a step in it.
         fun CoroutineScope.held(
             tap: StepTap,
             passes: Boolean = false,
-        ): CompletableDeferred<Unit> {
-            val end = CompletableDeferred<Unit>()
-            launch(start = CoroutineStart.UNDISPATCHED) {
-                tap.inTurn {
-                    if (passes) tap.skips(history.stacks().undo.last()) shouldBe true
-                    end.await().let { ItemStep.Nothing }
-                }
+        ) = launch(start = CoroutineStart.UNDISPATCHED) {
+            tap.inTurn {
+                if (passes) tap.skips(history.stacks().undo.last()) shouldBe true
+                awaitCancellation()
             }
-            return end
         }
 
         // The step it comes to in its turn.
-        fun CoroutineScope.nextOf(tap: StepTap): Deferred<String?> {
-            var next: String? = null
-            return async(start = CoroutineStart.UNDISPATCHED) {
+        fun CoroutineScope.nextOf(tap: StepTap) =
+            async(start = CoroutineStart.UNDISPATCHED) {
+                var next: String? = null
                 tap.inTurn { ItemStep.Nothing.also { next = tap.next?.id } }
                 next
             }
-        }
 
         test("taps on one list take turns, an Undo with a Redo too, and not with those on another list") {
             val first = held(StepTap(history, redo = false))
             val redo = nextOf(StepTap(history, redo = true))
             nextOf(StepTap(OpenHistory(ME), redo = false)).isCompleted shouldBe true
             redo.isCompleted shouldBe false
-            first.complete(Unit)
+            first.cancel()
             redo.await() shouldBe null
         }
 
         // R1-01 and S1-01 of #1791: what I did just before the taps is noted while the second one waits.
-        for ((passes, what) in listOf(false to "takes back", true to "leaves alone")) {
-            test("a tap that waits for its turn $what what is noted then, when the one ahead passes over: $passes") {
-                val queued = StepTap(history, redo = false)
-                val ahead = StepTap(history, redo = false)
-                val begun = held(ahead)
-                val next = nextOf(queued)
-                if (passes) ahead.skips(history.stacks().undo.last()) shouldBe true
+        for ((passes, early) in listOf(false to false, true to false, true to true)) {
+            test("a tap in the queue takes what is noted then, unless the one ahead passes: $passes, before: $early") {
+                val ahead = StepTap(history, redo = false).also { it.waiting() } // as for a check
+                val first = held(ahead, passes && early)
+                val next = nextOf(StepTap(history, redo = false))
+                if (passes && !early) ahead.skips(history.stacks().undo.last()) shouldBe true
                 val late = change(bread, SetHave(false), null, null)
-                begun.complete(Unit)
+                first.cancel()
                 next.await() shouldBe if (passes) null else late
             }
         }
 
-        test("a tap that comes when the one ahead has passed over a change leaves alone what is noted then") {
-            val begun = held(StepTap(history, redo = false), passes = true)
+        test("a tap that is cancelled in its turn or in the queue gives that up") {
+            val passing = held(StepTap(history, redo = false), passes = true)
+            nextOf(StepTap(history, redo = false)).cancelAndJoin()
+            passing.cancelAndJoin()
+            val first = held(StepTap(history, redo = false))
             val next = nextOf(StepTap(history, redo = false))
-            change(bread, SetHave(false), null, null)
-            begun.complete(Unit)
-            next.await() shouldBe null
-            val later = change(bread, SetHave(true), null, null)
-            nextOf(StepTap(history, redo = false)).await() shouldBe later // no tap waits for its turn any more
+            val late = change(bread, SetHave(false), null, null)
+            first.cancel()
+            next.await() shouldBe late
+        }
+
+        test("a change passed over and then refused is not what a tap in the queue is of either") {
+            val (ahead, queued) = List(2) { StepTap(history, redo = false) }
+            val first = held(ahead)
+            val next = nextOf(queued)
+            ahead.skips(history.stacks().undo.last()) shouldBe true
+            history.denied(removal)
+            queued.lost shouldBe null
+            first.cancel()
+            next.await() shouldBe tick
         }
 
         test("in its turn a tap asks again once all is settled, and gives the turn away when a refusal is checked") {

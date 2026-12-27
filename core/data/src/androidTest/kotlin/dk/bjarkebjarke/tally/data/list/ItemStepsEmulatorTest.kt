@@ -521,8 +521,7 @@ class ItemStepsEmulatorTest {
     @Test
     fun anUndoThatPassedOverAChangeAndWaitsEndsWhenTheListIsClosed() =
         whileCheckedBelow { check ->
-            val tapped = waits(check, {}, { items.steps.close(listId) }) { undo() }
-            assertEquals(ItemStep.ChangedSince("Alien"), tapped)
+            assertEquals(ItemStep.ChangedSince("Alien"), waits(check, {}, { items.steps.close(listId) }) { undo() })
         }
 
     @Test // R1-02 of #1791: it does not keep the turn of the taps

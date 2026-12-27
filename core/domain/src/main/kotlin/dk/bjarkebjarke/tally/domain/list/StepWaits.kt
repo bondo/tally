@@ -127,9 +127,11 @@ class StepTap(
         synchronized(history) {
             val refused = setOf(step.id, step.last.id).any { (history.waits.answered[it] ?: 0) >= number }
             if (!refused) {
-                (history.waits.queue + this).forEach { it.waiting() } // what I do from now on is after these taps
                 skipped.add(step, history.name(step.last.itemId))
-                steps = steps.filter { it.id != step.id } // refused later, it is not what the tap is of
+                (history.waits.queue + this).forEach { tap ->
+                    tap.waiting() // what I do from now on is after these taps
+                    tap.steps = tap.steps.filter { it.id != step.id } // refused later, it is not what they are of
+                }
             }
             !refused
         }
@@ -142,7 +144,7 @@ class StepTap(
     suspend fun inTurn(step: suspend () -> ItemStep?): ItemStep? {
         val waits = history.waits
         synchronized(history) {
-            if (waits.queue.any { it.before != null }) waiting() // one ahead has passed over a change already
+            if (waits.queue.any { it.skipped.count > 0 }) waiting() // one ahead has passed over a change already
             waits.queue += this
         }
         try {

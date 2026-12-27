@@ -96,7 +96,7 @@ class UndoRedoTest {
 
     /** Another phone takes the tick of [item], the only one, off, as the rules count it. */
     private fun untickElsewhere(item: String) {
-        Tasks.await(FirebaseFirestore.getInstance().waitForPendingWrites(), SENT_SECONDS, TimeUnit.SECONDS)
+        Tasks.await(FirebaseFirestore.getInstance().waitForPendingWrites(), 20, TimeUnit.SECONDS)
         val path = "lists/${checkNotNull(AdminReads.listId(list))}"
         val id = AdminReads.ids("$path/items").single { AdminReads.field("$path/items/$it", "name") == item }
         EmulatorRest.commitAsAdmin(
@@ -144,9 +144,5 @@ class UndoRedoTest {
     private fun awaitMessageAndItsEnd(text: String) {
         steps.await("the message \"$text\"") { steps.hasExactText(text) }
         steps.await("the message \"$text\" to go") { !steps.hasExactText(text) }
-    }
-
-    private companion object {
-        const val SENT_SECONDS = 20L
     }
 }
