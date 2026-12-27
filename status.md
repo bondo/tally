@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 543/597 (90%) | 54 |
+| M2 | Inventory lists | 544/598 (90%) | 54 |
 | M3 | Undo, redo and a log of changes | 50/84 (59%) | 34 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 543/597 done (90%), 54 open.
+**Progress:** 544/598 done (90%), 54 open.
 
 ### Tasks
 
@@ -840,7 +840,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-111 | Fix the flaky ExportListsTest add-item timeout (#1196) | done | none | implementer |  |
 | M2-171 | Tooling&#58; the guard no longer takes a Kotlin error argument in app code for a check setting (#1310) | done | none | implementer |  |
 | M2-191 | One state holder finishes an account deletion, on Account and at the start of the app (review C-09) | done | none | implementer |  |
-| M2-372 | Data&#58; a change that cannot be noted on a full phone is not handed to Firestore, so Tally stays open | blocked | M2-128.4.2.2.1, M2-379 | implementer |  |
+| M2-372 | Data&#58; a change that cannot be noted on a full phone is not handed to Firestore, so Tally stays open | ready | M2-128.4.2.2.1, M2-379 | implementer |  |
 | M2-372.1 | Data&#58; pin, archive, the name and sharing on a full phone leave Tally open too | blocked | M2-372, M2-375 | implementer |  |
 | M2-302 | A failed processdeath launch names what was in front (#1567) | done | none | implementer |  |
 | M2-302.1 | Fix the cause of the flaky processdeath launch from the next failure's message (#1567) | parked | M2-302 | implementer |  |
@@ -1047,7 +1047,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-128.4.2.2 | Domain&#58; what an open list shows of a refused new list and its items, with the user's changes,… | done | M2-128.4.2 | implementer |  |
 | M2-128.4.2.2.4 | Tests&#58; a property test of what is shown of a refused new list, on a simulated phone and server … | done | M2-128.4.2.2 | implementer |  |
 | M2-128.4.2.2.1 | Data&#58; what is kept of a refused new list is told of every state, change and end (part 6 of the fo… | done | M2-128.4.2.2.4, M3-04.2 | implementer |  |
-| M2-128.4.2.2.5 | Data&#58; an item added to a refused new list, or a Save of one of its items, is kept and sent once … | blocked | M2-128.4.2.2.1, M2-379 | implementer |  |
+| M2-128.4.2.2.5 | Data&#58; an item added to a refused new list, or a Save of one of its items, is kept and sent once … | ready | M2-128.4.2.2.1, M2-379 | implementer |  |
 | M2-128.4.2.2.6 | Data&#58; an untick of an item whose tick is held is not lost, nor is one held here behind an older t… | blocked | M2-128.4.2.2.5 | implementer |  |
 | M2-128.4.2.2.2 | Data&#58; the items of a refused new list stay on the open list, and can be ticked, removed and brou… | blocked | M2-128.4.2.2.6 | implementer |  |
 | M2-128.4.2.2.3 | Data&#58; a refused new list can be renamed, and also deleted once it was found on the server (part … | blocked | M2-128.4.2.2.5 | implementer |  |
@@ -1057,7 +1057,8 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-218.1 | One presentation for This needs a connection in forms (#786, second half) | done | M2-218 | implementer |  |
 | M2-218.1.1 | Too-many-attempts card on the code step, create account, reset password and two-step setup | done | M2-218 | implementer |  |
 | M2-218.1.2 | Sign-in shows This needs a connection as the inline line, not a snackbar | done | M2-218.1 | implementer |  |
-| M2-379 | Data&#58; the Undo of a removal that landed but was answered as denied brings the item back | in progress | M2-321.1, M2-377, M3-26 | implementer | [#1727](https://github.com/bondo/tally/issues/1727) |
+| M2-379 | Data&#58; the Undo of a removal that landed but was answered as denied brings the item back | done | M2-321.1, M2-377, M3-26 | implementer |  |
+| M2-379.1 | Data&#58; the Undo button does not pass over a removal that landed but was answered as denied | ready | M2-379, M3-26 | implementer |  |
 | M2-329 | An item added while the filter hides it turns the filter off | blocked | M2-326, M2-328 | implementer |  |
 | M2-339 | An export that cannot be saved says so instead of closing the app | done | none | implementer |  |
 | M2-269 | Story, wireframe and texts&#58; a notice when some lists could not be loaded (docs) | done | none | implementer |  |
@@ -1124,7 +1125,7 @@ flowchart LR
     n16["M2-361 Numbers in names sort as numbers: Bi… (ready)"]:::ready
     n17["M2-311 Fix the flaky JourneyTest wait for the… (parked)"]:::parked
     n18["M2-281.2 Fix the cause of the flaky release-smo… (parked)"]:::parked
-    n19["M2-372 Data: a change that cannot be noted on … (blocked)"]:::blocked
+    n19["M2-372 Data: a change that cannot be noted on … (ready)"]:::ready
     n20["M2-372.1 Data: pin, archive, the name and shari… (blocked)"]:::blocked
     n21["M2-302.1 Fix the cause of the flaky processdeath… (parked)"]:::parked
     n22["M2-382.2 Build: clear the Gradle deprecations th… (in progress)"]:::progress
@@ -1150,11 +1151,11 @@ flowchart LR
     n42["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
     n43["M2-328 With Missing or Have on, a ticked ro… (ready)"]:::ready
     n44["M2-368 Create account with the right passwor… (in progress)"]:::progress
-    n45["M2-128.4.2.2.5 Data: an item added to a refused new … (blocked)"]:::blocked
+    n45["M2-128.4.2.2.5 Data: an item added to a refused new … (ready)"]:::ready
     n46["M2-128.4.2.2.6 Data: an untick of an item whose tick… (blocked)"]:::blocked
     n47["M2-128.4.2.2.2 Data: the items of a refused new list… (blocked)"]:::blocked
     n48["M2-128.4.2.2.3 Data: a refused new list can be renam… (blocked)"]:::blocked
-    n49["M2-379 Data: the Undo of a removal that lande… (in progress)"]:::progress
+    n49["M2-379.1 Data: the Undo button does not pass ove… (ready)"]:::ready
     n50["M2-329 An item added while the filter hides … (blocked)"]:::blocked
     n51["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
     n52["M2-199.3.3.1 UI: Archive and Bring back in the list'… (in progress)"]:::progress
@@ -1219,7 +1220,6 @@ flowchart LR
     n11 --> n12
     n12 --> n13
     n39 --> n14
-    n49 --> n19
     n19 --> n20
     n36 --> n20
     n7 --> n24
@@ -1235,7 +1235,6 @@ flowchart LR
     n24 --> n35
     n19 --> n36
     n41 --> n42
-    n49 --> n45
     n45 --> n46
     n46 --> n47
     n45 --> n48
@@ -1814,7 +1813,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 124 | 32 |
+| Class A | 125 | 32 |
 | Class B | 106 | 16 |
 | Class C | 99 | 131 |
 
@@ -1853,7 +1852,6 @@ Apart, in no slice: 474 done rows without a class, 17 docs-only rows.
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
-- **PR to merge** [#1712](https://github.com/bondo/tally/issues/1712): Code review 5&#58; task rows for list types, settings, privacy and large data (docs)
 - **PR to merge** [#1722](https://github.com/bondo/tally/issues/1722): M3-08.1.1.1&#58; the entry of an Undo or Redo (rules)
 - **PR to merge** [#1740](https://github.com/bondo/tally/issues/1740): M2-382.2&#58; clear the Gradle 10 deprecations in our build scripts
 - **task** M2-78.1: waits on MO-O8, MO-O22
@@ -1866,7 +1864,6 @@ Apart, in no slice: 474 done rows without a class, 17 docs-only rows.
 - **task** M2-270.9: waits on M2-270.6.2, M2-270.8
 - **task** M2-270.10: waits on M2-270.9
 - **task** M2-381.1: waits on M2-O7
-- **task** M2-372: waits on M2-379
 - **task** M2-372.1: waits on M2-372, M2-375
 - **task** M2-333: waits on M2-330
 - **task** M2-363: waits on M2-213.4
@@ -1879,7 +1876,6 @@ Apart, in no slice: 474 done rows without a class, 17 docs-only rows.
 - **task** M2-335: waits on M2-333
 - **task** M2-375: waits on M2-372
 - **task** M2-127.4: waits on M2-127.1
-- **task** M2-128.4.2.2.5: waits on M2-379
 - **task** M2-128.4.2.2.6: waits on M2-128.4.2.2.5
 - **task** M2-128.4.2.2.2: waits on M2-128.4.2.2.6
 - **task** M2-128.4.2.2.3: waits on M2-128.4.2.2.5
