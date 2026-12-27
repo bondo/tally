@@ -7,9 +7,10 @@ import * as h from "./harness";
 // M2-382.4: the log of the rules tests drops the SDK's warning for a request that the rules deny, and
 // no other.
 const STAMP = "[2026-12-27T01:22:54.136Z]  @firebase/firestore:";
-const MESSAGE = "Firestore (12.19.0): GrpcConnection RPC 'Write' stream 0x521dcac7 error. Code:";
+const TAG = "Firestore (12.19.0): GrpcConnection";
+const STREAM = "RPC 'Write' stream 0x521dcac7 error. Code:";
 const REASON = "7 PERMISSION_DENIED: \nfalse for 'create' @ L805";
-const DENIAL = [STAMP, MESSAGE, "7", "Message:", REASON];
+const DENIAL = [STAMP, TAG, STREAM, "7", "Message:", REASON];
 const changed = (i: number, arg: unknown): unknown[] => DENIAL.map((a, j) => (j === i ? arg : a));
 
 test("the SDK's warning for a denied write is a denial", () => {
@@ -18,17 +19,18 @@ test("the SDK's warning for a denied write is a denial", () => {
 
 test.each<[string, unknown[]]>([
     ["another stamp", changed(0, "[2026-12-27T01:22:54.136Z]  @firebase/auth:")],
-    ["another message of the SDK", changed(1, "Firestore (12.19.0): Could not reach the backend.")],
-    ["a stream of another kind", changed(1, MESSAGE.replace("'Write'", "'Listen'"))],
-    ["text before the message", changed(1, `Also: ${MESSAGE}`)],
-    ["another status", changed(2, "14")],
-    ["another status that starts with 7", changed(2, "70")],
-    ["another label", changed(3, "Details:")],
-    ["another reason under status 7", changed(4, "7 UNAVAILABLE: no connection")],
-    ["a reason that only quotes a denial", changed(4, `14 UNAVAILABLE: ${REASON}`)],
-    ["an argument that is no string", changed(2, 7)],
+    ["another component", changed(1, "Firestore (12.19.0): Datastore")],
+    ["another message of the SDK", changed(2, "Could not reach the backend. Code:")],
+    ["a stream of another kind", changed(2, STREAM.replace("'Write'", "'Listen'"))],
+    ["text before the stream", changed(2, `Also: ${STREAM}`)],
+    ["another status", changed(3, "14")],
+    ["another status that starts with 7", changed(3, "70")],
+    ["another label", changed(4, "Details:")],
+    ["another reason under status 7", changed(5, "7 UNAVAILABLE: no connection")],
+    ["a reason that only quotes a denial", changed(5, `14 UNAVAILABLE: ${REASON}`)],
+    ["an argument that is no string", changed(3, 7)],
     ["one argument more", [...DENIAL, "and more"]],
-    ["one argument less", DENIAL.slice(0, 4)],
+    ["one argument less", DENIAL.slice(0, 5)],
     ["a warning of our own about a denial", [REASON]],
     ["no argument", []],
 ])("no denial: %s", (_what, args) => {
@@ -41,8 +43,8 @@ test("the filter drops a denial and passes every other warning on as it was", ()
     const error = new Error("lost");
     warn(...DENIAL);
     warn("a warning", error, 7);
-    warn(...changed(2, "14"));
-    expect(got).toEqual([["a warning", error, 7], changed(2, "14")]);
+    warn(...changed(3, "14"));
+    expect(got).toEqual([["a warning", error, 7], changed(3, "14")]);
 });
 
 // What jest prints for denials.fixture.ts, a denied write and a warning of our own, with `args`.

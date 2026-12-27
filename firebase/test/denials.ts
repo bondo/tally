@@ -1,6 +1,29 @@
-// M2-382.4 stub: the failing tests of denials.test.ts come first.
+// M2-382.4: the Firestore SDK warns about every write that the rules deny, and the deny tests ask for
+// thousands of them (a 6 MB log, M2-382). Only that one warning is dropped: every other one is printed
+// as before, so no log level is lowered. A denial that no test expects still rejects its write, so the
+// test that sent it sees it.
 type Warn = (...args: unknown[]) => void;
 
-export const isDenial = (args: readonly unknown[]): boolean => args.length < 0;
+// The arguments console.warn gets from the SDK for a write stream that the rules closed: the logger's
+// stamp, the component, the stream, the gRPC status (7 is PERMISSION_DENIED) and the status' own text.
+const DENIAL: readonly RegExp[] = [
+    /^\[[\d\-T:.Z]+\] {2}@firebase\/firestore:$/,
+    /^Firestore \([\d.]+\): GrpcConnection$/,
+    /^RPC 'Write' stream 0x[\da-f]+ error\. Code:$/,
+    /^7$/,
+    /^Message:$/,
+    /^7 PERMISSION_DENIED: /,
+];
 
-export const withoutDenials = (warn: Warn): Warn => warn;
+export const isDenial = (args: readonly unknown[]): boolean =>
+    args.length === DENIAL.length &&
+    DENIAL.every((part, i) => {
+        const arg = args[i];
+        return typeof arg === "string" && part.test(arg);
+    });
+
+export const withoutDenials =
+    (warn: Warn): Warn =>
+    (...args) => {
+        if (!isDenial(args)) warn(...args);
+    };
