@@ -158,10 +158,13 @@ class PasswordEmulatorTest {
             assertEquals(2, AuthEmulator.oobCodes(email, VERIFY).size)
 
             AuthEmulator.openVerificationLink(AuthEmulator.oobCodes(email, VERIFY).last())
+            // The emulator drops the code of an opened link: one is left, and a third email would add one.
+            val unopened = AuthEmulator.oobCodes(email, VERIFY)
+            assertEquals(1, unopened.size)
             auth.signOut()
             assertEquals(SignUpResult.SignedIn, account.createAccount(email, PASSWORD) {})
             assertEquals(uid, auth.currentUser?.uid)
-            assertEquals(2, AuthEmulator.oobCodes(email, VERIFY).size)
+            assertEquals(unopened, AuthEmulator.oobCodes(email, VERIFY))
         }
 
     /** OQ-34(c), AUTH-10: one `INVALID_LOGIN_CREDENTIALS` whatever is wrong; a disabled account answers the same
