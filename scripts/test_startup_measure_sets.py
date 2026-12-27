@@ -34,20 +34,20 @@ def fake_clock() -> Clock:
 
 
 def emulators(suite: FakeSuite) -> sm.Emulators:
-    return sm.Emulators(suite.url, suite.url, "demo-tally")  # type: ignore[no-untyped-call]  # justified: startup_measure is not typed yet
+    return sm.Emulators(suite.url, suite.url, "demo-tally")
 
 
 def adb(device: FakeDevice) -> sm.Adb:
-    return sm.Adb(device)  # type: ignore[no-untyped-call]  # justified: startup_measure is not typed yet
+    return sm.Adb(device)
 
 
 def table_lines(result: dict[str, Any]) -> list[str]:
-    table: str = sm.markdown_table(result)  # type: ignore[no-untyped-call]  # justified: startup_measure is not typed yet
+    table: str = sm.markdown_table(result)
     return table.splitlines()
 
 
 def parse(*argv: str) -> argparse.Namespace:
-    args: argparse.Namespace = sm.parse_args(list(argv))  # type: ignore[no-untyped-call]  # justified: startup_measure is not typed yet
+    args: argparse.Namespace = sm.parse_args(list(argv))
     return args
 
 
@@ -124,7 +124,7 @@ class Env(unittest.TestCase):
 
     def pair(self, device: AltDevice, apks: dict[str, str] | None = None, runs: int = 4, name: str = "P", **kwargs: Any) -> dict[str, Any]:
         apks = apks or {"base": "base.apk", "head": "head.apk"}
-        result: dict[str, Any] = sm.measure_pair(adb(device), self.emu, apks, PKG, name, runs, self.clock.sleep, self.clock.time, **kwargs)  # type: ignore[no-untyped-call]  # justified: startup_measure is not typed yet
+        result: dict[str, Any] = sm.measure_pair(adb(device), self.emu, apks, PKG, name, runs, self.clock.sleep, self.clock.time, **kwargs)
         return result
 
 
@@ -281,7 +281,7 @@ class Offline(Env):
 class Sets(Env):
     def run_sets(self, device: AltDevice, sets: tuple[str, ...] = ("P", "O")) -> dict[str, Any]:
         apks = {"base": "base.apk", "head": "head.apk"}
-        result: dict[str, Any] = sm.run_sets(adb(device), self.emu, apks, PKG, list(sets), 3, self.clock.sleep, self.clock.time)  # type: ignore[no-untyped-call]  # justified: startup_measure is not typed yet
+        result: dict[str, Any] = sm.run_sets(adb(device), self.emu, apks, PKG, list(sets), 3, self.clock.sleep, self.clock.time)
         return result
 
     def names(self, result: dict[str, Any]) -> list[str]:
@@ -364,7 +364,7 @@ class Entry(unittest.TestCase):
             mock.patch.object(sm, "time", fake_time),
             redirect_stderr(err),
         ):
-            code: int = sm.main(list(argv))  # type: ignore[no-untyped-call]  # justified: startup_measure is not typed yet
+            code: int = sm.main(list(argv))
         return code, err.getvalue()
 
     def paths(self) -> tuple[Path, Path]:

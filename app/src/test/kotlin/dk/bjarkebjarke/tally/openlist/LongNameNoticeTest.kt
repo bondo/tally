@@ -26,6 +26,8 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import dk.bjarkebjarke.tally.HomeScreenNoOps
 import dk.bjarkebjarke.tally.TallyTheme
+import dk.bjarkebjarke.tally.domain.list.HistoryChange
+import dk.bjarkebjarke.tally.domain.list.ItemFields
 import dk.bjarkebjarke.tally.domain.list.ItemStep
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.RefusedStep
@@ -46,6 +48,7 @@ import org.robolectric.annotation.GraphicsMode
 import java.time.Instant
 
 // trace: M2-388 ITEM-03.2
+// trace: M3-28 ITEM-06.3
 
 private const val FAMILY = "\uD83D\uDC68\u200D\uD83D\uDC69\u200D\uD83D\uDC67"
 
@@ -96,11 +99,13 @@ class LongNameNoticeTest {
 
     private fun read(part: String) = config(part).getOrNull(SemanticsProperties.ContentDescription)?.single()
 
-    private fun lines(part: String): Int {
+    private fun layout(part: String): TextLayoutResult {
         val layouts = mutableListOf<TextLayoutResult>()
         config(part)[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
-        return layouts.single().lineCount
+        return layouts.single()
     }
+
+    private fun lines(part: String) = layout(part).lineCount
 
     @Test
     fun aNameOf20Or200CharactersFitsInThreeLinesAtEveryTextSize() {
@@ -140,6 +145,24 @@ class LongNameNoticeTest {
             compose.waitForIdle()
             withClue(part) { lines(part) shouldBeLessThanOrEqual 3 }
             read(part) shouldContain name
+        }
+    }
+
+    @Test // M3-28: the skipped line comes on top of the three, or no name could be short enough at 200 %
+    fun aLongNameIsShortenedAboveTheLineOfSkippedChangesToo() {
+        val (old, new) = named(200) to named(85)
+        val rename = ItemStep.Done(HistoryChange.Edit(ItemFields(new), ItemFields(old)), new)
+        val skipped = "30 ændringer sprunget over: det samme er ændret senere"
+        show(OpenListNotice.Stepped(ItemStep.Skipped(30, rename), redo = false, n = 1))
+        for (scale in listOf(1f, 1.3f, 2f)) {
+            fontScale = scale
+            compose.waitForIdle()
+            val text = shown("Fortrudt")
+            withClue("$scale: $text") {
+                layout("Fortrudt").getLineForOffset(text.indexOf('\n')) shouldBeLessThanOrEqual 2
+                text shouldEndWith "Z«\n$skipped"
+                read("Fortrudt") shouldBe "Fortrudt: »$old« omdøbt til »$new«\n$skipped"
+            }
         }
     }
 
