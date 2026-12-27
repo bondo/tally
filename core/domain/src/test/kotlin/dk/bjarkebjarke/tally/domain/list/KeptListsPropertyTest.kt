@@ -36,6 +36,15 @@ private fun changedAndRemoved(changes: List<Event>) =
         .plus(listOf(Event.Answer, Event.Deny))
         .map { it to 0 } + listOf(Event.Check to 1, Event.Offline to 0, Event.Answer to 0)
 
+/**
+ * M2-389: the list and an item landed unseen and count as refused; the item is ticked, removed and brought back, its
+ * held tick is queued again, and then it is unticked: held behind that Undo.
+ */
+private val untickedLate =
+    listOf(Event.Add to 0, Event.Land to 1) +
+        listOf(Event.Cut, Event.Answer, Event.Answer, Event.Tick, Event.Remove, Event.Undo).map { it to 0 } +
+        listOf(Event.Answer to 0, Event.Check to 0, Event.Check to 0, Event.Check to 2, Event.Tick to 0)
+
 /** The phone after [events], and then all is sent and read; checked after each. */
 private fun followed(events: List<Pair<Event, Int>>): RefusedPhone {
     val phone = RefusedPhone()
@@ -83,5 +92,13 @@ class KeptListsPropertyTest :
                     phone.seen shouldContain "restored" // else the run no longer gets to that Undo
                 }
             }
+        }
+
+        test("an untick held here is sent when its check read the item before an older tick landed") {
+            followed(untickedLate + listOf(Event.Check to 1, Event.Check to 1)).over shouldBe false
+        }
+
+        test("a tick that the copy has only by an older one is sent, as the server may refuse that") {
+            followed(untickedLate + listOf(Event.Items, Event.Tick, Event.Deny).map { it to 0 }).over shouldBe false
         }
     })
