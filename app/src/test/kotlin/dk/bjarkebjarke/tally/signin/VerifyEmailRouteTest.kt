@@ -13,6 +13,7 @@ import dk.bjarkebjarke.tally.testing.FakeGoogleCredentials
 import dk.bjarkebjarke.tally.testing.FakeLocalUserData
 import dk.bjarkebjarke.tally.testing.FakePasswordAuthentication
 import dk.bjarkebjarke.tally.testing.NothingToClear
+import dk.bjarkebjarke.tally.testing.sessionEnds
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -40,6 +41,7 @@ class VerifyEmailRouteTest {
                 CoroutineScope(SupervisorJob()),
             ),
             profiles,
+            sessionEnds(),
         )
 
     @Test

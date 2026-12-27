@@ -15,6 +15,7 @@ import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
 import dk.bjarkebjarke.tally.domain.session.PasswordAccount
 import dk.bjarkebjarke.tally.domain.session.PasswordAnswer
+import dk.bjarkebjarke.tally.domain.session.SessionEnds
 import dk.bjarkebjarke.tally.domain.session.SessionNote
 import dk.bjarkebjarke.tally.domain.session.SessionNoteLocalUserData
 import dk.bjarkebjarke.tally.domain.session.SignOut
@@ -68,6 +69,7 @@ class CheckYourEmailColdStartTest {
         )
     private val account = PasswordAccount(connectivity, passwords, NothingToClear) { 0L }
     private val notes = FakeSessionNoteStore(SessionNote.Ended)
+    private val ends = SessionEnds(notes, { false }, { false })
     private val signOut =
         SignOut(
             connectivity,
@@ -104,8 +106,9 @@ class CheckYourEmailColdStartTest {
                     resetPassword = { _ -> },
                     checkYourEmail = state.checkYourEmail,
                     verifyEmail = {
+                        val nobody = FakeAccountProfiles(AccountProfile(null, null))
                         VerifyEmailRoute(
-                            VerifyEmailViewModel(account, signOut, FakeAccountProfiles(AccountProfile(null, null))),
+                            VerifyEmailViewModel(account, signOut, nobody, ends),
                             email = state.checkedEmail,
                             onSignedOut = model::checkYourEmailShown,
                         )
@@ -150,6 +153,7 @@ class CheckYourEmailColdStartTest {
                         account,
                         signOut,
                         FakeAccountProfiles(AccountProfile("Kim", "kim@example.com")),
+                        ends,
                     )
                 VerifyEmailGateRoute(model) { onSignedOut -> VerifyEmailRoute(verify, onSignedOut = onSignedOut) }
             }
