@@ -146,6 +146,32 @@ class DataExportTest :
             content(export, ExportFormat.Csv) shouldBe Export.toCsv(listOf(read.copy(items = listOf(a, b))))
         }
 
+        // trace: M2-361 ITEM-05.1 ITEM-05.2
+        test("a series without leading zeros is written by number, in both formats") {
+            fun named(
+                name: String,
+                year: Int? = null,
+            ) = item.copy(id = "id-$name", name = name, releaseYear = year)
+            val series = ExportedList(list, listOf(named("Bind 10"), named("Bind 1"), named("Bind 2")))
+            // ITEM-05.2: within one release year of a collection, and the year still comes first.
+            val films =
+                ExportedList(
+                    list.copy(id = "lid-2", kind = ListKind.COLLECTION, name = "Discs"),
+                    listOf(named("Del 10", 1990), named("Del 2", 1990), named("Del 30", 1980)),
+                )
+            val export = DataExport({ true }, Source(ExportRead.Lists(listOf(series, films)))) { at }
+            val ordered =
+                listOf(
+                    series.copy(items = listOf(series.items[1], series.items[2], series.items[0])),
+                    films.copy(items = listOf(films.items[2], films.items[1], films.items[0])),
+                )
+
+            suspend fun content(format: ExportFormat) =
+                ((export.prepare(format) as ConnectionResult.Done).value as ExportOutcome.Ready).file.content
+            content(ExportFormat.Json) shouldBe Export.toJson(at, ordered)
+            content(ExportFormat.Csv) shouldBe Export.toCsv(ordered)
+        }
+
         test("a failed read is a failure, not an empty file") {
             val export = DataExport({ true }, Source(ExportRead.Failed)) { at }
             export.prepare(ExportFormat.Csv) shouldBe ConnectionResult.Done(ExportOutcome.Failed)

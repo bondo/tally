@@ -27,6 +27,8 @@ fun filterItems(
 
 private val MARKS = Regex("\\p{M}+")
 
+private val DIGITS = '0'.code..'9'.code
+
 // Code points above the Unicode range: after every real character, so no literal character can tie with them.
 private const val AE_WEIGHT = 0x110000
 private const val OE_WEIGHT = 0x110001
@@ -38,7 +40,8 @@ private val BASE_LETTERS = mapOf('đ' to "d", 'ł' to "l", 'ħ' to "h", 'ß' to 
 /**
  * First-level sort key of a name (M2.md L12): the [CatalogKey] folding (case, NFC, spacing), then æ, ø and å weigh
  * more than any real character (in that order), accents on other letters are dropped, and đ, ł, ħ, ß, œ and þ count as
- * their base letters. Fixed and locale independent; compared with [KEY_ORDER].
+ * their base letters; a run of the digits 0 to 9 counts as one number. Fixed and locale independent; compared with
+ * [KEY_ORDER].
  */
 internal fun nameSortKey(name: String): List<Int> {
     val folded = runCatching { CatalogKey.of(name).value }.getOrElse { name.lowercase(Locale.ROOT) }
@@ -64,7 +67,31 @@ internal fun nameSortKey(name: String): List<Int> {
             }
         }
     }
-    return key
+    return numbersByValue(key)
+}
+
+/**
+ * Writes each run of digits as '0' (so a number stands where its digits stood), the count of digits after the leading
+ * zeros, then those digits: a longer number is a larger one, at any length.
+ */
+private fun numbersByValue(key: List<Int>): List<Int> {
+    val result = ArrayList<Int>(key.size)
+    var start = 0
+    while (start < key.size) {
+        if (key[start] in DIGITS) {
+            var end = start + 1
+            while (end < key.size && key[end] in DIGITS) end++
+            val digits = key.subList(start, end).dropWhile { it == '0'.code }
+            result.add('0'.code)
+            result.add(digits.size)
+            result.addAll(digits)
+            start = end
+        } else {
+            result.add(key[start])
+            start++
+        }
+    }
+    return result
 }
 
 private val KEY_ORDER =
