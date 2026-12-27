@@ -45,7 +45,7 @@ import java.time.ZoneOffset
  * after a removal, a leave and a stop sharing, and keeps a current member's and the creator's; the members come from
  * the server, never the phone's copy, and are not read when no uid is anyone's but the creator's and the caller's
  * (PLAN 3.3); a page that fails because an item changed or went in between is read again and sent once more, three
- * passes at most; an open list runs it on its first state read from the server, never on one from the copy alone, nor
+ * in a row at most; an open list runs it on its first state read from the server, never on one from the copy alone, nor
  * on a list that is read-only for this version (M2-377).
  * Ann owns the household Home, which Bob, Cat and Dan join, and her list is shared with it; the users are
  * [HouseholdsEmulatorTest]'s.
