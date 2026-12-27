@@ -150,6 +150,18 @@ class OpenListStayingRowsViewModelTest {
         }
 
     @Test
+    fun underAFilterStoredFromBeforeATickedRowStaysToo() =
+        runTest {
+            val (model, shown) = open(ItemFilter.MISSING, *abc)
+            model.close()
+            model.open("l1") // the filter is now the stored one, not one chosen since the open
+            model.setHave("2", true)
+            names(shown()) shouldBe listOf("a", "b", "c")
+            after(2_000)
+            names(shown()) shouldBe listOf("a", "c")
+        }
+
+    @Test
     fun aTickThatIsNotMyTapHidesTheRowAtOnce() =
         runTest {
             val (_, shown) = open(ItemFilter.MISSING, *abc)
