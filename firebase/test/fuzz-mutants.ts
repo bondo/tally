@@ -611,6 +611,11 @@ export const MUTANTS: [string, string, string][] = [
         "[time] >= historyStart(list));",
     ],
     [
+        "History delete: one that is gone, by anyone (H11)",
+        "resource.data[time] >= historyStart(list))\n        && followsList(list);",
+        "(resource.data[time] >= historyStart(list) && followsList(list)));",
+    ],
+    [
         "History cleared: on a list that is not deleting (H11)",
         "\n            && deleting(before) && (",
         "\n            && (",

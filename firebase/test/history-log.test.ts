@@ -752,6 +752,11 @@ describe("deleting a list with a history", () => {
     test("one that is gone already, while the list is there; nothing once it is gone", async () => {
         const [gone, log] = [entry("shared", "bob", 9), logDoc("shared", id("none"))];
         for (const uid of [ALICE, CAROL]) await h.verifiedOnly(c(uid), remove(gone, log));
+        for (const uid of [RITA, EVE])
+            for (const path of [gone, log]) await assertFails(remove(path)(c(uid).verified));
+        await onlyWhileLive(remove(entry("toms", "bob", 9)), remove(logDoc("toms", id("none"))));
+        await seedLists({ historyFrom: at(3) });
+        for (const path of [gone, log]) await assertFails(remove(path)(c(ALICE).verified));
         await env.withSecurityRulesDisabled((a) => a.firestore().doc(listDoc("shared")).delete());
         for (const uid of [ALICE, BOB])
             for (const path of [gone, entry("shared", "bob", 5), logDoc("shared", id("bob"))])

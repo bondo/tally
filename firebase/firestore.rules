@@ -474,8 +474,8 @@ service cloud.firestore {
     // and historyFrom is set again, at the request time, with historyPrivate true after it, so that nobody but
     // the creator reads what is older. An older version, which does not know the two keys, cannot share it.
     // Shape (8), the end of a list's history (M3-09.1, H11): historyCleared set true and updatedAt, only while the list
-    // is deleting, by the people of shape (1), but with historyPrivate by the creator alone: only they find what is
-    // older than the share. The rules cannot see whether entries are left, as with the items (deletesList).
+    // is deleting, by the people of shape (1), but with historyPrivate by the creator alone: only they read and
+    // delete what is older than the share. The rules cannot see whether entries are left, as with the items (deletesList).
     function updatesList(lid) {
       let before = resource.data;
       let after = request.resource.data;
@@ -954,7 +954,7 @@ service cloud.firestore {
       // The history's logs (M3-08), one a person or more: whose it is, is only in the document. One's own are
       // found by uid, with no call and no start (a phone leaves its unsent ones out of a query with one),
       // also after leaving. An update closes one (M3-09): one's own on its document alone, asked first, no call.
-      // Deleted only with the list (M3-09.1), each after its entries.
+      // Deleted only with the list (M3-09.1); the app deletes its entries first.
       match /history/{log} {
         allow get, list: if signedIn()
           && (resource.data.uid == request.auth.uid || findsLogs(get(listDoc(lid)).data));

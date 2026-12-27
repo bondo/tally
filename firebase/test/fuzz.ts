@@ -860,10 +860,11 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
     // M3-09.1, delete a list with a history, deleting: by writer(n), its logs and entries from T0 (older than what
     // carol reads) and OPENED; by (n >> 2) % 12: the later entry (0), the older one (1); her log, the later one (2), an older one
     // (3); (0) while the list is not deleting (4); historyCleared (6), with a rename (5), with historyPrivate stored (7), on a list that is not
-    // deleting (8), or of false (9); the list's delete after it (10) and without it (11).
+    // deleting (8), or of false (9); the list's delete after it (10) and without it (11); an
+    // entry that is gone (12).
     "history: delete": (n) => {
         const [uid, lid] = writer(n);
-        const v = (n >> 2) % 12;
+        const v = (n >> 2) % 13;
         const world: Record<string, m.Doc> = {
             ...logged(lid, {
                 historyFrom: new Date(OPENED.getTime() - 1000),
@@ -877,6 +878,7 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
         world[entry(I1)] = { item: I1, at: m.T0 };
         world[entry(I2)] = { item: I1, at: OPENED };
         const gone = [entry(I2), entry(I1), log(lid, G1), log(lid, G3), entry(I2)][v];
+        if (v === 12) return draft(uid, world, del(entry(I3)));
         if (gone ?? v > 9) return draft(uid, world, del(gone ?? list(lid)));
         const more: m.Doc = v === 5 ? { name: "Fish" } : {};
         const cleared: m.Doc = { historyCleared: v !== 9, updatedAt: m.NOW, ...more };
