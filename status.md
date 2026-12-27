@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 560/611 (91%) | 51 |
+| M2 | Inventory lists | 560/615 (91%) | 55 |
 | M3 | Undo, redo and a log of changes | 55/86 (63%) | 31 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 560/611 done (91%), 51 open.
+**Progress:** 560/615 done (91%), 55 open.
 
 ### Tasks
 
@@ -888,7 +888,11 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-382.5 | Tooling&#58; test_session_sweep_script.py removes its temporary directories | done | none | implementer |  |
 | M2-382.6 | Rules tests&#58; emulator-keepalive.test.ts passes when npm test runs in a terminal | done | none | implementer |  |
 | M2-382.7 | Build&#58; rename org.gradle.unsafe.isolated-projects to org.gradle.isolated-projects | in progress | M2-382.2 | implementer | [#1767](https://github.com/bondo/tally/issues/1767) |
-| M2-382.8 | Build&#58; the Gradle 10 deprecations that Kover and detekt still raise | in progress | M2-382.2 | implementer | [#1765](https://github.com/bondo/tally/issues/1765) |
+| M2-382.8 | Build&#58; the Gradle 10 deprecation that Kover still raises | ready | M2-382.2 | implementer |  |
+| M2-382.8.1 | Lint&#58; remove the unused imports and braces that newer detekt reports | ready | M2-382.2 | implementer |  |
+| M2-382.8.2 | Lint&#58; convert the strings that StringShouldBeRawString reports | blocked | M2-382.8.1 | implementer |  |
+| M2-382.8.3 | Build&#58; detekt alpha.7, which ends its Gradle 10 deprecation | blocked | M2-382.8.2 | implementer |  |
+| M2-382.9 | Build&#58; Kover's Configuration.setVisible deprecation (Gradle 11) | blocked | M2-382.8 | implementer |  |
 | M2-383 | The keyboard's Done key on New list closes the keyboard and makes no list | done | none | implementer |  |
 | M2-333 | Sharing and Stop sharing are not queued when the connection drops | blocked | M2-330.1 | implementer |  |
 | M2-363 | An Undo of a refused removal brings the item back though someone else removed it too | blocked | M2-213.4, M2-321, M2-128.4.2.2.1 | implementer |  |
@@ -1025,7 +1029,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-127.2 | Dependency bump left out of M2-127&#58; Compose BOM 2026.12.00 | done | M2-127.2.1 | implementer |  |
 | M2-127.2.1 | Password fields move to OutlinedSecureTextField before the Compose 1.13 bump | done | none | implementer |  |
 | M2-127.3 | Dependency bump left out of M2-127&#58; Firebase BoM 35.3.0 | done | none | implementer |  |
-| M2-127.4 | Dependency bump left out of M2-127&#58; compose-rules detekt 0.7.0 with a matching detekt | blocked | M2-127.1 | implementer |  |
+| M2-127.4 | Dependency bump left out of M2-127&#58; compose-rules detekt 0.7.0 with a matching detekt | blocked | M2-127.1, M2-382.8.3 | implementer |  |
 | M2-127.5 | Dependency bump left out of M2-127&#58; Hilt 2.61 | done | none | implementer |  |
 | M2-107 | Diagnostics&#58; a timed-out step wait names the wait and the screen it saw (#1141) | done | none | implementer |  |
 | M2-107.1 | Fix the cause of the flaky StopSharingTest sign-in timeout (#1141) from the next occurrence's scr… | done | M2-107 | implementer |  |
@@ -1141,40 +1145,44 @@ flowchart LR
     n19["M2-372.1 Data: pin, archive, the name and shari… (blocked)"]:::blocked
     n20["M2-302.1 Fix the cause of the flaky processdeath… (parked)"]:::parked
     n21["M2-382.7 Build: rename org.gradle.unsafe.isolat… (in progress)"]:::progress
-    n22["M2-382.8 Build: the Gradle 10 deprecations that … (in progress)"]:::progress
-    n23["M2-333 Sharing and Stop sharing are not queued… (blocked)"]:::blocked
-    n24["M2-363 An Undo of a refused removal brings th… (blocked)"]:::blocked
-    n25["M2-373 Signing in says so, and Check your ema… (in progress)"]:::progress
-    n26["M2-303.1.3.1 docs/tasks.toml: the rest of the finis… (ready)"]:::ready
-    n27["M2-213.4 A refused change stays on the record un… (blocked)"]:::blocked
-    n28["M2-213.4.2 Privacy text: the record also keeps a r… (ready)"]:::ready
-    n29["M2-384 An open list shows its name at once, … (in progress)"]:::progress
-    n30["M2-384.1 A long list on its way says that its i… (blocked)"]:::blocked
-    n31["M2-364 A removal taken back with Undo while… (blocked)"]:::blocked
-    n32["M2-374 The sign-in screen says that the sessio… (in progress)"]:::progress
-    n33["M2-374.3 SignedOutCleanup requires its SessionEn… (blocked)"]:::blocked
-    n34["M2-344 A tick reads, sorts and redraws an ope… (ready)"]:::ready
-    n35["M2-335 Sharing on a slow connection: a second… (blocked)"]:::blocked
-    n36["M2-375 A change that a full phone could not ke… (blocked)"]:::blocked
-    n37["M2-386 A list that filled up while I was off… (ready)"]:::ready
-    n38["M2-306.1 Fix the cause of the flaky AddItemShee… (parked)"]:::parked
-    n39["M2-387 Privacy text: when an account id goes,… (in progress)"]:::progress
-    n40["M2-327.1 The Archived lists screen at its top st… (in progress)"]:::progress
-    n41["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
-    n42["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
-    n43["M2-128.4.2.2.5 Data: an item added to a refused new … (in progress)"]:::progress
-    n44["M2-128.4.2.2.6 Data: an untick of an item whose tick… (blocked)"]:::blocked
-    n45["M2-128.4.2.2.2 Data: the items of a refused new list… (blocked)"]:::blocked
-    n46["M2-128.4.2.2.3 Data: a refused new list can be renam… (blocked)"]:::blocked
-    n47["M2-379.1 Data: the Undo button does not pass ove… (ready)"]:::ready
-    n48["M2-329 An item added while the filter hides … (ready)"]:::ready
-    n49["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
-    n50["M2-389 Data: after a Deny, the items shown o… (in progress)"]:::progress
-    n51["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n52["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
-    n53["MO-O36 Approve the privacy text on refused cha… (owner to-do)"]:::ext
-    n51 --> n1
-    n52 --> n1
+    n22["M2-382.8 Build: the Gradle 10 deprecation that K… (ready)"]:::ready
+    n23["M2-382.8.1 Lint: remove the unused imports and b… (ready)"]:::ready
+    n24["M2-382.8.2 Lint: convert the strings that StringSh… (blocked)"]:::blocked
+    n25["M2-382.8.3 Build: detekt alpha.7, which ends its … (blocked)"]:::blocked
+    n26["M2-382.9 Build: Kover's Configuration.setVisible… (blocked)"]:::blocked
+    n27["M2-333 Sharing and Stop sharing are not queued… (blocked)"]:::blocked
+    n28["M2-363 An Undo of a refused removal brings th… (blocked)"]:::blocked
+    n29["M2-373 Signing in says so, and Check your ema… (in progress)"]:::progress
+    n30["M2-303.1.3.1 docs/tasks.toml: the rest of the finis… (ready)"]:::ready
+    n31["M2-213.4 A refused change stays on the record un… (blocked)"]:::blocked
+    n32["M2-213.4.2 Privacy text: the record also keeps a r… (ready)"]:::ready
+    n33["M2-384 An open list shows its name at once, … (in progress)"]:::progress
+    n34["M2-384.1 A long list on its way says that its i… (blocked)"]:::blocked
+    n35["M2-364 A removal taken back with Undo while… (blocked)"]:::blocked
+    n36["M2-374 The sign-in screen says that the sessio… (in progress)"]:::progress
+    n37["M2-374.3 SignedOutCleanup requires its SessionEn… (blocked)"]:::blocked
+    n38["M2-344 A tick reads, sorts and redraws an ope… (ready)"]:::ready
+    n39["M2-335 Sharing on a slow connection: a second… (blocked)"]:::blocked
+    n40["M2-375 A change that a full phone could not ke… (blocked)"]:::blocked
+    n41["M2-386 A list that filled up while I was off… (ready)"]:::ready
+    n42["M2-306.1 Fix the cause of the flaky AddItemShee… (parked)"]:::parked
+    n43["M2-387 Privacy text: when an account id goes,… (in progress)"]:::progress
+    n44["M2-327.1 The Archived lists screen at its top st… (in progress)"]:::progress
+    n45["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
+    n46["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
+    n47["M2-128.4.2.2.5 Data: an item added to a refused new … (in progress)"]:::progress
+    n48["M2-128.4.2.2.6 Data: an untick of an item whose tick… (blocked)"]:::blocked
+    n49["M2-128.4.2.2.2 Data: the items of a refused new list… (blocked)"]:::blocked
+    n50["M2-128.4.2.2.3 Data: a refused new list can be renam… (blocked)"]:::blocked
+    n51["M2-379.1 Data: the Undo button does not pass ove… (ready)"]:::ready
+    n52["M2-329 An item added while the filter hides … (ready)"]:::ready
+    n53["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
+    n54["M2-389 Data: after a Deny, the items shown o… (in progress)"]:::progress
+    n55["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n56["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n57["MO-O36 Approve the privacy text on refused cha… (owner to-do)"]:::ext
+    n55 --> n1
+    n56 --> n1
     n3 --> n2
     n2 --> n4
     n4 --> n5
@@ -1210,38 +1218,46 @@ flowchart LR
     n35 --> n6
     n36 --> n6
     n37 --> n6
+    n38 --> n6
     n39 --> n6
     n40 --> n6
     n41 --> n6
-    n42 --> n6
     n43 --> n6
     n44 --> n6
     n45 --> n6
     n46 --> n6
     n47 --> n6
     n48 --> n6
+    n49 --> n6
     n50 --> n6
+    n51 --> n6
+    n52 --> n6
+    n54 --> n6
     n9 --> n10
     n9 --> n11
     n10 --> n12
     n11 --> n12
     n12 --> n13
     n18 --> n19
-    n36 --> n19
-    n7 --> n23
-    n27 --> n24
-    n28 --> n27
-    n53 --> n27
-    n29 --> n30
-    n27 --> n31
-    n24 --> n31
-    n32 --> n33
-    n23 --> n35
-    n18 --> n36
-    n41 --> n42
-    n43 --> n44
-    n44 --> n45
-    n43 --> n46
+    n40 --> n19
+    n23 --> n24
+    n24 --> n25
+    n22 --> n26
+    n7 --> n27
+    n31 --> n28
+    n32 --> n31
+    n57 --> n31
+    n33 --> n34
+    n31 --> n35
+    n28 --> n35
+    n36 --> n37
+    n27 --> n39
+    n18 --> n40
+    n45 --> n46
+    n25 --> n46
+    n47 --> n48
+    n48 --> n49
+    n47 --> n50
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1847,17 +1863,22 @@ Apart, in no slice: 474 done rows without a class, 18 docs-only rows.
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
+- **PR to merge** [#1754](https://github.com/bondo/tally/issues/1754): M2-389&#58; the simulated phone keeps a tick that an Undo brings back (KeptLists property test)
 - **PR to merge** [#1761](https://github.com/bondo/tally/issues/1761): M2-381.1&#58; Account says that signing out is still going on
+- **PR to merge** [#1763](https://github.com/bondo/tally/issues/1763): M2-373&#58; Signing in says so (en, da)
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
-- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +39
+- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +43
 - **task** M2-270.6.2: waits on M2-270.6.1
 - **task** M2-270.8: waits on M2-270.6.1
 - **task** M2-270.9: waits on M2-270.6.2, M2-270.8
 - **task** M2-270.10: waits on M2-270.9
 - **task** M2-372.1: waits on M2-372, M2-375
+- **task** M2-382.8.2: waits on M2-382.8.1
+- **task** M2-382.8.3: waits on M2-382.8.2
+- **task** M2-382.9: waits on M2-382.8
 - **task** M2-333: waits on M2-330.1
 - **task** M2-363: waits on M2-213.4
 - **task** M2-213.4: waits on M2-213.4.2, MO-O36
@@ -1866,7 +1887,7 @@ Apart, in no slice: 474 done rows without a class, 18 docs-only rows.
 - **task** M2-374.3: waits on M2-374
 - **task** M2-335: waits on M2-333
 - **task** M2-375: waits on M2-372
-- **task** M2-127.4: waits on M2-127.1
+- **task** M2-127.4: waits on M2-127.1, M2-382.8.3
 - **task** M2-128.4.2.2.6: waits on M2-128.4.2.2.5
 - **task** M2-128.4.2.2.2: waits on M2-128.4.2.2.6
 - **task** M2-128.4.2.2.3: waits on M2-128.4.2.2.5
