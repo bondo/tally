@@ -25,6 +25,7 @@ import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.PinnedLists
 import dk.bjarkebjarke.tally.domain.list.Pinning
 import dk.bjarkebjarke.tally.domain.list.Progress
+import dk.bjarkebjarke.tally.domain.list.RefusedStep
 import dk.bjarkebjarke.tally.domain.list.Sharing
 import dk.bjarkebjarke.tally.domain.list.filterItems
 import dk.bjarkebjarke.tally.domain.list.progress
@@ -145,7 +146,7 @@ sealed interface OpenListNotice {
     /** An add or Undo found the list full (L8). */
     data object ListFull : OpenListNotice
 
-    /** Said on the home only, with the names of what it is about. */
+    /** Said with the names of what it is about; but for [NotStepped], on the home only. */
     sealed interface Named : OpenListNotice
 
     /** [list] was archived in its menu: says where it is (LIST-06.1). */
@@ -169,6 +170,11 @@ sealed interface OpenListNotice {
     /** [ListFull] on the home, where it says which [list] (M2-266). */
     data class NamedListFull(
         val list: String,
+    ) : Named
+
+    /** The server refused my Undo or Redo [step], as someone else changed the item it would delete (M3-26). */
+    data class NotStepped(
+        val step: RefusedStep,
     ) : Named
 
     /** Changes not answered when the app last ended were refused since (SYNC-02.7): one message, whatever they were. */
@@ -338,8 +344,13 @@ class OpenListViewModel(
                         forHome.say(info, OpenListNotice.ChangesDropped(shown + 1), one, denial)
                     }
 
+                    DeniedWrite.Stale -> {
+                        val refused = OpenListNotice.NotStepped(denial.step ?: return@collect)
+                        forHome.say(info, refused, refused, denial)
+                    }
+
                     else -> {
-                        return@collect // benign, stale and the rest show nothing (SYNC-02)
+                        return@collect // benign and the rest show nothing (SYNC-02)
                     }
                 }
             }
@@ -379,7 +390,7 @@ class OpenListViewModel(
         when (over) {
             OpenListNotice.ChangesLost -> overRestart.value?.onOver?.invoke()
             is OpenListNotice.Removed -> undoable.compareAndSet(over.item, null)
-            else -> if (info.compareAndSet(over, null)) forHome.of(over).forEach { it.onOver() }
+            else -> if (info.compareAndSet(over, null)) forHome.over(over, info)
         }
     }
 

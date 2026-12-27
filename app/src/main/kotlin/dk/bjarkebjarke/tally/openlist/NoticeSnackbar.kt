@@ -110,6 +110,10 @@ private fun namedText(notice: OpenListNotice.Named): String =
         is OpenListNotice.NamedListFull -> {
             stringResource(R.string.home_list_full, notice.list)
         }
+
+        is OpenListNotice.NotStepped -> {
+            notSteppedText(notice.step.name, notice.step.redo)
+        }
     }
 
 @Composable

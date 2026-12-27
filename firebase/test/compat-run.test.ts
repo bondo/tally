@@ -326,6 +326,28 @@ test(
     h.SETUP_TIMEOUT,
 );
 
+// trace: M2-270.7
+test(
+    "compat-5 deletes a list with its order in one batch, and a rule that keeps the order fails its rows alone",
+    async () => {
+        const sets = ALL.filter((s) => ["compat-4", "compat-5"].includes(s.shapeSet));
+        const only = ["list.delete"];
+        expect(await c.runCompat(h.RULES, sets, { only })).toEqual([]);
+        const needle = "return deleting(list) && followsList(list);";
+        expect(h.RULES.split(needle)).toHaveLength(2);
+        const failures = await c.runCompat(h.RULES.replace(needle, "return false;"), sets, {
+            only,
+        });
+        const forms = c.FORMS.filter((f) => f.groups.includes("list.delete"));
+        expect(forms.map((f) => f.name)).toContain("on a list in My order");
+        expect(failures.map((f) => f.split(": expected allowed")[0])).toEqual([
+            "compat-5 list.delete + list.delete.order as its actor",
+            ...forms.map((f) => `compat-5 list.delete + list.delete.order ${f.name}`),
+        ]);
+    },
+    h.SETUP_TIMEOUT,
+);
+
 // trace: M2-150
 // One rule narrowed for one other form an installed app sends a write in (#1210): the rows of that form fail, each
 // naming the write and the form, and no other row does, so the write's first form alone would not show it.
