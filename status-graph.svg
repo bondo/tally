@@ -137,7 +137,7 @@
 <path d="M1944 1501 H1948 V1536 H1957" class="edge s2 crit" data-from="M4-16" data-to="M4-18" marker-end="url(#ac2)"/>
 <path d="M2102 1541 H2106 V1506 H2115" class="edge s4 crit" data-from="M4-18" data-to="M4-FU" marker-end="url(#ac4)"/>
 <text x="34" y="140" class="fg h">M1 Accounts and households: 353/355 done, 2 open</text>
-<text x="34" y="242" class="fg h">M2 Inventory lists: 566/616 done, 50 open</text>
+<text x="34" y="242" class="fg h">M2 Inventory lists: 567/617 done, 50 open</text>
 <text x="34" y="1132" class="fg h">M3 Undo, redo and a log of changes: 58/91 done, 33 open</text>
 <text x="34" y="1410" class="fg h">M4 Packing lists and trips: 7/29 done, 22 open</text>
 <text x="34" y="1616" class="fg h">M6 Release: 73/77 done, 4 open</text>
@@ -176,7 +176,7 @@
 <g data-id="M2-303.1.3.1" data-state="ready"><title>M2-303.1.3.1: docs/tasks.toml: the rest of the finished rows move to docs/tasks-done/ (data only) (ready)</title><rect x="34" y="694" width="144" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="706" r="4.5" class="ok mk-ready"/><text x="54" y="711" class="fg n">M2-303.1.3…</text></g>
 <g data-id="M2-213.4" data-state="blocked"><title>M2-213.4: A refused change stays on the record until its message was shown, so one never shown is told at… (blocked)</title><rect x="356" y="1042" width="144" height="24" rx="4" class="nd-blocked"/><rect x="362" y="1050" width="8" height="8" class="warn mk-blocked"/><text x="376" y="1059" class="fg n">M2-213.4</text></g>
 <g data-id="M2-213.4.2" data-state="review"><title>M2-213.4.2: Privacy text: the record also keeps a refused change until its message was shown (docs) (in progress)</title><rect x="34" y="1074" width="144" height="24" rx="4" class="nd-review"/><polygon points="39,1090 49,1090 44,1081" class="info mk-progress"/><text x="54" y="1091" class="fg n">M2-213.4.2</text></g>
-<g data-id="M2-384.1" data-state="ready"><title>M2-384.1: A long list on its way says that its items are being fetched (en, da) (ready)</title><rect x="34" y="726" width="144" height="48" rx="4" class="nd-ready"/><circle cx="44" cy="750" r="4.5" class="ok mk-ready"/><text x="54" y="755" class="fg n">M2-384.1</text></g>
+<g data-id="M2-384.1" data-state="review"><title>M2-384.1: A long list on its way says that its items are being fetched (en, da) (in progress)</title><rect x="34" y="726" width="144" height="48" rx="4" class="nd-review"/><polygon points="39,754 49,754 44,745" class="info mk-progress"/><text x="54" y="755" class="fg n">M2-384.1</text></g>
 <g data-id="M2-364" data-state="blocked"><title>M2-364: A removal taken back with Undo while it is checked is not told of at the next start (blocked)</title><rect x="674" y="1042" width="144" height="24" rx="4" class="nd-blocked"/><rect x="680" y="1050" width="8" height="8" class="warn mk-blocked"/><text x="694" y="1059" class="fg n">M2-364</text></g>
 <g data-id="M2-374" data-state="review"><title>M2-374: The sign-in screen says that the session ended, and that unsent changes are lost (en, da) (in progress)</title><rect x="34" y="786" width="144" height="24" rx="4" class="nd-review"/><polygon points="39,802 49,802 44,793" class="info mk-progress"/><text x="54" y="803" class="fg n">M2-374</text></g>
 <g data-id="M2-374.3" data-state="blocked"><title>M2-374.3: SignedOutCleanup requires its SessionEnds (blocked)</title><rect x="196" y="786" width="144" height="24" rx="4" class="nd-blocked"/><rect x="202" y="794" width="8" height="8" class="warn mk-blocked"/><text x="216" y="803" class="fg n">M2-374.3</text></g>
@@ -290,5 +290,5 @@
 <text x="24" y="2150" class="muted s">Colours are the Okabe-Ito colour-blind-safe palette; tasks far apart may share one.</text>
 <text x="24" y="2170" class="muted s">Arrows point from dependency to dependent. Transitive arrows (A to C when A to B to C exists) are not drawn:</text>
 <text x="24" y="2190" class="muted s">77 transitive arrows hidden.</text>
-<text x="24" y="2210" class="muted s">Also not drawn: 934 dependencies on done or dropped tasks, 2 on whole milestones.</text>
+<text x="24" y="2210" class="muted s">Also not drawn: 935 dependencies on done or dropped tasks, 2 on whole milestones.</text>
 </svg>

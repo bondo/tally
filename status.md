@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 566/616 (91%) | 50 |
+| M2 | Inventory lists | 567/617 (91%) | 50 |
 | M3 | Undo, redo and a log of changes | 58/91 (63%) | 33 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 566/616 done (91%), 50 open.
+**Progress:** 567/617 done (91%), 50 open.
 
 ### Tasks
 
@@ -861,6 +861,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-111 | Fix the flaky ExportListsTest add-item timeout (#1196) | done | none | implementer |  |
 | M2-171 | Tooling&#58; the guard no longer takes a Kotlin error argument in app code for a check setting (#1310) | done | none | implementer |  |
 | M2-191 | One state holder finishes an account deletion, on Account and at the start of the app (review C-09) | done | none | implementer |  |
+| M2-392 | Tests&#58; the compat-1 run of the rules tests stays well under its time limit | done | none | implementer |  |
 | M2-372 | Data&#58; a change that cannot be noted on a full phone is not handed to Firestore, so Tally stays open | in progress | M2-128.4.2.2.1, M2-379 | implementer | [#1764](https://github.com/bondo/tally/issues/1764) |
 | M2-372.1 | Data&#58; pin, archive, the name and sharing on a full phone leave Tally open too | blocked | M2-372, M2-375 | implementer |  |
 | M2-302 | A failed processdeath launch names what was in front (#1567) | done | none | implementer |  |
@@ -926,7 +927,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-313 | Item sheets&#58; focus after an add and a rotation, and the added item read out | done | none | implementer |  |
 | M2-313.1 | Open list&#58; the filtered-empty message is read out, and a read-only list gives its items room | done | M2-313 | implementer |  |
 | M2-384 | An open list shows its name at once, also while its items are on their way | done | M3-05.2 | implementer |  |
-| M2-384.1 | A long list on its way says that its items are being fetched (en, da) | ready | M2-384, M2-O8 | implementer |  |
+| M2-384.1 | A long list on its way says that its items are being fetched (en, da) | in progress | M2-384, M2-O8 | implementer | [#1789](https://github.com/bondo/tally/issues/1789) |
 | M2-364 | A removal taken back with Undo while it is checked is not told of at the next start | blocked | M2-213.4, M2-363 | implementer |  |
 | M2-374 | The sign-in screen says that the session ended, and that unsent changes are lost (en, da) | in progress | M2-O6, M2-374.1, MO-O37 | implementer | [#1779](https://github.com/bondo/tally/issues/1779) |
 | M2-374.1 | Domain half of M2-374&#58; the signed-out cleanup notes a session that nobody ended on this phone | done | M2-O6 | implementer |  |
@@ -1156,7 +1157,7 @@ flowchart LR
     n29["M2-303.1.3.1 docs/tasks.toml: the rest of the finis… (ready)"]:::ready
     n30["M2-213.4 A refused change stays on the record un… (blocked)"]:::blocked
     n31["M2-213.4.2 Privacy text: the record also keeps a r… (in progress)"]:::progress
-    n32["M2-384.1 A long list on its way says that its i… (ready)"]:::ready
+    n32["M2-384.1 A long list on its way says that its i… (in progress)"]:::progress
     n33["M2-364 A removal taken back with Undo while… (blocked)"]:::blocked
     n34["M2-374 The sign-in screen says that the sessio… (in progress)"]:::progress
     n35["M2-374.3 SignedOutCleanup requires its SessionEn… (blocked)"]:::blocked
@@ -1828,7 +1829,7 @@ flowchart LR
 |---|---|---|
 | Class A | 130 | 35 |
 | Class B | 117 | 17 |
-| Class C | 101 | 137 |
+| Class C | 102 | 137 |
 
 Apart, in no slice: 474 done rows without a class, 19 docs-only rows.
 
