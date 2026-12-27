@@ -6603,7 +6603,18 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M2-382.2"]
-notes = "Left by M2-382.2, both raised while tasks run, neither from our build scripts: Kover 0.9.11 calls Task.getAnt() in its report tasks, and :app:detektBenchmark reads an artifact transform output that is not a declared input (-Dorg.gradle.deprecation.trace=true --warning-mode all). That this one is detekt 2.0.0-alpha.6's wiring is by elimination (the stack has only Gradle frames), so confirm it before counting on a detekt release. Take plugin releases that fix them; needed before the Gradle 10 wrapper update"
+notes = "Left by M2-382.2, both raised while tasks run, neither from our build scripts: Kover 0.9.11 calls Task.getAnt() in its report tasks, and :app:detektBenchmark reads an artifact transform output that is not a declared input (-Dorg.gradle.deprecation.trace=true --warning-mode all). That this one is detekt 2.0.0-alpha.6's wiring is by elimination (the stack has only Gradle frames), so confirm it before counting on a detekt release. Take plugin releases that fix them; needed before the Gradle 10 wrapper update. Measured 2026-12-27: (a) Kover: 0.9.11 is still the newest release; the getAnt fix (Kotlin/kotlinx-kover PR 843) is in no release yet, so wait. (b) detekt: the warning is gone in alpha.7 and alpha.8, but the bump is not a version change only. compose-rules 0.6.8 crashes on alpha.7 (0.6.10 pairs with alpha.7, 0.7.0 with alpha.8, see M2-127.4). alpha.7 with 0.6.10 reports at least 231 findings in 72 files (162 StringShouldBeRawString, 57 UnusedImport, 12 others; some tasks did not analyse), from rules newly on by default, and guards.sh rejects switching a rule off. It also fails testDetektRules (violating-typed misses InjectDispatcher, LongParameterList, UnusedPrivateFunction, UnusedPrivateProperty) and :app:detektDebug on an undeclared dependency on kspDebugKotlin. Split before starting"
+
+[[task]]
+id = "M2-382.9"
+title = "Build: Kover's Configuration.setVisible deprecation (Gradle 11)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-382.8"]
+notes = "Found in M2-382.8: Kover 0.9.11 calls Configuration.setVisible while the plugin is applied (removed in Gradle 11). detekt alpha.6 does too, alpha.7 does not. Take a Kover release that fixes it"
 
 # slot 3
 
