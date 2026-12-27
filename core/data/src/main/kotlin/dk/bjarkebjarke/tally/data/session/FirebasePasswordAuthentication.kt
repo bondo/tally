@@ -75,6 +75,8 @@ class FirebasePasswordAuthentication internal constructor(
         ) { signInCall(email, password) }
     }
 
+    override val signedInEmailVerified get() = auth.currentUser?.isEmailVerified == true
+
     override fun useAppLanguage() = auth.useAppLanguage()
 
     override suspend fun sendEmailVerification(): PasswordAnswer {

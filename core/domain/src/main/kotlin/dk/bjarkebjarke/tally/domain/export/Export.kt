@@ -1,13 +1,19 @@
 package dk.bjarkebjarke.tally.domain.export
 
+import dk.bjarkebjarke.tally.domain.list.HandOrder
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import java.time.Instant
 
-/** One visible list with all its items, as the export reads them (M2.md L17). */
+/**
+ * One visible list with all its items, as the export reads them (M2.md L17), and with its My order when it is in that
+ * (M2.md K18); [unconfirmed]: as [dk.bjarkebjarke.tally.domain.list.OpenList.Open.unconfirmed].
+ */
 data class ExportedList(
     val list: TallyList,
     val items: List<ListItem>,
+    val order: HandOrder? = null,
+    val unconfirmed: Set<String> = emptySet(),
 )
 
 /**
