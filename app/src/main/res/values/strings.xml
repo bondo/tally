@@ -511,13 +511,13 @@
     <string name="log_changed_something_named"><xliff:g id="member_name" example="Anna">%1$s</xliff:g> changed something in the list</string>
     <string name="log_changed_something_nobody">Something in the list was changed</string>
     <!-- Under a line: its years, and whether an added item was ticked. -->
-    <string name="log_release_year_changed">Release year changed from <xliff:g id="year" example="1986">%1$d</xliff:g> to <xliff:g id="year" example="1986">%2$d</xliff:g></string>
-    <string name="log_release_year_set">Release year set to <xliff:g id="year" example="1986">%1$d</xliff:g></string>
-    <string name="log_release_year_removed">Release year <xliff:g id="year" example="1986">%1$d</xliff:g> removed</string>
-    <string name="log_re_release_year_changed">Re-release year changed from <xliff:g id="year" example="1986">%1$d</xliff:g> to <xliff:g id="year" example="1986">%2$d</xliff:g></string>
-    <string name="log_re_release_year_set">Re-release year set to <xliff:g id="year" example="1986">%1$d</xliff:g></string>
-    <string name="log_re_release_year_removed">Re-release year <xliff:g id="year" example="1986">%1$d</xliff:g> removed</string>
-    <string name="log_release_year">Release year <xliff:g id="year" example="1986">%1$d</xliff:g></string>
+    <string name="log_release_year_changed">Release year changed from <xliff:g id="year" example="1986">%1$s</xliff:g> to <xliff:g id="year" example="1986">%2$s</xliff:g></string>
+    <string name="log_release_year_set">Release year set to <xliff:g id="year" example="1986">%1$s</xliff:g></string>
+    <string name="log_release_year_removed">Release year <xliff:g id="year" example="1986">%1$s</xliff:g> removed</string>
+    <string name="log_re_release_year_changed">Re-release year changed from <xliff:g id="year" example="1986">%1$s</xliff:g> to <xliff:g id="year" example="1986">%2$s</xliff:g></string>
+    <string name="log_re_release_year_set">Re-release year set to <xliff:g id="year" example="1986">%1$s</xliff:g></string>
+    <string name="log_re_release_year_removed">Re-release year <xliff:g id="year" example="1986">%1$s</xliff:g> removed</string>
+    <string name="log_release_year">Release year <xliff:g id="year" example="1986">%1$s</xliff:g></string>
     <string name="log_item_ticked">Ticked</string>
     <!-- After the time of a line that an Undo or a Redo made. -->
     <string name="log_with_undo">With Undo</string>

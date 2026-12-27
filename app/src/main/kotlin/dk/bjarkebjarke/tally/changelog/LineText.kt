@@ -116,7 +116,7 @@ private fun details(what: LineWhat): List<String> =
 @ReadOnlyComposable
 private fun added(item: ItemValues): List<String> =
     listOfNotNull(
-        item.fields.releaseYear?.let { stringResource(R.string.log_release_year, it) },
+        item.fields.releaseYear?.let { stringResource(R.string.log_release_year, it.toString()) },
         item.fields.reReleaseYear?.let { stringResource(R.string.open_list_re_released, it.toString()) },
         if (item.have) stringResource(R.string.log_item_ticked) else null,
     )
@@ -152,9 +152,9 @@ private fun year(
 ): String? {
     val (from, to) = change
     return when {
-        from != null && to != null -> stringResource(texts.changed, from, to)
-        to != null -> stringResource(texts.set, to)
-        from != null -> stringResource(texts.removed, from)
+        from != null && to != null -> stringResource(texts.changed, from.toString(), to.toString())
+        to != null -> stringResource(texts.set, to.toString())
+        from != null -> stringResource(texts.removed, from.toString())
         else -> null
     }
 }
