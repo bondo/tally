@@ -24,6 +24,7 @@ import dk.bjarkebjarke.tally.domain.session.SessionNote
 import dk.bjarkebjarke.tally.domain.session.SessionNoteLocalUserData
 import dk.bjarkebjarke.tally.domain.session.SignOut
 import dk.bjarkebjarke.tally.domain.session.SignOutResult
+import dk.bjarkebjarke.tally.domain.session.SignOutTiming
 import dk.bjarkebjarke.tally.domain.session.SignedOutCleanup
 import dk.bjarkebjarke.tally.testing.FakeQueuedChangeStore
 import dk.bjarkebjarke.tally.testing.FakeSessionNoteStore
@@ -493,7 +494,7 @@ class SessionEmulatorTest {
             authentication = authentication,
             credentials = credentials,
             externalScope = externalScope,
-            pendingWritesTimeoutMs = PENDING_WRITES_TIMEOUT_MS,
+            timing = SignOutTiming(PENDING_WRITES_TIMEOUT_MS),
         )
 
     /** The Auth emulator takes strict JSON claims as a fake Google ID token; `sub` is the Google account id. */

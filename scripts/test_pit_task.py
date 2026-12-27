@@ -380,11 +380,30 @@ class BoxTest {
 }
 """
 
+THIRD = """package fixture
+
+fun thrice(x: Int): Int = x * 3
+"""
+THIRD_TEST = """package fixture
+
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
+
+class ThirdTest {
+    @Test
+    fun thrices() {
+        assertEquals(9, thrice(3))
+    }
+}
+"""
+
 
 # trace: M2-309
+# trace: M2-390
 class PitPartTest(unittest.TestCase):
     """M2-309: `-Ptally.pitest.part=i/n` mutates part i of n of the classes, so CI runs the parts side by side. A class belongs to the
-    part its outer class's name hashes to, so the parts share no mutant and together they are the whole run's."""
+    part its outer class's name hashes to, unless the module gives it a weight (M2-390), so the parts share no mutant and together
+    they are the whole run's."""
 
     def setUp(self) -> None:
         self.f = Fixture(STRONG_TEST)
@@ -437,6 +456,43 @@ class PitPartTest(unittest.TestCase):
                 self.assertNotEqual(rc, 0, out)
                 self.assertIn(why, out)
                 self.assertEqual(mutants, set())
+
+    def weigh(self, weights: str) -> None:
+        with open(os.path.join(self.f.dir, "build.gradle.kts"), "a", encoding="utf-8") as b:
+            b.write(f"pitest {{ partWeights.set(mapOf({weights})) }}\n")
+
+    def mutated(self, value: str) -> set[str]:
+        rc, out, mutants = self.part(value)
+        self.assertEqual(rc, 0, out)
+        return {m[0] for m in mutants}
+
+    def test_weighted_classes_go_heaviest_first_to_the_lightest_part_so_far(self) -> None:
+        # M2-390: by hash Box is in part 1 and MainKt in part 2. Round-robin would give Third to part 1; the lightest part is 2.
+        write(os.path.join(self.f.dir, "src", "main", "kotlin", "fixture", "Third.kt"), THIRD)
+        write(os.path.join(self.f.dir, "src", "test", "kotlin", "fixture", "ThirdTest.kt"), THIRD_TEST)
+        self.weigh('"fixture.Box" to 5, "fixture.ThirdKt" to 4, "fixture.MainKt" to 10')
+        self.assertEqual(self.mutated("1/2"), {"fixture.MainKt"})
+        self.assertEqual(self.mutated("2/2"), {"fixture.Box", "fixture.Box$Lid", "fixture.ThirdKt"})
+
+    def test_a_weight_for_a_class_that_is_not_there_moves_nothing(self) -> None:
+        self.weigh('"fixture.Gone" to 100')
+        rc, out, first = self.part("1/2")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("partWeights: no class fixture.Gone", out)  # a renamed class must not lose its weight unseen
+        self.assertEqual({m[0] for m in first}, {"fixture.Box", "fixture.Box$Lid"})
+        self.assertEqual(self.mutated("2/2"), {"fixture.MainKt"})
+
+    def test_equal_weights_are_dealt_by_name_to_the_first_of_equal_parts(self) -> None:
+        self.weigh('"fixture.MainKt" to 5, "fixture.Box" to 5')
+        self.assertEqual(self.mutated("1/2"), {"fixture.Box", "fixture.Box$Lid"})
+        self.assertEqual(self.mutated("2/2"), {"fixture.MainKt"})
+
+    def test_a_weight_that_is_not_positive_fails(self) -> None:
+        self.weigh('"fixture.Box" to 0')
+        rc, out, mutants = self.part("1/2")
+        self.assertNotEqual(rc, 0, out)
+        self.assertIn("partWeights: every weight must be positive", out)
+        self.assertEqual(mutants, set())
 
 
 class DomainWiring(unittest.TestCase):

@@ -72,7 +72,7 @@ class ListSortEmulatorTest {
             coroutineContext.cancelChildren()
         }
 
-    /** The start of My order is written as raw documents, since the app has no write for it yet. */
+    /** The start of My order is written as raw documents: [OrderChoiceEmulatorTest] tests the app's own write. */
     @Test
     fun a_list_set_to_hand_is_read_as_hand() =
         on.emulatorTest {

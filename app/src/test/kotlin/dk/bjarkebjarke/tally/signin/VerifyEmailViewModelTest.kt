@@ -16,6 +16,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -25,6 +26,7 @@ import org.junit.Before
 import org.junit.Test
 
 // trace: M1-17 AUTH-06.2 AUTH-06.4 AUTH-06.5 AUTH-10.1
+// trace: M2-373.1 AUTH-06.9
 
 /** M1-17 (AUTH-06, AUTH-10, SYNC-03): what Continue, Send again and Sign out leave on the check your email screen. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -44,9 +46,9 @@ class VerifyEmailViewModelTest {
 
     private val profiles = FakeAccountProfiles(AccountProfile("Kim", "kim@example.com"))
 
-    private fun viewModel() =
+    private fun viewModel(account: PasswordAccount = PasswordAccount(connectivity, passwords, NothingToClear) { now }) =
         VerifyEmailViewModel(
-            PasswordAccount(connectivity, passwords, NothingToClear) { now },
+            account,
             SignOut(
                 connectivity,
                 userData,
@@ -60,6 +62,33 @@ class VerifyEmailViewModelTest {
     @Test
     fun showsTheSignedInEmailAndNoMessage() {
         viewModel().uiState.value shouldBe VerifyEmailUiState(email = "kim@example.com")
+    }
+
+    @Test
+    fun anEmailThatCouldNotBeSentShowsUntilSendAgainWorks() {
+        passwords.verificationAnswer = PasswordAnswer.NoConnection
+        val account = PasswordAccount(connectivity, passwords, NothingToClear) { now }
+        val viewModel = viewModel(account)
+        viewModel.uiState.value.emailUnsent shouldBe false
+        // The gate shows the screen while the sign-up's email is still being asked for.
+        runBlocking { account.createAccount("Kim@Example.com", "twelve chars!") {} }
+        viewModel.uiState.value.emailUnsent shouldBe true
+        viewModel.opened()
+        viewModel.uiState.value.emailUnsent shouldBe true
+        viewModel(account).uiState.value.emailUnsent shouldBe true
+        passwords.verificationAnswer = PasswordAnswer.Done
+        viewModel.sendAgain()
+        viewModel.uiState.value.emailUnsent shouldBe false
+    }
+
+    @Test
+    fun onlyTheAddressWhoseEmailFailedSaysSo() {
+        val state = VerifyEmailUiState(email = "kim@example.com", unsentTo = "kim@example.com")
+        state.emailUnsent shouldBe true
+        state.copy(email = "Kim@Example.com").emailUnsent shouldBe true
+        state.copy(email = "alex@example.com").emailUnsent shouldBe false
+        state.copy(email = null).emailUnsent shouldBe false
+        state.copy(unsentTo = null).emailUnsent shouldBe false
     }
 
     @Test

@@ -32,7 +32,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -79,8 +81,8 @@ fun VerifyEmailRoute(
 }
 
 /**
- * AUTH-06, AUTH-10, wireframe 27: the same text for every email, whether or not it has an account; the answers to
- * "Continue" and "Send again" come as snackbars.
+ * AUTH-06, AUTH-10, wireframe 27: the same text for every email, whether or not it has an account, but that an
+ * email that could not be sent is said so (AUTH-06.9); the answers to "Continue" and "Send again" come as snackbars.
  */
 @Composable
 fun VerifyEmailScreen(
@@ -113,13 +115,7 @@ fun VerifyEmailScreen(
                     textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.headlineSmall,
                 )
-                Text(
-                    state.email?.let { stringResource(R.string.verify_body, it) }
-                        ?: stringResource(R.string.verify_body_no_email),
-                    textAlign = TextAlign.Center,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodyLarge,
-                )
+                SentLine(state)
                 Text(
                     stringResource(R.string.verify_note),
                     textAlign = TextAlign.Center,
@@ -136,6 +132,24 @@ fun VerifyEmailScreen(
             }
         }
     }
+}
+
+/** That a link was sent, or that the email could not be sent, read out when it appears (AUTH-06.9). */
+@Composable
+private fun SentLine(state: VerifyEmailUiState) {
+    val text =
+        when {
+            state.emailUnsent -> stringResource(R.string.verify_body_unsent)
+            state.email != null -> stringResource(R.string.verify_body, state.email)
+            else -> stringResource(R.string.verify_body_no_email)
+        }
+    Text(
+        text,
+        if (state.emailUnsent) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier,
+        textAlign = TextAlign.Center,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.bodyLarge,
+    )
 }
 
 @Composable
