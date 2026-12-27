@@ -60,7 +60,12 @@ class SignOutDuringSignUpTest {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
-    private val fake = FakePasswordAuthentication(createUserAnswer = PasswordAnswer.EmailInUse)
+    // Another password than the account's, so the sign-in after "email in use" is refused.
+    private val fake =
+        FakePasswordAuthentication(
+            createUserAnswer = PasswordAnswer.EmailInUse,
+            signInAnswer = PasswordAnswer.Refused,
+        )
     private val held = HeldFirstEmail(fake)
     private val savedState = SavedStateHandle()
     private val model =
@@ -104,7 +109,7 @@ class SignOutDuringSignUpTest {
         compose.runOnIdle { held.release.complete(Unit) }
         compose.waitForIdle()
         model.uiState.value shouldBe CreateAccountUiState(checkYourEmail = true, checkedEmail = "kim@example.com")
-        fake.emails shouldBe listOf("kim@example.com", "kim@example.com")
+        fake.emails shouldBe List(3) { "kim@example.com" } // the second sign-up also tries to sign in
     }
 
     @Test
@@ -118,7 +123,7 @@ class SignOutDuringSignUpTest {
         fake.createUserAnswer = PasswordAnswer.EmailInUse
         fillAndCreate()
         model.uiState.value shouldBe CreateAccountUiState(checkYourEmail = true, checkedEmail = "kim@example.com")
-        fake.emails shouldBe listOf("kim@example.com", "kim@example.com")
+        fake.emails shouldBe List(3) { "kim@example.com" } // the second sign-up also tries to sign in
     }
 
     @Test
