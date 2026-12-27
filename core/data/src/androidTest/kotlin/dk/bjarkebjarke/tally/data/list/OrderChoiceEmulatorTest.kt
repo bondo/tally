@@ -8,6 +8,8 @@ import dk.bjarkebjarke.tally.data.SecondPhone
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.data.shape.ListPayloads
+import dk.bjarkebjarke.tally.data.shape.toFirestore
 import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.ItemFields
 import dk.bjarkebjarke.tally.domain.list.ItemOrder
@@ -233,6 +235,8 @@ class OrderChoiceEmulatorTest {
             assertEquals(OrderChoice.ReadOnly, here.orders.choose(listId, ItemOrder.HAND))
             assertEquals(OrderChoice.Failed, here.orders.choose("nowhere", ItemOrder.HAND))
             assertFalse(on.read("lists/$listId").contains("sort"))
+            here.db.document("lists/$listId").update(ListPayloads.deleting().toFirestore())
+            assertEquals(OrderChoice.Failed, here.orders.choose(listId, ItemOrder.HAND))
             here.db.terminate().await()
             assertEquals(OrderChoice.Failed, here.orders.choose(listId, ItemOrder.HAND))
         }

@@ -7,12 +7,14 @@ import dk.bjarkebjarke.tally.domain.list.DeniedWrite
 import dk.bjarkebjarke.tally.domain.list.ItemAdd
 import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.ItemFields
+import dk.bjarkebjarke.tally.domain.list.ItemOrder
 import dk.bjarkebjarke.tally.domain.list.ItemSave
 import dk.bjarkebjarke.tally.domain.list.ItemTick
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListRename
 import dk.bjarkebjarke.tally.domain.list.ListSchema
 import dk.bjarkebjarke.tally.domain.list.OpenList
+import dk.bjarkebjarke.tally.domain.list.OrderChoice
 import dk.bjarkebjarke.tally.testing.android.EmulatorAdminReads
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import kotlinx.coroutines.CoroutineDispatcher
@@ -120,6 +122,20 @@ class NewListOpenEmulatorTest {
             new.settled()
             new.assertThere(id, listOf("Milk", "Eggs"), have = 0) // and nothing more told of
             shown.untilItems("Milk", "Eggs")
+        }
+
+    // trace: M2-270.6.1 ITEM-08.2
+    @Test // offline before it is sent again: the copy has the list, which counts no item that is still to be sent
+    fun myOrderOfAListSentAgainStartsWithItsItemsStillToBeSent() =
+        openWhileRefused { id, _, answer ->
+            val db = new.on.session.firestore()
+            db.disableNetwork().await()
+            answer.setResult(Unit)
+            until { FirestoreItemOrders(new.on.session).choose(id, ItemOrder.HAND) == OrderChoice.Queued }
+            val milk = checkNotNull(kept.value[id]).items.single()
+            db.enableNetwork().await()
+            new.settled()
+            assertEquals(milk.id, new.on.read(orderPath(id)).getString("start"))
         }
 
     // trace: M2-128.4.2.2.1 SYNC-01.2
