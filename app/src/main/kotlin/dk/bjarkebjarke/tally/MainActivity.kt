@@ -293,8 +293,16 @@ class MainActivity : ComponentActivity() {
             signInModel.screenLeft()
             emailSignInModel.screenLeft()
             createAccountModel.screenLeft()
+            resetPasswordModel.screenLeft()
         }
         SignInFlow(
+            carryEmail = { toReset ->
+                if (toReset) {
+                    resetPasswordModel.carried(emailSignInModel.uiState.value.email)
+                } else {
+                    emailSignInModel.carried(resetPasswordModel.uiState.value.email)
+                }
+            },
             signIn = { onEmail -> SignInRoute(signInModel, onEmail) },
             emailSignIn = { onBack, onCreate, onForgot ->
                 EmailSignInRoute(
@@ -304,12 +312,14 @@ class MainActivity : ComponentActivity() {
             },
             createAccount = { onBack -> CreateAccountRoute(createAccountModel, onBack) },
             resetPassword = { onBack -> ResetPasswordRoute(resetPasswordModel, onBack) },
-            secondFactorNeeded = emailSignIn.secondFactorNeeded || googleSignIn.secondFactorNeeded,
+            secondFactorNeeded =
+                emailSignIn.secondFactorNeeded || googleSignIn.secondFactorNeeded || created.secondFactorNeeded,
             spendSecondFactor = {
                 // A new code step drops what an earlier one left, as on the account screens.
                 secondFactorModel.reset()
                 emailSignInModel.secondFactorShown()
                 signInModel.secondFactorShown()
+                createAccountModel.secondFactorShown()
             },
             secondFactorEnded = { byEmail ->
                 if (byEmail) emailSignInModel.codeStepEnded() else signInModel.codeStepEnded()

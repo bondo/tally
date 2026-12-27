@@ -9,8 +9,9 @@ open is marked **OQ-n** as in [stories section 11](stories.md#11-open-questions)
 [section 10](#10-new-open-questions).
 Parts marked **M3** (undo and redo, section 5.1; an account deletion that takes days) come after v1; **owner-approved 2026-12-24** (M3-O4, comment 8029096135 on #1430), but the words for changes that one tap skips, a draft until M3-O13.
 The log of changes, also M3 (section 5.2), is a draft until M3-O9.
-Parts marked **M4** (packing lists and trips, sections 4.1 and 5.4) are **a draft until the owner approves them** (M4-O2).
-The six texts of [section 8.1](#81-texts-of-code-review-4) are **a draft until the owner approves them** (M2-O6).
+Parts marked **M4** (packing lists and trips, sections 4.1 and 5.4) are **owner-approved 2026-12-26** (M4-O2, comments 8073670572 and 8104247596 on issue 1704).
+The six texts of [section 8.1](#81-texts-of-code-review-4) are **owner-approved 2026-12-26** (M2-O6, comment 8103976316 on issue 1704).
+The texts and privacy words of [section 8.2](#82-texts-of-code-review-5) are **a draft until the owner approves them** (M2-O8).
 
 ## How to read this
 
@@ -213,6 +214,7 @@ flowchart TD
     ftype -- "no" --> fshown["Only that type, pinned first; a chip names it<br>LIST-07"] -- "tap the chip" --> lists
     ftype -- "yes" --> fnone["'No collections' or 'No plain lists', with Show all<br>LIST-07"] -- "Show all" --> lists
     lists["Lists<br>LIST-01"] -- "Create list" --> name["Enter name; type Plain (default) or Collection,<br>in M4 also Packing list or Trip,<br>cannot be changed in v1 (OQ-32)<br>LIST-02"]
+    name -- "Done on the keyboard: closes it, makes no list" --> name
     name -- "type Trip, Next" --> strip["Start a trip: section 4.1<br>TRIP-01, M4"]
     open -- "Start a trip, on a packing list" --> strip
     name -- "confirm" --> nvalid{"Empty or<br>only spaces?"}
@@ -233,7 +235,9 @@ flowchart TD
     open -- "Changes (also a read-only list)" --> chlog["The log of changes: section 5.2<br>LIST-08, M3"]
     open -- "Delete (creator or shared with me)" --> del["Confirm, naming the list and its items<br>LIST-04, OQ-10"]
     del -- "cancel" --> open
-    del -- "final" --> dgone["List and items gone, also for members<br>LIST-04"] --> lists
+    del -- "confirm" --> dnet{"Shared list and<br>no network?"}
+    dnet -- "yes" --> dconn["This needs a connection, nothing is deleted<br>LIST-04, SYNC-03"] --> open
+    dnet -- "no: online, or a private list, also offline" --> dgone["List and items gone, also for members<br>LIST-04"] --> lists
     open -- "Share with household (creator, private list)" --> inhh{"In a household?"}
     inhh -- "no" --> hstep["Share disabled: you need a household to share<br>VIS-02, OQ-20"]
     inhh -- "yes" --> sconfirm["Confirm sharing this one list; needs a connection<br>VIS-02, OQ-22"]
@@ -254,7 +258,7 @@ tests):
 
 ### 4.1 Starting a trip
 
-For M4, **a draft until the owner approves it** (M4-O2). Wireframes 87 to 90, 96 to 101, 106 and 112 to 114; the rules behind it are K1 to K17 in [M4](../milestones/M4.md).
+For M4, **owner-approved 2026-12-26** (M4-O2). Wireframes 87 to 90, 96 to 101, 106 and 112 to 114; the rules behind it are K1 to K17 in [M4](../milestones/M4.md).
 
 ```mermaid
 flowchart TD
@@ -322,7 +326,7 @@ flowchart TD
     iname -- "no, plain list" --> added
     iname -- "no, collection list" --> years{"Each year set is a whole number<br>1900 to current year + 50?"}
     years -- "no" --> yerr["Year field error<br>ITEM-01, OQ-6"] --> input
-    years -- "yes" --> added["Item added, not checked; input stays open<br>ITEM-01, OQ-19"]
+    years -- "yes" --> added["Item added, not checked unless I ticked I have it; input stays open;<br>a Missing or Have filter that would hide it goes off<br>ITEM-01, ITEM-05, OQ-19"]
     added --> input
     open -- "Edit item" --> edit["Change name, or years in a collection list,<br>same rules<br>ITEM-02"]
     edit -- "name cleared" --> keep["Old name kept, error<br>ITEM-02"]
@@ -332,13 +336,14 @@ flowchart TD
     rgone -- "Undo" --> open
     open -- "Tap checkbox" --> toggle["I have it: checked or unchecked, stays in place, kept offline too<br>ITEM-04, OQ-7"]
     open -- "Missing or Have" --> filtered["Only unchecked or only checked items; the list opens this way next time<br>ITEM-05, OQ-8"]
+    filtered -- "Tap a box: the row stays until 2 seconds after the last tap<br>ITEM-05" --> filtered
     filtered -- "Tap the active one" --> open
     open -- "Sort order, or a handle in My order" --> order["The items arranged by hand, the same for everyone: section 5.3<br>ITEM-08"]
     open -- "On a packing list or a trip" --> pack["Numbers, and Packed in place of I have it: section 5.4<br>PACK-01, TRIP-02, M4"]
     open -- "Undo or Redo" --> steps["My own changes, one at a time: section 5.1<br>ITEM-06, ITEM-07, M3"]
 ```
 
-Item order is set by the list type (ITEM-05; items without a release year last, OQ-33) until someone chooses My order (section 5.3). Duplicate item names (OQ-11: allowed, with a quiet hint)
+Item order is set by the list type (ITEM-05; items without a release year last, numbers in names as numbers, OQ-33) until someone chooses My order (section 5.3). Duplicate item names (OQ-11: allowed, with a quiet hint)
 are not in this flow; there is no search in v1 (OQ-8).
 
 ### 5.1 Undo and redo
@@ -594,7 +599,7 @@ Every text is one whole string per language. The messages for Undo and Redo of a
 
 ### 5.4 Packing lists and trips
 
-For M4, **a draft until the owner approves it** (M4-O2). Wireframes 91 to 95, 102 to 105 and 107 to 111. Both are lists: what sections 4 to 6 say holds for them too, except for what is here.
+For M4, **owner-approved 2026-12-26** (M4-O2). Wireframes 91 to 95, 102 to 105 and 107 to 111. Both are lists: what sections 4 to 6 say holds for them too, except for what is here.
 
 ```mermaid
 flowchart TD
@@ -603,7 +608,7 @@ flowchart TD
     line -- "Add or Save" --> pl
     pl -- "Start a trip" --> start["Section 4.1<br>TRIP-01, wireframe 96"] --> tr["Open trip: nights and people at the top, each number in front of its name<br>TRIP-02.1, wireframe 102"]
     tr -- "tap the box" --> tick["Packed: all of that line; stays in place, everyone sees it<br>TRIP-02.2"] --> tr
-    tr -- "Not packed or Packed" --> only["Only those; Everything is packed when none is left<br>TRIP-02.1, wireframes 103, 104"] -- "tap the active one" --> tr
+    tr -- "Not packed or Packed" --> only["Only those; Everything is packed when none is left<br>TRIP-02.7, wireframes 103, 104"] -- "tap the active one" --> tr
     tr -- "Add item, or tap a row" --> tline["Name, number 1 to 9,999, Packed; only this trip changes<br>TRIP-02.3, wireframe 105"] --> tr
     tr -- "Undo or Redo" --> undo["My own changes, never what the start put in: section 5.1<br>TRIP-02.4, wireframes 107 to 109"]
 ```
@@ -674,7 +679,7 @@ stateDiagram-v2
         first sign-in, create account, verify,
         reset or change password, invite link, join,
         household actions, create invite, share
-        and stop sharing (OQ-22), delete account,
+        and stop sharing (OQ-22), delete a shared list, delete account,
         two-step on or off. Banner: OQ-14.
     end note
 ```
@@ -734,7 +739,7 @@ flowchart TD
 ```mermaid
 flowchart LR
     subgraph empty ["Empty states"]
-        e1["Lists: explains lists, offers Create list<br>LIST-01"]
+        e1["Lists: explains lists, offers Create list;<br>before the server has answered: no lists on this phone yet<br>LIST-01"]
         e2["Open list: offers Add item<br>ITEM-05"]
         e3["Household, none yet: create one or use an invite link<br>HH-01, HH-03"]
         e4["Changes: no changes recorded yet; offline, not on this phone yet<br>wireframes 67, 68<br>LIST-08, M3"]
@@ -775,7 +780,7 @@ flowchart LR
 "This needs a connection" on a form, and on sign-in (wireframe 01), is a line in the error colour inside the form or
 dialog, never a snackbar (SYNC-03; owner decision 2026-12-23, issue #786). Change password, Edit your name (43) and the
 delete-account dialogs (from Account and at the start) show it this way, and so does Start a trip (100, M4). This rule does not cover sharing from a list
-(wireframe 33), the first choice of My order (81), export or verify email (27), which keep their snackbar.
+(wireframe 33), deleting a shared list (a snackbar, as sharing; LIST-04), the first choice of My order (81), export or verify email (27), which keep their snackbar.
 
 The Lists screen reads two queries: my own lists and the lists shared with my household. When one fails (refused, or a
 server error) and the other gives lists, a notice stands above them (LIST-01.9 to LIST-01.15, issue #1284):
@@ -812,12 +817,28 @@ server error) and the other gives lists, a notice stands above them (LIST-01.9 t
 The log of changes (M3, section 5.2) does the same: a full error with "Try again" when there is nothing to show, drawn as the empty states are (wireframe 71), and a
 notice like this one above the changes that are already on the screen (LIST-08.12).
 
+While the server has not answered and the phone holds none of my lists, the Lists screen does not say "No lists yet"
+(LIST-01.16). Offline or on a silent connection it says this instead, under the offline bar when that shows, with
+"Create list" as always:
+
+| English | Danish |
+|---|---|
+| No lists on this phone yet. Tally looks again when you are online. | Ingen lister på denne telefon endnu. Tally ser efter igen, når du er online. |
+
+Items I changed that others removed are named outside their list, one message for each name, at most three per list; one more message counts the items after them
+(SYNC-02.8, owner decision 8087343121 on #1589). It is a plural in each language, with the count and the list's name:
+
+| | One | Other |
+|---|---|---|
+| English | 1 more item was removed from Groceries | 12 more items were removed from Groceries |
+| Danish | 1 anden ting er fjernet fra Indkøb | 12 andre ting er fjernet fra Indkøb |
+
 No error is shown when the account picker is cancelled (AUTH-01). Danish text must fit on every screen (LANG-01) and
 30 or more items must scroll with nothing cut off (ITEM-05).
 
 ### 8.1 Texts of code review 4
 
-**A draft until the owner approves it** (M2-O6; 8089093813 on #1589).
+**Owner-approved 2026-12-26** (M2-O6, comment 8103976316 on #1704); the texts were asked for in 8089093813 on #1589.
 
 | | English | Danish | Where | Row |
 |---|---|---|---|---|
@@ -830,6 +851,57 @@ No error is shown when the account picker is cancelled (AUTH-01). Danish text mu
 
 TalkBack reads each one when it appears.
 
+### 8.2 Texts of code review 5
+
+**A draft until the owner approves it** (M2-O8; 8103932019 on #1704). First what the screens say, then changes to the privacy text.
+
+| | English | Danish | Where | Row |
+|---|---|---|---|---|
+| 1 | Fetching the items… | Henter tingene… | Open list, where the items will be: from one second after it was opened until they show or the connection is lost (ITEM-05.11). The list's name shows at once (ITEM-05.10) | M2-384.1 |
+| 2, one | The list is full: 1 item was not added | Listen er fuld: 1 ting blev ikke tilføjet | The short message on the open list, in place of "This list is full", when the server refuses items that I added, for example offline (SYNC-02.9) | M2-386 |
+| 2, more | The list is full: 6 items were not added | Listen er fuld: 6 ting blev ikke tilføjet | The same | M2-386 |
+| 3, one | Groceries is full: 1 item was not added | Indkøb er fuld: 1 ting blev ikke tilføjet | The same on Lists, with the list's name, in place of "Groceries is full", which stays for an Undo refused at the tap | M2-386 |
+| 3, more | Groceries is full: 6 items were not added | Indkøb er fuld: 6 ting blev ikke tilføjet | The same | M2-386 |
+
+TalkBack reads each one when it appears. "This list is full" stays where the phone knows it at the tap: on the add sheet and for Undo and Redo, also the Undo in the message about a removal. Texts 2 and 3 are for what the server refuses afterwards, an item that an Undo or Redo made offline was to bring back too.
+
+**Privacy text** (`docs/privacy`, M2-387). Those files stay as they are until the approval.
+
+**P1. When an account id goes from items** (section 7, "Items you added to other people's lists …"). In place of "the app then removes it":
+
+* English: the app then starts to remove it. On a long list that can take some minutes; if the app is closed before it is done, it goes on when someone who can see the list next opens it.
+* Danish, in place of "så fjerner appen det": så begynder appen at fjerne det. På en lang liste kan det tage nogle minutter; lukkes appen, før den er færdig, fortsætter den, næste gang en, der kan se listen, åbner den.
+
+**P2. What a deleted household keeps** (section 7, "A deleted household is kept …"). The whole point becomes:
+
+* English: A deleted household is kept as a record without its name and its members. It still holds the random account id of its last owner (it is needed to clean the household up), when the household was made and, if it had invites, what section 2 says is kept about them. Other ids of people who are no longer members are removed from it when the household is deleted, and the app starts to remove them from items on lists when someone who can see the list next opens it. Your own name and email address are not kept with these ids.
+* Danish: En slettet husstand gemmes som en post uden navn og medlemmer. Den indeholder stadig det tilfældige konto-id for den sidste ejer (det skal bruges til at rydde husstanden op), hvornår husstanden blev oprettet, og, hvis den har haft invitationer, det, som afsnit 2 siger gemmes om dem. Andre id'er for folk, der ikke længere er medlemmer, fjernes fra den, når husstanden slettes, og appen begynder at fjerne dem fra tingene på listerne, når en, der kan se listen, næste gang åbner den. Dit eget navn og din e-mailadresse gemmes ikke sammen med disse id'er.
+
+**P3. The same for the history of a list** (section 7; these words also wait for M3-O10). In place of "Otherwise it is removed at the latest when … it stays":
+
+* English: Otherwise the app starts to remove it at the latest when someone who can see the list next opens it, and on a long list that can take some minutes. On a list that nobody opens, it stays.
+* Danish, in place of "Ellers fjernes det senest, når … bliver det stående": Ellers begynder appen at fjerne det, senest når en, der kan se listen, næste gang åbner den, og på en lang liste kan det tage nogle minutter. På en liste, ingen åbner, bliver det stående.
+
+**P4. Who can read an invite** (section 3, a new point after "Your household"):
+
+* English: **Someone who has an invite link** to your household and is signed in to Tally can read the household's name, the random account id of the member who made the invite, and when it was made and expires, without joining. That ends when the invite is used, revoked or cleaned up after it has expired. The app shows them only the household's name.
+* Danish: **En, der har et invitationslink** til din husstand og er logget ind i Tally, kan læse husstandens navn, det tilfældige konto-id for det medlem, der lavede invitationen, og hvornår den blev lavet og udløber, uden at blive medlem. Det gælder, indtil invitationen er brugt, trukket tilbage eller ryddet op, efter at den er udløbet. Appen viser dem kun husstandens navn.
+
+**P5. What is kept about invites** (section 2, a new point after "your household"):
+
+* English: about your household's invites, so that nobody can make too many: how many were made in the latest period of 24 hours, when that period began, and a fingerprint of the latest invite's code (a number worked out from the code, which cannot be turned back into it). This stays when the invites themselves are gone;
+* Danish: om husstandens invitationer, så ingen kan lave for mange: hvor mange der blev lavet i den seneste periode på 24 timer, hvornår perioden begyndte, og et fingeraftryk af den seneste invitations kode (et tal, der er regnet ud fra koden og ikke kan regnes tilbage til den). Det bliver liggende, når selve invitationerne er væk;
+
+**P6. What stays on the phone** (section 2, "On your phone", after the sentence on the Missing or Have filter):
+
+* English: It also remembers how you sort the Lists screen and which type of list it shows. These two choices are not tied to your account, so they stay on the phone when you sign out or delete your account; they go when the app is uninstalled.
+* Danish: Den husker også, hvordan du sorterer skærmen Lister, og hvilken type lister den viser. De to valg er ikke knyttet til din konto, så de bliver på telefonen, når du logger ud eller sletter din konto; de forsvinder, når appen afinstalleres.
+
+**P7. The export file** (section 2, "Export"). In place of "the file holds list names, … and years":
+
+* English: the file holds list names, list types and each item's name, "I have it" and years; the JSON file also says whether a list is shared.
+* Danish, in place of "filen indeholder listernes navne … og årstal": filen indeholder listernes navne og typer og hver tings navn, "Jeg har den" og årstal; i JSON-filen står der også, om en liste er delt.
+
 ## 9. Story coverage
 
 Every v1 story appears in at least one diagram above. Each row lists every story id its section cites.
@@ -839,11 +911,11 @@ Every v1 story appears in at least one diagram above. Each row lists every story
 | 1. Screen map | AUTH-01, AUTH-02, AUTH-03, AUTH-04, AUTH-05, AUTH-06, AUTH-07, AUTH-08, AUTH-09, AUTH-10, AUTH-11, AUTH-12, START-01, HH-01, HH-02, HH-03, HH-04, HH-05, HH-06, LIST-01, LIST-06, ITEM-05, VIS-03; M4: TRIP-01 |
 | 2. Sign-in and account | AUTH-01, AUTH-02, AUTH-03, AUTH-04, AUTH-05, AUTH-06, AUTH-07, AUTH-08, AUTH-09, AUTH-10, AUTH-11, AUTH-12, HH-03, HH-06, LIST-01, VIS-01, SYNC-03; M3: AUTH-04.5 |
 | 3. Household | AUTH-01, AUTH-05, AUTH-06, HH-01, HH-02, HH-03, HH-04, HH-05, HH-06, VIS-02, SYNC-03 |
-| 4. Lists and sharing | LIST-01, LIST-02, LIST-03, LIST-04, LIST-05, LIST-06, VIS-01, VIS-02, VIS-03, VIS-04; M3: LIST-08; M4: LIST-07, PACK-01, TRIP-01 |
+| 4. Lists and sharing | LIST-01, LIST-02, LIST-03, LIST-04, LIST-05, LIST-06, VIS-01, VIS-02, VIS-03, VIS-04, SYNC-03; M3: LIST-08; M4: LIST-07, PACK-01, TRIP-01 |
 | 5. Items | ITEM-01, ITEM-02, ITEM-03, ITEM-04, ITEM-05, ITEM-08; M3: ITEM-06, ITEM-07, LIST-08, SYNC-02, SYNC-04; M4: PACK-01, TRIP-01, TRIP-02 |
 | 6. Offline and sync | ITEM-08, SYNC-01, SYNC-02, SYNC-03; M3: ITEM-06, SYNC-04; M4: TRIP-01 |
 | 7. Language | LANG-01, LANG-02 |
-| 8. Empty and error states | AUTH-01, AUTH-02, AUTH-05, AUTH-06, AUTH-07, AUTH-08, AUTH-09, AUTH-10, HH-01, HH-02, HH-03, HH-06, LIST-01, LIST-02, LIST-03, ITEM-01, ITEM-02, ITEM-05, SYNC-01, SYNC-02, SYNC-03, LANG-01; M3: ITEM-06, ITEM-07, LIST-08, SYNC-04; M4: PACK-01, TRIP-01, TRIP-02 |
+| 8. Empty and error states | AUTH-01, AUTH-02, AUTH-05, AUTH-06, AUTH-07, AUTH-08, AUTH-09, AUTH-10, HH-01, HH-02, HH-03, HH-06, LIST-01, LIST-02, LIST-03, LIST-04, ITEM-01, ITEM-02, ITEM-05, SYNC-01, SYNC-02, SYNC-03, LANG-01; M3: ITEM-06, ITEM-07, LIST-08, SYNC-04; M4: PACK-01, TRIP-01, TRIP-02 |
 
 The questions that blocked M0.5-03 (OQ-8, OQ-9, OQ-10, OQ-14, OQ-20) are decided and drawn in sections 1 and 4 to 6.
 
@@ -856,7 +928,7 @@ Found while drawing the flow; all three decided by the owner on 2026-11-16 (issu
 |---|---|---|---|
 | OQ-20 | A user who is not in a household taps "Share with household": does the app show a household step (create one with a name, or join with a link) and then share, or create a household for them behind the scenes (OQ-1 leaves this to M1/M2)? | **Decided, differs from the recommendation:** in v1 "Share with household" is disabled with a message; the household step comes after v1. | VIS-02, HH-01 |
 | OQ-21 | An invite link opened on a phone without the app: open the Play Store page and ask the person to open the link again after installing? (Firebase Dynamic Links is shut down and there are no Cloud Functions, so the link may not survive the install.) | **Decided:** yes, a simple web page; its hosting and subdomain are an open owner item. | HH-02, HH-03 |
-| OQ-22 | Besides first sign-in, joining and creating an invite (SYNC-03): do opening an invite link, leaving, removing a member, transferring ownership, deleting the household, sharing, stopping sharing and deleting the account also need a connection, or may some wait offline and be sent later? | **Decided:** household, invite and sharing actions need a connection ("This needs a connection"); list and item changes work offline. | SYNC-03, HH-03, HH-05, HH-06, VIS-02, VIS-04, AUTH-04 |
+| OQ-22 | Besides first sign-in, joining and creating an invite (SYNC-03): do opening an invite link, leaving, removing a member, transferring ownership, deleting the household, sharing, stopping sharing and deleting the account also need a connection, or may some wait offline and be sent later? | **Decided:** household, invite and sharing actions need a connection ("This needs a connection"); list and item changes work offline. **Amended (owner decision 8087044782 on #1589):** deleting a shared list needs a connection too; a private list can still be deleted offline. | SYNC-03, HH-03, HH-05, HH-06, VIS-02, VIS-04, AUTH-04, LIST-04 |
 
 Deleting the account and turning two-step verification on or off are not named in the OQ-22 answer; they need a
 connection anyway, because the server demands a recent sign-in first (AUTH-04, AUTH-09, SYNC-03).

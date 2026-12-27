@@ -18,19 +18,26 @@ internal fun stepText(stepped: OpenListNotice.Stepped): String? =
         }
 
         is ItemStep.ChangedSince -> {
-            val not = if (stepped.redo) R.string.open_list_not_redone else R.string.open_list_not_undone
-            stringResource(not, step.name)
+            notSteppedText(step.name, stepped.redo)
         }
 
         ItemStep.ListFull -> {
             stringResource(R.string.item_sheet_full)
         }
 
-        // nothing to say
+        // no message (ItemStep.said)
         ItemStep.ReadOnly, ItemStep.Nothing, ItemStep.Failed -> {
             null
         }
     }
+
+/** Someone else changed the item [name], so my Undo or [redo] of it was not done. */
+@Composable
+@ReadOnlyComposable
+internal fun notSteppedText(
+    name: String,
+    redo: Boolean,
+): String = stringResource(if (redo) R.string.open_list_not_redone else R.string.open_list_not_undone, name)
 
 /** [done]'s change is the one an Undo queued: the reverse of what it took back. */
 @Composable

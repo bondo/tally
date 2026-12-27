@@ -17,6 +17,9 @@ interface PasswordAuthentication {
         password: String,
     ): PasswordAnswer
 
+    /** Whether the signed-in user's email is verified, as the sign-in just told; false when nobody is signed in. */
+    val signedInEmailVerified: Boolean
+
     /** Firebase writes its next email in the app's language (`useAppLanguage`, OQ-29). */
     fun useAppLanguage()
 

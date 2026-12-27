@@ -1,4 +1,5 @@
 import com.android.build.api.dsl.CommonExtension
+import com.android.build.api.dsl.Lint
 import org.gradle.api.JavaVersion
 import org.gradle.api.Project
 import org.gradle.api.artifacts.VersionCatalogsExtension
@@ -119,7 +120,7 @@ private fun Project.registerTestSettingsCheck() {
     tasks.withType<Test>().configureEach { dependsOn(check) }
 }
 
-/** A Kotlin JVM module: the shared settings, detekt with the project config, and (unless test support) JDK 17 API. */
+/** A Kotlin JVM module: the shared settings, detekt with the project config, and (unless test support) lint, JDK 17. */
 internal fun Project.configureJvmModule(jdkRelease: Boolean) {
     pluginManager.apply("org.jetbrains.kotlin.jvm")
     pluginManager.apply("dev.detekt")
@@ -139,6 +140,12 @@ internal fun Project.configureJvmModule(jdkRelease: Boolean) {
     // Issue 211: JVM modules compile against the JDK 17 API, not the JDK 21 one the build runs on (checkJdkRelease).
     // Test-support modules run only on the host JDK and use its newer API on purpose.
     if (jdkRelease) {
+        // M2-382.3: without it lint skips the module as an external dependency; :app:lintDebug reaches it.
+        pluginManager.apply("com.android.lint")
+        extensions.configure<Lint> {
+            warningsAsErrors = true
+            abortOnError = true
+        }
         val kotlinCompiles = tasks.withType<KotlinCompilationTask<*>>()
         kotlinCompiles.configureEach { compilerOptions.freeCompilerArgs.add("-Xjdk-release=$JDK_RELEASE") }
         tasks.withType<JavaCompile>().configureEach { options.release.set(JDK_RELEASE) }

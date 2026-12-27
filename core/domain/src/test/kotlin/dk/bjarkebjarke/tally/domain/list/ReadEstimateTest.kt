@@ -12,12 +12,38 @@ import io.kotest.property.checkAll
 /** PLAN 3.3's read estimate (M2.md L20): whole numbers, every document a query returns and every rules read billed. */
 class ReadEstimateTest :
     FunSpec({
-        test("an overview open reads each list doc once and two rules reads for the shared query") {
+        test("an overview open reads my lists, the lists others share and two rules reads") {
             ReadEstimate.overviewOpen(own = 3, shared = 2, inHousehold = true) shouldBe 3 + 2 + 2
         }
 
         test("without a household there is no shared query and no rules read") {
             ReadEstimate.overviewOpen(own = 3, shared = 0, inHousehold = false) shouldBe 3
+        }
+
+        // trace: M2-345
+        test("a list I made and share is returned by both queries, so it is billed twice") {
+            ReadEstimate.overviewOpen(own = 3, shared = 2, inHousehold = true, ownShared = 1) shouldBe 3 + (2 + 1) + 2
+            // the only list the household's query returns is mine: no empty answer on top
+            ReadEstimate.overviewOpen(own = 1, shared = 0, inHousehold = true, ownShared = 1) shouldBe 1 + 1 + 2
+            ReadEstimate.resumeStart(own = 1, shared = 0, inHousehold = true, ownShared = 1) shouldBe 1 + 1 + 2
+        }
+
+        // trace: M2-345
+        test("each of my shared lists adds one read, past the empty answer's") {
+            checkAll(Arb.int(1..50), Arb.int(0..50)) { own, shared ->
+                val none = ReadEstimate.overviewOpen(own, shared, true)
+                val empty = if (shared == 0) 1 else 0
+                for (mine in 1..own) {
+                    ReadEstimate.overviewOpen(own, shared, true, mine) shouldBe none + mine - empty
+                }
+            }
+        }
+
+        // trace: M2-345
+        test("only my own lists can be shared by me, and only in a household") {
+            shouldThrow<IllegalArgumentException> { ReadEstimate.overviewOpen(1, 0, true, ownShared = 2) }
+            shouldThrow<IllegalArgumentException> { ReadEstimate.overviewOpen(1, 0, true, ownShared = -1) }
+            shouldThrow<IllegalArgumentException> { ReadEstimate.overviewOpen(1, 0, false, ownShared = 1) }
         }
 
         // trace: M3-24.6
@@ -31,6 +57,12 @@ class ReadEstimateTest :
         test("an open list reads the list doc, its items and the rules' reads of the list") {
             ReadEstimate.openList(items = 300, shared = false) shouldBe 1 + 300 + 1
             ReadEstimate.openList(items = 300, shared = true) shouldBe 1 + 300 + 3
+        }
+
+        // trace: M2-270.5.1
+        test("a list in My order adds its order document and the rules' reads of the list, a list in today's none") {
+            ReadEstimate.openOrder(shared = false) shouldBe 1 + 1
+            ReadEstimate.openOrder(shared = true) shouldBe 1 + 3
         }
 
         test("the anonymise of a shared list adds its members query, each page's rules reads and each nulled uid's") {
@@ -91,23 +123,33 @@ class ReadEstimateTest :
         test(
             "a delete pass reads the items once with the list's rules reads, each page and the list delete reads rules",
         ) {
-            // own list: items query 1 + n + 1 rules read; each page batch reads the list once; no household reads
-            ReadEstimate.deletePass(items = 12, shared = false) shouldBe (12 + 1) + 3 * 1
-            // shared: the household's two on the query, on each page and on the list delete (S1-01)
-            ReadEstimate.deletePass(items = 12, shared = true) shouldBe (12 + 1 + 2) + 3 * (1 + 2) + 2
+            // own list: the list; items query 1 + n + 1 rules read; each page batch reads the list once; no household
+            ReadEstimate.deletePass(items = 12, shared = false) shouldBe 1 + (12 + 1) + 3 * 1
+            // shared: the household's two on the list, on the query, on each page and on the list delete (S1-01)
+            ReadEstimate.deletePass(items = 12, shared = true) shouldBe (1 + 2) + (12 + 1 + 2) + 3 * (1 + 2) + 2
             // the 2,000-item shared list: 2,003 query reads and 1,200 rules reads of the 400 pages
-            ReadEstimate.deletePass(items = 2000, shared = true) shouldBe 2003 + 1200 + 2
+            ReadEstimate.deletePass(items = 2000, shared = true) shouldBe 3 + 2003 + 1200 + 2
+        }
+
+        // trace: M2-270.7
+        test("the delete of a list's order costs the rules' read of the list, once a pass") {
+            for (shared in listOf(false, true)) {
+                for (passes in 1..3) {
+                    ReadEstimate.deletePass(12, shared, passes, ordered = true) shouldBe
+                        ReadEstimate.deletePass(12, shared, passes) + passes
+                }
+            }
         }
 
         test("an empty list's pass is still billed one read for the query and has no page") {
-            ReadEstimate.deletePass(items = 0, shared = false) shouldBe 1 + 1
-            ReadEstimate.deletePass(items = 0, shared = true) shouldBe 1 + 1 + 2 + 2
+            ReadEstimate.deletePass(items = 0, shared = false) shouldBe 1 + 1 + 1
+            ReadEstimate.deletePass(items = 0, shared = true) shouldBe 3 + 1 + 1 + 2 + 2
         }
 
         test("each retry reads the pass again") {
             // each retry first re-reads the list: 1 doc, plus the household's two when shared (R1-01)
-            ReadEstimate.deletePass(items = 0, shared = false, passes = 2) shouldBe 2 + 1 + 2
-            ReadEstimate.deletePass(items = 0, shared = true, passes = 2) shouldBe 6 + 3 + 6
+            ReadEstimate.deletePass(items = 0, shared = false, passes = 2) shouldBe 3 + 1 + 3
+            ReadEstimate.deletePass(items = 0, shared = true, passes = 2) shouldBe 9 + 3 + 9
             ReadEstimate.deletePass(items = 12, shared = true, passes = 3) shouldBe
                 3 * ReadEstimate.deletePass(items = 12, shared = true) + 2 * (1 + 2)
             shouldThrow<IllegalArgumentException> { ReadEstimate.deletePass(items = 1, shared = false, passes = 0) }
@@ -135,6 +177,14 @@ class ReadEstimateTest :
         test("the export reads every list and its items once") {
             ReadEstimate.export(listOf(ReadEstimate.ExportList(2, false), ReadEstimate.ExportList(5, true))) shouldBe
                 ReadEstimate.openList(2, false) + ReadEstimate.openList(5, true)
+        }
+
+        // trace: M2-270.7.1
+        test("the export reads the order document of a list in My order, with its rules' reads") {
+            ReadEstimate.export(listOf(ReadEstimate.ExportList(2, shared = false, hand = true))) shouldBe
+                ReadEstimate.openList(2, false) + 2
+            ReadEstimate.export(listOf(ReadEstimate.ExportList(2, shared = true, hand = true))) shouldBe
+                ReadEstimate.openList(2, true) + 4
         }
 
         test("the PLAN 3.3 day: 10 users, 10 opens of a 300 item list and 10 overview opens, about 31k") {

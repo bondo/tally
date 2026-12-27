@@ -7,11 +7,13 @@ import org.junit.jupiter.api.Test
 import java.io.File
 
 // trace: M2-360.1
+// trace: M2-360.3
 
 /**
- * #1651: a flow test of :app that turns the emulator's Wi-Fi and mobile data off and on can leave a later connect
- * unanswered, and the end of a later test then times out. Such a test fakes `Connectivity` and calls Firestore's
- * `disableNetwork()` instead. :processdeath drives the installed app from outside and cannot, so it is not read here.
+ * #1651: an instrumented test that turns the emulator's Wi-Fi and mobile data off and on can leave a later connect
+ * unanswered, and a later test on that emulator then times out. A flow test of :app fakes `Connectivity` and calls
+ * Firestore's `disableNetwork()` instead. :processdeath, outside the app's process, asks the benchmark build to
+ * call it (M2-360.3).
  */
 class NoDeviceNetworkCutInAppTestsTest {
     private val cut = Regex("""\bsvc\s+(wifi|data|\$)|\bcmd\s+(wifi|connectivity|phone)\b|airplane_mode""")
@@ -41,9 +43,14 @@ class NoDeviceNetworkCutInAppTestsTest {
     }
 
     @Test
-    fun noFlowTestOfTheAppCutsTheDevicesNetwork() {
-        // The app's own emulator tests, the helpers they share and core:data's.
-        listOf("app/src/androidTest", "core/testing-android/src", "core/data/src/androidTest").forEach { path ->
+    fun noInstrumentedTestCutsTheDevicesNetwork() {
+        // The app's own emulator tests, the helpers they share, core:data's and the process-death tests.
+        listOf(
+            "app/src/androidTest",
+            "core/testing-android/src",
+            "core/data/src/androidTest",
+            "processdeath/src",
+        ).forEach { path ->
             val files = File("../../$path").walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
             files.size shouldBeGreaterThan 0
             files.flatMap { file -> cuts(file.readText()).map { "${file.name}: $it" } }.shouldBeEmpty()
