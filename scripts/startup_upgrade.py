@@ -50,7 +50,7 @@ def find_attr(xml: str, attr: str, values: tuple[str, ...]) -> tuple[int, int] |
 
 
 def version_code(adb: sm.Adb, package: str) -> int:
-    _, out = adb.shell("dumpsys", "package", package)  # type: ignore[no-untyped-call]  # justified: startup_measure is not typed yet
+    _, out = adb.shell("dumpsys", "package", package)
     match = re.search(r"versionCode=(\d+)", out)
     if not match:
         raise SetupError(f"no version code for {package} in dumpsys package")
@@ -60,7 +60,7 @@ def version_code(adb: sm.Adb, package: str) -> int:
 def crashed(adb: sm.Adb, package: str) -> bool:
     """A FATAL EXCEPTION of this package in logcat (the line after it names the process)."""
     # the crash buffer alone, so no other line lands between the two
-    _, log = adb.shell("logcat", "-d", "-b", "crash")  # type: ignore[no-untyped-call]  # justified: startup_measure is not typed yet
+    _, log = adb.shell("logcat", "-d", "-b", "crash")
     return re.search(rf"FATAL EXCEPTION[^\n]*\n[^\n]*Process: {re.escape(package)}[,:\s]", log) is not None
 
 
@@ -70,11 +70,11 @@ def _await_home(adb: sm.Adb, package: str, sleep: Callable[[float], object], clo
     while True:
         if crashed(adb, package):
             raise UpgradeFailed("FATAL EXCEPTION for the package after the upgrade")
-        xml: str | None = sm.dump_screen(adb)  # type: ignore[no-untyped-call]  # justified: startup_measure is not typed yet
+        xml: str | None = sm.dump_screen(adb)
         if xml is not None:
-            if any(sm.find_in(xml, tag) for tag in SIGN_IN_TAGS):  # type: ignore[no-untyped-call]  # justified: startup_measure is not typed yet
+            if any(sm.find_in(xml, tag) for tag in SIGN_IN_TAGS):
                 raise UpgradeFailed("the head landed on the sign-in screen: the session did not survive the install")
-            if sm.find_in(xml, sm.HOME_TAG):  # type: ignore[no-untyped-call]  # justified: startup_measure is not typed yet
+            if sm.find_in(xml, sm.HOME_TAG):
                 return xml
         if clock() >= deadline:
             raise UpgradeFailed(f"no home tag on screen within {UPGRADE_WAIT_S} s after the upgrade")
@@ -85,10 +85,10 @@ def _household_name_shown(adb: sm.Adb, home_xml: str, name: str, sleep: Callable
     icon = find_attr(home_xml, "content-desc", HOUSEHOLD_ICON)
     if icon is None:
         raise UpgradeFailed("the home has no household icon, so the household name cannot be checked")
-    adb.shell("input", "tap", str(icon[0]), str(icon[1]))  # type: ignore[no-untyped-call]  # justified: startup_measure is not typed yet
+    adb.shell("input", "tap", str(icon[0]), str(icon[1]))
     deadline = clock() + UPGRADE_WAIT_S
     while True:
-        xml = sm.dump_screen(adb)  # type: ignore[no-untyped-call]  # justified: startup_measure is not typed yet
+        xml = sm.dump_screen(adb)
         if xml is not None and find_attr(xml, "text", (name,)):
             return
         if clock() >= deadline:
@@ -108,25 +108,25 @@ def run_upgrade(
     clock: Callable[[], float],
 ) -> dict[str, Any]:
     same = base_rev == head_rev
-    adb.run("uninstall", package)  # type: ignore[no-untyped-call]  # justified: startup_measure is not typed yet
-    sm._install(adb, base_apk)  # type: ignore[no-untyped-call]  # noqa: SLF001  # justified: startup_measure is not typed yet; its own install, one place for the failure text
+    adb.run("uninstall", package)
+    sm._install(adb, base_apk)  # noqa: SLF001  # justified: startup_measure's own install, one place for the failure text
     base_code = version_code(adb, package)
-    seed = emulators.seed_owner()  # type: ignore[no-untyped-call]  # justified: startup_measure is not typed yet
+    seed = emulators.seed_owner()
     try:
-        sm.sign_in(adb, seed, package, sleep, clock)  # type: ignore[no-untyped-call]  # justified: startup_measure is not typed yet
-        sm.wait_for(adb, sm.HOME_TAG, sleep, clock)  # type: ignore[no-untyped-call]  # justified: startup_measure is not typed yet
+        sm.sign_in(adb, seed, package, sleep, clock)
+        sm.wait_for(adb, sm.HOME_TAG, sleep, clock)
     except sm.MeasureError as error:
         raise SetupError(f"the base was not signed in on the home: {error}") from error
     sleep(LOCAL_STATE_WAIT_S)
-    adb.shell("am", "force-stop", package)  # type: ignore[no-untyped-call]  # justified: startup_measure is not typed yet
-    rc, out = adb.run("install", "-r", "-g", head_apk)  # type: ignore[no-untyped-call]  # justified: startup_measure is not typed yet
+    adb.shell("am", "force-stop", package)
+    rc, out = adb.run("install", "-r", "-g", head_apk)
     if rc != 0:
         raise SetupError("the install of the head over the base was refused: " + out.strip()[:200])
     head_code = version_code(adb, package)
     if head_code < base_code or (head_code == base_code and not same):
         raise SetupError(f"the head's version code {head_code} is not above the base's {base_code}")
-    adb.shell("logcat", "-c")  # type: ignore[no-untyped-call]  # justified: startup_measure is not typed yet
-    adb.shell("am", "start", "-n", f"{package}/{sm.ACTIVITY}")  # type: ignore[no-untyped-call]  # justified: startup_measure is not typed yet
+    adb.shell("logcat", "-c")
+    adb.shell("am", "start", "-n", f"{package}/{sm.ACTIVITY}")
     home = _await_home(adb, package, sleep, clock)
     _household_name_shown(adb, home, HOUSEHOLD_NAME, sleep, clock)
     if crashed(adb, package):
@@ -163,7 +163,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         parser.error("--proxy-auth-port and --proxy-firestore-port go together")
     args.proxies = []
     if ports[0] is not None:
-        upstreams = [sm._suite_port(parser, "--auth-url", args.auth_url), sm._suite_port(parser, "--firestore-url", args.firestore_url)]  # type: ignore[no-untyped-call]  # noqa: SLF001  # justified: startup_measure is not typed yet; same port rules as the measurement
+        upstreams = [sm._suite_port(parser, "--auth-url", args.auth_url), sm._suite_port(parser, "--firestore-url", args.firestore_url)]  # noqa: SLF001  # justified: same port rules as the measurement
         if not all(0 < port < 65536 for port in ports) or ports[0] == ports[1] or {p for _, p in upstreams} & set(ports):
             parser.error("the proxy ports must be valid, differ from each other and differ from the suite's own ports")
         args.proxies = [(port, host, upstream) for port, (host, upstream) in zip(ports, upstreams, strict=True)]
@@ -172,13 +172,13 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
 
 def main(argv: list[str] | None = None, adb: sm.Adb | None = None, clock: Any = None) -> int:
     args = parse_args(sys.argv[1:] if argv is None else argv)
-    adb = adb or sm.Adb(sm.subprocess_runner(args.adb, args.serial))  # type: ignore[no-untyped-call]  # justified: startup_measure is not typed yet
+    adb = adb or sm.Adb(sm.subprocess_runner(args.adb, args.serial))
     sleep, now = (clock.sleep, clock.time) if clock else (time.sleep, time.monotonic)
-    emulators = sm.Emulators(args.auth_url, args.firestore_url, args.project)  # type: ignore[no-untyped-call]  # justified: startup_measure is not typed yet
+    emulators = sm.Emulators(args.auth_url, args.firestore_url, args.project)
     result = {"status": "error", "same_commit": args.base_rev == args.head_rev, "base_rev": args.base_rev, "head_rev": args.head_rev}
     code = 0
     try:
-        with sm.passthrough_proxies(sm.Delay(0, proxies=args.proxies)) if args.proxies else contextlib.nullcontext():  # type: ignore[no-untyped-call]  # justified: startup_measure is not typed yet
+        with sm.passthrough_proxies(sm.Delay(0, proxies=args.proxies)) if args.proxies else contextlib.nullcontext():
             result = run_upgrade(adb, emulators, args.base_apk, args.apk, args.package, args.base_rev, args.head_rev, sleep, now)
     except UpgradeFailed as error:
         result.update(status="fail", error=str(error))

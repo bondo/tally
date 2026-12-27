@@ -65,6 +65,7 @@ import dk.bjarkebjarke.tally.EmptyStateIcon
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
+import dk.bjarkebjarke.tally.StayAtTop
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.connectivity.OfflineBanner
 import dk.bjarkebjarke.tally.domain.connectivity.BannerState
@@ -81,13 +82,13 @@ const val OPEN_LIST_ITEMS_TAG = "open_list_items"
 /**
  * The open list (ITEM-04, ITEM-05; wireframes 05 and 22, M2-31.2): the list's name, its type, "n of m" and Private
  * or Shared by, fixed above the rows, and the rows of [state] in the order given. A box ticks through [onSetHave]
- * without opening the item; a tap on the rest of the row is [onEditItem]. While [state] is not loaded only the
- * [banner] is drawn, and offline a list this phone does not hold says so (M2-116). The item sheets (M2-32) are
- * another task. An empty list shows wireframe 13 (M2-31.3), and a filter that hides every item says why the list
- * shows nothing (M2-170). A [notice] is a snackbar (wireframe 09): a remove's stays with its Undo
- * ([onUndo]) until acted on or dismissed ([onDismissNotice], OQ-39); the SYNC-02 messages go by themselves.
- * [banner] shows the offline or waiting bar above the summary (SYNC-01). The menu pins or unpins through [onPin]
- * and archives or brings back through [onArchive].
+ * without opening the item; a tap on the rest of the row is [onEditItem]. While [state] is not loaded the top bar has
+ * [listName] (M2-384), under it only the [banner] is drawn, and offline a list this phone does not hold says so
+ * (M2-116). The item sheets (M2-32) are another task. An empty list shows wireframe 13 (M2-31.3), and a filter that
+ * hides every item says why the list shows nothing (M2-170). A [notice] is a snackbar (wireframe 09): a remove's stays
+ * with its Undo ([onUndo]) until acted on or dismissed ([onDismissNotice], OQ-39); the SYNC-02 messages go by
+ * themselves. [banner] shows the offline or waiting bar above the summary (SYNC-01). The menu pins or unpins through
+ * [onPin] and archives or brings back through [onArchive].
  * The two buttons at the end of the chip row are Undo and Redo ([onStep]; M3-05), none on a read-only list.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -111,6 +112,7 @@ fun OpenListScreen(
     banner: BannerState = BannerState.None,
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
     notice: OpenListNotice? = null,
+    listName: String? = null,
 ) {
     val loaded = state as? OpenListUiState.Loaded
     // Its own host: an Undo that stays must not hold up the messages of the shared one (R2-01)
@@ -123,7 +125,7 @@ fun OpenListScreen(
             TopAppBar(
                 title = {
                     Text(
-                        loaded?.name.orEmpty(),
+                        titleOf(state, listName),
                         Modifier.semantics { heading() },
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -193,6 +195,7 @@ private fun Body(
     } else {
         val list = rememberLazyListState()
         ShowNewPrompt(list, top != null)
+        StayAtTop(list, loaded.rows.firstOrNull()?.id)
         if (top != null) BringNoneIntoView(list, loaded.rows.isEmpty(), loaded.filter)
         LazyColumn(
             modifier.fillMaxWidth().testTag(OPEN_LIST_ITEMS_TAG),

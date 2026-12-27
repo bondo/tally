@@ -35,6 +35,7 @@ import dk.bjarkebjarke.tally.home.CreateListRoute
 import dk.bjarkebjarke.tally.home.CreateListViewModel
 import dk.bjarkebjarke.tally.home.ListsViewModel
 import dk.bjarkebjarke.tally.home.listsActions
+import dk.bjarkebjarke.tally.home.nameOf
 import dk.bjarkebjarke.tally.household.HouseholdRoute
 import dk.bjarkebjarke.tally.household.HouseholdViewModel
 import dk.bjarkebjarke.tally.itemsheet.ItemSheetViewModel
@@ -265,6 +266,8 @@ class MainActivity : ComponentActivity() {
             elsewhere.deletedHere(id)
             listsModel.deletedHere(id)
         }
+        val lists = listsModel.uiState.collectAsStateWithLifecycle()
+        val listName by remember(id) { derivedStateOf { lists.value.nameOf(id) } }
         OpenListRoute(
             openListModel,
             id,
@@ -282,6 +285,7 @@ class MainActivity : ComponentActivity() {
             snackbar = snackbar,
             covered = renaming || deleting || sharing,
             onShowLists = onShowLists,
+            listName = listName,
         )
         RenameListRoute(renameListModel, id)
         val onSending = { sent: Boolean -> if (sent) elsewhere.deletedHere(id, open = true) else elsewhere.opened(id) }

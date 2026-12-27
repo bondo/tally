@@ -26,7 +26,8 @@ import dk.bjarkebjarke.tally.rememberConfigurationChange
  * keep the order they were shown in when the animation started (M2-94.6, OrderHold): the cache's and the server's
  * snapshots follow each other, and a re-order must not show during the animation; an item's name or have shows at once,
  * an added item shows last and a removed one leaves at once, and the server's order applies once it has finished.
- * [covered]: a dialog of the caller is over the list.
+ * [covered]: a dialog of the caller is over the list. [listName]: what the Lists screen calls it, for the top bar
+ * until the list is read (M2-384).
  */
 @Composable
 fun OpenListRoute(
@@ -43,6 +44,7 @@ fun OpenListRoute(
     covered: Boolean = false,
     changingConfigurations: () -> Boolean = rememberConfigurationChange(),
     onShowLists: () -> Unit = onBack,
+    listName: String? = null,
 ) {
     val state by model.uiState.collectAsStateWithLifecycle()
     // Open with the route, close when it leaves: the next open does not start from this one's state. A configuration
@@ -77,6 +79,7 @@ fun OpenListRoute(
         onUndo = model::undo,
         onStep = model::step,
         onDismissNotice = { model.dismissNotice(notice) },
+        listName = listName,
         onBack = onBack,
         onSetHave = model::setHave,
         onEditItem = lastingEdit(id, sheet, loaded),

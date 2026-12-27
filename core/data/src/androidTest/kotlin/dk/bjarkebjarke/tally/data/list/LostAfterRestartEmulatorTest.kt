@@ -342,7 +342,7 @@ class LostAfterRestartEmulatorTest {
         store: FakeQueuedChangeStore,
     ) {
         val record = QueuedRecord(store, on.appScope)
-        val session = FirestoreSession(queued = record) { FirebaseEmulator.firestore(on.auth.app) }
+        val session = on.sessions.session(on.auth.app, record)
         val db get() = session.firestore()
         val lists = FirestoreLists(session, on.auth, FirestoreCurrentMembership(session, on.auth))
         private val former = FirestoreFormerMembers(session, on.auth)

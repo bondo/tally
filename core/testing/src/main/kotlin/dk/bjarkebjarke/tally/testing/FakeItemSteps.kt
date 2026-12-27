@@ -11,6 +11,7 @@ import dk.bjarkebjarke.tally.domain.list.OpenHistories
 import dk.bjarkebjarke.tally.domain.list.OpenHistory
 import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.StepPlan
+import dk.bjarkebjarke.tally.domain.list.StepTap
 import kotlinx.coroutines.flow.first
 import java.time.Instant
 
@@ -42,34 +43,45 @@ class FakeItemSteps internal constructor(
         of(listId)?.quiet?.first { it } // a tap from within a write waits for it
         val open = read(listId)
         val history = of(listId)
-        val step = history?.stacks()?.next(redo)
         return when {
             open == null -> ItemStep.Failed
             !open.list.editable -> ItemStep.ReadOnly
-            step == null -> ItemStep.Nothing
-            else -> history.take(open, step, redo)
+            history == null -> ItemStep.Nothing
+            else -> history.take(open, StepTap(history, redo))
         }
     }
 
     private fun OpenHistory.take(
         open: OpenList.Open,
-        step: HistoryStep,
-        redo: Boolean,
+        tap: StepTap,
     ): ItemStep {
+        while (true) {
+            val step = tap.next
+            val end = if (step == null) ItemStep.Nothing else take(open, step, tap)
+            if (end != null) return tap.skipped.answer(end)
+        }
+    }
+
+    /** Null: [tap] passes over [step]. */
+    private fun OpenHistory.take(
+        open: OpenList.Open,
+        step: HistoryStep,
+        tap: StepTap,
+    ): ItemStep? {
         val id = step.last.itemId
         val item = open.items.firstOrNull { it.id == id }
         val plan = plan(step, item, item?.createdAt, open.list.itemCount)
         val name = name(id)
         if (plan is StepPlan.Write) {
             val now = next()
-            val entry = note(id, item, plan.change, step.id.takeIf { !redo }, step.id.takeIf { redo })
+            val entry = note(id, item, plan.change, step.id.takeIf { !tap.redo }, step.id.takeIf { tap.redo })
             val after = counted(open, id, after(item, id, plan, now), now)
             write(if (plan.change is HistoryChange.Edit) after.copy(list = open.list) else after)
             settled(entry)
         }
         return when (plan) {
             is StepPlan.Write -> ItemStep.Done(plan.change, name)
-            StepPlan.ChangedSince -> ItemStep.ChangedSince(name)
+            StepPlan.ChangedSince -> if (tap.skips(step)) null else ItemStep.ChangedSince(name)
             StepPlan.ListFull -> ItemStep.ListFull
             StepPlan.NotKnown -> ItemStep.Failed // not from an OpenHistory, whose notes always answer
         }
