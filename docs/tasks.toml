@@ -5461,6 +5461,17 @@ notes = "Follow-up #1494 (R1-02 of PR #1489); wording by owner decision 80873431
 # slot 1
 
 [[task]]
+id = "M2-391"
+title = "Tests: the data emulator tests retire their Firestore sessions at tear-down"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Bug #1772 (stays open until later runs show nothing more, or the log names the caller). Proven from artifact connected-test-reports of run 52123255133 and the code: the test before the crash had cleared and ended normally, and the panic is in a running client taking the second sign-in's user change. Inferred from the device's network-callback lines: an extra client was made while that sign-in's clear() ran. Not known: who asked for it, so not shown to be the cause of #1074, and the change may not end the flake. Every test session on the emulators and second apps is retired at tear-down (TestSessions): it then gets a throwaway app's instance, the log names the caller, and its settling scope ends. Test code only"
+
+[[task]]
 id = "M2-381"
 title = "When a connect hangs, sign-out stays on Account for about a minute: find out whether the app can do better (docs)"
 milestone = "M2"
