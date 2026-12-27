@@ -89,7 +89,7 @@ internal class RefusedPhone {
         tell()
     }
 
-    private fun copy() = LinkedHashMap(read).also { items -> queue.forEach { it.on(items) } }
+    private fun copy(of: List<RefusedWrite> = queue) = LinkedHashMap(read).also { items -> of.forEach { it.on(items) } }
 
     private fun tell() {
         val items = copy().values.toList()
@@ -228,7 +228,8 @@ internal class RefusedPhone {
         noted(sent)
         if (change is Create && there != null) {
             creates.back("l", now.id, sent.number) // it is there: what an older add held is not needed
-            restored(sent, there)
+            // a tick or name it has only by an older change not answered yet counts as differing too (M2-389)
+            restored(sent, there, copy(queue.filterNot { it.update })[now.id] ?: there)
             settled(sent.number, landed = false)
         } else if (batch == null) {
             settled(sent.number, landed = false)
@@ -255,18 +256,20 @@ internal class RefusedPhone {
         creates.sent("l", sent.id, sent.number)
     }
 
-    /** What [undo] brings back and [there] has otherwise is sent, unless the user changed it again since. */
+    /** What [undo] brings back and [there] or [sure] has otherwise is sent, unless the user changed it again since. */
     private fun restored(
         undo: RefusedWrite,
         there: ListItem,
+        sure: ListItem = there,
     ) {
         val later = record.after("l", undo.id, undo.number)
         val name = Edit(undo.id, setOf(ItemField.Name))
         val flip = SetHave(undo.id, undo.now.have)
-        val differs = undo.now.name != there.name && later.fields.isEmpty()
-        listOfNotNull(name.takeIf { differs }, flip.takeIf { it.have != there.have && !later.have }).forEach {
+        val renamed = listOf(there, sure).any { it.name != undo.now.name } && later.fields.isEmpty()
+        val on = listOf(there, sure).find { it.have != flip.have } // the flip is planned on that one
+        listOfNotNull(name.takeIf { renamed }, flip.takeIf { on != null && !later.have }).forEach {
             seen += "restored"
-            made(it, mine[undo.id] ?: undo.now, there)
+            made(it, mine[undo.id] ?: undo.now, on ?: there)
         }
     }
 
