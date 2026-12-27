@@ -1503,7 +1503,7 @@ class Aggregation(unittest.TestCase):
 
 
 IP = "org.gradle.unsafe.isolated-projects"
-PROPS = f"org.gradle.parallel=true\norg.gradle.configuration-cache=true\n{IP}=true\nkotlin.code.style=official\n"
+PROPS = f"org.gradle.parallel=true\norg.gradle.tooling.parallel=true\norg.gradle.configuration-cache=true\n{IP}=true\nkotlin.code.style=official\n"
 
 
 class IsolatedProjects(unittest.TestCase):
@@ -1910,6 +1910,112 @@ class TestInputs(unittest.TestCase):
     def test_the_real_repository_declares_the_input_and_the_guard_saw_the_reader(self):
         self.assertEqual(cbg.test_input_problems(ROOT), [])
         self.assertGreater(len(cbg.test_input_reads(ROOT)), 0)
+
+
+class DelegatedProperties(unittest.TestCase):
+    """M2-382.2: Gradle 10 removes the Kotlin DSL property delegates."""
+
+    def problems(self, text, name="app/build.gradle.kts"):
+        return cbg.delegate_problems(tree({name: text}))
+
+    def test_each_delegate_form_is_flagged(self):
+        for text in (
+            "val a by tasks.registering(Sync::class) { }\n",
+            "val a by tasks.registering\n",
+            "val a by configurations.creating { isCanBeConsumed = false }\n",
+            "val a by creating\n",
+            "val a: Configuration by configurations.getting\n",
+            "val a by tasks.existing(Copy::class)\n",
+            "val a by sourceSets .\n    creating\n",
+            "val a by\n    tasks.registering\n",
+            "val a by `tasks`.`registering`\n",
+            "val a: String by project\n",
+            "val a: String? by project.properties\n",
+            "val a: String by settings\n",
+            'val a by extra("x")\n',
+            "val a: String by rootDir.extra\n",
+            "val a: Ext by extensions\n",
+            "val main: SourceSet by sourceSets\n",
+            "val a: Task by tasks\n",
+            "val a: Configuration by configurations\n",
+            "val a by tasks.withType<Test>().existing\n",
+            "val a by the<SourceSetContainer>().getting\n",
+            "val a: String by rootProject\n",
+            "val a: String by gradle.rootProject\n",
+            "val a: BuildType by buildTypes\n",
+            "val a: SigningConfig by signingConfigs\n",
+            "val a: ProductFlavor by android.productFlavors\n",
+            'if (x) {\n    val a by tasks.registering(Check::class) { }\n}\n',
+        ):
+            with self.subTest(text=text):
+                found = self.problems(text)
+                self.assertEqual(len(found), 1, found)
+                self.assertIn("Gradle 10", found[0])
+
+    def test_the_line_of_the_by_is_named(self):
+        self.assertTrue(self.problems("// one\nval a by tasks.registering\n")[0].startswith("app/build.gradle.kts:2:"))
+
+    def test_build_logic_sources_and_settings_are_read(self):
+        for name in ("build-logic/src/main/kotlin/X.kt", "settings.gradle.kts", "a.gradle.kts"):
+            with self.subTest(name=name):
+                self.assertEqual(len(self.problems("val a by tasks.registering\n", name)), 1)
+
+    def test_other_code_passes(self):
+        for text in (
+            'val a = tasks.register<Sync>("a") { }\n',
+            'val a = configurations.create("a")\n',
+            "val a by lazy { 1 }\n",
+            "val a = list.sortedBy { existing }\n",
+            "val a by projectsProvider\n",
+            "class A(b: List<Int>) : List<Int> by b\n",
+            "// val a by tasks.registering\n",
+            "/* val a by project */\n",
+            'val a = "made by project"\n',
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(self.problems(text), [])
+
+    def test_app_sources_are_not_read(self):
+        self.assertEqual(self.problems("val a by extra\n", "app/src/main/kotlin/A.kt"), [])
+
+    def test_the_command_fails_on_a_delegate(self):
+        d = tree({"build.gradle.kts": "val a by tasks.registering\n"})
+        r = subprocess.run([sys.executable, "-I", os.path.join(HERE, "check_build_guards.py"), d], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("build.gradle.kts:1: ", r.stdout)
+        self.assertIn("Gradle 10", r.stdout)
+
+    def test_the_real_repository_has_none(self):
+        self.assertEqual(cbg.delegate_problems(ROOT), [])
+
+
+class ToolingParallel(unittest.TestCase):
+    """M2-382.2: Gradle 10 rejects org.gradle.parallel without an explicit org.gradle.tooling.parallel during model building."""
+
+    def problems(self, text):
+        return cbg.tooling_parallel_problems(tree({"gradle.properties": text}))
+
+    def test_parallel_without_the_tooling_setting_is_flagged(self):
+        for text in ("org.gradle.parallel=true\n", "org.gradle.parallel=true\n# org.gradle.tooling.parallel=true\n",
+                     "org.gradle.parallel: true\norg.gradle.tooling.parallel=yes\n"):
+            with self.subTest(text=text):
+                found = self.problems(text)
+                self.assertEqual(len(found), 1, found)
+                self.assertIn("org.gradle.tooling.parallel", found[0])
+
+    def test_an_explicit_setting_or_no_parallel_passes(self):
+        for text in ("org.gradle.parallel=true\norg.gradle.tooling.parallel=true\n",
+                     "org.gradle.parallel=true\norg.gradle.tooling.parallel=false\n", "org.gradle.parallel=false\n", ""):
+            with self.subTest(text=text):
+                self.assertEqual(self.problems(text), [])
+
+    def test_the_command_reports_it(self):
+        d = tree({"gradle.properties": "org.gradle.parallel=true\n"})
+        r = subprocess.run([sys.executable, "-I", os.path.join(HERE, "check_build_guards.py"), d], capture_output=True, text=True)
+        self.assertIn("org.gradle.tooling.parallel", r.stdout)
+
+    def test_the_real_repository_sets_it(self):
+        self.assertEqual(cbg.tooling_parallel_problems(ROOT), [])
 
 
 class JvmLint(unittest.TestCase):
