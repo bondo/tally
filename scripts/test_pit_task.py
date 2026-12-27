@@ -398,7 +398,8 @@ class ThirdTest {
 """
 
 
-# trace: M2-309, M2-390
+# trace: M2-309
+# trace: M2-390
 class PitPartTest(unittest.TestCase):
     """M2-309: `-Ptally.pitest.part=i/n` mutates part i of n of the classes, so CI runs the parts side by side. A class belongs to the
     part its outer class's name hashes to, unless the module gives it a weight (M2-390), so the parts share no mutant and together
