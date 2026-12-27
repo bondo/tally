@@ -20,10 +20,10 @@ import kotlinx.coroutines.withTimeoutOrNull
  *
  * Steps 2 to 5 run in [externalScope], an application-wide scope with a `SupervisorJob`: once started they finish even
  * when the screen that asked goes away, which signing out itself causes. M1-32 ends account deletion through
- * [discardingUnsentChanges]. The screen disables "Sign out" while one runs (M1-25); a new screen can still start one
- * while the previous one's steps 2 and 3 run, and [LocalUserData.awaitPendingWrites] then answers a failed wait. One
- * started after step 3 runs the steps again, on a new Firestore instance. [SignedOutCleanup] clears again after step 4,
- * and is what clears when Firebase signs out by itself (M1-89).
+ * [discardingUnsentChanges]. The screen disables "Sign out" while one runs (M1-25), and a new Account follows [running]
+ * (M2-381.2). One started while another's steps 2 and 3 run would get a failed wait from
+ * [LocalUserData.awaitPendingWrites]; one started after step 3 runs the steps again, on a new Firestore instance.
+ * [SignedOutCleanup] clears again after step 4, and is what clears when Firebase signs out by itself (M1-89).
  */
 class SignOut(
     private val connectivity: Connectivity,
@@ -33,8 +33,14 @@ class SignOut(
     private val externalScope: CoroutineScope,
     private val pendingWritesTimeoutMs: Long = PENDING_WRITES_TIMEOUT_MS,
 ) {
-    /** Steps 2 to 5 while they run, with how they end; null otherwise. */
-    val running: Deferred<SignOutResult>? get() = null
+    @Volatile
+    private var latest: Deferred<SignOutResult>? = null
+
+    /**
+     * Steps 2 to 5 while they run, with how they end; null otherwise. A screen made meanwhile follows it (M2-381.2):
+     * the one that asked is gone. Step 1 is not in it, as it ends with the screen that asked.
+     */
+    val running: Deferred<SignOutResult>? get() = latest?.takeUnless { it.isCompleted }
 
     /**
      * "Sign out": steps 1 to 6, or the question when not every change was saved, or given up, in time.
@@ -65,7 +71,8 @@ class SignOut(
                 authentication.signOut()
                 credentials.clearCredentialState()
                 if (cleared) SignOutResult.SignedOut else SignOutResult.Failed
-            }.await()
+            }.also { latest = it }
+            .await()
 
     companion object {
         /** How long sign-out waits, online, for the server to acknowledge the pending writes. */

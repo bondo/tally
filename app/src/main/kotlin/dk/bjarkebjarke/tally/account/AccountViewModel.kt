@@ -57,6 +57,13 @@ class AccountViewModel
                     }
                 }
             }
+            // M2-381.2: made while another Account's sign-out still runs (its activity is gone): this one follows it.
+            signOutSteps.running?.let { run ->
+                begin { onClearing ->
+                    onClearing()
+                    run.await()
+                }
+            }
         }
 
         /** The screen opened: the account that is signed in now (a view model outlives a sign-out in its activity). */
