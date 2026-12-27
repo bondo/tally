@@ -6939,6 +6939,17 @@ risk_class = "C"
 depends_on = ["M2-382.2"]
 notes = "Left by M2-382.2, both raised while tasks run, neither from our build scripts: Kover 0.9.11 calls Task.getAnt() in its report tasks, and detekt 2.0.0-alpha.6 :app:detektBenchmark reads an artifact transform output that is not a declared input (-Dorg.gradle.deprecation.trace=true --warning-mode all). Take plugin releases that fix them; needed before the Gradle 10 wrapper update"
 
+[[task]]
+id = "M2-382.7"
+title = "Build: rename org.gradle.unsafe.isolated-projects to org.gradle.isolated-projects"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-382.2"]
+notes = "Found in M2-382.2. The Gradle 9 upgrade guide deprecates the unsafe name (no warning yet; removed in a later release). check_build_guards.py check 5 and its tests require the old name and reject any other spelling, so they change with it"
+
 # slot 3
 
 [[task]]

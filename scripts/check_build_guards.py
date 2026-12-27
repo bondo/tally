@@ -95,9 +95,13 @@ build file cannot make the check pass vacuously. Comments and strings are ignore
    (its lines, by indentation) of app/build.gradle.kts's `val koverFilterSets`.
 
 7. Property delegates (M2-382.2). Gradle 10 removes the Kotlin DSL delegates, so no `*.gradle.kts` file or build-logic/ Kotlin source
-   delegates with `by` to `creating`, `registering`, `getting`, `existing` (bare or on a container), `project`, `settings`, `extra` or
-   `extensions` (use `create`, `register`, `getByName`, `named`, `property` and the like). Comments and strings are ignored. Known gap:
-   a delegate to a `Property`, a provider or a container held in a variable reads like any other delegation.
+   delegates with `by` to `creating`, `registering`, `getting`, `existing` (bare or on a container), `project`, `settings`, `extra`,
+   `extensions`, `tasks`, `configurations` or `sourceSets` (use `create`, `register`, `getByName`, `named`, `property` and the like). Comments and strings are ignored.
+   Known gap:
+   a delegate to a `Property`, a provider, a container held in a variable or in parentheses, or a receiver whose arguments nest
+   parentheses reads like any other delegation; Kotlin class delegation to a parameter with one of those names is flagged too.
+   gradle.properties with `org.gradle.parallel=true` also sets `org.gradle.tooling.parallel` to `true` or `false`, which Gradle 10
+   requires when an IDE builds the model.
 
 Run: python3 -I scripts/check_build_guards.py [repo root]   (exit 1 and one `build-guards: ...` line per problem; one line when fine)
 """
@@ -1378,7 +1382,8 @@ def test_input_problems(root):
 
 
 DELEGATE = re.compile(
-    r"(?<![\w$.`])by\s+(?:`?\w+`?(?:\([^()\n]*\))?\s*\??\.\s*)*`?(?:creating|registering|getting|existing|project|settings|extra|extensions)(?![\w$])"
+    r"(?<![\w$.`])by\s+(?:`?\w+`?(?:<[\w.?*, ]*>)?(?:\([^()\n]*\))?\s*\??\.\s*)*"
+    r"`?(?:creating|registering|getting|existing|project|settings|extra|extensions|tasks|configurations|sourceSets)(?![\w$])"
 )
 
 
@@ -1392,17 +1397,26 @@ def delegate_problems(root):
         for m in DELEGATE.finditer(code):
             line = code.count("\n", 0, m.start()) + 1
             problems.append(
-                f"{rel}:{line}: a Kotlin DSL property delegate, which Gradle 10 removes; call create, register, getByName, "
-                "named or property instead (M2-382.2)"
+                f"{rel}:{line}: a Kotlin DSL property delegate, which Gradle 10 removes; call create, register, getByName, named or property instead (M2-382.2)"
             )
     return problems
+
+
+def tooling_parallel_problems(root):
+    path = os.path.join(root, "gradle.properties")
+    if not os.path.isfile(path):
+        return []
+    set_ = dict(properties(read(root, "gradle.properties")))
+    if set_.get("org.gradle.parallel") != "true" or set_.get("org.gradle.tooling.parallel") in ("true", "false"):
+        return []
+    return ["gradle.properties: org.gradle.parallel=true needs org.gradle.tooling.parallel=true or false, or Gradle 10 fails model building (M2-382.2)"]
 
 
 def main(argv):
     root = os.path.abspath(argv[1]) if len(argv) > 1 else os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
     problems = catalog_problems(root) + target_sdk_problems(root) + manifest_problems(root) + convention_problems(root) + aggregation_problems(root)
     problems += isolated_projects_problems(root) + detekt_type_resolution_problems(root) + kover_problems(root)
-    problems += test_input_problems(root) + delegate_problems(root)
+    problems += test_input_problems(root) + delegate_problems(root) + tooling_parallel_problems(root)
     if problems:
         for p in problems:
             print(f"build-guards: {p}")
