@@ -26,6 +26,7 @@ import yaml_load  # noqa: E402  # justified: must follow the sys.path insert abo
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ci_jobs  # noqa: E402  # justified: must follow the sys.path insert above
+from check_ui_emulators import EMULATOR_OPTIONS  # noqa: E402  # justified: must follow the sys.path insert above
 
 ROOT = Path(__file__).resolve().parent.parent
 TESTS_CMD = "python3 -I scripts/test_check_release_smoke.py"
@@ -102,6 +103,7 @@ EXPECTED_JOB = {
                 "api-level": 34,
                 "arch": "x86_64",
                 "target": "google_apis",
+                "emulator-options": EMULATOR_OPTIONS,
                 "script": "python3 -I scripts/release_launch.py --apk app/build/release-smoke/signed.apk",
             },
         },
