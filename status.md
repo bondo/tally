@@ -774,7 +774,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-270.6.1 | Data&#58; choose My order or today's order, also offline | blocked | M2-270.5.1, M2-270.6 | implementer |  |
 | M2-270.6.2 | Data&#58; move an item, also offline and on two phones | blocked | M2-270.6.1 | implementer |  |
 | M2-270.7 | Data&#58; a deleted list takes its order along | done | M2-270.5 | implementer |  |
-| M2-270.7.1 | Data&#58; the export follows My order | ready | M2-270.7 | implementer |  |
+| M2-270.7.1 | Data&#58; the export follows My order | in progress | M2-270.7 | implementer | [#1731](https://github.com/bondo/tally/issues/1731) |
 | M2-270.8 | UI&#58; choose My order, and the open list shown in it | blocked | M2-270.6.1, M2-270.7, M2-270.7.1, M3-05.2, M3-24.6 | implementer |  |
 | M2-270.9 | UI&#58; move an item without dragging, from the handle's menu and as TalkBack and switch actions | blocked | M2-270.6.2, M2-270.8 | implementer |  |
 | M2-270.10 | UI&#58; drag an item by its handle | blocked | M2-270.9 | implementer |  |
@@ -843,7 +843,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-382.2 | Build&#58; clear the Gradle deprecations that Gradle 10 will reject | ready | none | implementer |  |
 | M2-382.3 | Lint also analyzes &#58;core&#58;domain | ready | none | implementer |  |
 | M2-382.4 | Rules tests&#58; the log no longer prints every denial that a deny test expects | ready | none | implementer |  |
-| M2-382.5 | Tooling&#58; test_session_sweep_script.py removes its temporary directories | ready | none | implementer |  |
+| M2-382.5 | Tooling&#58; test_session_sweep_script.py removes its temporary directories | in progress | none | implementer | [#1733](https://github.com/bondo/tally/issues/1733) |
 | M2-333 | Sharing and Stop sharing are not queued when the connection drops | blocked | M2-330 | implementer |  |
 | M2-363 | An Undo of a refused removal brings the item back though someone else removed it too | blocked | M2-213.4, M2-321, M2-128.4.2.2.1 | implementer |  |
 | M2-373 | Signing in says so, and Check your email says when the email could not be sent (en, da) | blocked | M2-O6, M2-367, M2-368 | implementer |  |
@@ -1071,7 +1071,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-199.3.2 | UI&#58; the Archived screen, opened by the Archived row | done | M2-199.3.1, M2-199.3.2.1 | implementer |  |
 | M2-199.3.2.1 | UI&#58; TallyApp refactor before the Archived screen, with GateEntries | done | M2-199.3.1 | implementer |  |
 | M2-199.3.3 | UI&#58; Archive and Bring back, the view model and their messages | done | M2-199.3.2 | implementer |  |
-| M2-199.3.3.1 | UI&#58; Archive and Bring back in the list's menu | ready | M2-199.3.3 | implementer |  |
+| M2-199.3.3.1 | UI&#58; Archive and Bring back in the list's menu | in progress | M2-199.3.3 | implementer | [#1732](https://github.com/bondo/tally/issues/1732) |
 | M2-159 | Tooling&#58; tasks.py validate refuses a new top-level row above the slot lines; next-id answers wi… | done | M1-184 | implementer |  |
 | M2-179 | Tooling&#58; Dependabot no longer updates the licence gate's test data (#1180) | done | none | implementer |  |
 | M2-129 | Sort long lists off the main thread (review U-04) | done | none | implementer |  |
@@ -1112,7 +1112,7 @@ flowchart LR
     n9["M2-270.5.1 Data: follow a list's order document (in progress)"]:::progress
     n10["M2-270.6.1 Data: choose My order or today's order… (blocked)"]:::blocked
     n11["M2-270.6.2 Data: move an item, also offline and … (blocked)"]:::blocked
-    n12["M2-270.7.1 Data: the export follows My order (ready)"]:::ready
+    n12["M2-270.7.1 Data: the export follows My order (in progress)"]:::progress
     n13["M2-270.8 UI: choose My order, and the open list… (blocked)"]:::blocked
     n14["M2-270.9 UI: move an item without dragging, f… (blocked)"]:::blocked
     n15["M2-270.10 UI: drag an item by its handle (blocked)"]:::blocked
@@ -1129,7 +1129,7 @@ flowchart LR
     n26["M2-382.2 Build: clear the Gradle deprecations th… (ready)"]:::ready
     n27["M2-382.3 Lint also analyzes :core:domain (ready)"]:::ready
     n28["M2-382.4 Rules tests: the log no longer prints e… (ready)"]:::ready
-    n29["M2-382.5 Tooling: test_session_sweep_script.py … (ready)"]:::ready
+    n29["M2-382.5 Tooling: test_session_sweep_script.py … (in progress)"]:::progress
     n30["M2-333 Sharing and Stop sharing are not queued… (blocked)"]:::blocked
     n31["M2-363 An Undo of a refused removal brings th… (blocked)"]:::blocked
     n32["M2-373 Signing in says so, and Check your ema… (blocked)"]:::blocked
@@ -1159,7 +1159,7 @@ flowchart LR
     n56["M2-379 Data: the Undo of a removal that lande… (in progress)"]:::progress
     n57["M2-329 An item added while the filter hides … (blocked)"]:::blocked
     n58["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
-    n59["M2-199.3.3.1 UI: Archive and Bring back in the list'… (ready)"]:::ready
+    n59["M2-199.3.3.1 UI: Archive and Bring back in the list'… (in progress)"]:::progress
     n60["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
     n61["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
     n62["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
@@ -1867,8 +1867,15 @@ Apart, in no slice: 474 done rows without a class, 15 docs-only rows.
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
+- **PR to merge** [#1606](https://github.com/bondo/tally/issues/1606): M3-05.2&#58; Undo and Redo on the open list
+- **PR to merge** [#1670](https://github.com/bondo/tally/issues/1670): M2-326&#58; stories for what code review 3 changes (docs)
+- **PR to merge** [#1712](https://github.com/bondo/tally/issues/1712): Code review 5&#58; task rows for list types, settings, privacy and large data (docs)
+- **PR to merge** [#1713](https://github.com/bondo/tally/issues/1713): M2-347&#58; handing over a household empties createdBy (data)
 - **PR to merge** [#1720](https://github.com/bondo/tally/issues/1720): Process&#58; CLAUDE.md states the merge rule, so the auto-mode check can read it
+- **PR to merge** [#1721](https://github.com/bondo/tally/issues/1721): M2-270.5.1&#58; Data&#58; follow a list's order document
 - **PR to merge** [#1722](https://github.com/bondo/tally/issues/1722): M3-08.1.1.1&#58; the entry of an Undo or Redo (rules)
+- **PR to merge** [#1728](https://github.com/bondo/tally/issues/1728): M2-303.1.3.1 part 5&#58; more finished rows move to docs/tasks-done/ (data only)
+- **PR to merge** [#1729](https://github.com/bondo/tally/issues/1729): M2-376&#58; a refused invite points to the date and time of the phone (en, da)
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
