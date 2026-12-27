@@ -34,9 +34,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.filterNot
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
@@ -70,6 +72,8 @@ sealed interface ListsUiState {
         val partialNotice: PartialNotice? = null,
         /** The archived lists, in the chosen order and whatever their type (LIST-06.2). */
         val archived: List<ListRow> = emptyList(),
+        /** The server has not answered and the phone holds no list: not "no lists" (LIST-01.16). */
+        val notOnPhone: Boolean = false,
     ) : ListsUiState
 }
 
@@ -174,7 +178,7 @@ class ListsViewModel
                     if (verified) {
                         val view = view(viewSources, chosen, chosenType)
                         val answer = { answered.value = attempt }
-                        val sources = Sources(lists, details, showing, answer, noticeSources.notices)
+                        val sources = Sources(lists, details, showing, answer, noticeSources.notices, ::listsUp)
                         listsState(sources, account.me.current(), ::readOf, banners.updates(), view)
                     } else {
                         flowOf(ListsUiState.Loading)
@@ -183,6 +187,12 @@ class ListsViewModel
                 // over the last state: a retried read that hears nothing emits none
                 .combine(retrying) { state, busy -> withRetry(state, busy) }
                 .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ListsUiState.Loading)
+
+        /** A list is on the screen, shown or hidden by the type filter. */
+        private fun listsUp(): Boolean {
+            val state = uiState.value as? ListsUiState.Loaded ?: return false
+            return state.rows.isNotEmpty() || state.archived.isNotEmpty() || state.allHidden
+        }
 
         private fun withRetry(
             state: ListsUiState,
@@ -254,6 +264,9 @@ private const val STOP_TIMEOUT_MS = 5_000L
 private const val RETRY_MIN_MS = 1_000L
 private const val RETRY_MAX_MS = 10_000L
 
+/** How long a Lists screen with no list to show waits for the server before it says so (LIST-01.16). */
+private const val NOT_ON_PHONE_WAIT_MS = 3_000L
+
 /**
  * What picks and orders the rows: the last-opened times (epoch ms by list id), the [pinned] and [archived] lists, the
  * [sort] and the [type] shown.
@@ -311,6 +324,15 @@ private class LastRead(
             },
         )
     var names: Map<String, String> = emptyMap()
+
+    /** The server has answered about [user]'s lists, so an empty read later on means there are none (LIST-01.16). */
+    var serverAnswered = false
+
+    /** The short wait for that answer is over (LIST-01.16). */
+    var waited = false
+
+    /** Whether [read] holds no list and the server has not said that there is none. */
+    fun notOnPhone(read: Overview): Boolean = !serverAnswered && read.lists?.isEmpty() == true
 }
 
 /** What the rows are read from, the overview and the household's members only while [showing] (M3-24.6). */
@@ -320,6 +342,7 @@ private class Sources(
     private val showing: Flow<Boolean>,
     private val answered: () -> Unit,
     private val notices: HouseholdNotices,
+    private val listsUp: () -> Boolean,
 ) {
     /** Whether a household notice is pending, at each change; one that comes and goes blocks [last]'s episode too. */
     fun pending(last: LastRead): Flow<Unit> = notices.held.map { if (it != null) last.episode.block() }
@@ -334,16 +357,49 @@ private class Sources(
     fun overview(last: LastRead): Flow<Overview?> =
         showing.flatMapLatest { shown ->
             if (shown) {
-                lists.overview().map { read ->
+                live(last)
+            } else {
+                // an empty read that has not had its wait keeps what is on the screen (LIST-01.16)
+                last.overview
+                    .filterNot { it != null && !last.waited && !listsUp() && last.notOnPhone(it) }
+                    .map { it?.copy(stale = true, answered = false) }
+            }
+        }
+
+    /**
+     * The overview as the lists tell it. While no list is on the screen, one with no list and no answer yet is held
+     * back for [NOT_ON_PHONE_WAIT_MS], so that a normal start does not flash the message; a read that stays silent is
+     * one of no list by then (LIST-01.16), unless an earlier one left lists or a failure.
+     * Rows that are gone go at once.
+     */
+    private fun live(last: LastRead): Flow<Overview> =
+        channelFlow {
+            val kept = last.overview.value
+            var held = Overview(emptyList()).takeIf { kept == null || kept.lists?.isEmpty() == true }
+            launch {
+                if (!last.waited) delay(NOT_ON_PHONE_WAIT_MS)
+                last.waited = true
+                held?.let {
+                    last.overview.value = it
+                    send(it)
+                }
+            }
+            lists.overview().collect { read ->
+                val now =
                     Overview(
                         read?.lists,
                         partial = read?.partial == true,
                         checking = read?.checking == true,
                         answered = read?.answered != false,
-                    ).also { last.overview.value = it }
+                    )
+                if (read != null && read.answered && !read.partial) last.serverAnswered = true
+                last.overview.value = now
+                if (!last.waited && !listsUp() && last.notOnPhone(now)) {
+                    held = now
+                } else {
+                    held = null
+                    send(now)
                 }
-            } else {
-                last.overview.map { it?.copy(stale = true, answered = false) }
             }
         }
 
@@ -405,6 +461,7 @@ private fun listsState(
                         stale = read.stale,
                         partialNotice = notice.takeUnless { unread },
                         archived = rows(away),
+                        notOnPhone = last.notOnPhone(read),
                     )
                 }
             }

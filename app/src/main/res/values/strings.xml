@@ -17,6 +17,7 @@
     <string name="lists_archived_title">Archived</string>
     <!-- Screen reader label of the household icon button on the Lists screen. -->
     <string name="home_household">Household</string>
+    <string name="lists_not_on_phone">No lists on this phone yet. <xliff:g id="app_name">Tally</xliff:g> looks again when you are online.</string>
     <string name="lists_empty_title">No lists yet</string>
     <string name="lists_empty_body">Make a list of what you collect or need, and tick off what you have. A new list is private until you share it.</string>
     <!-- SYNC-03: shown when an action needs the server and the phone is offline. -->
@@ -380,6 +381,9 @@
         <item quantity="one">You cannot pin more than <xliff:g id="max" example="500">%1$d</xliff:g> list</item>
         <item quantity="other">You cannot pin more than <xliff:g id="max" example="500">%1$d</xliff:g> lists</item>
     </plurals>
+    <!-- Entries of the list's menu: put the list away for me only, or, on an archived list, bring it back. -->
+    <string name="open_list_archive">Archive list</string>
+    <string name="open_list_bring_back">Bring back</string>
     <!-- Short messages after a list is brought back, after it is archived on the Lists screen (%1$s is the list's name,
          Archived the row there), and at the limit of archived lists (%1$d is that limit). -->
     <string name="home_list_archived">“<xliff:g id="list_name" example="Board games">%1$s</xliff:g>” moved to Archived</string>

@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -101,9 +100,9 @@ internal fun CreateListDialog(
                     isError = draft.error != null,
                     supportingText = error?.let { { Text(it) } },
                     singleLine = true,
+                    // Done only closes the keyboard: the type below cannot be changed once the list is made.
                     keyboardOptions =
                         KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { actions.onCreate() }),
                 )
                 Text(stringResource(R.string.new_list_type), style = MaterialTheme.typography.labelLarge)
                 Column(Modifier.selectableGroup()) {

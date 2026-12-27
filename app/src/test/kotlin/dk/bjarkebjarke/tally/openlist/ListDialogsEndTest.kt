@@ -52,7 +52,8 @@ class ListDialogsEndTest {
     fun resetDispatcher() = Dispatchers.resetMain()
 
     private val rename = RenameListViewModel(lists, FakeSessionState(), SavedStateHandle())
-    private val delete = DeleteListViewModel(lists, TestScope(UnconfinedTestDispatcher()))
+    private val delete =
+        DeleteListViewModel(lists, FakeConnectivity(online = false), TestScope(UnconfinedTestDispatcher()))
     private val share = ShareListViewModel(lists, FakeConnectivity(online = false), FakeSessionState())
 
     private var shown by mutableStateOf(true)
@@ -63,7 +64,7 @@ class ListDialogsEndTest {
         compose.setContent {
             if (shown) {
                 RenameListRoute(rename, "l1") { changing }
-                DeleteListRoute(delete, "l1", { changing }) {}
+                DeleteListRoute(delete, "l1", snackbar, { false }, {}, { changing }) {}
                 ShareListRoute(share, "l1", snackbar) { changing }
             }
         }
@@ -115,18 +116,23 @@ class ListDialogsEndTest {
         share.uiState.value shouldBe ShareUiState(ShareAsk(ShareKind.Share, "Home"))
     }
 
+    // trace: M2-330
     @Test
     fun aMessageOfOneListDoesNotShowOnAnotherThatIsAlreadyThere() {
         share.open("l1", ShareKind.Share, "Home")
         share.confirm() // offline: a message for l1, while l1's route is still leaving and l2's is there
+        delete.open("l1", "Games", 2)
+        delete.confirm(shared = true) // the same
         compose.setContent {
             val snackbar = SnackbarHostState()
             TallyTheme(false) {
                 OpenListScreenNoOps(OpenListUiState.Loading, snackbar = snackbar)
                 ShareListRoute(share, "l2", snackbar)
+                DeleteListRoute(delete, "l2", snackbar, { true }, {}) {}
             }
         }
         compose.onNodeWithText("This needs a connection").assertDoesNotExist()
         share.uiState.value.message shouldBe ShareMessage.NeedsConnection
+        delete.ended.value?.end shouldBe DeleteEnd.NeedsConnection
     }
 }
