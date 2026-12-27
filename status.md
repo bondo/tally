@@ -891,7 +891,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-382.6 | Rules tests&#58; emulator-keepalive.test.ts passes when npm test runs in a terminal | done | none | implementer |  |
 | M2-382.7 | Build&#58; rename org.gradle.unsafe.isolated-projects to org.gradle.isolated-projects | done | M2-382.2 | implementer |  |
 | M2-382.8 | Build&#58; the Gradle 10 deprecation that Kover still raises | ready | M2-382.2 | implementer |  |
-| M2-382.8.1 | Lint&#58; remove the unused imports and braces that newer detekt reports | ready | M2-382.2 | implementer |  |
+| M2-382.8.1 | Lint&#58; remove the unused imports and braces that newer detekt reports | in progress | M2-382.2 | implementer | [#1790](https://github.com/bondo/tally/issues/1790) |
 | M2-382.8.2 | Lint&#58; convert the strings that StringShouldBeRawString reports | blocked | M2-382.8.1 | implementer |  |
 | M2-382.8.3 | Build&#58; detekt alpha.7, which ends its Gradle 10 deprecation | blocked | M2-382.8.2 | implementer |  |
 | M2-382.9 | Build&#58; Kover's Configuration.setVisible deprecation (Gradle 11) | blocked | M2-382.8 | implementer |  |
@@ -1147,7 +1147,7 @@ flowchart LR
     n19["M2-372.1 Data: pin, archive, the name and shari… (blocked)"]:::blocked
     n20["M2-302.1 Fix the cause of the flaky processdeath… (parked)"]:::parked
     n21["M2-382.8 Build: the Gradle 10 deprecation that K… (ready)"]:::ready
-    n22["M2-382.8.1 Lint: remove the unused imports and b… (ready)"]:::ready
+    n22["M2-382.8.1 Lint: remove the unused imports and b… (in progress)"]:::progress
     n23["M2-382.8.2 Lint: convert the strings that StringSh… (blocked)"]:::blocked
     n24["M2-382.8.3 Build: detekt alpha.7, which ends its … (blocked)"]:::blocked
     n25["M2-382.9 Build: Kover's Configuration.setVisible… (blocked)"]:::blocked
