@@ -395,7 +395,15 @@
       "method": "delete",
       "path": "lists/{listId}",
       "actor": "creator",
-      "batch": null,
+      "batch": "list.delete",
+      "fields": {}
+    },
+    {
+      "id": "list.delete.order",
+      "method": "delete",
+      "path": "lists/{listId}/order/hand",
+      "actor": "creator",
+      "batch": "list.delete",
       "fields": {}
     },
     {

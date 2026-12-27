@@ -249,6 +249,23 @@ class SignInReopenedTest {
         reset.uiState.value shouldBe ResetPasswordUiState(email = "sam@example.com", sent = true)
     }
 
+    // trace: M2-367.1 AUTH-08.5
+
+    /** M2-367.1: opening Reset password again carries the same email, which is not an edit. */
+    @Test
+    fun theSameEmailCarriedAgainKeepsTheSentMessage() {
+        showEmail()
+        openReset()
+        act {
+            reset.emailChanged("sam@example.com")
+            reset.sendLink()
+        }
+        back()
+        openReset()
+        act { reset.carried("sam@example.com") }
+        reset.uiState.value shouldBe ResetPasswordUiState(email = "sam@example.com", sent = true)
+    }
+
     @Test
     fun aRecreatedEmailScreenKeepsItsPasswordAndError() {
         showEmail()

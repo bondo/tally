@@ -83,15 +83,31 @@ class WriteShapesTest {
             )
     }
 
-    // trace: M2-347
+    // trace: M2-270.7
     @Test
-    fun `compat-6 empties createdBy in the hand-over of compat-4 and changes nothing else`() {
+    fun `compat-5 takes the order along in the batch that deletes the list and changes nothing else of compat-4`() {
         fun writes(set: String) = ShapeFixture.parse(File(fixtures, "$set.json").readText()).writes
         val four = writes("compat-4")
-        val five = writes("compat-6")
+        val five = writes("compat-5")
+        val list = "lists/{listId}"
+        four.getValue("list.delete") shouldBe Recorded("delete", list, "creator", null, emptyMap())
+        five.filterValues { it !in four.values } shouldBe
+            mapOf(
+                "list.delete" to Recorded("delete", list, "creator", "list.delete", emptyMap()),
+                "list.delete.order" to Recorded("delete", "$list/order/hand", "creator", "list.delete", emptyMap()),
+            )
+        (five - setOf("list.delete", "list.delete.order")) shouldBe four - "list.delete"
+    }
+
+    // trace: M2-347
+    @Test
+    fun `compat-6 empties createdBy in the hand-over of compat-5 and changes nothing else`() {
+        fun writes(set: String) = ShapeFixture.parse(File(fixtures, "$set.json").readText()).writes
+        val five = writes("compat-5")
+        val six = writes("compat-6")
         val id = "household.transfer.household"
-        (five - id) shouldBe (four - id)
-        five.getValue(id) shouldBe
+        (six - id) shouldBe (five - id)
+        six.getValue(id) shouldBe
             Recorded(
                 "update",
                 "households/{householdId}",
