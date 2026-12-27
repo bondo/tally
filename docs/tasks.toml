@@ -5431,12 +5431,23 @@ notes = "Flake hunt (comment 8095521605 on #1651). SHOWN, on emulators only, rig
 id = "M2-381.1"
 title = "Account says that signing out is still going on, when it takes long"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M2-381", "M2-O7"]
 notes = "From M2-381: a hanging connect holds the clear of the local data for up to about 61 s and Account shows only a Sign out row that is off. Draft, shown once a sign-out has run for 5 s: en \"Still signing out. This can take about a minute.\", da \"Du bliver stadig logget ud. Det kan tage cirka et minut.\" AUTH-03 has no line for this text: it needs one in docs/product/stories.md. The other way to shorten the wait, signing out of Firebase before the copy is deleted, reopens OQ-13 (M1-14) and risks AUTH-03.5: the owner's choice. Also check, read from the code and not tested: if the activity is destroyed and made again meanwhile (not on rotation), the new Account has Sign out on, and a tap then asks about changes that may not be sent. AUTH-03.1"
+
+[[task]]
+id = "M2-381.2"
+title = "A new Account made while a sign-out still runs offers Sign out, and a tap asks about unsent changes"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-381.1"]
+notes = "Found by reading in M2-381.1, not tested: when the activity is destroyed and made again during a slow sign-out (not on rotation), the new AccountViewModel knows nothing of the one that runs: Sign out is on and M2-381.1's text is gone. A tap runs SignOut again, whose awaitPendingWrites answers a failed wait while the clear runs (SignOut's KDoc), so the user is asked about changes that may not be sent. Fix: SignOut says that a sign-out is running and Account follows it, test-first. AUTH-03.1"
 
 [[task]]
 id = "M2-321"
