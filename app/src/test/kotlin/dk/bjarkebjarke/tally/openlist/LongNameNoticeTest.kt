@@ -13,6 +13,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -20,9 +21,11 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import dk.bjarkebjarke.tally.HomeScreenNoOps
@@ -169,6 +172,14 @@ class LongNameNoticeTest {
         compose.onNodeWithContentDescription("Luk").performClick()
         compose.waitForIdle()
         dismissed shouldBe 1
+    }
+
+    @Test // as Material's own tooltip
+    fun theCloseButtonsTooltipIsAnnounced() {
+        show(removed(named(200)))
+        compose.onNodeWithContentDescription("Luk").performTouchInput { longClick() }
+        val announced = SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Assertive)
+        compose.onNode(announced and SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, "Luk")).assertExists()
     }
 
     @Test
