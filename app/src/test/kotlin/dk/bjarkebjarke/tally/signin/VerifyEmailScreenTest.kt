@@ -20,7 +20,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 // trace: M1-17 AUTH-06.1
-// trace: M2-373 AUTH-06.9
+// trace: M2-373.1 AUTH-06.9
 
 /** M1-17 (AUTH-06, AUTH-10, wireframe 27): the check your email screen in English and Danish. */
 @RunWith(RobolectricTestRunner::class)

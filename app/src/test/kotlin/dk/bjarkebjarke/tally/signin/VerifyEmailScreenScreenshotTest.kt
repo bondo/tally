@@ -15,7 +15,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.GraphicsMode
 
 // trace: M2-140 AUTH-06.1
-// trace: M2-373 AUTH-06.9
+// trace: M2-373.1 AUTH-06.9
 
 /** M2-140 goldens of wireframe 27, check your email, in the six cases of [GoldenCases.online]. */
 @RunWith(ParameterizedRobolectricTestRunner::class)

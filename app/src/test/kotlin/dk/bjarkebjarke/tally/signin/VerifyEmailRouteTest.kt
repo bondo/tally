@@ -48,7 +48,7 @@ class VerifyEmailRouteTest {
             profiles,
         )
 
-    // trace: M2-373 AUTH-06.9 AUTH-10.1
+    // trace: M2-373.1 AUTH-06.9 AUTH-10.1
     @Test
     @Config(qualifiers = "en")
     fun anEmailThatHasAnAccountSaysThatItCouldNotBeSentWithNobodySignedIn() {

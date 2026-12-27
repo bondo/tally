@@ -68,7 +68,7 @@ private suspend fun <R> answers(
 // trace: M1-15 AUTH-10.2 AUTH-11.1 AUTH-11.2
 // trace: M2-49.3.3 AUTH-04.4 AUTH-09.3
 // trace: M2-368 AUTH-05.6 AUTH-05.8 AUTH-06.8 AUTH-10.1
-// trace: M2-373 AUTH-06.9 AUTH-10.1
+// trace: M2-373.1 AUTH-06.9 AUTH-10.1
 
 /** M1-15 (AUTH-05..08, AUTH-10) with a fake Firebase: no answer tells whether an email has an account. */
 class PasswordAccountTest :
