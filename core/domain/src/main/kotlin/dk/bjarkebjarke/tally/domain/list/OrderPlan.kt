@@ -19,7 +19,12 @@ fun orderPlan(
     current: ItemOrder,
     started: Boolean,
     chosen: ItemOrder,
-): OrderPlan = if (started && current != chosen) OrderPlan.Nothing else OrderPlan.Start
+): OrderPlan =
+    when {
+        chosen == current -> OrderPlan.Nothing
+        started || chosen == ItemOrder.KIND -> OrderPlan.Sort(chosen)
+        else -> OrderPlan.Start
+    }
 
 /**
  * The ids My order of [list] starts with: all [items] in today's order, also those a filter hides. They can never be
@@ -29,4 +34,4 @@ fun startIds(
     list: TallyList,
     items: List<ListItem>,
     fromServer: Boolean,
-): List<String>? = items.map { it.id }.takeIf { fromServer && list.itemCount < 0 }
+): List<String>? = sortItems(list.kind, items).map { it.id }.takeIf { fromServer || items.size == list.itemCount }

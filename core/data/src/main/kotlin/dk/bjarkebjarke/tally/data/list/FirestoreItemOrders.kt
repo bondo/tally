@@ -9,6 +9,7 @@ import dk.bjarkebjarke.tally.data.session.snapshots
 import dk.bjarkebjarke.tally.domain.list.ItemOrder
 import dk.bjarkebjarke.tally.domain.list.ItemOrders
 import dk.bjarkebjarke.tally.domain.list.OpenOrder
+import dk.bjarkebjarke.tally.domain.list.OrderChoice
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -43,6 +44,11 @@ class FirestoreItemOrders(
         }.catch { error ->
             if (error !is FirebaseFirestoreException) throw error // the list's own listeners tell of a list lost
         }
+
+    override suspend fun choose(
+        listId: String,
+        order: ItemOrder,
+    ): OrderChoice = OrderChoice.Failed
 
     private fun byHand(
         listId: String,
