@@ -120,6 +120,9 @@ class Freeze(unittest.TestCase):
             (WORKFLOW, pinned, "reactivecircus/android-emulator-runner@v2", "reactivecircus/android-emulator-runner", 1),
             (WORKFLOW, "--only auth,firestore --project", "--only auth --project", "firebase emulators:exec --only auth,firestore --project demo-tally", 1),
             (WORKFLOW, "--only auth,firestore --project", "--only auth --project", "firebase emulators:exec --only auth,firestore --project demo-tally", -1),
+            # M2-382.1: the emulator is told not to send metrics, and keeps the options the input replaces
+            (WORKFLOW, "-no-boot-anim -no-metrics", "-no-boot-anim", JOB_PROBLEM, 1),
+            (WORKFLOW, "emulator-options: -no-window ", "emulator-options: ", JOB_PROBLEM, 1),
             # the script: the proxy ports (M2-43.5), netem through sudo (M2-43.2), the three sets
             (WORKFLOW, "-Ptally.benchmark.authPort=19099", "-Ptally.benchmark.authPort=9099", "proxy ports", 1),
             (WORKFLOW, "--proxy-firestore-port 18080", "--proxy-firestore-port 18081", "proxy ports", 1),
