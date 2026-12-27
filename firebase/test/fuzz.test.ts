@@ -1,5 +1,15 @@
 import fc from "fast-check";
-import { BASES, build, cases, EXTENSIONS, fuzz, ORDERS, STRANGERS, type Case } from "./fuzz";
+import {
+    BASES,
+    build,
+    cases,
+    ENTRIES,
+    EXTENSIONS,
+    fuzz,
+    ORDERS,
+    STRANGERS,
+    type Case,
+} from "./fuzz";
 import { RUNS, TIMEOUT } from "./fuzz-mutants";
 import * as h from "./harness";
 import * as m from "./model";
@@ -200,6 +210,19 @@ test.each<[string, number[], number[]]>([
         return m.decide(world, caller, request) === "allowed";
     });
     expect(got).toEqual(allowed);
+});
+
+// M3-08.1.1's variants, each by carol, a member of L2, and by alice, removed from H1.
+// trace: M3-08.1.1
+test("the model on writing an entry: every variant, and none by a former member", () => {
+    const decided = (n: number): string => {
+        const { world, caller, request } = build({
+            ...{ template: "entry: write", n, tweaks: [], background: [] },
+        });
+        return m.decide(world, caller, request);
+    };
+    for (const [v, [want, ...what]] of ENTRIES.entries())
+        expect([what, decided(4 * v), decided(4 * v + 1)]).toEqual([what, want, "denied"]);
 });
 
 // R1-01: an Undo variant whose adder only addedBy's creator operand admits: the list's creator,
