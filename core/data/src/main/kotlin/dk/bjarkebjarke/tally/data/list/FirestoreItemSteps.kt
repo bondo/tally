@@ -20,6 +20,7 @@ import dk.bjarkebjarke.tally.domain.list.ItemSteps
 import dk.bjarkebjarke.tally.domain.list.ItemValues
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.OpenHistory
+import dk.bjarkebjarke.tally.domain.list.RefusedStep
 import dk.bjarkebjarke.tally.domain.list.StepPlan
 import dk.bjarkebjarke.tally.domain.list.StepTap
 import dk.bjarkebjarke.tally.domain.list.TallyList
@@ -41,7 +42,10 @@ internal class Made(
     val undoes: String? = null,
     val redoes: String? = null,
     val tap: StepTap? = null,
-)
+) {
+    /** The Undo or Redo it is, when that deletes the item: refused, it is not sent again (M3-26). */
+    val step get() = tap?.takeIf { change is HistoryChange.Remove }?.let { RefusedStep(item?.name.orEmpty(), it.redo) }
+}
 
 /**
  * [ItemSteps] over Firestore (M3-04.4): [commit] notes each item write of [FirestoreItems] in the session's
@@ -80,14 +84,14 @@ internal class FirestoreItemSteps(
         made: Made,
     ) {
         val history = session.histories.of(uid, listId)
-        if (history == null) return commits.commit(listId, batch, fields, uid, Noted(made.was))
+        if (history == null) return commits.commit(listId, batch, fields, uid, Noted(made.was, step = made.step))
         val itemId = batch.change.itemId
         val id =
             synchronized(history) {
                 history.note(itemId, made.item, made.change, made.undoes, made.redoes).also { made.tap?.wrote(it) }
             }
         try {
-            commits.commit(listId, batch, fields, uid, Noted(made.was, history, id))
+            commits.commit(listId, batch, fields, uid, Noted(made.was, history, id, made.step))
             val copy = session.items(listId).document(itemId).get(Source.CACHE)
             // in the turn of the answer: one turn later, snapshots from after it may have been seen
             copy.addOnCompleteListener({ it.run() }) { history.settled(id) }

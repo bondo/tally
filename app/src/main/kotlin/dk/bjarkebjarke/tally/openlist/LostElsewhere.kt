@@ -93,7 +93,8 @@ internal class LostElsewhere(
             DeniedWrite.ItemRemoved, DeniedWrite.ListFull -> tell(names.notice(denial), denial, denial.onShown)
             DeniedWrite.AccessLost -> lost(denial.listId, denial.onShown)
             DeniedWrite.Rejected -> tell(OpenListNotice.ChangesDropped(1), onShown = denial.onShown)
-            else -> Unit // benign, stale and the rest show nothing (SYNC-02)
+            DeniedWrite.Stale -> denial.step?.let { tell(OpenListNotice.NotStepped(it), onShown = denial.onShown) }
+            else -> Unit // benign and the rest show nothing (SYNC-02)
         }
     }
 
@@ -273,11 +274,14 @@ internal class SeenNames {
 /**
  * The losses that the open list's message tells of: a removed item and a full list without names. [of] gives the home
  * their form with names, one each, should the list be left before it is over (M2-266), and what to run when it is over
- * (M2-213.4). A message cut off by another one or by another open is not: the next start tells of its changes.
+ * (M2-213.4). A message cut off by another one or by another open is not: the next start tells of its changes. Only a
+ * refused Undo or Redo waits for the message before it, and comes again after one that cut it off ([over]), as nothing
+ * tells of it later (M3-26).
  */
 internal class ForHome {
     private var here: OpenListNotice? = null
     private var kept = emptyList<HomeNotice>()
+    private var waiting = emptyList<HomeNotice>()
 
     /** Shows [here] in [shown], the open list's message, and keeps [home], what the home would say of [denial]. */
     fun say(
@@ -288,11 +292,34 @@ internal class ForHome {
     ) {
         val now = shown.value
         val more = now == here || (now is OpenListNotice.ChangesDropped && here is OpenListNotice.ChangesDropped)
-        kept = (if (more) kept else emptyList()) + HomeNotice(home, denial, denial.onShown)
+        val told = HomeNotice(home, denial, denial.onShown)
+        if (now == null || now != this.here) {
+            waiting = emptyList()
+        } else if (here is OpenListNotice.NotStepped && !more) {
+            waiting.firstOrNull { it.notice == here }?.join(denial.onShown) ?: run { waiting += told }
+            return
+        } else if (now is OpenListNotice.NotStepped && !more) {
+            waiting = listOf(kept.reduce { one, same -> one.apply { join(same.onOver) } }) + waiting
+        }
+        kept = (if (more) kept else emptyList()) + told
         this.here = here
         shown.value = here
     }
 
-    /** What [left], the open list's message that is over or was left, told of; nothing for one that told of no loss. */
-    fun of(left: OpenListNotice?): List<HomeNotice> = if (left == here) kept else emptyList()
+    /** What [left], the message as the open list was left, told of, and what waits; nothing for one of no loss. */
+    fun of(left: OpenListNotice?): List<HomeNotice> = if (left == here) kept + waiting else emptyList()
+
+    /** The open list's message [told] is over: what goes with it runs, and [shown] is the one that waited longest. */
+    fun over(
+        told: OpenListNotice?,
+        shown: MutableStateFlow<OpenListNotice?>,
+    ) {
+        if (told != here) return
+        kept.forEach { it.onOver() }
+        val first = waiting.firstOrNull() ?: return
+        here = first.notice
+        kept = listOf(first)
+        waiting = waiting.drop(1)
+        shown.value = here
+    }
 }
