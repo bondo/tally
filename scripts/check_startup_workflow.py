@@ -17,8 +17,9 @@ from pathlib import Path
 from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import check_emulator_jdk  # noqa: E402  # justified: must follow the sys.path insert above
 import ci_jobs  # noqa: E402  # justified: must follow the sys.path insert above
-from check_ui_emulators import _active_lines, _job, _steps  # noqa: E402  # justified: must follow the sys.path insert above
+from check_ui_emulators import EMULATOR_OPTIONS, _active_lines, _job, _steps  # noqa: E402  # justified: must follow the sys.path insert above
 import yaml_load  # noqa: E402  # justified: must follow the sys.path insert above
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -124,6 +125,7 @@ def _ui_steps(ci: dict[str, Any]) -> dict[str, dict[str, Any]]:
     return {
         "checkout": uses("actions/checkout@"),
         "java": uses("actions/setup-java@"),
+        "jdk": named(check_emulator_jdk.PATH_STEP_NAME),
         "gradle": uses("gradle/actions/setup-gradle@"),
         "python": uses("actions/setup-python@"),
         "node": uses("actions/setup-node@"),
@@ -139,6 +141,7 @@ def expected_job(ui: dict[str, dict[str, Any]]) -> dict[str, Any]:
     steps = [
         {"uses": ui["checkout"].get("uses"), "with": {"fetch-depth": 0, "persist-credentials": False, "ref": "${{ github.event.pull_request.head.sha }}"}},
         ui["java"],
+        ui["jdk"],
         ui["gradle"],
         ui["python"],
         ui["node"],
@@ -148,7 +151,7 @@ def expected_job(ui: dict[str, dict[str, Any]]) -> dict[str, Any]:
         {
             "uses": emulator.get("uses"),
             "env": {"BASE_APK_ARGS": BASE_APK_ARGS},
-            "with": {"api-level": 34, "arch": "x86_64", "target": "google_apis", "script": EXPECTED_SCRIPT},
+            "with": {"api-level": 34, "arch": "x86_64", "target": "google_apis", "emulator-options": EMULATOR_OPTIONS, "script": EXPECTED_SCRIPT},
         },
         {"name": "job summary (the figures table, or the reason there is none)", "if": "always()", "run": EXPECTED_SUMMARY_RUN},
         {

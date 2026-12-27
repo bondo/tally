@@ -222,7 +222,7 @@ class MainActivity : ComponentActivity() {
                     }
                 },
                 homeNotice = homeNotice.takeIf { !creating }, // it would run out behind the dialog
-                openList = { id, onBack -> OpenListContent(id, onBack, banner) },
+                openList = { id, onBack, onShowLists -> OpenListContent(id, onBack, onShowLists, banner) },
                 pendingInvite = invite,
                 join = { code, onClose -> JoinRoute(joinModel, code, onClose) },
                 onInviteClose = { closeInvite(joinModel, pendingInvite) },
@@ -249,6 +249,7 @@ class MainActivity : ComponentActivity() {
     private fun OpenListContent(
         id: String,
         onBack: () -> Unit,
+        onShowLists: () -> Unit,
         banner: BannerState,
     ) {
         val snackbar = remember { SnackbarHostState() }
@@ -271,6 +272,7 @@ class MainActivity : ComponentActivity() {
             onShare = { kind, household -> shareListModel.open(id, kind, household) },
             snackbar = snackbar,
             covered = renaming || deleting || sharing,
+            onShowLists = onShowLists,
         )
         RenameListRoute(renameListModel, id)
         DeleteListRoute(deleteListModel, id) {
@@ -293,8 +295,16 @@ class MainActivity : ComponentActivity() {
             signInModel.screenLeft()
             emailSignInModel.screenLeft()
             createAccountModel.screenLeft()
+            resetPasswordModel.screenLeft()
         }
         SignInFlow(
+            carryEmail = { toReset ->
+                if (toReset) {
+                    resetPasswordModel.carried(emailSignInModel.uiState.value.email)
+                } else {
+                    emailSignInModel.carried(resetPasswordModel.uiState.value.email)
+                }
+            },
             signIn = { onEmail -> SignInRoute(signInModel, onEmail) },
             emailSignIn = { onBack, onCreate, onForgot ->
                 EmailSignInRoute(
@@ -304,12 +314,14 @@ class MainActivity : ComponentActivity() {
             },
             createAccount = { onBack -> CreateAccountRoute(createAccountModel, onBack) },
             resetPassword = { onBack -> ResetPasswordRoute(resetPasswordModel, onBack) },
-            secondFactorNeeded = emailSignIn.secondFactorNeeded || googleSignIn.secondFactorNeeded,
+            secondFactorNeeded =
+                emailSignIn.secondFactorNeeded || googleSignIn.secondFactorNeeded || created.secondFactorNeeded,
             spendSecondFactor = {
                 // A new code step drops what an earlier one left, as on the account screens.
                 secondFactorModel.reset()
                 emailSignInModel.secondFactorShown()
                 signInModel.secondFactorShown()
+                createAccountModel.secondFactorShown()
             },
             secondFactorEnded = { byEmail ->
                 if (byEmail) emailSignInModel.codeStepEnded() else signInModel.codeStepEnded()

@@ -86,7 +86,9 @@ const val OPEN_LIST_ITEMS_TAG = "open_list_items"
  * another task. An empty list shows wireframe 13 (M2-31.3), and a filter that hides every item says why the list
  * shows nothing (M2-170). A [notice] is a snackbar (wireframe 09): a remove's stays with its Undo
  * ([onUndo]) until acted on or dismissed ([onDismissNotice], OQ-39); the SYNC-02 messages go by themselves.
- * [banner] shows the offline or waiting bar above the summary (SYNC-01). The menu pins or unpins through [onPin].
+ * [banner] shows the offline or waiting bar above the summary (SYNC-01). The menu pins or unpins through [onPin]
+ * and archives or brings back through [onArchive].
+ * The two buttons at the end of the chip row are Undo and Redo ([onStep]; M3-05), none on a read-only list.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -101,8 +103,10 @@ fun OpenListScreen(
     onDelete: (String, Int) -> Unit,
     onShare: (ShareKind, String) -> Unit,
     onPin: (Boolean) -> Unit,
+    onArchive: (Boolean) -> Unit,
     onUndo: () -> Unit,
     onDismissNotice: () -> Unit,
+    onStep: (redo: Boolean) -> Unit,
     modifier: Modifier = Modifier,
     banner: BannerState = BannerState.None,
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
@@ -130,7 +134,7 @@ fun OpenListScreen(
                         Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.open_list_back))
                     }
                 },
-                actions = { loaded?.let { ListMenu(it, onRename, onDelete, onShare, onPin) } },
+                actions = { loaded?.let { ListMenu(it, onRename, onDelete, onShare, onPin, onArchive) } },
             )
         },
         snackbarHost = { SnackbarHosts(snackbar, notices) },
@@ -158,12 +162,12 @@ fun OpenListScreen(
                     // The summary stays above the rows (wireframes 05 and 22): they do not scroll.
                     // Painted above the rows: a row cut by the scroll must not claim the chip's touch area in the
                     // accessibility tree (M2-62, TouchTargetSizeCheck on the chip after a scroll).
-                    Header(loaded, onFilter, Modifier.zIndex(1f))
+                    Header(loaded, onFilter, onStep, Modifier.zIndex(1f))
                 }
                 val top: LazyListScope.() -> Unit = {
                     promptAndHeader {
                         val opaque = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)
-                        Header(loaded, onFilter, opaque)
+                        Header(loaded, onFilter, onStep, opaque)
                     }
                 }
                 Body(loaded, onSetHave, onEditItem, Modifier.weight(1f), top.takeIf { scrolls })
@@ -205,9 +209,9 @@ private fun Body(
 }
 
 /**
- * The list's menu (wireframe 10): Pin or Unpin (LIST-05), rename, Share (disabled with the reason while in no
- * household, OQ-20) or, for the creator of a shared list, Stop sharing (VIS-04; never offered to others), and delete.
- * A read-only list has Pin or Unpin alone, as that writes nothing to it (LIST-01.8).
+ * The list's menu (wireframe 10): Pin or Unpin (LIST-05), Archive or Bring back (LIST-06), rename, Share (disabled with
+ * the reason while in no household, OQ-20) or, for the creator of a shared list, Stop sharing (VIS-04; never offered to
+ * others), and delete. A read-only list has the first two alone, as they write nothing to it (LIST-01.8).
  */
 @Composable
 private fun ListMenu(
@@ -216,6 +220,7 @@ private fun ListMenu(
     onDelete: (String, Int) -> Unit,
     onShare: (ShareKind, String) -> Unit,
     onPin: (Boolean) -> Unit,
+    onArchive: (Boolean) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
     Box {
@@ -223,10 +228,7 @@ private fun ListMenu(
             Icon(painterResource(R.drawable.ic_more_vert), stringResource(R.string.open_list_menu))
         }
         DropdownMenu(open, { open = false }) {
-            PinEntry(list.pinned) {
-                open = false
-                onPin(!list.pinned)
-            }
+            MarkEntries(list.pinned, list.archived, { open = false }, onPin, onArchive)
             if (list.readOnly) return@DropdownMenu
             DropdownMenuItem(
                 { Text(stringResource(R.string.open_list_rename)) },
@@ -302,6 +304,7 @@ private fun ShareEntries(
 private fun Header(
     state: OpenListUiState.Loaded,
     onFilter: (ItemFilter) -> Unit,
+    onStep: (redo: Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.padding(start = Spacing.l, end = Spacing.l, bottom = Spacing.s)) {
@@ -343,8 +346,12 @@ private fun Header(
                 style,
             )
         }
-        if (state.empty) return@Column
-        ItemFilterChips(state.filter, onFilter)
+        // Undo and Redo end the chip row, or take a line of their own at a large font; an empty list keeps them
+        if (state.empty && state.readOnly) return@Column
+        FlowRow(Modifier.fillMaxWidth().padding(top = Spacing.s), itemVerticalAlignment = Alignment.CenterVertically) {
+            if (!state.empty) ItemFilterChips(state.filter, onFilter)
+            if (!state.readOnly) StepButtons(state.steps, onStep, Modifier.weight(1f))
+        }
     }
 }
 
@@ -512,8 +519,10 @@ private fun OpenListScreenPreview() {
             onDelete = { _, _ -> },
             onShare = { _, _ -> },
             onPin = {},
+            onArchive = {},
             onUndo = {},
             onDismissNotice = {},
+            onStep = {},
         )
     }
 }

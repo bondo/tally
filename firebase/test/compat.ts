@@ -634,6 +634,12 @@ export const FORMS: Form[] = [
             [P.bob]: { viaInvite: undefined },
         },
     },
+    // A second hand-over: the first one emptied createdBy (M2-347).
+    {
+        name: "of a household that no longer names its creator",
+        groups: ["household.transfer"],
+        world: { [P.home]: { createdBy: null } },
+    },
     {
         name: "by an owner who did not create the household",
         groups: ["list.unshare"],
@@ -742,7 +748,7 @@ export const FORMS: Form[] = [
         world: { [P.alice]: { pinned: PINS_499 } },
     },
     // An installed app that knows no order writes to a list someone else put in My order (M2.md K15). Its delete of the
-    // list leaves the order document behind.
+    // list leaves the order document behind; from compat-5 on, the delete takes it along.
     {
         name: "on a list in My order",
         groups: [
@@ -1039,8 +1045,10 @@ export async function runCompat(
                                 : assertFails(batch.commit()));
                         } catch (e) {
                             const want = allowed ? "allowed" : "denied";
+                            // On one line, with the reason: a denial's rules lines are on its second.
+                            const why = String(e).replaceAll("\n", " ");
                             failures.push(
-                                `${set.shapeSet} ${name} ${label}: expected ${want}: ${String(e).split("\n")[0] ?? ""}`,
+                                `${set.shapeSet} ${name} ${label}: expected ${want}: ${why}`,
                             );
                         }
                     }

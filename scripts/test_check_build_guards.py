@@ -1612,8 +1612,9 @@ class IsolatedProjects(unittest.TestCase):
 
     def test_main_reports_it(self):
         d = tree({"settings.gradle.kts": SETTINGS, "build.gradle.kts": ROOT_BUILD,
-                  "app/build.gradle.kts": APP + "dependencies {\n    implementation(libs.a)\n}\n",
+                  "app/build.gradle.kts": APP + "dependencies {\n    implementation(libs.a)\n}\n" + JvmLint.CHECKS,
                   "core/domain/build.gradle.kts": DOMAIN, "gradle.properties": f"{IP}=false\n",
+                  cbg.CONVENTIONS: JvmLint.CONVENTIONS,
                   "app/src/main/AndroidManifest.xml": manifest('android:allowBackup="false"')})
         self.assertEqual(cbg.main(["x", d]), 1)
         with open(os.path.join(d, "gradle.properties"), "w", encoding="utf-8") as f:
@@ -1909,6 +1910,73 @@ class TestInputs(unittest.TestCase):
     def test_the_real_repository_declares_the_input_and_the_guard_saw_the_reader(self):
         self.assertEqual(cbg.test_input_problems(ROOT), [])
         self.assertGreater(len(cbg.test_input_reads(ROOT)), 0)
+
+
+class JvmLint(unittest.TestCase):
+    """M2-382.3: lint analyzes the JVM modules too (com.android.lint through :app's checkDependencies)."""
+
+    MODULE = "plugins {\n    alias(libs.plugins.tally.jvm.library)\n}\n"
+    CHECKS = "android {\n    lint {\n        checkDependencies = true\n    }\n}\n"
+    APP = "plugins {\n    alias(libs.plugins.tally.android.application)\n}\n" + CHECKS
+    APPLY = '        pluginManager.apply("com.android.lint")\n'
+    STRICT = "        extensions.configure<Lint> {\n            warningsAsErrors = true\n            abortOnError = true\n        }\n"
+    CONVENTIONS = f"internal fun Project.configureJvmModule(jdkRelease: Boolean) {{\n    if (jdkRelease) {{\n{APPLY}{STRICT}    }}\n}}\n"
+
+    def problems(self, body=APPLY + STRICT, app=APP, module=MODULE, after=""):
+        files = {
+            "settings.gradle.kts": 'include(":app", ":core:domain")\n',
+            "app/build.gradle.kts": app,
+            "core/domain/build.gradle.kts": module,
+        }
+        if body is not None:
+            files["build-logic/src/main/kotlin/Conventions.kt"] = (
+                f"internal fun Project.configureJvmModule(jdkRelease: Boolean) {{\n{body}}}\n{after}"
+            )
+        return cbg.jvm_lint_problems(tree(files))
+
+    def test_the_plugin_with_warnings_as_errors_passes(self):
+        self.assertEqual(self.problems(), [])
+
+    def test_no_lint_plugin_is_flagged(self):
+        self.assertEqual(len(self.problems(body=self.STRICT)), 1)
+
+    def test_a_commented_out_plugin_is_flagged(self):
+        self.assertEqual(len(self.problems(body="    // " + self.APPLY.lstrip() + self.STRICT)), 1)
+
+    def test_the_plugin_in_another_function_does_not_count(self):
+        other = "internal fun Project.other() {\n" + self.APPLY + "}\n"
+        self.assertEqual(len(self.problems(body=self.STRICT, after=other)), 1)
+
+    def test_lenient_settings_are_flagged(self):
+        for setting in ("warningsAsErrors", "abortOnError"):
+            for strict in (self.STRICT.replace(f"{setting} = true", f"{setting} = false"), self.STRICT.replace(f"            {setting} = true\n", "")):
+                with self.subTest(strict=strict):
+                    self.assertEqual(len(self.problems(body=self.APPLY + strict)), 1)
+
+    def test_an_app_that_does_not_check_dependencies_is_flagged(self):
+        for app in (self.APP.replace("checkDependencies = true", "checkDependencies = false"), self.APP.replace("checkDependencies = true", "")):
+            with self.subTest(app=app):
+                self.assertEqual(len(self.problems(app=app)), 1)
+
+    def test_a_missing_conventions_file_is_flagged(self):
+        self.assertEqual(len(self.problems(body=None)), 1)
+
+    def test_no_jvm_library_module_skips_it(self):
+        for plugin in ("tally.android.library", "tally.jvm.testsupport"):  # test support never ships, so :app's lint skips it
+            with self.subTest(plugin=plugin):
+                self.assertEqual(self.problems(body=None, module=self.MODULE.replace("tally.jvm.library", plugin)), [])
+
+    def test_the_real_repository_analyzes_its_jvm_modules(self):
+        self.assertTrue(any(cbg.JVM_CONVENTION.search(cbg.read(ROOT, p)) for p in cbg.gradle_files(ROOT)), "not vacuous")
+        self.assertEqual(cbg.jvm_lint_problems(ROOT), [])
+
+    def test_main_reports_it(self):
+        d = tree({"settings.gradle.kts": 'include(":core:domain")\n', "core/domain/build.gradle.kts": self.MODULE})
+        run = subprocess.run(
+            [sys.executable, "-I", os.path.join(HERE, "check_build_guards.py"), d], capture_output=True, text=True, check=False
+        )
+        self.assertEqual(run.returncode, 1)
+        self.assertIn("com.android.lint", run.stdout)
 
 
 class Wiring(unittest.TestCase):

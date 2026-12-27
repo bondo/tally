@@ -143,18 +143,27 @@ describe("the owner's unshare in Remove member (O(uid), !existsAfter(members/cre
 
     // The batch order (PLAN 3.1 Remove member): the Remove batch, the unshare pages, the marker
     // delete last. Before the Remove, carol is a member, so her list's unshare is denied.
-    test("verified only: Remove carol, then unshare her lists, then delete her marker", async () => {
-        await assertFails(unshare("carolShared")(c(BOB).verified));
-        await h.verifiedOnly(c(BOB), (db) => {
-            const batch = db.batch();
-            batch.delete(db.doc(member(HOME, CAROL)));
-            batch.set(db.doc(marker(HOME, CAROL)), { removedAt: NOW });
-            return batch.commit();
-        });
-        await h.verifiedOnly(c(BOB), unshare("carolShared"));
-        await h.verifiedOnly(c(BOB), (db) => db.doc(marker(HOME, CAROL)).delete());
-        await assertFails(read("carolShared")(c(ALICE).verified));
-    });
+    // A hand-over empties createdBy (M2-347), so Remove member also runs on a household without it.
+    // trace: M2-347
+    test.each<[string, string | null]>([
+        ["that names its creator", BOB],
+        ["whose createdBy a hand-over emptied", null],
+    ])(
+        "verified only: Remove carol, unshare, delete her marker, on a household %s",
+        async (_what, createdBy) => {
+            await seed({ [`households/${HOME}`]: { ...household(BOB, false), createdBy } });
+            await assertFails(unshare("carolShared")(c(BOB).verified));
+            await h.verifiedOnly(c(BOB), (db) => {
+                const batch = db.batch();
+                batch.delete(db.doc(member(HOME, CAROL)));
+                batch.set(db.doc(marker(HOME, CAROL)), { removedAt: NOW });
+                return batch.commit();
+            });
+            await h.verifiedOnly(c(BOB), unshare("carolShared"));
+            await h.verifiedOnly(c(BOB), (db) => db.doc(marker(HOME, CAROL)).delete());
+            await assertFails(read("carolShared")(c(ALICE).verified));
+        },
+    );
 
     // !existsAfter: the unshare may go in the Remove batch itself, where exists() would deny it.
     test("verified only: one batch, carol's member delete, her marker and her list's unshare", async () => {
