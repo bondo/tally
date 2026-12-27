@@ -65,6 +65,8 @@ import tempfile
 import time
 import tomllib
 import xml.etree.ElementTree as ET  # noqa: N817  # justified: the standard name of this module
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
+from typing import Any, TextIO, cast
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import repo_slug  # noqa: E402  # justified: must follow the sys.path insert above; the repository comes from one place (M1-85)
@@ -86,6 +88,14 @@ WAIT_SECONDS, WAIT_POLL = 480, 30  # the rest of the 600 s is for the full evalu
 # M2-291: how long to wait while `mergeable_state is unknown` is the only reason (GitHub computes it for some seconds after a merge), and how often.
 UNKNOWN_SECONDS, UNKNOWN_POLL = 60, 5
 MERGE_TREE_TIMEOUT = 120  # seconds for one git fetch or merge-tree
+
+Api = Any  # GhApi, the narrower protocol of a caller (approve_facts) or a test's fake
+Files = Sequence[Mapping[str, Any]]  # the entries of the PR files API
+Resolver = Callable[[str, str], str]  # (owner/repo, tag) -> commit sha
+MergeTree = Callable[[str, str], str | None]  # GitMergeTree, or a test's fake
+DocsMerge = Callable[[str, str, list[str]], list[str]]
+FactsRun = Callable[[int, str], tuple[int, str, str]]  # approve_facts_run
+StateIssues = dict[int, tuple[str, Any, Any]]  # number -> (state, closed_at, updated_at)
 
 # An explicit list of working drafts (R3-01): naming, docs/reviews/ and other owner-decided or gate docs are owner-only. A new draft needs an owner merge here.
 DOC_PREFIXES = ("docs/milestones/", "docs/product/wireframes/")
@@ -229,11 +239,11 @@ class PinError(Exception):
     """A re-pinned action could not be tied to its tag (lookup failed, tag unknown or sha mismatch)."""
 
 
-def ls_remote_resolver(run=subprocess.run):
+def ls_remote_resolver(run: Callable[..., subprocess.CompletedProcess[str]] = subprocess.run) -> Resolver:
     """A resolver (owner/repo, tag) -> the commit sha that tag points to, via `git ls-remote` (an annotated tag is dereferenced).
     Raises PinError on any failure, so a network problem refuses the merge. `run` is injectable for tests."""
 
-    def resolve(repo, tag):
+    def resolve(repo: str, tag: str) -> str:
         if not REPO_RE.fullmatch(repo) or ".." in repo or not TAG_RE.fullmatch(tag):
             raise PinError(f"refusing to look up {repo!r} tag {tag!r}")
         ref = f"refs/tags/{tag}"
@@ -264,7 +274,7 @@ def ls_remote_resolver(run=subprocess.run):
     return resolve
 
 
-def new_pins(patch):
+def new_pins(patch: str) -> list[tuple[str, str, str | None]]:
     """(owner/repo, sha, tag or None) for each `uses:` line a diff adds; the tag is the first word of the trailing comment."""
     pins = []
     for _, added in _changed_lines(patch):
@@ -276,7 +286,7 @@ def new_pins(patch):
     return pins
 
 
-def pin_tag_problems(name, patch, resolve):
+def pin_tag_problems(name: str, patch: str, resolve: Resolver) -> list[str]:
     """Reasons a re-pinned action is not tied to its tag: no tag comment, a failed lookup, or a sha other than the tag's commit."""
     problems = []
     added = [ln for _, block in _changed_lines(patch) for ln in block]
@@ -303,7 +313,7 @@ def pin_tag_problems(name, patch, resolve):
 class GhApi:
     """REST calls through `gh api` (retries the RETRY_STATUSES flakes, matched on the HTTP status gh reports)."""
 
-    def _gh(self, args):
+    def _gh(self, args: list[str]) -> str:
         last = ""
         for attempt in range(RETRIES):
             res = subprocess.run(["gh", "api", *args], capture_output=True, text=True)
@@ -316,26 +326,26 @@ class GhApi:
             time.sleep(2**attempt)
         raise ApiError(f"gh api {args[-1]}: {last[:200] or 'failed'}")
 
-    def get(self, path):
+    def get(self, path: str) -> Any:
         return json.loads(self._gh(["-X", "GET", path]))
 
-    def pages(self, path, key=None):
+    def pages(self, path: str, key: str | None = None) -> list[Any]:
         out = []
         for page in json.loads(self._gh(["--paginate", "--slurp", "-X", "GET", f"{path}?per_page=100"])):
             out.extend(page[key] if key else page)
         return out
 
-    def send(self, method, path, fields):
+    def send(self, method: str, path: str, fields: Mapping[str, str]) -> Any:
         args = ["-X", method]
         for k, v in fields.items():
             args += ["-f", f"{k}={v}"]
         return json.loads(self._gh([*args, path]))
 
-    def put(self, path, fields):
+    def put(self, path: str, fields: Mapping[str, str]) -> Any:
         return self.send("PUT", path, fields)
 
 
-def owner_only(name):
+def owner_only(name: str) -> bool:
     """Whether a path needs the owner's approval first (kind `general` refuses it): fail-closed, so everything but a GENERAL_ALLOW path is."""
     n = name.casefold()
     base = n.rsplit("/", 1)[-1]
@@ -344,7 +354,7 @@ def owner_only(name):
     return not any(p.fullmatch(name) for p in GENERAL_ALLOW)
 
 
-def allowed(kind, name):
+def allowed(kind: str, name: str) -> bool:
     """Whether a changed path belongs to the kind (workflow pins are judged on their patch, see pin_only)."""
     if ".." in name.split("/"):
         return False
@@ -359,9 +369,11 @@ def allowed(kind, name):
     return name in DEPENDABOT_FILES or bool(WORKFLOW_RE.match(name))
 
 
-def _changed_lines(patch):
+def _changed_lines(patch: str) -> list[tuple[list[str], list[str]]]:
     """The (removed, added) lines of each change block of a diff, without the +/- marker."""
-    hunks, removed, added = [], [], []
+    hunks: list[tuple[list[str], list[str]]] = []
+    removed: list[str] = []
+    added: list[str] = []
     for ln in patch.splitlines():
         if ln.startswith("@@") or ln[:1] == " ":  # a hunk header or a context line ends a change block
             hunks.append((removed, added))
@@ -373,7 +385,7 @@ def _changed_lines(patch):
     return [*hunks, (removed, added)]
 
 
-def pin_only(patch):
+def pin_only(patch: str) -> bool:
     """True if the diff only re-pins actions: in each change block the removed and added `uses:` lines pair up one to one with the same
     indentation and owner/repo[/path]; only the sha and trailing comment may differ. An added or removed step fails."""
     hunks = _changed_lines(patch)
@@ -384,15 +396,15 @@ def pin_only(patch):
     return any(removed for removed, _ in hunks)
 
 
-def wrapper_only(patch):
+def wrapper_only(patch: str) -> bool:
     """True if every changed line is a services.gradle.org distributionUrl or a distributionSha256Sum."""
     lines = [ln for removed, added in _changed_lines(patch) for ln in (*removed, *added)]
     return bool(lines) and all(WRAPPER_LINE_RE.match(ln) for ln in lines)
 
 
-def drops_draft_status(patch):
+def drops_draft_status(patch: str) -> bool:
     """True if the diff removes more 'not owner-approved' status lines than it adds: a sign-off, which is the owner's."""
-    count = lambda i: sum(DRAFT_STATUS in ln for block in _changed_lines(patch) for ln in block[i])  # noqa: E731  # justified: two-use local helper
+    count: Callable[[int], int] = lambda i: sum(DRAFT_STATUS in ln for block in _changed_lines(patch) for ln in block[i])  # noqa: E731  # justified: two-use local helper
     return count(0) > count(1)
 
 
@@ -400,7 +412,7 @@ STATUS_PARAGRAPH_RE = re.compile(r"Status: working draft\b.*not owner-approved \
 STATUS_WITHIN = 12  # lines from the top of a draft in which its status paragraph must start (title, blank line, status)
 
 
-def draft_status(text):
+def draft_status(text: str) -> bool:
     """True if the text opens with a working-draft status paragraph: within its first STATUS_WITHIN lines, the first blank-line-separated paragraph that
     starts with `Status:` begins `Status: working draft` and ends `not owner-approved (see issue #N).` (R4-02). A phrase elsewhere, in a quote or in a
     code fence, a reworded status or a sign-off that quotes the phrase is not one."""
@@ -409,7 +421,7 @@ def draft_status(text):
     return bool(STATUS_PARAGRAPH_RE.fullmatch(para))
 
 
-def _draft_path(kind, name):
+def _draft_path(kind: str, name: str) -> bool:
     return (
         (name in DOC_FILES or name.startswith(DOC_PREFIXES))
         if kind == "working-draft-docs"
@@ -417,7 +429,7 @@ def _draft_path(kind, name):
     )
 
 
-def sign_off_problems(api, repo, base, sha, kind, files):
+def sign_off_problems(api: Api, repo: str, base: str, sha: str, kind: str, files: Files) -> list[str]:
     """Reasons a changed working draft would not be one at the head any more (R4-02): a new draft, or a file that carried the `not owner-approved` phrase
     at the base, must open with a status paragraph at the head (draft_status). A phrase count in the patch cannot tell a reworded or moved status from
     an edit. A file that was never a draft (an approved doc) is not held to it. A head or base that cannot be read refuses (fail closed)."""
@@ -430,7 +442,7 @@ def sign_off_problems(api, repo, base, sha, kind, files):
         if not (_draft_path(kind, name) or _draft_path(kind, old)):
             continue
         try:
-            text = lambda path, ref: base64.b64decode(api.get(f"repos/{repo}/contents/{path}?ref={ref}")["content"]).decode()  # noqa: E731  # justified: two-use local helper
+            text: Callable[[str, str], str] = lambda path, ref: base64.b64decode(api.get(f"repos/{repo}/contents/{path}?ref={ref}")["content"]).decode()  # noqa: E731  # justified: two-use local helper
             was_draft = f.get("status") == "added" or DRAFT_STATUS in text(old, base)
             if was_draft and not draft_status(text(name, sha)):
                 problems.append(
@@ -442,7 +454,7 @@ def sign_off_problems(api, repo, base, sha, kind, files):
     return problems
 
 
-def file_problems(kind, files, resolve):
+def file_problems(kind: str, files: Files, resolve: Resolver | None) -> list[str]:
     if not files:
         return ["no changed files"]
     problems = []
@@ -470,11 +482,11 @@ def file_problems(kind, files, resolve):
             elif not check(patch):
                 problems.append(f"{name}: changes beyond a version bump (re-pinned `uses:` lines, services.gradle.org distribution)")
             elif check is pin_only:
-                problems += pin_tag_problems(name, patch, resolve)
+                problems += pin_tag_problems(name, patch, cast(Resolver, resolve))  # None only for kinds other than dependabot
     return problems
 
 
-def tasks_base(api, repo, base, sha):
+def tasks_base(api: Api, repo: str, base: str, sha: str) -> str:
     """What docs/tasks.toml is compared with: the merge base of the head and main, so that only the PR's own change is judged (R1-01 of PR 1072: a status
     flip another PR made on main since is not this PR's, and the race check decides whether the merge is still valid). The ref `base` when the compare API
     gives no readable merge base: stricter, never looser, and race_problems refuses the same unreadable answer."""
@@ -485,7 +497,7 @@ def tasks_base(api, repo, base, sha):
     return found if isinstance(found, str) and SHA_RE.fullmatch(found) else base
 
 
-def task_texts(api, repo, base, sha, files):
+def task_texts(api: Api, repo: str, base: str, sha: str, files: Files) -> list[str]:
     """The task rows at `base` and at `sha`, each one TOML text: docs/tasks.toml, then the docs/tasks-done/ files the PR changes (the rows of the
     others are the same at both). Raises like the contents API, or KeyError, ValueError or TypeError on an unreadable answer."""
     old = [f.get("previous_filename") or f["filename"] for f in files if f.get("status") != "added"]
@@ -499,19 +511,19 @@ def task_texts(api, repo, base, sha, files):
     ]
 
 
-def tasks_problems(api, repo, base, sha, files):
+def tasks_problems(api: Api, repo: str, base: str, sha: str, files: Files) -> list[str]:
     """Reasons docs/tasks.toml at the head changes more than the `status` and `pr` lines of agent tasks against the base, and a status only todo to done
     (R7-04, R8-01, R9-01; owner decision #15 7059534826): comments, order, other fields, owner tasks and any other status refuse."""
-    strip = lambda s: re.sub(r'(?m)^(?:status = "[a-z]+"|pr = [1-9][0-9]*)\n', "", s)  # noqa: E731  # justified: two-use local helper
+    strip: Callable[[str], str] = lambda s: re.sub(r'(?m)^(?:status = "[a-z]+"|pr = [1-9][0-9]*)\n', "", s)  # noqa: E731  # justified: two-use local helper
     try:
         old_t, new_t = task_texts(api, repo, base, sha, files)
         a, b = ({task["id"]: task for task in tomllib.loads(text).get("task", [])} for text in (old_t, new_t))
     except (KeyError, ValueError, TypeError) as e:
         return [f"docs/tasks.toml cannot be compared with the base ({type(e).__name__}): owner-only"]
-    rest = lambda task: {k: v for k, v in task.items() if k not in ("status", "pr")}  # noqa: E731  # justified: one-use local helper
+    rest: Callable[[Mapping[str, Any]], dict[str, Any]] = lambda task: {k: v for k, v in task.items() if k not in ("status", "pr")}  # noqa: E731  # justified: one-use local helper
     if strip(old_t) != strip(new_t) or a.keys() != b.keys() or any(rest(a[i]) != rest(b[i]) for i in a):
         return ["docs/tasks.toml: more than the `status` and `pr` lines changed (a comment, the order, another field, a task added or removed)"]
-    bad = lambda x, y: x != y and (x, y) != ("todo", "done")  # noqa: E731  # justified: one-use local helper
+    bad: Callable[[Any, Any], bool] = lambda x, y: x != y and (x, y) != ("todo", "done")  # noqa: E731  # justified: one-use local helper
     return [
         f"docs/tasks.toml: task {i} is an owner task, or its status changes other than todo to done"
         for i in a
@@ -522,11 +534,11 @@ def tasks_problems(api, repo, base, sha, files):
 class _NoDoctype(ET.TreeBuilder):
     """A tree builder that refuses any DOCTYPE: expat skips declarations after a parameter-entity reference, and AGP applies them (R7-06, round 10)."""
 
-    def doctype(self, name, pubid, system):
+    def doctype(self, name: str, pubid: str | None, system: str | None) -> None:
         raise ValueError("DOCTYPE")
 
 
-def res_xml_problems(api, repo, sha, files):
+def res_xml_problems(api: Api, repo: str, sha: str, files: Files) -> list[str]:
     """Reasons a changed res XML file declares an xml resource alias at the head (R7-06, R9): an element named xml or a `type` attribute of xml makes aapt2
     link @xml/... elsewhere (the backup and device-transfer rules). The head is parsed, so character references and a type split over PRs are seen."""
     problems = []
@@ -548,7 +560,7 @@ RACE_LISTED = 20  # file names in a refusal; the count is always given
 COMPARE_FILES_CAP = 300  # the compare API lists at most this many files, on its first page only (R1-01): a list of this length may be cut off
 
 
-def plain_edits(entries, paths):
+def plain_edits(entries: Files, paths: Collection[str]) -> bool:
     """True if every entry that names one of <paths> (a rename's old name too) is a plain edit of it: no rename, delete or add (M1-241)."""
     return all(
         f["filename"] in paths and not f.get("previous_filename") and f.get("status") in ("modified", "changed")
@@ -557,7 +569,7 @@ def plain_edits(entries, paths):
     )
 
 
-def race_problems(api, repo, base, head, files, docs_merge=None):
+def race_problems(api: Api, repo: str, base: str, head: str, files: Files, docs_merge: DocsMerge | None = None) -> list[str]:
     """Reasons main changed, since the merge base of <head> and <base> (at or before what the PR's CI saw), a file the PR also changes (M1-220).
 
     Up to date is off for good (MG4), so a green PR can be merged although main moved under it: #742 deleted scripts/check_debug_apk.py after #735's
@@ -572,7 +584,7 @@ def race_problems(api, repo, base, head, files, docs_merge=None):
     DOCUMENTS, and both sides only edit each in place (no rename, delete or add), `docs_merge(head, tip of main, shared)` decides: the merge of the two
     must be clean in git and DOCUMENT_CHECKS must pass on the merged tree (the PR's CI never saw the combined text). Then the PR head and its approval
     stand. One shared file that is not a document refuses as before."""
-    names = lambda entries: {name for f in entries for name in (f["filename"], f.get("previous_filename")) if name}  # noqa: E731  # justified: two-use local helper
+    names: Callable[[Files], set[str]] = lambda entries: {name for f in entries for name in (f["filename"], f.get("previous_filename")) if name}  # noqa: E731  # justified: two-use local helper
     mine = names(files)
     answer = api.get(f"repos/{repo}/compare/{base}...{head}") or {}
     base_sha = (answer.get("merge_base_commit") or {}).get("sha")
@@ -622,7 +634,7 @@ ACTIONS_APP_ID = 15368  # GitHub Actions
 WORKFLOW_RUN_RE = re.compile(r"/actions/runs/([0-9]+)/")  # in the details_url of a GitHub Actions job's check run
 
 
-def workflow_run(r: dict) -> int | None:
+def workflow_run(r: Mapping[str, Any]) -> int | None:
     """The id of the Actions workflow run a check run belongs to, or None (another app, or no such url)."""
     url = r.get("details_url")
     m = WORKFLOW_RUN_RE.search(url) if isinstance(url, str) and (r.get("app") or {}).get("id") == ACTIONS_APP_ID else None
@@ -632,7 +644,7 @@ def workflow_run(r: dict) -> int | None:
 QUIET_RESULTS = {"success", "skipped", "cancelled"}  # a later check run of an older workflow run with one of these says nothing new
 
 
-def newest(runs: list) -> dict:
+def newest(runs: Sequence[Any]) -> Any:
     """The latest of the check runs of one check: of the newest workflow run, and in it the highest id (a queued re-run counts). A cancelled,
     replaced workflow run may create its check runs after the newer one's (#1338), so the check run id alone decides only when one of them names no
     workflow run. Two workflows may share a job name, so a check run with a higher id that is neither success, skipped nor cancelled (pending
@@ -647,7 +659,7 @@ def newest(runs: list) -> dict:
 PART_RES = {name: re.compile(rf"{name}-part(?: \(|$)") for name in ("pit", "ui")}
 
 
-def settled(r: dict, runs: list) -> dict:
+def settled(r: Any, runs: Sequence[Any]) -> Any:
     """<r>, or a pending copy of it when it is a finished `pit` or `ui` that is older than one of its parts (M2-260). GitHub creates the check run
     of a job with `needs` only when those jobs end, so until then the latest such check is the answer of an earlier
     run (a draft's skip, a failure that is run again). A part is newer unless it ended by the time the check started. Times, not ids: "Re-run
@@ -670,22 +682,22 @@ def settled(r: dict, runs: list) -> dict:
     return {**r, "status": "in_progress", "conclusion": None} if newer else r
 
 
-def latest_runs(runs: list) -> list:
+def latest_runs(runs: Sequence[Any]) -> list[Any]:
     """Per app and check name the newest() run, settled(): a later run of a check replaces an earlier one. A run without an id is kept.
     A skipped run replaces another only for the SLOW_JOBS: startup.yml adds a skipped run on every unrelated label, which says nothing of the earlier one."""
-    checks: dict = {}
+    checks: dict[Any, list[Any]] = {}
     for i, r in enumerate(r for r in runs if isinstance(r, dict)):
         checks.setdefault(((r.get("app") or {}).get("id"), r.get("name")) if "id" in r else i, []).append(r)
     return [settled(newest([r for r in same if r.get("conclusion") != "skipped" or r.get("name") in SLOW_JOBS] or same), runs) for same in checks.values()]
 
 
-def slow_unrun(runs: list) -> list:
+def slow_unrun(runs: Sequence[Any]) -> list[str]:
     """The SLOW_JOBS that <runs> do not show as run: no GitHub Actions run, or the latest one was skipped."""
     ran = {r.get("name") for r in latest_runs(runs) if (r.get("app") or {}).get("id", ACTIONS_APP_ID) == ACTIONS_APP_ID and r.get("conclusion") != "skipped"}
     return sorted(set(SLOW_JOBS) - ran)
 
 
-def check_problems(api, repo, base, sha):
+def check_problems(api: Api, repo: str, base: str, sha: str) -> list[str]:
     """Required checks (from the base branch ruleset) and SLOW_JOBS that lack a latest successful run on <sha>."""
     ruleset = {
         (c["context"], c.get("integration_id"))
@@ -721,14 +733,14 @@ ALERT_COUNT_RE = re.compile(r"\b[1-9]\d*\s+(?:new\s+)?alerts?\b", re.I)
 NO_ALERTS_RE = re.compile(r"no new alerts\b", re.I)  # the title GitHub gives a verdict without alerts; "1 configuration not found" is no verdict
 
 
-def annotations_count(run):
+def annotations_count(run: Any) -> int | None:
     """The number of annotations of a check run, or None when its output is missing or not a count (unreadable)."""
     out = run.get("output")
     n = out.get("annotations_count") if isinstance(out, dict) else None
     return n if isinstance(n, int) and not isinstance(n, bool) and n >= 0 else None
 
 
-def codeql_verdict_problem(codeql, analyses):
+def codeql_verdict_problem(codeql: Any, analyses: Iterable[Any]) -> str | None:
     """None if the CodeQL summary check run positively reports `No new alerts` and no per-language analyze run has annotations, else why not."""
     if codeql.get("status") != "completed":
         return f"the {CODEQL_CHECK} summary has no verdict yet ({codeql.get('status')})"
@@ -748,11 +760,11 @@ def codeql_verdict_problem(codeql, analyses):
     return None
 
 
-def codeql_case_problem(api, repo, sha):
+def codeql_case_problem(api: Api, repo: str, sha: str) -> str | None:
     """None if <sha> is `unstable` only through the CodeQL case, else why not: the CodeQL summary check from CODEQL_APP (the latest per app and
     name) has a verdict without new alerts, and so have the `analyze (...)` runs; every other check run is success or skipped, no commit status is
     other than success, and the latest CodeQL workflow run on <sha> succeeded. The required checks are checked on their own (check_problems)."""
-    checks: dict = {}
+    checks: dict[Any, list[Any]] = {}
     for r in api.pages(f"repos/{repo}/commits/{sha}/check-runs", key="check_runs"):
         checks.setdefault((r.get("app", {}).get("slug"), r["name"]), []).append(r)
     latest = {key: newest(same) for key, same in checks.items()}
@@ -780,7 +792,7 @@ APPROVAL_RE = re.compile(r"batch approval:(.*)", re.I)
 ENTRY_RE = re.compile(r"#(\d+)@([0-9a-f]{7,40})\b", re.I)
 
 
-def approval_entries(body):
+def approval_entries(body: str) -> list[tuple[int, str]]:
     """[(PR, sha)] from a comment whose first non-empty line is `batch approval:` and holds only `#N@sha` entries and (notes): agents post as the owner
     too, so a request, a refusal or a quoted decision (R1-01 of #245) must not read as an approval. [] otherwise."""
     first = next((ln.strip() for ln in body.splitlines() if ln.strip()), "")
@@ -806,7 +818,7 @@ NOT_LOW_RISK_LABELS = {"risk:high", "area:security-rules", "area:sync-merge", "a
 GOLDENS = "app/src/test/screenshots/"
 
 
-def low_risk_path(name):
+def low_risk_path(name: str) -> bool:
     """Whether an owner-only path may sit under the orchestrator's own record (7680868799 item 1). Fail-closed: besides scripts, build, CI and process
     files, gate code (core/testing's no-network gate and Blocking* providers included), Kotest config, the owner-only docs (process and gate docs,
     docs/reviews/) and privacy, product and design docs (docs/DECISIONS.md RA1) are not."""
@@ -817,11 +829,11 @@ def low_risk_path(name):
     return not (GENERAL_GATE_RE.search(gate) or n in OWNER_ONLY_FILES or n.startswith(OWNER_ONLY_PREFIXES))
 
 
-def low_risk_scope(files, labels, bump=False):
+def low_risk_scope(files: Files, labels: Iterable[Any], bump: bool = False) -> list[str]:
     """Reasons a PR is not low-risk: owner-only paths outside low_risk_path (for a Dependabot bump's record: outside BUMP_RE and action re-pins), a
     changed golden without its `golden-update` label, a risk:high or area label."""
 
-    def fits(f, name):
+    def fits(f: Mapping[str, Any], name: str) -> bool:
         return bool(BUMP_RE.fullmatch(name) or WORKFLOW_RE.match(name) and f.get("patch") and pin_only(f["patch"])) if bump else low_risk_path(name)
 
     names = [(f, x) for f in files for x in dict.fromkeys((f["filename"], f.get("previous_filename"))) if x]  # a rename's old name too (R3-01)
@@ -835,7 +847,7 @@ def low_risk_scope(files, labels, bump=False):
     )
 
 
-def general_content_problems(api, repo, base, sha, files):
+def general_content_problems(api: Api, repo: str, base: str, sha: str, files: Files) -> list[str]:
     """general's content checks (a working draft's status, Kotest config, res XML aliases, draft sign-offs) for a low-risk record, which merges as
     owner-batch and so would skip them (R2-01 of #894)."""
     return (
@@ -845,13 +857,13 @@ def general_content_problems(api, repo, base, sha, files):
     )
 
 
-def approval_notes(body):
+def approval_notes(body: str) -> list[str]:
     """The (notes) of a record's first non-empty line."""
     first = next((ln.strip() for ln in body.splitlines() if ln.strip()), "")
     return [x.strip() for x in re.findall(r"\(([^()]*)\)", first)]
 
 
-def low_risk_problems(body, labels=(), files=(), content=None):
+def low_risk_problems(body: str, labels: Iterable[Any] = (), files: Files = (), content: Callable[[], list[str]] | None = None) -> list[str]:
     """7680868799 (#884): an orchestrator's own note is approve_facts.py --low-risk's line or a Dependabot bump's 7412178313 item 2 note, and its scope and
     labels hold at merge (low_risk_scope); any other low-risk or orchestrator-session note refuses (`owner approval in orchestrator session` is the owner's)."""
     notes = approval_notes(body)
@@ -883,7 +895,7 @@ FACTS_OWN = ("head", "checks")
 FACT_RE = re.compile(r"^  \S+ ([^:\n]+): (PASS|FAIL|INFO) (.*)$", re.M)
 
 
-def approve_facts_run(n, sha):
+def approve_facts_run(n: int, sha: str) -> tuple[int, str, str]:
     """(exit status, stdout, stderr) of this checkout's `approve_facts.py --low-risk` for PR n at sha: a process of its own, as the
     DOCUMENT_CHECKS scripts are, from the clean checkout of origin/main the guard requires. It reads no cache file from __pycache__: git
     ignores those, so that check does not see a forged one."""
@@ -909,7 +921,7 @@ def approve_facts_run(n, sha):
     return res.returncode, res.stdout, res.stderr
 
 
-def low_risk_fact_problems(n, sha, run):
+def low_risk_fact_problems(n: int, sha: str, run: FactsRun) -> list[str]:
     """Reasons the facts the orchestrator's record stands on do not hold at merge (M2-297, #897): a note typed without a passing run, or a veto,
     round, golden note or task row that changed since. `run` is approve_facts_run. Fail closed: an answer for another PR or commit, one that
     lacks a fact of FACTS_REQUIRED, or an exit status that does not fit its lines refuses."""
@@ -931,10 +943,10 @@ class GitMergeTree:
     """`merge_tree(p1, p2)`: the tree git makes by merging p2 (a commit of main) into p1 (a commit of the PR), or None if that has conflicts.
     Runs in this checkout (the merge agent's clean checkout of origin/main), after fetching main and refs/pull/N/head once."""
 
-    def __init__(self, n, cwd=None):
+    def __init__(self, n: int, cwd: str | os.PathLike[str] | None = None) -> None:
         self.n, self.cwd, self.fetched = n, cwd, False
 
-    def _git(self, *args, what=None, env=None):
+    def _git(self, *args: str, what: str | None = None, env: Mapping[str, str] | None = None) -> subprocess.CompletedProcess[str]:
         what = what or args[0]  # the subcommand, when options of git itself come before it
         try:
             res = subprocess.run(
@@ -951,7 +963,7 @@ class GitMergeTree:
             raise MergeCheckError(f"git {what} failed: {(res.stderr or '').strip()[:120] or res.returncode}")
         return res
 
-    def __call__(self, p1, p2):
+    def __call__(self, p1: str, p2: str) -> str | None:
         if not self.fetched:  # a shallow checkout may lack the merge base of an old approved commit (R2-01)
             shallow = self._git("rev-parse", "--is-shallow-repository").stdout.strip() == "true"
             self._git("fetch", "--quiet", *(["--unshallow"] if shallow else []), "origin", BASE, f"refs/pull/{self.n}/head")
@@ -963,7 +975,7 @@ class GitMergeTree:
             raise MergeCheckError(f"git merge-tree {p1[:7]} {p2[:7]}: {what} ({(res.stderr or '').strip()[:100] or 'no message'})")
         return None if res.returncode == 1 else lines[0]  # exit 1 with the result tree on stdout: conflicts
 
-    def document_problems(self, p1, p2, documents):
+    def document_problems(self, p1: str, p2: str, documents: Sequence[str]) -> list[str]:
         """Reasons the merge of p2 (main's tip) into p1 (the PR head) cannot stand as far as the shared <documents> go: it conflicts in git, a document is
         no regular file there, a check script is not the one this checkout runs, or a DOCUMENT_CHECKS script fails on the merged tree (7985666043).
         Raises MergeCheckError when git or a check cannot answer."""
@@ -988,7 +1000,7 @@ class GitMergeTree:
             self._git("-c", "core.symlinks=false", "checkout-index", "--all", f"--prefix={root}/", what="checkout-index", env=index)
             return [p for script, args in DOCUMENT_CHECKS for p in self._check(script, [a.replace("{root}", root) for a in args], documents, tmp)]
 
-    def _check(self, script, args, documents, cwd):
+    def _check(self, script: str, args: Sequence[str], documents: Sequence[str], cwd: str) -> list[str]:
         """[] when the check of this checkout passes (exit 0), else its reason. -I: nothing in the cwd or the environment is imported."""
         try:
             res = subprocess.run(
@@ -1007,12 +1019,12 @@ class GitMergeTree:
         return [f"{', '.join(documents)} merged with {BASE}: scripts/{script} fails on the merged tree: {what}"]
 
 
-def update_branch_problems(api, repo, base, head, approved, commits, merge_tree):
+def update_branch_problems(api: Api, repo: str, base: str, head: str, approved: str, commits: Sequence[Mapping[str, Any]], merge_tree: MergeTree) -> list[str]:
     """Reasons the head is not the approved commit plus update-branch merges of the base whose tree is git's automatic merge (D2, R1-02 of #245)."""
     by = {c["sha"]: c for c in commits}
-    parents = lambda c: [p["sha"] for p in c["parents"]]  # noqa: E731  # justified: two-use local helper
+    parents: Callable[[Mapping[str, Any]], list[str]] = lambda c: [p["sha"] for p in c["parents"]]  # noqa: E731  # justified: two-use local helper
 
-    def reach(start):  # the PR's own commits a commit descends from
+    def reach(start: str) -> set[str]:  # the PR's own commits a commit descends from
         seen, todo = set(), [start]
         while todo:
             sha = todo.pop()
@@ -1042,7 +1054,7 @@ def update_branch_problems(api, repo, base, head, approved, commits, merge_tree)
     return []
 
 
-def _labelled_state_issues(api, repo):
+def _labelled_state_issues(api: Api, repo: str) -> StateIssues:
     """{number: (state, closed_at, updated_at)} of the issues labelled STATE_LABEL that the OWNER account opened, pull requests left out.
     Raises StateIssueError when a page of the list cannot be read or the list does not end (fail closed).
     The label, the author and the pull-request marker of each item are checked here again: the query's filter is not trusted. The list carries no
@@ -1073,7 +1085,7 @@ def _labelled_state_issues(api, repo):
     raise StateIssueError(f"the list of {STATE_LABEL} issues did not end after {STATE_MAX_PAGES} pages: truncated")
 
 
-def _current_and_previous(found):
+def _current_and_previous(found: StateIssues) -> tuple[int, ...]:
     opened = sorted(n for n, (state, _, _) in found.items() if state == "open")
     if len(opened) != 1:
         listed = ", ".join(f"#{n}" for n in opened)
@@ -1084,13 +1096,13 @@ def _current_and_previous(found):
     return (opened[0],) if last is None else (opened[0], last[1])
 
 
-def find_state_issues(api, repo):
+def find_state_issues(api: Api, repo: str) -> tuple[int, ...]:
     """(current,) or (current, previous): the open issue labelled STATE_LABEL that the OWNER account opened, and the most recently closed such issue.
     Raises StateIssueError unless exactly one such issue is open, or when the list cannot be read (_labelled_state_issues)."""
     return _current_and_previous(_labelled_state_issues(api, repo))
 
 
-def veto_state_issues(api, repo, since):
+def veto_state_issues(api: Api, repo: str, since: Any) -> tuple[int, ...]:
     """The state issues a `veto #N` may sit on, `since` being PR N's created_at: find_state_issues' answer and every other closed state issue updated
     at or after it (a new comment updates an issue). `previous` is the newest closed_at, so an old issue labelled and closed later takes the real
     previous one's place; this way its vetoes are still read. An issue that lost the label is not.
@@ -1105,7 +1117,20 @@ def veto_state_issues(api, repo, since):
     return issues + tuple(later)
 
 
-def batch_problems(api, repo, n, head, base, commits, approval_id, merge_tree, labels=(), files=(), content=None, facts_run=approve_facts_run):
+def batch_problems(
+    api: Api,
+    repo: str,
+    n: int,
+    head: str,
+    base: str,
+    commits: Sequence[Mapping[str, Any]],
+    approval_id: str | None,
+    merge_tree: MergeTree,
+    labels: Iterable[Any] = (),
+    files: Files = (),
+    content: Callable[[], list[str]] | None = None,
+    facts_run: FactsRun = approve_facts_run,
+) -> list[str]:
     """Reasons PR n is not covered by the owner's batch approval (the comment on the state issue), see the module header."""
     try:
         issues = find_state_issues(api, repo)
@@ -1145,7 +1170,18 @@ def batch_problems(api, repo, n, head, base, commits, approval_id, merge_tree, l
     return problems
 
 
-def evaluate(api, repo, n, sha, kind, resolve, approval=None, merge_tree=None, docs_merge=None, facts_run=approve_facts_run):
+def evaluate(
+    api: Api,
+    repo: str,
+    n: int,
+    sha: str,
+    kind: str,
+    resolve: Resolver,
+    approval: str | None = None,
+    merge_tree: MergeTree | None = None,
+    docs_merge: DocsMerge | None = None,
+    facts_run: FactsRun = approve_facts_run,
+) -> tuple[Any, list[str]]:
     """(the PR, all reasons it must not be merged); no reasons means ready."""
     pr = api.get(f"repos/{repo}/pulls/{n}")
     problems = []
@@ -1200,7 +1236,7 @@ CODE_SPAN_RE = re.compile(r"```.*?(?:```|\Z)|`[^`\n]*`", re.S)  # a fenced block
 SEE_RE = re.compile(r"^[ \t]*see[ \t]+#([1-9][0-9]*)[ \t]*\.?[ \t]*$", re.I | re.M)  # `see #N` alone on its line, not inside a sentence
 
 
-def named_issues(body, own=None):
+def named_issues(body: str | None, own: int | None = None) -> list[int]:
     """The issue numbers a PR body names for closing, in order of appearance, each once, without the PR's own number `own` (M1-271): `Closes #N` and the like
     anywhere, or `see #N` on a line of its own. orch_wake.py's drift line reads the same function."""
     # GitHub closes nothing for code either: blank fenced blocks and inline spans first (newlines stay, so `see #N` lines keep their place)
@@ -1209,7 +1245,7 @@ def named_issues(body, own=None):
     return [n for n in dict.fromkeys(num for _, num in hits) if n != own]
 
 
-def close_followups(api, repo, n, body, merge_sha, out, err):
+def close_followups(api: Api, repo: str, n: int, body: str, merge_sha: Any, out: TextIO, err: TextIO) -> None:
     """Close each open follow-up issue the PR body names, as completed, with a one-line comment (M1-271). The PR is merged already, so nothing here may fail:
     any error is a `warning:` line on err, and the next issue is still tried. An issue that is closed, a pull request or without the label is left alone."""
     commit = merge_sha if isinstance(merge_sha, str) and SHA_RE.fullmatch(merge_sha) else "(merge commit not reported)"
@@ -1240,24 +1276,24 @@ STATE_WAIT_RE = re.compile(r"^mergeable_state is (?:blocked|unknown|unstable),")
 UNKNOWN_RE = re.compile(r"^mergeable_state is unknown,")
 
 
-def only_waiting(problems):
+def only_waiting(problems: Sequence[str]) -> bool:
     """True if every reason is a required check that is pending or not reported yet (the state is blocked meanwhile): worth waiting for."""
     return any(PENDING_RE.match(p) for p in problems) and all(PENDING_RE.match(p) or STATE_WAIT_RE.match(p) for p in problems)
 
 
-def only_unknown(problems):
+def only_unknown(problems: Sequence[str]) -> bool:
     """True if GitHub has not computed mergeable_state yet and nothing else is wrong: worth evaluating again (M2-291)."""
     return bool(problems) and all(UNKNOWN_RE.match(p) for p in problems)
 
 
-def pending_only(api, repo, sha):
+def pending_only(api: Api, repo: str, sha: str) -> list[str]:
     """The reasons of check_problems while the required checks on <sha> are only pending or not reported, else []: all that --wait reads between two
     full evaluations (#1023)."""
     problems = check_problems(api, repo, BASE, sha)
     return problems if all(PENDING_RE.match(p) for p in problems) else []
 
 
-def parse_args(argv):
+def parse_args(argv: Iterable[str]) -> tuple[bool, str | None, int, str, str] | None:
     """(wait, approval id or None, n, sha, kind), or None for bad usage."""
     wait, approval, rest, it = False, None, [], iter(argv)
     for arg in it:
@@ -1275,18 +1311,18 @@ def parse_args(argv):
 
 
 def main(
-    argv,
-    api=None,
-    out=sys.stdout,
-    err=sys.stderr,
-    resolver=None,
-    sleep=time.sleep,
-    clock=time.monotonic,
-    merge_tree=None,
-    repo=None,
-    docs_merge=None,
-    facts_run=approve_facts_run,
-):
+    argv: Sequence[str],
+    api: Api = None,
+    out: TextIO = sys.stdout,
+    err: TextIO = sys.stderr,
+    resolver: Resolver | None = None,
+    sleep: Callable[[float], object] = time.sleep,
+    clock: Callable[[], float] = time.monotonic,
+    merge_tree: MergeTree | None = None,
+    repo: str | None = None,
+    docs_merge: DocsMerge | None = None,
+    facts_run: FactsRun = approve_facts_run,
+) -> int:
     args = parse_args(argv)
     if args is None:
         print("usage: merge_ready.py [--wait] [--approval <comment-id>] <N> <40-hex head sha> <kind>", file=err)
@@ -1306,7 +1342,7 @@ def main(
     api = api or GhApi()
     resolve = resolver or ls_remote_resolver()
 
-    def full():
+    def full() -> tuple[Any, list[str]]:
         return evaluate(api, repo, n, sha, kind, resolve, approval, merge_tree, docs_merge, facts_run)
 
     try:

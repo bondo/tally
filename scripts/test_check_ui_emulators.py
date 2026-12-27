@@ -185,6 +185,10 @@ class Wiring(unittest.TestCase):
             "the times of nothing": ("--times ${{ matrix.outputs }}", "--times"),
             "the times are for the data halves": (TIMES_IF, TIMES_IF.replace("==", "!=")),
             "the times are read also on a skip": (TIMES_IF, "        if: matrix.part == 'app'\n"),
+            # M2-382: firebase-tools takes `java` from PATH, Gradle takes JAVA_HOME (the last version listed).
+            "no JDK for the emulators": ("            25\n            21\n", "            21\n"),
+            "the emulators' JDK is the build's too": ("            25\n            21\n", "            21\n            25\n"),
+            "the emulators stay on the build's JDK": ('echo "$JAVA_HOME_25_X64/bin" >> "$GITHUB_PATH"', "true"),
             "no ui-part job": ("  ui-part:\n    name: ui-part\n", "  ui2:\n    name: ui-part\n"),
         }
         for name, (old, new) in mutations.items():

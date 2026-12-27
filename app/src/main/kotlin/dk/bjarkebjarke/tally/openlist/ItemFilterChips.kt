@@ -3,7 +3,6 @@ package dk.bjarkebjarke.tally.openlist
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -33,7 +32,6 @@ internal fun ItemFilterChips(
     onFilter: (ItemFilter) -> Unit,
 ) {
     FlowRow(
-        Modifier.padding(top = Spacing.s),
         horizontalArrangement = Arrangement.spacedBy(Spacing.s),
     ) {
         listOf(

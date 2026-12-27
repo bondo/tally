@@ -130,11 +130,11 @@ def _owner_step(f: dict[str, Any]) -> str | None:
     record = _approved(f)
     if any(n.startswith(".claude/") for n in names) and record is None:
         return "owner: the PR touches .claude/ (owner-retained, 1.1): ask the owner for the batch approval"
-    if all(merge_ready.allowed("general", n) for n in names):  # type: ignore[no-untyped-call]  # justified: merge_ready is not strict yet
+    if all(merge_ready.allowed("general", n) for n in names):
         return None
     if record is not None:  # for a .claude/ PR merge_ready.py refuses a record that is not the owner's
         return f"merge: python3 -I scripts/merge_ready.py --wait --approval {record} {f['number']} {f['head']} owner-batch"
-    if not merge_ready.low_risk_scope(f["files"], f["labels"]):  # type: ignore[no-untyped-call]  # justified: merge_ready is not strict yet
+    if not merge_ready.low_risk_scope(f["files"], f["labels"]):
         return (
             f"low-risk record: python3 -I scripts/approve_facts.py --pr {f['number']} --sha {f['head']} --low-risk --record <your session id>; "
             "post its line on the state issue only when every fact passes, else the approver"

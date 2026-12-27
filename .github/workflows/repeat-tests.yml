@@ -54,7 +54,13 @@ jobs:
         with:
           persist-credentials: false
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with: { distribution: temurin, java-version: 21 }
+        with:
+          distribution: temurin
+          java-version: |
+            25
+            21
+      - name: the emulators run on the JDK firebase-tools asks for; Gradle keeps JAVA_HOME (M2-382)
+        run: test -x "$JAVA_HOME_25_X64/bin/java" && echo "$JAVA_HOME_25_X64/bin" >> "$GITHUB_PATH"
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with: { python-version: "3.13" }

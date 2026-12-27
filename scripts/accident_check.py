@@ -126,7 +126,7 @@ def _follows(noted: str, head: str, commits: list[dict[str, Any]] | None, follow
         return False
     try:
         merge_tree = follow["merge_tree_for"](number) if follow.get("merge_tree_for") else follow["merge_tree"]
-        bad = merge_ready.update_branch_problems(follow["api"], follow["repo"], follow["base"], head, approved, commits, merge_tree)  # type: ignore[no-untyped-call]  # justified: merge_ready is not typed yet
+        bad = merge_ready.update_branch_problems(follow["api"], follow["repo"], follow["base"], head, approved, commits, merge_tree)
         if bad:
             if bad[0].startswith("cannot check"):
                 problems.append(f"(c) PR #{number}: cannot follow the golden-update note {noted[:7]} to the head: {bad[0][:120]}")
