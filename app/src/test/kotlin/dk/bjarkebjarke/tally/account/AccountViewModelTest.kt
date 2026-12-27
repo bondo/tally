@@ -36,6 +36,7 @@ import org.junit.Test
 // trace: M2-180.6
 // trace: M2-221
 // trace: M2-381.1
+// trace: M2-381.2 AUTH-03.1
 
 /** M1-25 (AUTH-03): what the Account view model shows and what "Sign out" does, with fakes. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -60,19 +61,23 @@ class AccountViewModelTest {
     private val marker = FakeDeletionMarker()
     private val session = FakeSessionState(signedIn = true)
 
-    private fun viewModel(
-        copy: LocalUserData = userData,
-        deletionMarker: DeletionMarker = marker,
-    ) = AccountViewModel(
-        profiles,
-        crashReports,
+    private fun signOutSteps(copy: LocalUserData = userData) =
         SignOut(
             connectivity,
             copy,
             authentication,
             credentials,
             CoroutineScope(SupervisorJob() + UnconfinedTestDispatcher()),
-        ),
+        )
+
+    private fun viewModel(
+        copy: LocalUserData = userData,
+        deletionMarker: DeletionMarker = marker,
+        signOut: SignOut = signOutSteps(copy),
+    ) = AccountViewModel(
+        profiles,
+        crashReports,
+        signOut,
         idleDeleteAccount(connectivity, marker = deletionMarker),
         session,
     )
@@ -476,5 +481,51 @@ class AccountViewModelTest {
         session.signedIn = false
         pass(60_000)
         viewModel.uiState.value.takingLong shouldBe false
+    }
+
+    /** M2-381.2: the first Account goes with its activity; the next one is made while the clear still runs. */
+    private fun madeDuringASignOut(signOut: SignOut): AccountViewModel {
+        userData.clearGate = CompletableDeferred()
+        viewModel(signOut = signOut).signOut()
+        return viewModel(signOut = signOut)
+    }
+
+    @Test
+    fun anAccountMadeWhileASignOutRunsDoesNotOfferSignOutAndATapAsksNothing() {
+        val signOut = signOutSteps()
+        val again = madeDuringASignOut(signOut)
+        again.uiState.value.signingOut shouldBe true
+        again.signOut()
+        again.uiState.value.question shouldBe null
+        steps shouldBe listOf("awaitPendingWrites", "clear")
+        userData.clearGate?.complete(Unit)
+        again.uiState.value shouldBe AccountUiState(profile)
+    }
+
+    @Test
+    fun anAccountMadeWhileASignOutRunsSaysThatItIsStillGoingOn() {
+        val again = madeDuringASignOut(signOutSteps())
+        pass(4_999)
+        again.uiState.value.takingLong shouldBe false
+        pass(1)
+        again.uiState.value.takingLong shouldBe true
+        userData.clearGate?.complete(Unit)
+        again.uiState.value.takingLong shouldBe false
+    }
+
+    @Test
+    fun anAccountMadeWhileASignOutRunsSaysThatItFailed() {
+        userData.clearFails = true
+        val again = madeDuringASignOut(signOutSteps())
+        userData.clearGate?.complete(Unit)
+        again.uiState.value shouldBe AccountUiState(profile, failed = true)
+    }
+
+    @Test
+    fun anAccountMadeAfterASignOutEndedOffersSignOut() {
+        userData.clearFails = true
+        val signOut = signOutSteps()
+        viewModel(signOut = signOut).signOut()
+        viewModel(signOut = signOut).uiState.value shouldBe AccountUiState(profile)
     }
 }

@@ -5,6 +5,7 @@ import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeGoogleCredentials
 import dk.bjarkebjarke.tally.testing.FakeLocalUserData
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.property.Arb
 import io.kotest.property.arbitrary.boolean
@@ -25,6 +26,7 @@ private val SIGNED_OUT = listOf("clear", "cleared", "signOut", "clearCredentialS
 // trace: M1-14 AUTH-03.1 AUTH-03.2 AUTH-03.3 AUTH-03.4 AUTH-03.5
 // trace: M2-323 AUTH-03.1 AUTH-03.2
 // trace: M2-381.1 AUTH-03.1
+// trace: M2-381.2 AUTH-03.1
 
 /** One phone with fakes; [steps] is every fake's calls, in order. */
 private class Phone(
@@ -165,6 +167,34 @@ class SignOutTest :
                 advanceTimeBy(2 * SignOut.PENDING_WRITES_TIMEOUT_MS)
                 runCurrent()
                 phone.steps shouldBe listOf(WAIT)
+            }
+        }
+
+        test("a sign-out says that it is running from the clear till its end, with its result") {
+            runTest {
+                val phone = Phone(backgroundScope)
+                val clearing = CompletableDeferred<Unit>()
+                phone.userData.clearGate = clearing
+                phone.userData.clearFails = true
+                phone.signOut.running shouldBe null
+                launch { phone.signOut() }
+                runCurrent()
+                val run = phone.signOut.running.shouldNotBeNull()
+                clearing.complete(Unit)
+                run.await() shouldBe SignOutResult.Failed
+                phone.signOut.running shouldBe null
+            }
+        }
+
+        test("the wait for unsent changes is no running sign-out, and neither is one that ends in the question") {
+            runTest {
+                val phone = Phone(backgroundScope, acknowledgeAfterMs = null)
+                launch { phone.signOut() }
+                runCurrent()
+                phone.signOut.running shouldBe null
+                advanceTimeBy(SignOut.PENDING_WRITES_TIMEOUT_MS)
+                runCurrent()
+                phone.signOut.running shouldBe null
             }
         }
 

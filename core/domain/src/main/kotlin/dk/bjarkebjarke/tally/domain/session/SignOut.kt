@@ -2,6 +2,7 @@ package dk.bjarkebjarke.tally.domain.session
 
 import dk.bjarkebjarke.tally.domain.connectivity.Connectivity
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -32,6 +33,9 @@ class SignOut(
     private val externalScope: CoroutineScope,
     private val pendingWritesTimeoutMs: Long = PENDING_WRITES_TIMEOUT_MS,
 ) {
+    /** Steps 2 to 5 while they run, with how they end; null otherwise. */
+    val running: Deferred<SignOutResult>? get() = null
+
     /**
      * "Sign out": steps 1 to 6, or the question when not every change was saved, or given up, in time.
      * [onClearing] is called when step 1 is over with nothing to ask, so that a screen can tell the waits apart.
