@@ -27,6 +27,7 @@ import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.RefusedStep
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.itemsheet.ItemSheetViewModel
+import dk.bjarkebjarke.tally.testing.FakeArchivedLists
 import dk.bjarkebjarke.tally.testing.FakeCurrentMembership
 import dk.bjarkebjarke.tally.testing.FakeHouseholdDetails
 import dk.bjarkebjarke.tally.testing.FakeItems
@@ -77,7 +78,8 @@ class UndoRedoScreenTest {
     private val items = FakeItems("sam")
     private val me = FakeCurrentMembership().apply { user = CurrentUser("sam", "h1") }
     private val restartLoss = MutableSharedFlow<Unit>(replay = 1)
-    private val work = OpenListWork(pins = FakePinnedLists(), lost = restartLoss)
+    private val pins = FakePinnedLists()
+    private val work = OpenListWork(pins = pins, lost = restartLoss, archive = FakeArchivedLists(pins = pins))
 
     /** Holds an Undo back until a test completes it; completed for every other test. */
     private var gate = CompletableDeferred(Unit)
@@ -233,6 +235,19 @@ class UndoRedoScreenTest {
         compose.runOnIdle { model.setPinned(false) }
         compose.waitForIdle()
         model.notice.value shouldBe OpenListNotice.Unpinned
+    }
+
+    @Test
+    fun aStepAndABringBackReplaceEachOthersMessage() {
+        show()
+        tick()
+        tap("Undo")
+        says("Undone: “Milk” ticked")
+        compose.runOnIdle { model.setArchived(false) }
+        compose.waitForIdle()
+        model.notice.value shouldBe OpenListNotice.BroughtBack
+        tap("Redo")
+        says("Redone: “Milk” ticked")
     }
 
     @Test
