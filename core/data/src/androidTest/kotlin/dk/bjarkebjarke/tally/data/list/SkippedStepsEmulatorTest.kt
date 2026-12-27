@@ -47,6 +47,7 @@ class SkippedStepsEmulatorTest {
     private val items by lazy { FirestoreItems(on.session, on.auth) { 2026 } }
     private val shown = MutableStateFlow<OpenList>(OpenList.Loading)
     private val db get() = on.session.firestore()
+    private val uid get() = on.auth.currentUser?.uid
     private var listId = ""
     private var dune = ""
     private var films = listOf<String>()
@@ -101,7 +102,7 @@ class SkippedStepsEmulatorTest {
         val writes = films.map { update("lists/$listId/items/$it", value, "updatedBy" to str("bob")) }
         val counts = arrayOf("haveCount" to int(if (have) FILMS else 0), *list)
         EmulatorRest.commitAsAdmin(*writes.toTypedArray(), update("lists/$listId", *counts))
-        until { open -> open.items.filter { it.id in films }.all { it.have == have && it.updatedBy == "bob" } }
+        until { open -> open.items.filter { it.id in films }.all { it.have == have && it.updatedBy != uid } }
     }
 
     private suspend fun ticksTakenOff() {
@@ -116,7 +117,7 @@ class SkippedStepsEmulatorTest {
     ) {
         db.waitForPendingWrites().await()
         assertEquals(name, on.read("lists/$listId/items/$dune")["name"])
-        assertEquals(setOf("bob"), films.map { on.read("lists/$listId/items/$it")["updatedBy"] }.toSet())
+        assertTrue(films.none { on.read("lists/$listId/items/$it")["updatedBy"] == uid }) // M2-25 clears "bob"
         on.assertCountsEqualARecount(listId, FILMS + 1L, have.toLong())
     }
 
@@ -176,7 +177,7 @@ class SkippedStepsEmulatorTest {
     fun aChangeMadeWhileTwoTapsPassOverOthersIsLeftAlone() =
         withFilms {
             ticksTakenOff()
-            val history = checkNotNull(on.session.histories.of(on.auth.currentUser?.uid, listId))
+            val history = checkNotNull(on.session.histories.of(uid, listId))
             withContext(Dispatchers.Main.immediate) {
                 val taps = List(2) { async { undo() } }
                 while (history.stacks().undo.size > FILMS - 3) yield()
