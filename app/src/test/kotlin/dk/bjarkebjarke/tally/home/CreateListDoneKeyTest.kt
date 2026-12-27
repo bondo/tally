@@ -3,6 +3,7 @@ package dk.bjarkebjarke.tally.home
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.SoftwareKeyboardController
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -71,8 +72,8 @@ class CreateListDoneKeyTest {
         pressDone()
         stored() shouldBe emptyList()
         hidden shouldBe 1
-        compose.onNodeWithText("New list").assertExists()
-        compose.onNodeWithText("Films").assertExists()
+        compose.onNodeWithText("New list").assertIsDisplayed()
+        compose.onNodeWithText("Films").assertIsDisplayed()
 
         compose.onNodeWithText("Collection").performClick()
         compose.onNodeWithText("Create").performClick()
@@ -87,6 +88,6 @@ class CreateListDoneKeyTest {
         compose.onNodeWithText("Enter a name").assertDoesNotExist()
         stored() shouldBe emptyList()
         hidden shouldBe 1
-        compose.onNodeWithText("New list").assertExists()
+        compose.onNodeWithText("New list").assertIsDisplayed()
     }
 }
