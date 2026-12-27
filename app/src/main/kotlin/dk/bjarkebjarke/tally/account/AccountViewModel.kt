@@ -10,6 +10,7 @@ import dk.bjarkebjarke.tally.domain.account.DeleteAccount
 import dk.bjarkebjarke.tally.domain.session.SessionState
 import dk.bjarkebjarke.tally.domain.session.SignOut
 import dk.bjarkebjarke.tally.domain.session.SignOutResult
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -74,7 +75,7 @@ class AccountViewModel
         }
 
         /** "Sign out": with an unfinished deletion it asks first, as signing out cancels it (M2-133). */
-        fun signOut(): Unit = begin { if (deletion.isUnfinished()) null else signOutSteps() }
+        fun signOut(): Unit = begin { onClearing -> if (deletion.isUnfinished()) null else signOutSteps(onClearing) }
 
         /**
          * "Sign out anyway": whatever was not sent yet is lost. In the question of an unfinished deletion it answers
@@ -82,7 +83,14 @@ class AccountViewModel
          */
         fun signOutAnyway() {
             val aboutDeletion = state.value.question == SignOutQuestion.DeletionUnfinished
-            begin { if (aboutDeletion) signOutSteps() else signOutSteps.discardingUnsentChanges() }
+            begin { onClearing ->
+                if (aboutDeletion) {
+                    signOutSteps(onClearing)
+                } else {
+                    onClearing()
+                    signOutSteps.discardingUnsentChanges()
+                }
+            }
         }
 
         /**
@@ -111,19 +119,22 @@ class AccountViewModel
         fun twoStepMessageShown() = state.update { it.copy(twoStepMessage = null) }
 
         /** Runs [step] once at a time; its null is the question of an unfinished deletion, with nothing run. */
-        private fun begin(step: suspend () -> SignOutResult?) {
+        private fun begin(step: suspend (onClearing: () -> Unit) -> SignOutResult?) {
             if (state.value.signingOut) return
             state.update { it.copy(signingOut = true, question = null, failed = false) }
             val asked = signOuts
             val cancelled = cancels
             viewModelScope.launch {
                 // M2-381.1: a connect that hangs can hold the clear for about a minute, so the row says so.
+                // Not while it only waits for unsent changes: that wait ends in the question after the same 5 s.
+                val clearing = CompletableDeferred<Unit>()
                 val slow =
                     launch {
                         delay(TAKING_LONG_AFTER_MS)
+                        clearing.await()
                         if (asked == signOuts) state.update { it.copy(takingLong = true) }
                     }
-                val result = step()
+                val result = step { clearing.complete(Unit) }
                 slow.cancel()
                 val sending = crashReports.isSending()
                 if (asked != signOuts) return@launch

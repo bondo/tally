@@ -35,7 +35,10 @@ import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.TallyTheme
 
-/** A touchable row of Account: [title] over an optional [body]; [tint] colours the title and the leading icon. */
+/**
+ * A touchable row of Account: [title] over an optional [body]; [tint] colours the title and the leading icon;
+ * [announced] makes a screen reader say the row again when its text changes.
+ */
 @Composable
 internal fun ActionRow(
     title: Int,
