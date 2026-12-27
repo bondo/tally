@@ -57,8 +57,9 @@ test("no file of the rules tests lowers the SDK's log level", () => {
     expect(lowers).toEqual([]);
 });
 
-// What jest prints for denials.fixture.ts, a denied write and a warning of our own, with `args`.
-function printed(...args: string[]): string {
+// What jest prints for denials.fixture.ts, a denied write and a warning of our own, with `args`, when it
+// inherits `env`.
+function printed(env: NodeJS.ProcessEnv, ...args: string[]): string {
     const done = spawnSync(
         process.execPath,
         [
@@ -69,7 +70,7 @@ function printed(...args: string[]): string {
             "--colors=false",
         ],
         // spawnSync blocks Jest's own timer, so a child that hangs is stopped here.
-        { cwd: path.dirname(__dirname), encoding: "utf8", timeout: h.SETUP_TIMEOUT - 5_000 },
+        { cwd: path.dirname(__dirname), env, encoding: "utf8", timeout: h.SETUP_TIMEOUT - 5_000 },
     );
     const out = done.stdout + done.stderr;
     if (done.status !== 0) throw new Error(`jest exit ${String(done.status)}: ${out}`);
@@ -79,7 +80,8 @@ function printed(...args: string[]): string {
 test(
     "npm test's jest config keeps a real denial out of the log, and our own warning in it",
     () => {
-        const out = printed();
+        // As under `npm test` in a terminal, whose jest gives its workers FORCE_COLOR=1.
+        const out = printed({ ...process.env, FORCE_COLOR: "1" });
         expect(out).toContain("1 passed");
         expect(out).toContain("a warning of our own");
         // The caller's line is still in the trace of a warning that passes.
@@ -92,7 +94,8 @@ test(
 test(
     "is needed: without that config the SDK prints the denial",
     () => {
-        const out = printed(`--config={"preset":"ts-jest","testEnvironment":"node"}`);
+        const config = `--config={"preset":"ts-jest","testEnvironment":"node"}`;
+        const out = printed(process.env, config);
         expect(out).toContain("GrpcConnection RPC 'Write' stream");
         expect(out).toContain("7 PERMISSION_DENIED");
     },
