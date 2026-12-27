@@ -57,6 +57,9 @@ PART_SET_UP: list[dict[str, object]] = [
     {"name": check_emulator_jdk.PATH_STEP_NAME, "run": check_emulator_jdk.PATH_RUN},
     *SET_UP[2:],
 ]
+# M2-382.1: the emulator runner's default options plus -no-metrics, which answers the emulator's metrics question before it becomes a prompt
+# that blocks a job. The input replaces the defaults, so they are restated; every frozen emulator step takes this.
+EMULATOR_OPTIONS = "-no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics"
 EXPECTED_PART = {
     "name": "ui-part",
     "if": NOT_A_DRAFT,
@@ -107,6 +110,7 @@ EXPECTED_PART = {
                 "api-level": 34,
                 "arch": "x86_64",
                 "target": "google_apis",
+                "emulator-options": EMULATOR_OPTIONS,
                 "script": "cd firebase && npx --no-install firebase emulators:exec --only auth,firestore --project demo-tally "
                 # M2-190.1: the answer's headers go to the log, and the step fails unless the Auth emulator announces the preload's timeout.
                 '"cd .. && curl -sS -D $RUNNER_TEMP/auth-headers -o /dev/null http://127.0.0.1:9099/ && cat $RUNNER_TEMP/auth-headers '
