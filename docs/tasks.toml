@@ -5896,7 +5896,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-372"]
-notes = "area:sync-merge. Split off M2-372 for size. The same look at the free space (hasRoom, 1 MiB) before a new list, a rename and the delete of a list, before anything of the list is dropped (ListCommits.deleted), and before each is sent again (ListCommits, ListDelete); below it nothing is noted or committed, and it is told of on the denials. A new list not sent again takes its items along. The dialogs of a new list and a rename close then, as the message shows behind them (outcome NoRoom). The change and its tests were written and run once: the patch is in a comment on #1764. The pages in which a deleted list's items go only follow a flag that had room; say so in the PR. Tag SYNC-01.2, SYNC-01.5. About 180 lines with tests"
+notes = "area:sync-merge. Split off M2-372 for size. The same look at the free space (hasRoom, 1 MiB) before a new list, a rename and the delete of a list, before anything of the list is dropped (ListCommits.deleted), and before each is sent again (ListCommits, ListDelete); below it nothing is noted or committed, and it is told of on the denials. A new list not sent again takes its items along. The dialogs of a new list and a rename close then, as the message shows behind them (outcome NoRoom). The change and its tests were written and run once: the patch is in comment 8129316484 on #1764. The pages in which a deleted list's items go only follow a flag that had room; say so in the PR. Tag SYNC-01.2, SYNC-01.5. About 180 lines with tests"
 
 [[task]]
 id = "M2-372.1"
