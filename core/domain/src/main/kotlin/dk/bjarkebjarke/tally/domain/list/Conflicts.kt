@@ -89,7 +89,7 @@ internal object Conflicts {
             unseen.fold(seen) { item, (uid, entry) ->
                 // It showed what is left of my other phone's change (H5), which is in my log all the same.
                 val showed = (entry.change as? HistoryChange.Edit)?.fields.orEmpty().filter { uid == GONE }
-                val left = showed.filter { it in writers && writers[it] == null }
+                val left = showed.filter { writers[it] == null }
                 val next =
                     item.after(entry.change).let { next ->
                         next.with(left.filter { next[it] == seen[it] }, item)

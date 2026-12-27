@@ -413,7 +413,7 @@ private class Conflict(
         val rest = OtherSide(fields, shows.filterNotNull().toSet(), side.have.takeIf { null in shows })
         val back =
             if (part == Part.Before && edit != null) {
-                val off = side.off(fields, this.now.fields, left.fields).takeIf { away == null }.orEmpty()
+                val off = side.off(fields, this.now.fields, left.fields)
                 // My other phone's Undo may have put the other version there.
                 val now = now.fields.with(theirs.filter { left[it] == side.item[it] }, left.fields)
                 HistoryChange.Edit(now.with(there - (side.mine - off), standing(edit.before)), now)
@@ -481,8 +481,7 @@ private class Conflict(
         wrote: Set<ItemField?>,
         undo: HistoryEntry? = null,
     ) {
-        val looked = edit != null || undo == null || undo.half != null
-        if (looked) shows -= wrote
+        if (undo == null || undo.half != null) shows -= wrote
         shows += side.theirs.filter { it in wrote && now[it] != side.item[it] }
     }
 
@@ -530,7 +529,7 @@ private class Conflict(
         replaced(theirs)
         there -= theirs - wrote
         // What my other phone had written alike, as I knew then, is there by this change now.
-        val alike = wrote.filter { it !in side.changed && redo.knew(it, before) }
+        val alike = wrote.filter { it !in side.theirs && redo.knew(it, before) }
         side = side.copy(mine = side.mine - alike.toSet())
         from = redo
         lasts += parts.first() to redo
