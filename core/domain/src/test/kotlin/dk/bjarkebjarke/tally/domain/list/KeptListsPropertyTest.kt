@@ -2,6 +2,7 @@ package dk.bjarkebjarke.tally.domain.list
 
 import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
 import io.kotest.property.Arb
 import io.kotest.property.arbitrary.element
@@ -79,6 +80,7 @@ class KeptListsPropertyTest :
                     val undone = listOf(Event.Undo) + changes.map { answer }
                     val phone = followed(changedAndRemoved(changes) + undone.map { it to 0 })
                     phone.over shouldBe false
+                    phone.seen shouldContain "restored" // else the run no longer gets to that Undo
                 }
             }
         }
