@@ -137,6 +137,7 @@ private fun hereText(
     when (notice) {
         is OpenListNotice.OfPin -> pinText(notice)
         is OpenListNotice.OfArchive -> archiveText(notice)
+        is OpenListNotice.OfOrder -> orderText(notice)
         is OpenListNotice.Stepped -> stepText(notice, name)
     }
 
@@ -160,6 +161,14 @@ private fun archiveText(notice: OpenListNotice.OfArchive): String =
         OpenListNotice.ArchiveFull -> {
             pluralStringResource(R.plurals.open_list_archive_full, MAX_ARCHIVED, MAX_ARCHIVED)
         }
+    }
+
+@Composable
+@ReadOnlyComposable
+private fun orderText(notice: OpenListNotice.OfOrder): String =
+    when (notice) {
+        OpenListNotice.MyOrderForAll -> stringResource(R.string.sort_order_for_all)
+        OpenListNotice.OrderNeedsConnection -> stringResource(R.string.sort_order_needs_connection)
     }
 
 /** The open list's two snackbar hosts: [shared], for the share messages, and [notices], for [NoticeSnackbar]. */

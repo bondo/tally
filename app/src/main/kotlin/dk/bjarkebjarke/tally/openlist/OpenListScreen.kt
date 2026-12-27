@@ -42,6 +42,7 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -70,6 +71,7 @@ import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.connectivity.OfflineBanner
 import dk.bjarkebjarke.tally.domain.connectivity.BannerState
 import dk.bjarkebjarke.tally.domain.list.ItemFilter
+import dk.bjarkebjarke.tally.domain.list.ItemOrder
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.Progress
@@ -113,6 +115,7 @@ fun OpenListScreen(
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
     notice: OpenListNotice? = null,
     listName: String? = null,
+    onSort: (ItemOrder) -> Unit = {},
 ) {
     val loaded = state as? OpenListUiState.Loaded
     // Its own host: an Undo that stays must not hold up the messages of the shared one (R2-01)
@@ -136,7 +139,7 @@ fun OpenListScreen(
                         Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.open_list_back))
                     }
                 },
-                actions = { loaded?.let { ListMenu(it, onRename, onDelete, onShare, onPin, onArchive) } },
+                actions = { loaded?.let { ListMenu(it, onRename, onDelete, onShare, onPin, onArchive, onSort) } },
             )
         },
         snackbarHost = { SnackbarHosts(snackbar, notices) },
@@ -224,7 +227,9 @@ private fun ListMenu(
     onShare: (ShareKind, String) -> Unit,
     onPin: (Boolean) -> Unit,
     onArchive: (Boolean) -> Unit,
+    onSort: (ItemOrder) -> Unit,
 ) {
+    var sorting by rememberSaveable { mutableStateOf(false) }
     var open by remember { mutableStateOf(false) }
     Box {
         IconButton({ open = true }) {
@@ -233,6 +238,10 @@ private fun ListMenu(
         DropdownMenu(open, { open = false }) {
             MarkEntries(list.pinned, list.archived, { open = false }, onPin, onArchive)
             if (list.readOnly) return@DropdownMenu
+            SortOrderEntry(list.kind, list.sort) {
+                open = false
+                sorting = true
+            }
             DropdownMenuItem(
                 { Text(stringResource(R.string.open_list_rename)) },
                 onClick = {
@@ -256,6 +265,18 @@ private fun ListMenu(
                 },
             )
         }
+    }
+    if (sorting && !list.readOnly) {
+        SortOrderDialog(
+            list.kind,
+            list.sort,
+            list.sharing != Sharing.Private,
+            onChoose = {
+                sorting = false
+                onSort(it)
+            },
+            onCancel = { sorting = false },
+        )
     }
 }
 

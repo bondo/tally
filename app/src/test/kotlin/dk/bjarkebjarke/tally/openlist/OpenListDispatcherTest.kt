@@ -17,6 +17,7 @@ import dk.bjarkebjarke.tally.testing.FakeArchivedLists
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeCurrentMembership
 import dk.bjarkebjarke.tally.testing.FakeHouseholdDetails
+import dk.bjarkebjarke.tally.testing.FakeItemOrders
 import dk.bjarkebjarke.tally.testing.FakeItems
 import dk.bjarkebjarke.tally.testing.FakeLastOpenedStore
 import dk.bjarkebjarke.tally.testing.FakePinnedLists
@@ -235,7 +236,7 @@ class OpenListDispatcherTest {
                     opened,
                     me,
                     details,
-                    OpenListAsks(UpdateRechecks(), pins, FakeArchivedLists(), lost),
+                    OpenListAsks(UpdateRechecks(), pins, FakeArchivedLists(), lost, FakeItemOrders()),
                     AppDispatchers(default = background),
                 )
             val seen = states(model)

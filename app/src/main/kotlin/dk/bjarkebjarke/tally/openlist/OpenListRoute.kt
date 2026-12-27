@@ -65,8 +65,7 @@ fun OpenListRoute(
     if (state == OpenListUiState.Archived) SideEffect(onShowLists)
     val sheetState by sheet.uiState.collectAsStateWithLifecycle()
     val loaded = state as? OpenListUiState.Loaded
-    val items = loaded?.items
-    SideEffect { if (items != null) sheet.listItems(items) }
+    SideEffect { loaded?.items?.let(sheet::listItems) }
     // Only a list that is gone takes its sheet with it: a sheet restored while the list is still being read is kept.
     SideEffect { if (state == OpenListUiState.Gone) sheet.close() }
     val latest by model.notice.collectAsStateWithLifecycle()
@@ -93,6 +92,7 @@ fun OpenListRoute(
         onShare = onShare,
         onPin = model::setPinned,
         onArchive = model::setArchived,
+        onSort = model::chooseOrder,
         snackbar = snackbar,
     )
     ItemSheetRoute(
