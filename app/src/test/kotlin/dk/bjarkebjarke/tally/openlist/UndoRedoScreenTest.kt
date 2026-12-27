@@ -92,7 +92,7 @@ class UndoRedoScreenTest {
     private val restartLoss = MutableSharedFlow<Unit>(replay = 1)
     private val pins = FakePinnedLists()
     private val archive = FakeArchivedLists(pins = pins)
-    private val work = OpenListWork(pins = pins, lost = restartLoss, archive = archive)
+    private val work = OpenListWork(pins = pins, lost = RestartLoss(restartLoss), archive = archive)
 
     /** Holds an Undo back until a test completes it; completed for every other test. */
     private var gate = CompletableDeferred(Unit)

@@ -17,6 +17,8 @@ import dk.bjarkebjarke.tally.domain.list.HistoryChange
 import dk.bjarkebjarke.tally.domain.list.ItemDelete
 import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.ItemFilter
+import dk.bjarkebjarke.tally.domain.list.ItemOrder
+import dk.bjarkebjarke.tally.domain.list.ItemOrders
 import dk.bjarkebjarke.tally.domain.list.ItemStep
 import dk.bjarkebjarke.tally.domain.list.ItemUndo
 import dk.bjarkebjarke.tally.domain.list.Items
@@ -26,6 +28,8 @@ import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListRows
 import dk.bjarkebjarke.tally.domain.list.LostAfterRestart
 import dk.bjarkebjarke.tally.domain.list.OpenList
+import dk.bjarkebjarke.tally.domain.list.OpenOrder
+import dk.bjarkebjarke.tally.domain.list.OrderChoice
 import dk.bjarkebjarke.tally.domain.list.PinnedLists
 import dk.bjarkebjarke.tally.domain.list.Pinning
 import dk.bjarkebjarke.tally.domain.list.Progress
@@ -214,19 +218,25 @@ class OpenListAsks
         val pins: PinnedLists,
         val archive: ArchivedLists,
         val lost: LostAfterRestart,
+        val orders: ItemOrders,
     )
 
 /**
  * What the open list's state asks of others: [rechecks] of the update gate, [background] to run its work on, my
- * [pins] and [archive], and [lost], a value when changes were lost over a restart ([LostAfterRestart.found]),
- * [told] once shown.
+ * [pins] and [archive], what a restart [lost], and [orders], My order of the list shown.
  */
 class OpenListWork(
     val rechecks: UpdateRechecks = UpdateRechecks(),
     val background: CoroutineContext = EmptyCoroutineContext,
     val pins: PinnedLists = NoPins,
-    val lost: Flow<Unit> = emptyFlow(),
+    val lost: RestartLoss = RestartLoss(),
     val archive: ArchivedLists = NoArchive,
+    val orders: ItemOrders = NoOrders,
+)
+
+/** [found] has a value when changes were lost over a restart ([LostAfterRestart.found]); [told] once shown. */
+class RestartLoss(
+    val found: Flow<Unit> = emptyFlow(),
     val told: () -> Unit = {},
 )
 
@@ -237,6 +247,16 @@ private object NoPins : PinnedLists {
     override suspend fun pin(listId: String) = Pinning.Failed
 
     override suspend fun unpin(listId: String) = Pinning.Failed
+}
+
+/** For the tests of lists in today's order; the app's model always gets the real ones. */
+private object NoOrders : ItemOrders {
+    override fun open(listId: String) = flowOf(OpenOrder.Today)
+
+    override suspend fun choose(
+        listId: String,
+        order: ItemOrder,
+    ) = OrderChoice.Failed
 }
 
 /** For the tests of what archives nothing; the app's model always gets the real ones. */
@@ -277,7 +297,14 @@ class OpenListViewModel(
         lastOpened,
         me,
         details,
-        OpenListWork(asks.rechecks, dispatchers.default, asks.pins, asks.lost.found, asks.archive, asks.lost::told),
+        OpenListWork(
+            asks.rechecks,
+            dispatchers.default,
+            asks.pins,
+            RestartLoss(asks.lost.found, asks.lost::told),
+            asks.archive,
+            asks.orders,
+        ),
         System::currentTimeMillis,
     )
 
@@ -349,7 +376,7 @@ class OpenListViewModel(
 
     init {
         viewModelScope.launch { elsewhere.clearAtSignOut(me) }
-        viewModelScope.launch { work.lost.collect { elsewhere.lostAfterRestart(work.told) } }
+        viewModelScope.launch { work.lost.found.collect { elsewhere.lostAfterRestart(work.lost.told) } }
         viewModelScope.launch {
             items.denials.collect { denial ->
                 // V4 (M2-79): a change the live rules rejected may mean the app is too old: the update gate reads again
