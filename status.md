@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 560/615 (91%) | 55 |
+| M2 | Inventory lists | 561/615 (91%) | 54 |
 | M3 | Undo, redo and a log of changes | 55/86 (63%) | 31 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 560/615 done (91%), 55 open.
+**Progress:** 561/615 done (91%), 54 open.
 
 ### Tasks
 
@@ -1115,7 +1115,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-219.2 | Tooling&#58; approve_facts.py proves test-first kind 2 | done | M2-219.1.1 | implementer |  |
 | M2-219.2.1 | Tooling&#58; approve_facts.py closes the gaps of test-first kind 1 | done | M2-219.2 | implementer |  |
 | M2-309 | Tooling&#58; the pit job stays well under its 30-minute limit | done | none | implementer |  |
-| M2-389 | Data&#58; after a Deny, the items shown of a refused new list are not those the user made (property… | in progress | M2-379 | implementer | [#1754](https://github.com/bondo/tally/issues/1754) |
+| M2-389 | Data&#58; after a Deny, the items shown of a refused new list are not those the user made (property… | done | M2-379 | implementer |  |
 
 ### Open tasks and what blocks them
 
@@ -1177,12 +1177,11 @@ flowchart LR
     n51["M2-379.1 Data: the Undo button does not pass ove… (ready)"]:::ready
     n52["M2-329 An item added while the filter hides … (ready)"]:::ready
     n53["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
-    n54["M2-389 Data: after a Deny, the items shown o… (in progress)"]:::progress
-    n55["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n56["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
-    n57["MO-O36 Approve the privacy text on refused cha… (owner to-do)"]:::ext
+    n54["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n55["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n56["MO-O36 Approve the privacy text on refused cha… (owner to-do)"]:::ext
+    n54 --> n1
     n55 --> n1
-    n56 --> n1
     n3 --> n2
     n2 --> n4
     n4 --> n5
@@ -1232,7 +1231,6 @@ flowchart LR
     n50 --> n6
     n51 --> n6
     n52 --> n6
-    n54 --> n6
     n9 --> n10
     n9 --> n11
     n10 --> n12
@@ -1246,7 +1244,7 @@ flowchart LR
     n7 --> n27
     n31 --> n28
     n32 --> n31
-    n57 --> n31
+    n56 --> n31
     n33 --> n34
     n31 --> n35
     n28 --> n35
@@ -1824,7 +1822,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 129 | 33 |
+| Class A | 129 | 34 |
 | Class B | 113 | 17 |
 | Class C | 100 | 136 |
 
@@ -1863,14 +1861,15 @@ Apart, in no slice: 474 done rows without a class, 18 docs-only rows.
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
-- **PR to merge** [#1754](https://github.com/bondo/tally/issues/1754): M2-389&#58; the simulated phone keeps a tick that an Undo brings back (KeptLists property test)
+- **PR to merge** [#1756](https://github.com/bondo/tally/issues/1756): M3-24.5.1&#58; the texts of a line of the log of changes
 - **PR to merge** [#1761](https://github.com/bondo/tally/issues/1761): M2-381.1&#58; Account says that signing out is still going on
 - **PR to merge** [#1763](https://github.com/bondo/tally/issues/1763): M2-373&#58; Signing in says so (en, da)
+- **PR to merge** [#1767](https://github.com/bondo/tally/issues/1767): M2-382.7&#58; rename org.gradle.unsafe.isolated-projects to org.gradle.isolated-projects
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
-- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +43
+- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +42
 - **task** M2-270.6.2: waits on M2-270.6.1
 - **task** M2-270.8: waits on M2-270.6.1
 - **task** M2-270.9: waits on M2-270.6.2, M2-270.8
