@@ -315,6 +315,32 @@ class HomeNoticeTest {
             home() shouldBe null
         }
 
+    // trace: M2-330 SYNC-02.6
+    @Test
+    fun aSharedListLeavesWithoutAMessageOnceItsDeleteIsSentAndWhatIsRefusedBeforeIsSaidOnIt() =
+        runTest {
+            openList()
+            model.elsewhere.deletedHere("l1", open = true)
+            items.denials.tryEmit(ItemDenial("l1", null, DeniedWrite.Rejected))
+            model.notice.value shouldBe OpenListNotice.ChangesDropped(1) // the list is still open
+            items.seed(list().copy(deleting = true))
+            home() shouldBe null
+        }
+
+    // trace: M2-330 SYNC-02.6
+    @Test
+    fun aRefusedDeleteOfASharedListToldOfWhileTheListLeavesTheScreenIsSaidOnTheHome() =
+        runTest {
+            openList()
+            model.elsewhere.deletedHere("l1", open = true)
+            items.seed(list().copy(deleting = true))
+            model.elsewhere.deletedHere("l1") // as the screen leaves it
+            items.denials.tryEmit(ItemDenial("l1", null, DeniedWrite.Rejected))
+            model.close()
+            home() shouldBe OpenListNotice.ChangesDropped(1)
+            next() shouldBe null
+        }
+
     // trace: M2-324 SYNC-02.6
     @Test
     fun aRefusedDeleteOfAListIsSaidThoughTheUserDeletedItHere() =

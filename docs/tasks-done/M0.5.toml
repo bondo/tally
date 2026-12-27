@@ -32,3 +32,14 @@ risk = "normal"
 depends_on = ["M0.5-19", "M0.5-21", "M0.5-23"]
 pr = 74
 notes = "Tooling env (agents/prompts). Effort S. Test-first through scripts/prompt_rules.py (a rule per new step; fails when the step is deleted or weakened). R3: Mondays, first wake after 10:00 UTC, skipped if nothing merged (docs/reviews/README.md 3.1). Ledger: post the `review` row at window_end. R10: one owner-todo per milestone from M2. Usage text: read usage at each wake, the pause protocol steps of ORCHESTRATION 7.7 in the orchestrator, worker and reviewer prompts. Separate from M0.5-19 so that task stays small."
+
+[[task]]
+id = "M0.5-15"
+title = "Prompts: design-reviewer role and checklist, PR-body refresh, delta review, environment pick (P23, C2)"
+milestone = "M0.5"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M0-11", "M0.5-14", "M0.5-23"]
+pr = 83
+notes = "Tooling env (agents/, REVIEW.md). Effort S. Fold into the M0-11 session if it has not started yet. The environment pick (tooling vs normal) is part of the prompt work (C2). Design-reviewer role (review R5, docs/reviews/README.md): scores the rubric, max 2 Opus rounds per design PR, then one joint hand-off comment on the PR that mentions the owner and the collaborator at the same time (same review sheet and screenshots, plus a #15 line); collaborator input is advisory, the owner decides (D5); `owner-todo` only after 7 days pending."

@@ -82,6 +82,7 @@ class ListScreensTest {
     private val suffix = UUID.randomUUID().toString().take(SUFFIX)
     private val vinyl = "Vinyl $suffix"
     private val doomed = "Gone $suffix"
+    private val ours = "Ours $suffix"
     private val renamed = "Jazz $suffix"
 
     /** P15: ATF checks run before every action. */
@@ -101,6 +102,7 @@ class ListScreensTest {
     }
 
     // trace: M2-360.1 SYNC-01.2 SYNC-01.3 SYNC-01.4
+    // trace: M2-330 LIST-04.3 SYNC-03.1
     @Test
     fun aCreatorRenamesRemovesWithUndoGoesOfflineAndDeletes() {
         steps.createAccount(email, PASSWORD, NAME)
@@ -118,6 +120,7 @@ class ListScreensTest {
         steps.createList(doomed, collection = false)
         steps.addItem(SECOND)
         deleteKeepsBothOnCancel(steps.awaitListId(doomed))
+        offlineASharedListIsNotDeleted()
         steps.signOutFromAccount()
     }
 
@@ -218,6 +221,37 @@ class ListScreensTest {
         }
     }
 
+    /** LIST-04.3: offline a shared list is not deleted, and the screen says it needs a connection; online it goes. */
+    private fun offlineASharedListIsNotDeleted() {
+        steps.createHousehold(HOUSEHOLD)
+        steps.backToLists()
+        steps.createList(ours, collection = false)
+        val id = steps.awaitListId(ours)
+        steps.shareList()
+        compose.waitUntil(JourneySteps.TIMEOUT_MS) {
+            AdminReads.field("lists/$id", "sharedWith") !in
+                listOf(null, "null")
+        }
+        network(on = false)
+        compose.onNodeWithContentDescription(context.getString(R.string.open_list_menu)).performClick()
+        steps.awaitText(R.string.open_list_stop_sharing) // the screen knows that it is shared
+        steps.text(R.string.open_list_delete).performClick()
+        steps.awaitText(R.string.delete_list_title)
+        steps.text(R.string.delete_list_confirm).performClick()
+        steps.awaitText(R.string.needs_connection)
+        steps.awaitName(ours) // still on the list
+        network(on = true)
+        awaitNo(hasTestTag(OFFLINE_BANNER_TAG))
+        assertNotEquals("true", AdminReads.field("lists/$id", "deleting"))
+
+        menu(R.string.open_list_delete)
+        steps.awaitText(R.string.delete_list_title)
+        steps.text(R.string.delete_list_confirm).performClick()
+        steps.awaitTag(HOME_TAG)
+        awaitNo(hasText(ours))
+        compose.waitUntil(JourneySteps.TIMEOUT_MS) { AdminReads.get("lists/$id").length() == 0 }
+    }
+
     /** The server's item names of the list, once they are [names] (a write is sent after its local commit). */
     private fun awaitServerItems(
         list: String,
@@ -281,6 +315,7 @@ class ListScreensTest {
         const val KIND = "Kind of Blue"
         const val SECOND = "Blue Train"
         const val YEAR = 1959
+        const val HOUSEHOLD = "Andersen Home"
         const val SUFFIX = 6
         const val TICK_MS = 3_000L
         const val NETWORK_S = 10L

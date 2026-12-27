@@ -4,7 +4,8 @@
 > to section 5 again 2026-12-23 and to section 2 again 2026-12-24, the words on archived lists in it (the stored
 > ids and the export; task MO-O35) approved 2026-12-24, and the words on My order in it (task M2-O5) approved
 > 2026-12-25), except the words on the history of a list in sections 2, 3 and 7, awaiting
-> approval (task M3-14), and section 10, a draft awaiting approval (task MO-04).
+> approval (task M3-14), the words in section 2 on the note that you were signed out, a draft awaiting approval
+> (task MO-O37), and section 10, a draft awaiting approval (task MO-04).
 > Not legal advice, and not a claim that the app meets any law. Text in
 > `[To confirm ...]` is still to be confirmed. The Danish text is
 > `privacy-da.md`; both have the same sections.
@@ -81,6 +82,12 @@ knows it). The record holds no names, years or account ids, and the app does not
 latest change of each list or item, until the app has finished with it: usually when it has been saved, is no longer
 wanted or you have been told it could not be saved. The whole record is removed in the same way as the other data when
 you sign out.
+
+So that the sign-in screen can tell you that you were signed out, the phone also keeps one short note: that someone is
+signed in, or that they were signed out without having signed out themselves or deleted the account on this phone, and
+whether some of their changes had not yet been confirmed as saved, so may be lost. The note holds nothing about the
+account or the lists, and the app does not send it anywhere. Signing out or deleting your account on this phone
+removes it; if you are signed out in any other way, it stays until someone signs in on this phone.
 
 Tally has no ads and **no usage analytics**: the app does not collect statistics about what you do in it. If you turn
 crash reports on, Google is also told when you use the app (section 5).
@@ -226,4 +233,4 @@ Tally does not check anyone's age, so it relies on you to follow this.
   `[To confirm (MO-04): what exactly the check is, and what the account holder is told; whether the consent age covers crash reports, and
   whether the contract basis holds for users under 18.]`
 
-_Sections 1 to 9 approved 2026-12-06; changes to sections 2, 3, 5 and 7 approved 2026-12-22, to section 5 again 2026-12-23 and to section 2 again 2026-12-24; the words on archived lists in section 2 (the stored ids and the export; task MO-O35) approved 2026-12-24. The words on My order in section 2 (task M2-O5) approved 2026-12-25. The words on the history of a list in sections 2, 3 and 7 (task M3-14) and section 10 await approval._
+_Sections 1 to 9 approved 2026-12-06; changes to sections 2, 3, 5 and 7 approved 2026-12-22, to section 5 again 2026-12-23 and to section 2 again 2026-12-24; the words on archived lists in section 2 (the stored ids and the export; task MO-O35) approved 2026-12-24. The words on My order in section 2 (task M2-O5) approved 2026-12-25. The words on the history of a list in sections 2, 3 and 7 (task M3-14), the words in section 2 on the note that you were signed out (task MO-O37) and section 10 await approval._
