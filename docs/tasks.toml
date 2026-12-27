@@ -6587,7 +6587,7 @@ notes = "From the review of M2-382.4. In a terminal jest gives its workers FORCE
 id = "M2-382.7"
 title = "Build: rename org.gradle.unsafe.isolated-projects to org.gradle.isolated-projects"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
@@ -9707,7 +9707,7 @@ status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = []
-notes = "Owner decision 7452728764 item 2 on #593 and #623 R1-01: the file lists about 49 components that a fresh regeneration drops. Regenerate with the docs/ANDROID-BEST-PRACTICES.md command plus the osx and windows aapt2 jars, drop only entries no configuration resolves any more, keep dependency verification passing. Generated XML, excluded from the size limit. The documented command needs -Dorg.gradle.unsafe.isolated-projects=false since M1-98 (isolated projects conflicts with --no-configuration-cache)"
+notes = "Owner decision 7452728764 item 2 on #593 and #623 R1-01: the file lists about 49 components that a fresh regeneration drops. Regenerate with the docs/ANDROID-BEST-PRACTICES.md command plus the osx and windows aapt2 jars, drop only entries no configuration resolves any more, keep dependency verification passing. Generated XML, excluded from the size limit. The documented command needs -Dorg.gradle.isolated-projects=false since M1-98 (isolated projects conflicts with --no-configuration-cache)"
 
 [[task]]
 id = "M1-259"
