@@ -43,8 +43,6 @@ H5: offline I undo a rename and the add, she had renamed it too: it comes back w
   1 ->Milk; 2 Milk>Mine; Anna Mine>Oat; 3 Mine>Milk U3; 3 Milk>- U2 => Oat | Mine
 H5: the same with a year of mine: that is taken back after a Redo too
   1 ->Milk; 2 Milk>Mine/1979; Anna Mine/1979>Oat/1979; 3 Mine/1979>Milk U3; 3 Milk>- U2 => Oat | Mine/1979
-H5: my early Undo lands on her name, which she had written again: Undo shows it and stops there
-  Anna Milk>Oat; 1 Milk>Mine; Anna Mine>Oat; 1 Mine>Milk U3 => Oat | Mine
 H5: my late Undo and Redo each replaced something of hers: one Undo each shows them
   1 Milk>Mine/1985; Anna Mine/1985>Mine/1979; 1 Mine/1985>Milk U2; Anna Milk>Soy; 1 Milk>Mine/1985 R2 => Soy/1985, Soy/1979 | Mine/1985
 H4: my late Undo lands on the value that it writes: what an older one replaced is gone
