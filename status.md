@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 551/609 (90%) | 58 |
+| M2 | Inventory lists | 552/609 (90%) | 57 |
 | M3 | Undo, redo and a log of changes | 53/86 (61%) | 33 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 551/609 done (90%), 58 open.
+**Progress:** 552/609 done (90%), 57 open.
 
 ### Tasks
 
@@ -1031,7 +1031,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-307 | Tooling&#58; a hand-started workflow that repeats a pair of emulator tests | done | M2-302 | implementer |  |
 | M2-O8 | Approve the new texts of code review 5 (en, da), the privacy words among them, or say what to… | owner to-do | none | owner | [#1755](https://github.com/bondo/tally/issues/1755) |
 | M2-388 | The message about a removed item with a long name takes at most three lines | in progress | M3-05.2 | implementer | [#1758](https://github.com/bondo/tally/issues/1758) |
-| M2-328 | With Missing or Have on, a ticked row stays in its place until 2 seconds after the last tap | in progress | M2-326, M3-05.2, M2-324 | implementer | [#1749](https://github.com/bondo/tally/issues/1749) |
+| M2-328 | With Missing or Have on, a ticked row stays in its place until 2 seconds after the last tap | done | M2-326, M3-05.2, M2-324 | implementer |  |
 | M2-378 | A refused invite checks whether the app is too old | done | none | implementer |  |
 | M2-368 | Create account with the right password of my own account signs me in, and an email that never… | done | M2-367 | implementer |  |
 | M2-338 | What is typed while an item is being added is kept | done | none | implementer |  |
@@ -1069,7 +1069,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-218.1.2 | Sign-in shows This needs a connection as the inline line, not a snackbar | done | M2-218.1 | implementer |  |
 | M2-379 | Data&#58; the Undo of a removal that landed but was answered as denied brings the item back | done | M2-321.1, M2-377, M3-26 | implementer |  |
 | M2-379.1 | Data&#58; the Undo button does not pass over a removal that landed but was answered as denied | ready | M2-379, M3-26 | implementer |  |
-| M2-329 | An item added while the filter hides it turns the filter off | blocked | M2-326, M2-328 | implementer |  |
+| M2-329 | An item added while the filter hides it turns the filter off | ready | M2-326, M2-328 | implementer |  |
 | M2-339 | An export that cannot be saved says so instead of closing the app | done | none | implementer |  |
 | M2-269 | Story, wireframe and texts&#58; a notice when some lists could not be loaded (docs) | done | none | implementer |  |
 | M2-269.1 | Data&#58; the Lists overview says that one read failed, and when the membership check ended (#1284) | done | M2-269, MO-O26 | implementer |  |
@@ -1166,21 +1166,20 @@ flowchart LR
     n46["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
     n47["M2-O8 Approve the new texts of code review … (owner to-do)"]:::owner
     n48["M2-388 The message about a removed item wi… (in progress)"]:::progress
-    n49["M2-328 With Missing or Have on, a ticked ro… (in progress)"]:::progress
-    n50["M2-128.4.2.2.5 Data: an item added to a refused new … (ready)"]:::ready
-    n51["M2-128.4.2.2.6 Data: an untick of an item whose tick… (blocked)"]:::blocked
-    n52["M2-128.4.2.2.2 Data: the items of a refused new list… (blocked)"]:::blocked
-    n53["M2-128.4.2.2.3 Data: a refused new list can be renam… (blocked)"]:::blocked
-    n54["M2-379.1 Data: the Undo button does not pass ove… (ready)"]:::ready
-    n55["M2-329 An item added while the filter hides … (blocked)"]:::blocked
-    n56["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
-    n57["M2-389 Data: after a Deny, the items shown o… (in progress)"]:::progress
-    n58["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n59["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
-    n60["MO-O36 Approve the privacy text on refused cha… (owner to-do)"]:::ext
-    n61["MO-O37 Approve the privacy text on the note of… (owner to-do)"]:::ext
+    n49["M2-128.4.2.2.5 Data: an item added to a refused new … (ready)"]:::ready
+    n50["M2-128.4.2.2.6 Data: an untick of an item whose tick… (blocked)"]:::blocked
+    n51["M2-128.4.2.2.2 Data: the items of a refused new list… (blocked)"]:::blocked
+    n52["M2-128.4.2.2.3 Data: a refused new list can be renam… (blocked)"]:::blocked
+    n53["M2-379.1 Data: the Undo button does not pass ove… (ready)"]:::ready
+    n54["M2-329 An item added while the filter hides … (ready)"]:::ready
+    n55["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
+    n56["M2-389 Data: after a Deny, the items shown o… (in progress)"]:::progress
+    n57["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n58["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n59["MO-O36 Approve the privacy text on refused cha… (owner to-do)"]:::ext
+    n60["MO-O37 Approve the privacy text on the note of… (owner to-do)"]:::ext
+    n57 --> n1
     n58 --> n1
-    n59 --> n1
     n3 --> n2
     n2 --> n4
     n4 --> n5
@@ -1231,8 +1230,7 @@ flowchart LR
     n52 --> n6
     n53 --> n6
     n54 --> n6
-    n55 --> n6
-    n57 --> n6
+    n56 --> n6
     n9 --> n10
     n9 --> n11
     n10 --> n12
@@ -1243,12 +1241,12 @@ flowchart LR
     n7 --> n24
     n28 --> n25
     n29 --> n28
-    n60 --> n28
+    n59 --> n28
     n30 --> n31
     n47 --> n31
     n28 --> n32
     n25 --> n32
-    n61 --> n33
+    n60 --> n33
     n33 --> n35
     n16 --> n36
     n24 --> n38
@@ -1257,10 +1255,9 @@ flowchart LR
     n47 --> n43
     n37 --> n43
     n45 --> n46
+    n49 --> n50
     n50 --> n51
-    n51 --> n52
-    n50 --> n53
-    n49 --> n55
+    n49 --> n52
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1829,7 +1826,7 @@ flowchart LR
 | Milestone | Traced | Charter-only | Untraced | Name |
 |---|---|---|---|---|
 | M1 | 73 | 6 | 0 | Accounts and households |
-| M2 | 120 | 0 | 28 | Inventory lists |
+| M2 | 121 | 0 | 27 | Inventory lists |
 | M3 | 31 | 0 | 6 | Undo, redo and a log of changes |
 | M4 | 2 | 0 | 20 | Packing lists and trips |
 
@@ -1838,7 +1835,7 @@ flowchart LR
 | Class | Covered | Not covered |
 |---|---|---|
 | Class A | 127 | 33 |
-| Class B | 108 | 17 |
+| Class B | 109 | 17 |
 | Class C | 99 | 134 |
 
 Apart, in no slice: 474 done rows without a class, 17 docs-only rows.
@@ -1878,14 +1875,16 @@ Apart, in no slice: 474 done rows without a class, 17 docs-only rows.
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
 - **PR to merge** [#1741](https://github.com/bondo/tally/issues/1741): M2-303.1.3.1 part 6&#58; more finished rows move to docs/tasks-done/ (data only)
 - **PR to merge** [#1743](https://github.com/bondo/tally/issues/1743): M3-05&#58; androidTest of Undo and Redo
+- **PR to merge** [#1744](https://github.com/bondo/tally/issues/1744): M2-330&#58; Deleting a shared list needs a connection; a private list can still be deleted offline
 - **PR to merge** [#1745](https://github.com/bondo/tally/issues/1745): M2-374.2&#58; privacy text on the note that you were signed out (draft, en and da)
 - **PR to merge** [#1746](https://github.com/bondo/tally/issues/1746): M3-14.1&#58; privacy text&#58; date the approved history words and remove the mark (en, da)
-- **PR to merge** [#1749](https://github.com/bondo/tally/issues/1749): M2-328&#58; a ticked row stays under Missing or Have until 2 seconds after the last tap
+- **PR to merge** [#1752](https://github.com/bondo/tally/issues/1752): M2-327&#58; a list at its top stays there when its first row changes
+- **PR to merge** [#1755](https://github.com/bondo/tally/issues/1755): M2-O8&#58; the texts of code review 5 are approved (status sync)
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
-- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +45
+- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +44
 - **task** M2-270.6.2: waits on M2-270.6.1
 - **task** M2-270.8: waits on M2-270.6.1
 - **task** M2-270.9: waits on M2-270.6.2, M2-270.8
@@ -1907,4 +1906,3 @@ Apart, in no slice: 474 done rows without a class, 17 docs-only rows.
 - **task** M2-128.4.2.2.6: waits on M2-128.4.2.2.5
 - **task** M2-128.4.2.2.2: waits on M2-128.4.2.2.6
 - **task** M2-128.4.2.2.3: waits on M2-128.4.2.2.5
-- **task** M2-329: waits on M2-328
