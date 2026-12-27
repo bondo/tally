@@ -2,7 +2,7 @@
   "blockers": 49,
   "current_milestone": "M2",
   "followups": 9,
-  "generated_at": "2026-12-26T23:30:42Z",
+  "generated_at": "2026-12-27T00:01:56Z",
   "milestones": [
     {
       "done": 28,
@@ -23,19 +23,19 @@
       "total": 355
     },
     {
-      "done": 525,
+      "done": 526,
       "id": "M2",
       "title": "Inventory lists",
       "total": 583
     },
     {
-      "done": 47,
+      "done": 48,
       "id": "M3",
       "title": "Undo, redo and a log of changes",
       "total": 82
     },
     {
-      "done": 6,
+      "done": 7,
       "id": "M4",
       "title": "Packing lists and trips",
       "total": 29
@@ -60,5 +60,5 @@
     }
   ],
   "outside_questions": 0,
-  "owner_queue": 7
+  "owner_queue": 12
 }

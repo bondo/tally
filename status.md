@@ -9,9 +9,9 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 525/583 (90%) | 58 |
-| M3 | Undo, redo and a log of changes | 47/82 (57%) | 35 |
-| M4 | Packing lists and trips | 6/29 (20%) | 23 |
+| M2 | Inventory lists | 526/583 (90%) | 57 |
+| M3 | Undo, redo and a log of changes | 48/82 (58%) | 34 |
+| M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
 | M6 | Release | 68/72 (94%) | 4 |
 | MO | Owner backlog | 21/36 (58%) | 15 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 525/583 done (90%), 58 open.
+**Progress:** 526/583 done (90%), 57 open.
 
 ### Tasks
 
@@ -870,7 +870,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-313 | Item sheets&#58; focus after an add and a rotation, and the added item read out | done | none | implementer |  |
 | M2-313.1 | Open list&#58; the filtered-empty message is read out, and a read-only list gives its items room | done | M2-313 | implementer |  |
 | M2-364 | A removal taken back with Undo while it is checked is not told of at the next start | blocked | M2-213.4, M2-363 | implementer |  |
-| M2-374 | The sign-in screen says that the session ended, and that unsent changes are lost (en, da) | blocked | M2-O6 | implementer |  |
+| M2-374 | The sign-in screen says that the session ended, and that unsent changes are lost (en, da) | ready | M2-O6 | implementer |  |
 | M2-344 | A tick reads, sorts and redraws an open list less often | blocked | M3-05.2, M2-361 | implementer |  |
 | M2-324 | A refused delete of a whole list is sent once more, and told of when it is not saved | done | M2-128.2 | implementer |  |
 | M2-314 | Sign-in says why the code step ended after a restart, and forms read out their real error | done | none | implementer |  |
@@ -932,8 +932,8 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-O5 | Approve My order&#58; the wireframes, the texts in English and Danish, the stories and the privacy l… | done | M2-270.1 | owner |  |
 | M2-336 | A phone that has not read any lists yet does not say that there are none | blocked | M2-326, M2-312, M2-324, M2-270.5 | implementer |  |
 | M2-346 | Rules&#58; handing over a household may also empty createdBy | done | M2-270.3, M2-324, M3-08.1 | implementer |  |
-| M2-O6 | Approve the new texts of code review 4 (en, da), or say what to change | owner to-do | none | owner |  |
-| M2-376 | A refused invite points to the date and time of the phone (en, da) | blocked | M2-O6, M2-378 | implementer |  |
+| M2-O6 | Approve the new texts of code review 4 (en, da), or say what to change | done | none | owner |  |
+| M2-376 | A refused invite points to the date and time of the phone (en, da) | ready | M2-O6, M2-378 | implementer |  |
 | M2-326 | Stories&#58; what code review 3 changes for the person using the app (docs) | in progress | none | implementer | [#1670](https://github.com/bondo/tally/issues/1670) |
 | M2-296 | Tooling&#58; session_sweep.py plan accepts an approver of several PRs | done | none | implementer |  |
 | M2-266 | The messages on the Lists screen name the item and the list (#1341) | done | M2-128.1 | implementer |  |
@@ -1123,38 +1123,37 @@ flowchart LR
     n29["M2-213.4 A refused change stays on the record un… (blocked)"]:::blocked
     n30["M2-213.4.2 Privacy text: the record also keeps a r… (ready)"]:::ready
     n31["M2-364 A removal taken back with Undo while… (blocked)"]:::blocked
-    n32["M2-374 The sign-in screen says that the sessio… (blocked)"]:::blocked
+    n32["M2-374 The sign-in screen says that the sessio… (ready)"]:::ready
     n33["M2-344 A tick reads, sorts and redraws an ope… (blocked)"]:::blocked
     n34["M2-335 Sharing on a slow connection: a second… (blocked)"]:::blocked
     n35["M2-345 The read estimate counts a list I mad… (in progress)"]:::progress
     n36["M2-375 A change that a full phone could not ke… (blocked)"]:::blocked
     n37["M2-336 A phone that has not read any lists yet… (blocked)"]:::blocked
-    n38["M2-O6 Approve the new texts of code review … (owner to-do)"]:::owner
-    n39["M2-376 A refused invite points to the date and… (blocked)"]:::blocked
-    n40["M2-326 Stories: what code review 3 changes f… (in progress)"]:::progress
-    n41["M2-306.1 Fix the cause of the flaky AddItemShee… (parked)"]:::parked
-    n42["M2-O7 Approve the text that says signing out … (owner to-do)"]:::owner
-    n43["M2-347 Data: handing over a household empties… (in progress)"]:::progress
-    n44["M2-327 A list that is at its top stays there … (blocked)"]:::blocked
-    n45["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
-    n46["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
-    n47["M2-328 With Missing or Have on, a ticked ro… (blocked)"]:::blocked
-    n48["M2-368 Create account with the right passwor… (in progress)"]:::progress
-    n49["M2-128.4.2.2.5 Data: an item added to a refused new … (blocked)"]:::blocked
-    n50["M2-128.4.2.2.6 Data: an untick of an item whose tick… (blocked)"]:::blocked
-    n51["M2-128.4.2.2.2 Data: the items of a refused new list… (blocked)"]:::blocked
-    n52["M2-128.4.2.2.3 Data: a refused new list can be renam… (blocked)"]:::blocked
-    n53["M2-379 Data: the Undo of a removal that lande… (ready)"]:::ready
-    n54["M2-329 An item added while the filter hides … (blocked)"]:::blocked
-    n55["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
-    n56["M2-199.3.3 UI: Archive and Bring back in the list'… (in progress)"]:::progress
-    n57["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
-    n58["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n59["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
-    n60["M3-05.2 UI, step 1: Undo and Redo on the open l… (in progress)"]:::ext
-    n61["MO-O36 Approve the privacy text on refused cha… (owner to-do)"]:::ext
+    n38["M2-376 A refused invite points to the date and… (ready)"]:::ready
+    n39["M2-326 Stories: what code review 3 changes f… (in progress)"]:::progress
+    n40["M2-306.1 Fix the cause of the flaky AddItemShee… (parked)"]:::parked
+    n41["M2-O7 Approve the text that says signing out … (owner to-do)"]:::owner
+    n42["M2-347 Data: handing over a household empties… (in progress)"]:::progress
+    n43["M2-327 A list that is at its top stays there … (blocked)"]:::blocked
+    n44["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
+    n45["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
+    n46["M2-328 With Missing or Have on, a ticked ro… (blocked)"]:::blocked
+    n47["M2-368 Create account with the right passwor… (in progress)"]:::progress
+    n48["M2-128.4.2.2.5 Data: an item added to a refused new … (blocked)"]:::blocked
+    n49["M2-128.4.2.2.6 Data: an untick of an item whose tick… (blocked)"]:::blocked
+    n50["M2-128.4.2.2.2 Data: the items of a refused new list… (blocked)"]:::blocked
+    n51["M2-128.4.2.2.3 Data: a refused new list can be renam… (blocked)"]:::blocked
+    n52["M2-379 Data: the Undo of a removal that lande… (ready)"]:::ready
+    n53["M2-329 An item added while the filter hides … (blocked)"]:::blocked
+    n54["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
+    n55["M2-199.3.3 UI: Archive and Bring back in the list'… (in progress)"]:::progress
+    n56["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
+    n57["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n58["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n59["M3-05.2 UI, step 1: Undo and Redo on the open l… (in progress)"]:::ext
+    n60["MO-O36 Approve the privacy text on refused cha… (owner to-do)"]:::ext
+    n57 --> n1
     n58 --> n1
-    n59 --> n1
     n3 --> n2
     n2 --> n4
     n4 --> n5
@@ -1190,8 +1189,9 @@ flowchart LR
     n35 --> n6
     n36 --> n6
     n37 --> n6
+    n38 --> n6
     n39 --> n6
-    n40 --> n6
+    n42 --> n6
     n43 --> n6
     n44 --> n6
     n45 --> n6
@@ -1205,49 +1205,44 @@ flowchart LR
     n53 --> n6
     n54 --> n6
     n55 --> n6
-    n56 --> n6
-    n40 --> n7
+    n39 --> n7
     n9 --> n10
     n10 --> n11
     n10 --> n13
     n12 --> n13
-    n60 --> n13
+    n59 --> n13
     n11 --> n14
     n13 --> n14
     n14 --> n15
-    n42 --> n17
-    n40 --> n19
-    n53 --> n22
+    n41 --> n17
+    n39 --> n19
+    n52 --> n22
     n22 --> n23
     n36 --> n23
     n7 --> n25
     n29 --> n26
-    n38 --> n27
-    n48 --> n27
+    n47 --> n27
     n30 --> n29
-    n61 --> n29
+    n60 --> n29
     n29 --> n31
     n26 --> n31
-    n38 --> n32
-    n60 --> n33
+    n59 --> n33
     n19 --> n33
     n25 --> n34
-    n60 --> n34
-    n38 --> n36
+    n59 --> n34
     n22 --> n36
-    n40 --> n37
-    n38 --> n39
-    n60 --> n44
-    n45 --> n46
-    n40 --> n47
-    n60 --> n47
-    n53 --> n49
+    n39 --> n37
+    n59 --> n43
+    n44 --> n45
+    n39 --> n46
+    n59 --> n46
+    n52 --> n48
+    n48 --> n49
     n49 --> n50
-    n50 --> n51
-    n49 --> n52
-    n40 --> n54
-    n47 --> n54
-    n56 --> n55
+    n48 --> n51
+    n39 --> n53
+    n46 --> n53
+    n55 --> n54
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1260,7 +1255,7 @@ flowchart LR
 
 Undo and redo of my own changes in each list, also after a conflict, and a log of who changed what.
 
-**Progress:** 47/82 done (57%), 35 open.
+**Progress:** 48/82 done (58%), 34 open.
 
 ### Tasks
 
@@ -1342,7 +1337,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-24.9 | Spike, part 3&#58; logs under a random id that one write closes, in the rules block and the script | done | M3-06.1, M3-24.8 | implementer |  |
 | M3-26 | Data&#58; an Undo or Redo that the server refuses does not delete an item that someone else has ticked | done | M3-04.2, M2-321 | implementer |  |
 | M3-28 | One tap on Undo or Redo passes over all changes with nothing left to take back, with one message | blocked | M3-05.2, M3-26, M3-O13 | implementer |  |
-| M3-O13 | Approve the message for the changes that one tap on Undo or Redo skips (en, da), or say what to c… | owner to-do | none | owner |  |
+| M3-O13 | Approve the message for the changes that one tap on Undo or Redo skips (en, da), or say what to c… | done | none | owner |  |
 | M3-FU | Follow-up burn-down for M3 | blocked | M3-07, M3-06, M3-06.1, M3-27, M3-01, M3-02, M3-02.1, M3-03, M3-04, M3-04.1, M3-04.1.1, M3-04.3, M3-04.4, M3-04.2, M3-04.2.1, M3-05, M3-05.1, M3-05.2, M3-08, M3-08.1, M3-08.1.1, M3-08.1.1.1, M3-09, M3-10, M3-11, M3-11.1, M3-11.1.2, M3-11.1.1, M3-11.1.1.1, M3-11.1.1.2, M3-11.1.3, M3-11.2, M3-12, M3-13, M3-14, M3-14.1, M3-15, M3-15.1, M3-16, M3-17, M3-17.1, M3-18, M3-19, M3-19.1, M3-20, M3-21, M3-22, M3-23, M3-24, M3-24.1, M3-24.2, M3-24.2.1, M3-24.2.2, M3-24.3, M3-24.3.1, M3-24.4, M3-24.4.2, M3-24.4.4, M3-24.4.3, M3-24.4.1, M3-24.5, M3-24.6, M3-24.7, M3-24.8, M3-24.9, M3-26, M3-28, M3-25, M3-25.1, M3-25.2 | implementer |  |
 | M3-O10 | Approve the words on the history of a list in the privacy text (M3-14), or say what to change | owner to-do | M3-14 | owner |  |
 | M3-25 | Undo and Redo of a move while the list is open | blocked | M2-270.9, M3-04.2 | implementer |  |
@@ -1384,14 +1379,13 @@ flowchart LR
     n26["M3-24.5 UI: the screen of the log of changes (in progress)"]:::progress
     n27["M3-24.7 UI: open the log of changes from a lis… (blocked)"]:::blocked
     n28["M3-28 One tap on Undo or Redo passes over all… (blocked)"]:::blocked
-    n29["M3-O13 Approve the message for the changes th… (owner to-do)"]:::owner
-    n30["M3-FU Follow-up burn-down for M3 (blocked)"]:::blocked
-    n31["M3-O10 Approve the words on the history of a … (owner to-do)"]:::owner
-    n32["M3-25 Undo and Redo of a move while the lis… (blocked)"]:::blocked
-    n33["M3-25.1 Rules: a move in the stored history (blocked)"]:::blocked
-    n34["M3-25.2 Data: Undo takes back moves from the … (blocked)"]:::blocked
-    n35["M2-270.10 UI: drag an item by its handle (blocked)"]:::ext
-    n36["M2-270.9 UI: move an item without dragging, f… (blocked)"]:::ext
+    n29["M3-FU Follow-up burn-down for M3 (blocked)"]:::blocked
+    n30["M3-O10 Approve the words on the history of a … (owner to-do)"]:::owner
+    n31["M3-25 Undo and Redo of a move while the lis… (blocked)"]:::blocked
+    n32["M3-25.1 Rules: a move in the stored history (blocked)"]:::blocked
+    n33["M3-25.2 Data: Undo takes back moves from the … (blocked)"]:::blocked
+    n34["M2-270.10 UI: drag an item by its handle (blocked)"]:::ext
+    n35["M2-270.9 UI: move an item without dragging, f… (blocked)"]:::ext
     n10 --> n1
     n11 --> n1
     n18 --> n2
@@ -1403,7 +1397,7 @@ flowchart LR
     n8 --> n9
     n6 --> n10
     n10 --> n11
-    n31 --> n12
+    n30 --> n12
     n7 --> n13
     n10 --> n13
     n11 --> n14
@@ -1430,8 +1424,8 @@ flowchart LR
     n22 --> n23
     n24 --> n23
     n27 --> n23
-    n35 --> n23
     n34 --> n23
+    n33 --> n23
     n14 --> n24
     n15 --> n25
     n17 --> n27
@@ -1439,41 +1433,40 @@ flowchart LR
     n25 --> n27
     n26 --> n27
     n4 --> n28
-    n29 --> n28
-    n3 --> n30
-    n4 --> n30
-    n5 --> n30
-    n6 --> n30
-    n7 --> n30
-    n8 --> n30
-    n9 --> n30
-    n10 --> n30
-    n11 --> n30
-    n12 --> n30
-    n13 --> n30
-    n14 --> n30
-    n15 --> n30
-    n16 --> n30
-    n17 --> n30
-    n18 --> n30
-    n19 --> n30
-    n20 --> n30
-    n21 --> n30
-    n22 --> n30
-    n23 --> n30
-    n24 --> n30
-    n25 --> n30
-    n26 --> n30
-    n27 --> n30
-    n28 --> n30
-    n32 --> n30
-    n33 --> n30
-    n34 --> n30
-    n36 --> n32
+    n3 --> n29
+    n4 --> n29
+    n5 --> n29
+    n6 --> n29
+    n7 --> n29
+    n8 --> n29
+    n9 --> n29
+    n10 --> n29
+    n11 --> n29
+    n12 --> n29
+    n13 --> n29
+    n14 --> n29
+    n15 --> n29
+    n16 --> n29
+    n17 --> n29
+    n18 --> n29
+    n19 --> n29
+    n20 --> n29
+    n21 --> n29
+    n22 --> n29
+    n23 --> n29
+    n24 --> n29
+    n25 --> n29
+    n26 --> n29
+    n27 --> n29
+    n28 --> n29
+    n31 --> n29
+    n32 --> n29
+    n33 --> n29
+    n35 --> n31
+    n31 --> n32
+    n19 --> n32
     n32 --> n33
-    n19 --> n33
-    n33 --> n34
-    n17 --> n34
+    n17 --> n33
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1486,7 +1479,7 @@ flowchart LR
 
 (After M3.) Packing lists, and trips made from one, with the numbers worked out by nights and people.
 
-**Progress:** 6/29 done (20%), 23 open.
+**Progress:** 7/29 done (24%), 22 open.
 
 ### Tasks
 
@@ -1496,7 +1489,7 @@ flowchart LR
 | M4-01 | Plan M4&#58; docs/milestones/M4.md and PR-sized tasks in this file | done | none | planner |  |
 | M4-O1 | Answer the M4 planning questions (docs/milestones/M4.md section 5) | done | none | owner |  |
 | M4-02 | Start gate&#58; M3 is done and the review of the M4 plan is clean | blocked | M4-01, all of M3 | process |  |
-| M4-O2 | Approve the packing and trip wireframes (M4-03), their Danish words, the stories PACK-01, TRIP-… | owner to-do | M4-03, M4-04 | owner |  |
+| M4-O2 | Approve the packing and trip wireframes (M4-03), their Danish words, the stories PACK-01, TRIP-… | done | M4-03, M4-04 | owner |  |
 | M4-04 | PLAN and stories follow the M4 plan and the answers&#58; data model, rules rows, sync, cost, stori… | done | M4-O1 | implementer |  |
 | M4-04.1 | The M4 plan, PLAN and the stories follow what M3 really built, with the measured reads (docs) | blocked | M4-02, M4-04 | implementer |  |
 | M4-05 | Test&#58; a list of a type this app does not know harms nothing | done | none | implementer |  |
@@ -1529,78 +1522,76 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 ```mermaid
 flowchart LR
     n0["M4-02 Start gate: M3 is done and the review… (blocked)"]:::blocked
-    n1["M4-O2 Approve the packing and trip wirefram… (owner to-do)"]:::owner
-    n2["M4-04.1 The M4 plan, PLAN and the stories foll… (blocked)"]:::blocked
-    n3["M4-05.2 Test: the history of a list of a type t… (blocked)"]:::blocked
-    n4["M4-06 Rules 1: the items of packing lists an… (blocked)"]:::blocked
-    n5["M4-06.1 Rules 2: creating a packing list and a … (blocked)"]:::blocked
-    n6["M4-07 Rules 3: the number fields in the hist… (blocked)"]:::blocked
-    n7["M4-08 Data 1: packing lists, trips and their … (blocked)"]:::blocked
-    n8["M4-08.1 Data 2: the write shapes of packing li… (blocked)"]:::blocked
-    n9["M4-08.2 Data 3: create a packing list, and add,… (blocked)"]:::blocked
-    n10["M4-09 Data: undo and redo of a number (blocked)"]:::blocked
-    n11["M4-10 Data: start a trip from a packing list (blocked)"]:::blocked
-    n12["M4-11 UI: a packing list on the open list and… (blocked)"]:::blocked
-    n13["M4-12 UI: a trip on the open list and the Lis… (blocked)"]:::blocked
-    n14["M4-13 UI: start a trip, and offer both types (blocked)"]:::blocked
-    n15["M4-14 Export: packing lists and trips with t… (blocked)"]:::blocked
-    n16["M4-15 Privacy text en and da: packing lists a… (blocked)"]:::blocked
-    n17["M4-16 Done-when: from a packing list to a p… (blocked)"]:::blocked
-    n18["M4-O3 R10 device notes for M4 (docs/reviews… (owner to-do)"]:::owner
-    n19["M4-17 R12 screens vs wireframes for M4 (is… (blocked)"]:::blocked
-    n20["M4-18 R8 milestone quality review for M4 (… (blocked)"]:::blocked
-    n21["M4-FU Follow-up burn-down for M4 (blocked)"]:::blocked
-    n22["M4-27 Tooling: drop the actionlint ignore for… (blocked)"]:::blocked
-    n23["all of M3"]:::ext
-    n23 --> n0
+    n1["M4-04.1 The M4 plan, PLAN and the stories foll… (blocked)"]:::blocked
+    n2["M4-05.2 Test: the history of a list of a type t… (blocked)"]:::blocked
+    n3["M4-06 Rules 1: the items of packing lists an… (blocked)"]:::blocked
+    n4["M4-06.1 Rules 2: creating a packing list and a … (blocked)"]:::blocked
+    n5["M4-07 Rules 3: the number fields in the hist… (blocked)"]:::blocked
+    n6["M4-08 Data 1: packing lists, trips and their … (blocked)"]:::blocked
+    n7["M4-08.1 Data 2: the write shapes of packing li… (blocked)"]:::blocked
+    n8["M4-08.2 Data 3: create a packing list, and add,… (blocked)"]:::blocked
+    n9["M4-09 Data: undo and redo of a number (blocked)"]:::blocked
+    n10["M4-10 Data: start a trip from a packing list (blocked)"]:::blocked
+    n11["M4-11 UI: a packing list on the open list and… (blocked)"]:::blocked
+    n12["M4-12 UI: a trip on the open list and the Lis… (blocked)"]:::blocked
+    n13["M4-13 UI: start a trip, and offer both types (blocked)"]:::blocked
+    n14["M4-14 Export: packing lists and trips with t… (blocked)"]:::blocked
+    n15["M4-15 Privacy text en and da: packing lists a… (blocked)"]:::blocked
+    n16["M4-16 Done-when: from a packing list to a p… (blocked)"]:::blocked
+    n17["M4-O3 R10 device notes for M4 (docs/reviews… (owner to-do)"]:::owner
+    n18["M4-17 R12 screens vs wireframes for M4 (is… (blocked)"]:::blocked
+    n19["M4-18 R8 milestone quality review for M4 (… (blocked)"]:::blocked
+    n20["M4-FU Follow-up burn-down for M4 (blocked)"]:::blocked
+    n21["M4-27 Tooling: drop the actionlint ignore for… (blocked)"]:::blocked
+    n22["all of M3"]:::ext
+    n22 --> n0
+    n0 --> n1
     n0 --> n2
-    n0 --> n3
+    n1 --> n3
     n2 --> n4
-    n3 --> n5
+    n3 --> n4
     n4 --> n5
-    n5 --> n6
-    n2 --> n7
-    n6 --> n8
+    n1 --> n6
+    n5 --> n7
+    n6 --> n7
     n7 --> n8
     n8 --> n9
-    n9 --> n10
+    n8 --> n10
     n9 --> n11
-    n10 --> n12
-    n1 --> n12
+    n11 --> n12
+    n10 --> n13
     n12 --> n13
-    n11 --> n14
-    n13 --> n14
-    n15 --> n14
-    n16 --> n14
-    n7 --> n15
-    n2 --> n16
-    n14 --> n17
-    n14 --> n18
+    n14 --> n13
+    n15 --> n13
+    n6 --> n14
+    n1 --> n15
+    n13 --> n16
+    n13 --> n17
+    n13 --> n18
     n14 --> n19
+    n16 --> n19
+    n18 --> n19
+    n0 --> n20
+    n1 --> n20
+    n2 --> n20
+    n3 --> n20
+    n4 --> n20
+    n5 --> n20
+    n6 --> n20
+    n7 --> n20
+    n8 --> n20
+    n9 --> n20
+    n10 --> n20
+    n11 --> n20
+    n12 --> n20
+    n13 --> n20
+    n14 --> n20
     n15 --> n20
-    n17 --> n20
+    n16 --> n20
+    n18 --> n20
     n19 --> n20
-    n0 --> n21
-    n2 --> n21
-    n3 --> n21
-    n4 --> n21
-    n5 --> n21
-    n6 --> n21
-    n7 --> n21
-    n8 --> n21
-    n9 --> n21
-    n10 --> n21
-    n11 --> n21
-    n12 --> n21
-    n13 --> n21
-    n14 --> n21
-    n15 --> n21
-    n16 --> n21
-    n17 --> n21
-    n19 --> n21
-    n20 --> n21
+    n21 --> n20
     n22 --> n21
-    n23 --> n22
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1689,7 +1680,7 @@ Play internal track from main once CI is green; App Check enforcement after the 
 | M6-05.1.17 | mypy --strict, step 2zb&#58; the next three modules, one per-module section each (issue 40; about 43… | done | M6-05.1.16 | implementer |  |
 | M6-05.1.18 | mypy --strict, step 2zc&#58; the next three modules, one per-module section each (issue 40; about 30… | done | M6-05.1.17 | implementer |  |
 | M6-05.1.19 | mypy --strict, step 2zd&#58; the next three modules, one per-module section each (issue 40; about 47… | done | M6-05.1.18 | implementer |  |
-| M6-05.1.20 | mypy --strict, step 2ze&#58; the next three modules, one per-module section each (issue 40; about 49… | ready | M6-05.1.19 | implementer |  |
+| M6-05.1.20 | mypy --strict, step 2ze&#58; the next three modules, one per-module section each (issue 40; about 49… | in progress | M6-05.1.19 | implementer | [#1726](https://github.com/bondo/tally/issues/1726) |
 | M6-05.19 | ruff format, chunk 19&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | done | M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1.1.1 | implementer |  |
 | M6-05.20 | ruff format, chunk 20&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | done | M6-05.19 | implementer |  |
 | M6-05.21 | ruff format, chunk 21&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | done | M6-05.20 | implementer |  |
@@ -1706,7 +1697,7 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 flowchart LR
     n0["M6-05.1.1.5 ruff format scripts/test_check_pit_con… (parked)"]:::parked
     n1["M6-05.1.1.6 ruff format scripts/test_check_build_g… (parked)"]:::parked
-    n2["M6-05.1.20 mypy --strict, step 2ze: the next thre… (ready)"]:::ready
+    n2["M6-05.1.20 mypy --strict, step 2ze: the next thre… (in progress)"]:::progress
     n3["M6-FU Follow-up burn-down for M6 (blocked)"]:::blocked
     n2 --> n3
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
@@ -1858,6 +1849,8 @@ Apart, in no slice: 474 done rows without a class, 15 docs-only rows.
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
+- **PR to merge** [#1718](https://github.com/bondo/tally/issues/1718): M4-03&#58; drop the M4 draft marks and add the trip sharing story (TRIP-02.8)
+- **PR to merge** [#1723](https://github.com/bondo/tally/issues/1723): M2-303.1.3.1 part 4&#58; more finished rows move to docs/tasks-done/ (data only)
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
@@ -1875,15 +1868,13 @@ Apart, in no slice: 474 done rows without a class, 15 docs-only rows.
 - **task** M2-372.1: waits on M2-372, M2-375
 - **task** M2-333: waits on M2-330
 - **task** M2-363: waits on M2-213.4
-- **task** M2-373: waits on M2-O6, M2-368
+- **task** M2-373: waits on M2-368
 - **task** M2-213.4: waits on M2-213.4.2, MO-O36
 - **task** M2-364: waits on M2-213.4, M2-363
-- **task** M2-374: waits on M2-O6
 - **task** M2-344: waits on M3-05.2, M2-361
 - **task** M2-335: waits on M2-333, M3-05.2
-- **task** M2-375: waits on M2-O6, M2-372
+- **task** M2-375: waits on M2-372
 - **task** M2-336: waits on M2-326
-- **task** M2-376: waits on M2-O6
 - **task** M2-327: waits on M3-05.2
 - **task** M2-127.4: waits on M2-127.1
 - **task** M2-328: waits on M2-326, M3-05.2
