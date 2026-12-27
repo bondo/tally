@@ -31,7 +31,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.time.Instant
 
-// trace: M2-344 ITEM-04.1 ITEM-05.1
+// trace: M2-344
 
 private const val ROWS = 6
 

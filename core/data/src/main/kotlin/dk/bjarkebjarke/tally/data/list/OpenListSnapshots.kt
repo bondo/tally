@@ -40,8 +40,7 @@ internal class ReadItems(
 
 /**
  * Reads the items of one open list's snapshots: each snapshot once, so a report of the list doc alone reads no item,
- * and
- * an item that did not change stays the same object, so its row is not drawn again ([KeptItems]).
+ * and an item that did not change stays the same object, so its row is not drawn again ([KeptItems]).
  */
 internal fun itemsRead(): LastRead<QuerySnapshot, ReadItems> {
     val kept = KeptItems()

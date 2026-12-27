@@ -4,7 +4,7 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import org.junit.jupiter.api.Test
 
-// trace: M2-344 ITEM-04.1
+// trace: M2-344
 
 private class Source(
     val value: String,
