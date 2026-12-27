@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.core.app.ApplicationProvider
 import dk.bjarkebjarke.tally.domain.list.ItemFields
@@ -199,13 +200,20 @@ class LineTextTest {
     fun timesAreInTheLanguageOfTheTextsAndAMemberWithoutANameIsNotNamed() {
         said(hours = "12") {
             val english = lineText(Who.Member("gone"), line(whats[0]), names, zone)
-            val danish = Configuration(LocalConfiguration.current)
-            danish.setLocales(LocaleList.forLanguageTags("ja-JP,da-DK"))
-            val times = mutableListOf(english.what, english.time)
-            CompositionLocalProvider(LocalConfiguration provides danish) {
-                times += lineText(Who.Me, line(whats[0]), names, zone).time
+            val texts = mutableListOf(english.what, english.time)
+            for (languages in listOf("ja-JP,da-DK", "kl-GL,da-DK")) {
+                val phone = Configuration(LocalConfiguration.current)
+                phone.setLocales(LocaleList.forLanguageTags(languages))
+                // Android puts the language it takes the texts from first.
+                val chosen =
+                    LocalContext.current
+                        .createConfigurationContext(phone)
+                        .resources.configuration
+                CompositionLocalProvider(LocalConfiguration provides chosen) {
+                    texts += lineText(Who.Me, line(whats[0]), names, zone).time
+                }
             }
-            times
-        } shouldBe listOf("“Milk” was added", "8:40 AM", "8.40\u202FAM")
+            texts
+        } shouldBe listOf("“Milk” was added", "8:40 AM", "8:40 AM", "8.40\u202FAM")
     }
 }
