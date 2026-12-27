@@ -14,6 +14,7 @@ import dk.bjarkebjarke.tally.domain.list.ItemAdd
 import dk.bjarkebjarke.tally.domain.list.ItemDelete
 import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.ItemFields
+import dk.bjarkebjarke.tally.domain.list.ItemStep
 import dk.bjarkebjarke.tally.domain.list.ItemTick
 import dk.bjarkebjarke.tally.domain.list.ItemUndo
 import dk.bjarkebjarke.tally.domain.list.ListCreation
@@ -28,10 +29,13 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -58,6 +62,7 @@ class UndoLandedRemovalEmulatorTest {
     fun anUndoWhileTheRefusalIsCheckedBringsTheItemBack() =
         refused {
             assertEquals(ItemUndo.Queued, undo())
+            stepWaits()
             check.setResult(Unit)
             isBack()
             followed(DeniedWrite.Rejected, DeniedWrite.Superseded) // created once
@@ -73,6 +78,8 @@ class UndoLandedRemovalEmulatorTest {
             assertEquals(ItemUndo.Queued, undo()) // a second tap
             isBack()
             followed(DeniedWrite.Benign, DeniedWrite.Rejected)
+            assertEquals(ItemStep.ChangedSince("Dune"), items.steps.undo(listId))
+            assertTrue(stored().exists())
         }
 
     @Test
@@ -158,6 +165,9 @@ class UndoLandedRemovalEmulatorTest {
 
         suspend fun undo() = items.undo(listId, deleted)
 
+        /** A tap on Undo of the steps waits while the server is read, and so does not remove "Dune" again. */
+        suspend fun stepWaits() = assertNull(withTimeoutOrNull(STEP_MS) { items.steps.undo(listId) })
+
         suspend fun stored(): DocumentSnapshot = on.read(path)
 
         fun ticked(have: Boolean) = "have" to JSONObject().put("booleanValue", have)
@@ -203,6 +213,7 @@ class UndoLandedRemovalEmulatorTest {
         /** The Undo is tapped, twice, and neither writes nor is refused anything: "Dune" is as Bob wrote it. */
         suspend fun stays(have: Long = 0) {
             repeat(2) { assertEquals(ItemUndo.Queued, undo()) }
+            stepWaits()
             check.setResult(Unit)
             isBack(have)
             assertEquals(bob, stored()["updatedBy"])
@@ -253,5 +264,6 @@ class UndoLandedRemovalEmulatorTest {
 
     private companion object {
         const val WAIT_MS = 10_000L
+        const val STEP_MS = 1_000L // a tap gives up after 3 s
     }
 }
