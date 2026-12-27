@@ -148,9 +148,10 @@ class PasswordAccount(
     ): SignUpResult =
         when (authentication.createUser(address, password)) {
             PasswordAnswer.Done -> {
+                val sentAt = emails.count(nowMs()) // before the name: "Send again" already shows meanwhile
                 saveName(false)
                 // Whatever this answers, the user checks their email: the verify screen has "Send again" (AUTH-06).
-                sendCounted(emails.count(nowMs()))
+                sendCounted(sentAt)
                 SignUpResult.CheckYourEmail
             }
 
@@ -187,8 +188,9 @@ class PasswordAccount(
         when (signIn) {
             PasswordAnswer.Done -> {
                 val verified = authentication.signedInEmailVerified
+                val sentAt = if (verified) null else emails.count(nowMs())
                 saveName(true)
-                if (!verified) sendCounted(emails.count(nowMs()))
+                sentAt?.let { sendCounted(it) }
                 if (verified) SignUpResult.SignedIn else SignUpResult.CheckYourEmail
             }
 
