@@ -505,7 +505,7 @@ service cloud.firestore {
             && after.historyFrom == request.time && after.historyPrivate == true
             && inLiveHousehold(after.sharedWith))
           || (changed.hasOnly(['historyCleared', 'updatedAt']) && after.historyCleared == true
-            && deleting(before) && (before.createdBy == request.auth.uid || !('historyPrivate' in before))
+            && deleting(before) && (!('historyPrivate' in before) || before.createdBy == request.auth.uid)
             && followsList(before)));
     }
 

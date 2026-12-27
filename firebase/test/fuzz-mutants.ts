@@ -617,13 +617,13 @@ export const MUTANTS: [string, string, string][] = [
     ],
     [
         "History cleared: by a member, with older entries (H11)",
-        "(before.createdBy == request.auth.uid || !('historyPrivate' in before))\n            && ",
+        "(!('historyPrivate' in before) || before.createdBy == request.auth.uid)\n            && ",
         "",
     ],
     [
         "History cleared: by anyone (H11)",
-        "!('historyPrivate' in before))\n            && followsList(before)",
-        "!('historyPrivate' in before))",
+        "before.createdBy == request.auth.uid)\n            && followsList(before)",
+        "before.createdBy == request.auth.uid)",
     ],
     ["History cleared: of false (H11)", "after.historyCleared == true", "true"],
     [

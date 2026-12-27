@@ -859,7 +859,7 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
     },
     // M3-09.1, delete a list with a history, deleting: by writer(n), its logs and entries from T0 (older than what
     // carol reads) and OPENED; by (n >> 2) % 12: the later entry (0), the older one (1); her log, the later one (2), an older one
-    // (3); (0) and (2) while the list is not deleting (4, 5); historyCleared (6), with historyPrivate stored (7), on a list that is not
+    // (3); (0) while the list is not deleting (4); historyCleared (6), with a rename (5), with historyPrivate stored (7), on a list that is not
     // deleting (8), or of false (9); the list's delete after it (10) and without it (11).
     "history: delete": (n) => {
         const [uid, lid] = writer(n);
@@ -867,7 +867,7 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
         const world: Record<string, m.Doc> = {
             ...logged(lid, {
                 historyFrom: new Date(OPENED.getTime() - 1000),
-                ...([4, 5, 8].includes(v) ? {} : { deleting: true }),
+                ...(v === 4 || v === 8 ? {} : { deleting: true }),
                 ...(v === 7 ? { historyPrivate: true } : {}),
                 ...(v === 10 ? { historyCleared: true } : {}),
             }),
@@ -876,9 +876,11 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
         const entry = (cid: string): string => `${log(lid, G3)}/changes/${cid}`;
         world[entry(I1)] = { item: I1, at: m.T0 };
         world[entry(I2)] = { item: I1, at: OPENED };
-        const gone = [entry(I2), entry(I1), log(lid, G1), log(lid, G3), entry(I2), log(lid, G1)][v];
+        const gone = [entry(I2), entry(I1), log(lid, G1), log(lid, G3), entry(I2)][v];
         if (gone ?? v > 9) return draft(uid, world, del(gone ?? list(lid)));
-        return draft(uid, world, up(list(lid), { historyCleared: v !== 9, updatedAt: m.NOW }));
+        const more: m.Doc = v === 5 ? { name: "Fish" } : {};
+        const cleared: m.Doc = { historyCleared: v !== 9, updatedAt: m.NOW, ...more };
+        return draft(uid, world, up(list(lid), cleared));
     },
     // M3-08, make a log: by writer(n); by (n >> 2) % 9: one's own (0); an id of 21 characters (1); bob's
     // uid (2); a uid of null (3); another since (4); with an until (5); the list without a history (6) or

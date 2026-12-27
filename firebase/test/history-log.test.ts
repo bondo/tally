@@ -736,9 +736,14 @@ describe("deleting a list with a history", () => {
             for (const uid of [ALICE, BOB, CAROL])
                 for (const path of [own, log]) await assertFails(remove(path)(c(uid).verified));
         }
-        const batch = c(BOB).verified.batch();
-        batch.update(c(BOB).verified.doc(listDoc("shared")), { deleting: true, updatedAt: NOW });
-        await assertFails(batch.delete(c(BOB).verified.doc(own)).commit());
+        for (const path of [own, log]) {
+            const batch = c(BOB).verified.batch();
+            batch.update(c(BOB).verified.doc(listDoc("shared")), {
+                deleting: true,
+                updatedAt: NOW,
+            });
+            await assertFails(batch.delete(c(BOB).verified.doc(path)).commit());
+        }
         await seedLists(DELETING);
         await assertSucceeds(remove(own, log)(c(BOB).verified));
     });
