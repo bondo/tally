@@ -155,7 +155,8 @@ sealed interface ItemDelete {
 enum class ItemUndo {
     /**
      * Queued, or nothing to send: the phone's copy holds the item again (another phone's Undo, or a second tap), or
-     * [ItemSteps] took the removal back already, also when the item was removed again since.
+     * [ItemSteps] took the removal back already, also when the item was removed again since; or not known yet, as the
+     * server is asked first ([Items.undo]).
      */
     Queued,
 
@@ -305,9 +306,9 @@ interface Items {
     /**
      * Creates [deleted] again under its id with its fields, have and `createdAt` (OQ-37), and the adder of [UndoAdder],
      * as M2-06's counted create (PLAN 3.2), planned on the phone's copy: nothing is sent when the copy holds the item
-     * again, nor when [steps] took this removal back already, and [ItemUndo.ListFull] past the cap of M2.md L8. An item
-     * deleted before its add reached the server gets the server's time as `createdAt`: the copy held only this phone's
-     * estimate.
+     * again, but for one that this phone removed last the server is asked first (M2-379); nor when [steps] took this
+     * removal back already, and [ItemUndo.ListFull] past the cap of M2.md L8. An item deleted before its add reached
+     * the server gets the server's time as `createdAt`: the copy held only this phone's estimate.
      */
     suspend fun undo(
         listId: String,
