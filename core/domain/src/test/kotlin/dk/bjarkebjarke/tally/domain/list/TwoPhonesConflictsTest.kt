@@ -70,8 +70,8 @@ H5: I edit it, my other phone removes it twice: her name is still shown
   Anna Milk>Soy/1985; 1 Milk>Rye; 1 Milk>-; 1 ->Milk U4; 1 Rye>Milk U3; 1 Milk>Rye R3; 1 Rye>Milk U3; 1 Milk>- R4 => Milk/1985, Soy/1985, Milk/1985 | -
 H5: she put the old name back before my other phone's removal: after a Redo, Undo takes mine off again
   1 Milk>Rye/1979; Anna Rye/1979>Milk/1979; 1 Milk>-; 1 ->Milk U4; 2 Rye/1979>Milk U2 => Milk | -
-H5: my other phone's removal was made on what a Redo of mine wrote: it stays above that
-  1 Milk>Rye; Anna Rye>Milk/1980; 1 Rye>Milk U2; 1 Milk>-; 1 ->Milk U5; 1 Milk>Rye R2 => Rye/1980, Milk/1980 | -
+H5: my other phone's edit was made on what a Redo of mine wrote: the next Redo leaves it above that
+  1 Milk>Rye; 1 Rye>Milk U2; 1 Milk>Rye R2; 1 Milk>Mine/1980; 1 Rye>Milk U2; 1 Milk>Rye R2 => Rye, Milk | Rye/1980
 H5: one phone, offline: I undo a rename and the one below it, which an older Undo had put back: that does not stay
   1 Milk>Mine; 2 Mine>Rye; 3 Rye>Mine U3; Anna Mine>Oat; 4 Mine>Tea; 4 Tea>Mine U6; 4 Mine>Milk U2 => Oat, Milk | Tea
 H2: two phones show my older name at the same time: that counts once
