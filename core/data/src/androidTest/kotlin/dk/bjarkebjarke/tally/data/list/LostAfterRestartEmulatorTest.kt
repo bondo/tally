@@ -18,6 +18,7 @@ import dk.bjarkebjarke.tally.domain.list.ItemFields
 import dk.bjarkebjarke.tally.domain.list.ItemSave
 import dk.bjarkebjarke.tally.domain.list.ItemStep
 import dk.bjarkebjarke.tally.domain.list.ItemTick
+import dk.bjarkebjarke.tally.domain.list.ItemUndo
 import dk.bjarkebjarke.tally.domain.list.ItemWrite
 import dk.bjarkebjarke.tally.domain.list.ListChange
 import dk.bjarkebjarke.tally.domain.list.ListCreation
@@ -83,6 +84,17 @@ class LostAfterRestartEmulatorTest {
         restarted(lost = true) { listId, milk ->
             assertEquals(milk.id, (items.delete(listId, milk.id) as ItemDelete.Deleted).item.id)
             tickedElsewhere(listId, milk)
+        }
+
+    // trace: M2-379
+    @Test // the app ends before the server was read for the Undo, whose item was not removed as someone ticked it
+    fun anUndoOfARefusedDeleteNotCheckedWhenTheAppEndedIsNotToldOf() =
+        restarted(lost = false) { listId, milk ->
+            answer = { _, _ -> unanswered() }
+            val deleted = (items.delete(listId, milk.id) as ItemDelete.Deleted).item
+            tickedElsewhere(listId, milk)
+            online({})
+            assertEquals(ItemUndo.Queued, items.undo(listId, deleted))
         }
 
     // It stays, as its read-back is not answered: neither the refused Undo nor what is told of takes it along.

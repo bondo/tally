@@ -57,17 +57,20 @@ internal class CommitSeams(
 /**
  * What goes with a write: [was], as [Wanted.was], and its note [id] in the [history] of its open list, if any, which is
  * told when the write failed, also when it is then sent again, and of that (M3-04.2). [step]: the Undo or Redo that it
- * is, if its denial is to be told of as such: when it deletes the item (M3-26).
+ * is, if its denial is to be told of as such: when it deletes the item (M3-26). [unsure]: it is the Undo of a
+ * removal while the phone's copy has the item, maybe only as its listener has not heard that the removal landed
+ * (M2-379).
  */
 internal class Noted(
     val was: Instant?,
     private val history: OpenHistory? = null,
     private val id: String = "",
     val step: RefusedStep? = null,
+    val unsure: Boolean = false,
 ) {
     /** It was queued for the [time]th time, the first time 1. */
     fun queued(time: Int) {
-        if (time > 1) history?.resent(id)
+        if (time > 1 || unsure) history?.resent(id)
     }
 
     fun answered(landed: Boolean) {
@@ -127,7 +130,10 @@ internal class ItemCommits(
     /**
      * The item write of [batch] on its item with [fields], stamped by [uid], and, when it counts something, the list's
      * counter update (M2.md L2): the add, a Save's edit and flip, a tick, a delete and an Undo. Queued, not awaited;
-     * throws IllegalStateException on the instance a sign-out terminated.
+     * throws IllegalStateException on the instance a sign-out terminated. An Undo that is [Noted.unsure] is followed
+     * as if its first send was denied, sent 0 times (M2-379): the server is read, also later when there is no
+     * connection, and the item is created when it is not there; a tick or edit denied till then is held. When the app
+     * ends before, the next start tells of it; on a terminated instance it is dropped, and nothing is thrown.
      */
     fun commit(
         listId: String,
@@ -144,7 +150,11 @@ internal class ItemCommits(
             ItemWrite.Update -> creates.updateSent(listId, number, batch.change)
             ItemWrite.Delete -> Unit
         }
-        queue(Sent(listId, batch, fields, uid, number, 1, noted))
+        val sent = Sent(listId, batch, fields, uid, number, if (noted.unsure) 0 else 1, noted)
+        if (!noted.unsure) return queue(sent)
+        sent.entry = session.queued?.queued(listId, batch.change.itemId, Wanted.by(batch.change, noted.was))
+        noted.answered(landed = false) // no step till it is sent, so a tap on Undo waits for the check
+        denied(sent, session.firestore())
     }
 
     /**
@@ -337,7 +347,7 @@ internal class ItemCommits(
         later: LaterChanges,
     ): Boolean {
         val again = CountedWrites.batch(CountedWrites.unrestated(sent.batch.change, later), have) ?: return false
-        val adder = UndoAdder.resent(sent.fields[CREATED_BY] as? String, sent.uid)
+        val adder = UndoAdder.resent(sent.fields[CREATED_BY] as? String, sent.uid, sent.sends)
         val keys = (again.change as? ItemChange.Edit)?.fields?.map { it.key }
         val fields =
             when {
