@@ -61,7 +61,7 @@ private val whats =
 
 /** M3-24.5.1: the texts of one line of the log (flow.md 5.2), in English and Danish. */
 @RunWith(RobolectricTestRunner::class)
-class LogTextsTest {
+class LineTextTest {
     @get:Rule
     val compose = createComposeRule()
 
@@ -217,6 +217,6 @@ class LogTextsTest {
     @Test
     @Config(qualifiers = EN)
     fun theClockIsAsThePhoneIsSet() {
-        said(hours = "12") { lineText(Who.Me, line(whats[0]), names, zone).time } shouldBe "8:40 am"
+        said(hours = "12") { lineText(Who.Me, line(whats[0]), names, zone).time } shouldBe "8:40\u202Fam"
     }
 }
