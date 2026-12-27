@@ -6632,12 +6632,12 @@ notes = "area:sync-merge. Proposed in #1622 (Not in this PR), checked on main at
 id = "M2-374"
 title = "The sign-in screen says that the session ended, and that unsent changes are lost (en, da)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-O6", "M2-374.1", "MO-O37"]
-notes = "area:sync-merge. The domain half is M2-374.1, done; left here, for size: the app half, a patch of which, with its unit tests run, is comment 8108971717 on #1730 (the note's store, the graph, the line and its strings, the flow test in AccountFlowTest). Its goldens are the 12 files SignInMessageSessionEnded* of SignInMessageScreenshotTest. In SessionModule the note's decorator goes around every other store, Send crash reports too, and inside the deletion marker's. The patch is 476 counted lines, close to the 500 at which a PR is split, so SignedOutCleanup requiring its SessionEnds is M2-374.3. The rest of these notes is the task as planned: the domain half has one value of three in place of the two yes or no values. SI-05 (minor). Sign-in review (comment 8087842351 on #1207), owner decision 8089093813 on #1589. flow.md 8.1, texts 3 and 4 as M2-O6 approves them. SignedOutCleanup sees each end of a session: when neither SignOut nor the deletion of the account on this phone ended it, it notes that before it clears the copy, and also whether QueuedRecord held a change without an answer (not one marked refused). Two yes or no values and nothing of the account, kept outside the data that is cleared, so they outlive a stopped process; gone once anyone signs in. A signed-out start that finds no copy says nothing. The sign-in screen shows them as a line above the buttons, read out by TalkBack, until then. An account deleted on another phone ends the same way and gets the same line, as Firebase does not say why. Check the privacy text for the two values; a change there needs the owner. Tests: each way a session ends, with and without unsent changes, and a process stopped before the screen showed. Goldens, recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. Tag AUTH-02.2, AUTH-02.3. About 480 lines with tests"
+notes = "area:sync-merge. The app half: the note's store (one word in a DataStore of its own), the graph (in SessionModule the note's decorator goes around every other store, Send crash reports too, and inside the deletion marker's), and the line above the buttons of the sign-in screen, read out by TalkBack, until someone signs in (flow.md 8.1, texts 3 and 4). SI-05 of comment 8087842351 on #1207, owner decision 8089093813 on #1589. The domain half is M2-374.1, the privacy text M2-374.2, and SignedOutCleanup requiring its SessionEnds M2-374.3. An account deleted on another phone ends the same way and gets the same line, as Firebase does not say why"
 
 [[task]]
 id = "M2-374.1"

@@ -60,10 +60,7 @@ class SignInScreenTest {
         CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
             TallyTheme(
                 false,
-            ) {
-                val onShow = { shown++ }
-                SignInScreen(state, { google++ }, { email++ }, { onShow() }, Modifier, googleEnabled, sessionEnd)
-            }
+            ) { SignInScreen(state, { google++ }, { email++ }, { shown++ }, Modifier, googleEnabled, sessionEnd) }
         }
     }
 

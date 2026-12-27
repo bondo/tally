@@ -32,8 +32,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class SignInMessageScreenshotTest(
     private val name: String,
-    private val message: SignInMessage?,
-    private val sessionEnd: SessionNote?,
+    private val line: Enum<*>,
     private val case: GoldenCase,
 ) {
     @get:Rule
@@ -48,8 +47,8 @@ class SignInMessageScreenshotTest(
                 StartUiState.Ready(StartStep.SignIn),
                 darkTheme = case.dark,
                 signIn = {
-                    val state = SignInUiState(message = message)
-                    SignInScreen(state, {}, {}, {}, googleEnabled = true, sessionEnd = sessionEnd)
+                    val state = SignInUiState(message = line as? SignInMessage)
+                    SignInScreen(state, {}, {}, {}, googleEnabled = true, sessionEnd = line as? SessionNote)
                 },
             )
         }
@@ -58,17 +57,17 @@ class SignInMessageScreenshotTest(
 
     companion object {
         private val STATES =
-            listOf(
-                Triple("EmailHasPassword", SignInMessage.EmailHasPasswordAccount, null),
-                Triple("NeedsConnection", SignInMessage.NeedsConnection, null),
-                Triple("CodeStepEnded", SignInMessage.CodeStepEnded, null),
-                Triple("SessionEnded", null, SessionNote.Ended),
-                Triple("SessionEndedUnsent", null, SessionNote.EndedUnsentLost),
+            mapOf(
+                "EmailHasPassword" to SignInMessage.EmailHasPasswordAccount,
+                "NeedsConnection" to SignInMessage.NeedsConnection,
+                "CodeStepEnded" to SignInMessage.CodeStepEnded,
+                "SessionEnded" to SessionNote.Ended,
+                "SessionEndedUnsent" to SessionNote.EndedUnsentLost,
             )
 
         @JvmStatic
-        @Parameters(name = "{0} {3}")
-        fun parameters(): List<Array<Any?>> =
-            STATES.flatMap { (name, message, end) -> GoldenCases.online.map { arrayOf(name, message, end, it) } }
+        @Parameters(name = "{0} {2}")
+        fun parameters(): List<Array<Any>> =
+            STATES.flatMap { (name, state) -> GoldenCases.online.map { arrayOf(name, state, it) } }
     }
 }

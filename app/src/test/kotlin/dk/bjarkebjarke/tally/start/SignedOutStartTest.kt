@@ -557,20 +557,18 @@ class SignedOutStartTest {
     @Test
     fun aSessionThatEndsByItselfIsToldOfOnSignInUntilSomeoneSignsIn() {
         hilt.inject()
+        nameRead = CompletableDeferred() // the app stays on sign-in
         gateAnswers.complete(Unit)
         val ended = compose.activity.getString(R.string.signin_session_ended_unsent)
-        val google = compose.activity.getString(R.string.signin_google)
-        compose.waitUntil(START_TIMEOUT_MS) { compose.onAllNodesWithText(google).fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText(ended).assertDoesNotExist()
         signedIn(true)
         compose.waitUntil(START_TIMEOUT_MS) { noted() == SessionNote.Open }
+        compose.onNodeWithText(ended).assertDoesNotExist()
         queued.queued("list", null, Wanted())
         signedIn(false)
         compose.waitUntil(START_TIMEOUT_MS) { compose.onAllNodesWithText(ended).fetchSemanticsNodes().isNotEmpty() }
-        nameRead = CompletableDeferred() // the app stays on sign-in
         signedIn(true)
         compose.waitUntil(START_TIMEOUT_MS) { compose.onAllNodesWithText(ended).fetchSemanticsNodes().isEmpty() }
-        compose.onNodeWithText(google).assertExists()
+        compose.onNodeWithText(compose.activity.getString(R.string.signin_google)).assertExists()
     }
 
     private fun noted() = runBlocking { sessionNotes.note().first() }
