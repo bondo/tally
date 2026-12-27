@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -27,6 +28,7 @@ import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Spacing
+import dk.bjarkebjarke.tally.StayAtTop
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.connectivity.OfflineBanner
 import dk.bjarkebjarke.tally.domain.connectivity.BannerState
@@ -71,8 +73,12 @@ fun ArchivedListsScreen(
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             if (banner != BannerState.None) OfflineBanner(banner)
+            val scroll = rememberLazyListState()
+            // only with rows: those read after a restore are not a new first row
+            if (rows.isNotEmpty()) StayAtTop(scroll, rows.first().id)
             LazyColumn(
                 Modifier.fillMaxSize(),
+                state = scroll,
                 contentPadding = PaddingValues(horizontal = Spacing.l, vertical = Spacing.s),
                 verticalArrangement = Arrangement.spacedBy(Spacing.s),
             ) {
