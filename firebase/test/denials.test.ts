@@ -69,7 +69,7 @@ function printed(...args: string[]): string {
             "--colors=false",
         ],
         // spawnSync blocks Jest's own timer, so a child that hangs is stopped here.
-        { cwd: path.join(__dirname, ".."), encoding: "utf8", timeout: h.SETUP_TIMEOUT - 5_000 },
+        { cwd: path.dirname(__dirname), encoding: "utf8", timeout: h.SETUP_TIMEOUT - 5_000 },
     );
     const out = done.stdout + done.stderr;
     if (done.status !== 0) throw new Error(`jest exit ${String(done.status)}: ${out}`);
