@@ -40,3 +40,15 @@ fun startIds(
     sortItems(list.kind, (unsent + items).distinctBy { it.id })
         .map { it.id }
         .takeIf { fromServer || items.size == list.itemCount }
+
+/**
+ * What moving [id] to [drop] writes on [open], shown in [order]; null when that changes nothing. Entries without an
+ * item are taken out (K12) only when as many items are here as the list counts: a copy that misses some of them would
+ * take their places away.
+ */
+fun movePlan(
+    order: HandOrder,
+    open: OpenList.Open,
+    id: String,
+    drop: Drop,
+): HandMove? = order.move(open.items, id, drop, open.unconfirmed)

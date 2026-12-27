@@ -13,11 +13,13 @@ import dk.bjarkebjarke.tally.data.session.snapshots
 import dk.bjarkebjarke.tally.data.shape.ListPayloads
 import dk.bjarkebjarke.tally.data.shape.OrderPayloads
 import dk.bjarkebjarke.tally.data.shape.toFirestore
+import dk.bjarkebjarke.tally.domain.list.HandMove
 import dk.bjarkebjarke.tally.domain.list.ItemOrder
 import dk.bjarkebjarke.tally.domain.list.ItemOrders
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.OpenOrder
 import dk.bjarkebjarke.tally.domain.list.OrderChoice
+import dk.bjarkebjarke.tally.domain.list.OrderMove
 import dk.bjarkebjarke.tally.domain.list.OrderPlan
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.domain.list.orderPlan
@@ -77,6 +79,11 @@ class FirestoreItemOrders(
             else -> OrderChoice.Queued
         }
     }
+
+    override suspend fun move(
+        listId: String,
+        move: HandMove,
+    ): OrderMove = OrderMove.Failed
 
     private fun sort(
         listId: String,
