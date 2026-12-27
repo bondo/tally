@@ -7,6 +7,7 @@ import dk.bjarkebjarke.tally.GoldenCases
 import dk.bjarkebjarke.tally.TallyAppNoOps
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.captureGolden
+import dk.bjarkebjarke.tally.domain.session.SessionNote
 import dk.bjarkebjarke.tally.domain.start.StartStep
 import dk.bjarkebjarke.tally.start.StartUiState
 import org.junit.Rule
@@ -20,17 +21,19 @@ import org.robolectric.annotation.GraphicsMode
 // trace: M2-140 AUTH-01.7 AUTH-10.3
 // trace: M2-218.1.2 SYNC-03.1
 // trace: M2-314 AUTH-09.3
+// trace: M2-374 AUTH-02.2 AUTH-02.3
 
 /**
  * M2-140 goldens of the sign-in screen's messages: wireframe 44 (the email has a password account), wireframe 01's
- * no-connection line and the line for a code step that ended (M2-314), hosted in TallyApp as
+ * no-connection line and the lines for a code step (M2-314) and a session (M2-374) that ended, hosted in TallyApp as
  * [SignInScreenScreenshotTest] is, in the six cases of [GoldenCases.online].
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class SignInMessageScreenshotTest(
     private val name: String,
-    private val state: SignInMessage,
+    private val message: SignInMessage?,
+    private val sessionEnd: SessionNote?,
     private val case: GoldenCase,
 ) {
     @get:Rule
@@ -44,7 +47,10 @@ class SignInMessageScreenshotTest(
             TallyAppNoOps(
                 StartUiState.Ready(StartStep.SignIn),
                 darkTheme = case.dark,
-                signIn = { SignInScreen(SignInUiState(message = state), {}, {}, {}, googleEnabled = true) },
+                signIn = {
+                    val state = SignInUiState(message = message)
+                    SignInScreen(state, {}, {}, {}, googleEnabled = true, sessionEnd = sessionEnd)
+                },
             )
         }
         compose.onRoot().captureGolden(case.fileName("SignInMessage$name"))
@@ -52,15 +58,17 @@ class SignInMessageScreenshotTest(
 
     companion object {
         private val STATES =
-            mapOf(
-                "EmailHasPassword" to SignInMessage.EmailHasPasswordAccount,
-                "NeedsConnection" to SignInMessage.NeedsConnection,
-                "CodeStepEnded" to SignInMessage.CodeStepEnded,
+            listOf(
+                Triple("EmailHasPassword", SignInMessage.EmailHasPasswordAccount, null),
+                Triple("NeedsConnection", SignInMessage.NeedsConnection, null),
+                Triple("CodeStepEnded", SignInMessage.CodeStepEnded, null),
+                Triple("SessionEnded", null, SessionNote.Ended),
+                Triple("SessionEndedUnsent", null, SessionNote.EndedUnsentLost),
             )
 
         @JvmStatic
-        @Parameters(name = "{0} {2}")
-        fun parameters(): List<Array<Any>> =
-            STATES.flatMap { (name, state) -> GoldenCases.online.map { arrayOf(name, state, it) } }
+        @Parameters(name = "{0} {3}")
+        fun parameters(): List<Array<Any?>> =
+            STATES.flatMap { (name, message, end) -> GoldenCases.online.map { arrayOf(name, message, end, it) } }
     }
 }

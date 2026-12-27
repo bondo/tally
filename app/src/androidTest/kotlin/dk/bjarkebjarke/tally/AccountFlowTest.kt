@@ -170,6 +170,24 @@ class AccountFlowTest {
         steps.awaitTag(SIGN_IN_EMAIL_BUTTON_TAG)
         compose.waitUntil(JourneySteps.TIMEOUT_MS) { !AuthEmulator.accountExists(uid) }
         assertFalse(AuthEmulator.accountExists(uid))
+        assertFalse(steps.has(R.string.signin_session_ended))
+    }
+
+    // trace: M2-374 AUTH-02.2
+
+    /** Disabled, as SessionEmulatorTest explains: the emulator does not end a session after a password change. */
+    @Test
+    fun aSessionThatEndsByItselfIsToldOfOnSignInButASignOutIsNot() {
+        account.signUpVerified(email, PASSWORD, NAME)
+        account.openAccount()
+        account.signOut()
+        assertFalse(steps.has(R.string.signin_session_ended))
+
+        account.signIn(email, PASSWORD)
+        AuthEmulator.disableUser(account.uidOf(email))
+        FirebaseAuth.getInstance().currentUser!!.getIdToken(true) // refused, so Firebase signs out
+        steps.awaitText(R.string.signin_session_ended)
+        checkScreen()
     }
 
     /** The reset screen with [address]: sent, and the same message whether or not an account exists. */
