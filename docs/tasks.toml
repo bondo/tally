@@ -4806,7 +4806,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-330.1"]
-notes = "area:sync-merge. The app half of M2-330.1 (LIST-04.3), split for size. Since M2-330.1 a shared list stays open till the server answers its delete, up to about a minute on a connection that hangs. Decided: Back leaves it, by the arrow or the system's (R1-04 of #1744), and the delete goes on; the overview hides the list meanwhile. If the list is still there after that, the home says This needs a connection (the text exists), and a later loss of it is told of again. A second Delete of the open list while its first is sent is not sent too. Written, its unit tests pass: commits 0550ff79b0e2 (tests) and 90618e5fa378 (code, PLAN, M2.md) on the PR of M2-330.1, reverted there; fetch that PR's head and cherry-pick both. About 190 lines with tests. Tag LIST-04.3, SYNC-03.1, SYNC-02.4"
+notes = "area:sync-merge. The app half of M2-330.1 (LIST-04.3), split for size. Since M2-330.1 a shared list stays open till the server answers its delete, up to about a minute on a connection that hangs. Decided: Back leaves it, by the arrow or the system's (R1-04 of #1744), and the delete goes on; the overview hides the list meanwhile. If the list is still there after that, the home says This needs a connection (the text exists), and a later loss of it is told of again. A second Delete of the open list while its first is sent is not sent too. Written, its unit tests pass: commits 0550ff79b0e2 (tests) and 90618e5fa378 (code, PLAN, M2.md) on the PR of M2-330.1, reverted there; fetch that PR's head and cherry-pick both. PLAN and M2.md conflict in one line each: keep both sentences. About 190 lines with tests. Tag LIST-04.3, SYNC-03.1, SYNC-02.4"
 
 [[task]]
 id = "M2-340"
