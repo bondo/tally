@@ -10,7 +10,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.withContext
 import org.junit.jupiter.api.Test
 
-// trace: M2-385 HH-05.3
+// trace: M2-385
 
 /** M2-385: one pass per list, a new open ends the old one, and a sign-out ends them all. */
 @OptIn(ExperimentalCoroutinesApi::class)
