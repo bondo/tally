@@ -61,13 +61,6 @@ PART_SET_UP: list[dict[str, object]] = [
 # that blocks a job. The input replaces the defaults, so they are restated (the runner's v2.38.0: compare them again when its pin moves);
 # every frozen emulator step takes this.
 EMULATOR_OPTIONS = "-no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics"
-# M2-393: the emulator's disk image in memory: a sync of a guest's file no longer waits for the runner's disk. After the emulator, its size.
-DISK: dict[str, object] = {
-    "name": "the emulator's disk is in memory (M2-393)",
-    "run": 'mkdir -p "$HOME/.android/avd"\n'
-    'sudo mount -t tmpfs -o "size=10g,mode=0755,uid=$(id -u),gid=$(id -g)" tmpfs "$HOME/.android/avd"\n',
-}
-DISK_USED = "what the emulator's disk took of the memory (M2-393)"
 EXPECTED_PART = {
     "name": "ui-part",
     "if": NOT_A_DRAFT,
@@ -101,7 +94,6 @@ EXPECTED_PART = {
             "run": 'echo \'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"\' | sudo tee /etc/udev/rules.d/99-kvm4all.rules\n'
             "sudo udevadm control --reload-rules\nsudo udevadm trigger --name-match=kvm\n",
         },
-        DISK,
         {
             "name": "does this change need the emulator? (M2-121)",
             "id": "scope",
@@ -125,7 +117,6 @@ EXPECTED_PART = {
                 '|| (python3 -I scripts/failing_tests.py --summary $GITHUB_STEP_SUMMARY ${{ matrix.outputs }} ; false)"',
             },
         },
-        {"name": DISK_USED, "if": "always() && steps.scope.outputs.emulator != 'skip'", "run": 'df -m "$HOME/.android/avd"'},
         {
             "name": "emulator connect retries (M2-120.2, every run, also a passing one)",
             "if": "always() && steps.scope.outputs.emulator != 'skip'",

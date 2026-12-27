@@ -79,11 +79,6 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      # M2-393: as in ui-part, so a repeat runs on the same emulator.
-      - name: the emulator's disk is in memory (M2-393)
-        run: |
-          mkdir -p "$HOME/.android/avd"
-          sudo mount -t tmpfs -o "size=10g,mode=0755,uid=$(id -u),gid=$(id -g)" tmpfs "$HOME/.android/avd"
       - name: build the module's APKs, once
         run: python3 -I scripts/repeat_tests.py build
       - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
@@ -97,9 +92,6 @@ jobs:
           # M2-382.1: -no-metrics answers the emulator's metrics question; the input replaces the action's defaults, so they are restated.
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
           script: cd firebase && npx --no-install firebase emulators:exec --only auth,firestore --project demo-tally "cd .. && python3 -I scripts/repeat_tests.py run --out $RUNNER_TEMP/repeat --summary $GITHUB_STEP_SUMMARY"
-      - name: what the emulator's disk took of the memory (M2-393)
-        if: always()
-        run: df -m "$HOME/.android/avd"
       - name: the logcat, screen and dumps of the caught failure
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

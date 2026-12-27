@@ -2,8 +2,8 @@
 
 Fails closed: workflow_dispatch is the only trigger (no PR gets slower, nobody else's change starts it), `contents: read` and no override,
 no secret or token, one job with a fixed matrix and a timeout, and the inputs reach the job only as environment values, checked by
-scripts/repeat_tests.py (which holds the upper limit on the repeats) before anything is built. The pinned actions, the KVM step, the
-emulator image and its disk in memory (M2-393) are the ui-part job's, so a bump moves both. The whole parsed job is compared with the frozen mapping.
+scripts/repeat_tests.py (which holds the upper limit on the repeats) before anything is built. The pinned actions, the KVM step and the
+emulator image are the ui-part job's, so a bump moves both. The whole parsed job is compared with the frozen mapping.
 verify.sh and the CI `tasks` job run this check and its tests.
 Run: python3 -I scripts/check_repeat_workflow.py  (exit 1 and one line per problem).
 """
@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ci_jobs  # noqa: E402  # justified: must follow the sys.path insert above
 import repeat_tests  # noqa: E402  # justified: must follow the sys.path insert above
 from check_startup_workflow import _no_comments, _ui_steps  # noqa: E402  # justified: must follow the sys.path insert above
-from check_ui_emulators import DISK, DISK_USED, EMULATOR_OPTIONS, _active_lines, _job, _steps  # noqa: E402  # justified: must follow the sys.path insert above
+from check_ui_emulators import EMULATOR_OPTIONS, _active_lines, _job, _steps  # noqa: E402  # justified: must follow the sys.path insert above
 import yaml_load  # noqa: E402  # justified: must follow the sys.path insert above
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -51,14 +51,12 @@ def expected_job(ui: dict[str, dict[str, Any]]) -> dict[str, Any]:
         ui["node"],
         {**ui["npm"], "name": "install the Firebase CLI (the Auth and Firestore emulators the tests talk to)"},
         ui["kvm"],
-        DISK,
         {"name": "build the module's APKs, once", "run": "python3 -I scripts/repeat_tests.py build"},
         {
             "uses": emulator.get("uses"),
             "env": emulator.get("env"),
             "with": {"api-level": 34, "arch": "x86_64", "target": "google_apis", "emulator-options": EMULATOR_OPTIONS, "script": SCRIPT},
         },
-        {"name": DISK_USED, "if": "always()", "run": 'df -m "$HOME/.android/avd"'},
         {
             "name": "the logcat, screen and dumps of the caught failure",
             "if": "always()",
