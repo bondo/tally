@@ -114,9 +114,9 @@ class TwoPhonesConflictsTest :
             val seen = world.clock
             world.by(ANNA, MILK, Edit(fields.last(), fields.last().copy(name = "Soy")))
             world.by(ME, MILK, Edit(fields.last(), ItemFields("Rye")), seen)
-            shouldCompleteWithin(30, TimeUnit.SECONDS) { world.all() } shouldBe
-                listOf("Soy") + fields.reversed().map { it.name }
-            world.values(MILK).fields shouldBe ItemFields(MILK)
+            // She wrote the name after all of these, so they take back only their years (H4).
+            shouldCompleteWithin(30, TimeUnit.SECONDS) { world.all() } shouldBe listOf("Soy") + List(40) { "Mine 39" }
+            world.values(MILK).fields shouldBe ItemFields("Mine 39")
         }
 
         // She writes first, then the entries of two phones of mine that are offline from the start land in turn.
