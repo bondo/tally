@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 568/618 (91%) | 50 |
+| M2 | Inventory lists | 569/619 (91%) | 50 |
 | M3 | Undo, redo and a log of changes | 58/91 (63%) | 33 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 568/618 done (91%), 50 open.
+**Progress:** 569/619 done (91%), 50 open.
 
 ### Tasks
 
@@ -835,7 +835,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-391 | Tests&#58; the data emulator tests retire their Firestore sessions at tear-down | done | none | implementer |  |
 | M2-381 | When a connect hangs, sign-out stays on Account for about a minute&#58; find out whether the app can… | done | none | implementer |  |
 | M2-381.1 | Account says that signing out is still going on, when it takes long | done | M2-381, M2-O7 | implementer |  |
-| M2-381.2 | A new Account made while a sign-out still runs offers Sign out, and a tap asks about unsent chan… | ready | M2-381.1 | implementer |  |
+| M2-381.2 | A new Account made while a sign-out still runs offers Sign out, and a tap asks about unsent chan… | in progress | M2-381.1 | implementer | [#1792](https://github.com/bondo/tally/issues/1792) |
 | M2-321 | Undo waits while a refused change is being checked | done | M3-04.2 | implementer |  |
 | M2-321.1 | Undo waits while a refused tick or edit is held behind its item's refused add | done | M2-321 | implementer |  |
 | M2-321.1.1 | An Undo that waits takes back a change made just before the tap | ready | M2-321.1 | implementer |  |
@@ -899,7 +899,8 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-383 | The keyboard's Done key on New list closes the keyboard and makes no list | done | none | implementer |  |
 | M2-333 | Sharing and Stop sharing are not queued when the connection drops | blocked | M2-330.1 | implementer |  |
 | M2-363 | An Undo of a refused removal brings the item back though someone else removed it too | blocked | M2-213.4, M2-321, M2-128.4.2.2.1 | implementer |  |
-| M2-373 | Signing in says so, and Check your email says when the email could not be sent (en, da) | in progress | M2-O6, M2-367, M2-368 | implementer | [#1763](https://github.com/bondo/tally/issues/1763) |
+| M2-373 | Signing in says so (en, da) | done | M2-O6, M2-367, M2-368 | implementer |  |
+| M2-373.1 | Check your email says when the email could not be sent (en, da) | in progress | M2-O6, M2-367, M2-368, M2-373 | implementer | [#1762](https://github.com/bondo/tally/issues/1762) |
 | M2-303 | docs/tasks.toml back under the 1 MB guard&#58; long notes of done rows become one line (docs) | done | none | implementer | [#1576](https://github.com/bondo/tally/issues/1576) |
 | M2-303.1 | Tooling&#58; docs/tasks.toml stops growing towards the 1 MB guard (finished rows move out, or an … | done | M2-303 | implementer | [#1592](https://github.com/bondo/tally/issues/1592) |
 | M2-303.1.1 | Tooling&#58; tasks.py reads finished rows from docs/tasks-done/ too (moves nothing) | done | M2-303.1 | implementer |  |
@@ -1140,7 +1141,7 @@ flowchart LR
     n11["M2-270.8 UI: choose My order, and the open list… (blocked)"]:::blocked
     n12["M2-270.9 UI: move an item without dragging, f… (blocked)"]:::blocked
     n13["M2-270.10 UI: drag an item by its handle (blocked)"]:::blocked
-    n14["M2-381.2 A new Account made while a sign-out … (ready)"]:::ready
+    n14["M2-381.2 A new Account made while a sign-out … (in progress)"]:::progress
     n15["M2-321.1.1 An Undo that waits takes back a change… (ready)"]:::ready
     n16["M2-311 Fix the flaky JourneyTest wait for the… (parked)"]:::parked
     n17["M2-281.2 Fix the cause of the flaky release-smo… (parked)"]:::parked
@@ -1154,7 +1155,7 @@ flowchart LR
     n25["M2-382.9 Build: Kover's Configuration.setVisible… (blocked)"]:::blocked
     n26["M2-333 Sharing and Stop sharing are not queued… (blocked)"]:::blocked
     n27["M2-363 An Undo of a refused removal brings th… (blocked)"]:::blocked
-    n28["M2-373 Signing in says so, and Check your ema… (in progress)"]:::progress
+    n28["M2-373.1 Check your email says when the email… (in progress)"]:::progress
     n29["M2-303.1.3.1 docs/tasks.toml: the rest of the finis… (ready)"]:::ready
     n30["M2-213.4 A refused change stays on the record un… (blocked)"]:::blocked
     n31["M2-213.4.2 Privacy text: the record also keeps a r… (in progress)"]:::progress
@@ -1301,7 +1302,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-08.1.1 | Rules 1c&#58; write an entry of a log with its change | done | M3-08.1 | implementer |  |
 | M3-08.1.1.1 | Rules 1d&#58; the entry of an Undo or Redo | done | M3-08.1.1 | implementer |  |
 | M3-09 | Rules 2&#58; the logs when a list is shared and when someone goes | done | M3-08.1.1.1 | implementer |  |
-| M3-09.1 | Rules 2a&#58; the logs when a list is deleted | ready | M3-09 | implementer |  |
+| M3-09.1 | Rules 2a&#58; the logs when a list is deleted | in progress | M3-09 | implementer | [#1793](https://github.com/bondo/tally/issues/1793) |
 | M3-10 | Rules 3&#58; the fuzz model covers the history, and compat-1 runs on a list with history | blocked | M3-09.1 | implementer |  |
 | M3-11 | Domain&#58; the other side of a conflict | done | M3-02.1 | implementer |  |
 | M3-11.1 | Domain&#58; the two steps of Undo and Redo through a conflict of an edit | done | M3-11 | implementer |  |
@@ -1369,7 +1370,7 @@ flowchart LR
     n0["M3-O5 One console setting: stop indexing the … (owner to-do)"]:::owner
     n1["M3-O6 Raise the minimum app version to the… (owner to-do)"]:::owner
     n2["M3-O7 R10 device notes for M3 (docs/reviews… (owner to-do)"]:::owner
-    n3["M3-09.1 Rules 2a: the logs when a list is dele… (ready)"]:::ready
+    n3["M3-09.1 Rules 2a: the logs when a list is dele… (in progress)"]:::progress
     n4["M3-10 Rules 3: the fuzz model covers the his… (blocked)"]:::blocked
     n5["M3-11.1.3.1 Domain: Undo and Redo of an item that… (in progress)"]:::progress
     n6["M3-11.1.3.2 Domain: who wrote what an Undo or R… (blocked)"]:::blocked
@@ -1820,7 +1821,7 @@ flowchart LR
 | Milestone | Traced | Charter-only | Untraced | Name |
 |---|---|---|---|---|
 | M1 | 73 | 6 | 0 | Accounts and households |
-| M2 | 128 | 0 | 20 | Inventory lists |
+| M2 | 129 | 0 | 19 | Inventory lists |
 | M3 | 32 | 0 | 5 | Undo, redo and a log of changes |
 | M4 | 2 | 0 | 20 | Packing lists and trips |
 
@@ -1829,7 +1830,7 @@ flowchart LR
 | Class | Covered | Not covered |
 |---|---|---|
 | Class A | 130 | 35 |
-| Class B | 117 | 17 |
+| Class B | 118 | 17 |
 | Class C | 103 | 137 |
 
 Apart, in no slice: 474 done rows without a class, 19 docs-only rows.
