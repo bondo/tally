@@ -6,6 +6,7 @@ import dk.bjarkebjarke.tally.domain.connectivity.Connectivity
  * "Continue with Google" (AUTH-01): the system account picker through [GoogleCredentials], then Firebase sign-in with
  * the picked account's ID token. Offline the picker is not shown, because the first sign-in needs a connection; a
  * closed picker is no error. Nor is it while a copy that a failed clear left cannot be deleted ([clearFirst], #405).
+ * An account that is picked is told to `onPicked` before Firebase is asked (AUTH-07.6).
  */
 class GoogleSignIn(
     private val connectivity: Connectivity,
@@ -13,19 +14,34 @@ class GoogleSignIn(
     private val authentication: Authentication,
     private val clearFirst: ClearBeforeSignIn,
 ) {
-    suspend operator fun invoke(): GoogleSignInResult =
+    suspend operator fun invoke(onPicked: () -> Unit = {}): GoogleSignInResult =
         when {
             !connectivity.isOnline() -> GoogleSignInResult.NeedsConnection
             !clearFirst.cleared() -> GoogleSignInResult.Failed
-            else -> picked(credentials.idToken())
+            else -> picked(credentials.idToken(), onPicked)
         }
 
-    private suspend fun picked(answer: GoogleIdToken): GoogleSignInResult =
+    private suspend fun picked(
+        answer: GoogleIdToken,
+        onPicked: () -> Unit,
+    ): GoogleSignInResult =
         when (answer) {
-            is GoogleIdToken.Picked -> authentication.signInWithGoogle(answer.token)
-            GoogleIdToken.Cancelled -> GoogleSignInResult.Cancelled
-            GoogleIdToken.NoAccount -> GoogleSignInResult.NoAccount
-            GoogleIdToken.Failed -> GoogleSignInResult.Failed
+            is GoogleIdToken.Picked -> {
+                onPicked()
+                authentication.signInWithGoogle(answer.token)
+            }
+
+            GoogleIdToken.Cancelled -> {
+                GoogleSignInResult.Cancelled
+            }
+
+            GoogleIdToken.NoAccount -> {
+                GoogleSignInResult.NoAccount
+            }
+
+            GoogleIdToken.Failed -> {
+                GoogleSignInResult.Failed
+            }
         }
 }
 

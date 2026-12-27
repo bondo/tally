@@ -5,8 +5,9 @@
 > eksporten; opgave MO-O35) godkendt 2026-12-24, ordene om Min rækkefølge i det (opgave M2-O5) godkendt
 > 2026-12-25, ordene i det om noten om, at du er blevet logget ud (opgave MO-O37), godkendt 2026-12-27, og
 > ordene om listernes historik i afsnit 2, 3 og 7 (opgave M3-O10) godkendt 2026-12-27, og ændringerne fra
-> opgave M2-O8 i afsnit 2, 3 og 7 godkendt 2026-12-27, kommentar 8114890318 på issue 1704), undtagen afsnit
-> 10, et udkast der afventer godkendelse (opgave MO-04).
+> opgave M2-O8 i afsnit 2, 3 og 7 godkendt 2026-12-27, kommentar 8114890318 på issue 1704), undtagen ordene i afsnit 2
+> om en afvist ændring i den fortegnelse, telefonen gemmer, et udkast der afventer godkendelse (opgave MO-O36), og
+> afsnit 10, et udkast der afventer godkendelse (opgave MO-04).
 > Ikke juridisk rådgivning og ingen påstand om, at appen overholder nogen lov.
 > Tekst i `[Skal bekræftes ...]` mangler stadig at blive bekræftet.
 > Den engelske tekst er `privacy-en.md`; de har de samme afsnit.
@@ -86,8 +87,10 @@ fortegnelse over de ændringer af dine ting, nye lister og nye listenavne, der e
 tingen er fjernet, om "Jeg har den" er sat, og, ved et nyt navn eller nye årstal, hvornår den sidst var ændret før det,
 hvis appen ved det). Fortegnelsen indeholder ingen navne, årstal eller konto-id'er, og appen sender den ikke nogen steder
 hen. Den gemmer kun den seneste ændring af hver liste eller ting, indtil appen er færdig med den: som regel når den er
-gemt, ikke længere ønskes, eller du har fået besked om, at den ikke kunne gemmes. Hele fortegnelsen slettes på samme måde
-som de øvrige data, når du logger ud.
+gemt, ikke længere ønskes, eller du har fået besked om, at den ikke kunne gemmes. Der er én undtagelse: hvis en ændring
+blev afvist, mens appen kørte, og appen skal give dig besked om det, markeres den som afvist og bliver liggende, også ved
+siden af en senere ændring af samme liste eller ting, indtil du har fået vist beskeden, eller du sletter listen. Hele
+fortegnelsen slettes på samme måde som de øvrige data, når du logger ud.
 
 For at login-skærmen kan sige til, at du er blevet logget ud, gemmer telefonen også en kort note: at nogen er logget
 ind, eller at vedkommende er blevet logget ud uden selv at logge ud eller slette kontoen på denne telefon, og om nogle
@@ -239,4 +242,4 @@ ikke nogens alder og stoler derfor på, at du følger det.
   `[Skal bekræftes (MO-04): hvad tjekket præcist er, og hvad kontohaveren får at vide; om samtykkealderen gælder for nedbrudsrapporter, og om
   aftalen som grundlag holder for brugere under 18.]`
 
-_Afsnit 1 til 9 godkendt 2026-12-06; ændringer i afsnit 2, 3, 5 og 7 godkendt 2026-12-22, i afsnit 5 igen 2026-12-23 og i afsnit 2 igen 2026-12-24; ordene om arkiverede lister i afsnit 2 (de gemte id'er og eksporten; opgave MO-O35) godkendt 2026-12-24. Ordene om Min rækkefølge i afsnit 2 (opgave M2-O5) godkendt 2026-12-25. Ordene i afsnit 2 om noten om, at du er blevet logget ud (opgave MO-O37), godkendt 2026-12-27. Ordene om listernes historik i afsnit 2, 3 og 7 (opgave M3-O10) godkendt 2026-12-27. Ændringerne fra opgave M2-O8 i afsnit 2, 3 og 7 godkendt 2026-12-27 (kommentar 8114890318 på #1704). Afsnit 10 afventer godkendelse._
+_Afsnit 1 til 9 godkendt 2026-12-06; ændringer i afsnit 2, 3, 5 og 7 godkendt 2026-12-22, i afsnit 5 igen 2026-12-23 og i afsnit 2 igen 2026-12-24; ordene om arkiverede lister i afsnit 2 (de gemte id'er og eksporten; opgave MO-O35) godkendt 2026-12-24. Ordene om Min rækkefølge i afsnit 2 (opgave M2-O5) godkendt 2026-12-25. Ordene i afsnit 2 om noten om, at du er blevet logget ud (opgave MO-O37), godkendt 2026-12-27. Ordene om listernes historik i afsnit 2, 3 og 7 (opgave M3-O10) godkendt 2026-12-27. Ændringerne fra opgave M2-O8 i afsnit 2, 3 og 7 godkendt 2026-12-27 (kommentar 8114890318 på #1704). Ordene i afsnit 2 om en afvist ændring i den fortegnelse, telefonen gemmer (opgave MO-O36), og afsnit 10 afventer godkendelse._
