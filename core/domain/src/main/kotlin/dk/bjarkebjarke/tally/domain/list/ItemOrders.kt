@@ -51,7 +51,10 @@ interface ItemOrders {
      */
     fun open(listId: String): Flow<OpenOrder>
 
-    /** Puts [listId] in [order] for everyone who sees it; the first time, My order starts as today's order is now. */
+    /**
+     * Puts [listId] in [order] for everyone who sees it; the first time, My order starts as today's order is now. That
+     * start can wait for the server's items and is written after them, so a newer choice must cancel this call.
+     */
     suspend fun choose(
         listId: String,
         order: ItemOrder,

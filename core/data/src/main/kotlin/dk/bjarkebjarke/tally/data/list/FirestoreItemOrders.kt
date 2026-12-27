@@ -87,8 +87,10 @@ class FirestoreItemOrders(
 
     /** The sort and the order document in one batch (K8), with the phone's items or, if some miss, the server's. */
     private suspend fun start(list: TallyList): OrderChoice {
+        val kept = session.keptLists.kept.value[list.id] // a refused new list, till all of it is sent again
         val ids =
-            read { session.items(list.id).get(Source.CACHE) }?.let { startIds(list, it, fromServer = false) }
+            kept?.let { startIds(it.list, it.items, fromServer = false) }
+                ?: read { session.items(list.id).get(Source.CACHE) }?.let { startIds(list, it, fromServer = false) }
                 ?: read { serverItems(list.id) }?.let { startIds(list, it, fromServer = true) }
                 ?: return OrderChoice.NeedsConnection
         return queue {
