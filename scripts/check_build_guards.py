@@ -116,6 +116,7 @@ import posixpath
 import re
 import sys
 import xml.etree.ElementTree as ET
+from collections.abc import Iterator, Sequence
 from functools import partial
 
 # Play: from 2026-08-31 new apps and updates must target API 36 or higher. Raise when the date changes; never lower.
@@ -124,7 +125,7 @@ TARGET_SDK_FLOOR = 36
 PRUNE = {"build", ".gradle", "node_modules", ".git", ".idea", ".kotlin"}
 
 
-def walk(root):
+def walk(root: str) -> Iterator[str]:
     """Relative paths (with `/`) of all files under root, without build output and tool directories."""
     for base, dirs, files in os.walk(root):
         dirs[:] = sorted(d for d in dirs if d not in PRUNE)
@@ -132,11 +133,11 @@ def walk(root):
             yield os.path.relpath(os.path.join(base, f), root).replace(os.sep, "/")
 
 
-def gradle_files(root):
+def gradle_files(root: str) -> list[str]:
     return [p for p in walk(root) if p.endswith(".gradle.kts") or p.endswith(".gradle")]
 
 
-def read(root, rel):
+def read(root: str, rel: str) -> str:
     with open(os.path.join(root, *rel.split("/")), encoding="utf-8", errors="replace") as f:
         return f.read()
 
@@ -146,7 +147,7 @@ def read(root, rel):
 TEMPLATE_NAME = re.compile(r"\$[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*")  # `$name`, Groovy `$a.b.c`
 
 
-def strip(text, blank_strings=False, strings=None, templates=False, kotlin=False):
+def strip(text: str, blank_strings: bool = False, strings: list[int] | None = None, templates: bool = False, kotlin: bool = False) -> str:
     """The text with every comment replaced by spaces (newlines kept, so offsets and lines stay); with blank_strings also the
     contents of string literals. Reads Kotlin (`"..."` with `${...}`, `\"\"\"...\"\"\"`) and Groovy (`'...'`) strings. A list passed
     as strings receives the offset where the contents of each string literal start. With templates, blank_strings keeps the code of
@@ -155,12 +156,12 @@ def strip(text, blank_strings=False, strings=None, templates=False, kotlin=False
     out = list(text)
     n = len(text)
 
-    def blank(a, b):
+    def blank(a: int, b: int) -> None:
         for k in range(a, b):
             if out[k] != "\n":
                 out[k] = " "
 
-    def code(i, nested):
+    def code(i: int, nested: bool) -> int:
         depth = 0
         while i < n:
             c = text[i]
@@ -197,7 +198,7 @@ def strip(text, blank_strings=False, strings=None, templates=False, kotlin=False
                 i += 1
         return i
 
-    def string(i):
+    def string(i: int) -> int:
         start = i
         q = text[i]
         keep = []  # template code spans kept with templates
@@ -241,7 +242,7 @@ def strip(text, blank_strings=False, strings=None, templates=False, kotlin=False
     return "".join(out)
 
 
-def line_of(text, offset):
+def line_of(text: str, offset: int) -> int:
     return text.count("\n", 0, offset) + 1
 
 
@@ -262,7 +263,7 @@ TARGET_GROOVY = re.compile(r"[ \t]+(\d+)(?=[ \t]*(?:$|;|\}))", re.M)
 TARGET_BLOCK = re.compile(r"[ \t\r\n]*\{[ \t\r\n]*version[ \t]*=[ \t]*release[ \t]*\([ \t]*(\d+)[ \t]*\)")
 
 
-def scan_target_sdk(root):
+def scan_target_sdk(root: str) -> tuple[list[str], list[tuple[str, int, int]]]:
     """(problems, [(path, line, value)]) over every statement that sets a targetSdk in a Gradle file."""
     problems, values = [], []
     for p in gradle_files(root):
@@ -293,11 +294,11 @@ def scan_target_sdk(root):
     return problems, values
 
 
-def target_sdk_values(root):
+def target_sdk_values(root: str) -> list[tuple[str, int, int]]:
     return scan_target_sdk(root)[1]
 
 
-def target_sdk_problems(root):
+def target_sdk_problems(root: str) -> list[str]:
     problems, values = scan_target_sdk(root)
     if not values and not problems:
         problems.append("no targetSdk found in any Gradle build file (the floor check would pass vacuously)")
@@ -307,29 +308,29 @@ def target_sdk_problems(root):
 # -- 3. manifest -------------------------------------------------------------------------------------------------------------------------
 
 
-def local(name):
+def local(name: str) -> str:
     return name.rsplit("}", 1)[-1]
 
 
 ANDROID_NS = "{http://schemas.android.com/apk/res/android}"
 
 
-def android_attrs(element):
+def android_attrs(element: ET.Element) -> dict[str, str]:
     """The `android:` attributes of a manifest element by local name; `tools:` and other namespaces with the same local name are not read."""
     return {k[len(ANDROID_NS) :]: v for k, v in element.attrib.items() if k.startswith(ANDROID_NS)}
 
 
-def plain_attrs(element):
+def plain_attrs(element: ET.Element) -> dict[str, str]:
     """The attributes without a namespace (those of a network security config) by name."""
     return {k: v for k, v in element.attrib.items() if not k.startswith("{")}
 
 
-def xml_resource_dirs(p):
+def xml_resource_dirs(p: str) -> bool:
     parts = p.split("/")
     return len(parts) >= 3 and parts[-2].startswith("xml") and parts[-3] == "res" and p.endswith(".xml")
 
 
-def module_of(p):
+def module_of(p: str) -> str:
     """The directory above `src/<set>/` of a source file, or its own directory (`""` is the repository root)."""
     parts = p.split("/")
     for i in range(len(parts) - 2):
@@ -338,11 +339,11 @@ def module_of(p):
     return "/".join(parts[:-1])
 
 
-def is_overlay(p):
+def is_overlay(p: str) -> bool:
     return re.search(r"(^|/)src/(?!main/)[^/]+/AndroidManifest\.xml$", p) is not None
 
 
-def is_android_test(p):
+def is_android_test(p: str) -> bool:
     """True for a file of a module's `src/androidTest/` source set: it goes into the test APK only, which is never shipped."""
     return "/src/androidTest/" in "/" + p
 
@@ -352,7 +353,7 @@ EMULATOR_SETS = ("app/src/benchmark/res/", "app/src/debug/res/", "processdeath/s
 EMULATOR_HOST = "10.0.2.2"  # the host loopback as an Android emulator sees it, where those builds find the Firebase emulator suite
 
 
-def emulator_host_only(top, element):
+def emulator_host_only(top: ET.Element, element: ET.Element) -> bool:
     """True for a `<domain-config>` directly under `top` whose domains are all exactly EMULATOR_HOST without subdomains, with no
     nested `<domain-config>` (M2-42, the benchmark build type; M2-50.2, the debug build type)."""
     if local(element.tag) != "domain-config" or not any(c is element for c in top):
@@ -363,7 +364,7 @@ def emulator_host_only(top, element):
     return bool(domains) and all((d.text or "").strip() == EMULATOR_HOST and plain_attrs(d).get("includeSubdomains", "false") == "false" for d in domains)
 
 
-def load_manifests(root):
+def load_manifests(root: str) -> tuple[dict[str, ET.Element], list[str], int]:
     """(application manifests as {path: root element}, other problems, number of manifest files seen)."""
     found, problems, seen = {}, [], 0
     for p in walk(root):
@@ -380,11 +381,11 @@ def load_manifests(root):
     return found, problems, seen
 
 
-def application_manifests(root):
+def application_manifests(root: str) -> list[str]:
     return sorted(load_manifests(root)[0])
 
 
-def xml_resource(root, module, value):
+def xml_resource(root: str, module: str, value: str | None) -> str | None:
     """None when `value` is `@xml/<name>` and <module>/src/*/res/xml*/<name>.xml exists, else the reason it is not."""
     m = re.fullmatch(r"@xml/([A-Za-z0-9_]+)", value or "")
     if not m:
@@ -399,7 +400,7 @@ def xml_resource(root, module, value):
     return f"{value} is missing: no res/xml*/{m.group(1)}.xml in module {module or '.'}"
 
 
-def manifest_problems(root):
+def manifest_problems(root: str) -> list[str]:
     apps, problems, seen = load_manifests(root)
     for p, top in sorted(apps.items()):
         app = next(c for c in top if local(c.tag) == "application")
@@ -454,7 +455,7 @@ def manifest_problems(root):
 # -- 3. catalog-only coordinates -----------------------------------------------------------------------------------------------------
 
 
-def justified(line):
+def justified(line: str) -> bool:
     """True when the line has `justified:` followed by a reason of at least 3 words (runs of 2 or more ASCII letters): just() of
     scripts/guards.sh. The reason ends at `*/`, `-->` and a following comment opener."""
     i = line.find("justified:")
@@ -500,7 +501,14 @@ USE_VERSION = re.compile(r"(?<![\w$])useVersion" + OPEN + r"""["']""")
 CATALOG_IN_CODE = re.compile(r"(?<![\w$])versionCatalogs\b")
 
 
-def blocks(blank):
+def coordinate(code: str, at: int) -> str:
+    """The literal group:artifact at offset at, where the caller's pattern already looked ahead for one."""
+    m = COORD.match(code, at)
+    assert m
+    return m.group()
+
+
+def blocks(blank: str) -> list[tuple[int, int]]:
     """The (start, end) offsets of every `dependencies { }` block body in text with comments and string contents blanked."""
     found = []
     for m in DEPS_BLOCK.finditer(blank):
@@ -512,11 +520,11 @@ def blocks(blank):
     return found
 
 
-def within(spans, i):
+def within(spans: list[tuple[int, int]], i: int) -> bool:
     return any(a <= i < b for a, b in spans)
 
 
-def enclosing_call(blank, pos):
+def enclosing_call(blank: str, pos: int) -> tuple[str, int]:
     """(name, offset) of the call whose argument list holds pos: the identifier before the first unmatched `(`, or for a Groovy call
     without parentheses the first identifier of its statement (after the line start, `{` or `;`)."""
     depth, i, stop = 0, pos, 0
@@ -540,7 +548,7 @@ def enclosing_call(blank, pos):
     return (m.group(1), m.start(1)) if m else ("", pos)
 
 
-def statement_end(blank, i):
+def statement_end(blank: str, i: int) -> int:
     """The offset where the expression starting at i ends: a line end or `;` outside brackets, or a closing bracket it did not open."""
     depth = 0
     while i < len(blank):
@@ -557,18 +565,19 @@ def statement_end(blank, i):
     return i
 
 
-def scan_catalog(root):
+def scan_catalog(root: str) -> tuple[list[str], int, int]:
     """(problems, number of Gradle files, number of dependency declarations in dependencies blocks)."""
     files = gradle_files(root)
     problems, declarations = [], 0
     for p in files:
-        raw, starts = read(root, p), []
+        raw = read(root, p)
+        starts: list[int] = []
         code = strip(raw, strings=starts)
         blank = strip(raw, blank_strings=True)
         comments = "".join(" " if r == c and r != "\n" else r for r, c in zip(raw, code, strict=True)).split("\n")
         spans = blocks(blank) + [(m.end(), statement_end(blank, m.end())) for m in DEPS_CALL.finditer(blank)]  # R2-01: its arguments too
         inside = partial(within, spans)
-        hits = {}  # offset -> what was found, so one literal found by two patterns is reported once
+        hits: dict[int, str] = {}  # offset -> what was found, so one literal found by two patterns is reported once
         for s in starts:
             m = COORD.match(code, s)
             if m and inside(s):
@@ -580,11 +589,11 @@ def scan_catalog(root):
             declarations += 1
             lit = re.compile(OPEN + r"""["'](?=""" + COORD.pattern + ")").match(code, m.end())
             if lit:
-                hits.setdefault(lit.end(), f'dependency "{COORD.match(code, lit.end()).group()}"')
+                hits.setdefault(lit.end(), f'dependency "{coordinate(code, lit.end())}"')
         for m in FORCED.finditer(blank):
             for s in starts:
-                if m.end() <= s < statement_end(blank, m.end()) and COORD.match(code, s):
-                    hits.setdefault(s, f'forced module "{COORD.match(code, s).group()}"')
+                if m.end() <= s < statement_end(blank, m.end()) and (coord := COORD.match(code, s)):
+                    hits.setdefault(s, f'forced module "{coord.group()}"')
         for m in NAMED.finditer(code):  # reported once per call, at its name; a map is read as the argument of the call around it
             name, at = enclosing_call(blank, m.start())
             while name in MAPS:
@@ -600,7 +609,7 @@ def scan_catalog(root):
                 hits.setdefault(m.end(), "dependency given as separate group, name and version literals")
         for rx in (ADD, ANYWHERE):
             for m in rx.finditer(code):
-                hits.setdefault(m.end(), f'dependency "{COORD.match(code, m.end()).group()}"')
+                hits.setdefault(m.end(), f'dependency "{coordinate(code, m.end())}"')
         for rx in (PLUGIN_VERSION, USE_VERSION):
             for m in rx.finditer(blank):
                 hits.setdefault(m.end(), "literal version (plugin or catalog entry)")
@@ -616,12 +625,12 @@ def scan_catalog(root):
     return problems, len(files), declarations
 
 
-def catalog_stats(root):
+def catalog_stats(root: str) -> tuple[int, int]:
     _problems, files, declarations = scan_catalog(root)
     return files, declarations
 
 
-def catalog_problems(root):
+def catalog_problems(root: str) -> list[str]:
     problems, files, declarations = scan_catalog(root)
     if not files:
         problems.append("no Gradle build files found (the catalog check would pass vacuously)")
@@ -661,7 +670,7 @@ CONVENTION = re.compile(rf"\balias\s*\(\s*libs\.plugins\.{MODULE_CONVENTION}\s*\
 INCLUDE_CALL = re.compile(r"\binclude\s*\(([^)]*)\)")
 
 
-def module_paths(root):
+def module_paths(root: str) -> list[str] | None:
     """The project paths in settings.gradle.kts `include(...)` calls, or None when there is no settings file."""
     if not os.path.isfile(os.path.join(root, "settings.gradle.kts")):
         return None
@@ -678,6 +687,8 @@ DESCRIPTOR = re.compile(r"\s*\.\s*(?:name|buildFileName|projectDir)(?![\w$])")
 SETTINGS_RECEIVER = re.compile(r"(?:^|[^\w$.\s])\s*(?:settings\s*\.\s*)?$")
 # The parent project, by its name on any receiver: File.parent and Path.parent share the name and fail closed (use parentFile).
 PARENT = re.compile(r"(?<![\w$])(?:parent|getParent)(?![\w$])")  # on any receiver (R3 self-review); File.parent fails closed
+Finding = tuple[int, str, str]  # (offset, what, hint) of check 4
+
 # project(...)/findProject(...) on any receiver but `dependencies.` (DependencyHandler.project, a dependency). It passes only as a direct
 # argument of a dependency declaration (an allowlist): a call that is a whole statement in a `dependencies { }` block (`conf(...)`,
 # `"conf"(...)`, `add("conf", ...)`, Groovy `conf project(...)`, optionally with a configuration block) or `dependencies.<conf>(...)`,
@@ -882,7 +893,7 @@ STATEMENT_END = re.compile(r"[ \t]*(?:$|[\n;}]|\{)")
 WINDOW = 400  # how far back a receiver is looked for
 
 
-def literals(raw, starts):
+def literals(raw: str, starts: list[int]) -> Iterator[tuple[int, int, str]]:
     """(quote offset, end offset, contents) of each string literal whose contents start at an offset in starts (see strip)."""
     for s in starts:
         delim = raw[s - 3 : s] if raw[s - 3 : s] in ('"""', "'''") else raw[s - 1 : s]
@@ -902,7 +913,7 @@ def literals(raw, starts):
         yield s - len(delim), min(len(raw), i + len(delim)) if closed else i, raw[s:i]
 
 
-def string_names(raw, text, starts, groovy):
+def string_names(raw: str, text: str, starts: list[int], groovy: bool) -> list[int]:
     """Offsets of string literals used as a name (see PROJECT_NAMES). raw gives the contents, text (comments and string contents
     blanked, same offsets) what is around them."""
     found = []
@@ -914,7 +925,7 @@ def string_names(raw, text, starts, groovy):
     return found
 
 
-def groovy_problems(raw, text):
+def groovy_problems(raw: str, text: str) -> tuple[list[int], list[tuple[int, str]]]:
     """(strong, weak) offsets in a .gradle file: the forms that name something without an identifier, and identifiers that are not
     on the allowlist (see GROOVY_IDENTIFIERS)."""
     strong = [m.start() for m in GROOVY_FORMS.finditer(text)] + [m.start() for m in re.finditer(r"\\u[0-9a-fA-F]{4}", raw)]
@@ -934,7 +945,7 @@ def groovy_problems(raw, text):
     return strong, weak
 
 
-def dynamic_lookups(text, lits):
+def dynamic_lookups(text: str, lits: dict[int, tuple[int, str]]) -> list[int]:
     """Offsets of a run-time name lookup (DYNAMIC_API, or PROPERTY_CALL without a plain, allowed literal); lits maps a literal's
     quote offset to (end, contents)."""
     found = [m.start() for p in (DYNAMIC_API, PROJECT_GETTERS, PROPERTIES_USE) for m in p.finditer(text)]
@@ -942,18 +953,18 @@ def dynamic_lookups(text, lits):
     for m in PROPERTY_CALL.finditer(text):
         if CLASS_ARGUMENT.match(text, m.end()):
             continue
-        end, contents = lits.get(m.end(), (None, None))
+        end, contents = lits.get(m.end(), (None, ""))
         if end is None or "$" in contents or contents in DENIED_NAMES or not re.match(r"\s*[,)]", text[end:]):
             found.append(m.start())
     return found
 
 
-def is_settings(p):
+def is_settings(p: str) -> bool:
     name = p.rsplit("/", 1)[-1]
     return name in ("settings.gradle.kts", "settings.gradle") or name.endswith((".settings.gradle.kts", ".settings.gradle"))
 
 
-def opener(blank, pos):
+def opener(blank: str, pos: int) -> int:
     """The offset of the innermost bracket that is open at pos, or -1."""
     depth = 0
     for i in range(pos - 1, -1, -1):
@@ -967,7 +978,7 @@ def opener(blank, pos):
     return -1
 
 
-def closer(blank, i):
+def closer(blank: str, i: int) -> int:
     """The offset just after the bracket that closes the one at i."""
     depth = 0
     for j in range(i, len(blank)):
@@ -977,7 +988,7 @@ def closer(blank, i):
     return len(blank)
 
 
-def declaration(blank, start, end, deps, name):
+def declaration(blank: str, start: int, end: int, deps: list[tuple[int, int]], name: str) -> bool:
     """True when the call from start to end is a whole dependency declaration statement (see PROJECT_CALL)."""
     if name in NOT_DEPENDENCY_CALLS or not STATEMENT_END.match(blank, end):
         return False
@@ -985,7 +996,7 @@ def declaration(blank, start, end, deps, name):
     return bool(DEPENDENCIES_BEFORE.search(head) or (within(deps, start) and STATEMENT_START.search(head)))
 
 
-def dependency_argument(blank, pos, deps, wrapped=0):
+def dependency_argument(blank: str, pos: int, deps: list[tuple[int, int]], wrapped: int = 0) -> bool:
     """True when the project(...) call at pos is a direct argument of a dependency declaration (see PROJECT_CALL)."""
     o = opener(blank, pos)
     before = blank[max(0, pos - WINDOW) : pos]
@@ -1007,7 +1018,7 @@ def dependency_argument(blank, pos, deps, wrapped=0):
     return declaration(blank, start, closer(blank, blank.index("(", pos)), deps, m.group(1))
 
 
-def cross_project(text, settings, extra=(), weak=()):
+def cross_project(text: str, settings: bool, extra: Sequence[Finding] = (), weak: Sequence[Finding] = ()) -> list[tuple[int, str, str]]:
     """(line, what, hint) for each line of text (comments and string contents blanked) that reaches other projects, first finding only.
     extra: more (offset, what, hint) findings; weak: findings reported only on a line with no other (the Groovy allowlist)."""
     found = []
@@ -1025,16 +1036,17 @@ def cross_project(text, settings, extra=(), weak=()):
             call = "findProject" if "findProject" in m.group() else "project"
             found.append((m.start(), f"{call}(...)", "use project(...) only as a dependency, e.g. implementation(project(...))"))
     found += list(extra)
-    lines = {}
+    lines: dict[int, tuple[str, str]] = {}
     for start, what, hint in sorted(found) + sorted(weak):
         lines.setdefault(line_of(text, start), (what, hint))
     return [(line, what, hint) for line, (what, hint) in sorted(lines.items())]
 
 
-def convention_problems(root):
+def convention_problems(root: str) -> list[str]:
     problems = []
     for p in gradle_files(root) + [p for p in walk(root) if p.startswith("build-logic/") and p.endswith(".kt")]:
-        raw, starts = read(root, p), []
+        raw = read(root, p)
+        starts: list[int] = []
         text = strip(raw, blank_strings=True, templates=True, strings=starts, kotlin=not p.endswith(".gradle"))
         groovy, lits = p.endswith(".gradle"), {q: (e, c) for q, e, c in literals(raw, starts)}
         runtime = "call methods and read properties by their plain names"
@@ -1079,7 +1091,7 @@ ROOT_MODULES = re.compile(r"(?m)^val tallyModules =\s*listOf\(([^)]*)\)")
 ROOT_WIRING = re.compile(r'(?m)^tasks\.named\("detekt"\)\s*\{\s*dependsOn\(tallyModules\.map\s*\{\s*"\$it:tallyChecks"\s*\}\)\s*\}')
 
 
-def aggregation_problems(root):
+def aggregation_problems(root: str) -> list[str]:
     modules = module_paths(root)
     if modules is None:
         return []
@@ -1100,7 +1112,7 @@ MODULE_CHECKS = "build-logic/src/main/kotlin/ModuleChecks.kt"
 TYPE_RESOLVED_DETEKT = ("detektMain", "detektTest", "detektDebugAndroidTest")
 
 
-def detekt_type_resolution_problems(root):
+def detekt_type_resolution_problems(root: str) -> list[str]:
     """M1-200: since detekt 2 many rules (LongParameterList, UnusedPrivate*, ...) run only with type resolution, so tallyChecks
     (which the root detekt runs for every module) must depend on the module's type-resolved tasks, named as strings."""
     if not os.path.isfile(os.path.join(root, *MODULE_CHECKS.split("/"))):
@@ -1121,7 +1133,7 @@ JVM_FUNCTION = re.compile(r"(?ms)^internal fun Project\.configureJvmModule\(.*?^
 LINT_PLUGIN = re.compile(r'(?m)^\s*pluginManager\.apply\("com\.android\.lint"\)\s*$')
 
 
-def jvm_lint_problems(root):
+def jvm_lint_problems(root: str) -> list[str]:
     """Lint skips a pure JVM module unless it applies com.android.lint, with warnings as errors, and :app's lint checks its
     dependencies (that is how `:app:lintDebug` reaches the module). No module on tally.jvm.library: nothing to check
     (tally.jvm.testsupport never ships, so :app's lint does not reach it)."""
@@ -1151,7 +1163,7 @@ FILTERS_BLOCK = re.compile(r"(?<![\w$.])filters\s*\{")
 KOVER_FILES = ("build.gradle.kts", "app/build.gradle.kts")
 
 
-def kover_filter_bodies(raw):
+def kover_filter_bodies(raw: str) -> list[str]:
     """The `filters { }` bodies of the `kover { }` blocks of a build file, comments dropped and whitespace removed, so only the code
     is compared (a commented-out filter is not one). Brace matching reads the text with strings blanked."""
     code, blank = strip(raw, kotlin=True), strip(raw, blank_strings=True, kotlin=True)
@@ -1167,7 +1179,7 @@ FILTERS_TOKEN = re.compile(r"(?<![\w$])`?filters(?:Append)?`?(?![\w$])")  # filt
 KOVER_FILTER_SETS = re.compile(r"(?<![\w$])val\s+koverFilterSets\s*=")  # where app/build.gradle.kts reads the filters for KoverExclusionsTest
 
 
-def statement_span_end(blank, start):
+def statement_span_end(blank: str, start: int) -> int:
     """The offset where the statement that starts at start ends: its lines, and each following line that is indented deeper (R2-01 of
     PR 998: not the next block with braces; the code is formatted by spotless, so indentation says; R4-01: a closing bracket in the
     statement's own column ends it too)."""
@@ -1183,7 +1195,7 @@ def statement_span_end(blank, start):
     return start + end
 
 
-def kover_strays(raw, allow_read):
+def kover_strays(raw: str, allow_read: bool) -> list[int]:
     """Offsets of a `filters` token that does not open a `filters { }` inside a `kover { }` block (R1-02 of PR 998): a dotted
     `reports.filters`, `kover.reports.filters`, a `configure<...> { }` block and the like reach the filters another way, which the
     comparison does not see. With allow_read, the statement `val koverFilterSets = ...` may read them (a read, not a filter)."""
@@ -1195,7 +1207,7 @@ def kover_strays(raw, allow_read):
     return [t.start() for t in FILTERS_TOKEN.finditer(blank) if t.start() not in opened and not any(a <= t.start() < b for a, b in reads)]
 
 
-def kover_problems(root):
+def kover_problems(root: str) -> list[str]:
     """The aggregate "overall line coverage" rule applies the root build.gradle.kts filters, and KoverExclusionsTest judges :app's: the
     two files must hold the same filters (a root filter that is too broad leaves out hand-written classes and every gate stays green),
     and neither reaches them another way. Skipped when neither file has a `kover { }` block."""
@@ -1228,11 +1240,11 @@ PROPERTY_SEPARATORS = "=: \t\f"
 PROPERTY_ESCAPE = re.compile(r"\\(u[0-9a-fA-F]{4}|.)", re.S)
 
 
-def unescape_property(text):
+def unescape_property(text: str) -> str:
     return PROPERTY_ESCAPE.sub(lambda m: chr(int(m[1][1:], 16)) if len(m[1]) == 5 else {"t": "\t", "n": "\n", "r": "\r", "f": "\f"}.get(m[1], m[1]), text)
 
 
-def property_pair(line):
+def property_pair(line: str) -> tuple[str, str]:
     """Key and value of one logical line: the key ends at the first unescaped `=`, `:` or whitespace, then one separator."""
     i = 0
     while i < len(line) and line[i] not in PROPERTY_SEPARATORS:
@@ -1247,7 +1259,7 @@ def property_pair(line):
     return unescape_property(key), unescape_property(line[j:])
 
 
-def properties(text):
+def properties(text: str) -> list[tuple[str, str]]:
     """(key, value) pairs in file order, as java.util.Properties reads them: `#` and `!` comment lines, a line ending in an odd
     number of backslashes continues on the next one (whose leading whitespace is dropped), escapes in keys and values."""
     pairs, joined = [], None
@@ -1269,7 +1281,7 @@ ISOLATED_ARGUMENT = re.compile(r"""(?:^|[\s"'\[(,=])(?:-[DP](?:[\s"',]+)?|--(?:p
 OWN_FILES = ("scripts/check_build_guards.py", "scripts/test_check_build_guards.py")  # name the mode as data
 
 
-def gradle_launchers(root):
+def gradle_launchers(root: str) -> list[str]:
     """Files that start Gradle and could set the mode again, read for any mention of the mode's name: shell scripts, gradlew, git
     hooks and every yaml file under .github."""
     return [
@@ -1279,12 +1291,12 @@ def gradle_launchers(root):
     ]
 
 
-def gradle_argument_files(root):
+def gradle_argument_files(root: str) -> list[str]:
     """Python scripts and Nix files, read only for a Gradle argument (`-D`, `-P`, `--project-prop`) that names the mode."""
     return [p for p in walk(root) if (p.startswith("scripts/") and p.count("/") == 1 and p.endswith(".py") and p not in OWN_FILES) or p.endswith(".nix")]
 
 
-def isolated_projects_problems(root):
+def isolated_projects_problems(root: str) -> list[str]:
     if not os.path.isfile(os.path.join(root, "settings.gradle.kts")):
         return []
     why = "M1-98: Gradle's isolated projects mode enforces in the build what check 4 reads in the text"
@@ -1324,12 +1336,12 @@ TEST_BLOCK = re.compile(  # the configuration blocks of Test tasks: only an inpu
 FILTER_CALL = re.compile(r"\binclude\s*\(")
 
 
-def modules_with_sources(root):
+def modules_with_sources(root: str) -> list[str]:
     """Modules of the build. build-logic is left out: the source scans do read it, but a change there already reruns the test tasks."""
     return sorted({m.group(1) for rel in walk(root) if (m := re.match(r"(.+?)/src/", rel))} - {"build-logic"})
 
 
-def covers(declared, module, target):
+def covers(declared: str, module: str, target: str) -> bool:
     """Whether an input string (root-relative, or relative to the module; a trailing `/**` is a glob over the directory) holds target."""
     return any(
         target == base or target.startswith(base + "/")
@@ -1338,10 +1350,11 @@ def covers(declared, module, target):
     )
 
 
-def test_input_reads(root):
+def test_input_reads(root: str) -> dict[tuple[str, str], tuple[str, int]]:
     """{(module, resolved root-relative path): (file, line)} for every Kotlin test source that names a path Gradle does not track: one
     outside the module, or an own source set other than main and test. A read of the repository root stands for every other module's src."""
-    reads, modules = {}, modules_with_sources(root)
+    reads: dict[tuple[str, str], tuple[str, int]] = {}
+    modules = modules_with_sources(root)
     for rel in walk(root):
         m = re.match(r"(.+?)/src/test/.*\.kt$", rel)
         if not m:
@@ -1358,7 +1371,7 @@ def test_input_reads(root):
     return reads
 
 
-def closing(code, i, opening, closer):
+def closing(code: str, i: int, opening: str, closer: str) -> int:
     """The offset just past the bracket that closes the one before offset i."""
     depth = 1
     while i < len(code) and depth:
@@ -1367,7 +1380,7 @@ def closing(code, i, opening, closer):
     return i
 
 
-def call_inputs(code, text):
+def call_inputs(code: str, text: str) -> list[str]:
     """The paths one input call declares. A filtered tree declares its base joined with each `include` pattern that names a directory
     or a file (`a/b/**`, `a/b.json`), never the bare base; an `exclude` or any other wildcard declares nothing (fail closed)."""
     if re.search(r"\bexclude\b", code):
@@ -1382,7 +1395,7 @@ def call_inputs(code, text):
     return [p for p in paths if "*" not in p and "?" not in p]
 
 
-def declared_inputs(root, module):
+def declared_inputs(root: str, module: str) -> list[str] | None:
     """The paths the input calls inside the Test task blocks of the module's build file declare (comments and strings ignored when
     finding the blocks and calls)."""
     rel = f"{module}/build.gradle.kts"
@@ -1399,7 +1412,7 @@ def declared_inputs(root, module):
     return found
 
 
-def test_input_problems(root):
+def test_input_problems(root: str) -> list[str]:
     """A test that reads files Gradle does not track through a relative path must declare that directory as an input of the module's
     test task: Gradle does not see a File built at run time, so an app-only change leaves the task UP-TO-DATE or cached (issue 1202)."""
     problems = []
@@ -1424,7 +1437,7 @@ DELEGATE = re.compile(
 )
 
 
-def delegate_problems(root):
+def delegate_problems(root: str) -> list[str]:
     """Kotlin DSL property delegates in the build's Kotlin text, which Gradle 10 removes."""
     problems = []
     for rel in walk(root):
@@ -1439,7 +1452,7 @@ def delegate_problems(root):
     return problems
 
 
-def tooling_parallel_problems(root):
+def tooling_parallel_problems(root: str) -> list[str]:
     path = os.path.join(root, "gradle.properties")
     if not os.path.isfile(path):
         return []
@@ -1449,7 +1462,7 @@ def tooling_parallel_problems(root):
     return ["gradle.properties: org.gradle.parallel=true needs org.gradle.tooling.parallel=true or false, or Gradle 10 fails model building (M2-382.2)"]
 
 
-def main(argv):
+def main(argv: list[str]) -> int:
     root = os.path.abspath(argv[1]) if len(argv) > 1 else os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
     problems = catalog_problems(root) + target_sdk_problems(root) + manifest_problems(root) + convention_problems(root) + aggregation_problems(root)
     problems += isolated_projects_problems(root) + detekt_type_resolution_problems(root) + kover_problems(root)
