@@ -13,6 +13,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -91,6 +92,38 @@ class RetiredSessionEmulatorTest {
         runBlocking { withTimeout(WAIT_MS) { sessions.retire() } }
 
         assertSame(held, seen)
+    }
+
+    /**
+     * A session holding an older, terminated instance while another holds the live one: its clear deletes the files
+     * of both, so the live one has to be terminated before it.
+     */
+    @Test
+    fun theTearDownTerminatesEveryHeldInstanceBeforeItDeletesFiles() {
+        val sessions = TestSessions()
+        val app = FirebaseEmulator.app(context)
+        lateinit var live: FirebaseFirestore
+        var stopped: Boolean? = null
+        val store =
+            object : QueuedChangeStore by FakeQueuedChangeStore() {
+                override suspend fun update(change: (List<QueuedChange>) -> List<QueuedChange>): Boolean {
+                    stopped = runCatching { live.waitForPendingWrites() }.exceptionOrNull() is IllegalStateException
+                    return true
+                }
+            }
+        val first = sessions.session(app, QueuedRecord(store, CoroutineScope(SupervisorJob())))
+        val other = sessions.session(app)
+
+        runBlocking {
+            withTimeout(WAIT_MS) {
+                first.firestore().terminate().await()
+                live = other.firestore()
+                live.disableNetwork().await() // its client runs, with the files open
+                sessions.retire()
+            }
+        }
+
+        assertEquals("the live client still ran when the first session's files were deleted", true, stopped)
     }
 
     private fun shared() = FirebaseEmulator.app(context).name
