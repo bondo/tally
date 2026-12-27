@@ -39,7 +39,7 @@ fun DeleteListRoute(
     model: DeleteListViewModel,
     id: String,
     snackbar: SnackbarHostState,
-    onSending: (Boolean) -> Unit = {},
+    onSending: (Boolean) -> Unit,
     changingConfigurations: () -> Boolean = rememberConfigurationChange(),
     onLeave: () -> Unit,
 ) {

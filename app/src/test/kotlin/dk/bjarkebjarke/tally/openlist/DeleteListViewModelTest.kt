@@ -127,11 +127,7 @@ class DeleteListViewModelTest {
     fun offlineASharedListIsNotAskedToBeDeleted() {
         connectivity.online = false
         var asked = 0
-        val counting =
-            object : Lists by lists {
-                override suspend fun delete(listId: String) = lists.delete(listId).also { asked++ }
-            }
-        val model = model(counting).also(::shared)
+        val model = model(answering { ListDeletion.Deleted.also { asked++ } }).also(::shared)
         model.confirm()
         asked shouldBe 0
         model.uiState.value shouldBe null

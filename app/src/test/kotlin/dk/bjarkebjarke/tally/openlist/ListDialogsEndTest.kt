@@ -64,7 +64,7 @@ class ListDialogsEndTest {
         compose.setContent {
             if (shown) {
                 RenameListRoute(rename, "l1") { changing }
-                DeleteListRoute(delete, "l1", snackbar, changingConfigurations = { changing }) {}
+                DeleteListRoute(delete, "l1", snackbar, {}, { changing }) {}
                 ShareListRoute(share, "l1", snackbar) { changing }
             }
         }
@@ -125,7 +125,7 @@ class ListDialogsEndTest {
             val snackbar = SnackbarHostState()
             TallyTheme(false) {
                 OpenListScreenNoOps(OpenListUiState.Loading, snackbar = snackbar)
-                DeleteListRoute(delete, "l2", snackbar) {}
+                DeleteListRoute(delete, "l2", snackbar, {}) {}
             }
         }
         compose.onNodeWithText("This needs a connection").assertDoesNotExist()

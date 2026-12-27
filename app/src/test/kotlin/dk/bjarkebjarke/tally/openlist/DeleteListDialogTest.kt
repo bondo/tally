@@ -125,7 +125,7 @@ class DeleteListDialogTest {
                 FakeConnectivity(),
                 TestScope(UnconfinedTestDispatcher()),
             ).apply { open("l1", "Games", 2) }
-        compose.setContent { TallyTheme(false) { DeleteListRoute(model, "l2", SnackbarHostState()) {} } }
+        compose.setContent { TallyTheme(false) { DeleteListRoute(model, "l2", SnackbarHostState(), {}) {} } }
         compose.onNodeWithText("Delete list?").assertDoesNotExist()
     }
 
