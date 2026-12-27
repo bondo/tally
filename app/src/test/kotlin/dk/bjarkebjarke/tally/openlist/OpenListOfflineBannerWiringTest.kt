@@ -33,6 +33,7 @@ import dk.bjarkebjarke.tally.domain.list.DeniedWrite
 import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.Items
 import dk.bjarkebjarke.tally.domain.list.LastOpenedStore
+import dk.bjarkebjarke.tally.domain.list.ListDeletion
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListSortStore
 import dk.bjarkebjarke.tally.domain.list.ListTypeFilter
@@ -76,6 +77,8 @@ import dk.bjarkebjarke.tally.testing.FakeProfileRepository
 import dk.bjarkebjarke.tally.testing.FakeQueuedChangeStore
 import dk.bjarkebjarke.tally.testing.FakeSecondFactorResolver
 import dk.bjarkebjarke.tally.testing.FakeSessionState
+import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
@@ -169,8 +172,25 @@ class OpenListOfflineBannerWiringTest {
     @BindValue @JvmField
     val connectivityUpdates: ConnectivityUpdates = fakeConnectivity
 
+    private var deletes = 0
+
+    /** As the data layer: a shared list's delete is in the phone's copy at once, and its answer does not come. */
     @BindValue @JvmField
-    val lists: Lists = fakeLists
+    val lists: Lists =
+        object : Lists by fakeLists {
+            override suspend fun delete(listId: String): ListDeletion {
+                deletes++
+                if (fakeLists.all.single().sharedWith == null) return fakeLists.delete(listId)
+                fakeItems.seed(list.copy(sharedWith = "h1", deleting = true))
+                awaitCancellation()
+            }
+        }
+
+    /** This list is shared, also in the phone's copy. */
+    private fun share() {
+        runBlocking { fakeLists.share("l1") }
+        fakeItems.seed(list.copy(sharedWith = "h1"))
+    }
 
     @BindValue @JvmField
     val items: Items = fakeItems
@@ -359,6 +379,40 @@ class OpenListOfflineBannerWiringTest {
         compose.onNodeWithText("Delete").performClick()
         compose.waitUntil(TIMEOUT_MS) { compose.onAllNodesWithText("Create list").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Indkøb").assertDoesNotExist()
+    }
+
+    // trace: M2-330 LIST-04.1
+    @Test
+    fun aSharedListTheUserDeletesIsNotToldOfAsLostNorAmongTheKeptRows() {
+        fakeConnectivity.online = true
+        share()
+        openTheList()
+        compose.waitUntil(TIMEOUT_MS) { compose.onAllNodesWithText("Add item").fetchSemanticsNodes().isNotEmpty() }
+        ShadowLooper.idleMainLooper(PAST_GRACE_MS, TimeUnit.MILLISECONDS)
+        fakeLists.silent = true // the new listener has not answered yet
+        compose.onNodeWithContentDescription("List menu").performClick()
+        compose.onNodeWithText("Delete list").performClick()
+        compose.onNodeWithText("Delete").performClick()
+        compose.waitUntil(TIMEOUT_MS) { compose.onAllNodesWithText("Create list").fetchSemanticsNodes().isNotEmpty() }
+        listOf("Indkøb", GONE).forEach { compose.onNodeWithText(it).assertDoesNotExist() }
+        deletes shouldBe 1
+    }
+
+    // trace: M2-330 LIST-04.3 SYNC-03.1 SYNC-02.4
+    @Test
+    fun offlineAListSharedWhileItsDeleteIsAskedAboutStaysAndItsLaterLossIsToldOf() {
+        openTheList()
+        compose.waitUntil(TIMEOUT_MS) { compose.onAllNodesWithText("Add item").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithContentDescription("List menu").performClick()
+        compose.onNodeWithText("Delete list").performClick()
+        share() // on another phone of mine
+        compose.waitForIdle()
+        compose.onNodeWithText("Delete").performClick()
+        compose.onNodeWithText("This needs a connection").assertIsDisplayed()
+        compose.onNodeWithText("Add item").assertIsDisplayed()
+        deletes shouldBe 0
+        fakeItems.seed(list.copy(sharedWith = "h1", deleting = true)) // by another member
+        compose.waitUntil(TIMEOUT_MS) { compose.onAllNodesWithText(GONE).fetchSemanticsNodes().isNotEmpty() }
     }
 
     // trace: M2-198.1 LIST-07.5
