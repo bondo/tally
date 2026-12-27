@@ -110,12 +110,12 @@ fun OpenListScreen(
     onUndo: () -> Unit,
     onDismissNotice: () -> Unit,
     onStep: (redo: Boolean) -> Unit,
+    onSort: (ItemOrder) -> Unit,
     modifier: Modifier = Modifier,
     banner: BannerState = BannerState.None,
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
     notice: OpenListNotice? = null,
     listName: String? = null,
-    onSort: (ItemOrder) -> Unit = {},
 ) {
     val loaded = state as? OpenListUiState.Loaded
     // Its own host: an Undo that stays must not hold up the messages of the shared one (R2-01)
@@ -547,6 +547,7 @@ private fun OpenListScreenPreview() {
             onUndo = {},
             onDismissNotice = {},
             onStep = {},
+            onSort = {},
         )
     }
 }
