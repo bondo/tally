@@ -71,6 +71,8 @@ import kotlin.coroutines.CoroutineContext
 // trace: M3-04.3
 // trace: M3-04.4 ITEM-06.1 ITEM-06.4 ITEM-06.5 ITEM-06.7 ITEM-06.8 ITEM-07.1 ITEM-07.2 ITEM-07.4
 // trace: M3-26 ITEM-06.3
+// trace: M3-28 ITEM-06.3
+// trace: M3-28.1 ITEM-06.3
 
 /**
  * Undo and Redo of one phone's own changes against the Auth and Firestore emulators (`ui` job) with the project's
@@ -295,7 +297,7 @@ class ItemStepsEmulatorTest {
             free.countDown()
             assertEquals(ItemSave.Saved, items.save(listId, item(), ItemFields("Arrakis", 1984), have = true))
             assertEquals("Arrakis", (undo() as ItemStep.Done).name)
-            assertEquals(ItemStep.ChangedSince("Dune"), undo())
+            assertEquals(ItemStep.Skipped(2, ItemStep.Nothing), undo()) // my check, and my add of what she changed
             db.waitForPendingWrites().await()
             assertEquals(listOf("Dune", true), stored().let { listOf(it["name"], it["have"]) })
             on.assertCountsEqualARecount(listId, 1, 1)
@@ -367,7 +369,8 @@ class ItemStepsEmulatorTest {
             online() // denied, as it counted no tick, and sent again
             withTimeout(WAIT_MS) { while (stored().exists()) delay(POLL_MS) }
             steps(2)
-            assertEquals(ItemStep.ChangedSince("Dune"), undo()) // it would bring Dune back without her tick
+            // it would bring Dune back without her tick; nor is there an item left for the add
+            assertEquals(ItemStep.Skipped(2, ItemStep.Nothing), undo())
             db.waitForPendingWrites().await()
             on.assertCountsEqualARecount(listId, 0, 0)
         }
@@ -508,10 +511,10 @@ class ItemStepsEmulatorTest {
             check.setException(noConnection)
             assertEquals(ItemStep.Failed, withTimeout(WAIT_MS) { undo() })
             db.enableNetwork().await()
-            steps(count = 4) // sent again
-            assertEquals(ItemStep.ChangedSince("Dune"), undo())
+            steps(count = 4) // sent again, before this tap, which so passes over it to my untick
+            assertEquals(ItemStep.Skipped(1, ItemStep.Done(HistoryChange.SetHave(true), "Alien")), undo())
             db.waitForPendingWrites().await()
-            on.assertCountsEqualARecount(listId, 1, 0)
+            on.assertCountsEqualARecount(listId, 1, 1)
         }
     }
 
