@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 542/596 (90%) | 54 |
+| M2 | Inventory lists | 543/597 (90%) | 54 |
 | M3 | Undo, redo and a log of changes | 50/84 (59%) | 34 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 542/596 done (90%), 54 open.
+**Progress:** 543/597 done (90%), 54 open.
 
 ### Tasks
 
@@ -864,8 +864,9 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-382.1 | CI&#58; answer the Android emulator's metrics question before it becomes a blocking prompt | done | M2-382 | implementer |  |
 | M2-382.2 | Build&#58; clear the Gradle deprecations that Gradle 10 will reject | in progress | none | implementer | [#1740](https://github.com/bondo/tally/issues/1740) |
 | M2-382.3 | Lint also analyzes &#58;core&#58;domain | done | none | implementer |  |
-| M2-382.4 | Rules tests&#58; the log no longer prints every denial that a deny test expects | in progress | none | implementer | [#1736](https://github.com/bondo/tally/issues/1736) |
+| M2-382.4 | Rules tests&#58; the log no longer prints every denial that a deny test expects | done | none | implementer |  |
 | M2-382.5 | Tooling&#58; test_session_sweep_script.py removes its temporary directories | done | none | implementer |  |
+| M2-382.6 | Rules tests&#58; emulator-keepalive.test.ts passes when npm test runs in a terminal | ready | none | implementer |  |
 | M2-333 | Sharing and Stop sharing are not queued when the connection drops | blocked | M2-330 | implementer |  |
 | M2-363 | An Undo of a refused removal brings the item back though someone else removed it too | blocked | M2-213.4, M2-321, M2-128.4.2.2.1 | implementer |  |
 | M2-373 | Signing in says so, and Check your email says when the email could not be sent (en, da) | blocked | M2-O6, M2-367, M2-368 | implementer |  |
@@ -903,7 +904,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-364 | A removal taken back with Undo while it is checked is not told of at the next start | blocked | M2-213.4, M2-363 | implementer |  |
 | M2-374 | The sign-in screen says that the session ended, and that unsent changes are lost (en, da) | blocked | M2-O6, M2-374.1, MO-O37 | implementer |  |
 | M2-374.1 | Domain half of M2-374&#58; the signed-out cleanup notes a session that nobody ended on this phone | done | M2-O6 | implementer |  |
-| M2-374.2 | Privacy text&#58; the phone notes that a session ended by itself, and whether unsent changes were los… | ready | M2-374.1 | implementer |  |
+| M2-374.2 | Privacy text&#58; the phone notes that a session ended by itself, and whether unsent changes were los… | in progress | M2-374.1 | implementer | [#1745](https://github.com/bondo/tally/issues/1745) |
 | M2-374.3 | SignedOutCleanup requires its SessionEnds | blocked | M2-374 | implementer |  |
 | M2-344 | A tick reads, sorts and redraws an open list less often | blocked | M3-05.2, M2-361 | implementer |  |
 | M2-324 | A refused delete of a whole list is sent once more, and told of when it is not saved | done | M2-128.2 | implementer |  |
@@ -1127,7 +1128,7 @@ flowchart LR
     n20["M2-372.1 Data: pin, archive, the name and shari… (blocked)"]:::blocked
     n21["M2-302.1 Fix the cause of the flaky processdeath… (parked)"]:::parked
     n22["M2-382.2 Build: clear the Gradle deprecations th… (in progress)"]:::progress
-    n23["M2-382.4 Rules tests: the log no longer prints e… (in progress)"]:::progress
+    n23["M2-382.6 Rules tests: emulator-keepalive.test.t… (ready)"]:::ready
     n24["M2-333 Sharing and Stop sharing are not queued… (blocked)"]:::blocked
     n25["M2-363 An Undo of a refused removal brings th… (blocked)"]:::blocked
     n26["M2-373 Signing in says so, and Check your ema… (blocked)"]:::blocked
@@ -1136,7 +1137,7 @@ flowchart LR
     n29["M2-213.4.2 Privacy text: the record also keeps a r… (ready)"]:::ready
     n30["M2-364 A removal taken back with Undo while… (blocked)"]:::blocked
     n31["M2-374 The sign-in screen says that the sessio… (blocked)"]:::blocked
-    n32["M2-374.2 Privacy text: the phone notes that a se… (ready)"]:::ready
+    n32["M2-374.2 Privacy text: the phone notes that a se… (in progress)"]:::progress
     n33["M2-374.3 SignedOutCleanup requires its SessionEn… (blocked)"]:::blocked
     n34["M2-344 A tick reads, sorts and redraws an ope… (blocked)"]:::blocked
     n35["M2-335 Sharing on a slow connection: a second… (blocked)"]:::blocked
@@ -1303,7 +1304,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-12 | Data&#58; deleting a list clears its logs within a daily budget, sharing hides the earlier ones | blocked | M3-09 | implementer |  |
 | M3-13 | Data&#58; a person who leaves, is removed or deletes their account is taken out of their changes | blocked | M3-12, M3-O4, M2-377 | implementer |  |
 | M3-14 | Privacy text en and da&#58; the history says who changed what, who can see it and when it goes (doc… | done | M3-07 | implementer |  |
-| M3-14.1 | Privacy text&#58; once the history words are approved, date header and footer and remove the awaitin… | blocked | M3-14, M3-O10 | implementer |  |
+| M3-14.1 | Privacy text&#58; once the history words are approved, date header and footer and remove the awaitin… | in progress | M3-14, M3-O10 | implementer | [#1746](https://github.com/bondo/tally/issues/1746) |
 | M3-15 | Data&#58; the write shapes of the history entries | blocked | M3-10, M3-12 | implementer |  |
 | M3-15.1 | Data&#58; every item change writes its entry | blocked | M3-04.2, M3-13, M3-14, M3-14.1, M3-15, M3-O6 | implementer |  |
 | M3-16 | Data&#58; the open list reads my log, older entries in pages, and the other side | blocked | M3-11.2, M3-15.1, M3-27 | implementer |  |
@@ -1360,7 +1361,7 @@ flowchart LR
     n8["M3-11.2 Domain: the several-phones simulation… (blocked)"]:::blocked
     n9["M3-12 Data: deleting a list clears its logs … (blocked)"]:::blocked
     n10["M3-13 Data: a person who leaves, is removed… (blocked)"]:::blocked
-    n11["M3-14.1 Privacy text: once the history words a… (blocked)"]:::blocked
+    n11["M3-14.1 Privacy text: once the history words a… (in progress)"]:::progress
     n12["M3-15 Data: the write shapes of the history … (blocked)"]:::blocked
     n13["M3-15.1 Data: every item change writes its en… (blocked)"]:::blocked
     n14["M3-16 Data: the open list reads my log, olde… (blocked)"]:::blocked
@@ -1778,7 +1779,7 @@ flowchart LR
     n14["MO-O36 Approve the privacy text on refused cha… (owner to-do)"]:::owner
     n15["MO-O37 Approve the privacy text on the note of… (owner to-do)"]:::owner
     n16["M2-213.4.2 Privacy text: the record also keeps a r… (ready)"]:::ext
-    n17["M2-374.2 Privacy text: the phone notes that a se… (ready)"]:::ext
+    n17["M2-374.2 Privacy text: the phone notes that a se… (in progress)"]:::ext
     n2 --> n5
     n13 --> n6
     n7 --> n9
@@ -1815,7 +1816,7 @@ flowchart LR
 |---|---|---|
 | Class A | 124 | 32 |
 | Class B | 106 | 16 |
-| Class C | 98 | 131 |
+| Class C | 99 | 131 |
 
 Apart, in no slice: 474 done rows without a class, 17 docs-only rows.
 
@@ -1852,6 +1853,7 @@ Apart, in no slice: 474 done rows without a class, 17 docs-only rows.
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
+- **PR to merge** [#1712](https://github.com/bondo/tally/issues/1712): Code review 5&#58; task rows for list types, settings, privacy and large data (docs)
 - **PR to merge** [#1722](https://github.com/bondo/tally/issues/1722): M3-08.1.1.1&#58; the entry of an Undo or Redo (rules)
 - **PR to merge** [#1740](https://github.com/bondo/tally/issues/1740): M2-382.2&#58; clear the Gradle 10 deprecations in our build scripts
 - **task** M2-78.1: waits on MO-O8, MO-O22
