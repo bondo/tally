@@ -24,6 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import yaml_load  # noqa: E402  # justified: must follow the sys.path insert above
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import check_emulator_jdk  # noqa: E402  # justified: must follow the sys.path insert above
 import ci_jobs  # noqa: E402  # justified: must follow the sys.path insert above
 import ui_halves  # noqa: E402  # justified: must follow the sys.path insert above
 
@@ -42,12 +43,19 @@ VERIFY_STEPS = (f"step ui-emulators-tests {TESTS_CMD}", f"step ui-emulators {CHE
 NOT_A_DRAFT = "github.event_name != 'pull_request' || github.event.pull_request.draft != true"
 SHARD = f"{ui_halves.TASK} {ui_halves.COVERAGE} {ui_halves.ARG}numShards=2 {ui_halves.ARG}shardIndex="
 # The first steps of both jobs.
-SET_UP = [
+SET_UP: list[dict[str, object]] = [
     {"uses": "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1", "with": {"fetch-depth": 2, "persist-credentials": False}},
     {"uses": "actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880", "with": {"distribution": "temurin", "java-version": 21}},
     {"uses": "gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb"},
     {"uses": "actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0", "with": {"python-version": "3.13"}},
     {"name": "PyYAML for the gate scripts (setup-python has none; M1-44)", "run": "pip install --require-hashes -r scripts/requirements-ci.txt"},
+]
+# M2-382: the parts run the emulators on JDK 25, which the step after setup-java puts on PATH; 21, listed last, stays JAVA_HOME for Gradle.
+PART_SET_UP: list[dict[str, object]] = [
+    SET_UP[0],
+    {"uses": "actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880", "with": {"distribution": "temurin", "java-version": "25\n21\n"}},
+    {"name": check_emulator_jdk.PATH_STEP_NAME, "run": check_emulator_jdk.PATH_RUN},
+    *SET_UP[2:],
 ]
 EXPECTED_PART = {
     "name": "ui-part",
@@ -70,7 +78,7 @@ EXPECTED_PART = {
     "runs-on": "ubuntu-latest",
     "timeout-minutes": 45,
     "steps": [
-        *SET_UP,
+        *PART_SET_UP,
         {
             "uses": "actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce",
             "with": {"node-version": 22, "cache": "npm", "cache-dependency-path": "firebase/package-lock.json"},

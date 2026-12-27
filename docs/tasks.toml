@@ -6851,6 +6851,72 @@ risk_class = "A"
 depends_on = ["M2-213"]
 notes = "area:sync-merge. Finding 1 of the second code review of held and refused changes (comment 8075952607 on #1207). When the read of the server after a denial fails without a denial (no connection), ItemCommits and ListCommits gave the change up without a word. Now readAgain makes it again once the server answers, 5 times in all, for the same user only, and what is never answered is told of as not saved (SYNC-02.6). Finding 2, a sign-out meanwhile, is M2-323"
 
+[[task]]
+id = "M2-382"
+title = "CI warnings: triage them all, and fix the Java and emulator-cache warnings of the Firebase emulators"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Seen in rules-deploy run 52001408398. The warnings of the runs on main are tabled in a comment on the task's PR. The jobs that run the Firebase emulators move to the JDK that firebase-tools 16 will need (25); Gradle stays on 21. The emulator jar is not cached: it downloads in about 1 s, about what a cache restore of its size takes, and firebase-tools runs a cached jar without checking it. Tooling env"
+
+[[task]]
+id = "M2-382.1"
+title = "CI: answer the Android emulator's metrics question before it becomes a blocking prompt"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-382"]
+notes = "From the warnings table of M2-382. Every job with an Android emulator prints ACTION REQUIRED: in a future emulator release the warning turns into a one-time blocking prompt. Pass -no-metrics in the android-emulator-runner's emulator-options, which replaces the action's default options, so restate them (ui-part, repeat, startup, release-smoke; their frozen checks). Tooling env"
+
+[[task]]
+id = "M2-382.2"
+title = "Build: clear the Gradle deprecations that Gradle 10 will reject"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "From the warnings table of M2-382. Jobs that run Gradle without -q print that deprecated features make the build incompatible with Gradle 10; build.gradle.kts and app/build.gradle.kts use the creating and registering delegates that Gradle 9.6 deprecates. Find the rest with --warning-mode all, and tell ours from a plugin's"
+
+[[task]]
+id = "M2-382.3"
+title = "Lint also analyzes :core:domain"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "From the warnings table of M2-382: lint says it treats :core:domain as an external dependency and does not analyze it (seen in ui-part app and repeat). Likely fix: apply com.android.lint to the JVM modules. It may show new lint errors: fix them, no baseline"
+
+[[task]]
+id = "M2-382.4"
+title = "Rules tests: the log no longer prints every denial that a deny test expects"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "From the warnings table of M2-382: 14908 console.warn blocks, a 6 MB log in the firebase job and in rules-deploy, from the Firestore SDK logging expected denials. Filter only those and keep every other warning; no global log level that hides real ones. Tooling env if it changes protected paths"
+
+[[task]]
+id = "M2-382.5"
+title = "Tooling: test_session_sweep_script.py removes its temporary directories"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "From the warnings table of M2-382: 25 ResourceWarning lines in the tasks job, from the TemporaryDirectory in scripts/test_session_sweep_script.py that is never cleaned up. Tooling env"
+
 # slot 3
 
 [[task]]

@@ -79,7 +79,7 @@ STEPS = {
 }
 WITH = {
     "actions/checkout@": {"persist-credentials": False},
-    "actions/setup-java@": {"distribution": "temurin", "java-version": 21},
+    "actions/setup-java@": {"distribution": "temurin", "java-version": 25},  # M2-382: only job `test`, which runs the emulator
     "actions/setup-node@": {"node-version": 22},
     "actions/setup-python@": {"python-version": "3.13"},
     AUTH: {"workload_identity_provider": "${{ vars.WIF_PROVIDER }}", "service_account": "${{ vars.WIF_SERVICE_ACCOUNT }}", "token_format": "access_token"},

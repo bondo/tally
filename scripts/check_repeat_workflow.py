@@ -44,6 +44,7 @@ def expected_job(ui: dict[str, dict[str, Any]]) -> dict[str, Any]:
     steps = [
         {"uses": ui["checkout"].get("uses"), "with": {"persist-credentials": False}},
         ui["java"],
+        ui["jdk"],
         ui["gradle"],
         ui["python"],
         {"name": "the inputs are two tests and a number of repeats within the limit", "run": CHECK_RUN},
