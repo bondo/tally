@@ -8066,7 +8066,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-374"]
-notes = "area:sync-merge. Split from M2-374 for size. The ends parameter of SignedOutCleanup is null by default only until the app passes one (M2-374). Then no default and no null: a cleanup built without it would tell nobody that the session ended, and nothing would fail. 11 constructor calls in six test files pass one. No change in behaviour, so no new test: the compiler finds each call. Tag M2-374.3 on the changed tests of SignedOutCleanupTest and SessionEmulatorTest. About 40 lines"
+notes = "area:sync-merge. Split from M2-374 for size. The ends parameter of SignedOutCleanup is null by default only until the app passes one (M2-374). Then no default and no null: a cleanup built without it would tell nobody that the session ended, and nothing would fail. 11 constructor calls in six test files must then pass one. No change in behaviour, so no test can fail first: ask the orchestrator for a test-first exception (docs/DECISIONS.md RA6); the compiler finds each call. Tag M2-374.3 on the changed tests of SignedOutCleanupTest and SessionEmulatorTest. About 40 lines"
 
 [[task]]
 id = "M2-344"
