@@ -35,6 +35,7 @@ import dk.bjarkebjarke.tally.home.CreateListRoute
 import dk.bjarkebjarke.tally.home.CreateListViewModel
 import dk.bjarkebjarke.tally.home.ListsViewModel
 import dk.bjarkebjarke.tally.home.listsActions
+import dk.bjarkebjarke.tally.home.nameOf
 import dk.bjarkebjarke.tally.household.HouseholdRoute
 import dk.bjarkebjarke.tally.household.HouseholdViewModel
 import dk.bjarkebjarke.tally.itemsheet.ItemSheetViewModel
@@ -50,6 +51,7 @@ import dk.bjarkebjarke.tally.openlist.RenameListRoute
 import dk.bjarkebjarke.tally.openlist.RenameListViewModel
 import dk.bjarkebjarke.tally.openlist.ShareListRoute
 import dk.bjarkebjarke.tally.openlist.ShareListViewModel
+import dk.bjarkebjarke.tally.openlist.showsShared
 import dk.bjarkebjarke.tally.secondfactor.SecondFactorHost
 import dk.bjarkebjarke.tally.secondfactor.SecondFactorRoute
 import dk.bjarkebjarke.tally.secondfactor.SecondFactorSlot
@@ -222,7 +224,7 @@ class MainActivity : ComponentActivity() {
                     }
                 },
                 homeNotice = homeNotice.takeIf { !creating }, // it would run out behind the dialog
-                openList = { id, onBack -> OpenListContent(id, onBack, banner) },
+                openList = { id, onBack, onShowLists -> OpenListContent(id, onBack, onShowLists, banner) },
                 pendingInvite = invite,
                 join = { code, onClose -> JoinRoute(joinModel, code, onClose) },
                 onInviteClose = { closeInvite(joinModel, pendingInvite) },
@@ -249,6 +251,7 @@ class MainActivity : ComponentActivity() {
     private fun OpenListContent(
         id: String,
         onBack: () -> Unit,
+        onShowLists: () -> Unit,
         banner: BannerState,
     ) {
         val snackbar = remember { SnackbarHostState() }
@@ -258,11 +261,21 @@ class MainActivity : ComponentActivity() {
             shareListModel.uiState
                 .collectAsStateWithLifecycle()
                 .value.ask != null
+        val elsewhere = openListModel.elsewhere
+        val deletedHere = {
+            elsewhere.deletedHere(id)
+            listsModel.deletedHere(id)
+        }
+        val lists = listsModel.uiState.collectAsStateWithLifecycle()
+        val listName by remember(id) { derivedStateOf { lists.value.nameOf(id) } }
         OpenListRoute(
             openListModel,
             id,
             itemSheetModel,
-            onBack,
+            onBack = {
+                if (deleteListModel.left(id)) deletedHere() // a shared list, as its delete is sent
+                onBack()
+            },
             onRename = { renameListModel.open(id, it) },
             onDelete = { name, count -> deleteListModel.open(id, name, count) },
             banner = banner,
@@ -271,11 +284,13 @@ class MainActivity : ComponentActivity() {
             onShare = { kind, household -> shareListModel.open(id, kind, household) },
             snackbar = snackbar,
             covered = renaming || deleting || sharing,
+            onShowLists = onShowLists,
+            listName = listName,
         )
         RenameListRoute(renameListModel, id)
-        DeleteListRoute(deleteListModel, id) {
-            openListModel.elsewhere.deletedHere(id)
-            listsModel.deletedHere(id)
+        val onSending = { sent: Boolean -> if (sent) elsewhere.deletedHere(id, open = true) else elsewhere.opened(id) }
+        DeleteListRoute(deleteListModel, id, snackbar, openListModel::showsShared, onSending) {
+            deletedHere()
             onBack()
         }
         ShareListRoute(shareListModel, id, snackbar)
@@ -312,12 +327,14 @@ class MainActivity : ComponentActivity() {
             },
             createAccount = { onBack -> CreateAccountRoute(createAccountModel, onBack) },
             resetPassword = { onBack -> ResetPasswordRoute(resetPasswordModel, onBack) },
-            secondFactorNeeded = emailSignIn.secondFactorNeeded || googleSignIn.secondFactorNeeded,
+            secondFactorNeeded =
+                emailSignIn.secondFactorNeeded || googleSignIn.secondFactorNeeded || created.secondFactorNeeded,
             spendSecondFactor = {
                 // A new code step drops what an earlier one left, as on the account screens.
                 secondFactorModel.reset()
                 emailSignInModel.secondFactorShown()
                 signInModel.secondFactorShown()
+                createAccountModel.secondFactorShown()
             },
             secondFactorEnded = { byEmail ->
                 if (byEmail) emailSignInModel.codeStepEnded() else signInModel.codeStepEnded()

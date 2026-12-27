@@ -1696,3 +1696,245 @@ risk = "normal"
 risk_class = "C"
 depends_on = ["M1-126"]
 notes = "Owner request, issue #1162 (fix items 1-3), owner decision 7897304614 item 3 (start now, over the cap as M1). Tooling env. Process wording: agents/prompts/implementer.md says what to do when the pre-push golden guard refuses recorded goldens (report in a blocked WORKER-RESULT which goldens changed and why, stop; never add or remove any label); the ORCHESTRATION 4 schema notes and row M2-49.5.5 word the goldens step as committed last and pushed after the orchestrator labels the PR golden-update; scripts/spawn_msg.py implementer appends the second fenced block of ORCHESTRATION 8.2 when a task's notes mention goldens (tests first in scripts/test_spawn_msg.py, already in verify.sh and CI)"
+
+[[task]]
+id = "M1-89"
+title = "Clear the local data on every change to signed out, also when Firebase signs the user out itself (#357)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M1-88"]
+pr = 398
+notes = "Split from M1-66 (PR 368). Burns down #357 (PR 348 S1-01, owner-ok): clear the local data on every change to signed out, also one Firebase starts by itself after a refused token refresh (until then the copy stays, and the next account that signs in on that phone shares Firestore's cache), with an Auth emulator test (disable or delete the user, then the cache is gone); then drop the M1-89 to-confirm marker in docs/privacy section 2 (en and da)"
+
+[[task]]
+id = "M1-89.1"
+title = "M1-FU batch 2: sign-out and clear retries (#405, #407, #542)"
+milestone = "M1"
+status = "done"
+pr = 637
+assignee = "implementer"
+risk = "high"
+depends_on = []
+notes = "M1-FU batch 2 (M1-FU.2) for the M1-FU burn-down (the id M1-FU.2 does not pass tasks.py validate, so it is derived from M1-89, where #405 and #407 came from); the burn-down starts early (owner decision 7454123724 on #593). Risk high as M1-89, whose code it changes (and that of M1-14, M1-15, M1-102 and M1-187): the issues' area is general, but area is not risk (R1-01 of PR 637). #405: a sign-in after a failed signed-out clear clears first and fails while it cannot (SignedOutCleanup remembers the failure; GoogleSignIn and PasswordAccount ask ClearBeforeSignIn). #407: the update gate's config/app read, cut by a clear, reads once more on the new instance (readAgainIfCut, FirestoreSession.holds). #542 (from M1-187): a start whose self-heal reads no householdId deletes a leftover household-name copy; PLAN 3.1 HH-06 household name names it"
+
+[[task]]
+id = "M1-134"
+title = "Email UI part 1a: email sign-in view model, sign-in flow slots and test bindings (AUTH-07)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-15", "M1-121", "M1-16", "M1-62", "M1-86"]
+notes = "Split from M1-17 (about 1200 counted lines in full); split again (PR 439, about 860 counted lines): this part is EmailSignInViewModel (the one error, too many attempts, no connection, show/hide state) with its test, SignInFlow (sign-in screen with the email screen over it, Back returns) with its test, and the PasswordAuthentication test bindings the view model needs in the Hilt test graphs. The screen, the icons, the strings, the MainActivity wiring and the Google hint rule are M1-139"
+
+[[task]]
+id = "M1-101"
+title = "Household data 1c: household and member reads with the household-name copy, revoke, expired-invite cleanup (emulator)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M1-100"]
+notes = "Split from M1-18 (PR 395). For M1-19's screen: reads of the live household doc and its members (PLAN 3.1 Reads, M1-83); each read of the live household doc writes the household-name copy, an app-private {householdId, name} replacing a copy of another household (PLAN 3.1 HH-06 household name); revoke by the invite's creator or the owner (HH-02); expired invites cleaned when the household screen opens (PLAN 3.1 Expired invites, #280). Emulator tests with two and three users"
+
+[[task]]
+id = "M1-151"
+title = "Process: orchestrator handover at about 50 % of a 1M window (ORCHESTRATION 5 and 8.1, orchestrator prompt, prompt_rules pins)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+pr = 463
+notes = "Owner decision 7269544123 on #431: about 50 % of a 1M window replaces the 30 % of 7254118509 item 2 (from orchestrator #74 on); the 200k rule of 7158603054 item 2 is unchanged. Tooling env (process files). Writes it into docs/ORCHESTRATION.md sections 5 and 8.1, agents/prompts/orchestrator.md and the scripts/prompt_rules.py pins, test-first (the pins change first and fail on the old text). It only writes down a cited decision, so after a clean round it goes to the approver (7239676323 item 4). May share one PR with M1-152 (claim both) if the two stay at 400 counted lines or fewer"
+
+[[task]]
+id = "M1-176"
+title = "Docs: ORCHESTRATION 6.1 names agent_metrics.py session-row as the way to write the metrics:session row"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-160"]
+notes = "From M1-160 (PR 518). The subcommand prints the 6.1 block from a saved get_session reply (the orchestrator then adds nothing but the arguments the reply does not hold: date, batch, pr, tasks, role, env, result and the optional counts). Point 6.1 and the orchestrator card step that writes the row at it, naming the usage keys it reads. The usage key names were confirmed against real idle replies in review round 1 of PR 518 (the canonical names in USAGE_FIELDS). Tooling env (the orchestrator card is a process file). About 20 changed lines"
+
+[[task]]
+id = "M1-25"
+title = "Account view model and profile wiring (AUTH-03 over the M1-14 sign-out); the screen is M1-125, navigation M1-123, the Crashlytics opt-in M1-122"
+milestone = "M1"
+status = "done"
+pr = 419
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-60", "M1-88"]
+notes = "P11: the screen is Account, not Settings. Split three ways, like M1-16 and M1-99: this task is the view model, AccountProfiles and their wiring (PR 419); M1-125 has the screen, the sign-out question and the privacy link (privacy Q10); M1-123 the home avatar (Q1 A) and navigation; M1-122 the Crashlytics opt-in (privacy Q3, Q13: sets no user id or custom keys, tested). Sign-out clearing all local app data incl. last-opened times is LocalUserData.clear() (M1-89, SignedOutCleanup); no last-opened store exists before M2"
+
+[[task]]
+id = "M1-61"
+title = "Java API level check: also look up classes named only in descriptors, Signature attributes, throws clauses, stack map frames and type annotations (follow-up of M1-56)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-56"]
+pr = 438
+notes = "Tooling env. Done: scripts/check_java_api_level.py also looks up the classes named in descriptors (declared members, member references, MethodType, (invoke)dynamic call sites), Signature attributes (one strict grammar), the Exceptions attribute, StackMapTable frames and the type annotation attributes (class, field, method, Code); every read attribute must end at its length and anything malformed fails closed. Not read: LocalVariableTable, LocalVariableTypeTable and the Record attribute (record-component-only annotations are M1-138)"
+
+[[task]]
+id = "M1-36"
+title = "Product docs: start-up gates, M1 home, AUTH-06 wording, design status (owner answers Q1 A, Q2 A)"
+milestone = "M1"
+status = "done"
+assignee = "planner"
+risk = "normal"
+depends_on = ["M1-O7"]
+notes = "Owner merge (signed-off docs). Issues #194, #195, #196, #198 items 1 and 9, #210 item 4, #258 (naming.md says the rename is the owner's, M1-O10), #260 items 7 and 8 (pr fields, after v1)"
+
+[[task]]
+id = "M1-36.1"
+title = "M1-FU batch: docs consistency nits (#198, #254, #258, #260, #569, #570, #598)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M1-35.2", "M1-40.2"]
+notes = "M1-FU burn-down batch (TO3; M1-FU stays todo; derived from M1-36, where most of its issues came from, the M1-89.1 pattern). Issues #198, #254, #258, #260, #569, #570, #598. Files: docs/PLAN.md, docs/BRANCH-PROTECTION.md, docs/FOLLOW-UPS.md, docs/ORCHESTRATION.md, design/tokens.json, wireframes.html, docs/tasks.toml. Environment: tooling. Size: about 250 changed lines. Tooling env (process docs). Depends on M1-40.2 (ORCHESTRATION 7.2.1) and M1-35.2 (docs/PLAN.md), which edit the same sections. Items: #198 items 4, 5, 6 and 8 only; items 2 and 3 are done (#295), 1 and 9 by M1-36, and 7 stays with M2-49 (the QR code library), so #198 closes only after M2-49. Read each item against main first; list those already fixed in the PR body. Seen already fixed on main: #254 (PLAN 514 and 561 say 80) and, in #260, the eight-jobs count and the ARCHITECTURE.md line. #258: owner tasks M1-O9 and M1-O10 exist and are done; check the rest. #198: design nits need re-rendered PNGs, split them off if over 400 lines"
+
+[[task]]
+id = "M1-42"
+title = "guards check 2c: actionlint flags and ruff --fix/--target-version, deferred nits (issues 164, 174)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-01"]
+pr = 321
+notes = "Tooling env (process file), owner merge"
+
+[[task]]
+id = "M1-42.1"
+title = "M1-FU batch: guards check 2c: actionlint and ruff flag gaps (#164, #174)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+pr = 989
+notes = "M1-FU burn-down batch (TO3; M1-FU stays todo; derived from M1-42, where most of its issues came from, the M1-89.1 pattern). Issues #164, #174. Files: scripts/guards.sh (process file), scripts/hooks/test_guards_sh.py, test_guards_cli_flags.py, test_guard_actionlint.py. Environment: tooling. Size: about 150 changed lines. Tooling env. #164: actionlint -ignore and empty -pyflakes=/-shellcheck= flagged, a justified: reason in scripts/install_linters.sh, optional .github/actionlint config in check 2b. #174: ruff check --fix and --target-version. Verify against main first: M1-42 (done) may already cover part of both. Verified on main: M1-42 (PR 321) and the allowlist of issue 177 already cover every item (no code change in this batch): actionlint -ignore and empty -pyflakes=/-shellcheck= (test_guards_cli_flags.py ActionlintFlags and UNKNOWN), the justified: reason in scripts/install_linters.sh line 64, .github/actionlint.y*ml in check 2b, ruff check --fix and --target-version (UNKNOWN), the YAML args keys and the npm -- tails (R1-06, R2-05); the per-flag blocklist concern of #174 is closed by the per-tool allowlist"
+
+[[task]]
+id = "M1-73"
+title = "Advanced CodeQL workflow: java-kotlin with a Gradle build, plus actions, javascript-typescript and python (issue 189 item 7, Q6 A)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-01"]
+notes = "Tooling env (.github), owner merge. Split from M1-44. Q6 A (7058176190): java-kotlin with a Gradle build, weekly and on pushes to main only; it also takes over actions, javascript-typescript and python with their pull_request trigger kept (no build, as today), because GitHub rejects advanced uploads while default setup is on. Test-first: a workflow lint rule or test that fails without it; actions pinned by SHA; the first run's upload needs default setup off (M1-O9 at merge)"
+
+[[task]]
+id = "M1-78"
+title = "State issue part B: rotation (milestone end, ~250 comments or ~15 KB body), merge_ready.py --approval accepts the previous state issue"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-77"]
+notes = "Process PR (2b). Owner decision 7076313976 (amends item 3 of 7076085601): rotate only at a handover boundary; the successor opens the new issue after the release, links back and carries the standing owner decisions over once (the block's decisions list); state_body.py reports when a limit is passed; merge_ready.py --approval and every other check that reads approvals on #15 accept the current and the previous state issue. Tooling env, owner merge (scripts/merge_ready.py). Test-first with negative cases"
+
+[[task]]
+id = "M1-O1"
+title = "Create the Firebase project (Spark), Firestore in eur3, email sign-in, google-services.json secret"
+milestone = "M1"
+status = "done"
+assignee = "owner"
+risk = "normal"
+depends_on = ["milestone:M0", "M0.5-O2", "M1-29", "M1-O10"]
+issue = 354
+notes = "Without Google sign-in (split off as M1-O16, now M3-O1, owner decision 7110501630). Done by the owner's report 7110544618: project tally-c1a15, eur3 production mode, Email/Password, enumeration protection, password policy Require/12, templates (sender and public-facing name Tally, EN/DA text), Android app registered, google-services.json secret. Steps: docs/milestones/M1.md R1 (database location eur3 cannot be changed; enumeration protection; password policy Require, 12; EN/DA email templates). After the rename M1-29, because the Android app is registered with its package name"
+
+[[task]]
+id = "M1-O14"
+title = "Decide the licences of the 17 artifacts :app needs for Firebase Auth and Credential Manager (list on PR 319)"
+milestone = "M1"
+status = "done"
+assignee = "owner"
+risk = "normal"
+depends_on = []
+notes = "Found by M1-14 (PR 319), measured with licensee 1.14.1: 13 artifacts under the Android SDK terms (one config/licensee/google-sdk-terms.txt line each); com.google.android.play core-common and integrity under other Google terms, which google-sdk-terms.txt cannot list (a policy.gradle change); re2j and animal-sniffer-annotations, BSD-3-Clause and MIT texts at URLs licensee does not map (a policy.gradle change). Blocks M1-66, and with it every task that puts :core:data on the :app runtime classpath"
+
+[[task]]
+id = "M1-96"
+title = "Tooling: Nix dev shell with the pinned firebase-tools for the rules deploy (M1-O6)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+pr = 394
+notes = "Owner decision 7136806608 on #373, extended by the owner via the orchestrator (flakes disabled on the owner's workstation): flake.nix and shell.nix (one shell definition, `nix develop` and `nix-shell`), flake.lock pins nixpkgs (shell.nix reads it), Node from that nixpkgs, firebase-tools from firebase/package-lock.json (npm ci, no second pin). scripts/check_nix_shell.py: static check (no network) plus --live (both entry points print the lockfile's firebase-tools version), wired into verify.sh and CI. M1.md R7 gets the commands. Build files: owner-only merge, approver-eligible. Scope is firebase-tools only (no JDK or Android)"
+
+[[task]]
+id = "M1-211"
+title = "Analysis: re-run the orchestrator handover-point analysis over about 10 sessions with the handover columns"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-210"]
+notes = "Owner decision 7485531888 item 2 on #663: once about 10 orchestrator metrics:session rows carry context_pct_first_checkin, context_pct_handover and checkin_turns (M1-210), re-run docs/proposals/orchestrator-handover-point.md over them (cost per context % and the % added per check-in, (handover - first check-in) / check-in turns) and put the result to the owner. Analysis only: no rule or roles.yaml change without the owner's decision, and the 30 % to 50 % docs follow-up is separate. Size about 100 changed lines"
+
+[[task]]
+id = "M1-O24"
+title = "Add the new PIT job to the main ruleset required list (M1-213.5 added it; docs list it as required)"
+milestone = "M1"
+status = "done"
+issue = 800
+assignee = "owner"
+risk = "normal"
+depends_on = ["M1-213.5"]
+notes = "Owner decision 7521575637 on #663 approves check-speed item 5 (PIT in its own CI job, a new required check). test_firebase_ts.py requires every CI job to be a required check, so M1-213.5 adds the job to docs/BRANCH-PROTECTION.md and docs/PLAN.md. Same sitting rule as M1-O11 (BRANCH-PROTECTION.md section 6): add it to the ruleset, source GitHub Actions, right after the M1-213.5 PR merges, never earlier, or every other open PR waits on `Expected, waiting for status` until it takes main in. Until then no ruleset rule requires the job, so the M1-213.5 merge must confirm by hand that it is green on the head"
+
+[[task]]
+id = "M1-245"
+title = "Process: reviewers check their findings block with scripts/review_block.py before posting; a re-check restates every field"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7695898772 item 2 on #910 (asked directly, over the cap, DECISIONS PC4). #902 comment 7692329162 and #907 comment 7693952661 posted re-check blocks the approver could not read, so approve_facts.py item 4 FAILed. scripts/review_block.py check FILE reuses findings.py (strict) plus the REVIEW.md fields, verdicts and a session_<x> id; reviewer.md, roles.yaml and ORCHESTRATION 7.2.3 say a re-check restates every field. Test-first, wired into verify.sh and CI. Tooling env, process files"
+
+[[task]]
+id = "M1-206"
+title = "Tooling: verify.sh and lint_python.sh run the pinned ruff and mypy from requirements-lint.txt, whatever is installed"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+pr = 662
+notes = "Owner decision 7461398444 on #657 (follows 7461357405 item 2): the cached container image has ruff 0.17.5 while the lock pins 0.17.6 (Dependabot #623), so python-lint failed locally on every PR. lint_python.sh runs an installed tool that matches the lock as installed, and a mismatched one through uv tool run --from tool==pin (mypy with --with-requirements on the whole lock, stubs included), and without uv fails with the pip install command; only a plain version string reaches uv. Tests first in test_lint_python.py (PinnedToolFallback, a fake uv). Normal env"
+
+[[task]]
+id = "M1-258"
+title = "Decisions-only PR: write the pending standing owner decisions into docs/DECISIONS.md"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner OK in orchestrator #160's session (2026-12-18), over the cap (PC4). Docs only: DECISIONS RA5 (7804682580), MG5 (7730767085 item 2), MG6 and MG7 (7759872691 items 2-3), MG8 (7797500111, 7797993108), TO4 (7831394474), HO2 wording (7388825967 item 4), PC4 cross-reference; the rest of the pending comments (7688187519, 7695898772, 7714596259, 7795928328, 7829945878 item 4) are already in scripts or docs and are listed in the pointer list. Follow-up: approve_facts.py still prints FAIL for the RA5 shape"
+
+[[task]]
+id = "M1-259"
+title = "Tooling: the ready query prints each task's downstream dependency-chain length"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner request in orchestrator #160's session (2026-12-18), PC4 over the cap; owner decision 7831394474 on #1012 (longest-chain tie-break). `scripts/tasks.py ready` prints `chain=N` after the risk column: the length of the longest path of not-done tasks that transitively depend on the task (0 when none; milestone and burn-down dependencies included; a cycle is an error naming the ids). `--json` ready rows get a `chain` key. The ready order is unchanged (the tie-break stays the orchestrator's judgement). Tests first in scripts/test_tasks.py (already in verify.sh and CI)"

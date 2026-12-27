@@ -37,6 +37,7 @@ import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.domain.list.UndoAdder
+import dk.bjarkebjarke.tally.domain.list.UndoStart
 import dk.bjarkebjarke.tally.domain.list.fields
 import dk.bjarkebjarke.tally.domain.list.kept
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -68,8 +69,9 @@ import java.util.concurrent.atomic.AtomicBoolean
  * item (M2-20.3). Per-process state: a delete notes an unsent add's estimated `createdAt`, which only an Undo through
  * the same instance reads, so it is bound `@Singleton` (the app's ListModule and its test module, M2-31.1) and a delete
  * and its Undo go through one instance. An editable open list's first state read from the server runs the lazy
- * anonymise of former members beside the screen ([FirestoreFormerMembers], M2-25.2). Every item write goes through
- * [ItemCommits], which classifies a denied one and resends, drops or tells of it ([denials], M2-20.2, M2-20.2.1); a
+ * anonymise of former members, also once it is left ([FormerMemberPasses], M2-385). Every item write goes through
+ * [ItemCommits], which classifies a denied one and resends, drops or tells of it ([denials], M2-20.2, M2-20.2.1); an
+ * Undo that finds the item this phone removed in the copy goes by the server ([CountedWrites.undo], M2-379); a
  * Save of an item no longer there is told of there too (M2-128.3). Each write is noted for Undo and Redo ([steps],
  * M3-04.4).
  */
@@ -119,9 +121,9 @@ class FirestoreItems internal constructor(
         val anonymised = AtomicBoolean() // once per open, also across a retry
         // A denied listen is unreadable (SYNC-02) unless the list listener saw a write unsent: a create can land after
         // the listens, and after only one of them was denied. The first editable Open state read from the server, with
-        // nothing unsent on the list doc, starts the anonymise of former members on the items the server holds, beside
-        // the screen and never awaited: it ends with the collector, and a page it sent stays queued
-        // (FirestoreFormerMembers). A state waits for the collector, as combine's did.
+        // nothing unsent on the list doc, starts the anonymise of former members on the items the server holds, in the
+        // session's scope and never awaited: it goes on when the collector stops (FormerMemberPasses). A state waits
+        // for the collector, as combine's did.
         // Someone else's list is lost with its household, which the list doc does not tell (M2-225). Only the server's
         // list doc names that household: the phone's copy may name one the list has since left. The denials of the
         // list's own listeners may be on their way then, so those stay till denied ([UnansweredListens.suspect]). A
@@ -151,8 +153,10 @@ class FirestoreItems internal constructor(
                     // nothing is written to a list that is read-only for this version (LIST-01.8, M2-377)
                     val writable = server && state is OpenList.Open && state.list.editable
                     if (writable && anonymised.compareAndSet(false, true)) {
-                        // it catches every Firestore failure; anything else is a bug and fails the screen's flow
-                        launch { formerMembers.anonymise(state.list, serverItems(snap)) }
+                        // it catches every Firestore failure; anything else is a bug and ends the app
+                        val held = serverItems(snap)
+                        val db = doc.reference.firestore
+                        session.formerMembers.start(listId) { formerMembers.anonymise(state.list, held, db) }
                     }
                     // the create as it stands now: a denial is noted before the snapshots without the list come
                     shownState(session.seen(listId, state, snap, server, commits.waiting), state)?.let { send(it) }
@@ -401,6 +405,9 @@ class FirestoreItems internal constructor(
         val stamp = "$listId/${deleted.id}" in estimated // the server's time, as the unsent add's was to be
         val created = if (uid != null && list != null) undone(deleted, uid, list, stamp) else null
         val removal = session.histories.of(uid, listId)?.removal(deleted.id) // null: not noted, or refused
+        val full = list != null && CountedWrites.isFull(list.itemCount)
+        val removed = commits.record.removed(listId, deleted.id)
+        val start = CountedWrites.undo(back, undone = removal?.last?.undoes != null, removed, full)
         return when {
             uid == null || list == null || created == null -> {
                 ItemUndo.Failed
@@ -410,21 +417,20 @@ class FirestoreItems internal constructor(
                 ItemUndo.ReadOnly
             }
 
-            back || removal?.last?.undoes != null -> {
-                // a refused delete, still read back, is then not sent again
-                val removed = commits.record.takeIf { it.later(listId, deleted.id, 0) is ItemChange.Delete }
-                removed?.note(listId, batch.change)
+            start == UndoStart.Nothing -> {
                 ItemUndo.Queued
             }
 
-            CountedWrites.isFull(list.itemCount) -> {
+            start == UndoStart.Full -> {
                 ItemUndo.ListFull
             }
 
             else -> {
                 queued(ItemUndo.Queued, ItemUndo.Failed) {
                     val add = HistoryChange.Add(deleted.kept(deleted.createdAt.takeUnless { stamp }))
-                    noted.commit(listId, batch, created, uid, Made(null, add, undoes = removal?.id))
+                    val made = Made(null, add, undoes = removal?.id)
+                    made.unsure = start == UndoStart.Check
+                    noted.commit(listId, batch, created, uid, made)
                 }
             }
         }

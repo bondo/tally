@@ -38,6 +38,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 // trace: M1-19.2 HH-01.1 HH-02.1
+// trace: M2-376 HH-02.5
 
 /** M1-19.2 and M1-19.4 (R1-01): the route wires each control to the caller or the view model, and the share sheet. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -128,6 +129,28 @@ class HouseholdRouteTest {
         compose.mainClock.advanceTimeBy(30_000)
         compose.waitForIdle()
         model.uiState.value.message shouldBe null
+    }
+
+    @Test
+    fun aRefusedInvitePointsToTheDateAndTimeOfThePhone() =
+        refusedInviteSays(
+            "The invite could not be made. Check that your phone's date and time are right, then try again.",
+        )
+
+    @Test
+    @Config(qualifiers = "da")
+    fun aRefusedInvitePointsToTheDateAndTimeOfThePhoneInDanish() =
+        refusedInviteSays(
+            "Invitationen kunne ikke oprettes. Tjek, at telefonens dato og klokkeslæt er rigtige, og prøv igen.",
+        )
+
+    private fun refusedInviteSays(text: String) {
+        inHousehold()
+        households.inviteResult = InviteResult.Refused
+        compose.onNodeWithTag(INVITE_BUTTON_TAG).performScrollTo().performClick()
+        compose.waitForIdle()
+        startedActivity() shouldBe null
+        compose.onNodeWithText(text).assertExists()
     }
 
     @Test
