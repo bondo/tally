@@ -5,6 +5,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration
+import kotlin.time.TimeSource
 
 /**
  * Sign out (AUTH-03; OQ-13, decided 2026-11-17; docs/milestones/M1.md, M1-14), in this order:
@@ -31,7 +33,7 @@ class SignOut(
     private val authentication: Authentication,
     private val credentials: GoogleCredentials,
     private val externalScope: CoroutineScope,
-    private val pendingWritesTimeoutMs: Long = PENDING_WRITES_TIMEOUT_MS,
+    private val timing: SignOutTiming = SignOutTiming(),
 ) {
     @Volatile
     private var latest: Deferred<SignOutResult>? = null
@@ -42,6 +44,9 @@ class SignOut(
      */
     val running: Deferred<SignOutResult>? get() = latest?.takeUnless { it.isCompleted }
 
+    /** How long ago [running] started. */
+    val runningFor: Duration get() = timing.timeSource.markNow().elapsedNow()
+
     /**
      * "Sign out": steps 1 to 6, or the question when not every change was saved, or given up, in time.
      * [onClearing] is called when step 1 is over with nothing to ask, so that a screen can tell the waits apart.
@@ -49,7 +54,7 @@ class SignOut(
     suspend operator fun invoke(onClearing: () -> Unit = {}): SignOutResult {
         val allSent =
             connectivity.isOnline() &&
-                withTimeoutOrNull(pendingWritesTimeoutMs) {
+                withTimeoutOrNull(timing.pendingWritesTimeoutMs) {
                     userData.awaitPendingWrites().also { if (it) userData.awaitRefusedChanges() }
                 } == true
         if (allSent) {
@@ -63,8 +68,8 @@ class SignOut(
      * "Sign out anyway": steps 2 to 6, whatever was not sent yet. Once the Auth user is deleted ([accountDeleted],
      * M1-32), steps 4 and 5 run even when step 3 failed: Firebase signed out already and nothing runs step 5 later.
      */
-    suspend fun discardingUnsentChanges(accountDeleted: Boolean = false): SignOutResult =
-        externalScope
+    suspend fun discardingUnsentChanges(accountDeleted: Boolean = false): SignOutResult {
+        return externalScope
             .async {
                 val cleared = userData.clear()
                 if (!cleared && !accountDeleted) return@async SignOutResult.Failed
@@ -73,12 +78,19 @@ class SignOut(
                 if (cleared) SignOutResult.SignedOut else SignOutResult.Failed
             }.also { latest = it }
             .await()
+    }
 
     companion object {
         /** How long sign-out waits, online, for the server to acknowledge the pending writes. */
         const val PENDING_WRITES_TIMEOUT_MS = 5_000L
     }
 }
+
+/** [SignOut]'s waiting time and the clock that tells how long one has run; a test sets them. */
+data class SignOutTiming(
+    val pendingWritesTimeoutMs: Long = SignOut.PENDING_WRITES_TIMEOUT_MS,
+    val timeSource: TimeSource = TimeSource.Monotonic,
+)
 
 /**
  * The signed-in user's data on this phone: Firestore's offline cache and its write queue (PLAN 3.2), and every other

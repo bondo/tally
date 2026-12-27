@@ -19,6 +19,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.testTimeSource
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 
 private const val WAIT = "awaitPendingWrites"
 private val SIGNED_OUT = listOf("clear", "cleared", "signOut", "clearCredentialState")
@@ -34,6 +37,7 @@ private class Phone(
     online: Boolean = true,
     acknowledgeAfterMs: Long? = 0,
     timeoutMs: Long = SignOut.PENDING_WRITES_TIMEOUT_MS,
+    timeSource: TimeSource = TimeSource.Monotonic,
 ) {
     val steps = mutableListOf<String>()
     val userData = FakeLocalUserData(acknowledgeAfterMs = acknowledgeAfterMs, steps = steps)
@@ -44,7 +48,7 @@ private class Phone(
             FakeAuthentication(steps = steps),
             FakeGoogleCredentials(steps = steps),
             scope,
-            timeoutMs,
+            SignOutTiming(timeoutMs, timeSource),
         )
 }
 
@@ -183,6 +187,19 @@ class SignOutTest :
                 clearing.complete(Unit)
                 run.await() shouldBe SignOutResult.Failed
                 phone.signOut.running shouldBe null
+            }
+        }
+
+        test("how long a sign-out has run counts from the clear, not from the wait before it") {
+            runTest {
+                val phone = Phone(backgroundScope, acknowledgeAfterMs = 4_000, timeSource = testTimeSource)
+                val clearing = CompletableDeferred<Unit>()
+                phone.userData.clearGate = clearing
+                launch { phone.signOut() }
+                advanceTimeBy(34_000)
+                runCurrent()
+                phone.signOut.runningFor shouldBe 30.seconds
+                clearing.complete(Unit)
             }
         }
 

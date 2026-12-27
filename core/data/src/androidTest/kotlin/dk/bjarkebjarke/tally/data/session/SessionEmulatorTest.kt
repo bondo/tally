@@ -490,7 +490,6 @@ class SessionEmulatorTest {
             authentication = authentication,
             credentials = credentials,
             externalScope = externalScope,
-            pendingWritesTimeoutMs = PENDING_WRITES_TIMEOUT_MS,
         )
 
     /** The Auth emulator takes strict JSON claims as a fake Google ID token; `sub` is the Google account id. */
