@@ -1,0 +1,148 @@
+package dk.bjarkebjarke.tally.openlist
+
+import android.icu.text.BreakIterator
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarData
+import androidx.compose.material3.SnackbarDefaults
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarVisuals
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.dp
+import dk.bjarkebjarke.tally.R
+import androidx.compose.material3.R as MaterialR
+
+private const val MAX_LINES = 3
+
+/** The shortest a name gets: one character, the ellipsis and one character. */
+private const val SHORTEST = 2
+
+private val Mark = Regex("\u0000(\\d+)\u0000")
+
+internal fun nameMark(index: Int) = "\u0000$index\u0000"
+
+/** A message of [template], where [nameMark] stands for each of [names]: the parts that may be shortened. */
+internal data class NoticeMessage(
+    val template: String,
+    val names: List<String>,
+) {
+    fun text(shown: List<String> = names): String = Mark.replace(template) { shown[it.groupValues[1].toInt()] }
+}
+
+internal class NoticeVisuals(
+    val notice: NoticeMessage,
+    override val actionLabel: String?,
+    override val withDismissAction: Boolean,
+    override val duration: SnackbarDuration,
+) : SnackbarVisuals {
+    override val message = notice.text()
+}
+
+/** The characters of [this] as they are seen, so that an emoji of several code points counts as one. */
+private fun String.graphemes(): List<String> {
+    val breaks = BreakIterator.getCharacterInstance().also { it.setText(this) }
+    return generateSequence(breaks.first()) { breaks.next().takeIf { next -> next != BreakIterator.DONE } }
+        .zipWithNext { from, to -> substring(from, to) }
+        .toList()
+}
+
+/**
+ * [names], each cut in the middle to the same number of characters, the most for which [fits]. They stay whole when
+ * they fit as they are, and when not even the shortest do: the app's own words are never cut.
+ */
+internal fun shortenedNames(
+    names: List<String>,
+    fits: (List<String>) -> Boolean,
+): List<String> {
+    val parts = names.map { it.graphemes() }
+
+    fun cut(keep: Int) =
+        parts.mapIndexed { i, part ->
+            if (part.size <= keep) {
+                names[i]
+            } else {
+                part.take(keep - keep / 2).joinToString("") + "…" + part.takeLast(keep / 2).joinToString("")
+            }
+        }
+    if (fits(names) || !fits(cut(SHORTEST))) return names
+    var low = SHORTEST
+    var high = parts.maxOfOrNull { it.size } ?: SHORTEST
+    while (high - low > 1) {
+        val middle = (low + high) / 2
+        if (fits(cut(middle))) low = middle else high = middle
+    }
+    return cut(low)
+}
+
+/** A [SnackbarHost] whose messages with a name take at most three lines (M2-388). */
+@Composable
+internal fun NoticeSnackbarHost(state: SnackbarHostState) {
+    SnackbarHost(state) { data ->
+        val notice = (data.visuals as? NoticeVisuals)?.notice
+        if (notice == null || notice.names.isEmpty()) Snackbar(data) else NamedSnackbar(data, notice)
+    }
+}
+
+/** `Snackbar(data)` of Material 3, which takes its message as a string only, with [ShortenedText] in its place. */
+@Composable
+private fun NamedSnackbar(
+    data: SnackbarData,
+    notice: NoticeMessage,
+) {
+    val action: (@Composable () -> Unit)? =
+        data.visuals.actionLabel?.let { label ->
+            {
+                TextButton(
+                    onClick = data::performAction,
+                    colors = ButtonDefaults.textButtonColors(contentColor = SnackbarDefaults.actionColor),
+                ) { Text(label) }
+            }
+        }
+    val dismiss: (@Composable () -> Unit)? =
+        if (!data.visuals.withDismissAction) {
+            null
+        } else {
+            {
+                IconButton(onClick = data::dismiss) {
+                    Icon(painterResource(R.drawable.ic_close), stringResource(MaterialR.string.m3c_snackbar_dismiss))
+                }
+            }
+        }
+    Snackbar(Modifier.padding(12.dp), action = action, dismissAction = dismiss) { ShortenedText(notice) }
+}
+
+/** Compose cuts a text in the middle on one line only, so this measures it. TalkBack reads the names in full. */
+@Composable
+private fun ShortenedText(notice: NoticeMessage) {
+    BoxWithConstraints {
+        val measurer = rememberTextMeasurer()
+        val style = LocalTextStyle.current
+        val width = Constraints(maxWidth = constraints.maxWidth)
+        val shown =
+            remember(notice, measurer, style, width) {
+                val fits = { names: List<String> ->
+                    measurer.measure(notice.text(names), style, constraints = width).lineCount <= MAX_LINES
+                }
+                notice.text(shortenedNames(notice.names, fits))
+            }
+        val full = notice.text()
+        Text(shown, if (shown == full) Modifier else Modifier.semantics { contentDescription = full })
+    }
+}

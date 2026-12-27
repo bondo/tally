@@ -21,8 +21,11 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
+import dk.bjarkebjarke.tally.HomeScreenNoOps
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.list.ListItem
+import dk.bjarkebjarke.tally.home.ArchivedListsScreen
+import dk.bjarkebjarke.tally.home.ListsUiState
 import io.kotest.assertions.withClue
 import io.kotest.matchers.ints.shouldBeLessThanOrEqual
 import io.kotest.matchers.shouldBe
@@ -36,8 +39,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.Instant
-
-// trace: M2-388 ITEM-03.2
 
 private const val FAMILY = "\uD83D\uDC68\u200D\uD83D\uDC69\u200D\uD83D\uDC67"
 
@@ -181,6 +182,37 @@ class LongNameNoticeTest {
             text.count { it == '…' } shouldBe 2
             read("er fjernet fra") shouldBe "»$item« er fjernet fra $list"
         }
+    }
+
+    private fun showScreen(screen: @Composable (HomeNotice) -> Unit) =
+        compose.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 2f)) {
+                TallyTheme(false) { screen(HomeNotice(OpenListNotice.ItemRemovedFrom(named(200), "Indkøb")) {}) }
+            }
+        }
+
+    @Test
+    fun theListsScreenShortensTheNameToo() {
+        showScreen { HomeScreenNoOps(state = ListsUiState.Loaded(emptyList()), notice = it) }
+        lines("er fjernet fra") shouldBeLessThanOrEqual 3
+    }
+
+    @Test
+    fun theArchivedScreenShortensTheNameToo() {
+        showScreen { ArchivedListsScreen(emptyList(), {}, {}, notice = it) }
+        lines("er fjernet fra") shouldBeLessThanOrEqual 3
+    }
+
+    @Test
+    fun aMessageThatIsTooLongWithoutItsNameStaysWhole() {
+        val names = listOf("Havemøbler")
+        shortenedNames(names) { false } shouldBe names
+    }
+
+    @Test
+    fun theNameKeepsAsMuchOfItsStartAndItsEndAsFits() {
+        val names = listOf("abcdefghij", "kl")
+        shortenedNames(names) { it.joinToString("").length <= 8 } shouldBe listOf("abc…ij", "kl")
     }
 
     @Test
