@@ -27,7 +27,7 @@ internal fun stepText(
 
         is ItemStep.Skipped -> {
             val skipped = pluralStringResource(R.plurals.open_list_steps_skipped, step.count, step.count)
-            stepText(stepped.copy(step = step.end))?.let { "$it\n$skipped" } ?: skipped
+            stepText(stepped.copy(step = step.end), name)?.let { "$it\n$skipped" } ?: skipped
         }
 
         ItemStep.ListFull -> {
