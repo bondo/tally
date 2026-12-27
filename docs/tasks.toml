@@ -5767,6 +5767,17 @@ notes = "Finding C-09 of the code review on #1207 (comment 7929133630). account/
 # slot 2
 
 [[task]]
+id = "M2-392"
+title = "Tests: the compat-1 run of the rules tests stays well under its time limit"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Bug #1773: firebase/test/compat-run.test.ts, the compat-1 run on today's rules, hit its 300 s limit once in CI. The run keeps every fixture, actor and deny row and the limit stays; make each row cheaper"
+
+[[task]]
 id = "M2-372"
 title = "Data: a change that cannot be noted on a full phone is not handed to Firestore, so Tally stays open"
 milestone = "M2"
