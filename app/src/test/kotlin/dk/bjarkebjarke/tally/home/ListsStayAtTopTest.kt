@@ -20,7 +20,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-// trace: M2-327 LIST-01.4 LIST-01.6 LIST-07.2
+// trace: M2-327 LIST-01.4 LIST-07.2
 
 private fun row(
     id: String,
