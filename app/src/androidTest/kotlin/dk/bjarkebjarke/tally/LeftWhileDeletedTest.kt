@@ -61,6 +61,9 @@ class LeftWhileDeletedTest {
     private val suffix = UUID.randomUUID().toString().take(SUFFIX)
     private val list = "Ours $suffix"
 
+    /** A list that stays, so that the home without [list] is one that has read its lists. */
+    private val other = "Mine $suffix"
+
     /** P15: ATF checks run before every action. */
     @Before
     fun setUp() {
@@ -87,15 +90,19 @@ class LeftWhileDeletedTest {
         assertTrue("the list is open till its delete is answered", steps.has(R.string.open_list_add_item))
 
         steps.backToListsFromList()
-        steps.await("the home without the list") { onTheHome() && !steps.hasExactText(list) }
+        steps.await("the home without the list") {
+            onTheHome() && steps.hasExactText(other) && !steps.hasExactText(list)
+        }
         assertFalse("said before the connection was lost", steps.has(R.string.needs_connection))
 
         link.cut()
         steps.await("the message on the home") { onTheHome() && steps.has(R.string.needs_connection) }
-        // Assertions run no accessibility check, only actions do.
-        compose.onAllNodes(isRoot()).tryPerformAccessibilityChecks()
         steps.awaitName(list)
         assertFalse("a list that is there was said to be gone", steps.has(R.string.open_list_gone))
+        // Only actions run the accessibility checks.
+        // A snackbar without a button fails them, so it goes first.
+        steps.await("the message to go") { !steps.has(R.string.needs_connection) }
+        compose.onAllNodes(isRoot()).tryPerformAccessibilityChecks()
         assertNull(AdminReads.field("lists/$id", FLAG))
     }
 
@@ -107,6 +114,8 @@ class LeftWhileDeletedTest {
         steps.saveNameIfAsked(NAME)
         steps.createHousehold(HOUSEHOLD)
         steps.backToLists()
+        steps.createList(other, collection = false)
+        steps.backToListsFromList()
         steps.createList(list, collection = false)
         val id = steps.awaitListId(list)
         steps.shareList()
@@ -124,7 +133,7 @@ class LeftWhileDeletedTest {
         const val HOUSEHOLD = "Andersen Home"
         const val SUFFIX = 6
 
-        /** Only the write of the flag names it: neither a query nor a read does. */
+        /** The write of the flag names it; so does the start's query of flagged lists, which is long over by then. */
         const val FLAG = "deleting"
     }
 }

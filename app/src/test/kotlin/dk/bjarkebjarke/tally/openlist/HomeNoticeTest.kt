@@ -356,8 +356,10 @@ class HomeNoticeTest {
             home() shouldBe OpenListNotice.ListGone
             next() shouldBe null
             model.elsewhere.deletedHere("l1")
-            model.elsewhere.deleteEnded(DeleteEnded("l1", DeleteEnd.Kept)) // its denial tells of it
-            home() shouldBe null
+            denied(DeniedWrite.Rejected, "l1") // the delete, refused by a change: told of by this alone
+            model.elsewhere.deleteEnded(DeleteEnded("l1", DeleteEnd.Kept))
+            home() shouldBe OpenListNotice.ChangesDropped(1)
+            next() shouldBe null
             denied(DeniedWrite.AccessLost, "l1")
             home() shouldBe OpenListNotice.ListGone
         }
