@@ -51,4 +51,7 @@ fun movePlan(
     open: OpenList.Open,
     id: String,
     drop: Drop,
-): HandMove? = order.move(open.items, id, drop, open.unconfirmed)
+): HandMove? {
+    val move = order.move(open.items, id, drop, open.unconfirmed)
+    return if (open.items.size == open.list.itemCount) move else move?.copy(takeOut = emptySet())
+}

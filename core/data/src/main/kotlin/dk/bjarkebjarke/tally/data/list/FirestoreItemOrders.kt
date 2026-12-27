@@ -43,8 +43,9 @@ import kotlinx.coroutines.withTimeoutOrNull
  * so it costs no read; while it is HAND, the order document has a listener of its own, kept and followed as the open
  * list's other two ([followed], [UnansweredListens], L19).
  *
- * A choice is queued and not awaited, as in [FirestoreLists] (M2-270.6.1). Nothing follows one that the server refuses,
- * so none reaches the session's denials: the copy then shows the order the server has (K8).
+ * A choice (M2-270.6.1) and a move (M2-270.6.2) are queued and not awaited, as in [FirestoreLists]. Nothing follows
+ * one that the server refuses, so none reaches the session's denials: the copy then shows the order the server has
+ * (K8, K11).
  */
 class FirestoreItemOrders(
     private val session: FirestoreSession,
@@ -83,7 +84,20 @@ class FirestoreItemOrders(
     override suspend fun move(
         listId: String,
         move: HandMove,
-    ): OrderMove = OrderMove.Failed
+    ): OrderMove {
+        val list = session.cachedList(listId)
+        return when {
+            list == null -> OrderMove.Failed
+            !list.editable -> OrderMove.ReadOnly
+            else -> queued(OrderMove.Queued, OrderMove.Failed) { write(listId, move) }
+        }
+    }
+
+    /** An `update()`, never `set(merge)`: it names each place it changes, and fails when the document is gone (K10). */
+    private fun write(
+        listId: String,
+        move: HandMove,
+    ) = handOrderDoc(session.list(listId)).update(OrderPayloads.move(move.places, move.takeOut).toFirestore())
 
     private fun sort(
         listId: String,
