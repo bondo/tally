@@ -268,6 +268,9 @@ private class Conflict(
     val late: Boolean,
 ) {
     private val before = log.map { it.second }.takeWhile { it != write }
+
+    /** Whether someone else wrote the item too. */
+    private val touched = log.any { it.first != null }
     private val edit = write.change as? HistoryChange.Edit
 
     /** Its two steps, the lower one first. */
@@ -290,6 +293,9 @@ private class Conflict(
 
     /** The fields that the lower step of an edit has still to take back: what was left alone (H4) is done. */
     private var there: Set<ItemField?> = edit?.fields.orEmpty()
+
+    /** What a later entry of mine found theirs: an Undo that did not know that does not put it back in [there]. */
+    private val lost = mutableSetOf<ItemField?>()
 
     /** The entries that last put on what the steps take back. */
     private var lasts = parts.associateWith { write }
@@ -317,7 +323,8 @@ private class Conflict(
         left: ItemValues,
         away: HistoryEntry?,
     ): HistoryStep? {
-        val open = gone || shows.isNotEmpty()
+        // An item that I added and nobody else wrote stays gone with the add.
+        val open = gone || (shows.isNotEmpty() && (edit == null || touched))
         // The item of an edit was removed by an Undo, or by the Redo of one that had brought it back.
         val taken = if (edit == null) from else away?.takeIf { it.undoes != null || it.redoes == write.id }
         val removal = (taken?.change as? HistoryChange.Remove).takeIf { away != null && open }
@@ -366,16 +373,16 @@ private class Conflict(
         val was = if (whole) now else now.with(tap.wrote, tap.was)
         val old = tap.copy(was = was, gone = whole)
         now = now.after(undo.change)
-        val counts = gone || tap.wrote.any { now[it] != was[it] }
+        val counts = gone || old.cameBack(edit, undos) || tap.wrote.any { now[it] != was[it] }
         gone = false
         if (whole && counts && edit == null) undos.clear()
         if (undos.isEmpty()) start = old
-        if (edit == null || undo.half == ConflictHalf.Other) {
+        if (Part.Before !in parts || undo.half == ConflictHalf.Other) {
             val knew = showed?.let { undo.saw(it) } != false // else it may have left alone what that one wrote since
             showed = undo
             shownBy(tap.wrote)
             if (knew) shows -= shows.filter { undo.passed(it, before) }.toSet()
-            there += tap.wrote
+            there += tap.wrote - lost
         } else {
             // What a Redo that this phone did not know has put on again is still there.
             there = if (undo.saw(lasts.getValue(Part.Before))) emptySet() else there - tap.wrote
@@ -486,6 +493,7 @@ private class Conflict(
             )
         shows -= fields
         there -= mine
+        lost += mine
     }
 }
 
@@ -497,6 +505,15 @@ private data class Undone(
 ) {
     val wrote get() = step.last.change.written()
 }
+
+/**
+ * This Undo brought the item of an [edit] back, which an Undo of my add had removed: that counts also when it came back
+ * as the edit had left it, but only once ([undos]: those before it).
+ */
+private fun Undone.cameBack(
+    edit: HistoryChange.Edit?,
+    undos: List<Undone>,
+) = gone && edit != null && undos.none { it.gone }
 
 /** This item with the [wrote] fields, null for the check, as in [from]. */
 private fun ItemValues.with(
