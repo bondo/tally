@@ -38,6 +38,7 @@ import dk.bjarkebjarke.tally.domain.list.UpdateDenial
 import dk.bjarkebjarke.tally.domain.list.Wanted
 import dk.bjarkebjarke.tally.domain.list.unsent
 import java.time.Instant
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.TimeUnit
 
@@ -349,7 +350,7 @@ internal class ItemCommits(
         val stepped = sent.noted.step != null
         val after = CountedWrites.after(kind, sent.sends, readable?.editable == true, late, stepped)
         val told = after == AfterDenial.Show && !(quiet && kind == DeniedWrite.ItemRemoved)
-        if (told) sent.tell(session, kind)
+        if (told) sent.tell(session, kind, inCheck)
         val resent = after == AfterDenial.Resend && readable != null && resend(sent, readable.have, later)
         session.keptLists.denied(sent.listId, sent.number, sent.batch.change, kind.takeUnless { resent })
         val create = sent.batch.write == ItemWrite.Create
@@ -374,7 +375,7 @@ internal class ItemCommits(
         later: LaterChanges,
     ): Boolean {
         val again = CountedWrites.batch(CountedWrites.unrestated(sent.batch.change, later), have) ?: return false
-        val room = session.hasRoom(sent.listId, again.change.itemId) { sent.refused(session) }
+        val room = session.hasRoom(sent.listId, again.change.itemId) { sent.refused(session, inCheck) }
         val adder = UndoAdder.resent(sent.fields[CREATED_BY] as? String, sent.uid, sent.sends)
         val keys = (again.change as? ItemChange.Edit)?.fields?.map { it.key }
         val fields =
@@ -523,7 +524,7 @@ internal class ItemCommits(
             val itemId = sent.batch.change.itemId
             val wanted = !record.after(sent.listId, itemId, sent.number).deleted // undone since: the Undo is told of
             if (sent.batch.write == ItemWrite.Create && wanted && session.current(auth, sent.uid, db)) {
-                sent.tell(session, DeniedWrite.Rejected)
+                sent.tell(session, DeniedWrite.Rejected, inCheck)
             }
             lost(sent)
         }
@@ -544,7 +545,7 @@ internal class ItemCommits(
         val held = backs.flatMap { it.changes }.map { (sent, _) -> sent }
 
         /** Theirs in the record as it is now, with those that took their place during the check ([Sent.taken]). */
-        val entries get() = held.flatMap { it.taken + it.entry } + by.entry.takeIf { own }
+        val entries get() = held.flatMap { it.taken.keys + it.entry } + by.entry.takeIf { own }
 
         /** All was sent again, left out or told of: it leaves the record, unless marked, and no Undo waits for it. */
         fun followed(
@@ -568,7 +569,7 @@ internal class ItemCommits(
         val noted: Noted,
     ) {
         var entry: String? = null // in the session's record, once queued; a copy sent again gets its own
-        val taken = CopyOnWriteArrayList<String>() // the entries of edits that took its place ([forget])
+        val taken = ConcurrentHashMap<String, () -> Unit>() // entries of edits that took its place ([forget])
         var unsent = false // held here instead ([hold]); not a copy sent again
 
         /** Whether one of the [ticks] on their way is of its item and was made before it, and so may still land. */
@@ -577,21 +578,24 @@ internal class ItemCommits(
         fun isOfItemOf(other: Sent) = listId == other.listId && batch.change.itemId == other.batch.change.itemId
 
         /**
-         * It landed or was followed: its entry leaves the record, unless marked. That of an edit took the place of that
-         * of a flip of its item still [inCheck], and wants its have: it leaves with that flip (R2-01 of #1817).
+         * It landed, was followed, or its message was shown: its entry leaves the record, by [leave]. That of an edit
+         * took the place of that of a flip of its item still [inCheck], and wants its have: it leaves with that flip
+         * (R2-01 of #1817).
          */
         fun forget(
             session: FirestoreSession,
             inCheck: List<Sent>,
+            leave: () -> Unit = { session.settled(entry) },
         ) {
             val flips = if (batch.change is ItemChange.Edit) inCheck.filter { it.isOfItemOf(this) } else emptyList()
-            flips.forEach { it.taken += listOfNotNull(entry) }
-            if (flips.isEmpty()) session.settled(entry)
+            entry?.let { mine -> flips.forEach { it.taken[mine] = leave } }
+            if (flips.isEmpty()) leave()
         }
 
         /** It was held and is sent again or left out now: it leaves the record, and no Undo waits for it. */
         fun followed(session: FirestoreSession) {
-            (taken + entry).forEach(session::settled)
+            taken.values.forEach { it() }
+            session.settled(entry)
             noted.checked()
         }
 
@@ -602,19 +606,22 @@ internal class ItemCommits(
         fun tell(
             session: FirestoreSession,
             kind: DeniedWrite,
+            inCheck: List<Sent>,
         ) {
             noted.told()
             val stale = noted.step.takeIf { kind == DeniedWrite.Stale }
-            session.told.tryEmit(ItemDenial(listId, batch.change.itemId, kind, stale, refused(session)))
+            session.told.tryEmit(ItemDenial(listId, batch.change.itemId, kind, stale, refused(session, inCheck)))
         }
 
-        /** Marks it in the record, an add with all of its item, as lost: what forgets it once that was shown. */
-        fun refused(session: FirestoreSession): () -> Unit =
-            if (batch.write == ItemWrite.Create) {
-                session.refused(listId, batch.change.itemId)
-            } else {
-                session.refused(listOf(entry))
-            }
+        /** Marks it in the record, an add with all of its item, as lost: what [forget]s it once that was shown. */
+        fun refused(
+            session: FirestoreSession,
+            inCheck: List<Sent>,
+        ): () -> Unit {
+            if (batch.write == ItemWrite.Create) return session.refused(listId, batch.change.itemId)
+            val shown = session.refused(listOf(entry))
+            return { forget(session, inCheck, shown) }
+        }
     }
 }
 
