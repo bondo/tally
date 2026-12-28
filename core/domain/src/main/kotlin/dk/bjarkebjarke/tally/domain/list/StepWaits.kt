@@ -59,6 +59,9 @@ class StepWaits internal constructor(
     /** The history is not used any more: a tap goes on, as a sign-out may leave what it waits for unanswered. */
     internal fun end() = update { closed = true }
 
+    /** [change] of mine, from before it reads the phone's copy till it is noted, or came to nothing. */
+    suspend fun <T> making(change: suspend () -> T): T = change()
+
     private fun update(change: () -> Unit) =
         synchronized(history) {
             change()
@@ -83,6 +86,11 @@ class StepTap(
     private val number = synchronized(history) { ++history.waits.taps }
     private var before: Set<HistoryEntry>? = null
     private var steps = whole()
+
+    /** Waits till all that I began before the tap is noted, or came to nothing: the tap is of that too. */
+    suspend fun begun() {
+        history.waits.changes.first()
+    }
 
     /** Whether it is known what the tap comes to, whatever follows the denials in [StepWaits.checks]. */
     val known: Boolean
