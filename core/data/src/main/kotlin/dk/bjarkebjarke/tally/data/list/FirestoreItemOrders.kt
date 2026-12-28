@@ -12,6 +12,7 @@ import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.data.session.leftWithRoom
 import dk.bjarkebjarke.tally.data.session.listening
 import dk.bjarkebjarke.tally.data.session.readOnce
+import dk.bjarkebjarke.tally.data.session.roomToListen
 import dk.bjarkebjarke.tally.data.session.snapshots
 import dk.bjarkebjarke.tally.data.shape.ListPayloads
 import dk.bjarkebjarke.tally.data.shape.OrderPayloads
@@ -166,8 +167,7 @@ class FirestoreItemOrders(
                 emit(OpenOrder.NoDocument)
             }.onStart {
                 // the copy may hold none, which is told of only once there is room (M2-372.3)
-                val alone = session.unanswered.mustWait(orderKey(listId))
-                emit(if (alone) OpenOrder.NoDocument else OpenOrder.Loading)
+                emit(if (session.roomToListen()) OpenOrder.Loading else OpenOrder.NoDocument)
             }
     }
 

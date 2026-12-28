@@ -41,11 +41,11 @@ internal fun <S : Any> FirestoreSession.followed(
                 mark = local.mark()
                 joined = unanswered.on(key)
                 unanswered.register(key, { snap -> what.metadata(snap).isFromCache }, it) { answer ->
-                    what.register(ListenSource.DEFAULT, answer)
+                    what.register(ListenSource.DEFAULT, answer).leftWithRoom(this@followed)
                 }
             }
         val once = reportedSnapshots(key, what.metadata, report) { readOnce(what.read, it) }
-        val server = listening(once, listener) { unanswered.mustWait(key) }
+        val server = listening(once, listener)
         val copy =
             reportedSnapshots(key, what.metadata, report) {
                 what.register(ListenSource.CACHE, it).leftWithRoom(this@followed)

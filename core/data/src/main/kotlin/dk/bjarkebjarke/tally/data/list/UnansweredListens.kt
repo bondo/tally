@@ -3,7 +3,6 @@ package dk.bjarkebjarke.tally.data.list
 import com.google.firebase.firestore.EventListener
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.ListenerRegistration
-import dk.bjarkebjarke.tally.data.session.awaitRoom
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -25,27 +24,17 @@ internal fun orderKey(listId: String) = "open.$listId.order"
  * After [limitMs] it goes unanswered: a phone that stays offline must not read every list it closed when it is back. A
  * connection lost meanwhile makes the client forget its listens, so that only matters within one round trip.
  *
- * With no [room] on the phone a listener stays, answered or not, until there is some (M2-372.3): Firestore writes when
- * it stops one, which would end the app.
- *
  * Not covered: a list the server had answered, closed by the user while its denials are on their way. Nothing tells.
  */
 internal class UnansweredListens(
     private val scope: CoroutineScope,
     private val limitMs: Long = LIMIT_MS,
-    private val room: () -> Boolean = { true },
 ) {
     /** Those the client still has; it drops a denied one. */
     private val listens = mutableSetOf<Listen<*>>()
 
     /** Whether a listen on [query] still waits, whose denial a listener registered now gets too. */
     fun on(query: String): Boolean = synchronized(listens) { listens.any { it.query == query && !it.answered } }
-
-    /**
-     * Whether a listener on [query] has to wait for [room], as Firestore writes when it starts one. Beside one that the
-     * client still has, also one that was left, it writes nothing.
-     */
-    fun mustWait(query: String): Boolean = !room() && synchronized(listens) { listens.none { it.query == query } }
 
     /**
      * The household [listId] is read through is lost (M2-225), so the denials of the open list's listeners may be on
@@ -113,8 +102,8 @@ internal class UnansweredListens(
                 }
             if (told) {
                 listener.onEvent(value, error)
-            } else if (ended && (value == null || room())) {
-                end() // with no room, [endLater] does
+            } else if (ended) {
+                end()
             }
         }
 
@@ -125,20 +114,15 @@ internal class UnansweredListens(
 
         override fun remove() {
             synchronized(listens) {
-                val now = answered && room()
-                if (!left && !now) limit = scope.launch { endLater() }
+                if (!left) limit = scope.launch { end(after = limitMs) }
                 left = true
-                if (!now) return
+                if (!answered) return
             }
             end()
         }
 
-        private suspend fun endLater() {
-            awaitRoom(room)
-            if (!synchronized(listens) { answered }) {
-                delay(limitMs)
-                awaitRoom(room)
-            }
+        private suspend fun end(after: Long) {
+            delay(after)
             end()
         }
 

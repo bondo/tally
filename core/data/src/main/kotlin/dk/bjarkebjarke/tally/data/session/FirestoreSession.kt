@@ -134,7 +134,7 @@ class FirestoreSession(
     internal val unsent = UnsentChanges()
 
     /** The open list's server listeners, also those left before an answer (M2-176.1); [clear] forgets them. */
-    @Volatile internal var unanswered = UnansweredListens(settling, room = ::roomToListen)
+    @Volatile internal var unanswered = UnansweredListens(settling)
         private set
 
     /** What takes former members' uids off the lists opened, also once they are left (M2-385); [clear] ends it. */
@@ -186,7 +186,7 @@ class FirestoreSession(
                 instance.terminate().await()
                 followUps.clear() // a terminated instance may never answer
                 formerMembers.clear()
-                unanswered = UnansweredListens(settling, room = ::roomToListen)
+                unanswered = UnansweredListens(settling)
                 deniedLists = DeniedLists()
                 keptLists = KeptLists()
                 deletes.value = emptySet()

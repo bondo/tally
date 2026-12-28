@@ -17,40 +17,42 @@ import kotlinx.coroutines.launch
  */
 internal fun FirestoreSession.roomToListen(): Boolean = FreeSpace.enough(freeSpace())
 
-/** Returns once there is [room], at once or by a look each [ROOM_MS]: nothing tells of freed space. */
-internal suspend fun awaitRoom(room: () -> Boolean) {
-    while (!room()) delay(ROOM_MS)
+/** Returns once there is [roomToListen], at once or by a look each [ROOM_MS]: nothing tells of freed space. */
+private suspend fun FirestoreSession.awaitRoom() {
+    while (!roomToListen()) delay(ROOM_MS)
 }
 
 /** Short, as a list opened on a full phone shows no change until then. */
 internal const val ROOM_MS = 1_000L
 
-/** This registration, which once removed stays with the client while there is no [roomToListen]. */
+/**
+ * This registration, which once removed stays with the client while there is no [roomToListen]. A listener on the same
+ * query beside it writes nothing.
+ */
 internal fun ListenerRegistration.leftWithRoom(session: FirestoreSession) =
     ListenerRegistration {
         if (session.roomToListen()) {
             remove()
         } else {
             session.settling.launch {
-                awaitRoom(session::roomToListen)
+                session.awaitRoom()
                 remove()
             }
         }
     }
 
 /**
- * [listener], and before it, while it [mustWait] for [roomToListen], [once]: a read of the phone's copy ([readOnce]).
- * A listener on the copy is no way out, as Firestore notes each query that is listened to.
+ * [listener], and before it, while there is no [roomToListen], [once]: a read of the phone's copy ([readOnce]). A
+ * listener on the copy is no way out, as Firestore notes each query that is listened to.
  */
 internal fun <S : Any> FirestoreSession.listening(
     once: Flow<S>,
     listener: Flow<S>,
-    mustWait: () -> Boolean = { !roomToListen() },
 ): Flow<S> =
     flow {
-        if (mustWait()) {
+        if (!roomToListen()) {
             emitUntil(once) {
-                awaitRoom(::roomToListen)
+                awaitRoom()
                 true
             }
         }

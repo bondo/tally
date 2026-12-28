@@ -30,7 +30,6 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -117,31 +116,21 @@ class FullPhoneListenersEmulatorTest {
     }
 
     @Test
-    fun aListLeftOnAFullPhoneIsFollowedTillThereIsRoomAndOpensAgainWithNoNewListener() =
+    fun aListLeftOnAFullPhoneIsFollowedTillThereIsRoom() =
         on.emulatorTest {
             on.signIn("Ann")
             val listId = listWithMilk()
-            val first = open(listId)
-            first.until {
-                it is OpenList.Open &&
-                    on.session.unanswered
-                        .on(itemsKey(listId))
-                        .not()
-            }
+            val screen = open(listId)
+            screen.items(1)
             full()
-            first.leave()
+            screen.leave()
             another(listId, "Eggs")
             untilTrue { copied(listId) == 2 }
-            val again = open(listId)
-            again.items(2)
-            another(listId, "Bread")
-            again.items(3) // live, beside the listener that stayed
-            again.leave()
             room()
             delay(3 * ROOM_MS)
-            full()
-            assertTrue(on.session.unanswered.mustWait(itemsKey(listId))) // both let go
-            assertTrue(on.session.unanswered.mustWait(listKey(listId)))
+            another(listId, "Bread")
+            delay(3 * ROOM_MS)
+            assertEquals(2, copied(listId))
         }
 
     @Test
