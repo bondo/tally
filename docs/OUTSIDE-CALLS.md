@@ -13,8 +13,8 @@ the call succeeds with the real library. Suite **U** = CI job `unit`; **I** = th
 | Call (adapter) | Real-library success test |
 |---|---|
 | The account picker, `CredentialManager.getCredential` (`CredentialManagerGoogleCredentials`) | **none**: needs Play services, a Google account and the real web client id (MO-O3 to MO-O5) |
-| `CredentialManager.create` (`SessionModule`) | **none**: built in tests, no success asserted (M2-398.1) |
-| `clearCredentialState` at sign-out | **none**: faked, or run with its failure swallowed (M2-398.1) |
+| `CredentialManager.create` (`SessionModule`) | I `CredentialManagerEmulatorTest#creatingTheCredentialManagerSucceeds` (the same call, not through `SessionModule`) |
+| `clearCredentialState` at sign-out | I `CredentialManagerEmulatorTest#theSignOutClearOfTheCredentialStateSucceeds` (the library's answer, which the adapter swallows; CI's API 34 runs the platform's provider, so the Play services path of Android 13 and below is not run) |
 | Building the request and reading the ID token (`googleid`) | U `CredentialManagerGoogleCredentialsTest#theButtonShowsEveryGoogleAccountAndAnswersThePickedIdToken`; the request is not sent |
 | Firebase sign-in with the Google ID token (`FirebaseAuthentication`) | I `SessionEmulatorTest#aGoogleCredentialSignsInWithAVerifiedEmail`, with the emulator's fake token |
 | Reauthentication with Google (`FirebaseAccountDeletion`) | I `DeleteAccountEmulatorTest#theFirebaseCallsAnswerPerTheirContract`, with the emulator's fake token |
@@ -64,10 +64,11 @@ All in suite I, against the Firestore emulator.
 | Call | Real-library success test |
 |---|---|
 | `FirebaseApp.initializeApp` | I `SignedOutLaunchTest#theAuthInstanceOfTheAppIsTheEmulatorOne` |
-| Install the App Check provider factory | **none**: emulator tests install a fake factory, unit tests the debug one; neither asserts it (M2-398.2) |
+| Install the App Check provider factory | U `AppCheckInstallSdkTest#theStartUpInstallsTheFactoryAndTheLibraryTakesItsTokens`, with a test provider; the shipped factories' tokens: see "App Check token" below |
 | Debug App Check factory | U `AppCheckModuleTest#debugBuildInstallsTheDebugFactory` (the factory only) |
 | App Check token, debug and Play Integrity | **none**: needs the real project, Play and a device; no release unit tests run |
-| Crashlytics: collection on or off, delete unsent reports (`AccountModule`) | **none**: tests pass lambdas, or nothing is asserted (M2-398.2) |
+| Crashlytics: collection on or off (`AccountModule`) | U `CrashlyticsSdkTest#turningCollectionOnAndOffIsWhatTheLibraryThenHolds`, `CrashlyticsSdkTest#theStartUpTurnsCollectionOnForAStoredChoice` |
+| Crashlytics: delete unsent reports (`AccountModule`) | U `CrashlyticsSdkTest#theStartUpDeletesAReportRecordedWhileCollectionWasOff`, `CrashlyticsSdkTest#turningCollectionOffDeletesAnUnsentReport` |
 | Async trace sections (`SectionTracer`, `androidx.tracing`) | U `SectionWiringTest#applicationStartIsTracedOnceAndClosed` |
 
 ## Other libraries

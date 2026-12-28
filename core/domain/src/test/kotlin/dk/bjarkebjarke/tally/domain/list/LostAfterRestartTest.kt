@@ -227,6 +227,19 @@ class LostAfterRestartTest :
             phone.store.changes.map { it.id } shouldBe listOf(other)
         }
 
+        // trace: M2-213.4
+        phoneTest("a change not told of is forgotten, but not one that a lost add's message takes along") { phone ->
+            val first = phone.queued(tick)
+            val forget = phone.record.refused("l", "i")
+            phone.record.settled(first)
+            phone.record.settled(phone.queued(tick)) // sent again
+            runCurrent()
+            phone.store.changes.map { it.id } shouldBe listOf(first)
+            forget()
+            runCurrent()
+            phone.store.changes shouldBe emptyList()
+        }
+
         // trace: M2-213.4.1 SYNC-02.7
         phoneTest("a loss found but not shown is told of again without a network") { phone ->
             phone.queued(tick)

@@ -286,8 +286,10 @@ PIT_GRADLE_STEP = "mutation tests"
 PIT_TASK = ":core:domain:pitest"
 # M2-309: each of the three `pit-part` jobs mutates a third of the classes, by name, and holds the threshold on its third.
 # M2-390: now four jobs, each with a part that PitestPlugin.kt picks by name and weight, and the threshold on that part.
-PIT_RUN = f"./gradlew -q --console=plain {PIT_TASK} -Ptally.pitest.part=${{{{ matrix.part }}}}/4"
-PIT_STRATEGY = {"fail-fast": False, "matrix": {"part": [1, 2, 3, 4]}}
+# M2-390.1: eight jobs, since the random-history tests of M3-11.1.3.1 made two of the four reach the 30-minute limit (issue 1770).
+PIT_RUN = f"./gradlew -q --console=plain {PIT_TASK} -Ptally.pitest.part=${{{{ matrix.part }}}}/8"
+PIT_MATRIX = "part: [1, 2, 3, 4, 5, 6, 7, 8]"
+PIT_STRATEGY = {"fail-fast": False, "matrix": {"part": [1, 2, 3, 4, 5, 6, 7, 8]}}
 # The whole required `pit` job (parsed), as check_ui_emulators.py freezes `ui`: it passes only when every part succeeded.
 EXPECTED_PIT = {
     "name": "pit",
@@ -369,7 +371,7 @@ def pit_job_problems(text):
         problems.append("pit: the job is not EXPECTED_PIT")
     pit = uncommented(job_in(text, "pit-part") or "")
     if (jobs.get("pit-part") or {}).get("strategy") != PIT_STRATEGY:
-        problems.append("pit-part: the matrix is not the parts 1 to 4 with fail-fast off")
+        problems.append("pit-part: the matrix is not the parts 1 to 8 with fail-fast off")
     if not re.search(rf"(?m)^        run: {re.escape(PIT_RUN)}$(?!\n {{9}})", pit):
         problems.append(f"pit-part: does not run {PIT_RUN}")
     conditions = re.findall(r"(?m)^\s*(?:-\s+)?if:.*$", without_draft_if(pit, "pit-part"))
@@ -811,15 +813,15 @@ class CiWiring(unittest.TestCase):
                 "    timeout-minutes: 30\n",
                 "    timeout-minutes: 30\n    env:\n      GRADLE_OPTS: -Xmx1g\n",
             ),
-            ("pit-part", gone, "-Ptally.pitest.part=${{ matrix.part }}/4", "-Ptally.pitest.part=1/4"),  # every run the same part
-            ("pit-part", gone, "}}/4\n", "}}/5\n"),  # a fifth of the classes is never mutated
+            ("pit-part", gone, "-Ptally.pitest.part=${{ matrix.part }}/8", "-Ptally.pitest.part=1/8"),  # every run the same part
+            ("pit-part", gone, "}}/8\n", "}}/9\n"),  # a ninth of the classes is never mutated
             *[
-                ("pit-part", "pit-part: the matrix is not the parts 1 to 4 with fail-fast off", old, new)
+                ("pit-part", "pit-part: the matrix is not the parts 1 to 8 with fail-fast off", old, new)
                 for old, new in (
-                    ("part: [1, 2, 3, 4]", "part: [1, 2, 3]"),
-                    ("part: [1, 2, 3, 4]", "part: [1, 2, 3, 3]"),
+                    (PIT_MATRIX, "part: [1, 2, 3, 4, 5, 6, 7]"),
+                    (PIT_MATRIX, "part: [1, 2, 3, 4, 5, 6, 7, 7]"),
                     ("fail-fast: false", "fail-fast: true"),
-                    ("        part: [1, 2, 3, 4]\n", "        part: [1, 2, 3, 4]\n        exclude: [{ part: 4 }]\n"),
+                    (f"        {PIT_MATRIX}\n", f"        {PIT_MATRIX}\n        exclude: [{{ part: 8 }}]\n"),
                 )
             ],
             *[

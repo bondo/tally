@@ -69,6 +69,9 @@ class QueuedRecord(
     /** The change [id] landed, was followed or was checked: forgotten, unless a later one took its place. */
     fun answered(id: String) = change { all -> all.filterNot { it.id == id } }
 
+    /** What follows the answer of the change [id] is done: forgotten, unless [refused] marked it for a message. */
+    fun settled(id: String) = change { all -> all.filterNot { it.id == id && !it.refused } }
+
     /**
      * The user is to be told that the changes [ids] are lost: marked, so that the next start tells of them whatever was
      * written since, until the answer runs, once that was shown.
