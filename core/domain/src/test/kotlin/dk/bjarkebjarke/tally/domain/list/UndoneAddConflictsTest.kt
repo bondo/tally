@@ -92,6 +92,8 @@ H5: only I wrote it, my other phone's tick was shown and then I undid the add: n
   1 ->Milk; 2 Milk>Milk+; 2 Milk>-; 2 ->Milk U4; 5 Milk>Milk+ U4 Other; 2 Milk>- U2 => - | -
 H5: the same, the tick was not shown and I redid the add
   1 ->Milk; 2 Milk>Milk+; 2 Milk>-; 2 ->Milk U4; 2 Milk>- U2; 6 ->Milk R2 => - | -
+H1: I undid and redid the add and gave it a name, unseen by my other phone, which undoes one of its two renames
+  1 ->Milk; 2 Milk>Rye; 2 Milk>- U2; 2 ->Milk R2; 2 Rye>Tea; 2 Milk>Mine; 2 Mine>Milk U7; 2 Tea>Rye U6 => Milk, Milk, - | Mine
 H4: she renames it before and after my removal and its Undo, then I undo the add: her last name is there
   1 ->Milk; Anna Milk>Oat; 2 Milk>-; 2 ->Milk U4; Anna Milk>Soy; 2 Milk>- U2 => Soy | Milk
 """
@@ -191,6 +193,18 @@ class UndoneAddConflictsTest :
                 world.by("me", "Bread", SetHave(true))
                 world.play(after)
                 withClue(before) { world.stacks().undo.joinToString { it.id } shouldBe undo }
+            }
+        }
+
+        test("H1: a tick that stands again goes above an older rename that does, and below one that I redid since") {
+            val ticks = "2 Milk>Milk+; 5 Milk+>Milk; 2 Milk>- U2; 2 ->Milk R2"
+            for ((names, late, undo) in listOf(
+                Triple("2 Milk>Rye; 3 Rye>Tea", "4 Tea>Rye U4", "2, 3, 5"),
+                Triple("2 Milk>Rye; 2 Milk>Tea", "3 Rye>Milk U3; 9 Milk>Rye R3", "2, 5, 3"),
+            )) {
+                val history = "1 ->Milk; $names; $ticks; $late; 6 Milk>Milk+ U6"
+                val world = World().play(history)
+                withClue(history) { world.stacks().undo.joinToString { it.id } shouldBe undo }
             }
         }
 
