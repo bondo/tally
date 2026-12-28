@@ -3127,7 +3127,7 @@ notes = "area:security-rules. Split from M3-09 for size. H11, H13, H15; PLAN 3.1
 id = "M3-09.2"
 title = "Rules: the test-only rules of the history spike go"
 milestone = "M3"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
@@ -3719,12 +3719,12 @@ notes = "area:sync-merge. U-03 (minor) of code review 4 (8087466427 on #1207), a
 id = "M3-28.1"
 title = "Data: one tap on Undo or Redo passes over all changes with nothing left to take back"
 milestone = "M3"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-05", "M3-28"]
-notes = "area:sync-merge. Split from M3-28 for size, and written: core/data and StepTap.turn of commit 206285c (`git fetch origin refs/pull/1757/head` first). Take over what changed in FirestoreItemSteps.kt since (M2-379). A tap goes on after a step with nothing left (StepTap.skips). Of quick taps the first passes over them all (the lock StepTap.turn), and what I do while another tap waits for its turn is not taken back. Commit the emulator tests first: SkippedStepsEmulatorTest (30 ticks taken off by another phone, with an older rename, with nothing older and with a full list; two quick taps; a tick made meanwhile; Redo) and the changed ones of ItemStepsEmulatorTest and ItemStepsTwoPhonesEmulatorTest. Those of M2-321 stay green; only the tap made after a check ended now goes on. Takes Firestore's from M3-28.1 out of the KDoc of ItemSteps.undo. Its emulator tests are also the integration level of M3-28: tag them trace: M3-28.1 and trace: M3-28, and ItemStepsTest trace: M3-28.1 for the component level of this row. System level, for both rows: a step in UndoRedoTest (M3-05): another phone takes back what I ticked, and one tap on Undo passes over it to my change before, with both lines in one message. ITEM-06.3, ITEM-07.1, ITEM-07.2. About 340 lines. No goldens"
+notes = "area:sync-merge. Split from M3-28 for size, and written: core/data and the lock of commit 206285c (`git fetch origin refs/pull/1757/head` first). Take over what changed in FirestoreItemSteps.kt since (M2-379). A tap goes on after a step with nothing left (StepTap.skips). Of quick taps the first passes over them all (StepTap.inTurn), and what I do once it passed over a change is not taken back by those either. Commit the emulator tests first: SkippedStepsEmulatorTest (30 ticks taken off by another phone, with an older rename, with nothing older and with a full list; two quick taps; a tick made meanwhile; Redo) and the changed ones of ItemStepsEmulatorTest and ItemStepsTwoPhonesEmulatorTest. Those of M2-321 stay green; only the tap made after a check ended now goes on. Takes Firestore's from M3-28.1 out of the KDoc of ItemSteps.undo. Its emulator tests are also the integration level of M3-28: tag them trace: M3-28.1 and trace: M3-28, and ItemStepsTest trace: M3-28.1 for the component level of this row. System level, for both rows: a step in UndoRedoTest (M3-05): another phone takes back what I ticked, and one tap on Undo passes over it to my change before, with both lines in one message. ITEM-06.3, ITEM-07.1, ITEM-07.2. About 340 lines. No goldens"
 
 [[task]]
 id = "M3-28.2"
@@ -4504,12 +4504,23 @@ notes = "Done: agent_metrics, test_prepush_scope."
 id = "M6-05.1.27"
 title = "mypy --strict, step 2zl: check_build_guards and orch_wake, one per-module section each (issue 40; about 456 errors)"
 milestone = "M6"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M6-05.1.26"]
-notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.26: re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts`; check_build_guards 228, orch_wake 228; about 400 changed lines or fewer (a changed line counts twice: if both modules do not fit, take one). Leave out modules changed or deleted by open PRs. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which; round_rows and handover_check have several for orch_wake). hooks/test_guards_mentions, hooks/test_guards_yaml_fold, hooks/test_guards_rewrap and hooks/test_guards_runner_options are strict already; the errors the global --strict run still shows there go when test_guards_sh is typed. Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row under the first free M6-05.1.x id (checked against docs/tasks.toml and the open PRs); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task)"
+notes = "Done: check_build_guards, orch_wake."
+
+[[task]]
+id = "M6-05.1.28"
+title = "mypy --strict, step 2zm: test_screenshots and hooks/test_stop_verify_guard, one per-module section each (issue 40; about 482 errors)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M6-05.1.27"]
+notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.27: re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts`; test_screenshots 237, hooks/test_stop_verify_guard 245; about 400 changed lines or fewer (a changed line counts twice: if both modules do not fit, take one). Leave out modules changed or deleted by open PRs. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). hooks/test_guards_mentions, hooks/test_guards_yaml_fold, hooks/test_guards_rewrap and hooks/test_guards_runner_options are strict already; the errors the global --strict run still shows there go when test_guards_sh is typed. Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row under the first free M6-05.1.x id (checked against docs/tasks.toml and the open PRs); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task)"
 
 [[task]]
 id = "M6-05.19"
@@ -4844,14 +4855,14 @@ notes = "Owner decisions 7486787483 (Play target age 13+) and 7488018289 item 4 
 
 [[task]]
 id = "MO-04.1"
-title = "Privacy text: once the owner approves section 10, remove its draft marker and set the approval date (en and da)"
+title = "Privacy text: section 10 says Tally is for adults (18+), approved words, header and footer (en and da)"
 milestone = "MO"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["MO-04", "MO-O15"]
-notes = "From R1-02 of PR 693. MO-04 adds section 10 marked as a draft (`[To approve (MO-04) ...]` / `[Til godkendelse (MO-04) ...]`), and the header and footer of both files say sections 1 to 9 are approved. After the owner approves section 10 (MO-O15, recorded as an owner decision cited by comment id; the approver gate on docs/privacy paths approves merges, not the text), this row removes that marker, changes the header and footer to plain 'Approved <date>' / 'Godkendt <date>' as MO-O2 did, and keeps any `[To confirm (MO-04) ...]` marker the owner leaves. Docs only. If the owner approves inside PR 693 before it merges, the PR does this and this row is dropped"
+notes = "From R1-02 of PR 693. MO-04 adds section 10 marked as a draft (`[To approve (MO-04) ...]` / `[Til godkendelse (MO-04) ...]`), and the header and footer of both files say sections 1 to 9 are approved. After the owner approves section 10 (MO-O15, recorded as an owner decision cited by comment id; the approver gate on docs/privacy paths approves merges, not the text), this row removes that marker, changes the header and footer to plain 'Approved <date>' / 'Godkendt <date>' as MO-O2 did, and keeps any `[To confirm (MO-04) ...]` marker the owner leaves. Docs only. If the owner approves inside PR 693 before it merges, the PR does this and this row is dropped. Done differently: owner decisions 8133304116 (target only users aged 18+) and 8133330537 (the new words, approved in both languages) on #1704 replaced the 13 to 17 text. The whole section 10, its parent route and its to-confirm markers are gone, so none is kept. No age check in the app"
 
 [[task]]
 id = "MO-O18"
@@ -5377,7 +5388,7 @@ notes = "area:sync-merge. Split from M2-270.6. M2.md section 9. K7 to K9, K13. T
 id = "M2-270.6.2"
 title = "Data: move an item, also offline and on two phones"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
@@ -5585,7 +5596,7 @@ notes = "Found by reading in M2-381.1, not tested: when the activity is destroye
 id = "M2-381.2.1"
 title = "Decide what the start shows while a sign-out still runs (SignOut.running)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
@@ -6846,6 +6857,28 @@ risk_class = "B"
 depends_on = ["M2-313"]
 notes = "Findings A-09 and A-10 of the accessibility review on #1207. Split from M2-313 for size. Built test-first and passing at commit 54cbfa4 of PR #1616 (git fetch origin pull/1616/head): take OpenListScreen.kt, ReadOnlyPrompt.kt and OpenListAccessibilityTest.kt from there, on top of what main holds then (M3-05.2 also changes the open list). UI task: scripts/verify.sh --fast"
 
+[[task]]
+id = "M2-393"
+title = "Tooling: the emulator tests of the ui job take less time (CI speed)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-260"]
+notes = "area:release (as M2-260: the Play upload waits for ui on main). Asked for by the owner on 27 December 2026. Before, the median of 14 green runs of 27 December (job, of it the tests): data-1 1232 s (974 s), data-2 1314 s (1039 s), app 1318 s (788 s: 608 s of :app, 163 s of :processdeath, no wait between them). FOUND: through the phone emulator's virtual Wi-Fi every new connection to the host takes about 515 ms, through eth0 11 to 23 ms; most runners' emulators used Wi-Fi, a few by chance not. And R8 on the benchmark build ran beside the first :app tests, which then took about twice as long. So scripts/emulator_wifi_off.py turns Wi-Fi off before the tests, and :processdeath is a part of its own. Tried and dropped: the emulator's disk in memory (no gain on three of four runners). Not done: a third data part (about 270 s of setup, boot and build for each run) and halves by weight (they differ by about 65 s of tests). Tooling env"
+
+[[task]]
+id = "M2-393.1"
+title = "Tooling: the startup measurement does not depend on the phone emulator's Wi-Fi"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-393"]
+notes = "Found by M2-393: through the phone emulator's Wi-Fi every new connection to the host takes about 515 ms, through eth0 11 to 23 ms, and by chance some runs are off Wi-Fi. startup.yml's app reaches the host the same way, so a start that opens a connection may be half a second slower or faster by chance. Not measured there. First show it: the route and the figures of some runs, with Wi-Fi on and off on one runner. If so, run scripts/emulator_wifi_off.py there too, and say in the figures where the series breaks. Tooling env (startup.yml, check_startup_workflow.py)"
+
 # slot 4
 
 [[task]]
@@ -6885,12 +6918,12 @@ notes = "area:sync-merge. Proposed in #1622 (Not in this PR), checked on main at
 id = "M2-374"
 title = "The sign-in screen says that the session ended, and that unsent changes are lost (en, da)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-O6", "M2-374.1", "MO-O37"]
-notes = "area:sync-merge. The domain half is M2-374.1, done; left here, for size: the app half, a patch of which, with its unit tests run, is comment 8108971717 on #1730 (the note's store, the graph, the line and its strings, the flow test in AccountFlowTest). Its goldens are the 12 files SignInMessageSessionEnded* of SignInMessageScreenshotTest. In SessionModule the note's decorator goes around every other store, Send crash reports too, and inside the deletion marker's. The patch is 476 counted lines, close to the 500 at which a PR is split, so SignedOutCleanup requiring its SessionEnds is M2-374.3. The rest of these notes is the task as planned: the domain half has one value of three in place of the two yes or no values. SI-05 (minor). Sign-in review (comment 8087842351 on #1207), owner decision 8089093813 on #1589. flow.md 8.1, texts 3 and 4 as M2-O6 approves them. SignedOutCleanup sees each end of a session: when neither SignOut nor the deletion of the account on this phone ended it, it notes that before it clears the copy, and also whether QueuedRecord held a change without an answer (not one marked refused). Two yes or no values and nothing of the account, kept outside the data that is cleared, so they outlive a stopped process; gone once anyone signs in. A signed-out start that finds no copy says nothing. The sign-in screen shows them as a line above the buttons, read out by TalkBack, until then. An account deleted on another phone ends the same way and gets the same line, as Firebase does not say why. Check the privacy text for the two values; a change there needs the owner. Tests: each way a session ends, with and without unsent changes, and a process stopped before the screen showed. Goldens, recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. Tag AUTH-02.2, AUTH-02.3. About 480 lines with tests"
+notes = "area:sync-merge. The app half: the note's store (one word in a DataStore of its own), the graph (in SessionModule the note's decorator goes around every other store, Send crash reports too, and inside the deletion marker's), and the line above the buttons of the sign-in screen, read out by TalkBack, until someone signs in (flow.md 8.1, texts 3 and 4). SI-05 of comment 8087842351 on #1207, owner decision 8089093813 on #1589. The domain half is M2-374.1, the privacy text M2-374.2, and SignedOutCleanup requiring its SessionEnds M2-374.3. An account deleted on another phone ends the same way and gets the same line, as Firebase does not say why"
 
 [[task]]
 id = "M2-374.1"
@@ -7549,13 +7582,13 @@ notes = "Owner-reported bug #726: after an invite was accepted the household scr
 
 [[task]]
 id = "MO-O15"
-title = "Approve section 10 of the privacy text (users aged 13 to 17, MO-04), or say what to change"
+title = "Approve section 10 of the privacy text (Tally is for adults, 18+)"
 milestone = "MO"
-status = "todo"
+status = "done"
 assignee = "owner"
 risk = "normal"
 depends_on = ["MO-04"]
-notes = "Owner decisions 7486787483 and 7495806605 item 3 on #663: the owner approves the final text. The legal points left open for the owner, from review 7495050873 of PR 693: whether the crash-report switch is GDPR art. 8 consent (or ePrivacy consent), which country's age applies, and whether the contract basis holds for users under 18; section 10 carries a to-confirm marker for them and for the parent check. Record the decision on #663 by comment id; MO-04.1 then removes the draft marker. The orchestrator creates the issue (4.5)"
+notes = "Owner decisions 7486787483 and 7495806605 item 3 on #663: the owner approves the final text. The legal points left open for the owner, from review 7495050873 of PR 693: whether the crash-report switch is GDPR art. 8 consent (or ePrivacy consent), which country's age applies, and whether the contract basis holds for users under 18; section 10 carries a to-confirm marker for them and for the parent check. Record the decision on #663 by comment id; MO-04.1 then removes the draft marker. The orchestrator creates the issue (4.5). Decided: owner decisions 8133304116 and 8133330537 on #1704 replaced the 13 to 17 text (and the 13+ target age) with a short section for people aged 18 and over, approved in both languages; the legal points about users under 18 went with the old text"
 
 [[task]]
 id = "M2-105"
@@ -7629,7 +7662,7 @@ notes = "Owner decision 7985666043 on #1088 (proposal 9 of the CI speed review, 
 id = "M2-386"
 title = "A list that filled up while I was offline says how many of my items were not added (en, da)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
@@ -7662,11 +7695,11 @@ notes = "The text of H-02 of code review 2 (comment 8075672231 on #1207). flow.m
 id = "MO-O36"
 title = "Approve the privacy text on refused changes the phone keeps until they are told of (en, da)"
 milestone = "MO"
-status = "todo"
+status = "done"
 assignee = "owner"
 risk = "normal"
 depends_on = ["M2-213.4.2"]
-notes = "Section 2 of docs/privacy, the words M2-213.4.2 adds on the record the phone keeps: a refused change stays in it, beside a later one, until the user was told of it; or say what to change. In before the first build that does so, so M2-213.4 waits for this. The PR that records the approval dates it in the header and footer of both files"
+notes = "Section 2 of docs/privacy, the words M2-213.4.2 adds on the record the phone keeps: a refused change stays in it, beside a later one, until the user was told of it; or say what to change. In before the first build that does so, so M2-213.4 waits for this. The PR that records the approval dates it in the header and footer of both files. Done: the owner approved the words unchanged 2026-12-27 (comment 8133226336 on #1704)"
 
 [[task]]
 id = "M2-296"
@@ -8443,6 +8476,16 @@ notes = "To catch a flake that shows about once in 1,000 launches: repeat-tests.
 # slot 8
 
 [[task]]
+id = "MO-O38"
+title = "Play Console: set the target age to 18 and over"
+milestone = "MO"
+status = "todo"
+assignee = "owner"
+risk = "normal"
+depends_on = ["MO-04.1"]
+notes = "Owner decision 8133304116 on #1704: the owner sets the target audience in Play Console (Policy and programs, App content) to 18 and over, an owner's own setting. Section 10 of docs/privacy says the target age in Google Play is 18+ (MO-04.1). The orchestrator creates the issue (4.5)"
+
+[[task]]
 id = "M2-O8"
 title = "Approve the new texts of code review 5 (en, da), the privacy words among them, or say what to change"
 milestone = "M2"
@@ -8748,7 +8791,7 @@ notes = "area:sync-merge. Split for its size when written: the Add and the Save 
 id = "M2-128.4.2.2.5"
 title = "Data: an item added to a refused new list, or a Save of one of its items, is kept and sent once the list is there (part 6b of the follow-up of M2-128.2, #1518)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"

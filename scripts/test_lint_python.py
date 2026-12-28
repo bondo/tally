@@ -265,6 +265,8 @@ STRICT_MODULES = [
     "check_java_api_level",
     "agent_metrics",
     "test_prepush_scope",
+    "check_build_guards",
+    "orch_wake",
 ]
 
 

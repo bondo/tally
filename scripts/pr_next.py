@@ -318,7 +318,7 @@ def load_facts(path: str) -> dict[str, Any]:
 def digest_facts(dest: str, number: int) -> dict[str, Any]:
     import orch_wake  # noqa: PLC0415  # justified: orch_wake imports this module, so a top-level import would be circular
 
-    facts: dict[str, Any] = orch_wake.digest_facts(dest, number)  # type: ignore[no-untyped-call]  # justified: orch_wake is not strict yet
+    facts: dict[str, Any] = orch_wake.digest_facts(dest, number)
     return facts
 
 

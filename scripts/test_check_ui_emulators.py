@@ -34,7 +34,7 @@ PD_TEST = "processdeath/src/main/kotlin/dk/bjarkebjarke/tally/processdeath/Creat
 SELF_INSTRUMENTING = 'experimentalProperties["android.experimental.self-instrumenting"] = true'
 PD_TASK = ":processdeath:connectedBenchmarkAndroidTest"
 ARG = "-Pandroid.testInstrumentationRunnerArguments."
-TIMES_IF = "        if: steps.scope.outputs.emulator != 'skip' && matrix.part == 'app'\n"
+TIMES_IF = "        if: steps.scope.outputs.emulator != 'skip' && !startsWith(matrix.part, 'data-')\n"
 EXEC = "firebase emulators:exec --only auth,firestore --project demo-tally"
 # reactivecircus/android-emulator-runner v2.38.0's default `emulator-options`, which the input replaces as a whole
 RUNNER_DEFAULTS = "-no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim"
@@ -108,7 +108,7 @@ class Wiring(unittest.TestCase):
             "only firestore": ("--only auth,firestore", "--only firestore"),
             "another project": ("--project demo-tally", "--project other-project"),
             "no tests of the part": (" ${{ matrix.tasks }}", ""),
-            "no app tests": (":app:connectedDebugAndroidTest ", ""),
+            "no app tests": (":app:connectedDebugAndroidTest", ":app:assembleDebugAndroidTest"),
             "dry run": (gradle, "--dry-run " + gradle),
             "short dry run": (gradle, "-m " + gradle),
             "excluded task": (gradle, f"{gradle} -x {tasks}"),
@@ -150,11 +150,12 @@ class Wiring(unittest.TestCase):
                 "            processdeath/build/outputs/androidTest-results\n          if-no-files-found: ignore\n",
                 "            processdeath/build/outputs/androidTest-results\n          if-no-files-found: error\n",
             ),
-            # M2-64: the process-death module runs in the same emulators:exec, and its results are read on failure.
-            "no process-death tests": (" " + PD_TASK, ""),
-            "process-death tests before the app's": (":app:connectedDebugAndroidTest ", PD_TASK + " :app:connectedDebugAndroidTest "),
+            # M2-64: the process-death module runs in the same emulators:exec, and its results are read on failure. M2-393: in a part of its own,
+            # as R8 on the build it tests ran beside the app's first tests and made them take twice as long.
+            "no process-death tests": (PD_TASK, ":processdeath:assembleBenchmark"),
+            "process-death tests in the app's part": (":app:connectedDebugAndroidTest", f":app:connectedDebugAndroidTest {PD_TASK}"),
             "process-death task is the debug one": (PD_TASK, ":processdeath:connectedDebugAndroidTest"),
-            "the app part names no processdeath results": (" processdeath/build/outputs", ""),
+            "the process-death part names other results": ("outputs: processdeath/build/outputs", "outputs: app/build/outputs"),
             "report upload skips the process-death report": ("            processdeath/build/reports/androidTests\n", ""),
             # M2-242.1 (#1466): the per-test logcat of every module, and one artifact per part and attempt.
             "report upload skips the app logcat": ("            app/build/outputs/androidTest-results\n", ""),
@@ -170,11 +171,12 @@ class Wiring(unittest.TestCase):
             "retry report reads nothing": ('"$GITHUB_STEP_SUMMARY" ' + dirs, '"$GITHUB_STEP_SUMMARY"'),
             # M2-260: the parts, and the check of each half after its run.
             "the first failed part cancels the others": ("fail-fast: false", "fail-fast: true"),
-            "an app part that is no part": ("[data-1, data-2, app]", "[data-1, data-2]"),
+            "an app part that is no part": ("[data-1, data-2, app, processdeath]", "[data-1, data-2, processdeath]"),
+            "a process-death part that is no part": ("[data-1, data-2, app, processdeath]", "[data-1, data-2, app]"),
             "a half in an exclude": ("        include:\n", "        exclude: [{ part: data-2 }]\n        include:\n"),
             "one artifact name for all parts": ("connected-test-reports-${{ matrix.part }}", "connected-test-reports"),
             "no check of the half": ("run: python3 -I scripts/ui_halves.py", "run: python3 -I scripts/nothing.py"),
-            "the check of the half is skipped": ("matrix.part != 'app'", "matrix.part == 'app'"),
+            "the check of the half is skipped": ("&& startsWith(matrix.part, 'data-')", "&& !startsWith(matrix.part, 'data-')"),
             "the check of the half reads other arguments": ("          TASKS: ${{ matrix.tasks }}\n", "          TASKS: x\n"),
             # M2-149.1: each half collects its coverage and hands it to `ui`; one that is not there fails the half.
             "no coverage flag": (" -Ptally.deviceCoverage=true", ""),
@@ -182,11 +184,11 @@ class Wiring(unittest.TestCase):
             "a half without coverage passes": ("          if-no-files-found: error\n", "          if-no-files-found: ignore\n"),
             "the coverage of another module": ("path: core/data/build/outputs/code_coverage", "path: app/build/outputs/code_coverage"),
             "a re-run cannot replace its coverage": ("          overwrite: true\n", ""),
-            # M2-260.1.2: the app part prints what its tests' time went on.
-            "no times of the app part": ("scripts/ui_halves.py --times", "scripts/nothing.py --times"),
+            # M2-260.1.2: the app and process-death parts print what its tests' time went on.
+            "no times of the app and process-death parts": ("scripts/ui_halves.py --times", "scripts/nothing.py --times"),
             "the times of nothing": ("--times ${{ matrix.outputs }}", "--times"),
-            "the times are for the data halves": (TIMES_IF, TIMES_IF.replace("==", "!=")),
-            "the times are read also on a skip": (TIMES_IF, "        if: matrix.part == 'app'\n"),
+            "the times are for the data halves": (TIMES_IF, TIMES_IF.replace("!starts", "starts")),
+            "the times are read also on a skip": (TIMES_IF, "        if: \"!startsWith(matrix.part, 'data-')\"\n"),
             # M2-382.1: the emulator is told not to send metrics, and keeps the options the input replaces.
             "the metrics question is unanswered": ("-no-boot-anim -no-metrics", "-no-boot-anim"),
             "a default emulator option is lost": ("emulator-options: -no-window ", "emulator-options: "),
@@ -194,6 +196,9 @@ class Wiring(unittest.TestCase):
             "no JDK for the emulators": ("            25\n            21\n", "            21\n"),
             "the emulators' JDK is the build's too": ("            25\n            21\n", "            21\n            25\n"),
             "the emulators stay on the build's JDK": ('echo "$JAVA_HOME_25_X64/bin" >> "$GITHUB_PATH"', "true"),
+            # M2-393: the phone emulator's Wi-Fi holds every new connection to the host for half a second.
+            "the Wi-Fi stays on": ("&& python3 -I scripts/emulator_wifi_off.py ", ""),
+            "a Wi-Fi that stays on passes": ("scripts/emulator_wifi_off.py &&", "scripts/emulator_wifi_off.py ;"),
             "no ui-part job": ("  ui-part:\n    name: ui-part\n", "  ui2:\n    name: ui-part\n"),
         }
         for name, (old, new) in mutations.items():
