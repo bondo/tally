@@ -54,6 +54,10 @@ import dk.bjarkebjarke.tally.domain.session.GoogleSignIn
 import dk.bjarkebjarke.tally.domain.session.LocalUserData
 import dk.bjarkebjarke.tally.domain.session.PasswordAccount
 import dk.bjarkebjarke.tally.domain.session.PasswordAuthentication
+import dk.bjarkebjarke.tally.domain.session.SessionEnds
+import dk.bjarkebjarke.tally.domain.session.SessionNote
+import dk.bjarkebjarke.tally.domain.session.SessionNoteLocalUserData
+import dk.bjarkebjarke.tally.domain.session.SessionNoteStore
 import dk.bjarkebjarke.tally.domain.session.SessionState
 import dk.bjarkebjarke.tally.domain.session.SignOut
 import dk.bjarkebjarke.tally.domain.start.EmailVerification
@@ -100,6 +104,7 @@ import javax.inject.Provider
 import kotlin.coroutines.ContinuationInterceptor
 
 // trace: M2-153
+// trace: M2-374 AUTH-02.2
 
 /** M1-30: the app is a Hilt app, its activity is an entry point, and the graph binds the app's own implementations. */
 @HiltAndroidTest
@@ -162,6 +167,9 @@ class AppGraphTest {
 
     @Inject
     lateinit var userData: LocalUserData
+
+    @Inject
+    lateinit var sessionEnds: SessionEnds
 
     @Inject
     lateinit var lastOpenedStore: LastOpenedStore
@@ -399,10 +407,13 @@ class AppGraphTest {
         hilt.inject()
         session.shouldBeInstanceOf<FirebaseAuthentication>()
         authentication shouldBeSameInstanceAs session
-        userData.shouldBeInstanceOf<CrashReportsLocalUserData>()
-        field<CrashReports>(userData, "crashReports").shouldBeInstanceOf<PreferencesCrashReports>()
-        val marked = field<LocalUserData>(userData, "userData").shouldBeInstanceOf<DeletionMarkerLocalUserData>()
-        val lastOpened = field<LocalUserData>(marked, "userData").shouldBeInstanceOf<LastOpenedLocalUserData>()
+        userData.shouldBeInstanceOf<DeletionMarkerLocalUserData>()
+        val noted = field<LocalUserData>(userData, "userData").shouldBeInstanceOf<SessionNoteLocalUserData>()
+        // M2-374: the note the sign-out closes is the one the cleanup and the sign-in screen read
+        field<SessionNoteStore>(sessionEnds, "store") shouldBeSameInstanceAs field<SessionNoteStore>(noted, "store")
+        val crash = field<LocalUserData>(noted, "userData").shouldBeInstanceOf<CrashReportsLocalUserData>()
+        field<CrashReports>(crash, "crashReports").shouldBeInstanceOf<PreferencesCrashReports>()
+        val lastOpened = field<LocalUserData>(crash, "userData").shouldBeInstanceOf<LastOpenedLocalUserData>()
         field<LastOpenedStore>(lastOpened, "store").shouldBeInstanceOf<DataStoreLastOpenedStore>()
         field<LastOpenedStore>(lastOpened, "store") shouldBeSameInstanceAs lastOpenedStore
         val household = field<LocalUserData>(lastOpened, "userData").shouldBeInstanceOf<HouseholdLocalUserData>()
@@ -472,8 +483,17 @@ class AppGraphTest {
     fun theDeletionAndTheSignOutShareOneMarker() {
         hilt.inject()
         val marker = field<DeletionMarker>(deleteAccount, "marker").shouldBeInstanceOf<PreferencesDeletionMarker>()
-        val marked = field<LocalUserData>(userData, "userData")
-        field<DeletionMarker>(marked, "marker") shouldBeSameInstanceAs marker
+        field<DeletionMarker>(userData, "marker") shouldBeSameInstanceAs marker
+        // M2-374: the end of a session is not told of while that marker says that the account is deleted here
+        runBlocking {
+            sessionEnds.opened()
+            marker.save("me")
+            sessionEnds.ended()
+            sessionEnds.told().first() shouldBe null
+            marker.delete()
+            sessionEnds.ended()
+            sessionEnds.told().first() shouldBe SessionNote.Ended
+        }
     }
 
     /** M1-88: the graph builds [googleSignIn] and [signOut] too; SignInAndSignOutWiringTest checks what they use. */

@@ -23,6 +23,7 @@ import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeGoogleCredentials
 import dk.bjarkebjarke.tally.testing.FakeSessionState
 import dk.bjarkebjarke.tally.testing.NothingToClear
+import dk.bjarkebjarke.tally.testing.sessionEnds
 import io.kotest.matchers.shouldBe
 import org.junit.Rule
 import org.junit.Test
@@ -57,6 +58,7 @@ class SignInFlowTest {
             SignInViewModel(
                 GoogleSignIn(connectivity, FakeGoogleCredentials(), FakeAuthentication(), NothingToClear),
                 FakeSessionState(),
+                sessionEnds(),
             )
         restoration.setContent {
             // Set by a test as the app sets it from memory: true through a save, gone after a restore.

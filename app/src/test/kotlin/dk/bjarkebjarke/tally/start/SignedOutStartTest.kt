@@ -24,13 +24,13 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
-import com.google.firebase.FirebaseApp
 import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
 import dagger.hilt.android.testing.UninstallModules
 import dk.bjarkebjarke.tally.ApplicationScope
+import dk.bjarkebjarke.tally.FirebaseRule
 import dk.bjarkebjarke.tally.MainActivity
 import dk.bjarkebjarke.tally.PENDING_INVITE_LINK
 import dk.bjarkebjarke.tally.R
@@ -44,10 +44,13 @@ import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.account.AccountProfiles
 import dk.bjarkebjarke.tally.domain.account.DeleteAccount
 import dk.bjarkebjarke.tally.domain.account.DeletionAnswer
+import dk.bjarkebjarke.tally.domain.account.DeletionMarker
 import dk.bjarkebjarke.tally.domain.account.ProfileRepository
 import dk.bjarkebjarke.tally.domain.connectivity.Connectivity
 import dk.bjarkebjarke.tally.domain.connectivity.ConnectivityUpdates
 import dk.bjarkebjarke.tally.domain.household.InviteLink
+import dk.bjarkebjarke.tally.domain.list.QueuedRecord
+import dk.bjarkebjarke.tally.domain.list.Wanted
 import dk.bjarkebjarke.tally.domain.session.Authentication
 import dk.bjarkebjarke.tally.domain.session.GoogleCredentials
 import dk.bjarkebjarke.tally.domain.session.GoogleSignIn
@@ -56,6 +59,8 @@ import dk.bjarkebjarke.tally.domain.session.LocalUserData
 import dk.bjarkebjarke.tally.domain.session.PasswordAnswer
 import dk.bjarkebjarke.tally.domain.session.PasswordAuthentication
 import dk.bjarkebjarke.tally.domain.session.SecondFactorResolver
+import dk.bjarkebjarke.tally.domain.session.SessionNote
+import dk.bjarkebjarke.tally.domain.session.SessionNoteStore
 import dk.bjarkebjarke.tally.domain.session.SessionState
 import dk.bjarkebjarke.tally.domain.session.TotpAnswer
 import dk.bjarkebjarke.tally.domain.start.EmailVerification
@@ -104,16 +109,15 @@ import io.kotest.matchers.types.shouldBeSameInstanceAs
 import io.kotest.matchers.types.shouldNotBeSameInstanceAs
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.ExternalResource
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import java.util.Collections
 import javax.inject.Inject
@@ -138,12 +142,7 @@ class SignedOutStartTest {
      * without this the class passed only after another one had initialised it.
      */
     @get:Rule(order = 1)
-    val firebase =
-        object : ExternalResource() {
-            override fun before() {
-                FirebaseApp.initializeApp(RuntimeEnvironment.getApplication())
-            }
-        }
+    val firebase = FirebaseRule()
 
     @get:Rule(order = 2)
     val compose = createAndroidComposeRule<MainActivity>()
@@ -251,6 +250,11 @@ class SignedOutStartTest {
 
     private val marker = FakeDeletionMarker() // empty: a test saves one before it launches its own activity
 
+    /** DeleteAccountModule's, which the signed-out cleanup asks (M2-374). */
+    @BindValue
+    @JvmField
+    val deletionMarker: DeletionMarker = marker
+
     @BindValue
     @JvmField
     val deleteAccount: DeleteAccount =
@@ -269,6 +273,12 @@ class SignedOutStartTest {
 
     @Inject
     lateinit var pendingInvite: PendingInvite
+
+    @Inject
+    lateinit var sessionNotes: SessionNoteStore
+
+    @Inject
+    lateinit var queued: QueuedRecord
 
     @Inject
     lateinit var startedActivity: StartedActivity
@@ -310,22 +320,16 @@ class SignedOutStartTest {
     /** M1-139: "Use email and password" opens the email screen in the real activity, and its Back returns. */
     @Test
     fun theEmailButtonOpensTheEmailScreenAndBackReturns() {
-        gateAnswers.complete(Unit)
-        val useEmail = compose.activity.getString(R.string.signin_email)
-        compose.waitUntil(START_TIMEOUT_MS) { compose.onAllNodesWithText(useEmail).fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText(useEmail).performClick()
+        openEmailScreen()
         compose.onNodeWithText(compose.activity.getString(R.string.auth_password)).assertExists()
         compose.onNodeWithContentDescription(compose.activity.getString(R.string.account_back)).performClick()
-        compose.onNodeWithText(useEmail).assertExists()
+        compose.onNodeWithText(compose.activity.getString(R.string.signin_email)).assertExists()
     }
 
     /** R1-03: the email screen's "Create account" link opens screen 26 in the real activity, and Back returns. */
     @Test
     fun theCreateAccountLinkOpensScreen26AndBackReturns() {
-        gateAnswers.complete(Unit)
-        val useEmail = compose.activity.getString(R.string.signin_email)
-        compose.waitUntil(START_TIMEOUT_MS) { compose.onAllNodesWithText(useEmail).fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText(useEmail).performClick()
+        openEmailScreen()
         compose.onNodeWithText(compose.activity.getString(R.string.email_signin_create)).performClick()
         compose.onNodeWithText(compose.activity.getString(R.string.create_account_name)).assertExists()
         compose.onNodeWithContentDescription(compose.activity.getString(R.string.account_back)).performClick()
@@ -440,13 +444,8 @@ class SignedOutStartTest {
     fun aCodeStepWithNothingWaitingSendsAPasswordSignInBackWithTheEmailAndAMessage() {
         fakePasswords.signInAnswer = PasswordAnswer.SecondFactorRequired
         (secondFactorResolver as FakeSecondFactorResolver).answer = TotpAnswer.NotSignedIn
-        gateAnswers.complete(Unit)
-        val useEmail = compose.activity.getString(R.string.signin_email)
-        compose.waitUntil(START_TIMEOUT_MS) { compose.onAllNodesWithText(useEmail).fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText(useEmail).performClick()
-        compose.onNodeWithTag(EMAIL_FIELD_TAG).performTextInput("sam@example.com")
-        compose.onNodeWithTag(PASSWORD_FIELD_TAG).performTextInput("hunter2")
-        compose.onNodeWithTag(SIGN_IN_BUTTON_TAG).performClick()
+        openEmailScreen()
+        signInByEmail()
         compose.onNodeWithTag(SECOND_FACTOR_CODE_TAG).performTextInput("482193")
         compose.onNodeWithTag(SECOND_FACTOR_VERIFY_TAG).performClick()
 
@@ -457,7 +456,7 @@ class SignedOutStartTest {
         compose.onNodeWithText("•••••••").assertDoesNotExist()
 
         compose.onNodeWithContentDescription(compose.activity.getString(R.string.account_back)).performClick()
-        compose.onNodeWithText(useEmail).performClick()
+        openEmailScreen()
         compose.onNodeWithText(CODE_STEP_ENDED).assertDoesNotExist()
     }
 
@@ -551,6 +550,30 @@ class SignedOutStartTest {
         signedIn(false)
         compose.onNodeWithText(compose.activity.getString(R.string.signin_google)).assertIsEnabled()
     }
+
+    // trace: M2-374 AUTH-02.2 AUTH-02.3
+
+    /** M2-374: the real activity tells of a session that ended with a change unsent, until someone signs in. */
+    @Test
+    fun aSessionThatEndsByItselfIsToldOfOnSignInUntilSomeoneSignsIn() {
+        hilt.inject()
+        nameRead = CompletableDeferred() // the app stays on sign-in
+        gateAnswers.complete(Unit)
+        val ended = compose.activity.getString(R.string.signin_session_ended_unsent)
+        val google = compose.activity.getString(R.string.signin_google)
+        compose.waitUntil(START_TIMEOUT_MS) { compose.onAllNodesWithText(google).fetchSemanticsNodes().isNotEmpty() }
+        signedIn(true)
+        compose.waitUntil(START_TIMEOUT_MS) { noted() == SessionNote.Open }
+        compose.onNodeWithText(ended).assertDoesNotExist()
+        queued.queued("list", null, Wanted())
+        signedIn(false)
+        compose.waitUntil(START_TIMEOUT_MS) { compose.onAllNodesWithText(ended).fetchSemanticsNodes().isNotEmpty() }
+        signedIn(true)
+        compose.waitUntil(START_TIMEOUT_MS) { compose.onAllNodesWithText(ended).fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithText(google).assertExists()
+    }
+
+    private fun noted() = runBlocking { sessionNotes.note().first() }
 
     // trace: M2-367 AUTH-07.5
 
