@@ -226,14 +226,14 @@ export function breach(
             ? "an entry from before historyFrom reached another member"
             : null;
     }
-    for (const log of LOGS.filter((g) => now.has(g))) {
+    for (const log of LOGS) {
         const [had, has] = [under(now, log), under(next, log)];
-        const dropped = !next.has(log);
+        const dropped = now.has(log) && !next.has(log);
         const [uid, after] = [now.get(log)?.uid, next.get(log)?.uid];
         if (uid !== by && has.some((e) => !had.includes(e))) return "a log took another's entry";
         if (uid === null && !dropped && after !== null) return "a closed log got a uid again";
         // So whoever's uid is on a log wrote its entries, as the reads take it, all but those left behind.
-        if (!dropped && after !== uid && after !== null) return "a log went to someone else";
+        if (uid && !dropped && after !== uid && after !== null) return "a log went to someone else";
         const fewer = dropped || had.some((e) => !has.includes(e));
         if (fewer && !now.get(LIST)?.deleting) return "a log lost an entry while its list stays";
         if (dropped && has.some((e) => kept(e) && !loose.has(e)))
