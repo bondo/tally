@@ -130,6 +130,9 @@ internal class ItemCommits(
     /** The ticks and unticks queued and not answered yet. */
     private val ticks = CopyOnWriteArrayList<Sent>()
 
+    /** The ticks and unticks given back, whose check is not answered yet ([checkedBack]). */
+    private val inCheck = CopyOnWriteArrayList<Sent>()
+
     /** Whether the item of a list, by their ids, waits for its add ([DeniedCreates.waiting]). */
     val waiting: (String, String) -> Boolean = creates::waiting
 
@@ -249,7 +252,7 @@ internal class ItemCommits(
             }
             if (batch.write == ItemWrite.Update) { // M2-20.4.2: it may end found creates' wait, guarded as a give-back
                 val backs = creates.answered(sent.listId, batch.change.itemId, sent.number)
-                checkedBack(sent, db, backs, sent.entry.takeIf { done.isSuccessful })
+                checkedBack(sent, db, backs, own = done.isSuccessful)
             }
         }
     }
@@ -367,7 +370,7 @@ internal class ItemCommits(
             back(sent, db, readable.have, readable.editable)
         } else {
             if (created) lost(sent)
-            session.followed(sent.entry)
+            sent.forget(session, inCheck)
         }
         return kind
     }
@@ -418,7 +421,7 @@ internal class ItemCommits(
         val backs = listOf(GivenBack(have, held))
         // a flip never sent: the item may have been read too early for it
         val unsent = held.any { (sent, change) -> sent.unsent && change is ItemChange.SetHave }
-        if (editable == null || (editable && unsent)) return checkedBack(create, db, backs, create.entry)
+        if (editable == null || (editable && unsent)) return checkedBack(create, db, backs, own = true)
         giveBack(create, db, backs, editable)
         held.forEach { (sent, _) -> sent.followed(session) }
         session.followed(create.entry)
@@ -434,18 +437,21 @@ internal class ItemCommits(
      * ([GivenBack.sure]). When the read fails or takes over [CHECK_SECONDS] (no connection) the phone's copy of the
      * list decides, as for any change made offline, and such a tick may be told of; with no copy, or on a list being
      * deleted, they are sent, and the denial tells of the lost list. Till then they are in memory only, as while held:
-     * not shown, not queued, but waited for by a sign-out (M2-323) and still in the record, as is [own], the entry of
-     * [by] if landed or found.
+     * not shown, not queued, but waited for by a sign-out (M2-323) and still in the record, as is [by] when it is its
+     * [own], landed or found.
      */
     private fun checkedBack(
         by: Sent,
         db: FirebaseFirestore,
         backs: List<GivenBack<Sent>>,
-        own: String? = null,
+        own: Boolean = false,
     ) {
         val followed = {
-            backs.flatMap { it.changes }.forEach { (sent, _) -> sent.followed(session) }
-            session.followed(own)
+            backs.flatMap { it.changes }.forEach { (sent, _) ->
+                inCheck -= sent
+                sent.followed(session)
+            }
+            if (own) by.forget(session, inCheck)
         }
         val sure = backs.map { back -> back.sure(Sent::unsent) }
         val due = CountedWrites.replayed(sure).map { (sent, _) -> sent }
@@ -455,6 +461,7 @@ internal class ItemCommits(
             due.map { it.number },
         )
         if (due.isEmpty() || !session.current(auth, by.uid, db)) return followed()
+        inCheck += due.filter { it.batch.change is ItemChange.SetHave }
         val racing = due.filter { it.unsent && it.isBehind(ticks) }
         val readBack = seams.readBack ?: session::serverView
         val check = started { readBack(db, by.listId, by.batch.change.itemId) }
@@ -558,15 +565,30 @@ internal class ItemCommits(
         val noted: Noted,
     ) {
         var entry: String? = null // in the session's record, once queued; a copy sent again gets its own
+        val taken = CopyOnWriteArrayList<String>() // the entries of edits that took its place ([forget])
         var unsent = false // held here instead ([hold]); not a copy sent again
 
         /** Whether one of the [ticks] on their way is of its item and was made before it, and so may still land. */
-        fun isBehind(ticks: List<Sent>) =
-            ticks.any { it.listId == listId && it.batch.change.itemId == batch.change.itemId && it.number < number }
+        fun isBehind(ticks: List<Sent>) = ticks.any { it.isOfItemOf(this) && it.number < number }
+
+        fun isOfItemOf(other: Sent) = listId == other.listId && batch.change.itemId == other.batch.change.itemId
+
+        /**
+         * It landed or was followed: its entry leaves the record. That of an edit took the place of that of a flip of
+         * its item still [inCheck], and wants its have: it leaves with that flip (R2-01 of #1817).
+         */
+        fun forget(
+            session: FirestoreSession,
+            inCheck: List<Sent>,
+        ) {
+            val flips = if (batch.change is ItemChange.Edit) inCheck.filter { it.isOfItemOf(this) } else emptyList()
+            flips.forEach { it.taken += listOfNotNull(entry) }
+            if (flips.isEmpty()) session.followed(entry)
+        }
 
         /** It was held and is sent again or left out now: it leaves the record, and no Undo waits for it. */
         fun followed(session: FirestoreSession) {
-            session.followed(entry)
+            (taken + entry).forEach(session::followed)
             noted.checked()
         }
     }
