@@ -123,7 +123,7 @@ class OpenHistory(
      * So is a removal not sent again as the server answers that the item is [gone] (M2-379.1): it may have landed and
      * only its answer was lost, so all is as if it was not refused, also while my copy still has the item
      * ([Noted.there]). Not when the item was seen changed since, or I wrote it again; and once I do, other than by an
-     * Undo of this step, it counts as refused after all, as it does for its snackbar's Undo ([removal]).
+     * Undo of this step, it counts as refused after all.
      */
     @Synchronized
     fun resent(
@@ -158,13 +158,13 @@ class OpenHistory(
     /**
      * My last removal of [itemId], which the Undo of its snackbar takes back whatever others did since (ITEM-03.1), so
      * also one that [plan] dropped; taken back already when [HistoryStep.last] undoes it. Null: none was noted, or the
-     * server refused it, also when its item was gone and it is a step.
+     * server refused it.
      */
     @Synchronized
     fun removal(itemId: String): HistoryStep? {
         val mine = entries.filter { it.itemId == itemId }
         val made = mine.lastOrNull { it.change is HistoryChange.Remove && it.undoes == null && it.redoes == null }
-        if (made == null || made.id in denied || made == items.getValue(itemId).landed) return null
+        if (made == null || made.id in denied) return null
         return HistoryStep(made.id, mine.last { it.id !in denied && made.id in setOf(it.id, it.undoes, it.redoes) })
     }
 

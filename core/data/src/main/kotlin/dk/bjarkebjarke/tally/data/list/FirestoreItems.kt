@@ -396,8 +396,10 @@ class FirestoreItems internal constructor(
             else -> {
                 queued(ItemUndo.Queued, ItemUndo.Failed) {
                     val add = HistoryChange.Add(deleted.kept(deleted.createdAt.takeUnless { stamp }))
-                    val made = Made(null, add, undoes = removal?.id)
-                    made.unsure = start == UndoStart.Check
+                    val unsure = start == UndoStart.Check
+                    // an Undo that is checked itself is an add of its own: what it finds is not known yet (M2-379.1)
+                    val made = Made(null, add, undoes = removal?.id.takeUnless { unsure })
+                    made.unsure = unsure
                     noted.commit(listId, batch, created, uid, made)
                 }
             }
