@@ -5,10 +5,14 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dk.bjarkebjarke.tally.domain.session.GoogleSignIn
 import dk.bjarkebjarke.tally.domain.session.GoogleSignInResult
+import dk.bjarkebjarke.tally.domain.session.SessionEnds
+import dk.bjarkebjarke.tally.domain.session.SessionNote
 import dk.bjarkebjarke.tally.domain.session.SessionState
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -24,9 +28,14 @@ class SignInViewModel
     constructor(
         private val googleSignIn: GoogleSignIn,
         session: SessionState,
+        ends: SessionEnds,
     ) : ViewModel() {
         private val state = MutableStateFlow(SignInUiState())
         val uiState: StateFlow<SignInUiState> = state.asStateFlow()
+
+        /** How the last session ended, when nobody ended it on this phone, until someone signs in (AUTH-02.2). */
+        val sessionEnd: StateFlow<SessionNote?> =
+            ends.told().stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
         /** Bumped by [screenLeft]: a try that answers after it belongs to an earlier screen. */
         private var screen = 0
