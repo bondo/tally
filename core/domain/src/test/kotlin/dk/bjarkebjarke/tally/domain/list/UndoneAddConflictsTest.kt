@@ -74,6 +74,18 @@ H5: the same with two renames: the first one stands again, and Undo takes it bac
   1 ->Milk; 2 Milk>Tea; 2 Tea>Mine; 2 Milk>- U2; 2 ->Milk R2; 2 Mine>Tea U4 => Milk, - | Mine
 H5: the same with a rename and a removal that my other phone redoes
   1 ->Milk; 2 Milk>Rye; 2 Rye>-; 2 ->Rye U4; 2 Milk>- U2; 2 ->Milk R2; 2 Rye>- R4 => Rye, Milk, - | -
+H5: the same with three renames: both older ones stand again
+  1 ->Milk; 2 Milk>Tea; 2 Tea>Mine; 2 Mine>Rye; 2 Milk>- U2; 2 ->Milk R2; 2 Rye>Mine U5 => Tea, Milk, - | Rye
+H5: the same, the second one had put the old name back
+  1 ->Milk; 2 Milk>Tea; 2 Tea>Milk; 2 Milk>Rye; 2 Milk>- U2; 2 ->Milk R2; 2 Rye>Milk U5 => Tea, Milk, - | Rye
+H5: the same with the name of one and the year of another
+  1 ->Milk; 2 Milk>Tea; 2 Tea>Tea/1980; 2 Tea/1980>Mine/1985; 2 Milk>- U2; 2 ->Milk R2; 2 Mine/1985>Tea/1980 U5 => Tea, Milk, - | Mine/1985
+H5: my phone knew of the Undo of the add and wrote the same name as before that: only the new change is there
+  1 ->Milk; 2 Milk>Rye/1970; 2 Milk>- U2; 2 ->Milk R2; 5 Milk>Rye; 5 Milk>- => Rye, Milk, - | -
+H5: a change that I made after the Redo of the add, and undo, has nothing from before that below it
+  1 ->Milk; 2 Milk>Tea; 2 Milk>- U2; 2 ->Milk R2; 2 Milk>Tea; 2 Tea>Milk U6; 2 Milk>Tea R6 => Milk, - | Tea
+H5: my Redo of the add put on again what my other phone had removed, which then redoes the removal
+  1 ->Milk; 2 Milk>-; 2 ->Milk R2; 2 Milk>- U2; 2 ->Milk R2; 2 Milk>- R3 => Milk, - | -
 H5: only I wrote it, my other phone's tick was shown and then I undid the add: nothing of that is there again
   1 ->Milk; 2 Milk>Milk+; 2 Milk>-; 2 ->Milk U4; 5 Milk>Milk+ U4 Other; 2 Milk>- U2 => - | -
 H5: the same, the tick was not shown and I redid the add
@@ -157,6 +169,29 @@ class UndoneAddConflictsTest :
             world.tap()
             world.values("Bread").fields.name shouldBe "Bread"
             world.values(MILK).fields.name shouldBe MILK
+        }
+
+        test("H1: a rename that stands again under a late Undo of my other phone stays below a newer one elsewhere") {
+            val world = World(MILK, "Bread").play("1 ->Milk; 2 Milk>Tea; 2 Tea>Mine; 2 Milk>- U2; 2 ->Milk R2")
+            world.by("me", "Bread", Edit(ItemFields("Bread"), ItemFields("Rye")))
+            world.play("2 Mine>Tea U4")
+            world.stacks().undo.map { it.id } shouldBe listOf("2", "3", "7")
+        }
+
+        test("H2: my other phone undoes and redoes a rename below the Redo of the add: its Redo is the last entry") {
+            val history = "1 ->Milk; 2 Milk>Rye; 2 Milk>- U2; 2 ->Milk R2; 2 Rye>Milk U3; 2 Milk>Rye R3"
+            val steps = World().play(history).stacks().undo
+            steps.map { it.id to it.last.id } shouldBe listOf("2" to "5", "3" to "7")
+        }
+
+        test("H4: a late Undo in one item leaves what my Undo of the add of another took off") {
+            val world = World(MILK, "Bread").play("1 ->Milk; 2 Milk>Tea")
+            val (bread, tea, rye) = listOf("Bread", "Tea", "Rye").map(::ItemFields)
+            world.by("me", "Bread", Edit(bread, tea), seen = 2)
+            world.by("me", "Bread", Edit(tea, rye), seen = 2)
+            world.play("2 Milk>- U2; 2 ->Milk R2")
+            world.by("me", "Bread", Edit(rye, tea), seen = 2) { it.copy(undoes = "5") }
+            world.stacks().undo.map { it.id } shouldBe listOf("4", "2")
         }
 
         // trace: M3-11.1.3.1.1 ITEM-07.1
