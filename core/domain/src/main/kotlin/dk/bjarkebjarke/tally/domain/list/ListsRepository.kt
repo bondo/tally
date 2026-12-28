@@ -32,6 +32,7 @@ interface Lists {
      * VIS-02: shares the caller's own private list [listId], read from the server, with their household, awaited.
      * It needs a connection (SYNC-03): a screen runs it through `Connectivity.whenOnline`, as for `Households`. Its
      * write is never queued (M2-333): one that loses the connection is [ListSharing.Failed] and is not sent later.
+     * A list that the server has as asked already is [ListSharing.Done] (M2-335, [isAsAsked]).
      */
     suspend fun share(listId: String): ListSharing
 
@@ -74,7 +75,7 @@ data class FinishedDeletes(
 
 /** How a share or a stop sharing ended (VIS-02, VIS-04). */
 sealed interface ListSharing {
-    /** The server holds the list's new `sharedWith`. */
+    /** The server holds the list's `sharedWith` as asked, by this change or already before it (M2-335). */
     data object Done : ListSharing
 
     /** Share only: the caller is in no household (OQ-20). Nothing written. */
@@ -83,7 +84,10 @@ sealed interface ListSharing {
     /** The list's `schemaVersion` is newer than this app knows (M2-80): nothing written. */
     data object ReadOnly : ListSharing
 
-    /** Signed out, not the caller's own list in the state needed (not deleting), offline, cut off, or refused. */
+    /**
+     * Signed out, not the caller's own list, one being deleted or shared with another household, offline, cut off, or
+     * refused.
+     */
     data object Failed : ListSharing
 }
 

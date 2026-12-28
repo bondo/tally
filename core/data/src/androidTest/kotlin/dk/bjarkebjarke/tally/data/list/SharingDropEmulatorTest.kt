@@ -1,5 +1,6 @@
 package dk.bjarkebjarke.tally.data.list
 
+import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.firebase.firestore.MetadataChanges
 import com.google.firebase.firestore.Source
@@ -44,6 +45,9 @@ class SharingDropEmulatorTest {
     private lateinit var home: String
     private lateinit var id: String
 
+    /** The phone's clock in the tests of a share that hangs. */
+    @Volatile private var clock = 0L
+
     @Before
     fun setUp() = on.setUp()
 
@@ -75,27 +79,46 @@ class SharingDropEmulatorTest {
     fun aShareStalledOnItsWayIsRefusedOnceAnotherDeviceSharedAndStoppedSharing() =
         stalledShare { phone, stall -> phone.asItSends(CHANGE, stall) }
 
-    /** Its first request that names the list is the read before the transaction, the second the transaction's own. */
     @Test
     fun aShareStalledAtItsTransactionsReadIsNotSentOnceAnotherDeviceSharedAndStoppedSharing() =
-        stalledShare { phone, stall ->
-            val stalled = CompletableDeferred<Unit>()
+        stalledShare(::stalledAtItsRead)
+
+    /** Its first request that names the list is the read at the confirm, the second the transaction's own. */
+    private fun stalledAtItsRead(
+        phone: LinkedPhone,
+        stall: suspend () -> Unit,
+    ): Deferred<Unit> {
+        val stalled = CompletableDeferred<Unit>()
+        phone.asItSends("/lists/$id") {
             phone.asItSends("/lists/$id") {
-                phone.asItSends("/lists/$id") {
-                    stall()
-                    stalled.complete(Unit)
-                }
+                stall()
+                stalled.complete(Unit)
             }
-            stalled
+        }
+        return stalled
+    }
+
+    /** M2-335: a list that nobody changed is still the one that was confirmed. */
+    @Test
+    fun aShareStalledAtItsTransactionsReadIsSentWhenTheListDidNotChange() =
+        onAnnsPhone(shared = false) { phone ->
+            val stalled = stalledAtItsRead(phone) { phone.link.stall() }
+            val sharing = async { ended { phone.lists { clock }.share(id) } }
+            stalled.await()
+            clock += LATE_MS
+            phone.reconnected()
+            assertEquals(ListSharing.Done, sharing.await())
+            assertEquals(home, sharedWith())
         }
 
     private fun stalledShare(at: (LinkedPhone, suspend () -> Unit) -> Deferred<Unit>) =
         onAnnsPhone(shared = false) { phone ->
             val stalled = at(phone) { phone.link.stall() }
-            val sharing = async { ended { phone.lists().share(id) } }
+            val sharing = async { ended { phone.lists { clock }.share(id) } }
             stalled.await()
             assertEquals(ListSharing.Done, lists().share(id))
             assertEquals(ListSharing.Done, lists().stopSharing(id))
+            clock += LATE_MS
             phone.reconnected()
             assertEquals(ListSharing.Failed, sharing.await())
             assertEquals(null, sharedWith())
@@ -317,7 +340,8 @@ class SharingDropEmulatorTest {
     /** Null when [change] still waits for the connection. */
     private suspend fun ended(change: suspend () -> ListSharing) = withTimeoutOrNull(ENDED_MS) { change() }
 
-    private fun LinkedPhone.lists() = FirestoreLists(session, auth, FirestoreCurrentMembership(session, auth))
+    private fun LinkedPhone.lists(now: () -> Long = SystemClock::elapsedRealtime) =
+        FirestoreLists(session, auth, FirestoreCurrentMembership(session, auth), now = now, afterStep = {})
 
     private fun lists() = FirestoreLists(on.session, on.auth, FirestoreCurrentMembership(on.session, on.auth))
 
@@ -351,6 +375,9 @@ class SharingDropEmulatorTest {
         const val OTHER_HOME = "anotherHousehold0000"
         const val ANSWER_MS = 1_500L
         const val POLL_MS = 50L
+
+        /** Longer than a share's read of the list may take. */
+        const val LATE_MS = SharingChange.IN_TIME_MS + 1
         const val ROUNDS = 3
         const val QUIET_MS = 1_000L
         const val ENDED_MS = 20_000L
