@@ -43,9 +43,9 @@ class Phone:
     With `stuck`, the route answers only start once its mobile data was turned off and on again; `data_refuses` is how many times
     it does not turn it on."""
 
-    def __init__(self, *routes: str, refuses: int = 0, call_s: float = 0, stuck: bool = False, data_refuses: int = 0) -> None:
+    def __init__(self, *routes: str, refuses: int = 0, call_s: float = 0, stuck: bool = False, data_refuses: int = 0, keeps_data: bool = False) -> None:
         self.routes, self.refuses, self.call_s = list(routes), refuses, call_s
-        self.stuck, self.data_refuses = stuck, data_refuses
+        self.stuck, self.data_refuses, self.keeps_data = stuck, data_refuses, keeps_data
         self.data = True
         self.calls: list[str] = []
         self.times: list[float] = []
@@ -59,6 +59,8 @@ class Phone:
             self.refuses -= 1
             return (1, "adb: TimeoutExpired") if self.refuses >= 0 else (0, "")
         if command == DATA_OFF:
+            if self.keeps_data:
+                return 1, "Killed"
             self.data = False
             return 0, ""
         if command == DATA_ON:
@@ -77,14 +79,16 @@ class Phone:
         self.now += seconds
 
 
-# trace: M2-393
-class WifiOff(unittest.TestCase):
+class Run(unittest.TestCase):
     def go(self, *routes: str, **phone_is: int) -> tuple[int, Phone, str]:
         phone, out = Phone(*routes, **phone_is), io.StringIO()
         with contextlib.redirect_stdout(out):
             code = w.main(phone.adb, phone.sleep, lambda: phone.now)
         return code, phone, out.getvalue()
 
+
+# trace: M2-393
+class WifiOff(Run):
     def test_it_turns_the_wifi_off_and_ends_once_the_phone_uses_the_other_network(self) -> None:
         code, phone, out = self.go(WIFI, NONE, CABLE)
         self.assertEqual(code, 0)
@@ -124,7 +128,28 @@ class WifiOff(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertLessEqual(phone.now, w.WAIT_S + 2 * w.ADB_S + 1)
 
-    # trace: M2-393.2
+    def test_an_adb_that_fails_hangs_or_is_missing_is_no_success(self) -> None:
+        for name, command, answer in (
+            ("fails", ["false"], ""),
+            ("hangs", ["sh", "-c", "sleep 5", "sh"], "adb: TimeoutExpired"),
+            ("is missing", ["no-such-adb-393"], "adb: FileNotFoundError"),
+        ):
+            with self.subTest(name):
+                code, text = w.shell(ROUTE, adb=command, timeout=0.3)
+                self.assertNotEqual(code, 0)
+                self.assertEqual(text, answer)
+
+    def test_the_answer_of_adb_is_read_with_its_errors(self) -> None:
+        self.assertEqual(w.shell("x", adb=["sh", "-c", "echo out; echo err >&2", "sh"], timeout=10), (0, "out\nerr\n"))
+
+    def test_an_argument_is_a_usage_error(self) -> None:
+        done = subprocess.run([sys.executable, "-I", w.__file__, "x"], capture_output=True, text=True, check=False)
+        self.assertEqual((done.returncode, done.stdout), (2, ""))
+
+
+
+# trace: M2-393.2
+class NoRoute(Run):
     def test_a_route_that_comes_in_time_leaves_the_mobile_data_alone_and_prints_one_line(self) -> None:
         # The slowest of 120 jobs had its route 14 s after the start.
         code, phone, out = self.go(*[NONE] * 14, CABLE)
@@ -167,23 +192,33 @@ class WifiOff(unittest.TestCase):
     def test_a_phone_that_does_not_tell_its_networks_says_why(self) -> None:
         self.assertEqual(w.kept("adb: TimeoutExpired"), ["adb: TimeoutExpired"])
 
-    def test_an_adb_that_fails_hangs_or_is_missing_is_no_success(self) -> None:
-        for name, command, answer in (
-            ("fails", ["false"], ""),
-            ("hangs", ["sh", "-c", "sleep 5", "sh"], "adb: TimeoutExpired"),
-            ("is missing", ["no-such-adb-393"], "adb: FileNotFoundError"),
-        ):
-            with self.subTest(name):
-                code, text = w.shell(ROUTE, adb=command, timeout=0.3)
-                self.assertNotEqual(code, 0)
-                self.assertEqual(text, answer)
+    def test_the_mobile_data_stays_off_for_a_moment(self) -> None:
+        phone = self.go(CABLE, stuck=True)[1]
+        off, on = (phone.times[phone.calls.index(c)] for c in (DATA_OFF, DATA_ON))
+        self.assertGreaterEqual(on - off, w.DOWN_S)
 
-    def test_the_answer_of_adb_is_read_with_its_errors(self) -> None:
-        self.assertEqual(w.shell("x", adb=["sh", "-c", "echo out; echo err >&2", "sh"], timeout=10), (0, "out\nerr\n"))
+    def test_the_time_to_the_restart_counts_from_the_switch_of_the_wifi(self) -> None:
+        phone = self.go(CABLE, stuck=True, refuses=2, call_s=4)[1]
+        switched = [t for c, t in zip(phone.calls, phone.times) if c == OFF][-1]
+        self.assertGreaterEqual(phone.times[phone.calls.index(DATA_OFF)] - switched, w.NUDGE_S)
 
-    def test_an_argument_is_a_usage_error(self) -> None:
-        done = subprocess.run([sys.executable, "-I", w.__file__, "x"], capture_output=True, text=True, check=False)
-        self.assertEqual((done.returncode, done.stdout), (2, ""))
+    def test_it_says_what_the_phone_answered_to_the_restart(self) -> None:
+        out = self.go(NONE, stuck=True, keeps_data=True)[2]
+        self.assertIn("svc data disable: exit 1 'Killed'", out)
+        self.assertIn("svc data enable: exit 0", out)
+
+    def test_the_routing_rules_are_shown(self) -> None:
+        self.assertIn("ip rule", w.NETWORKS)
+        rule = "10000:\tfrom all fwmark 0xc0000/0xd0000 lookup 99"
+        self.assertEqual(w.kept(rule + "\nsomething else"), [rule])
+
+    def test_lines_that_are_not_shown_are_counted(self) -> None:
+        kept = w.kept("\n".join(f"mDataConnectionState={i}" for i in range(w.LINES + 7)))
+        self.assertEqual((len(kept), kept[-1]), (w.LINES + 1, "(7 more lines not shown)"))
+
+    def test_a_command_that_hangs_keeps_what_it_printed(self) -> None:
+        code, text = w.shell("x", adb=["sh", "-c", "echo inet 10.0.2.15; exec sleep 5", "sh"], timeout=0.3)
+        self.assertEqual((code, text), (1, "inet 10.0.2.15\nadb: TimeoutExpired"))
 
 
 if __name__ == "__main__":
