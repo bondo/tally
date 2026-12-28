@@ -157,7 +157,7 @@ def incoming(state_text: str, sweep_text: str, ls_remote: str, prs: list[dict[st
 
 
 def _kind(body: str) -> str:
-    k: str = orch_wake._kind(body)  # type: ignore[no-untyped-call]  # noqa: SLF001  # justified: orch_wake is not typed yet, and the one reading of a comment's first word
+    k: str = orch_wake._kind(body)  # noqa: SLF001  # justified: the one reading of a comment's first word
     return {"metrics": "metrics:pacing" if re.match(r"\s*`?metrics:pacing", body) else "metrics", "batch": "batch approval"}.get(k, k)
 
 
@@ -217,7 +217,7 @@ def standing_rules(text: str) -> list[str]:
 def _comments(dest: Path, name: str) -> list[dict[str, Any]]:
     """The comments of a saved file of the digest, flat or in pages."""
     data = json.loads(_read(str(dest / name)))
-    flat: list[dict[str, Any]] = orch_wake._flat(data)  # type: ignore[no-untyped-call]  # noqa: SLF001  # justified: orch_wake is not typed yet
+    flat: list[dict[str, Any]] = orch_wake._flat(data)  # noqa: SLF001  # justified: the one flattening of paged answers
     return flat
 
 
@@ -339,7 +339,7 @@ def _mismatches(dest: Path, data: dict[str, Any], offline: bool) -> tuple[list[s
         log = "\n".join(str(c.get("body", "")) for c in _comments(dest, "state-comments.json"))
         if _missing_rows(prs, log):  # the metrics issue is read only when a row is not on the state issue
             if not offline:
-                posted = agent_metrics.metrics_sources()  # type: ignore[no-untyped-call]  # justified: agent_metrics is not typed yet
+                posted = agent_metrics.metrics_sources()
                 log += "\n" + "\n".join(str(c.get("body", "")) for _, comments in posted for c in comments)
             elif (dest / "metrics-comments.json").is_file():
                 log += "\n" + "\n".join(str(c.get("body", "")) for c in _comments(dest, "metrics-comments.json"))
@@ -352,7 +352,7 @@ def _mismatches(dest: Path, data: dict[str, Any], offline: bool) -> tuple[list[s
 
 def start(dest: Path, me: str, notes: list[str], follow: Any, offline: bool) -> tuple[str, int]:
     """(the start-up summary, exit status) from the digest's files in `dest`."""
-    head, parts, code = orch_wake.digest_parts(dest, notes, follow, me)  # type: ignore[no-untyped-call]  # justified: orch_wake is not typed yet
+    head, parts, code = orch_wake.digest_parts(dest, notes, follow, me)
     sections = {p.split("\n", 1)[0][3:]: (p.split("\n", 1) + [""])[1] for p in parts}
     problems: list[str] = []
     open_prs = [m[1] for line in head if (m := OPEN_PR_NAME.match(line))]
@@ -408,16 +408,17 @@ def start(dest: Path, me: str, notes: list[str], follow: Any, offline: bool) -> 
 
 def _start_command(args: argparse.Namespace) -> int:
     if args.offline:
-        dest, notes, follow = Path(args.offline), [], None
+        notes: list[str] = []
+        dest, follow = Path(args.offline), None
         if not dest.is_dir():
             print(f"PROBLEM: --offline {args.offline}: not a directory", file=sys.stderr)
             return 2
     else:
-        dest = orch_wake.make_dir()  # type: ignore[no-untyped-call]  # justified: orch_wake is not typed yet
+        dest = orch_wake.make_dir()
         try:
-            notes, follow = orch_wake.fetch_live(dest)  # type: ignore[no-untyped-call]  # justified: orch_wake is not typed yet
+            notes, follow = orch_wake.fetch_live(dest)
         except (repo_slug.RepoSlugError, orch_wake.FetchError) as e:
-            print(orch_wake.fetch_failure("Start-up summary", dest, e))  # type: ignore[no-untyped-call]  # justified: orch_wake is not typed yet
+            print(orch_wake.fetch_failure("Start-up summary", dest, e))
             return 1
     text, code = start(dest, args.me, notes, follow, bool(args.offline))
     sys.stdout.write(text)
@@ -477,7 +478,7 @@ def main(argv: list[str] | None = None) -> int:
             found = incoming(_read(args.state), _read(args.sweep), remote, _json(args.prs, ("body",)) if args.prs else [], "\n".join(map(_read, args.log)))
             text = "\n".join(found) + "\n" if found else "no mismatches\n"
             if args.digest_dir:
-                digest, code = orch_wake.digest(args.digest_dir)  # type: ignore[no-untyped-call]  # justified: orch_wake is not typed yet
+                digest, code = orch_wake.digest(args.digest_dir)
                 text += "\n" + digest
         else:
             text = outgoing(

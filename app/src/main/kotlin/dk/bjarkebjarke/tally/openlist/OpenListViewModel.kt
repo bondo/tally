@@ -161,6 +161,16 @@ sealed interface OpenListNotice {
     /** An add or Undo found the list full (L8). */
     data object ListFull : OpenListNotice
 
+    /** A message without names for [count] losses of a kind: it grows while it shows. */
+    sealed interface Counted : OpenListNotice {
+        val count: Int
+    }
+
+    /** The server refused [count] items of mine as the list is full (SYNC-02.9). */
+    data class ItemsNotAdded(
+        override val count: Int,
+    ) : Counted
+
     /** Said with the names of what it is about; but for [NotStepped], on the home only. */
     sealed interface Named : OpenListNotice
 
@@ -187,6 +197,12 @@ sealed interface OpenListNotice {
         val list: String,
     ) : Named
 
+    /** [ItemsNotAdded] on the home, where it says which [list]. */
+    data class ItemsNotAddedTo(
+        val count: Int,
+        val list: String,
+    ) : Named
+
     /** The server refused my Undo or Redo [step], as someone else changed the item it would delete (M3-26). */
     data class NotStepped(
         val step: RefusedStep,
@@ -203,8 +219,8 @@ sealed interface OpenListNotice {
      * them while the message showed, one message for all.
      */
     data class ChangesDropped(
-        val count: Int,
-    ) : OpenListNotice
+        override val count: Int,
+    ) : Counted
 }
 
 /**
@@ -386,7 +402,8 @@ class OpenListViewModel(
         viewModelScope.launch {
             items.denials.collect { denial ->
                 // V4 (M2-79): a change the live rules rejected may mean the app is too old: the update gate reads again
-                if (denial.kind == DeniedWrite.Rejected) work.rechecks.ask()
+                // but not one this phone had no room to send, or to send again: the read writes too (M2-372)
+                if (denial.kind == DeniedWrite.Rejected && !denial.noRoom) work.rechecks.ask()
                 if (denial.listId != request.value?.id || elsewhere.isDeletedHere(denial.listId)) {
                     return@collect elsewhere.denied(denial)
                 }
@@ -396,7 +413,9 @@ class OpenListViewModel(
                     }
 
                     DeniedWrite.ListFull -> {
-                        forHome.say(info, OpenListNotice.ListFull, seenNames.notice(denial), denial)
+                        val count = forHome.notAdded(denial)
+                        val here = OpenListNotice.ItemsNotAdded(count)
+                        forHome.say(info, here, seenNames.notice(denial), denial)
                     }
 
                     DeniedWrite.AccessLost -> {
@@ -472,7 +491,7 @@ class OpenListViewModel(
             // ListFull and Failed: the list tells of a full list itself, through the denials or not at all (L8)
             if (items.undo(id, removed) == ItemUndo.ListFull) {
                 val full = ItemDenial(id, removed.id, DeniedWrite.ListFull)
-                forHome.say(info, OpenListNotice.ListFull, seenNames.notice(full), full)
+                forHome.say(info, OpenListNotice.ListFull, seenNames.listFull(id), full)
             }
         }
     }
@@ -496,6 +515,7 @@ class OpenListViewModel(
         undoable.value = null
         info.value = null
         elsewhere.opened(id)
+        forHome.opened()
         request.value = Request(id, ++requests)
         fetchingWait = FetchingWait()
     }
@@ -555,8 +575,8 @@ class OpenListViewModel(
     ) {
         val id = request.value?.id ?: return
         staying.tap(itemId) // before the write, so the list with the new tick already keeps the row
-        // Removed (a delete elsewhere) and Failed (signed out) change nothing on screen: the open list's own
-        // listener shows the item gone, and the start gates leave a signed-out screen.
+        // Removed (a delete elsewhere) and Failed (signed out, or a full phone) change nothing on screen: the open
+        // list's own listener shows the item gone, the start gates leave a signed-out screen, denials tell of no room.
         viewModelScope.launch { items.setHave(id, itemId, have) }
     }
 

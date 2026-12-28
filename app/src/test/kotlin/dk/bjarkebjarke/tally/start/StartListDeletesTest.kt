@@ -135,7 +135,13 @@ class StartListDeletesTest {
             StartViewModel(
                 FakeUpdateGate(),
                 session,
-                LaterGates(FakeEmailVerification(), FakeNameState(), FakeHouseholdNotices(), AndroidSectionTracer),
+                LaterGates(
+                    FakeEmailVerification(),
+                    FakeNameState(),
+                    FakeHouseholdNotices(),
+                    AndroidSectionTracer,
+                    idleSignOut(),
+                ),
                 applicationScope,
                 ResumeDeletion(idleDeleteAccount(), FakeAccountProfiles()),
                 deletes,

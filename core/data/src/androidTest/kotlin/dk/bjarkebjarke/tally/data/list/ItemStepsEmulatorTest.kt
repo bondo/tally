@@ -71,6 +71,8 @@ import kotlin.coroutines.CoroutineContext
 // trace: M3-04.3
 // trace: M3-04.4 ITEM-06.1 ITEM-06.4 ITEM-06.5 ITEM-06.7 ITEM-06.8 ITEM-07.1 ITEM-07.2 ITEM-07.4
 // trace: M3-26 ITEM-06.3
+// trace: M3-28 ITEM-06.3
+// trace: M3-28.1 ITEM-06.3
 
 /**
  * Undo and Redo of one phone's own changes against the Auth and Firestore emulators (`ui` job) with the project's
@@ -295,7 +297,7 @@ class ItemStepsEmulatorTest {
             free.countDown()
             assertEquals(ItemSave.Saved, items.save(listId, item(), ItemFields("Arrakis", 1984), have = true))
             assertEquals("Arrakis", (undo() as ItemStep.Done).name)
-            assertEquals(ItemStep.ChangedSince("Dune"), undo())
+            assertEquals(ItemStep.Skipped(2, ItemStep.Nothing), undo()) // my check, and my add of what she changed
             db.waitForPendingWrites().await()
             assertEquals(listOf("Dune", true), stored().let { listOf(it["name"], it["have"]) })
             on.assertCountsEqualARecount(listId, 1, 1)
@@ -367,7 +369,8 @@ class ItemStepsEmulatorTest {
             online() // denied, as it counted no tick, and sent again
             withTimeout(WAIT_MS) { while (stored().exists()) delay(POLL_MS) }
             steps(2)
-            assertEquals(ItemStep.ChangedSince("Dune"), undo()) // it would bring Dune back without her tick
+            // it would bring Dune back without her tick; nor is there an item left for the add
+            assertEquals(ItemStep.Skipped(2, ItemStep.Nothing), undo())
             db.waitForPendingWrites().await()
             on.assertCountsEqualARecount(listId, 0, 0)
         }
@@ -489,11 +492,57 @@ class ItemStepsEmulatorTest {
             on.assertCountsEqualARecount(listId, 1, 0)
         }
 
+    @Test // R1-01 of #1791: the tick is noted while the second tap waits for its turn
+    fun twoUndosTappedRightAfterATickTakeItAndTheChangeBeforeBack() =
+        withOpen {
+            val tick = suspend { items.setHave(listId, id, true) }
+            val taps = withContext(Dispatchers.Main) { awaitAll(async { tick() }, async { undo() }, async { undo() }) }
+            assertEquals(ItemStep.Done(HistoryChange.SetHave(false), "Dune"), taps[1])
+            assertTrue("${taps[2]}", taps[2] is ItemStep.Done) // the add
+            db.waitForPendingWrites().await()
+            on.assertCountsEqualARecount(listId, 0, 0)
+        }
+
     @Test
     fun aTapThatWaitsEndsWhenTheListIsClosedAlsoWhenItIsOpenedAgain() =
         whileChecked { _, check ->
             val again = suspend { items.steps.close(listId).also { on.session.histories.begin(uid, listId) } }
             assertEquals(ItemStep.Nothing, waits(check, {}, again) { undo() })
+        }
+
+    @Test
+    fun anUndoThatPassedOverAChangeWaitsForTheRefusedOneBelowIt() =
+        whileCheckedBelow { check ->
+            assertEquals(ItemStep.Skipped(2, ItemStep.Nothing), waits(check) { undo() })
+            db.waitForPendingWrites().await()
+            on.assertCountsEqualARecount(listId, 1, 0)
+        }
+
+    @Test
+    fun anUndoThatPassedOverAChangeAndWaitsEndsWhenTheListIsClosed() =
+        whileCheckedBelow { check ->
+            assertEquals(ItemStep.ChangedSince("Alien"), waits(check, {}, { items.steps.close(listId) }) { undo() })
+        }
+
+    @Test // R1-02 of #1791: it does not keep the turn of the taps
+    fun anUndoThatPassedOverAChangeAndWaitsDoesNotHoldUpARedo() =
+        whileCheckedBelow { check ->
+            val alien = until { true }.items.single { it.name == "Alien" }
+            assertEquals(ItemSave.Saved, items.save(listId, alien, ItemFields("Aliens", 1979), alien.have))
+            assertTrue(undo() is ItemStep.Done)
+            val redone = suspend { assertTrue(withTimeout(WAIT_MS) { redo() } is ItemStep.Done) }
+            assertEquals(ItemStep.ChangedSince("Alien"), waits(check, meanwhile = redone) { undo() })
+        }
+
+    /** As [whileChecked], and since the refused removal I ticked "Alien", which another phone took off. */
+    private fun whileCheckedBelow(block: suspend Screen.(check: TaskCompletionSource<Unit>) -> Unit) =
+        whileChecked { alien, check ->
+            items.setHave(listId, alien, true)
+            db.waitForPendingWrites().await()
+            elsewhere(have = false, alien)
+            list("haveCount" to int(1)) // "Dune" is ticked
+            until { open -> open.items.any { it.id == alien && !it.have && it.updatedBy == "bob" } }
+            block(check)
         }
 
     @Test // R1-04 of #1620: a check that is not answered, as with no connection
@@ -508,10 +557,10 @@ class ItemStepsEmulatorTest {
             check.setException(noConnection)
             assertEquals(ItemStep.Failed, withTimeout(WAIT_MS) { undo() })
             db.enableNetwork().await()
-            steps(count = 4) // sent again
-            assertEquals(ItemStep.ChangedSince("Dune"), undo())
+            steps(count = 4) // sent again, before this tap, which so passes over it to my untick
+            assertEquals(ItemStep.Skipped(1, ItemStep.Done(HistoryChange.SetHave(true), "Alien")), undo())
             db.waitForPendingWrites().await()
-            on.assertCountsEqualARecount(listId, 1, 0)
+            on.assertCountsEqualARecount(listId, 1, 1)
         }
     }
 

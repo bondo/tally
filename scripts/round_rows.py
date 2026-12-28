@@ -140,7 +140,7 @@ def rows_text(rounds: list[dict[str, Any]], number: int, batch: str) -> str:
         )
         blocks.append("# metrics:round\n" + buf.getvalue())
     text = "\n".join(blocks)
-    _, problems = agent_metrics.build([text], ["rows"])  # type: ignore[no-untyped-call]  # justified: agent_metrics is not typed yet
+    _, problems = agent_metrics.build([text], ["rows"])
     if problems:
         raise findings.FindingsError("; ".join(re.sub(r"^rows:\d+: ", "", p) for p in problems))
     return text
@@ -161,7 +161,7 @@ def table_text(rounds: list[dict[str, Any]]) -> str:
 def fetch(dest: str, run: Any, slug: str, number: int) -> None:
     """pr.json and comments.json into dest with REST calls only."""
     call = ["gh", "api", f"repos/{slug}/pulls/{number}"]
-    pr_text = orch_wake._need(run, call)  # type: ignore[no-untyped-call]  # justified: orch_wake is not typed yet
+    pr_text = orch_wake._need(run, call)
     comments = findings.fetch_list(run, f"repos/{slug}/issues/{number}/comments")
     (Path(dest) / "pr.json").write_text(pr_text, encoding="utf-8")
     (Path(dest) / "comments.json").write_text(json.dumps(comments), encoding="utf-8")
@@ -186,7 +186,7 @@ def main(argv: list[str] | None = None) -> int:
         else:
             with tempfile.TemporaryDirectory(prefix="round-rows-") as tmp:
                 try:
-                    runner = orch_wake.make_runner()  # type: ignore[no-untyped-call]  # justified: orch_wake is not typed yet
+                    runner = orch_wake.make_runner()
                     fetch(tmp, runner, repo_slug.resolve(), a.pr)
                 except (repo_slug.RepoSlugError, findings.FetchError) as e:
                     raise findings.FindingsError(f"FETCH FAILED: {e}") from None

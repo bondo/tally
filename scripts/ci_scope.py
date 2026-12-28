@@ -98,6 +98,7 @@ EMULATOR_READS = {
     "scripts/emulator_retries.py",  # the job reports the connect retries with it
     "scripts/coverage_impact.py",  # the `ui` job checks the :core:data coverage floor with it
     "scripts/ui_halves.py",  # the job checks with it that a half ran its tests (M2-260)
+    "scripts/emulator_wifi_off.py",  # the job turns the phone's Wi-Fi off with it (M2-393)
     "scripts/check_java_api_level.py",  # a Gradle task input (build-logic)
     "scripts/check_test_results.py",  # named by app/build.gradle.kts
 }

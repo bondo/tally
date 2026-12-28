@@ -56,7 +56,7 @@ class StartSectionsTest {
             StartViewModel(
                 update,
                 session,
-                LaterGates(email, name, notices, tracer),
+                LaterGates(email, name, notices, tracer, idleSignOut()),
                 applicationScope,
                 ResumeDeletion(idleDeleteAccount(), FakeAccountProfiles()),
                 StartListDeletes(FakeLists("me"), noPrune(), noneLost(), applicationScope),

@@ -22,7 +22,15 @@ data class GoldenCase(
 /** M2-75: the case lists of the golden set, in one place. */
 object GoldenCases {
     /** The screens that show an offline state: the Lists, Archived and open-list screens. */
-    val offlineScreens = setOf("ArchivedLists", "ListsScreen", "OpenListCollection", "OpenListEmpty", "OpenListPlain")
+    val offlineScreens =
+        setOf(
+            "ArchivedLists",
+            "ArchivedListsFiltered",
+            "ListsScreen",
+            "OpenListCollection",
+            "OpenListEmpty",
+            "OpenListPlain",
+        )
 
     /** Screens with no offline state: today's five and English dark at 200 %. */
     val online: List<GoldenCase> =

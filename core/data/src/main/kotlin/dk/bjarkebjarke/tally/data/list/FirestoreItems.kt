@@ -13,6 +13,7 @@ import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.household.lostHousehold
 import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.data.session.NoRoomException
 import dk.bjarkebjarke.tally.data.shape.ItemPayloads
 import dk.bjarkebjarke.tally.data.shape.NewItem
 import dk.bjarkebjarke.tally.data.shape.Sentinel
@@ -32,7 +33,7 @@ import dk.bjarkebjarke.tally.domain.list.ItemTick
 import dk.bjarkebjarke.tally.domain.list.ItemUndo
 import dk.bjarkebjarke.tally.domain.list.ItemValues
 import dk.bjarkebjarke.tally.domain.list.Items
-import dk.bjarkebjarke.tally.domain.list.ListDenial
+import dk.bjarkebjarke.tally.domain.list.KeptLists
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.TallyList
@@ -73,7 +74,8 @@ import java.util.concurrent.atomic.AtomicBoolean
  * [ItemCommits], which classifies a denied one and resends, drops or tells of it ([denials], M2-20.2, M2-20.2.1); an
  * Undo that finds the item this phone removed in the copy goes by the server ([CountedWrites.undo], M2-379); a
  * Save of an item no longer there is told of there too (M2-128.3). Each write is noted for Undo and Redo ([steps],
- * M3-04.4).
+ * M3-04.4). An add and a Save on a new list the server refused are planned on what is kept of it (M2-128.4.2.2.5,
+ * [KeptLists]).
  */
 class FirestoreItems internal constructor(
     private val session: FirestoreSession,
@@ -179,7 +181,7 @@ class FirestoreItems internal constructor(
         have: Boolean,
     ): ItemAdd {
         val uid = auth.currentUser?.uid
-        val refused = refusal(fields, uid, uid?.let { session.cachedList(listId) })
+        val refused = refusal(fields, uid, uid?.let { session.openList(listId) })
         if (refused != null || uid == null) return refused ?: ItemAdd.Failed
         val created =
             ItemPayloads.item(
@@ -204,12 +206,14 @@ class FirestoreItems internal constructor(
                 Made(null, HistoryChange.Add(ItemValues(stored, have, null))),
             )
             ItemAdd.Added(item.id)
+        } catch (expected: NoRoomException) {
+            ItemAdd.NoRoom
         } catch (expected: IllegalStateException) {
             ItemAdd.Failed // the instance a sign-out terminated
         }
     }
 
-    /** Why [fields] cannot be added: the name first, then a list not in the copy, the years, the cap of M2.md L8. */
+    /** Why [fields] cannot be added: the name first, then no [openList], the years, the cap of M2.md L8. */
     private fun refusal(
         fields: ItemFields,
         uid: String?,
@@ -234,94 +238,60 @@ class FirestoreItems internal constructor(
         have: Boolean,
     ): ItemSave {
         val uid = auth.currentUser?.uid
-        val list = uid?.let { session.cachedList(listId) }
+        val list = uid?.let { session.openList(listId) }
         val name = ListValidation.itemName(fields.name)
         val years = list?.let { ListValidation.years(it.kind, fields.releaseYear, fields.reReleaseYear, currentYear()) }
         val ok = name == null && years == null && list != null
-        val doc = if (ok) cached { session.items(listId).document(opened.id.ifBlank { UNKNOWN }) } else null
-        val item = doc?.let(::item)
-        val plan = ItemSavePlan.of(opened, fields, have)
+        val on = if (ok) session.plannedOn(listId, opened.id) else null
         return when {
             name != null -> ItemSave.InvalidName(name)
-            uid == null -> ItemSave.Failed
-            list == null -> ItemSave.Failed.also { toldAsRefused(listId, opened, plan) }
+            uid == null || list == null -> ItemSave.Failed
             !list.editable -> ItemSave.ReadOnly
             years != null -> ItemSave.InvalidYears(years)
-            item == null -> removed(listId, opened, plan)
-            else -> send(listId, plan, doc, edit(opened, fields), uid)
+            on == null -> removed(listId, opened)
+            else -> send(listId, ItemSavePlan.of(opened, fields, have), on, edit(opened, fields), uid)
         }
     }
 
     /**
      * The Save of [opened], which the copy did not answer: [ItemSave.Removed], told of on [denials], while the copy
-     * still answers the list; else a sign-out terminated the instance between the two reads, which removed no item.
-     * Nor is an item the server refused removed ([toldAsRefused]).
+     * still answers the list, or it is kept; else a sign-out terminated the instance between the two reads, which
+     * removed no item.
      */
     private suspend fun removed(
         listId: String,
         opened: ListItem,
-        plan: ItemSavePlan,
     ): ItemSave {
-        if (toldAsRefused(listId, opened, plan) || session.cachedList(listId) == null) return ItemSave.Failed
+        if (session.openList(listId) == null) return ItemSave.Failed
         session.told.tryEmit(ItemDenial.gone(listId, opened))
         return ItemSave.Removed
     }
 
     /**
-     * Whether [opened] is not in the copy as the server refused its new list, which is sent again, the item after it
-     * (M2-128.4.2): its Save is lost, and what [plan] changes is told of as not saved (R1-02 of #1502).
-     */
-    private fun toldAsRefused(
-        listId: String,
-        opened: ListItem,
-        plan: ItemSavePlan,
-    ): Boolean {
-        val refused = session.deniedLists.creates.value[listId] == ListDenial.Held
-        if (refused && (plan.changed.isNotEmpty() || plan.flip != null)) {
-            session.told.tryEmit(ItemDenial(listId, opened.id, DeniedWrite.Rejected))
-        }
-        return refused
-    }
-
-    /**
      * [plan]'s edit as an `update()` of the changed fields only, never `set(merge)`, so an edit of an item deleted
      * meanwhile fails instead of bringing it back (PLAN 3.2); then its flip as M2-06's counted batch of its own,
-     * counted on the have of [item], the phone's copy, and not sent when the copy holds it already (PLAN 3.1 Items).
-     * Both queued, not awaited.
+     * counted on the have of its item [on], and not sent when that holds it already (PLAN 3.1 Items). Both queued or
+     * held, not awaited.
      */
     private fun send(
         listId: String,
         plan: ItemSavePlan,
-        doc: DocumentSnapshot,
+        on: PlannedOn,
         made: HistoryChange.Edit,
         uid: String,
     ): ItemSave =
-        try {
-            val item = checkNotNull(item(doc))
-            val was = ListDocs.written(doc)
-            // nothing in here suspends, so the IllegalStateException is never a CancellationException
-            val edit =
-                CountedWrites
-                    .batch(
-                        ItemChange.Edit(item.id, plan.changed),
-                        item.have,
-                    ).takeIf { plan.changed.isNotEmpty() }
-            edit?.let {
-                noted.commit(listId, it, ItemPayloads.edit(plan.changed, made.after), uid, Made(item, made, was))
+        queued(ItemSave.Saved, ItemSave.Failed) {
+            if (plan.changed.isNotEmpty()) {
+                val edit = checkNotNull(CountedWrites.batch(ItemChange.Edit(on.item.id, plan.changed), on.item.have))
+                val change = Made(on.item, made, on.doc?.let(ListDocs::written)).apply { planned = on.planned }
+                noted.commit(listId, edit, ItemPayloads.edit(plan.changed, made.after), uid, change)
             }
             plan.flip?.let { flip ->
-                CountedWrites
-                    .batch(
-                        flip,
-                        item.have,
-                    )?.let {
-                        val ticked = Made(item, HistoryChange.SetHave(flip.have))
-                        noted.commit(listId, it, ItemPayloads.have(flip.have), uid, ticked)
-                    }
+                CountedWrites.batch(flip, on.item.have)?.let {
+                    val ticked = Made(on.item, HistoryChange.SetHave(flip.have)).apply { planned = on.planned }
+                    noted.commit(listId, it, ItemPayloads.have(flip.have), uid, ticked)
+                }
             }
-            ItemSave.Saved
-        } catch (expected: IllegalStateException) {
-            ItemSave.Failed // the instance a sign-out terminated
         }
 
     override suspend fun setHave(
@@ -438,7 +408,7 @@ class FirestoreItems internal constructor(
     }
 }
 
-private const val UNKNOWN = "unknown"
+internal const val UNKNOWN = "unknown"
 
 /** Whether an open list's [doc] and [snap] were read from the server, with nothing unsent on the list doc. */
 private fun asOnServer(
@@ -472,8 +442,9 @@ private suspend fun FirestoreSession.cachedItem(
 ): ListItem? = cached { items(listId).document(itemId.ifBlank { UNKNOWN }) }?.let(::item)
 
 /**
- * [ok] once [write] queued its batch, [failed] when it threw on the instance a sign-out terminated. Nothing in [write]
- * suspends, so the IllegalStateException is never a CancellationException.
+ * [ok] once [write] queued its batch, [failed] when it threw on the instance a sign-out terminated or on a full phone
+ * ([FirestoreItemSteps.commit]). Nothing in [write] suspends, so the IllegalStateException is never a
+ * CancellationException.
  */
 internal inline fun <R> queued(
     ok: R,

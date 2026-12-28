@@ -1,5 +1,6 @@
 package dk.bjarkebjarke.tally.testing
 
+import dk.bjarkebjarke.tally.domain.session.SessionEnds
 import dk.bjarkebjarke.tally.domain.session.SessionNote
 import dk.bjarkebjarke.tally.domain.session.SessionNoteStore
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,3 +19,6 @@ class FakeSessionNoteStore(
         return !writeFails
     }
 }
+
+/** The [SessionEnds] of a phone whose note is [saved], with no deletion and nothing unsent. */
+fun sessionEnds(saved: SessionNote? = null) = SessionEnds(FakeSessionNoteStore(saved), { false }, { false })

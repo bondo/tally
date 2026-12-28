@@ -165,7 +165,7 @@ def file_issue(run: Any, slug: str, title: str, body: str, labels: list[str]) ->
 
 def _json(run: Any, argv: list[str]) -> dict[str, Any]:
     try:
-        text = orch_wake._need(run, argv)  # type: ignore[no-untyped-call]  # justified: orch_wake is not typed yet
+        text = orch_wake._need(run, argv)
         data = json.loads(text)
     except (findings.FetchError, json.JSONDecodeError) as e:
         raise Refused(f"{' '.join(argv[:4])}: {e}") from None
@@ -214,7 +214,7 @@ def main(argv: list[str] | None = None, run: Any = None) -> int:
     a = ap.parse_args(argv)
     if (a.pr is None) == (a.offline is None):
         ap.error("exactly one of --pr and --offline is required")
-    run = run or orch_wake.make_runner()  # type: ignore[no-untyped-call]  # justified: orch_wake is not typed yet
+    run = run or orch_wake.make_runner()
     try:
         with tempfile.TemporaryDirectory(prefix="defer-read-") as tmp:
             dest = Path(a.offline) if a.offline is not None else Path(tmp)
