@@ -10,7 +10,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
 | M2 | Inventory lists | 577/622 (92%) | 45 |
-| M3 | Undo, redo and a log of changes | 60/92 (65%) | 32 |
+| M3 | Undo, redo and a log of changes | 61/93 (65%) | 32 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
 | M6 | Release | 75/79 (94%) | 4 |
@@ -1252,7 +1252,7 @@ flowchart LR
 
 Undo and redo of my own changes in each list, also after a conflict, and a log of who changed what.
 
-**Progress:** 60/92 done (65%), 32 open.
+**Progress:** 61/93 done (65%), 32 open.
 
 ### Tasks
 
@@ -1291,8 +1291,9 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-08.1.1 | Rules 1c&#58; write an entry of a log with its change | done | M3-08.1 | implementer |  |
 | M3-08.1.1.1 | Rules 1d&#58; the entry of an Undo or Redo | done | M3-08.1.1 | implementer |  |
 | M3-09 | Rules 2&#58; the logs when a list is shared and when someone goes | done | M3-08.1.1.1 | implementer |  |
-| M3-09.1 | Rules 2a&#58; the logs when a list is deleted | in progress | M3-09 | implementer | [#1793](https://github.com/bondo/tally/issues/1793) |
-| M3-10 | Rules 3&#58; the fuzz model covers the history, and compat-1 runs on a list with history | blocked | M3-09.1 | implementer |  |
+| M3-09.1 | Rules 2a&#58; the logs when a list is deleted | done | M3-09 | implementer |  |
+| M3-09.2 | Rules&#58; the test-only rules of the history spike go | ready | M3-09.1 | implementer |  |
+| M3-10 | Rules 3&#58; the fuzz model covers the history, and compat-1 runs on a list with history | ready | M3-09.1 | implementer |  |
 | M3-11 | Domain&#58; the other side of a conflict | done | M3-02.1 | implementer |  |
 | M3-11.1 | Domain&#58; the two steps of Undo and Redo through a conflict of an edit | done | M3-11 | implementer |  |
 | M3-11.1.2 | Domain&#58; Undo and Redo taken before the other version was seen, and a later name without an entry | done | M3-11.1 | implementer |  |
@@ -1303,7 +1304,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-11.1.3.1 | Domain&#58; Undo and Redo of an item that both my phones changed | in progress | M3-11.1.3 | implementer | [#1777](https://github.com/bondo/tally/issues/1777) |
 | M3-11.1.3.2 | Domain&#58; who wrote what an Undo or Redo step shows, and when | blocked | M3-11.1.3.1 | implementer |  |
 | M3-11.2 | Domain&#58; the several-phones simulation with undo and redo | blocked | M3-11.1.3.2 | implementer |  |
-| M3-12 | Data&#58; deleting a list clears its logs within a daily budget, sharing hides the earlier ones | blocked | M3-09.1 | implementer |  |
+| M3-12 | Data&#58; deleting a list clears its logs within a daily budget, sharing hides the earlier ones | ready | M3-09.1 | implementer |  |
 | M3-13 | Data&#58; a person who leaves, is removed or deletes their account is taken out of their changes | blocked | M3-12, M3-O4, M2-377, M2-385 | implementer |  |
 | M3-14 | Privacy text en and da&#58; the history says who changed what, who can see it and when it goes (doc… | done | M3-07 | implementer |  |
 | M3-14.1 | Privacy text&#58; once the history words are approved, date header and footer and remove the awaitin… | done | M3-14, M3-O10 | implementer |  |
@@ -1345,7 +1346,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-28 | One tap on Undo or Redo passes over all changes with nothing left to take back, with one message | done | M3-05.2, M3-26, M3-O13 | implementer |  |
 | M3-28.1 | Data&#58; one tap on Undo or Redo passes over all changes with nothing left to take back | in progress | M3-05, M3-28 | implementer | [#1791](https://github.com/bondo/tally/issues/1791) |
 | M3-28.2 | The words for changes that one tap skips are approved (docs) | blocked | M3-28.1 | implementer |  |
-| M3-FU | Follow-up burn-down for M3 | blocked | M3-07, M3-06, M3-06.1, M3-27, M3-02, M3-02.1, M3-26, M3-03, M3-04, M3-04.1, M3-04.1.1, M3-04.3, M3-04.4, M3-04.2, M3-04.2.1, M3-01, M3-05, M3-05.1, M3-05.2, M3-08, M3-08.1, M3-08.1.1, M3-08.1.1.1, M3-09, M3-09.1, M3-10, M3-11, M3-11.1, M3-11.1.2, M3-11.1.1, M3-11.1.1.1, M3-11.1.1.2, M3-11.1.3, M3-11.1.3.1, M3-11.1.3.2, M3-11.2, M3-12, M3-13, M3-14, M3-14.1, M3-15, M3-15.1, M3-16, M3-17, M3-17.1, M3-18, M3-19, M3-19.1, M3-20, M3-21, M3-22, M3-23, M3-24, M3-24.1, M3-24.2, M3-24.2.1, M3-24.2.2, M3-24.3, M3-24.3.1, M3-24.4, M3-24.4.2, M3-24.4.4, M3-24.4.3, M3-24.4.1, M3-24.5, M3-24.5.1, M3-24.5.3, M3-24.5.5, M3-24.5.4, M3-24.5.2, M3-24.6, M3-24.7, M3-24.8, M3-24.9, M3-28, M3-28.1, M3-28.2, M3-25, M3-25.1, M3-25.2 | implementer |  |
+| M3-FU | Follow-up burn-down for M3 | blocked | M3-07, M3-06, M3-06.1, M3-27, M3-02, M3-02.1, M3-26, M3-03, M3-04, M3-04.1, M3-04.1.1, M3-04.3, M3-04.4, M3-04.2, M3-04.2.1, M3-01, M3-05, M3-05.1, M3-05.2, M3-08, M3-08.1, M3-08.1.1, M3-08.1.1.1, M3-09, M3-09.1, M3-09.2, M3-10, M3-11, M3-11.1, M3-11.1.2, M3-11.1.1, M3-11.1.1.1, M3-11.1.1.2, M3-11.1.3, M3-11.1.3.1, M3-11.1.3.2, M3-11.2, M3-12, M3-13, M3-14, M3-14.1, M3-15, M3-15.1, M3-16, M3-17, M3-17.1, M3-18, M3-19, M3-19.1, M3-20, M3-21, M3-22, M3-23, M3-24, M3-24.1, M3-24.2, M3-24.2.1, M3-24.2.2, M3-24.3, M3-24.3.1, M3-24.4, M3-24.4.2, M3-24.4.4, M3-24.4.3, M3-24.4.1, M3-24.5, M3-24.5.1, M3-24.5.3, M3-24.5.5, M3-24.5.4, M3-24.5.2, M3-24.6, M3-24.7, M3-24.8, M3-24.9, M3-28, M3-28.1, M3-28.2, M3-25, M3-25.1, M3-25.2 | implementer |  |
 | M3-O10 | Approve the words on the history of a list in the privacy text (M3-14), or say what to change | done | M3-14 | owner |  |
 | M3-25 | Undo and Redo of a move while the list is open | blocked | M2-270.9, M3-04.2 | implementer |  |
 | M3-25.1 | Rules&#58; a move in the stored history | blocked | M3-25, M3-19 | implementer |  |
@@ -1360,12 +1361,12 @@ flowchart LR
     n0["M3-O5 One console setting: stop indexing the … (owner to-do)"]:::owner
     n1["M3-O6 Raise the minimum app version to the… (owner to-do)"]:::owner
     n2["M3-O7 R10 device notes for M3 (docs/reviews… (owner to-do)"]:::owner
-    n3["M3-09.1 Rules 2a: the logs when a list is dele… (in progress)"]:::progress
-    n4["M3-10 Rules 3: the fuzz model covers the his… (blocked)"]:::blocked
+    n3["M3-09.2 Rules: the test-only rules of the histo… (ready)"]:::ready
+    n4["M3-10 Rules 3: the fuzz model covers the his… (ready)"]:::ready
     n5["M3-11.1.3.1 Domain: Undo and Redo of an item that… (in progress)"]:::progress
     n6["M3-11.1.3.2 Domain: who wrote what an Undo or R… (blocked)"]:::blocked
     n7["M3-11.2 Domain: the several-phones simulation… (blocked)"]:::blocked
-    n8["M3-12 Data: deleting a list clears its logs … (blocked)"]:::blocked
+    n8["M3-12 Data: deleting a list clears its logs … (ready)"]:::ready
     n9["M3-13 Data: a person who leaves, is removed… (blocked)"]:::blocked
     n10["M3-15 Data: the write shapes of the history … (blocked)"]:::blocked
     n11["M3-15.1 Data: every item change writes its en… (blocked)"]:::blocked
@@ -1396,10 +1397,8 @@ flowchart LR
     n15 --> n2
     n17 --> n2
     n25 --> n2
-    n3 --> n4
     n5 --> n6
     n6 --> n7
-    n3 --> n8
     n8 --> n9
     n4 --> n10
     n8 --> n10
@@ -1758,7 +1757,7 @@ Owner to-dos and the agent tasks waiting on them, kept out of the feature milest
 | MO-O25 | Approve the privacy text on the record of unsettled changes (en, da) | done | M2-213.3 | owner |  |
 | MO-O35 | Approve the archived-list words of the privacy text (en, da) | done | M2-199.2 | owner |  |
 | MO-O15 | Approve section 10 of the privacy text (users aged 13 to 17, MO-04), or say what to change | owner to-do | MO-04 | owner |  |
-| MO-O36 | Approve the privacy text on refused changes the phone keeps until they are told of (en, da) | owner to-do | M2-213.4.2 | owner |  |
+| MO-O36 | Approve the privacy text on refused changes the phone keeps until they are told of (en, da) | owner to-do | M2-213.4.2 | owner | [#1804](https://github.com/bondo/tally/issues/1804) |
 | MO-O26 | Approve the screen and texts of the notice that some lists could not be loaded (M2-269) | done | M2-269 | owner |  |
 | MO-06 | Docs&#58; the immutable OIDC subject in MO-O12, M1-O19 and the README | done | MO-O12 | implementer |  |
 | MO-O37 | Approve the privacy text on the note of a session that ended by itself (en, da) | done | M2-374.2 | owner |  |
@@ -1809,14 +1808,14 @@ flowchart LR
 |---|---|---|---|---|
 | M1 | 73 | 6 | 0 | Accounts and households |
 | M2 | 132 | 0 | 16 | Inventory lists |
-| M3 | 32 | 0 | 5 | Undo, redo and a log of changes |
+| M3 | 33 | 0 | 4 | Undo, redo and a log of changes |
 | M4 | 2 | 0 | 20 | Packing lists and trips |
 
 ### Done rows by risk class
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 132 | 35 |
+| Class A | 133 | 35 |
 | Class B | 124 | 17 |
 | Class C | 104 | 139 |
 
