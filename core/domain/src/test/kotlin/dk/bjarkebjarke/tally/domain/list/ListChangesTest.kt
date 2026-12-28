@@ -20,6 +20,7 @@ private val names = Arb.element("Food", "Groceries", "Films")
 /** Why a denied write of a list doc was denied (M2-128.2), and what a create is sent again as. */
 class ListChangesTest :
     FunSpec({
+        // trace: M2-128.4.2.2.3 LIST-03.1
         test("a denied create is rejected while the server has no such list, and sent again under the last name") {
             val changes = ListChanges()
             val n = changes.note("l1", CREATE.name)

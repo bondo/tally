@@ -75,6 +75,7 @@ private class KeptScreen {
 /** What an open list shows of a refused new list and its items, till they are sent again. */
 class KeptListsTest :
     FunSpec({
+        // trace: M2-128.4.2.2.3 LIST-03.1 LIST-04.1
         test("a refused list and its items stay as they were shown, counted for the cap, whatever leaves the copy") {
             val screen = KeptScreen()
             screen.copy(MILK, EGGS)

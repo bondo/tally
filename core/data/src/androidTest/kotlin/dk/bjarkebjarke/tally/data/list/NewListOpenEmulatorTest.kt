@@ -45,7 +45,7 @@ import java.util.concurrent.CopyOnWriteArraySet
  */
 @RunWith(AndroidJUnit4::class)
 class NewListOpenEmulatorTest {
-    private val new = NewListItemsEmulatorTest()
+    internal val new = NewListItemsEmulatorTest()
     private val screen = OpenListAccessEmulatorTest()
     private val kept get() = new.on.session.keptLists.kept
     private lateinit var milk: ListItem
@@ -497,7 +497,7 @@ class NewListOpenEmulatorTest {
      * as [name] after what [queued] did with it, denied too. When [landed] an earlier send of the list did, whose
      * answer was lost.
      */
-    private fun openWhileRefused(
+    internal fun openWhileRefused(
         listens: Boolean = false,
         landed: Boolean = false,
         name: String = "Milk",
