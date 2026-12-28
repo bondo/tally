@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 598/639 (93%) | 41 |
+| M2 | Inventory lists | 599/640 (93%) | 41 |
 | M3 | Undo, redo and a log of changes | 69/100 (69%) | 31 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 598/639 done (93%), 41 open.
+**Progress:** 599/640 done (93%), 41 open.
 
 ### Tasks
 
@@ -1140,6 +1140,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-219.2.1 | Tooling&#58; approve_facts.py closes the gaps of test-first kind 1 | done | M2-219.2 | implementer |  |
 | M2-309 | Tooling&#58; the pit job stays well under its 30-minute limit | done | none | implementer |  |
 | M2-389 | Data&#58; after a Deny, the items shown of a refused new list are not those the user made (property… | done | M2-379 | implementer |  |
+| M2-399 | Orchestrator rules&#58; a merge is tried before the owner is asked, and one refusal holds back only i… | done | M2-310 | implementer |  |
 
 ### Open tasks and what blocks them
 
@@ -1821,7 +1822,7 @@ flowchart LR
 |---|---|---|
 | Class A | 147 | 36 |
 | Class B | 133 | 17 |
-| Class C | 105 | 144 |
+| Class C | 105 | 145 |
 
 Apart, in no slice: 474 done rows without a class, 22 docs-only rows.
 
@@ -1859,7 +1860,6 @@ Apart, in no slice: 474 done rows without a class, 22 docs-only rows.
 - **owner to-do** [#1818](https://github.com/bondo/tally/issues/1818): &#91;owner&#93; MO-O38&#58; Set the target age to 18 and over in Play Console
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
-- **PR to merge** [#1838](https://github.com/bondo/tally/issues/1838): M2-399&#58; a merge is tried before the owner is asked, and one refusal holds back only its own PR
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
