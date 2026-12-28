@@ -38,7 +38,7 @@ class ArchivedListsStayAtTopTest {
     private val all = List(30) { row("$it", "List $it") }
     private var rows by mutableStateOf(all)
 
-    private fun show() = compose.setContent { TallyTheme(false) { ArchivedListsScreen(rows, {}, {}) } }
+    private fun show() = compose.setContent { TallyTheme(false) { ArchivedListsScreen(rows, {}, {}, {}) } }
 
     private fun scrollTo(index: Int) = compose.onNode(hasScrollToIndexAction()).performScrollToIndex(index)
 
@@ -72,7 +72,7 @@ class ArchivedListsStayAtTopTest {
         lateinit var read: MutableState<List<ListRow>>
         tester.setContent {
             read = remember { mutableStateOf(atStart) }
-            TallyTheme(false) { ArchivedListsScreen(read.value, {}, {}) }
+            TallyTheme(false) { ArchivedListsScreen(read.value, {}, {}, {}) }
         }
         scrollTo(15)
         atStart = emptyList()

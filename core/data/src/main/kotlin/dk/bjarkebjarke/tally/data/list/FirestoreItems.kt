@@ -13,6 +13,7 @@ import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.household.lostHousehold
 import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.data.session.NoRoomException
 import dk.bjarkebjarke.tally.data.shape.ItemPayloads
 import dk.bjarkebjarke.tally.data.shape.NewItem
 import dk.bjarkebjarke.tally.data.shape.Sentinel
@@ -205,6 +206,8 @@ class FirestoreItems internal constructor(
                 Made(null, HistoryChange.Add(ItemValues(stored, have, null))),
             )
             ItemAdd.Added(item.id)
+        } catch (expected: NoRoomException) {
+            ItemAdd.NoRoom
         } catch (expected: IllegalStateException) {
             ItemAdd.Failed // the instance a sign-out terminated
         }
@@ -440,8 +443,9 @@ private suspend fun FirestoreSession.cachedItem(
 ): ListItem? = cached { items(listId).document(itemId.ifBlank { UNKNOWN }) }?.let(::item)
 
 /**
- * [ok] once [write] queued its batch, [failed] when it threw on the instance a sign-out terminated. Nothing in [write]
- * suspends, so the IllegalStateException is never a CancellationException.
+ * [ok] once [write] queued its batch, [failed] when it threw on the instance a sign-out terminated or on a full phone
+ * ([FirestoreItemSteps.commit]). Nothing in [write] suspends, so the IllegalStateException is never a
+ * CancellationException.
  */
 internal inline fun <R> queued(
     ok: R,

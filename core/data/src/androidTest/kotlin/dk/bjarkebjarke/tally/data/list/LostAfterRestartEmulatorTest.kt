@@ -36,7 +36,9 @@ import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeQueuedChangeStore
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -329,6 +331,17 @@ class LostAfterRestartEmulatorTest {
             forgotten()
         }
 
+    // trace: M2-372 SYNC-01.5
+    @Test // nor does the tick that the add held stay, when the phone has no room to send either again
+    fun changesDeniedOnAFullPhoneLeaveTheRecordEmpty() =
+        restarted(lost = false, FirebaseEmulator::loadShortItemNameRules) { listId, milk ->
+            assertEquals(ItemSave.Saved, items.save(listId, milk, ItemFields(LONG), false))
+            addTicked(listId, LONG)
+            on.sessions.freeSpace = { 0 }
+            online(FirebaseEmulator::loadShortItemNameRules)
+            forgotten()
+        }
+
     @Test // #1432: the add sent again waits for the network when the app ends, and is refused at the next start
     fun anAddSentAgainWhenTheAppEndedIsToldOf() =
         restarted(lost = true, FirebaseEmulator::loadShortItemNameRules) { listId, _ ->
@@ -437,6 +450,20 @@ class LostAfterRestartEmulatorTest {
 
     @Test // the add's resend landed, and the held tick waits for the check of the list to be queued again
     fun aTickHeldForItsAddWhenTheAppEndedIsToldOf() = deniedAdd(lost = true, unanswered = 2)
+
+    // trace: M2-372 SYNC-01.5
+    @Test // the add's resend landed, and by the check of the list the phone has no room for the held tick
+    fun aTickWithNoRoomToBeGivenBackIsToldOfAndLeavesTheRecordEmpty() =
+        restarted(lost = false) { listId, _ ->
+            answer = { number, read -> read().also { if (number == 2) on.sessions.freeSpace = { 0 } } }
+            coroutineScope {
+                val told = async(start = CoroutineStart.UNDISPATCHED) { session.told.first() }
+                addTicked(listId, "Eggs")
+                online(FirebaseEmulator::loadWritesDeniedRules, after = FirebaseEmulator::restoreProjectRules)
+                assertEquals(listId to true, withTimeout(WAIT_MS) { told.await() }.run { this.listId to noRoom })
+            }
+            forgotten()
+        }
 
     /** A ticked add is denied once, and the app ends at read-back number [unanswered] after it, if any. */
     private fun deniedAdd(

@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import dk.bjarkebjarke.tally.ReportShown
 import dk.bjarkebjarke.tally.domain.connectivity.BannerState
+import dk.bjarkebjarke.tally.domain.list.ListTypeFilter
 import dk.bjarkebjarke.tally.openlist.HomeNotice
 
 /**
@@ -27,12 +28,14 @@ internal fun ArchivedRoute(
         onOpenList,
         banner = shown?.banner ?: BannerState.None,
         notice = notice,
+        type = shown?.type ?: ListTypeFilter.ALL,
+        onShowType = actions.onShowType,
     )
 }
 
 /**
- * LIST-06.4: while the Archived screen is [open] (also under a list) with no archived list left, [onClose]; also when a
- * read that failed gives none, as the Lists screen then offers to try again.
+ * LIST-06.4: while the Archived screen is [open] (also under a list) with no archived list of the shown type left,
+ * [onClose]; also when a read that failed gives none, as the Lists screen then offers to try again.
  */
 @Composable
 internal fun CloseWhenNoneArchived(

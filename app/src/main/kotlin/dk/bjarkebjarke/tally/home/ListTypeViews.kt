@@ -74,12 +74,21 @@ internal fun ColumnScope.ListsHeader(
     onShowType: (ListTypeFilter) -> Unit,
 ) {
     if (state.banner != BannerState.None) OfflineBanner(state.banner)
-    if (state.type == ListTypeFilter.ALL || (state.rows.isEmpty() && !state.allHidden)) return
+    val nothing = state.rows.isEmpty() && !state.allHidden && state.archived.isEmpty()
+    if (state.type != ListTypeFilter.ALL && !nothing) TypeChip(state.type, onShowType)
+}
+
+/** The chip of a filter that is on (LIST-07.1): a tap shows all types (LIST-07.2). */
+@Composable
+internal fun TypeChip(
+    type: ListTypeFilter,
+    onShowType: (ListTypeFilter) -> Unit,
+) {
     val showAll = stringResource(R.string.lists_show_all)
     FilterChip(
         true,
         { onShowType(ListTypeFilter.ALL) },
-        { Text(stringResource(state.type.label())) },
+        { Text(stringResource(type.label())) },
         // TalkBack reads the hint as "double-tap to Show all".
         Modifier.padding(horizontal = Spacing.l).semantics { onClick(showAll, null) },
         trailingIcon = { Icon(painterResource(R.drawable.ic_close), null, Modifier.size(SummaryIconSize)) },

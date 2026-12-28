@@ -1,9 +1,11 @@
 package dk.bjarkebjarke.tally.testing
 
+import dk.bjarkebjarke.tally.domain.list.HandMove
 import dk.bjarkebjarke.tally.domain.list.ItemOrder
 import dk.bjarkebjarke.tally.domain.list.ItemOrders
 import dk.bjarkebjarke.tally.domain.list.OpenOrder
 import dk.bjarkebjarke.tally.domain.list.OrderChoice
+import dk.bjarkebjarke.tally.domain.list.OrderMove
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -20,6 +22,12 @@ class FakeItemOrders : ItemOrders {
     /** The orders chosen, each with its list, also those not [OrderChoice.Queued]; a test [seed]s what they show. */
     val chosen = mutableListOf<Pair<String, ItemOrder>>()
 
+    /** What the next [move] calls answer. */
+    var moveAnswer = OrderMove.Queued
+
+    /** The moves, each with its list, also those not [OrderMove.Queued]; a test [seed]s what they show. */
+    val moved = mutableListOf<Pair<String, HandMove>>()
+
     /** What [listId] shows from now on, as after another phone's choice or move. */
     fun seed(
         listId: String,
@@ -35,5 +43,13 @@ class FakeItemOrders : ItemOrders {
     ): OrderChoice {
         chosen += listId to order
         return answer
+    }
+
+    override suspend fun move(
+        listId: String,
+        move: HandMove,
+    ): OrderMove {
+        moved += listId to move
+        return moveAnswer
     }
 }

@@ -19,6 +19,9 @@ import kotlinx.coroutines.tasks.await
 internal class TestSessions {
     private val made = mutableListOf<Made>()
 
+    /** What the phone has left, in bytes, as each session reads it before a change (M2-372): enough, by default. */
+    var freeSpace: () -> Long = { Long.MAX_VALUE }
+
     /** A session on [app]'s Firestore on the emulator, with its own settling scope, which [retire] ends. */
     fun session(
         app: FirebaseApp,
@@ -27,7 +30,7 @@ internal class TestSessions {
         val settling = CoroutineScope(SupervisorJob())
         val ended = Ended()
         val session =
-            FirestoreSession(settling, queued) {
+            FirestoreSession(settling, queued, { freeSpace() }) {
                 if (ended.value) {
                     Log.w(TAG, "a retired test session of ${app.name} asked for Firestore", Throwable())
                     FirebaseEmulator.retiredFirestore(app)

@@ -304,8 +304,8 @@ def fetch_list(run: Callable[[list[str]], subprocess.CompletedProcess[str]], pat
     items: list[Any] = []
     for page in range(1, MAX_PAGES + 1):
         call = ["gh", "api", path, "-X", "GET", "-f", "per_page=100", "-f", f"page={page}"]
-        text = orch_wake._need(run, call)  # type: ignore[no-untyped-call]  # justified: orch_wake is not typed yet
-        got = orch_wake._pages(text, " ".join(call))  # type: ignore[no-untyped-call]  # justified: orch_wake is not typed yet
+        text = orch_wake._need(run, call)
+        got = orch_wake._pages(text, " ".join(call))
         if not isinstance(got, list):
             raise FetchError(f"{' '.join(call)}: the answer is not a list")
         items += got
