@@ -76,6 +76,7 @@ fun OpenListScreenNoOps(
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
     notice: OpenListNotice? = null,
     onStep: (Boolean) -> Unit = {},
+    onSort: () -> Unit = {},
     fetching: Boolean = false,
     listName: String? = null,
 ) = OpenListScreen(
@@ -93,6 +94,7 @@ fun OpenListScreenNoOps(
     onUndo,
     onDismissNotice,
     onStep,
+    onSort,
     modifier,
     banner,
     snackbar,
