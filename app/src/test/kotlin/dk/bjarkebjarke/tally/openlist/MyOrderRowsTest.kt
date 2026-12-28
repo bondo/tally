@@ -4,7 +4,9 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -38,7 +40,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import java.time.Instant
 
 // trace: M2-270.8.1 ITEM-08.1 ITEM-08.6 ITEM-08.11
@@ -57,6 +61,7 @@ private val byHand = OpenOrder.ByHand(HandOrder(listOf("Cheese", "Apple", "Bread
 
 /** M2-270.8.1 and .8.2: the open list shown in My order, and the choice of it, over the fakes. */
 @RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE) // real text measurement
 @Config(qualifiers = "en")
 class MyOrderRowsTest {
     @get:Rule
@@ -347,5 +352,35 @@ class MyOrderRowsTest {
         click("Cancel")
         compose.onNodeWithTag(SORT_ORDER_DIALOG_TAG).assertDoesNotExist()
         orders.chosen.shouldBeEmpty()
+    }
+
+    @Test
+    fun `a tap on the marked My order of a shared list says nothing`() {
+        orders.seed("l1", byHand)
+        show(ItemOrder.HAND, sharedWith = "h1")
+        openDialog()
+        compose.onNodeWithText("My order", substring = true).performClick()
+        saysNot("“My order” applies to everyone who can see this list")
+    }
+
+    @Test
+    fun `a list read-only and back while the dialog is open shows no dialog`() {
+        show()
+        openDialog()
+        for (schema in listOf(99L, 1L)) {
+            items.seed(list(ItemOrder.KIND, schema = schema), rows)
+            compose.waitForIdle()
+        }
+        compose.onNodeWithTag(SORT_ORDER_DIALOG_TAG).assertDoesNotExist()
+    }
+
+    @Test
+    fun `the radio button is level with the first line of its label, also at 200 percent`() {
+        RuntimeEnvironment.setFontScale(2f)
+        show()
+        openDialog()
+        val mark = compose.onAllNodesWithTag(SORT_ORDER_MARK_TAG, true)[1].getBoundsInRoot()
+        val label = compose.onNodeWithText("My order", useUnmergedTree = true).getBoundsInRoot()
+        (mark.top + mark.bottom) shouldBe (label.top + label.bottom)
     }
 }

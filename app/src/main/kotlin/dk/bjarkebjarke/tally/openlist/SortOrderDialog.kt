@@ -4,8 +4,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -22,8 +24,8 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -42,6 +44,7 @@ import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.Sharing
 
 const val SORT_ORDER_DIALOG_TAG = "sort_order_dialog"
+const val SORT_ORDER_MARK_TAG = "sort_order_mark"
 
 /** Chooses the order of the list shown (ITEM-08.2, ITEM-08.3). */
 fun OpenListViewModel.chooseOrder(order: ItemOrder) {
@@ -166,11 +169,14 @@ private fun Choice(
             .fillMaxWidth()
             .heightIn(min = Sizes.listRowMin)
             .selectable(selected, role = Role.RadioButton, onClick = onClick)
-            .padding(vertical = Spacing.xs),
-        verticalAlignment = if (note == null) Alignment.CenterVertically else Alignment.Top,
+            .padding(vertical = Spacing.xs)
+            .wrapContentHeight(), // a one-line choice is in the middle of its row
         horizontalArrangement = Arrangement.spacedBy(Spacing.m),
     ) {
-        RadioButton(selected, onClick = null)
+        val text = MaterialTheme.typography.bodyLarge
+        // The text's line: at a large font it keeps its ratio to the font size, which grows less than sp
+        val line = with(LocalDensity.current) { text.fontSize.toDp() * (text.lineHeight.value / text.fontSize.value) }
+        RadioButton(selected, onClick = null, Modifier.height(line).testTag(SORT_ORDER_MARK_TAG))
         Column {
             Text(stringResource(label), style = MaterialTheme.typography.bodyLarge)
             if (note != null) Text(stringResource(note), style = MaterialTheme.typography.bodySmall)
