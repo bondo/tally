@@ -62,7 +62,8 @@ data class HistoryEntry(
  * A change of mine that Undo can take back or Redo put on again: [id], the change's entry, which the next Undo or Redo
  * names, and [last], the entry that wrote it last (the change, its Undo or its Redo; of two Undos or two Redos in a
  * row the first, as only that one counts): the next step reverses that one, so a Redo puts back only what the Undo
- * really took. An edit in conflict has two steps, and the next Undo or Redo names the [half] too (M3.md H5); the Undo
+ * really took. An add of mine that came back with an Undo of a removal has that Undo as its [last], which is about the
+ * removal. An edit in conflict has two steps, and the next Undo or Redo names the [half] too (M3.md H5); the Undo
  * of [ConflictHalf.Other] shows what [by] wrote, as far as their logs are there. A removal in conflict has only that
  * step, or two of it, for the name and the check, once an Undo brought the item back. [reverses]: what the next
  * step reverses when that is not [last]'s change. [first]: the change in conflict, or its last Redo as a whole;
