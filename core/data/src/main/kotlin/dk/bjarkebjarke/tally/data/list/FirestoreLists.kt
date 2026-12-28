@@ -156,9 +156,10 @@ class FirestoreLists internal constructor(
         }
     }
 
-    override suspend fun share(listId: String): ListSharing = sharing(listId, share = true)
+    override suspend fun share(listId: String): ListSharing = session.awaitedAtSignOut { sharing(listId, share = true) }
 
-    override suspend fun stopSharing(listId: String): ListSharing = sharing(listId, share = false)
+    override suspend fun stopSharing(listId: String): ListSharing =
+        session.awaitedAtSignOut { sharing(listId, share = false) }
 
     /**
      * Update list shape 2 (PLAN 3.1): `sharedWith` to the caller's household, or back to null, on their own list as the
@@ -169,31 +170,30 @@ class FirestoreLists internal constructor(
     private suspend fun sharing(
         listId: String,
         share: Boolean,
-    ): ListSharing =
-        session.awaitedAtSignOut {
-            val uid = auth.currentUser?.uid ?: return@awaitedAtSignOut ListSharing.Failed
-            try {
-                val read =
-                    started {
-                        val doc = session.list(listId)
-                        session.unanswered
-                            .register(listKey(listId), { it.metadata.isFromCache }, { _, _ -> }) {
-                                listenTo(doc, ListenSource.DEFAULT, it)
-                            }.remove()
-                        doc.get(Source.SERVER)
-                    }.await()
-                val list = ListDocs.toList(read)
-                if (list != null && ListWrites.readOnly(list, uid)) {
-                    ListSharing.ReadOnly
-                } else {
-                    ListWrites.shared(session, membership, read, uid, share).also {
-                        if (it == ListSharing.Done) ListWrites.cached(session, uid, listId)
-                    }
+    ): ListSharing {
+        val uid = auth.currentUser?.uid ?: return ListSharing.Failed
+        return try {
+            val read =
+                started {
+                    val doc = session.list(listId)
+                    session.unanswered
+                        .register(listKey(listId), { it.metadata.isFromCache }, { _, _ -> }) {
+                            listenTo(doc, ListenSource.DEFAULT, it)
+                        }.remove()
+                    doc.get(Source.SERVER)
+                }.await()
+            val list = ListDocs.toList(read)
+            if (list != null && ListWrites.readOnly(list, uid)) {
+                ListSharing.ReadOnly
+            } else {
+                ListWrites.shared(session, membership, read, uid, share).also {
+                    if (it == ListSharing.Done) ListWrites.cached(session, uid, listId)
                 }
-            } catch (expected: FirebaseFirestoreException) {
-                ListSharing.Failed // offline, denied, or the instance a sign-out terminated
             }
+        } catch (expected: FirebaseFirestoreException) {
+            ListSharing.Failed // offline, denied, or the instance a sign-out terminated
         }
+    }
 
     override suspend fun delete(listId: String): ListDeletion {
         val user = auth.currentUser

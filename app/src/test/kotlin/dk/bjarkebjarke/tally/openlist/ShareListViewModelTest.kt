@@ -236,6 +236,14 @@ class ShareListViewModelTest {
         }
     }
 
+    private fun ShareListViewModel.confirmed(
+        id: String,
+        kind: ShareKind,
+    ) {
+        open(id, kind, "Home")
+        confirm()
+    }
+
     /** R1-03 of #1803: Back from the Lists screen on Android 8 to 11 finishes the activity, and its view models go. */
     @Test
     fun aConfirmedChangeIsMadeThoughItsActivityFinishedWhileItWasOnItsWay() {
@@ -243,10 +251,7 @@ class ShareListViewModelTest {
         for ((id, kind) in listOf("own" to ShareKind.Share, "shared" to ShareKind.Stop)) {
             val activity = ViewModelStore()
             val factory = viewModelFactory { initializer { model(slow) } }
-            ViewModelProvider(activity, factory)[ShareListViewModel::class.java].run {
-                open(id, kind, "Home")
-                confirm()
-            }
+            ViewModelProvider(activity, factory)[ShareListViewModel::class.java].confirmed(id, kind)
             activity.clear()
         }
         slow.answer.complete(Unit)
@@ -258,10 +263,7 @@ class ShareListViewModelTest {
     fun aSecondShareOfAListWhileItsFirstIsOnItsWayIsNotSent() {
         val slow = Slow(lists)
         val model = model(slow)
-        repeat(2) {
-            model.open("own", ShareKind.Share, "Home")
-            model.confirm()
-        }
+        repeat(2) { model.confirmed("own", ShareKind.Share) }
         slow.sent shouldBe listOf("share own")
         slow.answer.complete(Unit)
         model.uiState.value shouldBe ShareUiState() // no "Could not change sharing" about a list that is shared
@@ -273,37 +275,21 @@ class ShareListViewModelTest {
         val slow = Slow(lists)
         val model = model(slow)
         val shareAndStop = listOf("own" to ShareKind.Share, "own" to ShareKind.Stop)
-        for ((id, kind) in shareAndStop + ("shared" to ShareKind.Stop) + shareAndStop) {
-            model.open(id, kind, "Home")
-            model.confirm()
-        }
+        for ((id, kind) in shareAndStop + ("shared" to ShareKind.Stop) + shareAndStop) model.confirmed(id, kind)
         slow.sent shouldBe listOf("share own", "stop own", "stop shared", "share own", "stop own")
-    }
-
-    @Test
-    fun aShareIsSentAgainOnceTheFirstHasFailed() {
-        val slow = Slow(lists, ListSharing.Failed).apply { answer.complete(Unit) }
-        val model = model(slow)
-        repeat(2) {
-            model.open("own", ShareKind.Share, "Home")
-            model.confirm()
-            model.uiState.value shouldBe ShareUiState(message = ShareMessage.Failed)
-        }
-        slow.sent shouldBe listOf("share own", "share own")
     }
 
     /** The list was left, opened again and shared again there: that screen waits for the answer of the first. */
     @Test
-    fun aSecondShareThatIsNotSentIsToldThatTheFirstFailed() {
+    fun aSecondShareThatIsNotSentIsToldThatTheFirstFailedAndThenAThirdIsSent() {
         val slow = Slow(lists, ListSharing.Failed)
-        val model = model(slow)
-        model.open("own", ShareKind.Share, "Home")
-        model.confirm()
+        val model = model(slow).apply { confirmed("own", ShareKind.Share) }
         model.closed("own")
-        model.open("own", ShareKind.Share, "Home")
-        model.confirm()
+        model.confirmed("own", ShareKind.Share)
         slow.answer.complete(Unit)
         slow.sent shouldBe listOf("share own")
         model.uiState.value shouldBe ShareUiState(message = ShareMessage.Failed)
+        model.confirmed("own", ShareKind.Share)
+        slow.sent shouldBe listOf("share own", "share own")
     }
 }

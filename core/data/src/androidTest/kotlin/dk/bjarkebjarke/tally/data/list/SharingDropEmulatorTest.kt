@@ -98,19 +98,26 @@ class SharingDropEmulatorTest {
             assertEquals(null, sharedWith())
         }
 
-    /** Firestore has nothing pending then, so the sign-out would not know of the change (M2-323). */
     @Test
-    fun aSignOutWaitsForAStopSharingOnItsWay() =
-        onAnnsPhone(shared = true) { phone ->
-            val stalled = phone.asItSends(CHANGE) { phone.link.stall() }
-            val stopping = async { ended { phone.lists().stopSharing(id) } }
-            stalled.await()
-            val signOut = async { phone.session.awaitRefusedChanges() }
-            assertEquals(null, withTimeoutOrNull(QUIET_MS) { signOut.await() })
-            phone.reconnected()
-            signOut.await()
-            assertEquals(ListSharing.Done, stopping.await())
-        }
+    fun aSignOutWaitsForAShareOnItsWay() = signOutWaits(shared = false) { share(id) }
+
+    @Test
+    fun aSignOutWaitsForAStopSharingOnItsWay() = signOutWaits(shared = true) { stopSharing(id) }
+
+    /** Firestore has nothing pending then, so the sign-out would not know of the change (M2-323). */
+    private fun signOutWaits(
+        shared: Boolean,
+        change: suspend FirestoreLists.() -> ListSharing,
+    ) = onAnnsPhone(shared) { phone ->
+        val stalled = phone.asItSends(CHANGE) { phone.link.stall() }
+        val changing = async { ended { phone.lists().change() } }
+        stalled.await()
+        val signOut = async { phone.session.awaitRefusedChanges() }
+        assertEquals(null, withTimeoutOrNull(QUIET_MS) { signOut.await() })
+        phone.reconnected()
+        signOut.await()
+        assertEquals(ListSharing.Done, changing.await())
+    }
 
     @Test
     fun aStopSharingIsNotRefusedByAnAddOfAMemberMeanwhile() =
