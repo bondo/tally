@@ -37,6 +37,10 @@ import kotlinx.coroutines.tasks.await
  * stays in the write queue and its wait suspends till the server answers; cancelling the caller leaves it queued, and
  * the rules check it when it is sent, so the caller must not wait on this call.
  *
+ * On a phone with too little free space ([FreeSpace], M2-396) it does not begin: Firestore stores what it reads, so the
+ * members read could end the app too. The space is looked at again before each page. Nobody is told, as the user
+ * changed nothing.
+ *
  * It goes on after the list is left (M2-385, [FormerMemberPasses]; PLAN 3.2 has what meets it then), and never as the
  * next user: it keeps to the instance it began on, and sends no page once another user is signed in. Left, the list
  * has no listener, so the copy misses my edit on another phone, whose `updatedBy` a page may null; nothing shows it.
@@ -57,6 +61,7 @@ internal class FirestoreFormerMembers(
         db: FirebaseFirestore = session.firestore(),
     ) {
         val uid = auth.currentUser?.uid ?: return
+        if (!FreeSpace.enough(session.freeSpace())) return
         var pass = current(db, uid, list, items)?.let { Pass(db, list, items, it) }
         var passes = 0
         while (pass != null) {
@@ -191,8 +196,8 @@ internal class FirestoreFormerMembers(
 
     /**
      * [page] as one batch of `update()`s, each setting only its nulled keys to null; awaited. Once [uid] is signed out
-     * nothing is sent, and it fails as on the instance a sign-out terminated; nor with too little free space
-     * ([FreeSpace], M2-396), which nobody is told of, as the user changed nothing.
+     * nothing is sent, and it fails as on the instance a sign-out terminated; nor when the free space has run
+     * out since the pass began ([FreeSpace], M2-396).
      */
     private suspend fun commit(
         uid: String,
