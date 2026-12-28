@@ -40,6 +40,21 @@ enum class OrderChoice {
     Failed,
 }
 
+/** A move in a list's My order (ITEM-08.4, .8, .9), queued at once, also offline (M2.md K10). */
+enum class OrderMove {
+    /**
+     * Queued. The server refuses it only when the list is being deleted, gone or no longer shared: that has no message
+     * of its own, as the open list tells of it (K11).
+     */
+    Queued,
+
+    /** The list's `schemaVersion` is newer than this app knows (M2-80): nothing written. */
+    ReadOnly,
+
+    /** The list is not in the phone's copy (not open, gone or being deleted), or the instance a sign-out terminated. */
+    Failed,
+}
+
 /** The order documents of lists (M2-270.5.1): a port of its own, beside [Items]. Throws only CancellationException. */
 interface ItemOrders {
     /**
@@ -59,4 +74,14 @@ interface ItemOrders {
         listId: String,
         order: ItemOrder,
     ): OrderChoice
+
+    /**
+     * Writes [move], a [movePlan] of what [listId]'s open list shows, or the old place put back, whichever order the
+     * list is in now. Each place by itself, so another phone's move of another item stays, and of two moves of one item
+     * the last to arrive wins.
+     */
+    suspend fun move(
+        listId: String,
+        move: HandMove,
+    ): OrderMove
 }

@@ -123,7 +123,7 @@ class StartResumeRoutingTest {
             StartViewModel(
                 gate,
                 session,
-                LaterGates(FakeEmailVerification(), name, FakeHouseholdNotices(), AndroidSectionTracer),
+                LaterGates(FakeEmailVerification(), name, FakeHouseholdNotices(), AndroidSectionTracer, idleSignOut()),
                 scope,
                 ResumeDeletion(deleteAccount, FakeAccountProfiles(profile)),
                 StartListDeletes(FakeLists("me"), noPrune(), noneLost(), scope),

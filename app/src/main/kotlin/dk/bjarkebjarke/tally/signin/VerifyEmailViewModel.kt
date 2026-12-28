@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dk.bjarkebjarke.tally.domain.account.AccountProfiles
 import dk.bjarkebjarke.tally.domain.session.PasswordAccount
+import dk.bjarkebjarke.tally.domain.session.SessionEnds
 import dk.bjarkebjarke.tally.domain.session.SignOut
 import dk.bjarkebjarke.tally.domain.session.SignOutResult
 import dk.bjarkebjarke.tally.domain.session.VerificationResult
@@ -29,6 +30,7 @@ class VerifyEmailViewModel
         private val account: PasswordAccount,
         private val signOutSteps: SignOut,
         private val profiles: AccountProfiles,
+        private val ends: SessionEnds,
     ) : ViewModel() {
         private val state =
             MutableStateFlow(
@@ -68,6 +70,8 @@ class VerifyEmailViewModel
 
         fun signOut() =
             answer {
+                // As if someone is signed in, also when nobody is (AUTH-10): the sign-out then takes the note away.
+                ends.opened()
                 val result =
                     when (val first = signOutSteps()) {
                         is SignOutResult.ConfirmUnsentChanges -> signOutSteps.discardingUnsentChanges()

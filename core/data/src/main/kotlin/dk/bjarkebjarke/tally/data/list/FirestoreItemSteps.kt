@@ -43,6 +43,9 @@ internal class Made(
     val redoes: String? = null,
     val tap: StepTap? = null,
 ) {
+    /** On what it was planned: also a Save of an item that the copy lacks ([keptItem]). */
+    var planned = Planned.Copy
+
     /** An Undo whose item the copy has, maybe wrongly: the server is read before it is sent ([Noted.unsure]). */
     var unsure = false
 
@@ -87,7 +90,7 @@ internal class FirestoreItemSteps(
         made: Made,
     ) {
         val history = session.histories.of(uid, listId)
-        val unnoted = Noted(made.was, step = made.step, unsure = made.unsure)
+        val unnoted = Noted(made.was, step = made.step, unsure = made.unsure, planned = made.planned)
         if (history == null) return commits.commit(listId, batch, fields, uid, unnoted)
         val itemId = batch.change.itemId
         val id =
@@ -95,7 +98,8 @@ internal class FirestoreItemSteps(
                 history.note(itemId, made.item, made.change, made.undoes, made.redoes).also { made.tap?.wrote(it) }
             }
         try {
-            commits.commit(listId, batch, fields, uid, Noted(made.was, history, id, made.step, made.unsure))
+            val noted = Noted(made.was, history, id, made.step, made.unsure, made.planned)
+            commits.commit(listId, batch, fields, uid, noted)
             val copy = session.items(listId).document(itemId).get(Source.CACHE)
             // in the turn of the answer: one turn later, snapshots from after it may have been seen
             copy.addOnCompleteListener({ it.run() }) { history.settled(id) }
@@ -119,6 +123,7 @@ internal class FirestoreItemSteps(
     /**
      * One step, planned again when a write of mine, or the denial of one, came while the copy was read. It waits for a
      * denied write being checked or held while that can change which step is next, some 3 s at most each time (M2-321).
+     * It goes on past each step with nothing left ([StepTap.skips], M3-28.1), in turn with other taps.
      */
     private suspend fun tap(
         listId: String,
@@ -130,20 +135,23 @@ internal class FirestoreItemSteps(
         var answer: ItemStep? = null
         while (answer == null) {
             val ready = tap == null || history.ready(tap, commits.seams.checkSeconds)
-            val list = uid?.let { session.cachedList(listId) }
-            answer =
-                when {
-                    uid == null || list == null -> ItemStep.Failed
-                    !list.editable -> ItemStep.ReadOnly
-                    tap == null || session.histories.of(uid, listId) !== history -> ItemStep.Nothing
-                    !ready -> ItemStep.Failed
-                    else -> history.tried(tap, list, uid)
+            val step =
+                suspend {
+                    val list = uid?.let { session.cachedList(listId) }
+                    when {
+                        uid == null || list == null -> ItemStep.Failed
+                        !list.editable -> ItemStep.ReadOnly
+                        tap == null || session.histories.of(uid, listId) !== history -> ItemStep.Nothing
+                        !ready -> ItemStep.Failed
+                        else -> history.tried(tap, list, uid)
+                    }
                 }
+            answer = if (tap == null) step() else tap.inTurn(step)
         }
-        return answer
+        return tap?.skipped?.answer(answer) ?: answer
     }
 
-    /** [take], on the main thread with the copy's answer; null when what [tap] is of is not known, or changed since. */
+    /** [take], on the main thread with the copy's answer; null too when what [tap] is of changed or is not known. */
     private suspend fun OpenHistory.tried(
         tap: StepTap,
         list: TallyList,
@@ -169,13 +177,14 @@ internal class FirestoreItemSteps(
             }.await()
     }
 
+    /** Null: [tap] passes over [step]. */
     private fun OpenHistory.take(
         step: HistoryStep,
         tap: StepTap,
         list: TallyList,
         doc: DocumentSnapshot?,
         uid: String,
-    ): ItemStep {
+    ): ItemStep? {
         val item = doc?.let(::item)
         val plan = plan(step, item, doc?.let(::addedAt), list.itemCount)
         val name = name(step.last.itemId)
@@ -188,7 +197,7 @@ internal class FirestoreItemSteps(
         }
         return when (plan) {
             is StepPlan.Write -> sent(plan)
-            StepPlan.ChangedSince -> ItemStep.ChangedSince(name)
+            StepPlan.ChangedSince -> if (tap.skips(step)) null else ItemStep.ChangedSince(name)
             StepPlan.ListFull -> ItemStep.ListFull
             StepPlan.NotKnown -> ItemStep.Failed // not from an OpenHistory, whose notes always answer
         }

@@ -306,7 +306,7 @@ def approver_state_issue(a: argparse.Namespace) -> int:
         if a.offline is not None:
             raise Problem("approver: --offline reads no network, so give the current state issue with --state-issue N")
         try:
-            a.state_issue = orch_wake._state_issues(orch_wake.make_runner(), repo_slug.resolve())[0]  # type: ignore[no-untyped-call]  # justified: orch_wake is not typed yet; kept: a batch looks it up once
+            a.state_issue = orch_wake._state_issues(orch_wake.make_runner(), repo_slug.resolve())[0]  # kept: a batch looks it up once
         except (repo_slug.RepoSlugError, FetchError) as e:
             raise Problem(f"approver: the state issue cannot be told ({e}); pass --state-issue N") from None
     return cast(int, a.state_issue)
@@ -771,13 +771,13 @@ def fetch(dest: str | Path, run: Callable[[list[str]], subprocess.CompletedProce
     """Write pr.json, compare.json, comments.json and files.json into dest with REST calls only; a failed or empty answer is an error."""
     dest = Path(dest)
     pr_call = ["gh", "api", f"repos/{slug}/pulls/{number}"]
-    pr = orch_wake._pages(orch_wake._need(run, pr_call), " ".join(pr_call))  # type: ignore[no-untyped-call]  # justified: orch_wake is not typed yet
+    pr = orch_wake._pages(orch_wake._need(run, pr_call), " ".join(pr_call))
     (dest / "pr.json").write_text(json.dumps(pr), encoding="utf-8")
     base, head = (pr.get("base") or {}).get("sha"), (pr.get("head") or {}).get("sha")
     if not (isinstance(base, str) and isinstance(head, str) and SHA_RE.fullmatch(base) and SHA_RE.fullmatch(head)):
         raise FetchError(f"{' '.join(pr_call)}: base.sha or head.sha missing")
     cmp_call = ["gh", "api", f"repos/{slug}/compare/{base}...{head}", "-X", "GET", "-f", "per_page=1", "-f", "page=1"]
-    (dest / "compare.json").write_text(json.dumps(orch_wake._pages(orch_wake._need(run, cmp_call), " ".join(cmp_call))), encoding="utf-8")  # type: ignore[no-untyped-call]  # justified: orch_wake is not typed yet
+    (dest / "compare.json").write_text(json.dumps(orch_wake._pages(orch_wake._need(run, cmp_call), " ".join(cmp_call))), encoding="utf-8")
     for name, path in (("comments.json", f"repos/{slug}/issues/{number}/comments"), ("files.json", f"repos/{slug}/pulls/{number}/files")):
         items = findings.fetch_list(run, path)
         (dest / name).write_text(json.dumps(items), encoding="utf-8")
@@ -872,7 +872,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 for number in a.pr:
                     dest = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix="spawn-msg-")))
                     try:
-                        runner, slug = orch_wake.make_runner(), repo_slug.resolve()  # type: ignore[no-untyped-call]  # justified: orch_wake is not typed yet
+                        runner, slug = orch_wake.make_runner(), repo_slug.resolve()
                         fetch(dest, runner, slug, number)
                         if a.role == "recheck":  # only check_only_main reads them
                             commits = findings.fetch_list(runner, f"repos/{slug}/pulls/{number}/commits")
