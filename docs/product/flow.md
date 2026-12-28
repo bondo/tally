@@ -7,7 +7,7 @@ Source: the [v1 user stories](stories.md) and the owner decisions they record (Q
 OQ-23 to OQ-33, the two list types; state issue #15). This document adds no product decision: every step names the story it comes from, and anything still
 open is marked **OQ-n** as in [stories section 11](stories.md#11-open-questions). New questions this flow raised are in
 [section 10](#10-new-open-questions).
-Parts marked **M3** (undo and redo, section 5.1; an account deletion that takes days) come after v1; **owner-approved 2026-12-24** (M3-O4, comment 8029096135 on #1430), but the words for changes that one tap skips, a draft until M3-O13.
+Parts marked **M3** (undo and redo, section 5.1; an account deletion that takes days) come after v1; **owner-approved 2026-12-24** (M3-O4, comment 8029096135 on #1430), and the words for changes that one tap skips 2026-12-26 (M3-O13, comment 8103884923 on #1704).
 The log of changes, also M3 (section 5.2), is a draft until M3-O9.
 Parts marked **M4** (packing lists and trips, sections 4.1 and 5.4) are **owner-approved 2026-12-26** (M4-O2, comments 8073670572 and 8104247596 on issue 1704).
 The six texts of [section 8.1](#81-texts-of-code-review-4) are **owner-approved 2026-12-26** (M2-O6, comment 8103976316 on issue 1704).
@@ -407,7 +407,7 @@ Redo is **"Gentag"** in Danish (owner, 2026-12-24, 8026746539).
 | Redo after the second Undo | the conflict message again, with its button | konfliktbeskeden igen, med dens knap |
 | Conflict, I had removed the item | “Oat milk” is back, with the changes from Anna | »Havremælk« er tilbage med ændringerne fra Anna |
 | any conflict message, no name known | … from someone else | … fra en anden |
-| One tap skipped changes with nothing left to take back, Undo or Redo (ITEM-06.3; draft, M3-O13) | 1 change skipped: the same thing was changed later; 30 changes skipped: the same things were changed later | 1 ændring sprunget over: det samme er ændret senere; 30 ændringer sprunget over: det samme er ændret senere |
+| One tap skipped changes with nothing left to take back, Undo or Redo (ITEM-06.3) | 1 change skipped: the same thing was changed later; 30 changes skipped: the same things were changed later | 1 ændring sprunget over: det samme er ændret senere; 30 ændringer sprunget over: det samme er ændret senere |
 | Someone else changed it since, and nothing else is left to undo | Not undone: someone else changed “Dove” | Ikke fortrudt: en anden har ændret »Dove« |
 | the same at Redo | Not redone: someone else changed “Dove” | Ikke gentaget: en anden har ændret »Dove« |
 | Someone else renamed the list since (ITEM-06.11) | Not undone: someone else renamed the list | Ikke fortrudt: en anden har omdøbt listen |

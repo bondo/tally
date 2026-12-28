@@ -528,7 +528,7 @@ list one at a time, so that a wrong tap or edit never costs me anything (owner, 
   are taken back one at a time, newest first, with no limit on the number of steps. <!-- ac: ITEM-06.2 M3 -->
 * Given a shared list, when I tap "Undo", then only my own newest change is taken back, never someone else's. When someone else
   has since changed the same name, year or check, or an item I added, that part stays as it is. Changes of mine with nothing left to take back are passed over:
-  the same tap takes back the newest one that can be, and one message says both (owner, 8087500540; the words are a draft: M3-O13). Their change to another part does not stop my Undo. <!-- ac: ITEM-06.3 M3 -->
+  the same tap takes back the newest one that can be, and one message says both (owner, 8087500540; the words: M3-O13, 8103884923). Their change to another part does not stop my Undo. <!-- ac: ITEM-06.3 M3 -->
 * Given I have nothing to undo, then "Undo" is shown but off. <!-- ac: ITEM-06.4 M3 -->
 * Given there is no network, when I tap "Undo", then it works at once on the changes my phone holds, and it is sent when the
   network returns; when the phone cannot tell whether someone else changed the same thing, nothing changes and a message says it needs a connection. <!-- ac: ITEM-06.5 M3 -->
