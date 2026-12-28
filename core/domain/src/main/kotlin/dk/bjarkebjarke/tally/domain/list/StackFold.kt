@@ -43,7 +43,6 @@ internal class StackFold(
 
     /** The Undo of my add of each item that it took off the list. */
     private val undoneAdds = mutableMapOf<String, HistoryEntry>()
-
     private val taken = TakenSteps(mine)
 
     /** My entries that replaced what someone else wrote, which my Undo of them can say when their log is gone. */
@@ -130,11 +129,8 @@ internal class StackFold(
         if (back.isNotEmpty()) {
             stands += back.associate { it.id to true }
             undoable += back.associateBy { Key(it.id) }
-            val add =
-                undoable.values.lastOrNull {
-                    it.last.itemId == entry.itemId && it.last.change is HistoryChange.Add
-                }
-            val later = mine.others(entry.itemId, add?.last?.id)
+            val lasts = undoable.values.map { it.last }.filter { it.itemId == entry.itemId }
+            val later = mine.others(entry.itemId, lasts.lastOrNull { it.change is HistoryChange.Add }?.id)
             undoable.raise(undoable.keys.filter { it.id in later })
         }
         when {

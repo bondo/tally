@@ -2,13 +2,11 @@ package dk.bjarkebjarke.tally.domain.list
 
 import dk.bjarkebjarke.tally.domain.list.Conflicts.saw
 
-/** The steps that an Undo of my add took off with it, by [mine], my entries in order. */
+/** The steps that an Undo of my add took off with it, each by its change; [mine]: my entries in order. */
 internal class TakenSteps(
     mine: List<HistoryEntry>,
 ) {
     private val order = mine.map { it.id }
-
-    /** Each by its change, with that Undo. */
     val steps = LinkedHashMap<String, Pair<HistoryStep, HistoryEntry>>()
 
     /**

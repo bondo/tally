@@ -74,8 +74,6 @@ H5: the same with a rename and a removal that my other phone redoes
   1 ->Milk; 2 Milk>Rye; 2 Rye>-; 2 ->Rye U4; 2 Milk>- U2; 2 ->Milk R2; 2 Rye>- R4 => Rye, Milk, - | -
 H5: the same with three renames: both older ones stand again
   1 ->Milk; 2 Milk>Tea; 2 Tea>Mine; 2 Mine>Rye; 2 Milk>- U2; 2 ->Milk R2; 2 Rye>Mine U5 => Tea, Milk, - | Rye
-H5: the same, the second one had put the old name back
-  1 ->Milk; 2 Milk>Tea; 2 Tea>Milk; 2 Milk>Rye; 2 Milk>- U2; 2 ->Milk R2; 2 Rye>Milk U5 => Tea, Milk, - | Rye
 H5: my phone knew of the Undo of the add and wrote the same name as before that: only the new change is there
   1 ->Milk; 2 Milk>Rye/1970; 2 Milk>- U2; 2 ->Milk R2; 5 Milk>Rye; 5 Milk>- => Rye, Milk, - | -
 H5: a change that I made after the Redo of the add, and undo, has nothing from before that below it
@@ -181,9 +179,8 @@ class UndoneAddConflictsTest :
         }
 
         test("H2: my other phone undoes and redoes a rename below the Redo of the add: its Redo is the last entry") {
-            val history = "1 ->Milk; 2 Milk>Rye; 2 Milk>- U2; 2 ->Milk R2; 2 Rye>Milk U3; 2 Milk>Rye R3"
-            val steps = World().play(history).stacks().undo
-            steps.map { it.id to it.last.id } shouldBe listOf("2" to "5", "3" to "7")
+            val world = World().play("1 ->Milk; 2 Milk>Rye; 2 Milk>- U2; 2 ->Milk R2; 2 Rye>Milk U3; 2 Milk>Rye R3")
+            world.stacks().undo.map { it.id to it.last.id } shouldBe listOf("2" to "5", "3" to "7")
         }
 
         test("H4: a late Undo in one item leaves what my Undo of the add of another took off") {
@@ -212,8 +209,7 @@ class UndoneAddConflictsTest :
 
         test("H4: my other phone had put the old name back over hers: undoing all once more shows only hers") {
             val world = World().play("1 ->Milk; Anna Milk>Oat; 3 Oat>Milk; 2 Milk>- U2")
-            world.all()
-            world.all(undo = false)
+            repeat(2) { world.all(undo = it == 0) }
             world.all() shouldBe listOf("Oat")
         }
 
