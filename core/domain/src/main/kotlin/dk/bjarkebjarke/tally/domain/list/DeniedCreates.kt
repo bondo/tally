@@ -22,8 +22,14 @@ data class GivenBack<T>(
     val have: Boolean?,
     val changes: List<Pair<T, ItemChange>>,
 ) {
-    /** These, with those [unsent]; the same until the fix. */
-    fun sure(unsent: (T) -> Boolean): GivenBack<T> = copy(changes = changes.onEach { unsent(it.first) })
+    /**
+     * R1-04 of #1590: as found with the other have than its last tick or untick sets, when that was [unsent], held here
+     * and never sent, so that it is planned: the item may have been found before an older tick of this phone landed.
+     */
+    fun sure(unsent: (T) -> Boolean): GivenBack<T> {
+        val (made, last) = changes.lastOrNull { it.second is ItemChange.SetHave } ?: return this
+        return if (unsent(made)) copy(have = !(last as ItemChange.SetHave).have) else this
+    }
 }
 
 /**
