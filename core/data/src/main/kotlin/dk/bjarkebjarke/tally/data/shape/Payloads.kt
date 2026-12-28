@@ -135,6 +135,13 @@ internal object ListPayloads {
     /** Share ([householdId]) or stop sharing (null): `sharedWith` and `updatedAt`. */
     fun sharedWith(householdId: String?) = mapOf("sharedWith" to householdId, "updatedAt" to now)
 
+    /**
+     * The share of a list with a history (M3.md H10, H13): nobody but its creator reads a change from before it. The
+     * rules want both keys there, and refuse them on a list without a history.
+     */
+    fun sharedFromNow(householdId: String) =
+        sharedWith(householdId) + mapOf("historyFrom" to now, "historyPrivate" to true)
+
     fun deleting() = mapOf("deleting" to true, "updatedAt" to now)
 
     /** The order everyone sees (M2.md K7): HAND (My order; the first time with [OrderPayloads.start]) or KIND. */

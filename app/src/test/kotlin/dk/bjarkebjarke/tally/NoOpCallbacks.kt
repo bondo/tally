@@ -76,6 +76,7 @@ fun OpenListScreenNoOps(
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
     notice: OpenListNotice? = null,
     onStep: (Boolean) -> Unit = {},
+    onSort: () -> Unit = {},
     fetching: Boolean = false,
     listName: String? = null,
 ) = OpenListScreen(
@@ -93,6 +94,7 @@ fun OpenListScreenNoOps(
     onUndo,
     onDismissNotice,
     onStep,
+    onSort,
     modifier,
     banner,
     snackbar,
@@ -159,6 +161,7 @@ fun TallyAppNoOps(
 ) = TallyApp(
     state,
     onInviteClose = onInviteClose,
+    onListLeft = {},
     onAcknowledgeNotice = onAcknowledgeNotice,
     finishActions = finishActions,
     onDismissTransferFirst = onDismissTransferFirst,
@@ -225,6 +228,7 @@ fun TallyAppNoOps(
 ) = TallyApp(
     viewModel,
     onInviteClose = {},
+    onListLeft = {},
     listsActions = ListsActions({}, {}, {}, {}, {}),
     modifier = modifier,
     signIn = signIn,

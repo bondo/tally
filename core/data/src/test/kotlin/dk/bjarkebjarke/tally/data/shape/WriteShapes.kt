@@ -194,6 +194,7 @@ internal object WriteShapes {
             WriteShape("list.create", Method.Set, LIST, "creator", null, ListPayloads.list("k", "n", "u", 1)),
             WriteShape("list.rename", Method.Update, LIST, "creator", null, ListPayloads.listName("n")),
             WriteShape("list.share", Method.Update, LIST, "creator", null, ListPayloads.sharedWith("h")),
+            WriteShape("list.share.history", Method.Update, LIST, "creator", null, ListPayloads.sharedFromNow("h")),
             WriteShape("list.stopSharing", Method.Update, LIST, "creator", null, ListPayloads.sharedWith(null)),
             WriteShape("list.unshare", Method.Update, LIST, "creator", "list.unshare", ListPayloads.sharedWith(null)),
             WriteShape("list.flagDeleting", Method.Update, LIST, "creator", null, ListPayloads.deleting()),
