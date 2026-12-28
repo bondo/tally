@@ -1,0 +1,217 @@
+package dk.bjarkebjarke.tally.domain.list
+
+import dk.bjarkebjarke.tally.domain.list.HistoryChange.Add
+import dk.bjarkebjarke.tally.domain.list.HistoryChange.Remove
+import dk.bjarkebjarke.tally.domain.list.HistoryChange.SetHave
+import io.kotest.core.spec.IsolationMode
+import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.ints.shouldBeGreaterThan
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
+import io.kotest.property.Arb
+import io.kotest.property.arbitrary.long
+import io.kotest.property.checkAll
+import java.time.Instant
+import kotlin.random.Random
+
+// trace: M2-379.1 ITEM-06.3
+
+private const val ME = "me"
+private const val ANNA = "anna"
+
+private fun milk(by: String) = ListItem("milk", "Milk", false, null, null, by, Instant.EPOCH, Instant.EPOCH, by)
+
+/** What the history of [phone] is told, and what its copy of Milk holds ([copy]). */
+private class MilkPhone(
+    by: String = ANNA,
+) {
+    val history = OpenHistory(ME)
+    var copy: ListItem? = milk(by)
+    private var clock = 0L
+
+    fun seen(vararg milk: ListItem?) =
+        milk.forEach { now ->
+            copy = now
+            history.seen { listOfNotNull(now) }
+        }
+
+    /** I change Milk; settled, and seen as my copy then has it. */
+    fun mine(
+        change: HistoryChange,
+        undoes: String? = null,
+        redoes: String? = null,
+    ): String {
+        val id = history.note("milk", copy, change, undoes, redoes).also(history::settled)
+        val at = Instant.ofEpochMilli(++clock)
+        seen(
+            when (change) {
+                is Remove -> null
+                is Add -> milk(ME).copy(have = change.item.have, updatedAt = at)
+                is SetHave -> copy?.copy(have = change.have, updatedAt = at, updatedBy = ME)
+                is HistoryChange.Edit -> error("not used here")
+            },
+        )
+        return id
+    }
+
+    fun remove() = mine(Remove(checkNotNull(copy).kept(Instant.EPOCH), mine = copy?.createdBy == ME))
+
+    /** I remove Milk, and that is refused: the copy has it again. */
+    fun refused(): String {
+        val before = copy
+        return remove().also {
+            history.denied(it)
+            seen(before)
+        }
+    }
+
+    /** What the next Undo or Redo plans on the copy, and does. */
+    fun tap(redo: Boolean = false): StepPlan? {
+        val step = history.stacks().next(redo) ?: return null
+        return history.plan(step, copy, null, 1).also { plan ->
+            if (plan is StepPlan.Write) mine(plan.change, step.id.takeIf { !redo }, step.id.takeIf { redo })
+        }
+    }
+}
+
+/** My removal of Milk, answered as denied, whose check finds no Milk on the server: it had landed, for all we know. */
+class LandedRemovalTest :
+    FunSpec({
+        val phone = MilkPhone()
+        val history = phone.history
+        val undo = { history.stacks().undo.map { it.id } }
+        val wrote = { plan: StepPlan? -> plan.shouldBeInstanceOf<StepPlan.Write>().change }
+
+        for (heard in listOf(false, true)) {
+            test("it is a step again, and one Undo brings Milk back; the listener heard of it first: $heard") {
+                val removal = phone.refused()
+                undo() shouldBe emptyList()
+                if (heard) phone.seen(null)
+                history.denied(removal, gone = true)
+                undo() shouldBe listOf(removal)
+                history.offered.value shouldBe StepsOffered(undo = true)
+                phone.seen(phone.copy) // as it was
+                wrote(phone.tap()).shouldBeInstanceOf<Add>()
+                phone.tap() shouldBe null
+                history.removal("milk")?.last?.undoes shouldBe removal // the snackbar's Undo writes nothing more
+                wrote(phone.tap(redo = true)).shouldBeInstanceOf<Remove>()
+            }
+        }
+
+        test("it stays a step when the listener hears of it after the check") {
+            val removal = phone.refused()
+            history.denied(removal, gone = true)
+            phone.seen(null)
+            wrote(phone.tap()).shouldBeInstanceOf<Add>()
+        }
+
+        test("Anna's change of Milk in between, seen here, leaves it no step") {
+            val ticked = milk(ANNA).copy(have = true, updatedAt = Instant.ofEpochMilli(9))
+            val removal = phone.refused()
+            phone.seen(ticked, null)
+            history.denied(removal, gone = true)
+            undo() shouldBe emptyList()
+        }
+
+        test("Milk that Anna put back after the check stays as it is") {
+            val removal = phone.refused()
+            history.denied(removal, gone = true)
+            phone.seen(null, milk(ANNA).copy(updatedAt = Instant.ofEpochMilli(9)))
+            phone.tap() shouldBe StepPlan.ChangedSince
+            undo() shouldBe emptyList()
+        }
+
+        test("my tick that Milk had not got from the server yet when I removed it changes nothing") {
+            val sent = checkNotNull(phone.copy).copy(have = true, updatedBy = ME, updatedAt = Instant.ofEpochMilli(9))
+            val tick = phone.mine(SetHave(true)) // the copy has this phone's estimate of its time
+            val removal = phone.remove()
+            history.denied(removal)
+            phone.seen(sent)
+            history.denied(removal, gone = true)
+            undo() shouldBe listOf(tick, removal)
+            wrote(phone.tap()).shouldBeInstanceOf<Add>()
+            wrote(phone.tap()) shouldBe SetHave(false)
+        }
+
+        for (checked in listOf(false, true)) {
+            test("the snackbar's Undo is an add of its own, and leaves no step below it; after the check: $checked") {
+                val removal = phone.refused()
+                if (checked) history.denied(removal, gone = true)
+                history.removal("milk") shouldBe null
+                val add = phone.mine(Add(milk(ANNA).kept(Instant.EPOCH)))
+                history.denied(add) // its own check, till it is sent
+                if (!checked) history.denied(removal, gone = true)
+                undo() shouldBe emptyList()
+                history.resent(add)
+                undo() shouldBe listOf(add)
+                phone.tap() shouldBe StepPlan.ChangedSince
+                phone.tap() shouldBe null
+            }
+        }
+
+        test("a tap made while it is checked waits, and is of it; a second one goes to no other change") {
+            val removal = phone.refused()
+            history.waits.checking(removal)
+            val taps = List(2) { StepTap(history, redo = false).also(StepTap::waiting) }
+            taps.map { it.known } shouldBe listOf(false, false)
+            history.denied(removal, gone = true)
+            history.waits.checked(removal)
+            taps.map { Triple(it.known, it.lost, it.next?.id) } shouldBe List(2) { Triple(true, null, removal) }
+            phone.tap()
+            taps.last().run { Triple(known, lost, next) } shouldBe Triple(true, null, null)
+        }
+
+        test("an Undo of it that is refused as the list is full can be taken once there is room") {
+            val removal = phone.refused()
+            history.denied(removal, gone = true)
+            phone.seen(null)
+            val add = phone.mine(Add(milk(ANNA).kept(Instant.EPOCH)), undoes = removal)
+            history.denied(add)
+            phone.seen(null)
+            history.denied(add, full = true)
+            undo() shouldBe listOf(removal)
+            wrote(phone.tap()).shouldBeInstanceOf<Add>()
+        }
+
+        test("removed once more while the copy still has it, only the last removal is a step") {
+            val first = phone.refused()
+            history.denied(first, gone = true)
+            val second = phone.refused()
+            history.denied(second, gone = true)
+            undo() shouldBe listOf(second)
+            wrote(phone.tap()).shouldBeInstanceOf<Add>()
+            phone.tap() shouldBe null
+        }
+
+        // Property: found gone, it is undone and redone, with all before it, as a removal that was answered as landed.
+        test("random changes before it and late snapshots: the same steps as when it was not refused") {
+            var steps = 0
+            checkAll(500, Arb.long()) { seed ->
+                val plans =
+                    listOf(false, true).map { refused ->
+                        val rnd = Random(seed)
+                        val random = MilkPhone(listOf(ME, ANNA).random(rnd))
+                        repeat(rnd.nextInt(4)) {
+                            if (rnd.nextInt(3) == 0) random.tap() else random.mine(SetHave(random.copy?.have == false))
+                        }
+                        if (refused) {
+                            val removal = random.refused()
+                            val late = rnd.nextBoolean()
+                            repeat(rnd.nextInt(3)) { random.seen(random.copy) }
+                            if (!late) random.seen(null)
+                            random.history.denied(removal, gone = true)
+                            repeat(rnd.nextInt(3)) { random.seen(random.copy) }
+                            if (late && rnd.nextBoolean()) random.seen(null)
+                        } else {
+                            random.remove()
+                        }
+                        generateSequence { random.tap() }.toList() + generateSequence { random.tap(redo = true) }
+                    }
+                plans.last() shouldBe plans.first()
+                steps += plans.last().count { it is StepPlan.Write }
+            }
+            steps shouldBeGreaterThan 1000
+        }
+    }) {
+    override fun isolationMode() = IsolationMode.InstancePerTest
+}

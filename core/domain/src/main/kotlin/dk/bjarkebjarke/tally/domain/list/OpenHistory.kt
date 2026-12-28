@@ -94,7 +94,9 @@ class OpenHistory(
         id: String,
         full: Boolean = false,
         stepped: Boolean = false,
+        gone: Boolean = false,
     ) {
+        if (gone) return
         denied += id
         val entry = entries.first { it.id == id }
         val mine = entries.filter { it.itemId == entry.itemId }
