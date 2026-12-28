@@ -36,9 +36,9 @@ import dk.bjarkebjarke.tally.domain.list.ServerView
 import dk.bjarkebjarke.tally.domain.list.UndoAdder
 import dk.bjarkebjarke.tally.domain.list.UpdateDenial
 import dk.bjarkebjarke.tally.domain.list.Wanted
+import dk.bjarkebjarke.tally.domain.list.haveApart
 import dk.bjarkebjarke.tally.domain.list.unsent
 import java.time.Instant
-import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.TimeUnit
 
@@ -545,7 +545,7 @@ internal class ItemCommits(
         val held = backs.flatMap { it.changes }.map { (sent, _) -> sent }
 
         /** Theirs in the record as it is now, with those that took their place during the check ([Sent.taken]). */
-        val entries get() = held.flatMap { it.taken.keys + it.entry } + by.entry.takeIf { own }
+        val entries get() = held.flatMap { it.taken + it.entry } + by.entry.takeIf { own }
 
         /** All was sent again, left out or told of: it leaves the record, unless marked, and no Undo waits for it. */
         fun followed(
@@ -569,7 +569,7 @@ internal class ItemCommits(
         val noted: Noted,
     ) {
         var entry: String? = null // in the session's record, once queued; a copy sent again gets its own
-        val taken = ConcurrentHashMap<String, () -> Unit>() // entries of edits that took its place ([forget])
+        val taken = CopyOnWriteArrayList<String>() // the entries that took its place ([forget], [refused])
         var unsent = false // held here instead ([hold]); not a copy sent again
 
         /** Whether one of the [ticks] on their way is of its item and was made before it, and so may still land. */
@@ -578,24 +578,25 @@ internal class ItemCommits(
         fun isOfItemOf(other: Sent) = listId == other.listId && batch.change.itemId == other.batch.change.itemId
 
         /**
-         * It landed, was followed, or its message was shown: its entry leaves the record, by [leave]. That of an edit
-         * took the place of that of a flip of its item still [inCheck], and wants its have: it leaves with that flip
-         * (R2-01 of #1817).
+         * It landed or was followed: its entry leaves the record, unless marked. That of an edit took the place of that
+         * of a flip of its item still [inCheck], and wants its have: it leaves with that flip (R2-01 of #1817).
          */
         fun forget(
             session: FirestoreSession,
             inCheck: List<Sent>,
-            leave: () -> Unit = { session.settled(entry) },
         ) {
-            val flips = if (batch.change is ItemChange.Edit) inCheck.filter { it.isOfItemOf(this) } else emptyList()
-            entry?.let { mine -> flips.forEach { it.taken[mine] = leave } }
-            if (flips.isEmpty()) leave()
+            val flips = replaced(inCheck)
+            flips.forEach { it.taken += listOfNotNull(entry) }
+            if (flips.isEmpty()) session.settled(entry)
         }
+
+        /** The flips [inCheck] whose place in the record its entry took, when it is an edit. */
+        private fun replaced(inCheck: List<Sent>) =
+            if (batch.change is ItemChange.Edit) inCheck.filter { it.isOfItemOf(this) } else emptyList()
 
         /** It was held and is sent again or left out now: it leaves the record, and no Undo waits for it. */
         fun followed(session: FirestoreSession) {
-            taken.values.forEach { it() }
-            session.settled(entry)
+            (taken + entry).forEach(session::settled)
             noted.checked()
         }
 
@@ -613,14 +614,19 @@ internal class ItemCommits(
             session.told.tryEmit(ItemDenial(listId, batch.change.itemId, kind, stale, refused(session, inCheck)))
         }
 
-        /** Marks it in the record, an add with all of its item, as lost: what [forget]s it once that was shown. */
+        /**
+         * Marks it in the record, an add with all of its item, as lost: what forgets it once that was shown. A flip
+         * still [inCheck] whose place its entry took is not lost: it gets an entry of its own, which leaves with it.
+         */
         fun refused(
             session: FirestoreSession,
             inCheck: List<Sent>,
         ): () -> Unit {
             if (batch.write == ItemWrite.Create) return session.refused(listId, batch.change.itemId)
-            val shown = session.refused(listOf(entry))
-            return { forget(session, inCheck, shown) }
+            val flips = replaced(inCheck)
+            val apart = entry?.takeIf { flips.isNotEmpty() }?.let { session.queued?.haveApart(it) }
+            flips.forEach { it.taken += listOfNotNull(apart) }
+            return session.refused(listOf(entry))
         }
     }
 }
