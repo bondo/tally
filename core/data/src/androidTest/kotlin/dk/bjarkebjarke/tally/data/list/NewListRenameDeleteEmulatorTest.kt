@@ -13,6 +13,7 @@ import dk.bjarkebjarke.tally.testing.android.EmulatorAdminReads
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
 import org.json.JSONObject
@@ -95,6 +96,9 @@ class NewListRenameDeleteEmulatorTest {
             val deletes = gone.map { JSONObject().put("delete", EmulatorRest.document(it)) }
             EmulatorRest.commitAsAdmin(*deletes.toTypedArray())
             with(screen) { shown.until("access lost") { it == OpenList.AccessLost } }
+            // a denied listen leaves the list in the phone's copy: the overview, read anew, takes it out
+            withTimeout(WAIT_MS) { lists.overview().first { it?.lists?.isEmpty() == true } }
+            assertEquals(null, new.on.session.cachedList(id))
             assertEquals(ListRename.Failed, lists.rename(id, "Movies"))
             new.settled()
             assertEquals(false, EmulatorAdminReads.exists("lists/$id"))
