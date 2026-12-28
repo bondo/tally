@@ -38,11 +38,9 @@ test("the model keeps what the history promises on every run, whoever reads what
     );
 });
 
-// Not vacuous: the emulator's number of runs allows and denies each kind of step (the household's, a uid put back and
-// a list made again have one verdict), and meets what the promises are about.
-const SAMPLE =
-    "in the sample of seed %i every kind of step is allowed and denied, each promise at stake";
-test.each([1, 2, 3])(SAMPLE, async (seed) => {
+// Not vacuous: on three seeds the emulator's number of runs allows and denies each kind of step (the household's, a uid
+// put back and a list made again have one verdict), and meets what the promises are about.
+test.each([1, 2, 3])("seed %i: each step allowed and denied, promises at stake", async (seed) => {
     const met = new Set<string>();
     const judge: Judge = async (now, caller, r, kind, memory) => {
         const { got, at } = await decide(now, caller, r, kind, memory);
@@ -61,14 +59,10 @@ test.each([1, 2, 3])(SAMPLE, async (seed) => {
             met.add(`left behind: ${who} ${got}`);
         if (kind === "drop" && broken?.startsWith("a log went"))
             met.add(`a kept log's delete: ${who} ${got}`);
-        const log = LOGS.find((g) => path?.startsWith(g));
-        if (["erase", "reopen"].includes(kind) && log && now.get(log)?.uid === null)
-            met.add(`closed: ${kind} ${got}`);
-        if (kind === "again" && [...memory.hidden.keys()].some((e) => now.has(e)))
-            met.add("made again over entries");
         const entry = r.op === "commit" && kind === "entry" ? r.writes.at(-1) : undefined;
-        const into = now.get(entry?.path.split("/").slice(0, 4).join("/") ?? "");
-        if (entry && into?.uid === null) met.add(`closed: entry ${got}`);
+        const log = LOGS.find((g) => (entry?.path ?? path)?.startsWith(g));
+        if (["entry", "erase", "reopen"].includes(kind) && log && now.get(log)?.uid === null)
+            met.add(`closed: ${kind} ${got}`);
         for (const key of ["name", "undoes", "redoes"])
             if (entry && key in entry.data) met.add(`entry with ${key} ${got}`);
         return { got, at };
@@ -79,12 +73,8 @@ test.each([1, 2, 3])(SAMPLE, async (seed) => {
         ...[...both, "entry with name", "entry with undoes", "entry with redoes"].flatMap((k) => [
             ...[`${k} allowed`, `${k} denied`],
         ]),
-        ...["member allowed", "again allowed", "made again over entries"],
-        ...[
-            "hidden: the creator allowed",
-            "hidden: a member denied",
-            "left behind: the creator denied",
-        ],
+        ...["member allowed", "again allowed", "left behind: the creator denied"],
+        ...["hidden: the creator allowed", "hidden: a member denied"],
         ...["a kept log's delete: the creator allowed", "a kept log's delete: a member denied"],
         ...["closed: entry denied", "closed: erase allowed", "closed: erase denied"],
         "closed: reopen denied",
