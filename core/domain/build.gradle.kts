@@ -90,7 +90,8 @@ pitest {
     // log lines, shared among the up to four classes then in work. Measure again when one part's CI time nears 20 minutes.
     // Conflict is the slowest class and one class cannot be in two parts, so more parts do not shorten its part: the
     // small classes listed here are those that would otherwise join it by name, or make another part too slow.
-    // The threshold holds on each part, so check every part's score before changing a weight.
+    // The threshold holds on each part, so check every part's score before changing a weight: M2-390.1 measured again and
+    // kept the weights of M2-390, as new ones would have left one part at 78.9%. With these nine parts the lowest is 84%.
     partWeights.set(
         mapOf(
             "dk.bjarkebjarke.tally.domain.list.Conflict" to 1637,
