@@ -101,7 +101,7 @@ fun OpenListRoute(
             sheet::setReleaseYear,
             sheet::setReReleaseYear,
             sheet::setHave,
-            sheet::add,
+            { sheet.add(model::showAdded) },
             sheet::save,
             sheet::close,
         ) {
