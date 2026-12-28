@@ -4930,6 +4930,17 @@ depends_on = []
 notes = "#1770: pit-part (1) was cancelled at 30 minutes, also on main. The parts of M2-309 were split by class name alone, and part 1 got about half of the PIT time. PIT now runs in four parts, the slowest classes dealt out by measured weight (core/domain/build.gradle.kts). Tooling environment."
 
 [[task]]
+id = "M2-390.1"
+title = "Tooling: the pit parts stay well under 30 minutes again, also with the random-history tests"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-390"]
+notes = "#1770: since M3-11.1.3.1 (#1777) parts of the four reached the 30-minute limit, also on main, where a cancelled part leaves no green run for the Play upload. PIT now runs in eight parts. Threshold, mutators, targets, tests and the limit are unchanged. #1770 is closed only after some main runs. Tooling environment."
+
+[[task]]
 id = "M2-330"
 title = "Deleting a shared list needs a connection; a private list can still be deleted offline"
 milestone = "M2"

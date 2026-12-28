@@ -679,7 +679,7 @@ enforce the rules rather than goodwill.
    * `unit`: JVM tests + Kover verify (PIT is left out of it with `-x :core:domain:pitest`)
    * `pit`: PIT mutation testing on `core/domain` (threshold 80), its own job since M1-213.5 so it runs beside `unit`; a pull request reuses
      main's history of unchanged classes and tests (M1-213.4). On a PR that changes none of its inputs (`scripts/ci_scope.py pit`) the job
-     reports without running PIT; always on `main` (M2-207.1). PIT runs in four parallel parts (job `pit-part`, M2-309, M2-390), each with a part
+     reports without running PIT; always on `main` (M2-207.1). PIT runs in eight parallel parts (job `pit-part`, M2-309, M2-390, M2-390.1), each with a part
      of the classes and the threshold on it; `pit` only passes when all did
    * `firebase`: Firebase emulator (project `demo-tally`, **no secrets needed**) → the Jest rules tests
    * `firebase-tooling`: runs beside `firebase` (M1-213.6): `tsc --noEmit` (strict), ESLint `strictTypeChecked` and Prettier over the
