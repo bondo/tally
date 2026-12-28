@@ -358,6 +358,9 @@ class OpenListViewModel(
 
     internal val orders: ItemOrders get() = work.orders
 
+    /** A new number for each [open], null while no list is: what was asked in one opening is not told in another. */
+    internal val opening: Int? get() = request.value?.n
+
     /** The last move of the list shown, for the screen to say and keep in view. */
     internal val moved = MutableStateFlow<Moved?>(null)
     internal var moveCount = 0 // never back to 0: the screen tells one move from the next by it

@@ -33,33 +33,44 @@ fun OpenListViewModel.move(
     itemId: String,
     step: MoveStep,
 ) {
+    val asked = opening
     val loaded = uiState.value as? OpenListUiState.Loaded ?: return
-    loaded.written(itemId, step)?.let { (listId, move, landed) ->
+    loaded.written(itemId, step)?.let { write ->
         viewModelScope.launch {
-            if (orders.move(listId, move) == OrderMove.Queued && shows(listId)) {
-                moved.value = landed.copy(n = ++moveCount)
+            if (orders.move(write.listId, write.move) == OrderMove.Queued && opening == asked) {
+                moved.value = Moved(itemId, write.name, write.position, write.total, ++moveCount)
             }
         }
     }
 }
 
-/** The write of [step] on [itemId] and where it lands the item; null when there is nothing to write. */
+/** What a step writes, and the name and new number of its item among the [total] rows shown. */
+private class Write(
+    val listId: String,
+    val move: HandMove,
+    val name: String,
+    val position: Int,
+    val total: Int,
+)
+
+/** The write of [step] on [itemId]; null when there is nothing to write. */
 private fun OpenListUiState.Loaded.written(
     itemId: String,
     step: MoveStep,
-): Triple<String, HandMove, Moved>? {
+): Write? {
+    val read = hand ?: return null
     val shown = rows.map { it.id }
-    val from = shown.indexOf(itemId)
-    val move =
-        hand?.let { read ->
-            menuMoves(shown, itemId)[step]?.let { movePlan(read.order, read.open, itemId, it) }
+    return menuMoves(shown, itemId)[step]
+        ?.let { movePlan(read.order, read.open, itemId, it) }
+        ?.let { move ->
+            val from = shown.indexOf(itemId)
+            val to =
+                when (step) {
+                    MoveStep.TOP -> 0
+                    MoveStep.UP -> from - 1
+                    MoveStep.DOWN -> from + 1
+                    MoveStep.BOTTOM -> shown.lastIndex
+                }
+            Write(read.open.list.id, move, rows[from].name, to + 1, shown.size)
         }
-    val to =
-        when (step) {
-            MoveStep.TOP -> 0
-            MoveStep.UP -> from - 1
-            MoveStep.DOWN -> from + 1
-            MoveStep.BOTTOM -> shown.lastIndex
-        }
-    return move?.let { Triple(hand.open.list.id, it, Moved(itemId, rows[from].name, to + 1, shown.size, 0)) }
 }
