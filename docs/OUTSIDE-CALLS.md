@@ -13,8 +13,8 @@ the call succeeds with the real library. Suite **U** = CI job `unit`; **I** = th
 | Call (adapter) | Real-library success test |
 |---|---|
 | The account picker, `CredentialManager.getCredential` (`CredentialManagerGoogleCredentials`) | **none**: needs Play services, a Google account and the real web client id (MO-O3 to MO-O5) |
-| `CredentialManager.create` (`SessionModule`) | **none**: built in tests, no success asserted (M2-398.1) |
-| `clearCredentialState` at sign-out | **none**: faked, or run with its failure swallowed (M2-398.1) |
+| `CredentialManager.create` (`SessionModule`) | I `CredentialManagerEmulatorTest#creatingTheCredentialManagerSucceeds` (the same call, not through `SessionModule`) |
+| `clearCredentialState` at sign-out | I `CredentialManagerEmulatorTest#theSignOutClearOfTheCredentialStateSucceeds` (the library's answer, which the adapter swallows) |
 | Building the request and reading the ID token (`googleid`) | U `CredentialManagerGoogleCredentialsTest#theButtonShowsEveryGoogleAccountAndAnswersThePickedIdToken`; the request is not sent |
 | Firebase sign-in with the Google ID token (`FirebaseAuthentication`) | I `SessionEmulatorTest#aGoogleCredentialSignsInWithAVerifiedEmail`, with the emulator's fake token |
 | Reauthentication with Google (`FirebaseAccountDeletion`) | I `DeleteAccountEmulatorTest#theFirebaseCallsAnswerPerTheirContract`, with the emulator's fake token |
