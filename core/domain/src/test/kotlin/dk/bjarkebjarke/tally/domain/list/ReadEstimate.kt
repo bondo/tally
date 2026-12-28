@@ -140,7 +140,11 @@ object ReadEstimate {
         logs: List<Int>,
         member: Boolean,
     ): Int {
-        return 0 * (logs.size + if (member) 1 else 0) // not counted yet
+        val page = if (member) DELETE_PAGE else HISTORY_PAGE
+        val household = if (member) SHARED_RULES_READS else 0
+        val perPage = (2 + household) + (1 + household)
+        val entries = logs.sumOf { n -> n + (if (n % page == 0) 1 else 0) + (n / page + 1) * perPage }
+        return billed(logs.size) + ITEMS_LIST_READ + household + entries + household
     }
 
     /**

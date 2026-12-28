@@ -9,7 +9,11 @@ import com.google.firebase.firestore.WriteBatch
 import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.domain.list.ListDeletion
 import dk.bjarkebjarke.tally.domain.list.ListSchema
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withContext
 
 /**
  * The pass of PLAN 3.1 Delete list (M2.md L4, #208) on [list], whose `deleting` flag was queued: once [run]'s
@@ -21,7 +25,8 @@ import kotlinx.coroutines.tasks.await
  * most [PASSES] passes in all; readable and not flagged (the flag itself was denied; it never goes back) is
  * [ListDeletion.Failed], or [ListDeletion.ReadOnly] when a newer app wrote the list. Any other failure (offline server
  * read, an instance a sign-out terminated) is [ListDeletion.Left]; a call in flight on an instance being terminated may
- * never answer, which only holds the caller's coroutine. All of it is one turn on [passes].
+ * never answer, which only holds the caller's coroutine. All of it is one turn on [passes], and a batch once sent is
+ * waited for also by a cancelled caller, so no other pass reads the list between a delete and its answer (M3-12.1.1).
  * [after] runs after each [PassStep] (tests).
  */
 internal class ListDeletePass(
@@ -70,7 +75,8 @@ internal class ListDeletePass(
                     .apply(deletes)
                     .commit()
             }
-        sent.await()
+        withContext(NonCancellable) { sent.await() }
+        currentCoroutineContext().ensureActive() // which that leaves out
     }
 
     /** How the delete ended, by the [check] of the list after a denial: null (retry) while still flagged. */
