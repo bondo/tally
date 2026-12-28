@@ -1168,14 +1168,21 @@ describe("writing an entry with its change", () => {
         const OUT = firebase.firestore.FieldValue.delete();
         // The list's update (null: none), by default the rename to the name in FOOD, and the entry, in one batch.
         const rename =
-            (uid: string, more: Fields = {}, list: Fields | null = {}, lid = "shared", log = uid) =>
+            (
+                uid: string,
+                more: Fields = {},
+                list: Fields | null = {},
+                lid = "shared",
+                log = uid,
+                n = cid(9),
+            ) =>
             async (db: h.Db): Promise<void> => {
                 const batch = db.batch();
                 const update = { name: "Food", updatedAt: NOW, ...list };
                 if (list) batch.update(db.doc(listDoc(lid)), update);
                 const entry = Object.entries({ ...FOOD, at: NOW, base: null, ...more });
                 const kept = Object.fromEntries(entry.filter(([, v]) => v !== OUT));
-                batch.set(db.doc(`${logDoc(lid, id(log))}/changes/${cid(9)}`), kept);
+                batch.set(db.doc(`${logDoc(lid, id(log))}/changes/${n}`), kept);
                 await batch.commit();
             };
         const nameOf = async (lid: string): Promise<unknown> =>
@@ -1308,6 +1315,25 @@ describe("writing an entry with its change", () => {
         });
 
         test("denied: by a tombstone member", () => onlyWhileLive(rename(DAN, {}, {}, "toms")));
+
+        // The whole way (H2): each step names the one before it, and a Redo of the rename itself is refused.
+        test("a rename, its Undo, which gives the old name back, and its Redo", async () => {
+            const db = c(BOB).verified;
+            const step = (n: number, from: string, to: string, more: Fields = {}): Promise<void> =>
+                rename(
+                    BOB,
+                    { before: { name: from }, after: { name: to }, ...more },
+                    { name: to },
+                    ...(["shared", BOB, cid(n)] as const),
+                )(db);
+            await step(3, "List", "Food");
+            await step(4, "Food", "List", { undoes: cid(3) });
+            expect(await nameOf("shared")).toBe("List");
+            await assertFails(step(5, "List", "Food", { redoes: cid(3) }));
+            expect(await nameOf("shared")).toBe("List");
+            await step(5, "List", "Food", { redoes: cid(4) });
+            expect(await nameOf("shared")).toBe("Food");
+        });
 
         // Two blind renames: the later one wins, and its entry holds the old name its writer saw.
         test("two renames from one old name, each with its entry; the creator reads both", async () => {

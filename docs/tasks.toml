@@ -3340,7 +3340,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M3-10", "M3-10.1", "M3-12"]
+depends_on = ["M3-10", "M3-10.1", "M3-12", "M3-08.1.2"]
 notes = "area:sync-merge. File of open PR #1328. H7, H8, H13, H18. Builders in Payloads and WriteShapes for the log document (a random id, uid and since), historyFrom and every kind of entry (add, edit, tick, remove, undo, redo with step; an Undo or Redo names the step before it of the same change: my newest entry about HistoryStep.id in that log, its last Undo or Redo of either half, sent or not, else HistoryStep.id itself. HistoryStep.last is that entry only without a conflict, as each half has its own, so the domain has to give this id; the rules of M3-08.1.1.1 refuse a Redo that names the change, but cannot see another wrong name, and then a step after a refused one overwrites someone. Tests: the two Undos and two Redos of a conflict, an Undo after an early Undo of a removal in conflict, a plain change undone and redone twice. Correct the KDoc of HistoryStep, which says that the next Undo or Redo names the change, and of HistoryStacks, which says that the Undo of a refused change can be there; the item's name on a tick and on an edit that leaves the name alone, H18), the next free compat fixture (the older ones unchanged), OldShape for a list without historyFrom, label test:upgrade. Nothing calls the builders yet, so no build of this PR writes a history"
 
 [[task]]
@@ -3408,6 +3408,17 @@ risk = "high"
 risk_class = "A"
 depends_on = ["M3-10"]
 notes = "area:security-rules. H12: an entry with item null and the name before and after, in the rename batch. Allow and deny tests as M3-08.1.1, the fuzz model; a rename without an entry still passes. ITEM-06.11"
+
+[[task]]
+id = "M3-08.1.2"
+title = "Rules 1e: the step of an Undo of a late Undo or Redo"
+milestone = "M3"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M3-19"]
+notes = "area:security-rules. Found by M3-19. M3.md H5: an Undo that names a late Undo or Redo of mine for its step says step: late, and the rules must let it in before the app that writes it (M3-15); validEntry takes other and before only. Allow it beside undoes; deny it beside redoes, unless M3-15 or M3-16 needs it, alone, and on an entry of the list's name. In the same PR model.ts, fuzz.ts, fuzz-mutants.ts and the row of PLAN 3.1. ITEM-06.6. About 50 lines"
 
 [[task]]
 id = "M3-19.1"

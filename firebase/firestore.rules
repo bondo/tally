@@ -883,7 +883,8 @@ service cloud.firestore {
     }
 
     // The list after the batch: its update there is a rename to `name` (shape 1 of updatesList), also to the name it had.
-    // Any other update leaves the name as it is, so without the check of the keys an entry would pass beside a tick. Makes no call.
+    // Any other update leaves the name as it is, so without the check of the keys an entry would pass beside a tick.
+    // Makes no call.
     function renamedTo(name, before, list) {
       return list.name == name && list.updatedAt == request.time
         && list.diff(before).affectedKeys().hasOnly(['updatedAt', 'name']);
