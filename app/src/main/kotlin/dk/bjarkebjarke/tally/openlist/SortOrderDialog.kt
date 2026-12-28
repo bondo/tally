@@ -15,6 +15,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
@@ -22,8 +23,12 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -32,6 +37,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -122,7 +128,7 @@ internal fun SortOrderRoute(
 }
 
 /**
- * Wireframe 73: today's order or My order, [current] marked. A tap chooses at once, also on the marked one,
+ * Wireframes 73 and 86: today's order or My order, [current] marked. A tap chooses at once, also on the marked one,
  * which changes nothing but takes the place of a choice that still waits.
  */
 @Composable
@@ -136,12 +142,7 @@ internal fun SortOrderDialog(
     AlertDialog(
         onDismissRequest = onCancel,
         modifier = Modifier.testTag(SORT_ORDER_DIALOG_TAG),
-        title = {
-            Text(
-                stringResource(R.string.sort_order),
-                Modifier.testTag(SORT_ORDER_TITLE_TAG).semantics { heading() },
-            )
-        },
+        title = { OneWordTitle(stringResource(R.string.sort_order)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()).selectableGroup()) {
                 Choice(labelOf(kind, ItemOrder.KIND), current == ItemOrder.KIND) { onChoose(ItemOrder.KIND) }
@@ -162,6 +163,24 @@ internal fun SortOrderDialog(
         confirmButton = { TextButton(onCancel) { Text(stringResource(R.string.share_list_cancel)) } },
     )
 }
+
+/** The title is one word in Danish: too wide for the dialog, it takes a smaller style and is never broken. */
+@Composable
+private fun OneWordTitle(title: String) {
+    val typography = MaterialTheme.typography
+    val styles = listOf(LocalTextStyle.current, typography.titleLarge, typography.titleMedium)
+    var step by remember(title, styles.first()) { mutableIntStateOf(0) }
+    Text(
+        title,
+        Modifier.testTag(SORT_ORDER_TITLE_TAG).semantics { heading() },
+        style = styles[step],
+        onTextLayout = { if (step < styles.lastIndex && it.breaksAWord(title)) step++ },
+    )
+}
+
+/** Whether a line but the last ends inside a word of [text]. */
+private fun TextLayoutResult.breaksAWord(text: String): Boolean =
+    (0 until lineCount - 1).any { !text[getLineEnd(it) - 1].isWhitespace() }
 
 @Composable
 private fun Choice(
