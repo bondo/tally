@@ -311,15 +311,6 @@
     <string name="item_sheet_added">»%1$s« er tilføjet</string>
     <string name="item_sheet_done">Færdig</string>
     <string name="item_sheet_add">Tilføj</string>
-    <!-- The menu of an item's handle in My order, and the same moves as actions of its row for TalkBack and switches. -->
-    <string name="open_list_move_top">Flyt øverst</string>
-    <string name="open_list_move_up">Flyt op</string>
-    <string name="open_list_move_down">Flyt ned</string>
-    <string name="open_list_move_bottom">Flyt nederst</string>
-    <!-- Screen reader name of the handle at the end of an item's row, and what is said after a move: the item's name,
-         its new number and how many rows are shown. -->
-    <string name="open_list_move_handle">Flyt <xliff:g id="item_name" example="Milk">%1$s</xliff:g></string>
-    <string name="open_list_moved"><xliff:g id="item_name" example="Milk">%1$s</xliff:g>, <xliff:g id="position" example="3">%2$d</xliff:g> af <xliff:g id="total" example="12">%3$d</xliff:g></string>
     <string name="open_list_menu">Listemenu</string>
     <string name="open_list_pin">Fastgør liste</string>
     <string name="open_list_unpin">Frigør liste</string>

@@ -5529,14 +5529,36 @@ notes = "Part 3 of the former M2-270.8. M2.md section 9; wireframe 86, flow.md 5
 
 [[task]]
 id = "M2-270.9"
-title = "UI: move an item without dragging, from the handle's menu and as TalkBack and switch actions"
+title = "UI: move an item without dragging, the view model side"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-270.6.2", "M2-270.8.2"]
+notes = "M2.md section 9. K6, K23; flow.md 5.3. Part 1 of the former M2-270.9, which was split at 730 counted lines: the open list's state says when rows can move (only in My order, read and not read-only), and the view model's move() writes one step of the handle's menu and tells where the item landed. Nothing on screen calls it yet. Tag ITEM-08.5, .10. About 250 lines"
+
+[[task]]
+id = "M2-270.9.1"
+title = "UI: the handle with its menu to move an item without dragging"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M2-270.6.2", "M2-270.8.2"]
-notes = "M2.md section 9. K6, K22 to K24, K26; wireframes 75 to 78 and 85, texts in flow.md 5.3. The handle, at least 48 dp, only in My order and not when only one row is shown, in the primary colour while its menu is open; its menu with Move to top, up, down and to bottom, the impossible ones left out; the same four as custom actions of the row; after a move the row stays in view, keeps the focus and its new number is announced; en and da. Tests at 200 % font in Danish, with a filter on, and with the first, last and only row. An androidTest step on the M2-57 harness: move up, seen by a second client. Tag ITEM-08.5, .10. Goldens recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. About 350 lines"
+depends_on = ["M2-270.9"]
+notes = "Written and tested in f0e412b, take it from there. M2.md section 9. K22, K23, K26; wireframes 75 to 78 and 85, texts in flow.md 5.3. The handle, at least 48 dp, only in My order and not when only one row is shown, in the primary colour while its menu is open; Move to top, up, down and to bottom, the impossible ones left out; the row stays in view and keeps the focus; strings en and da, icons; screen tests also with a filter and with the first, last and only row. Keep the row's new parameters stable (OpenListRedrawTest). Screenshot tests (75, 76 with captureScreenRoboImage, 85 in Danish at 200 %): goldens recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. If kspDebugUnitTestKotlin says that the loaded files in snapshots differ, add -Pksp.incremental=false (that run ran no tests). The keyboard focus test needs LocalInputModeManager.requestInputMode(Keyboard). Tag ITEM-08.5, .10. About 450 lines"
+
+[[task]]
+id = "M2-270.9.2"
+title = "UI: the moves as TalkBack and switch actions, and the new number is said"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-270.9.1"]
+notes = "Written and tested in f0e412b, take it from there. M2.md section 9. K24; wireframes 76 and 85, texts in flow.md 5.3. The same moves as custom actions of the row, only the possible ones; after a move the phone says the name and the new number among the rows shown (a polite live region) and stays on the row. A test at 200 % font in Danish. An androidTest step on the M2-57 harness: move up, seen by a second client. Tag ITEM-08.5, .10. About 250 lines"
 
 [[task]]
 id = "M2-270.10"
@@ -5546,7 +5568,7 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M2-270.9"]
+depends_on = ["M2-270.9.1"]
 notes = "M2.md section 9. K25; wireframe 79. Add item is hidden while a row is held. M3-25 changes the same view model: the later one merges main. Without a new library: a drag on the handle, the row follows the finger, the others make room, the list scrolls near an edge; one write at the drop and none when it lands where it was; changes of others wait until the drop, and the drag ends without a write, with the existing message that the item was removed, when it is gone. Works with animations turned off. Component tests of the drag state in the view model and on the screen; an androidTest step on the M2-57 harness: drag past the edge of the screen in a list of 30, the order is kept after a restart. Tag ITEM-08.4, .10. Goldens recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. About 400 lines; split point: the edge scrolling"
 
 [[task]]
@@ -7515,7 +7537,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M2-270.9", "M3-04.2"]
+depends_on = ["M2-270.9.2", "M3-04.2"]
 notes = "area:sync-merge. M2.md section 9. K16. Comes right after M2-270.9, before or beside dragging (M2-270.10). A move as a kind of HistoryChange with the item's place before and after (null: none); its plan writes the old place while the place is still the one I left, else the step is dropped with the message that the order has changed since (the same tap then goes on, and that message is only for a single dropped move with nothing older: M3.md H4, M3-28, whose count takes in moves, here if that row is in), also when a neighbour's move gave the item a new place (K16); the step of an item that is gone is dropped with the message a removed item has today (K16); it is no part of what OpenHistory notes of an item's fields, and ends the redo like any change. Its messages, en and da, as designed in M2-270.1 (flow.md 5.1, wireframes 82 to 84). If M3-17 is in, the moves in memory take their turn among the steps of the log (K16; test: rename, move, tick, move, then four Undos and four Redos; a new move ends the redo); if not, M3-17 does this. Property tests: Undo gives the order from before the move, Undo then Redo the order after it; H4 cases with another phone. Emulator tests on one and two phones, offline too. Tag ITEM-08.15. About 350 lines"
 
 [[task]]

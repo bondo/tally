@@ -16,28 +16,6 @@ data class HandRows(
     val open: OpenList.Open,
 )
 
-/** What a row's controls ask for. */
-internal data class RowActions(
-    val onSetHave: (String, Boolean) -> Unit,
-    val onEditItem: (String) -> Unit,
-    val onMove: (String, MoveStep) -> Unit,
-)
-
-/** Which way a row can move among those shown, as [menuMoves] has it: a value, so a row is not drawn again for it. */
-internal data class Offered(
-    val up: Boolean,
-    val down: Boolean,
-) {
-    val steps: List<MoveStep>
-        get() =
-            listOfNotNull(
-                MoveStep.TOP.takeIf { up },
-                MoveStep.UP.takeIf { up },
-                MoveStep.DOWN.takeIf { down },
-                MoveStep.BOTTOM.takeIf { down },
-            )
-}
-
 /** A move that was written: [name] is row [position] of [total] shown; [n] tells two moves apart. */
 data class Moved(
     val itemId: String,
