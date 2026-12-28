@@ -501,7 +501,7 @@ class Goldens(unittest.TestCase):
         self.assertEqual({n.replace("Other", "ListsScreen") for n in online} - offline, {"ListsScreen_en_dark_font200.png"})
 
     def test_the_offline_screens_are_the_lists_archived_and_open_list_screens(self):
-        self.assertEqual(sorted(c.OFFLINE_SCREENS), ["ArchivedLists", "ListsScreen", "OpenListCollection", "OpenListEmpty", "OpenListPlain"])
+        self.assertEqual(sorted(c.OFFLINE_SCREENS), ["ArchivedLists", "ArchivedListsFiltered", "ListsScreen", "OpenListCollection", "OpenListEmpty", "OpenListPlain"])
 
     def test_an_offline_screen_with_the_online_english_dark_200_golden_is_reported(self):
         for name in c.screen_goldens("ListsScreen"):
