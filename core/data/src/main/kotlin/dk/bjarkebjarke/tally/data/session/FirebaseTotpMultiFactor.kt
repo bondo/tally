@@ -45,6 +45,9 @@ class FirebaseTotpMultiFactor(
             }
         } catch (expected: FirebaseException) {
             TotpStart(totpAnswer(expected))
+        } catch (expected: IllegalArgumentException) {
+            // The SDK fails the task with this, not a FirebaseException, on a key answer that has a part missing.
+            TotpStart(TotpAnswer.Failed)
         }
     }
 
@@ -63,7 +66,7 @@ class FirebaseTotpMultiFactor(
             else -> {
                 totpAnswerOf {
                     val assertion = TotpMultiFactorGenerator.getAssertionForEnrollment(secret, code.digits)
-                    user.multiFactor.enroll(assertion, null).await()
+                    user.multiFactor.enroll(assertion, FACTOR_NAME).await()
                     pending = null
                 }
             }
@@ -78,6 +81,12 @@ class FirebaseTotpMultiFactor(
         return if (factor == null) TotpAnswer.Done else totpAnswerOf { user.multiFactor.unenroll(factor).await() }
     }
 }
+
+/**
+ * The factor's name on the account. It is account data, not UI text: no screen of Tally shows it. The SDK demands one:
+ * without it `enroll` throws on a thread of the SDK, which ends the app (M2-395, issue 1819).
+ */
+private const val FACTOR_NAME = "Authenticator app"
 
 private fun totpFactor(user: FirebaseUser) =
     user.multiFactor.enrolledFactors.firstOrNull { it.factorId == TotpMultiFactorGenerator.FACTOR_ID }

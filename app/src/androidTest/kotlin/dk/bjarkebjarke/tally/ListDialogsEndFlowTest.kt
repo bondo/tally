@@ -17,6 +17,7 @@ import dk.bjarkebjarke.tally.home.HOME_TAG
 import dk.bjarkebjarke.tally.openlist.DELETE_LIST_DIALOG_TAG
 import dk.bjarkebjarke.tally.openlist.RENAME_LIST_DIALOG_TAG
 import dk.bjarkebjarke.tally.openlist.SHARE_LIST_DIALOG_TAG
+import dk.bjarkebjarke.tally.openlist.SORT_ORDER_DIALOG_TAG
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import org.json.JSONObject
 import org.junit.After
@@ -30,9 +31,9 @@ import java.util.UUID
 // trace: M2-180.4
 
 /**
- * M2-180.4 (ADR 0005) on the emulator: a dialog of the open list ends with the list. Each of Rename, Delete and
- * Share is open when the list goes away on the server (an administrator removes its document, as a delete on another
- * phone ends it here); the list then comes back and is opened again, and the dialog must not be there.
+ * M2-180.4 (ADR 0005) on the emulator: a dialog of the open list ends with the list. Each of Rename, Delete, Share and
+ * Sort order is open when the list goes away on the server (an administrator removes its document, as a delete on
+ * another phone ends it here); the list then comes back and is opened again, and the dialog must not be there.
  */
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
@@ -74,6 +75,7 @@ class ListDialogsEndFlowTest {
             R.string.open_list_rename to RENAME_LIST_DIALOG_TAG,
             R.string.open_list_delete to DELETE_LIST_DIALOG_TAG,
             R.string.open_list_share to SHARE_LIST_DIALOG_TAG,
+            R.string.sort_order to SORT_ORDER_DIALOG_TAG,
         ).forEach { (entry, dialog) -> theDialogEndsWithItsList(id, entry, dialog) }
     }
 

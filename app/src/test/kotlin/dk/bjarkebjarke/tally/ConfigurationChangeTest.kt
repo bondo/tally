@@ -119,7 +119,7 @@ class ConfigurationChangeTest {
     private val lists = FakeLists("sam", "h1")
     private val rename = RenameListViewModel(lists, FakeSessionState(), SavedStateHandle())
     private val delete = DeleteListViewModel(lists, FakeConnectivity(), TestScope())
-    private val share = ShareListViewModel(lists, FakeConnectivity(), FakeSessionState())
+    private val share = ShareListViewModel(lists, FakeConnectivity(), FakeSessionState(), TestScope())
 
     private fun showListDialogs() {
         rename.open("l1", "Games")

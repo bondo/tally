@@ -13,10 +13,13 @@ import dk.bjarkebjarke.tally.domain.household.HouseholdState
 import dk.bjarkebjarke.tally.domain.list.ArchivedLists
 import dk.bjarkebjarke.tally.domain.list.Archiving
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite
+import dk.bjarkebjarke.tally.domain.list.HandMove
 import dk.bjarkebjarke.tally.domain.list.HistoryChange
 import dk.bjarkebjarke.tally.domain.list.ItemDelete
 import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.ItemFilter
+import dk.bjarkebjarke.tally.domain.list.ItemOrder
+import dk.bjarkebjarke.tally.domain.list.ItemOrders
 import dk.bjarkebjarke.tally.domain.list.ItemSorter
 import dk.bjarkebjarke.tally.domain.list.ItemStep
 import dk.bjarkebjarke.tally.domain.list.ItemUndo
@@ -27,6 +30,9 @@ import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListRows
 import dk.bjarkebjarke.tally.domain.list.LostAfterRestart
 import dk.bjarkebjarke.tally.domain.list.OpenList
+import dk.bjarkebjarke.tally.domain.list.OpenOrder
+import dk.bjarkebjarke.tally.domain.list.OrderChoice
+import dk.bjarkebjarke.tally.domain.list.OrderMove
 import dk.bjarkebjarke.tally.domain.list.PinnedLists
 import dk.bjarkebjarke.tally.domain.list.Pinning
 import dk.bjarkebjarke.tally.domain.list.Progress
@@ -38,6 +44,7 @@ import dk.bjarkebjarke.tally.domain.list.filterItems
 import dk.bjarkebjarke.tally.domain.list.progress
 import dk.bjarkebjarke.tally.domain.start.UpdateRechecks
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -104,6 +111,8 @@ sealed interface OpenListUiState {
         val archived: Boolean = false,
         /** Whether Undo and Redo have a step to take (ITEM-06.4, ITEM-07.4). */
         val steps: StepsOffered = StepsOffered(),
+        /** The order the list is in (ITEM-08), also while its My order is not on this phone. */
+        val sort: ItemOrder = ItemOrder.KIND,
     ) : OpenListUiState
 }
 
@@ -123,7 +132,7 @@ sealed interface OpenListNotice {
     /** Said on the open list only, never on the home. */
     sealed interface Here : OpenListNotice
 
-    /** What came of the list menu's Pin or Archive, said over the list: each takes the place of the one before. */
+    /** What came of the list menu's Pin, Archive or Sort order, said over the list: each replaces the one before. */
     sealed interface OfMyRecord : Here
 
     /** What came of a pin or an unpin (LIST-05). */
@@ -153,6 +162,15 @@ sealed interface OpenListNotice {
 
     /** No more lists can be archived (LIST-06.6). */
     data object ArchiveFull : OfArchive
+
+    /** What came of a choice of the list's order (ITEM-08). */
+    sealed interface OfOrder : OfMyRecord
+
+    /** My order was chosen on a shared list: who it applies to (ITEM-08.2). */
+    data object MyOrderForAll : OfOrder
+
+    /** The first choice of My order needs the whole list, which this phone does not hold (ITEM-08.8). */
+    data object OrderNeedsConnection : OfOrder
 
     /** An add or Undo found the list full (L8). */
     data object ListFull : OpenListNotice
@@ -233,24 +251,33 @@ class OpenListAsks
         val pins: PinnedLists,
         val archive: ArchivedLists,
         val lost: LostAfterRestart,
+        val orders: ItemOrders,
     )
 
 /**
  * What the open list's state asks of others: [rechecks] of the update gate, [background] to run its work on, my
- * [pins] and [archive], and [lost], a value when changes were lost over a restart ([LostAfterRestart.found]),
- * [told] once shown.
+ * [pins] and [archive], what a restart [lost], and [orders], My order of the list shown.
  */
 class OpenListWork(
     val rechecks: UpdateRechecks = UpdateRechecks(),
     val background: CoroutineContext = EmptyCoroutineContext,
     val pins: PinnedLists = NoPins,
-    val lost: Flow<Unit> = emptyFlow(),
+    val lost: RestartLoss = RestartLoss(),
     val archive: ArchivedLists = NoArchive,
-    val told: () -> Unit = {},
+    val orders: ItemOrders = NoOrders,
 ) {
     /** One sorter for each open; the tests put a counting one here. */
     internal var sorter: () -> ItemSorter = { ItemSorter() }
+
+    /** [listId]'s order, read in the background; not read at first, as nothing comes while the copy has no list. */
+    fun order(listId: String) = orders.open(listId).flowOn(background).onStart { emit(OpenOrder.Loading) }
 }
+
+/** [found] has a value when changes were lost over a restart ([LostAfterRestart.found]); [told] once shown. */
+class RestartLoss(
+    val found: Flow<Unit> = emptyFlow(),
+    val told: () -> Unit = {},
+)
 
 /** For the tests of what pins nothing; the app's model always gets the real ones. */
 private object NoPins : PinnedLists {
@@ -259,6 +286,21 @@ private object NoPins : PinnedLists {
     override suspend fun pin(listId: String) = Pinning.Failed
 
     override suspend fun unpin(listId: String) = Pinning.Failed
+}
+
+/** For the tests of lists in today's order; the app's model always gets the real ones. */
+private object NoOrders : ItemOrders {
+    override fun open(listId: String) = flowOf(OpenOrder.Today)
+
+    override suspend fun choose(
+        listId: String,
+        order: ItemOrder,
+    ) = OrderChoice.Failed
+
+    override suspend fun move(
+        listId: String,
+        move: HandMove,
+    ) = OrderMove.Failed
 }
 
 /** For the tests of what archives nothing; the app's model always gets the real ones. */
@@ -280,7 +322,7 @@ private object NoArchive : ArchivedLists {
 @HiltViewModel
 class OpenListViewModel(
     private val items: Items,
-    private val lastOpened: LastOpenedStore,
+    internal val lastOpened: LastOpenedStore,
     private val me: CurrentMembership,
     private val details: HouseholdDetails,
     private val work: OpenListWork = OpenListWork(),
@@ -299,7 +341,14 @@ class OpenListViewModel(
         lastOpened,
         me,
         details,
-        OpenListWork(asks.rechecks, dispatchers.default, asks.pins, asks.lost.found, asks.archive, asks.lost::told),
+        OpenListWork(
+            asks.rechecks,
+            dispatchers.default,
+            asks.pins,
+            RestartLoss(asks.lost.found, asks.lost::told),
+            asks.archive,
+            asks.orders,
+        ),
         System::currentTimeMillis,
     )
 
@@ -311,9 +360,12 @@ class OpenListViewModel(
         private set
 
     /** The filter chosen since the last [open]; null while the stored one still holds. */
-    private val chosen = MutableStateFlow<ItemFilter?>(null)
+    internal val chosen = MutableStateFlow<ItemFilter?>(null)
 
     private val staying = StayingRows(viewModelScope)
+
+    /** The choice of each list's order that may still wait to be written: a newer one cancels it. */
+    private val choosing = mutableMapOf<String, Job>()
 
     /** The open whose list has been shown: reading it again starts from that list, not from Loading. */
     private var loaded: Request? = null
@@ -335,7 +387,7 @@ class OpenListViewModel(
                             if (left?.n == request.n) left.to else state
                         }.onStart { emit(OpenListUiState.Loading) }
                         // Back after 5 s in the background: what was last shown stays, with its scroll position, until
-                        // the list is read again (M2-116)
+                        // the list is read again (M2-116), and while its My order is read (M2-270.8.1)
                         .filter {
                             loaded != request || it is OpenListUiState.Loaded || it is OpenListUiState.Gone ||
                                 it is OpenListUiState.Archived
@@ -371,7 +423,7 @@ class OpenListViewModel(
 
     init {
         viewModelScope.launch { elsewhere.clearAtSignOut(me) }
-        viewModelScope.launch { work.lost.collect { elsewhere.lostAfterRestart(work.told) } }
+        viewModelScope.launch { work.lost.found.collect { elsewhere.lostAfterRestart(work.lost.told) } }
         viewModelScope.launch {
             items.denials.collect { denial ->
                 // V4 (M2-79): a change the live rules rejected may mean the app is too old: the update gate reads again
@@ -524,18 +576,24 @@ class OpenListViewModel(
     fun mark(change: ListMark) {
         val asked = request.value ?: return
         val name = (uiState.value as? OpenListUiState.Loaded)?.name.orEmpty()
-        viewModelScope.launch {
-            val said = work.make(change, asked.id, name)
-            if (said == OpenListNotice.BroughtBack) elsewhere.broughtBack(asked.id)
-            // The home says where an archived list is, also when it was left before the answer came
-            if (said is OpenListNotice.ListArchived) {
-                elsewhere.tell(said) {}
-                if (request.value == asked) leaving.value = Leaving(asked.n, OpenListUiState.Archived)
-            } else if (said is OpenListNotice.OfMyRecord && request.value == asked) {
-                // A message of something lost is not replaced by it (SYNC-02), so this one is then not said.
-                info.update { if (it == null || it is OpenListNotice.Here) said else it }
-            }
+        if (change is ListMark.Order) {
+            choosing.remove(asked.id)?.cancel()
+            info.update { it.takeIf { said -> said !is OpenListNotice.OfOrder } }
         }
+        val made =
+            viewModelScope.launch {
+                val said = work.make(change, asked.id, name)
+                if (said == OpenListNotice.BroughtBack) elsewhere.broughtBack(asked.id)
+                // The home says where an archived list is, also when it was left before the answer came
+                if (said is OpenListNotice.ListArchived) {
+                    elsewhere.tell(said) {}
+                    if (request.value == asked) leaving.value = Leaving(asked.n, OpenListUiState.Archived)
+                } else if (said is OpenListNotice.OfMyRecord && request.value == asked) {
+                    // A message of something lost is not replaced by it (SYNC-02), so this one is then not said.
+                    info.update { if (it == null || it is OpenListNotice.Here) said else it }
+                }
+            }
+        if (change is ListMark.Order) choosing[asked.id] = made
     }
 
     /**
@@ -597,13 +655,19 @@ class OpenListViewModel(
                     flow { emit(lastOpened.filter(id)) }
                         .combine(chosen) { stored, now -> now ?: stored }
                         .combine(staying.ids) { shown, _ -> shown } // again when rows stop staying
-                combine(open, names, filter, householdName, marks, ::Inputs)
+                combine(
+                    open.combine(work.order(id), ::Pair),
+                    names,
+                    filter,
+                    householdName,
+                    marks,
+                ) { (read, hand), named, kept, household, own -> Inputs(read, hand, named, kept, household, own) }
                     .conflate() // while a sort runs, only the newest of what arrives is sorted next
                     .map {
                         withContext(work.background) {
                             // the newest ids, not those of when the inputs were combined
                             sorter
-                                .state(it.read, user.uid, it.names, it.filter, staying.ids.value)
+                                .state(it, user.uid, staying.ids.value)
                                 .withOwn(it, user.uid)
                         }
                     }
@@ -612,7 +676,7 @@ class OpenListViewModel(
     }
 }
 
-/** A change of my own record from the list's menu; nothing is written to the list. */
+/** A change from the list's menu: of my own record, or of the list's order. */
 sealed interface ListMark {
     /** Pin, or Unpin (LIST-05). */
     data class Pin(
@@ -622,6 +686,12 @@ sealed interface ListMark {
     /** Archive, or Bring back (LIST-06). */
     data class Archive(
         val on: Boolean,
+    ) : ListMark
+
+    /** By name or release year, or My order (ITEM-08), for everyone; [news] says so of a shared list's My order. */
+    data class Order(
+        val order: ItemOrder,
+        val news: Boolean,
     ) : ListMark
 }
 
@@ -656,6 +726,14 @@ private suspend fun OpenListWork.make(
                 OpenListNotice.BroughtBack.takeIf { archive.unarchive(listId) == Archiving.Sent }
             }
         }
+
+        is ListMark.Order -> {
+            when (orders.choose(listId, change.order)) {
+                OrderChoice.Queued -> OpenListNotice.MyOrderForAll.takeIf { change.news }
+                OrderChoice.NeedsConnection -> OpenListNotice.OrderNeedsConnection
+                OrderChoice.ReadOnly, OrderChoice.Failed -> null
+            }
+        }
     }
 
 /** Whether I pinned and whether I archived the list [id], false until read. */
@@ -667,13 +745,11 @@ private fun OpenListWork.marks(id: String): Flow<Marks> =
     ).distinctUntilChanged()
 
 private fun ItemSorter.state(
-    read: OpenList,
+    inputs: Inputs,
     myUid: String,
-    names: Map<String, String>,
-    filter: ItemFilter,
     staying: Set<String>,
 ): OpenListUiState =
-    when (read) {
+    when (val read = inputs.read) {
         OpenList.Loading -> {
             OpenListUiState.NotOnPhone
         }
@@ -683,20 +759,48 @@ private fun ItemSorter.state(
         }
 
         is OpenList.Open -> {
-            val sorted = sort(read.list.kind, read.items)
-            OpenListUiState.Loaded(
-                name = read.list.name,
-                kind = read.list.kind,
-                progress = progress(read.items),
-                sharing = ListRows.sharingOf(read.list, myUid, names),
-                rows = sorted.filter { it.id in staying || filterItems(listOf(it), filter).isNotEmpty() },
-                filter = filter,
-                empty = read.items.isEmpty(),
-                items = read.items,
-                readOnly = !read.list.editable,
-            )
+            shown(read, inputs, myUid, staying) ?: OpenListUiState.Loading
         }
     }
+
+/** The list as the screen shows it; null while it is in My order and that is not read yet (M2.md K13). */
+private fun ItemSorter.shown(
+    read: OpenList.Open,
+    inputs: Inputs,
+    myUid: String,
+    staying: Set<String>,
+): OpenListUiState.Loaded? {
+    val sorted = inOrder(read, inputs.order) ?: return null
+    val list = read.list
+    val items = read.items
+    return OpenListUiState.Loaded(
+        name = list.name,
+        kind = list.kind,
+        progress = progress(items),
+        sharing = ListRows.sharingOf(list, myUid, inputs.names),
+        rows = sorted.filter { it.id in staying || filterItems(listOf(it), inputs.filter).isNotEmpty() },
+        filter = inputs.filter,
+        empty = items.isEmpty(),
+        items = items,
+        readOnly = !list.editable,
+        sort = list.sort,
+    )
+}
+
+/** The items in the list's order; null while My order is not read ([OpenOrder.Today] beside it means that too). */
+private fun ItemSorter.inOrder(
+    read: OpenList.Open,
+    hand: OpenOrder,
+): List<ListItem>? {
+    val list = read.list
+    val items = read.items
+    if (list.sort != ItemOrder.HAND) return sort(list.kind, items)
+    return when (hand) {
+        is OpenOrder.ByHand -> hand.order.sort(items, read.unconfirmed)
+        OpenOrder.NoDocument -> sort(list.kind, items)
+        OpenOrder.Loading, OpenOrder.Today -> null
+    }
+}
 
 /** What is the user's own about the list: that they made it, their household, their pin and archive mark. */
 private fun OpenListUiState.withOwn(
@@ -741,6 +845,7 @@ private const val STOP_TIMEOUT_MS = 5_000L
 /** What one state of the open list is made of. */
 private data class Inputs(
     val read: OpenList,
+    val order: OpenOrder,
     val names: Map<String, String>,
     val filter: ItemFilter,
     val household: String?,

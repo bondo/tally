@@ -423,6 +423,22 @@ class ItemSheetViewModelTest {
             names() shouldBe listOf("Milk", "Bread")
         }
 
+    // trace: M2-329 ITEM-05.9
+    @Test
+    fun anAddThatAnswersAfterTheSheetClosedIsStillToldOf() =
+        runTest {
+            fake.seed(list())
+            val gate = CompletableDeferred<Unit>()
+            val m = heldBack(gate, ListKind.PLAIN)
+            var told: Pair<String, Boolean>? = null
+            m.setName("Milk")
+            m.setHave(true)
+            m.add { listId, have -> told = listId to have }
+            m.close()
+            gate.complete(Unit)
+            told shouldBe ("l1" to true)
+        }
+
     // trace: M2-338 ITEM-01.8
     @Test
     fun aSpaceTypedAfterAddDoesNotKeepTheAddedName() =

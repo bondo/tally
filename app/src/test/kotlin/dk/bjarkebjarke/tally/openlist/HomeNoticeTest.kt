@@ -45,7 +45,7 @@ class HomeNoticeTest {
     private val me = FakeCurrentMembership().apply { user = CurrentUser("sam", "h1") }
     private val lost = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     private var told = 0
-    private val work = OpenListWork(lost = lost) { told++ }
+    private val work = OpenListWork(lost = RestartLoss(lost) { told++ })
     private var shown: MutableStateFlow<OpenList>? = null // what the open list is, in place of the fake's
     private val source =
         object : Items by items {
