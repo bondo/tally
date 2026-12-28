@@ -401,7 +401,7 @@ after each step: the M1 milestone doc, R8 (MO-O17 to MO-O20, before App Check en
   member docs of their former uids again in one transaction, which goes to the server (a `get()` would be answered by the open
   list's own listeners, whose view can lag the change behind the denial), and retries, till three pages in a row failed so (M2-25.1, M2-385). The open list runs it on its first state read from the
   server in which the list is editable (LIST-01.8, M2-377), never from the copy alone, beside the screen and never awaited.
-  It goes on after the list is left (M2-385), till it is done, a page fails for good (as above) or a read fails (also offline; a page waits for the connection), the app's process ends or the user signs out. A `schemaVersion` raised after it began is not noticed until a page fails. There is one pass per
+  It goes on after the list is left (M2-385), till it is done, a page fails for good (as above) or a read fails (also offline; a page waits for the connection), the phone has under 1 MiB free before a page (M2-396; nobody is told, as the user changed nothing), the app's process ends or the user signs out. A `schemaVersion` raised after it began is not noticed until a page fails. There is one pass per
   list: the next open of it ends the one that still runs and starts its own on what the server holds then; those of different
   lists run side by side. Nothing takes one up again at the app's start. What meets a running pass waits for the page on its way
   at most, never for the rest: a **sign-out** ends it with the Firestore instance it runs on, so it never goes on as the next user

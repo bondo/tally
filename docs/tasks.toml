@@ -5998,18 +5998,6 @@ depends_on = ["M2-372", "M2-375"]
 notes = "area:sync-merge. The rest of RA-03 (R1-01 of #1664). These go to Firestore without the check of M2-372: MyListMarks.queue (pin, archive), FirestoreProfileRepository.saveName, the share and stop sharing of ListWrites, and the choice of a list's order (FirestoreItemOrders.choose, M2-270.6.1) with the move of an item (M2-270.6.2). The pass that takes former members off a list's items is M2-396. Before each of the user's changes, the same look at the free space, with the same limit; below it nothing is handed to Firestore, the screen shows what was there before, and text 5 of flow.md 8.1 says so (M2-375). Read first whether the transactions (household, join, rename of the own name) can end the app on a full phone as well, and say so in the PR; they are not in this row. Tests with too little space, for each of them. Tag SYNC-01.6, SYNC-01.7. About 160 lines with tests"
 
 [[task]]
-id = "M2-396"
-title = "Data: the clean-up of former members looks at the free space before each page"
-milestone = "M2"
-status = "todo"
-assignee = "implementer"
-risk = "high"
-risk_class = "A"
-depends_on = ["M2-372"]
-issue = 1816
-notes = "area:sync-merge. S1-01 (minor) of #1764, split off M2-372 for size, issue #1816. An open list starts by itself to take former members' uids off its items (FirestoreFormerMembers), up to 3 items a page, and each page is a write that ends the app on a full phone. Before each page the same look at the free space, with the same limit (FreeSpace, 1 MiB); below it the page is not sent and the pass ends, with nothing read again and nobody told, as the user changed nothing. The next open of the list goes on. Not here: the members read and the read again after a denied page, as they are reads (M2-372.3). Tag SYNC-01.5. About 60 lines with tests"
-
-[[task]]
 id = "M2-372.3"
 title = "Data: opening or leaving a list on a full phone leaves Tally open"
 milestone = "M2"
@@ -7691,6 +7679,18 @@ depends_on = []
 notes = "Owner decision 7985666043 on #1088 (proposal 9 of the CI speed review, 7973387338 on #1207), narrowing 7562826131: every shared file is in the closed DOCUMENTS list and docs_check, trace_check and tasks.py validate pass on the merged tree, run from main's checkout."
 
 # slot 6
+
+[[task]]
+id = "M2-396"
+title = "Data: the clean-up of former members looks at the free space before each page"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-372"]
+issue = 1816
+notes = "area:sync-merge. S1-01 (minor) of #1764, split off M2-372 for size, issue #1816. An open list starts by itself to take former members' uids off its items (FirestoreFormerMembers), up to 3 items a page, and each page is a write that ends the app on a full phone. Before each page the same look at the free space, with the same limit (FreeSpace, 1 MiB); below it the page is not sent and the pass ends, with nothing read again and nobody told, as the user changed nothing. The next open of the list goes on. Not here: the members read and the read again after a denied page, as they are reads (M2-372.3). Tag SYNC-01.5. About 60 lines with tests"
 
 [[task]]
 id = "M2-386"

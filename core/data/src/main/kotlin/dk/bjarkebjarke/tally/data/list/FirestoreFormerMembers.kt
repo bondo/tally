@@ -12,6 +12,7 @@ import dk.bjarkebjarke.tally.data.shape.ItemPayloads
 import dk.bjarkebjarke.tally.data.shape.toFirestore
 import dk.bjarkebjarke.tally.domain.list.Anonymise
 import dk.bjarkebjarke.tally.domain.list.FormerMembers
+import dk.bjarkebjarke.tally.domain.list.FreeSpace
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import kotlinx.coroutines.tasks.await
@@ -30,11 +31,11 @@ import kotlinx.coroutines.tasks.await
  * deleted it: its `update()` finds no document, NOT_FOUND, or the rules see none and deny it) or a person rejoined.
  * That failure is benign (no SYNC-02 message, the page held nothing the user wrote): the list doc, the page's items
  * and their former uids' member docs are read again in one transaction ([reread]), and the pass goes on with the items
- * not sent yet, till [PASSES] pages in a row failed so (PLAN 3.2). Any other failure (offline, signed out, the instance
- * a sign-out terminated), or a read again that finds the list gone, being deleted, shared otherwise or read-only for
- * this version (LIST-01.8), ends it: the next open tries again. A page sent when the connection drops stays in the
- * write queue and its wait suspends till the server answers; cancelling the caller leaves it queued, and the rules
- * check it when it is sent, so the caller must not wait on this call.
+ * not sent yet, till [PASSES] pages in a row failed so (PLAN 3.2). Any other failure (offline, signed out, a full
+ * phone, the instance a sign-out terminated), or a read again that finds the list gone, being deleted, shared otherwise
+ * or read-only for this version (LIST-01.8), ends it: the next open tries again. A page sent when the connection drops
+ * stays in the write queue and its wait suspends till the server answers; cancelling the caller leaves it queued, and
+ * the rules check it when it is sent, so the caller must not wait on this call.
  *
  * It goes on after the list is left (M2-385, [FormerMemberPasses]; PLAN 3.2 has what meets it then), and never as the
  * next user: it keeps to the instance it began on, and sends no page once another user is signed in. Left, the list
@@ -190,7 +191,8 @@ internal class FirestoreFormerMembers(
 
     /**
      * [page] as one batch of `update()`s, each setting only its nulled keys to null; awaited. Once [uid] is signed out
-     * nothing is sent, and it fails as on the instance a sign-out terminated.
+     * nothing is sent, and it fails as on the instance a sign-out terminated; nor with too little free space
+     * ([FreeSpace], M2-396), which nobody is told of, as the user changed nothing.
      */
     private suspend fun commit(
         uid: String,
@@ -199,6 +201,7 @@ internal class FirestoreFormerMembers(
     ) {
         started {
             check(session.current(auth, uid, pass.db)) { "signed out" }
+            check(FreeSpace.enough(session.freeSpace())) { "too little free space" }
             val batch = pass.db.batch()
             page.forEach { update ->
                 batch.update(
