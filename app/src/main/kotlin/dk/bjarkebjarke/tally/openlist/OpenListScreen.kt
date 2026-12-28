@@ -18,7 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -72,6 +72,7 @@ import dk.bjarkebjarke.tally.domain.connectivity.BannerState
 import dk.bjarkebjarke.tally.domain.list.ItemFilter
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
+import dk.bjarkebjarke.tally.domain.list.MoveStep
 import dk.bjarkebjarke.tally.domain.list.Progress
 import dk.bjarkebjarke.tally.domain.list.Sharing
 import java.time.Instant
@@ -82,9 +83,10 @@ const val OPEN_LIST_ITEMS_TAG = "open_list_items"
 /**
  * The open list (ITEM-04, ITEM-05; wireframes 05 and 22, M2-31.2): the list's name, its type, "n of m" and Private
  * or Shared by, fixed above the rows, and the rows of [state] in the order given. A box ticks through [onSetHave]
- * without opening the item; a tap on the rest of the row is [onEditItem]. While [state] is not loaded the top bar has
- * [listName] (M2-384), under it the [banner] is drawn, and offline a list this phone does not hold says so (M2-116),
- * or else, once [fetching], that its items are being fetched (M2-384.1). The item sheets (M2-32) are another task. An
+ * without opening the item; a tap on the rest of the row is [onEditItem], a handle's menu [onMove] (ITEM-08.5). While
+ * [state] is not loaded the top bar has [listName] (M2-384), under it the [banner] is drawn, and offline a list this
+ * phone does not hold says so (M2-116), or else, once [fetching], that its items are being fetched (M2-384.1). The
+ * item sheets (M2-32) are another task. An
  * empty list shows wireframe 13 (M2-31.3), and a filter that hides every item says why the list shows nothing
  * (M2-170). A [notice] is a snackbar (wireframe 09): a remove's stays with its Undo ([onUndo]) until acted on or
  * dismissed ([onDismissNotice], OQ-39); the SYNC-02 messages go by themselves. [banner] shows the offline or waiting
@@ -110,6 +112,7 @@ fun OpenListScreen(
     onDismissNotice: () -> Unit,
     onStep: (redo: Boolean) -> Unit,
     onSort: () -> Unit,
+    onMove: (String, MoveStep) -> Unit,
     modifier: Modifier = Modifier,
     banner: BannerState = BannerState.None,
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
@@ -175,7 +178,9 @@ fun OpenListScreen(
                         Header(loaded, onFilter, onStep, opaque)
                     }
                 }
-                Body(loaded, onSetHave, onEditItem, Modifier.weight(1f), top.takeIf { scrolls })
+                val rows =
+                    remember(onSetHave, onEditItem, onMove) { RowActions(onSetHave, onEditItem, onMove) }
+                Body(loaded, rows, Modifier.weight(1f), top.takeIf { scrolls })
             }
         }
     }
@@ -185,8 +190,7 @@ fun OpenListScreen(
 @Composable
 private fun Body(
     loaded: OpenListUiState.Loaded,
-    onSetHave: (String, Boolean) -> Unit,
-    onEditItem: (String) -> Unit,
+    actions: RowActions,
     modifier: Modifier = Modifier,
     top: (LazyListScope.() -> Unit)? = null,
 ) {
@@ -200,6 +204,7 @@ private fun Body(
         ShowNewPrompt(list, top != null)
         StayAtTop(list, loaded.rows.firstOrNull()?.id)
         if (top != null) BringNoneIntoView(list, loaded.rows.isEmpty(), loaded.filter)
+        val movable = loaded.hand != null
         LazyColumn(
             modifier.fillMaxWidth().testTag(OPEN_LIST_ITEMS_TAG),
             state = list,
@@ -207,8 +212,10 @@ private fun Body(
         ) {
             top?.invoke(this)
             if (loaded.rows.isEmpty()) item(NONE_KEY) { Message(none) }
-            items(loaded.rows, key = { it.id }) { row ->
-                ItemRow(row, loaded.kind == ListKind.COLLECTION, !loaded.readOnly, onSetHave, onEditItem)
+            itemsIndexed(loaded.rows, key = { _, row -> row.id }) { at, row ->
+                // The only row has nowhere to move to, so it gets no handle (ITEM-08.5)
+                val moves = Offered(movable && at > 0, movable && at < loaded.rows.lastIndex)
+                ItemRow(row, loaded.kind == ListKind.COLLECTION, !loaded.readOnly, moves, actions)
             }
         }
     }
@@ -441,8 +448,8 @@ private fun ItemRow(
     item: ListItem,
     showYears: Boolean,
     editable: Boolean,
-    onSetHave: (String, Boolean) -> Unit,
-    onEditItem: (String) -> Unit,
+    moves: Offered,
+    actions: RowActions,
 ) {
     val label = stringResource(R.string.open_list_have_it, item.name)
     Row(
@@ -452,13 +459,13 @@ private fun ItemRow(
             .clickable(
                 enabled = editable,
                 onClickLabel = stringResource(R.string.open_list_edit),
-            ) { onEditItem(item.id) }
+            ) { actions.onEditItem(item.id) }
             .padding(horizontal = Spacing.s),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Checkbox(
             item.have,
-            { onSetHave(item.id, it) },
+            { actions.onSetHave(item.id, it) },
             Modifier.semantics { contentDescription = label },
             enabled = editable,
         )
@@ -472,6 +479,9 @@ private fun ItemRow(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+        }
+        if (moves.steps.isNotEmpty()) {
+            MoveHandle(item, moves.steps) { actions.onMove(item.id, it) }
         }
     }
 }
@@ -536,6 +546,7 @@ private fun OpenListScreenPreview() {
             onDismissNotice = {},
             onStep = {},
             onSort = {},
+            onMove = { _, _ -> },
         )
     }
 }

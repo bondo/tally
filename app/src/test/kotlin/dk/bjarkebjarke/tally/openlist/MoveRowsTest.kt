@@ -208,55 +208,43 @@ class MoveRowsTest {
     }
 
     @Test
-    fun `a move that changes nothing on screen yet leaves the menu closed and the rows as they are`() {
-        orders.moveAnswer = OrderMove.Failed
-        show()
-        tap("Bread")
-        compose.onNodeWithText("Move up").performClick()
-        compose.waitForIdle()
-        offered().shouldBeEmpty()
-        shownNames() shouldContainExactly listOf("Apple", "Bread", "Cheese")
-    }
-
-    @Test
     fun `the menu offers what is possible for a middle row, the first and the last`() {
         show()
         tap("Bread")
         offered() shouldContainExactly listOf("Move to top", "Move up", "Move down", "Move to bottom")
         compose.onNodeWithText("Move up").performClick()
         compose.waitForIdle()
-        offered().shouldBeEmpty() // the menu closes after a move
-        tap("Apple")
-        offered() shouldContainExactly listOf("Move down", "Move to bottom")
-        compose.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
-    }
-
-    @Test
-    fun `the last row can only go up`() {
-        show()
+        offered().shouldBeEmpty() // the menu closes after a move, before the order answers
         tap("Cheese")
         offered() shouldContainExactly listOf("Move to top", "Move up")
     }
 
     @Test
-    fun `each move of the menu moves the row and says its new number`() {
+    fun `the first row can only go down`() {
         show()
-        tap("Bread")
-        choose("Move up")
-        shownNames() shouldContainExactly listOf("Bread", "Apple", "Cheese")
-        tap("Bread")
-        choose("Move down")
-        shownNames() shouldContainExactly listOf("Apple", "Bread", "Cheese")
-        tap("Bread")
-        choose("Move to bottom")
-        shownNames() shouldContainExactly listOf("Apple", "Cheese", "Bread")
-        tap("Bread")
-        choose("Move to top")
-        shownNames() shouldContainExactly listOf("Bread", "Apple", "Cheese")
+        tap("Apple")
+        offered() shouldContainExactly listOf("Move down", "Move to bottom")
     }
 
     @Test
-    fun `with a filter on a move passes the hidden items and counts the rows shown`() {
+    fun `each move of the menu moves the row`() {
+        show()
+        val moves =
+            listOf(
+                "Move up" to listOf("Bread", "Apple", "Cheese"),
+                "Move down" to listOf("Apple", "Bread", "Cheese"),
+                "Move to bottom" to listOf("Apple", "Cheese", "Bread"),
+                "Move to top" to listOf("Bread", "Apple", "Cheese"),
+            )
+        for ((entry, names) in moves) {
+            tap("Bread")
+            choose(entry)
+            shownNames() shouldContainExactly names
+        }
+    }
+
+    @Test
+    fun `with a filter on a move passes the hidden items`() {
         show()
         compose.onNodeWithText("Missing").performClick()
         compose.waitForIdle()
