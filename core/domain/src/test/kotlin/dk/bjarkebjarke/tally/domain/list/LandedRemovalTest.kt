@@ -145,6 +145,58 @@ class LandedRemovalTest :
             undo() shouldBe listOf(tick)
         }
 
+        test("the snackbar's Undo sent before the check answered is of it too, and not one of my adds") {
+            // S1-01 of #1824
+            val tick = phone.mine(SetHave(true))
+            val removal = phone.refused()
+            history.waits.checking(removal)
+            phone.seen(null) // the listener is first
+            val step = checkNotNull(history.removal("milk"))
+            (step.id to step.last.undoes) shouldBe (removal to null)
+            phone.mine(Add(milk(ANNA).copy(have = true).kept(Instant.EPOCH)), undoes = step.id)
+            history.removal("milk")?.last?.undoes shouldBe removal
+            history.waits.checked(removal)
+            undo() shouldBe listOf(tick)
+        }
+
+        test("on a full list its Undo has the room that it made, also while the copy still counts it") {
+            // S1-02 of #1824
+            val removal = phone.refused()
+            history.resent(removal, gone = true)
+            val step = history.stacks().undo.single()
+            history.plan(step, null, null, CountedWrites.MAX_ITEMS) shouldBe StepPlan.ListFull // of others' items
+            wrote(history.plan(step, phone.copy, null, CountedWrites.MAX_ITEMS)).shouldBeInstanceOf<Add>()
+        }
+
+        for (seen in listOf(true, false)) {
+            test("it is a step also when my tick before it was refused with it; seen before the check: $seen") {
+                // R1-01
+                val before = phone.copy
+                val tick = phone.mine(SetHave(true))
+                val removal = phone.remove()
+                listOf(tick, removal).forEach(history::denied)
+                if (seen) phone.seen(before) // the copy without both
+                history.resent(removal, gone = true)
+                phone.seen(before)
+                undo() shouldBe listOf(removal)
+                wrote(phone.tap()).shouldBeInstanceOf<Add>()
+            }
+        }
+
+        test("my tick with the server's time, seen only after the check, is no change by others") {
+            // R1-01
+            val tick = phone.mine(SetHave(true)) // the copy has this phone's estimate of its time
+            val sent = checkNotNull(phone.copy).copy(updatedAt = Instant.ofEpochMilli(9))
+            val removal = phone.remove()
+            history.denied(removal)
+            history.resent(removal, gone = true)
+            phone.seen(sent)
+            undo() shouldBe listOf(tick, removal)
+            wrote(phone.tap()).shouldBeInstanceOf<Add>()
+            phone.seen(phone.copy) // mine again, as it was, but not the one that is gone
+            wrote(phone.tap()) shouldBe SetHave(false)
+        }
+
         test("an Undo of my add, found gone too, stands: Redo brings Milk back") {
             val added = MilkPhone(ME).apply { seen(null) }
             val add = added.mine(Add(milk(ME).kept(Instant.EPOCH)))

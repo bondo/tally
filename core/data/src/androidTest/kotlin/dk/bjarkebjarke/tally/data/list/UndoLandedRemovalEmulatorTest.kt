@@ -134,6 +134,18 @@ class UndoLandedRemovalEmulatorTest {
             isBack()
         }
 
+    @Test // S1-01 of #1824
+    fun theButtonAfterAnUndoMadeOnceTheListenerHeardButBeforeThatCheckLeavesTheItem() =
+        refused {
+            toldGone()
+            assertEquals(ItemUndo.Queued, undo())
+            assertEquals(ItemStep.Nothing, items.steps.undo(listId))
+            check.setResult(Unit)
+            isBack()
+            assertEquals(ItemStep.Nothing, items.steps.undo(listId))
+            followed(DeniedWrite.Superseded)
+        }
+
     @Test
     fun anUndoWithNoConnectionBringsTheItemBackOnceThereIsOne() =
         refused {
@@ -226,6 +238,10 @@ class UndoLandedRemovalEmulatorTest {
         suspend fun heard() {
             check.setResult(Unit)
             settled()
+            toldGone()
+        }
+
+        suspend fun toldGone() {
             db.disableNetwork().await()
             db.enableNetwork().await()
             until { it.items.isEmpty() && it.list.itemCount == 0 }
