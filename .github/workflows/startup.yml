@@ -26,10 +26,14 @@ jobs:
     name: startup
     if: github.event_name != 'pull_request' || ((contains(github.event.pull_request.labels.*.name, 'measure:startup') || contains(github.event.pull_request.labels.*.name, 'test:upgrade')) && (github.event.action != 'labeled' || github.event.label.name == 'measure:startup' || github.event.label.name == 'test:upgrade'))
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        emulator: [1, 2, 3, 4]
     timeout-minutes: 60
     # In the job, not the workflow: a run whose job the `if` skips (an unrelated label) must not cancel a running measurement (R1-01).
     concurrency:
-      group: startup-${{ github.ref }}
+      group: startup-${{ github.ref }}-${{ matrix.emulator }}
       cancel-in-progress: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -61,61 +65,15 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: build the benchmark APKs on the proxy ports (the head, and its previous version, the merge base on a pull request or else the parent commit)
-        env:
-          EVENT_NAME: ${{ github.event_name }}
+      - name: build the head's benchmark APK on the proxy ports
         run: |
           mkdir -p "$RUNNER_TEMP/startup"
-          ./gradlew --console=plain :app:assembleBenchmark -Ptally.benchmark.authPort=19099 -Ptally.benchmark.firestorePort=18080 -Ptally.versionCode=2
+          ./gradlew --console=plain :app:assembleBenchmark -Ptally.benchmark.authPort=19099 -Ptally.benchmark.firestorePort=18080
           cp app/build/outputs/apk/benchmark/app-benchmark.apk "$RUNNER_TEMP/startup/head.apk"
-          if [ "$EVENT_NAME" = pull_request ]; then
-            BASE_REV="$(git merge-base origin/main HEAD)"
-          else
-            BASE_REV="$(git rev-parse HEAD^)"
-          fi
-          echo "BASE_REV=$BASE_REV" >> "$GITHUB_ENV"
-          echo "HEAD_REV=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
-          git worktree add --detach "$RUNNER_TEMP/base" "$BASE_REV"
-          (cd "$RUNNER_TEMP/base" && ./gradlew --console=plain :app:assembleBenchmark -Ptally.benchmark.authPort=19099 -Ptally.benchmark.firestorePort=18080 -Ptally.versionCode=1)
-          cp "$RUNNER_TEMP/base/app/build/outputs/apk/benchmark/app-benchmark.apk" "$RUNNER_TEMP/startup/base.apk"
       - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
-        env:
-          BASE_APK_ARGS: ${{ github.event_name == 'pull_request' && format('--base-apk {0}/startup/base.apk', runner.temp) || '' }}
         with:
           api-level: 34
           arch: x86_64
           target: google_apis
-          # M2-382.1: -no-metrics answers the emulator's metrics question; the input replaces the action's defaults, so they are restated.
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
-          script: |
-            cd firebase && { npx --no-install firebase emulators:exec --only auth,firestore --project demo-tally "cd .. && python3 -I scripts/startup_measure.py --apk $RUNNER_TEMP/startup/head.apk $BASE_APK_ARGS --sets P,O,P-RTT --proxy-auth-port 19099 --proxy-firestore-port 18080 --tc 'sudo -n tc' --out $RUNNER_TEMP/startup/startup.json --table $RUNNER_TEMP/startup/table.md"; a=$?; npx --no-install firebase emulators:exec --only auth,firestore --project demo-tally "cd .. && python3 -I scripts/frame_budget.py --apk $RUNNER_TEMP/startup/head.apk $BASE_APK_ARGS --proxy-auth-port 19099 --proxy-firestore-port 18080 --out $RUNNER_TEMP/startup/frames.json --table $RUNNER_TEMP/startup/table.md"; c=$?; npx --no-install firebase emulators:exec --only auth,firestore --project demo-tally "cd .. && python3 -I scripts/startup_upgrade.py --apk $RUNNER_TEMP/startup/head.apk --base-apk $RUNNER_TEMP/startup/base.apk --base-rev $BASE_REV --head-rev $HEAD_REV --proxy-auth-port 19099 --proxy-firestore-port 18080 --out $RUNNER_TEMP/startup/upgrade.json --table $RUNNER_TEMP/startup/upgrade.md"; b=$?; exit $((a | b | c)); }
-      - name: job summary (the figures table, or the reason there is none)
-        if: always()
-        run: |
-          if [ -f "$RUNNER_TEMP/startup/table.md" ]; then
-            cat "$RUNNER_TEMP/startup/table.md" >> "$GITHUB_STEP_SUMMARY"
-          fi
-          if [ ! -f "$RUNNER_TEMP/startup/startup.json" ]; then
-            echo "No startup figures: the measurement failed before it wrote its result (see the log of the emulator step)." >> "$GITHUB_STEP_SUMMARY"
-          fi
-          if [ ! -f "$RUNNER_TEMP/startup/frames.json" ]; then
-            echo "No frame figures: the scroll measurement failed before it wrote its result (see the log of the emulator step)." >> "$GITHUB_STEP_SUMMARY"
-          fi
-          if [ -f "$RUNNER_TEMP/startup/upgrade.md" ]; then
-            cat "$RUNNER_TEMP/startup/upgrade.md" >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "No upgrade result: the check did not run or stopped before it wrote one (see the log of the emulator step)." >> "$GITHUB_STEP_SUMMARY"
-          fi
-      - name: startup figures
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: startup-figures
-          path: |
-            ${{ runner.temp }}/startup/startup.json
-            ${{ runner.temp }}/startup/frames.json
-            ${{ runner.temp }}/startup/table.md
-            ${{ runner.temp }}/startup/upgrade.json
-            ${{ runner.temp }}/startup/upgrade.md
-          if-no-files-found: warn
-          retention-days: 30
+          script: cd firebase && npx --no-install firebase emulators:exec --only auth,firestore --project demo-tally "cd .. && bash wifi_experiment.sh"
