@@ -252,7 +252,9 @@ internal class StackFold(
             undoable.remove(key)?.let { undoable[key] = it }
         }
         // Below the value from before both of an edit comes mine again, but an add is taken back as a whole.
-        return above.filter { add || Part.Before !in it.parts }.flatMap { it.theirs }.toSet()
+        val theirs = above.filter { add || Part.Before !in it.parts }.flatMap { it.theirs }.toSet()
+        // Someone else wrote the item before my late Undo of the add, so the add is not mine to take back now (H4).
+        return if (add && above.any { it.write.undoes == id }) redo.change.written() else theirs
     }
 
     /**
