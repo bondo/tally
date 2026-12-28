@@ -1,5 +1,6 @@
 package dk.bjarkebjarke.tally.changelog
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -43,9 +44,11 @@ internal fun ChangeLogLines(
     names: Map<String, String>,
     zone: ZoneId,
     today: LocalDate,
+    onShowOlder: () -> Unit,
     modifier: Modifier = Modifier,
+    older: OlderButton = OlderButton.On,
 ) {
-    LazyColumn(modifier.fillMaxSize()) {
+    LazyColumn(modifier.fillMaxSize().clickable(enabled = older == OlderButton.Gone, onClick = onShowOlder)) {
         item("list") {
             Text(
                 listName,
@@ -133,6 +136,6 @@ private fun ChangeLogLinesPreview() {
             LogEnd.SinceStart(null),
         )
     TallyTheme {
-        Surface { ChangeLogLines(text, "Indkøb", emptyMap(), ZoneId.of("Europe/Copenhagen"), today) }
+        Surface { ChangeLogLines(text, "Indkøb", emptyMap(), ZoneId.of("Europe/Copenhagen"), today, {}) }
     }
 }

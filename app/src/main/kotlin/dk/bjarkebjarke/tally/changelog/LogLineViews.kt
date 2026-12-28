@@ -32,6 +32,7 @@ import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.list.LineWhat
 import dk.bjarkebjarke.tally.domain.list.LogLine
 import dk.bjarkebjarke.tally.domain.list.LogRow
+import dk.bjarkebjarke.tally.domain.list.RunKind
 import dk.bjarkebjarke.tally.domain.list.StepMark
 import dk.bjarkebjarke.tally.domain.list.Who
 import dk.bjarkebjarke.tally.home.AfterSeparator
@@ -66,6 +67,8 @@ private fun iconOf(what: LineWhat): Int =
         is LineWhat.Checked -> if (what.have) R.drawable.ic_check_box else R.drawable.ic_check_box_outline_blank
         is LineWhat.Renamed, is LineWhat.Changed, is LineWhat.ListRenamed -> R.drawable.ic_edit
     }
+
+internal fun iconOf(kind: RunKind): Int = if (kind == RunKind.Ticked) R.drawable.ic_edit else R.drawable.ic_undo
 
 @Composable
 internal fun SingleLine(
