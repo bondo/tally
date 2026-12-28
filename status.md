@@ -1848,6 +1848,8 @@ Apart, in no slice: 474 done rows without a class, 20 docs-only rows.
 - **PR to merge** [#1796](https://github.com/bondo/tally/issues/1796): M2-393&#58; the emulator tests run with the phone's Wi-Fi off, and the process-death tests apart
 - **PR to merge** [#1799](https://github.com/bondo/tally/issues/1799): M2-270.6.2&#58; Data&#58; move an item, also offline and on two phones
 - **PR to merge** [#1806](https://github.com/bondo/tally/issues/1806): M3-24.5.4&#58; the other texts of the screen of the log of changes
+- **PR to merge** [#1809](https://github.com/bondo/tally/issues/1809): M6-05.1.27&#58; mypy --strict, step 2zl (check_build_guards, orch_wake)
+- **PR to merge** [#1811](https://github.com/bondo/tally/issues/1811): MO-04.1&#58; privacy section 10 says Tally is for adults (en, da)
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
