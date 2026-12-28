@@ -41,6 +41,23 @@ internal class TakenSteps(
         steps -= back.map { it.id }.toSet()
         return back
     }
+
+    /**
+     * What of the stack [undoable] stays above the steps that stand again, the last of which has the entry [top]: my
+     * newer changes, and with my add on the stack each change of another item above that, as they go right above it.
+     */
+    fun <K> above(
+        top: HistoryEntry,
+        undoable: Map<K, HistoryStep>,
+    ): List<K> {
+        val add = undoable.values.indexOfLast { it.last.itemId == top.itemId && it.last.change is HistoryChange.Add }
+        return undoable.entries
+            .drop(add + 1)
+            .filter { (_, step) ->
+                val other = add >= 0 && step.last.itemId != top.itemId
+                other || order.indexOf(step.last.id) > order.indexOf(top.id)
+            }.map { it.key }
+    }
 }
 
 /** What I changed of other items than [item], or put on again, after my entry [id]. */

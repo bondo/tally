@@ -126,13 +126,10 @@ internal class StackFold(
         val step = entry.step(id, conflicts[id]?.from ?: byId[id].takeIf { !entry.whole })
         val conflict = conflicts[id]
         val back = taken.back(id, entry, left.getValue(entry.itemId))
-        if (back.isNotEmpty()) {
-            stands += back.associate { it.id to true }
-            undoable += back.associateBy { Key(it.id) }
-            val lasts = undoable.values.map { it.last }.filter { it.itemId == entry.itemId }
-            val later = mine.others(entry.itemId, lasts.lastOrNull { it.change is HistoryChange.Add }?.id)
-            undoable.raise(undoable.keys.filter { it.id in later })
-        }
+        val above = back.lastOrNull()?.let { taken.above(it.last, undoable) }.orEmpty()
+        stands += back.associate { it.id to true }
+        undoable += back.associateBy { Key(it.id) }
+        undoable.raise(above)
         when {
             conflict != null -> {
                 ofConflict(conflict, Undone(step, writes.seen(entry, before)))
