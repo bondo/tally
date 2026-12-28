@@ -7,6 +7,7 @@ import io.kotest.property.arbitrary.long
 import io.kotest.property.checkAll
 
 // trace: M2-372 SYNC-01.5
+// trace: M2-396
 
 /** M2-372: with less than 1 MiB free on the phone no change is handed to Firestore, which would end the app. */
 class FreeSpaceTest :

@@ -3672,14 +3672,58 @@ notes = "Rest of M3-24.5.1: every other text of the second table of flow.md 5.2 
 
 [[task]]
 id = "M3-24.5.2"
-title = "UI: the screen of the log of changes"
+title = "UI: the lines of the log of changes"
+milestone = "M3"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M3-24.5.4"]
+notes = "Split at 500 counted lines: this is ChangeLogLines (changelog/), not yet shown anywhere: the list's name, the day headings and Not sent yet, one change per line with its icon, years, time and mark, and the creator's divider (wireframes 58, 62 to 64, 69). Many in a row are not drawn yet. LIST-08.1, .3, .4, .7, .8, .9. The rest of the screen is M3-24.5.6 to .9"
+
+[[task]]
+id = "M3-24.5.6"
+title = "UI: many in a row and the end of the log of changes on the screen"
 milestone = "M3"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M3-24.5.4"]
-notes = "Rest of M3-24.5, part 3: the screen on ChangeLogViewModel, not yet reachable, as wireframes 57 to 71: folded and unfolded runs with their state for TalkBack; Show older with the focus on the first new line; the end, the divider, offline, nothing on the phone, empty, loading, the full error, the notice (the unsent lines stay under it, no Show older until it works), the messages; a lost list closes it with the message there is today, also when the open list finds it out (the view model sees it only at a read). LIST-08.1 to .12. Accessibility checks as on the other screens, ScreenCoverage entry. Goldens (light and dark, en and da, Danish at 200 %) recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. Also removes the draft marks of LIST-08 and screens 57 to 71 (stories.md, flow.md, the wireframes README and wireframes.html) and renders the pictures of those screens again. About 500 lines without goldens; split above 500, the split point being the removal of the draft marks and the rendered pictures, as a docs PR of its own. It needs: the texts of M3-24.5.1, .3, .4 and .5 and ChangeLogViewModel, which has no @HiltViewModel as nothing binds ChangeLogs before M3-24.4.1; the screen calls open() with the list and the phone's zone, collects uiState, calls close() when it leaves and problemShown() after a message. The texts around the lines are in ScreenText.kt; the view model does not say that a tap on Show older added no line (H20, wireframe 65), so the screen sees it itself before it shows lookedBackText under the lines"
+depends_on = ["M3-24.5.2"]
+notes = "Rest of M3-24.5.2: in ChangeLogLines the folded line that a tap unfolds, with its state for TalkBack and kept over a recreation, the end notes, how far back it has looked (wireframe 65) and Show older (on, off while loading, gone with gaps). LIST-08.5, .6. Written and tested in commit 64471b5 of M3-24.5.2's pull request (#1827) (RunLine, End, OlderButton, the expand and history icons, their tests): take them from there. About 250 lines"
+
+[[task]]
+id = "M3-24.5.7"
+title = "UI: the screen of the log of changes and its states"
+milestone = "M3"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M3-24.5.6"]
+notes = "ChangeLogScreen on ChangeLogUiState, not yet reachable: title and Back, offline bar, the notice (first item of the log, the unsent lines under it, no Show older until it works), loading, offline with nothing on the phone, no changes, the full error, the messages of Show older (wireframes 66 to 68, 71). The texts are in ScreenText.kt. Accessibility checks as on the other screens, ScreenCoverage entry. LIST-08.9, .10, .12. About 400 lines"
+
+[[task]]
+id = "M3-24.5.8"
+title = "UI: the route of the log of changes, with its goldens"
+milestone = "M3"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M3-24.5.7"]
+notes = "The route on ChangeLogViewModel (which has no @HiltViewModel, as nothing binds ChangeLogs before M3-24.4.1): open() with the list and the phone's zone, uiState, close() when it leaves, problemShown() after a message; after Show older the focus goes to the first new line, and a tap that added no line shows lookedBackText (the view model does not say it: H20, wireframe 65); a lost list closes it with the message there is today, also when the open list finds it out (the view model sees it only at a read). LIST-08.6, .11, .12. Goldens of wireframes 58 to 71 (light and dark, en and da, Danish at 200 %) recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. About 350 lines without goldens. From review R1-02 of #1827: the dot before a wrapped fact lines up with the fact's first line at 200 % text, without changing the Lists rows"
+
+[[task]]
+id = "M3-24.5.9"
+title = "UI: remove the draft marks of the log of changes and render its pictures again (docs)"
+milestone = "M3"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M3-24.5.8"]
+notes = "Removes the draft marks of LIST-08 and screens 57 to 71 (stories.md, flow.md, the wireframes README and wireframes.html) and renders the pictures of those screens again"
 
 [[task]]
 id = "M3-24.6"
@@ -3701,7 +3745,7 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M3-17.1", "M3-19.1", "M3-24.4.1", "M3-24.5.2", "M3-24.6"]
+depends_on = ["M3-17.1", "M3-19.1", "M3-24.4.1", "M3-24.5.8", "M3-24.6"]
 notes = "After M3-17.1 and M3-19.1, as only they write the entries of an Undo with its mark, of the snackbar's Undo and of a list's rename (M3.md section 5). The entry where the approved wireframe 57 has it, the way back, also on a read-only list and offline; from here on people can open the log, so M3-14's text is out before (through M3-15.1). LIST-08.1, .3, .4, .8, .9, .11. System level on the M2-36 harness (a second FirebaseApp): one member adds and renames, the other checks and removes, and each phone's log shows all four, newest first, with You and the other's name; an item removed and brought back with the snackbar's Undo has both lines, the second marked, and the list's new name is there; then a private list that is shared shows the second member nothing older; then the first member stops sharing, and on their phone the other's changes are still there, without the name. Goldens of the changed menu recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label"
 
 [[task]]
@@ -4537,12 +4581,34 @@ notes = "Done: check_build_guards, orch_wake."
 id = "M6-05.1.28"
 title = "mypy --strict, step 2zm: test_screenshots and hooks/test_stop_verify_guard, one per-module section each (issue 40; about 482 errors)"
 milestone = "M6"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M6-05.1.27"]
-notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.27: re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts`; test_screenshots 237, hooks/test_stop_verify_guard 245; about 400 changed lines or fewer (a changed line counts twice: if both modules do not fit, take one). Leave out modules changed or deleted by open PRs. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). hooks/test_guards_mentions, hooks/test_guards_yaml_fold, hooks/test_guards_rewrap and hooks/test_guards_runner_options are strict already; the errors the global --strict run still shows there go when test_guards_sh is typed. Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row under the first free M6-05.1.x id (checked against docs/tasks.toml and the open PRs); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task)"
+notes = "Done: test_screenshots, hooks/test_stop_verify_guard."
+
+[[task]]
+id = "M6-05.1.29"
+title = "mypy --strict, step 2zn: test_check_java_api_level and test_release_launch, one per-module section each (issue 40; about 519 errors)"
+milestone = "M6"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M6-05.1.28"]
+notes = "Done: test_check_java_api_level, test_release_launch."
+
+[[task]]
+id = "M6-05.1.30"
+title = "mypy --strict, step 2zo: test_session_sweep_post and test_handover_check, one per-module section each (issue 40; about 575 errors)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M6-05.1.29"]
+notes = "Tooling env (mypy.ini is owner-controlled), owner merge. Same method as M6-05.1.29: re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts`; test_session_sweep_post 272, test_handover_check 303; about 400 changed lines or fewer (a changed line counts twice: if both modules do not fit, take one). Leave out modules changed or deleted by open PRs. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). hooks/test_guards_mentions, hooks/test_guards_yaml_fold, hooks/test_guards_rewrap and hooks/test_guards_runner_options are strict already; the errors the global --strict run still shows there go when test_guards_sh is typed. Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row under the first free M6-05.1.x id (checked against docs/tasks.toml and the open PRs); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task)"
 
 [[task]]
 id = "M6-05.19"
@@ -5465,12 +5531,12 @@ notes = "Part 1 of the former M2-270.8, split for size. M2.md section 9. K7, K13
 id = "M2-270.8.2"
 title = "UI: choose My order or today's order"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M2-270.8.1"]
-notes = "Part 2 of the former M2-270.8. M2.md section 9. K8, K13, K22; wireframes 72 to 75, 80 and 81, texts in flow.md 5.3. Sort order in the list's menu with the current one under it, its dialog with the current one marked, By name or By release year by the list's type, absent on a read-only list; the messages, also that the first choice needs a connection; a newer choice cancels a start that waits. An androidTest step on the M2-57 harness: choose, add an item, it is last, also after a restart (MyOrderTest, never run on an emulator yet). Source: 36515384 on branch m2/show-my-order-270-8, which held M2-270.8 whole: take from 2a3392b and 36515384 SortOrderDialog.kt without OneWordTitle, the menu entry, chooseOrder and ListMark.Order, NoticeSnackbar, the strings, Loaded.sort, ScreenCoverage and MyOrderTest, and the dialog cases of SortOrderTest (66b5748). Tag ITEM-08.1, .2, .3, .8, .11. The ListMenu goldens change: recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. About 470 lines"
+notes = "Part 2 of the former M2-270.8. M2.md section 9. K8, K13, K22; wireframes 72 to 75, 80 and 81, texts in flow.md 5.3. Sort order in the list's menu with the current one under it, its dialog with the current one marked, By name or By release year by the list's type, absent on a read-only list; the messages, also that the first choice needs a connection; a newer choice cancels a start that waits. Source: 36515384 on branch m2/show-my-order-270-8, which held M2-270.8 whole: take from 2a3392b and 36515384 SortOrderDialog.kt without OneWordTitle, the menu entry, chooseOrder and ListMark.Order, NoticeSnackbar, the strings, Loaded.sort, ScreenCoverage, and the dialog cases of SortOrderTest (66b5748). Tag ITEM-08.1, .2, .3, .8, .11. The ListMenu goldens change: recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. About 470 lines"
 
 [[task]]
 id = "M2-270.8.3"
@@ -5481,7 +5547,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M2-270.8.2"]
-notes = "Part 3 of the former M2-270.8. M2.md section 9; wireframe 86, flow.md 5.3. Tests the dialog in Danish at 200 % font on a narrow phone (320 dp): the title is one whole word, in a smaller style when too wide. At 320 dp on the current Android it fits as it is (non-linear font scaling), so the smaller style is tested at 220 dp. Source: 36515384 on branch m2/show-my-order-270-8, which held M2-270.8 whole: OneWordTitle and its two tests, SortOrderDialogScreenshotTest, and from a647db2 the removal of the draft marks of ITEM-08 and screens 72 to 86 (stories.md, flow.md, the wireframes README and wireframes.html) with their rendered pictures. Tag ITEM-08.2. Goldens recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. About 170 lines"
+notes = "Part 3 of the former M2-270.8. M2.md section 9; wireframe 86, flow.md 5.3. Tests the dialog in Danish at 200 % font on a narrow phone (320 dp): the title is one whole word, in a smaller style when too wide. At 320 dp on the current Android it fits as it is (non-linear font scaling), so the smaller style is tested at 220 dp. Source: 36515384 on branch m2/show-my-order-270-8, which held M2-270.8 whole: OneWordTitle and its two tests, SortOrderDialogScreenshotTest, from 66b5748 MyOrderTest (the androidTest step moved from .8.2 for size; choose, add, last also after a restart), and from a647db2 the removal of the draft marks of ITEM-08 and screens 72 to 86 (stories.md, flow.md, the wireframes README and wireframes.html) with their rendered pictures. Tag ITEM-08.2. Goldens recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. About 270 lines"
 
 [[task]]
 id = "M2-270.9"
@@ -6061,7 +6127,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-372", "M2-375"]
-notes = "area:sync-merge. The rest of RA-03 (R1-01 of #1664). These go to Firestore without the check of M2-372: MyListMarks.queue (pin, archive), FirestoreProfileRepository.saveName, the share and stop sharing of ListWrites, and the choice of a list's order (FirestoreItemOrders.choose, M2-270.6.1) with the move of an item (M2-270.6.2). So does the pass that takes former members off a list's items (FirestoreFormerMembers.commit, S1-01 of #1764): it stops and tells nobody, as the user changed nothing; its fix and test are ready as a patch in a comment on #1764. Before each of the user's changes, the same look at the free space, with the same limit; below it nothing is handed to Firestore, the screen shows what was there before, and text 5 of flow.md 8.1 says so (M2-375). Read first whether the transactions (household, join, rename of the own name) can end the app on a full phone as well, and say so in the PR; they are not in this row. Tests with too little space, for each of them. Tag SYNC-01.6, SYNC-01.7. About 160 lines with tests"
+notes = "area:sync-merge. The rest of RA-03 (R1-01 of #1664). These go to Firestore without the check of M2-372: MyListMarks.queue (pin, archive), FirestoreProfileRepository.saveName, the share and stop sharing of ListWrites, and the choice of a list's order (FirestoreItemOrders.choose, M2-270.6.1) with the move of an item (M2-270.6.2). The pass that takes former members off a list's items is M2-396. Before each of the user's changes, the same look at the free space, with the same limit; below it nothing is handed to Firestore, the screen shows what was there before, and text 5 of flow.md 8.1 says so (M2-375). Read first whether the transactions (household, join, rename of the own name) can end the app on a full phone as well, and say so in the PR; they are not in this row. Tests with too little space, for each of them. Tag SYNC-01.6, SYNC-01.7. About 160 lines with tests"
 
 [[task]]
 id = "M2-372.3"
@@ -6072,7 +6138,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-372"]
-notes = "area:sync-merge. The rest of RA-03 that no change of the user is behind (R1-03 of #1764). Firestore writes to its own files when a listener starts or stops, so whoever had a tick refused loses the app at the next tap on Back. Tried in that review on an emulated Android 14 phone (ext4, online) filled to 0 KB: leaving the open list ended the app after about 0.3 s, 2 of 2 runs (LocalStore.releaseTarget); opening a list already in the phone's copy after about 0.5 s, 1 of 1 (LocalStore.applyRemoteEvent). Control: 20 s with nothing done, still open; leaving with 48 KB free and 10 items went well, 1 run. No change is lost by it. To repeat: fill the storage as in comment 8121346910 on #1764, then cancel the collector of FirestoreItems.open, or start one on another list. One idea, not tried: while there is no room (FreeSpace) a listener that is left stays registered, as UnansweredListens keeps an unanswered one for a minute, and a list opens from the phone's copy alone. First show on the full phone that it helps; if it does not, stop and report. Say in the PR what is left: the listeners of the Lists screen, reads from the server (the members read of FirestoreFormerMembers too), what others change. Tag SYNC-01.5. About 150 lines with tests"
+notes = "area:sync-merge. The rest of RA-03 that no change of the user is behind (R1-03 of #1764). Firestore writes to its own files when a listener starts or stops, so whoever had a tick refused loses the app at the next tap on Back. Tried in that review on an emulated Android 14 phone (ext4, online) filled to 0 KB: leaving the open list ended the app after about 0.3 s, 2 of 2 runs (LocalStore.releaseTarget); opening a list already in the phone's copy after about 0.5 s, 1 of 1 (LocalStore.applyRemoteEvent). Control: 20 s with nothing done, still open; leaving with 48 KB free and 10 items went well, 1 run. No change is lost by it. To repeat: fill the storage as in comment 8121346910 on #1764, then cancel the collector of FirestoreItems.open, or start one on another list. One idea, not tried: while there is no room (FreeSpace) a listener that is left stays registered, as UnansweredListens keeps an unanswered one for a minute, and a list opens from the phone's copy alone. First show on the full phone that it helps; if it does not, stop and report. Say in the PR what is left: the listeners of the Lists screen, reads from the server (not the members read of FirestoreFormerMembers, which looks at the free space first since M2-396), what others change. Tag SYNC-01.5. About 150 lines with tests"
 
 [[task]]
 id = "M2-302"
@@ -6949,7 +7015,7 @@ notes = "area:release (as M2-260: the Play upload waits for ui on main). Asked f
 id = "M2-393.1"
 title = "Tooling: the startup measurement does not depend on the phone emulator's Wi-Fi"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
@@ -7758,6 +7824,18 @@ notes = "Issue #1819, from the owner's try-out (M2-O4). Cause: finishEnrollment 
 # slot 6
 
 [[task]]
+id = "M2-396"
+title = "Data: the clean-up of former members looks at the free space before each page"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-372"]
+issue = 1816
+notes = "area:sync-merge. S1-01 (minor) of #1764, split off M2-372 for size, issue #1816. An open list starts by itself to take former members' uids off its items (FirestoreFormerMembers), up to 3 items a page, and each page is a write that ends the app on a full phone. Before the pass begins and before each page the same look at the free space, with the same limit (FreeSpace, 1 MiB); below it no members are read (Firestore stores what it reads, R1-01 of #1826), the page is not sent and the pass ends, with nothing read again and nobody told, as the user changed nothing. The next open of the list goes on. Not here: the read again after a denied page, a transaction, when the space ran out while that page was on its way. Tag M2-396 alone, as SYNC-01.5 is about a change of the user. About 60 lines with tests"
+
+[[task]]
 id = "M2-386"
 title = "A list that filled up while I was offline says how many of my items were not added (en, da)"
 milestone = "M2"
@@ -8040,6 +8118,17 @@ depends_on = []
 notes = "H-03, H-05 and H-06 of the code review in #1207 (comment 8075672231). The screen for one's own household's link, the invites read again when the owner changes, and a line while an account deletion runs"
 
 # slot 7
+
+[[task]]
+id = "M2-397"
+title = "Sign-in with a two-step code, a wrong code and turning two-step off are tested over the real SDK"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-395"]
+notes = "Owner decision 8150265873 item 1 on #1704, after #1819. TotpSignInSdkTest (component; no integration level, as the Auth emulator does not exercise TOTP, 7626168106): the real Firebase Auth SDK against a faked server (FakedAuthSdk, shared with TotpEnrolSdkTest), no production change. The faked server cannot show: what Identity Platform really answers (the request fields, and INVALID_CODE and CREDENTIAL_TOO_OLD_LOGIN_AGAIN and TOO_MANY_ATTEMPTS_TRY_LATER as its refusals, are our assumption), that the project has TOTP on and accepts a real app's code, when its rate limit starts, or the minified release build; Google as the first step and the code step of a re-authentication are not covered (both end in the same resolve). The real project stays the owner try-out M2-O4"
 
 [[task]]
 id = "M2-387"
@@ -8575,6 +8664,50 @@ notes = "To catch a flake that shows about once in 1,000 launches: repeat-tests.
 # slot 8
 
 [[task]]
+id = "M2-398"
+title = "Every call to an outside library succeeds once in a test with the real library: the rule, and a list of the calls without one (docs)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Owner decision 8150265873 on #1704, item 2, after #1819. The rule is docs/TESTING.md section 12, the list docs/OUTSIDE-CALLS.md. Item 1 (two-step over the real SDK) is M2-397. Docs only; the gaps are M2-398.1 and M2-398.2 (two-step: M2-397), the role prompts M2-398.3"
+
+[[task]]
+id = "M2-398.1"
+title = "Google sign-in: creating the Credential Manager and clearing the credential state succeed with the real library"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-398"]
+notes = "docs/OUTSIDE-CALLS.md, Google sign-in. An emulator test on CI that asserts both succeed; a failure must not be swallowed on the way to the assert. If the CI image cannot run them, the list and the PR say so. The account picker needs a real account and stays for MO-O3 to MO-O5. About 80 lines"
+
+[[task]]
+id = "M2-398.2"
+title = "App start: Crashlytics and the App Check installation succeed with the real library"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-398"]
+notes = "docs/OUTSIDE-CALLS.md, App start. Real-library tests for turning Crashlytics collection on and off, deleting unsent reports, and installing an App Check provider factory; where one cannot be asserted, the list says why. The App Check token needs the real project. About 120 lines"
+
+[[task]]
+id = "M2-398.3"
+title = "Tooling: the implementer and reviewer prompts carry the rule about calls to outside libraries"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-398"]
+notes = "docs/TESTING.md section 12, in the implementer and reviewer prompts and the review checklist: a new or changed call has a real-library success test and its row in docs/OUTSIDE-CALLS.md, or the PR body says it has none. Tooling environment (protected files)"
+
+[[task]]
 id = "MO-O38"
 title = "Play Console: set the target age to 18 and over"
 milestone = "MO"
@@ -9024,7 +9157,7 @@ notes = "area:sync-merge. Found by M2-379. A removal that landed and was then an
 id = "M2-329"
 title = "An item added while the filter hides it turns the filter off"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
