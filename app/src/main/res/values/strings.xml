@@ -377,7 +377,6 @@
     <!-- Buttons side by side in the add item sheet: Done closes it, Add saves the item. -->
     <string name="item_sheet_done">Done</string>
     <string name="item_sheet_add">Add</string>
-    <!-- The handle at the end of an item's row in My order: its menu, then its screen reader name. -->
     <string name="open_list_move_top">Move to top</string>
     <string name="open_list_move_up">Move up</string>
     <string name="open_list_move_down">Move down</string>

@@ -29,22 +29,13 @@ import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.MoveStep
 import java.time.Instant
 
-private val MoveStep.label: Int
+private val MoveStep.entry: Pair<Int, Int>
     get() =
         when (this) {
-            MoveStep.TOP -> R.string.open_list_move_top
-            MoveStep.UP -> R.string.open_list_move_up
-            MoveStep.DOWN -> R.string.open_list_move_down
-            MoveStep.BOTTOM -> R.string.open_list_move_bottom
-        }
-
-private val MoveStep.icon: Int
-    get() =
-        when (this) {
-            MoveStep.TOP -> R.drawable.ic_vertical_align_top
-            MoveStep.UP -> R.drawable.ic_arrow_upward
-            MoveStep.DOWN -> R.drawable.ic_arrow_downward
-            MoveStep.BOTTOM -> R.drawable.ic_vertical_align_bottom
+            MoveStep.TOP -> R.string.open_list_move_top to R.drawable.ic_vertical_align_top
+            MoveStep.UP -> R.string.open_list_move_up to R.drawable.ic_arrow_upward
+            MoveStep.DOWN -> R.string.open_list_move_down to R.drawable.ic_arrow_downward
+            MoveStep.BOTTOM -> R.string.open_list_move_bottom to R.drawable.ic_vertical_align_bottom
         }
 
 /**
@@ -73,13 +64,14 @@ internal fun MoveHandle(
         }
         DropdownMenu(open, { open = false }) {
             moves.forEach { step ->
+                val (text, icon) = step.entry
                 DropdownMenuItem(
-                    { Text(stringResource(step.label)) },
+                    { Text(stringResource(text)) },
                     onClick = {
                         open = false
                         onMove(step)
                     },
-                    leadingIcon = { Icon(painterResource(step.icon), null) },
+                    leadingIcon = { Icon(painterResource(icon), null) },
                 )
             }
         }

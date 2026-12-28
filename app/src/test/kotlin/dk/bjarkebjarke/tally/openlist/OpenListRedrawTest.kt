@@ -148,7 +148,6 @@ class OpenListRedrawTest {
         compose.onNodeWithContentDescription("Move Item 2").assertIsDisplayed() // the rows can move
         drawnBy { items.seed(mine.copy(name = "Mad"), ITEMS) } shouldBe 0
         compose.onNodeWithText("Mad").assertIsDisplayed()
-        // The same order read anew: a new HandRows, which has no value equality
         drawnBy { orders.seed("l1", OpenOrder.ByHand(HandOrder(ITEMS.map { it.id }, emptyMap()))) } shouldBe 0
         drawnBy { items.seed(mine, ITEMS.map { if (it.id == "2") it.copy(have = true) else it }) } shouldBe 1
     }

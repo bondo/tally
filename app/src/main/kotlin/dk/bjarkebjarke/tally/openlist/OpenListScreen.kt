@@ -83,16 +83,16 @@ const val OPEN_LIST_ITEMS_TAG = "open_list_items"
 /**
  * The open list (ITEM-04, ITEM-05; wireframes 05 and 22, M2-31.2): the list's name, its type, "n of m" and Private
  * or Shared by, fixed above the rows, and the rows of [state] in the order given. A box ticks through [onSetHave]
- * without opening the item; a tap on the rest of the row is [onEditItem], a handle's menu [onMove] (ITEM-08.5). While
- * [state] is not loaded the top bar has [listName] (M2-384), under it the [banner] is drawn, and offline a list this
- * phone does not hold says so (M2-116), or else, once [fetching], that its items are being fetched (M2-384.1). The
- * item sheets (M2-32) are another task. An
+ * without opening the item; a tap on the rest of the row is [onEditItem]. While [state] is not loaded the top bar has
+ * [listName] (M2-384), under it the [banner] is drawn, and offline a list this phone does not hold says so (M2-116),
+ * or else, once [fetching], that its items are being fetched (M2-384.1). The item sheets (M2-32) are another task. An
  * empty list shows wireframe 13 (M2-31.3), and a filter that hides every item says why the list shows nothing
  * (M2-170). A [notice] is a snackbar (wireframe 09): a remove's stays with its Undo ([onUndo]) until acted on or
  * dismissed ([onDismissNotice], OQ-39); the SYNC-02 messages go by themselves. [banner] shows the offline or waiting
  * bar above the summary (SYNC-01). The menu pins or unpins through [onPin] and archives or brings back through
  * [onArchive].
  * The two buttons at the end of the chip row are Undo and Redo ([onStep]; M3-05), none on a read-only list.
+ * A handle's menu moves a row through [onMove] (ITEM-08.5).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

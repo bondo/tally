@@ -80,6 +80,7 @@ class MoveRowsTest {
     private val placed = mutableMapOf<String, String>()
     private var start = three.map { it.id }
     private lateinit var inputMode: InputModeManager
+    private lateinit var shown: TallyList
 
     private fun show(
         rows: List<ListItem> = three,
@@ -89,7 +90,7 @@ class MoveRowsTest {
         colour: (Int) -> Unit = {},
     ) {
         start = rows.map { it.id }
-        val list =
+        shown =
             TallyList(
                 "l1",
                 ListKind.PLAIN,
@@ -103,7 +104,7 @@ class MoveRowsTest {
                 schemaVersion = schema,
                 sort = sort,
             )
-        items.seed(list, rows)
+        items.seed(shown, rows)
         orders.seed("l1", order ?: OpenOrder.ByHand(HandOrder(start, emptyMap())))
         compose.setContent {
             inputMode = LocalInputModeManager.current
@@ -117,7 +118,6 @@ class MoveRowsTest {
 
     private fun shownNames() = (model.uiState.value as OpenListUiState.Loaded).rows.map { it.name }
 
-    /** What the server's copy shows after [move]. */
     private fun apply(move: HandMove) {
         placed.keys.removeAll(move.takeOut)
         placed.putAll(move.places)
@@ -159,35 +159,18 @@ class MoveRowsTest {
     }
 
     @Test
-    fun `a list by name has no handles`() {
+    fun `no handle by name, when read-only, without the order or on the only row`() {
         show(sort = ItemOrder.KIND)
         hasNoHandle("Apple")
-    }
-
-    @Test
-    fun `a read-only list has no handles`() {
-        show(schema = 99)
+        items.seed(shown.copy(sort = ItemOrder.HAND, schemaVersion = 99), three)
         hasNoHandle("Apple")
-    }
-
-    @Test
-    fun `a list whose order is not on the phone has no handles`() {
-        show(order = OpenOrder.NoDocument)
+        orders.seed("l1", OpenOrder.NoDocument)
+        items.seed(shown.copy(sort = ItemOrder.HAND), three)
         hasNoHandle("Apple")
-    }
-
-    @Test
-    fun `the only item has no handle`() {
-        show(rows = listOf(item("Apple", 1)))
+        orders.seed("l1", OpenOrder.ByHand(HandOrder(start, emptyMap())))
+        handle("Apple").assertExists()
+        items.seed(shown.copy(sort = ItemOrder.HAND, itemCount = 1), three.take(1))
         hasNoHandle("Apple")
-    }
-
-    @Test
-    fun `a filter that leaves one row takes its handle away`() {
-        show()
-        compose.onNodeWithText("Have").performClick()
-        compose.waitForIdle()
-        hasNoHandle("Bread")
     }
 
     @Test
@@ -208,7 +191,7 @@ class MoveRowsTest {
     }
 
     @Test
-    fun `the menu offers what is possible for a middle row, the first and the last`() {
+    fun `the menu offers what is possible for a middle row, the last and the first`() {
         show()
         tap("Bread")
         offered() shouldContainExactly listOf("Move to top", "Move up", "Move down", "Move to bottom")
@@ -217,35 +200,19 @@ class MoveRowsTest {
         offered().shouldBeEmpty() // the menu closes after a move, before the order answers
         tap("Cheese")
         offered() shouldContainExactly listOf("Move to top", "Move up")
-    }
-
-    @Test
-    fun `the first row can only go down`() {
-        show()
+        choose("Move up")
+        shownNames() shouldContainExactly listOf("Apple", "Cheese", "Bread")
         tap("Apple")
         offered() shouldContainExactly listOf("Move down", "Move to bottom")
+        choose("Move down")
+        shownNames() shouldContainExactly listOf("Cheese", "Apple", "Bread")
     }
 
     @Test
-    fun `each move of the menu moves the row`() {
+    fun `a filter takes the handle of a lone row away, and a move passes the hidden items`() {
         show()
-        val moves =
-            listOf(
-                "Move up" to listOf("Bread", "Apple", "Cheese"),
-                "Move down" to listOf("Apple", "Bread", "Cheese"),
-                "Move to bottom" to listOf("Apple", "Cheese", "Bread"),
-                "Move to top" to listOf("Bread", "Apple", "Cheese"),
-            )
-        for ((entry, names) in moves) {
-            tap("Bread")
-            choose(entry)
-            shownNames() shouldContainExactly names
-        }
-    }
-
-    @Test
-    fun `with a filter on a move passes the hidden items`() {
-        show()
+        compose.onNodeWithText("Have").performClick()
+        hasNoHandle("Bread")
         compose.onNodeWithText("Missing").performClick()
         compose.waitForIdle()
         tap("Cheese")
@@ -261,12 +228,15 @@ class MoveRowsTest {
         show(rows = (10..12).map { item("Item $it", it.toLong()) })
         compose.runOnIdle { inputMode.requestInputMode(InputMode.Keyboard) } // a keyboard or a switch, not a finger
         handle("Item 10").requestFocus()
-        for (entry in listOf("Move to bottom", "Move to top")) {
+        val moves =
+            listOf("Move to bottom" to listOf("11", "12", "10"), "Move to top" to listOf("10", "11", "12"))
+        for ((entry, numbers) in moves) {
             handle("Item 10").performSemanticsAction(SemanticsActions.OnClick)
             compose.waitForIdle()
             compose.onNodeWithText(entry).performSemanticsAction(SemanticsActions.OnClick)
             compose.waitForIdle()
             apply(orders.moved.last().second)
+            shownNames() shouldContainExactly numbers.map { "Item $it" }
             handle("Item 10").assertIsFocused()
         }
     }

@@ -311,7 +311,6 @@
     <string name="item_sheet_added">»%1$s« er tilføjet</string>
     <string name="item_sheet_done">Færdig</string>
     <string name="item_sheet_add">Tilføj</string>
-    <!-- The handle at the end of an item's row in My order: its menu, then its screen reader name. -->
     <string name="open_list_move_top">Flyt øverst</string>
     <string name="open_list_move_up">Flyt op</string>
     <string name="open_list_move_down">Flyt ned</string>
