@@ -1198,6 +1198,9 @@ describe("writing an entry with its change", () => {
             ["an Undo", { undoes: cid(1) }],
             ["an Undo of a Redo", { undoes: cid(0) }],
             ["a Redo", { redoes: cid(2) }],
+            ["the first Undo of a conflict", { undoes: cid(1), step: "other" }],
+            ["the second Undo of a conflict", { undoes: cid(2), step: "before" }],
+            ["a Redo of a conflict", { redoes: cid(2), step: "before" }],
         ])("verified only: %s, by a member and by a list's creator", async (_, more, list = {}) => {
             await h.verifiedOnly(c(BOB), rename(BOB, more, list));
             await h.verifiedOnly(c(ALICE), rename(ALICE, more, list, "private"));
@@ -1235,7 +1238,9 @@ describe("writing an entry with its change", () => {
             ["another new name than the list's", { after: { name: "Films" } }],
             ["an item's name beside them", { name: "Milk" }],
             ["mine", { mine: true }],
-            ["the step of a conflict", { undoes: cid(1), step: "other" }],
+            ["a step without an Undo or Redo", { step: "other" }],
+            ["another step", { undoes: cid(1), step: "both" }],
+            ["a step of null", { undoes: cid(1), step: null }],
             ["an unknown key, a move's", { move: true }],
             ["another time", { at: at(9) }],
             ["a base that is no time", { base: "now" }],
@@ -1333,6 +1338,25 @@ describe("writing an entry with its change", () => {
             expect(await nameOf("shared")).toBe("List");
             await step(5, "List", "Food", { redoes: cid(4) });
             expect(await nameOf("shared")).toBe("Food");
+        });
+
+        // H5, SYNC-04.1 and .3: alice's name lay unseen under bob's; his Undo shows it, his next the name from before both.
+        test("a rename in conflict: its Undo gives the other name, the next the one before both", async () => {
+            const step = (
+                n: number,
+                from: string,
+                to: string,
+                more: Fields = {},
+            ): Promise<void> => {
+                const entry = { before: { name: from }, after: { name: to }, ...more };
+                return rename(BOB, entry, { name: to }, "shared", BOB, cid(n))(c(BOB).verified);
+            };
+            await rename(ALICE)(c(ALICE).verified);
+            await step(3, "List", "Films");
+            await step(4, "Films", "Food", { undoes: cid(3), step: "other" });
+            expect(await nameOf("shared")).toBe("Food");
+            await step(5, "Food", "List", { undoes: cid(4), step: "before" });
+            expect(await nameOf("shared")).toBe("List");
         });
 
         // Two blind renames: the later one wins, and its entry holds the old name its writer saw.
