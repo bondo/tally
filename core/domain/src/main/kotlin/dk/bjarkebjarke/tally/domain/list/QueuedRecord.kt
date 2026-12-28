@@ -66,6 +66,21 @@ class QueuedRecord(
         return id
     }
 
+    /**
+     * A change that wants [wanted] of [itemId] is not sent, as the server has it so: a have that the item's entry wants
+     * is that one now, also for a later change. The entry keeps its id, so it is forgotten with its own change.
+     */
+    fun unsent(
+        listId: String,
+        itemId: String,
+        wanted: Wanted,
+    ) = change { all ->
+        all.map {
+            val takenBack = it.listId == listId && it.itemId == itemId && !it.refused && it.wanted.have != null
+            if (takenBack) it.copy(wanted = it.wanted.copy(have = wanted.have)) else it
+        }
+    }
+
     /** The change [id] landed, was followed or was checked: forgotten, unless a later one took its place. */
     fun answered(id: String) = change { all -> all.filterNot { it.id == id } }
 

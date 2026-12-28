@@ -171,7 +171,10 @@ internal class ItemCommits(
             }
 
             noted.planned == Planned.Copied -> {
-                if (!hold(sent, db)) session.keptLists.settled(listId, number, landed = false)
+                if (!hold(sent, db)) {
+                    session.keptLists.settled(listId, number, landed = false)
+                    session.queued?.unsent(listId, batch.change.itemId, Wanted.by(batch.change))
+                }
                 checkedBack(sent, db, creates.answered(listId, batch.change.itemId, number))
             }
 
@@ -186,7 +189,7 @@ internal class ItemCommits(
      * a list sent again that is still empty in the copy, which the home shows. Else its item is on the server, or gone.
      * One the copy has already ([Planned.Copied]) is held too when it can be: its entry in the session's record takes
      * the place of that of the change it takes back, which is given back no more, and is forgotten once it is itself.
-     * When it is only numbered, that change's own entry stays till its check is answered.
+     * When it is only numbered, that change's own entry stays till its check is answered, but wants this one's have.
      */
     private fun hold(
         sent: Sent,
@@ -320,7 +323,7 @@ internal class ItemCommits(
      * when [quiet]. The delete of an Undo or Redo ([Noted.step]) is told of, not sent again (M3-26). A denied create
      * whose item is there (Benign) is found ([DeniedCreates.found]): it gives back what it held at once, or once the
      * ticks and edits it waits for are answered, or, on a list read-only for this app, drops it; one not resent is
-     * [lost]. What is followed so leaves the record, a resend having its own entry.
+     * [lost]. What is followed so leaves the record, a resend having its own entry; a found create in [back].
      */
     private fun answer(
         sent: Sent,
@@ -359,12 +362,13 @@ internal class ItemCommits(
                 }
             }
         session.keptLists.denied(sent.listId, sent.number, sent.batch.change, kind.takeUnless { resent })
-        when {
-            sent.batch.write != ItemWrite.Create || resent -> Unit
-            kind != DeniedWrite.Benign || readable == null -> lost(sent)
-            else -> back(sent, db, readable.have, readable.editable)
+        val created = sent.batch.write == ItemWrite.Create && !resent
+        if (created && kind == DeniedWrite.Benign && readable != null) {
+            back(sent, db, readable.have, readable.editable)
+        } else {
+            if (created) lost(sent)
+            session.followed(sent.entry)
         }
-        session.followed(sent.entry)
         return kind
     }
 
@@ -395,7 +399,8 @@ internal class ItemCommits(
      * [create], this client's create, is on the server with [have]: committed (M2-20.4.1), or found by its read-back
      * (M2-20.4.2, [DeniedCreates.found]), which also read whether the list is [editable]: what it held, given back now
      * if due, but a flip never sent only once the item was read again ([checkedBack]). #1137: on a list read-only for
-     * this app a change not answered yet is no longer held, so its own denial is read back.
+     * this app a change not answered yet is no longer held, so its own denial is read back. The entry of [create]
+     * leaves the record after that: it may have taken the place of that of a change it held.
      */
     private fun back(
         create: Sent,
@@ -416,6 +421,7 @@ internal class ItemCommits(
         if (editable == null || (editable && unsent)) return checkedBack(create, db, backs, create.entry)
         giveBack(create, db, backs, editable)
         held.forEach { (sent, _) -> sent.followed(session) }
+        session.followed(create.entry)
     }
 
     /**
@@ -429,7 +435,7 @@ internal class ItemCommits(
      * list decides, as for any change made offline, and such a tick may be told of; with no copy, or on a list being
      * deleted, they are sent, and the denial tells of the lost list. Till then they are in memory only, as while held:
      * not shown, not queued, but waited for by a sign-out (M2-323) and still in the record, as is [own], the entry of
-     * [by] if landed.
+     * [by] if landed or found.
      */
     private fun checkedBack(
         by: Sent,
