@@ -616,6 +616,25 @@ class FormerMembersEmulatorTest {
             assertEquals(expected, stored(listId))
         }
 
+    // trace: M2-396
+    @Test
+    fun onAPhoneFullFromTheStartNoMembersAreReadAndNoPageIsSent() =
+        on.emulatorTest {
+            val (home, listId) = home()
+            val (b1) = add("Bob", listId, "B1")
+            on.signIn("Ann")
+            on.removeMember(home, uid.getValue("Bob"))
+            val read = read(listId)
+            on.sessions.freeSpace = { FreeSpace.LEAST - 1 }
+            val reads = mutableListOf<String>()
+            val pages = mutableListOf<List<String>>()
+            anonymise(read, reads) { pages += it }
+            synced()
+            assertEquals(emptyList<String>(), reads) // Firestore stores what it reads, so a read takes space too
+            assertEquals(emptyList<List<String>>(), pages)
+            assertEquals(mapOf(b1 to List(2) { uid.getValue("Bob") }), stored(listId))
+        }
+
     private companion object {
         fun str(value: String): JSONObject = JSONObject().put("stringValue", value)
 
