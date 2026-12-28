@@ -111,13 +111,13 @@ fun OpenListScreen(
     onDismissNotice: () -> Unit,
     onStep: (redo: Boolean) -> Unit,
     onSort: () -> Unit,
+    onMove: (String, MoveStep) -> Unit,
     modifier: Modifier = Modifier,
     banner: BannerState = BannerState.None,
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
     notice: OpenListNotice? = null,
     listName: String? = null,
     fetching: Boolean = false,
-    onMove: (String, MoveStep) -> Unit = { _, _ -> },
     moved: Moved? = null,
 ) {
     val loaded = state as? OpenListUiState.Loaded
@@ -550,6 +550,7 @@ private fun OpenListScreenPreview() {
             onDismissNotice = {},
             onStep = {},
             onSort = {},
+            onMove = { _, _ -> },
         )
     }
 }

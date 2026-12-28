@@ -8,6 +8,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -26,11 +27,16 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewFontScale
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Sizes
+import dk.bjarkebjarke.tally.Spacing
+import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.MoveStep
+import java.time.Instant
 
 private val MoveStep.label: Int
     get() =
@@ -112,7 +118,7 @@ internal fun MovedAnnouncement(moved: Moved?) {
     val said =
         moved?.let { stringResource(R.string.open_list_moved, it.name, it.position, it.total) }.orEmpty()
     Box(
-        Modifier.size(1.dp).semantics {
+        Modifier.size(Spacing.xxs).semantics {
             liveRegion = LiveRegionMode.Polite
             contentDescription = said
         },
@@ -140,3 +146,15 @@ internal fun KeepMovedInView(
         }
     }
 }
+
+@Preview(locale = "da")
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun MoveHandlePreview() {
+    TallyTheme {
+        Surface { MoveHandle(PREVIEW_ITEM, MoveStep.entries) {} }
+    }
+}
+
+private val PREVIEW_ITEM = ListItem("m", "Milk", false, null, null, "u", Instant.EPOCH, Instant.EPOCH, "u")
