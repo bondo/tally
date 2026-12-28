@@ -111,7 +111,7 @@ private fun said(
 /** What stands under a line: the years of an added item and "Ticked", or what happened to each year. */
 @Composable
 @ReadOnlyComposable
-private fun details(what: LineWhat): List<String> =
+internal fun details(what: LineWhat): List<String> =
     when (what) {
         is LineWhat.Added -> added(what.item)
         is LineWhat.Renamed -> changedYears(what.releaseYear, what.reReleaseYear)
@@ -169,7 +169,7 @@ internal fun textLocale(): Locale =
 /** A time of day in the app's language, 12 or 24 hours as the phone is set. */
 @Composable
 @ReadOnlyComposable
-private fun timeOf(
+internal fun timeOf(
     at: Instant,
     zone: ZoneId,
 ): String {
