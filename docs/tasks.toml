@@ -3685,7 +3685,7 @@ notes = "Split at 500 counted lines: this is ChangeLogLines (changelog/), not ye
 id = "M3-24.5.6"
 title = "UI: many in a row and the end of the log of changes on the screen"
 milestone = "M3"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
@@ -4603,12 +4603,23 @@ notes = "Done: test_check_java_api_level, test_release_launch."
 id = "M6-05.1.30"
 title = "mypy --strict, step 2zo: test_session_sweep_post and test_handover_check, one per-module section each (issue 40; about 575 errors)"
 milestone = "M6"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M6-05.1.29"]
-notes = "Tooling env (mypy.ini is owner-controlled), owner merge. Same method as M6-05.1.29: re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts`; test_session_sweep_post 272, test_handover_check 303; about 400 changed lines or fewer (a changed line counts twice: if both modules do not fit, take one). Leave out modules changed or deleted by open PRs. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). hooks/test_guards_mentions, hooks/test_guards_yaml_fold, hooks/test_guards_rewrap and hooks/test_guards_runner_options are strict already; the errors the global --strict run still shows there go when test_guards_sh is typed. Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row under the first free M6-05.1.x id (checked against docs/tasks.toml and the open PRs); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task)"
+notes = "Done: test_handover_check (303 errors). test_session_sweep_post did not fit and is in M6-05.1.31."
+
+[[task]]
+id = "M6-05.1.31"
+title = "mypy --strict, step 2zp: test_session_sweep_post and test_firebase_ts, one per-module section each (issue 40; about 575 errors)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M6-05.1.30"]
+notes = "Tooling env (mypy.ini is owner-controlled), owner merge. Same method as M6-05.1.30: re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts`; test_session_sweep_post 272, test_firebase_ts 303; about 400 changed lines or fewer (a changed line counts twice: if both modules do not fit, take one). Leave out modules changed or deleted by open PRs. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). hooks/test_guards_mentions, hooks/test_guards_yaml_fold, hooks/test_guards_rewrap and hooks/test_guards_runner_options are strict already; the errors the global --strict run still shows there go when test_guards_sh is typed. Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row under the first free M6-05.1.x id (checked against docs/tasks.toml and the open PRs); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task)"
 
 [[task]]
 id = "M6-05.19"
@@ -5553,7 +5564,7 @@ notes = "Part 2 of the former M2-270.8. M2.md section 9. K8, K13, K22; wireframe
 id = "M2-270.8.3"
 title = "UI: the Sort order title stays one word, its goldens and the approved marks"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
@@ -5562,14 +5573,47 @@ notes = "Part 3 of the former M2-270.8. M2.md section 9; wireframe 86, flow.md 5
 
 [[task]]
 id = "M2-270.9"
-title = "UI: move an item without dragging, from the handle's menu and as TalkBack and switch actions"
+title = "UI: move an item without dragging, the view model side"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-270.6.2", "M2-270.8.2"]
+notes = "M2.md section 9. K6, K23; flow.md 5.3. Part 1 of the former M2-270.9, which was split at 730 counted lines: the open list's state says when rows can move (only in My order, read and not read-only), and the view model's move() writes one step of the handle's menu and tells where the item landed. Nothing on screen calls it yet. Tags ITEM-08.5, .10, .11. About 250 lines"
+
+[[task]]
+id = "M2-270.9.1"
+title = "UI: the handle with its menu to move an item without dragging"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M2-270.6.2", "M2-270.8.2"]
-notes = "M2.md section 9. K6, K22 to K24, K26; wireframes 75 to 78 and 85, texts in flow.md 5.3. The handle, at least 48 dp, only in My order and not when only one row is shown, in the primary colour while its menu is open; its menu with Move to top, up, down and to bottom, the impossible ones left out; the same four as custom actions of the row; after a move the row stays in view, keeps the focus and its new number is announced; en and da. Tests at 200 % font in Danish, with a filter on, and with the first, last and only row. An androidTest step on the M2-57 harness: move up, seen by a second client. Tag ITEM-08.5, .10. Goldens recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. About 350 lines"
+depends_on = ["M2-270.9"]
+notes = "The UI is written and unit-tested in f0e412b (in the history of the branch of M2-270.9: git fetch origin refs/pull/1840/head), take it from there; its screenshot tests, goldens and androidTest step are not written. M2.md section 9. K22, K23, K26; wireframes 75 to 78 and 85, texts in flow.md 5.3. The handle, at least 48 dp, only in My order and not when only one row is shown, in the primary colour while its menu is open; Move to top, up, down and to bottom, the impossible ones left out; strings en and da, icons; screen tests also with a filter and with the first, last and only row. Keep the row's new parameters stable (OpenListRedrawTest); in My order Loaded.hand has no value equality, so check that an unchanged report there draws no row again. Keeping the moved row in view is M2-270.9.2, the screenshot tests and goldens are M2-270.9.1.1. If kspDebugUnitTestKotlin says that the loaded files in snapshots differ, add -Pksp.incremental=false (that run ran no tests). The keyboard focus test needs LocalInputModeManager.requestInputMode(Keyboard). Tag ITEM-08.5, .10. About 490 counted lines: f0e412b holds about 550 for this row with all its tests, of which the scroll into view goes to M2-270.9.2"
+
+[[task]]
+id = "M2-270.9.1.1"
+title = "UI: screenshot tests and goldens of the handle and its menu"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-270.9.1"]
+notes = "M2.md section 9. K22, K23, K26; wireframes 75, 76 (the menu open, with captureScreenRoboImage) and 85 (Danish at 200 % font): en and da, light and dark, and da light at 200 %. No existing golden should change. Goldens recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. Tag ITEM-08.5. About 150 lines"
+
+[[task]]
+id = "M2-270.9.2"
+title = "UI: the moves as TalkBack and switch actions, and the new number is said"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-270.9.1"]
+notes = "The UI is written and unit-tested in f0e412b (in the history of the branch of M2-270.9: git fetch origin refs/pull/1840/head), take it from there; its screenshot tests, goldens and androidTest step are not written. M2.md section 9. K24; wireframes 76 and 85, texts in flow.md 5.3. The row stays in view after a move (KeepMovedInView and its two tests in f0e412b; the handle keeps the focus by itself). The same moves as custom actions of the row, only the possible ones; after a move the phone says the name and the new number among the rows shown (a polite live region) and stays on the row. A test at 200 % font in Danish. An androidTest step on the M2-57 harness: move up, seen by a second client. Tag ITEM-08.5, .10. About 310 lines"
 
 [[task]]
 id = "M2-270.10"
@@ -5579,7 +5623,7 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M2-270.9"]
+depends_on = ["M2-270.9.2"]
 notes = "M2.md section 9. K25; wireframe 79. Add item is hidden while a row is held. M3-25 changes the same view model: the later one merges main. Without a new library: a drag on the handle, the row follows the finger, the others make room, the list scrolls near an edge; one write at the drop and none when it lands where it was; changes of others wait until the drop, and the drag ends without a write, with the existing message that the item was removed, when it is gone. Works with animations turned off. Component tests of the drag state in the view model and on the screen; an androidTest step on the M2-57 harness: drag past the edge of the screen in a list of 30, the order is kept after a restart. Tag ITEM-08.4, .10. Goldens recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. About 400 lines; split point: the edge scrolling"
 
 [[task]]
@@ -7559,8 +7603,8 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M2-270.9", "M3-04.2"]
-notes = "area:sync-merge. M2.md section 9. K16. Comes right after M2-270.9, before or beside dragging (M2-270.10). A move as a kind of HistoryChange with the item's place before and after (null: none); its plan writes the old place while the place is still the one I left, else the step is dropped with the message that the order has changed since (the same tap then goes on, and that message is only for a single dropped move with nothing older: M3.md H4, M3-28, whose count takes in moves, here if that row is in), also when a neighbour's move gave the item a new place (K16); the step of an item that is gone is dropped with the message a removed item has today (K16); it is no part of what OpenHistory notes of an item's fields, and ends the redo like any change. Its messages, en and da, as designed in M2-270.1 (flow.md 5.1, wireframes 82 to 84). If M3-17 is in, the moves in memory take their turn among the steps of the log (K16; test: rename, move, tick, move, then four Undos and four Redos; a new move ends the redo); if not, M3-17 does this. Property tests: Undo gives the order from before the move, Undo then Redo the order after it; H4 cases with another phone. Emulator tests on one and two phones, offline too. Tag ITEM-08.15. About 350 lines"
+depends_on = ["M2-270.9.2", "M3-04.2"]
+notes = "area:sync-merge. M2.md section 9. K16. Comes right after M2-270.9.2, before or beside dragging (M2-270.10). A move as a kind of HistoryChange with the item's place before and after (null: none); its plan writes the old place while the place is still the one I left, else the step is dropped with the message that the order has changed since (the same tap then goes on, and that message is only for a single dropped move with nothing older: M3.md H4, M3-28, whose count takes in moves, here if that row is in), also when a neighbour's move gave the item a new place (K16); the step of an item that is gone is dropped with the message a removed item has today (K16); it is no part of what OpenHistory notes of an item's fields, and ends the redo like any change. Its messages, en and da, as designed in M2-270.1 (flow.md 5.1, wireframes 82 to 84). If M3-17 is in, the moves in memory take their turn among the steps of the log (K16; test: rename, move, tick, move, then four Undos and four Redos; a new move ends the redo); if not, M3-17 does this. Property tests: Undo gives the order from before the move, Undo then Redo the order after it; H4 cases with another phone. Emulator tests on one and two phones, offline too. Tag ITEM-08.15. About 350 lines"
 
 [[task]]
 id = "M3-25.1"
@@ -8120,13 +8164,13 @@ notes = "Issue #1587 (MG8). The one failed run (51619836799) holds only `inset 0
 id = "M2-306.1"
 title = "Fix the cause of the flaky AddItemSheetKeyboardTest warm-up (#1587) from its report"
 milestone = "M2"
-status = "parked"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M2-306"]
 issue = 1587
-notes = "Starts when the warm-up fails again (#1587 stays open until then): read the report of M2-306, reproduce that cause test-first and fix it, not with a longer wait or a retry. Not proved: the field asks for focus before the window has it, so the show request is dropped; another window (a not-responding dialog) holds the focus; the keyboard process does not start. Parked by owner decision 8103990520 on #1704 until the warm-up fails again"
+notes = "Failed again in job 161878403117 (comment 8158183460 on #1587): the launcher's not-responding dialog held the window focus. The keyboard test now hides new error dialogs and closes one already up. Reproduced in the JVM test from the report's focus line, not as a real ANR on a device"
 
 [[task]]
 id = "M2-316"
@@ -8700,7 +8744,7 @@ notes = "Owner decision 8150265873 on #1704, item 2, after #1819. The rule is do
 id = "M2-398.1"
 title = "Google sign-in: creating the Credential Manager and clearing the credential state succeed with the real library"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
@@ -8711,7 +8755,7 @@ notes = "docs/OUTSIDE-CALLS.md, Google sign-in. An emulator test on CI that asse
 id = "M2-398.2"
 title = "App start: Crashlytics and the App Check installation succeed with the real library"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
@@ -8722,7 +8766,7 @@ notes = "docs/OUTSIDE-CALLS.md, App start. Real-library tests for turning Crashl
 id = "M2-398.3"
 title = "Tooling: the implementer and reviewer prompts carry the rule about calls to outside libraries"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
