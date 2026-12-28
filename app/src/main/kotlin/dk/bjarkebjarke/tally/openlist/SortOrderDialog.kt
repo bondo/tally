@@ -45,6 +45,7 @@ import dk.bjarkebjarke.tally.domain.list.Sharing
 
 const val SORT_ORDER_DIALOG_TAG = "sort_order_dialog"
 const val SORT_ORDER_MARK_TAG = "sort_order_mark"
+const val SORT_ORDER_TITLE_TAG = "sort_order_title"
 
 /** Chooses the order of the list shown (ITEM-08.2, ITEM-08.3). */
 fun OpenListViewModel.chooseOrder(order: ItemOrder) {
@@ -135,7 +136,12 @@ internal fun SortOrderDialog(
     AlertDialog(
         onDismissRequest = onCancel,
         modifier = Modifier.testTag(SORT_ORDER_DIALOG_TAG),
-        title = { Text(stringResource(R.string.sort_order), Modifier.semantics { heading() }) },
+        title = {
+            Text(
+                stringResource(R.string.sort_order),
+                Modifier.testTag(SORT_ORDER_TITLE_TAG).semantics { heading() },
+            )
+        },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()).selectableGroup()) {
                 Choice(labelOf(kind, ItemOrder.KIND), current == ItemOrder.KIND) { onChoose(ItemOrder.KIND) }
