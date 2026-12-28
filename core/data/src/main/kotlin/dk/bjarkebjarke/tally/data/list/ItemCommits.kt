@@ -95,6 +95,11 @@ internal class Noted(
         if (kind == DeniedWrite.ListFull) history?.denied(id, full = true)
     }
 
+    /** It removed the item, and the check found none: it may have landed (M2-379.1). */
+    fun gone() {
+        history?.resent(id, gone = true)
+    }
+
     /** The user is told that it is lost, so not once more by the next tap on Undo or Redo. */
     fun told() {
         if (step != null) history?.denied(id, stepped = true)
@@ -295,7 +300,9 @@ internal class ItemCommits(
             if (read == null) {
                 lost(sent)
             } else {
-                classified(answer(sent, seen(read, quiet), db, quiet, sent.batch.change.takeIf { late }))
+                val kind = answer(sent, seen(read, quiet), db, quiet, sent.batch.change.takeIf { late })
+                if (kind == DeniedWrite.Benign && sent.batch.write == ItemWrite.Delete) sent.noted.gone()
+                classified(kind)
             }
             sent.noted.checked() // once it was sent again: a tap that waits may go on in place
         }
