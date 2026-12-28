@@ -136,11 +136,11 @@ internal class ItemCommits(
     /**
      * The item write of [batch] on its item with [fields], stamped by [uid], and, when it counts something, the list's
      * counter update (M2.md L2): the add, a Save's edit and flip, a tick, a delete and an Undo. Queued, not awaited, or
-     * held ([hold], by [Noted.planned]); throws IllegalStateException on the instance a sign-out terminated. An Undo
-     * that is [Noted.unsure] is followed as if its first send was denied, sent 0 times (M2-379): the server is read,
-     * also later when there is no connection, and the item is created when it is not there; a tick or edit denied till
-     * then is held. When the app ends before, the next start tells of it; on a terminated instance it is dropped, and
-     * nothing is thrown.
+     * held ([hold], by [Noted.planned]), or only numbered ([Planned.Copied]); throws IllegalStateException on the
+     * instance a sign-out terminated. An Undo that is [Noted.unsure] is followed as if its first send was denied, sent
+     * 0 times (M2-379): the server is read, also later when there is no connection, and the item is created when it is
+     * not there; a tick or edit denied till then is held. When the app ends before, the next start tells of it; on a
+     * terminated instance it is dropped, and nothing is thrown.
      */
     fun commit(
         listId: String,
@@ -184,8 +184,9 @@ internal class ItemCommits(
     /**
      * Whether [sent] is held as if [denied], not queued: the server would refuse it, and it would change the counts of
      * a list sent again that is still empty in the copy, which the home shows. Else its item is on the server, or gone.
-     * So is one that is only numbered ([Planned.Copied]): its entry in the session's record takes the place of that of
-     * the change it takes back, which is given back no more, and is forgotten once it is itself.
+     * One the copy has already ([Planned.Copied]) is held too when it can be: its entry in the session's record takes
+     * the place of that of the change it takes back, which is given back no more, and is forgotten once it is itself.
+     * When it is only numbered, that change's own entry stays till its check is answered.
      */
     private fun hold(
         sent: Sent,
@@ -193,6 +194,7 @@ internal class ItemCommits(
     ): Boolean {
         val change = sent.batch.change
         sent.noted.checking() // a tap on Undo waits for it, as for a denied one
+        sent.unsent = true // before anything can give it back
         val held =
             session.deniedLists.changeDenied(sent.listId, sent.number, Held(sent, db)) == ListDenial.Held ||
                 (
@@ -200,10 +202,10 @@ internal class ItemCommits(
                         creates.updateDenied(sent.listId, sent.number, change, sent) == UpdateDenial.Held
                 )
         if (held) {
-            sent.unsent = true
             sent.entry = session.queued?.queued(sent.listId, change.itemId, Wanted.by(change, sent.noted.was))
             sent.noted.answered(landed = false)
         } else {
+            sent.unsent = false
             sent.noted.checked()
         }
         return held
@@ -392,8 +394,8 @@ internal class ItemCommits(
     /**
      * [create], this client's create, is on the server with [have]: committed (M2-20.4.1), or found by its read-back
      * (M2-20.4.2, [DeniedCreates.found]), which also read whether the list is [editable]: what it held, given back now
-     * if due. #1137: on a list read-only for this app a change not answered yet is no longer held, so its own denial is
-     * read back.
+     * if due, but a flip never sent only once the item was read again ([checkedBack]). #1137: on a list read-only for
+     * this app a change not answered yet is no longer held, so its own denial is read back.
      */
     private fun back(
         create: Sent,
