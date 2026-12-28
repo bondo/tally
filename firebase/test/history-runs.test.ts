@@ -10,8 +10,8 @@ import * as m from "./model";
 jest.setTimeout(TIMEOUT);
 const RUNS = 150;
 
-// The model as the judge, 1 ms a step; the household's own writes are allowed.
-let clock = 0;
+// The model as the judge, 1 ms a step, all after the start's times; the household's own writes are allowed.
+let clock = 1;
 const decide: Judge = (now, caller, r, kind) =>
     Promise.resolve({
         got: kind === "member" ? "allowed" : m.decide(now, caller, r),

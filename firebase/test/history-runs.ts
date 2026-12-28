@@ -14,6 +14,9 @@ const H1 = "Kq3ZtW9xLm2RbV7nPc4D";
 export const LIST = "lists/Pz8YwV2nQs5TxK1mRc7B";
 const ITEMS = [h.itemId("i1"), h.itemId("i2")];
 export const LOGS = ["g1", "g2", "g3", "g4"].map((g) => `${LIST}/history/${h.itemId(g)}`);
+// The last share, and the entries from before it, one in bob's log and one in a closed log: only bob reads them.
+const SHARED = new Date(1);
+const OLDER = LOGS.slice(0, 2).map((log) => `${log}/changes/${h.itemId("older")}`);
 const LISTED: m.Doc = {
     ...{ kind: "PLAIN", name: "Food", createdBy: BOB, sharedWith: H1, schemaVersion: 1 },
     ...{ createdAt: m.T0, updatedAt: m.T0, itemCount: 0, haveCount: 0 },
@@ -27,8 +30,12 @@ const START: m.World = new Map<string, m.Doc>([
     [m.member(H1, BOB), { ...MEMBER, role: "owner" }],
     [m.member(H1, CAROL), MEMBER],
     [m.member(H1, DAN), MEMBER],
-    [LIST, { ...LISTED, historyFrom: m.T0 }],
-    ...[BOB, CAROL].map((uid, i): [string, m.Doc] => [LOGS[i] ?? "", { uid, since: m.T0 }]),
+    [LIST, { ...LISTED, historyFrom: SHARED, historyPrivate: true }],
+    ...[BOB, null, CAROL].map((uid, i): [string, m.Doc] => [
+        LOGS[i] ?? "",
+        { uid, since: uid === CAROL ? SHARED : m.T0, ...(uid ? {} : { until: SHARED }) },
+    ]),
+    ...OLDER.map((path): [string, m.Doc] => [path, { item: ITEMS[0] ?? "", at: m.T0 }]),
 ]);
 
 // A step: what (one of `kinds`), by whom, on which item and log (from 2 on their own, if there is one), the name of
@@ -244,7 +251,7 @@ export type Judge = (
 ) => Promise<{ got: h.Outcome; at: Date }>;
 export async function play(steps: readonly Step[], judge: Judge): Promise<m.World> {
     let now = START;
-    const memory: Memory = { hidden: new Map(), loose: new Set() };
+    const memory: Memory = { hidden: new Map(OLDER.map((e) => [e, BOB])), loose: new Set() };
     for (const [n, s] of steps.entries()) {
         const [kind, r] = request(now, s, n);
         const { got, at } = await judge(now, { uid: s.by, auth: "verified" }, r, kind, memory);
