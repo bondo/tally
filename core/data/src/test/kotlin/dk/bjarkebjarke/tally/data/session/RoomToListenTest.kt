@@ -4,12 +4,10 @@ import com.google.firebase.firestore.ListenerRegistration
 import dk.bjarkebjarke.tally.domain.list.FreeSpace
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
-import kotlinx.coroutines.test.runCurrent
 import org.junit.jupiter.api.Test
 
 // trace: M2-372.3 SYNC-01.5
@@ -59,15 +57,8 @@ class RoomToListenTest {
     private val told = mutableListOf<String>()
 
     private fun shown(): List<String> {
-        val (once, listener) =
-            listOf("copy", "live").map {
-                flow {
-                    emit(it)
-                    awaitCancellation()
-                }
-            }
-        scope.backgroundScope.launch { session.listening(once, listener).collect { told += it } }
-        scope.runCurrent()
+        val shown = session.listening(once = flowOf("copy"), listener = flowOf("live"))
+        scope.backgroundScope.launch { shown.collect { told += it } }
         scope.advanceTimeBy(100 * ROOM_MS)
         return told.toList()
     }

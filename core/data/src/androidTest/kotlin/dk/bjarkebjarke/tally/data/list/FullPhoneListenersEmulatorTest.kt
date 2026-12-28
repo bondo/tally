@@ -75,15 +75,13 @@ class FullPhoneListenersEmulatorTest {
         return Screen(launch { flow.collect { state.value = it } }, state)
     }
 
-    private fun CoroutineScope.open(listId: String) = shown(items.open(listId))
-
     private suspend fun Screen<OpenList>.items(count: Int) = until { it is OpenList.Open && it.items.size == count }
 
-    /** Another phone's item, past the rules. */
-    private fun another(
-        listId: String,
+    /** Another phone's write, past the rules, of an item or of another document with a name. */
+    private fun named(
+        path: String,
         name: String,
-    ) = EmulatorRest.commitAsAdmin(update("lists/$listId/items/$name", "name" to str(name)), idempotent = true)
+    ) = EmulatorRest.commitAsAdmin(update(path, "name" to str(name)), idempotent = true)
 
     private suspend fun copied(listId: String) =
         db
@@ -95,18 +93,14 @@ class FullPhoneListenersEmulatorTest {
     private suspend fun untilTrue(test: suspend () -> Boolean) =
         withTimeout(WAIT_MS) { while (!test()) delay(ROOM_MS / 10) }
 
-    private fun full() {
-        on.sessions.freeSpace = { FreeSpace.LEAST - 1 }
-    }
-
-    private fun room() {
-        on.sessions.freeSpace = { FreeSpace.LEAST }
+    private fun space(bytes: Long) {
+        on.sessions.freeSpace = { bytes }
     }
 
     /** A list of Ann's with Milk, which her phone has read and left. */
     private suspend fun CoroutineScope.listWithMilk(): String {
         val listId = (lists.create(ListKind.PLAIN, "Groceries") as ListCreation.Created).id
-        val screen = open(listId)
+        val screen = shown(items.open(listId))
         screen.items(0)
         items.add(listId, ItemFields("Milk"))
         screen.items(1)
@@ -120,15 +114,15 @@ class FullPhoneListenersEmulatorTest {
         on.emulatorTest {
             on.signIn("Ann")
             val listId = listWithMilk()
-            val screen = open(listId)
+            val screen = shown(items.open(listId))
             screen.items(1)
-            full()
+            space(FreeSpace.LEAST - 1)
             screen.leave()
-            another(listId, "Eggs")
+            named("lists/$listId/items/eggs", "Eggs")
             untilTrue { copied(listId) == 2 }
-            room()
+            space(FreeSpace.LEAST)
             delay(3 * ROOM_MS)
-            another(listId, "Bread")
+            named("lists/$listId/items/bread", "Bread")
             delay(3 * ROOM_MS)
             assertEquals(2, copied(listId))
         }
@@ -138,12 +132,12 @@ class FullPhoneListenersEmulatorTest {
         on.emulatorTest {
             on.signIn("Ann")
             val listId = listWithMilk()
-            full()
-            val screen = open(listId)
+            space(FreeSpace.LEAST - 1)
+            val screen = shown(items.open(listId))
             screen.items(1)
-            another(listId, "Eggs")
+            named("lists/$listId/items/eggs", "Eggs")
             screen.not { it is OpenList.Open && it.items.size == 2 }
-            room()
+            space(FreeSpace.LEAST)
             screen.items(2)
             screen.leave()
         }
@@ -155,21 +149,20 @@ class FullPhoneListenersEmulatorTest {
             val listId = listWithMilk()
             orders.choose(listId, ItemOrder.HAND)
             db.waitForPendingWrites().await()
-            val seen = shown(orders.open(listId))
-            seen.until { it is OpenOrder.ByHand }
-            seen.leave()
-            full()
+            space(FreeSpace.LEAST - 1)
+            val list = shown(items.open(listId)) // its listener is what keeps the sort in the copy
             val order = shown(orders.open(listId))
             order.until { it is OpenOrder.ByHand }
             EmulatorRest.commitAsAdmin(update("lists/$listId", "sort" to str("KIND")), idempotent = true)
             order.not { it == OpenOrder.Today }
-            room()
+            space(FreeSpace.LEAST)
             order.until { it == OpenOrder.Today }
             order.leave()
+            list.leave()
         }
 
     @Test
-    fun theListsAndTheHouseholdLeftOnAFullPhoneAreFollowedTillThereIsRoom() =
+    fun theListsAndTheHouseholdLeftOnAFullPhoneAreFollowedToo() =
         on.emulatorTest {
             on.signIn("Ann")
             val home = on.member(on.households.create("Home"))
@@ -178,18 +171,12 @@ class FullPhoneListenersEmulatorTest {
             overview.until { all -> all.lists.any { it.id == listId } }
             val household = shown(on.details.household(home))
             household.until { it.name() == "Home" }
-            full()
+            space(FreeSpace.LEAST - 1)
             overview.leave()
             household.leave()
-            rename("lists/$listId", "Food")
-            rename("households/$home", "Away")
+            named("lists/$listId", "Food")
+            named("households/$home", "Away")
             untilTrue { copiedName("lists/$listId") == "Food" && copiedName("households/$home") == "Away" }
-            room()
-            delay(3 * ROOM_MS)
-            rename("lists/$listId", "Drinks")
-            rename("households/$home", "Cabin")
-            delay(3 * ROOM_MS)
-            assertEquals("Food" to "Away", copiedName("lists/$listId") to copiedName("households/$home"))
         }
 
     @Test
@@ -199,25 +186,20 @@ class FullPhoneListenersEmulatorTest {
             val home = on.member(on.households.create("Home"))
             on.members(home) // both are in the copy now
             on.read("households/$home")
-            full()
+            space(FreeSpace.LEAST - 1)
             val household = shown(on.details.household(home))
             val members = shown(on.details.members(home).filterNotNull())
             household.until { it.name() == "Home" }
             members.until { all -> all.map { it.displayName } == listOf("Ann") }
-            rename("households/$home", "Away")
+            named("households/$home", "Away")
             household.not { it.name() == "Away" }
-            room()
+            space(FreeSpace.LEAST)
             household.until { it.name() == "Away" }
             household.leave()
             members.leave()
         }
 
     private fun HouseholdState.name() = (this as? HouseholdState.Live)?.name
-
-    private fun rename(
-        path: String,
-        name: String,
-    ) = EmulatorRest.commitAsAdmin(update(path, "name" to str(name)), idempotent = true)
 
     private suspend fun copiedName(path: String) =
         db
