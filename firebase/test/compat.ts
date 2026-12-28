@@ -268,6 +268,7 @@ export const SCENARIOS: Record<string, Record<string, Fields | null>> = {
     "list.create": {},
     "list.rename": {},
     "list.share": { [P.list]: listPatch({ sharedWith: null }) },
+    "list.share.history": { [P.list]: listPatch({ sharedWith: null, historyFrom: T0 }) },
     "list.stopSharing": {},
     "list.unshare": {},
     "list.flagDeleting": {},
@@ -364,7 +365,7 @@ export const FORMS: Form[] = [
         name: "on a PLAIN list",
         groups: [
             ...["list.rename", "list.share", "list.stopSharing", "list.unshare"],
-            ...["list.flagDeleting", "item.undo", ...ORDERS],
+            ...["list.flagDeleting", "item.undo", ...ORDERS, "list.share.history"],
         ],
         world: { [P.list]: { kind: "PLAIN" } },
     },
@@ -391,6 +392,7 @@ export const FORMS: Form[] = [
         groups: [
             ...["list.rename", "list.share", "list.stopSharing", "list.unshare"],
             ...["list.flagDeleting", "item.undo", "item.tick", "item.delete", ...ORDERS],
+            "list.share.history",
         ],
         world: { [P.list]: { countedItem: ITEM } },
     },
@@ -587,7 +589,7 @@ export const FORMS: Form[] = [
     },
     {
         name: "by a member, not the owner",
-        groups: ["list.share"],
+        groups: ["list.share", "list.share.history"],
         as: BOB,
         world: { [P.list]: { createdBy: BOB } },
     },
@@ -607,7 +609,7 @@ export const FORMS: Form[] = [
         name: "of a household that made no invite",
         groups: [
             ...["user.rename", "list.share", "household.delete", "household.cleanup.removed"],
-            ...["household.cleanup.members", "household.selfHeal.markers"],
+            ...["household.cleanup.members", "household.selfHeal.markers", "list.share.history"],
         ],
         world: { [P.home]: UNINVITED },
     },
@@ -741,6 +743,12 @@ export const FORMS: Form[] = [
     },
     { name: "with the first year", groups: YEARED, values: inYear(1900) },
     { name: "with the last year", groups: YEARED, values: inYear(LAST_YEAR) },
+    // A stop sharing leaves both keys of the history as the share before it set them (M3.md H10).
+    {
+        name: "again, after a stop sharing",
+        groups: ["list.share.history"],
+        world: { [P.list]: { historyPrivate: true } },
+    },
     // An installed app mostly pins onto pins already there, up to the limit.
     {
         name: "onto 499 pins, the last the limit allows",
@@ -755,7 +763,7 @@ export const FORMS: Form[] = [
             ...["list.rename", "list.share", "list.stopSharing", "list.unshare"],
             ...["list.flagDeleting", "list.delete.items", "list.delete"],
             ...["item.create", "item.create.had", "item.undo", "item.edit", "item.edit.clearYear"],
-            ...["item.tick", "item.delete", ...NULLED],
+            ...["item.tick", "item.delete", ...NULLED, "list.share.history"],
         ],
         world: {
             [P.list]: { sort: "HAND" },
@@ -853,6 +861,7 @@ const OVERRIDES: Record<string, Fields> = {
     "household.delete": { deleted: true, name: "" },
     "list.create": { itemCount: 0, haveCount: 0 },
     "list.flagDeleting": { deleting: true },
+    "list.share.history": { historyPrivate: true },
     "order.start": { start: ITEM },
     "order.start.list": { sort: "HAND" },
     "list.sort": { sort: "HAND" },

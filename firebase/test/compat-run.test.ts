@@ -459,6 +459,8 @@ const NULLED = ["item.anonymise.account", "item.anonymise.former"];
 const YEARS = "['releaseYear', 'reReleaseYear']";
 const MOVES = ["order.move", "order.move.several", "order.move.takeOut", "order.move.back"];
 const ORDERS = ["order.start", "list.sort", ...MOVES];
+const HISTORY_SHARE = "&& after.historyFrom == request.time && after.historyPrivate == true";
+const SHARED_HOME = "get(householdDoc(after.sharedWith)).data";
 const NARROWED: [string, string, string, string, string[]][] = [
     [
         "a PLAIN list, the default kind",
@@ -1054,6 +1056,32 @@ const NARROWED: [string, string, string, string, string[]][] = [
         "allow delete: if signedIn() && !existsAfter(orderDoc(lid)) && deletesList();",
         ["list.delete"],
     ],
+    // trace: M3-12
+    // The share of a list with a history (compat-7), in the forms of any share and in the one only it has.
+    ...(
+        [
+            [PLAIN, "to COLLECTION lists", "before.kind == 'COLLECTION'"],
+            [
+                "on a list with a countedItem",
+                "to lists that never counted an item",
+                "!('countedItem' in before)",
+            ],
+            [
+                "by a member, not the owner",
+                "to the household's owner",
+                `${SHARED_HOME}.ownerUid == request.auth.uid`,
+            ],
+            [NO_INVITE, "to households that made an invite", `'countedInvite' in ${SHARED_HOME}`],
+            [ORDERED, "to lists without sort", "!('sort' in before)"],
+            ["again, after a stop sharing", "to a first share", "!('historyPrivate' in before)"],
+        ] as const
+    ).map(([form, to, only]): [string, string, string, string, string[]] => [
+        form,
+        `${to}, on a share with a history`,
+        HISTORY_SHARE,
+        `${HISTORY_SHARE} && ${only}`,
+        ["list.share.history"],
+    ]),
     // trace: M2-270.6
     // The order's own writes (compat-4), in the forms of any write of a list and in those only they have.
     [
