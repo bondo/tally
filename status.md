@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 589/631 (93%) | 42 |
+| M2 | Inventory lists | 590/631 (93%) | 41 |
 | M3 | Undo, redo and a log of changes | 66/94 (70%) | 28 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 589/631 done (93%), 42 open.
+**Progress:** 590/631 done (93%), 41 open.
 
 ### Tasks
 
@@ -945,7 +945,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-374 | The sign-in screen says that the session ended, and that unsent changes are lost (en, da) | done | M2-O6, M2-374.1, MO-O37 | implementer |  |
 | M2-374.1 | Domain half of M2-374&#58; the signed-out cleanup notes a session that nobody ended on this phone | done | M2-O6 | implementer |  |
 | M2-374.2 | Privacy text&#58; the phone notes that a session ended by itself, and whether unsent changes were los… | done | M2-374.1 | implementer |  |
-| M2-374.3 | SignedOutCleanup requires its SessionEnds | in progress | M2-374 | implementer | [#1823](https://github.com/bondo/tally/issues/1823) |
+| M2-374.3 | SignedOutCleanup requires its SessionEnds | done | M2-374 | implementer |  |
 | M2-344 | A tick reads, sorts and redraws an open list less often | done | M3-05.2, M2-361 | implementer |  |
 | M2-324 | A refused delete of a whole list is sent once more, and told of when it is not saved | done | M2-128.2 | implementer |  |
 | M2-314 | Sign-in says why the code step ended after a restart, and forms read out their real error | done | none | implementer |  |
@@ -1169,22 +1169,21 @@ flowchart LR
     n27["M2-213.4 A refused change stays on the record un… (in progress)"]:::progress
     n28["M2-393.1 Tooling: the startup measurement does… (in progress)"]:::progress
     n29["M2-364 A removal taken back with Undo while… (blocked)"]:::blocked
-    n30["M2-374.3 SignedOutCleanup requires its SessionEn… (in progress)"]:::progress
-    n31["M2-335 Sharing on a slow connection: a second… (blocked)"]:::blocked
-    n32["M2-375 A change that a full phone could not ke… (blocked)"]:::blocked
-    n33["M2-306.1 Fix the cause of the flaky AddItemShee… (parked)"]:::parked
-    n34["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
-    n35["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
-    n36["M2-128.4.2.2.6 Data: an untick of an item whose tick… (in progress)"]:::progress
-    n37["M2-128.4.2.2.2 Data: the items of a refused new list… (blocked)"]:::blocked
-    n38["M2-128.4.2.2.3 Data: a refused new list can be renam… (ready)"]:::ready
-    n39["M2-379.1 Data: the Undo button does not pass ove… (in progress)"]:::progress
-    n40["M2-329 An item added while the filter hides … (in progress)"]:::progress
-    n41["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
-    n42["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n43["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n30["M2-335 Sharing on a slow connection: a second… (blocked)"]:::blocked
+    n31["M2-375 A change that a full phone could not ke… (blocked)"]:::blocked
+    n32["M2-306.1 Fix the cause of the flaky AddItemShee… (parked)"]:::parked
+    n33["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
+    n34["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
+    n35["M2-128.4.2.2.6 Data: an untick of an item whose tick… (in progress)"]:::progress
+    n36["M2-128.4.2.2.2 Data: the items of a refused new list… (blocked)"]:::blocked
+    n37["M2-128.4.2.2.3 Data: a refused new list can be renam… (ready)"]:::ready
+    n38["M2-379.1 Data: the Undo button does not pass ove… (in progress)"]:::progress
+    n39["M2-329 An item added while the filter hides … (in progress)"]:::progress
+    n40["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
+    n41["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n42["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n41 --> n1
     n42 --> n1
-    n43 --> n1
     n3 --> n2
     n2 --> n4
     n4 --> n5
@@ -1214,29 +1213,28 @@ flowchart LR
     n29 --> n6
     n30 --> n6
     n31 --> n6
-    n32 --> n6
+    n33 --> n6
     n34 --> n6
     n35 --> n6
     n36 --> n6
     n37 --> n6
     n38 --> n6
     n39 --> n6
-    n40 --> n6
     n8 --> n9
     n8 --> n10
     n10 --> n11
-    n32 --> n16
+    n31 --> n16
     n20 --> n21
     n21 --> n22
     n19 --> n23
     n27 --> n25
     n27 --> n29
     n25 --> n29
-    n24 --> n31
-    n15 --> n32
-    n34 --> n35
-    n22 --> n35
-    n36 --> n37
+    n24 --> n30
+    n15 --> n31
+    n33 --> n34
+    n22 --> n34
+    n35 --> n36
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1800,7 +1798,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 142 | 36 |
+| Class A | 143 | 36 |
 | Class B | 129 | 17 |
 | Class C | 104 | 141 |
 
@@ -1841,12 +1839,11 @@ Apart, in no slice: 474 done rows without a class, 21 docs-only rows.
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
 - **PR to merge** [#1810](https://github.com/bondo/tally/issues/1810): M3-10&#58; random histories of a list, the model against the rules
-- **PR to merge** [#1823](https://github.com/bondo/tally/issues/1823): M2-374.3&#58; SignedOutCleanup requires its SessionEnds
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
-- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +30
+- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +29
 - **task** M2-270.8.3: waits on M2-270.8.2
 - **task** M2-270.9: waits on M2-270.8.2
 - **task** M2-270.10: waits on M2-270.9
