@@ -45,7 +45,7 @@ class HomeNoticeTest {
     private val me = FakeCurrentMembership().apply { user = CurrentUser("sam", "h1") }
     private val lost = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     private var told = 0
-    private val work = OpenListWork(lost = lost) { told++ }
+    private val work = OpenListWork(lost = RestartLoss(lost) { told++ })
     private var shown: MutableStateFlow<OpenList>? = null // what the open list is, in place of the fake's
     private val source =
         object : Items by items {
@@ -115,7 +115,7 @@ class HomeNoticeTest {
             denied(DeniedWrite.AccessLost)
             home() shouldBe OpenListNotice.ItemRemoved
             next() shouldBe OpenListNotice.ListGone
-            next() shouldBe OpenListNotice.ListFull
+            next() shouldBe OpenListNotice.ItemsNotAdded(1)
             next() shouldBe null
             model.notice.value shouldBe null
         }
@@ -215,7 +215,7 @@ class HomeNoticeTest {
             refused(DeniedWrite.ListFull, "c")
             refused(DeniedWrite.ListFull, "d")
             model.close()
-            home() to forgotten.size shouldBe (OpenListNotice.NamedListFull("Indkøb") to 2)
+            home() to forgotten.size shouldBe (OpenListNotice.ItemsNotAddedTo(1, "Indkøb") to 2)
             next() to forgotten.drop(2) shouldBe (null to listOf("c", "d"))
         }
 
@@ -339,6 +339,29 @@ class HomeNoticeTest {
             model.close()
             home() shouldBe OpenListNotice.ChangesDropped(1)
             next() shouldBe null
+        }
+
+    // trace: M2-330.1.1 LIST-04.3 SYNC-02.4 SYNC-02.6
+    @Test
+    fun aDeleteThatLostItsConnectionAfterItsListWasLeftIsSaidOnTheHomeAndALaterLossOfTheListIsToo() =
+        runTest {
+            openList()
+            model.elsewhere.deletedHere("l1")
+            model.close()
+            model.elsewhere.deleteEnded(DeleteEnded("l1", DeleteEnd.NeedsConnection))
+            model.elsewhere.deleteEnded(DeleteEnded("l2", DeleteEnd.NeedsConnection)) // the same: said once
+            home() shouldBe OpenListNotice.NeedsConnection
+            next() shouldBe null
+            denied(DeniedWrite.AccessLost, "l1") // by another member, with a change of this phone
+            home() shouldBe OpenListNotice.ListGone
+            next() shouldBe null
+            model.elsewhere.deletedHere("l1")
+            denied(DeniedWrite.Rejected, "l1") // the delete, refused by a change: told of by this alone
+            model.elsewhere.deleteEnded(DeleteEnded("l1", DeleteEnd.Kept))
+            home() shouldBe OpenListNotice.ChangesDropped(1)
+            next() shouldBe null
+            denied(DeniedWrite.AccessLost, "l1")
+            home() shouldBe OpenListNotice.ListGone
         }
 
     // trace: M2-324 SYNC-02.6

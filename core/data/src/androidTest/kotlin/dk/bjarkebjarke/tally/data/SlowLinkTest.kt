@@ -3,6 +3,8 @@ package dk.bjarkebjarke.tally.data
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.google.firebase.firestore.FirebaseFirestore
+import dk.bjarkebjarke.tally.testing.android.ServerFrames
+import dk.bjarkebjarke.tally.testing.android.SlowLink
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals

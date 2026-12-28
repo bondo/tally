@@ -64,8 +64,8 @@ internal fun NoticeSnackbar(
                 stringResource(R.string.item_sheet_full)
             }
 
-            is OpenListNotice.ChangesDropped -> {
-                pluralStringResource(R.plurals.open_list_changes_dropped, notice.count, notice.count)
+            is OpenListNotice.Counted -> {
+                countedText(notice)
             }
 
             OpenListNotice.ChangesLost -> {
@@ -102,6 +102,17 @@ internal fun NoticeSnackbar(
 
 @Composable
 @ReadOnlyComposable
+private fun countedText(notice: OpenListNotice.Counted): String {
+    val plural =
+        when (notice) {
+            is OpenListNotice.ItemsNotAdded -> R.plurals.open_list_items_not_added
+            is OpenListNotice.ChangesDropped -> R.plurals.open_list_changes_dropped
+        }
+    return pluralStringResource(plural, notice.count, notice.count)
+}
+
+@Composable
+@ReadOnlyComposable
 private fun namedText(
     notice: OpenListNotice.Named,
     name: (String) -> String,
@@ -123,8 +134,16 @@ private fun namedText(
             stringResource(R.string.home_list_full, name(notice.list))
         }
 
+        is OpenListNotice.ItemsNotAddedTo -> {
+            pluralStringResource(R.plurals.home_items_not_added, notice.count, notice.count, name(notice.list))
+        }
+
         is OpenListNotice.NotStepped -> {
             notSteppedText(name(notice.step.name), notice.step.redo)
+        }
+
+        OpenListNotice.NeedsConnection -> {
+            stringResource(R.string.needs_connection)
         }
     }
 

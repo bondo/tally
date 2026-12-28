@@ -137,6 +137,63 @@ class HomeListGoneMessageTest {
         said("Indkøb er fuld")
     }
 
+    private fun notAdded(
+        first: OpenListNotice,
+        one: String,
+        then: OpenListNotice,
+        many: String,
+    ) {
+        var notice by mutableStateOf(HomeNotice(first) {})
+        compose.setContent { TallyTheme(false) { HomeScreenNoOps(notice = notice) } }
+        said(one)
+        notice = HomeNotice(then) {}
+        said(many)
+    }
+
+    // trace: M2-386 SYNC-02.9
+    @Test
+    @Config(qualifiers = "en")
+    fun itemsNotAddedAreCountedInEnglish() =
+        notAdded(
+            OpenListNotice.ItemsNotAdded(1),
+            "The list is full: 1 item was not added",
+            OpenListNotice.ItemsNotAdded(6),
+            "The list is full: 6 items were not added",
+        )
+
+    // trace: M2-386 SYNC-02.9
+    @Test
+    @Config(qualifiers = "da")
+    fun itemsNotAddedAreCountedInDanish() =
+        notAdded(
+            OpenListNotice.ItemsNotAdded(1),
+            "Listen er fuld: 1 ting blev ikke tilføjet",
+            OpenListNotice.ItemsNotAdded(6),
+            "Listen er fuld: 6 ting blev ikke tilføjet",
+        )
+
+    // trace: M2-386 SYNC-02.9
+    @Test
+    @Config(qualifiers = "en")
+    fun itemsNotAddedToANamedListAreCountedInEnglish() =
+        notAdded(
+            OpenListNotice.ItemsNotAddedTo(1, "Groceries"),
+            "Groceries is full: 1 item was not added",
+            OpenListNotice.ItemsNotAddedTo(6, "Groceries"),
+            "Groceries is full: 6 items were not added",
+        )
+
+    // trace: M2-386 SYNC-02.9
+    @Test
+    @Config(qualifiers = "da")
+    fun itemsNotAddedToANamedListAreCountedInDanish() =
+        notAdded(
+            OpenListNotice.ItemsNotAddedTo(1, "Indkøb"),
+            "Indkøb er fuld: 1 ting blev ikke tilføjet",
+            OpenListNotice.ItemsNotAddedTo(6, "Indkøb"),
+            "Indkøb er fuld: 6 ting blev ikke tilføjet",
+        )
+
     private fun counted(
         list: String,
         one: String,
