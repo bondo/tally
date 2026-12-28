@@ -400,6 +400,34 @@ test(
     h.SETUP_TIMEOUT,
 );
 
+// trace: M3-12
+test(
+    "compat-7's share of a list with a history is sent, and compat-1's is denied there and still passes without one",
+    async () => {
+        const seventh = ALL.filter((s) => s.shapeSet === "compat-7");
+        const only = ["list.share.history"];
+        expect(seventh.flatMap((s) => c.sentWrites(s))).toEqual(
+            expect.arrayContaining([...only, "list.share"]),
+        );
+        expect(await c.runCompat(h.RULES, seventh, { only: [...only, "list.share"] })).toEqual([]);
+        // The share as every version before sends it, on the same lists (M3.md H13).
+        const older = seventh.map((s) => ({
+            ...s,
+            writes: s.writes
+                .filter((w) => w.id === "list.share")
+                .map((w) => ({ ...w, id: "list.share.history" })),
+        }));
+        const failures = await c.runCompat(h.RULES, older, { only });
+        const forms = c.FORMS.filter((f) => f.groups.includes("list.share.history"));
+        expect(forms.map((f) => f.name)).toContain("again, after a stop sharing");
+        expect(failures.map((f) => f.split(": expected allowed")[0])).toEqual([
+            "compat-7 list.share.history as its actor",
+            ...forms.map((f) => `compat-7 list.share.history ${f.name}`),
+        ]);
+    },
+    h.SETUP_TIMEOUT,
+);
+
 // trace: M2-150
 // One rule narrowed for one other form an installed app sends a write in (#1210): the rows of that form fail, each
 // naming the write and the form, and no other row does, so the write's first form alone would not show it.
