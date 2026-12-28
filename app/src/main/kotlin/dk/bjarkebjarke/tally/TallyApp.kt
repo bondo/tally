@@ -75,6 +75,7 @@ fun TallyApp(
     lists: ListsUiState = ListsUiState.Loaded(emptyList()),
     createList: @Composable (onCreated: (String) -> Unit) -> Unit = {},
     openList: @Composable (id: String, onBack: () -> Unit, onShowLists: () -> Unit) -> Unit = { _, _, _ -> },
+    onListLeft: (id: String) -> Unit = {},
     homeNotice: HomeNotice? = null,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -109,6 +110,7 @@ fun TallyApp(
         listsActions = listsActions,
         createList = createList,
         openList = openList,
+        onListLeft = onListLeft,
         homeNotice = homeNotice,
     )
 }
@@ -123,7 +125,8 @@ fun TallyApp(
  * household notice the home shows the avatar too, inert like its household icon, so the top bar does not change on
  * OK.
  * A start made while a sign-out runs shows Account alone, with no back stack, till the gates answer ([BeforeTheGates]).
- * The home also pushes the archived lists (LIST-06.2), where an opened list's Back returns.
+ * The home also pushes the archived lists (LIST-06.2), where an opened list's Back returns. [onListLeft] runs as an
+ * open list is left, by its own Back or the system's, before it fades out.
  * A [pendingInvite] (the code of an opened invite link, M1-20) puts the join screen ([join]) over the home, and only
  * over the home: the sign-in, verification and name gates come first and the code waits; closing it is [onInviteClose].
  * The name step ([enterName], M1-39.2) has no back arrow: system Back on it leaves the app.
@@ -152,6 +155,7 @@ fun TallyApp(
     lists: ListsUiState = ListsUiState.Loaded(emptyList()),
     createList: @Composable (onCreated: (String) -> Unit) -> Unit = {},
     openList: @Composable (id: String, onBack: () -> Unit, onShowLists: () -> Unit) -> Unit = { _, _, _ -> },
+    onListLeft: (id: String) -> Unit = {},
     homeNotice: HomeNotice? = null,
     homeWait: HomeWait = remember { HomeWait() },
 ) {
@@ -173,19 +177,17 @@ fun TallyApp(
                 val close = { screen: Opened -> if (opened == screen) opened = screen.back }
                 val open = { screen: Opened -> opened = screen }
                 val show = { id: String -> openedList = id }
+                val leave = { id: String ->
+                    onListLeft(id)
+                    openedList = null
+                }
                 val invite = pendingInvite?.takeIf { state.route is StartStep.Home }
                 TransferFirstAfterResume(state, onDismissTransferFirst) { open(Opened.Household) }
                 // LIST-06.4: the Archived screen with no list left closes, also from under an open list
                 CloseWhenNoneArchived(opened == Opened.Archived, lists) { close(Opened.Archived) }
                 NavDisplay(
                     backStack = backStackOf(state.route, account != null, opened, openedList, invite),
-                    onBack = {
-                        when {
-                            invite != null -> onInviteClose()
-                            openedList != null -> openedList = null
-                            else -> close(opened)
-                        }
-                    },
+                    onBack = { if (invite != null) onInviteClose() else openedList?.let(leave) ?: close(opened) },
                     entryProvider =
                         entryProvider {
                             gateEntries(signIn, verifyEmail, enterName)
@@ -209,7 +211,7 @@ fun TallyApp(
                             entry<ArchivedKey> {
                                 ArchivedRoute(lists, listsActions, homeNotice, show) { close(Opened.Archived) }
                             }
-                            entry<OpenListKey> { key -> OpenListEntry(openList, key.id, close) { openedList = null } }
+                            entry<OpenListKey> { key -> OpenListEntry(openList, key.id, close) { leave(key.id) } }
                             entry<HouseholdKey> { household { close(Opened.Household) } }
                             entry<JoinKey> { key -> join(key.code, onInviteClose) }
                             entry<AccountKey> { AccountEntry(account, { close(Opened.Account) }, open) }

@@ -228,6 +228,8 @@ class MainActivity : ComponentActivity() {
                 },
                 homeNotice = homeNotice.takeIf { !creating }, // it would run out behind the dialog
                 openList = { id, onBack, onShowLists -> OpenListContent(id, onBack, onShowLists, banner) },
+                // a shared list, as its delete is sent
+                onListLeft = { id -> if (deleteListModel.left(id)) deletedHere(id) },
                 pendingInvite = invite,
                 join = { code, onClose -> JoinRoute(joinModel, code, onClose) },
                 onInviteClose = { closeInvite(joinModel, pendingInvite) },
@@ -265,20 +267,13 @@ class MainActivity : ComponentActivity() {
                 .collectAsStateWithLifecycle()
                 .value.ask != null
         val elsewhere = openListModel.elsewhere
-        val deletedHere = {
-            elsewhere.deletedHere(id)
-            listsModel.deletedHere(id)
-        }
         val lists = listsModel.uiState.collectAsStateWithLifecycle()
         val listName by remember(id) { derivedStateOf { lists.value.nameOf(id) } }
         OpenListRoute(
             openListModel,
             id,
             itemSheetModel,
-            onBack = {
-                if (deleteListModel.left(id)) deletedHere() // a shared list, as its delete is sent
-                onBack()
-            },
+            onBack = onBack,
             onRename = { renameListModel.open(id, it) },
             onDelete = { name, count -> deleteListModel.open(id, name, count) },
             banner = banner,
@@ -293,10 +288,16 @@ class MainActivity : ComponentActivity() {
         RenameListRoute(renameListModel, id)
         val onSending = { sent: Boolean -> if (sent) elsewhere.deletedHere(id, open = true) else elsewhere.opened(id) }
         DeleteListRoute(deleteListModel, id, snackbar, openListModel::showsShared, onSending) {
-            deletedHere()
+            deletedHere(id)
             onBack()
         }
         ShareListRoute(shareListModel, id, snackbar)
+    }
+
+    /** The user deleted the list [id] on its own screen: its loss is not told of, and the kept rows drop it. */
+    private fun deletedHere(id: String) {
+        openListModel.elsewhere.deletedHere(id)
+        listsModel.deletedHere(id)
     }
 
     @Composable
