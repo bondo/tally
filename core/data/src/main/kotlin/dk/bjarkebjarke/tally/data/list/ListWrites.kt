@@ -76,7 +76,9 @@ internal object ListWrites {
     /** The private list [read] did not change since ([shareStands]). */
     private fun asIn(read: DocumentSnapshot): StillMeant {
         val written = ListDocs.written(read)
-        return StillMeant(listOf(read.reference.path)) { (now) -> shareStands(written, ListDocs.toList(now)) }
+        return StillMeant(
+            listOf(read.reference.path),
+        ) { (now) -> shareStands(written, ListDocs.toList(now), inTime = true) }
     }
 
     /**

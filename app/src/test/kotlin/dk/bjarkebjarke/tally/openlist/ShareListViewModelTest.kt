@@ -28,6 +28,7 @@ import java.time.Instant
 // trace: M2-180.4
 // trace: M2-180.5
 // trace: M2-333
+// trace: M2-335 VIS-02.1 VIS-04.1
 
 /** M2-34 (VIS-02, VIS-04): the share and stop-sharing confirmations, with fakes. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -109,9 +110,22 @@ class ShareListViewModelTest {
 
     @Test
     fun aRefusedChangeSaysSo() {
-        val model = model().apply { open("shared", ShareKind.Share, "Home") } // already shared: nothing to share
+        lists.householdId = "h2" // the list is shared with another household
+        val model = model().apply { open("shared", ShareKind.Share, "Home") }
         model.confirm()
         model.uiState.value shouldBe ShareUiState(message = ShareMessage.Failed)
+    }
+
+    /** M2-335: as after a first try that landed and whose answer was lost. */
+    @Test
+    fun aListThatIsAlreadyAsAskedSaysNothing() {
+        val model = model()
+        for ((id, kind) in listOf("shared" to ShareKind.Share, "own" to ShareKind.Stop)) {
+            model.open(id, kind, "Home")
+            model.confirm()
+            model.uiState.value shouldBe ShareUiState()
+        }
+        listOf(sharedWith("shared"), sharedWith("own")) shouldBe listOf("h1", null)
     }
 
     @Test

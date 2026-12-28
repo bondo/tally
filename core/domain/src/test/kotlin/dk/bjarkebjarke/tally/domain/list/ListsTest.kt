@@ -161,11 +161,18 @@ class ListsTest :
                 lists.householdId = "h"
                 lists.share("a") shouldBe ListSharing.Done
                 lists.all.single().sharedWith shouldBe "h"
-                (lists.all.single().updatedAt > Instant.EPOCH) shouldBe true
-                lists.share("a") shouldBe ListSharing.Failed // shared already
+                val shared = lists.all
+                (shared.single().updatedAt > Instant.EPOCH) shouldBe true
+                lists.share("a") shouldBe ListSharing.Done // M2-335: shared already, and nothing written
+                lists.all shouldBe shared
+                lists.householdId = "other"
+                lists.share("a") shouldBe ListSharing.Failed // shared with another household
+                lists.all shouldBe shared
                 lists.stopSharing("a") shouldBe ListSharing.Done
                 lists.all.single().sharedWith shouldBe null
-                lists.stopSharing("a") shouldBe ListSharing.Failed // private already
+                val private = lists.all
+                lists.stopSharing("a") shouldBe ListSharing.Done // private already
+                lists.all shouldBe private
             }
         }
 

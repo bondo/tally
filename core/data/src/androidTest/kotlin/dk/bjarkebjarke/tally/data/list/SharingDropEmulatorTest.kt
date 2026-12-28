@@ -1,7 +1,9 @@
 package dk.bjarkebjarke.tally.data.list
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.google.firebase.firestore.MetadataChanges
 import com.google.firebase.firestore.Source
+import dk.bjarkebjarke.tally.data.FirebaseEmulator
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorFixture
 import dk.bjarkebjarke.tally.data.household.LinkedPhone
@@ -29,11 +31,12 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 // trace: M2-333 SYNC-03.1 VIS-02.1 VIS-04.1
+// trace: M2-335 SYNC-03.1 VIS-02.1 VIS-04.1
 
 /**
  * M2-333 on the emulators (`ui` job) with the project's rules: Ann shares her list, or stops sharing it, on a phone
  * whose connection is lost or hangs as the change is sent ([LinkedPhone]). The fixture's device is Ann's other one, or
- * Bob's.
+ * Bob's. M2-335: a second try finds that the first was made, and a phone whose open list lags still shares it.
  */
 @RunWith(AndroidJUnit4::class)
 class SharingDropEmulatorTest {
@@ -161,6 +164,130 @@ class SharingDropEmulatorTest {
             assertEquals(listOf(null, 1L), on.fields("lists/$id", "sharedWith", "itemCount"))
         }
 
+    @Test
+    fun aSecondShareAfterOneThatLandedWhoseAnswerWasLostIsDone() = secondTry(shared = false) { share(id) }
+
+    @Test
+    fun aSecondStopSharingAfterOneThatLandedWhoseAnswerWasLostIsDone() = secondTry(shared = true) { stopSharing(id) }
+
+    /** The connection is lost while the answer of the first [change] is on its way back to the phone. */
+    private fun secondTry(
+        shared: Boolean,
+        change: suspend FirestoreLists.() -> ListSharing,
+    ) = onAnnsPhone(shared) { phone ->
+        val before = sharedWith()
+        phone.link.delayMs = ANSWER_MS
+        val first = async { ended { phone.lists().change() } }
+        while (sharedWith() == before) delay(POLL_MS)
+        phone.link.cut()
+        assertEquals(ListSharing.Failed, first.await())
+        phone.link.delayMs = 0
+        phone.reconnected()
+        val made = on.fields("lists/$id", "sharedWith", "updatedAt")
+        assertEquals(ListSharing.Done, ended { phone.lists().change() })
+        assertEquals(made, on.fields("lists/$id", "sharedWith", "updatedAt"))
+        assertEquals(made.first(), phone.copy())
+    }
+
+    /** The open list's listener answers the phone's reads of the list, and still has it as it was (M2-299). */
+    @Test
+    fun aListSharedOnAnotherDeviceThatTheOpenListHasNotHeardOfIsSharedAlready() =
+        lagging({ share(id) }) { phone ->
+            val updated = on.fields("lists/$id", "updatedAt")
+            assertEquals(ListSharing.Done, ended { phone.lists().share(id) })
+            assertEquals(listOf(home) + updated, on.fields("lists/$id", "sharedWith", "updatedAt"))
+        }
+
+    /** The copy on the phone says private, and the others still have the list. */
+    @Test
+    fun aStopSharingOfAListTheOpenListStillHasAsPrivateIsMade() =
+        lagging({ share(id) }) { phone ->
+            assertEquals(ListSharing.Done, ended { phone.lists().stopSharing(id) })
+            assertEquals(null, sharedWith())
+        }
+
+    /** S1-01 of #1803. */
+    @Test
+    fun aListChangedOnAnotherDeviceThatTheOpenListHasNotHeardOfIsShared() =
+        lagging({ rename(id, "Movies") }) { phone ->
+            assertEquals(ListSharing.Done, ended { phone.lists().share(id) })
+            assertEquals(listOf(home, "Movies"), on.fields("lists/$id", "sharedWith", "name"))
+        }
+
+    /** Ann has the list open on her phone, which does not hear of the [change] she made on her other device. */
+    private fun lagging(
+        change: suspend FirestoreLists.() -> Any,
+        then: suspend (LinkedPhone) -> Unit,
+    ) = onAnnsPhone(shared = false, framed = true) { phone ->
+        phone.opened()
+        phone.link.loseFromServer("documents/lists/$id")
+        lists().change()
+        assertTrue(on.session.awaitPendingWrites())
+        assertEquals(listOf(null, "Films"), phone.server().let { listOf(it["sharedWith"], it["name"]) })
+        then(phone)
+    }
+
+    @Test
+    fun aListSharedWithAnotherHouseholdIsNotSharedAlready() =
+        onAnnsPhone(shared = false) { phone ->
+            FirebaseEmulator.loadAllowAllRules() // the rules let nobody share with a household they are not in
+            try {
+                on.session
+                    .firestore()
+                    .document("lists/$id")
+                    .update("sharedWith", OTHER_HOME)
+                    .await()
+            } finally {
+                FirebaseEmulator.restoreProjectRules()
+            }
+            assertEquals(ListSharing.Failed, ended { phone.lists().share(id) })
+            assertEquals(OTHER_HOME, sharedWith())
+        }
+
+    /** The phone's own add right after the confirm lands before the server reads the list for the share. */
+    @Test
+    fun anAddRightAfterTheConfirmDoesNotRefuseTheShareWhenItLandsBeforeItsRead() =
+        onAnnsPhone(shared = false, framed = true) { phone ->
+            phone.opened()
+            val read = phone.link.holdToServer("/lists/$id")
+            val sharing = async { ended { phone.lists().share(id) } }
+            read.held.await()
+            phone.adds("Hers")
+            read.release()
+            assertEquals(ListSharing.Done, sharing.await())
+            assertEquals(listOf(home, 1L), on.fields("lists/$id", "sharedWith", "itemCount"))
+        }
+
+    /**
+     * One that lands between the read and the share refuses it, and it is not sent once more: the server's list would
+     * look the same had another device shared it and stopped sharing it before that add.
+     */
+    @Test
+    fun aShareRefusedByAnAddOfThisPhoneIsNotSentAgain() =
+        onAnnsPhone(shared = false, framed = true) { phone ->
+            val share = phone.link.holdToServer(CHANGE)
+            val sharing = async { ended { phone.lists().share(id) } }
+            share.held.await()
+            phone.adds("Hers")
+            share.release()
+            assertEquals(ListSharing.Failed, sharing.await())
+            assertEquals(listOf(null, 1L), on.fields("lists/$id", "sharedWith", "itemCount"))
+        }
+
+    private suspend fun LinkedPhone.adds(name: String) {
+        assertTrue(FirestoreItems(session, auth).add(id, ItemFields(name)) is ItemAdd.Added)
+        while (on.fields("lists/$id", "itemCount") != listOf(1L)) delay(POLL_MS)
+    }
+
+    /** A listener on the list, as the open list has, once the server has answered it. */
+    private suspend fun LinkedPhone.opened() {
+        val heard = CompletableDeferred<Unit>()
+        list.addSnapshotListener(MetadataChanges.INCLUDE) { doc, _ ->
+            if (doc?.metadata?.isFromCache == false) heard.complete(Unit)
+        }
+        heard.await()
+    }
+
     /** A delete right after it reads there whether the list is shared (LIST-04.3): with no listener, and with some. */
     @Test
     fun aListSharedAndNoLongerSharedIsSoInThePhonesCopyToo() =
@@ -221,6 +348,9 @@ class SharingDropEmulatorTest {
     private companion object {
         /** Only the write of the change names it: the reads of the list before it do not. */
         const val CHANGE = "sharedWith"
+        const val OTHER_HOME = "anotherHousehold0000"
+        const val ANSWER_MS = 1_500L
+        const val POLL_MS = 50L
         const val ROUNDS = 3
         const val QUIET_MS = 1_000L
         const val ENDED_MS = 20_000L
