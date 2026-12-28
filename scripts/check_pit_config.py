@@ -42,6 +42,7 @@ CI_SCRIPTS = ("scripts/test_check_pit_config.py", "scripts/check_pit_config.py",
 # What PitestPlugin.kt must hand to PIT: its entry point, Kotest/JUnit 5 through the JUnit 5 plugin, and the threshold from the module.
 PLUGIN_NEEDS = (
     ("MutationCoverageReport", "the PIT command-line entry point (org.pitest.mutationtest.commandline.MutationCoverageReport)"),
+    (r'"--mutationUnitSize=\$UNIT_SIZE"', "--mutationUnitSize (a large class is split into units, so one thread does not get all of it; M2-390.1)"),
     ('"--testPlugin=junit5"', "--testPlugin=junit5 (Kotest and JUnit 5 tests)"),
     (r'"--mutationThreshold=\$\{mutationThreshold\.get\(\)\}"', "--mutationThreshold from the module's pitest block"),
     (r'"--mutators=\$\{mutators\.get\(\)\.joinToString', "--mutators from the module's pitest block"),
