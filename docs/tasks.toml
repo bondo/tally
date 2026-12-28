@@ -3264,7 +3264,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-09.1"]
-notes = "area:sync-merge. H10, H13. Lists.share sends historyFrom and historyPrivate only when the list has historyFrom: a new write shape, the compat-7 fixture (the older ones unchanged). Every other list is shared as before, by any version, and a stop sharing leaves both keys as they are. Emulator tests: a member reads what changed since the share and nothing older, also after a stop and a second share; the creator reads all; a list without a history is shared without the two keys. Split for size: the delete pass with its budget is M3-12.1. #1803 (M2-333) sends the same write as a transaction. VIS-02.1, ITEM-06.6"
+notes = "area:sync-merge. H10, H13. Lists.share sends historyFrom and historyPrivate only when the list has historyFrom: a new write shape, the compat-7 fixture (the older ones unchanged). Every other list is shared as before, by any version, and a stop sharing leaves both keys as they are. Emulator tests: a member reads what changed since the share and nothing older, also after a stop and a second share; the creator reads all; a list without a history is shared without the two keys. Split for size: the delete pass with its budget is M3-12.1. #1803 (M2-333) sends the same write as a transaction. ITEM-06.6"
 
 [[task]]
 id = "M3-12.1"

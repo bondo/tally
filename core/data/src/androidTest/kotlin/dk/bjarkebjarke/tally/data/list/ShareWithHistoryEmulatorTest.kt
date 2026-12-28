@@ -24,7 +24,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-// trace: M3-12 VIS-02.1 ITEM-06.6
+// trace: M3-12 ITEM-06.6
 
 /**
  * M3-12 on the emulators (`ui` job) with the project's rules: Ann shares a list whose changes are logged (M3.md H10,
