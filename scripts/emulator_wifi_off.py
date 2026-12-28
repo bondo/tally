@@ -76,7 +76,6 @@ def main(
     clock: Callable[[], float] = time.monotonic,
 ) -> int:
     before = kept(adb(NETWORKS)[1])
-    adb(DATA_OFF)  # TEMPORARY, reverted in the next commit: a phone without a mobile network, to see the restart on a real one
     end = clock() + WAIT_S
     nudge_at = on_at = 0.0
     off, said, steady = False, "", 0
