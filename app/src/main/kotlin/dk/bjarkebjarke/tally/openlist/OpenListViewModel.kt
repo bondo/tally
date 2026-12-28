@@ -310,7 +310,7 @@ private object NoArchive : ArchivedLists {
 @HiltViewModel
 class OpenListViewModel(
     private val items: Items,
-    private val lastOpened: LastOpenedStore,
+    internal val lastOpened: LastOpenedStore,
     private val me: CurrentMembership,
     private val details: HouseholdDetails,
     private val work: OpenListWork = OpenListWork(),
@@ -348,7 +348,7 @@ class OpenListViewModel(
         private set
 
     /** The filter chosen since the last [open]; null while the stored one still holds. */
-    private val chosen = MutableStateFlow<ItemFilter?>(null)
+    internal val chosen = MutableStateFlow<ItemFilter?>(null)
 
     private val staying = StayingRows(viewModelScope)
 
