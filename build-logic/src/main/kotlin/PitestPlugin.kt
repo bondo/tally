@@ -230,6 +230,7 @@ internal abstract class PitestArguments : CommandLineArgumentProvider {
             "--mutationThreshold=${mutationThreshold.get()}",
             "--testPlugin=junit5",
             "--threads=$THREADS",
+            "--mutationUnitSize=$UNIT_SIZE",
             "--historyOutputLocation=${historyFile.get().asFile}",
         ) + historyInput()
 
@@ -243,6 +244,9 @@ internal abstract class PitestArguments : CommandLineArgumentProvider {
 
     private companion object {
         const val THREADS = 4
+
+        /** M2-390.1: PIT puts a whole class in one unit by default, so one thread ran all of the slowest. */
+        const val UNIT_SIZE = 20
     }
 }
 
