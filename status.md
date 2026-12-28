@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 597/638 (93%) | 41 |
+| M2 | Inventory lists | 598/639 (93%) | 41 |
 | M3 | Undo, redo and a log of changes | 68/99 (68%) | 31 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 597/638 done (93%), 41 open.
+**Progress:** 598/639 done (93%), 41 open.
 
 ### Tasks
 
@@ -906,7 +906,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-382.8.3 | Build&#58; detekt alpha.7, which ends its Gradle 10 deprecation | blocked | M2-382.8.2 | implementer |  |
 | M2-382.9 | Build&#58; Kover's Configuration.setVisible deprecation (Gradle 11) | blocked | M2-382.8 | implementer |  |
 | M2-383 | The keyboard's Done key on New list closes the keyboard and makes no list | done | none | implementer |  |
-| M2-333 | Sharing and Stop sharing are not queued when the connection drops | in progress | M2-330.1 | implementer | [#1803](https://github.com/bondo/tally/issues/1803) |
+| M2-333 | Sharing and Stop sharing are not queued when the connection drops | done | M2-330.1 | implementer |  |
 | M2-363 | An Undo of a refused removal brings the item back though someone else removed it too | blocked | M2-213.4, M2-321, M2-128.4.2.2.1 | implementer |  |
 | M2-373 | Signing in says so (en, da) | done | M2-O6, M2-367, M2-368 | implementer |  |
 | M2-373.1 | Check your email says when the email could not be sent (en, da) | done | M2-O6, M2-367, M2-368, M2-373 | implementer |  |
@@ -968,7 +968,8 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-224.4 | Tooling&#58; run_parallel.py acts on a cancel at once, also when the signal lands just before it start… | done | M2-224.1 | implementer |  |
 | M2-304 | Lists rows&#58; no dot left at the end of a wrapped line at 200 % font (#769) | done | none | implementer | [#1598](https://github.com/bondo/tally/issues/1598) |
 | M2-385 | Data&#58; a former member's account id keeps being taken off the items after the list is left | done | none | implementer |  |
-| M2-335 | Sharing on a slow connection&#58; a second try that finds it done is no failure, and a late failure is… | blocked | M2-333, M3-05.2 | implementer |  |
+| M2-335 | Data&#58; sharing on a slow connection&#58; a second try that finds it done is no failure | ready | M2-333 | implementer |  |
+| M2-335.1 | Sharing on a slow connection&#58; the menu shows that it runs, and a late failure is told on the ho… | blocked | M2-335, M2-330.1.1, M3-05.2 | implementer |  |
 | M2-345 | The read estimate counts a list I made and share twice | done | M2-324, M2-270.5 | implementer |  |
 | M2-375 | A change that a full phone could not keep says why (en, da) | blocked | M2-O6, M2-372, M2-372.2 | implementer |  |
 | M2-325 | Rules&#58; the owner's transfer and soft delete keep the household's invite count a whole number | done | M2-15 | implementer |  |
@@ -1169,12 +1170,12 @@ flowchart LR
     n20["M2-382.8.2 Lint: convert the strings that StringSh… (blocked)"]:::blocked
     n21["M2-382.8.3 Build: detekt alpha.7, which ends its … (blocked)"]:::blocked
     n22["M2-382.9 Build: Kover's Configuration.setVisible… (blocked)"]:::blocked
-    n23["M2-333 Sharing and Stop sharing are not queued… (in progress)"]:::progress
-    n24["M2-363 An Undo of a refused removal brings th… (blocked)"]:::blocked
-    n25["M2-303.1.3.1 docs/tasks.toml: the rest of the finis… (ready)"]:::ready
-    n26["M2-213.4 A refused change stays on the record un… (in progress)"]:::progress
-    n27["M2-364 A removal taken back with Undo while… (blocked)"]:::blocked
-    n28["M2-335 Sharing on a slow connection: a second… (blocked)"]:::blocked
+    n23["M2-363 An Undo of a refused removal brings th… (blocked)"]:::blocked
+    n24["M2-303.1.3.1 docs/tasks.toml: the rest of the finis… (ready)"]:::ready
+    n25["M2-213.4 A refused change stays on the record un… (in progress)"]:::progress
+    n26["M2-364 A removal taken back with Undo while… (blocked)"]:::blocked
+    n27["M2-335 Data: sharing on a slow connection: a … (ready)"]:::ready
+    n28["M2-335.1 Sharing on a slow connection: the men… (blocked)"]:::blocked
     n29["M2-375 A change that a full phone could not ke… (blocked)"]:::blocked
     n30["M2-306.1 Fix the cause of the flaky AddItemShee… (parked)"]:::parked
     n31["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
@@ -1232,10 +1233,10 @@ flowchart LR
     n19 --> n20
     n20 --> n21
     n18 --> n22
-    n26 --> n24
-    n26 --> n27
-    n24 --> n27
-    n23 --> n28
+    n25 --> n23
+    n25 --> n26
+    n23 --> n26
+    n27 --> n28
     n14 --> n29
     n31 --> n32
     n21 --> n32
@@ -1818,7 +1819,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 145 | 36 |
+| Class A | 146 | 36 |
 | Class B | 133 | 17 |
 | Class C | 105 | 144 |
 
@@ -1858,7 +1859,6 @@ Apart, in no slice: 474 done rows without a class, 22 docs-only rows.
 - **owner to-do** [#1818](https://github.com/bondo/tally/issues/1818): &#91;owner&#93; MO-O38&#58; Set the target age to 18 and over in Play Console
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
-- **PR to merge** [#1803](https://github.com/bondo/tally/issues/1803): M2-333&#58; Share and Stop sharing are not queued when the connection drops
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
@@ -1871,7 +1871,7 @@ Apart, in no slice: 474 done rows without a class, 22 docs-only rows.
 - **task** M2-382.9: waits on M2-382.8
 - **task** M2-363: waits on M2-213.4
 - **task** M2-364: waits on M2-213.4, M2-363
-- **task** M2-335: waits on M2-333
+- **task** M2-335.1: waits on M2-335
 - **task** M2-375: waits on M2-372.2
 - **task** M2-127.4: waits on M2-127.1, M2-382.8.3
 - **task** M2-128.4.2.2.2: waits on M2-128.4.2.2.6
