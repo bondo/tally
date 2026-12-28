@@ -3668,7 +3668,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M3-24.5.2"]
-notes = "Rest of M3-24.5.2: in ChangeLogLines the folded line that a tap unfolds, with its state for TalkBack and kept over a recreation, the end notes, how far back it has looked (wireframe 65) and Show older (on, off while loading, gone with gaps). LIST-08.5, .6. Written and tested in commit 64471b5 of M3-24.5.2's pull request (RunLine, End, OlderButton, the expand and history icons, their tests): take them from there. About 250 lines"
+notes = "Rest of M3-24.5.2: in ChangeLogLines the folded line that a tap unfolds, with its state for TalkBack and kept over a recreation, the end notes, how far back it has looked (wireframe 65) and Show older (on, off while loading, gone with gaps). LIST-08.5, .6. Written and tested in commit 64471b5 of M3-24.5.2's pull request (#1827) (RunLine, End, OlderButton, the expand and history icons, their tests): take them from there. About 250 lines"
 
 [[task]]
 id = "M3-24.5.7"
