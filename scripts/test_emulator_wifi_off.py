@@ -23,22 +23,54 @@ NO_DEFAULT = "10.0.2.2 dev eth0 src 10.0.2.15 uid 2000 \n    cache \n"
 
 OFF = "svc wifi disable"
 ROUTE = "ip route get 10.0.2.2"
+DATA_OFF = "svc data disable"
+DATA_ON = "svc data enable"
+# What the phone says about its networks, cut down: the lines that matter among many others.
+STATE = """2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 state UP
+    inet 10.0.2.15/24 scope global eth0
+default via 10.0.2.2 dev wlan0 table 1016
+  mServiceState={mVoiceRegState=0(IN_SERVICE), mDataRegState=1(OUT_OF_SERVICE)}
+  mDataConnectionState=0
+Active default network: none
+  NetworkAgentInfo{network{101}  ni{MOBILE[LTE] CONNECTING}} """ + "x" * 1000 + """
+  mSomethingElse=1
+"""
 
 
 class Phone:
-    """An adb whose route answers come one per call; the last one stays. `refuses` is how many times it does not take the Wi-Fi off."""
+    """An adb whose route answers come one per call; the last one stays. `refuses` is how many times it does not take the Wi-Fi off.
 
-    def __init__(self, *routes: str, refuses: int = 0, call_s: float = 0) -> None:
+    With `stuck`, the route answers only start once its mobile data was turned off and on again; `data_refuses` is how many times
+    it does not turn it on."""
+
+    def __init__(self, *routes: str, refuses: int = 0, call_s: float = 0, stuck: bool = False, data_refuses: int = 0) -> None:
         self.routes, self.refuses, self.call_s = list(routes), refuses, call_s
+        self.stuck, self.data_refuses = stuck, data_refuses
+        self.data = True
         self.calls: list[str] = []
+        self.times: list[float] = []
         self.now = 0.0
 
     def adb(self, command: str) -> tuple[int, str]:
         self.calls.append(command)
+        self.times.append(self.now)
         self.now += self.call_s
         if command == OFF:
             self.refuses -= 1
             return (1, "adb: TimeoutExpired") if self.refuses >= 0 else (0, "")
+        if command == DATA_OFF:
+            self.data = False
+            return 0, ""
+        if command == DATA_ON:
+            self.data_refuses -= 1
+            if self.data_refuses >= 0:
+                return 1, "adb: TimeoutExpired"
+            self.data, self.stuck = True, False
+            return 0, ""
+        if command == w.NETWORKS:
+            return 0, STATE
+        if self.stuck or not self.data:
+            return 0, NONE
         return 0, self.routes.pop(0) if len(self.routes) > 1 else self.routes[0]
 
     def sleep(self, seconds: float) -> None:
@@ -47,8 +79,8 @@ class Phone:
 
 # trace: M2-393
 class WifiOff(unittest.TestCase):
-    def go(self, *routes: str, refuses: int = 0, call_s: float = 0) -> tuple[int, Phone, str]:
-        phone, out = Phone(*routes, refuses=refuses, call_s=call_s), io.StringIO()
+    def go(self, *routes: str, **phone_is: int) -> tuple[int, Phone, str]:
+        phone, out = Phone(*routes, **phone_is), io.StringIO()
         with contextlib.redirect_stdout(out):
             code = w.main(phone.adb, phone.sleep, lambda: phone.now)
         return code, phone, out.getvalue()
@@ -56,7 +88,7 @@ class WifiOff(unittest.TestCase):
     def test_it_turns_the_wifi_off_and_ends_once_the_phone_uses_the_other_network(self) -> None:
         code, phone, out = self.go(WIFI, NONE, CABLE)
         self.assertEqual(code, 0)
-        self.assertEqual(phone.calls[0], OFF)
+        self.assertEqual(phone.calls[:2], [w.NETWORKS, OFF])
         self.assertEqual(phone.calls.count(ROUTE), 2 + w.STEADY)
         self.assertIn("eth0", out)
 
@@ -91,6 +123,49 @@ class WifiOff(unittest.TestCase):
         code, phone, _ = self.go(WIFI, call_s=w.ADB_S)
         self.assertEqual(code, 1)
         self.assertLessEqual(phone.now, w.WAIT_S + 2 * w.ADB_S + 1)
+
+    # trace: M2-393.2
+    def test_a_route_that_comes_in_time_leaves_the_mobile_data_alone_and_prints_one_line(self) -> None:
+        # The slowest of 120 jobs had its route 14 s after the start.
+        code, phone, out = self.go(*[NONE] * 14, CABLE)
+        self.assertEqual(code, 0)
+        self.assertNotIn(DATA_OFF, phone.calls)
+        self.assertNotIn(DATA_ON, phone.calls)
+        self.assertEqual(len(out.splitlines()), 1)
+
+    def test_a_phone_without_a_route_gets_its_mobile_data_turned_off_and_on_once(self) -> None:
+        code, phone, out = self.go(CABLE, stuck=True)
+        self.assertEqual(code, 0)
+        self.assertEqual([c for c in phone.calls if c in (DATA_OFF, DATA_ON)], [DATA_OFF, DATA_ON])
+        self.assertGreaterEqual(phone.times[phone.calls.index(DATA_OFF)], w.NUDGE_S)
+        self.assertLess(phone.now, w.WAIT_S)
+        self.assertIn("mobile data", out)
+
+    def test_a_mobile_data_that_was_not_turned_on_is_asked_again(self) -> None:
+        code, phone, _ = self.go(CABLE, stuck=True, data_refuses=2)
+        self.assertEqual((code, phone.calls.count(DATA_OFF), phone.calls.count(DATA_ON), phone.data), (0, 1, 3, True))
+
+    def test_a_wifi_that_is_never_turned_off_leaves_the_mobile_data_alone(self) -> None:
+        phone = self.go(NONE, refuses=10_000)[1]
+        self.assertNotIn(DATA_OFF, phone.calls)
+
+    def test_a_stuck_phone_shows_its_networks_from_before_and_from_then(self) -> None:
+        for name, route, code_wanted in (("recovers", CABLE, 0), ("stays stuck", NONE, 1)):
+            with self.subTest(name):
+                code, _, out = self.go(route, stuck=True)
+                self.assertEqual(code, code_wanted)
+                for when in ("before the Wi-Fi was turned off", "before its mobile data was turned off"):
+                    self.assertIn(when, out)
+                for line in ("inet 10.0.2.15/24", "table 1016", "mDataRegState=1", "mDataConnectionState=0", "CONNECTING"):
+                    self.assertIn(line, out)
+                self.assertNotIn("mSomethingElse", out)
+                self.assertLess(max(map(len, out.splitlines())), 400)
+
+    def test_a_failure_shows_the_networks_at_the_end(self) -> None:
+        self.assertIn("at the end", self.go(NONE)[2])
+
+    def test_a_phone_that_does_not_tell_its_networks_says_why(self) -> None:
+        self.assertEqual(w.kept("adb: TimeoutExpired"), ["adb: TimeoutExpired"])
 
     def test_an_adb_that_fails_hangs_or_is_missing_is_no_success(self) -> None:
         for name, command, answer in (
