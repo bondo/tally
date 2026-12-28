@@ -164,7 +164,7 @@ internal fun SortOrderDialog(
     )
 }
 
-/** The title is one word in Danish: too wide for the dialog, it takes a smaller style and is never broken. */
+/** The title is one word in Danish: too wide for the dialog, it takes a smaller style, down to titleMedium. */
 @Composable
 private fun OneWordTitle(title: String) {
     val typography = MaterialTheme.typography

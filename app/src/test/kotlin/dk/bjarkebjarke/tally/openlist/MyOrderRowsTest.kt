@@ -34,7 +34,6 @@ import dk.bjarkebjarke.tally.testing.FakeItems
 import dk.bjarkebjarke.tally.testing.FakeLastOpenedStore
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
-import io.kotest.matchers.ints.shouldBeLessThan
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.flow
@@ -394,6 +393,13 @@ class MyOrderRowsTest {
         show()
         compose.onNodeWithContentDescription("Listemenu").performClick()
         click("Rækkefølge")
+        val title = titleLayout()
+        title.lineCount shouldBe 1
+        return title.layoutInput.style.fontSize.value
+            .toInt()
+    }
+
+    private fun titleLayout(): TextLayoutResult {
         val layouts = mutableListOf<TextLayoutResult>()
         compose
             .onNodeWithTag(SORT_ORDER_TITLE_TAG)
@@ -401,10 +407,7 @@ class MyOrderRowsTest {
             .config[SemanticsActions.GetTextLayoutResult]
             .action
             ?.invoke(layouts)
-        val title = layouts.single()
-        title.lineCount shouldBe 1
-        return title.layoutInput.style.fontSize.value
-            .toInt()
+        return layouts.single()
     }
 
     // Android 14 and later grow a large title less than the body text, so it fits in the dialog's own style here
@@ -417,10 +420,30 @@ class MyOrderRowsTest {
     @Test
     @Config(qualifiers = "da-w220dp-h640dp-xhdpi")
     fun `a title too wide for the dialog takes a smaller style and stays whole`() {
-        danishTitleSize() shouldBeLessThan HEADLINE_SP
+        danishTitleSize() shouldBe TITLE_MEDIUM_SP
+    }
+
+    @Test
+    @Config(qualifiers = "da-w232dp-h640dp-xhdpi")
+    fun `a title only a little too wide takes the next style, not the smallest`() {
+        danishTitleSize() shouldBe TITLE_LARGE_SP
+    }
+
+    @Test
+    @Config(qualifiers = "en-w180dp-h640dp-xhdpi")
+    fun `a title that wraps between its words keeps the dialog's own style`() {
+        RuntimeEnvironment.setFontScale(2f)
+        show()
+        openDialog()
+        val title = titleLayout()
+        title.lineCount shouldBe 2
+        title.layoutInput.style.fontSize.value
+            .toInt() shouldBe HEADLINE_SP
     }
 
     private companion object {
         const val HEADLINE_SP = 24
+        const val TITLE_LARGE_SP = 22
+        const val TITLE_MEDIUM_SP = 16
     }
 }
