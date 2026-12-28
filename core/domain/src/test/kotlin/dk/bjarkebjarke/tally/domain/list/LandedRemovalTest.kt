@@ -87,7 +87,7 @@ class LandedRemovalTest :
                 val removal = phone.refused()
                 undo() shouldBe emptyList()
                 if (heard) phone.seen(null)
-                history.denied(removal, gone = true)
+                history.resent(removal, gone = true)
                 undo() shouldBe listOf(removal)
                 history.offered.value shouldBe StepsOffered(undo = true)
                 phone.seen(phone.copy) // as it was
@@ -100,7 +100,7 @@ class LandedRemovalTest :
 
         test("it stays a step when the listener hears of it after the check") {
             val removal = phone.refused()
-            history.denied(removal, gone = true)
+            history.resent(removal, gone = true)
             phone.seen(null)
             wrote(phone.tap()).shouldBeInstanceOf<Add>()
         }
@@ -109,13 +109,13 @@ class LandedRemovalTest :
             val ticked = milk(ANNA).copy(have = true, updatedAt = Instant.ofEpochMilli(9))
             val removal = phone.refused()
             phone.seen(ticked, null)
-            history.denied(removal, gone = true)
+            history.resent(removal, gone = true)
             undo() shouldBe emptyList()
         }
 
         test("Milk that Anna put back after the check stays as it is") {
             val removal = phone.refused()
-            history.denied(removal, gone = true)
+            history.resent(removal, gone = true)
             phone.seen(null, milk(ANNA).copy(updatedAt = Instant.ofEpochMilli(9)))
             phone.tap() shouldBe StepPlan.ChangedSince
             undo() shouldBe emptyList()
@@ -127,7 +127,7 @@ class LandedRemovalTest :
             val removal = phone.remove()
             history.denied(removal)
             phone.seen(sent)
-            history.denied(removal, gone = true)
+            history.resent(removal, gone = true)
             undo() shouldBe listOf(tick, removal)
             wrote(phone.tap()).shouldBeInstanceOf<Add>()
             wrote(phone.tap()) shouldBe SetHave(false)
@@ -136,11 +136,11 @@ class LandedRemovalTest :
         for (checked in listOf(false, true)) {
             test("the snackbar's Undo is an add of its own, and leaves no step below it; after the check: $checked") {
                 val removal = phone.refused()
-                if (checked) history.denied(removal, gone = true)
+                if (checked) history.resent(removal, gone = true)
                 history.removal("milk") shouldBe null
                 val add = phone.mine(Add(milk(ANNA).kept(Instant.EPOCH)))
                 history.denied(add) // its own check, till it is sent
-                if (!checked) history.denied(removal, gone = true)
+                if (!checked) history.resent(removal, gone = true)
                 undo() shouldBe emptyList()
                 history.resent(add)
                 undo() shouldBe listOf(add)
@@ -154,30 +154,34 @@ class LandedRemovalTest :
             history.waits.checking(removal)
             val taps = List(2) { StepTap(history, redo = false).also(StepTap::waiting) }
             taps.map { it.known } shouldBe listOf(false, false)
-            history.denied(removal, gone = true)
+            history.resent(removal, gone = true)
             history.waits.checked(removal)
             taps.map { Triple(it.known, it.lost, it.next?.id) } shouldBe List(2) { Triple(true, null, removal) }
             phone.tap()
             taps.last().run { Triple(known, lost, next) } shouldBe Triple(true, null, null)
         }
 
-        test("an Undo of it that is refused as the list is full can be taken once there is room") {
-            val removal = phone.refused()
-            history.denied(removal, gone = true)
-            phone.seen(null)
-            val add = phone.mine(Add(milk(ANNA).kept(Instant.EPOCH)), undoes = removal)
-            history.denied(add)
-            phone.seen(null)
-            history.denied(add, full = true)
-            undo() shouldBe listOf(removal)
-            wrote(phone.tap()).shouldBeInstanceOf<Add>()
+        for (heard in listOf(false, true)) {
+            test("an Undo of it refused as the list is full can be taken once there is room; heard of it: $heard") {
+                val removal = phone.refused()
+                history.resent(removal, gone = true)
+                val copy = phone.copy.takeUnless { heard } // what it has again without the Undo
+                phone.seen(copy)
+                val add = phone.mine(Add(milk(ANNA).kept(Instant.EPOCH)), undoes = removal)
+                history.denied(add)
+                phone.seen(copy)
+                history.denied(add, full = true)
+                phone.seen(copy)
+                undo() shouldBe listOf(removal)
+                wrote(phone.tap()).shouldBeInstanceOf<Add>()
+            }
         }
 
         test("removed once more while the copy still has it, only the last removal is a step") {
             val first = phone.refused()
-            history.denied(first, gone = true)
+            history.resent(first, gone = true)
             val second = phone.refused()
-            history.denied(second, gone = true)
+            history.resent(second, gone = true)
             undo() shouldBe listOf(second)
             wrote(phone.tap()).shouldBeInstanceOf<Add>()
             phone.tap() shouldBe null
@@ -199,7 +203,7 @@ class LandedRemovalTest :
                             val late = rnd.nextBoolean()
                             repeat(rnd.nextInt(3)) { random.seen(random.copy) }
                             if (!late) random.seen(null)
-                            random.history.denied(removal, gone = true)
+                            random.history.resent(removal, gone = true)
                             repeat(rnd.nextInt(3)) { random.seen(random.copy) }
                             if (late && rnd.nextBoolean()) random.seen(null)
                         } else {

@@ -58,6 +58,9 @@ class OpenHistory(
         val noted = items.getOrPut(itemId) { Noted(Shown.of(item)) }
         noted.unsettled += entry
         noted.refused = null
+        noted.landed?.takeIf { (undoes ?: redoes) != it.step }?.let { denied += it.id }
+        noted.landed = null
+        noted.removed = Shown.of(item.takeIf { change is HistoryChange.Remove })
         waits.noted(entry.id)
         steps.value = stacks().offered
         return entry.id
@@ -94,21 +97,17 @@ class OpenHistory(
         id: String,
         full: Boolean = false,
         stepped: Boolean = false,
-        gone: Boolean = false,
     ) {
-        if (gone) return
         denied += id
         val entry = entries.first { it.id == id }
         val mine = entries.filter { it.itemId == entry.itemId }
         items.getValue(entry.itemId).run {
             val before = refused?.takeIf { full && it.id == id }
-            val last = entry.change is HistoryChange.Add && entry == mine.last()
+            val last = entry.change.whole && entry == mine.last()
             refused = if (last && !full) Refused(id, others.toMap(), dropped.toSet()) else null
             entry.change.written().forEach { others[it] = maxOf(others[it] ?: id, id) }
             if (before != null) {
-                shown = Shown(null)
-                others.clear()
-                others += before.others
+                restore(before)
                 dropped -= mine.map { it.id }.toSet() - before.dropped
             }
         }
@@ -121,9 +120,25 @@ class OpenHistory(
      * The write noted as [id], once [denied], is sent again, planned on what the server held then, so it is a step
      * again. What it wrote still counts as changed by others since: it may have landed on a change of someone else that
      * this phone never showed, which its Undo would write over.
+     * So is a removal not sent again as the server answers that the item is [gone] (M2-379.1): it may have landed and
+     * only its answer was lost, so all is as if it was not refused, also while my copy still has the item
+     * ([Noted.there]). Not when the item was seen changed since, or I wrote it again; and once I do, other than by an
+     * Undo of this step, it counts as refused after all, as it does for its snackbar's Undo ([removal]).
      */
     @Synchronized
-    fun resent(id: String) {
+    fun resent(
+        id: String,
+        gone: Boolean = false,
+    ) {
+        if (gone) {
+            val entry = entries.first { it.id == id }
+            items.getValue(entry.itemId).run {
+                val before = refused?.takeIf { it.id == id } ?: return
+                stale = shown.takeIf { it.fields != null } ?: removed
+                restore(before)
+                landed = entry
+            }
+        }
         denied -= id
         steps.value = stacks().offered
     }
@@ -132,7 +147,7 @@ class OpenHistory(
     @Synchronized
     fun seen(read: (Set<String>) -> List<ListItem>) {
         val now = read(items.keys.toSet()).associateBy { it.id }
-        items.forEach { (id, noted) -> noted.look(now[id]) }
+        items.forEach { (id, noted) -> noted.look(noted.there(now[id])) }
     }
 
     /** What Undo and Redo do next, without the steps [plan] dropped and the entries [without]. */
@@ -143,13 +158,13 @@ class OpenHistory(
     /**
      * My last removal of [itemId], which the Undo of its snackbar takes back whatever others did since (ITEM-03.1), so
      * also one that [plan] dropped; taken back already when [HistoryStep.last] undoes it. Null: none was noted, or the
-     * server refused it.
+     * server refused it, also when its item was gone and it is a step.
      */
     @Synchronized
     fun removal(itemId: String): HistoryStep? {
         val mine = entries.filter { it.itemId == itemId }
         val made = mine.lastOrNull { it.change is HistoryChange.Remove && it.undoes == null && it.redoes == null }
-        if (made == null || made.id in denied) return null
+        if (made == null || made.id in denied || made == items.getValue(itemId).landed) return null
         return HistoryStep(made.id, mine.last { it.id !in denied && made.id in setOf(it.id, it.undoes, it.redoes) })
     }
 
@@ -170,11 +185,12 @@ class OpenHistory(
         itemCount: Int,
     ): StepPlan {
         val noted = items.getValue(step.last.itemId)
-        noted.look(item)
+        val there = noted.there(item)
+        noted.look(there)
         val since = noted.others.filterValues { it >= step.last.id }.keys
         val others = OthersSince.Wrote(since.filterNotNull().toSet(), null in since)
         val timed = step.copy(last = step.last.copy(at = createdAt)) // an item's createdAt is the time of its add
-        return StepPlans.plan(timed, item, itemCount, me, others).also {
+        return StepPlans.plan(timed, there, itemCount, me, others).also {
             if (it == StepPlan.ChangedSince) dropped += step.last.id
             steps.value = stacks().offered
         }
@@ -228,7 +244,7 @@ class OpenHistory(
         val last = unsettled.firstOrNull()?.let { entries.indexOf(it) } ?: entries.size
         val theirs = if (all) SLOTS else changed
         theirs.forEach { others[it] = maxOf(others[it].orEmpty(), id(last)) }
-        if (!gone && theirs.isNotEmpty()) refused = null
+        if (!gone && theirs.isNotEmpty() && !now.isAgain(removed, now.by == me)) refused = null
         shown = now
         held = null
     }
@@ -248,8 +264,26 @@ class OpenHistory(
         val others = HashMap<ItemField?, String>()
         var held: Shown? = null
 
-        /** My last write of the item, an add that was [denied], while nothing else happened to the item. */
+        /** My last write of the item, an add or removal [denied], while nothing else happened to the item. */
         var refused: Refused? = null
+
+        /** What my last write of the item removed; nothing if it was no removal. */
+        var removed = Shown(null)
+
+        /** That removal, once it was denied as the item was gone, and what of the item my copy may still have then. */
+        var landed: HistoryEntry? = null
+        var stale: Shown? = null
+
+        /** The item is not there, and all is as [before] that was denied. */
+        fun restore(before: Refused) {
+            shown = Shown(null)
+            others.clear()
+            others += before.others
+            refused = null
+        }
+
+        /** [item], my copy's, unless the server has it no more. */
+        fun there(item: ListItem?): ListItem? = item?.takeUnless { Shown.of(it) == stale }
 
         /**
          * How far in [unsettled] the last snapshot that waited is at least ([look]), two steps for each write; 0 after
@@ -258,7 +292,7 @@ class OpenHistory(
         var reached = 0
     }
 
-    /** What was noted before the add [id] was denied: what others wrote of its item, and the steps [dropped]. */
+    /** What was noted before the write [id] was denied: what others wrote of its item, and the steps [dropped]. */
     private class Refused(
         val id: String,
         val others: Map<ItemField?, String>,
@@ -273,6 +307,12 @@ class OpenHistory(
         val by: String? = null,
     ) {
         operator fun get(slot: ItemField?): Any? = if (slot == null) have else fields?.get(slot)
+
+        /** Whether it is [before], whose time may have been this phone's estimate if it is [mine]. */
+        fun isAgain(
+            before: Shown,
+            mine: Boolean,
+        ) = this == if (mine) before.copy(at = at) else before
 
         fun after(change: HistoryChange): Shown =
             when (change) {
@@ -294,6 +334,12 @@ class OpenHistory(
         val SLOTS: List<ItemField?> = ItemField.entries + null
 
         const val DIGITS = 19
+
+        /** Whether it writes all of the item. */
+        val HistoryChange.whole get() = this is HistoryChange.Add || this is HistoryChange.Remove
+
+        /** The id of the step it is of: the change, which its Undo or Redo names. */
+        val HistoryEntry.step get() = undoes ?: redoes ?: id
 
         fun id(number: Int) = number.toString().padStart(DIGITS, '0')
     }
