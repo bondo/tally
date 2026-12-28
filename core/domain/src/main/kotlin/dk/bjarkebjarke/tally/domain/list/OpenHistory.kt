@@ -60,6 +60,7 @@ class OpenHistory(
         noted.refused = null
         noted.landed?.takeIf { (undoes ?: redoes) != it.step }?.let { denied += it.id }
         noted.landed = null
+        noted.heard = false
         noted.planned[entry.id] = Shown.of(item.takeUnless { change is HistoryChange.Add })
         waits.noted(entry.id)
         steps.value = stacks().offered
@@ -276,6 +277,9 @@ class OpenHistory(
         var landed: HistoryEntry? = null
         var stale: Shown? = null
 
+        /** My copy was without the item since that refusal, so the item is there again only if someone put it back. */
+        var heard = false
+
         /** The item is not there, and all is as [before] that was denied. */
         fun restore(before: Refused) {
             shown = Shown(null)
@@ -284,14 +288,19 @@ class OpenHistory(
             refused = null
         }
 
-        /** Whether [now] is only the item from before a write that was refused, my last removal of it at the latest. */
+        /**
+         * Whether [now] is only the item from before a write that was refused, my last removal of it at the latest. Its
+         * time may differ only if it was this phone's estimate, for an earlier write of mine: else my other phone put
+         * the same values back (R2-01 and S2-01 of #1824).
+         */
         fun isBack(now: Shown): Boolean =
-            planned.filterKeys { it == landed?.id || it in denied }.values.any {
-                now == if (now.by == me) it.copy(at = now.at) else it // `at` may have been this phone's estimate
+            planned.filterKeys { it == landed?.id || it in denied }.any { (id, was) ->
+                now == if (now.by == me && !heard && id > planned.keys.min()) was.copy(at = now.at) else was
             }
 
         /** [item], my copy's, unless the server has it no more. */
         fun there(item: ListItem?): ListItem? {
+            if (item == null) heard = refused != null || landed != null
             val now = Shown.of(item ?: return null)
             if (landed != null && stale == null && isBack(now)) stale = now
             return item.takeUnless { now == stale }

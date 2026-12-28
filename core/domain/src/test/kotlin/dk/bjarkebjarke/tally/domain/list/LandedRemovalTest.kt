@@ -56,10 +56,10 @@ private class MilkPhone(
 
     fun remove() = mine(Remove(checkNotNull(copy).kept(Instant.EPOCH), mine = copy?.createdBy == ME))
 
-    /** I remove Milk, and that is refused: the copy has it again. */
-    fun refused(): String {
+    /** I remove Milk, or [write], and that is refused: the copy is as before again. */
+    fun refused(write: () -> String = ::remove): String {
         val before = copy
-        return remove().also {
+        return write().also {
             history.denied(it)
             seen(before)
         }
@@ -106,31 +106,21 @@ class LandedRemovalTest :
             undo() shouldBe emptyList()
         }
 
-        for (who in listOf(ANNA, ME)) { // ME: my other phone
+        for ((who, ticked) in listOf(ANNA to false, ME to false, ME to true)) { // ME: my other phone
             for (heard in listOf("the denial", "the check", "neither")) { // R2-01, S2-01
-                test("Milk that $who put back later stays as it is; the listener heard of the removal before: $heard") {
-                    val put = MilkPhone(who)
+                test("Milk that $who put back stays; I had ticked it: $ticked; heard of the removal before: $heard") {
+                    val put = MilkPhone(who).apply { if (ticked) mine(SetHave(true)) }
+                    val before = put.copy
                     val removal = if (heard == "the denial") put.remove().also(put.history::denied) else put.refused()
                     if (heard == "the check") put.seen(null)
                     put.history.resent(removal, gone = true)
-                    if (heard == "neither") put.seen(null)
-                    put.seen(milk(who).copy(updatedAt = Instant.ofEpochMilli(9)))
+                    // had I ticked it, and no snapshot told that it is gone, it may be my tick, with the server's time
+                    if (heard == "neither" || (ticked && heard == "the denial")) put.seen(null)
+                    put.seen(before?.copy(updatedAt = Instant.ofEpochMilli(9)))
                     put.tap() shouldBe StepPlan.ChangedSince
-                    put.mine(SetHave(true))
-                    wrote(put.tap()) shouldBe SetHave(false)
+                    put.mine(SetHave(!ticked))
+                    wrote(put.tap()) shouldBe SetHave(ticked)
                 }
-            }
-        }
-
-        for (first in listOf(true, false)) {
-            test("so does Milk as I had ticked it, once the listener heard of the removal; before the check: $first") {
-                phone.mine(SetHave(true))
-                val ticked = phone.copy
-                val removal = phone.remove().also(history::denied)
-                if (first) phone.seen(ticked, null)
-                history.resent(removal, gone = true)
-                phone.seen(null, ticked?.copy(updatedAt = Instant.ofEpochMilli(9)))
-                phone.tap() shouldBe StepPlan.ChangedSince
             }
         }
 
@@ -144,9 +134,14 @@ class LandedRemovalTest :
 
         for (late in listOf(false, true)) {
             test("my own tick with the server's time is no change by others, seen only after the check: $late") {
+                history.resent(phone.refused(), gone = true)
+                phone.seen(null) // that one was heard of, and is taken back
+                phone.tap()
                 val tick = phone.mine(SetHave(true)) // the copy has this phone's estimate of its time
                 val sent = phone.copy?.copy(updatedAt = Instant.ofEpochMilli(9))
-                val removal = phone.remove()
+                val remove = Remove(checkNotNull(phone.copy).kept(Instant.EPOCH), mine = true)
+                val removal = history.note("milk", phone.copy, remove).also(history::settled)
+                if (!late) phone.seen(null) // not yet refused, so nothing was heard of it
                 history.denied(removal)
                 if (!late) phone.seen(sent)
                 history.resent(removal, gone = true)
@@ -203,10 +198,7 @@ class LandedRemovalTest :
         test("an Undo of my add, found gone too, stands: Redo brings Milk back") {
             val added = MilkPhone(ME).apply { seen(null) }
             val add = added.mine(Add(milk(ME).kept(Instant.EPOCH)))
-            val copy = added.copy
-            val removal = added.mine(Remove(milk(ME).kept(Instant.EPOCH), mine = true), undoes = add)
-            added.history.denied(removal)
-            added.seen(copy)
+            val removal = added.refused { added.mine(Remove(milk(ME).kept(Instant.EPOCH), mine = true), undoes = add) }
             added.history.resent(removal, gone = true)
             added.history.offered.value shouldBe StepsOffered(redo = true)
             wrote(added.tap(redo = true)).shouldBeInstanceOf<Add>()
@@ -215,10 +207,8 @@ class LandedRemovalTest :
         test("a Redo of a removal, found gone too, stands: Undo brings Milk back") {
             val removal = phone.remove()
             phone.tap()
-            val copy = phone.copy
-            val again = phone.mine(Remove(milk(ME).kept(Instant.EPOCH), mine = false), redoes = removal)
-            history.denied(again)
-            phone.seen(copy)
+            val remove = Remove(milk(ME).kept(Instant.EPOCH), mine = false)
+            val again = phone.refused { phone.mine(remove, redoes = removal) }
             history.resent(again, gone = true)
             history.offered.value shouldBe StepsOffered(undo = true)
             wrote(phone.tap()).shouldBeInstanceOf<Add>()
@@ -254,11 +244,8 @@ class LandedRemovalTest :
             test("an Undo of it refused as the list is full can be taken once there is room; heard of it: $heard") {
                 val removal = phone.refused()
                 history.resent(removal, gone = true)
-                val copy = phone.copy.takeUnless { heard } // what it has again without the Undo
-                phone.seen(copy)
-                val add = phone.mine(Add(milk(ANNA).kept(Instant.EPOCH)), undoes = removal)
-                history.denied(add)
-                phone.seen(copy)
+                phone.seen(phone.copy.takeUnless { heard })
+                val add = phone.refused { phone.mine(Add(milk(ANNA).kept(Instant.EPOCH)), undoes = removal) }
                 history.denied(add, full = true)
                 undo() shouldBe listOf(removal)
                 wrote(phone.tap()).shouldBeInstanceOf<Add>()
