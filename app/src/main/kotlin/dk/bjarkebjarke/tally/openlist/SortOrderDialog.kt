@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenuItem
@@ -17,11 +18,18 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -76,6 +84,39 @@ internal fun SortOrderEntry(
     )
 }
 
+/** Whether the Sort order dialog is asked for over the list [id]; no longer once it is gone or read-only. */
+@Composable
+internal fun rememberSorting(
+    id: String,
+    state: OpenListUiState,
+): MutableState<Boolean> {
+    val sorting = rememberSaveable(id) { mutableStateOf(false) }
+    val over = state == OpenListUiState.Gone || (state as? OpenListUiState.Loaded)?.readOnly == true
+    SideEffect { if (over) sorting.value = false }
+    return sorting
+}
+
+/** The dialog over [list] while [asked]: a choice or Cancel is [onDone]. */
+@Composable
+internal fun SortOrderRoute(
+    asked: Boolean,
+    list: OpenListUiState.Loaded?,
+    onDone: () -> Unit,
+    onChoose: (ItemOrder) -> Unit,
+) {
+    if (!asked || list == null || list.readOnly) return
+    SortOrderDialog(
+        list.kind,
+        list.sort,
+        list.sharing != Sharing.Private,
+        onChoose = {
+            onDone()
+            onChoose(it)
+        },
+        onCancel = onDone,
+    )
+}
+
 /**
  * Wireframe 73: today's order or My order, [current] marked. A tap chooses at once, also on the marked one,
  * which changes nothing but takes the place of a choice that still waits.
@@ -91,9 +132,9 @@ internal fun SortOrderDialog(
     AlertDialog(
         onDismissRequest = onCancel,
         modifier = Modifier.testTag(SORT_ORDER_DIALOG_TAG),
-        title = { Text(stringResource(R.string.sort_order)) },
+        title = { Text(stringResource(R.string.sort_order), Modifier.semantics { heading() }) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
+            Column(Modifier.verticalScroll(rememberScrollState()).selectableGroup()) {
                 Choice(labelOf(kind, ItemOrder.KIND), current == ItemOrder.KIND) { onChoose(ItemOrder.KIND) }
                 Choice(
                     R.string.sort_order_mine,
@@ -126,6 +167,7 @@ private fun Choice(
             .heightIn(min = Sizes.listRowMin)
             .selectable(selected, role = Role.RadioButton, onClick = onClick)
             .padding(vertical = Spacing.xs),
+        verticalAlignment = if (note == null) Alignment.CenterVertically else Alignment.Top,
         horizontalArrangement = Arrangement.spacedBy(Spacing.m),
     ) {
         RadioButton(selected, onClick = null)

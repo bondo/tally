@@ -132,7 +132,7 @@ sealed interface OpenListNotice {
     /** Said on the open list only, never on the home. */
     sealed interface Here : OpenListNotice
 
-    /** What came of the list menu's Pin or Archive, said over the list: each takes the place of the one before. */
+    /** What came of the list menu's Pin, Archive or Sort order, said over the list: each replaces the one before. */
     sealed interface OfMyRecord : Here
 
     /** What came of a pin or an unpin (LIST-05). */
@@ -576,7 +576,10 @@ class OpenListViewModel(
     fun mark(change: ListMark) {
         val asked = request.value ?: return
         val name = (uiState.value as? OpenListUiState.Loaded)?.name.orEmpty()
-        if (change is ListMark.Order) choosing.remove(asked.id)?.cancel()
+        if (change is ListMark.Order) {
+            choosing.remove(asked.id)?.cancel()
+            info.update { it.takeIf { said -> said !is OpenListNotice.OfOrder } }
+        }
         val made =
             viewModelScope.launch {
                 val said = work.make(change, asked.id, name)

@@ -10,7 +10,6 @@ import dk.bjarkebjarke.tally.account.DeleteAccountActions
 import dk.bjarkebjarke.tally.account.ExportActions
 import dk.bjarkebjarke.tally.domain.connectivity.BannerState
 import dk.bjarkebjarke.tally.domain.list.ItemFilter
-import dk.bjarkebjarke.tally.domain.list.ItemOrder
 import dk.bjarkebjarke.tally.domain.list.ListSort
 import dk.bjarkebjarke.tally.domain.list.ListTypeFilter
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
@@ -77,7 +76,7 @@ fun OpenListScreenNoOps(
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
     notice: OpenListNotice? = null,
     onStep: (Boolean) -> Unit = {},
-    onSort: (ItemOrder) -> Unit = {},
+    onSort: () -> Unit = {},
     fetching: Boolean = false,
     listName: String? = null,
 ) = OpenListScreen(
