@@ -544,13 +544,56 @@ class LostAfterRestartEmulatorTest {
     fun aTickHeldBehindAFoundUndoWhenARenameWasRefusedInItsCheckIsToldOf() =
         renamedInTheCheck(lost = true, refused = true)
 
-    @Test // its check finds that another member ticked Milk
+    // trace: M2-128.4.2.2.6 SYNC-02.7
+    // trace: M2-213.4
+    @Test // that message tells of the name alone
+    fun aTickHeldBehindAFoundUndoWhenTheMessageOfARefusedRenameWasShownInItsCheckIsToldOf() =
+        renamedInTheCheck(lost = true, refused = true) { _, _, _ -> shown() }
+
+    @Test
+    fun aTickHeldBehindAFoundUndoThatIsNotNeededAfterTheMessageOfARefusedRenameLeavesTheRecordEmpty() =
+        renamedInTheCheck(lost = false, refused = true) { listId, milk, check ->
+            shown()
+            notNeeded(listId, milk, check)
+        }
+
+    @Test
     fun aTickHeldBehindAFoundUndoThatIsNotNeededAfterARenameLeavesTheRecordEmpty() =
         renamedInTheCheck(lost = false) { listId, milk, check ->
-            tickedElsewhere(listId, milk)
-            check.setResult(Unit)
-            forgotten()
+            notNeeded(listId, milk, check)
+            assertEquals(ItemSave.Saved, items.save(listId, milk.copy(name = "Oat milk"), ItemFields("Soy milk"), true))
+            forgotten() // the check is over, so the new name stays for no tick (R3-01 of #1817)
         }
+
+    @Test // R3-01 of #1817: the entry of another item's rename leaves as it lands
+    fun aTickHeldBehindAFoundUndoKeepsNoRenameOfAnotherItemOnTheRecord() =
+        renamedInTheCheck(lost = true) { listId, milk, _ ->
+            val eggs = milk.copy(id = (items.add(listId, ItemFields("Eggs")) as ItemAdd.Added).id, name = "Eggs")
+            assertEquals(ItemSave.Saved, items.save(listId, eggs, ItemFields("Six eggs"), false))
+            forgotten(milk.id)
+        }
+
+    @Test // its check finds a list that a newer app wrote: it is told of, and the landed rename's entry stays for that
+    fun aTickHeldBehindAFoundUndoAndDroppedAfterARenameIsToldOfWhenItsMessageWasNotShown() =
+        renamedInTheCheck(lost = true) { listId, _, check ->
+            newerAppWrote(listId)
+            check.setResult(Unit)
+            assertEquals(DeniedWrite.Rejected, withTimeout(WAIT_MS) { denials.receive() }.kind)
+        }
+
+    /** Its message is shown to its end. */
+    private suspend fun Process.shown() = withTimeout(WAIT_MS) { denials.receive() }.onShown()
+
+    /** The tick's [check] finds that another member ticked Milk. */
+    private suspend fun Process.notNeeded(
+        listId: String,
+        milk: ListItem,
+        check: TaskCompletionSource<Unit>,
+    ) {
+        tickedElsewhere(listId, milk)
+        check.setResult(Unit)
+        forgotten()
+    }
 
     /** As the test before these; Milk is then renamed, which lands or is [refused] for good, and [then] follows. */
     private fun renamedInTheCheck(
