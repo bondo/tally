@@ -134,10 +134,7 @@ enum class ItemTick {
     /** The list's `schemaVersion` is newer than this app knows (M2-80): nothing written. */
     ReadOnly,
 
-    /**
-     * Nobody is signed in, the list is not in the phone's copy, or the instance a sign-out terminated; or the phone has
-     * too little free space, which [Items.denials] tells of (M2-372).
-     */
+    /** Signed out (also the instance it terminated), list not in the phone's copy, or no room ([ItemDenial.noRoom]). */
     Failed,
 }
 
@@ -154,10 +151,7 @@ sealed interface ItemDelete {
     /** The list's `schemaVersion` is newer than this app knows (M2-80): nothing written. */
     data object ReadOnly : ItemDelete
 
-    /**
-     * Nobody is signed in, the list is not in the phone's copy, or the instance a sign-out terminated; or the phone has
-     * too little free space, which [Items.denials] tells of (M2-372).
-     */
+    /** Signed out (also the instance it terminated), list not in the phone's copy, or no room ([ItemDenial.noRoom]). */
     data object Failed : ItemDelete
 }
 
