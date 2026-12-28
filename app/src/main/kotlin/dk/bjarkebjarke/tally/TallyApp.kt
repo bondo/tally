@@ -59,6 +59,7 @@ typealias AccountHost =
 fun TallyApp(
     viewModel: StartViewModel,
     onInviteClose: () -> Unit,
+    onListLeft: (id: String) -> Unit,
     listsActions: ListsActions,
     modifier: Modifier = Modifier,
     signIn: @Composable () -> Unit = { SignInScreen(SignInUiState(), {}, {}, {}) },
@@ -109,6 +110,7 @@ fun TallyApp(
         listsActions = listsActions,
         createList = createList,
         openList = openList,
+        onListLeft = onListLeft,
         homeNotice = homeNotice,
     )
 }
@@ -122,7 +124,9 @@ fun TallyApp(
  * Household row, M2-181.1, and wireframe 38's "Go to household", M1-32.6), whose Back returns to the home. Behind a
  * household notice the home shows the avatar too, inert like its household icon, so the top bar does not change on
  * OK.
- * The home also pushes the archived lists (LIST-06.2), where an opened list's Back returns.
+ * A start made while a sign-out runs shows Account alone, with no back stack, till the gates answer ([BeforeTheGates]).
+ * The home also pushes the archived lists (LIST-06.2), where an opened list's Back returns. [onListLeft] runs as an
+ * open list is left, by its own Back or the system's, before it fades out.
  * A [pendingInvite] (the code of an opened invite link, M1-20) puts the join screen ([join]) over the home, and only
  * over the home: the sign-in, verification and name gates come first and the code waits; closing it is [onInviteClose].
  * The name step ([enterName], M1-39.2) has no back arrow: system Back on it leaves the app.
@@ -131,6 +135,7 @@ fun TallyApp(
 fun TallyApp(
     state: StartUiState,
     onInviteClose: () -> Unit,
+    onListLeft: (id: String) -> Unit,
     onAcknowledgeNotice: (HouseholdNotice) -> Unit,
     onDismissTransferFirst: () -> Unit,
     listsActions: ListsActions,
@@ -162,7 +167,7 @@ fun TallyApp(
     ReportDrawnWhen { ready }
     TallyTheme(darkTheme) {
         AppSurface(modifier) {
-            if (state is StartUiState.FinishDeletion) FinishDeletion(state.ui, finishActions, finishSecondFactor)
+            BeforeTheGates(state, finishActions, finishSecondFactor, account)
             if (state is StartUiState.Ready) {
                 // Saved across a recreated activity (R1-05), reset by a new step; closing it twice is harmless (R1-04).
                 var opened by rememberSaveable(state.route) { mutableStateOf(Opened.None) }
@@ -172,19 +177,17 @@ fun TallyApp(
                 val close = { screen: Opened -> if (opened == screen) opened = screen.back }
                 val open = { screen: Opened -> opened = screen }
                 val show = { id: String -> openedList = id }
+                val leave = { id: String ->
+                    onListLeft(id)
+                    openedList = null
+                }
                 val invite = pendingInvite?.takeIf { state.route is StartStep.Home }
                 TransferFirstAfterResume(state, onDismissTransferFirst) { open(Opened.Household) }
                 // LIST-06.4: the Archived screen with no list left closes, also from under an open list
                 CloseWhenNoneArchived(opened == Opened.Archived, lists) { close(Opened.Archived) }
                 NavDisplay(
                     backStack = backStackOf(state.route, account != null, opened, openedList, invite),
-                    onBack = {
-                        when {
-                            invite != null -> onInviteClose()
-                            openedList != null -> openedList = null
-                            else -> close(opened)
-                        }
-                    },
+                    onBack = { if (invite != null) onInviteClose() else openedList?.let(leave) ?: close(opened) },
                     entryProvider =
                         entryProvider {
                             gateEntries(signIn, verifyEmail, enterName)
@@ -208,7 +211,7 @@ fun TallyApp(
                             entry<ArchivedKey> {
                                 ArchivedRoute(lists, listsActions, homeNotice, show) { close(Opened.Archived) }
                             }
-                            entry<OpenListKey> { key -> OpenListEntry(openList, key.id, close) { openedList = null } }
+                            entry<OpenListKey> { key -> OpenListEntry(openList, key.id, close) { leave(key.id) } }
                             entry<HouseholdKey> { household { close(Opened.Household) } }
                             entry<JoinKey> { key -> join(key.code, onInviteClose) }
                             entry<AccountKey> { AccountEntry(account, { close(Opened.Account) }, open) }
@@ -262,14 +265,6 @@ private fun isFullyDrawn(
     val onHome = state.route is StartStep.Home || state.route is StartStep.Notice
     return !onHome || lists !is ListsUiState.Loading
 }
-
-/** The start's finish of a deletion (M1-32.8): its dialogs, or the code screen while its prompt needs a code. */
-@Composable
-private fun FinishDeletion(
-    ui: DeleteAccountUiState,
-    actions: DeleteAccountActions,
-    secondFactor: SecondFactorSlot,
-) = secondFactor(ui.secondFactorNeeded) { DeleteAccountDialogs(ui, actions) }
 
 /** Account, whose rows [open] the screens above it. */
 @Composable
@@ -402,6 +397,7 @@ private fun SignInPreview() {
     TallyApp(
         StartUiState.Ready(StartStep.SignIn),
         onInviteClose = {},
+        onListLeft = {},
         onAcknowledgeNotice = {},
         onDismissTransferFirst = {},
         listsActions = ListsActions({}, {}, {}, {}, {}),

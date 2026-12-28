@@ -6,17 +6,21 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.domain.list.LineWhat
+import dk.bjarkebjarke.tally.domain.list.LogLine
 import dk.bjarkebjarke.tally.domain.list.LogRow
 import dk.bjarkebjarke.tally.domain.list.RunKind
 import dk.bjarkebjarke.tally.domain.list.Who
+import java.time.LocalDate
+import java.time.ZoneId
 
 /** How many items the folded line names. */
 private const val NAMED = 3
 
-/** The folded line for many in a row: what was done and the newest names. */
+/** The folded line for many in a row: what was done, the newest names, and from when to when (null: not sent). */
 internal data class RunText(
     val what: String,
     val names: String,
+    val time: String? = null,
 )
 
 /** One kind's strings: with a count, and "several" when not all are loaded. */
@@ -62,13 +66,14 @@ private fun many(kind: RunKind) =
         RunKind.Removed -> REMOVALS
     }
 
-/** The folded texts of [run]; [names] holds the members' names by uid. */
+/** The folded texts of [run]; [names] holds the members' names by uid, and the times are those of [zone]. */
 @Composable
 @ReadOnlyComposable
 internal fun runText(
     run: LogRow.Run,
     names: Map<String, String>,
-) = RunText(what = said(run, names), names = named(run))
+    zone: ZoneId,
+) = RunText(what = said(run, names), names = named(run), time = times(run, zone))
 
 @Composable
 @ReadOnlyComposable
@@ -108,4 +113,68 @@ private fun itemName(what: LineWhat): String? =
         is LineWhat.Removed -> what.name
         is LineWhat.Checked -> what.name
         is LineWhat.Renamed, is LineWhat.Changed, is LineWhat.ListRenamed -> null
+    }
+
+/** From the oldest to the newest, or the one time when they read the same. */
+@Composable
+@ReadOnlyComposable
+private fun times(
+    run: LogRow.Run,
+    zone: ZoneId,
+): String? {
+    val newest =
+        run.lines
+            .first()
+            .at
+            ?.let { timeOf(it, zone) }
+    val oldest =
+        run.lines
+            .last()
+            .at
+            ?.let { timeOf(it, zone) }
+    return if (newest == null || oldest == null || oldest == newest) {
+        newest
+    } else {
+        stringResource(R.string.log_time_range, oldest, newest)
+    }
+}
+
+/** One item of an unfolded run: its name, an added one's years and "Ticked", and its time. */
+@Composable
+@ReadOnlyComposable
+internal fun unfoldedText(
+    line: LogLine,
+    zone: ZoneId,
+) = LineText(
+    what = itemName(line.what).orEmpty(),
+    details = details(line.what),
+    time = line.at?.let { timeOf(it, zone) },
+)
+
+/** The heading over the changes of [date], a day of the phone; null: not sent yet. */
+@Composable
+@ReadOnlyComposable
+internal fun dayText(
+    date: LocalDate?,
+    today: LocalDate,
+): String =
+    when (date) {
+        null -> {
+            stringResource(R.string.log_day_not_sent)
+        }
+
+        today -> {
+            stringResource(R.string.log_day_today)
+        }
+
+        today.minusDays(1) -> {
+            stringResource(R.string.log_day_yesterday)
+        }
+
+        else -> {
+            val skeleton = if (date.year == today.year) "EEEEdMMMM" else "EEEEdMMMMy"
+            // Danish writes the days in lower case; a heading starts with a capital.
+            val locale = textLocale()
+            dateOf(date, skeleton).replaceFirstChar { it.titlecase(locale) }
+        }
     }

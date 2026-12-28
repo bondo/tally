@@ -89,8 +89,14 @@ sealed interface ItemAdd {
     /** The list's `schemaVersion` is newer than this app knows (M2-80): nothing written. */
     data object ReadOnly : ItemAdd
 
-    /** Nobody is signed in, or the list is not in the phone's copy (not open, gone or being deleted). */
+    /**
+     * Nobody is signed in, or the list is not in the phone's copy (not open, gone or being deleted). Not when that is
+     * as the server refused the new list: it is sent again, and the add behind it ([KeptLists]).
+     */
     data object Failed : ItemAdd
+
+    /** The phone has too little free space ([FreeSpace]): nothing written, and told of on [Items.denials] (M2-372). */
+    data object NoRoom : ItemAdd
 }
 
 sealed interface ItemSave {
@@ -105,7 +111,7 @@ sealed interface ItemSave {
         val error: YearsError,
     ) : ItemSave
 
-    /** The phone's copy of the list does not hold the item: "this item was removed" (PLAN 3.2). */
+    /** The phone's copy does not hold the item, nor is it kept ([KeptLists]): "this item was removed" (PLAN 3.2). */
     data object Removed : ItemSave
 
     /** The list's `schemaVersion` is newer than this app knows (M2-80): nothing written. */
@@ -113,8 +119,8 @@ sealed interface ItemSave {
 
     /**
      * Nobody is signed in, the list is not in the phone's copy (not open, gone or being deleted), or the instance a
-     * sign-out terminated; or the server refused the new list with the item, which is sent again:
-     * [Items.denials] then tells of what the Save changes (M2-128.4.2).
+     * sign-out terminated. Not when the server refused the new list with the item: it is sent again, and the Save
+     * behind it ([KeptLists]). Or the phone has too little free space, which [Items.denials] tells of (M2-372).
      */
     data object Failed : ItemSave
 }
@@ -130,7 +136,7 @@ enum class ItemTick {
     /** The list's `schemaVersion` is newer than this app knows (M2-80): nothing written. */
     ReadOnly,
 
-    /** Nobody is signed in, the list is not in the phone's copy, or the instance a sign-out terminated. */
+    /** Signed out (also the instance it terminated), list not in the phone's copy, or no room ([ItemDenial.noRoom]). */
     Failed,
 }
 
@@ -147,7 +153,7 @@ sealed interface ItemDelete {
     /** The list's `schemaVersion` is newer than this app knows (M2-80): nothing written. */
     data object ReadOnly : ItemDelete
 
-    /** Nobody is signed in, the list is not in the phone's copy, or the instance a sign-out terminated. */
+    /** Signed out (also the instance it terminated), list not in the phone's copy, or no room ([ItemDenial.noRoom]). */
     data object Failed : ItemDelete
 }
 
@@ -168,7 +174,7 @@ enum class ItemUndo {
 
     /**
      * Nobody is signed in, the list is not in the phone's copy, the deleted item has no id, or the instance a sign-out
-     * terminated.
+     * terminated; or the phone has too little free space, which [Items.denials] tells of (M2-372).
      */
     Failed,
 }
@@ -187,13 +193,16 @@ data class RefusedStep(
  * list itself, a new list, a rename or its delete, when [itemId] is null (M2-128.2, M2-324); or [DeniedWrite.Stale]
  * with the [step], an Undo or Redo that someone else's change of the item ended. The delete of an Undo or Redo is not
  * sent again, also when [DeniedWrite.Rejected] (M3-26). Whoever shows its message runs [onShown] once that was shown to
- * its end, so what was lost is told of at the next start if it never is (M2-213.4).
+ * its end, so what was lost is told of at the next start if it never is (M2-213.4). Or the phone had no room for the
+ * change ([noRoom], M2-372).
  */
 data class ItemDenial(
     val listId: String,
     val itemId: String?,
     val kind: DeniedWrite,
     val step: RefusedStep? = null,
+    /** It was not made, or not sent again, as the phone has too little free space ([FreeSpace], M2-372). */
+    val noRoom: Boolean = false,
 ) {
     /** Outside the equality, as two denials that say the same are equal, and not in a copy. */
     var onShown: () -> Unit = {}
@@ -209,6 +218,12 @@ data class ItemDenial(
             listId: String,
             opened: ListItem,
         ) = ItemDenial(listId, opened.id, DeniedWrite.ItemRemoved)
+
+        /** Not saved, as [DeniedWrite.Rejected] is, but for want of space: not sent, or not sent again ([noRoom]). */
+        fun noRoom(
+            listId: String,
+            itemId: String,
+        ) = ItemDenial(listId, itemId, DeniedWrite.Rejected, noRoom = true)
     }
 }
 
@@ -249,7 +264,7 @@ interface Items {
      * denied batch, so several queued writes on one list tell of several: the open list shows one message per kind
      * (M2-33), the home one per kind, or per name, for all other lists (M2-128.1, M2-266); of refused Undos and Redos
      * both show one per name (M3-26). The new lists, renames and deletes of [Lists] denied too come here (M2-128.2,
-     * M2-324).
+     * M2-324), and so does each change the phone has no room for (M2-372).
      */
     val denials: Flow<ItemDenial>
 
@@ -278,8 +293,8 @@ interface Items {
      * Saves [fields] and [have] as [ItemSavePlan.of] splits them from [opened], the item as the edit sheet opened it
      * (M2-19.1): only what the user changed is written, so a field another phone changed meanwhile is kept (PLAN 3.2,
      * last write wins per field). Checked as [add] checks, then queued at once, also offline; [ItemSave.Removed] when
-     * the phone's copy no longer holds the item. A queued edit the server denies is classified as the counted writes
-     * are (M2-20.2).
+     * the phone's copy no longer holds the item, nor is it kept ([KeptLists]). A queued edit the server denies is
+     * classified as the counted writes are (M2-20.2).
      */
     suspend fun save(
         listId: String,

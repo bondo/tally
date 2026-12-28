@@ -1,4 +1,4 @@
-package dk.bjarkebjarke.tally.data
+package dk.bjarkebjarke.tally.testing.android
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Deferred
@@ -46,7 +46,7 @@ class SlowLink(
     fun loseFromServer(text: String) = frames.lose(text)
 
     /** The client's stream that next sends [text] (ASCII) waits from then till [HeldStream.release]; needs [framed]. */
-    internal fun holdToServer(text: String) = HeldStream(text).also(toServer::set)
+    fun holdToServer(text: String) = HeldStream(text).also(toServer::set)
 
     private class Awaited(
         val text: String,

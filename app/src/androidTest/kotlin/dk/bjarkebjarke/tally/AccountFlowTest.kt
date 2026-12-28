@@ -16,19 +16,25 @@ import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import dk.bjarkebjarke.tally.account.CHANGE_PASSWORD_BUTTON_TAG
 import dk.bjarkebjarke.tally.account.DELETE_ACCOUNT_PASSWORD_TAG
+import dk.bjarkebjarke.tally.domain.session.SessionNote
+import dk.bjarkebjarke.tally.domain.session.SessionNoteStore
 import dk.bjarkebjarke.tally.signin.SEND_LINK_BUTTON_TAG
 import dk.bjarkebjarke.tally.signin.SIGN_IN_EMAIL_BUTTON_TAG
 import dk.bjarkebjarke.tally.testing.android.AuthEmulator
 import dk.bjarkebjarke.tally.testing.android.EmulatorAdminReads
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.UUID
+import javax.inject.Inject
 
 /**
  * M2-55 (owner decision 7576375018 item 1, F12): the account screens no other flow test opens, once each on the
@@ -44,6 +50,9 @@ class AccountFlowTest {
 
     @get:Rule(order = 1)
     val compose = createAndroidComposeRule<MainActivity>()
+
+    @Inject
+    lateinit var sessionNotes: SessionNoteStore
 
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val steps = JourneySteps(compose, context) { }
@@ -170,6 +179,29 @@ class AccountFlowTest {
         steps.awaitTag(SIGN_IN_EMAIL_BUTTON_TAG)
         compose.waitUntil(JourneySteps.TIMEOUT_MS) { !AuthEmulator.accountExists(uid) }
         assertFalse(AuthEmulator.accountExists(uid))
+        assertNothingToTell()
+    }
+
+    // trace: M2-374 AUTH-02.2
+
+    /** The account is disabled, not deleted, for the reason SessionEmulatorTest gives. */
+    @Test
+    fun aSessionThatEndsByItselfIsToldOfOnSignInButASignOutIsNot() {
+        account.signUpVerified(email, PASSWORD, NAME)
+        account.openAccount()
+        account.signOut()
+        assertNothingToTell()
+
+        account.signIn(email, PASSWORD)
+        AuthEmulator.disableUser(account.uidOf(email))
+        FirebaseAuth.getInstance().currentUser!!.getIdToken(true) // refused, so Firebase signs out
+        steps.awaitText(R.string.signin_session_ended)
+        checkScreen()
+    }
+
+    /** Waits until no open session is noted: then nothing is, unless an end was noted by mistake. */
+    private fun assertNothingToTell() {
+        assertNull(runBlocking { sessionNotes.note().first { it != SessionNote.Open } })
     }
 
     /** The reset screen with [address]: sent, and the same message whether or not an account exists. */
