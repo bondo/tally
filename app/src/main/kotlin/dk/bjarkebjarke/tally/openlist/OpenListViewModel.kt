@@ -167,7 +167,7 @@ sealed interface OpenListNotice {
         override val count: Int,
     ) : Counted
 
-    /** Said with the names of what it is about; but for [NotStepped], on the home only. */
+    /** On the home only but for [NotStepped], with the names of what it is about but for [NeedsConnection]. */
     sealed interface Named : OpenListNotice
 
     /** [list] was archived in its menu: says where it is (LIST-06.1). */
@@ -203,6 +203,9 @@ sealed interface OpenListNotice {
     data class NotStepped(
         val step: RefusedStep,
     ) : Named
+
+    /** A shared list left while its delete was sent is still there (LIST-04.3): the text has no name. */
+    data object NeedsConnection : Named
 
     /** Changes not answered when the app last ended were refused since (SYNC-02.7): one message, whatever they were. */
     data object ChangesLost : OpenListNotice
@@ -372,7 +375,8 @@ class OpenListViewModel(
         viewModelScope.launch {
             items.denials.collect { denial ->
                 // V4 (M2-79): a change the live rules rejected may mean the app is too old: the update gate reads again
-                if (denial.kind == DeniedWrite.Rejected) work.rechecks.ask()
+                // but not one this phone had no room to send, or to send again: the read writes too (M2-372)
+                if (denial.kind == DeniedWrite.Rejected && !denial.noRoom) work.rechecks.ask()
                 if (denial.listId != request.value?.id || elsewhere.isDeletedHere(denial.listId)) {
                     return@collect elsewhere.denied(denial)
                 }
@@ -544,8 +548,8 @@ class OpenListViewModel(
     ) {
         val id = request.value?.id ?: return
         staying.tap(itemId) // before the write, so the list with the new tick already keeps the row
-        // Removed (a delete elsewhere) and Failed (signed out) change nothing on screen: the open list's own
-        // listener shows the item gone, and the start gates leave a signed-out screen.
+        // Removed (a delete elsewhere) and Failed (signed out, or a full phone) change nothing on screen: the open
+        // list's own listener shows the item gone, the start gates leave a signed-out screen, denials tell of no room.
         viewModelScope.launch { items.setHave(id, itemId, have) }
     }
 

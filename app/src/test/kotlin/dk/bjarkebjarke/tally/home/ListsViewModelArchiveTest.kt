@@ -34,6 +34,7 @@ import org.junit.Test
 import java.time.Instant
 
 // trace: M2-199.1.3 LIST-01.1 LIST-06.2 LIST-06.3 LIST-06.4
+// trace: M2-394 LIST-06.2 LIST-06.4 LIST-07.2 LIST-07.4
 
 private const val PAST_GRACE_MS = 5_001L
 
@@ -177,7 +178,7 @@ class ListsViewModelArchiveTest {
         }
 
     @Test
-    fun theArchivedRowsAreInTheChosenOrderAndUnfiltered() =
+    fun theArchivedRowsAreInTheChosenOrderAndOfTheShownType() =
         runTest {
             seedToArchive()
             lists.seed(own("d", 4).copy(kind = ListKind.COLLECTION))
@@ -188,8 +189,61 @@ class ListsViewModelArchiveTest {
             model.sortBy(ListSort.NAME)
             seen.away() shouldBe listOf("a", "c", "d")
             model.showType(ListTypeFilter.PLAIN)
-            seen.away() shouldBe listOf("a", "c", "d")
+            seen.away() shouldBe listOf("a", "c")
             seen.current() shouldBe listOf("b")
+            model.showType(ListTypeFilter.COLLECTION)
+            seen.away() shouldBe listOf("d")
+            model.showType(ListTypeFilter.ALL)
+            seen.away() shouldBe listOf("a", "c", "d")
+        }
+
+    /** LIST-06.4: the Archived screen closes on this, also when lists of the other type are left in the archive. */
+    @Test
+    fun bringingBackTheLastOneOfTheShownTypeLeavesNoArchivedRows() =
+        runTest {
+            seedToArchive()
+            lists.seed(own("d", 4).copy(kind = ListKind.COLLECTION))
+            archive.ids = setOf("a", "d")
+            val model = viewModel()
+            val seen = states(model)
+            model.showType(ListTypeFilter.COLLECTION)
+            seen.away() shouldBe listOf("d")
+            archive.unarchive("d")
+            seen.away() shouldBe emptyList()
+            seen.loaded().allHidden shouldBe false
+        }
+
+    /** LIST-07.4: with lists only in the archive and none of the chosen type, never the first-use text. */
+    @Test
+    fun onlyArchivedListsOfTheOtherTypeAreAllHidden() =
+        runTest {
+            seedToArchive()
+            archive.ids = setOf("a", "b", "c")
+            val model = viewModel()
+            val seen = states(model)
+            seen.loaded().allHidden shouldBe false
+            model.showType(ListTypeFilter.COLLECTION)
+            seen.loaded().allHidden shouldBe true
+            seen.away() shouldBe emptyList()
+            model.showType(ListTypeFilter.PLAIN)
+            seen.loaded().allHidden shouldBe false
+            seen.away() shouldBe listOf("c", "b", "a")
+        }
+
+    // trace: M2-394 LIST-01.13
+
+    /** So the chip says that a filter hides what was read; the screen still shows the error. */
+    @Test
+    fun halfReadWithOnlyArchivedListsOfTheOtherTypeIsUnreadAndHidden() =
+        runTest {
+            seedToArchive()
+            archive.ids = setOf("a", "b", "c")
+            lists.householdUnreadable = true
+            val model = viewModel()
+            val seen = states(model)
+            model.showType(ListTypeFilter.COLLECTION)
+            seen.loaded().failed shouldBe true
+            seen.loaded().allHidden shouldBe true
         }
 
     @Test
@@ -205,7 +259,7 @@ class ListsViewModelArchiveTest {
         }
 
     @Test
-    fun aFilterHidesEveryListOnlyAmongThoseNotArchived() =
+    fun archivedListsCountAsHiddenOnlyWithNoneOutsideTheArchive() =
         runTest {
             lists.seed(own("a", 1))
             lists.seed(own("b", 2).copy(kind = ListKind.COLLECTION))

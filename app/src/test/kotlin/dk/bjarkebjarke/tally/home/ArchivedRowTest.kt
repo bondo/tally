@@ -27,6 +27,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 // trace: M2-199.3.1 LIST-06.2 LIST-01.13 LIST-07.4
+// trace: M2-394 LIST-06.2 LIST-07.1
 
 private fun row(
     id: String,
@@ -80,6 +81,14 @@ class ArchivedRowTest {
         opened shouldBe 1
     }
 
+    // trace: M2-394 LIST-01.13
+    @Test
+    fun aHalfReadWithAFilterOnHasTheChipOverTheErrorAndTheRow() {
+        lists(ListsUiState.Loaded(emptyList(), failed = true, type = ListTypeFilter.COLLECTION, archived = AWAY))
+        compose.onNodeWithText("Collections").assertIsDisplayed()
+        compose.onNodeWithText("Try again").assertIsDisplayed()
+    }
+
     @Test
     fun underNoCollectionsTheRowStartsClearOfTheCreateListButton() {
         lists(
@@ -103,6 +112,14 @@ class ArchivedRowTest {
         compose.waitForIdle()
         state = plain
         top() shouldBe never
+    }
+
+    /** The count is that of the chosen type, so the chip says which also when the row is the only one. */
+    @Test
+    fun withAFilterOnAndOnlyTheRowTheChipNamesTheType() {
+        lists(ListsUiState.Loaded(emptyList(), type = ListTypeFilter.COLLECTION, archived = AWAY))
+        compose.onNodeWithText("Collections").assertIsDisplayed()
+        compose.onNodeWithText("Archived (2)").assertIsDisplayed()
     }
 
     @Test

@@ -37,7 +37,7 @@ class ArchivedListsScreenTest {
         val tapped = mutableListOf<String>()
         compose.setContent {
             TallyTheme(false) {
-                ArchivedListsScreen(AWAY, onBack = { back++ }, onOpenList = { tapped += it })
+                ArchivedListsScreen(AWAY, onBack = { back++ }, onOpenList = { tapped += it }, onShowType = {})
             }
         }
         compose.onNodeWithText("Archived").assertIsDisplayed()
@@ -51,7 +51,7 @@ class ArchivedListsScreenTest {
     @Test
     @Config(qualifiers = "da")
     fun theTitleIsInDanishToo() {
-        compose.setContent { TallyTheme(false) { ArchivedListsScreen(AWAY, {}, {}) } }
+        compose.setContent { TallyTheme(false) { ArchivedListsScreen(AWAY, {}, {}, {}) } }
         compose.onNodeWithText("Arkiveret").assertIsDisplayed()
     }
 }
