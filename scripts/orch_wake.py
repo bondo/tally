@@ -61,10 +61,12 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from collections.abc import Callable, Iterable, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Any
 from urllib.parse import quote
 
 HERE = Path(__file__).resolve().parent
@@ -99,6 +101,10 @@ CALL_TIMEOUT = 300  # seconds for one gh or git call
 WORKERS = 8  # concurrent gh calls (#1018); the results keep the order of the input
 
 
+Run = Callable[[list[str]], subprocess.CompletedProcess[str]]  # one gh or git call
+Follow = dict[str, Any]  # the `follow` api of the accident check and PR next (fetch_live)
+
+
 class FetchError(Exception):
     pass
 
@@ -107,7 +113,7 @@ class HistoryError(ValueError):
     """pr-history.json holds no comments for a PR whose rounds are not in the window."""
 
 
-def _each(fn, items):
+def _each[T, R](fn: Callable[[T], R], items: Iterable[T]) -> list[R]:
     """[fn(x) for x in items], the calls running side by side (#1018). The results keep the order of `items`, and the first failure in that
     order is the one raised, so the output and the error do not depend on which call finishes first."""
     items = list(items)
@@ -117,10 +123,10 @@ def _each(fn, items):
         return list(pool.map(fn, items))
 
 
-def make_runner():
+def make_runner() -> Run:
     """The real runner: argv -> CompletedProcess (text), run in the checkout; a missing tool or a timeout is a failed call."""
 
-    def run(argv):
+    def run(argv: list[str]) -> subprocess.CompletedProcess[str]:
         try:
             return subprocess.run(argv, capture_output=True, text=True, cwd=HERE.parent, timeout=CALL_TIMEOUT, check=False)
         except (OSError, subprocess.TimeoutExpired) as e:
@@ -129,16 +135,16 @@ def make_runner():
     return run
 
 
-def make_dir():
+def make_dir() -> Path:
     return Path(tempfile.mkdtemp(prefix="orch-wake-", dir=os.environ.get("TMPDIR") or None))
 
 
-def _need(run, argv):
+def _need(run: Run, argv: list[str]) -> str:
     """stdout of a call that must succeed and answer something; an empty answer is a failed fetch."""
     return _checked(run(argv), argv)
 
 
-def _checked(p, argv):
+def _checked(p: subprocess.CompletedProcess[str], argv: list[str]) -> str:
     call = " ".join(argv)
     if p.returncode != 0:
         why = (p.stderr or "").strip().splitlines()
@@ -148,14 +154,14 @@ def _checked(p, argv):
     return p.stdout
 
 
-def _pages(text, call):
+def _pages(text: str, call: str) -> Any:
     try:
         return json.loads(text)
     except json.JSONDecodeError:
         raise FetchError(f"{call}: the answer is not JSON") from None
 
 
-def _block(text):
+def _block(text: str) -> dict[str, Any]:
     """The state block's JSON object when it can be read at all (for the fields the fetch needs), else {}."""
     m = re.search(r"^```json[ \t]*\n(.*?)^```[ \t]*$", text, re.S | re.M)
     try:
@@ -165,7 +171,7 @@ def _block(text):
     return data if isinstance(data, dict) else {}
 
 
-def _collaborators(dest, run, slug, paged):
+def _collaborators(dest: Path, run: Run, slug: str, paged: list[str]) -> list[str]:
     """Write collaborators.json; the NOTE lines to show. The proxy of a cloud session refuses the list (HTTP 403): while the repo is
     owned by a user, that is a NOTE and collab_inbox.py filters by author_association (7.6 item 1); every other failure is an error."""
     call = [*paged, f"repos/{slug}/collaborators"]
@@ -184,10 +190,10 @@ def _collaborators(dest, run, slug, paged):
     return [f"NOTE: collaborators not fetched ({why[0][:120]}); the inbox is filtered by author_association (7.6 item 1)"]
 
 
-def _state_issues(run, slug):
+def _state_issues(run: Run, slug: str) -> list[int]:
     """[current] or [current, previous] by label (merge_ready.find_state_issues), through this digest's own runner; FetchError when it cannot be told."""
 
-    def get(path):
+    def get(path: str) -> Any:
         return _pages(_need(run, ["gh", "api", path]), path)
 
     try:
@@ -196,7 +202,7 @@ def _state_issues(run, slug):
         raise FetchError(str(e)) from None
 
 
-def saved_state_issue(path):
+def saved_state_issue(path: str | Path) -> int:
     """The current state issue of a saved STATE_ISSUES file; ValueError when the file is missing or is not one or two issue numbers."""
     try:
         numbers = json.loads(Path(path).read_text(encoding="utf-8"))
@@ -204,10 +210,10 @@ def saved_state_issue(path):
         raise ValueError(f"{STATE_ISSUES} cannot be read ({type(e).__name__})") from None
     if not (isinstance(numbers, list) and len(numbers) in (1, 2) and all(type(n) is int and n > 0 for n in numbers)):
         raise ValueError(f"{STATE_ISSUES} is not a list of one or two issue numbers")
-    return numbers[0]
+    return int(numbers[0])
 
 
-def fetch(dest, run, slug):
+def fetch(dest: str | Path, run: Run, slug: str) -> list[str]:
     """Write every input file of the digest into dest and return its NOTE lines. Raises FetchError on the first failed or empty call."""
     dest = Path(dest)
     began = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -224,7 +230,8 @@ def fetch(dest, run, slug):
     (dest / "comments.txt").write_text(f"{issue.get('comments')}\n", encoding="utf-8")
     block = _block(body)
 
-    ref = block.get("tasks_ref") if isinstance(block.get("tasks_ref"), str) else "main"
+    named = block.get("tasks_ref")
+    ref = named if isinstance(named, str) else "main"
     if not REF_RE.fullmatch(ref):
         raise FetchError(f"the state block's tasks_ref {ref[:60]!r} is not a branch name")
     p = run(["git", "fetch", "-q", "origin", ref])
@@ -241,7 +248,7 @@ def fetch(dest, run, slug):
     for src in listed.stdout.split():
         (dest / "tasks-done" / Path(src).name).write_text(_need(run, ["git", "show", f"origin/{ref}:{src}"]), encoding="utf-8")
 
-    since = block.get("inbox_since")
+    since: Any = block.get("inbox_since")
     try:
         collab_inbox.parse_ts(since, "inbox_since")
         since_day = min(since[:10], began[:10])  # #1018: merges before the cursor were seen by an earlier wake (tasks.py drift reads recent merges)
@@ -282,13 +289,13 @@ SEARCH_CAP = 1000  # the search API answers no more than 1000 results for one qu
 FIRST_MERGE_DAY = "2020-01-01"  # before any merge of this repository
 
 
-def _listed(run, path, expected=None):
+def _listed(run: Run, path: str, expected: int | None = None) -> list[Any]:
     """Every item of a REST list, one page per call (gh_pages.fetch: per_page and page, never `--paginate`); a count differing from `expected`,
     an error body or a failed page is a FetchError (#949)."""
     return _gp(gh_pages.fetch, lambda args: _need(run, ["gh", "api", *args]), path, expected=expected)
 
 
-def _merged_prs_text(run, gh, slug, today, since_day=None):
+def _merged_prs_text(run: Run, gh: list[str], slug: str, today: str, since_day: str | None = None) -> str:
     """prs.json: the search results of every merged PR as a list of pages (`--paginate --slurp` shape). One paged read while the count is within
     the search cap; beyond it the date windows `merged:A..B` that split the count in halves until each is within the cap, each checked against its
     own total_count (#948). A single day over the cap is a FetchError (never a silent 1000). With `since_day` (#1018) only the merges from that
@@ -299,10 +306,10 @@ def _merged_prs_text(run, gh, slug, today, since_day=None):
     search = [*gh, "-X", "GET", "search/issues"]
     query = f"repo:{slug} is:pr is:merged"
 
-    def q_of(window):
+    def q_of(window: tuple[str, str] | None) -> str:
         return f"q={query} merged:{window[0]}..{window[1]}" if window else f"q={query}"
 
-    def total(window):
+    def total(window: tuple[str, str] | None) -> int:
         call = [*search, "-f", "per_page=1", "-f", q_of(window)]
         page = _pages(_need(run, call), " ".join(call))
         count = page.get("total_count") if isinstance(page, dict) else None
@@ -310,12 +317,12 @@ def _merged_prs_text(run, gh, slug, today, since_day=None):
             raise FetchError(f"{' '.join(call)}: no total_count in the answer (an error body?)")
         return count
 
-    def read(window):
+    def read(window: tuple[str, str] | None) -> Any:
         text = _need(run, [*search, "--paginate", "--slurp", "-f", "per_page=100", "-f", q_of(window)])
         _gp(gh_pages.from_slurp, text, key="items")
         return json.loads(text)
 
-    def windows(lo, hi):  # ISO dates, inclusive: the windows whose count is within the cap
+    def windows(lo: str, hi: str) -> list[tuple[str, str]]:  # ISO dates, inclusive: the windows whose count is within the cap
         count = total((lo, hi))
         if count <= SEARCH_CAP:
             return [(lo, hi)] if count else []
@@ -332,7 +339,7 @@ def _merged_prs_text(run, gh, slug, today, since_day=None):
     return json.dumps(pages or [{"total_count": 0, "incomplete_results": False, "items": []}])
 
 
-def _gp(fn, *args, **kw):
+def _gp[R](fn: Callable[..., R], *args: Any, **kw: Any) -> R:
     """A gh_pages call (M1-253) whose PageError is a FetchError."""
     try:
         return fn(*args, **kw)
@@ -340,25 +347,25 @@ def _gp(fn, *args, **kw):
         raise FetchError(str(e)) from None
 
 
-def _flat(pages):
+def _flat(pages: Any) -> list[Any]:
     return _gp(gh_pages.flatten, pages)
 
 
-def _at_or_after(value, cutoff):
+def _at_or_after(value: Any, cutoff: datetime) -> bool:
     try:
         return collab_inbox.parse_ts(value) >= cutoff
     except ValueError:
         return False
 
 
-def _readable_before(value, cutoff):
+def _readable_before(value: Any, cutoff: datetime) -> bool:
     try:
         return collab_inbox.parse_ts(value) < cutoff
     except ValueError:
         return False
 
 
-def _branch_status(run, repo, ref):
+def _branch_status(run: Run, repo: str | None, ref: str) -> int:
     """200 when the head branch exists, 404 when it is gone (or its repository is); any other failure is a fetch error."""
     if repo is None:
         return 404
@@ -370,15 +377,15 @@ def _branch_status(run, repo, ref):
     return 200
 
 
-def _accident_files(dest, run, slug, since, numbers, paged, agent_branches, issues):
+def _accident_files(dest: Path, run: Run, slug: str, since: str, numbers: list[int], paged: list[str], agent_branches: list[str], issues: list[int]) -> None:
     """Write the files accident_check.py reads (its docstring): whole PR and issue objects, never the list forms, which lack merged_by,
     closed_by and mergeable_state. The commit list is fetched for the PRs whose head branch the state body lists (7.6 item 2(e))."""
 
-    def get(path, *extra):
+    def get(path: str, *extra: str) -> Any:
         call = ["gh", "api", *extra, path]
         return _pages(_need(run, call), " ".join(call))
 
-    def save(name, data):
+    def save(name: str, data: object) -> None:
         (dest / name).write_text(json.dumps(data), encoding="utf-8")
 
     cutoff = collab_inbox.parse_ts(since)
@@ -405,7 +412,7 @@ def _accident_files(dest, run, slug, since, numbers, paged, agent_branches, issu
     prs = _each(lambda n: get(f"repos/{slug}/pulls/{n}"), numbers)  # #1018: the calls of one list run side by side, the results in list order
     save("open-prs.json", prs)
 
-    def per_pr(pr):
+    def per_pr(pr: dict[str, Any]) -> tuple[list[Any], list[Any] | None, int]:
         n, head = pr["number"], pr["head"]
         pages = get(f"repos/{slug}/commits/{head['sha']}/check-runs", *PAGED)
         try:
@@ -424,11 +431,11 @@ def _accident_files(dest, run, slug, since, numbers, paged, agent_branches, issu
     save("pr-notes.json", {str(p["number"]): found for p, found in zip(labelled, notes, strict=True)})
 
     checks, commits, branches = {}, {}, {}
-    for pr, (checked, listed, status) in zip(prs, _each(per_pr, prs), strict=True):
+    for pr, (checked, own, status) in zip(prs, _each(per_pr, prs), strict=True):
         n = str(pr["number"])
         checks[n], branches[n] = checked, status
-        if listed is not None:
-            commits[n] = listed
+        if own is not None:
+            commits[n] = own
     golden = [
         p
         for p in [*merged, *(p for p in prs if str(p["number"]) not in commits)]  # M1-228, #886: a golden-update note may name an earlier head
@@ -448,7 +455,7 @@ def _accident_files(dest, run, slug, since, numbers, paged, agent_branches, issu
     save("pr-branches.json", branches)
 
 
-def _history_file(dest, run, slug):
+def _history_file(dest: Path, run: Run, slug: str) -> None:
     """Write pr-history.json: every comment of each open PR with no round comment in the inbox window (M2-292), one list per PR number."""
     got = _pr_inputs({n: (dest / n).read_text(encoding="utf-8") for n in ("open-prs.json", "inbox-comments.json")})
     if got is None:
@@ -456,7 +463,7 @@ def _history_file(dest, run, slug):
     prs, mine = got
     old = [p for p in prs if results_parts(p, [c for c in mine if _issue_number(c) == p["number"]])[1]["round"] is None]
 
-    def comments_of(pr):
+    def comments_of(pr: dict[str, Any]) -> list[Any]:
         found = _listed(run, f"repos/{slug}/issues/{pr['number']}/comments")
         if len(found) < (pr.get("comments") or 0):  # more is a comment posted since the PR was read; fewer is a truncated read
             raise FetchError(f"PR {pr['number']} comments: read {len(found)} of {pr['comments']} (a truncated read is not used)")
@@ -466,7 +473,7 @@ def _history_file(dest, run, slug):
     (dest / HISTORY_FILE).write_text(json.dumps({str(p["number"]): c for p, c in zip(old, found, strict=True)}), encoding="utf-8")
 
 
-def _json_problem(name, text):
+def _json_problem(name: str, text: str) -> str | None:
     """Why a saved API answer is unusable, or None."""
     try:
         data = json.loads(text)
@@ -480,7 +487,7 @@ def _json_problem(name, text):
     return None
 
 
-def read_inputs(dest):
+def read_inputs(dest: str | Path) -> tuple[dict[str, str], list[str]]:
     """({name: text} of the usable required files, [problems])."""
     texts, problems = {}, []
     for name in REQUIRED:
@@ -504,18 +511,18 @@ def read_inputs(dest):
     return texts, problems
 
 
-def run_script(args):
+def run_script(args: Sequence[object]) -> tuple[int, str, str]:
     p = subprocess.run([sys.executable, "-I", *map(str, args)], capture_output=True, text=True, cwd=HERE.parent, check=False)
     return p.returncode, p.stdout.rstrip("\n"), p.stderr.strip()
 
 
-def _why(err, code):
+def _why(err: str, code: int) -> str:
     """The line of stderr that names a failure: the first `error:` line, else the last line (a traceback ends in its error)."""
     lines = [ln for ln in err.splitlines() if ln.strip()]
     return next((ln for ln in lines if ln.startswith("error:")), lines[-1] if lines else f"exit {code}")
 
 
-def tasks_script(dest):
+def tasks_script(dest: str | Path) -> tuple[Path | None, str | None]:
     """(path, problem): the saved tasks.py of the tasks ref when there is one, else this checkout's."""
     saved = Path(dest, "tasks.py")
     if not saved.is_file():
@@ -527,7 +534,7 @@ def tasks_script(dest):
     return (saved, None) if text.strip() else (None, "tasks.py is empty (a failed fetch?); an empty script prints no lists")
 
 
-def run_tasks(dest, script, command, notes):
+def run_tasks(dest: str | Path, script: Path | None, command: str, notes: set[str]) -> tuple[str | None, str | None]:
     """(output, problem) for tasks.py ready, review or drift (drift reads no state body). Its `warning:` lines (stderr, exit 0) become NOTEs."""
     args = [script, "--file", Path(dest, "tasks.toml")]
     for flag, name in (("--issues", "issues.json"), ("--prs", "prs.json"), ("--followups", "followups.json")):
@@ -543,7 +550,7 @@ def run_tasks(dest, script, command, notes):
     return out, None
 
 
-def missed_closes(texts, since):
+def missed_closes(texts: dict[str, str], since: str | None) -> list[str]:
     """The drift lines of M1-271: one per open follow-up issue (followups.json) that a PR merged at or after the cursor `since` (merged-prs.json) names for
     closing (merge_ready.named_issues: `Closes #N` and the like, or `see #N` on a line of its own). merge_ready.py closes those at the merge, so a line here
     means the close was skipped or failed. An unusable input gives no line: its own problem is reported already, and nothing is guessed."""
@@ -554,7 +561,7 @@ def missed_closes(texts, since):
         items = gh_pages.flatten(json.loads(texts["followups.json"]), "items")
         merged = json.loads(texts["merged-prs.json"])
         open_ = {i["number"] for i in items if i.get("state") == "open" and "follow-up" in {x.get("name") for x in i.get("labels") or []}}
-        named = {}
+        named: dict[int, list[tuple[int, str]]] = {}
         for pr in sorted(merged, key=lambda p: p["number"]):
             if pr.get("merged_at") and _at_or_after(pr["merged_at"], cutoff):
                 for num in merge_ready.named_issues(pr.get("body") or "", pr["number"]):
@@ -568,7 +575,7 @@ def missed_closes(texts, since):
     ]
 
 
-def accident_part(texts, since, problems, sections, state, follow=None):
+def accident_part(texts: dict[str, str], since: str | None, problems: list[str], sections: list[str], state: Any, follow: Follow | None = None) -> list[str]:
     """The 7.6 item 2 accident check and the open PRs' states of the usable files in `texts` and the agent branches the state body
     `state` lists (item 2(e)): the hits; problems and sections are added to.
     A part whose input is unusable is not run (its file is a problem already), the others are."""
@@ -589,7 +596,7 @@ def accident_part(texts, since, problems, sections, state, follow=None):
     return hits
 
 
-def _issue_number(c):
+def _issue_number(c: dict[str, Any]) -> int | None:
     tail = str(c.get("issue_url", "")).rsplit("/", 1)[-1]
     return int(tail) if tail.isdigit() else None
 
@@ -601,11 +608,11 @@ FINDING_ID_RE = re.compile(r"\b[RSD][1-9][0-9]*-[0-9]+\b", re.I)
 ACCEPTED_ROW_RE = re.compile(r"^(?:[^,\n]*,){6}([0-9a-f]{7,40}),", re.M)  # the head_sha column of a `# metrics:round` row
 
 
-def results_line(pr, comments):
+def results_line(pr: dict[str, Any], comments: list[dict[str, Any]]) -> str | None:
     return results_parts(pr, comments)[0]
 
 
-def results_parts(pr, comments):
+def results_parts(pr: dict[str, Any], comments: list[dict[str, Any]]) -> tuple[str | None, dict[str, Any]]:
     """(line, facts) of one open PR: the M1-234 line of its owner comments since the cursor (oldest first), None when none says anything,
     and the comment-side facts pr_next.py reads (M1-263.1: round, verdicts, above_nit without deferred findings, progress, unparsed, reviewed,
     goldens, needs_owner, escalation, accepted, disputed, batch_round). The three that have no
@@ -652,7 +659,7 @@ def results_parts(pr, comments):
                 role = findings.result_fields(body).get("role", "")
                 kinds[r.cid] = ids[0] if ids else "S" if "second" in role else "R" if "reviewer" in role else "?"
     owners = [r["needs_owner"] for r in results.values() if r.get("needs_owner", "none").lower() not in ("none", "")]  # the line shows a missing one as `?`
-    facts = {
+    facts: dict[str, Any] = {
         "round": None,
         "verdicts": [],
         "above_nit": 0,
@@ -670,9 +677,10 @@ def results_parts(pr, comments):
     if not (results or rounds or progress or unparsed):
         return None, facts
     parts = []
-    for r in results.values():
-        branch = r.get("branch", "?").replace(" @ ", "@").replace(" ", "")
-        parts.append(f"status={r['status']} role={r.get('role', '?')} session={r.get('session', '?')} branch={branch} needs_owner={r.get('needs_owner', '?')}")
+    for res in results.values():
+        branch = res.get("branch", "?").replace(" @ ", "@").replace(" ", "")
+        who = f"status={res['status']} role={res.get('role', '?')} session={res.get('session', '?')}"
+        parts.append(f"{who} branch={branch} needs_owner={res.get('needs_owner', '?')}")
     if rounds:
         top = max(r.round for r in rounds)
         cur = [r for r in rounds if r.round == top]
@@ -715,11 +723,11 @@ def results_parts(pr, comments):
             facts["escalation"] = {"ruling": esc[1], "round": max((r.round for r in rounds if isinstance(r.cid, int) and r.cid < esc[0]), default=None)}
             if (facts["escalation"]["round"] or 0) >= top:  # the ruling covers this round and is final: no dispute goes back to a reviewer (R2-01)
                 facts["disputed"] = 0
-        marks = [r.goldens for r in cur if r.goldens]  # M1-256: the reviewer's goldens verdict; any not_intended of the round wins
-        if marks:
-            verdict = "not_intended" if any(m[0] == "not_intended" for m in marks) else "intended"
+        judged = [r.goldens for r in cur if r.goldens]  # M1-256: the reviewer's goldens verdict; any not_intended of the round wins
+        if judged:
+            verdict = "not_intended" if any(m[0] == "not_intended" for m in judged) else "intended"
             facts["goldens"] = verdict
-            parts.append(f"goldens={verdict}({','.join(sorted({f for m in marks for f in m[1]}))})")
+            parts.append(f"goldens={verdict}({','.join(sorted({f for m in judged for f in m[1]}))})")
         head = str((pr.get("head") or {}).get("sha", ""))
         moved = [r.head for r in cur if r.head and not head.startswith(r.head)]
         if moved:
@@ -730,7 +738,7 @@ def results_parts(pr, comments):
     return f"#{pr['number']} results: " + " | ".join(parts), facts
 
 
-def _pr_inputs(texts):
+def _pr_inputs(texts: dict[str, str]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]] | None:
     """(the open PRs, the OWNER comments since the cursor, oldest first) when both inputs are usable, else None (never read as no items, R1-02)."""
     if "inbox-comments.json" not in texts or "open-prs.json" not in texts:
         return None
@@ -744,13 +752,13 @@ def _pr_inputs(texts):
     return [p for p in prs if isinstance(p, dict) and isinstance(p.get("number"), int)], _owner_comments(comments)
 
 
-def _owner_comments(comments):
+def _owner_comments(comments: list[Any]) -> list[dict[str, Any]]:
     """The OWNER comments of a list, oldest first; other authors' text is never read as a round."""
     mine = [c for c in comments if isinstance(c, dict) and c.get("author_association") == "OWNER" and isinstance(c.get("body"), str)]
     return sorted(mine, key=lambda c: (str(c.get("created_at", "")), c.get("id", 0) if isinstance(c.get("id"), int) else 0))
 
 
-def results_section(texts):
+def results_section(texts: dict[str, str]) -> str | None:
     """The `## PR results` lines of the usable inbox comments and open PRs in `texts`; None when there is nothing to say, a `not read`
     section when an input is unusable (never shown as no items, R1-02)."""
     got = _pr_inputs(texts)
@@ -764,7 +772,7 @@ def results_section(texts):
 CI_OK = ("success", "neutral", "skipped")
 
 
-def _ci(runs, draft=False):
+def _ci(runs: object, draft: bool = False) -> str | None:
     """green, red (a finished run that is not ok) or pending; None when the PR has no check runs (CI unknown).
     Only the latest run of a check counts. On a ready PR a slow job that is missing or skipped has not run yet (7956734919)."""
     if not isinstance(runs, list) or not runs:
@@ -776,7 +784,7 @@ def _ci(runs, draft=False):
     return "pending" if len(done) < len(latest) or not draft and merge_ready.slow_unrun(latest) else "green"
 
 
-def _only_main(follow, number, reviewed, head):
+def _only_main(follow: Follow, number: int, reviewed: str, head: str) -> bool:
     """Whether every commit after `reviewed` (the reviewed or the approved commit) is an update-branch merge of main by merge_ready's rule (git's
     automatic merge, nothing added), the rule `spawn_msg.py recheck` takes such a head by (M2-295). False without a merge_tree_for; an unreadable
     answer raises."""
@@ -791,18 +799,18 @@ def _only_main(follow, number, reviewed, head):
     return not merge_ready.update_branch_problems(api, repo, merge_ready.BASE, head, approved[0], commits, merge_tree)
 
 
-def _stands(follow, number, body, approved, head):
+def _stands(follow: Follow | None, number: int, body: str, approved: str, head: str) -> bool:
     """Whether the batch approval `body`, of the commit `approved`, stands for the later `head` (ORCHESTRATION 7.5 D2). False for the head itself (the
     record names it), offline, when a read fails, and for the orchestrator's own low-risk record: merge_ready.py runs its facts at `approved`, where the
     round of the re-check no longer passes."""
     if any(merge_ready.LOW_RISK_NOTE_RE.fullmatch(x) for x in merge_ready.approval_notes(body)):
         return False
-    if not (follow or {}).get("api") or len(approved) < 7 or head.startswith(approved):
+    if not follow or not follow.get("api") or len(approved) < 7 or head.startswith(approved):
         return False
     return bool(_try(lambda: _only_main(follow, number, approved, head)))
 
 
-def _delta(follow, number, reviewed, head):
+def _delta(follow: Follow, number: int, reviewed: str, head: str) -> dict[str, Any] | None:
     """{lines, files, merge, only_main} of reviewed..head; None when it is not a run of commits ahead of the reviewed head that can be told:
     a compare that is cut (main brought too much) still counts when the head only took main, and then its lines and files are not all of it."""
     c = follow["api"].get(f"repos/{follow['repo']}/compare/{reviewed}...{head}")
@@ -822,14 +830,14 @@ def _delta(follow, number, reviewed, head):
     }
 
 
-def _try(fn):
+def _try[R](fn: Callable[[], R]) -> R | None:
     try:
         return fn()
     except (merge_ready.ApiError, ValueError, KeyError, TypeError, AttributeError):
         return None
 
 
-def _with_history(pr, facts, history):
+def _with_history(pr: dict[str, Any], facts: dict[str, Any], history: dict[str, Any]) -> dict[str, Any]:
     """The comment-side `facts` of a PR whose window has no round comment, read again over all its comments in `history` (pr-history.json,
     M2-292). HistoryError, never no rounds, when the file holds no list for the PR.
     A question for the owner posted before the newest round is over; one of that round or after it still holds. A ROUND IN PROGRESS or
@@ -842,8 +850,10 @@ def _with_history(pr, facts, history):
     comments = _owner_comments(found)
     read = [(c, results_parts(pr, [c])[1]) for c in comments]
     top = max((f["round"] for _, f in read if f["round"] is not None), default=0)
-    live, done, start = [], 0, None  # done: the highest round finished so far; start: where the newest round's comments begin
-    markers, followed = [], 0  # the held comments with no round; followed: how many of them a finished round comment came after
+    live: list[dict[str, Any]] = []
+    done, start = 0, None  # done: the highest round finished so far; start: where the newest round's comments begin
+    markers: list[tuple[Any, dict[str, Any]]] = []
+    followed = 0  # the held comments with no round; followed: how many of them a finished round comment came after
     for c, f in read:
         if f["round"] is not None:
             done = max(done, f["round"])
@@ -865,7 +875,15 @@ def _with_history(pr, facts, history):
     }
 
 
-def pr_facts(pr, comments, checks, state, state_comments, follow, history):
+def pr_facts(
+    pr: dict[str, Any],
+    comments: list[dict[str, Any]],
+    checks: dict[str, Any],
+    state: dict[str, Any],
+    state_comments: list[Any],
+    follow: Follow | None,
+    history: dict[str, Any],
+) -> dict[str, Any]:
     """The FACTS of pr_next.py for one open PR (M1-263.1): the comment-side ones from results_parts of the window's `comments`, or of the
     PR's `history` when the window has no round (_with_history); ci from `checks` (pr-checks.json),
     the holder (a running session of the branch row) and the row's reviewed_through from the state body `state`, the `batch approval:`
@@ -875,7 +893,7 @@ def pr_facts(pr, comments, checks, state, state_comments, follow, history):
     if facts["round"] is None:
         facts = _with_history(pr, facts, history)
     n, ref, head = pr["number"], (pr.get("head") or {}).get("ref"), str((pr.get("head") or {}).get("sha", ""))
-    row = next((b for b in state.get("branches", []) if b.get("pr") == n or b.get("name") == ref), {})
+    row: dict[str, Any] = next((b for b in state.get("branches", []) if b.get("pr") == n or b.get("name") == ref), {})
     running = {s.get("id") for s in state.get("sessions", []) if s.get("status") == "running"}
     reviewed = facts["reviewed"] or (None if facts["round"] else row.get("reviewed_through"))
     records = [
@@ -888,7 +906,7 @@ def pr_facts(pr, comments, checks, state, state_comments, follow, history):
     approvals = [{"id": c["id"], "head": sha, "stands": _stands(follow, n, c["body"], sha, head)} for c, sha in records]
     api, repo = (follow or {}).get("api"), (follow or {}).get("repo")
     files = _try(lambda: api.pages(f"repos/{repo}/pulls/{n}/files")) if api else None
-    delta = _try(lambda: _delta(follow, n, reviewed, head)) if api and facts["round"] and reviewed and not head.startswith(reviewed) else None
+    delta = _try(lambda: _delta(follow, n, reviewed, head)) if follow and api and facts["round"] and reviewed and not head.startswith(reviewed) else None
     labels = [x["name"] for x in pr.get("labels") or [] if isinstance(x, dict) and isinstance(x.get("name"), str)]
     return {
         **facts,
@@ -905,7 +923,7 @@ def pr_facts(pr, comments, checks, state, state_comments, follow, history):
     }
 
 
-def digest_facts(dest, number, follow=None):
+def digest_facts(dest: str | Path, number: int, follow: Follow | None = None) -> dict[str, Any]:
     """The FACTS of pr_next.py for open PR `number` from the saved digest in dest (M1-263.2: `pr_next.py refusal --digest DIR --pr N`), the facts
     `next_section` reads; offline unless `follow` is given, so files and delta are unknown. ValueError for a PR that is not open or an input that is
     missing, unreadable or invalid (never a guess)."""
@@ -936,7 +954,7 @@ def digest_facts(dest, number, follow=None):
         raise ValueError(f"digest {dest}: the facts of PR {number} cannot be read ({type(e).__name__})") from None
 
 
-def next_section(texts, state, follow, problems):
+def next_section(texts: dict[str, str], state: dict[str, Any] | None, follow: Follow | None, problems: list[str]) -> str:
     """The `## PR next` section: one `#N NEXT: <step>` line per open PR (pr_next.next_step of pr_facts). A PR whose facts it cannot read is a
     full reviewer, never a missing line; an unusable input is `not read` (never no items), and so is the line of a PR whose older rounds
     pr-history.json lacks (a problem is added)."""
@@ -974,21 +992,21 @@ CLAIMANT_RE = re.compile(r"\s*`?(?:handover-ack|takeover)`?[ \t]*:[^\n]{0,40}?`?
 OWNER_DECISION_RE = re.compile(r"\s*decision \(owner\b")  # the owner's records; every agent comment is posted from the owner's account too
 
 
-def _kind(body):
+def _kind(body: str) -> str:
     m = re.match(r"\s*`?([A-Za-z][A-Za-z0-9-]*)", body)
     kind = m.group(1) if m else ""
     return "handover-addendum" if kind == "handover" and re.match(r"\s*`?handover\s+addendum\b", body) else kind  # an addendum is no handover
 
 
-def _minutes(delta):
+def _minutes(delta: timedelta) -> int:
     return int(delta.total_seconds() // 60)
 
 
-def _age(minutes):
+def _age(minutes: int) -> str:
     return f"{minutes // 60} h {minutes % 60} min" if minutes >= 60 else f"{minutes} min"
 
 
-def lock_section(me, data, comments, now):
+def lock_section(me: str, data: dict[str, Any], comments: list[Any], now: datetime) -> tuple[list[str], bool]:
     """(lines, lost): the ORCHESTRATION 5.3 verdict for session `me` from the state body `data`, the state comments (REST dicts) and `now`,
     then the 1.1 check-in line. A claim is a comment whose first word is `handover-ack` or `takeover`, by the first session id in its body.
     Only claims after the latest `handover` count; an ack after the latest `handover-released` loses; a takeover counts when it was posted more
@@ -1019,7 +1037,7 @@ def lock_section(me, data, comments, now):
     limit = 90 if in_flight else 240
     holder = data["orchestrator"]["session"]
 
-    def dead_at(when):
+    def dead_at(when: datetime) -> bool:
         return _minutes(when - updated) > limit
 
     claims, notes = [], []
@@ -1061,7 +1079,7 @@ def lock_section(me, data, comments, now):
     return lines, lost
 
 
-def comments_section(data, comments):
+def comments_section(data: dict[str, Any], comments: list[Any]) -> str:
     """M1-253.2 (#1015): the `## State comments` section, from the state body `data` and the state comments (REST dicts): the comments after
     the latest `handover` and not before the body's `Inbox since:` cursor, one `<id> <first line>` each (cut at COMMENT_LINE_CHARS), metrics blocks
     only counted. Raises ValueError on a comment without an id and body."""
@@ -1090,7 +1108,7 @@ def comments_section(data, comments):
     return "\n".join(lines + ([f"({'; '.join(tail)})"] if tail else []))
 
 
-def _comments_part(texts, data, problems):
+def _comments_part(texts: dict[str, str], data: dict[str, Any] | None, problems: list[str]) -> str:
     unread = "## State comments\nnot read (see the problems above)"
     if data is None or "state-comments.json" not in texts:
         return unread
@@ -1104,7 +1122,7 @@ def _comments_part(texts, data, problems):
         return unread
 
 
-def _lock_lines(me, dest, texts, data, problems):
+def _lock_lines(me: str, dest: Path, texts: dict[str, str], data: dict[str, Any] | None, problems: list[str]) -> tuple[list[str], bool]:
     """(lines, lost) of the `--me` verdict; a missing or unusable input is a problem and no verdict, never `held`."""
     if data is None or "state-comments.json" not in texts:
         problems.append("LOCK not checked: the state body or state-comments.json is unusable (see the problems above)")
@@ -1121,13 +1139,13 @@ def _lock_lines(me, dest, texts, data, problems):
         return [], False
 
 
-def digest(dest, fetch_notes=(), follow=None, me=None):
+def digest(dest: str | Path, fetch_notes: Iterable[str] = (), follow: Follow | None = None, me: str | None = None) -> tuple[str, int]:
     """(text, exit code) for the saved inputs in dest: 3 an accident hit, 1 a problem, else 0; fetch_notes: the NOTE lines of the fetch."""
     head, sections, code = digest_parts(dest, fetch_notes, follow, me)
     return "\n".join([*head, "\n\n".join(sections), "", f"Fetched files: {dest}"]) + "\n", code
 
 
-def digest_parts(dest, fetch_notes=(), follow=None, me=None):
+def digest_parts(dest: str | Path, fetch_notes: Iterable[str] = (), follow: Follow | None = None, me: str | None = None) -> tuple[list[str], list[str], int]:
     """(head lines, sections, exit code) of the digest: the lines before the first section, then one `## Name` text per section, so that
     handover_check.py start (M2-237.2) takes the ones it prints without reading headings back out of other people's text."""
     dest = Path(dest)
@@ -1135,6 +1153,7 @@ def digest_parts(dest, fetch_notes=(), follow=None, me=None):
     notes: set[str] = set(fetch_notes)
     sections: list[str] = []
     data = None
+    out: str | None
 
     count = None
     comments_file = dest / "comments.txt"
@@ -1180,6 +1199,7 @@ def digest_parts(dest, fetch_notes=(), follow=None, me=None):
             problems.append(failed)
             sections.append(f"## Drift\nnot available: {failed}")
         else:
+            assert out is not None  # run_tasks gives an output when it gives no problem
             extra = missed_closes(texts, data["inbox_since"] if data else None)
             if extra:  # M1-271: the ones merge_ready.py should have closed; tasks.py's own "no drift" would be wrong beside them
                 out = "\n".join([ln for ln in out.splitlines() if ln.strip() != "no drift"] + extra)
@@ -1214,6 +1234,7 @@ def digest_parts(dest, fetch_notes=(), follow=None, me=None):
     sections.append(next_section(texts, data, follow, problems))
 
     ref = (data or {}).get("tasks_ref", "?")
+    issue: int | str
     try:
         issue = saved_state_issue(dest / STATE_ISSUES)
     except ValueError as e:
@@ -1234,16 +1255,17 @@ def digest_parts(dest, fetch_notes=(), follow=None, me=None):
     return lines, sections, 4 if lost else 3 if hits else 1 if problems else 0
 
 
-def fetch_live(dest):
+def fetch_live(dest: str | Path) -> tuple[list[str], Follow]:
     """Fetch every input into dest from this repository: (the fetch's NOTE lines, the `follow` api of the accident check and PR next)."""
     slug = repo_slug.resolve()
     notes = fetch(dest, make_runner(), slug)
     return notes, {"api": merge_ready.GhApi(), "repo": slug, "base": merge_ready.BASE, "merge_tree_for": merge_ready.GitMergeTree}
 
 
-def fetch_failure(title, dest, e):
+def fetch_failure(title: str, dest: str | Path, e: Exception) -> str:
     """The text printed when fetch_live raised `e`: never an empty digest."""
     what = "FETCH FAILED" if isinstance(e, FetchError) else "NO REPOSITORY"
+    issue: int | str
     try:
         issue = saved_state_issue(Path(dest) / STATE_ISSUES)
     except ValueError:
@@ -1251,18 +1273,19 @@ def fetch_failure(title, dest, e):
     return f"# {title}: state issue #{issue}\n\nPROBLEM: {what}: {e}\n\nFetched files: {dest}"
 
 
-def _session_arg(v):
+def _session_arg(v: str) -> str:
     if not SESSION_RE.fullmatch(v):
         raise argparse.ArgumentTypeError(f"{v!r} is not a session id (session_ and letters or digits)")
     return v
 
 
-def main(argv=None):
+def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="One wake digest: ready and review lists, state check, collaborator inbox.")
     ap.add_argument("--offline", metavar="DIR", help="read saved JSON from DIR instead of fetching (no network)")
     ap.add_argument("--me", metavar="SESSION", type=_session_arg, help="print the 5.3 lock verdict and the check-in cadence for this session id first")
     a = ap.parse_args(argv)
-    fetch_notes, follow = [], None
+    fetch_notes: list[str] = []
+    follow: Follow | None = None
     if a.offline is not None:
         dest = Path(a.offline)
         if not dest.is_dir():
