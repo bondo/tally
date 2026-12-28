@@ -9,7 +9,7 @@ import androidx.activity.viewModels
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -214,7 +214,7 @@ class MainActivity : ComponentActivity() {
             val draft = createListModel.uiState.collectAsStateWithLifecycle()
             val creating by remember { derivedStateOf { draft.value != null } }
             val yourName by yourNameModel.uiState.collectAsStateWithLifecycle()
-            LaunchedEffect(Unit) { deleteListModel.endedAway.collect(openListModel.elsewhere::deleteEnded) }
+            TellOfDeletesEndedAway()
             TallyApp(
                 start,
                 household = { onBack -> HouseholdRoute(householdModel, onBack) },
@@ -248,6 +248,15 @@ class MainActivity : ComponentActivity() {
                 enterName = { NameStepRoute(nameStepModel) },
                 signIn = { SignInContent() },
             )
+        }
+    }
+
+    /** The home tells of the deletes that ended after their list was left (LIST-04.3). */
+    @Composable
+    private fun TellOfDeletesEndedAway() {
+        val ended by deleteListModel.endedAway.collectAsStateWithLifecycle()
+        SideEffect(ended) {
+            ended.filter(deleteListModel::takeAway).forEach(openListModel.elsewhere::deleteEnded)
         }
     }
 

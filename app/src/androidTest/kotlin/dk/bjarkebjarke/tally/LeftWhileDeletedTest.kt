@@ -20,6 +20,7 @@ import dk.bjarkebjarke.tally.home.HOME_TAG
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import dk.bjarkebjarke.tally.testing.android.SlowLink
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -103,6 +104,7 @@ class LeftWhileDeletedTest {
         // A snackbar without a button fails them, so it goes first.
         steps.await("the message to go") { !steps.has(R.string.needs_connection) }
         compose.onAllNodes(isRoot()).tryPerformAccessibilityChecks()
+        assertEquals(list, AdminReads.field("lists/$id", "name"))
         assertNull(AdminReads.field("lists/$id", FLAG))
     }
 

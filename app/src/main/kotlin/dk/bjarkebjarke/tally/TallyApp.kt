@@ -59,6 +59,7 @@ typealias AccountHost =
 fun TallyApp(
     viewModel: StartViewModel,
     onInviteClose: () -> Unit,
+    onListLeft: (id: String) -> Unit,
     listsActions: ListsActions,
     modifier: Modifier = Modifier,
     signIn: @Composable () -> Unit = { SignInScreen(SignInUiState(), {}, {}, {}) },
@@ -75,7 +76,6 @@ fun TallyApp(
     lists: ListsUiState = ListsUiState.Loaded(emptyList()),
     createList: @Composable (onCreated: (String) -> Unit) -> Unit = {},
     openList: @Composable (id: String, onBack: () -> Unit, onShowLists: () -> Unit) -> Unit = { _, _, _ -> },
-    onListLeft: (id: String) -> Unit = {},
     homeNotice: HomeNotice? = null,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -135,6 +135,7 @@ fun TallyApp(
 fun TallyApp(
     state: StartUiState,
     onInviteClose: () -> Unit,
+    onListLeft: (id: String) -> Unit,
     onAcknowledgeNotice: (HouseholdNotice) -> Unit,
     onDismissTransferFirst: () -> Unit,
     listsActions: ListsActions,
@@ -155,7 +156,6 @@ fun TallyApp(
     lists: ListsUiState = ListsUiState.Loaded(emptyList()),
     createList: @Composable (onCreated: (String) -> Unit) -> Unit = {},
     openList: @Composable (id: String, onBack: () -> Unit, onShowLists: () -> Unit) -> Unit = { _, _, _ -> },
-    onListLeft: (id: String) -> Unit = {},
     homeNotice: HomeNotice? = null,
     homeWait: HomeWait = remember { HomeWait() },
 ) {
@@ -397,6 +397,7 @@ private fun SignInPreview() {
     TallyApp(
         StartUiState.Ready(StartStep.SignIn),
         onInviteClose = {},
+        onListLeft = {},
         onAcknowledgeNotice = {},
         onDismissTransferFirst = {},
         listsActions = ListsActions({}, {}, {}, {}, {}),

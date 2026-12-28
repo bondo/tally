@@ -11,11 +11,9 @@ import dk.bjarkebjarke.tally.domain.list.ListDeletion
 import dk.bjarkebjarke.tally.domain.list.Lists
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -62,10 +60,13 @@ class DeleteListViewModel
         /** What came of the last delete of a shared list, until [endShown]; null for none. */
         val ended: StateFlow<DeleteEnded?> = end
 
-        private val away = Channel<DeleteEnded>(Channel.UNLIMITED)
+        private val away = MutableStateFlow<List<DeleteEnded>>(emptyList())
 
-        /** The shared lists left while their delete was sent that are still there: the home says so (M2-330.1.1). */
-        val endedAway: Flow<DeleteEnded> = away.receiveAsFlow()
+        /**
+         * The shared lists left while their delete was sent that are still there, until [takeAway]: the home says so
+         * (M2-330.1.1).
+         */
+        val endedAway: StateFlow<List<DeleteEnded>> = away
 
         /** Asks about [listId], named [name] with [itemCount] items; a draft for another list is dropped. */
         fun open(
@@ -125,7 +126,7 @@ class DeleteListViewModel
                     awaited = null
                     end.value = ended
                 } else if (came != DeleteEnd.Deleted) {
-                    away.trySend(ended)
+                    away.update { it + ended }
                 }
             }
         }
@@ -133,6 +134,13 @@ class DeleteListViewModel
         /** The screen has acted on [shown]; a newer end stays. */
         fun endShown(shown: DeleteEnded) {
             end.compareAndSet(shown, null)
+        }
+
+        /** Takes [ended] out of [endedAway], for the home to act on; false when that was done before. */
+        fun takeAway(ended: DeleteEnded): Boolean {
+            val waits = ended in away.value
+            away.update { it - ended }
+            return waits
         }
     }
 

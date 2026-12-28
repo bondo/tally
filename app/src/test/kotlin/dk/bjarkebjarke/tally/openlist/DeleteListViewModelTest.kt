@@ -162,19 +162,36 @@ class DeleteListViewModelTest {
             ends.forEach { (deletion, told) ->
                 val answer = CompletableDeferred<ListDeletion>()
                 val model = model(answering { answer.await() })
-                val away = away(model)
                 model.open("s1", "Ours", 2)
                 model.left("s1") shouldBe false
                 model.confirm(shared = true)
                 model.closed("l1") // another one
                 leave(model)
                 model.left("s1") shouldBe false // once
-                away shouldBe emptyList()
+                away(model) shouldBe emptyList()
                 answer.complete(deletion)
-                away shouldBe told
+                away(model) shouldBe told
                 model.ended.value shouldBe null
             }
         }
+    }
+
+    /** Waits as state, so a home that comes later, as after a rotation, still finds it. */
+    @Test
+    fun theEndOfADeleteWhoseListWasLeftWaitsTillTheHomeTakesItOnce() {
+        val answers = List(2) { CompletableDeferred<ListDeletion>() }
+        val left = answers.iterator()
+        val model = model(answering { left.next().await() })
+        listOf("s1", "s2").forEach {
+            model.open(it, "Ours", 2)
+            model.confirm(shared = true)
+            model.left(it) shouldBe true
+        }
+        answers.forEach { it.complete(ListDeletion.NeedsConnection) }
+        val (first, second) = model.endedAway.value
+        model.takeAway(first) shouldBe true
+        model.takeAway(first) shouldBe false
+        model.endedAway.value shouldBe listOf(second)
     }
 
     /** The activity is made anew right as the delete ends: the home of the first one goes before its turn. */
@@ -205,7 +222,6 @@ class DeleteListViewModelTest {
     fun aSecondDeleteOfASharedListWhileItsFirstIsSentWaitsForThatOne() {
         val answers = mutableListOf<CompletableDeferred<ListDeletion>>()
         val model = model(answering { CompletableDeferred<ListDeletion>().also(answers::add).await() })
-        val away = away(model)
         val again = { shared: Boolean ->
             model.open("s1", "Ours", 2)
             model.confirm(shared)
@@ -216,7 +232,7 @@ class DeleteListViewModelTest {
         answers.size shouldBe 1
         answers.first().complete(ListDeletion.NeedsConnection)
         ended(model) shouldBe ("s1" to DeleteEnd.NeedsConnection)
-        away shouldBe emptyList() // its own screen says it
+        away(model) shouldBe emptyList() // its own screen says it
         again(true) // the first is over
         answers.size shouldBe 2
         again(false) // no longer shared: its flag is queued
@@ -240,11 +256,7 @@ class DeleteListViewModelTest {
         model.ended.value shouldBe null
     }
 
-    /** What [DeleteListViewModel.endedAway] tells of from now on. */
-    private fun away(model: DeleteListViewModel) =
-        mutableListOf<Pair<String, DeleteEnd>>().also { told ->
-            scope.backgroundScope.launch { model.endedAway.collect { told += it.listId to it.end } }
-        }
+    private fun away(model: DeleteListViewModel) = model.endedAway.value.map { it.listId to it.end }
 
     private fun ended(model: DeleteListViewModel) = model.ended.value?.let { it.listId to it.end }
 
