@@ -170,6 +170,8 @@ class ScreenTextTest {
                 ChangeLogUiState.Shown(onlyMoves),
                 ChangeLogUiState.Loading,
                 ChangeLogUiState.ListLost,
+                // Empty for a member since the share: the same texts, with the share's sentence under them.
+                ChangeLogUiState.Shown(LogText(emptyList(), LogEnd.SinceShare(shared))),
             ).map { stateText(it) }
         }
 
@@ -191,6 +193,10 @@ class ScreenTextTest {
                 null,
                 null,
                 null,
+                StateText(
+                    title = "No changes recorded yet",
+                    body = "Here you will see what is added, renamed, ticked or removed, who did it and when.",
+                ),
             )
     }
 
@@ -214,6 +220,12 @@ class ScreenTextTest {
                 null,
                 null,
                 null,
+                StateText(
+                    title = "Ingen ændringer registreret endnu",
+                    body =
+                        "Her kan du se, hvad der bliver tilføjet, omdøbt, får flueben eller bliver fjernet, " +
+                            "hvem der gjorde det og hvornår.",
+                ),
             )
     }
 
