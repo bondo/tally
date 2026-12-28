@@ -3,12 +3,15 @@ package dk.bjarkebjarke.tally.openlist
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dk.bjarkebjarke.tally.ApplicationScope
 import dk.bjarkebjarke.tally.domain.connectivity.ConnectionResult
 import dk.bjarkebjarke.tally.domain.connectivity.Connectivity
 import dk.bjarkebjarke.tally.domain.connectivity.whenOnline
 import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.domain.list.Lists
 import dk.bjarkebjarke.tally.domain.session.SessionState
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -33,7 +36,8 @@ data class ShareUiState(
 
 /**
  * The share and stop-sharing confirmations (VIS-02, VIS-04). Confirm needs a connection (OQ-22, SYNC-03): offline
- * nothing is written and the screen says so (wireframe 33).
+ * nothing is written and the screen says so (wireframe 33). The change runs in the application scope: it is not queued
+ * on the phone (M2-333), so it must outlive an activity that finishes.
  */
 @HiltViewModel
 class ShareListViewModel
@@ -42,6 +46,7 @@ class ShareListViewModel
         private val lists: Lists,
         private val connectivity: Connectivity,
         session: SessionState,
+        @ApplicationScope private val scope: CoroutineScope,
     ) : ViewModel() {
         private var listId: String? = null
         private var messageList: String? = null
@@ -53,6 +58,9 @@ class ShareListViewModel
 
         /** How often nobody was signed in: an answer from before the last time is dropped. */
         private var signOuts = 0
+
+        /** The last change of each list that is on its way. */
+        private val sending = mutableMapOf<String, SendingShare>()
 
         init {
             // Nobody signed in, by the session: the next person sees no question and no message.
@@ -98,17 +106,32 @@ class ShareListViewModel
             state.value = state.value.copy(ask = null)
         }
 
-        /** Runs the change while online; closes either way, with a message when nothing changed. */
+        /**
+         * Runs the change while online; closes either way, with a message when nothing changed. The list shows a change
+         * only once the server has it: the same one confirmed again till then is not sent, and gets the first's answer.
+         */
         fun confirm() {
             val id = listId ?: return
             val ask = state.value.ask ?: return
             state.value = ShareUiState()
-            val closesBefore = closesOf(id)
-            val asked = signOuts
+            val first = sending[id]?.takeIf { it.kind == ask.kind }
+            if (first == null) send(id, SendingShare(ask.kind, moment(id))) else first.confirmed = moment(id)
+        }
+
+        /** An answer is for the screen that is there only while this is as it was when its change was confirmed. */
+        private fun moment(id: String) = closesOf(id) to signOuts
+
+        private fun send(
+            id: String,
+            change: SendingShare,
+        ) {
+            sending[id] = change
             viewModelScope.launch {
                 val result =
                     connectivity.whenOnline {
-                        if (ask.kind == ShareKind.Share) lists.share(id) else lists.stopSharing(id)
+                        scope
+                            .async { if (change.kind == ShareKind.Share) lists.share(id) else lists.stopSharing(id) }
+                            .await()
                     }
                 val message =
                     when {
@@ -116,7 +139,8 @@ class ShareListViewModel
                         (result as ConnectionResult.Done).value == ListSharing.Done -> null
                         else -> ShareMessage.Failed
                     }
-                if (closesOf(id) == closesBefore && asked == signOuts) {
+                if (sending[id] === change) sending.remove(id)
+                if (change.confirmed == moment(id)) {
                     messageList = id
                     state.value = state.value.copy(message = message)
                 }
@@ -128,3 +152,9 @@ class ShareListViewModel
             state.value = state.value.copy(message = null)
         }
     }
+
+/** A change on its way to the server; [confirmed]: the moment it was last confirmed. */
+private class SendingShare(
+    val kind: ShareKind,
+    var confirmed: Pair<Int, Int>,
+)

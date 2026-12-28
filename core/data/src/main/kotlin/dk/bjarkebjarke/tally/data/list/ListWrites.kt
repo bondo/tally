@@ -14,6 +14,7 @@ import dk.bjarkebjarke.tally.data.shape.toFirestore
 import dk.bjarkebjarke.tally.domain.household.CurrentMembership
 import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.domain.list.TallyList
+import dk.bjarkebjarke.tally.domain.list.shareStands
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.tasks.await
 
@@ -26,12 +27,14 @@ internal object ListWrites {
     ): Boolean = list.createdBy == uid && !list.deleting && !list.editable
 
     /**
-     * The share or stop-sharing write of [uid]'s own list, as the server holds it in [read]; what the phone has queued
-     * is sent first. Never queued itself (M2-333): one attempt, as the Leave's writes ([sendIfStillMeant]), so one that
-     * loses the connection throws, and does not land once the connection is back, when the screen has long said that
-     * nothing changed. A share is only of the list as in [read] ([asIn]), so one that hangs undoes no stop sharing made
-     * on another device meanwhile. A stop sharing reads nothing, as every change of a member would refuse it: one that
-     * hangs can still make a list private that was shared again within about a minute.
+     * The share or stop-sharing write of [uid]'s own list, as [read] from the server; what the phone has queued is
+     * sent first, and nothing is written when that takes too long ([queuedSent]). Never queued itself (M2-333): one
+     * attempt, as the Leave's writes ([sendIfStillMeant]), so one that loses the connection throws, and does not land
+     * once the connection is back, when the screen has long said that nothing changed. A share is only of the list as
+     * in [read] ([asIn]), so one that hangs undoes no stop sharing made on another device meanwhile. The listener of
+     * the open list answers that read: while it lags (M2-299) behind a change made elsewhere, every share is refused.
+     * A stop sharing reads nothing, as every change of a member would refuse it: one that hangs can still make a list
+     * private that was shared again within about a minute.
      */
     suspend fun shared(
         session: FirestoreSession,
@@ -67,17 +70,10 @@ internal object ListWrites {
         }
     }
 
-    /**
-     * The private list [read] did not change since: every change moves its `updatedAt`. When a change of this phone was
-     * unsent in [read], that time was not known, and the list only has to be private and not being deleted still.
-     */
+    /** The private list [read] did not change since ([shareStands]). */
     private fun asIn(read: DocumentSnapshot): StillMeant {
         val written = ListDocs.written(read)
-        return StillMeant(listOf(read.reference.path)) { (now) ->
-            val list = ListDocs.toList(now)
-            val same = written == null || ListDocs.written(now) == written
-            list != null && list.sharedWith == null && !list.deleting && same
-        }
+        return StillMeant(listOf(read.reference.path)) { (now) -> shareStands(written, ListDocs.toList(now)) }
     }
 
     /**

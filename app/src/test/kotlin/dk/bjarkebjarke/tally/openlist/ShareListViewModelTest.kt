@@ -15,6 +15,7 @@ import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -38,6 +39,7 @@ class ShareListViewModelTest {
         }
     private val connectivity = FakeConnectivity()
     private val session = FakeSessionState(signedIn = true)
+    private val scope = TestScope(UnconfinedTestDispatcher())
 
     @Before
     fun mainDispatcher() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -45,7 +47,7 @@ class ShareListViewModelTest {
     @After
     fun resetDispatcher() = Dispatchers.resetMain()
 
-    private fun model(of: Lists = lists) = ShareListViewModel(of, connectivity, session)
+    private fun model(of: Lists = lists) = ShareListViewModel(of, connectivity, session, scope)
 
     private fun sharedWith(id: String) = lists.all.first { it.id == id }.sharedWith
 
@@ -132,6 +134,7 @@ class ShareListViewModelTest {
             },
             connectivity,
             session,
+            scope,
         )
 
     @Test
@@ -269,11 +272,12 @@ class ShareListViewModelTest {
     fun anotherChangeOrAnotherListIsSentWhileAShareIsOnItsWay() {
         val slow = Slow(lists)
         val model = model(slow)
-        for ((id, kind) in listOf("own" to ShareKind.Share, "own" to ShareKind.Stop, "shared" to ShareKind.Stop)) {
+        val shareAndStop = listOf("own" to ShareKind.Share, "own" to ShareKind.Stop)
+        for ((id, kind) in shareAndStop + ("shared" to ShareKind.Stop) + shareAndStop) {
             model.open(id, kind, "Home")
             model.confirm()
         }
-        slow.sent shouldBe listOf("share own", "stop own", "stop shared")
+        slow.sent shouldBe listOf("share own", "stop own", "stop shared", "share own", "stop own")
     }
 
     @Test
