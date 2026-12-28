@@ -138,6 +138,7 @@ class LongNameNoticeTest {
             OpenListNotice.MoreItemsRemoved(2, name) to "andre ting",
             OpenListNotice.ListArchived("l1", name) to "er flyttet til",
             OpenListNotice.NamedListFull(name) to "er fuld",
+            OpenListNotice.ItemsNotAddedTo(2, name) to "ikke tilføjet",
             OpenListNotice.NotStepped(RefusedStep(name, redo = false)) to "Ikke fortrudt",
             OpenListNotice.Stepped(ItemStep.ChangedSince(name), redo = true, n = 1) to "Ikke gentaget",
         ).forEach { (next, part) ->

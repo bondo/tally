@@ -76,6 +76,7 @@
     <string name="verify_title">Check your email</string>
     <string name="verify_body">We sent a link to <xliff:g id="email" example="anna@example.com">%1$s</xliff:g>. Open it, then tap Continue.</string>
     <string name="verify_body_no_email">We sent a link to your email. Open it, then tap Continue.</string>
+    <string name="verify_body_unsent">The email could not be sent. Tap Send again.</string>
     <string name="verify_note">If you already have an account with this email, no new email is sent: sign in the way you created it.</string>
     <string name="verify_continue">Continue</string>
     <string name="verify_send_again">Send again</string>
@@ -333,6 +334,8 @@
     <string name="open_list_read_only">Update the app to edit this list</string>
     <!-- SYNC-01: offline, a list whose items this phone does not hold (under the offline banner). -->
     <string name="open_list_not_on_phone">The items of this list are not on this phone yet. It needs a connection.</string>
+    <!-- An open list whose items have not come after a second (online). -->
+    <string name="open_list_fetching">Fetching the items…</string>
     <!-- Screen reader label of the back arrow on an open list. -->
     <string name="open_list_back">Back</string>
     <!-- Screen reader label of an item's checkbox; %1$s is the item's name. -->
@@ -453,6 +456,16 @@
         <item quantity="other"><xliff:g id="item_count" example="12">%1$d</xliff:g> more items were removed from <xliff:g id="list_name" example="Groceries">%2$s</xliff:g></item>
     </plurals>
     <string name="home_list_full"><xliff:g id="list_name" example="Groceries">%1$s</xliff:g> is full</string>
+    <!-- Short message at the bottom when the server refused added items as the list is full. -->
+    <plurals name="open_list_items_not_added">
+        <item quantity="one">The list is full: <xliff:g id="item_count" example="1">%d</xliff:g> item was not added</item>
+        <item quantity="other">The list is full: <xliff:g id="item_count" example="6">%d</xliff:g> items were not added</item>
+    </plurals>
+    <!-- The same on the Lists screen, with the name of the list. -->
+    <plurals name="home_items_not_added">
+        <item quantity="one"><xliff:g id="list_name" example="Groceries">%2$s</xliff:g> is full: <xliff:g id="item_count" example="1">%1$d</xliff:g> item was not added</item>
+        <item quantity="other"><xliff:g id="list_name" example="Groceries">%2$s</xliff:g> is full: <xliff:g id="item_count" example="6">%1$d</xliff:g> items were not added</item>
+    </plurals>
     <string name="open_list_gone">This list is no longer available</string>
     <string name="open_list_changes_lost">Some changes could not be saved</string>
     <!-- Short message at the bottom when the server refused changes made on this phone. -->
@@ -598,4 +611,8 @@
         <item quantity="other">“<xliff:g id="item_name" example="Milk">%1$s</xliff:g>”, “<xliff:g id="item_name" example="Bread">%2$s</xliff:g>”, “<xliff:g id="item_name" example="Eggs">%3$s</xliff:g>” and <xliff:g id="count" example="9">%4$d</xliff:g> more</item>
     </plurals>
     <string name="log_names_more">“<xliff:g id="item_name" example="Milk">%1$s</xliff:g>”, “<xliff:g id="item_name" example="Bread">%2$s</xliff:g>”, “<xliff:g id="item_name" example="Eggs">%3$s</xliff:g>” and more</string>
+    <string name="log_time_range"><xliff:g id="first_time" example="08:40">%1$s</xliff:g>–<xliff:g id="last_time" example="08:52">%2$s</xliff:g></string>
+    <string name="log_day_today">Today</string>
+    <string name="log_day_yesterday">Yesterday</string>
+    <string name="log_day_not_sent">Not sent yet</string>
 </resources>

@@ -77,7 +77,7 @@ class NameStepRoutingTest {
             StartViewModel(
                 FakeUpdateGate(),
                 session,
-                LaterGates(FakeEmailVerification(), name, FakeHouseholdNotices(), AndroidSectionTracer),
+                LaterGates(FakeEmailVerification(), name, FakeHouseholdNotices(), AndroidSectionTracer, idleSignOut()),
                 applicationScope,
                 ResumeDeletion(idleDeleteAccount(), FakeAccountProfiles()),
                 StartListDeletes(FakeLists("me"), noPrune(), noneLost(), applicationScope),

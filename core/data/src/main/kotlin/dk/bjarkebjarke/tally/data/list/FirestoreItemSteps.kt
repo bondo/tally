@@ -45,6 +45,9 @@ internal class Made(
     val redoes: String? = null,
     val tap: StepTap? = null,
 ) {
+    /** On what it was planned: also a Save of an item that the copy lacks ([keptItem]). */
+    var planned = Planned.Copy
+
     /** An Undo whose item the copy has, maybe wrongly: the server is read before it is sent ([Noted.unsure]). */
     var unsure = false
 
@@ -92,7 +95,7 @@ internal class FirestoreItemSteps(
     ) {
         if (!session.hasRoom(listId, batch.change.itemId)) throw NoRoomException()
         val history = session.histories.of(uid, listId)
-        val unnoted = Noted(made.was, step = made.step, unsure = made.unsure)
+        val unnoted = Noted(made.was, step = made.step, unsure = made.unsure, planned = made.planned)
         if (history == null) return commits.commit(listId, batch, fields, uid, unnoted)
         val itemId = batch.change.itemId
         val id =
@@ -100,7 +103,8 @@ internal class FirestoreItemSteps(
                 history.note(itemId, made.item, made.change, made.undoes, made.redoes).also { made.tap?.wrote(it) }
             }
         try {
-            commits.commit(listId, batch, fields, uid, Noted(made.was, history, id, made.step, made.unsure))
+            val noted = Noted(made.was, history, id, made.step, made.unsure, made.planned)
+            commits.commit(listId, batch, fields, uid, noted)
             val copy = session.items(listId).document(itemId).get(Source.CACHE)
             // in the turn of the answer: one turn later, snapshots from after it may have been seen
             copy.addOnCompleteListener({ it.run() }) { history.settled(id) }

@@ -89,7 +89,10 @@ sealed interface ItemAdd {
     /** The list's `schemaVersion` is newer than this app knows (M2-80): nothing written. */
     data object ReadOnly : ItemAdd
 
-    /** Nobody is signed in, or the list is not in the phone's copy (not open, gone or being deleted). */
+    /**
+     * Nobody is signed in, or the list is not in the phone's copy (not open, gone or being deleted). Not when that is
+     * as the server refused the new list: it is sent again, and the add behind it ([KeptLists]).
+     */
     data object Failed : ItemAdd
 
     /** The phone has too little free space ([FreeSpace]): nothing written, and told of on [Items.denials] (M2-372). */
@@ -108,7 +111,7 @@ sealed interface ItemSave {
         val error: YearsError,
     ) : ItemSave
 
-    /** The phone's copy of the list does not hold the item: "this item was removed" (PLAN 3.2). */
+    /** The phone's copy does not hold the item, nor is it kept ([KeptLists]): "this item was removed" (PLAN 3.2). */
     data object Removed : ItemSave
 
     /** The list's `schemaVersion` is newer than this app knows (M2-80): nothing written. */
@@ -116,9 +119,8 @@ sealed interface ItemSave {
 
     /**
      * Nobody is signed in, the list is not in the phone's copy (not open, gone or being deleted), or the instance a
-     * sign-out terminated; or the server refused the new list with the item, which is sent again:
-     * [Items.denials] then tells of what the Save changes (M2-128.4.2). Or the phone has too little free space, which
-     * is told of there too (M2-372).
+     * sign-out terminated. Not when the server refused the new list with the item: it is sent again, and the Save
+     * behind it ([KeptLists]). Or the phone has too little free space, which [Items.denials] tells of (M2-372).
      */
     data object Failed : ItemSave
 }
@@ -291,8 +293,8 @@ interface Items {
      * Saves [fields] and [have] as [ItemSavePlan.of] splits them from [opened], the item as the edit sheet opened it
      * (M2-19.1): only what the user changed is written, so a field another phone changed meanwhile is kept (PLAN 3.2,
      * last write wins per field). Checked as [add] checks, then queued at once, also offline; [ItemSave.Removed] when
-     * the phone's copy no longer holds the item. A queued edit the server denies is classified as the counted writes
-     * are (M2-20.2).
+     * the phone's copy no longer holds the item, nor is it kept ([KeptLists]). A queued edit the server denies is
+     * classified as the counted writes are (M2-20.2).
      */
     suspend fun save(
         listId: String,
