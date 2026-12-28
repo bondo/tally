@@ -10,7 +10,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
 | M2 | Inventory lists | 603/640 (94%) | 37 |
-| M3 | Undo, redo and a log of changes | 69/100 (69%) | 31 |
+| M3 | Undo, redo and a log of changes | 70/100 (70%) | 30 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
 | M6 | Release | 79/83 (95%) | 4 |
@@ -1244,7 +1244,7 @@ flowchart LR
 
 Undo and redo of my own changes in each list, also after a conflict, and a log of who changed what.
 
-**Progress:** 69/100 done (69%), 31 open.
+**Progress:** 70/100 done (70%), 30 open.
 
 ### Tasks
 
@@ -1334,8 +1334,8 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-24.5.5 | UI&#58; the times of many in a row, its unfolded items and the day headings of the log of changes | done | M3-24.5.3 | implementer |  |
 | M3-24.5.4 | UI&#58; the other texts of the screen of the log of changes | done | M3-24.5.5 | implementer |  |
 | M3-24.5.2 | UI&#58; the lines of the log of changes | done | M3-24.5.4 | implementer |  |
-| M3-24.5.6 | UI&#58; many in a row and the end of the log of changes on the screen | in progress | M3-24.5.2 | implementer | [#1837](https://github.com/bondo/tally/issues/1837) |
-| M3-24.5.7 | UI&#58; the screen of the log of changes and its states | blocked | M3-24.5.6 | implementer |  |
+| M3-24.5.6 | UI&#58; many in a row and the end of the log of changes on the screen | done | M3-24.5.2 | implementer |  |
+| M3-24.5.7 | UI&#58; the screen of the log of changes and its states | ready | M3-24.5.6 | implementer |  |
 | M3-24.5.8 | UI&#58; the route of the log of changes, with its goldens | blocked | M3-24.5.7 | implementer |  |
 | M3-24.5.9 | UI&#58; remove the draft marks of the log of changes and render its pictures again (docs) | blocked | M3-24.5.8 | implementer |  |
 | M3-24.6 | UI&#58; the Lists screen stops listening while a list is open | done | M3-24 | implementer |  |
@@ -1379,22 +1379,21 @@ flowchart LR
     n19["M3-22 R8 milestone quality review for M3 (… (blocked)"]:::blocked
     n20["M3-23 A monthly look at the stored size (doc… (blocked)"]:::blocked
     n21["M3-24.4.1 Data: read the log of changes from Fir… (blocked)"]:::blocked
-    n22["M3-24.5.6 UI: many in a row and the end of the … (in progress)"]:::progress
-    n23["M3-24.5.7 UI: the screen of the log of changes an… (blocked)"]:::blocked
-    n24["M3-24.5.8 UI: the route of the log of changes, w… (blocked)"]:::blocked
-    n25["M3-24.5.9 UI: remove the draft marks of the log… (blocked)"]:::blocked
-    n26["M3-24.7 UI: open the log of changes from a lis… (blocked)"]:::blocked
-    n27["M3-FU Follow-up burn-down for M3 (blocked)"]:::blocked
-    n28["M3-25 Undo and Redo of a move while the lis… (blocked)"]:::blocked
-    n29["M3-25.1 Rules: a move in the stored history (blocked)"]:::blocked
-    n30["M3-25.2 Data: Undo takes back moves from the … (blocked)"]:::blocked
-    n31["M2-270.10 UI: drag an item by its handle (blocked)"]:::ext
-    n32["M2-270.9 UI: move an item without dragging, f… (in progress)"]:::ext
+    n22["M3-24.5.7 UI: the screen of the log of changes an… (ready)"]:::ready
+    n23["M3-24.5.8 UI: the route of the log of changes, w… (blocked)"]:::blocked
+    n24["M3-24.5.9 UI: remove the draft marks of the log… (blocked)"]:::blocked
+    n25["M3-24.7 UI: open the log of changes from a lis… (blocked)"]:::blocked
+    n26["M3-FU Follow-up burn-down for M3 (blocked)"]:::blocked
+    n27["M3-25 Undo and Redo of a move while the lis… (blocked)"]:::blocked
+    n28["M3-25.1 Rules: a move in the stored history (blocked)"]:::blocked
+    n29["M3-25.2 Data: Undo takes back moves from the … (blocked)"]:::blocked
+    n30["M2-270.10 UI: drag an item by its handle (blocked)"]:::ext
+    n31["M2-270.9 UI: move an item without dragging, f… (in progress)"]:::ext
     n7 --> n1
     n8 --> n1
     n14 --> n2
     n16 --> n2
-    n26 --> n2
+    n25 --> n2
     n4 --> n5
     n5 --> n6
     n7 --> n8
@@ -1412,55 +1411,53 @@ flowchart LR
     n15 --> n16
     n14 --> n17
     n14 --> n18
-    n26 --> n18
+    n25 --> n18
     n16 --> n19
     n17 --> n19
     n18 --> n19
     n20 --> n19
-    n26 --> n19
-    n31 --> n19
+    n25 --> n19
     n30 --> n19
+    n29 --> n19
     n10 --> n20
     n11 --> n21
     n22 --> n23
     n23 --> n24
-    n24 --> n25
+    n13 --> n25
+    n16 --> n25
+    n21 --> n25
+    n23 --> n25
+    n3 --> n26
+    n4 --> n26
+    n5 --> n26
+    n6 --> n26
+    n7 --> n26
+    n8 --> n26
+    n9 --> n26
+    n10 --> n26
+    n11 --> n26
+    n12 --> n26
     n13 --> n26
+    n14 --> n26
+    n15 --> n26
     n16 --> n26
+    n17 --> n26
+    n18 --> n26
+    n19 --> n26
+    n20 --> n26
     n21 --> n26
+    n22 --> n26
+    n23 --> n26
     n24 --> n26
-    n3 --> n27
-    n4 --> n27
-    n5 --> n27
-    n6 --> n27
-    n7 --> n27
-    n8 --> n27
-    n9 --> n27
-    n10 --> n27
-    n11 --> n27
-    n12 --> n27
-    n13 --> n27
-    n14 --> n27
-    n15 --> n27
-    n16 --> n27
-    n17 --> n27
-    n18 --> n27
-    n19 --> n27
-    n20 --> n27
-    n21 --> n27
-    n22 --> n27
-    n23 --> n27
-    n24 --> n27
-    n25 --> n27
-    n26 --> n27
-    n28 --> n27
-    n29 --> n27
-    n30 --> n27
-    n32 --> n28
+    n25 --> n26
+    n27 --> n26
+    n28 --> n26
+    n29 --> n26
+    n31 --> n27
+    n27 --> n28
+    n15 --> n28
     n28 --> n29
-    n15 --> n29
-    n29 --> n30
-    n13 --> n30
+    n13 --> n29
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1812,7 +1809,7 @@ flowchart LR
 | Class | Covered | Not covered |
 |---|---|---|
 | Class A | 149 | 35 |
-| Class B | 135 | 17 |
+| Class B | 136 | 17 |
 | Class C | 106 | 146 |
 
 Apart, in no slice: 474 done rows without a class, 22 docs-only rows.
@@ -1851,6 +1848,7 @@ Apart, in no slice: 474 done rows without a class, 22 docs-only rows.
 - **owner to-do** [#1818](https://github.com/bondo/tally/issues/1818): &#91;owner&#93; MO-O38&#58; Set the target age to 18 and over in Play Console
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
+- **PR to merge** [#1846](https://github.com/bondo/tally/issues/1846): M2-306.1&#58; the keyboard test closes a not-responding dialog that holds the focus (#1587)
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
