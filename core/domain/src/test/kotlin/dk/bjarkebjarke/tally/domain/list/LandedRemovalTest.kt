@@ -107,12 +107,39 @@ class LandedRemovalTest :
         }
 
         for (who in listOf(ANNA, ME)) { // ME: my other phone
-            test("Milk that $who put back after the check stays as it is") {
-                val put = MilkPhone(who)
-                put.history.resent(put.refused(), gone = true)
-                put.seen(null, milk(who).copy(updatedAt = Instant.ofEpochMilli(9)))
-                put.tap() shouldBe StepPlan.ChangedSince
+            for (heard in listOf("the denial", "the check", "neither")) { // R2-01, S2-01
+                test("Milk that $who put back later stays as it is; the listener heard of the removal before: $heard") {
+                    val put = MilkPhone(who)
+                    val removal = if (heard == "the denial") put.remove().also(put.history::denied) else put.refused()
+                    if (heard == "the check") put.seen(null)
+                    put.history.resent(removal, gone = true)
+                    if (heard == "neither") put.seen(null)
+                    put.seen(milk(who).copy(updatedAt = Instant.ofEpochMilli(9)))
+                    put.tap() shouldBe StepPlan.ChangedSince
+                    put.mine(SetHave(true))
+                    wrote(put.tap()) shouldBe SetHave(false)
+                }
             }
+        }
+
+        for (first in listOf(true, false)) {
+            test("so does Milk as I had ticked it, once the listener heard of the removal; before the check: $first") {
+                phone.mine(SetHave(true))
+                val ticked = phone.copy
+                val removal = phone.remove().also(history::denied)
+                if (first) phone.seen(ticked, null)
+                history.resent(removal, gone = true)
+                phone.seen(null, ticked?.copy(updatedAt = Instant.ofEpochMilli(9)))
+                phone.tap() shouldBe StepPlan.ChangedSince
+            }
+        }
+
+        test("Milk that my other phone set back to before my refused tick was changed, so the removal is no step") {
+            val put = MilkPhone(ME)
+            val mine = listOf(put.mine(SetHave(true)), put.remove()).onEach(put.history::denied)
+            put.seen(milk(ME).copy(updatedAt = Instant.ofEpochMilli(9)))
+            put.history.resent(mine.last(), gone = true)
+            put.history.stacks().undo shouldBe emptyList()
         }
 
         for (late in listOf(false, true)) {
