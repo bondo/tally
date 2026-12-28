@@ -9,10 +9,10 @@ After the switch the phone has no default network for a moment, and tests that s
 routes to the host through the default network eth0 (`dev eth0 table ...`), STEADY times in a row. It reads the route only: whether the
 emulators answer is for the tests to find out.
 
-A phone without that route NUDGE_S seconds after its Wi-Fi went off gets its mobile data turned off for DOWN_S seconds and on again, once (M2-393.2, #1843: a job whose phone
-had no network at all 60 s after the switch). In 120 other ui and repeat jobs of 27 and 28 December 2026 the route was there
-2 to 14 s after the start of this script. Why that phone had none is not known, so then, and on a failure, this prints what the phone says about its
-networks, from before the switch too.
+A phone without that route NUDGE_S seconds after its Wi-Fi went off gets its mobile data turned off for DOWN_S seconds and on again,
+once (M2-393.2, #1843: a job whose phone had no network at all 60 s after the switch). In 120 other ui and repeat jobs of 27 and
+28 December 2026 the route was there 2 to 14 s after the start of this script. Why that phone had none is not known, so then, and on a
+failure, this prints what the phone says about its networks, from before the switch too.
 
 Usage, inside the emulator runner: python3 -I scripts/emulator_wifi_off.py
 Exits 0 once the route is steady, 1 when that takes over WAIT_S seconds, 2 for a usage error. Standard library only (ci_scope.EMULATOR_READS)."""
@@ -29,13 +29,10 @@ OTHER_NETWORK = re.compile(r"^10\.0\.2\.2 .*\bdev eth0 table \d+.*", re.MULTILIN
 DATA_OFF = "svc data disable"
 DATA_ON = "svc data enable"
 NETWORKS = (  # the quick ones first: what was printed before a command that hangs is kept
-    "ip addr; ip rule; ip route show table all; echo mobile_data=$(settings get global mobile_data); "
-    "dumpsys connectivity; dumpsys telephony.registry"
+    "ip addr; ip rule; ip route show table all; echo mobile_data=$(settings get global mobile_data); dumpsys connectivity; dumpsys telephony.registry"
 )
 # The lines of NETWORKS that say which network is up: the rest is thousands of lines.
-TELLS = re.compile(
-    r"^\d+:\s|\binet |^default |10\.0\.2\.|^mobile_data=|mServiceState=|mDataConnectionState=|Active default network|NetworkAgentInfo\{"
-)
+TELLS = re.compile(r"^\d+:\s|\binet |^default |10\.0\.2\.|^mobile_data=|mServiceState=|mDataConnectionState=|Active default network|NetworkAgentInfo\{")
 LINES, WIDTH = 120, 300
 STEADY = 3
 NUDGE_S = 20

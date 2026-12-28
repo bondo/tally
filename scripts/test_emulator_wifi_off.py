@@ -26,15 +26,19 @@ ROUTE = "ip route get 10.0.2.2"
 DATA_OFF = "svc data disable"
 DATA_ON = "svc data enable"
 # What the phone says about its networks, cut down: the lines that matter among many others.
-STATE = """2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 state UP
+STATE = (
+    """2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 state UP
     inet 10.0.2.15/24 scope global eth0
 default via 10.0.2.2 dev wlan0 table 1016
   mServiceState={mVoiceRegState=0(IN_SERVICE), mDataRegState=1(OUT_OF_SERVICE)}
   mDataConnectionState=0
 Active default network: none
-  NetworkAgentInfo{network{101}  ni{MOBILE[LTE] CONNECTING}} """ + "x" * 1000 + """
+  NetworkAgentInfo{network{101}  ni{MOBILE[LTE] CONNECTING}} """
+    + "x" * 1000
+    + """
   mSomethingElse=1
 """
+)
 
 
 class Phone:
@@ -43,7 +47,7 @@ class Phone:
     With `stuck`, the route answers only start once its mobile data was turned off and on again; `data_refuses` is how many times
     it does not turn it on."""
 
-    def __init__(self, *routes: str, refuses: int = 0, call_s: float = 0, stuck: bool = False, data_refuses: int = 0, keeps_data: bool = False) -> None:
+    def __init__(self, *routes: str, refuses: int = 0, call_s: float = 0, stuck: bool = False, data_refuses: int = 0, keeps_data: int = 0) -> None:
         self.routes, self.refuses, self.call_s = list(routes), refuses, call_s
         self.stuck, self.data_refuses, self.keeps_data = stuck, data_refuses, keeps_data
         self.data = True
@@ -150,7 +154,6 @@ class WifiOff(Run):
         self.assertEqual((done.returncode, done.stdout), (2, ""))
 
 
-
 # trace: M2-393.2
 class NoRoute(Run):
     def test_a_route_that_comes_in_time_leaves_the_mobile_data_alone_and_prints_one_line(self) -> None:
@@ -202,11 +205,11 @@ class NoRoute(Run):
 
     def test_the_time_to_the_restart_counts_from_the_switch_of_the_wifi(self) -> None:
         phone = self.go(CABLE, stuck=True, refuses=2, call_s=4)[1]
-        switched = [t for c, t in zip(phone.calls, phone.times) if c == OFF][-1]
+        switched = [t for c, t in zip(phone.calls, phone.times, strict=True) if c == OFF][-1]
         self.assertGreaterEqual(phone.times[phone.calls.index(DATA_OFF)] - switched, w.NUDGE_S)
 
     def test_it_says_what_the_phone_answered_to_the_restart(self) -> None:
-        out = self.go(NONE, stuck=True, keeps_data=True)[2]
+        out = self.go(NONE, stuck=True, keeps_data=1)[2]
         self.assertIn("svc data disable: exit 1 'Killed'", out)
         self.assertIn("svc data enable: exit 0", out)
 
