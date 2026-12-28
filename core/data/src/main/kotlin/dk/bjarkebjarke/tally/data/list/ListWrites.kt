@@ -18,7 +18,11 @@ internal object ListWrites {
         uid: String,
     ): Boolean = list.createdBy == uid && !list.deleting && !list.editable
 
-    /** The share or stop-sharing write of [read], awaited; [list] is how the server holds it. */
+    /**
+     * The share or stop-sharing write of [read], awaited; [list] is how the server holds it. A share of a list with a
+     * history hides what is older from the others ([ListPayloads.sharedFromNow], M3-12); without one it is as before.
+     * When another phone starts the history after [read], the rules refuse the share, and the next try has it.
+     */
     suspend fun shared(
         membership: CurrentMembership,
         read: DocumentSnapshot,
@@ -31,10 +35,13 @@ internal object ListWrites {
         return if (own == null || (to == null && share)) {
             own?.let { ListSharing.NoHousehold } ?: ListSharing.Failed
         } else {
-            started {
-                read.reference.update(ListPayloads.sharedWith(to).toFirestore())
-            }.await()
+            val hides = to != null && read.contains(HISTORY_FROM)
+            val change = if (hides) ListPayloads.sharedFromNow(to) else ListPayloads.sharedWith(to)
+            started { read.reference.update(change.toFirestore()) }.await()
             ListSharing.Done
         }
     }
+
+    /** The list's key that says it has a history, from when on the others read it (M3.md H13). */
+    private const val HISTORY_FROM = "historyFrom"
 }
