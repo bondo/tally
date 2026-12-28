@@ -6835,6 +6835,28 @@ risk_class = "B"
 depends_on = ["M2-313"]
 notes = "Findings A-09 and A-10 of the accessibility review on #1207. Split from M2-313 for size. Built test-first and passing at commit 54cbfa4 of PR #1616 (git fetch origin pull/1616/head): take OpenListScreen.kt, ReadOnlyPrompt.kt and OpenListAccessibilityTest.kt from there, on top of what main holds then (M3-05.2 also changes the open list). UI task: scripts/verify.sh --fast"
 
+[[task]]
+id = "M2-393"
+title = "Tooling: the emulator tests of the ui job take less time (CI speed)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-260"]
+notes = "area:release (as M2-260: the Play upload waits for ui on main). Asked for by the owner on 27 December 2026. Before, the median of 14 green runs of 27 December (job, of it the tests): data-1 1232 s (974 s), data-2 1314 s (1039 s), app 1318 s (788 s: 608 s of :app, 163 s of :processdeath, no wait between them). FOUND: through the phone emulator's virtual Wi-Fi every new connection to the host takes about 515 ms, through eth0 11 to 23 ms; most runners' emulators used Wi-Fi, a few by chance not. And R8 on the benchmark build ran beside the first :app tests, which then took about twice as long. So scripts/emulator_wifi_off.py turns Wi-Fi off before the tests, and :processdeath is a part of its own. Tried and dropped: the emulator's disk in memory (no gain on three of four runners). Not done: a third data part (about 270 s of setup, boot and build for each run) and halves by weight (they differ by about 65 s of tests). Tooling env"
+
+[[task]]
+id = "M2-393.1"
+title = "Tooling: the startup measurement does not depend on the phone emulator's Wi-Fi"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-393"]
+notes = "Found by M2-393: through the phone emulator's Wi-Fi every new connection to the host takes about 515 ms, through eth0 11 to 23 ms, and by chance some runs are off Wi-Fi. startup.yml's app reaches the host the same way, so a start that opens a connection may be half a second slower or faster by chance. Not measured there. First show it: the route and the figures of some runs, with Wi-Fi on and off on one runner. If so, run scripts/emulator_wifi_off.py there too, and say in the figures where the series breaks. Tooling env (startup.yml, check_startup_workflow.py)"
+
 # slot 4
 
 [[task]]
