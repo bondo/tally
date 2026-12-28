@@ -10,6 +10,7 @@ import dk.bjarkebjarke.tally.testing.FakeCrashReports
 import dk.bjarkebjarke.tally.testing.FakeGoogleCredentials
 import dk.bjarkebjarke.tally.testing.FakeLocalUserData
 import dk.bjarkebjarke.tally.testing.FakeSessionState
+import dk.bjarkebjarke.tally.testing.sessionEnds
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -60,7 +61,8 @@ class CrashReportsLocalUserDataTest :
                 val crashReports = FakeCrashReports(sending = true, saveFails = true)
                 val inner = FakeLocalUserData()
                 val userData = CrashReportsLocalUserData(inner, crashReports)
-                val cleanup = SignedOutCleanup(FakeSessionState(signedIn = false), userData, backgroundScope)
+                val session = FakeSessionState(signedIn = false)
+                val cleanup = SignedOutCleanup(session, userData, backgroundScope, sessionEnds())
 
                 cleanup.start()
 
@@ -126,7 +128,7 @@ class CrashReportsLocalUserDataTest :
                 val inner = FakeLocalUserData()
                 val userData = CrashReportsLocalUserData(inner, crashReports)
 
-                SignedOutCleanup(FakeSessionState(signedIn = false), userData, backgroundScope).start()
+                SignedOutCleanup(FakeSessionState(signedIn = false), userData, backgroundScope, sessionEnds()).start()
 
                 inner.steps shouldBe listOf("clear", "cleared")
                 crashReports.isSending() shouldBe false
@@ -142,7 +144,7 @@ class CrashReportsLocalUserDataTest :
                 val inner = FakeLocalUserData()
                 val userData = CrashReportsLocalUserData(inner, crashReports)
 
-                SignedOutCleanup(FakeSessionState(signedIn = false), userData, backgroundScope).start()
+                SignedOutCleanup(FakeSessionState(signedIn = false), userData, backgroundScope, sessionEnds()).start()
 
                 cutOff.steps shouldBe listOf("clear")
                 inner.steps shouldBe listOf("clear", "cleared")
@@ -155,7 +157,7 @@ class CrashReportsLocalUserDataTest :
                 val crashReports = FakeCrashReports(sending = true)
                 val userData = CrashReportsLocalUserData(FakeLocalUserData(), crashReports)
 
-                SignedOutCleanup(FakeSessionState(signedIn = true), userData, backgroundScope).start()
+                SignedOutCleanup(FakeSessionState(signedIn = true), userData, backgroundScope, sessionEnds()).start()
 
                 crashReports.isSending() shouldBe true
             }

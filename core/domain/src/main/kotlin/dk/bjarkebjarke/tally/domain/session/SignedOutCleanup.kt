@@ -28,7 +28,7 @@ class SignedOutCleanup(
     private val session: SessionState,
     private val userData: LocalUserData,
     private val externalScope: CoroutineScope,
-    private val ends: SessionEnds? = null,
+    private val ends: SessionEnds,
 ) : ClearBeforeSignIn {
     private val started = AtomicBoolean(false)
     private val clearing = Mutex() // one clear at a time, the watcher's or a sign-in's
@@ -47,10 +47,10 @@ class SignedOutCleanup(
             .signedIn()
             .catch { emit(false) }
             .conflate()
-            .collect { signedIn -> if (signedIn) ends?.opened() else clearing.withLock { endAndClear() } }
+            .collect { signedIn -> if (signedIn) ends.opened() else clearing.withLock { endAndClear() } }
 
     private suspend fun endAndClear() {
-        ends?.ended()
+        ends.ended()
         clear()
     }
 

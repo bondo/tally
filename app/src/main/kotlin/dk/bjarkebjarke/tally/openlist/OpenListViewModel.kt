@@ -44,6 +44,7 @@ import dk.bjarkebjarke.tally.domain.list.filterItems
 import dk.bjarkebjarke.tally.domain.list.progress
 import dk.bjarkebjarke.tally.domain.start.UpdateRechecks
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -110,6 +111,10 @@ sealed interface OpenListUiState {
         val archived: Boolean = false,
         /** Whether Undo and Redo have a step to take (ITEM-06.4, ITEM-07.4). */
         val steps: StepsOffered = StepsOffered(),
+        /** The order the list is in (ITEM-08), also while its My order is not on this phone. */
+        val sort: ItemOrder = ItemOrder.KIND,
+        /** What moves are worked out from: in My order, read and not read-only (ITEM-08.5); else null, no handles. */
+        val hand: HandRows? = null,
     ) : OpenListUiState
 }
 
@@ -129,7 +134,7 @@ sealed interface OpenListNotice {
     /** Said on the open list only, never on the home. */
     sealed interface Here : OpenListNotice
 
-    /** What came of the list menu's Pin or Archive, said over the list: each takes the place of the one before. */
+    /** What came of the list menu's Pin, Archive or Sort order, said over the list: each replaces the one before. */
     sealed interface OfMyRecord : Here
 
     /** What came of a pin or an unpin (LIST-05). */
@@ -159,6 +164,15 @@ sealed interface OpenListNotice {
 
     /** No more lists can be archived (LIST-06.6). */
     data object ArchiveFull : OfArchive
+
+    /** What came of a choice of the list's order (ITEM-08). */
+    sealed interface OfOrder : OfMyRecord
+
+    /** My order was chosen on a shared list: who it applies to (ITEM-08.2). */
+    data object MyOrderForAll : OfOrder
+
+    /** The first choice of My order needs the whole list, which this phone does not hold (ITEM-08.8). */
+    data object OrderNeedsConnection : OfOrder
 
     /** An add or Undo found the list full (L8). */
     data object ListFull : OpenListNotice
@@ -310,7 +324,7 @@ private object NoArchive : ArchivedLists {
 @HiltViewModel
 class OpenListViewModel(
     private val items: Items,
-    private val lastOpened: LastOpenedStore,
+    internal val lastOpened: LastOpenedStore,
     private val me: CurrentMembership,
     private val details: HouseholdDetails,
     private val work: OpenListWork = OpenListWork(),
@@ -341,6 +355,15 @@ class OpenListViewModel(
     )
 
     private val request = MutableStateFlow<Request?>(null)
+
+    internal val orders: ItemOrders get() = work.orders
+
+    /** A new number for each [open], null while no list is: what was asked in one opening is not told in another. */
+    internal val opening: Int? get() = request.value?.n
+
+    /** The last move of the list shown, for the screen to say and keep in view. */
+    internal val moved = MutableStateFlow<Moved?>(null)
+    internal var moveCount = 0 // never back to 0: the screen tells one move from the next by it
     private var requests = 0
 
     /** A new one for each [open] and [close], so a list opened anew waits again (M2-384.1). */
@@ -348,9 +371,12 @@ class OpenListViewModel(
         private set
 
     /** The filter chosen since the last [open]; null while the stored one still holds. */
-    private val chosen = MutableStateFlow<ItemFilter?>(null)
+    internal val chosen = MutableStateFlow<ItemFilter?>(null)
 
     private val staying = StayingRows(viewModelScope)
+
+    /** The choice of each list's order that may still wait to be written: a newer one cancels it. */
+    private val choosing = mutableMapOf<String, Job>()
 
     /** The open whose list has been shown: reading it again starts from that list, not from Loading. */
     private var loaded: Request? = null
@@ -524,6 +550,7 @@ class OpenListViewModel(
         staying.end()
         undoable.value = null
         info.value = null
+        moved.value = null
         elsewhere.opened(id)
         forHome.opened()
         request.value = Request(id, ++requests)
@@ -540,6 +567,7 @@ class OpenListViewModel(
         // The Undo goes with the list; a message that was not over goes on to the home, as that of a list that is gone
         // does (SYNC-02.4)
         undoable.value = null
+        moved.value = null
         info.value?.takeIf { it != OpenListNotice.ListGone }?.let {
             info.value = null
             forHome.of(it).forEach { told -> elsewhere.tell(told.notice, told.denial, told.onOver) }
@@ -561,18 +589,24 @@ class OpenListViewModel(
     fun mark(change: ListMark) {
         val asked = request.value ?: return
         val name = (uiState.value as? OpenListUiState.Loaded)?.name.orEmpty()
-        viewModelScope.launch {
-            val said = work.make(change, asked.id, name)
-            if (said == OpenListNotice.BroughtBack) elsewhere.broughtBack(asked.id)
-            // The home says where an archived list is, also when it was left before the answer came
-            if (said is OpenListNotice.ListArchived) {
-                elsewhere.tell(said) {}
-                if (request.value == asked) leaving.value = Leaving(asked.n, OpenListUiState.Archived)
-            } else if (said is OpenListNotice.OfMyRecord && request.value == asked) {
-                // A message of something lost is not replaced by it (SYNC-02), so this one is then not said.
-                info.update { if (it == null || it is OpenListNotice.Here) said else it }
-            }
+        if (change is ListMark.Order) {
+            choosing.remove(asked.id)?.cancel()
+            info.update { it.takeIf { said -> said !is OpenListNotice.OfOrder } }
         }
+        val made =
+            viewModelScope.launch {
+                val said = work.make(change, asked.id, name)
+                if (said == OpenListNotice.BroughtBack) elsewhere.broughtBack(asked.id)
+                // The home says where an archived list is, also when it was left before the answer came
+                if (said is OpenListNotice.ListArchived) {
+                    elsewhere.tell(said) {}
+                    if (request.value == asked) leaving.value = Leaving(asked.n, OpenListUiState.Archived)
+                } else if (said is OpenListNotice.OfMyRecord && request.value == asked) {
+                    // A message of something lost is not replaced by it (SYNC-02), so this one is then not said.
+                    info.update { if (it == null || it is OpenListNotice.Here) said else it }
+                }
+            }
+        if (change is ListMark.Order) choosing[asked.id] = made
     }
 
     /**
@@ -655,7 +689,7 @@ class OpenListViewModel(
     }
 }
 
-/** A change of my own record from the list's menu; nothing is written to the list. */
+/** A change from the list's menu: of my own record, or of the list's order. */
 sealed interface ListMark {
     /** Pin, or Unpin (LIST-05). */
     data class Pin(
@@ -665,6 +699,12 @@ sealed interface ListMark {
     /** Archive, or Bring back (LIST-06). */
     data class Archive(
         val on: Boolean,
+    ) : ListMark
+
+    /** By name or release year, or My order (ITEM-08), for everyone; [news] says so of a shared list's My order. */
+    data class Order(
+        val order: ItemOrder,
+        val news: Boolean,
     ) : ListMark
 }
 
@@ -697,6 +737,14 @@ private suspend fun OpenListWork.make(
                 }
             } else {
                 OpenListNotice.BroughtBack.takeIf { archive.unarchive(listId) == Archiving.Sent }
+            }
+        }
+
+        is ListMark.Order -> {
+            when (orders.choose(listId, change.order)) {
+                OrderChoice.Queued -> OpenListNotice.MyOrderForAll.takeIf { change.news }
+                OrderChoice.NeedsConnection -> OpenListNotice.OrderNeedsConnection
+                OrderChoice.ReadOnly, OrderChoice.Failed -> null
             }
         }
     }
@@ -748,6 +796,11 @@ private fun ItemSorter.shown(
         empty = items.isEmpty(),
         items = items,
         readOnly = !list.editable,
+        sort = list.sort,
+        hand =
+            (inputs.order as? OpenOrder.ByHand)
+                ?.takeIf { list.sort == ItemOrder.HAND && list.editable }
+                ?.let { HandRows(it.order, read) },
     )
 }
 

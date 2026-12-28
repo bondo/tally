@@ -155,8 +155,9 @@ class ItemSheetViewModel(
     /**
      * Adds the typed item (ITEM-01): an invalid draft writes nothing; Added empties the fields, the sheet stays open.
      * What was typed or ticked while the add was on its way is kept, and a sheet opened since is left alone (M2-338).
+     * [onAdded] gets the list and the new item's check, also when the sheet was closed since (ITEM-05.9).
      */
-    fun add() {
+    fun add(onAdded: (listId: String, have: Boolean) -> Unit = { _, _ -> }) {
         val sheet = state.value
         val target = sheet.target as? ItemSheetTarget.Add ?: return
         val fields = state.valid(sheet, target.kind, now(), listItems) ?: return
@@ -165,6 +166,7 @@ class ItemSheetViewModel(
             when {
                 added is ItemAdd.Added -> {
                     state.change(listItems, target) { emptied(sheet, fields.name) }
+                    onAdded(target.listId, sheet.have)
                 }
 
                 added == ItemAdd.ListFull -> {

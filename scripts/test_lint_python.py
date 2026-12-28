@@ -267,6 +267,11 @@ STRICT_MODULES = [
     "test_prepush_scope",
     "check_build_guards",
     "orch_wake",
+    "test_screenshots",
+    "test_stop_verify_guard",
+    "test_check_java_api_level",
+    "test_release_launch",
+    "test_handover_check",
 ]
 
 
