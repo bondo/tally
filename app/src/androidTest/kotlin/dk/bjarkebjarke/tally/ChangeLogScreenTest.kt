@@ -19,7 +19,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-// trace: M3-24.5.7 LIST-08.9 LIST-08.10 LIST-08.12
+// trace: M3-24.5.7
 
 /**
  * M3-24.5.7 (F12, wireframes 67, 68 and 71): the states without lines of the log of changes on the device, with ATF

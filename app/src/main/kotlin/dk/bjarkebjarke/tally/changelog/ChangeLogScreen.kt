@@ -92,7 +92,7 @@ private fun StateScreen(
 ) {
     Text(
         listName,
-        Modifier.padding(horizontal = Spacing.l),
+        Modifier.padding(start = Spacing.l, top = Spacing.s, end = Spacing.l),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         style = MaterialTheme.typography.bodyMedium,
     )
