@@ -119,7 +119,7 @@ internal class StackFold(
     }
 
     private fun add(entry: HistoryEntry) {
-        val id = entry.undoes ?: entry.redoes ?: entry.id
+        val id = entry.about
         if (id == entry.id) forget(entry)
         val log = logs.getValue(entry.itemId)
         val side = if (others != null || entry.id in shown) Conflicts.otherSide(entry, log) else null
@@ -127,8 +127,16 @@ internal class StackFold(
         val step = entry.step(id, conflicts[id]?.from ?: byId[id].takeIf { !entry.whole })
         val conflict = conflicts[id]
         val back = taken.back(id, entry, left.getValue(entry.itemId))
-        stands += back.associate { it.id to true }
-        undoable += back.associateBy { Key(it.id) }
+        if (back.isNotEmpty()) {
+            stands += back.associate { it.id to true }
+            undoable += back.associateBy { Key(it.id) }
+            val add =
+                undoable.values.lastOrNull {
+                    it.last.itemId == entry.itemId && it.last.change is HistoryChange.Add
+                }
+            val later = mine.others(entry.itemId, add?.last?.id)
+            undoable.raise(undoable.keys.filter { it.id in later })
+        }
         when {
             conflict != null -> {
                 ofConflict(conflict, Undone(step, writes.seen(entry, before)))
@@ -173,13 +181,8 @@ internal class StackFold(
             stands[add] = true
             redoable -= Key(add)
             undoable[Key(add)] = HistoryStep(add, entry)
-            val later =
-                mine
-                    .takeLastWhile { it.id != add }
-                    .filter { it.itemId != item }
-                    .flatMap { listOfNotNull(it.id, it.redoes) }
-                    .toSet()
-            for (key in undoable.keys.filter { it.id in later }) undoable.remove(key)?.let { undoable[key] = it }
+            val later = mine.others(item, add)
+            undoable.raise(undoable.keys.filter { it.id in later })
         } else if (change is HistoryChange.Add && stands[id] == false) {
             undoneAdds[item] = entry
             if (!log.alone(id, entry, shared)) return
@@ -255,9 +258,7 @@ internal class StackFold(
         if (redo.change is HistoryChange.Remove || above.isEmpty()) return emptySet()
         above.forEach { it.under(redo) }
         val keys = undoable.keys.filter { it.id in later }
-        for (key in keys.dropWhile { key -> above.none { it.write.id == key.id } }) {
-            undoable.remove(key)?.let { undoable[key] = it }
-        }
+        undoable.raise(keys.dropWhile { key -> above.none { it.write.id == key.id } })
         // Below the value from before both of an edit comes mine again, but an add is taken back as a whole.
         val theirs = above.filter { add || Part.Before !in it.parts }.flatMap { it.theirs }.toSet()
         // Someone else wrote the item before my late Undo of the add, so the add is not mine to take back now (H4).
@@ -277,9 +278,7 @@ internal class StackFold(
             conflict.undone(tap)
         } else if (conflict.redone(tap, logs.getValue(entry.itemId).takeWhile { it.second != entry })) {
             val only = entry.part().takeIf { entry.half != null && it != Part.Before && !conflict.gone }
-            for (key in conflict.parts.filter { only == null || it == only }.map { Key(id, it) }) {
-                undoable.remove(key)?.let { undoable[key] = it }
-            }
+            undoable.raise(conflict.parts.filter { only == null || it == only }.map { Key(id, it) })
             above(id, entry).let { conflict.replaced(it, mine = it) }
         }
         val undos = conflict.undos.associate { Key(id, undo = it.step.last.id) to it.step }
@@ -340,46 +339,11 @@ internal class StackFold(
     )
 }
 
-/** The steps that an Undo of my add took off with it, by [mine], my entries in order. */
-private class TakenSteps(
-    private val mine: List<HistoryEntry>,
-) {
-    /** Each by its change, with that Undo. */
-    private val steps = LinkedHashMap<String, Pair<HistoryStep, HistoryEntry>>()
+/** Makes [keys] the last ones of this map, in this order. */
+private fun <K, V> MutableMap<K, V>.raise(keys: List<K>) = keys.forEach { key -> remove(key)?.let { put(key, it) } }
 
-    fun add(
-        step: HistoryStep,
-        undo: HistoryEntry,
-    ) {
-        steps[step.id] = step to undo
-    }
-
-    /**
-     * The steps that stand again before [entry], an Undo or Redo of [id] by a phone that did not know that my add had
-     * been undone and redone since: the change that it undoes, which was still there for it, and below that the older
-     * one whose value it leaves on the [item].
-     */
-    fun back(
-        id: String,
-        entry: HistoryEntry,
-        item: ItemValues,
-    ): List<HistoryStep> {
-        val unseen =
-            steps.values
-                .filter { (step, undo) ->
-                    step.last.itemId == entry.itemId && !entry.saw(undo)
-                }.map { it.first }
-        val at = mine.indexOfFirst { it.id == id }
-        if (unseen.isEmpty() || id == entry.id || mine.getOrNull(at)?.change is HistoryChange.Add) return emptyList()
-        val older =
-            unseen.lastOrNull { step ->
-                val wrote = step.change.written().intersect(entry.change.written())
-                mine.indexOfFirst { it.id == step.id } < at && wrote.any { item[it] == item.after(step.change)[it] }
-            }
-        steps -= setOfNotNull(id, older?.id)
-        return listOfNotNull(older, unseen.find { it.id == id && entry.undoes != null })
-    }
-}
+/** What this entry is about: the change that it undoes or redoes, or itself. */
+private val HistoryEntry.about get() = undoes ?: redoes ?: id
 
 /** It wrote the whole item, and so replaced all before it: without a conflict only what is later counts. */
 private val HistoryEntry.whole get() = change is HistoryChange.Add || change is HistoryChange.Remove
@@ -406,7 +370,7 @@ private class MyWrites {
     fun add(entry: HistoryEntry) {
         order[entry.id] = order.size
         for (field in entry.change.written()) {
-            about[(entry.undoes ?: entry.redoes ?: entry.id) to field] = entry
+            about[entry.about to field] = entry
             last.put(entry.itemId to field, entry)?.let { before[entry.id to field] = it }
         }
     }
