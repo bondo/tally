@@ -196,6 +196,28 @@ class UndoneAddConflictsTest :
             }
         }
 
+        test("H1: a rename that stands again goes below another item that I added since") {
+            val world = World().play("1 ->Milk; 2 Milk>Tea; 2 Tea>Mine; 2 Milk>- U2; 2 ->Milk R2")
+            world.by("me", "Bread", Add(world.values(MILK)))
+            world.play("2 Mine>Tea U4")
+            world.stacks().undo.map { it.id } shouldBe listOf("2", "3", "7")
+        }
+
+        test("H1: a rename that stands again goes below a change of another item in conflict that I redid since") {
+            val (bread, oat, soy) = listOf("Bread", "Oat", "Soy").map(::ItemFields)
+            val world = World(MILK, "Bread").play("1 ->Milk")
+            world.by(ANNA, "Bread", Edit(bread, oat))
+            world.by("me", "Bread", Edit(bread, soy), seen = 2)
+            world.play("2 Milk>Rye; 2 Rye>Tea; 2 Milk>- U2; 2 ->Milk R2")
+            val (other, before) = ConflictHalf.Other to ConflictHalf.Before
+            world.by("me", "Bread", Edit(soy, oat)) { it.copy(undoes = "4", half = other) }
+            world.by("me", "Bread", Edit(oat, bread)) { it.copy(undoes = "4", half = before) }
+            world.by("me", "Bread", Edit(bread, oat)) { it.copy(redoes = "4", half = before) }
+            world.by("me", "Bread", Edit(oat, soy)) { it.copy(redoes = "4", half = other) }
+            world.play("2 Tea>Rye U6")
+            world.stacks().undo.map { it.id } shouldBe listOf("2", "5", "4", "4")
+        }
+
         test("H1: a tick that stands again goes above an older rename that does, and below one that I redid since") {
             val ticks = "2 Milk>Milk+; 5 Milk+>Milk; 2 Milk>- U2; 2 ->Milk R2"
             for ((names, late, undo) in listOf(
