@@ -9,6 +9,7 @@ import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.captureGolden
 import dk.bjarkebjarke.tally.domain.connectivity.BannerState
 import dk.bjarkebjarke.tally.domain.list.ListRow
+import dk.bjarkebjarke.tally.domain.list.ListTypeFilter
 import dk.bjarkebjarke.tally.domain.list.Progress
 import dk.bjarkebjarke.tally.domain.list.Sharing
 import org.junit.Rule
@@ -20,6 +21,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.GraphicsMode
 
 // trace: M2-199.3.2 LIST-06.2 SYNC-01.4
+// trace: M2-394 LIST-06.2 LIST-07.1
 
 private val AWAY =
     listOf(
@@ -27,7 +29,7 @@ private val AWAY =
         ListRow("c", "Old vinyl", Progress(2, 11), Sharing.Private),
     )
 
-/** M2-199.3.2 goldens: the Archived screen (wireframe 53). */
+/** M2-199.3.2 goldens: the Archived screen (wireframe 53), and M2-394's, with the chip of a type filter. */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ArchivedListsScreenshotTest(
@@ -51,6 +53,13 @@ class ArchivedListsScreenshotTest(
         capture("ArchivedLists") {
             val banner = if (case.offline) BannerState.Offline else BannerState.None
             ArchivedListsScreen(AWAY, {}, {}, {}, banner = banner)
+        }
+
+    @Test
+    fun theArchivedScreenWithAFilterOn() =
+        capture("ArchivedListsFiltered") {
+            val banner = if (case.offline) BannerState.Offline else BannerState.None
+            ArchivedListsScreen(AWAY, {}, {}, {}, banner = banner, type = ListTypeFilter.COLLECTION)
         }
 
     companion object {
