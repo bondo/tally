@@ -3661,14 +3661,58 @@ notes = "Rest of M3-24.5.1: every other text of the second table of flow.md 5.2 
 
 [[task]]
 id = "M3-24.5.2"
-title = "UI: the screen of the log of changes"
+title = "UI: the lines of the log of changes"
+milestone = "M3"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M3-24.5.4"]
+notes = "Split at 500 counted lines: this is ChangeLogLines (changelog/), not yet shown anywhere: the list's name, the day headings and Not sent yet, one change per line with its icon, years, time and mark, and the creator's divider (wireframes 58, 62 to 64, 69). Many in a row are not drawn yet. LIST-08.1, .3, .4, .7, .8, .9. The rest of the screen is M3-24.5.6 to .9"
+
+[[task]]
+id = "M3-24.5.6"
+title = "UI: many in a row and the end of the log of changes on the screen"
 milestone = "M3"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M3-24.5.4"]
-notes = "Rest of M3-24.5, part 3: the screen on ChangeLogViewModel, not yet reachable, as wireframes 57 to 71: folded and unfolded runs with their state for TalkBack; Show older with the focus on the first new line; the end, the divider, offline, nothing on the phone, empty, loading, the full error, the notice (the unsent lines stay under it, no Show older until it works), the messages; a lost list closes it with the message there is today, also when the open list finds it out (the view model sees it only at a read). LIST-08.1 to .12. Accessibility checks as on the other screens, ScreenCoverage entry. Goldens (light and dark, en and da, Danish at 200 %) recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. Also removes the draft marks of LIST-08 and screens 57 to 71 (stories.md, flow.md, the wireframes README and wireframes.html) and renders the pictures of those screens again. About 500 lines without goldens; split above 500, the split point being the removal of the draft marks and the rendered pictures, as a docs PR of its own. It needs: the texts of M3-24.5.1, .3, .4 and .5 and ChangeLogViewModel, which has no @HiltViewModel as nothing binds ChangeLogs before M3-24.4.1; the screen calls open() with the list and the phone's zone, collects uiState, calls close() when it leaves and problemShown() after a message. The texts around the lines are in ScreenText.kt; the view model does not say that a tap on Show older added no line (H20, wireframe 65), so the screen sees it itself before it shows lookedBackText under the lines"
+depends_on = ["M3-24.5.2"]
+notes = "Rest of M3-24.5.2: in ChangeLogLines the folded line that a tap unfolds, with its state for TalkBack and kept over a recreation, the end notes, how far back it has looked (wireframe 65) and Show older (on, off while loading, gone with gaps). LIST-08.5, .6. Written and tested in commit 64471b5 of M3-24.5.2's pull request (#1827) (RunLine, End, OlderButton, the expand and history icons, their tests): take them from there. About 250 lines"
+
+[[task]]
+id = "M3-24.5.7"
+title = "UI: the screen of the log of changes and its states"
+milestone = "M3"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M3-24.5.6"]
+notes = "ChangeLogScreen on ChangeLogUiState, not yet reachable: title and Back, offline bar, the notice (first item of the log, the unsent lines under it, no Show older until it works), loading, offline with nothing on the phone, no changes, the full error, the messages of Show older (wireframes 66 to 68, 71). The texts are in ScreenText.kt. Accessibility checks as on the other screens, ScreenCoverage entry. LIST-08.9, .10, .12. About 400 lines"
+
+[[task]]
+id = "M3-24.5.8"
+title = "UI: the route of the log of changes, with its goldens"
+milestone = "M3"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M3-24.5.7"]
+notes = "The route on ChangeLogViewModel (which has no @HiltViewModel, as nothing binds ChangeLogs before M3-24.4.1): open() with the list and the phone's zone, uiState, close() when it leaves, problemShown() after a message; after Show older the focus goes to the first new line, and a tap that added no line shows lookedBackText (the view model does not say it: H20, wireframe 65); a lost list closes it with the message there is today, also when the open list finds it out (the view model sees it only at a read). LIST-08.6, .11, .12. Goldens of wireframes 58 to 71 (light and dark, en and da, Danish at 200 %) recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. About 350 lines without goldens. From review R1-02 of #1827: the dot before a wrapped fact lines up with the fact's first line at 200 % text, without changing the Lists rows"
+
+[[task]]
+id = "M3-24.5.9"
+title = "UI: remove the draft marks of the log of changes and render its pictures again (docs)"
+milestone = "M3"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M3-24.5.8"]
+notes = "Removes the draft marks of LIST-08 and screens 57 to 71 (stories.md, flow.md, the wireframes README and wireframes.html) and renders the pictures of those screens again"
 
 [[task]]
 id = "M3-24.6"
@@ -3690,7 +3734,7 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M3-17.1", "M3-19.1", "M3-24.4.1", "M3-24.5.2", "M3-24.6"]
+depends_on = ["M3-17.1", "M3-19.1", "M3-24.4.1", "M3-24.5.8", "M3-24.6"]
 notes = "After M3-17.1 and M3-19.1, as only they write the entries of an Undo with its mark, of the snackbar's Undo and of a list's rename (M3.md section 5). The entry where the approved wireframe 57 has it, the way back, also on a read-only list and offline; from here on people can open the log, so M3-14's text is out before (through M3-15.1). LIST-08.1, .3, .4, .8, .9, .11. System level on the M2-36 harness (a second FirebaseApp): one member adds and renames, the other checks and removes, and each phone's log shows all four, newest first, with You and the other's name; an item removed and brought back with the snackbar's Undo has both lines, the second marked, and the list's new name is there; then a private list that is shared shows the second member nothing older; then the first member stops sharing, and on their phone the other's changes are still there, without the name. Goldens of the changed menu recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label"
 
 [[task]]
