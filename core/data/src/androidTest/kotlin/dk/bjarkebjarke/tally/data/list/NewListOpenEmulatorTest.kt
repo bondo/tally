@@ -127,7 +127,7 @@ class NewListOpenEmulatorTest {
             sent(id, listOf("Oat milk"), have = 1)
         }
 
-    // trace: M2-128.4.2.2.6 SYNC-01.2
+    // trace: M2-128.4.2.2.6 SYNC-01.3
     // Milk landed as it was made; its rename and tick, held, wait for the check of the list as the connection is lost.
     @Test
     fun aSaveOverHeldChangesWhoseCheckIsOfflineWinsOverThem() =
@@ -137,18 +137,16 @@ class NewListOpenEmulatorTest {
             answer.setResult(Unit)
             until { new.readBacks == 1 }
             db.disableNetwork().await()
-            until {
-                new.on.session
-                    .cachedItem(id, milk.id)
-                    ?.name == "Milk"
-            }
+            until { copied(id)?.name == "Milk" }
             saved(id, milk.copy(name = "Oat milk", have = true), "Soy milk", false)
             check.setException(NewListItemsEmulatorTest.OFFLINE)
             db.enableNetwork().await()
-            sent(id, listOf("Soy milk"), have = 0)
+            new.settled()
+            new.items.steps.undo(id) // of the new name: the untick, not sent, is no step
+            sent(id, listOf("Oat milk"), have = 0)
         }
 
-    // trace: M2-128.4.2.2.6 SYNC-01.2
+    // trace: M2-128.4.2.2.6
     // The untick read Milk's copy before the held tick was given back into it, and goes on after.
     @Test
     fun aSaveThatTakesBackATickGivenBackSinceTheCopyWasReadIsPlannedAgain() =
@@ -157,11 +155,7 @@ class NewListOpenEmulatorTest {
             val check = TaskCompletionSource<Unit>().also { new.checks = it.task }
             answer.setResult(Unit)
             until { new.readBacks == 1 }
-            until {
-                new.on.session
-                    .cachedItem(id, milk.id)
-                    ?.have == false
-            }
+            until { copied(id)?.have == false }
             val steps = Channel<Runnable>(Channel.UNLIMITED)
             val byStep =
                 object : CoroutineDispatcher() {
@@ -177,11 +171,7 @@ class NewListOpenEmulatorTest {
                 repeat(2) { steps.receive().run() } // its start, and what follows its read of the list
                 val afterItsReadOfMilk = steps.receive()
                 check.setResult(Unit)
-                until {
-                    new.on.session
-                        .cachedItem(id, milk.id)
-                        ?.have == true
-                }
+                until { copied(id)?.have == true }
                 afterItsReadOfMilk.run()
                 while (!untick.isCompleted) steps.tryReceive().getOrNull()?.run() ?: delay(POLL_MS)
             }
@@ -213,7 +203,7 @@ class NewListOpenEmulatorTest {
             sent(id, listOf("Oat milk"), have = 1)
         }
 
-    // trace: M2-128.4.2.2.6 SYNC-01.2
+    // trace: M2-128.4.2.2.6 SYNC-01.3
     // Offline once the list was found: Milk is queued again, and in the copy without its tick, which is held.
     @Test
     fun aSaveThatTakesAHeldTickBackWhileTheItemIsQueuedAgainLeavesItUnticked() =
@@ -224,13 +214,13 @@ class NewListOpenEmulatorTest {
             until { new.readBacks == 1 }
             db.disableNetwork().await() // the read-back is a transaction, which still reaches the emulator
             read.setResult(Unit)
-            until { new.on.session.cachedItem(id, milk.id) != null }
+            until { copied(id) != null }
             saved(id, milk.copy(have = true), "Milk", false)
             db.enableNetwork().await()
             sent(id, listOf("Milk"), have = 0)
         }
 
-    // trace: M2-128.4.2.2.6 SYNC-01.2
+    // trace: M2-128.4.2.2.6 SYNC-01.3
     // trace: M2-128.4.2.2
     // trace: M2-389
     // R1-02 of #1754: with no connection, the check of the untick reads Milk before the older tick lands.
@@ -245,7 +235,7 @@ class NewListOpenEmulatorTest {
             with(screen) { shown.until("Milk unticked") { it.haves() == listOf(false) } }
         }
 
-    // trace: M2-128.4.2.2.6 SYNC-01.2
+    // trace: M2-128.4.2.2.6 SYNC-01.3
     // trace: M2-128.4.2.2
     // trace: M2-389
     // R1-03 of #1754: the copy has Milk ticked, but only by the older tick, which the server then refuses. The untick
@@ -258,12 +248,7 @@ class NewListOpenEmulatorTest {
             undone.setResult(Unit)
             until { new.readBacks == CHECK }
             milkRead(id)
-            assertEquals(
-                true,
-                new.on.session
-                    .cachedItem(id, milk.id)
-                    ?.have,
-            )
+            assertEquals(true, copied(id)?.have)
             saved(id, milk, "Milk", true)
             FirebaseEmulator.loadWritesDeniedRules()
             try {
@@ -299,6 +284,9 @@ class NewListOpenEmulatorTest {
         saved(id, milk.copy(have = true), "Milk", false)
         block(id, shown, undone)
     }
+
+    /** Milk in the phone's copy. */
+    private suspend fun copied(id: String) = new.on.session.cachedItem(id, milk.id)
 
     private fun milkOnTheServer(id: String) =
         update(

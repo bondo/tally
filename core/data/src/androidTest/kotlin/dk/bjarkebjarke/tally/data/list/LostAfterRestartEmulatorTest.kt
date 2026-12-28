@@ -40,6 +40,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
@@ -305,24 +306,70 @@ class LostAfterRestartEmulatorTest {
             db.waitForPendingWrites().await()
             db.disableNetwork().await()
             listCommits { unanswered() }.commit(id, NEW, checkNotNull(on.auth.uid)) // as sent again
-            coroutineScope {
-                val shown = MutableStateFlow<OpenList>(OpenList.Loading)
-                val screen = launch { items.open(id).collect { shown.value = it } }
-                val open = shown.filterIsInstance<OpenList.Open>()
-                withTimeout(WAIT_MS) { open.first() }
-                items.add(id, ItemFields("Milk")) as ItemAdd.Added
-                val milk = withTimeout(WAIT_MS) { open.first { it.items.isNotEmpty() } }.items.single()
-                online(FirebaseEmulator::loadWritesDeniedRules, after = FirebaseEmulator::restoreProjectRules)
-                withTimeout(WAIT_MS) { session.keptLists.kept.first { id in it } }
+            tickedWhileRefused(id) { milk ->
                 db.disableNetwork().await()
                 val fields = arrayOf("name" to str("Milk"), "have" to JSONObject().put("booleanValue", false))
                 EmulatorRest.commitAsAdmin(
                     update("lists/$id/items/${milk.id}", *fields),
                     update("lists/$id", "itemCount" to int(1)),
                 )
-                assertEquals(ItemSave.Saved, items.save(id, milk, ItemFields("Milk"), true))
-                screen.cancel()
             }
+        }
+
+    // trace: M2-128.4.2.2.6 SYNC-02.7
+    @Test // the list and Milk land as they are sent again, and Milk's Undo then finds it: a tick held waits for a check
+    fun aTickHeldBehindAnUndoThatFoundItsItemWhenTheAppEndedIsToldOf() =
+        restarted(lost = true) { _, _ ->
+            answer = { number, read -> if (number == 1) read() else unanswered() }
+            tickedThenSentAgain { id, milk -> items.undo(id, (items.delete(id, milk.id) as ItemDelete.Deleted).item) }
+            withTimeout(WAIT_MS) { kinds.receiveAsFlow().first { it == DeniedWrite.Benign } } // the Undo
+        }
+
+    // trace: M2-128.4.2.2.6 SYNC-02.7
+    @Test // landed, unticked; the tick waits for its check as Milk is renamed and unticked, offline
+    fun anUntickNotSentWithARenameWhenTheAppEndedIsNotToldOf() =
+        restarted(lost = false) { _, _ ->
+            answer = { _, _ -> unanswered() }
+            val (id, milk) = tickedThenSentAgain()
+            withTimeout(WAIT_MS) { reads.receive() }
+            db.disableNetwork().await()
+            assertEquals(false, session.cachedItem(id, milk.id)?.have)
+            assertEquals(ItemSave.Saved, items.save(id, milk.copy(have = true), ItemFields("Oat milk"), false))
+        }
+
+    /** A new list and its Milk, whose id and item these are, as [tickedWhileRefused], and then sent again. */
+    private suspend fun Process.tickedThenSentAgain(
+        queued: suspend (String, ListItem) -> Unit = { _, _ -> },
+    ): Pair<String, ListItem> {
+        val id = db.collection("lists").document().id
+        val refused = TaskCompletionSource<Unit>()
+        val commits = listCommits { refused.task.continueWithTask { session.serverList(db, id) } }
+        commits.commit(id, NEW, checkNotNull(on.auth.uid))
+        val milk = tickedWhileRefused(id, { queued(id, it) })
+        refused.setResult(Unit)
+        return id to milk
+    }
+
+    /** Milk, added to the open new list [id] and [queued], is refused with it, and ticked by a Save after [then]. */
+    private suspend fun Process.tickedWhileRefused(
+        id: String,
+        queued: suspend (ListItem) -> Unit = {},
+        then: suspend (ListItem) -> Unit = {},
+    ): ListItem =
+        coroutineScope {
+            val shown = MutableStateFlow<OpenList>(OpenList.Loading)
+            val screen = launch { items.open(id).collect { shown.value = it } }
+            val open = shown.filterIsInstance<OpenList.Open>()
+            withTimeout(WAIT_MS) { open.first() }
+            items.add(id, ItemFields("Milk")) as ItemAdd.Added
+            val milk = withTimeout(WAIT_MS) { open.first { it.items.isNotEmpty() } }.items.single()
+            queued(milk)
+            online(FirebaseEmulator::loadWritesDeniedRules, after = FirebaseEmulator::restoreProjectRules)
+            withTimeout(WAIT_MS) { session.keptLists.kept.first { id in it } }
+            then(milk)
+            assertEquals(ItemSave.Saved, items.save(id, milk, ItemFields("Milk"), true))
+            screen.cancel()
+            milk
         }
 
     // trace: M2-322

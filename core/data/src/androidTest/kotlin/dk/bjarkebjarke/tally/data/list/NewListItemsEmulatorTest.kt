@@ -10,7 +10,6 @@ import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.FirebaseEmulator
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest
-import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.data.shape.ItemPayloads
 import dk.bjarkebjarke.tally.data.shape.NewItem
 import dk.bjarkebjarke.tally.data.shape.Sentinel
@@ -206,7 +205,7 @@ class NewListItemsEmulatorTest {
             assertEquals(1, readBacks) // the list may hold it already
         }
 
-    // trace: M2-128.4.2.2.6 SYNC-01.2
+    // trace: M2-128.4.2.2.6
     // R1-04 of #1590: the tick made after Milk's add lands once its read-back found Milk, but before the untick, held
     // here, is given back. The phone hears of the tick last, or before it hears of the read-back.
     @Test
@@ -226,7 +225,7 @@ class NewListItemsEmulatorTest {
             late.trySetResult(Unit)
         }
 
-    // trace: M2-128.4.2.2.6 SYNC-02.6
+    // trace: M2-128.4.2.2.6 SYNC-02.7
     @Test // else the next start would tell of the tick as lost
     fun aHeldTickTakenBackByAnUntickThatIsNotSentLeavesTheRecord() =
         landedAndAddedAgain { flip, found ->
@@ -252,7 +251,7 @@ class NewListItemsEmulatorTest {
     ) {
         val store = FakeQueuedChangeStore()
         val record = QueuedRecord(store, on.appScope)
-        on.session = FirestoreSession(queued = record) { FirebaseEmulator.firestore(on.auth.app) }
+        on.session = on.sessions.session(on.auth.app, record)
         offline {
             val (id, milk) = newId() to newId()
             db.enableNetwork().await()
