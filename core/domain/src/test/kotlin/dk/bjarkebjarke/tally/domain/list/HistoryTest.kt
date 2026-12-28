@@ -264,6 +264,17 @@ class HistoryTest :
             next(6) shouldBe world.mine[2]
         }
 
+        // trace: M3-11.1.3.1.1 (what the random test below found, made shorter)
+        test("my add was undone and she put it back: a rename that stands again is next, with older entries read too") {
+            val world = World(MILK, "Bread")
+            world.by(ME, "Bread", SetHave(true))
+            world.play("2 ->Milk; 3 Milk>Tea; 3 Milk>- U3; Anna ->Tea; 4 Tea>Mine; 4 Mine>Tea U7")
+            for (count in 5..6) {
+                val stacks = History.stacks(world.mine.takeLast(count), others = mapOf(ANNA to world.annas))
+                withClue("the newest $count") { stacks.next(redo = false)?.id shouldBe "4" }
+            }
+        }
+
         test(
             "random: the newest entries of two phones give the next Undo and Redo of the whole log, back to the bases",
         ) {

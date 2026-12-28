@@ -179,6 +179,28 @@ class UndoneAddConflictsTest :
             world.stacks().undo.map { it.id } shouldBe listOf("5", "2", "3", "8")
         }
 
+        // trace: M3-11.1.3.1.1 SYNC-04.1 ITEM-06.2
+        test("H1: a rename that stands again goes below my newer changes, of this item and of another") {
+            val years = "1 ->Milk; 2 Milk>Milk/1970; 2 Milk>- U2; 2 ->Milk R2"
+            val names = "1 ->Milk; 2 Milk>Tea; 2 Tea>Mine; 2 Milk>- U2; 2 ->Milk R2; 6 Milk>Milk+"
+            for ((before, after, undo) in listOf(
+                Triple(years, "6 Milk>Rye; 2 Milk/1970>Milk U3", "2, 6, 7"),
+                Triple(names, "2 Mine>Tea U4", "2, 3, 7, 8"),
+            )) {
+                val world = World(MILK, "Bread").play(before)
+                world.by("me", "Bread", SetHave(true))
+                world.play(after)
+                withClue(before) { world.stacks().undo.joinToString { it.id } shouldBe undo }
+            }
+        }
+
+        test("H1: she put the item back, and my add is not mine to undo: what stands again goes above what is older") {
+            val world = World(MILK, "Bread")
+            world.by("me", "Bread", SetHave(true))
+            world.play("2 ->Milk; 3 Milk>Tea; 3 Milk>- U3; Anna ->Tea; 4 Tea>Mine; 4 Mine>Tea U7")
+            world.stacks().undo.map { it.id } shouldBe listOf("2", "4")
+        }
+
         test("H2: my other phone undoes and redoes a rename below the Redo of the add: its Redo is the last entry") {
             val world = World().play("1 ->Milk; 2 Milk>Rye; 2 Milk>- U2; 2 ->Milk R2; 2 Rye>Milk U3; 2 Milk>Rye R3")
             world.stacks().undo.map { it.id to it.last.id } shouldBe listOf("2" to "5", "3" to "7")
