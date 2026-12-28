@@ -1835,7 +1835,6 @@ Apart, in no slice: 474 done rows without a class, 20 docs-only rows.
 - **owner to-do** [#1818](https://github.com/bondo/tally/issues/1818): &#91;owner&#93; MO-O38&#58; Set the target age to 18 and over in Play Console
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
-- **PR to merge** [#1777](https://github.com/bondo/tally/issues/1777): M3-11.1.3.1&#58; Undo and Redo of an item that both my phones changed
 - **PR to merge** [#1801](https://github.com/bondo/tally/issues/1801): M2-270.8.1&#58; UI&#58; the open list shown in My order
 - **PR to merge** [#1805](https://github.com/bondo/tally/issues/1805): M2-330.1.1&#58; The home says that a delete of a shared list needed a connection when the list was …
 - **PR to merge** [#1806](https://github.com/bondo/tally/issues/1806): M3-24.5.4&#58; the other texts of the screen of the log of changes
