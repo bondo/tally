@@ -107,8 +107,13 @@ class CreateListViewModel
                         state.update { it?.copy(error = result.error) }
                     }
 
-                    ListCreation.Failed, ListCreation.NoRoom -> {
+                    ListCreation.Failed -> {
                         state.update { it }
+                    }
+
+                    // the message waits behind the dialog (M2-372.2)
+                    ListCreation.NoRoom -> {
+                        state.value = null
                     }
                 }
             }

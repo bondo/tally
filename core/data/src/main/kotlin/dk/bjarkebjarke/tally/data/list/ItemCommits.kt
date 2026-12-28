@@ -480,13 +480,15 @@ internal class ItemCommits(
 
         /**
          * An add not deleted since is told of as [DeniedWrite.Rejected], so the message counts it beside the list; not
-         * its ticks and edits, as for a lost add on any list (R1-02 of #1393).
+         * its ticks and edits, as for a lost add on any list (R1-02 of #1393). With no room on the phone, for which the
+         * list was not sent again either, it is told of as that (M2-372.2).
          */
         override fun lost() {
             val itemId = sent.batch.change.itemId
             val wanted = !record.after(sent.listId, itemId, sent.number).deleted // undone since: the Undo is told of
             if (sent.batch.write == ItemWrite.Create && wanted && session.current(auth, sent.uid, db)) {
-                sent.tell(session, DeniedWrite.Rejected)
+                val room = session.hasRoom(sent.listId, itemId) { sent.refused(session) }
+                if (room) sent.tell(session, DeniedWrite.Rejected)
             }
             lost(sent)
         }

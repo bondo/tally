@@ -107,7 +107,8 @@ sealed interface ListDeletion {
     /**
      * Signed out, the list not one of the visible ones, or the server refused the flag, also when it was sent once
      * more, or its check was never answered; the user is told of a refused one ([Items.denials], SYNC-02.6). So is a
-     * shared list that someone changed just before the flag came. Nothing deleted.
+     * shared list that someone changed just before the flag came, and a flag that the phone has too little free space
+     * to send, or to send again ([FreeSpace], M2-372.2). Nothing deleted.
      */
     data object Failed : ListDeletion
 

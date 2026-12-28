@@ -96,9 +96,12 @@ class RenameListViewModel
             val name = state.value?.name ?: return
             viewModelScope.launch {
                 when (val result = lists.rename(id, name)) {
-                    ListRename.Renamed -> state.value = null
+                    // NoRoom: the message waits behind the dialog (M2-372.2)
+                    ListRename.Renamed, ListRename.NoRoom -> state.value = null
+
                     is ListRename.InvalidName -> state.update { it?.copy(error = result.error) }
-                    ListRename.Failed, ListRename.ReadOnly, ListRename.NoRoom -> Unit
+
+                    ListRename.Failed, ListRename.ReadOnly -> Unit
                 }
             }
         }
