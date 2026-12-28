@@ -37,6 +37,8 @@ Active default network: none
     + "x" * 1000
     + """
   mSomethingElse=1
+  9: MultiInternetWifiNetworkFactory
+  2026-12-28T20:38:16 - notifyDataConnectionForSubscriber: phoneId=0 subId=1  state: CONNECTED, transport: WWAN
 """
 )
 
@@ -190,6 +192,8 @@ class NoRoute(Run):
                 for line in ("inet 10.0.2.15/24", "table 1016", "mDataRegState=1", "mDataConnectionState=0", "CONNECTING"):
                     self.assertIn(line, out)
                 self.assertNotIn("mSomethingElse", out)
+                self.assertNotIn("NetworkFactory", out)
+                self.assertIn("state: CONNECTED, transport: WWAN", out)
                 self.assertLess(max(map(len, out.splitlines())), 400)
 
     def test_a_failure_shows_the_networks_at_the_end(self) -> None:
