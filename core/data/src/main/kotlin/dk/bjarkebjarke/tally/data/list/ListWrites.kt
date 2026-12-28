@@ -97,8 +97,9 @@ internal class SharingChange(
     private suspend fun sent(to: String?): Boolean =
         try {
             if (to == null) {
-                val stop = ListPayloads.sharedWith(null).toFirestore()
-                sendIfStillMeant(list.firestore, StillMeant(emptyList()) { true }) { it.update(list, stop) }
+                val stop = ListPayloads.sharedWith(null)
+                val always = StillMeant(emptyList()) { true }
+                sendIfStillMeant(list.firestore, always) { it.update(list, stop.toFirestore()) }
             } else {
                 shareWith(to)
             }
