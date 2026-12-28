@@ -47,7 +47,7 @@ class Phone:
     With `stuck`, the route answers only start once its mobile data was turned off and on again; `data_refuses` is how many times
     it does not turn it on."""
 
-    def __init__(self, *routes: str, refuses: int = 0, call_s: float = 0, stuck: bool = False, data_refuses: int = 0, keeps_data: int = 0) -> None:
+    def __init__(self, *routes: str, refuses: int = 0, call_s: float = 0, stuck: int = 0, data_refuses: int = 0, keeps_data: int = 0) -> None:
         self.routes, self.refuses, self.call_s = list(routes), refuses, call_s
         self.stuck, self.data_refuses, self.keeps_data = stuck, data_refuses, keeps_data
         self.data = True
@@ -165,7 +165,7 @@ class NoRoute(Run):
         self.assertEqual(len(out.splitlines()), 1)
 
     def test_a_phone_without_a_route_gets_its_mobile_data_turned_off_and_on_once(self) -> None:
-        code, phone, out = self.go(CABLE, stuck=True)
+        code, phone, out = self.go(CABLE, stuck=1)
         self.assertEqual(code, 0)
         self.assertEqual([c for c in phone.calls if c in (DATA_OFF, DATA_ON)], [DATA_OFF, DATA_ON])
         self.assertGreaterEqual(phone.times[phone.calls.index(DATA_OFF)], w.NUDGE_S)
@@ -173,7 +173,7 @@ class NoRoute(Run):
         self.assertIn("mobile data", out)
 
     def test_a_mobile_data_that_was_not_turned_on_is_asked_again(self) -> None:
-        code, phone, _ = self.go(CABLE, stuck=True, data_refuses=2)
+        code, phone, _ = self.go(CABLE, stuck=1, data_refuses=2)
         self.assertEqual((code, phone.calls.count(DATA_OFF), phone.calls.count(DATA_ON), phone.data), (0, 1, 3, True))
 
     def test_a_wifi_that_is_never_turned_off_leaves_the_mobile_data_alone(self) -> None:
@@ -183,7 +183,7 @@ class NoRoute(Run):
     def test_a_stuck_phone_shows_its_networks_from_before_and_from_then(self) -> None:
         for name, route, code_wanted in (("recovers", CABLE, 0), ("stays stuck", NONE, 1)):
             with self.subTest(name):
-                code, _, out = self.go(route, stuck=True)
+                code, _, out = self.go(route, stuck=1)
                 self.assertEqual(code, code_wanted)
                 for when in ("before the Wi-Fi was turned off", "before its mobile data was turned off"):
                     self.assertIn(when, out)
@@ -199,17 +199,17 @@ class NoRoute(Run):
         self.assertEqual(w.kept("adb: TimeoutExpired"), ["adb: TimeoutExpired"])
 
     def test_the_mobile_data_stays_off_for_a_moment(self) -> None:
-        phone = self.go(CABLE, stuck=True)[1]
+        phone = self.go(CABLE, stuck=1)[1]
         off, on = (phone.times[phone.calls.index(c)] for c in (DATA_OFF, DATA_ON))
         self.assertGreaterEqual(on - off, w.DOWN_S)
 
     def test_the_time_to_the_restart_counts_from_the_switch_of_the_wifi(self) -> None:
-        phone = self.go(CABLE, stuck=True, refuses=2, call_s=4)[1]
+        phone = self.go(CABLE, stuck=1, refuses=2, call_s=4)[1]
         switched = [t for c, t in zip(phone.calls, phone.times, strict=True) if c == OFF][-1]
         self.assertGreaterEqual(phone.times[phone.calls.index(DATA_OFF)] - switched, w.NUDGE_S)
 
     def test_it_says_what_the_phone_answered_to_the_restart(self) -> None:
-        out = self.go(NONE, stuck=True, keeps_data=1)[2]
+        out = self.go(NONE, stuck=1, keeps_data=1)[2]
         self.assertIn("svc data disable: exit 1 'Killed'", out)
         self.assertIn("svc data enable: exit 0", out)
 
