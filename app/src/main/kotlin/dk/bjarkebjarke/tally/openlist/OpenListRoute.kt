@@ -67,10 +67,7 @@ fun OpenListRoute(
     // Only a list that is gone takes its sheet with it: a sheet restored while the list is still being read is kept.
     SideEffect { if (state == OpenListUiState.Gone) sheet.close() }
     val sorting = rememberSorting(id, state)
-    val latest by model.notice.collectAsStateWithLifecycle()
-    // A message of a loss waits: it would run out behind a sheet or dialog over the list, and is not said again
-    val over = sheetState.target != null || covered || sorting.value
-    val notice = latest.takeIf { !over || it is OpenListNotice.Removed || it is OpenListNotice.Here }
+    val notice = noticeToShow(model, over = sheetState.target != null || covered || sorting.value)
     OpenListScreen(
         heldOpenItems(state, transitionRunning),
         notice = notice,
@@ -92,6 +89,8 @@ fun OpenListRoute(
         onArchive = model::setArchived,
         onSort = { sorting.value = true },
         snackbar = snackbar,
+        onMove = model::move,
+        moved = model.moved.collectAsStateWithLifecycle().value,
     )
     SortOrderRoute(sorting.value, loaded, { sorting.value = false }, model::chooseOrder)
     ItemSheetRoute(
@@ -110,6 +109,17 @@ fun OpenListRoute(
             sheet.close()
         },
     )
+}
+
+/** The model's message, but a message of a loss waits while [over]: it would run out unseen, and is not said again. */
+@Composable
+private fun noticeToShow(
+    model: OpenListViewModel,
+    over: Boolean,
+): OpenListNotice? {
+    // A message of a loss waits behind a sheet or dialog over the list
+    val latest by model.notice.collectAsStateWithLifecycle()
+    return latest.takeIf { !over || it is OpenListNotice.Removed || it is OpenListNotice.Here }
 }
 
 /** Leaves the list that is gone or was archived from its menu. */

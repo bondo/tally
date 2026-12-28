@@ -1,6 +1,9 @@
 package dk.bjarkebjarke.tally.openlist
 
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.InputModeManager
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -12,6 +15,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
@@ -75,6 +79,7 @@ class MoveRowsTest {
     private val three = listOf(item("Apple", 1), item("Bread", 2, have = true), item("Cheese", 3))
     private val placed = mutableMapOf<String, String>()
     private var start = three.map { it.id }
+    private lateinit var inputMode: InputModeManager
 
     private fun show(
         rows: List<ListItem> = three,
@@ -100,6 +105,7 @@ class MoveRowsTest {
         items.seed(list, rows)
         orders.seed("l1", order ?: OpenOrder.ByHand(HandOrder(start, emptyMap())))
         compose.setContent {
+            inputMode = LocalInputModeManager.current
             TallyTheme(false) { OpenListRoute(model, "l1", sheet, {}, {}, { _, _ -> }, { _, _ -> }) }
         }
         compose.waitForIdle()
@@ -290,16 +296,27 @@ class MoveRowsTest {
     }
 
     @Test
-    fun `the row stays in view and its handle keeps the focus`() {
+    fun `a row moved off the screen is scrolled to`() {
         show(rows = (10..40).map { item("Item $it", it.toLong()) })
-        handle("Item 10").requestFocus()
-        tap("Item 10")
+        tap("Item 12") // not the first row in view, which the list would follow by itself
         choose("Move to bottom")
-        compose.onNodeWithText("Item 10").assertIsDisplayed()
-        handle("Item 10").assertIsFocused()
-        tap("Item 10")
-        choose("Move to top")
-        compose.onNodeWithText("Item 10").assertIsDisplayed()
+        compose.onNodeWithText("Item 12").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the handle of the moved row keeps the focus, and the row stays in view`() {
+        show(rows = (10..40).map { item("Item $it", it.toLong()) })
+        compose.runOnIdle { inputMode.requestInputMode(InputMode.Keyboard) } // a keyboard or a switch, not a finger
+        handle("Item 10").requestFocus()
+        for (entry in listOf("Move to bottom", "Move to top")) {
+            handle("Item 10").performSemanticsAction(SemanticsActions.OnClick)
+            compose.waitForIdle()
+            compose.onNodeWithText(entry).performSemanticsAction(SemanticsActions.OnClick)
+            compose.waitForIdle()
+            apply(orders.moved.last().second)
+            compose.onNodeWithText("Item 10").assertIsDisplayed()
+            handle("Item 10").assertIsFocused()
+        }
     }
 
     @Test

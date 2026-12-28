@@ -113,6 +113,8 @@ sealed interface OpenListUiState {
         val steps: StepsOffered = StepsOffered(),
         /** The order the list is in (ITEM-08), also while its My order is not on this phone. */
         val sort: ItemOrder = ItemOrder.KIND,
+        /** What moves are worked out from: in My order, read and not read-only (ITEM-08.5); else null, no handles. */
+        val hand: HandRows? = null,
     ) : OpenListUiState
 }
 
@@ -353,6 +355,12 @@ class OpenListViewModel(
     )
 
     private val request = MutableStateFlow<Request?>(null)
+
+    internal val orders: ItemOrders get() = work.orders
+
+    /** The last move of the list shown, for the screen to say and keep in view. */
+    internal val moved = MutableStateFlow<Moved?>(null)
+    internal var moveCount = 0 // never back to 0: the screen tells one move from the next by it
     private var requests = 0
 
     /** A new one for each [open] and [close], so a list opened anew waits again (M2-384.1). */
@@ -539,6 +547,7 @@ class OpenListViewModel(
         staying.end()
         undoable.value = null
         info.value = null
+        moved.value = null
         elsewhere.opened(id)
         forHome.opened()
         request.value = Request(id, ++requests)
@@ -555,6 +564,7 @@ class OpenListViewModel(
         // The Undo goes with the list; a message that was not over goes on to the home, as that of a list that is gone
         // does (SYNC-02.4)
         undoable.value = null
+        moved.value = null
         info.value?.takeIf { it != OpenListNotice.ListGone }?.let {
             info.value = null
             forHome.of(it).forEach { told -> elsewhere.tell(told.notice, told.denial, told.onOver) }
@@ -784,6 +794,10 @@ private fun ItemSorter.shown(
         items = items,
         readOnly = !list.editable,
         sort = list.sort,
+        hand =
+            (inputs.order as? OpenOrder.ByHand)
+                ?.takeIf { list.sort == ItemOrder.HAND && list.editable }
+                ?.let { HandRows(it.order, read) },
     )
 }
 
