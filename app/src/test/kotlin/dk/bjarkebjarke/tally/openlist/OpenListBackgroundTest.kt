@@ -84,7 +84,7 @@ class OpenListBackgroundTest {
     private val sheet = ItemSheetViewModel(items, { 1L }, SavedStateHandle())
     private var backs = 0
 
-    private fun openAndScroll() {
+    private fun openAndScroll(there: String = item(SCROLLED_TO)) {
         compose.setContent {
             TallyTheme(false) {
                 OpenListRoute(model, "l1", sheet, onBack = { backs++ }, onRename = {}, onDelete = {
@@ -99,7 +99,7 @@ class OpenListBackgroundTest {
             }
         }
         compose.onNodeWithTag(OPEN_LIST_ITEMS_TAG).performScrollToIndex(SCROLLED_TO)
-        compose.onNodeWithText(item(SCROLLED_TO)).assertIsDisplayed()
+        compose.onNodeWithText(there).assertIsDisplayed()
     }
 
     /** Six seconds in the background, past the 5 s the listener is kept, then back with the read not yet answered. */
@@ -130,16 +130,19 @@ class OpenListBackgroundTest {
     // trace: M2-270.8.1
     @Test
     fun aListInMyOrderKeepsItsPlaceWhileItsOrderIsReadAgain() {
-        val byHand = OpenOrder.ByHand(HandOrder(many.map { it.id }, emptyMap()))
+        val handOrder = many.asReversed() // not the order by name, so a jump to today's order shows
+        val byHand = OpenOrder.ByHand(HandOrder(handOrder.map { it.id }, emptyMap()))
         stored.seed(list("l1", "Shopping").copy(sort = ItemOrder.HAND), many)
         orders.seed("l1", byHand)
-        openAndScroll()
+        val there = handOrder[SCROLLED_TO].name
+        openAndScroll(there)
         awayAndBack { orders.seed("l1", OpenOrder.Loading) }
         answer()
-        compose.onNodeWithText(item(SCROLLED_TO)).assertIsDisplayed()
+        (model.uiState.value as OpenListUiState.Loaded).rows.map { it.name } shouldBe handOrder.map { it.name }
+        compose.onNodeWithText(there).assertIsDisplayed()
         orders.seed("l1", byHand)
         compose.waitForIdle()
-        compose.onNodeWithText(item(SCROLLED_TO)).assertIsDisplayed()
+        compose.onNodeWithText(there).assertIsDisplayed()
     }
 
     @Test

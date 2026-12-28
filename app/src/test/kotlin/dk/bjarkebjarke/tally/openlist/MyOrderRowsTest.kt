@@ -10,8 +10,11 @@ import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.household.CurrentUser
 import dk.bjarkebjarke.tally.domain.list.HandOrder
 import dk.bjarkebjarke.tally.domain.list.ItemOrder
+import dk.bjarkebjarke.tally.domain.list.ItemOrders
+import dk.bjarkebjarke.tally.domain.list.Items
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
+import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.OpenOrder
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.itemsheet.ItemSheetViewModel
@@ -22,6 +25,9 @@ import dk.bjarkebjarke.tally.testing.FakeItems
 import dk.bjarkebjarke.tally.testing.FakeLastOpenedStore
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -89,6 +95,24 @@ class MyOrderRowsTest {
         sort = sort,
     )
 
+    /** The route over [from], with an order port that never answers, as the real one while the copy has no list. */
+    private fun showWithNoOrder(
+        from: Items,
+        onBack: () -> Unit = {},
+    ): OpenListViewModel {
+        val silent =
+            object : ItemOrders by orders {
+                override fun open(listId: String) = flow<OpenOrder> { awaitCancellation() }
+            }
+        val work = OpenListWork(orders = silent)
+        val unanswered = OpenListViewModel(from, FakeLastOpenedStore(), me, FakeHouseholdDetails(), work) { 9_000L }
+        compose.setContent {
+            TallyTheme(false) { OpenListRoute(unanswered, "l1", sheet, onBack, {}, { _, _ -> }, { _, _ -> }) }
+        }
+        compose.waitForIdle()
+        return unanswered
+    }
+
     private fun shownNames() = (model.uiState.value as OpenListUiState.Loaded).rows.map { it.name }
 
     private fun click(text: String) {
@@ -107,7 +131,7 @@ class MyOrderRowsTest {
 
     @Test
     fun `an add the server has not confirmed is last in My order`() {
-        orders.seed("l1", OpenOrder.ByHand(HandOrder(listOf("Bread", "Cheese"), emptyMap())))
+        orders.seed("l1", OpenOrder.ByHand(HandOrder(listOf("Bread"), emptyMap())))
         show(ItemOrder.HAND, unconfirmed = setOf("Apple"))
         shownNames() shouldContainExactly listOf("Bread", "Cheese", "Apple")
     }
@@ -147,13 +171,30 @@ class MyOrderRowsTest {
     fun `choosing My order keeps the rows on screen until the order is read`() {
         show(ItemOrder.KIND)
         orders.seed("l1", OpenOrder.Loading)
-        items.seed(list(ItemOrder.HAND), rows)
+        items.seed(list(ItemOrder.HAND), rows + item("Dates", 4))
         compose.waitForIdle()
+        // Not even a row added meanwhile: today's order shown here would draw it
         shownNames() shouldContainExactly listOf("Apple", "Bread", "Cheese")
         says("Apple")
         orders.seed("l1", byHand)
         compose.waitForIdle()
-        shownNames() shouldContainExactly listOf("Cheese", "Apple", "Bread")
+        shownNames() shouldContainExactly listOf("Cheese", "Apple", "Bread", "Dates")
+    }
+
+    @Test
+    fun `a list not on the phone says so before its order answers`() {
+        val unread =
+            object : Items by items {
+                override fun open(listId: String) = flowOf<OpenList>(OpenList.Loading)
+            }
+        showWithNoOrder(unread).uiState.value shouldBe OpenListUiState.NotOnPhone
+    }
+
+    @Test
+    fun `a removed list is left before its order answers`() {
+        var backs = 0
+        showWithNoOrder(items) { backs++ } // nothing seeded: the list is not there
+        backs shouldBe 1
     }
 
     @Test
@@ -165,12 +206,13 @@ class MyOrderRowsTest {
 
     @Test
     fun `a collection nobody set to My order is by release year`() {
-        items.seed(list(ItemOrder.KIND, ListKind.COLLECTION), listOf(rows[0].copy(releaseYear = 2001), rows[2]))
+        val films = listOf(rows[0].copy(releaseYear = 2001), rows[1].copy(releaseYear = 1999))
+        items.seed(list(ItemOrder.KIND, ListKind.COLLECTION), films)
         orders.seed("l1", byHand)
         compose.setContent {
             TallyTheme(false) { OpenListRoute(model, "l1", sheet, {}, {}, { _, _ -> }, { _, _ -> }) }
         }
         compose.waitForIdle()
-        shownNames() shouldContainExactly listOf("Apple", "Cheese")
+        shownNames() shouldContainExactly listOf("Bread", "Apple")
     }
 }
