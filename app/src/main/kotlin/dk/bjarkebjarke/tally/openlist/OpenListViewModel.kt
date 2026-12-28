@@ -17,6 +17,7 @@ import dk.bjarkebjarke.tally.domain.list.HistoryChange
 import dk.bjarkebjarke.tally.domain.list.ItemDelete
 import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.ItemFilter
+import dk.bjarkebjarke.tally.domain.list.ItemSorter
 import dk.bjarkebjarke.tally.domain.list.ItemStep
 import dk.bjarkebjarke.tally.domain.list.ItemUndo
 import dk.bjarkebjarke.tally.domain.list.Items
@@ -35,7 +36,6 @@ import dk.bjarkebjarke.tally.domain.list.StepsOffered
 import dk.bjarkebjarke.tally.domain.list.fields
 import dk.bjarkebjarke.tally.domain.list.filterItems
 import dk.bjarkebjarke.tally.domain.list.progress
-import dk.bjarkebjarke.tally.domain.list.sortItems
 import dk.bjarkebjarke.tally.domain.start.UpdateRechecks
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
@@ -231,7 +231,10 @@ class OpenListWork(
     val lost: Flow<Unit> = emptyFlow(),
     val archive: ArchivedLists = NoArchive,
     val told: () -> Unit = {},
-)
+) {
+    /** One sorter for each open; the tests put a counting one here. */
+    internal var sorter: () -> ItemSorter = { ItemSorter() }
+}
 
 /** For the tests of what pins nothing; the app's model always gets the real ones. */
 private object NoPins : PinnedLists {
@@ -533,6 +536,7 @@ class OpenListViewModel(
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun shown(id: String): Flow<OpenListUiState> {
         var stamped = false
+        val sorter = work.sorter() // of this open: it keeps the name keys and the last order
         val open =
             // flowOn moves what is above it: the snapshots become items off the main thread, the rest stays on it.
             // No queue: a snapshot waits for the one before it to be taken, so the data layer can drop stale ones
@@ -578,7 +582,8 @@ class OpenListViewModel(
                     .map {
                         withContext(work.background) {
                             // the newest ids, not those of when the inputs were combined
-                            state(it.read, user.uid, it.names, it.filter, staying.ids.value)
+                            sorter
+                                .state(it.read, user.uid, it.names, it.filter, staying.ids.value)
                                 .withOwn(it, user.uid)
                         }
                     }
@@ -641,7 +646,7 @@ private fun OpenListWork.marks(id: String): Flow<Marks> =
         ::Marks,
     ).distinctUntilChanged()
 
-private fun state(
+private fun ItemSorter.state(
     read: OpenList,
     myUid: String,
     names: Map<String, String>,
@@ -658,7 +663,7 @@ private fun state(
         }
 
         is OpenList.Open -> {
-            val sorted = sortItems(read.list.kind, read.items)
+            val sorted = sort(read.list.kind, read.items)
             OpenListUiState.Loaded(
                 name = read.list.name,
                 kind = read.list.kind,
