@@ -200,16 +200,34 @@ class LostAfterRestartEmulatorTest {
         }
 
     // trace: M2-213.4 SYNC-02.7
-    @Test // its answer comes once the add was refused for good and told of, whose message was not shown
-    fun aTickAnsweredAfterItsAddWasLostLeavesThatOnTheRecord() =
-        restarted(lost = true, FirebaseEmulator::loadShortItemNameRules) { listId, _ ->
-            val answered = TaskCompletionSource<Unit>().also { tickAnswer = it.task }
-            addTicked(listId, LONG)
-            online(FirebaseEmulator::loadShortItemNameRules)
-            withTimeout(WAIT_MS) { repeat(2) { kinds.receive() } } // the add's
-            answered.setResult(Unit)
-            assertEquals(DeniedWrite.ItemRemoved, withTimeout(WAIT_MS) { kinds.receive() })
+    @Test
+    fun aTickAnsweredAfterItsAddWasLostLeavesThatOnTheRecord() = lateTickOfALostAdd(DeniedWrite.ItemRemoved) {}
+
+    // trace: M2-213.4 SYNC-02.7
+    @Test // someone put the item back meanwhile, ticked: the tick is not needed
+    fun aTickNotNeededAfterItsAddWasLostLeavesThatOnTheRecord() =
+        lateTickOfALostAdd(DeniedWrite.Benign) { path ->
+            val item = listOf("name" to str("Eggs"), "have" to JSONObject().put("booleanValue", true))
+            EmulatorRest.commitAsAdmin(update(path, *item.toTypedArray()))
         }
+
+    /**
+     * Ann's ticked add is not sent again, as a newer app wrote the list, and is told of, not shown. Its entry is that
+     * of the tick, whose answer, of [kind], comes after it and [meanwhile], which gets the item's path.
+     */
+    private fun lateTickOfALostAdd(
+        kind: DeniedWrite,
+        meanwhile: (String) -> Unit,
+    ) = restarted(lost = true, FirebaseEmulator::loadShortItemNameRules) { listId, _ ->
+        val answered = TaskCompletionSource<Unit>().also { tickAnswer = it.task }
+        val add = addTicked(listId, LONG)
+        newerAppWrote(listId)
+        online(FirebaseEmulator::loadShortItemNameRules)
+        assertEquals(DeniedWrite.Rejected, withTimeout(WAIT_MS) { kinds.receive() })
+        meanwhile("lists/$listId/items/$add")
+        answered.setResult(Unit)
+        assertEquals(kind, withTimeout(WAIT_MS) { kinds.receive() })
+    }
 
     // trace: M2-213.4 SYNC-02.7
     @Test // someone ticked the item since, so the Undo, which would remove it, is not sent again
@@ -446,9 +464,10 @@ class LostAfterRestartEmulatorTest {
         suspend fun addTicked(
             listId: String,
             name: String,
-        ) {
+        ): String {
             val add = items.add(listId, ItemFields(name)) as ItemAdd.Added
             assertEquals(ItemTick.Queued, items.setHave(listId, add.id, true))
+            return add.id
         }
 
         /** The queue sent under [rules], each write answered once; what follows a denial then goes on under [after]. */

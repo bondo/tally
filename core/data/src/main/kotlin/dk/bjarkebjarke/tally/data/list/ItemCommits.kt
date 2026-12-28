@@ -306,8 +306,8 @@ internal class ItemCommits(
      * whose item is there (Benign) is found ([DeniedCreates.found]): it gives back what it held at once, or once the
      * ticks and edits it waits for are answered, or, on a list read-only for this app, drops it; one not resent is
      * [lost]. What is followed so leaves the record, a resend having its own entry, but what is told of only once its
-     * message was shown, a lost add with all of its item (M2-213.4). A [quiet] one stays on it: it is marked there for
-     * that add, whose message takes it along.
+     * message was shown, a lost add with all of its item (M2-213.4). A [quiet] one stays on it, also when it is
+     * dropped or sent again: its entry is marked there for that add, whose message takes it along.
      */
     private fun answer(
         sent: Sent,
