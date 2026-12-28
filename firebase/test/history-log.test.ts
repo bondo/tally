@@ -287,6 +287,7 @@ describe("finding logs", () => {
 });
 
 // trace: M3-08.1 ITEM-06.6
+// trace: M3-06.1
 describe("reading the entries of a log", () => {
     // Entries 1 to 4 of each log: at the list's createdAt, 1 ms before historyFrom, at it and 1 ms later.
     const TIMES = [0, 2, 3, 4];
@@ -735,8 +736,10 @@ describe("deleting a list with a history", () => {
         const [own, log] = [entry("shared", "bob", 5), logDoc("shared", id("bob"))];
         for (const more of [{}, { deleting: false }]) {
             await seedLists({ historyFrom: at(3), ...more });
-            for (const uid of [ALICE, BOB, CAROL])
-                for (const path of [own, log]) await assertFails(remove(path)(c(uid).verified));
+            for (const uid of [ALICE, BOB, CAROL, RITA])
+                for (const name of ALL)
+                    for (const path of [entry("shared", name, 5), logDoc("shared", name)])
+                        await assertFails(remove(path)(c(uid).verified));
         }
         for (const path of [own, log]) {
             const batch = c(BOB).verified.batch();
@@ -768,8 +771,10 @@ describe("deleting a list with a history", () => {
     test.each(OTHERS)(
         "denied: an entry, a log, historyCleared and the list, by %s",
         async (_, uid, lid) => {
-            await seed({ [logDoc(lid, id(uid))]: { uid, since: at(5) } }); // their own open log too
-            for (const path of [entry(lid, "bob", 5), logDoc(lid, id("bob")), logDoc(lid, id(uid))])
+            // Their own open log too, and an entry of it.
+            const [log, own] = [logDoc(lid, id(uid)), entry(lid, uid, 5)];
+            await seed({ [log]: { uid, since: at(5) }, [own]: { item: id("item"), at: at(5) } });
+            for (const path of [entry(lid, "bob", 5), logDoc(lid, id("bob")), log, own])
                 await assertFails(remove(path)(c(uid).verified));
             await assertFails(update(lid)(c(uid).verified));
             await seedLists({ ...DELETING, historyCleared: true });
@@ -1157,9 +1162,9 @@ describe("writing an entry with its change", () => {
 
     // From the spike (M3-06, ADR 0006), whose own rules are gone. Each phone is a new client, so none starts with
     // another's cache or network state. Bob's log holds one entry with a time, 1, at 5 ms.
-    // trace: M3-06 ITEM-06.6
-    // trace: M3-09.2 ITEM-06.6
-    // trace: M3-24.9 ITEM-06.6
+    // trace: M3-06
+    // trace: M3-09.2
+    // trace: M3-24.9
     describe("the offline queue (JS SDK) and the order (at, then id)", () => {
         const phone = (): h.Db => h.connect(env, BOB).verified;
         const named = (name: string): Change => ({
