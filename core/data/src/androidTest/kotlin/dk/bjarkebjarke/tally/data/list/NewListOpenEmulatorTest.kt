@@ -40,6 +40,8 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.concurrent.CopyOnWriteArraySet
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executor
 import kotlin.coroutines.CoroutineContext
 
 // trace: M2-128.4.2 SYNC-02.4 SYNC-02.6
@@ -171,7 +173,7 @@ class NewListOpenEmulatorTest {
                 }
             coroutineScope {
                 val untick = launch(byStep) { saved(id, milk.copy(have = true), "Milk", false) }
-                repeat(2) { steps.receive().run() } // its start, and what follows its read of the list
+                repeat(2) { awaited(steps.receive()) } // its start, and what follows its read of the list
                 val afterItsReadOfMilk = steps.receive()
                 check.setResult(Unit)
                 until { copied(id)?.have == true }
@@ -180,6 +182,15 @@ class NewListOpenEmulatorTest {
             }
             sent(id, listOf("Milk"), have = 0)
         }
+
+    /** [step] run while Firestore answers no read, so one made in it is not answered before it is awaited. */
+    private fun awaited(step: Runnable) {
+        val after = CountDownLatch(1)
+        val holding = db.addSnapshotsInSyncListener(Executor { it.run() }) { after.await() } // on Firestore's own queue
+        step.run()
+        after.countDown()
+        holding.remove()
+    }
 
     // trace: M2-128.4.2.2.5
     // The held tick and rename alone: with no connection for the check they are sent as any change made offline.
