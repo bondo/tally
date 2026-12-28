@@ -11,10 +11,13 @@ import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
@@ -172,6 +175,30 @@ class DeleteListViewModelTest {
                 model.ended.value shouldBe null
             }
         }
+    }
+
+    /** The activity is made anew right as the delete ends: the home of the first one goes before its turn. */
+    @Test
+    fun theEndOfADeleteWhoseListWasLeftReachesTheNextHomeWhenTheFirstWentBeforeItsTurn() {
+        val answer = CompletableDeferred<ListDeletion>()
+        val model = model(answering { answer.await() })
+        model.open("s1", "Ours", 2)
+        model.confirm(shared = true)
+        model.left("s1") shouldBe true
+        val told = mutableListOf<String>()
+        val home = { name: String ->
+            scope.backgroundScope.launch(StandardTestDispatcher(scope.testScheduler)) {
+                model.endedAway.first { heard: Any -> heard != emptyList<Any>() }
+                told += name
+            }
+        }
+        val first = home("first")
+        scope.runCurrent()
+        answer.complete(ListDeletion.NeedsConnection)
+        first.cancel()
+        home("next")
+        scope.runCurrent()
+        told shouldBe listOf("next")
     }
 
     @Test
