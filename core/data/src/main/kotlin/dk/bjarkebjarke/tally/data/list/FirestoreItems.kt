@@ -74,8 +74,8 @@ import java.util.concurrent.atomic.AtomicBoolean
  * [ItemCommits], which classifies a denied one and resends, drops or tells of it ([denials], M2-20.2, M2-20.2.1); an
  * Undo that finds the item this phone removed in the copy goes by the server ([CountedWrites.undo], M2-379); a
  * Save of an item no longer there is told of there too (M2-128.3). Each write is noted for Undo and Redo ([steps],
- * M3-04.4). An add and a Save on a new list the server refused are planned on what is kept of it (M2-128.4.2.2.5,
- * [KeptLists]).
+ * M3-04.4), which know of it from its first read of the copy (M2-321.1.1). An add and a Save on a new list the server
+ * refused are planned on what is kept of it (M2-128.4.2.2.5, [KeptLists]).
  */
 class FirestoreItems internal constructor(
     private val session: FirestoreSession,
@@ -179,39 +179,40 @@ class FirestoreItems internal constructor(
         listId: String,
         fields: ItemFields,
         have: Boolean,
-    ): ItemAdd {
-        val uid = auth.currentUser?.uid
-        val refused = refusal(fields, uid, uid?.let { session.openList(listId) })
-        if (refused != null || uid == null) return refused ?: ItemAdd.Failed
-        val created =
-            ItemPayloads.item(
-                NewItem(
-                    ListValidation.normalizedItemName(fields.name),
-                    have,
+    ): ItemAdd =
+        noted.making(listId) {
+            val uid = auth.currentUser?.uid
+            val refused = refusal(fields, uid, uid?.let { session.openList(listId) })
+            if (refused != null || uid == null) return@making refused ?: ItemAdd.Failed
+            val created =
+                ItemPayloads.item(
+                    NewItem(
+                        ListValidation.normalizedItemName(fields.name),
+                        have,
+                        uid,
+                        Sentinel.ServerTimestamp,
+                        fields.releaseYear,
+                        fields.reReleaseYear,
+                    ),
+                )
+            try {
+                // nothing in here suspends, so the IllegalStateException is never a CancellationException
+                val item = session.items(listId).document()
+                val stored = fields.copy(name = ListValidation.normalizedItemName(fields.name))
+                noted.commit(
+                    listId,
+                    checkNotNull(CountedWrites.batch(ItemChange.Create(item.id, have), null)),
+                    created,
                     uid,
-                    Sentinel.ServerTimestamp,
-                    fields.releaseYear,
-                    fields.reReleaseYear,
-                ),
-            )
-        return try {
-            // nothing in here suspends, so the IllegalStateException is never a CancellationException
-            val item = session.items(listId).document()
-            val stored = fields.copy(name = ListValidation.normalizedItemName(fields.name))
-            noted.commit(
-                listId,
-                checkNotNull(CountedWrites.batch(ItemChange.Create(item.id, have), null)),
-                created,
-                uid,
-                Made(null, HistoryChange.Add(ItemValues(stored, have, null))),
-            )
-            ItemAdd.Added(item.id)
-        } catch (expected: NoRoomException) {
-            ItemAdd.NoRoom
-        } catch (expected: IllegalStateException) {
-            ItemAdd.Failed // the instance a sign-out terminated
+                    Made(null, HistoryChange.Add(ItemValues(stored, have, null))),
+                )
+                ItemAdd.Added(item.id)
+            } catch (expected: NoRoomException) {
+                ItemAdd.NoRoom
+            } catch (expected: IllegalStateException) {
+                ItemAdd.Failed // the instance a sign-out terminated
+            }
         }
-    }
 
     /** Why [fields] cannot be added: the name first, then no [openList], the years, the cap of M2.md L8. */
     private fun refusal(
@@ -236,22 +237,31 @@ class FirestoreItems internal constructor(
         opened: ListItem,
         fields: ItemFields,
         have: Boolean,
-    ): ItemSave {
-        val uid = auth.currentUser?.uid
-        val list = uid?.let { session.openList(listId) }
-        val name = ListValidation.itemName(fields.name)
-        val years = list?.let { ListValidation.years(it.kind, fields.releaseYear, fields.reReleaseYear, currentYear()) }
-        val ok = name == null && years == null && list != null
-        val on = if (ok) session.plannedOn(listId, opened.id) else null
-        return when {
-            name != null -> ItemSave.InvalidName(name)
-            uid == null || list == null -> ItemSave.Failed
-            !list.editable -> ItemSave.ReadOnly
-            years != null -> ItemSave.InvalidYears(years)
-            on == null -> removed(listId, opened)
-            else -> send(listId, ItemSavePlan.of(opened, fields, have), on, edit(opened, fields), uid)
+    ): ItemSave =
+        noted.making(listId) {
+            val uid = auth.currentUser?.uid
+            val list = uid?.let { session.openList(listId) }
+            val name = ListValidation.itemName(fields.name)
+            val years =
+                list?.let {
+                    ListValidation.years(
+                        it.kind,
+                        fields.releaseYear,
+                        fields.reReleaseYear,
+                        currentYear(),
+                    )
+                }
+            val ok = name == null && years == null && list != null
+            val on = if (ok) session.plannedOn(listId, opened.id) else null
+            when {
+                name != null -> ItemSave.InvalidName(name)
+                uid == null || list == null -> ItemSave.Failed
+                !list.editable -> ItemSave.ReadOnly
+                years != null -> ItemSave.InvalidYears(years)
+                on == null -> removed(listId, opened)
+                else -> send(listId, ItemSavePlan.of(opened, fields, have), on, edit(opened, fields), uid)
+            }
         }
-    }
 
     /**
      * The Save of [opened], which the copy did not answer: [ItemSave.Removed], told of on [denials], while the copy
@@ -299,116 +309,133 @@ class FirestoreItems internal constructor(
         listId: String,
         itemId: String,
         have: Boolean,
-    ): ItemTick {
-        val uid = auth.currentUser?.uid
-        val list = uid?.let { session.cachedList(listId) }
-        val item = if (list?.editable == true) session.cachedItem(listId, itemId) else null
-        val batch = item?.let { CountedWrites.batch(ItemChange.SetHave(it.id, have), it.have) }
-        // no batch when the copy holds that have: it would count nothing
-        return when {
-            uid == null || list == null -> {
-                ItemTick.Failed
-            }
+    ): ItemTick =
+        noted.making(listId) {
+            val uid = auth.currentUser?.uid
+            val list = uid?.let { session.cachedList(listId) }
+            val item = if (list?.editable == true) session.cachedItem(listId, itemId) else null
+            val batch = item?.let { CountedWrites.batch(ItemChange.SetHave(it.id, have), it.have) }
+            // no batch when the copy holds that have: it would count nothing
+            when {
+                uid == null || list == null -> {
+                    ItemTick.Failed
+                }
 
-            !list.editable -> {
-                ItemTick.ReadOnly
-            }
+                !list.editable -> {
+                    ItemTick.ReadOnly
+                }
 
-            item == null -> {
-                ItemTick.Removed
-            }
+                item == null -> {
+                    ItemTick.Removed
+                }
 
-            batch == null -> {
-                ItemTick.Queued
-            }
+                batch == null -> {
+                    ItemTick.Queued
+                }
 
-            else -> {
-                queued(
-                    ItemTick.Queued,
-                    ItemTick.Failed,
-                ) { noted.commit(listId, batch, ItemPayloads.have(have), uid, Made(item, HistoryChange.SetHave(have))) }
+                else -> {
+                    queued(
+                        ItemTick.Queued,
+                        ItemTick.Failed,
+                    ) {
+                        noted.commit(
+                            listId,
+                            batch,
+                            ItemPayloads.have(have),
+                            uid,
+                            Made(item, HistoryChange.SetHave(have)),
+                        )
+                    }
+                }
             }
         }
-    }
 
     override suspend fun delete(
         listId: String,
         itemId: String,
-    ): ItemDelete {
-        val uid = auth.currentUser?.uid
-        val list = uid?.let { session.cachedList(listId) }
-        val doc =
-            if (list?.editable == true) cached { session.items(listId).document(itemId.ifBlank { UNKNOWN }) } else null
-        val item = doc?.let(::item)
-        val batch = item?.let { CountedWrites.batch(ItemChange.Delete(it.id), it.have) }
-        return when {
-            uid == null || list == null -> {
-                ItemDelete.Failed
-            }
+    ): ItemDelete =
+        noted.making(listId) {
+            val uid = auth.currentUser?.uid
+            val list = uid?.let { session.cachedList(listId) }
+            val doc =
+                if (list?.editable ==
+                    true
+                ) {
+                    cached { session.items(listId).document(itemId.ifBlank { UNKNOWN }) }
+                } else {
+                    null
+                }
+            val item = doc?.let(::item)
+            val batch = item?.let { CountedWrites.batch(ItemChange.Delete(it.id), it.have) }
+            when {
+                uid == null || list == null -> {
+                    ItemDelete.Failed
+                }
 
-            !list.editable -> {
-                ItemDelete.ReadOnly
-            }
+                !list.editable -> {
+                    ItemDelete.ReadOnly
+                }
 
-            item == null || batch == null -> {
-                ItemDelete.Removed
-            }
+                item == null || batch == null -> {
+                    ItemDelete.Removed
+                }
 
-            else -> {
-                queued(ItemDelete.Deleted(item), ItemDelete.Failed) {
-                    val addedAt = addedAt(doc)
-                    val removal = HistoryChange.Remove(item.kept(addedAt), mine = item.createdBy == uid)
-                    noted.commit(listId, batch, emptyMap(), uid, Made(item, removal))
-                    val key = "$listId/${item.id}" // noted per delete, so a later delete of a sent add clears it
-                    if (addedAt == null) estimated += key else estimated -= key
+                else -> {
+                    queued(ItemDelete.Deleted(item), ItemDelete.Failed) {
+                        val addedAt = addedAt(doc)
+                        val removal = HistoryChange.Remove(item.kept(addedAt), mine = item.createdBy == uid)
+                        noted.commit(listId, batch, emptyMap(), uid, Made(item, removal))
+                        val key = "$listId/${item.id}" // noted per delete, so a later delete of a sent add clears it
+                        if (addedAt == null) estimated += key else estimated -= key
+                    }
                 }
             }
         }
-    }
 
     override suspend fun undo(
         listId: String,
         deleted: ListItem,
-    ): ItemUndo {
-        val uid = auth.currentUser?.uid
-        val list = if (uid != null && deleted.id.isNotBlank()) session.cachedList(listId) else null
-        val back = list != null && session.cachedItem(listId, deleted.id) != null // another phone's Undo, a 2nd tap
-        val batch = checkNotNull(CountedWrites.batch(ItemChange.Create(deleted.id, deleted.have), null))
-        val stamp = "$listId/${deleted.id}" in estimated // the server's time, as the unsent add's was to be
-        val created = if (uid != null && list != null) undone(deleted, uid, list, stamp) else null
-        val removal = session.histories.of(uid, listId)?.removal(deleted.id) // null: not noted, or refused for good
-        val full = list != null && CountedWrites.isFull(list.itemCount)
-        val removed = commits.record.removed(listId, deleted.id)
-        val start = CountedWrites.undo(back, undone = removal?.last?.undoes != null, removed, full)
-        return when {
-            uid == null || list == null || created == null -> {
-                ItemUndo.Failed
-            }
+    ): ItemUndo =
+        noted.making(listId) {
+            val uid = auth.currentUser?.uid
+            val list = if (uid != null && deleted.id.isNotBlank()) session.cachedList(listId) else null
+            val back = list != null && session.cachedItem(listId, deleted.id) != null // another phone's Undo, a 2nd tap
+            val batch = checkNotNull(CountedWrites.batch(ItemChange.Create(deleted.id, deleted.have), null))
+            val stamp = "$listId/${deleted.id}" in estimated // the server's time, as the unsent add's was to be
+            val created = if (uid != null && list != null) undone(deleted, uid, list, stamp) else null
+            val removal = session.histories.of(uid, listId)?.removal(deleted.id) // null: not noted, or refused for good
+            val full = list != null && CountedWrites.isFull(list.itemCount)
+            val removed = commits.record.removed(listId, deleted.id)
+            val start = CountedWrites.undo(back, undone = removal?.last?.undoes != null, removed, full)
+            when {
+                uid == null || list == null || created == null -> {
+                    ItemUndo.Failed
+                }
 
-            !list.editable -> {
-                ItemUndo.ReadOnly
-            }
+                !list.editable -> {
+                    ItemUndo.ReadOnly
+                }
 
-            start == UndoStart.Nothing -> {
-                ItemUndo.Queued
-            }
+                start == UndoStart.Nothing -> {
+                    ItemUndo.Queued
+                }
 
-            start == UndoStart.Full -> {
-                ItemUndo.ListFull
-            }
+                start == UndoStart.Full -> {
+                    ItemUndo.ListFull
+                }
 
-            else -> {
-                queued(ItemUndo.Queued, ItemUndo.Failed) {
-                    val add = HistoryChange.Add(deleted.kept(deleted.createdAt.takeUnless { stamp }))
-                    val unsure = start == UndoStart.Check
-                    // an Undo that is checked itself is an add of its own: what it finds is not known yet (M2-379.1)
-                    val made = Made(null, add, undoes = removal?.id.takeUnless { unsure })
-                    made.unsure = unsure
-                    noted.commit(listId, batch, created, uid, made)
+                else -> {
+                    queued(ItemUndo.Queued, ItemUndo.Failed) {
+                        val add = HistoryChange.Add(deleted.kept(deleted.createdAt.takeUnless { stamp }))
+                        val unsure = start == UndoStart.Check
+                        // an Undo that is checked itself is an add of its own: what it finds is not known (M2-379.1)
+                        val made = Made(null, add, undoes = removal?.id.takeUnless { unsure })
+                        made.unsure = unsure
+                        noted.commit(listId, batch, created, uid, made)
+                    }
                 }
             }
         }
-    }
 }
 
 internal const val UNKNOWN = "unknown"

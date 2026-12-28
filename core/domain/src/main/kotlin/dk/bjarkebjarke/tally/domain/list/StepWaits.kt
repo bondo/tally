@@ -19,6 +19,9 @@ class StepWaits internal constructor(
     private val unsettled = mutableSetOf<String>()
     private var closed = false
 
+    /** My changes under way: each has begun and is not noted yet ([making]). */
+    internal val begun = mutableSetOf<Any>()
+
     /** Taps go one at a time ([StepTap.inTurn]), and which have the turn or wait for it. */
     internal val turn = Mutex()
     internal val queue = mutableSetOf<StepTap>()
@@ -59,13 +62,27 @@ class StepWaits internal constructor(
     /** The history is not used any more: a tap goes on, as a sign-out may leave what it waits for unanswered. */
     internal fun end() = update { closed = true }
 
-    /** [change] of mine, from before it reads the phone's copy till it is noted, or came to nothing. */
-    suspend fun <T> making(change: suspend () -> T): T = change()
+    /**
+     * Runs [change] of mine, from before it reads the phone's copy till it is noted, or came to nothing: a tap made
+     * meanwhile waits for that ([StepTap.begun], M2-321.1.1).
+     */
+    suspend fun <T> making(change: suspend () -> T): T {
+        val one = Any()
+        update { begun += one }
+        return try {
+            change()
+        } finally {
+            update { begun -= one }
+        }
+    }
 
     private fun update(change: () -> Unit) =
         synchronized(history) {
             change()
-            if (closed) checked.value = emptySet()
+            if (closed) {
+                checked.value = emptySet()
+                begun.clear()
+            }
             settled.value = closed || unsettled.isEmpty()
             changed.value++
         }
@@ -84,12 +101,15 @@ class StepTap(
     /** The changes this tap passed over. */
     val skipped = SkippedSteps()
     private val number = synchronized(history) { ++history.waits.taps }
+    private val earlier = synchronized(history) { history.waits.begun.toSet() } // first: what is noted next is in steps
     private var before: Set<HistoryEntry>? = null
     private var steps = whole()
 
     /** Waits till all that I began before the tap is noted, or came to nothing: the tap is of that too. */
     suspend fun begun() {
-        history.waits.changes.first()
+        if (earlier.isEmpty()) return
+        history.waits.changes.first { synchronized(history) { history.waits.begun.none { it in earlier } } }
+        waiting()
     }
 
     /** Whether it is known what the tap comes to, whatever follows the denials in [StepWaits.checks]. */
@@ -116,8 +136,8 @@ class StepTap(
             }
 
     /**
-     * It waits till [known], or it or a tap ahead of it goes on past a step ([skips]), and it leaves alone what is
-     * noted from now on: also what I did just before the tap.
+     * It waits till [known], or it waited for what I [begun] before it, or it or a tap ahead of it goes on past a step
+     * ([skips]), and it leaves alone what is noted from now on.
      */
     fun waiting() =
         synchronized(history) {

@@ -25,6 +25,7 @@ import dk.bjarkebjarke.tally.domain.list.OpenHistory
 import dk.bjarkebjarke.tally.domain.list.RefusedStep
 import dk.bjarkebjarke.tally.domain.list.StepPlan
 import dk.bjarkebjarke.tally.domain.list.StepTap
+import dk.bjarkebjarke.tally.domain.list.StepWaits
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.domain.list.Wanted
 import kotlinx.coroutines.flow.first
@@ -80,6 +81,15 @@ internal class FirestoreItemSteps(
         auth.currentUser?.uid?.let { session.histories.begin(it, listId) }
     }
 
+    /** [change] of [listId], of which its history knows from before it reads the copy ([StepWaits.making]). */
+    suspend fun <T> making(
+        listId: String,
+        change: suspend () -> T,
+    ): T {
+        val history = session.histories.of(auth.currentUser?.uid, listId)
+        return if (history == null) change() else history.waits.making(change)
+    }
+
     /**
      * [ItemCommits.commit] of [batch], with [made] noted first when the list was opened, and the copy asked for the
      * item at once after. A throw, on the instance a sign-out terminated, ends the history: it holds an unsent write.
@@ -126,9 +136,10 @@ internal class FirestoreItemSteps(
     }
 
     /**
-     * One step, planned again when a write of mine, or the denial of one, came while the copy was read. It waits for a
-     * denied write being checked or held while that can change which step is next, some 3 s at most each time (M2-321).
-     * It goes on past each step with nothing left ([StepTap.skips], M3-28.1), in turn with other taps.
+     * One step, once all that I began before the tap is noted ([StepTap.begun]); planned again when a write of mine, or
+     * the denial of one, came while the copy was read. It waits for a denied write being checked or held while that can
+     * change which step is next, some 3 s at most each time (M2-321). It goes on past each step with
+     * nothing left ([StepTap.skips], M3-28.1), in turn with other taps.
      */
     private suspend fun tap(
         listId: String,
@@ -137,6 +148,7 @@ internal class FirestoreItemSteps(
         val uid = auth.currentUser?.uid
         val history = session.histories.of(uid, listId)
         val tap = history?.let { StepTap(it, redo) }
+        tap?.begun()
         var answer: ItemStep? = null
         while (answer == null) {
             val ready = tap == null || history.ready(tap, commits.seams.checkSeconds)
