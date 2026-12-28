@@ -82,7 +82,7 @@ class ChangeLogLinesTest {
                 LogRow.Day(today),
                 LogRow.Single(Who.Me, line("a", added, at("09:31"), StepMark.Undo)),
                 LogRow.Day(today.minusDays(1)),
-                LogRow.Single(Who.Nobody, line("b", LineWhat.Removed("Juice"))),
+                LogRow.Single(Who.Nobody, line("b", LineWhat.Removed("Juice"), mark = StepMark.Redo)),
             ),
         )
 
@@ -91,7 +91,7 @@ class ChangeLogLinesTest {
         compose.onNodeWithText("Yesterday").assert(heading)
         says("You added “Dove”")
             .assert(hasTexts("Release year 1991", "Re-released 2015", "Ticked", "09:31", "With Undo"))
-        says("“Juice” was removed").assert(hasTexts("08:40"))
+        says("“Juice” was removed").assert(hasTexts("08:40", "With Redo"))
     }
 
     @Test
@@ -101,13 +101,6 @@ class ChangeLogLinesTest {
         compose.onNodeWithText("Not sent yet").assert(heading)
         says("You ticked “Butter”")
             .assert(SemanticsMatcher("says only what was done") { it.texts() == listOf("You ticked “Butter”") })
-    }
-
-    @Test
-    fun aRedoIsMarked() {
-        show(log(LogRow.Single(Who.Me, line("a", LineWhat.Removed("Juice"), mark = StepMark.Redo))))
-
-        says("You removed “Juice”").assert(hasTexts("With Redo"))
     }
 
     @Test
