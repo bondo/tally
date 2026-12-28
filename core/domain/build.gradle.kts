@@ -83,10 +83,13 @@ pitest {
         ),
     )
     mutationThreshold.set(80)
-    // M2-390: CI runs PIT in parts (eight since M2-390.1), and by name alone one part got most of the slow classes. These are the slowest, with
-    // estimated thread-seconds; PitestPlugin.kt deals them out by these weights. It only chooses the part: every class is mutated.
-    // Estimate (2026-12-27, one full local run, 4 threads, --verbosity=VERBOSE): the time between two "Running mutation" log
-    // lines, shared among the up to four classes then in work. Measure again when one part's CI time nears 20 minutes.
+    // M2-390: CI runs PIT in parts (eight since M2-390.1), and by name alone one part got most of the slow classes.
+    // These are the slowest, with estimated thread-seconds; PitestPlugin.kt deals them out by these weights. It only
+    // chooses the part: every class is mutated.
+    // Estimate (2026-12-27, one full local run, 4 threads, --verbosity=VERBOSE): the time between two "Running mutation"
+    // log lines, shared among the up to four classes then in work. Measure again when one part's CI time nears 20 minutes.
+    // The threshold holds on each part, so check every part's score before changing a weight: M2-390.1 measured again and
+    // kept these, as weights from the new times would have left one part at 78.9%.
     partWeights.set(
         mapOf(
             "dk.bjarkebjarke.tally.domain.list.Conflict" to 799,

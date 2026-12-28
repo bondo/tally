@@ -43,6 +43,7 @@ CI_SCRIPTS = ("scripts/test_check_pit_config.py", "scripts/check_pit_config.py",
 PLUGIN_NEEDS = (
     ("MutationCoverageReport", "the PIT command-line entry point (org.pitest.mutationtest.commandline.MutationCoverageReport)"),
     (r'"--mutationUnitSize=\$UNIT_SIZE"', "--mutationUnitSize (a large class is split into units, so one thread does not get all of it; M2-390.1)"),
+    (r"const val UNIT_SIZE = (?:[1-9]|[1-4][0-9]|50)\b", "a UNIT_SIZE from 1 to 50 (0 is PIT's default: a whole class; M2-390.1)"),
     ('"--testPlugin=junit5"', "--testPlugin=junit5 (Kotest and JUnit 5 tests)"),
     (r'"--mutationThreshold=\$\{mutationThreshold\.get\(\)\}"', "--mutationThreshold from the module's pitest block"),
     (r'"--mutators=\$\{mutators\.get\(\)\.joinToString', "--mutators from the module's pitest block"),
