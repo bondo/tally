@@ -57,6 +57,27 @@ class ErrorDialogsTest {
         assertEquals(listOf("am force-stop $launcher", "am force-stop com.android.vending"), device.stops)
     }
 
+    // Between two dialogs no window may hold the focus for a moment.
+    @Test
+    fun aMomentWithoutFocusAfterAStopDoesNotEndTheWait() {
+        val windows = ArrayDeque(listOf(dialog(launcher), "  mCurrentFocus=null\n", dialog("com.android.vending"), app))
+        val stops = mutableListOf<String>()
+        val device = Device()
+        closeErrorDialogs(
+            { command ->
+                if (command == WINDOW_DUMP_COMMAND) {
+                    if (windows.size > 1) windows.removeFirst() else windows.first()
+                } else {
+                    stops += command
+                    ""
+                }
+            },
+            own,
+            device,
+        )
+        assertEquals(listOf("am force-stop $launcher", "am force-stop com.android.vending"), stops)
+    }
+
     @Test
     fun aSecondaryProcessStopsItsPackage() {
         val device = Device(dialog("com.google.android.gms:persistent"), app)
