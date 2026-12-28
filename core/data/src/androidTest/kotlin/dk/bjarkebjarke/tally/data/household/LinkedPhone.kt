@@ -7,8 +7,8 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.FirebaseEmulator
-import dk.bjarkebjarke.tally.data.SlowLink
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.testing.android.SlowLink
 import dk.bjarkebjarke.tally.trace.AndroidSectionTracer
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking

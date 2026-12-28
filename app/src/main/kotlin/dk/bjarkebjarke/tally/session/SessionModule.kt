@@ -1,6 +1,7 @@
 package dk.bjarkebjarke.tally.session
 
 import android.content.Context
+import android.os.StatFs
 import android.os.SystemClock
 import androidx.credentials.CredentialManager
 import androidx.datastore.preferences.preferencesDataStoreFile
@@ -107,7 +108,9 @@ object SessionModule {
         emulator: Optional<FirestoreEmulator>,
         @ApplicationScope scope: CoroutineScope,
         queued: QueuedRecord,
-    ): FirestoreSession = FirestoreSession(emulator.orElse(null), scope, queued)
+        @ApplicationContext context: Context,
+    ): FirestoreSession =
+        FirestoreSession(emulator.orElse(null), { StatFs(context.dataDir.path).availableBytes }, scope, queued)
 
     /**
      * M1-186: the sign-out's clear also deletes the household-name copy and the notice; M2-26: then the last-opened

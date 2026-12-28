@@ -170,6 +170,11 @@ class ItemSheetViewModel(
                 added == ItemAdd.ListFull -> {
                     state.change(listItems, target) { copy(listFull = true, addedName = null) }
                 }
+
+                // the message waits behind the sheet (M2-372)
+                added == ItemAdd.NoRoom && state.value.target === target -> {
+                    close()
+                }
             } // Failed, or a refusal the draft check rules out: the text stays
         }
     }
