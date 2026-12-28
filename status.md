@@ -827,7 +827,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-270.8.1 | UI&#58; the open list shown in My order | done | M2-270.6.1, M2-270.7, M2-270.7.1, M3-05.2, M3-24.6 | implementer |  |
 | M2-270.8.2 | UI&#58; choose My order or today's order | done | M2-270.8.1 | implementer |  |
 | M2-270.8.3 | UI&#58; the Sort order title stays one word, its goldens and the approved marks | in progress | M2-270.8.2 | implementer | [#1836](https://github.com/bondo/tally/issues/1836) |
-| M2-270.9 | UI&#58; move an item without dragging, from the handle's menu and as TalkBack and switch actions | ready | M2-270.6.2, M2-270.8.2 | implementer |  |
+| M2-270.9 | UI&#58; move an item without dragging, from the handle's menu and as TalkBack and switch actions | in progress | M2-270.6.2, M2-270.8.2 | implementer | [#1840](https://github.com/bondo/tally/issues/1840) |
 | M2-270.10 | UI&#58; drag an item by its handle | blocked | M2-270.9 | implementer |  |
 | M2-300 | Tooling&#58; a golden renamed out of the screenshots folder needs the golden-update label (#899) | done | none | implementer |  |
 | M2-310 | Process&#58; the orchestrator asks the owner about a merge only after a refusal, or for one that stay… | done | none | implementer | [#1614](https://github.com/bondo/tally/issues/1614) |
@@ -1060,7 +1060,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-398 | Every call to an outside library succeeds once in a test with the real library&#58; the rule, and a li… | done | none | implementer |  |
 | M2-398.1 | Google sign-in&#58; creating the Credential Manager and clearing the credential state succeed with th… | ready | M2-398 | implementer |  |
 | M2-398.2 | App start&#58; Crashlytics and the App Check installation succeed with the real library | ready | M2-398 | implementer |  |
-| M2-398.3 | Tooling&#58; the implementer and reviewer prompts carry the rule about calls to outside libraries | ready | M2-398 | implementer |  |
+| M2-398.3 | Tooling&#58; the implementer and reviewer prompts carry the rule about calls to outside libraries | in progress | M2-398 | implementer | [#1839](https://github.com/bondo/tally/issues/1839) |
 | M2-O8 | Approve the new texts of code review 5 (en, da), the privacy words among them, or say what to… | done | none | owner |  |
 | M2-388 | The message about a removed item with a long name takes at most three lines | done | M3-05.2 | implementer |  |
 | M2-328 | With Missing or Have on, a ticked row stays in its place until 2 seconds after the last tap | done | M2-326, M3-05.2, M2-324 | implementer |  |
@@ -1154,7 +1154,7 @@ flowchart LR
     n6["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
     n7["M2-120.1 Tooling: the ui job reaches the Firebas… (parked)"]:::parked
     n8["M2-270.8.3 UI: the Sort order title stays one wor… (in progress)"]:::progress
-    n9["M2-270.9 UI: move an item without dragging, f… (ready)"]:::ready
+    n9["M2-270.9 UI: move an item without dragging, f… (in progress)"]:::progress
     n10["M2-270.10 UI: drag an item by its handle (blocked)"]:::blocked
     n11["M2-321.1.1 An Undo that waits takes back a change… (ready)"]:::ready
     n12["M2-311 Fix the flaky JourneyTest wait for the… (parked)"]:::parked
@@ -1180,7 +1180,7 @@ flowchart LR
     n32["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
     n33["M2-398.1 Google sign-in: creating the Credential… (ready)"]:::ready
     n34["M2-398.2 App start: Crashlytics and the App Chec… (ready)"]:::ready
-    n35["M2-398.3 Tooling: the implementer and reviewe… (ready)"]:::ready
+    n35["M2-398.3 Tooling: the implementer and reviewe… (in progress)"]:::progress
     n36["M2-128.4.2.2.6 Data: an untick of an item whose tick… (in progress)"]:::progress
     n37["M2-128.4.2.2.2 Data: the items of a refused new list… (blocked)"]:::blocked
     n38["M2-128.4.2.2.3 Data: a refused new list can be renam… (ready)"]:::ready
@@ -1340,7 +1340,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-24.5.5 | UI&#58; the times of many in a row, its unfolded items and the day headings of the log of changes | done | M3-24.5.3 | implementer |  |
 | M3-24.5.4 | UI&#58; the other texts of the screen of the log of changes | done | M3-24.5.5 | implementer |  |
 | M3-24.5.2 | UI&#58; the lines of the log of changes | done | M3-24.5.4 | implementer |  |
-| M3-24.5.6 | UI&#58; many in a row and the end of the log of changes on the screen | ready | M3-24.5.2 | implementer |  |
+| M3-24.5.6 | UI&#58; many in a row and the end of the log of changes on the screen | in progress | M3-24.5.2 | implementer | [#1837](https://github.com/bondo/tally/issues/1837) |
 | M3-24.5.7 | UI&#58; the screen of the log of changes and its states | blocked | M3-24.5.6 | implementer |  |
 | M3-24.5.8 | UI&#58; the route of the log of changes, with its goldens | blocked | M3-24.5.7 | implementer |  |
 | M3-24.5.9 | UI&#58; remove the draft marks of the log of changes and render its pictures again (docs) | blocked | M3-24.5.8 | implementer |  |
@@ -1385,7 +1385,7 @@ flowchart LR
     n19["M3-22 R8 milestone quality review for M3 (… (blocked)"]:::blocked
     n20["M3-23 A monthly look at the stored size (doc… (blocked)"]:::blocked
     n21["M3-24.4.1 Data: read the log of changes from Fir… (blocked)"]:::blocked
-    n22["M3-24.5.6 UI: many in a row and the end of the … (ready)"]:::ready
+    n22["M3-24.5.6 UI: many in a row and the end of the … (in progress)"]:::progress
     n23["M3-24.5.7 UI: the screen of the log of changes an… (blocked)"]:::blocked
     n24["M3-24.5.8 UI: the route of the log of changes, w… (blocked)"]:::blocked
     n25["M3-24.5.9 UI: remove the draft marks of the log… (blocked)"]:::blocked
@@ -1395,7 +1395,7 @@ flowchart LR
     n29["M3-25.1 Rules: a move in the stored history (blocked)"]:::blocked
     n30["M3-25.2 Data: Undo takes back moves from the … (blocked)"]:::blocked
     n31["M2-270.10 UI: drag an item by its handle (blocked)"]:::ext
-    n32["M2-270.9 UI: move an item without dragging, f… (ready)"]:::ext
+    n32["M2-270.9 UI: move an item without dragging, f… (in progress)"]:::ext
     n7 --> n1
     n8 --> n1
     n14 --> n2
@@ -1857,6 +1857,8 @@ Apart, in no slice: 474 done rows without a class, 22 docs-only rows.
 - **owner to-do** [#1818](https://github.com/bondo/tally/issues/1818): &#91;owner&#93; MO-O38&#58; Set the target age to 18 and over in Play Console
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
+- **PR to merge** [#1810](https://github.com/bondo/tally/issues/1810): M3-10&#58; random histories of a list, the model against the rules
+- **PR to merge** [#1828](https://github.com/bondo/tally/issues/1828): M2-390.1&#58; PIT in eight parts, each well under 30 minutes
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
