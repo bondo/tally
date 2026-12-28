@@ -3116,12 +3116,23 @@ notes = "area:security-rules. Split at its split point: the deletes are M3-09.1.
 id = "M3-09.1"
 title = "Rules 2a: the logs when a list is deleted"
 milestone = "M3"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-09"]
-notes = "area:security-rules. Split from M3-09 for size. H11, H13, H15; PLAN 3.1, the History row on deleting the list. Allow: a delete of an entry and of a log document while the list is deleting (the creator all, 1 call, 10 a page; a member those whose at or since is not before historyFrom, 3 calls, 5 a page); historyCleared while deleting, with historyPrivate only by the creator; then the list delete. Deny: while the list is deleting, a member's delete of an entry or a log document from before historyFrom (H11: its older entries would stay for good); a delete of an entry or a log document while the list is not deleting, my own too; historyCleared otherwise, with another key or without updatedAt at the request time; the list delete with history and no historyCleared; each of these by a tombstone member and an unverified token. Entries left behind by a historyCleared set too early open to nobody when the list is made again (the createdAt of M3-08 and M3-08.1; test it here end to end). That holds only while the log's document is there (S1-01 on #1656): a modified client can delete it, leave its entries, and later whoever knew both ids, a former member too, makes the list and the log again and reads them as their own; decide whether to accept that or refuse it, and change PLAN 3.1 and the test of history-log.test.ts that pins it. A list without history deletes as today. A share while the list is deleting passes, as before M3-09, and sets historyFrom anew, so that only the creator can delete the older logs: say in PLAN 3.1 that this is accepted, or refuse it. A new fuzz template takes a value of `item` from the older ones (fuzz.ts), whose slowest mutant needs 8,554 of 9,000 cases. In the same PR model.ts, fuzz.ts and fuzz-mutants.ts for the methods and shapes it allows (the rule texts fuzz-mutants.ts quotes must stay there once; a new function in firestore.rules must not have the name of one in history-try.rules while that is there). With it the test-only history-try.rules, history-try.ts and history.test.ts have done their work: delete them here or, above 400 lines, in a row of their own. ITEM-06.10"
+notes = "area:security-rules. Split from M3-09 for size. H11, H13, H15; PLAN 3.1, the History row on deleting the list. Allow: a delete of an entry and of a log document while the list is deleting (the creator all, 1 call, 10 a page; a member those whose at or since is not before historyFrom, 3 calls, 5 a page); historyCleared while deleting, with historyPrivate only by the creator; then the list delete. Deny: while the list is deleting, a member's delete of an entry or a log document from before historyFrom (H11: its older entries would stay for good); a delete of an entry or a log document while the list is not deleting, my own too; historyCleared otherwise, with another key or without updatedAt at the request time; the list delete with history and no historyCleared; each of these by a tombstone member and an unverified token. Entries left behind by a historyCleared set too early open to nobody when the list is made again (the createdAt of M3-08 and M3-08.1; test it here end to end). That holds only while the log's document is there (S1-01 on #1656): a modified client can delete it, leave its entries, and later whoever knew both ids, a former member too, makes the list and the log again and reads them as their own; decide whether to accept that or refuse it, and change PLAN 3.1 and the test of history-log.test.ts that pins it. A list without history deletes as today. A share while the list is deleting passes, as before M3-09, and sets historyFrom anew, so that only the creator can delete the older logs: say in PLAN 3.1 that this is accepted, or refuse it. A new fuzz template takes a value of `item` from the older ones (fuzz.ts), whose slowest mutant needs 8,554 of 9,000 cases. In the same PR model.ts, fuzz.ts and fuzz-mutants.ts for the methods and shapes it allows (the rule texts fuzz-mutants.ts quotes must stay there once; a new function in firestore.rules must not have the name of one in history-try.rules while that is there). The removal of the test-only history-try files is M3-09.2. ITEM-06.10"
+
+[[task]]
+id = "M3-09.2"
+title = "Rules: the test-only rules of the history spike go"
+milestone = "M3"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M3-09.1"]
+notes = "area:security-rules. Split from M3-09.1 for size (R1-01 on #1774). Delete history-try.rules, history-try.ts and history.test.ts in firebase/test, whose rules M3-08 to M3-09.1 moved to firestore.rules with full tests: 1,002 lines, and the size check counts deleted ones, so a PR of its own that needs the big-pr label (one mechanical concern). First check that history-log.test.ts holds each case of history.test.ts that is about the shipped rules, and move one that is missing (look at the offline queue of the SDK and the two blind renames). ADR 0006 then says that the files are in the history of this repository. No production change"
 
 [[task]]
 id = "M3-10"
@@ -3132,7 +3143,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-09.1"]
-notes = "area:security-rules. File of open PR #1328. The rows of model.ts and fuzz.ts for each method and shape come with M3-08 to M3-09.1 (R1-01 on #1573); here the random histories over them, entries with their name (H18) too: the model and the rules agree on random batches, no entry before historyFrom reaches another member, a closed log takes no entry, never gets a uid again and keeps its entries till the list is deleted, and no log document goes while an entry of it stays that only the creator can read. compat-run: every compat-1 item write passes on a list with history; its share and its list delete are denied there (H13) and pass without history"
+notes = "area:security-rules. File of open PR #1328. The rows of model.ts and fuzz.ts for each method and shape come with M3-08 to M3-09.1 (R1-01 on #1573); here the random histories over them, entries with their name (H18) too: the model and the rules agree on random batches, no entry before historyFrom reaches another member, a closed log takes no entry, never gets a uid again and keeps its entries till the list is deleted, and nobody but the creator deletes a log document while an entry of it stays that only the creator can read (the creator can: accepted, PLAN 3.1, M3-09.1). compat-run: every compat-1 item write passes on a list with history; its share and its list delete are denied there (H13) and pass without history"
 
 [[task]]
 id = "M3-11"
@@ -3595,14 +3606,25 @@ notes = "Split at 500 counted lines: this is lineText (changelog/LineText.kt) in
 
 [[task]]
 id = "M3-24.5.3"
-title = "UI: the texts of many in a row and the day headings of the log of changes"
+title = "UI: the texts of many in a row of the log of changes"
 milestone = "M3"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M3-24.5.1"]
-notes = "Rest of M3-24.5.1: flow.md 5.2, many in a row in en and da (the count or several, per voice, with plurals), the three names and the two forms of more, the range of times, one item of an unfolded line, and the headings Today, Yesterday, weekday and date (with the year when it is not this one) and Not sent yet. LIST-08.5 and .9. It takes LogRow.Run and Who from core/domain and the members names from the caller, as lineText does. About 400 lines"
+notes = "Split at 500 counted lines: this is runText (changelog/RunText.kt) in en and da, the folded line of flow.md 5.2: the count or several, per voice, with plurals, and the three names and the two forms of more. LIST-08.5 and .8. The range of times, the unfolded item and the day headings are M3-24.5.5"
+
+[[task]]
+id = "M3-24.5.5"
+title = "UI: the times of many in a row, its unfolded items and the day headings of the log of changes"
+milestone = "M3"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M3-24.5.3"]
+notes = "Rest of M3-24.5.3: flow.md 5.2, the range of times of a folded line (from the oldest to the newest, one time when they read the same, none when not sent), one item of an unfolded line (its name, an added one's years and Ticked, its time) and the headings Today, Yesterday, weekday and date (with the year when it is not this one) and Not sent yet, in en and da. LIST-08.5 and .9. Written and tested in commit b9be2a2 of M3-24.5.3's pull request (RunText.time, unfoldedText, dayText, the log_time_range and log_day strings, their tests; f312b6e adds a 12-hour range test, where the platform writes a narrow no-break space before am): take them from there. The platform pattern writes a date with a year as 'Thursday, 20 November 2025' and 'Torsdag den 20. november 2025'. About 230 lines"
 
 [[task]]
 id = "M3-24.5.4"
@@ -3612,7 +3634,7 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M3-24.5.3"]
+depends_on = ["M3-24.5.5"]
 notes = "Rest of M3-24.5.1: every other text of the second table of flow.md 5.2 in en and da: the menu entry and title, Show older, no changes to show back to, the two ends with the older-version sentence, the creator divider, offline, nothing on the phone, the first page unread, the notice, older ones unread, and no changes. LIST-08.6, .7, .9, .10 and .12. It takes LogEnd (core/domain), ChangeLogUiState and OlderProblem (app). About 300 lines"
 
 [[task]]
@@ -3624,7 +3646,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M3-24.5.4"]
-notes = "Rest of M3-24.5, part 3: the screen on ChangeLogViewModel, not yet reachable, as wireframes 57 to 71: folded and unfolded runs with their state for TalkBack; Show older with the focus on the first new line; the end, the divider, offline, nothing on the phone, empty, loading, the full error, the notice (the unsent lines stay under it, no Show older until it works), the messages; a lost list closes it with the message there is today, also when the open list finds it out (the view model sees it only at a read). LIST-08.1 to .12. Accessibility checks as on the other screens, ScreenCoverage entry. Goldens (light and dark, en and da, Danish at 200 %) recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. Also removes the draft marks of LIST-08 and screens 57 to 71 (stories.md, flow.md, the wireframes README and wireframes.html) and renders the pictures of those screens again. About 500 lines without goldens; split above 500, the split point being the removal of the draft marks and the rendered pictures, as a docs PR of its own. It needs: the texts of M3-24.5.1, .3 and .4 and ChangeLogViewModel, which has no @HiltViewModel as nothing binds ChangeLogs before M3-24.4.1; the screen calls open() with the list and the phone's zone, collects uiState, calls close() when it leaves and problemShown() after a message"
+notes = "Rest of M3-24.5, part 3: the screen on ChangeLogViewModel, not yet reachable, as wireframes 57 to 71: folded and unfolded runs with their state for TalkBack; Show older with the focus on the first new line; the end, the divider, offline, nothing on the phone, empty, loading, the full error, the notice (the unsent lines stay under it, no Show older until it works), the messages; a lost list closes it with the message there is today, also when the open list finds it out (the view model sees it only at a read). LIST-08.1 to .12. Accessibility checks as on the other screens, ScreenCoverage entry. Goldens (light and dark, en and da, Danish at 200 %) recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. Also removes the draft marks of LIST-08 and screens 57 to 71 (stories.md, flow.md, the wireframes README and wireframes.html) and renders the pictures of those screens again. About 500 lines without goldens; split above 500, the split point being the removal of the draft marks and the rendered pictures, as a docs PR of its own. It needs: the texts of M3-24.5.1, .3, .4 and .5 and ChangeLogViewModel, which has no @HiltViewModel as nothing binds ChangeLogs before M3-24.4.1; the screen calls open() with the list and the phone's zone, collects uiState, calls close() when it leaves and problemShown() after a message"
 
 [[task]]
 id = "M3-24.6"
@@ -4449,12 +4471,34 @@ notes = "Done: test_check_play_internal, test_coverage_impact."
 id = "M6-05.1.25"
 title = "mypy --strict, step 2zj: test_play_ci_green and check_java_api_level, one per-module section each (issue 40; about 430 errors)"
 milestone = "M6"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M6-05.1.24"]
-notes = "Tooling env (mypy.ini is owner-controlled), owner merge. Same method as M6-05.1.24: re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts`; test_play_ci_green 216, check_java_api_level 217 (agent_metrics 218 is next); about 400 changed lines or fewer (a changed line counts twice: if both modules do not fit, take test_play_ci_green alone). Leave out modules changed or deleted by open PRs. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). hooks/test_guards_mentions, hooks/test_guards_yaml_fold, hooks/test_guards_rewrap and hooks/test_guards_runner_options are strict already; the errors the global --strict run still shows there go when test_guards_sh is typed. Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row under the first free M6-05.1.x id (checked against docs/tasks.toml and the open PRs); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task)"
+notes = "Done: test_play_ci_green, check_java_api_level."
+
+[[task]]
+id = "M6-05.1.26"
+title = "mypy --strict, step 2zk: agent_metrics and test_prepush_scope, one per-module section each (issue 40; about 440 errors)"
+milestone = "M6"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M6-05.1.25"]
+notes = "Done: agent_metrics, test_prepush_scope."
+
+[[task]]
+id = "M6-05.1.27"
+title = "mypy --strict, step 2zl: check_build_guards and orch_wake, one per-module section each (issue 40; about 456 errors)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M6-05.1.26"]
+notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.26: re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts`; check_build_guards 228, orch_wake 228; about 400 changed lines or fewer (a changed line counts twice: if both modules do not fit, take one). Leave out modules changed or deleted by open PRs. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which; round_rows and handover_check have several for orch_wake). hooks/test_guards_mentions, hooks/test_guards_yaml_fold, hooks/test_guards_rewrap and hooks/test_guards_runner_options are strict already; the errors the global --strict run still shows there go when test_guards_sh is typed. Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row under the first free M6-05.1.x id (checked against docs/tasks.toml and the open PRs); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task)"
 
 [[task]]
 id = "M6-05.19"
@@ -4853,6 +4897,17 @@ notes = "docs/FOLLOW-UPS.md section 8"
 # slot 0
 
 [[task]]
+id = "M2-390"
+title = "Tooling: every pit part stays well under its 30-minute limit"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "#1770: pit-part (1) was cancelled at 30 minutes, also on main. The parts of M2-309 were split by class name alone, and part 1 got about half of the PIT time. PIT now runs in four parts, the slowest classes dealt out by measured weight (core/domain/build.gradle.kts). Tooling environment."
+
+[[task]]
 id = "M2-330"
 title = "Deleting a shared list needs a connection; a private list can still be deleted offline"
 milestone = "M2"
@@ -4867,12 +4922,23 @@ notes = "area:sync-merge. L-01 (major). Lists review of code review 3 (comment 8
 id = "M2-330.1"
 title = "The delete of a shared list is not queued when the connection drops as it is sent"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-330"]
-notes = "area:sync-merge. The data half of M2-330 (L-01, owner decision 8087044782 on #1589, LIST-04.3), split for size. The flag of a shared list goes as sendIfStillMeant sends the Leave's writes: after the phone's queue, one attempt, only while the list's updatedAt is the one this phone last read, so an add of someone else refuses one that hangs. A lost connection answers ListDeletion.NeedsConnection, which the app shows since M2-330; one refused by a change is told of (SYNC-02.6). Written and compiled with its emulator tests, not yet run on the emulator: commit e8e399dbbdfa on the PR of M2-330 (git fetch origin pull/1744/head, then cherry-pick it), reverted there. The list then stays open till the server answers: decide what Back does meanwhile (a lost connection then says nothing) and a second Delete. The system Back goes through NavDisplay (TallyApp.kt), not through MainActivity's onBack, so left and deletedHere do not run then, only closed (R1-04 of #1744). About 400 lines with tests. Tag LIST-04.1, LIST-04.3, LIST-04.4, SYNC-03.1"
+notes = "area:sync-merge. The data half of M2-330 (L-01, owner decision 8087044782 on #1589, LIST-04.3), split for size. The flag of a shared list goes as sendIfStillMeant sends the Leave's writes: after the phone's queue, one attempt, only while the list is as this phone last read it (updatedAt and the counts, SeenList), so an add of someone else refuses one that hangs. A lost connection answers ListDeletion.NeedsConnection, which the app shows since M2-330; one refused by a change is told of (SYNC-02.6). What Back does while the delete is sent, and a second Delete, are M2-330.1.1, split for size. About 400 lines with tests. Tag LIST-04.1, LIST-04.3, LIST-04.4, SYNC-03.1"
+
+[[task]]
+id = "M2-330.1.1"
+title = "The home says that a delete of a shared list needed a connection when the list was left while it was sent"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-330.1"]
+notes = "area:sync-merge. The app half of M2-330.1 (LIST-04.3), split for size. Since M2-330.1 a shared list stays open till the server answers its delete, up to about a minute on a connection that hangs. Decided: Back leaves it, by the arrow or the system's (R1-04 of #1744), and the delete goes on; the overview hides the list meanwhile. If the list is still there after that, the home says This needs a connection (the text exists), and a later loss of it is told of again. A second Delete of the open list while its first is sent is not sent too. Written, its unit tests pass: commits 0550ff79b0e2 (tests) and 90618e5fa378 (code, PLAN, M2.md) on the PR of M2-330.1, reverted there; fetch that PR's head and cherry-pick both. PLAN and M2.md conflict in one line each: keep both sentences. Those tests are JVM tests only: class A also needs the integration level, so add an emulator test tagged M2-330.1.1 in app/src/androidTest (the open list left with Back while its shared delete loses the connection: the home says so, the list is back). About 190 lines with tests, and that one. Tag LIST-04.3, SYNC-03.1, SYNC-02.4"
 
 [[task]]
 id = "M2-340"
@@ -5289,7 +5355,7 @@ notes = "area:sync-merge. M2.md section 9. K8, K10, K15. Builders in Payloads an
 id = "M2-270.6.1"
 title = "Data: choose My order or today's order, also offline"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
@@ -5497,12 +5563,23 @@ notes = "From M2-381: a hanging connect holds the clear of the local data for up
 id = "M2-381.2"
 title = "A new Account made while a sign-out still runs offers Sign out, and a tap asks about unsent changes"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M2-381.1"]
 notes = "Found by reading in M2-381.1, not tested: when the activity is destroyed and made again during a slow sign-out (not on rotation), the new AccountViewModel knows nothing of the one that runs: Sign out is on and M2-381.1's text is gone. A tap runs SignOut again, whose awaitPendingWrites answers a failed wait while the clear runs (SignOut's KDoc), so the user is asked about changes that may not be sent. Fix: SignOut says that a sign-out is running and Account follows it, test-first. AUTH-03.1"
+
+[[task]]
+id = "M2-381.2.1"
+title = "Decide what the start shows while a sign-out still runs (SignOut.running)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-381.2"]
+notes = "R1-01 of PR #1792: while the clear runs, a recreated activity stays on the Loading background, so the followed Sign out row and the still-signing-out text are not seen. A terminating Firestore instance refuses a new listener, the name gate asks again with no value and StartViewModel stays Loading (seen in a Robolectric probe; not on a device or against a real hang). Decide what the start shows while SignOut.running is set (for example Account, or the same text on the start), with a test that runs the real start with a silent name source. It also shows that M2-381.2's premise, a tap on Sign out in the new activity, was not reachable through the screen during the clear. AUTH-03.1"
 
 [[task]]
 id = "M2-321"
@@ -6331,7 +6408,7 @@ notes = "The text of SI-02. Sign-in review (comment 8087842351 on #1207), owner 
 id = "M2-373.1"
 title = "Check your email says when the email could not be sent (en, da)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
@@ -6775,7 +6852,7 @@ notes = "LT-02 (minor), the half without a text; the line is M2-384.1. Code revi
 id = "M2-384.1"
 title = "A long list on its way says that its items are being fetched (en, da)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
@@ -6841,7 +6918,7 @@ notes = "area:sync-merge. Split from M2-374 for size. The ends parameter of Sign
 id = "M2-344"
 title = "A tick reads, sorts and redraws an open list less often"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
@@ -7541,7 +7618,7 @@ notes = "Owner decision 7985666043 on #1088 (proposal 9 of the CI speed review, 
 id = "M2-386"
 title = "A list that filled up while I was offline says how many of my items were not added (en, da)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"

@@ -81,7 +81,7 @@ class StartUpdateGateTest {
             StartViewModel(
                 MinVersionGate(remote, FakeMinVersionStore(stored), INSTALLED),
                 session,
-                LaterGates(FakeEmailVerification(), FakeNameState(), notices, AndroidSectionTracer),
+                LaterGates(FakeEmailVerification(), FakeNameState(), notices, AndroidSectionTracer, idleSignOut()),
                 backgroundScope,
                 ResumeDeletion(idleDeleteAccount(), FakeAccountProfiles()),
                 StartListDeletes(FakeLists("me"), noPrune(), noneLost(), backgroundScope),

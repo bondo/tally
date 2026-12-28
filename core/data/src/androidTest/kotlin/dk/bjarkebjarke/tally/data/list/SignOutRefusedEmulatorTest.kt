@@ -16,6 +16,7 @@ import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListRename
 import dk.bjarkebjarke.tally.domain.session.SignOut
 import dk.bjarkebjarke.tally.domain.session.SignOutResult
+import dk.bjarkebjarke.tally.domain.session.SignOutTiming
 import dk.bjarkebjarke.tally.testing.FakeGoogleCredentials
 import dk.bjarkebjarke.tally.testing.android.EmulatorAdminReads
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
@@ -226,7 +227,7 @@ class SignOutRefusedEmulatorTest {
             authentication = FirebaseAuthentication(new.on.auth),
             credentials = FakeGoogleCredentials(),
             externalScope = scope,
-            pendingWritesTimeoutMs = timeoutMs,
+            timing = SignOutTiming(timeoutMs),
         )
 
     private suspend fun assertAsks() {

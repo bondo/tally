@@ -79,6 +79,7 @@
     <string name="verify_title">Check your email</string>
     <string name="verify_body">We sent a link to <xliff:g id="email" example="anna@example.com">%1$s</xliff:g>. Open it, then tap Continue.</string>
     <string name="verify_body_no_email">We sent a link to your email. Open it, then tap Continue.</string>
+    <string name="verify_body_unsent">The email could not be sent. Tap Send again.</string>
     <string name="verify_note">If you already have an account with this email, no new email is sent: sign in the way you created it.</string>
     <string name="verify_continue">Continue</string>
     <string name="verify_send_again">Send again</string>
@@ -336,6 +337,8 @@
     <string name="open_list_read_only">Update the app to edit this list</string>
     <!-- SYNC-01: offline, a list whose items this phone does not hold (under the offline banner). -->
     <string name="open_list_not_on_phone">The items of this list are not on this phone yet. It needs a connection.</string>
+    <!-- An open list whose items have not come after a second (online). -->
+    <string name="open_list_fetching">Fetching the items…</string>
     <!-- Screen reader label of the back arrow on an open list. -->
     <string name="open_list_back">Back</string>
     <!-- Screen reader label of an item's checkbox; %1$s is the item's name. -->
@@ -456,6 +459,16 @@
         <item quantity="other"><xliff:g id="item_count" example="12">%1$d</xliff:g> more items were removed from <xliff:g id="list_name" example="Groceries">%2$s</xliff:g></item>
     </plurals>
     <string name="home_list_full"><xliff:g id="list_name" example="Groceries">%1$s</xliff:g> is full</string>
+    <!-- Short message at the bottom when the server refused added items as the list is full. -->
+    <plurals name="open_list_items_not_added">
+        <item quantity="one">The list is full: <xliff:g id="item_count" example="1">%d</xliff:g> item was not added</item>
+        <item quantity="other">The list is full: <xliff:g id="item_count" example="6">%d</xliff:g> items were not added</item>
+    </plurals>
+    <!-- The same on the Lists screen, with the name of the list. -->
+    <plurals name="home_items_not_added">
+        <item quantity="one"><xliff:g id="list_name" example="Groceries">%2$s</xliff:g> is full: <xliff:g id="item_count" example="1">%1$d</xliff:g> item was not added</item>
+        <item quantity="other"><xliff:g id="list_name" example="Groceries">%2$s</xliff:g> is full: <xliff:g id="item_count" example="6">%1$d</xliff:g> items were not added</item>
+    </plurals>
     <string name="open_list_gone">This list is no longer available</string>
     <string name="open_list_changes_lost">Some changes could not be saved</string>
     <!-- Short message at the bottom when the server refused changes made on this phone. -->
@@ -535,4 +548,74 @@
     <string name="log_item_ticked">Ticked</string>
     <string name="log_with_undo">With Undo</string>
     <string name="log_with_redo">With Redo</string>
+    <plurals name="log_ticks_you">
+        <item quantity="one">You ticked <xliff:g id="count" example="12">%1$d</xliff:g> item</item>
+        <item quantity="other">You ticked <xliff:g id="count" example="12">%1$d</xliff:g> items</item>
+    </plurals>
+    <plurals name="log_ticks_named">
+        <item quantity="one"><xliff:g id="member_name" example="Anna">%1$s</xliff:g> ticked <xliff:g id="count" example="12">%2$d</xliff:g> item</item>
+        <item quantity="other"><xliff:g id="member_name" example="Anna">%1$s</xliff:g> ticked <xliff:g id="count" example="12">%2$d</xliff:g> items</item>
+    </plurals>
+    <plurals name="log_ticks_nobody">
+        <item quantity="one"><xliff:g id="count" example="12">%1$d</xliff:g> item was ticked</item>
+        <item quantity="other"><xliff:g id="count" example="12">%1$d</xliff:g> items were ticked</item>
+    </plurals>
+    <string name="log_ticks_several_you">You ticked several items</string>
+    <string name="log_ticks_several_named"><xliff:g id="member_name" example="Anna">%1$s</xliff:g> ticked several items</string>
+    <string name="log_ticks_several_nobody">Several items were ticked</string>
+    <plurals name="log_unticks_you">
+        <item quantity="one">You unticked <xliff:g id="count" example="12">%1$d</xliff:g> item</item>
+        <item quantity="other">You unticked <xliff:g id="count" example="12">%1$d</xliff:g> items</item>
+    </plurals>
+    <plurals name="log_unticks_named">
+        <item quantity="one"><xliff:g id="member_name" example="Anna">%1$s</xliff:g> unticked <xliff:g id="count" example="12">%2$d</xliff:g> item</item>
+        <item quantity="other"><xliff:g id="member_name" example="Anna">%1$s</xliff:g> unticked <xliff:g id="count" example="12">%2$d</xliff:g> items</item>
+    </plurals>
+    <plurals name="log_unticks_nobody">
+        <item quantity="one"><xliff:g id="count" example="12">%1$d</xliff:g> item was unticked</item>
+        <item quantity="other"><xliff:g id="count" example="12">%1$d</xliff:g> items were unticked</item>
+    </plurals>
+    <string name="log_unticks_several_you">You unticked several items</string>
+    <string name="log_unticks_several_named"><xliff:g id="member_name" example="Anna">%1$s</xliff:g> unticked several items</string>
+    <string name="log_unticks_several_nobody">Several items were unticked</string>
+    <plurals name="log_adds_you">
+        <item quantity="one">You added <xliff:g id="count" example="12">%1$d</xliff:g> item</item>
+        <item quantity="other">You added <xliff:g id="count" example="12">%1$d</xliff:g> items</item>
+    </plurals>
+    <plurals name="log_adds_named">
+        <item quantity="one"><xliff:g id="member_name" example="Anna">%1$s</xliff:g> added <xliff:g id="count" example="12">%2$d</xliff:g> item</item>
+        <item quantity="other"><xliff:g id="member_name" example="Anna">%1$s</xliff:g> added <xliff:g id="count" example="12">%2$d</xliff:g> items</item>
+    </plurals>
+    <plurals name="log_adds_nobody">
+        <item quantity="one"><xliff:g id="count" example="12">%1$d</xliff:g> item was added</item>
+        <item quantity="other"><xliff:g id="count" example="12">%1$d</xliff:g> items were added</item>
+    </plurals>
+    <string name="log_adds_several_you">You added several items</string>
+    <string name="log_adds_several_named"><xliff:g id="member_name" example="Anna">%1$s</xliff:g> added several items</string>
+    <string name="log_adds_several_nobody">Several items were added</string>
+    <plurals name="log_removals_you">
+        <item quantity="one">You removed <xliff:g id="count" example="12">%1$d</xliff:g> item</item>
+        <item quantity="other">You removed <xliff:g id="count" example="12">%1$d</xliff:g> items</item>
+    </plurals>
+    <plurals name="log_removals_named">
+        <item quantity="one"><xliff:g id="member_name" example="Anna">%1$s</xliff:g> removed <xliff:g id="count" example="12">%2$d</xliff:g> item</item>
+        <item quantity="other"><xliff:g id="member_name" example="Anna">%1$s</xliff:g> removed <xliff:g id="count" example="12">%2$d</xliff:g> items</item>
+    </plurals>
+    <plurals name="log_removals_nobody">
+        <item quantity="one"><xliff:g id="count" example="12">%1$d</xliff:g> item was removed</item>
+        <item quantity="other"><xliff:g id="count" example="12">%1$d</xliff:g> items were removed</item>
+    </plurals>
+    <string name="log_removals_several_you">You removed several items</string>
+    <string name="log_removals_several_named"><xliff:g id="member_name" example="Anna">%1$s</xliff:g> removed several items</string>
+    <string name="log_removals_several_nobody">Several items were removed</string>
+    <string name="log_names_three">“<xliff:g id="item_name" example="Milk">%1$s</xliff:g>”, “<xliff:g id="item_name" example="Bread">%2$s</xliff:g>”, “<xliff:g id="item_name" example="Eggs">%3$s</xliff:g>”</string>
+    <plurals name="log_names_more_count">
+        <item quantity="one">“<xliff:g id="item_name" example="Milk">%1$s</xliff:g>”, “<xliff:g id="item_name" example="Bread">%2$s</xliff:g>”, “<xliff:g id="item_name" example="Eggs">%3$s</xliff:g>” and <xliff:g id="count" example="9">%4$d</xliff:g> more</item>
+        <item quantity="other">“<xliff:g id="item_name" example="Milk">%1$s</xliff:g>”, “<xliff:g id="item_name" example="Bread">%2$s</xliff:g>”, “<xliff:g id="item_name" example="Eggs">%3$s</xliff:g>” and <xliff:g id="count" example="9">%4$d</xliff:g> more</item>
+    </plurals>
+    <string name="log_names_more">“<xliff:g id="item_name" example="Milk">%1$s</xliff:g>”, “<xliff:g id="item_name" example="Bread">%2$s</xliff:g>”, “<xliff:g id="item_name" example="Eggs">%3$s</xliff:g>” and more</string>
+    <string name="log_time_range"><xliff:g id="first_time" example="08:40">%1$s</xliff:g>–<xliff:g id="last_time" example="08:52">%2$s</xliff:g></string>
+    <string name="log_day_today">Today</string>
+    <string name="log_day_yesterday">Yesterday</string>
+    <string name="log_day_not_sent">Not sent yet</string>
 </resources>

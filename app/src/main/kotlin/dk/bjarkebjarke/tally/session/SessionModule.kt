@@ -168,8 +168,12 @@ object SignInAndSignOutModule {
         clearFirst: ClearBeforeSignIn,
     ): GoogleSignIn = GoogleSignIn(connectivity, credentials, authentication, clearFirst)
 
-    /** Steps 2 to 5 run in the application scope: signing out ends the screen that asked (M1-14). */
+    /**
+     * Steps 2 to 5 run in the application scope: signing out ends the screen that asked (M1-14). One for the app, so
+     * that a new screen sees the sign-out that still runs (M2-381.2).
+     */
     @Provides
+    @Singleton
     fun signOut(
         connectivity: Connectivity,
         userData: LocalUserData,

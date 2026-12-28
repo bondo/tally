@@ -92,7 +92,7 @@ class StartRoutingTest {
             StartViewModel(
                 update,
                 source,
-                LaterGates(email, name, notices, AndroidSectionTracer),
+                LaterGates(email, name, notices, AndroidSectionTracer, idleSignOut()),
                 applicationScope,
                 ResumeDeletion(idleDeleteAccount(), FakeAccountProfiles()),
                 StartListDeletes(FakeLists("me"), noPrune(), noneLost(), applicationScope),
