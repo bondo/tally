@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 591/631 (93%) | 40 |
+| M2 | Inventory lists | 592/632 (93%) | 40 |
 | M3 | Undo, redo and a log of changes | 67/95 (70%) | 28 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 591/631 done (93%), 40 open.
+**Progress:** 592/632 done (93%), 40 open.
 
 ### Tasks
 
@@ -997,6 +997,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-175.3 | The handoff files of branches that no longer exist go (review C-10) (docs) | done | none | implementer |  |
 | M2-205 | Tooling&#58; merge_ready.py merges without an update when only documents overlap with newer main | done | none | implementer |  |
 | M2-395 | Turning on two-step verification never ends the app | done | M2-49.5 | implementer |  |
+| M2-396 | Data&#58; the clean-up of former members looks at the free space before each page | done | M2-372 | implementer |  |
 | M2-386 | A list that filled up while I was offline says how many of my items were not added (en, da) | done | M2-O8, M3-05.2 | implementer |  |
 | M2-336 | A phone that has not read any lists yet does not say that there are none | done | M2-326, M2-312, M2-324, M2-270.5 | implementer |  |
 | M2-376 | A refused invite points to the date and time of the phone (en, da) | done | M2-O6, M2-378 | implementer |  |
@@ -1299,7 +1300,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-11.1.3.2 | Domain&#58; who wrote what an Undo or Redo step shows, and when | blocked | M3-11.1.3.1.1 | implementer |  |
 | M3-11.2 | Domain&#58; the several-phones simulation with undo and redo | blocked | M3-11.1.3.2 | implementer |  |
 | M3-12 | Data&#58; sharing a list with a history hides its earlier changes from the others | done | M3-09.1 | implementer |  |
-| M3-12.1 | Data&#58; deleting a list clears its logs within a daily budget | ready | M3-12 | implementer |  |
+| M3-12.1 | Data&#58; deleting a list clears its logs within a daily budget | in progress | M3-12 | implementer | [#1833](https://github.com/bondo/tally/issues/1833) |
 | M3-13 | Data&#58; a person who leaves, is removed or deletes their account is taken out of their changes | blocked | M3-12.1, M3-O4, M2-377, M2-385 | implementer |  |
 | M3-14 | Privacy text en and da&#58; the history says who changed what, who can see it and when it goes (doc… | done | M3-07 | implementer |  |
 | M3-14.1 | Privacy text&#58; once the history words are approved, date header and footer and remove the awaitin… | done | M3-14, M3-O10 | implementer |  |
@@ -1360,7 +1361,7 @@ flowchart LR
     n4["M3-11.1.3.1.1 Domain: an add of mine undone late, a… (in progress)"]:::progress
     n5["M3-11.1.3.2 Domain: who wrote what an Undo or R… (blocked)"]:::blocked
     n6["M3-11.2 Domain: the several-phones simulation… (blocked)"]:::blocked
-    n7["M3-12.1 Data: deleting a list clears its logs … (ready)"]:::ready
+    n7["M3-12.1 Data: deleting a list clears its logs … (in progress)"]:::progress
     n8["M3-13 Data: a person who leaves, is removed… (blocked)"]:::blocked
     n9["M3-15 Data: the write shapes of the history … (blocked)"]:::blocked
     n10["M3-15.1 Data: every item change writes its en… (blocked)"]:::blocked
@@ -1672,7 +1673,7 @@ Play internal track from main once CI is green; App Check enforcement after the 
 | M6-05.1.26 | mypy --strict, step 2zk&#58; agent_metrics and test_prepush_scope, one per-module section each (issu… | done | M6-05.1.25 | implementer |  |
 | M6-05.1.27 | mypy --strict, step 2zl&#58; check_build_guards and orch_wake, one per-module section each (issue 40… | done | M6-05.1.26 | implementer |  |
 | M6-05.1.28 | mypy --strict, step 2zm&#58; test_screenshots and hooks/test_stop_verify_guard, one per-module secti… | done | M6-05.1.27 | implementer |  |
-| M6-05.1.29 | mypy --strict, step 2zn&#58; test_check_java_api_level and test_release_launch, one per-module sectio… | ready | M6-05.1.28 | implementer |  |
+| M6-05.1.29 | mypy --strict, step 2zn&#58; test_check_java_api_level and test_release_launch, one per-module sectio… | in progress | M6-05.1.28 | implementer | [#1835](https://github.com/bondo/tally/issues/1835) |
 | M6-05.19 | ruff format, chunk 19&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | done | M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1.1.1 | implementer |  |
 | M6-05.20 | ruff format, chunk 20&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | done | M6-05.19 | implementer |  |
 | M6-05.21 | ruff format, chunk 21&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | done | M6-05.20 | implementer |  |
@@ -1688,7 +1689,7 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 flowchart LR
     n0["M6-05.1.1.5 ruff format scripts/test_check_pit_con… (parked)"]:::parked
     n1["M6-05.1.1.6 ruff format scripts/test_check_build_g… (parked)"]:::parked
-    n2["M6-05.1.29 mypy --strict, step 2zn: test_check_ja… (ready)"]:::ready
+    n2["M6-05.1.29 mypy --strict, step 2zn: test_check_ja… (in progress)"]:::progress
     n3["M6-FU Follow-up burn-down for M6 (blocked)"]:::blocked
     n2 --> n3
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
@@ -1797,7 +1798,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 144 | 36 |
+| Class A | 145 | 36 |
 | Class B | 130 | 17 |
 | Class C | 104 | 142 |
 
@@ -1838,6 +1839,10 @@ Apart, in no slice: 474 done rows without a class, 21 docs-only rows.
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
 - **PR to merge** [#1810](https://github.com/bondo/tally/issues/1810): M3-10&#58; random histories of a list, the model against the rules
+- **PR to merge** [#1822](https://github.com/bondo/tally/issues/1822): M2-393.1&#58; the startup measurement does not depend on the phone emulator's Wi-Fi
+- **PR to merge** [#1831](https://github.com/bondo/tally/issues/1831): M2-398&#58; the rule for real-library tests of outside-library calls, and the list (docs)
+- **PR to merge** [#1832](https://github.com/bondo/tally/issues/1832): M2-270.8.2&#58; UI&#58; choose My order or today's order
+- **PR to merge** [#1834](https://github.com/bondo/tally/issues/1834): M2-397&#58; sign-in with a two-step code, a wrong code and turn-off tested over the real SDK
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
