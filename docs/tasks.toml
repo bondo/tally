@@ -8432,6 +8432,16 @@ notes = "To catch a flake that shows about once in 1,000 launches: repeat-tests.
 # slot 8
 
 [[task]]
+id = "MO-O38"
+title = "Play Console: set the target age to 18 and over"
+milestone = "MO"
+status = "todo"
+assignee = "owner"
+risk = "normal"
+depends_on = ["MO-04.1"]
+notes = "Owner decision 8133304116 on #1704: the owner sets the target audience in Play Console (Policy and programs, App content) to 18 and over, an owner's own setting. Section 10 of docs/privacy says the target age in Google Play is 18+ (MO-04.1). The orchestrator creates the issue (4.5)"
+
+[[task]]
 id = "M2-O8"
 title = "Approve the new texts of code review 5 (en, da), the privacy words among them, or say what to change"
 milestone = "M2"
