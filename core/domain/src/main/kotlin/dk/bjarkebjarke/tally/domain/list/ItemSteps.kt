@@ -33,7 +33,10 @@ sealed interface ItemStep {
     /** There is no such change, or only one made while the tap waited. */
     data object Nothing : ItemStep
 
-    /** Nobody is signed in, the copy has no such list or was terminated, or what follows a refused change took long. */
+    /**
+     * Nobody is signed in, the copy has no such list or was terminated, or what follows a refused change took long; or
+     * the phone has too little free space, which [Items.denials] tells of (M2-372).
+     */
     data object Failed : ItemStep
 }
 
