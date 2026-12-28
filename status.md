@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 590/631 (93%) | 41 |
+| M2 | Inventory lists | 591/631 (93%) | 40 |
 | M3 | Undo, redo and a log of changes | 67/95 (70%) | 28 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 590/631 done (93%), 41 open.
+**Progress:** 591/631 done (93%), 40 open.
 
 ### Tasks
 
@@ -1092,7 +1092,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-218.1.2 | Sign-in shows This needs a connection as the inline line, not a snackbar | done | M2-218.1 | implementer |  |
 | M2-379 | Data&#58; the Undo of a removal that landed but was answered as denied brings the item back | done | M2-321.1, M2-377, M3-26 | implementer |  |
 | M2-379.1 | Data&#58; the Undo button does not pass over a removal that landed but was answered as denied | in progress | M2-379, M3-26 | implementer | [#1824](https://github.com/bondo/tally/issues/1824) |
-| M2-329 | An item added while the filter hides it turns the filter off | in progress | M2-326, M2-328 | implementer | [#1808](https://github.com/bondo/tally/issues/1808) |
+| M2-329 | An item added while the filter hides it turns the filter off | done | M2-326, M2-328 | implementer |  |
 | M2-339 | An export that cannot be saved says so instead of closing the app | done | none | implementer |  |
 | M2-269 | Story, wireframe and texts&#58; a notice when some lists could not be loaded (docs) | done | none | implementer |  |
 | M2-269.1 | Data&#58; the Lists overview says that one read failed, and when the membership check ended (#1284) | done | M2-269, MO-O26 | implementer |  |
@@ -1178,12 +1178,11 @@ flowchart LR
     n36["M2-128.4.2.2.2 Data: the items of a refused new list… (blocked)"]:::blocked
     n37["M2-128.4.2.2.3 Data: a refused new list can be renam… (ready)"]:::ready
     n38["M2-379.1 Data: the Undo button does not pass ove… (in progress)"]:::progress
-    n39["M2-329 An item added while the filter hides … (in progress)"]:::progress
-    n40["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
-    n41["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n42["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n39["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
+    n40["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n41["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n40 --> n1
     n41 --> n1
-    n42 --> n1
     n3 --> n2
     n2 --> n4
     n4 --> n5
@@ -1219,7 +1218,6 @@ flowchart LR
     n36 --> n6
     n37 --> n6
     n38 --> n6
-    n39 --> n6
     n8 --> n9
     n8 --> n10
     n10 --> n11
@@ -1673,7 +1671,7 @@ Play internal track from main once CI is green; App Check enforcement after the 
 | M6-05.1.25 | mypy --strict, step 2zj&#58; test_play_ci_green and check_java_api_level, one per-module section each… | done | M6-05.1.24 | implementer |  |
 | M6-05.1.26 | mypy --strict, step 2zk&#58; agent_metrics and test_prepush_scope, one per-module section each (issu… | done | M6-05.1.25 | implementer |  |
 | M6-05.1.27 | mypy --strict, step 2zl&#58; check_build_guards and orch_wake, one per-module section each (issue 40… | done | M6-05.1.26 | implementer |  |
-| M6-05.1.28 | mypy --strict, step 2zm&#58; test_screenshots and hooks/test_stop_verify_guard, one per-module secti… | ready | M6-05.1.27 | implementer |  |
+| M6-05.1.28 | mypy --strict, step 2zm&#58; test_screenshots and hooks/test_stop_verify_guard, one per-module secti… | in progress | M6-05.1.27 | implementer | [#1829](https://github.com/bondo/tally/issues/1829) |
 | M6-05.19 | ruff format, chunk 19&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | done | M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1.1.1 | implementer |  |
 | M6-05.20 | ruff format, chunk 20&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | done | M6-05.19 | implementer |  |
 | M6-05.21 | ruff format, chunk 21&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | done | M6-05.20 | implementer |  |
@@ -1689,7 +1687,7 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 flowchart LR
     n0["M6-05.1.1.5 ruff format scripts/test_check_pit_con… (parked)"]:::parked
     n1["M6-05.1.1.6 ruff format scripts/test_check_build_g… (parked)"]:::parked
-    n2["M6-05.1.28 mypy --strict, step 2zm: test_screens… (ready)"]:::ready
+    n2["M6-05.1.28 mypy --strict, step 2zm: test_screens… (in progress)"]:::progress
     n3["M6-FU Follow-up burn-down for M6 (blocked)"]:::blocked
     n2 --> n3
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
@@ -1790,7 +1788,7 @@ flowchart LR
 | Milestone | Traced | Charter-only | Untraced | Name |
 |---|---|---|---|---|
 | M1 | 73 | 6 | 0 | Accounts and households |
-| M2 | 135 | 0 | 13 | Inventory lists |
+| M2 | 136 | 0 | 12 | Inventory lists |
 | M3 | 33 | 0 | 4 | Undo, redo and a log of changes |
 | M4 | 2 | 0 | 20 | Packing lists and trips |
 
@@ -1799,7 +1797,7 @@ flowchart LR
 | Class | Covered | Not covered |
 |---|---|---|
 | Class A | 144 | 36 |
-| Class B | 129 | 17 |
+| Class B | 130 | 17 |
 | Class C | 104 | 141 |
 
 Apart, in no slice: 474 done rows without a class, 21 docs-only rows.
@@ -1843,7 +1841,7 @@ Apart, in no slice: 474 done rows without a class, 21 docs-only rows.
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
-- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +29
+- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +28
 - **task** M2-270.8.3: waits on M2-270.8.2
 - **task** M2-270.9: waits on M2-270.8.2
 - **task** M2-270.10: waits on M2-270.9
