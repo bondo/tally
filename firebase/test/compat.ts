@@ -806,6 +806,13 @@ export const FORMS: Form[] = [
         world: { [P.log]: { uid: null, until: T0 } },
     },
     {
+        name: "by the creator, once its history is gone",
+        groups: ["list.delete"],
+        world: {
+            [P.list]: { historyFrom: new Date(1), historyPrivate: true, historyCleared: true },
+        },
+    },
+    {
         name: "by a member, once its history is gone",
         groups: ["list.delete"],
         as: BOB,
