@@ -36,7 +36,7 @@ import org.junit.Before
 import org.junit.Test
 import java.time.Instant
 
-// trace: M2-270.9 ITEM-08.5 ITEM-08.8 ITEM-08.10 ITEM-08.11
+// trace: M2-270.9 ITEM-08.5 ITEM-08.10 ITEM-08.11
 
 private fun item(
     name: String,
@@ -200,22 +200,28 @@ class MoveViewModelTest {
         }
 
     @Test
-    fun `a move answered after another list was opened is not told there`() =
-        runTest {
-            seed()
-            seed("l2")
-            val answer = CompletableDeferred<OrderMove>()
-            val slow =
-                object : ItemOrders by orders {
-                    override suspend fun move(
-                        listId: String,
-                        move: HandMove,
-                    ) = answer.await()
-                }
-            val model = open(slow)
-            model.move("Bread", MoveStep.UP)
-            model.open("l2")
-            answer.complete(OrderMove.Queued)
-            model.moved.value.shouldBeNull()
-        }
+    fun `a move answered after another list was opened is not told there`() = runTest { answeredAfter("l2") }
+
+    @Test
+    fun `a move answered after the same list was opened anew is not told there`() = runTest { answeredAfter("l1") }
+
+    /** A move of l1 whose answer comes only after [next] was opened. */
+    private fun TestScope.answeredAfter(next: String) {
+        seed()
+        seed("l2")
+        val answer = CompletableDeferred<OrderMove>()
+        val slow =
+            object : ItemOrders by orders {
+                override suspend fun move(
+                    listId: String,
+                    move: HandMove,
+                ) = answer.await()
+            }
+        val model = open(slow)
+        model.move("Bread", MoveStep.UP)
+        model.close()
+        model.open(next)
+        answer.complete(OrderMove.Queued)
+        model.moved.value.shouldBeNull()
+    }
 }
