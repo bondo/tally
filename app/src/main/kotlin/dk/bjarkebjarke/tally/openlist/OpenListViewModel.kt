@@ -173,7 +173,7 @@ sealed interface OpenListNotice {
         override val count: Int,
     ) : Counted
 
-    /** Said with the names of what it is about; but for [NotStepped], on the home only. */
+    /** On the home only but for [NotStepped], with the names of what it is about but for [NeedsConnection]. */
     sealed interface Named : OpenListNotice
 
     /** [list] was archived in its menu: says where it is (LIST-06.1). */
@@ -209,6 +209,9 @@ sealed interface OpenListNotice {
     data class NotStepped(
         val step: RefusedStep,
     ) : Named
+
+    /** A shared list left while its delete was sent is still there (LIST-04.3): the text has no name. */
+    data object NeedsConnection : Named
 
     /** Changes not answered when the app last ended were refused since (SYNC-02.7): one message, whatever they were. */
     data object ChangesLost : OpenListNotice

@@ -341,6 +341,29 @@ class HomeNoticeTest {
             next() shouldBe null
         }
 
+    // trace: M2-330.1.1 LIST-04.3 SYNC-02.4 SYNC-02.6
+    @Test
+    fun aDeleteThatLostItsConnectionAfterItsListWasLeftIsSaidOnTheHomeAndALaterLossOfTheListIsToo() =
+        runTest {
+            openList()
+            model.elsewhere.deletedHere("l1")
+            model.close()
+            model.elsewhere.deleteEnded(DeleteEnded("l1", DeleteEnd.NeedsConnection))
+            model.elsewhere.deleteEnded(DeleteEnded("l2", DeleteEnd.NeedsConnection)) // the same: said once
+            home() shouldBe OpenListNotice.NeedsConnection
+            next() shouldBe null
+            denied(DeniedWrite.AccessLost, "l1") // by another member, with a change of this phone
+            home() shouldBe OpenListNotice.ListGone
+            next() shouldBe null
+            model.elsewhere.deletedHere("l1")
+            denied(DeniedWrite.Rejected, "l1") // the delete, refused by a change: told of by this alone
+            model.elsewhere.deleteEnded(DeleteEnded("l1", DeleteEnd.Kept))
+            home() shouldBe OpenListNotice.ChangesDropped(1)
+            next() shouldBe null
+            denied(DeniedWrite.AccessLost, "l1")
+            home() shouldBe OpenListNotice.ListGone
+        }
+
     // trace: M2-324 SYNC-02.6
     @Test
     fun aRefusedDeleteOfAListIsSaidThoughTheUserDeletedItHere() =
