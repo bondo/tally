@@ -9,6 +9,9 @@ import com.google.firebase.firestore.QuerySnapshot
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.data.session.leftWithRoom
+import dk.bjarkebjarke.tally.data.session.listening
+import dk.bjarkebjarke.tally.data.session.readOnce
 import dk.bjarkebjarke.tally.data.session.snapshots
 import dk.bjarkebjarke.tally.data.shape.ListPayloads
 import dk.bjarkebjarke.tally.data.shape.OrderPayloads
@@ -54,9 +57,13 @@ class FirestoreItemOrders(
     override fun open(listId: String): Flow<OpenOrder> =
         flow<OpenOrder> {
             val local = UnsentSince(listId)
-            snapshots<DocumentSnapshot>(seen = { local.seen(it.metadata.hasPendingWrites()) }) {
-                listenTo(session.list(listId), ListenSource.CACHE, it)
-            }.mapNotNull { ListDocs.toList(it)?.sort }
+            val doc = { session.list(listId) }
+            val seen = { snap: DocumentSnapshot -> local.seen(snap.metadata.hasPendingWrites()) }
+            session
+                .listening(
+                    snapshots(seen) { readOnce({ doc().get(Source.CACHE) }, it) },
+                    snapshots(seen) { listenTo(doc(), ListenSource.CACHE, it).leftWithRoom(session) },
+                ).mapNotNull { ListDocs.toList(it)?.sort }
                 .distinctUntilChanged()
                 .flatMapLatest { sort ->
                     if (sort == ItemOrder.HAND) byHand(listId, local) else flowOf(OpenOrder.Today)
@@ -152,13 +159,16 @@ class FirestoreItemOrders(
     ): Flow<OpenOrder> {
         val doc = handOrderDoc(session.list(listId))
         return session
-            .followed(orderKey(listId), DocumentSnapshot::getMetadata, local) { source, listener ->
-                listenTo(doc, source, listener)
-            }.map(::openOrder)
+            .followed(orderKey(listId), document { doc }, local)
+            .map(::openOrder)
             .catch { error ->
                 if (error !is FirebaseFirestoreException) throw error
                 emit(OpenOrder.NoDocument)
-            }.onStart { emit(OpenOrder.Loading) }
+            }.onStart {
+                // the copy may hold none, which is told of only once there is room (M2-372.3)
+                val alone = session.unanswered.mustWait(orderKey(listId))
+                emit(if (alone) OpenOrder.NoDocument else OpenOrder.Loading)
+            }
     }
 
     /**

@@ -107,19 +107,8 @@ class FirestoreItems internal constructor(
     override fun open(listId: String): Flow<OpenList> {
         val local = UnsentSince(listId) // of the list doc's snapshots, which had a write of this phone's (R1-01, S3-01)
         val list =
-            session.followed(listKey(listId), DocumentSnapshot::getMetadata, local, local::seen) { source, listener ->
-                listenTo(session.list(listId), source, listener)
-            }
-        val items =
-            session.followed(itemsKey(listId), QuerySnapshot::getMetadata, local) { source, listener ->
-                val all = session.items(listId)
-                // the copy's limit, which no list reaches, makes it a query of its own, as [listenTo]'s
-                val query = if (source == ListenSource.CACHE) all.limit(Int.MAX_VALUE.toLong()) else all
-                query.addSnapshotListener(listenOptions(source)) { snap, error ->
-                    snap?.let { noted.seen(listId, it) } // here, as a slow collector does not get every snapshot
-                    listener.onEvent(snap, error)
-                }
-            }
+            session.followed(listKey(listId), document { session.list(listId) }, local, local::seen)
+        val items = session.followed(itemsKey(listId), itemsOf(listId), local)
         val anonymised = AtomicBoolean() // once per open, also across a retry
         // A denied listen is unreadable (SYNC-02) unless the list listener saw a write unsent: a create can land after
         // the listens, and after only one of them was denied. The first editable Open state read from the server, with
@@ -174,6 +163,17 @@ class FirestoreItems internal constructor(
                 it != OpenList.AccessLost && it != OpenList.NeverSaved
             }
     }
+
+    private fun itemsOf(listId: String) =
+        Followed(QuerySnapshot::getMetadata, { session.items(listId).get(Source.CACHE) }) { source, listener ->
+            val all = session.items(listId)
+            // the copy's limit, which no list reaches, makes it a query of its own, as [listenTo]'s
+            val query = if (source == ListenSource.CACHE) all.limit(Int.MAX_VALUE.toLong()) else all
+            query.addSnapshotListener(listenOptions(source)) { snap, error ->
+                snap?.let { noted.seen(listId, it) } // here, as a slow collector does not get every snapshot
+                listener.onEvent(snap, error)
+            }
+        }
 
     override suspend fun add(
         listId: String,

@@ -47,8 +47,9 @@ class FirestoreSession(
     /** The unanswered writes, kept over a restart (M2-213); [clear] forgets them. Null: none are noted. */
     internal val queued: QueuedRecord? = null,
     /**
-     * The bytes the app may still use where Firestore keeps its files, read before each change ([hasRoom]), and by the
-     * clean-up of former members at its start and before each page (M2-396).
+     * The bytes the app may still use where Firestore keeps its files, read before each change ([hasRoom]), before a
+     * listener starts or stops ([roomToListen]), and by the clean-up of former members at its start and before each
+     * page (M2-396).
      */
     internal val freeSpace: () -> Long = { Long.MAX_VALUE },
     private val newInstance: () -> FirebaseFirestore,
@@ -133,7 +134,7 @@ class FirestoreSession(
     internal val unsent = UnsentChanges()
 
     /** The open list's server listeners, also those left before an answer (M2-176.1); [clear] forgets them. */
-    @Volatile internal var unanswered = UnansweredListens(settling)
+    @Volatile internal var unanswered = UnansweredListens(settling, room = ::roomToListen)
         private set
 
     /** What takes former members' uids off the lists opened, also once they are left (M2-385); [clear] ends it. */
@@ -185,7 +186,7 @@ class FirestoreSession(
                 instance.terminate().await()
                 followUps.clear() // a terminated instance may never answer
                 formerMembers.clear()
-                unanswered = UnansweredListens(settling)
+                unanswered = UnansweredListens(settling, room = ::roomToListen)
                 deniedLists = DeniedLists()
                 keptLists = KeptLists()
                 deletes.value = emptySet()

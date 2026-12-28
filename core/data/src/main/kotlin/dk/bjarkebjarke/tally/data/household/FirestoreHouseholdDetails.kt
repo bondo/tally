@@ -1,5 +1,6 @@
 package dk.bjarkebjarke.tally.data.household
 
+import com.google.android.gms.tasks.Task
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.EventListener
@@ -10,6 +11,9 @@ import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.QuerySnapshot
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.data.session.leftWithRoom
+import dk.bjarkebjarke.tally.data.session.listening
+import dk.bjarkebjarke.tally.data.session.readOnce
 import dk.bjarkebjarke.tally.data.session.snapshots
 import dk.bjarkebjarke.tally.domain.household.HouseholdDetails
 import dk.bjarkebjarke.tally.domain.household.HouseholdMember
@@ -42,7 +46,7 @@ class FirestoreHouseholdDetails(
     constructor(session: FirestoreSession, names: HouseholdNameStore) : this(session, FirebaseAuth.getInstance(), names)
 
     override fun household(householdId: String): Flow<HouseholdState> =
-        listen<DocumentSnapshot> { householdDoc(householdId).addSnapshotListener(it) }
+        listen({ householdDoc(householdId).get(Source.CACHE) }) { householdDoc(householdId).addSnapshotListener(it) }
             .filterNot { !it.exists() && it.metadata.isFromCache } // nothing cached yet: wait for the server
             .map { names.remember(householdId, stateOf(it)) }
             .catch { error ->
@@ -51,7 +55,7 @@ class FirestoreHouseholdDetails(
             }
 
     override fun members(householdId: String): Flow<List<HouseholdMember>?> =
-        listen<QuerySnapshot> { membersOf(householdId).addSnapshotListener(it) }
+        listen({ membersOf(householdId).get(Source.CACHE) }) { membersOf(householdId).addSnapshotListener(it) }
             .filterNot { it.isEmpty && it.metadata.isFromCache } // a live household has a member: the caller
             .map<QuerySnapshot, List<HouseholdMember>?> { snapshot ->
                 snapshot.documents.mapNotNull { doc ->
@@ -107,9 +111,20 @@ class FirestoreHouseholdDetails(
         }
     }
 
-    /** [register]'s snapshots on [session]'s instance; signed out, it ends as [snapshots] does with no listener. */
-    private fun <S : Any> listen(register: FirebaseFirestore.(EventListener<S>) -> ListenerRegistration): Flow<S> =
-        snapshots { listener -> auth.currentUser?.let { session.firestore().register(listener) } }
+    /**
+     * [register]'s snapshots on [session]'s instance, with too little room on the phone what [read] finds in its copy
+     * ([listening]); signed out, it ends as [snapshots] does with no listener.
+     */
+    private fun <S : Any> listen(
+        read: FirebaseFirestore.() -> Task<S>,
+        register: FirebaseFirestore.(EventListener<S>) -> ListenerRegistration,
+    ): Flow<S> {
+        val db = { auth.currentUser?.let { session.firestore() } }
+        return session.listening(
+            snapshots { listener -> db()?.let { readOnce({ it.read() }, listener) } },
+            snapshots { listener -> db()?.register(listener)?.leftWithRoom(session) },
+        )
+    }
 }
 
 private fun openInvite(invite: DocumentSnapshot): OpenInvite? {

@@ -15,6 +15,7 @@ import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.data.session.leftWithRoom
 import dk.bjarkebjarke.tally.data.session.reportedSnapshots
 import dk.bjarkebjarke.tally.domain.ListValidation
 import dk.bjarkebjarke.tally.domain.household.CurrentMembership
@@ -109,7 +110,8 @@ class FirestoreLists internal constructor(
     ): Flow<QueryRead> =
         session
             .reportedSnapshots(key, QuerySnapshot::getMetadata) {
-                query(session.firestore().collection(LISTS)).addSnapshotListener(MetadataChanges.INCLUDE, it)
+                val lists = query(session.firestore().collection(LISTS))
+                lists.addSnapshotListener(MetadataChanges.INCLUDE, it).leftWithRoom(session)
             }.map { QueryRead(read, it.documents.mapNotNull(ListDocs::toList), !it.metadata.isFromCache) }
             .catch { error ->
                 if (error !is FirebaseFirestoreException) throw error
