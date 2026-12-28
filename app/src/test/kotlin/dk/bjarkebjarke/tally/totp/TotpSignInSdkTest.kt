@@ -58,6 +58,16 @@ class TotpSignInSdkTest {
     }
 
     @Test
+    fun tooManyCodesIsAnAnswer() {
+        sdk.await { passwords.signIn(EMAIL, PASSWORD) } shouldBe PasswordAnswer.SecondFactorRequired
+        FakeIdentityToolkit.signInError = "TOO_MANY_ATTEMPTS_TRY_LATER"
+
+        sdk.await { passwords.resolve(CODE) } shouldBe TotpAnswer.TooManyAttempts
+
+        sdk.auth.currentUser shouldBe null
+    }
+
+    @Test
     fun turningTwoStepOffRemovesTheFactor() {
         signInWithCode()
         sdk.await { totp.isEnrolled() } shouldBe true
@@ -66,6 +76,9 @@ class TotpSignInSdkTest {
 
         sdk.await { totp.isEnrolled() } shouldBe false
         FakeIdentityToolkit.withdrawn shouldBe listOf(FakeIdentityToolkit.FACTOR_ID)
+        sdk.auth.signOut()
+        sdk.await { passwords.signIn(EMAIL, PASSWORD) } shouldBe PasswordAnswer.Done
+        FakeIdentityToolkit.signInSteps shouldBe listOf(SENT)
     }
 
     @Test
@@ -76,6 +89,7 @@ class TotpSignInSdkTest {
         sdk.await { totp.unenroll() } shouldBe TotpAnswer.RecentLoginRequired
 
         sdk.await { totp.isEnrolled() } shouldBe true
+        FakeIdentityToolkit.withdrawn shouldBe listOf(FakeIdentityToolkit.FACTOR_ID)
     }
 
     private fun signInWithCode() {

@@ -8028,7 +8028,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M2-395"]
-notes = "Owner decision 8150265873 item 1 on #1704, after #1819. TotpSignInSdkTest (component; no integration level, as the Auth emulator does not exercise TOTP, 7626168106): the real Firebase Auth SDK against a faked server (FakedAuthSdk, shared with TotpEnrolSdkTest), no production change. The faked server cannot show: what Identity Platform really answers (the request fields, and INVALID_CODE and CREDENTIAL_TOO_OLD_LOGIN_AGAIN as its refusals, are our assumption), that the project has TOTP on and accepts a real app's code, the rate limit, or the minified release build; Google as the first step is not covered (the same code step). The real project stays the owner try-out M2-O4"
+notes = "Owner decision 8150265873 item 1 on #1704, after #1819. TotpSignInSdkTest (component; no integration level, as the Auth emulator does not exercise TOTP, 7626168106): the real Firebase Auth SDK against a faked server (FakedAuthSdk, shared with TotpEnrolSdkTest), no production change. The faked server cannot show: what Identity Platform really answers (the request fields, and INVALID_CODE and CREDENTIAL_TOO_OLD_LOGIN_AGAIN and TOO_MANY_ATTEMPTS_TRY_LATER as its refusals, are our assumption), that the project has TOTP on and accepts a real app's code, when its rate limit starts, or the minified release build; Google as the first step and the code step of a re-authentication are not covered (both end in the same resolve). The real project stays the owner try-out M2-O4"
 
 [[task]]
 id = "M2-387"
