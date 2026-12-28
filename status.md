@@ -1059,7 +1059,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-217.1 | Tooling&#58; CI runs the release-gate self-test on a change of a manifest that release or benchmark … | done | M2-217 | implementer |  |
 | M2-307 | Tooling&#58; a hand-started workflow that repeats a pair of emulator tests | done | M2-302 | implementer |  |
 | M2-398 | Every call to an outside library succeeds once in a test with the real library&#58; the rule, and a li… | done | none | implementer |  |
-| M2-398.1 | Google sign-in&#58; creating the Credential Manager and clearing the credential state succeed with th… | ready | M2-398 | implementer |  |
+| M2-398.1 | Google sign-in&#58; creating the Credential Manager and clearing the credential state succeed with th… | in progress | M2-398 | implementer | [#1842](https://github.com/bondo/tally/issues/1842) |
 | M2-398.2 | App start&#58; Crashlytics and the App Check installation succeed with the real library | ready | M2-398 | implementer |  |
 | M2-398.3 | Tooling&#58; the implementer and reviewer prompts carry the rule about calls to outside libraries | in progress | M2-398 | implementer | [#1839](https://github.com/bondo/tally/issues/1839) |
 | M2-O8 | Approve the new texts of code review 5 (en, da), the privacy words among them, or say what to… | done | none | owner |  |
@@ -1179,7 +1179,7 @@ flowchart LR
     n30["M2-306.1 Fix the cause of the flaky AddItemShee… (parked)"]:::parked
     n31["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
     n32["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
-    n33["M2-398.1 Google sign-in: creating the Credential… (ready)"]:::ready
+    n33["M2-398.1 Google sign-in: creating the Credential… (in progress)"]:::progress
     n34["M2-398.2 App start: Crashlytics and the App Chec… (ready)"]:::ready
     n35["M2-398.3 Tooling: the implementer and reviewe… (in progress)"]:::progress
     n36["M2-128.4.2.2.6 Data: an untick of an item whose tick… (in progress)"]:::progress
