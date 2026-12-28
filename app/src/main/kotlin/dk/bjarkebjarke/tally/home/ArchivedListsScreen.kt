@@ -52,11 +52,11 @@ fun ArchivedListsScreen(
     rows: List<ListRow>,
     onBack: () -> Unit,
     onOpenList: (String) -> Unit,
+    onShowType: (ListTypeFilter) -> Unit,
     modifier: Modifier = Modifier,
     banner: BannerState = BannerState.None,
     notice: HomeNotice? = null,
     type: ListTypeFilter = ListTypeFilter.ALL,
-    onShowType: (ListTypeFilter) -> Unit = {},
 ) {
     val snackbar = remember { SnackbarHostState() }
     NoticeSnackbar(snackbar, notice?.notice, {}, { notice?.onOver() }, key = notice)
@@ -98,5 +98,5 @@ fun ArchivedListsScreen(
 @Composable
 private fun ArchivedListsScreenPreview() {
     val rows = listOf(ListRow("a", "Sommerferie", Progress(3, 9), Sharing.Private))
-    TallyTheme { ArchivedListsScreen(rows, {}, {}) }
+    TallyTheme { ArchivedListsScreen(rows, {}, {}, {}) }
 }

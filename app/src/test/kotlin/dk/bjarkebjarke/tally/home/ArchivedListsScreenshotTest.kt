@@ -50,7 +50,7 @@ class ArchivedListsScreenshotTest(
     fun theArchivedScreen() =
         capture("ArchivedLists") {
             val banner = if (case.offline) BannerState.Offline else BannerState.None
-            ArchivedListsScreen(AWAY, {}, {}, banner = banner)
+            ArchivedListsScreen(AWAY, {}, {}, {}, banner = banner)
         }
 
     companion object {
