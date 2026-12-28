@@ -9,8 +9,8 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 592/632 (93%) | 40 |
-| M3 | Undo, redo and a log of changes | 67/95 (70%) | 28 |
+| M2 | Inventory lists | 594/637 (93%) | 43 |
+| M3 | Undo, redo and a log of changes | 68/99 (68%) | 31 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
 | M6 | Release | 77/81 (95%) | 4 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 592/632 done (93%), 40 open.
+**Progress:** 594/637 done (93%), 43 open.
 
 ### Tasks
 
@@ -1016,6 +1016,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-306 | Flaky AddItemSheetKeyboardTest warm-up (#1587)&#58; report the keyboard state at the next failure | done | none | implementer |  |
 | M2-306.1 | Fix the cause of the flaky AddItemSheetKeyboardTest warm-up (#1587) from its report | parked | M2-306 | implementer |  |
 | M2-316 | The link of my own household, invites after a new owner, and a running account deletion say wh… | done | none | implementer |  |
+| M2-397 | Sign-in with a two-step code, a wrong code and turning two-step off are tested over the real SDK | done | M2-395 | implementer |  |
 | M2-387 | Privacy text&#58; when an account id goes, who can read an invite, and what the phone and a deleted … | done | M2-O8, M2-385 | implementer |  |
 | M2-O7 | Approve the text that says signing out is still going on (M2-381.1) | done | M2-381 | owner |  |
 | M2-377 | Opening a list that is read-only for this version writes nothing to it | done | none | implementer |  |
@@ -1056,6 +1057,10 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-217 | Tooling&#58; CI runs the release-gate self-test on a PR that changes the Hilt graph (#1004) | done | none | implementer |  |
 | M2-217.1 | Tooling&#58; CI runs the release-gate self-test on a change of a manifest that release or benchmark … | done | M2-217 | implementer |  |
 | M2-307 | Tooling&#58; a hand-started workflow that repeats a pair of emulator tests | done | M2-302 | implementer |  |
+| M2-398 | Every call to an outside library succeeds once in a test with the real library&#58; the rule, and a li… | done | none | implementer |  |
+| M2-398.1 | Google sign-in&#58; creating the Credential Manager and clearing the credential state succeed with th… | ready | M2-398 | implementer |  |
+| M2-398.2 | App start&#58; Crashlytics and the App Check installation succeed with the real library | ready | M2-398 | implementer |  |
+| M2-398.3 | Tooling&#58; the implementer and reviewer prompts carry the rule about calls to outside libraries | ready | M2-398 | implementer |  |
 | M2-O8 | Approve the new texts of code review 5 (en, da), the privacy words among them, or say what to… | done | none | owner |  |
 | M2-388 | The message about a removed item with a long name takes at most three lines | done | M3-05.2 | implementer |  |
 | M2-328 | With Missing or Have on, a ticked row stays in its place until 2 seconds after the last tap | done | M2-326, M3-05.2, M2-324 | implementer |  |
@@ -1175,15 +1180,18 @@ flowchart LR
     n32["M2-306.1 Fix the cause of the flaky AddItemShee… (parked)"]:::parked
     n33["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
     n34["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
-    n35["M2-128.4.2.2.6 Data: an untick of an item whose tick… (in progress)"]:::progress
-    n36["M2-128.4.2.2.2 Data: the items of a refused new list… (blocked)"]:::blocked
-    n37["M2-128.4.2.2.3 Data: a refused new list can be renam… (ready)"]:::ready
-    n38["M2-379.1 Data: the Undo button does not pass ove… (in progress)"]:::progress
-    n39["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
-    n40["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n41["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
-    n40 --> n1
-    n41 --> n1
+    n35["M2-398.1 Google sign-in: creating the Credential… (ready)"]:::ready
+    n36["M2-398.2 App start: Crashlytics and the App Chec… (ready)"]:::ready
+    n37["M2-398.3 Tooling: the implementer and reviewe… (ready)"]:::ready
+    n38["M2-128.4.2.2.6 Data: an untick of an item whose tick… (in progress)"]:::progress
+    n39["M2-128.4.2.2.2 Data: the items of a refused new list… (blocked)"]:::blocked
+    n40["M2-128.4.2.2.3 Data: a refused new list can be renam… (ready)"]:::ready
+    n41["M2-379.1 Data: the Undo button does not pass ove… (in progress)"]:::progress
+    n42["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
+    n43["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n44["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n43 --> n1
+    n44 --> n1
     n3 --> n2
     n2 --> n4
     n4 --> n5
@@ -1219,6 +1227,9 @@ flowchart LR
     n36 --> n6
     n37 --> n6
     n38 --> n6
+    n39 --> n6
+    n40 --> n6
+    n41 --> n6
     n8 --> n9
     n8 --> n10
     n10 --> n11
@@ -1233,7 +1244,7 @@ flowchart LR
     n15 --> n31
     n33 --> n34
     n22 --> n34
-    n35 --> n36
+    n38 --> n39
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1246,7 +1257,7 @@ flowchart LR
 
 Undo and redo of my own changes in each list, also after a conflict, and a log of who changed what.
 
-**Progress:** 67/95 done (70%), 28 open.
+**Progress:** 68/99 done (68%), 31 open.
 
 ### Tasks
 
@@ -1334,15 +1345,19 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-24.5.3 | UI&#58; the texts of many in a row of the log of changes | done | M3-24.5.1 | implementer |  |
 | M3-24.5.5 | UI&#58; the times of many in a row, its unfolded items and the day headings of the log of changes | done | M3-24.5.3 | implementer |  |
 | M3-24.5.4 | UI&#58; the other texts of the screen of the log of changes | done | M3-24.5.5 | implementer |  |
-| M3-24.5.2 | UI&#58; the screen of the log of changes | in progress | M3-24.5.4 | implementer | [#1827](https://github.com/bondo/tally/issues/1827) |
+| M3-24.5.2 | UI&#58; the lines of the log of changes | done | M3-24.5.4 | implementer |  |
+| M3-24.5.6 | UI&#58; many in a row and the end of the log of changes on the screen | ready | M3-24.5.2 | implementer |  |
+| M3-24.5.7 | UI&#58; the screen of the log of changes and its states | blocked | M3-24.5.6 | implementer |  |
+| M3-24.5.8 | UI&#58; the route of the log of changes, with its goldens | blocked | M3-24.5.7 | implementer |  |
+| M3-24.5.9 | UI&#58; remove the draft marks of the log of changes and render its pictures again (docs) | blocked | M3-24.5.8 | implementer |  |
 | M3-24.6 | UI&#58; the Lists screen stops listening while a list is open | done | M3-24 | implementer |  |
-| M3-24.7 | UI&#58; open the log of changes from a list, with a test on two phones | blocked | M3-17.1, M3-19.1, M3-24.4.1, M3-24.5.2, M3-24.6 | implementer |  |
+| M3-24.7 | UI&#58; open the log of changes from a list, with a test on two phones | blocked | M3-17.1, M3-19.1, M3-24.4.1, M3-24.5.8, M3-24.6 | implementer |  |
 | M3-24.8 | Plan&#58; when someone leaves, their changes stay in the log without a name (docs) | done | M3-24 | planner |  |
 | M3-24.9 | Spike, part 3&#58; logs under a random id that one write closes, in the rules block and the script | done | M3-06.1, M3-24.8 | implementer |  |
 | M3-28 | One tap on Undo or Redo passes over all changes with nothing left to take back, with one message | done | M3-05.2, M3-26, M3-O13 | implementer |  |
 | M3-28.1 | Data&#58; one tap on Undo or Redo passes over all changes with nothing left to take back | done | M3-05, M3-28 | implementer |  |
 | M3-28.2 | The words for changes that one tap skips are approved (docs) | done | M3-28.1 | implementer |  |
-| M3-FU | Follow-up burn-down for M3 | blocked | M3-07, M3-06, M3-06.1, M3-27, M3-02, M3-02.1, M3-26, M3-03, M3-04, M3-04.1, M3-04.1.1, M3-04.3, M3-04.4, M3-04.2, M3-04.2.1, M3-01, M3-05, M3-05.1, M3-05.2, M3-08, M3-08.1, M3-08.1.1, M3-08.1.1.1, M3-09, M3-09.1, M3-09.2, M3-10, M3-11, M3-11.1, M3-11.1.2, M3-11.1.1, M3-11.1.1.1, M3-11.1.1.2, M3-11.1.3, M3-11.1.3.1, M3-11.1.3.1.1, M3-11.1.3.2, M3-11.2, M3-12, M3-12.1, M3-13, M3-14, M3-14.1, M3-15, M3-15.1, M3-16, M3-17, M3-17.1, M3-18, M3-19, M3-19.1, M3-20, M3-21, M3-22, M3-23, M3-24, M3-24.1, M3-24.2, M3-24.2.1, M3-24.2.2, M3-24.3, M3-24.3.1, M3-24.4, M3-24.4.2, M3-24.4.4, M3-24.4.3, M3-24.4.1, M3-24.5, M3-24.5.1, M3-24.5.3, M3-24.5.5, M3-24.5.4, M3-24.5.2, M3-24.6, M3-24.7, M3-24.8, M3-24.9, M3-28, M3-28.1, M3-28.2, M3-25, M3-25.1, M3-25.2 | implementer |  |
+| M3-FU | Follow-up burn-down for M3 | blocked | M3-07, M3-06, M3-06.1, M3-27, M3-02, M3-02.1, M3-26, M3-03, M3-04, M3-04.1, M3-04.1.1, M3-04.3, M3-04.4, M3-04.2, M3-04.2.1, M3-01, M3-05, M3-05.1, M3-05.2, M3-08, M3-08.1, M3-08.1.1, M3-08.1.1.1, M3-09, M3-09.1, M3-09.2, M3-10, M3-11, M3-11.1, M3-11.1.2, M3-11.1.1, M3-11.1.1.1, M3-11.1.1.2, M3-11.1.3, M3-11.1.3.1, M3-11.1.3.1.1, M3-11.1.3.2, M3-11.2, M3-12, M3-12.1, M3-13, M3-14, M3-14.1, M3-15, M3-15.1, M3-16, M3-17, M3-17.1, M3-18, M3-19, M3-19.1, M3-20, M3-21, M3-22, M3-23, M3-24, M3-24.1, M3-24.2, M3-24.2.1, M3-24.2.2, M3-24.3, M3-24.3.1, M3-24.4, M3-24.4.2, M3-24.4.4, M3-24.4.3, M3-24.4.1, M3-24.5, M3-24.5.1, M3-24.5.3, M3-24.5.5, M3-24.5.4, M3-24.5.2, M3-24.5.6, M3-24.5.7, M3-24.5.8, M3-24.5.9, M3-24.6, M3-24.7, M3-24.8, M3-24.9, M3-28, M3-28.1, M3-28.2, M3-25, M3-25.1, M3-25.2 | implementer |  |
 | M3-O10 | Approve the words on the history of a list in the privacy text (M3-14), or say what to change | done | M3-14 | owner |  |
 | M3-25 | Undo and Redo of a move while the list is open | blocked | M2-270.9, M3-04.2 | implementer |  |
 | M3-25.1 | Rules&#58; a move in the stored history | blocked | M3-25, M3-19 | implementer |  |
@@ -1376,19 +1391,22 @@ flowchart LR
     n19["M3-22 R8 milestone quality review for M3 (… (blocked)"]:::blocked
     n20["M3-23 A monthly look at the stored size (doc… (blocked)"]:::blocked
     n21["M3-24.4.1 Data: read the log of changes from Fir… (blocked)"]:::blocked
-    n22["M3-24.5.2 UI: the screen of the log of changes (in progress)"]:::progress
-    n23["M3-24.7 UI: open the log of changes from a lis… (blocked)"]:::blocked
-    n24["M3-FU Follow-up burn-down for M3 (blocked)"]:::blocked
-    n25["M3-25 Undo and Redo of a move while the lis… (blocked)"]:::blocked
-    n26["M3-25.1 Rules: a move in the stored history (blocked)"]:::blocked
-    n27["M3-25.2 Data: Undo takes back moves from the … (blocked)"]:::blocked
-    n28["M2-270.10 UI: drag an item by its handle (blocked)"]:::ext
-    n29["M2-270.9 UI: move an item without dragging, f… (blocked)"]:::ext
+    n22["M3-24.5.6 UI: many in a row and the end of the … (ready)"]:::ready
+    n23["M3-24.5.7 UI: the screen of the log of changes an… (blocked)"]:::blocked
+    n24["M3-24.5.8 UI: the route of the log of changes, w… (blocked)"]:::blocked
+    n25["M3-24.5.9 UI: remove the draft marks of the log… (blocked)"]:::blocked
+    n26["M3-24.7 UI: open the log of changes from a lis… (blocked)"]:::blocked
+    n27["M3-FU Follow-up burn-down for M3 (blocked)"]:::blocked
+    n28["M3-25 Undo and Redo of a move while the lis… (blocked)"]:::blocked
+    n29["M3-25.1 Rules: a move in the stored history (blocked)"]:::blocked
+    n30["M3-25.2 Data: Undo takes back moves from the … (blocked)"]:::blocked
+    n31["M2-270.10 UI: drag an item by its handle (blocked)"]:::ext
+    n32["M2-270.9 UI: move an item without dragging, f… (blocked)"]:::ext
     n7 --> n1
     n8 --> n1
     n14 --> n2
     n16 --> n2
-    n23 --> n2
+    n26 --> n2
     n4 --> n5
     n5 --> n6
     n7 --> n8
@@ -1407,49 +1425,55 @@ flowchart LR
     n15 --> n16
     n14 --> n17
     n14 --> n18
-    n23 --> n18
+    n26 --> n18
     n16 --> n19
     n17 --> n19
     n18 --> n19
     n20 --> n19
-    n23 --> n19
-    n28 --> n19
-    n27 --> n19
+    n26 --> n19
+    n31 --> n19
+    n30 --> n19
     n10 --> n20
     n11 --> n21
-    n13 --> n23
-    n16 --> n23
-    n21 --> n23
     n22 --> n23
-    n3 --> n24
-    n4 --> n24
-    n5 --> n24
-    n6 --> n24
-    n7 --> n24
-    n8 --> n24
-    n9 --> n24
-    n10 --> n24
-    n11 --> n24
-    n12 --> n24
-    n13 --> n24
-    n14 --> n24
-    n15 --> n24
-    n16 --> n24
-    n17 --> n24
-    n18 --> n24
-    n19 --> n24
-    n20 --> n24
-    n21 --> n24
-    n22 --> n24
     n23 --> n24
-    n25 --> n24
-    n26 --> n24
-    n27 --> n24
-    n29 --> n25
-    n25 --> n26
-    n15 --> n26
-    n26 --> n27
+    n24 --> n25
+    n13 --> n26
+    n16 --> n26
+    n21 --> n26
+    n24 --> n26
+    n3 --> n27
+    n4 --> n27
+    n5 --> n27
+    n6 --> n27
+    n7 --> n27
+    n8 --> n27
+    n9 --> n27
+    n10 --> n27
+    n11 --> n27
+    n12 --> n27
     n13 --> n27
+    n14 --> n27
+    n15 --> n27
+    n16 --> n27
+    n17 --> n27
+    n18 --> n27
+    n19 --> n27
+    n20 --> n27
+    n21 --> n27
+    n22 --> n27
+    n23 --> n27
+    n24 --> n27
+    n25 --> n27
+    n26 --> n27
+    n28 --> n27
+    n29 --> n27
+    n30 --> n27
+    n32 --> n28
+    n28 --> n29
+    n15 --> n29
+    n29 --> n30
+    n13 --> n30
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1799,10 +1823,10 @@ flowchart LR
 | Class | Covered | Not covered |
 |---|---|---|
 | Class A | 145 | 36 |
-| Class B | 130 | 17 |
+| Class B | 132 | 17 |
 | Class C | 104 | 142 |
 
-Apart, in no slice: 474 done rows without a class, 21 docs-only rows.
+Apart, in no slice: 474 done rows without a class, 22 docs-only rows.
 
 ### System level
 
@@ -1840,14 +1864,12 @@ Apart, in no slice: 474 done rows without a class, 21 docs-only rows.
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
 - **PR to merge** [#1810](https://github.com/bondo/tally/issues/1810): M3-10&#58; random histories of a list, the model against the rules
 - **PR to merge** [#1822](https://github.com/bondo/tally/issues/1822): M2-393.1&#58; the startup measurement does not depend on the phone emulator's Wi-Fi
-- **PR to merge** [#1831](https://github.com/bondo/tally/issues/1831): M2-398&#58; the rule for real-library tests of outside-library calls, and the list (docs)
 - **PR to merge** [#1832](https://github.com/bondo/tally/issues/1832): M2-270.8.2&#58; UI&#58; choose My order or today's order
-- **PR to merge** [#1834](https://github.com/bondo/tally/issues/1834): M2-397&#58; sign-in with a two-step code, a wrong code and turn-off tested over the real SDK
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
-- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +28
+- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +31
 - **task** M2-270.8.3: waits on M2-270.8.2
 - **task** M2-270.9: waits on M2-270.8.2
 - **task** M2-270.10: waits on M2-270.9
