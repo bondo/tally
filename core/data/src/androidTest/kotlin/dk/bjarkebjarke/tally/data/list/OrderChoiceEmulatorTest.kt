@@ -7,20 +7,35 @@ import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.SecondPhone
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest
+import dk.bjarkebjarke.tally.data.household.inviteCode
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.data.shape.ListPayloads
+import dk.bjarkebjarke.tally.data.shape.OrderPayloads
 import dk.bjarkebjarke.tally.data.shape.toFirestore
+import dk.bjarkebjarke.tally.domain.list.Drop
+import dk.bjarkebjarke.tally.domain.list.HandMove
+import dk.bjarkebjarke.tally.domain.list.ItemDelete
 import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.ItemFields
 import dk.bjarkebjarke.tally.domain.list.ItemOrder
+import dk.bjarkebjarke.tally.domain.list.ItemSave
+import dk.bjarkebjarke.tally.domain.list.ItemTick
+import dk.bjarkebjarke.tally.domain.list.ItemUndo
 import dk.bjarkebjarke.tally.domain.list.ListCreation
+import dk.bjarkebjarke.tally.domain.list.ListDeletion
 import dk.bjarkebjarke.tally.domain.list.ListKind
+import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.OpenOrder
 import dk.bjarkebjarke.tally.domain.list.OrderChoice
+import dk.bjarkebjarke.tally.domain.list.OrderMove
+import dk.bjarkebjarke.tally.domain.list.movePlan
+import dk.bjarkebjarke.tally.testing.android.EmulatorAdminReads
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
@@ -35,12 +50,14 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 // trace: M2-270.6.1 ITEM-08.2 ITEM-08.3 ITEM-08.8
+// trace: M2-270.6.2 ITEM-08.4 ITEM-08.7 ITEM-08.8 ITEM-08.9
 // trace: M2-270.3
 // trace: M2-270.6
 
 /**
- * Choosing My order and today's order (M2-270.6.1), on the Auth and Firestore emulators (`ui` job) with the project's
- * rules: Ann on two phones, each with the app's own repositories.
+ * Choosing My order and today's order (M2-270.6.1) and moving items (M2-270.6.2), on the Auth and Firestore emulators
+ * (`ui` job) with the project's rules: Ann on two phones, or Ann and Bob of one household, each phone with the app's
+ * own repositories.
  */
 @RunWith(AndroidJUnit4::class)
 class OrderChoiceEmulatorTest {
@@ -76,12 +93,40 @@ class OrderChoiceEmulatorTest {
         suspend fun copy(): DocumentSnapshot = db.document("lists/$listId").get(Source.CACHE).await()
 
         /** Opens the list till it shows [names] in My order. */
-        suspend fun untilMyOrder(vararg names: String) =
+        suspend fun untilMyOrder(vararg names: String) = shown { it == names.toList() }
+
+        /** Opens the list till [test] holds for the names in My order. */
+        private suspend fun shown(test: (List<String>) -> Boolean) =
             withTimeout(WAIT_MS) {
                 combine(items.open(listId), orders.open(listId)) { list, order ->
-                    if (list !is OpenList.Open || order !is OpenOrder.ByHand) return@combine null
-                    order.order.sort(list.items, list.unconfirmed).map { it.name }
-                }.first { it == names.toList() }
+                    if (list is OpenList.Open && order is OpenOrder.ByHand) list to order.order else null
+                }.filterNotNull().first { (list, order) ->
+                    test(order.sort(list.items, list.unconfirmed).map { it.name })
+                }
+            }
+
+        /** Moves [name] to where [drop] puts it beside [anchor], on what the list shows here. */
+        suspend fun move(
+            name: String,
+            drop: (String) -> Drop,
+            anchor: String,
+        ) {
+            val (open, order) = shown { name in it && anchor in it }
+            val ids = open.items.associate { it.name to it.id }
+            val move = movePlan(order, open, ids.getValue(name), drop(ids.getValue(anchor)))
+            assertEquals(OrderMove.Queued, orders.move(listId, checkNotNull(move)))
+        }
+
+        /** Runs [block] and all that follows a refusal in it: this phone is told of nothing. */
+        suspend fun toldOfNothing(block: suspend () -> Unit) =
+            coroutineScope {
+                val told = mutableListOf<ItemDenial>()
+                val telling = launch(start = CoroutineStart.UNDISPATCHED) { session.told.collect { told += it } }
+                block()
+                session.awaitRefusedChanges() // had anything followed the refusal, it has ended
+                yield()
+                assertEquals(emptyList<ItemDenial>(), told)
+                telling.cancel()
             }
 
         /** Opens the list till it is in today's order and [test] holds. */
@@ -112,6 +157,32 @@ class OrderChoiceEmulatorTest {
         here.create()
         listOf("Milk", "Bread", "Eggs").forEach { here.add(it) }
     }
+
+    private suspend fun foodInMyOrder() {
+        food()
+        here.sent()
+        here.choose(ItemOrder.HAND)
+        here.sent()
+        there.untilMyOrder("Bread", "Eggs", "Milk")
+    }
+
+    private suspend fun offline() = listOf(here, there).forEach { it.online(false) }
+
+    /** What [phone] queued is sent. */
+    private suspend fun send(phone: Phone) {
+        phone.online(true)
+        phone.sent()
+    }
+
+    private suspend fun bothShow(vararg names: String) = listOf(here, there).forEach { it.untilMyOrder(*names) }
+
+    private fun newId() =
+        here.db
+            .collection("lists")
+            .document()
+            .id
+
+    private suspend fun placed() = on.read(orderPath(listId))["placed"] as Map<*, *>
 
     private suspend fun start() = on.read(orderPath(listId)).getString("start")
 
@@ -199,8 +270,6 @@ class OrderChoiceEmulatorTest {
     @Test
     fun theSecondOfTwoOfflineStartsIsRefusedWithoutAMessageAndShowsTheFirst() =
         onTwoPhones {
-            val told = mutableListOf<ItemDenial>()
-            val telling = launch(start = CoroutineStart.UNDISPATCHED) { there.session.told.collect { told += it } }
             food()
             here.sent()
             there.untilToday { it.items.size == 3 }
@@ -214,14 +283,12 @@ class OrderChoiceEmulatorTest {
             here.sent()
             val first = start()
 
-            there.online(true)
-            there.sent()
-            there.untilMyOrder("Apples", "Bread", "Eggs", "Milk")
-            assertEquals(first, start())
-            there.session.awaitRefusedChanges() // had anything followed the refusal, it has ended
-            yield()
-            assertEquals(emptyList<ItemDenial>(), told)
-            telling.cancel()
+            there.toldOfNothing {
+                there.online(true)
+                there.sent()
+                there.untilMyOrder("Apples", "Bread", "Eggs", "Milk")
+                assertEquals(first, start())
+            }
         }
 
     @Test
@@ -229,17 +296,173 @@ class OrderChoiceEmulatorTest {
         onTwoPhones {
             food()
             here.sent()
+            val move = HandMove(mapOf(newId() to "V"), emptySet(), before = null)
             on.schemaVersion(listId, JSONObject().put("integerValue", "99"))
             here.untilToday { !it.list.editable }
 
             assertEquals(OrderChoice.ReadOnly, here.orders.choose(listId, ItemOrder.HAND))
+            assertEquals(OrderMove.ReadOnly, here.orders.move(listId, move))
             assertEquals(OrderChoice.Failed, here.orders.choose("nowhere", ItemOrder.HAND))
+            assertEquals(OrderMove.Failed, here.orders.move("nowhere", move))
             assertFalse(on.read("lists/$listId").contains("sort"))
             here.db.document("lists/$listId").update(ListPayloads.deleting().toFirestore())
             assertEquals(OrderChoice.Failed, here.orders.choose(listId, ItemOrder.HAND))
+            assertEquals(OrderMove.Failed, here.orders.move(listId, move))
             here.db.terminate().await()
             assertEquals(OrderChoice.Failed, here.orders.choose(listId, ItemOrder.HAND))
+            assertEquals(OrderMove.Failed, here.orders.move(listId, move))
         }
+
+    @Test
+    fun offlineMovesShowAtOnceAndAreSentLater() =
+        onTwoPhones {
+            foodInMyOrder()
+            here.online(false)
+            here.move("Milk", Drop::Above, "Bread")
+            here.untilMyOrder("Milk", "Bread", "Eggs")
+            here.add("Apples")
+            here.move("Bread", Drop::Below, "Apples") // an add not sent yet, which gets a place in the same write
+            here.untilMyOrder("Milk", "Eggs", "Apples", "Bread")
+            there.untilMyOrder("Bread", "Eggs", "Milk")
+
+            send(here)
+            bothShow("Milk", "Eggs", "Apples", "Bread")
+            here.add("Oats")
+            bothShow("Milk", "Eggs", "Apples", "Bread", "Oats")
+        }
+
+    @Test
+    fun aMovedItemKeepsItsPlaceWhenItIsTickedAndRenamed() =
+        onTwoPhones {
+            foodInMyOrder()
+            here.move("Milk", Drop::Above, "Bread")
+            val (open) = there.untilMyOrder("Milk", "Bread", "Eggs")
+            val milk = open.items.first { it.name == "Milk" }
+            assertEquals(ItemTick.Queued, there.items.setHave(listId, milk.id, have = false))
+            assertEquals(ItemSave.Saved, there.items.save(listId, milk, ItemFields("Yoghurt"), have = true))
+            bothShow("Yoghurt", "Bread", "Eggs")
+        }
+
+    @Test
+    fun ofTwoPhonesThatStartAndMoveOfflineTheSecondStartIsRefusedAndItsMovesLand() =
+        onTwoPhones {
+            food()
+            here.sent()
+            listOf(here, there).forEach { phone -> phone.untilToday { it.items.size == 3 } }
+            offline()
+            listOf(here, there).forEach { it.choose(ItemOrder.HAND) }
+            here.move("Milk", Drop::Above, "Bread")
+            there.move("Bread", Drop::Below, "Milk")
+            there.untilMyOrder("Eggs", "Milk", "Bread")
+
+            send(here)
+            there.toldOfNothing {
+                send(there)
+                bothShow("Milk", "Eggs", "Bread")
+            }
+            assertEquals(2, placed().size)
+        }
+
+    @Test
+    fun movesOfTwoItemsBothStayAndOfOneItemTheLastToArriveWins() =
+        onTwoPhones {
+            foodInMyOrder()
+            offline()
+            here.move("Milk", Drop::Above, "Bread")
+            there.move("Bread", Drop::Below, "Milk")
+            send(here)
+            send(there)
+            bothShow("Milk", "Eggs", "Bread")
+
+            offline()
+            there.move("Eggs", Drop::Below, "Bread")
+            here.move("Eggs", Drop::Above, "Milk") // made last, but the first to arrive
+            send(here)
+            send(there)
+            bothShow("Milk", "Bread", "Eggs")
+        }
+
+    @Test
+    fun anItemMovedWhileTheOtherPhoneRemovedItComesBackWhereItWasMovedTo() =
+        onTwoPhones {
+            foodInMyOrder()
+            there.online(false)
+            there.move("Milk", Drop::Above, "Bread")
+            val (open) = here.untilMyOrder("Bread", "Eggs", "Milk")
+            val milk = open.items.first { it.name == "Milk" }
+            val removed = here.items.delete(listId, milk.id) as ItemDelete.Deleted
+            here.sent()
+
+            there.toldOfNothing {
+                send(there)
+                bothShow("Bread", "Eggs")
+            }
+            assertEquals(setOf(milk.id), placed().keys)
+            assertEquals(ItemUndo.Queued, here.items.undo(listId, removed.item))
+            bothShow("Milk", "Bread", "Eggs")
+        }
+
+    @Test
+    fun aMoveTakesOutTheEntriesOfMoreThan500RemovedItems() =
+        onTwoPhones {
+            foodInMyOrder()
+            val entries = OrderPayloads.move(List(501) { newId() }.associateWith { "V" })
+            here.db
+                .document(orderPath(listId))
+                .update(entries.toFirestore())
+                .await()
+            assertEquals(501, placed().size)
+
+            here.move("Milk", Drop::Above, "Bread")
+            here.sent()
+            bothShow("Milk", "Bread", "Eggs")
+            assertEquals(1, placed().size)
+        }
+
+    @Test
+    fun aMoveOnAListNoLongerSharedIsRefusedWithoutAMessage() =
+        refusedMove { assertEquals(ListSharing.Done, here.lists.stopSharing(listId)) }
+
+    @Test
+    fun aMoveOnAListBeingDeletedIsRefusedWithoutAMessage() =
+        refusedMove {
+            here.db
+                .document("lists/$listId")
+                .update(ListPayloads.deleting().toFirestore())
+                .await()
+        }
+
+    @Test
+    fun aMoveOnAListThatIsGoneIsRefusedWithoutAMessage() =
+        refusedMove(gone = true) { assertEquals(ListDeletion.Deleted, here.lists.delete(listId)) }
+
+    /** Bob moves an item of Ann's shared list offline, while she does [lose] to it; [gone]: its order with it. */
+    private fun refusedMove(
+        gone: Boolean = false,
+        lose: suspend () -> Unit,
+    ) = on.emulatorTest {
+        on.signIn("Ann")
+        val code = checkNotNull(on.households.inviteCode(on.member(on.households.create("Home"))))
+        on.signIn("Bob")
+        on.member(on.households.join(code))
+        on.signIn("Ann")
+        second.signIn("Bob")
+        food()
+        here.sent()
+        assertEquals(ListSharing.Done, here.lists.share(listId))
+        here.choose(ItemOrder.HAND)
+        there.move("Eggs", Drop::Above, "Bread")
+        there.sent()
+        val sent = placed()
+        assertEquals(1, sent.size)
+
+        there.online(false)
+        there.move("Milk", Drop::Above, "Bread")
+        lose()
+        there.toldOfNothing { send(there) }
+        // Ann cannot read under a list that is gone: past the rules, the move brought no order back (K10, K19)
+        if (gone) assertFalse(EmulatorAdminReads.exists(orderPath(listId))) else assertEquals(sent, placed())
+    }
 
     private companion object {
         const val WAIT_MS = 20_000L

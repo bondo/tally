@@ -46,17 +46,24 @@ class FirestoreSession(
     internal val settling: CoroutineScope = CoroutineScope(SupervisorJob()),
     /** The unanswered writes, kept over a restart (M2-213); [clear] forgets them. Null: none are noted. */
     internal val queued: QueuedRecord? = null,
+    /**
+     * The bytes the app may still use where Firestore keeps its files, read before each change ([hasRoom]), and by the
+     * clean-up of former members at its start and before each page (M2-396).
+     */
+    internal val freeSpace: () -> Long = { Long.MAX_VALUE },
     private val newInstance: () -> FirebaseFirestore,
 ) : LocalUserData,
     UnsentUpdates {
     /** The app's holder (M1-88): the default Firebase app's Firestore, each instance on [emulator] if any (M2-42). */
     constructor(
         emulator: FirestoreEmulator? = null,
+        freeSpace: () -> Long = { Long.MAX_VALUE },
         settling: CoroutineScope = CoroutineScope(SupervisorJob()),
         queued: QueuedRecord? = null,
     ) : this(
         settling,
         queued,
+        freeSpace,
         emulator?.let { e -> PointEachNew({ FirebaseFirestore.getInstance() }) { it.useEmulator(e.host, e.port) } }
             ?: { FirebaseFirestore.getInstance() },
     )

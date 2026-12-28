@@ -13,6 +13,7 @@ import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.household.lostHousehold
 import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.data.session.NoRoomException
 import dk.bjarkebjarke.tally.data.shape.ItemPayloads
 import dk.bjarkebjarke.tally.data.shape.NewItem
 import dk.bjarkebjarke.tally.data.shape.Sentinel
@@ -205,6 +206,8 @@ class FirestoreItems internal constructor(
                 Made(null, HistoryChange.Add(ItemValues(stored, have, null))),
             )
             ItemAdd.Added(item.id)
+        } catch (expected: NoRoomException) {
+            ItemAdd.NoRoom
         } catch (expected: IllegalStateException) {
             ItemAdd.Failed // the instance a sign-out terminated
         }
@@ -253,7 +256,8 @@ class FirestoreItems internal constructor(
     /**
      * The Save of [opened], which the copy did not answer: [ItemSave.Removed], told of on [denials], while the copy
      * still answers the list, or it is kept; else a sign-out terminated the instance between the two reads, which
-     * removed no item.
+     * removed no item. Accepted (M2-213.4): nothing was sent, so it is not on the record, and the next start does not
+     * tell of it if the app ends before that message was shown.
      */
     private suspend fun removed(
         listId: String,
@@ -466,8 +470,9 @@ internal suspend fun FirestoreSession.cachedItem(
 ): ListItem? = cached { items(listId).document(itemId.ifBlank { UNKNOWN }) }?.let(::item)
 
 /**
- * [ok] once [write] queued its batch, [failed] when it threw on the instance a sign-out terminated. Nothing in [write]
- * suspends, so the IllegalStateException is never a CancellationException.
+ * [ok] once [write] queued its batch, [failed] when it threw on the instance a sign-out terminated or on a full phone
+ * ([FirestoreItemSteps.commit]). Nothing in [write] suspends, so the IllegalStateException is never a
+ * CancellationException.
  */
 internal inline fun <R> queued(
     ok: R,

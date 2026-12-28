@@ -32,6 +32,7 @@ import dk.bjarkebjarke.tally.testing.android.AuthDropReport
 import dk.bjarkebjarke.tally.testing.android.AuthEmulator
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import dk.bjarkebjarke.tally.testing.endAndAwait
+import dk.bjarkebjarke.tally.testing.sessionEnds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.SupervisorJob
@@ -63,6 +64,7 @@ import java.util.UUID
 // trace: M1-89 AUTH-03.5
 // trace: M2-132
 // trace: M2-374.1 AUTH-02.2 AUTH-02.3
+// trace: M2-374.3
 
 /**
  * M1-67 against the Auth and Firestore emulators (`ui` job): Google sign-in with a Google-style credential, the session
@@ -344,7 +346,7 @@ class SessionEmulatorTest {
                 .await()
             assertTrue(cacheHas(path))
             val watched = ReportedClears(userData)
-            SignedOutCleanup(authentication, watched, externalScope).start()
+            SignedOutCleanup(authentication, watched, externalScope, sessionEnds()).start()
 
             AuthEmulator.disableUser(user.uid)
             val refused =
@@ -405,7 +407,7 @@ class SessionEmulatorTest {
             val user = checkNotNull(auth.currentUser)
             val choice = CrashReportsChoice(on = true)
             val watched = ReportedClears(CrashReportsLocalUserData(userData, choice))
-            SignedOutCleanup(authentication, watched, externalScope).start()
+            SignedOutCleanup(authentication, watched, externalScope, sessionEnds()).start()
             assertTrue(choice.isSending())
 
             AuthEmulator.disableUser(user.uid)

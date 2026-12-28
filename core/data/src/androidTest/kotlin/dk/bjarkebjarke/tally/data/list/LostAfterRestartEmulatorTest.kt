@@ -12,8 +12,10 @@ import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite
+import dk.bjarkebjarke.tally.domain.list.FreeSpace
 import dk.bjarkebjarke.tally.domain.list.ItemAdd
 import dk.bjarkebjarke.tally.domain.list.ItemDelete
+import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.ItemFields
 import dk.bjarkebjarke.tally.domain.list.ItemSave
 import dk.bjarkebjarke.tally.domain.list.ItemStep
@@ -25,6 +27,7 @@ import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListRename
+import dk.bjarkebjarke.tally.domain.list.ListSchema
 import dk.bjarkebjarke.tally.domain.list.LostAfterRestart
 import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.QueuedChange
@@ -34,6 +37,8 @@ import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeQueuedChangeStore
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -56,6 +61,7 @@ import org.junit.runner.RunWith
 // trace: M2-213.2 SYNC-02.5
 // trace: M2-213 SYNC-02.7
 // trace: M2-243
+// trace: M2-213.4.1
 
 /**
  * M2-213 (D-03): Ann changes her list offline and the app ends: its Firestore is terminated with the queue still on the
@@ -175,11 +181,177 @@ class LostAfterRestartEmulatorTest {
             assertEquals(emptyMap<Any, Any>(), FirestoreServerCopy(session, on.auth).read(listId, setOf(milk.id)))
         }
 
+    // trace: M2-213.4 SYNC-02.6 SYNC-02.7
+    @Test // the network came back while no screen was there to show their messages
+    fun changesDeniedWhileTheAppLivesAreToldOfAtTheNextStartWhenTheirMessagesWereNotShown() = deniedNotShown()
+
+    // trace: M2-213.4 SYNC-01.5 SYNC-02.7
+    @Test
+    fun changesDeniedOnAFullPhoneAreToldOfAtTheNextStartWhenTheirMessagesWereNotShown() = deniedNotShown(freeSpace = 0)
+
+    /** An edit and a ticked add are refused; with too little [freeSpace] neither is sent again. */
+    private fun deniedNotShown(freeSpace: Long = Long.MAX_VALUE) =
+        restarted(lost = true, FirebaseEmulator::loadShortItemNameRules) { listId, milk ->
+            assertEquals(ItemSave.Saved, items.save(listId, milk, ItemFields(LONG), false))
+            addTicked(listId, LONG)
+            on.sessions.freeSpace = { freeSpace }
+            online(FirebaseEmulator::loadShortItemNameRules)
+            val told = withTimeout(WAIT_MS) { List(2) { denials.receive() } }
+            assertEquals(setOf(freeSpace == 0L), told.map { it.noRoom }.toSet())
+            record.left() // the steps before it are done
+            assertEquals(told.map { it.itemId }.toSet(), kept.changes.map { it.itemId }.toSet())
+            told.first { it.itemId == milk.id }.onShown() // the add's was not, so the next start tells
+        }
+
+    // trace: M2-213.4 SYNC-02.6 SYNC-02.7
+    @Test
+    fun aRenameAndANewListDeniedWhileTheAppLivesAreToldOfAtTheNextStartWhenTheirMessagesWereNotShown() =
+        restarted(lost = true, FirebaseEmulator::loadShortListNameRules) { listId, milk ->
+            assertEquals(ListRename.Renamed, lists.rename(listId, LONG))
+            val new = (lists.create(ListKind.PLAIN, LONG) as ListCreation.Created).id
+            online(FirebaseEmulator::loadShortListNameRules)
+            withTimeout(WAIT_MS) { repeat(2) { denials.receive() } }
+            assertEquals(ItemTick.Queued, items.setHave(listId, milk.id, true)) // it lands, and writes the list
+            withTimeout(WAIT_MS) { while (record.left().size + kept.changes.size != 2) delay(50) }
+            assertEquals(setOf(listId, new), kept.changes.map { it.listId }.toSet())
+        }
+
+    // trace: M2-213.4 SYNC-02.7
+    @Test
+    fun aTickAnsweredAfterItsAddWasLostLeavesThatOnTheRecord() = lateTickOfALostAdd(DeniedWrite.ItemRemoved) {}
+
+    // trace: M2-213.4 SYNC-02.7
+    @Test // someone put the item back meanwhile, ticked: the tick is not needed
+    fun aTickNotNeededAfterItsAddWasLostLeavesThatOnTheRecord() =
+        lateTickOfALostAdd(DeniedWrite.Benign) { path ->
+            val item = listOf("name" to str("Eggs"), "have" to JSONObject().put("booleanValue", true))
+            EmulatorRest.commitAsAdmin(update(path, *item.toTypedArray()))
+        }
+
+    // trace: M2-213.4
+    @Test // someone ticked the item before the tick was sent again
+    fun aTickSentAgainAfterItsAddWasLostAndNotNeededLeavesTheRecordEmpty() =
+        resentTickOfALostAdd(DeniedWrite.Benign) { update(it, "have" to JSONObject().put("booleanValue", true)) }
+
+    // trace: M2-213.4
+    @Test // or removed it: that is not told of, as the add's loss is
+    fun aTickSentAgainAfterItsAddWasLostOnAnItemRemovedSinceLeavesTheRecordEmpty() =
+        resentTickOfALostAdd(DeniedWrite.ItemRemoved) { JSONObject().put("delete", EmulatorRest.document(it)) }
+
+    /** The tick is sent again, as the item is back, unticked; that is denied too, of [kind] after [elsewhere]. */
+    private fun resentTickOfALostAdd(
+        kind: DeniedWrite,
+        elsewhere: (String) -> JSONObject,
+    ) {
+        val changed = TaskCompletionSource<Unit>()
+        val resent: suspend Process.(String) -> Unit = { path ->
+            withTimeout(WAIT_MS) { repeat(3) { reads.receive() } } // the add's, the tick's and its resend's
+            EmulatorRest.commitAsAdmin(elsewhere(path))
+            changed.setResult(Unit)
+            assertEquals(kind, withTimeout(WAIT_MS) { kinds.receive() })
+            record.left() // the steps before it are done
+            assertEquals(listOf(true), kept.changes.map { it.refused }) // the add's, whose message was not shown yet
+            forgotten()
+        }
+        lateTickOfALostAdd(DeniedWrite.Rejected, resent) { path ->
+            answer = { number, read -> if (number == 3) changed.task.continueWithTask { read() } else read() }
+            EmulatorRest.commitAsAdmin(
+                update(path.substringBefore("/items"), "schemaVersion" to int(ListSchema.KNOWN_VERSION)),
+                update(path, "name" to str("Eggs"), "have" to JSONObject().put("booleanValue", false)),
+            )
+            FirebaseEmulator.loadWritesDeniedRules()
+        }
+    }
+
+    /**
+     * Ann's ticked add is not sent again, as a newer app wrote the list, and is told of, not shown. Its entry is that
+     * of the tick, whose answer, of [kind], comes after it and [meanwhile], which gets the item's path, as does [then].
+     */
+    private fun lateTickOfALostAdd(
+        kind: DeniedWrite,
+        then: (suspend Process.(String) -> Unit)? = null,
+        meanwhile: (String) -> Unit,
+    ) = restarted(lost = then == null, FirebaseEmulator::loadShortItemNameRules) { listId, _ ->
+        val answered = TaskCompletionSource<Unit>().also { tickAnswer = it.task }
+        val add = addTicked(listId, LONG)
+        newerAppWrote(listId)
+        online(FirebaseEmulator::loadShortItemNameRules)
+        assertEquals(DeniedWrite.Rejected, withTimeout(WAIT_MS) { kinds.receive() })
+        meanwhile("lists/$listId/items/$add")
+        answered.setResult(Unit)
+        assertEquals(kind, withTimeout(WAIT_MS) { kinds.receive() })
+        then?.invoke(this, "lists/$listId/items/$add")
+    }
+
+    // trace: M2-213.4 SYNC-02.7
+    @Test // someone ticked the item since, so the Undo, which would remove it, is not sent again
+    fun anUndoOfAnAddDeniedWhileTheAppLivesIsToldOfAtTheNextStartWhenItsMessageWasNotShown() =
+        restarted(lost = true) { listId, _ ->
+            session.histories.begin(checkNotNull(on.auth.uid), listId)
+            db.enableNetwork().await()
+            val add = items.add(listId, ItemFields("Eggs")) as ItemAdd.Added
+            forgotten()
+            val eggs =
+                checkNotNull(
+                    item(
+                        session
+                            .items(listId)
+                            .document(add.id)
+                            .get(Source.SERVER)
+                            .await(),
+                    ),
+                )
+            session.list(listId).get(Source.SERVER).await() // both in the phone's copy
+            db.disableNetwork().await()
+            assertEquals("Eggs", (items.steps.undo(listId) as ItemStep.Done).name)
+            tickedElsewhere(listId, eggs)
+            online({})
+            assertEquals(DeniedWrite.Stale, withTimeout(WAIT_MS) { denials.receive() }.kind)
+        }
+
+    // trace: M2-213.4
+    @Test // another member ticked it too: it is not needed and nobody is told, so nothing waits for a message
+    fun aTickTheServerHasAlreadyLeavesTheRecordEmpty() =
+        restarted(lost = false) { listId, milk ->
+            assertEquals(ItemTick.Queued, items.setHave(listId, milk.id, true))
+            tickedElsewhere(listId, milk)
+            online({})
+            forgottenUntold(DeniedWrite.Benign)
+        }
+
+    // trace: M2-213.4
+    @Test // nor is an Undo whose delete was refused
+    fun anUndoThatFoundItsItemLeavesTheRecordEmpty() =
+        restarted(lost = false) { listId, milk ->
+            items.undo(listId, (items.delete(listId, milk.id) as ItemDelete.Deleted).item)
+            online(FirebaseEmulator::loadWritesDeniedRules, after = FirebaseEmulator::restoreProjectRules)
+            forgottenUntold(DeniedWrite.Superseded, DeniedWrite.Benign)
+        }
+
+    /** The changes were denied, of [expected] in any order, as each is read back alone, and left the record untold. */
+    private suspend fun Process.forgottenUntold(vararg expected: DeniedWrite) {
+        val denied = withTimeout(WAIT_MS) { List(expected.size) { kinds.receive() } }
+        assertEquals(expected.sorted(), denied.sorted())
+        assertEquals(null, denials.tryReceive().getOrNull())
+        forgotten()
+    }
+
     @Test // R2-04 of #1404
     fun changesDeniedWhileTheAppLivesLeaveTheRecordEmpty() =
         restarted(lost = false, FirebaseEmulator::loadShortItemNameRules) { listId, milk ->
             assertEquals(ItemSave.Saved, items.save(listId, milk, ItemFields(LONG), false))
             addTicked(listId, LONG)
+            online(FirebaseEmulator::loadShortItemNameRules)
+            forgotten()
+        }
+
+    // trace: M2-372 SYNC-01.5
+    @Test // nor does the tick that the add held stay, when the phone has no room to send either again
+    fun changesDeniedOnAFullPhoneLeaveTheRecordEmpty() =
+        restarted(lost = false, FirebaseEmulator::loadShortItemNameRules) { listId, milk ->
+            assertEquals(ItemSave.Saved, items.save(listId, milk, ItemFields(LONG), false))
+            addTicked(listId, LONG)
+            on.sessions.freeSpace = { 0 }
             online(FirebaseEmulator::loadShortItemNameRules)
             forgotten()
         }
@@ -209,8 +381,16 @@ class LostAfterRestartEmulatorTest {
         }
 
     @Test // #1432: told of, not sent again, as a newer app wrote the list meanwhile
-    fun aTickHeldForItsAddOnAListReadOnlySinceLeavesTheRecordEmpty() =
-        restarted(lost = false) { listId, _ ->
+    fun aTickHeldForItsAddOnAListReadOnlySinceLeavesTheRecordEmpty() = heldTillReadOnly(shown = true)
+
+    // trace: M2-213.4 SYNC-02.7
+    @Test
+    fun aTickHeldForItsAddOnAListReadOnlySinceIsToldOfAtTheNextStartWhenItsMessageWasNotShown() =
+        heldTillReadOnly(shown = false)
+
+    /** Ann's add is sent again; the tick that it held is not, and whether its message was [shown]. */
+    private fun heldTillReadOnly(shown: Boolean) =
+        restarted(lost = !shown) { listId, _ ->
             val written = TaskCompletionSource<Unit>()
             answer = { number, read -> if (number == 2) written.task.continueWithTask { read() } else read() }
             addTicked(listId, "Eggs")
@@ -218,7 +398,7 @@ class LostAfterRestartEmulatorTest {
             withTimeout(WAIT_MS) { repeat(2) { reads.receive() } } // the check of the list began
             newerAppWrote(listId) // not in [answer]: it runs on the main thread, where Android allows no HTTP call
             written.setResult(Unit)
-            forgotten()
+            if (shown) forgotten() else withTimeout(WAIT_MS) { denials.receive() }
         }
 
     private fun newerAppWrote(listId: String) =
@@ -284,6 +464,37 @@ class LostAfterRestartEmulatorTest {
 
     @Test // the add's resend landed, and the held tick waits for the check of the list to be queued again
     fun aTickHeldForItsAddWhenTheAppEndedIsToldOf() = deniedAdd(lost = true, unanswered = 2)
+
+    // trace: M2-372 SYNC-01.5
+    @Test // the add's resend landed, and by the check of the list the phone has no room for the held tick
+    fun aTickWithNoRoomToBeGivenBackIsToldOfAndLeavesTheRecordEmpty() = notGivenBack(shown = true)
+
+    // trace: M2-213.4 SYNC-01.5 SYNC-02.7
+    @Test
+    fun aTickWithNoRoomToBeGivenBackIsToldOfAtTheNextStartWhenItsMessageWasNotShown() = notGivenBack(shown = false)
+
+    // trace: M2-213.4 SYNC-01.5 SYNC-02.7
+    @Test // the tick, sent again, does not take the place of the edit made after it
+    fun anEditWithNoRoomToBeGivenBackAfterItsTickIsToldOfAtTheNextStartWhenItsMessageWasNotShown() =
+        notGivenBack(shown = false, room = 1)
+
+    /** Ann's ticked add lands when sent again, and there is [room] for so many of the changes it held: with 1 two. */
+    private fun notGivenBack(
+        shown: Boolean,
+        room: Int = 0,
+    ) = restarted(lost = !shown) { listId, milk ->
+        var left = room
+        val space = { if (left-- > 0) FreeSpace.LEAST else 0 }
+        answer = { number, read -> read().also { if (number == 2) on.sessions.freeSpace = space } }
+        coroutineScope {
+            val told = async(start = CoroutineStart.UNDISPATCHED) { session.told.first() }
+            val eggs = milk.copy(id = addTicked(listId, "Eggs"), name = "Eggs")
+            if (room > 0) assertEquals(ItemSave.Saved, items.save(listId, eggs, ItemFields("Six eggs"), true))
+            online(FirebaseEmulator::loadWritesDeniedRules, after = FirebaseEmulator::restoreProjectRules)
+            assertEquals(listId to true, withTimeout(WAIT_MS) { told.await() }.run { this.listId to noRoom })
+        }
+        if (shown) forgotten()
+    }
 
     /** A ticked add is denied once, and the app ends at read-back number [unanswered] after it, if any. */
     private fun deniedAdd(
@@ -468,7 +679,12 @@ class LostAfterRestartEmulatorTest {
         private val seams = CommitSeams(::readBack, gate, 600L) // no check of the list is given up
         val items = FirestoreItems(session, on.auth, { 0 }, former, seams) { kinds.trySend(it) }
         private val sent = TaskCompletionSource<Unit>()
+        val denials = Channel<ItemDenial>(Channel.UNLIMITED)
         private var count = 0
+
+        init {
+            on.appScope.launch(start = CoroutineStart.UNDISPATCHED) { session.told.collect(denials::send) }
+        }
 
         /** Waits till [online] sent the queue, unless [answer] says otherwise. */
         private fun readBack(
@@ -483,9 +699,10 @@ class LostAfterRestartEmulatorTest {
         suspend fun addTicked(
             listId: String,
             name: String,
-        ) {
+        ): String {
             val add = items.add(listId, ItemFields(name)) as ItemAdd.Added
             assertEquals(ItemTick.Queued, items.setHave(listId, add.id, true))
+            return add.id
         }
 
         /** The queue sent under [rules], each write answered once; what follows a denial then goes on under [after]. */
@@ -500,10 +717,13 @@ class LostAfterRestartEmulatorTest {
             sent.setResult(Unit)
         }
 
-        /** Waits till the record holds nothing but the change of each item in [but]. */
+        /** Shows the message of each denial to its end, till the record holds only the change of each item in [but]. */
         suspend fun forgotten(vararg but: String) =
             withTimeout(WAIT_MS) {
-                while ((record.left() + kept.changes).map { it.itemId } != but.toList()) delay(50)
+                while ((record.left() + kept.changes).map { it.itemId } != but.toList()) {
+                    denials.tryReceive().getOrNull()?.onShown()
+                    delay(50)
+                }
             }
     }
 

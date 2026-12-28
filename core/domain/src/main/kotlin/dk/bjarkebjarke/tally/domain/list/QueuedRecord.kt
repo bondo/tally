@@ -66,23 +66,11 @@ class QueuedRecord(
         return id
     }
 
-    /**
-     * A change that wants [wanted] of [itemId] is not sent, as the phone's copy has it so: a have that the item's entry
-     * wants is that one now, also for a later change. The entry keeps its id, so it is forgotten with its own change.
-     */
-    fun unsent(
-        listId: String,
-        itemId: String,
-        wanted: Wanted,
-    ) = change { all ->
-        all.map {
-            val takenBack = it.listId == listId && it.itemId == itemId && !it.refused && it.wanted.have != null
-            if (takenBack) it.copy(wanted = it.wanted.copy(have = wanted.have)) else it
-        }
-    }
-
     /** The change [id] landed, was followed or was checked: forgotten, unless a later one took its place. */
     fun answered(id: String) = change { all -> all.filterNot { it.id == id } }
+
+    /** What follows the answer of the change [id] is done: forgotten, unless [refused] marked it for a message. */
+    fun settled(id: String) = change { all -> all.filterNot { it.id == id && !it.refused } }
 
     /**
      * The user is to be told that the changes [ids] are lost: marked, so that the next start tells of them whatever was
@@ -118,7 +106,22 @@ class QueuedRecord(
     suspend fun clear(): Boolean = order.withLock { store.update { emptyList() } }
 
     /** Undispatched: it has its place in the [order] when this returns. */
-    private fun change(change: (List<QueuedChange>) -> List<QueuedChange>) {
+    internal fun change(change: (List<QueuedChange>) -> List<QueuedChange>) {
         scope.launch(start = CoroutineStart.UNDISPATCHED) { order.withLock { store.update(change) } }
+    }
+}
+
+/**
+ * A change that wants [wanted] of [itemId] is not sent, as the phone's copy has it so: a have that the item's entry
+ * wants is that one now, also for a later change. The entry keeps its id, so it is forgotten with its own change.
+ */
+fun QueuedRecord.unsent(
+    listId: String,
+    itemId: String,
+    wanted: Wanted,
+) = change { all ->
+    all.map {
+        val takenBack = it.listId == listId && it.itemId == itemId && !it.refused && it.wanted.have != null
+        if (takenBack) it.copy(wanted = it.wanted.copy(have = wanted.have)) else it
     }
 }

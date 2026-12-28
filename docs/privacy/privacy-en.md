@@ -1,13 +1,13 @@
 # Privacy in Tally
 
-> Approved by the owner (task MO-O2, OQ-30; changes to sections 2, 3, 5 and 7 approved 2026-12-22, to section
-> 5 again 2026-12-23 and to section 2 again 2026-12-24, the words on archived lists in it (the stored ids and
-> the export; task MO-O35) approved 2026-12-24, the words on My order in it (task M2-O5) approved 2026-12-25,
-> the words in it on the note that you were signed out (task MO-O37) approved 2026-12-27, the words on the
-> history of a list in sections 2, 3 and 7 (task M3-O10) approved 2026-12-27, the changes of task M2-O8 to
-> sections 2, 3 and 7 approved 2026-12-27, comment 8114890318 on issue 1704, and the words in section 2 on a
-> refused change in the record the phone keeps (task MO-O36) approved 2026-12-27, comment 8133226336 on issue
-> 1704), except section 10, a draft awaiting approval (task MO-04).
+> Approved by the owner (task MO-O2, OQ-30; changes to sections 2, 3, 5 and 7 approved 2026-12-22, to section 5 again
+> 2026-12-23 and to section 2 again 2026-12-24, the words on archived lists in it (the stored ids and the export; task
+> MO-O35) approved 2026-12-24, the words on My order in it (task M2-O5) approved 2026-12-25, the words in it on the
+> note that you were signed out (task MO-O37) approved 2026-12-27, the words on the history of a list in sections 2, 3
+> and 7 (task M3-O10) approved 2026-12-27, the changes of task M2-O8 to sections 2, 3 and 7 approved 2026-12-27,
+> comment 8114890318 on issue 1704, and the words in section 2 on a refused change in the record the phone keeps (task
+> MO-O36) approved 2026-12-27, comment 8133226336 on issue 1704), and section 10, Tally is for adults (task MO-O15),
+> approved 2026-12-27, comment 8133330537 on issue 1704.
 > Not legal advice, and not a claim that the app meets any law. Text in
 > `[To confirm ...]` is still to be confirmed. The Danish text is
 > `privacy-da.md`; both have the same sections.
@@ -217,27 +217,10 @@ Why Tally handles your data: to provide the app you asked for (a contract), and,
 
 Questions about your data or this text: `tally@bjarkebjarke.dk`.
 
-## 10. If you are 13 to 17
+## 10. Tally is for adults
 
-`[To approve (MO-04, owner decision 7486787483): this section is a draft for the owner to approve, like the rest of
-this text (MO-O2).]`
+Tally is meant for people aged **18 and older** who live in the EU or the EEA (the target age in Google Play is 18+).
+This text makes no statement about the rules of other countries. If you are under 18, you are asked not to use the
+app. Tally does not check anyone's age, so it relies on you to follow this.
 
-Tally is meant for people aged **13 and older** who live in the EU or the EEA (the target age in Google Play is 13+).
-This text makes no statement about the rules of other countries. If you are under 13, you are asked not to use the app.
-Tally does not check anyone's age, so it relies on you to follow this.
-
-- **What Tally collects: the same as for everyone.** Tally collects the same data from every user and handles it the
-  same way (sections 2 to 6). There is no separate collection, profile or setting for users under 18, and no ads or
-  usage analytics for anyone.
-- **Crash reports.** They are off until you turn them on (the switch in Account, section 5). In Denmark you can consent
-  to online services yourself from 13; in some other EU countries the age is higher, 14, 15 or 16. To keep it simple, if you are under 16, turn crash reports on only with a parent's
-  or guardian's OK. Tally does not check that OK; it relies on you.
-- **A parent or guardian can ask for deletion.** You can delete your account yourself in the app (section 7). A parent
-  or guardian can also write to `tally@bjarkebjarke.dk` (section 9) and ask for the account and its data to be
-  deleted; they can also ask to use the rights in section 9 (access, correction, deletion, complaint) on your behalf. Before acting,
-  the person responsible asks for a way to check that the request comes from the parent or guardian of the account
-  holder, and tells the account holder by email about the request.
-  `[To confirm (MO-04): what exactly the check is, and what the account holder is told; whether the consent age covers crash reports, and
-  whether the contract basis holds for users under 18.]`
-
-_Sections 1 to 9 approved 2026-12-06; changes to sections 2, 3, 5 and 7 approved 2026-12-22, to section 5 again 2026-12-23 and to section 2 again 2026-12-24; the words on archived lists in section 2 (the stored ids and the export; task MO-O35) approved 2026-12-24. The words on My order in section 2 (task M2-O5) approved 2026-12-25. The words in section 2 on the note that you were signed out (task MO-O37) approved 2026-12-27. The words on the history of a list in sections 2, 3 and 7 (task M3-O10) approved 2026-12-27. The changes of task M2-O8 to sections 2, 3 and 7 approved 2026-12-27 (comment 8114890318 on #1704). The words in section 2 on a refused change in the record the phone keeps (task MO-O36) approved 2026-12-27 (comment 8133226336 on #1704). Section 10 awaits approval._
+_Sections 1 to 9 approved 2026-12-06; changes to sections 2, 3, 5 and 7 approved 2026-12-22, to section 5 again 2026-12-23 and to section 2 again 2026-12-24; the words on archived lists in section 2 (the stored ids and the export; task MO-O35) approved 2026-12-24. The words on My order in section 2 (task M2-O5) approved 2026-12-25. The words in section 2 on the note that you were signed out (task MO-O37) approved 2026-12-27. The words on the history of a list in sections 2, 3 and 7 (task M3-O10) approved 2026-12-27. The changes of task M2-O8 to sections 2, 3 and 7 approved 2026-12-27 (comment 8114890318 on #1704). The words in section 2 on a refused change in the record the phone keeps (task MO-O36) approved 2026-12-27 (comment 8133226336 on #1704). Section 10, Tally is for adults (task MO-O15), approved 2026-12-27 (comment 8133330537 on #1704)._
