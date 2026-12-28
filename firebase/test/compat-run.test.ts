@@ -586,7 +586,8 @@ const NARROWED: [string, string, string, string, string[]][] = [
         MEMBER,
         "to the creator, on the list delete",
         "&& followsList(resource.data);",
-        "&& resource.data.createdBy == request.auth.uid;",
+        `&& (resource.data.createdBy == request.auth.uid
+          || ('historyCleared' in resource.data && followsList(resource.data)));`,
         ["list.delete"],
     ],
     [
@@ -1302,6 +1303,10 @@ test("every form names groups, writes and fields that exist, and has a narrowed 
             expect(Object.keys(w?.fields ?? {})).toEqual(
                 expect.arrayContaining(Object.keys(values)),
             );
+        }
+        for (const id of f.leaves ?? []) {
+            const w = writes.find((x) => x.id === id);
+            expect(f.groups).toContain(w?.batch ?? w?.id);
         }
         for (const [id, adds] of Object.entries(f.adds ?? {})) {
             const w = writes.find((x) => x.id === id);
