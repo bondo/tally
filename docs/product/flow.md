@@ -62,10 +62,10 @@ flowchart TD
     lists -- "Create list, type Trip" --> strip["Start a trip<br>TRIP-01, M4"]
     open -- "Start a trip, on a packing list" --> strip
     strip -- "Start trip" --> open
-    lists -- "Archived row, only with archived lists" --> archived["Archived<br>LIST-06"]
+    lists -- "Archived row, only with archived lists of the type shown" --> archived["Archived<br>LIST-06"]
     archived -- "tap a list" --> open
     open -- "back, when opened from Archived" --> archived
-    archived -- "back, or no archived list left" --> lists
+    archived -- "back, or no archived list of the type shown left" --> lists
     lists --> household["Household<br>HH-01..06"]
     lists --> account["Account<br>AUTH-03, AUTH-04, AUTH-09, AUTH-11"]
     open -- "back" --> lists

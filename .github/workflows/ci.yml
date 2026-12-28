@@ -278,6 +278,7 @@ jobs:
           python3 -I scripts/test_check_ui_emulators.py
           python3 -I scripts/check_ui_emulators.py
           python3 -I scripts/test_ui_halves.py
+          python3 -I scripts/test_emulator_wifi_off.py
           python3 -I scripts/test_check_emulator_jdk.py
           python3 -I scripts/check_emulator_jdk.py
           python3 -I scripts/test_startup_measure.py

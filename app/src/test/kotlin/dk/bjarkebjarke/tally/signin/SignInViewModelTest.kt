@@ -10,6 +10,7 @@ import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeGoogleCredentials
 import dk.bjarkebjarke.tally.testing.FakeSessionState
 import dk.bjarkebjarke.tally.testing.NothingToClear
+import dk.bjarkebjarke.tally.testing.sessionEnds
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import kotlinx.coroutines.CompletableDeferred
@@ -41,7 +42,11 @@ class SignInViewModelTest {
     fun resetDispatcher() = Dispatchers.resetMain()
 
     private fun viewModel() =
-        SignInViewModel(GoogleSignIn(connectivity, credentials, authentication, NothingToClear), FakeSessionState())
+        SignInViewModel(
+            GoogleSignIn(connectivity, credentials, authentication, NothingToClear),
+            FakeSessionState(),
+            sessionEnds(),
+        )
 
     @Test
     fun startsWithNoMessageAndNothingRunning() {
@@ -202,7 +207,11 @@ class SignInViewModelTest {
         val gate = CompletableDeferred<GoogleIdToken>()
         val picker = GatedCredentials(gate)
         val viewModel =
-            SignInViewModel(GoogleSignIn(connectivity, picker, authentication, NothingToClear), FakeSessionState())
+            SignInViewModel(
+                GoogleSignIn(connectivity, picker, authentication, NothingToClear),
+                FakeSessionState(),
+                sessionEnds(),
+            )
         viewModel.continueWithGoogle()
         viewModel.uiState.value shouldBe SignInUiState(busy = true)
         viewModel.continueWithGoogle()
@@ -220,6 +229,7 @@ class SignInViewModelTest {
             SignInViewModel(
                 GoogleSignIn(connectivity, GatedCredentials(gate), authentication, NothingToClear),
                 FakeSessionState(),
+                sessionEnds(),
             )
         viewModel.continueWithGoogle()
         viewModel.screenLeft()
@@ -236,6 +246,7 @@ class SignInViewModelTest {
             SignInViewModel(
                 GoogleSignIn(connectivity, GatedCredentials(picked), GatedAuthentication(firebase), NothingToClear),
                 FakeSessionState(),
+                sessionEnds(),
             )
         viewModel.continueWithGoogle()
         viewModel.uiState.value shouldBe SignInUiState(busy = true)
@@ -263,6 +274,7 @@ class SignInViewModelTest {
             SignInViewModel(
                 GoogleSignIn(connectivity, GatedCredentials(picked), GatedAuthentication(firebase), NothingToClear),
                 FakeSessionState(),
+                sessionEnds(),
             )
         viewModel.continueWithGoogle()
         viewModel.screenLeft()
