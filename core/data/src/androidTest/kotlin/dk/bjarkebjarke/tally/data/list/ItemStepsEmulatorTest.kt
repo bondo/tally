@@ -332,7 +332,8 @@ class ItemStepsEmulatorTest {
             val deleted = (items.delete(listId, id) as ItemDelete.Deleted).item
             goneElsewhere()
             online() // denied: the item is gone
-            steps(1)
+            withTimeout(WAIT_MS) { on.session.awaitRefusedChanges() }
+            steps(2) // the add, and the removal, as it may have landed (M2-379.1)
             list("name" to str("Movies")) // the copy, which has Dune again till it sees that it is gone, is that far
             until { it.list.name == "Movies" && it.items.isEmpty() }
             assertEquals(ItemUndo.Queued, items.undo(listId, deleted))
@@ -384,13 +385,15 @@ class ItemStepsEmulatorTest {
             on.assertCountsEqualARecount(listId, 1, 0)
         }
 
-    @Test
-    fun anUndoWhileARefusedRemovalIsCheckedLeavesTheStepBeforeItWhenTheItemWasGone() =
+    // trace: M2-379.1 ITEM-06.3
+    @Test // gone as if it had landed and its answer was lost, which looks the same: the tap is of it
+    fun anUndoWhileARefusedRemovalIsCheckedBringsTheItemBackWhenItWasGone() =
         whileChecked(theirs = { goneElsewhere(left = 1) }) { _, check ->
-            assertEquals(ItemStep.ChangedSince("Dune"), waits(check) { undo() })
+            assertEquals("Dune", (waits(check) { undo() } as ItemStep.Done).name)
             assertEquals("Alien", (undo() as ItemStep.Done).name) // the next tap goes on
             db.waitForPendingWrites().await()
-            on.assertCountsEqualARecount(listId, 1, 1)
+            assertTrue(stored().exists())
+            on.assertCountsEqualARecount(listId, 2, 1)
         }
 
     @Test
