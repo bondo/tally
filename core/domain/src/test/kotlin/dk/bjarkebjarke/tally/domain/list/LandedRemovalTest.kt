@@ -1,6 +1,7 @@
 package dk.bjarkebjarke.tally.domain.list
 
 import dk.bjarkebjarke.tally.domain.list.HistoryChange.Add
+import dk.bjarkebjarke.tally.domain.list.HistoryChange.Edit
 import dk.bjarkebjarke.tally.domain.list.HistoryChange.Remove
 import dk.bjarkebjarke.tally.domain.list.HistoryChange.SetHave
 import io.kotest.core.spec.IsolationMode
@@ -48,7 +49,7 @@ private class MilkPhone(
                 is Remove -> null
                 is Add -> milk(ME).copy(have = change.item.have, updatedAt = at)
                 is SetHave -> copy?.copy(have = change.have, updatedAt = at, updatedBy = ME)
-                is HistoryChange.Edit -> error("not used here")
+                is Edit -> copy?.copy(name = change.after.name, updatedAt = at, updatedBy = ME)
             },
         )
         return id
@@ -268,13 +269,23 @@ class LandedRemovalTest :
         }
 
         test("removed once more while the copy still has it, only the last removal is a step") {
-            val first = phone.refused()
-            history.resent(first, gone = true)
+            val tick = phone.mine(SetHave(true))
+            history.resent(phone.refused(), gone = true)
             val second = phone.refused()
             history.resent(second, gone = true)
-            undo() shouldBe listOf(second)
+            undo() shouldBe listOf(tick, second)
             wrote(phone.tap()).shouldBeInstanceOf<Add>()
-            phone.tap() shouldBe null
+            wrote(phone.tap()) shouldBe SetHave(false)
+        }
+
+        test("removed twice and put back unseen, my new name and tick of it can be undone, my older name not") {
+            val (milk, oat, soy) = listOf("Milk", "Oat milk", "Soy milk").map { ItemFields(it) }
+            phone.mine(Edit(milk, oat))
+            repeat(2) { history.resent(phone.refused(), gone = true) }
+            phone.mine(Edit(oat, soy))
+            phone.mine(SetHave(true))
+            List(2) { wrote(phone.tap()) } shouldBe listOf(SetHave(false), Edit(soy, oat))
+            phone.tap() shouldBe StepPlan.ChangedSince
         }
 
         // Property: found gone, it is undone and redone, with all before it, as a removal that was answered as landed.
