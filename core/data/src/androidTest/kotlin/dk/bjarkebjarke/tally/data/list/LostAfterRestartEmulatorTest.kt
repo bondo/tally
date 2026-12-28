@@ -326,6 +326,41 @@ class LostAfterRestartEmulatorTest {
         }
 
     // trace: M2-128.4.2.2.6 SYNC-02.7
+    @Test // R2-01 of #1817: the rename took the place of the tick in the record
+    fun aTickHeldBehindAFoundUndoWhenARenameLandedInItsCheckIsToldOf() = renamedInTheCheck(lost = true)
+
+    @Test
+    fun aTickHeldBehindAFoundUndoWhenARenameWasRefusedInItsCheckIsToldOf() =
+        renamedInTheCheck(lost = true, FirebaseEmulator::loadWritesDeniedRules)
+
+    @Test // its check finds that another member ticked Milk
+    fun aTickHeldBehindAFoundUndoThatIsNotNeededAfterARenameLeavesTheRecordEmpty() =
+        renamedInTheCheck(lost = false) { listId, milk, check ->
+            tickedElsewhere(listId, milk)
+            check.setResult(Unit)
+            forgotten()
+        }
+
+    /** As the test before these; under [rules] Milk is then renamed, which is answered, and [then] follows. */
+    private fun renamedInTheCheck(
+        lost: Boolean,
+        rules: () -> Unit = {},
+        then: suspend Process.(String, ListItem, TaskCompletionSource<Unit>) -> Unit = { _, _, _ -> },
+    ) = restarted(lost) { _, _ ->
+        val check = TaskCompletionSource<Unit>()
+        answer = { number, read -> if (number == 2) check.task.continueWithTask { read() } else read() }
+        val (id, milk) =
+            tickedThenSentAgain { id, new -> items.undo(id, (items.delete(id, new.id) as ItemDelete.Deleted).item) }
+        withTimeout(WAIT_MS) { kinds.receiveAsFlow().first { it == DeniedWrite.Benign } }
+        rules()
+        assertEquals(ItemSave.Saved, items.save(id, milk, ItemFields("Oat milk"), false))
+        db.waitForPendingWrites().await()
+        delay(QUIET_MS) // its answer is followed
+        FirebaseEmulator.restoreProjectRules()
+        then(id, milk, check)
+    }
+
+    // trace: M2-128.4.2.2.6 SYNC-02.7
     @Test // landed, unticked; the tick waits for its check as Milk is renamed and unticked, offline
     fun anUntickNotSentWithARenameWhenTheAppEndedIsNotToldOf() =
         restarted(lost = false) { _, _ ->
