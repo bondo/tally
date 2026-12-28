@@ -233,7 +233,9 @@ class LostAfterRestartEmulatorTest {
             EmulatorRest.commitAsAdmin(elsewhere(path))
             changed.setResult(Unit)
             assertEquals(kind, withTimeout(WAIT_MS) { kinds.receive() })
-            forgotten() // the add's message was shown
+            record.left() // the steps before it are done
+            assertEquals(listOf(true), kept.changes.map { it.refused }) // the add's, whose message was not shown yet
+            forgotten()
         }
         lateTickOfALostAdd(DeniedWrite.Rejected, resent) { path ->
             answer = { number, read -> if (number == 3) changed.task.continueWithTask { read() } else read() }
@@ -298,7 +300,7 @@ class LostAfterRestartEmulatorTest {
             assertEquals(ItemTick.Queued, items.setHave(listId, milk.id, true))
             tickedElsewhere(listId, milk)
             online({})
-            forgotten()
+            forgottenUntold(DeniedWrite.Benign)
         }
 
     // trace: M2-213.4
@@ -307,8 +309,15 @@ class LostAfterRestartEmulatorTest {
         restarted(lost = false) { listId, milk ->
             items.undo(listId, (items.delete(listId, milk.id) as ItemDelete.Deleted).item)
             online(FirebaseEmulator::loadWritesDeniedRules, after = FirebaseEmulator::restoreProjectRules)
-            forgotten()
+            forgottenUntold(DeniedWrite.Superseded, DeniedWrite.Benign)
         }
+
+    /** The changes were denied, of [expected], and left the record with no message. */
+    private suspend fun Process.forgottenUntold(vararg expected: DeniedWrite) {
+        assertEquals(expected.toList(), withTimeout(WAIT_MS) { List(expected.size) { kinds.receive() } })
+        assertEquals(null, denials.tryReceive().getOrNull())
+        forgotten()
+    }
 
     @Test // R2-04 of #1404
     fun changesDeniedWhileTheAppLivesLeaveTheRecordEmpty() =

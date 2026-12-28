@@ -307,7 +307,7 @@ internal class ItemCommits(
      * ticks and edits it waits for are answered, or, on a list read-only for this app, drops it; one not resent is
      * [lost]. What is followed so leaves the record, a resend having its own entry, but what is told of only once its
      * message was shown, a lost add with all of its item (M2-213.4). So a [quiet] one whose entry was marked for that
-     * add stays, also when it is dropped or sent again; its resend's own entry, not marked, does not.
+     * add stays, also when it is dropped or sent again; its resend's own entry goes as any other.
      */
     private fun answer(
         sent: Sent,
