@@ -7,7 +7,7 @@ name: Startup measurement
 # version (code 1: the merge base, or the parent commit of a push to main). A pull request also runs for the label test:upgrade (PLAN 3.1).
 # M2-63 adds the scroll frame-time budget (scripts/frame_budget.py) as the second of the emulator step's three lines: its table goes below the startup
 # table, its JSON beside startup.json, and the step fails when the head is over the budget.
-# M2-393.1: the emulator's Wi-Fi is turned off first (scripts/emulator_wifi_off.py), and the figures say that their series breaks there.
+# M2-393.1: the emulator's Wi-Fi is turned off first (scripts/emulator_wifi_off.py), and the startup figures say that their series breaks there.
 on:
   workflow_dispatch:
   push:

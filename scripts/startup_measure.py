@@ -55,7 +55,7 @@ from typing import Any
 PACKAGE = "dk.bjarkebjarke.tally"
 WIFI_OFF_NOTE = (  # M2-393.1: under the figures of a CI run, as the log, the job summary and the artifact are where they are compared
     "Series break (M2-393.1): the phone emulator's Wi-Fi was off. Do not compare with figures that lack this line: with its Wi-Fi, "
-    "Fully drawn of the online sets was hundreds of ms slower and much less steady."
+    "Fully drawn of the online sets was slower and much less steady."
 )
 ACTIVITY = ".MainActivity"
 HOME_TAG = "home"
