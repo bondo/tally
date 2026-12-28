@@ -215,6 +215,13 @@ class UndoneAddConflictsTest :
             world.stacks().undo.map { it.id } shouldBe listOf("2", "4")
         }
 
+        test("H1: the same when the Undo is of a newer tick than the one that stands again: Bread is between them") {
+            val world = World(MILK, "Bread").play("1 ->Milk; 2 Milk>Milk+")
+            world.by("me", "Bread", SetHave(true))
+            world.play("3 Milk+>Milk; 2 Milk>- U2; Anna ->Milk; 5 Milk>Milk+ U5")
+            world.stacks().undo.map { it.id } shouldBe listOf("3", "4")
+        }
+
         test("H2: my other phone undoes and redoes a rename below the Redo of the add: its Redo is the last entry") {
             val world = World().play("1 ->Milk; 2 Milk>Rye; 2 Milk>- U2; 2 ->Milk R2; 2 Rye>Milk U3; 2 Milk>Rye R3")
             world.stacks().undo.map { it.id to it.last.id } shouldBe listOf("2" to "5", "3" to "7")
