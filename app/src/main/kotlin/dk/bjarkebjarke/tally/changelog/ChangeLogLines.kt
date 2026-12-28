@@ -94,6 +94,7 @@ private fun DayHeading(text: String) {
             .fillMaxWidth()
             .padding(start = Spacing.l, top = Spacing.l, end = Spacing.l, bottom = Spacing.xs)
             .semantics { heading() },
+        color = MaterialTheme.colorScheme.primary,
         style = MaterialTheme.typography.titleMedium,
     )
 }
@@ -110,8 +111,9 @@ private fun OnlyYouNote(text: String) {
                 .padding(horizontal = Spacing.l, vertical = Spacing.m),
             horizontalArrangement = Arrangement.spacedBy(Spacing.l),
         ) {
-            LineIcon(R.drawable.ic_lock)
-            Text(text, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+            val style = MaterialTheme.typography.bodyMedium
+            LineIcon(R.drawable.ic_lock, style)
+            Text(text, Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant, style = style)
         }
     }
 }

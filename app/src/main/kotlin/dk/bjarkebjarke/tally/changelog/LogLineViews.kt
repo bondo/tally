@@ -12,17 +12,15 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
@@ -35,12 +33,11 @@ import java.time.ZoneId
 
 /** The icon of a line, beside its first line; TalkBack reads the words only. */
 @Composable
-internal fun LineIcon(icon: Int) {
-    val firstLine =
-        with(LocalDensity.current) {
-            MaterialTheme.typography.bodyLarge.lineHeight
-                .toDp()
-        }
+internal fun LineIcon(
+    icon: Int,
+    style: TextStyle = MaterialTheme.typography.bodyLarge,
+) {
+    val firstLine = with(LocalDensity.current) { style.lineHeight.toDp() }
     Icon(
         painterResource(icon),
         null,
@@ -49,7 +46,7 @@ internal fun LineIcon(icon: Int) {
     )
 }
 
-private fun iconOf(line: LogLine): Int =
+internal fun iconOf(line: LogLine): Int =
     when (line.mark) {
         StepMark.Undo -> R.drawable.ic_undo
         StepMark.Redo -> R.drawable.ic_redo

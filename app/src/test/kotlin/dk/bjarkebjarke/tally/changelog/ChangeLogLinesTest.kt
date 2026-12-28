@@ -2,12 +2,14 @@ package dk.bjarkebjarke.tally.changelog
 
 import android.content.Context
 import android.provider.Settings
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.core.app.ApplicationProvider
+import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.list.ItemFields
 import dk.bjarkebjarke.tally.domain.list.ItemValues
@@ -18,6 +20,7 @@ import dk.bjarkebjarke.tally.domain.list.LogRow
 import dk.bjarkebjarke.tally.domain.list.LogText
 import dk.bjarkebjarke.tally.domain.list.StepMark
 import dk.bjarkebjarke.tally.domain.list.Who
+import io.kotest.matchers.shouldBe
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -96,7 +99,35 @@ class ChangeLogLinesTest {
         show(log(LogRow.Day(null), LogRow.Single(Who.Me, line("a", LineWhat.Checked("Butter", true), at = null))))
 
         compose.onNodeWithText("Not sent yet").assert(heading)
-        says("You ticked “Butter”").assert(hasTexts())
+        says("You ticked “Butter”")
+            .assert(SemanticsMatcher("says only what was done") { it.texts() == listOf("You ticked “Butter”") })
+    }
+
+    @Test
+    fun aRedoIsMarked() {
+        show(log(LogRow.Single(Who.Me, line("a", LineWhat.Removed("Juice"), mark = StepMark.Redo))))
+
+        says("You removed “Juice”").assert(hasTexts("With Redo"))
+    }
+
+    @Test
+    fun theIconTellsTheKindAndAnUndoOrRedoHasItsOwn() {
+        fun icon(
+            what: LineWhat,
+            mark: StepMark? = null,
+        ) = iconOf(line("a", what, mark = mark))
+        val item = ItemValues(ItemFields("Dove", null, null), have = false, createdAt = null)
+
+        icon(LineWhat.Added(item)) shouldBe R.drawable.ic_add
+        icon(LineWhat.PutBack(item)) shouldBe R.drawable.ic_add
+        icon(LineWhat.Removed("Dove")) shouldBe R.drawable.ic_delete
+        icon(LineWhat.Checked("Dove", have = true)) shouldBe R.drawable.ic_check_box
+        icon(LineWhat.Checked("Dove", have = false)) shouldBe R.drawable.ic_check_box_outline_blank
+        icon(LineWhat.Renamed("Dove", "White dove", null, null)) shouldBe R.drawable.ic_edit
+        icon(LineWhat.Changed(null, null, null)) shouldBe R.drawable.ic_edit
+        icon(LineWhat.ListRenamed("Food", "Shopping")) shouldBe R.drawable.ic_edit
+        icon(LineWhat.Removed("Dove"), StepMark.Undo) shouldBe R.drawable.ic_undo
+        icon(LineWhat.Removed("Dove"), StepMark.Redo) shouldBe R.drawable.ic_redo
     }
 
     @Test
@@ -115,10 +146,12 @@ class ChangeLogLinesTest {
         says("Anna satte flueben ved »Milk«").assert(hasTexts("08.40"))
     }
 
+    private fun SemanticsNode.texts() = config.getOrElse(SemanticsProperties.Text) { emptyList() }.map { it.text }
+
     /** The node's merged texts hold each of [parts]: TalkBack reads them in one go. */
     private fun hasTexts(vararg parts: String) =
         SemanticsMatcher("has ${parts.toList()}") { node ->
-            val said = node.config.getOrElse(SemanticsProperties.Text) { emptyList() }.joinToString(" ") { it.text }
+            val said = node.texts().joinToString(" ")
             parts.all { it in said }
         }
 }
