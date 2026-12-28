@@ -4833,14 +4833,14 @@ notes = "Owner decisions 7486787483 (Play target age 13+) and 7488018289 item 4 
 
 [[task]]
 id = "MO-04.1"
-title = "Privacy text: once the owner approves section 10, remove its draft marker and set the approval date (en and da)"
+title = "Privacy text: section 10 says Tally is for adults (18+), approved words, header and footer (en and da)"
 milestone = "MO"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["MO-04", "MO-O15"]
-notes = "From R1-02 of PR 693. MO-04 adds section 10 marked as a draft (`[To approve (MO-04) ...]` / `[Til godkendelse (MO-04) ...]`), and the header and footer of both files say sections 1 to 9 are approved. After the owner approves section 10 (MO-O15, recorded as an owner decision cited by comment id; the approver gate on docs/privacy paths approves merges, not the text), this row removes that marker, changes the header and footer to plain 'Approved <date>' / 'Godkendt <date>' as MO-O2 did, and keeps any `[To confirm (MO-04) ...]` marker the owner leaves. Docs only. If the owner approves inside PR 693 before it merges, the PR does this and this row is dropped"
+notes = "From R1-02 of PR 693. MO-04 adds section 10 marked as a draft (`[To approve (MO-04) ...]` / `[Til godkendelse (MO-04) ...]`), and the header and footer of both files say sections 1 to 9 are approved. After the owner approves section 10 (MO-O15, recorded as an owner decision cited by comment id; the approver gate on docs/privacy paths approves merges, not the text), this row removes that marker, changes the header and footer to plain 'Approved <date>' / 'Godkendt <date>' as MO-O2 did, and keeps any `[To confirm (MO-04) ...]` marker the owner leaves. Docs only. If the owner approves inside PR 693 before it merges, the PR does this and this row is dropped. Done differently: owner decisions 8133304116 (target only users aged 18+) and 8133330537 (the new words, approved in both languages) on #1704 replaced the 13 to 17 text. The whole section 10, its parent route and its to-confirm markers are gone, so none is kept. No age check in the app"
 
 [[task]]
 id = "MO-O18"
@@ -7560,13 +7560,13 @@ notes = "Owner-reported bug #726: after an invite was accepted the household scr
 
 [[task]]
 id = "MO-O15"
-title = "Approve section 10 of the privacy text (users aged 13 to 17, MO-04), or say what to change"
+title = "Approve section 10 of the privacy text (Tally is for adults, 18+)"
 milestone = "MO"
-status = "todo"
+status = "done"
 assignee = "owner"
 risk = "normal"
 depends_on = ["MO-04"]
-notes = "Owner decisions 7486787483 and 7495806605 item 3 on #663: the owner approves the final text. The legal points left open for the owner, from review 7495050873 of PR 693: whether the crash-report switch is GDPR art. 8 consent (or ePrivacy consent), which country's age applies, and whether the contract basis holds for users under 18; section 10 carries a to-confirm marker for them and for the parent check. Record the decision on #663 by comment id; MO-04.1 then removes the draft marker. The orchestrator creates the issue (4.5)"
+notes = "Owner decisions 7486787483 and 7495806605 item 3 on #663: the owner approves the final text. The legal points left open for the owner, from review 7495050873 of PR 693: whether the crash-report switch is GDPR art. 8 consent (or ePrivacy consent), which country's age applies, and whether the contract basis holds for users under 18; section 10 carries a to-confirm marker for them and for the parent check. Record the decision on #663 by comment id; MO-04.1 then removes the draft marker. The orchestrator creates the issue (4.5). Decided: owner decisions 8133304116 and 8133330537 on #1704 replaced the 13 to 17 text (and the 13+ target age) with a short section for people aged 18 and over, approved in both languages; the legal points about users under 18 went with the old text"
 
 [[task]]
 id = "M2-105"
@@ -8452,6 +8452,16 @@ issue = 1567
 notes = "To catch a flake that shows about once in 1,000 launches: repeat-tests.yml (workflow_dispatch only, no secrets) loops two tests on four emulators and keeps the logcat of the first failure. M2-302.1 fixes #1567 from what it shows. Also for #1258, #1279 and #1466. Tooling env"
 
 # slot 8
+
+[[task]]
+id = "MO-O38"
+title = "Play Console: set the target age to 18 and over"
+milestone = "MO"
+status = "todo"
+assignee = "owner"
+risk = "normal"
+depends_on = ["MO-04.1"]
+notes = "Owner decision 8133304116 on #1704: the owner sets the target audience in Play Console (Policy and programs, App content) to 18 and over, an owner's own setting. Section 10 of docs/privacy says the target age in Google Play is 18+ (MO-04.1). The orchestrator creates the issue (4.5)"
 
 [[task]]
 id = "M2-O8"
