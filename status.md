@@ -9,12 +9,12 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 579/622 (93%) | 43 |
+| M2 | Inventory lists | 580/622 (93%) | 42 |
 | M3 | Undo, redo and a log of changes | 61/93 (65%) | 32 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
 | M6 | Release | 75/79 (94%) | 4 |
-| MO | Owner backlog | 22/37 (59%) | 15 |
+| MO | Owner backlog | 23/37 (62%) | 14 |
 
 ## M0 Foundation and process
 
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 579/622 done (93%), 43 open.
+**Progress:** 580/622 done (93%), 42 open.
 
 ### Tasks
 
@@ -918,7 +918,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-213.1 | Domain half of M2-213&#58; keep what the server has not answered, and tell at the next start what … | done | M2-128 | implementer |  |
 | M2-213.2 | Data layer of M2-213&#58; note each queued write on the record, and read back what landed | done | M2-213.1 | implementer |  |
 | M2-213.3 | Stories line SYNC-02.7 and the privacy text for the record of unsettled changes, part of M2-213 (d… | done | M2-213.2 | implementer |  |
-| M2-213.4 | A refused change stays on the record until its message was shown, so one never shown is told at… | blocked | M2-213, M2-128.4.2, M2-213.4.1, M2-213.4.2, MO-O36 | implementer |  |
+| M2-213.4 | A refused change stays on the record until its message was shown, so one never shown is told at… | ready | M2-213, M2-128.4.2, M2-213.4.1, M2-213.4.2, MO-O36 | implementer |  |
 | M2-213.4.1 | Domain and app half of M2-213.4&#58; a denial carries what forgets it, run once its message was sh… | done | M2-213, M2-128.4.2 | implementer |  |
 | M2-213.4.2 | Privacy text&#58; the record also keeps a refused change until its message was shown (docs) | done | M2-213.4.1 | implementer |  |
 | M2-203 | CI&#58; the Gradle dependency list is submitted on main only, when build files change | done | none | implementer |  |
@@ -1071,10 +1071,10 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-128.4.2.2 | Domain&#58; what an open list shows of a refused new list and its items, with the user's changes,… | done | M2-128.4.2 | implementer |  |
 | M2-128.4.2.2.4 | Tests&#58; a property test of what is shown of a refused new list, on a simulated phone and server … | done | M2-128.4.2.2 | implementer |  |
 | M2-128.4.2.2.1 | Data&#58; what is kept of a refused new list is told of every state, change and end (part 6 of the fo… | done | M2-128.4.2.2.4, M3-04.2 | implementer |  |
-| M2-128.4.2.2.5 | Data&#58; an item added to a refused new list, or a Save of one of its items, is kept and sent once … | in progress | M2-128.4.2.2.1, M2-379 | implementer | [#1776](https://github.com/bondo/tally/issues/1776) |
-| M2-128.4.2.2.6 | Data&#58; an untick of an item whose tick is held is not lost, nor is one held here behind an older t… | blocked | M2-128.4.2.2.5 | implementer |  |
+| M2-128.4.2.2.5 | Data&#58; an item added to a refused new list, or a Save of one of its items, is kept and sent once … | done | M2-128.4.2.2.1, M2-379 | implementer |  |
+| M2-128.4.2.2.6 | Data&#58; an untick of an item whose tick is held is not lost, nor is one held here behind an older t… | ready | M2-128.4.2.2.5 | implementer |  |
 | M2-128.4.2.2.2 | Data&#58; the items of a refused new list stay on the open list, and can be ticked, removed and brou… | blocked | M2-128.4.2.2.6 | implementer |  |
-| M2-128.4.2.2.3 | Data&#58; a refused new list can be renamed, and also deleted once it was found on the server (part … | blocked | M2-128.4.2.2.5 | implementer |  |
+| M2-128.4.2.2.3 | Data&#58; a refused new list can be renamed, and also deleted once it was found on the server (part … | ready | M2-128.4.2.2.5 | implementer |  |
 | M2-118 | Forms&#58; the keyboard's Done key does what the main button does (review U-06) | done | none | implementer |  |
 | M2-148 | Device coverage follow-ups&#58; the avatar wiring test alone, and the three dialogs no emulator test… | done | M2-59.1 | implementer |  |
 | M2-218 | Too many attempts looks and behaves the same on sign-in and Change password (#786, first half) | done | none | implementer |  |
@@ -1157,7 +1157,7 @@ flowchart LR
     n24["M2-333 Sharing and Stop sharing are not queued… (in progress)"]:::progress
     n25["M2-363 An Undo of a refused removal brings th… (blocked)"]:::blocked
     n26["M2-303.1.3.1 docs/tasks.toml: the rest of the finis… (ready)"]:::ready
-    n27["M2-213.4 A refused change stays on the record un… (blocked)"]:::blocked
+    n27["M2-213.4 A refused change stays on the record un… (ready)"]:::ready
     n28["M2-364 A removal taken back with Undo while… (blocked)"]:::blocked
     n29["M2-374 The sign-in screen says that the sessio… (in progress)"]:::progress
     n30["M2-374.3 SignedOutCleanup requires its SessionEn… (blocked)"]:::blocked
@@ -1166,18 +1166,16 @@ flowchart LR
     n33["M2-306.1 Fix the cause of the flaky AddItemShee… (parked)"]:::parked
     n34["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
     n35["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
-    n36["M2-128.4.2.2.5 Data: an item added to a refused new … (in progress)"]:::progress
-    n37["M2-128.4.2.2.6 Data: an untick of an item whose tick… (blocked)"]:::blocked
-    n38["M2-128.4.2.2.2 Data: the items of a refused new list… (blocked)"]:::blocked
-    n39["M2-128.4.2.2.3 Data: a refused new list can be renam… (blocked)"]:::blocked
-    n40["M2-379.1 Data: the Undo button does not pass ove… (ready)"]:::ready
-    n41["M2-329 An item added while the filter hides … (ready)"]:::ready
-    n42["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
-    n43["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n44["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
-    n45["MO-O36 Approve the privacy text on refused cha… (owner to-do)"]:::ext
+    n36["M2-128.4.2.2.6 Data: an untick of an item whose tick… (ready)"]:::ready
+    n37["M2-128.4.2.2.2 Data: the items of a refused new list… (blocked)"]:::blocked
+    n38["M2-128.4.2.2.3 Data: a refused new list can be renam… (ready)"]:::ready
+    n39["M2-379.1 Data: the Undo button does not pass ove… (ready)"]:::ready
+    n40["M2-329 An item added while the filter hides … (ready)"]:::ready
+    n41["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
+    n42["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n43["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n42 --> n1
     n43 --> n1
-    n44 --> n1
     n3 --> n2
     n2 --> n4
     n4 --> n5
@@ -1215,7 +1213,6 @@ flowchart LR
     n38 --> n6
     n39 --> n6
     n40 --> n6
-    n41 --> n6
     n9 --> n11
     n10 --> n11
     n11 --> n12
@@ -1225,7 +1222,6 @@ flowchart LR
     n21 --> n22
     n19 --> n23
     n27 --> n25
-    n45 --> n27
     n27 --> n28
     n25 --> n28
     n29 --> n30
@@ -1234,8 +1230,6 @@ flowchart LR
     n34 --> n35
     n22 --> n35
     n36 --> n37
-    n37 --> n38
-    n36 --> n39
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1714,7 +1708,7 @@ flowchart LR
 
 Owner to-dos and the agent tasks waiting on them, kept out of the feature milestones so those can finish.
 
-**Progress:** 22/37 done (59%), 15 open.
+**Progress:** 23/37 done (62%), 14 open.
 
 ### Tasks
 
@@ -1753,7 +1747,7 @@ Owner to-dos and the agent tasks waiting on them, kept out of the feature milest
 | MO-O25 | Approve the privacy text on the record of unsettled changes (en, da) | done | M2-213.3 | owner |  |
 | MO-O35 | Approve the archived-list words of the privacy text (en, da) | done | M2-199.2 | owner |  |
 | MO-O15 | Approve section 10 of the privacy text (users aged 13 to 17, MO-04), or say what to change | owner to-do | MO-04 | owner |  |
-| MO-O36 | Approve the privacy text on refused changes the phone keeps until they are told of (en, da) | owner to-do | M2-213.4.2 | owner | [#1804](https://github.com/bondo/tally/issues/1804) |
+| MO-O36 | Approve the privacy text on refused changes the phone keeps until they are told of (en, da) | done | M2-213.4.2 | owner |  |
 | MO-O26 | Approve the screen and texts of the notice that some lists could not be loaded (M2-269) | done | M2-269 | owner |  |
 | MO-06 | Docs&#58; the immutable OIDC subject in MO-O12, M1-O19 and the README | done | MO-O12 | implementer |  |
 | MO-O37 | Approve the privacy text on the note of a session that ended by itself (en, da) | done | M2-374.2 | owner |  |
@@ -1778,7 +1772,6 @@ flowchart LR
     n11["MO-O21 Record in floor.json the version code o… (owner to-do)"]:::owner
     n12["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::owner
     n13["MO-O15 Approve section 10 of the privacy text … (owner to-do)"]:::owner
-    n14["MO-O36 Approve the privacy text on refused cha… (owner to-do)"]:::owner
     n2 --> n5
     n13 --> n6
     n7 --> n9
@@ -1811,7 +1804,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 133 | 35 |
+| Class A | 134 | 35 |
 | Class B | 126 | 17 |
 | Class C | 104 | 139 |
 
@@ -1850,13 +1843,11 @@ Apart, in no slice: 474 done rows without a class, 20 docs-only rows.
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
-- **PR to merge** [#1776](https://github.com/bondo/tally/issues/1776): M2-128.4.2.2.5&#58; an add and a Save on a refused new list are kept and sent once the list is there
-- **PR to merge** [#1804](https://github.com/bondo/tally/issues/1804): MO-O36&#58; record the approval of the privacy text on refused changes (en, da)
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
-- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +31
+- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +30
 - **task** M2-270.9: waits on M2-270.6.2, M2-270.8
 - **task** M2-270.10: waits on M2-270.9
 - **task** M2-372.1: waits on M2-372, M2-375
@@ -1864,12 +1855,9 @@ Apart, in no slice: 474 done rows without a class, 20 docs-only rows.
 - **task** M2-382.8.3: waits on M2-382.8.2
 - **task** M2-382.9: waits on M2-382.8
 - **task** M2-363: waits on M2-213.4
-- **task** M2-213.4: waits on MO-O36
 - **task** M2-364: waits on M2-213.4, M2-363
 - **task** M2-374.3: waits on M2-374
 - **task** M2-335: waits on M2-333
 - **task** M2-375: waits on M2-372
 - **task** M2-127.4: waits on M2-127.1, M2-382.8.3
-- **task** M2-128.4.2.2.6: waits on M2-128.4.2.2.5
 - **task** M2-128.4.2.2.2: waits on M2-128.4.2.2.6
-- **task** M2-128.4.2.2.3: waits on M2-128.4.2.2.5
