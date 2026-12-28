@@ -10,6 +10,7 @@ import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.ItemFields
 import dk.bjarkebjarke.tally.domain.list.ItemOrder
 import dk.bjarkebjarke.tally.domain.list.ItemSave
+import dk.bjarkebjarke.tally.domain.list.ItemStep
 import dk.bjarkebjarke.tally.domain.list.ItemTick
 import dk.bjarkebjarke.tally.domain.list.ItemUndo
 import dk.bjarkebjarke.tally.domain.list.ListItem
@@ -34,6 +35,7 @@ import kotlinx.coroutines.withTimeout
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -142,7 +144,8 @@ class NewListOpenEmulatorTest {
             check.setException(NewListItemsEmulatorTest.OFFLINE)
             db.enableNetwork().await()
             new.settled()
-            new.items.steps.undo(id) // of the new name: the untick, not sent, is no step
+            new.assertThere(id, listOf("Soy milk"), have = 0)
+            assertTrue(new.items.steps.undo(id) is ItemStep.Done) // of the new name: the untick, not sent, is no step
             sent(id, listOf("Oat milk"), have = 0)
         }
 

@@ -235,6 +235,14 @@ class NewListItemsEmulatorTest {
             found.setResult(ServerView.Readable(1, false))
         }
 
+    // trace: M2-128.4.2.2.6 SYNC-02.7
+    @Test // R1-01 of #1817: it leaves only once what it held is followed, but it leaves
+    fun anAddFoundOnTheServerThatHeldNothingLeavesTheRecord() =
+        landedAndAddedAgain { _, found ->
+            deniedAndReadBack()
+            found.setResult(ServerView.Readable(1, false))
+        }
+
     private suspend fun deniedAndReadBack() {
         db.enableNetwork().await()
         db.waitForPendingWrites().await()

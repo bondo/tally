@@ -67,8 +67,8 @@ class QueuedRecord(
     }
 
     /**
-     * A change that wants [wanted] of [itemId] is not sent, as the server has it so: a have that the item's entry wants
-     * is that one now, also for a later change. The entry keeps its id, so it is forgotten with its own change.
+     * A change that wants [wanted] of [itemId] is not sent, as the phone's copy has it so: a have that the item's entry
+     * wants is that one now, also for a later change. The entry keeps its id, so it is forgotten with its own change.
      */
     fun unsent(
         listId: String,

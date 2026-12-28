@@ -350,7 +350,7 @@ class LostAfterRestartEmulatorTest {
         return id to milk
     }
 
-    /** Milk, added to the open new list [id] and [queued], is refused with it, and ticked by a Save after [then]. */
+    /** Milk of the open new list [id], and what [queued] did with it, are refused; a Save ticks it after [then]. */
     private suspend fun Process.tickedWhileRefused(
         id: String,
         queued: suspend (ListItem) -> Unit = {},
