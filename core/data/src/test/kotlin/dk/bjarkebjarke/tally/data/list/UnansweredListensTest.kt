@@ -2,6 +2,7 @@ package dk.bjarkebjarke.tally.data.list
 
 import com.google.firebase.firestore.EventListener
 import com.google.firebase.firestore.ListenerRegistration
+import dk.bjarkebjarke.tally.data.session.ROOM_MS
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
@@ -17,7 +18,8 @@ import org.junit.jupiter.api.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class UnansweredListensTest {
     private val scope = TestScope()
-    private val listens = UnansweredListens(scope, LIMIT_MS)
+    private var room = true
+    private val listens = UnansweredListens(scope, LIMIT_MS) { room }
     private val told = mutableListOf<String?>()
     private var removed = 0
     private lateinit var client: EventListener<String>
@@ -117,6 +119,49 @@ class UnansweredListensTest {
         listens.on("list") shouldBe false
     }
 
+    // trace: M2-372.3 SYNC-01.5
+    @Test
+    fun aListenerLeftOnAFullPhoneStaysTillThereIsRoom() {
+        val answered = register()
+        client.onEvent("served", null)
+        val waiting = register("another")
+        room = false
+        answered.remove()
+        waiting.remove()
+        client.onEvent("served", null) // its answer is no reason to remove it either
+        scope.advanceTimeBy(10 * LIMIT_MS)
+        removed shouldBe 0
+        room = true
+        scope.advanceTimeBy(LIMIT_MS + 1)
+        removed shouldBe 2
+        told shouldBe listOf("served")
+    }
+
+    // trace: M2-372.3 SYNC-01.5
+    @Test
+    fun aListenerStillUnansweredWhenThereIsRoomAgainWaitsForItsAnswer() {
+        room = false
+        register().remove()
+        scope.advanceTimeBy(10 * LIMIT_MS)
+        room = true
+        scope.advanceTimeBy(ROOM_MS + 1)
+        removed shouldBe 0
+        client.onEvent("served", null)
+        removed shouldBe 1
+    }
+
+    // trace: M2-372.3 SYNC-01.5
+    @Test
+    fun onAFullPhoneOnlyAQueryTheClientStillHasIsListenedTo() {
+        register().remove()
+        listens.mustWait("another") shouldBe false
+        room = false
+        listens.mustWait("list") shouldBe false
+        listens.mustWait("another") shouldBe true
+        client.onEvent(null, null) // denied: the client drops it
+        listens.mustWait("list") shouldBe true
+    }
+
     @Test
     fun aTerminatedInstanceLeavesNothingWaiting() {
         shouldThrow<IllegalStateException> {
@@ -126,6 +171,6 @@ class UnansweredListensTest {
     }
 
     private companion object {
-        const val LIMIT_MS = 1_000L
+        const val LIMIT_MS = 5_000L
     }
 }
