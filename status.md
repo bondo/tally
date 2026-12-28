@@ -1015,7 +1015,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-126 | The startup job prints its figures table in the job log | done | none | implementer |  |
 | M2-166 | Fix the cause of the flaky ReregisteredUntilFirstTest (#1293) | done | none | implementer |  |
 | M2-306 | Flaky AddItemSheetKeyboardTest warm-up (#1587)&#58; report the keyboard state at the next failure | done | none | implementer |  |
-| M2-306.1 | Fix the cause of the flaky AddItemSheetKeyboardTest warm-up (#1587) from its report | parked | M2-306 | implementer |  |
+| M2-306.1 | Fix the cause of the flaky AddItemSheetKeyboardTest warm-up (#1587) from its report | parked | M2-306 | implementer | [#1846](https://github.com/bondo/tally/issues/1846) |
 | M2-316 | The link of my own household, invites after a new owner, and a running account deletion say wh… | done | none | implementer |  |
 | M2-397 | Sign-in with a two-step code, a wrong code and turning two-step off are tested over the real SDK | done | M2-395 | implementer |  |
 | M2-387 | Privacy text&#58; when an account id goes, who can read an invite, and what the phone and a deleted … | done | M2-O8, M2-385 | implementer |  |
@@ -1858,6 +1858,7 @@ Apart, in no slice: 474 done rows without a class, 22 docs-only rows.
 - **owner to-do** [#1818](https://github.com/bondo/tally/issues/1818): &#91;owner&#93; MO-O38&#58; Set the target age to 18 and over in Play Console
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
+- **PR to merge** [#1803](https://github.com/bondo/tally/issues/1803): M2-333&#58; Share and Stop sharing are not queued when the connection drops
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
