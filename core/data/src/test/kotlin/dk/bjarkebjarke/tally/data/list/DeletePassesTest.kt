@@ -2,6 +2,7 @@ package dk.bjarkebjarke.tally.data.list
 
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -9,6 +10,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import org.junit.jupiter.api.Test
+import java.io.IOException
 
 // trace: M3-12.1.1 LIST-04.1
 
@@ -33,11 +35,15 @@ class DeletePassesTest {
         val answer = CompletableDeferred<Unit>()
         val job =
             scope.backgroundScope.launch {
-                passes.alone(listId) { turn ->
-                    told += "$name begins"
-                    turn.sent = answer
-                    answer.await()
-                    told += "$name ends"
+                try {
+                    passes.alone(listId) { turn ->
+                        told += "$name begins"
+                        turn.sent = answer
+                        answer.await()
+                        told += "$name ends"
+                    }
+                } catch (expected: IOException) {
+                    told += "$name fails"
                 }
             }
         scope.runCurrent()
@@ -68,8 +74,8 @@ class DeletePassesTest {
     fun aPassThatFailsGivesItsTurnAway() {
         val failing = start("films", "failing")
         start("films", "next")
-        told { failing.answer.completeExceptionally(IllegalStateException()) } shouldContainExactly
-            listOf("next begins")
+        told { failing.answer.completeExceptionally(IOException()) } shouldContainExactlyInAnyOrder
+            listOf("failing fails", "next begins")
     }
 
     @Test
