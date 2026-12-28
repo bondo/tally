@@ -33,7 +33,7 @@ import dk.bjarkebjarke.tally.TallyTheme
 /**
  * Wireframes 54 and 55 (LIST-01.9, .14): a card with the text and "Try again". The text is a polite live region until
  * the card has been off the screen, so that scrolling back to it reads nothing; a new [PartialNotice.told] reads it
- * again. The log of changes has the same card with its own [text] (LIST-08.12).
+ * again.
  */
 @Composable
 internal fun PartialReadCard(
@@ -41,7 +41,6 @@ internal fun PartialReadCard(
     heard: Heard,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
-    text: String = stringResource(R.string.lists_partial),
 ) {
     Surface(
         modifier.fillMaxWidth(),
@@ -66,7 +65,7 @@ internal fun PartialReadCard(
                         } else {
                             Modifier.semantics { liveRegion = LiveRegionMode.Polite }
                         }
-                    Text(text, live.weight(1f), style = style)
+                    Text(stringResource(R.string.lists_partial), live.weight(1f), style = style)
                 }
             }
             TextButton(
