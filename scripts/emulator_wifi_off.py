@@ -33,7 +33,8 @@ NETWORKS = (  # the quick ones first: what was printed before a command that han
 )
 # The lines of NETWORKS that say which network is up: the rest is thousands of lines.
 TELLS = re.compile(
-    r"notifyDataConnectionForSubscriber|^\d+:\s+(?:from |\S+: <)|\binet |^default |10\.0\.2\.|^mobile_data=|mServiceState=|mDataConnectionState=|Active default network|NetworkAgentInfo\{"
+    r"notifyDataConnectionForSubscriber|^\d+:\s+(?:from |\S+: <)|\binet |^default |10\.0\.2\.|^mobile_data="
+    r"|mServiceState=|mDataConnectionState=|Active default network|NetworkAgentInfo\{"
 )
 LINES, WIDTH = 120, 300
 STEADY = 3
