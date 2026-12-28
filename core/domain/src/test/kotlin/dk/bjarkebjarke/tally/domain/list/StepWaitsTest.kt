@@ -9,11 +9,18 @@ import io.kotest.matchers.shouldBe
 import io.kotest.property.Arb
 import io.kotest.property.arbitrary.long
 import io.kotest.property.checkAll
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
 import java.time.Instant
 import kotlin.random.Random
 
 // trace: M2-321 ITEM-06.3
 // trace: M3-28 ITEM-06.3
+// trace: M3-28.1 ITEM-06.3
 
 private const val ME = "me"
 
@@ -164,6 +171,88 @@ class StepWaitsTest :
             taps.last().known shouldBe false
             checked(removal, false)
             taps.last().lost shouldBe "Milk"
+        }
+
+        // It is the turn of this tap till this is cancelled; it may pass over a step in it.
+        fun CoroutineScope.held(
+            tap: StepTap,
+            passes: Boolean = false,
+        ) = launch(start = CoroutineStart.UNDISPATCHED) {
+            tap.inTurn {
+                if (passes) tap.skips(history.stacks().undo.last()) shouldBe true
+                awaitCancellation()
+            }
+        }
+
+        // The step it comes to in its turn.
+        fun CoroutineScope.nextOf(tap: StepTap) =
+            async(start = CoroutineStart.UNDISPATCHED) {
+                var next: String? = null
+                tap.inTurn { ItemStep.Nothing.also { next = tap.next?.id } }
+                next
+            }
+
+        test("taps on one list take turns, an Undo with a Redo too, and not with those on another list") {
+            val first = held(StepTap(history, redo = false))
+            val redo = nextOf(StepTap(history, redo = true))
+            nextOf(StepTap(OpenHistory(ME), redo = false)).isCompleted shouldBe true
+            redo.isCompleted shouldBe false
+            first.cancel()
+            redo.await() shouldBe null
+        }
+
+        // R1-01 and S1-01 of #1791: what I did just before the taps is noted while the second one waits.
+        for ((passes, early) in listOf(false to false, true to false, true to true)) {
+            test("a tap in the queue takes what is noted then, unless the one ahead passes: $passes, before: $early") {
+                val ahead = StepTap(history, redo = false).also { it.waiting() } // as for a check
+                val first = held(ahead, passes && early)
+                val next = nextOf(StepTap(history, redo = false))
+                if (passes && !early) ahead.skips(history.stacks().undo.last()) shouldBe true
+                val late = change(bread, SetHave(false), null, null)
+                first.cancel()
+                next.await() shouldBe if (passes) null else late
+            }
+        }
+
+        test("a tap that is cancelled in its turn or in the queue gives that up") {
+            val passing = held(StepTap(history, redo = false), passes = true)
+            nextOf(StepTap(history, redo = false)).cancelAndJoin()
+            passing.cancelAndJoin()
+            val first = held(StepTap(history, redo = false))
+            val next = nextOf(StepTap(history, redo = false))
+            val late = change(bread, SetHave(false), null, null)
+            first.cancel()
+            next.await() shouldBe late
+        }
+
+        test("a change passed over and then refused is not what a tap in the queue is of either") {
+            val (ahead, queued) = List(2) { StepTap(history, redo = false) }
+            val first = held(ahead)
+            val next = nextOf(queued)
+            ahead.skips(history.stacks().undo.last()) shouldBe true
+            history.denied(removal)
+            queued.lost shouldBe null
+            first.cancel()
+            next.await() shouldBe tick
+        }
+
+        test("in its turn a tap asks again once all is settled, and gives the turn away when a refusal is checked") {
+            val tap = StepTap(history, redo = false)
+            var asked = 0
+            val late = history.note(bread.id, bread, SetHave(false))
+            val answer =
+                async(start = CoroutineStart.UNDISPATCHED) {
+                    tap.inTurn {
+                        if (++asked == 2) refused(late)
+                        null
+                    }
+                }
+            asked shouldBe 0
+            history.settled(late)
+            answer.await() shouldBe null
+            asked shouldBe 2
+            tap.known shouldBe false
+            nextOf(StepTap(history, redo = false)).isCompleted shouldBe true
         }
 
         test("of two refused changes the newest tells what a tap is of, also while the other is checked") {
