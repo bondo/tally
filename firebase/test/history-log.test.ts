@@ -338,6 +338,7 @@ describe("reading the entries of a log", () => {
 
     test.each<[string, number[], (q: Query) => Query]>([
         ["from historyFrom on", [3, 4], (q) => from(q, 3)],
+        ["later than historyFrom", [4], (q) => q.where("at", ">", at(3))],
         ["a window", [3], (q) => from(q, 3).where("at", "<", at(4))],
         ["newest first, a page", [4], (q) => newest(from(q, 3)).limit(1)],
     ])("verified only: a member, any other log, %s", async (_, want, shape) => {
@@ -519,6 +520,7 @@ describe("sharing a list with a history", () => {
         await assertFails(update(SHARE)(c(ALICE).verified));
         await assertSucceeds(update({ ...SHARE, historyFrom: NOW })(c(ALICE).verified)); // private already
         expect((await stored())?.historyFrom).not.toEqual(first?.historyFrom);
+        await assertFails(changes.where("at", ">=", first?.historyFrom).get()); // hidden by the new share
     });
 
     // Each differs from the allowed share in one thing.
@@ -903,6 +905,11 @@ describe("writing an entry with its change", () => {
         ...{ item: NEW, counts: [1, 0], add: true },
         entry: { before: null, after: NEW },
     };
+    // The Undo of a removal: the item as it was, its adder too.
+    const BACK: Change = {
+        ...{ item: { ...MILK, createdBy: ALICE }, counts: [1, 0], add: true },
+        entry: { before: null, after: MILK },
+    };
     const ALONE: Change = { entry: { ...GONE, item: id("gone") } };
     const CLEARED: Change = {
         item: { releaseYear: firebase.firestore.FieldValue.delete() },
@@ -916,7 +923,7 @@ describe("writing an entry with its change", () => {
             const batch = db.batch();
             const doc = db.doc(itemDoc(lid, iid));
             if (change.item === null) batch.delete(doc);
-            else if (change.add) batch.set(doc, { ...change.item, ...by, createdBy: uid });
+            else if (change.add) batch.set(doc, { createdBy: uid, ...change.item, ...by });
             else if (change.item) batch.update(doc, { ...change.item, ...by });
             const [items, haves] = change.counts ?? [0, 0];
             const counts = { itemCount: plus(items), haveCount: plus(haves), countedItem: iid };
@@ -957,6 +964,7 @@ describe("writing an entry with its change", () => {
         ["a removal of an item I had added", REMOVED, { mine: true }],
         ["a cleared year", CLEARED, { name: "Oat milk" }],
         ["an Undo", RENAMED, { undoes: cid(1) }],
+        ["an Undo of a removal", BACK, { undoes: cid(1) }],
         ["the second Undo of a conflict", RENAMED, { undoes: cid(2), step: "before" }],
         ["an Undo of a Redo, the first of a conflict", RENAMED, { undoes: cid(0), step: "other" }],
         ["a Redo", RENAMED, { redoes: cid(2), step: "before" }],
@@ -982,6 +990,7 @@ describe("writing an entry with its change", () => {
         ["createdBy in after", RENAMED, { after: { name: "Oat milk", createdBy: ALICE } }],
         ["updatedBy in after", RENAMED, { after: { name: "Oat milk", updatedBy: BOB } }],
         ["an after the item does not hold", RENAMED, { after: { name: "Skimmed milk" } }],
+        ["an after with one wrong field", RENAMED, { after: { name: "Oat milk", have: true } }],
         ["an after of null while the item stays", RENAMED, GONE],
         ["neither before nor after", REMOVED, { before: null }],
         ["a year cleared that the item still has", RENAMED, { before: { releaseYear: 1999 } }],
@@ -1138,5 +1147,111 @@ describe("writing an entry with its change", () => {
         await assertSucceeds(write(BOB, ALONE)(c(BOB).verified));
         const tea = { name: "Tea", updatedAt: NOW, updatedBy: BOB };
         await assertSucceeds(c(BOB).verified.doc(itemDoc("shared")).update(tea));
+    });
+
+    // From the spike (M3-06, ADR 0006), whose own rules are gone. Each phone is a new client, so none starts with
+    // another's cache or network state. Bob's log holds one entry with a time, 1, at 5 ms.
+    // trace: M3-06 ITEM-06.6
+    describe("the offline queue (JS SDK) and the order (at, then id)", () => {
+        const phone = (): h.Db => h.connect(env, BOB).verified;
+        const named = (name: string): Change => ({
+            item: { name },
+            entry: { before: { name: "Milk" }, after: { name } },
+        });
+        const rename = (db: h.Db, n: number, name: string, log = BOB): Promise<void> =>
+            write(BOB, named(name), {}, "shared", log, cid(n))(db);
+        const entries = (db: h.Db, log = BOB): firebase.firestore.CollectionReference =>
+            db.collection(`${logDoc("shared", id(log))}/changes`);
+        const inOrder = (db: h.Db): Query => entries(db).orderBy("at");
+        const numbers = (result: firebase.firestore.QuerySnapshot): number[] =>
+            result.docs.map((d) => Number(d.id.slice(0, 8)));
+
+        test("two phones, both offline, each make a log: every change arrives, and both logs are mine", async () => {
+            const phones = { phoneA: phone(), phoneB: phone() };
+            const all = Object.entries(phones);
+            await Promise.all(all.map(([, db]) => db.disableNetwork()));
+            const queued = all.flatMap(([name, db]) => [
+                db.doc(logDoc("shared", id(name))).set({ uid: BOB, since: NOW }),
+                rename(db, 3, name, name),
+            ]);
+            await Promise.all(all.map(([, db]) => db.enableNetwork()));
+            await Promise.all(queued);
+            const logs = phone().collection(`${listDoc("shared")}/history`);
+            const mine = await logs.where("uid", "==", BOB).get();
+            expect(mine.docs.map((d) => d.id)).toEqual([BOB, "phoneA", "phoneB"].map(id));
+            for (const [name] of all) {
+                const theirs = entries(c(ALICE).verified, name).where("at", ">=", at(0));
+                expect(numbers(await theirs.get())).toEqual([3]);
+            }
+        });
+
+        test("an entry not sent yet is in the query without a range, not in one with it (H10)", async () => {
+            const db = phone();
+            await inOrder(db).get();
+            await db.disableNetwork();
+            const queued = rename(db, 3, "Oat milk");
+            const cached = async (q: Query): Promise<number[]> =>
+                numbers(await q.get({ source: "cache" }));
+            expect(await cached(inOrder(db))).toEqual([1, 3]);
+            expect(await cached(inOrder(db).where("at", ">=", at(0)))).toEqual([1]);
+            await db.enableNetwork();
+            await queued;
+        });
+
+        test("50 changes made offline arrive in the order they were made", async () => {
+            const db = phone();
+            await db.disableNetwork();
+            const names = Array.from({ length: 50 }, (_, i) => `n${String(i)}`);
+            const queued = names.map((name, i) => rename(db, i + 3, name));
+            await db.enableNetwork();
+            await Promise.all(queued);
+            const result = await inOrder(db).get({ source: "server" });
+            expect(numbers(result)).toEqual([1, ...names.map((_, i) => i + 3)]);
+            expect(result.docs.slice(1).map((d): unknown => d.get("after.name"))).toEqual(names);
+        });
+
+        test("entries of one millisecond sort by the running number in their id, also across pages", async () => {
+            for (const n of [7, 12, 5, 100])
+                await seed({
+                    [`${logDoc("shared", id(BOB))}/changes/${cid(n)}`]: { ...RENAME, at: at(6) },
+                });
+            const same = inOrder(c(BOB).verified).startAt(at(6));
+            expect(numbers(await same.get())).toEqual([5, 7, 12, 100]);
+            const others = entries(c(CAROL).verified).where("at", ">=", at(3));
+            const page = await others.orderBy("at", "desc").limit(3).get();
+            expect(numbers(page)).toEqual([100, 12, 7]);
+            expect(numbers(await page.query.startAfter(page.docs[2]).get())).toEqual([5, 1]);
+        });
+
+        test("pending entries sort last, in their order, also when the phone's clock is behind", async () => {
+            const db = phone();
+            const ahead = firebase.firestore.Timestamp.fromMillis(Date.now() + 3_600_000);
+            await seed({
+                [`${logDoc("shared", id(BOB))}/changes/${cid(5)}`]: { ...RENAME, at: ahead },
+            });
+            await inOrder(db).get();
+            await db.disableNetwork();
+            const queued = [6, 7, 8].map((n) => rename(db, n, `n${String(n)}`));
+            const cached = await inOrder(db).get({ source: "cache" });
+            expect(numbers(cached)).toEqual([1, 5, 6, 7, 8]);
+            expect(cached.docs.map((d) => d.metadata.hasPendingWrites).indexOf(true)).toBe(2);
+            await db.enableNetwork();
+            await Promise.all(queued);
+        });
+
+        test("two blind renames: the later one wins, and its writer finds the other name in the other log", async () => {
+            const db = phone();
+            await db.doc(itemDoc("shared")).get();
+            await db.disableNetwork();
+            const blind = rename(db, 3, "Skimmed milk");
+            await write(ALICE, RENAMED)(c(ALICE).verified);
+            await db.enableNetwork();
+            await blind;
+            expect(await stored(itemDoc("shared"))).toMatchObject({ name: "Skimmed milk" });
+            const mine = await entries(db).doc(cid(3)).get();
+            const until: unknown = mine.get("at");
+            const window = entries(db, ALICE).where("at", ">", at(5)).where("at", "<=", until);
+            expect((await window.get()).docs.map((d) => d.data())).toMatchObject([RENAME]);
+        });
     });
 });
