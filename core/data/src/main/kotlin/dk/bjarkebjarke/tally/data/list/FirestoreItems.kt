@@ -253,7 +253,8 @@ class FirestoreItems internal constructor(
     /**
      * The Save of [opened], which the copy did not answer: [ItemSave.Removed], told of on [denials], while the copy
      * still answers the list, or it is kept; else a sign-out terminated the instance between the two reads, which
-     * removed no item.
+     * removed no item. Accepted (M2-213.4): nothing was sent, so it is not on the record, and the next start does not
+     * tell of it if the app ends before that message was shown.
      */
     private suspend fun removed(
         listId: String,

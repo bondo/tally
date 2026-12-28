@@ -115,7 +115,8 @@ internal class Noted(
  * change of an item that the phone's copy lacks for that is held as if denied, not sent ([hold]), and the session's
  * [KeptLists] is told of every change and of its end. Only while the process lives: a write queued before a restart is
  * resent by Firestore, unseen here, and checked at the next start (M2-213): the session's record holds it till it
- * landed or what follows its denial is done. [classified], [seams]: the tests' seams.
+ * landed or what follows its denial is done, and what is told of till its message was shown ([ItemDenial.onShown],
+ * M2-213.4). [classified], [seams]: the tests' seams.
  */
 internal class ItemCommits(
     private val session: FirestoreSession,
@@ -304,7 +305,9 @@ internal class ItemCommits(
      * when [quiet]. The delete of an Undo or Redo ([Noted.step]) is told of, not sent again (M3-26). A denied create
      * whose item is there (Benign) is found ([DeniedCreates.found]): it gives back what it held at once, or once the
      * ticks and edits it waits for are answered, or, on a list read-only for this app, drops it; one not resent is
-     * [lost]. What is followed so leaves the record, a resend having its own entry.
+     * [lost]. What is followed so leaves the record, a resend having its own entry, but what is told of only once its
+     * message was shown, a lost add with all of its item (M2-213.4). A [quiet] one stays on it: it is marked there for
+     * that add, whose message takes it along.
      */
     private fun answer(
         sent: Sent,
@@ -318,37 +321,19 @@ internal class ItemCommits(
         val kind = CountedWrites.classify(sent.batch, server, later)
         sent.noted.refused(kind)
         val readable = server as? ServerView.Readable
-        val step = sent.noted.step
-        val resent =
-            when (CountedWrites.after(kind, sent.sends, readable?.editable == true, late, step != null)) {
-                AfterDenial.Drop -> {
-                    false
-                }
-
-                AfterDenial.Show -> {
-                    sent.noted.told()
-                    if (!quiet ||
-                        kind != DeniedWrite.ItemRemoved
-                    ) {
-                        val stale = step.takeIf { kind == DeniedWrite.Stale }
-                        session.told.tryEmit(ItemDenial(sent.listId, itemId, kind, stale))
-                    }
-                    val lost = session.queued?.takeIf { sent.batch.write == ItemWrite.Create }
-                    lost?.refused(sent.listId, itemId)?.invoke() // at once, not after its message, until M2-213.4
-                    false
-                }
-
-                AfterDenial.Resend -> {
-                    readable?.let { resend(sent, it.have, later) } ?: false
-                }
-            }
+        val stepped = sent.noted.step != null
+        val after = CountedWrites.after(kind, sent.sends, readable?.editable == true, late, stepped)
+        val told = after == AfterDenial.Show
+        if (told && !(quiet && kind == DeniedWrite.ItemRemoved)) sent.tell(session, kind)
+        val resent = after == AfterDenial.Resend && readable != null && resend(sent, readable.have, later)
         session.keptLists.denied(sent.listId, sent.number, sent.batch.change, kind.takeUnless { resent })
-        when {
-            sent.batch.write != ItemWrite.Create || resent -> Unit
-            kind != DeniedWrite.Benign || readable == null -> lost(sent)
-            else -> back(sent, db, readable.have, readable.editable)
+        val create = sent.batch.write == ItemWrite.Create
+        if (create && kind == DeniedWrite.Benign && readable != null) {
+            back(sent, db, readable.have, readable.editable) // with its entry
+        } else {
+            if (create && !resent) lost(sent)
+            if (!told && !quiet) session.followed(sent.entry)
         }
-        session.followed(sent.entry)
         return kind
     }
 
@@ -396,8 +381,7 @@ internal class ItemCommits(
             }
         val backs = listOf(GivenBack(have, held))
         if (editable == null) return checkedBack(create, db, backs, create.entry)
-        giveBack(create, db, backs, editable)
-        held.forEach { (sent, _) -> sent.followed(session) }
+        giveBack(Due(create, db, backs, create.entry), backs, editable)
     }
 
     /**
@@ -416,17 +400,10 @@ internal class ItemCommits(
         backs: List<GivenBack<Sent>>,
         own: String? = null,
     ) {
-        val followed = {
-            backs.flatMap { it.changes }.forEach { (sent, _) -> sent.followed(session) }
-            session.followed(own)
-        }
+        val all = Due(by, db, backs, own)
         val due = CountedWrites.replayed(backs).map { (sent, _) -> sent }
-        session.keptLists.leftOut(
-            by.listId,
-            backs.flatMap { it.changes }.map { it.first.number },
-            due.map { it.number },
-        )
-        if (due.isEmpty() || !session.current(auth, by.uid, db)) return followed()
+        session.keptLists.leftOut(by.listId, all.held.map { it.number }, due.map { it.number })
+        if (due.isEmpty() || !session.current(auth, by.uid, db)) return all.followed(session)
         val readBack = seams.readBack ?: session::serverView
         val check = started { readBack(db, by.listId, by.batch.change.itemId) }
         var now = backs
@@ -443,45 +420,46 @@ internal class ItemCommits(
                         .continueWith { !it.isSuccessful || ListSchema.editable(ListDocs.schemaVersion(it.result)) }
                 }
             }
-        session.awaitedAtSignOut(editable) {
-            giveBack(by, db, now, editable = it.result)
-            followed() // each queued again has an entry of its own
-        }
+        session.awaitedAtSignOut(editable) { giveBack(all, now, editable = it.result) }
     }
 
     /**
-     * M2-20.4.1: [backs], the ticks and edits of an item held while this client's creates of it were denied, less what
-     * a later one changes again ([DeniedCreates.back], and since then by the [record]), once the item is on the server:
-     * each create's planned again on its have in the order they were made, the oldest create first
+     * M2-20.4.1: [backs] of [all], the ticks and edits of an item held while this client's creates of it were denied,
+     * less what a later one changes again ([DeniedCreates.back], and since then by the [record]), once the item is on
+     * the server: each create's planned again on its have in the order they were made, the oldest create first
      * ([CountedWrites.replayed]), and queued, each under its own number as a resend, an edit with only the fields it
-     * still sets; only for the user of [by], who made them, on [db], the instance they were queued on. #1137: on a list
-     * not [editable] by this app none is queued, and each is told of as dropped.
+     * still sets; only for the user of [Due.by], who made them, on [Due.db], the instance they were queued on. #1137:
+     * on a list not [editable] by this app none is queued, and each is told of as dropped. Then [all] leaves the
+     * record, as each queued again has its own entry; once the message was shown, if it is told of (M2-213.4).
      */
     private fun giveBack(
-        by: Sent,
-        db: FirebaseFirestore,
+        all: Due,
         backs: List<GivenBack<Sent>>,
         editable: Boolean,
     ) {
-        val (listId, itemId) = by.listId to by.batch.change.itemId
+        val (listId, itemId) = all.by.listId to all.by.batch.change.itemId
         val planned = CountedWrites.replayed(backs) { record.after(listId, itemId, it.number) }
         session.keptLists.leftOut(
             listId,
             backs.flatMap { it.changes }.map { it.first.number },
             planned.map { it.first.number },
         )
-        if (planned.isEmpty() || !session.current(auth, by.uid, db)) return
-        planned.forEach { (sent, batch) ->
+        val due = if (session.current(auth, all.by.uid, all.db)) planned else emptyList()
+        if (!editable && due.isNotEmpty()) {
+            val shown = session.refused(all.entries)
+            for ((sent, _) in due) {
+                session.told.tryEmit(ItemDenial(listId, itemId, DeniedWrite.Rejected, onShown = shown))
+                lost(sent)
+            }
+            return all.held.forEach { it.noted.checked() }
+        }
+        for ((sent, batch) in due) {
             val edit = batch.change as? ItemChange.Edit
             val fields =
                 edit?.fields?.map { it.key }?.let { keys -> sent.fields.filterKeys { it in keys } } ?: sent.fields
-            if (!editable) {
-                session.told.tryEmit(ItemDenial(listId, itemId, DeniedWrite.Rejected))
-                lost(sent)
-            } else if (!queued { queue(sent.copy(batch = batch, fields = fields, sends = sent.sends + 1)) }) {
-                return
-            }
+            if (!queued { queue(sent.copy(batch = batch, fields = fields, sends = sent.sends + 1)) }) break
         }
+        all.followed(session)
     }
 
     /** [sent] will not be sent again; when a create, its item is not there by it, so what it held is dropped. */
@@ -506,12 +484,32 @@ internal class ItemCommits(
             val itemId = sent.batch.change.itemId
             val wanted = !record.after(sent.listId, itemId, sent.number).deleted // undone since: the Undo is told of
             if (sent.batch.write == ItemWrite.Create && wanted && session.current(auth, sent.uid, db)) {
-                session.told.tryEmit(ItemDenial(sent.listId, itemId, DeniedWrite.Rejected))
+                sent.tell(session, DeniedWrite.Rejected)
             }
             lost(sent)
         }
 
         override fun dropped() = sent.noted.checked()
+    }
+
+    /**
+     * What is given back in [backs] now that [by] was answered, queued on [db]: all that was [held]. [own] is the entry
+     * of [by], if that is followed with them: it may have taken the place of theirs.
+     */
+    private class Due(
+        val by: Sent,
+        val db: FirebaseFirestore,
+        backs: List<GivenBack<Sent>>,
+        own: String?,
+    ) {
+        val held = backs.flatMap { it.changes }.map { (sent, _) -> sent }
+        val entries = held.map { it.entry } + own
+
+        /** All was sent again or left out: it leaves the record, and no Undo waits for it. */
+        fun followed(session: FirestoreSession) {
+            entries.forEach(session::followed)
+            held.forEach { it.noted.checked() }
+        }
     }
 
     /** One batch as queued: its change's [number] in the [record] and how often it was sent, the first time 1. */
@@ -526,10 +524,20 @@ internal class ItemCommits(
     ) {
         var entry: String? = null // in the session's record, once queued; a copy sent again gets its own
 
-        /** It was held and is sent again or left out now: it leaves the record, and no Undo waits for it. */
-        fun followed(session: FirestoreSession) {
-            session.followed(entry)
-            noted.checked()
+        /**
+         * The user is told that it is lost as [kind] says. It leaves the record once that was shown, an add with all of
+         * its item (M2-213.4).
+         */
+        fun tell(
+            session: FirestoreSession,
+            kind: DeniedWrite,
+        ) {
+            noted.told()
+            val itemId = batch.change.itemId
+            val add = batch.write == ItemWrite.Create
+            val shown = if (add) session.refused(listId, itemId) else session.refused(listOf(entry))
+            val stale = noted.step.takeIf { kind == DeniedWrite.Stale }
+            session.told.tryEmit(ItemDenial(listId, itemId, kind, stale, shown))
         }
     }
 }

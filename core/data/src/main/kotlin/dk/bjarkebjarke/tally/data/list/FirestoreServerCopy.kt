@@ -57,3 +57,13 @@ class FirestoreServerCopy(
 internal fun FirestoreSession.followed(entry: String?) {
     entry?.let { queued?.answered(it) }
 }
+
+/** The writes noted as [entries] are lost and told of: what forgets them once that was shown (M2-213.4). */
+internal fun FirestoreSession.refused(entries: List<String?>): () -> Unit =
+    queued?.refused(entries.filterNotNull().toSet()) ?: {}
+
+/** As the other, for all noted of [listId], or of its [itemId] alone. */
+internal fun FirestoreSession.refused(
+    listId: String,
+    itemId: String?,
+): () -> Unit = queued?.refused(listId, itemId) ?: {}

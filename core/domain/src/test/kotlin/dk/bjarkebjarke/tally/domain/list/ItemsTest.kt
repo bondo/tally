@@ -386,6 +386,16 @@ class ItemsTest :
             shown shouldBe 1
         }
 
+        // trace: M2-213.4
+        test("so does the denial of an Undo, which names the step") {
+            var shown = 0
+            val step = RefusedStep("Alien", redo = false)
+            val denial = ItemDenial("l1", "i1", DeniedWrite.Stale, step) { shown++ }
+            denial shouldBe ItemDenial("l1", "i1", DeniedWrite.Stale, step)
+            denial.onShown()
+            shown shouldBe 1
+        }
+
         test("denials are hot: one given while nobody collects is not kept for a later collector") {
             runTest {
                 val items = FakeItems("me")

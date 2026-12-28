@@ -202,7 +202,13 @@ data class ItemDenial(
     var onShown: () -> Unit = {}
         private set
 
-    constructor(listId: String, itemId: String?, kind: DeniedWrite, onShown: () -> Unit) : this(listId, itemId, kind) {
+    constructor(
+        listId: String,
+        itemId: String?,
+        kind: DeniedWrite,
+        step: RefusedStep? = null,
+        onShown: () -> Unit,
+    ) : this(listId, itemId, kind, step) {
         this.onShown = onShown
     }
 

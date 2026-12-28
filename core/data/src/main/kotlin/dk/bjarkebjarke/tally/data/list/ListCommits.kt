@@ -91,8 +91,9 @@ internal class ListCommits(
     /**
      * [sent], denied: classified on the list as the server holds it ([serverList]; null: not there or being deleted),
      * and followed; told of as not saved when the server was never answered for it (M2-322); nothing for a user signed
-     * out since ([FirestoreSession.readBack]); its [entry] in the record is then forgotten, a resend having its own;
-     * a rename denied as its list's create was is left to that create, which, once told of, takes it along.
+     * out since ([FirestoreSession.readBack]); its [entry] in the record is then forgotten, a resend having its own,
+     * but one told of only once its message was shown, a new list with all that was queued on it (M2-213.4); a rename
+     * denied as its list's create was is left to that create, whose message takes it along.
      */
     private fun denied(
         sent: Sent,
@@ -110,16 +111,28 @@ internal class ListCommits(
                 val after = CountedWrites.after(kind, sent.sends, answered && server?.editable != false)
                 when (after) {
                     AfterDenial.Drop -> Unit
-                    AfterDenial.Show -> session.told.tryEmit(ItemDenial(sent.listId, null, kind))
+                    AfterDenial.Show -> tell(sent, kind, entry)
                     AfterDenial.Resend -> queue(sent.copy(change = again, sends = sent.sends + 1))
                 }
                 if (new) createFollowed(sent.listId, kind, after)
-                if (new || server != null || kind != DeniedWrite.Superseded) session.followed(entry)
+                val left = !new && server == null && kind == DeniedWrite.Superseded
+                if (after != AfterDenial.Show && !left) session.followed(entry)
                 classified(kind)
             } else if (new) {
                 createNotFollowed(sent.listId)
             }
         }
+    }
+
+    /** The user is told that [sent], noted as [entry], is lost as [kind] says. */
+    private fun tell(
+        sent: Sent,
+        kind: DeniedWrite,
+        entry: String?,
+    ) {
+        val new = sent.change.kind != null
+        val shown = if (new) session.refused(sent.listId, null) else session.refused(listOf(entry))
+        session.told.tryEmit(ItemDenial(sent.listId, null, kind, onShown = shown))
     }
 
     /** The denied create of [listId], of [kind], was followed by [after]: sent again, it still holds what it held. */
@@ -130,7 +143,6 @@ internal class ListCommits(
     ) {
         if (after == AfterDenial.Resend) return
         if (after == AfterDenial.Show) {
-            session.queued?.dropped(listId)
             session.deniedLists.lost(listId).forEach(HeldChange::lost)
             session.keptLists.gone(listId)
         } else if (kind == DeniedWrite.Superseded) {
