@@ -44,6 +44,8 @@ internal class StackFold(
     /** The Undo of my add of each item that it took off the list. */
     private val undoneAdds = mutableMapOf<String, HistoryEntry>()
 
+    private val taken = TakenSteps(mine)
+
     /** My entries that replaced what someone else wrote, which my Undo of them can say when their log is gone. */
     private val shared = mutableSetOf<String>()
 
@@ -124,6 +126,9 @@ internal class StackFold(
         val before = leave(entry, side)
         val step = entry.step(id, conflicts[id]?.from ?: byId[id].takeIf { !entry.whole })
         val conflict = conflicts[id]
+        val back = taken.back(id, entry, left.getValue(entry.itemId))
+        stands += back.associate { it.id to true }
+        undoable += back.associateBy { Key(it.id) }
         when {
             conflict != null -> {
                 ofConflict(conflict, Undone(step, writes.seen(entry, before)))
@@ -179,7 +184,9 @@ internal class StackFold(
             undoneAdds[item] = entry
             if (!log.alone(id, entry, shared)) return
             val later = log.between(id, entry).map { it.second.id }.toSet()
-            undoable -= undoable.keys.filter { it.part == null && it.id in later }.toSet()
+            for (key in undoable.keys.filter { it.part == null && it.id in later }) {
+                undoable.remove(key)?.let { taken.add(it, entry) }
+            }
             stands += later.filter { it in stands }.associateWith { false }
         }
     }
@@ -331,6 +338,47 @@ internal class StackFold(
         val part: Part? = null,
         val undo: String? = null,
     )
+}
+
+/** The steps that an Undo of my add took off with it, by [mine], my entries in order. */
+private class TakenSteps(
+    private val mine: List<HistoryEntry>,
+) {
+    /** Each by its change, with that Undo. */
+    private val steps = LinkedHashMap<String, Pair<HistoryStep, HistoryEntry>>()
+
+    fun add(
+        step: HistoryStep,
+        undo: HistoryEntry,
+    ) {
+        steps[step.id] = step to undo
+    }
+
+    /**
+     * The steps that stand again before [entry], an Undo or Redo of [id] by a phone that did not know that my add had
+     * been undone and redone since: the change that it undoes, which was still there for it, and below that the older
+     * one whose value it leaves on the [item].
+     */
+    fun back(
+        id: String,
+        entry: HistoryEntry,
+        item: ItemValues,
+    ): List<HistoryStep> {
+        val unseen =
+            steps.values
+                .filter { (step, undo) ->
+                    step.last.itemId == entry.itemId && !entry.saw(undo)
+                }.map { it.first }
+        val at = mine.indexOfFirst { it.id == id }
+        if (unseen.isEmpty() || id == entry.id || mine.getOrNull(at)?.change is HistoryChange.Add) return emptyList()
+        val older =
+            unseen.lastOrNull { step ->
+                val wrote = step.change.written().intersect(entry.change.written())
+                mine.indexOfFirst { it.id == step.id } < at && wrote.any { item[it] == item.after(step.change)[it] }
+            }
+        steps -= setOfNotNull(id, older?.id)
+        return listOfNotNull(older, unseen.find { it.id == id && entry.undoes != null })
+    }
 }
 
 /** It wrote the whole item, and so replaced all before it: without a conflict only what is later counts. */
