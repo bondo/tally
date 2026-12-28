@@ -21,6 +21,7 @@ internal object ListWrites {
     /**
      * The share or stop-sharing write of [read], awaited; [list] is how the server holds it. A share of a list with a
      * history hides what is older from the others ([ListPayloads.sharedFromNow], M3-12); without one it is as before.
+     * When another phone starts the history after [read], the rules refuse the share, and the next try has it.
      */
     suspend fun shared(
         membership: CurrentMembership,
