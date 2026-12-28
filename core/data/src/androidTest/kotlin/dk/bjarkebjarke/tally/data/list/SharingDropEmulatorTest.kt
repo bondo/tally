@@ -98,8 +98,6 @@ class SharingDropEmulatorTest {
             assertEquals(null, sharedWith())
         }
 
-    // trace: M2-333 AUTH-03.2
-
     /** Firestore has nothing pending then, so the sign-out would not know of the change (M2-323). */
     @Test
     fun aSignOutWaitsForAStopSharingOnItsWay() =
@@ -141,6 +139,19 @@ class SharingDropEmulatorTest {
             add.release()
             assertEquals(ListSharing.Done, sharing.await())
             assertEquals(listOf(home, 1L), on.fields("lists/$id", "sharedWith", "itemCount"))
+        }
+
+    /** It fails when that takes too long (5 s), and is not sent later. */
+    @Test
+    fun aShareIsNotSentWhenAnAddOfThisPhoneStaysOnItsWay() =
+        onAnnsPhone(shared = false, framed = true) { phone ->
+            val add = phone.link.holdToServer("Hers")
+            assertTrue(FirestoreItems(phone.session, phone.auth).add(id, ItemFields("Hers")) is ItemAdd.Added)
+            assertEquals(ListSharing.Failed, ended { phone.lists().share(id) })
+            add.held.await()
+            add.release()
+            assertTrue(phone.session.awaitPendingWrites())
+            assertEquals(listOf(null, 1L), on.fields("lists/$id", "sharedWith", "itemCount"))
         }
 
     /** A delete right after it reads there whether the list is shared (LIST-04.3): with no listener, and with some. */

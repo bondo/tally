@@ -1,5 +1,9 @@
 package dk.bjarkebjarke.tally.openlist
 
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.domain.list.Lists
@@ -41,7 +45,7 @@ class ShareListViewModelTest {
     @After
     fun resetDispatcher() = Dispatchers.resetMain()
 
-    private fun model() = ShareListViewModel(lists, connectivity, session)
+    private fun model(of: Lists = lists) = ShareListViewModel(of, connectivity, session)
 
     private fun sharedWith(id: String) = lists.all.first { it.id == id }.sharedWith
 
@@ -205,5 +209,97 @@ class ShareListViewModelTest {
         session.signedIn = false
         answer.complete(Unit)
         model.uiState.value shouldBe ShareUiState()
+    }
+
+    /** The changes sent so far; each waits for [answer], then says [came] and is made if that is Done. */
+    private class Slow(
+        private val lists: FakeLists,
+        private val came: ListSharing = ListSharing.Done,
+    ) : Lists by lists {
+        val answer = CompletableDeferred<Unit>()
+        val sent = mutableListOf<String>()
+
+        override suspend fun share(listId: String) = send("share $listId") { lists.share(listId) }
+
+        override suspend fun stopSharing(listId: String) = send("stop $listId") { lists.stopSharing(listId) }
+
+        private suspend fun send(
+            change: String,
+            made: suspend () -> ListSharing,
+        ): ListSharing {
+            sent += change
+            answer.await()
+            return if (came == ListSharing.Done) made() else came
+        }
+    }
+
+    /** R1-03 of #1803: Back from the Lists screen on Android 8 to 11 finishes the activity, and its view models go. */
+    @Test
+    fun aConfirmedChangeIsMadeThoughItsActivityFinishedWhileItWasOnItsWay() {
+        val slow = Slow(lists)
+        for ((id, kind) in listOf("own" to ShareKind.Share, "shared" to ShareKind.Stop)) {
+            val activity = ViewModelStore()
+            val factory = viewModelFactory { initializer { model(slow) } }
+            ViewModelProvider(activity, factory)[ShareListViewModel::class.java].run {
+                open(id, kind, "Home")
+                confirm()
+            }
+            activity.clear()
+        }
+        slow.answer.complete(Unit)
+        listOf(sharedWith("own"), sharedWith("shared")) shouldBe listOf("h1", null)
+    }
+
+    /** S1-02 of #1803: the phone's list looks private till the server answered, so Share is still offered. */
+    @Test
+    fun aSecondShareOfAListWhileItsFirstIsOnItsWayIsNotSent() {
+        val slow = Slow(lists)
+        val model = model(slow)
+        repeat(2) {
+            model.open("own", ShareKind.Share, "Home")
+            model.confirm()
+        }
+        slow.sent shouldBe listOf("share own")
+        slow.answer.complete(Unit)
+        model.uiState.value shouldBe ShareUiState() // no "Could not change sharing" about a list that is shared
+        sharedWith("own") shouldBe "h1"
+    }
+
+    @Test
+    fun anotherChangeOrAnotherListIsSentWhileAShareIsOnItsWay() {
+        val slow = Slow(lists)
+        val model = model(slow)
+        for ((id, kind) in listOf("own" to ShareKind.Share, "own" to ShareKind.Stop, "shared" to ShareKind.Stop)) {
+            model.open(id, kind, "Home")
+            model.confirm()
+        }
+        slow.sent shouldBe listOf("share own", "stop own", "stop shared")
+    }
+
+    @Test
+    fun aShareIsSentAgainOnceTheFirstHasFailed() {
+        val slow = Slow(lists, ListSharing.Failed).apply { answer.complete(Unit) }
+        val model = model(slow)
+        repeat(2) {
+            model.open("own", ShareKind.Share, "Home")
+            model.confirm()
+            model.uiState.value shouldBe ShareUiState(message = ShareMessage.Failed)
+        }
+        slow.sent shouldBe listOf("share own", "share own")
+    }
+
+    /** The list was left, opened again and shared again there: that screen waits for the answer of the first. */
+    @Test
+    fun aSecondShareThatIsNotSentIsToldThatTheFirstFailed() {
+        val slow = Slow(lists, ListSharing.Failed)
+        val model = model(slow)
+        model.open("own", ShareKind.Share, "Home")
+        model.confirm()
+        model.closed("own")
+        model.open("own", ShareKind.Share, "Home")
+        model.confirm()
+        slow.answer.complete(Unit)
+        slow.sent shouldBe listOf("share own")
+        model.uiState.value shouldBe ShareUiState(message = ShareMessage.Failed)
     }
 }
