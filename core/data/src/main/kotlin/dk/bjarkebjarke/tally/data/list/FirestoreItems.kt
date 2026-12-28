@@ -14,6 +14,7 @@ import dk.bjarkebjarke.tally.data.household.lostHousehold
 import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.data.session.NoRoomException
+import dk.bjarkebjarke.tally.data.session.leftWithRoom
 import dk.bjarkebjarke.tally.data.shape.ItemPayloads
 import dk.bjarkebjarke.tally.data.shape.NewItem
 import dk.bjarkebjarke.tally.data.shape.Sentinel
@@ -61,7 +62,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * [Items] over Firestore (M2-19, PLAN 3.1 Items, 3.2). An open list is two snapshot listeners, the list doc and its
- * items, removed when the collector stops and the server has answered ([UnansweredListens]), and for someone else's
+ * items, removed when the collector stops, the server has answered ([UnansweredListens]) and the phone has room
+ * ([leftWithRoom], as each listener of the open list), and for someone else's
  * shared list two on its household ([lostHousehold], M2-225), removed at once;
  * each of the first two reports its `hasPendingWrites` to the session as the overview's do
  * (M2.md L19), under a name of its own per list. Writes are queued and not awaited, as in [FirestoreLists]: an add is

@@ -6,7 +6,6 @@ import com.google.firebase.firestore.ListenSource
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.data.session.leftWithRoom
 import dk.bjarkebjarke.tally.data.session.listening
-import dk.bjarkebjarke.tally.data.session.readOnce
 import dk.bjarkebjarke.tally.data.session.reportedSnapshots
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
@@ -35,17 +34,15 @@ internal fun <S : Any> FirestoreSession.followed(
     flow {
         var mark = 0
         var joined = false
-        val listener =
-            reportedSnapshots(key, what.metadata, report) {
+        val server =
+            listening(what.read, { reportedSnapshots(key, what.metadata, report, it) }) {
                 report(false) // a new listener of the list doc tells by its first snapshot, at once
                 mark = local.mark()
                 joined = unanswered.on(key)
-                unanswered.register(key, { snap -> what.metadata(snap).isFromCache }, it) { answer ->
-                    what.register(ListenSource.DEFAULT, answer).leftWithRoom(this@followed)
+                unanswered.register(key, { snap -> what.metadata(snap).isFromCache }, it) { listener ->
+                    what.register(ListenSource.DEFAULT, listener)
                 }
             }
-        val once = reportedSnapshots(key, what.metadata, report) { readOnce(what.read, it) }
-        val server = listening(once, listener)
         val copy =
             reportedSnapshots(key, what.metadata, report) {
                 what.register(ListenSource.CACHE, it).leftWithRoom(this@followed)

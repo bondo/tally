@@ -9,9 +9,7 @@ import com.google.firebase.firestore.QuerySnapshot
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
-import dk.bjarkebjarke.tally.data.session.leftWithRoom
 import dk.bjarkebjarke.tally.data.session.listening
-import dk.bjarkebjarke.tally.data.session.readOnce
 import dk.bjarkebjarke.tally.data.session.roomToListen
 import dk.bjarkebjarke.tally.data.session.snapshots
 import dk.bjarkebjarke.tally.data.shape.ListPayloads
@@ -61,10 +59,9 @@ class FirestoreItemOrders(
             val doc = { session.list(listId) }
             val seen = { snap: DocumentSnapshot -> local.seen(snap.metadata.hasPendingWrites()) }
             session
-                .listening(
-                    snapshots(seen) { readOnce({ doc().get(Source.CACHE) }, it) },
-                    snapshots(seen) { listenTo(doc(), ListenSource.CACHE, it).leftWithRoom(session) },
-                ).mapNotNull { ListDocs.toList(it)?.sort }
+                .listening({ doc().get(Source.CACHE) }, { snapshots(seen, register = it) }) {
+                    listenTo(doc(), ListenSource.CACHE, it)
+                }.mapNotNull { ListDocs.toList(it)?.sort }
                 .distinctUntilChanged()
                 .flatMapLatest { sort ->
                     if (sort == ItemOrder.HAND) byHand(listId, local) else flowOf(OpenOrder.Today)
@@ -167,7 +164,8 @@ class FirestoreItemOrders(
                 emit(OpenOrder.NoDocument)
             }.onStart {
                 // the copy may hold none, which is told of only once there is room (M2-372.3)
-                emit(if (session.roomToListen()) OpenOrder.Loading else OpenOrder.NoDocument)
+                val coming = session.roomToListen() || cached { doc } != null
+                emit(if (coming) OpenOrder.Loading else OpenOrder.NoDocument)
             }
     }
 

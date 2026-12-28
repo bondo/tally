@@ -1,7 +1,6 @@
 package dk.bjarkebjarke.tally.data.list
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.TestSessions
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest
@@ -28,7 +27,6 @@ import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
@@ -83,12 +81,8 @@ class FullPhoneListenersEmulatorTest {
         name: String,
     ) = EmulatorRest.commitAsAdmin(update(path, "name" to str(name)), idempotent = true)
 
-    private suspend fun copied(listId: String) =
-        db
-            .collection("lists/$listId/items")
-            .get(Source.CACHE)
-            .await()
-            .size()
+    /** What the phone's copy has as the name of the document. */
+    private suspend fun copiedName(path: String) = cached { db.document(path) }?.getString("name")
 
     private suspend fun untilTrue(test: suspend () -> Boolean) =
         withTimeout(WAIT_MS) { while (!test()) delay(ROOM_MS / 10) }
@@ -116,15 +110,16 @@ class FullPhoneListenersEmulatorTest {
             val listId = listWithMilk()
             val screen = shown(items.open(listId))
             screen.items(1)
+            untilTrue { !on.session.unanswered.on(itemsKey(listId)) } // else it stays for its answer anyway
             space(FreeSpace.LEAST - 1)
             screen.leave()
             named("lists/$listId/items/eggs", "Eggs")
-            untilTrue { copied(listId) == 2 }
+            untilTrue { copiedName("lists/$listId/items/eggs") == "Eggs" }
             space(FreeSpace.LEAST)
             delay(3 * ROOM_MS)
             named("lists/$listId/items/bread", "Bread")
             delay(3 * ROOM_MS)
-            assertEquals(2, copied(listId))
+            assertNull(copiedName("lists/$listId/items/bread"))
         }
 
     @Test
@@ -136,6 +131,7 @@ class FullPhoneListenersEmulatorTest {
             val screen = shown(items.open(listId))
             screen.items(1)
             named("lists/$listId/items/eggs", "Eggs")
+            on.read("lists/$listId/items/eggs") // in the copy now, but no listener tells
             screen.not { it is OpenList.Open && it.items.size == 2 }
             space(FreeSpace.LEAST)
             screen.items(2)
@@ -150,15 +146,14 @@ class FullPhoneListenersEmulatorTest {
             orders.choose(listId, ItemOrder.HAND)
             db.waitForPendingWrites().await()
             space(FreeSpace.LEAST - 1)
-            val list = shown(items.open(listId)) // its listener is what keeps the sort in the copy
             val order = shown(orders.open(listId))
             order.until { it is OpenOrder.ByHand }
             EmulatorRest.commitAsAdmin(update("lists/$listId", "sort" to str("KIND")), idempotent = true)
+            on.read("lists/$listId") // the copy has it now, so a listener on that would tell
             order.not { it == OpenOrder.Today }
             space(FreeSpace.LEAST)
             order.until { it == OpenOrder.Today }
             order.leave()
-            list.leave()
         }
 
     @Test
@@ -192,6 +187,7 @@ class FullPhoneListenersEmulatorTest {
             household.until { it.name() == "Home" }
             members.until { all -> all.map { it.displayName } == listOf("Ann") }
             named("households/$home", "Away")
+            on.read("households/$home")
             household.not { it.name() == "Away" }
             space(FreeSpace.LEAST)
             household.until { it.name() == "Away" }
@@ -200,13 +196,6 @@ class FullPhoneListenersEmulatorTest {
         }
 
     private fun HouseholdState.name() = (this as? HouseholdState.Live)?.name
-
-    private suspend fun copiedName(path: String) =
-        db
-            .document(path)
-            .get(Source.CACHE)
-            .await()
-            .getString("name")
 
     private companion object {
         const val WAIT_MS = 10_000L

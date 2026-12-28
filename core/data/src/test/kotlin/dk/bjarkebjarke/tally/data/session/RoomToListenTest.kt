@@ -1,10 +1,11 @@
 package dk.bjarkebjarke.tally.data.session
 
+import com.google.firebase.firestore.EventListener
 import com.google.firebase.firestore.ListenerRegistration
 import dk.bjarkebjarke.tally.domain.list.FreeSpace
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -41,23 +42,26 @@ class RoomToListenTest {
     }
 
     @Test
-    fun theCopyIsShownOnAFullPhoneAndTheListenerStartsOnceThereIsRoom() {
+    fun theCopyIsReadOnceOnAFullPhoneAndTheListenerStartsOnceThereIsRoom() {
         space = 0
         shown() shouldBe listOf("copy")
         space = FreeSpace.LEAST
         scope.advanceTimeBy(ROOM_MS + 1)
-        told shouldBe listOf("copy", "live")
+        told shouldBe listOf("copy", "live", "live")
     }
 
     @Test
     fun theCopyIsNotReadWhenThereIsRoom() {
-        shown() shouldBe listOf("live")
+        shown() shouldBe listOf("live", "live")
     }
 
     private val told = mutableListOf<String>()
 
     private fun shown(): List<String> {
-        val shown = session.listening(once = flowOf("copy"), listener = flowOf("live"))
+        val snapshots = { register: (EventListener<String>) -> ListenerRegistration? ->
+            flow { repeat(2) { emit(if (register { _, _ -> } == null) "copy" else "live") } }
+        }
+        val shown = session.listening({ null }, snapshots) { ListenerRegistration {} }
         scope.backgroundScope.launch { shown.collect { told += it } }
         scope.advanceTimeBy(100 * ROOM_MS)
         return told.toList()

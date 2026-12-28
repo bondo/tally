@@ -9,6 +9,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.launch
 
 /**
@@ -42,28 +43,26 @@ internal fun ListenerRegistration.leftWithRoom(session: FirestoreSession) =
     }
 
 /**
- * [listener], and before it, while there is no [roomToListen], [once]: a read of the phone's copy ([readOnce]). A
- * listener on the copy is no way out, as Firestore notes each query that is listened to.
+ * [register]'s listener as [snapshots], left [leftWithRoom]. While there is no [roomToListen] it does not start: first
+ * comes what [read] finds in the phone's copy, once, and nothing when that knows no such document. A listener on the
+ * copy is no way out, as Firestore notes each query that is listened to. Null for [read] or [register]: nobody is
+ * signed in.
  */
 internal fun <S : Any> FirestoreSession.listening(
-    once: Flow<S>,
-    listener: Flow<S>,
+    read: () -> Task<S>?,
+    snapshots: ((EventListener<S>) -> ListenerRegistration?) -> Flow<S> = { snapshots(register = it) },
+    register: (EventListener<S>) -> ListenerRegistration?,
 ): Flow<S> =
     flow {
         if (!roomToListen()) {
-            emitUntil(once) {
+            // it ends after that one, so a write it saw unsent counts till it is sent, not till there is room
+            val once = snapshots { told -> read()?.addOnSuccessListener { told.onEvent(it, null) }?.let { NOTHING } }
+            emitUntil(once.take(1)) {
                 awaitRoom()
                 true
             }
         }
-        emitAll(listener)
+        emitAll(snapshots { register(it)?.leftWithRoom(this@listening) })
     }
 
-/** Tells [listener] what [read] finds in the phone's copy, once; nothing when that holds no such document. */
-internal fun <S : Any> readOnce(
-    read: () -> Task<S>,
-    listener: EventListener<S>,
-): ListenerRegistration {
-    read().addOnSuccessListener { listener.onEvent(it, null) }
-    return ListenerRegistration {}
-}
+private val NOTHING = ListenerRegistration {}

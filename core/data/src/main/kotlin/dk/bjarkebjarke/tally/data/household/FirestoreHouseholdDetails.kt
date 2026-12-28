@@ -11,9 +11,7 @@ import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.QuerySnapshot
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
-import dk.bjarkebjarke.tally.data.session.leftWithRoom
 import dk.bjarkebjarke.tally.data.session.listening
-import dk.bjarkebjarke.tally.data.session.readOnce
 import dk.bjarkebjarke.tally.data.session.snapshots
 import dk.bjarkebjarke.tally.domain.household.HouseholdDetails
 import dk.bjarkebjarke.tally.domain.household.HouseholdMember
@@ -120,10 +118,7 @@ class FirestoreHouseholdDetails(
         register: FirebaseFirestore.(EventListener<S>) -> ListenerRegistration,
     ): Flow<S> {
         val db = { auth.currentUser?.let { session.firestore() } }
-        return session.listening(
-            snapshots { listener -> db()?.let { readOnce({ it.read() }, listener) } },
-            snapshots { listener -> db()?.register(listener)?.leftWithRoom(session) },
-        )
+        return session.listening({ db()?.read() }) { db()?.register(it) }
     }
 }
 
