@@ -29,6 +29,7 @@ import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListRename
 import dk.bjarkebjarke.tally.domain.list.ListSchema
 import dk.bjarkebjarke.tally.domain.list.LostAfterRestart
+import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.QueuedChange
 import dk.bjarkebjarke.tally.domain.list.QueuedRecord
 import dk.bjarkebjarke.tally.domain.list.ServerView
@@ -41,7 +42,10 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
@@ -502,6 +506,177 @@ class LostAfterRestartEmulatorTest {
         online(FirebaseEmulator::loadWritesDeniedRules, after = FirebaseEmulator::restoreProjectRules)
         if (lost) withTimeout(WAIT_MS) { repeat(unanswered) { reads.receive() } } else forgotten()
     }
+
+    // trace: M2-128.4.2.2.6 SYNC-02.7
+    // trace: M2-128.4.2.2.5
+    @Test // #1786, #1787: the new list and Milk landed, but not the answers, so a Save that ticks Milk is held
+    fun aSaveHeldOnARefusedNewListWhenTheAppEndedIsToldOf() =
+        restarted(lost = true) { _, _ ->
+            db.enableNetwork().await()
+            val id = (lists.create(ListKind.PLAIN, "Films") as ListCreation.Created).id
+            db.waitForPendingWrites().await()
+            db.disableNetwork().await()
+            listCommits { unanswered() }.commit(id, NEW, checkNotNull(on.auth.uid)) // as sent again
+            tickedWhileRefused(id) { milk ->
+                db.disableNetwork().await()
+                val fields = arrayOf("name" to str("Milk"), "have" to JSONObject().put("booleanValue", false))
+                EmulatorRest.commitAsAdmin(
+                    update("lists/$id/items/${milk.id}", *fields),
+                    update("lists/$id", "itemCount" to int(1)),
+                )
+            }
+        }
+
+    // trace: M2-128.4.2.2.6 SYNC-02.7
+    @Test // the list and Milk land as they are sent again, and Milk's Undo then finds it: a tick held waits for a check
+    fun aTickHeldBehindAnUndoThatFoundItsItemWhenTheAppEndedIsToldOf() =
+        restarted(lost = true) { _, _ ->
+            answer = { number, read -> if (number == 1) read() else unanswered() }
+            tickedThenSentAgain { id, milk -> items.undo(id, (items.delete(id, milk.id) as ItemDelete.Deleted).item) }
+            withTimeout(WAIT_MS) { kinds.receiveAsFlow().first { it == DeniedWrite.Benign } } // the Undo
+        }
+
+    // trace: M2-128.4.2.2.6 SYNC-02.7
+    @Test // R2-01 of #1817: the rename took the place of the tick in the record
+    fun aTickHeldBehindAFoundUndoWhenARenameLandedInItsCheckIsToldOf() = renamedInTheCheck(lost = true)
+
+    @Test
+    fun aTickHeldBehindAFoundUndoWhenARenameWasRefusedInItsCheckIsToldOf() =
+        renamedInTheCheck(lost = true, refused = true)
+
+    // trace: M2-128.4.2.2.6 SYNC-02.7
+    // trace: M2-213.4
+    @Test // that message tells of the name alone
+    fun aTickHeldBehindAFoundUndoWhenTheMessageOfARefusedRenameWasShownInItsCheckIsToldOf() =
+        renamedInTheCheck(lost = true, refused = true) { _, _, _ -> shown() }
+
+    @Test // that another member ticked Milk is seen at the next start: the name has been told of
+    fun aTickMadeElsewhereWhenTheMessageOfARefusedRenameWasShownInItsCheckIsNotToldOf() =
+        renamedInTheCheck(lost = false, refused = true) { listId, milk, _ ->
+            shown()
+            tickedElsewhere(listId, milk)
+        }
+
+    @Test
+    fun aTickHeldBehindAFoundUndoThatIsNotNeededAfterTheMessageOfARefusedRenameLeavesTheRecordEmpty() =
+        renamedInTheCheck(lost = false, refused = true) { listId, milk, check ->
+            shown()
+            notNeeded(listId, milk, check)
+        }
+
+    @Test
+    fun aTickHeldBehindAFoundUndoThatIsNotNeededAfterARenameLeavesTheRecordEmpty() =
+        renamedInTheCheck(lost = false) { listId, milk, check ->
+            notNeeded(listId, milk, check)
+            val ticked = milk.copy(name = "Oat milk", have = true)
+            assertEquals(ItemSave.Saved, items.save(listId, ticked, ItemFields("Soy milk"), true))
+            forgotten() // the check is over, so the new name stays for no tick (R3-01 of #1817)
+        }
+
+    @Test // R3-01 of #1817: the entry of another item's rename leaves as it lands
+    fun aTickHeldBehindAFoundUndoKeepsNoRenameOfAnotherItemOnTheRecord() =
+        renamedInTheCheck(lost = true) { listId, milk, _ ->
+            val eggs = milk.copy(id = (items.add(listId, ItemFields("Eggs")) as ItemAdd.Added).id, name = "Eggs")
+            assertEquals(ItemSave.Saved, items.save(listId, eggs, ItemFields("Six eggs"), false))
+            forgotten(milk.id)
+        }
+
+    @Test // its check finds a list that a newer app wrote: it is told of, and the landed rename's entry stays for that
+    fun aTickHeldBehindAFoundUndoAndDroppedAfterARenameIsToldOfWhenItsMessageWasNotShown() = dropped(refused = false)
+
+    @Test // nor does the message of a refused rename, shown first, take that along
+    fun aTickHeldBehindAFoundUndoAndDroppedAfterARefusedRenameIsToldOfWhenItsMessageWasNotShown() =
+        dropped(refused = true)
+
+    private fun dropped(refused: Boolean) =
+        renamedInTheCheck(lost = true, refused) { listId, _, check ->
+            val renamed = if (refused) withTimeout(WAIT_MS) { denials.receive() } else null
+            newerAppWrote(listId)
+            check.setResult(Unit)
+            assertEquals(DeniedWrite.Rejected, withTimeout(WAIT_MS) { denials.receive() }.kind)
+            renamed?.onShown()
+        }
+
+    /** Its message is shown to its end. */
+    private suspend fun Process.shown() = withTimeout(WAIT_MS) { denials.receive() }.onShown()
+
+    /** The tick's [check] finds that another member ticked Milk. */
+    private suspend fun Process.notNeeded(
+        listId: String,
+        milk: ListItem,
+        check: TaskCompletionSource<Unit>,
+    ) {
+        tickedElsewhere(listId, milk)
+        check.setResult(Unit)
+        forgotten()
+    }
+
+    /** As the test before these; Milk is then renamed, which lands or is [refused] for good, and [then] follows. */
+    private fun renamedInTheCheck(
+        lost: Boolean,
+        refused: Boolean = false,
+        then: suspend Process.(String, ListItem, TaskCompletionSource<Unit>) -> Unit = { _, _, _ -> },
+    ) = restarted(lost) { _, _ ->
+        val check = TaskCompletionSource<Unit>()
+        answer = { number, read -> if (number == 2) check.task.continueWithTask { read() } else read() }
+        val (id, milk) =
+            tickedThenSentAgain { id, new -> items.undo(id, (items.delete(id, new.id) as ItemDelete.Deleted).item) }
+        withTimeout(WAIT_MS) { kinds.receiveAsFlow().first { it == DeniedWrite.Benign } }
+        if (refused) FirebaseEmulator.loadWritesDeniedRules()
+        assertEquals(ItemSave.Saved, items.save(id, milk, ItemFields("Oat milk"), false))
+        db.waitForPendingWrites().await()
+        if (refused) withTimeout(WAIT_MS) { repeat(2) { kinds.receive() } } // as sent again too
+        delay(QUIET_MS) // its answer is followed
+        FirebaseEmulator.restoreProjectRules()
+        then(id, milk, check)
+    }
+
+    // trace: M2-128.4.2.2.6 SYNC-02.7
+    @Test // landed, unticked; the tick waits for its check as Milk is renamed and unticked, offline
+    fun anUntickNotSentWithARenameWhenTheAppEndedIsNotToldOf() =
+        restarted(lost = false) { _, _ ->
+            answer = { _, _ -> unanswered() }
+            val (id, milk) = tickedThenSentAgain()
+            withTimeout(WAIT_MS) { reads.receive() }
+            db.disableNetwork().await()
+            assertEquals(false, session.cachedItem(id, milk.id)?.have)
+            assertEquals(ItemSave.Saved, items.save(id, milk.copy(have = true), ItemFields("Oat milk"), false))
+        }
+
+    /** A new list and its Milk, whose id and item these are, as [tickedWhileRefused], and then sent again. */
+    private suspend fun Process.tickedThenSentAgain(
+        queued: suspend (String, ListItem) -> Unit = { _, _ -> },
+    ): Pair<String, ListItem> {
+        val id = db.collection("lists").document().id
+        val refused = TaskCompletionSource<Unit>()
+        val commits = listCommits { refused.task.continueWithTask { session.serverList(db, id) } }
+        commits.commit(id, NEW, checkNotNull(on.auth.uid))
+        val milk = tickedWhileRefused(id, { queued(id, it) })
+        refused.setResult(Unit)
+        return id to milk
+    }
+
+    /** Milk of the open new list [id], and what [queued] did with it, are refused; a Save ticks it after [then]. */
+    private suspend fun Process.tickedWhileRefused(
+        id: String,
+        queued: suspend (ListItem) -> Unit = {},
+        then: suspend (ListItem) -> Unit = {},
+    ): ListItem =
+        coroutineScope {
+            val shown = MutableStateFlow<OpenList>(OpenList.Loading)
+            val screen = launch { items.open(id).collect { shown.value = it } }
+            val open = shown.filterIsInstance<OpenList.Open>()
+            withTimeout(WAIT_MS) { open.first() }
+            items.add(id, ItemFields("Milk")) as ItemAdd.Added
+            val milk = withTimeout(WAIT_MS) { open.first { it.items.isNotEmpty() } }.items.single()
+            queued(milk)
+            online(FirebaseEmulator::loadWritesDeniedRules, after = FirebaseEmulator::restoreProjectRules)
+            withTimeout(WAIT_MS) { session.keptLists.kept.first { id in it } }
+            then(milk)
+            assertEquals(ItemSave.Saved, items.save(id, milk, ItemFields("Milk"), true))
+            screen.cancel()
+            milk
+        }
 
     // trace: M2-322
     @Test // the connection dropped while the server was read, and the app ends as it is read again
