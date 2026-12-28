@@ -32,7 +32,9 @@ NETWORKS = (  # the quick ones first: what was printed before a command that han
     "ip addr; ip rule; ip route show table all; echo mobile_data=$(settings get global mobile_data); dumpsys connectivity; dumpsys telephony.registry"
 )
 # The lines of NETWORKS that say which network is up: the rest is thousands of lines.
-TELLS = re.compile(r"^\d+:\s|\binet |^default |10\.0\.2\.|^mobile_data=|mServiceState=|mDataConnectionState=|Active default network|NetworkAgentInfo\{")
+TELLS = re.compile(
+    r"notifyDataConnectionForSubscriber|^\d+:\s+(?:from |\S+: <)|\binet |^default |10\.0\.2\.|^mobile_data=|mServiceState=|mDataConnectionState=|Active default network|NetworkAgentInfo\{"
+)
 LINES, WIDTH = 120, 300
 STEADY = 3
 NUDGE_S = 20
