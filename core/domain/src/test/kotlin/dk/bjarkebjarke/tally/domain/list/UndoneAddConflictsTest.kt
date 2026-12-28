@@ -58,6 +58,28 @@ H5: she took her tick back before my removal, and an Undo of that knew only the 
   Anna Milk>Milk+; Anna Milk+>Milk; 1 Milk>-; 2 ->Milk+ U4 Other => Milk | -
 H5: I redo a removal over a rename of mine, nobody but her wrote the name that is shown: mine does not come back
   Anna Milk>Oat; 1 Milk>-; 1 ->Milk U3; 1 Milk>Rye; 1 Milk>- R3; 1 ->Milk U3 => Oat, Oat | -
+H5: she took her year back, both my phones renamed it after that, one undid that and the add: the item stays hers
+  1 ->Milk; Anna Milk>Milk/1985; Anna Milk/1985>Milk; 2 Milk>B; 2 Milk>B/1980; 2 B>Milk U5; 2 Milk>- U2 => Milk/1980, Milk | B
+H5: she and I gave it the same name, and I undid mine and the add: the item stays each time
+  1 ->Milk; Anna Milk>Oat; 2 Milk>Oat; 2 Oat>Milk U4; 2 Milk>- U2 => Milk | Oat
+H5: the same with the same year
+  1 ->Milk; Anna Milk>Milk/1980; 2 Milk>Oat/1980; 2 Oat/1980>Milk U4; 2 Milk>- U2 => Milk | Oat/1980
+H5: she took my tick back and ticked it again, and I undid mine and the add: the item stays each time
+  1 ->Milk; 2 Milk>Milk+; Anna Milk+>Milk; Anna Milk>Milk+; 3 Milk+>Milk U3; 3 Milk>- U2 => Milk | Milk+
+H5: my other phone took her tick back, I undid my rename and the add: her tick is shown each time
+  1 ->Milk; Anna Milk>Milk+; 3 Milk+>Milk; 2 Milk>Rye; 2 Rye>Milk U5; 2 Milk>- U2 => Milk+ | Rye
+H5: I undo and redo the add under a rename of my other phone, which then undoes that: Redo puts it on again
+  1 ->Milk; 2 Milk>Rye; 2 Milk>- U2; 2 ->Milk R2; 2 Rye>Milk U3 => - | Rye
+H5: the same with two renames: the first one stands again, and Undo takes it back
+  1 ->Milk; 2 Milk>Tea; 2 Tea>Mine; 2 Milk>- U2; 2 ->Milk R2; 2 Mine>Tea U4 => Milk, - | Mine
+H5: the same with a rename and a removal that my other phone redoes
+  1 ->Milk; 2 Milk>Rye; 2 Rye>-; 2 ->Rye U4; 2 Milk>- U2; 2 ->Milk R2; 2 Rye>- R4 => Rye, Milk, - | -
+H5: only I wrote it, my other phone's tick was shown and then I undid the add: nothing of that is there again
+  1 ->Milk; 2 Milk>Milk+; 2 Milk>-; 2 ->Milk U4; 5 Milk>Milk+ U4 Other; 2 Milk>- U2 => - | -
+H5: the same, the tick was not shown and I redid the add
+  1 ->Milk; 2 Milk>Milk+; 2 Milk>-; 2 ->Milk U4; 2 Milk>- U2; 6 ->Milk R2 => - | -
+H4: she renames it before and after my removal and its Undo, then I undo the add: her last name is there
+  1 ->Milk; Anna Milk>Oat; 2 Milk>-; 2 ->Milk U4; Anna Milk>Soy; 2 Milk>- U2 => Soy | Milk
 """
 
 /** A phone that saw only that I added Milk: it renames or removes it or not, and taps Undo, of the add too. */
@@ -124,6 +146,40 @@ class UndoneAddConflictsTest :
             world.all() shouldBe listOf("(removed)")
         }
 
+        test("H1: the same with a rename from before the add that I redid after it: that is undone first too") {
+            val world = World(MILK, "Bread")
+            val rye = Edit(ItemFields("Bread"), ItemFields("Rye"))
+            val id = world.by("me", "Bread", rye).id
+            world.play("2 ->Milk")
+            world.by("me", "Bread", Edit(rye.after, rye.before)) { it.copy(undoes = id) }
+            world.by("me", "Bread", rye) { it.copy(redoes = id) }
+            world.play("5 Milk>-; 6 ->Milk U6; 6 Milk>- U3; 7 ->Milk U6")
+            world.tap()
+            world.values("Bread").fields.name shouldBe "Bread"
+            world.values(MILK).fields.name shouldBe MILK
+        }
+
+        // trace: M3-11.1.3.1.1 ITEM-07.1
+        test("H2: my add that came back with an Undo of a removal has that as its last entry, and can be redone") {
+            val world = World().play("1 ->Milk; 2 Milk>-; 2 ->Milk U3; 2 Milk>- U2; 3 ->Milk U3")
+            world.stacks().undo.map { it.id to it.last.id } shouldBe listOf("2" to "6")
+            world.all() shouldBe listOf("(removed)")
+            world.all(undo = false) shouldBe listOf(MILK, "(removed)")
+        }
+
+        // trace: M3-11.1.3.1.1 ITEM-06.4
+        test("H4: my late Undo of the add took off two renames in conflict: nothing is left, so Undo is off") {
+            val world = World().play("1 ->Milk; 2 Milk>Rye; 2 Milk>Tea; 2 Milk>- U2")
+            world.stacks().offered.undo shouldBe false
+        }
+
+        test("H4: my other phone had put the old name back over hers: undoing all once more shows only hers") {
+            val world = World().play("1 ->Milk; Anna Milk>Oat; 3 Oat>Milk; 2 Milk>- U2")
+            world.all()
+            world.all(undo = false)
+            world.all() shouldBe listOf("Oat")
+        }
+
         test("H5: my late Undo of an add of one item leaves the steps of another") {
             val world = World(MILK, "Bread")
             world.by("me", "Bread", Edit(ItemFields("Bread"), ItemFields("Rye")))
@@ -134,6 +190,7 @@ class UndoneAddConflictsTest :
 
         // She writes after my add, then the entries of two phones that saw only that add land in turn.
         // Where I had replaced her name or year unseen, the last step is to the value from before both.
+        // My values are never hers here: the same ones from her and both my phones are M3-11.1.3.1.2.
         test("random: Undo all ends without the item, or on her values or the old if she wrote it, each time") {
             checkAll(1000, Arb.long()) { seed ->
                 val (rnd, world) = Random(seed) to World().play("1 ->Milk")
