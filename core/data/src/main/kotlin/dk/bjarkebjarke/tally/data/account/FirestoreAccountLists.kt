@@ -37,9 +37,10 @@ class FirestoreAccountLists internal constructor(
      * another person created, `createdBy` and `updatedBy` set to null where they are [uid] (one server query on each,
      * L11), in pages of [PAGE] items, each one batch of `update()`s naming only the keys it nulls, so `updatedAt`,
      * `have` and the counters stay. A list flagged `deleting` is not anonymised (the rules deny item updates there):
-     * its delete is finished instead ([ListDeletePass]), which removes the items. A page that fails because an item
-     * changed (denied) or went (NOT_FOUND) in between reads the list again from the server and queries again, [PASSES]
-     * passes at most; a list that can no longer be read (gone, unshared) is done. A denied list query (the caller is no
+     * its delete is finished instead ([ListDeletePass]), which removes the items; what is left of its history then is
+     * its creator's to delete (M3.md H11), and nothing for this caller. A page that fails because an item changed
+     * (denied) or went (NOT_FOUND) in between reads the list again from the server and queries again, [PASSES] passes
+     * at most; a list that can no longer be read (gone, unshared) is done. A denied list query (the caller is no
      * longer a member) is done too: nothing is left that the caller may write, and the lazy anonymise of Q1 A (M2-25)
      * nulls the uid when a member opens the list. False when not signed in as [uid], offline, or a list is left
      * unfinished.
@@ -54,7 +55,7 @@ class FirestoreAccountLists internal constructor(
             } ?: return false
         return shared
             .filter { it.getString(CREATED_BY) != uid }
-            .map { list -> if (list.flagged()) finish(list.reference) else anonymiseOn(uid, list.reference) }
+            .map { list -> if (list.flagged()) finish(uid, list.reference) else anonymiseOn(uid, list.reference) }
             .all { it }
     }
 
@@ -66,7 +67,9 @@ class FirestoreAccountLists internal constructor(
      */
     suspend fun deleteOwnLists(uid: String): Boolean {
         val own = listed(uid, CREATED_BY, uid) { null } ?: return false
-        return own.map { list -> if (list.flagged()) finish(list.reference) else delete(list.reference) }.all { it }
+        return own
+            .map { list -> if (list.flagged()) finish(uid, list.reference) else delete(uid, list.reference) }
+            .all { it }
     }
 
     /**
@@ -94,18 +97,24 @@ class FirestoreAccountLists internal constructor(
      * Delete list's flag (Update list shape 4, queued), then its pass once the server holds the flag; on the instance a
      * sign-out terminated the flag is a failed task (`started`), so the pass ends [ListDeletion.Left].
      */
-    private suspend fun delete(list: DocumentReference): Boolean {
+    private suspend fun delete(
+        uid: String,
+        list: DocumentReference,
+    ): Boolean {
         val flag = started { list.update(ListPayloads.deleting().toFirestore()) }
         afterStep(PassStep.FLAG)
-        return ListDeletePass(list, afterStep).run { flag.await() } == ListDeletion.Deleted
+        return ListDeletePass(list, uid, afterStep).run { flag.await() } == ListDeletion.Deleted
     }
 
     /**
      * The pass of a list someone flagged, once the server holds every write this phone queued: a `Source.SERVER`
      * read shows pending writes, so a flag of this phone's may not be on the server yet (PLAN 3.1 Delete list).
      */
-    private suspend fun finish(list: DocumentReference): Boolean =
-        ListDeletePass(list, afterStep).run { started { list.firestore.waitForPendingWrites() }.await() } ==
+    private suspend fun finish(
+        uid: String,
+        list: DocumentReference,
+    ): Boolean =
+        ListDeletePass(list, uid, afterStep).run { started { list.firestore.waitForPendingWrites() }.await() } ==
             ListDeletion.Deleted
 
     /** [anonymiseOwnItems] on [list], which was not flagged when it was listed. */
@@ -129,16 +138,19 @@ class FirestoreAccountLists internal constructor(
             sendPages(uid, list)
             true
         } catch (e: FirebaseFirestoreException) {
-            if (e.code == PERMISSION_DENIED || e.code == NOT_FOUND) afterFailedPage(list) else false
+            if (e.code == PERMISSION_DENIED || e.code == NOT_FOUND) afterFailedPage(uid, list) else false
         }
 
     /**
      * [list] read again from the server: done when the rules deny it (gone, or no longer readable: a get of a gone list
      * reads no `resource`); its delete finished when it is flagged; null (pass again) when it is readable, not flagged.
      */
-    private suspend fun afterFailedPage(list: DocumentReference): Boolean? =
+    private suspend fun afterFailedPage(
+        uid: String,
+        list: DocumentReference,
+    ): Boolean? =
         try {
-            if (started { list.get(Source.SERVER) }.await().flagged()) finish(list) else null
+            if (started { list.get(Source.SERVER) }.await().flagged()) finish(uid, list) else null
         } catch (e: FirebaseFirestoreException) {
             e.code == PERMISSION_DENIED
         }
