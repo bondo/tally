@@ -21,59 +21,90 @@ NONE = "RTNETLINK answers: Network is unreachable\n"
 NO_DEFAULT = "10.0.2.2 dev eth0 src 10.0.2.15 uid 2000 \n    cache \n"
 
 
+OFF = "svc wifi disable"
+ROUTE = "ip route get 10.0.2.2"
+
+
 class Phone:
-    """An adb whose route answers come one per call; the last one stays."""
+    """An adb whose route answers come one per call; the last one stays. `refuses` is how many times it does not take the Wi-Fi off."""
 
-    def __init__(self, *routes: str) -> None:
-        self.routes = list(routes)
+    def __init__(self, *routes: str, refuses: int = 0, call_s: float = 0) -> None:
+        self.routes, self.refuses, self.call_s = list(routes), refuses, call_s
         self.calls: list[str] = []
-        self.slept = 0.0
+        self.now = 0.0
 
-    def adb(self, command: str) -> str:
+    def adb(self, command: str) -> tuple[int, str]:
         self.calls.append(command)
-        if command != "ip route get 10.0.2.2":
-            return ""
-        return self.routes.pop(0) if len(self.routes) > 1 else self.routes[0]
+        self.now += self.call_s
+        if command == OFF:
+            self.refuses -= 1
+            return (1, "adb: TimeoutExpired") if self.refuses >= 0 else (0, "")
+        return 0, self.routes.pop(0) if len(self.routes) > 1 else self.routes[0]
 
     def sleep(self, seconds: float) -> None:
-        self.slept += seconds
+        self.now += seconds
 
 
 # trace: M2-393
 class WifiOff(unittest.TestCase):
-    def go(self, *routes: str) -> tuple[int, Phone, str]:
-        phone, out = Phone(*routes), io.StringIO()
+    def go(self, *routes: str, refuses: int = 0, call_s: float = 0) -> tuple[int, Phone, str]:
+        phone, out = Phone(*routes, refuses=refuses, call_s=call_s), io.StringIO()
         with contextlib.redirect_stdout(out):
-            code = w.main(phone.adb, phone.sleep)
+            code = w.main(phone.adb, phone.sleep, lambda: phone.now)
         return code, phone, out.getvalue()
 
     def test_it_turns_the_wifi_off_and_ends_once_the_phone_uses_the_other_network(self) -> None:
         code, phone, out = self.go(WIFI, NONE, CABLE)
         self.assertEqual(code, 0)
-        self.assertEqual(phone.calls[0], "svc wifi disable")
-        self.assertEqual(phone.calls[1:], ["ip route get 10.0.2.2"] * (2 + w.STEADY))
+        self.assertEqual(phone.calls[0], OFF)
+        self.assertEqual(phone.calls.count(ROUTE), 2 + w.STEADY)
         self.assertIn("eth0", out)
 
     def test_a_route_that_goes_away_again_is_not_enough(self) -> None:
         code, phone, _ = self.go(CABLE, NONE, CABLE)
-        self.assertEqual(code, 0)
-        self.assertEqual(len(phone.calls) - 1, 2 + w.STEADY)
+        self.assertEqual((code, phone.calls.count(ROUTE)), (0, 2 + w.STEADY))
+
+    def test_a_wifi_that_was_not_turned_off_is_asked_again(self) -> None:
+        # Also when the phone is not on the Wi-Fi yet: it could join it during the tests.
+        for route in (WIFI, CABLE):
+            with self.subTest(route):
+                code, phone, _ = self.go(route, CABLE, refuses=2)
+                self.assertEqual((code, phone.calls.count(OFF), phone.calls.count(ROUTE)), (0, 3, 2 + w.STEADY))
+
+    def test_a_wifi_that_is_never_turned_off_fails(self) -> None:
+        code, _, out = self.go(CABLE, refuses=10_000)
+        self.assertEqual(code, 1)
+        self.assertIn("adb: TimeoutExpired", out)
+
+    def test_a_line_before_the_route_is_no_harm(self) -> None:
+        self.assertEqual(self.go("* daemon started successfully\n" + CABLE)[0], 0)
 
     def test_no_steady_route_fails_and_says_what_the_phone_answered(self) -> None:
         for name, route in (("the Wi-Fi stays", WIFI), ("no network", NONE), ("no default network", NO_DEFAULT), ("no answer", "")):
             with self.subTest(name):
                 code, phone, out = self.go(route)
                 self.assertEqual(code, 1)
-                self.assertGreaterEqual(phone.slept, w.WAIT_S - 1)
-                self.assertIn(repr(route.split("\n")[0].strip()), out)
+                self.assertGreaterEqual(phone.now, w.WAIT_S)
+                self.assertIn(repr(route.strip()), out)
 
-    def test_an_adb_that_fails_or_hangs_is_no_answer(self) -> None:
-        for command in (["false"], ["sleep", "5"], ["no-such-adb-393"]):
-            with self.subTest(command[0]):
-                self.assertNotIn("dev eth0 table", w.shell("ip route get 10.0.2.2", adb=command, timeout=0.2))
+    def test_the_limit_is_in_seconds_also_when_adb_is_slow(self) -> None:
+        code, phone, _ = self.go(WIFI, call_s=w.ADB_S)
+        self.assertEqual(code, 1)
+        self.assertLessEqual(phone.now, w.WAIT_S + 2 * w.ADB_S + 1)
+
+    def test_an_adb_that_fails_hangs_or_is_missing_is_no_success(self) -> None:
+        for name, command, answer in (
+            ("fails", ["false"], ""),
+            ("hangs", ["sh", "-c", "sleep 5", "sh"], "adb: TimeoutExpired"),
+            ("is missing", ["no-such-adb-393"], "adb: FileNotFoundError"),
+        ):
+            with self.subTest(name):
+                code, text = w.shell(ROUTE, adb=command, timeout=0.3)
+                self.assertNotEqual(code, 0)
+                self.assertEqual(text, answer)
 
     def test_the_answer_of_adb_is_read_with_its_errors(self) -> None:
-        self.assertEqual(w.shell("x", adb=["sh", "-c", "echo out; echo err >&2", "sh"], timeout=10).split(), ["out", "err"])
+        self.assertEqual(w.shell("x", adb=["sh", "-c", "echo out; echo err >&2", "sh"], timeout=10), (0, "out\nerr\n"))
 
     def test_an_argument_is_a_usage_error(self) -> None:
         done = subprocess.run([sys.executable, "-I", w.__file__, "x"], capture_output=True, text=True, check=False)
