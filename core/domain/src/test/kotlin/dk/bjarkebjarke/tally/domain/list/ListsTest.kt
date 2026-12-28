@@ -161,8 +161,8 @@ class ListsTest :
                 lists.householdId = "h"
                 lists.share("a") shouldBe ListSharing.Done
                 lists.all.single().sharedWith shouldBe "h"
+                (lists.all.single().updatedAt > Instant.EPOCH) shouldBe true
                 val shared = lists.all
-                (shared.single().updatedAt > Instant.EPOCH) shouldBe true
                 lists.share("a") shouldBe ListSharing.Done // M2-335: shared already, and nothing written
                 lists.all shouldBe shared
                 lists.householdId = "other"

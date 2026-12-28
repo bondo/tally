@@ -97,7 +97,6 @@ class SharingDropEmulatorTest {
         return stalled
     }
 
-    /** M2-335: a list that nobody changed is still the one that was confirmed. */
     @Test
     fun aShareStalledAtItsTransactionsReadIsSentWhenTheListDidNotChange() =
         onAnnsPhone(shared = false) { phone ->
@@ -193,6 +192,7 @@ class SharingDropEmulatorTest {
             val add = phone.link.holdToServer("Hers")
             assertTrue(FirestoreItems(phone.session, phone.auth).add(id, ItemFields("Hers")) is ItemAdd.Added)
             assertEquals(ListSharing.Done, ended { phone.lists().share(id) })
+            add.held.await()
             add.release()
         }
 
@@ -204,7 +204,6 @@ class SharingDropEmulatorTest {
             val check = phone.link.holdToServer("/lists/$id")
             assertEquals(ListSharing.Done, ended { phone.lists().stopSharing(id) })
             check.held.await()
-            check.release()
         }
 
     @Test
@@ -265,7 +264,6 @@ class SharingDropEmulatorTest {
             assertEquals(listOf(home) + updated, on.fields("lists/$id", "sharedWith", "updatedAt"))
         }
 
-    /** The copy on the phone says private, and the others still have the list. */
     @Test
     fun aStopSharingOfAListTheOpenListStillHasAsPrivateIsMade() =
         lagging({ share(id) }) { phone ->
@@ -302,7 +300,6 @@ class SharingDropEmulatorTest {
             assertEquals(OTHER_HOME, sharedWith())
         }
 
-    /** The phone's own add right after the confirm lands before the server reads the list for the share. */
     @Test
     fun anAddRightAfterTheConfirmDoesNotRefuseTheShareWhenItLandsBeforeItsRead() =
         onAnnsPhone(shared = false, framed = true) { phone ->
@@ -404,9 +401,7 @@ class SharingDropEmulatorTest {
         const val OTHER_HOME = "anotherHousehold0000"
         const val ANSWER_MS = 30_000L
         const val POLL_MS = 50L
-
-        /** Longer than a share's read of the list may take. */
-        const val LATE_MS = SharingChange.IN_TIME_MS + 1
+        const val LATE_MS = IN_TIME_MS + 1
         const val ROUNDS = 3
         const val QUIET_MS = 1_000L
         const val ENDED_MS = 20_000L

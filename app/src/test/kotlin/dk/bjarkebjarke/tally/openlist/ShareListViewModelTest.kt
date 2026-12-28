@@ -116,7 +116,6 @@ class ShareListViewModelTest {
         model.uiState.value shouldBe ShareUiState(message = ShareMessage.Failed)
     }
 
-    /** M2-335: as after a first try that landed and whose answer was lost. */
     @Test
     fun aListThatIsAlreadyAsAskedSaysNothing() {
         val model = model()

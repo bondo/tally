@@ -53,7 +53,13 @@ internal object ListWrites {
             // written; the listeners bring the copy up to date once the server answers
         }
     }
+
+    /** The list's key that says it has a history, from when on the others read it (M3.md H13). */
+    const val HISTORY_FROM = "historyFrom"
 }
+
+/** What each read for a share or a stop sharing may take. */
+internal const val IN_TIME_MS = QUEUED_MS
 
 /**
  * The [share] or stop sharing of [uid]'s own list, as [shown]: the read at the confirm, which the open list's listener
@@ -62,15 +68,14 @@ internal object ListWrites {
  * What the phone has queued is sent first, and nothing is written when that takes too long ([queuedSent]).
  *
  * A share goes by the list as its own transaction reads it, past the listener, and the server refuses it when the list
- * changed after that read. An answer that took longer than [IN_TIME_MS] by the phone's clock [now] only counts for a
- * list that is still as [shown] ([shareStands]), so a share that hangs undoes no stop sharing made on another device
- * meanwhile, but for one in those seconds or while the queue was sent. A share so refused is not sent once more, also
- * when a change of this phone, such as an add, did it: had another device shared the list and stopped sharing it before
- * that add, the server's list would look the same.
+ * changed after that read. An answer that took over [IN_TIME_MS] by the phone's clock [now] only counts for a list that
+ * is still as [shown] ([shareStands]), so a share that hangs undoes no later stop sharing of another device (but for
+ * the cases of PLAN 3.1). One so refused is not sent once more, also when an add of this phone did it: had another
+ * device shared the list and stopped sharing it before that add, the server's list would look the same.
  * A stop sharing reads nothing, as every change of a member would refuse it: one that hangs can still make a list
  * private that was shared again within about a minute, and one of a list that is private already moves its time.
  *
- * One that failed, or a stop of a list shown as private, is done when the server's list [isAsAsked] (M2-335).
+ * One that failed or was not sent, or a stop of a list shown as private, is done when the list [isAsAsked] (M2-335).
  */
 internal class SharingChange(
     private val session: FirestoreSession,
@@ -87,9 +92,8 @@ internal class SharingChange(
         return when {
             own == null -> ListSharing.Failed
             share && to == null -> if (own.sharedWith == null) ListSharing.NoHousehold else ListSharing.Failed
-            !session.queuedSent() -> ListSharing.Failed
             !share && own.sharedWith == null && asAsked() -> ListSharing.Done
-            sent(to) || asAsked() -> ListSharing.Done
+            (session.queuedSent() && sent(to)) || asAsked() -> ListSharing.Done
             else -> ListSharing.Failed
         }
     }
@@ -97,9 +101,8 @@ internal class SharingChange(
     private suspend fun sent(to: String?): Boolean =
         try {
             if (to == null) {
-                val stop = ListPayloads.sharedWith(null)
-                val always = StillMeant(emptyList()) { true }
-                sendIfStillMeant(list.firestore, always) { it.update(list, stop.toFirestore()) }
+                val any = StillMeant(emptyList()) { true }
+                sendIfStillMeant(list.firestore, any) { it.update(list, ListPayloads.sharedWith(null).toFirestore()) }
             } else {
                 shareWith(to)
             }
@@ -108,16 +111,13 @@ internal class SharingChange(
             false // cut off, denied, no longer meant, or the instance a sign-out terminated
         }
 
-    /**
-     * A share of a list with a history hides what is older from the others ([ListPayloads.sharedFromNow], M3-12), also
-     * when that history began after the list was [shown].
-     */
+    /** Hides what is older from the others ([ListPayloads.sharedFromNow], M3-12), also when it began after [shown]. */
     private suspend fun shareWith(householdId: String) {
         val asked = now()
         var hides = false
         val meant =
             StillMeant(listOf(list.path)) { (read) ->
-                hides = read.contains(HISTORY_FROM)
+                hides = read.contains(ListWrites.HISTORY_FROM)
                 shareStands(ListDocs.written(shown), ListDocs.toList(read), inTime = now() - asked <= IN_TIME_MS)
             }
         sendIfStillMeant(list.firestore, meant) {
@@ -142,13 +142,5 @@ internal class SharingChange(
             return found
         }
         return false
-    }
-
-    internal companion object {
-        /** For each read. */
-        const val IN_TIME_MS = QUEUED_MS
-
-        /** The list's key that says it has a history, from when on the others read it (M3.md H13). */
-        private const val HISTORY_FROM = "historyFrom"
     }
 }
