@@ -58,6 +58,11 @@ internal fun FirestoreSession.followed(entry: String?) {
     entry?.let { queued?.answered(it) }
 }
 
+/** The denied write noted as [entry] is not told of: it is forgotten, unless a lost add or list has it marked. */
+internal fun FirestoreSession.settled(entry: String?) {
+    entry?.let { queued?.settled(it) }
+}
+
 /** The writes noted as [entries] are lost and told of: what forgets them once that was shown (M2-213.4). */
 internal fun FirestoreSession.refused(entries: List<String?>): () -> Unit =
     queued?.refused(entries.filterNotNull().toSet()) ?: {}

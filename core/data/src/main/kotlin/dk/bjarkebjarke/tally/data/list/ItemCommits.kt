@@ -306,8 +306,8 @@ internal class ItemCommits(
      * whose item is there (Benign) is found ([DeniedCreates.found]): it gives back what it held at once, or once the
      * ticks and edits it waits for are answered, or, on a list read-only for this app, drops it; one not resent is
      * [lost]. What is followed so leaves the record, a resend having its own entry, but what is told of only once its
-     * message was shown, a lost add with all of its item (M2-213.4). A [quiet] one stays on it, also when it is
-     * dropped or sent again: its entry is marked there for that add, whose message takes it along.
+     * message was shown, a lost add with all of its item (M2-213.4). So a [quiet] one whose entry was marked for that
+     * add stays, also when it is dropped or sent again; its resend's own entry, not marked, does not.
      */
     private fun answer(
         sent: Sent,
@@ -323,8 +323,8 @@ internal class ItemCommits(
         val readable = server as? ServerView.Readable
         val stepped = sent.noted.step != null
         val after = CountedWrites.after(kind, sent.sends, readable?.editable == true, late, stepped)
-        val told = after == AfterDenial.Show
-        if (told && !(quiet && kind == DeniedWrite.ItemRemoved)) sent.tell(session, kind)
+        val told = after == AfterDenial.Show && !(quiet && kind == DeniedWrite.ItemRemoved)
+        if (told) sent.tell(session, kind)
         val resent = after == AfterDenial.Resend && readable != null && resend(sent, readable.have, later)
         session.keptLists.denied(sent.listId, sent.number, sent.batch.change, kind.takeUnless { resent })
         val create = sent.batch.write == ItemWrite.Create
@@ -332,7 +332,7 @@ internal class ItemCommits(
             back(sent, db, readable.have, readable.editable) // with its entry
         } else {
             if (create && !resent) lost(sent)
-            if (!told && !quiet) session.followed(sent.entry)
+            if (!told) session.settled(sent.entry)
         }
         return kind
     }
