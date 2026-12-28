@@ -181,7 +181,7 @@ class LostAfterRestartEmulatorTest {
     @Test // the network came back while no screen was there to show their messages
     fun changesDeniedWhileTheAppLivesAreToldOfAtTheNextStartWhenTheirMessagesWereNotShown() = deniedNotShown()
 
-    // trace: M2-213.4 M2-372 SYNC-01.5 SYNC-02.7
+    // trace: M2-213.4 SYNC-01.5 SYNC-02.7
     @Test
     fun changesDeniedOnAFullPhoneAreToldOfAtTheNextStartWhenTheirMessagesWereNotShown() = deniedNotShown(freeSpace = 0)
 
@@ -465,11 +465,11 @@ class LostAfterRestartEmulatorTest {
     @Test // the add's resend landed, and by the check of the list the phone has no room for the held tick
     fun aTickWithNoRoomToBeGivenBackIsToldOfAndLeavesTheRecordEmpty() = notGivenBack(shown = true)
 
-    // trace: M2-213.4 M2-372 SYNC-01.5 SYNC-02.7
+    // trace: M2-213.4 SYNC-01.5 SYNC-02.7
     @Test
     fun aTickWithNoRoomToBeGivenBackIsToldOfAtTheNextStartWhenItsMessageWasNotShown() = notGivenBack(shown = false)
 
-    // trace: M2-213.4 M2-372 SYNC-01.5 SYNC-02.7
+    // trace: M2-213.4 SYNC-01.5 SYNC-02.7
     @Test // the tick, sent again, does not take the place of the edit made after it
     fun anEditWithNoRoomToBeGivenBackAfterItsTickIsToldOfAtTheNextStartWhenItsMessageWasNotShown() =
         notGivenBack(shown = false, room = 1)

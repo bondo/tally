@@ -396,7 +396,7 @@ class ItemsTest :
             shown shouldBe 1
         }
 
-        // trace: M2-213.4 M2-372
+        // trace: M2-213.4
         test("and the denial of a change that the phone has no room for") {
             var shown = 0
             val denial = ItemDenial.noRoom("l1", "i1") { shown++ }
