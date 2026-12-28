@@ -687,8 +687,6 @@ DESCRIPTOR = re.compile(r"\s*\.\s*(?:name|buildFileName|projectDir)(?![\w$])")
 SETTINGS_RECEIVER = re.compile(r"(?:^|[^\w$.\s])\s*(?:settings\s*\.\s*)?$")
 # The parent project, by its name on any receiver: File.parent and Path.parent share the name and fail closed (use parentFile).
 PARENT = re.compile(r"(?<![\w$])(?:parent|getParent)(?![\w$])")  # on any receiver (R3 self-review); File.parent fails closed
-Finding = tuple[int, str, str]  # (offset, what, hint) of check 4
-
 # project(...)/findProject(...) on any receiver but `dependencies.` (DependencyHandler.project, a dependency). It passes only as a direct
 # argument of a dependency declaration (an allowlist): a call that is a whole statement in a `dependencies { }` block (`conf(...)`,
 # `"conf"(...)`, `add("conf", ...)`, Groovy `conf project(...)`, optionally with a configuration block) or `dependencies.<conf>(...)`,
@@ -1016,6 +1014,9 @@ def dependency_argument(blank: str, pos: int, deps: list[tuple[int, int]], wrapp
         return False
     start = pos - (len(before) - m.start(1))
     return declaration(blank, start, closer(blank, blank.index("(", pos)), deps, m.group(1))
+
+
+Finding = tuple[int, str, str]  # (offset, what, hint) of check 4
 
 
 def cross_project(text: str, settings: bool, extra: Sequence[Finding] = (), weak: Sequence[Finding] = ()) -> list[tuple[int, str, str]]:
