@@ -618,4 +618,18 @@
     <string name="log_day_today">Today</string>
     <string name="log_day_yesterday">Yesterday</string>
     <string name="log_day_not_sent">Not sent yet</string>
+    <string name="log_title">Changes</string>
+    <string name="log_show_older">Show older</string>
+    <string name="log_looked_back">No changes to show back to <xliff:g id="date" example="3 December">%1$s</xliff:g>, <xliff:g id="time" example="14:05">%2$s</xliff:g>.</string>
+    <string name="log_end_shared">The list was shared on <xliff:g id="date" example="1 December 2026">%1$s</xliff:g>. You see only changes made since then.</string>
+    <string name="log_end_start">The log starts on <xliff:g id="date" example="20 November 2026">%1$s</xliff:g>. Nothing older was recorded.</string>
+    <string name="log_end_older_versions">Changes made in an older version of <xliff:g id="app_name">Tally</xliff:g> can be missing.</string>
+    <string name="log_only_you">Only you can see the changes below. They were made before the list was shared on <xliff:g id="date" example="1 December 2026">%1$s</xliff:g>.</string>
+    <string name="log_offline">Offline: some changes may be missing</string>
+    <string name="log_not_on_phone">The changes of this list are not on this phone yet. Loading them needs a connection.</string>
+    <string name="log_failed">Could not read the changes</string>
+    <string name="log_notice">Some changes could not be loaded</string>
+    <string name="log_older_unread">Could not read older changes. Try again.</string>
+    <string name="log_none_title">No changes recorded yet</string>
+    <string name="log_none_body">Here you will see what is added, renamed, ticked or removed, who did it and when.</string>
 </resources>

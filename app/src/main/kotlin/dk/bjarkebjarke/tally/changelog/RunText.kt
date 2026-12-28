@@ -1,6 +1,5 @@
 package dk.bjarkebjarke.tally.changelog
 
-import android.text.format.DateFormat
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.res.pluralStringResource
@@ -13,7 +12,6 @@ import dk.bjarkebjarke.tally.domain.list.RunKind
 import dk.bjarkebjarke.tally.domain.list.Who
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 
 /** How many items the folded line names. */
 private const val NAMED = 3
@@ -174,10 +172,9 @@ internal fun dayText(
         }
 
         else -> {
-            val locale = textLocale()
             val skeleton = if (date.year == today.year) "EEEEdMMMM" else "EEEEdMMMMy"
-            val pattern = DateFormat.getBestDateTimePattern(locale, skeleton)
             // Danish writes the days in lower case; a heading starts with a capital.
-            DateTimeFormatter.ofPattern(pattern, locale).format(date).replaceFirstChar { it.titlecase(locale) }
+            val locale = textLocale()
+            dateOf(date, skeleton).replaceFirstChar { it.titlecase(locale) }
         }
     }
