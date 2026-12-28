@@ -1206,7 +1206,7 @@ test.each(REFUSED.flatMap((group) => HISTORIES.map((state) => [group, ...state] 
     async (group, _state, list) => {
         expect(await c.runCompat(h.RULES, FIRST, { only: [group] })).toEqual([]);
         const failures = await c.runCompat(h.RULES, FIRST, { only: [group], list });
-        // A form of a list whose history has ended (historyCleared) is not one with a history.
+        // Not a form of a list whose history has ended (historyCleared), as M3-12.1 adds one: its delete passes.
         const forms = c.FORMS.filter(
             (f) =>
                 f.groups.includes(group) &&
