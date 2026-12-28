@@ -9,6 +9,7 @@ import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest
 import dk.bjarkebjarke.tally.data.household.LinkedPhone
 import dk.bjarkebjarke.tally.data.household.inviteCode
 import dk.bjarkebjarke.tally.data.household.withLinkedPhone
+import dk.bjarkebjarke.tally.domain.list.CountedWrites
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite
 import dk.bjarkebjarke.tally.domain.list.ItemAdd
 import dk.bjarkebjarke.tally.domain.list.ItemDelete
@@ -20,6 +21,7 @@ import dk.bjarkebjarke.tally.domain.list.ItemUndo
 import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
+import dk.bjarkebjarke.tally.domain.list.ListSchema
 import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import kotlinx.coroutines.CompletableDeferred
@@ -45,12 +47,14 @@ import org.junit.runner.RunWith
 
 // trace: M2-379 ITEM-03.1
 // trace: M2-379.1 ITEM-06.3
+// trace: M2-363 ITEM-03.1
 
 /**
  * The Undo of the snackbar after a removal that landed but was answered as denied, against the Auth and Firestore
  * emulators (`ui` job) with the project's rules (M2-379, comment 8098160752 on #1567): the phone's copy has the item
  * again till its listener hears of the removal, which here it does not till [Phone.isBack]. And the Undo button once
- * that removal was found to have landed (M2-379.1).
+ * that removal was found to have landed (M2-379.1). A removal refused as someone else removed the item first looks the
+ * same on the server and here (M2-363).
  */
 @RunWith(AndroidJUnit4::class)
 class UndoLandedRemovalEmulatorTest {
@@ -195,6 +199,43 @@ class UndoLandedRemovalEmulatorTest {
             isBack(have = 1)
         }
 
+    // trace: M2-363 ITEM-03.1
+    @Test
+    fun anUndoWhoseCheckFindsTheListFullIsToldOf() = tells(DeniedWrite.ListFull) { list(CountedWrites.MAX_ITEMS) }
+
+    // trace: M2-363 ITEM-03.1 SYNC-02.4
+    @Test
+    fun anUndoWhoseCheckFindsTheListBeingDeletedIsToldOf() =
+        tells(DeniedWrite.AccessLost, removal = DeniedWrite.AccessLost) {
+            update("lists/$listId", "deleting" to JSONObject().put("booleanValue", true))
+        }
+
+    // trace: M2-363 ITEM-03.1 LIST-01.8
+    @Test
+    fun anUndoWhoseCheckFindsTheListReadOnlyIsToldOf() =
+        tells(DeniedWrite.Rejected) {
+            update("lists/$listId", "itemCount" to int(0), "schemaVersion" to int(ListSchema.KNOWN_VERSION + 1))
+        }
+
+    /**
+     * Bob removed "Dune" too, and left the list as [films] says: Ann's Undo during the check sends nothing, is found
+     * to be [undo] and is told of so. The [removal] is not told of, unless the list is gone, as any change then.
+     */
+    private fun tells(
+        undo: DeniedWrite,
+        removal: DeniedWrite = DeniedWrite.Superseded,
+        films: Phone.() -> JSONObject,
+    ) = refused(
+        { EmulatorRest.commitAsAdmin(gone(), films()) },
+        listOf(removal, undo).filter { it != DeniedWrite.Superseded },
+    ) {
+        assertEquals(ItemUndo.Queued, undo())
+        check.setResult(Unit)
+        settled()
+        followed(*listOf(undo, removal).sorted().toTypedArray())
+        assertFalse(stored().exists())
+    }
+
     /** Ann's phone with the shared list "Films" open, Bob's "Dune" in it, whose listener can lag. */
     private inner class Phone(
         private val linked: LinkedPhone,
@@ -220,10 +261,16 @@ class UndoLandedRemovalEmulatorTest {
                 classified.update { it + kind }
             }
         val shown = MutableStateFlow<OpenList>(OpenList.Loading)
+        val told = MutableStateFlow<List<DeniedWrite>>(emptyList())
         private lateinit var deleted: ListItem
 
         suspend fun until(test: (OpenList.Open) -> Boolean) =
             withTimeout(WAIT_MS) { shown.first { it is OpenList.Open && test(it) } as OpenList.Open }
+
+        fun hears(denial: ItemDenial) {
+            assertEquals(listId to id, denial.listId to denial.itemId)
+            told.update { it + denial.kind }
+        }
 
         suspend fun undo() = items.undo(listId, deleted)
 
@@ -252,6 +299,8 @@ class UndoLandedRemovalEmulatorTest {
         }
 
         suspend fun stored(): DocumentSnapshot = on.read(path)
+
+        fun gone(): JSONObject = JSONObject().put("delete", EmulatorRest.document(path))
 
         fun ticked(have: Boolean) = "have" to JSONObject().put("booleanValue", have)
 
@@ -307,12 +356,10 @@ class UndoLandedRemovalEmulatorTest {
         }
     }
 
-    /** [block] once the removal of "Dune" was refused after [theirs]: it had landed; nothing is told of. */
+    /** [block] once the removal of "Dune" was refused after [theirs]: it had landed; only [tells] is told of. */
     private fun refused(
-        theirs: Phone.() -> Unit = {
-            val gone = JSONObject().put("delete", EmulatorRest.document(path))
-            EmulatorRest.commitAsAdmin(gone, list(items = 0))
-        },
+        theirs: Phone.() -> Unit = { EmulatorRest.commitAsAdmin(gone(), list(items = 0)) },
+        tells: List<DeniedWrite> = emptyList(),
         block: suspend Phone.() -> Unit,
     ) = on.emulatorTest {
         on.signIn("Ann")
@@ -332,16 +379,16 @@ class UndoLandedRemovalEmulatorTest {
         EmulatorRest.commitAsAdmin(shared, update("lists/$listId/items/$id", "createdBy" to str(bob)))
         on.withLinkedPhone("Ann", framed = true) { linked ->
             val phone = Phone(linked, listId, id)
-            val told = mutableListOf<ItemDenial>()
             val collectors =
                 listOf(
                     launch { phone.items.open(listId).collect(phone.shown) },
-                    launch { phone.items.denials.collect(told::add) },
+                    launch { phone.items.denials.collect { denial -> phone.hears(denial) } },
                 )
             try {
                 phone.removesDune(theirs)
                 phone.block()
-                assertEquals(emptyList<ItemDenial>(), told)
+                withTimeoutOrNull(WAIT_MS) { phone.told.first { it.size >= tells.size } }
+                assertEquals(tells, phone.told.value)
             } finally {
                 collectors.forEach { it.cancel() }
             }
