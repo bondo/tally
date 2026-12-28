@@ -969,11 +969,12 @@ const resolve = (template: string, ids: Record<string, string>): string =>
         return id;
     });
 
-// Failures, one line each: the fixture, the writes and what was expected. `only`: group names to run (tests).
+// Failures, one line each: the fixture, the writes and what was expected. `only`: group names to run (tests); `list`:
+// fields the list has beside its own in every row's world, as a newer version leaves them (M3-10.1).
 export async function runCompat(
     rules: string,
     sets: ShapeSet[],
-    opts: { only?: string[] } = {},
+    opts: { only?: string[]; list?: Fields } = {},
 ): Promise<string[]> {
     const env = await initializeTestEnvironment({ projectId: h.PROJECT, firestore: { rules } });
     const failures: string[] = [];
@@ -1023,6 +1024,7 @@ export async function runCompat(
                                     ([, v]) => v !== undefined,
                                 ),
                             );
+                    if (world[P.list]) world[P.list] = { ...world[P.list], ...opts.list };
                     const seed = adminDb.batch();
                     for (const [p, data] of Object.entries(world))
                         if (data !== null) seed.set(adminDb.doc(p), data);
