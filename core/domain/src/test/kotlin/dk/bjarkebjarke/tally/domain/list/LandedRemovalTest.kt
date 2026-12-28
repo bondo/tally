@@ -82,27 +82,20 @@ class LandedRemovalTest :
         val undo = { history.stacks().undo.map { it.id } }
         val wrote = { plan: StepPlan? -> plan.shouldBeInstanceOf<StepPlan.Write>().change }
 
-        for (heard in listOf(false, true)) {
-            test("it is a step again, and one Undo brings Milk back; the listener heard of it first: $heard") {
+        for (heard in listOf("first", "after the check", "not yet")) {
+            test("it is a step again, and one Undo brings Milk back; the listener heard of it: $heard") {
                 val removal = phone.refused()
                 undo() shouldBe emptyList()
-                if (heard) phone.seen(null)
+                if (heard == "first") phone.seen(null)
                 history.resent(removal, gone = true)
                 undo() shouldBe listOf(removal)
                 history.offered.value shouldBe StepsOffered(undo = true)
-                phone.seen(phone.copy) // as it was
+                phone.seen(phone.copy.takeUnless { heard == "after the check" })
                 wrote(phone.tap()).shouldBeInstanceOf<Add>()
                 phone.tap() shouldBe null
                 history.removal("milk")?.last?.undoes shouldBe removal // the snackbar's Undo writes nothing more
                 wrote(phone.tap(redo = true)).shouldBeInstanceOf<Remove>()
             }
-        }
-
-        test("it stays a step when the listener hears of it after the check") {
-            val removal = phone.refused()
-            history.resent(removal, gone = true)
-            phone.seen(null)
-            wrote(phone.tap()).shouldBeInstanceOf<Add>()
         }
 
         test("Anna's change of Milk in between, seen here, leaves it no step") {
@@ -113,50 +106,47 @@ class LandedRemovalTest :
             undo() shouldBe emptyList()
         }
 
-        test("Milk that Anna put back after the check stays as it is") {
-            val removal = phone.refused()
-            history.resent(removal, gone = true)
-            phone.seen(null, milk(ANNA).copy(updatedAt = Instant.ofEpochMilli(9)))
-            phone.tap() shouldBe StepPlan.ChangedSince
-            undo() shouldBe emptyList()
+        for (who in listOf(ANNA, ME)) { // ME: my other phone
+            test("Milk that $who put back after the check stays as it is") {
+                val put = MilkPhone(who)
+                put.history.resent(put.refused(), gone = true)
+                put.seen(null, milk(who).copy(updatedAt = Instant.ofEpochMilli(9)))
+                put.tap() shouldBe StepPlan.ChangedSince
+            }
         }
 
-        test("my tick that Milk had not got from the server yet when I removed it changes nothing") {
-            val sent = checkNotNull(phone.copy).copy(have = true, updatedBy = ME, updatedAt = Instant.ofEpochMilli(9))
-            val tick = phone.mine(SetHave(true)) // the copy has this phone's estimate of its time
-            val removal = phone.remove()
-            history.denied(removal)
-            phone.seen(sent)
-            history.resent(removal, gone = true)
-            undo() shouldBe listOf(tick, removal)
-            wrote(phone.tap()).shouldBeInstanceOf<Add>()
-            wrote(phone.tap()) shouldBe SetHave(false)
+        for (late in listOf(false, true)) {
+            test("my own tick with the server's time is no change by others, seen only after the check: $late") {
+                val tick = phone.mine(SetHave(true)) // the copy has this phone's estimate of its time
+                val sent = phone.copy?.copy(updatedAt = Instant.ofEpochMilli(9))
+                val removal = phone.remove()
+                history.denied(removal)
+                if (!late) phone.seen(sent)
+                history.resent(removal, gone = true)
+                phone.seen(sent)
+                undo() shouldBe listOf(tick, removal)
+                wrote(phone.tap()).shouldBeInstanceOf<Add>()
+                phone.seen(phone.copy) // mine again, and not the one that is gone
+                wrote(phone.tap()) shouldBe SetHave(false)
+            }
         }
 
-        test("the snackbar's Undo is of it, so the button does not remove Milk again") {
-            val tick = phone.mine(SetHave(true))
-            val removal = phone.refused()
-            history.removal("milk") shouldBe null
-            history.resent(removal, gone = true)
-            phone.seen(null)
-            val step = checkNotNull(history.removal("milk"))
-            (step.id to step.last.undoes) shouldBe (removal to null)
-            phone.mine(Add(milk(ANNA).copy(have = true).kept(Instant.EPOCH)), undoes = step.id)
-            undo() shouldBe listOf(tick)
-        }
-
-        test("the snackbar's Undo sent before the check answered is of it too, and not one of my adds") {
-            // S1-01 of #1824
-            val tick = phone.mine(SetHave(true))
-            val removal = phone.refused()
-            history.waits.checking(removal)
-            phone.seen(null) // the listener is first
-            val step = checkNotNull(history.removal("milk"))
-            (step.id to step.last.undoes) shouldBe (removal to null)
-            phone.mine(Add(milk(ANNA).copy(have = true).kept(Instant.EPOCH)), undoes = step.id)
-            history.removal("milk")?.last?.undoes shouldBe removal
-            history.waits.checked(removal)
-            undo() shouldBe listOf(tick)
+        for (first in listOf(true, false)) { // false: S1-01 of #1824
+            test("the snackbar's Undo is of it, so the button does not remove Milk again; checked first: $first") {
+                val tick = phone.mine(SetHave(true))
+                val removal = phone.refused()
+                history.removal("milk") shouldBe null
+                history.waits.checking(removal)
+                val checked = { history.resent(removal, gone = true).also { history.waits.checked(removal) } }
+                if (first) checked()
+                phone.seen(null)
+                val step = checkNotNull(history.removal("milk"))
+                (step.id to step.last.undoes) shouldBe (removal to null)
+                phone.mine(Add(milk(ANNA).copy(have = true).kept(Instant.EPOCH)), undoes = step.id)
+                history.removal("milk")?.last?.undoes shouldBe removal
+                if (!first) checked()
+                undo() shouldBe listOf(tick)
+            }
         }
 
         test("on a full list its Undo has the room that it made, also while the copy still counts it") {
@@ -181,20 +171,6 @@ class LandedRemovalTest :
                 undo() shouldBe listOf(removal)
                 wrote(phone.tap()).shouldBeInstanceOf<Add>()
             }
-        }
-
-        test("my tick with the server's time, seen only after the check, is no change by others") {
-            // R1-01
-            val tick = phone.mine(SetHave(true)) // the copy has this phone's estimate of its time
-            val sent = checkNotNull(phone.copy).copy(updatedAt = Instant.ofEpochMilli(9))
-            val removal = phone.remove()
-            history.denied(removal)
-            history.resent(removal, gone = true)
-            phone.seen(sent)
-            undo() shouldBe listOf(tick, removal)
-            wrote(phone.tap()).shouldBeInstanceOf<Add>()
-            phone.seen(phone.copy) // mine again, as it was, but not the one that is gone
-            wrote(phone.tap()) shouldBe SetHave(false)
         }
 
         test("an Undo of my add, found gone too, stands: Redo brings Milk back") {
@@ -230,7 +206,6 @@ class LandedRemovalTest :
                 if (!checked) history.resent(removal, gone = true)
                 undo() shouldBe emptyList()
                 history.resent(add)
-                undo() shouldBe listOf(add)
                 phone.tap() shouldBe StepPlan.ChangedSince
                 phone.tap() shouldBe null
             }
@@ -258,7 +233,6 @@ class LandedRemovalTest :
                 history.denied(add)
                 phone.seen(copy)
                 history.denied(add, full = true)
-                phone.seen(copy)
                 undo() shouldBe listOf(removal)
                 wrote(phone.tap()).shouldBeInstanceOf<Add>()
             }

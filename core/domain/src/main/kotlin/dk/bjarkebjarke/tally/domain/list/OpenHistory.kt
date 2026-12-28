@@ -60,7 +60,7 @@ class OpenHistory(
         noted.refused = null
         noted.landed?.takeIf { (undoes ?: redoes) != it.step }?.let { denied += it.id }
         noted.landed = null
-        noted.removed = Shown.of(item.takeIf { change is HistoryChange.Remove })
+        noted.planned[entry.id] = Shown.of(item.takeUnless { change is HistoryChange.Add })
         waits.noted(entry.id)
         steps.value = stacks().offered
         return entry.id
@@ -134,7 +134,7 @@ class OpenHistory(
             val entry = entries.first { it.id == id }
             items.getValue(entry.itemId).run {
                 val before = refused?.takeIf { it.id == id } ?: return
-                stale = shown.takeIf { it.fields != null } ?: removed
+                stale = shown.takeIf { it.fields != null }
                 restore(before)
                 landed = entry
             }
@@ -158,14 +158,15 @@ class OpenHistory(
     /**
      * My last removal of [itemId], which the Undo of its snackbar takes back whatever others did since (ITEM-03.1), so
      * also one that [plan] dropped; taken back already when [HistoryStep.last] undoes it. Null: none was noted, or the
-     * server refused it.
+     * server refused it; not while it is checked, as it may have landed (M2-379.1).
      */
     @Synchronized
     fun removal(itemId: String): HistoryStep? {
         val mine = entries.filter { it.itemId == itemId }
         val made = mine.lastOrNull { it.change is HistoryChange.Remove && it.undoes == null && it.redoes == null }
-        if (made == null || made.id in denied) return null
-        return HistoryStep(made.id, mine.last { it.id !in denied && made.id in setOf(it.id, it.undoes, it.redoes) })
+        val refused = denied - waits.checks.value
+        if (made == null || made.id in refused) return null
+        return HistoryStep(made.id, mine.last { it.id !in refused && made.id in setOf(it.id, it.undoes, it.redoes) })
     }
 
     /** The last name the item [itemId], one I changed, was seen with. */
@@ -186,11 +187,12 @@ class OpenHistory(
     ): StepPlan {
         val noted = items.getValue(step.last.itemId)
         val there = noted.there(item)
+        val count = if (there == null && item != null) itemCount - 1 else itemCount // it still counts that one
         noted.look(there)
         val since = noted.others.filterValues { it >= step.last.id }.keys
         val others = OthersSince.Wrote(since.filterNotNull().toSet(), null in since)
         val timed = step.copy(last = step.last.copy(at = createdAt)) // an item's createdAt is the time of its add
-        return StepPlans.plan(timed, there, itemCount, me, others).also {
+        return StepPlans.plan(timed, there, count, me, others).also {
             if (it == StepPlan.ChangedSince) dropped += step.last.id
             steps.value = stacks().offered
         }
@@ -244,13 +246,13 @@ class OpenHistory(
         val last = unsettled.firstOrNull()?.let { entries.indexOf(it) } ?: entries.size
         val theirs = if (all) SLOTS else changed
         theirs.forEach { others[it] = maxOf(others[it].orEmpty(), id(last)) }
-        if (!gone && theirs.isNotEmpty() && !now.isAgain(removed, now.by == me)) refused = null
+        if (!gone && theirs.isNotEmpty() && !isBack(now)) refused = null
         shown = now
         held = null
     }
 
     /** An item I changed: what others wrote last after which entry of mine ([others]; null: its have). */
-    private class Noted(
+    private inner class Noted(
         first: Shown,
     ) {
         var name = first.fields?.name.orEmpty()
@@ -267,10 +269,10 @@ class OpenHistory(
         /** My last write of the item, an add or removal [denied], while nothing else happened to the item. */
         var refused: Refused? = null
 
-        /** What my last write of the item removed; nothing if it was no removal. */
-        var removed = Shown(null)
+        /** What each write of mine but an add was planned on, by its id. */
+        val planned = HashMap<String, Shown>()
 
-        /** That removal, once it was denied as the item was gone, and what of the item my copy may still have then. */
+        /** A removal [refused] as the item was gone, my last write; and what my copy still had of it, once seen. */
         var landed: HistoryEntry? = null
         var stale: Shown? = null
 
@@ -282,8 +284,18 @@ class OpenHistory(
             refused = null
         }
 
+        /** Whether [now] is only the item from before a write that was refused, my last removal of it at the latest. */
+        fun isBack(now: Shown): Boolean =
+            planned.filterKeys { it == landed?.id || it in denied }.values.any {
+                now == if (now.by == me) it.copy(at = now.at) else it // `at` may have been this phone's estimate
+            }
+
         /** [item], my copy's, unless the server has it no more. */
-        fun there(item: ListItem?): ListItem? = item?.takeUnless { Shown.of(it) == stale }
+        fun there(item: ListItem?): ListItem? {
+            val now = Shown.of(item ?: return null)
+            if (landed != null && stale == null && isBack(now)) stale = now
+            return item.takeUnless { now == stale }
+        }
 
         /**
          * How far in [unsettled] the last snapshot that waited is at least ([look]), two steps for each write; 0 after
@@ -307,12 +319,6 @@ class OpenHistory(
         val by: String? = null,
     ) {
         operator fun get(slot: ItemField?): Any? = if (slot == null) have else fields?.get(slot)
-
-        /** Whether it is [before], whose time may have been this phone's estimate if it is [mine]. */
-        fun isAgain(
-            before: Shown,
-            mine: Boolean,
-        ) = this == if (mine) before.copy(at = at) else before
 
         fun after(change: HistoryChange): Shown =
             when (change) {

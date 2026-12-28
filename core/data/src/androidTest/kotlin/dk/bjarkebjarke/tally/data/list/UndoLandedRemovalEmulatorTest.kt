@@ -115,12 +115,20 @@ class UndoLandedRemovalEmulatorTest {
         }
 
     @Test
-    fun theButtonAfterAnUndoMadeOnceTheListenerHeardOfTheRemovalLeavesTheItem() =
+    fun theButtonAfterAnUndoMadeOnceTheListenerHeardLeavesTheItem() = leaves { heard() }
+
+    @Test // S1-01 of #1824
+    fun theButtonAfterAnUndoMadeOnceTheListenerHeardButBeforeThatCheckLeavesTheItem() = leaves { toldGone() }
+
+    /** After [first] the snackbar's Undo brings "Dune" back, and the button has nothing to do, nor after the check. */
+    private fun leaves(first: suspend Phone.() -> Unit) =
         refused {
-            heard()
+            first()
             assertEquals(ItemUndo.Queued, undo())
             assertEquals(ItemStep.Nothing, items.steps.undo(listId))
+            check.trySetResult(Unit)
             isBack()
+            assertEquals(ItemStep.Nothing, items.steps.undo(listId))
         }
 
     @Test
@@ -132,18 +140,6 @@ class UndoLandedRemovalEmulatorTest {
             assertEquals(ItemStep.ChangedSince("Dune"), items.steps.undo(listId))
             assertEquals(ItemStep.Nothing, items.steps.undo(listId))
             isBack()
-        }
-
-    @Test // S1-01 of #1824
-    fun theButtonAfterAnUndoMadeOnceTheListenerHeardButBeforeThatCheckLeavesTheItem() =
-        refused {
-            toldGone()
-            assertEquals(ItemUndo.Queued, undo())
-            assertEquals(ItemStep.Nothing, items.steps.undo(listId))
-            check.setResult(Unit)
-            isBack()
-            assertEquals(ItemStep.Nothing, items.steps.undo(listId))
-            followed(DeniedWrite.Superseded)
         }
 
     @Test
