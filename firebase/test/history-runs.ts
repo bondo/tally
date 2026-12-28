@@ -192,7 +192,7 @@ function request(world: m.World, s: Step, n: number): [string, m.Request] {
     return [kind, (requests[kind] ?? requests.read ?? (() => read))()];
 }
 
-// What a run remembers of its entries: whom one is kept for, the list's creator at the last share after it, or nobody
+// What a run remembers of its entries: whom one is kept for, the list's creator at the first share after it, or nobody
 // once its list is gone; and the ones left behind without their log, which whoever makes it again may read (accepted,
 // PLAN 3.1, the delete row).
 export type Memory = { hidden: Map<string, string | null>; loose: Set<string> };

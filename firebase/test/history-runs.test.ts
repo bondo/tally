@@ -6,7 +6,7 @@ import * as m from "./model";
 
 // M3-10 (M3.md H7 to H11, H18; PLAN 3.1, the History rows): random histories of one list (history-runs.ts). Replay a
 // failure of the emulator's run with HISTORY_SEED and HISTORY_PATH (it prints both).
-// trace: M3-10 ITEM-06.6 ITEM-06.10
+// trace: M3-10 ITEM-06.6
 jest.setTimeout(TIMEOUT);
 const RUNS = 150;
 
@@ -46,13 +46,18 @@ test("in a sample of the runs every kind of step is allowed and denied, and each
         const { got, at } = await decide(now, caller, r, kind, memory);
         met.add(`${kind} ${got}`);
         const [path, list] = [r.op === "commit" ? r.writes[0]?.path : r.path, now.get(LIST)];
-        const kept = (log: string): boolean =>
-            [...memory.hidden.keys()].some((e) => e.startsWith(`${log}/`) && now.has(e));
+        // What the request would break if someone the entries are not kept for were allowed it.
+        const next = r.op === "commit" ? m.apply(now, r.writes) : now;
+        const broken = breach(memory, [now, next], "", r);
+        const follows =
+            !!list?.sharedWith && now.has(m.member(String(list.sharedWith), caller.uid));
+        const who = list?.createdBy === caller.uid ? "the creator" : follows ? "a member" : "other";
+        if (kind === "read" && broken !== null) met.add(`hidden: ${who} ${got}`);
+        if (kind === "drop" && broken?.startsWith("a log went"))
+            met.add(`a kept log's delete: ${who} ${got}`);
         const log = LOGS.find((g) => path?.startsWith(g));
-        const own = list?.createdBy === caller.uid ? "the creator" : "another";
-        if (kind === "read" && log && kept(log)) met.add(`hidden: ${own} ${got}`);
-        if (kind === "drop" && log && kept(log)) met.add(`a kept log's delete: ${own} ${got}`);
-        if (kind === "erase" && log && now.get(log)?.uid === null) met.add(`closed: erase ${got}`);
+        if (["erase", "reopen"].includes(kind) && log && now.get(log)?.uid === null)
+            met.add(`closed: ${kind} ${got}`);
         if (kind === "again" && memory.hidden.size > 0) met.add("made again over entries");
         const entry = r.op === "commit" && kind === "entry" ? r.writes.at(-1) : undefined;
         const into = now.get(entry?.path.split("/").slice(0, 4).join("/") ?? "");
@@ -67,10 +72,11 @@ test("in a sample of the runs every kind of step is allowed and denied, and each
         ...[...both, "entry with name", "entry with undoes", "entry with redoes"].flatMap((k) => [
             ...[`${k} allowed`, `${k} denied`],
         ]),
-        ...["member allowed", "again allowed", "reopen denied", "made again over entries"],
-        ...["hidden: the creator allowed", "hidden: another denied"],
-        ...["a kept log's delete: the creator allowed", "a kept log's delete: another denied"],
+        ...["member allowed", "again allowed", "made again over entries"],
+        ...["hidden: the creator allowed", "hidden: a member denied"],
+        ...["a kept log's delete: the creator allowed", "a kept log's delete: a member denied"],
         ...["closed: entry denied", "closed: erase allowed", "closed: erase denied"],
+        "closed: reopen denied",
     ];
     expect(want.filter((w) => !met.has(w))).toEqual([]);
     expect(met).not.toContain("reopen allowed");
