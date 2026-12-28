@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 602/640 (94%) | 38 |
+| M2 | Inventory lists | 603/640 (94%) | 37 |
 | M3 | Undo, redo and a log of changes | 69/100 (69%) | 31 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 602/640 done (94%), 38 open.
+**Progress:** 603/640 done (94%), 37 open.
 
 ### Tasks
 
@@ -1062,7 +1062,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-398 | Every call to an outside library succeeds once in a test with the real library&#58; the rule, and a li… | done | none | implementer |  |
 | M2-398.1 | Google sign-in&#58; creating the Credential Manager and clearing the credential state succeed with th… | done | M2-398 | implementer |  |
 | M2-398.2 | App start&#58; Crashlytics and the App Check installation succeed with the real library | in progress | M2-398 | implementer | [#1844](https://github.com/bondo/tally/issues/1844) |
-| M2-398.3 | Tooling&#58; the implementer and reviewer prompts carry the rule about calls to outside libraries | in progress | M2-398 | implementer | [#1839](https://github.com/bondo/tally/issues/1839) |
+| M2-398.3 | Tooling&#58; the implementer and reviewer prompts carry the rule about calls to outside libraries | done | M2-398 | implementer |  |
 | M2-O8 | Approve the new texts of code review 5 (en, da), the privacy words among them, or say what to… | done | none | owner |  |
 | M2-388 | The message about a removed item with a long name takes at most three lines | done | M3-05.2 | implementer |  |
 | M2-328 | With Missing or Have on, a ticked row stays in its place until 2 seconds after the last tap | done | M2-326, M3-05.2, M2-324 | implementer |  |
@@ -1180,16 +1180,15 @@ flowchart LR
     n29["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
     n30["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
     n31["M2-398.2 App start: Crashlytics and the App Chec… (in progress)"]:::progress
-    n32["M2-398.3 Tooling: the implementer and reviewe… (in progress)"]:::progress
-    n33["M2-128.4.2.2.6 Data: an untick of an item whose tick… (in progress)"]:::progress
-    n34["M2-128.4.2.2.2 Data: the items of a refused new list… (blocked)"]:::blocked
-    n35["M2-128.4.2.2.3 Data: a refused new list can be renam… (ready)"]:::ready
-    n36["M2-379.1 Data: the Undo button does not pass ove… (in progress)"]:::progress
-    n37["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
-    n38["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n39["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n32["M2-128.4.2.2.6 Data: an untick of an item whose tick… (in progress)"]:::progress
+    n33["M2-128.4.2.2.2 Data: the items of a refused new list… (blocked)"]:::blocked
+    n34["M2-128.4.2.2.3 Data: a refused new list can be renam… (ready)"]:::ready
+    n35["M2-379.1 Data: the Undo button does not pass ove… (in progress)"]:::progress
+    n36["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
+    n37["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n38["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n37 --> n1
     n38 --> n1
-    n39 --> n1
     n3 --> n2
     n2 --> n4
     n4 --> n5
@@ -1222,7 +1221,6 @@ flowchart LR
     n33 --> n6
     n34 --> n6
     n35 --> n6
-    n36 --> n6
     n8 --> n9
     n27 --> n14
     n18 --> n19
@@ -1233,7 +1231,7 @@ flowchart LR
     n13 --> n27
     n29 --> n30
     n20 --> n30
-    n33 --> n34
+    n32 --> n33
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1814,7 +1812,7 @@ flowchart LR
 |---|---|---|
 | Class A | 149 | 35 |
 | Class B | 135 | 17 |
-| Class C | 105 | 145 |
+| Class C | 106 | 145 |
 
 Apart, in no slice: 474 done rows without a class, 22 docs-only rows.
 
@@ -1852,13 +1850,13 @@ Apart, in no slice: 474 done rows without a class, 22 docs-only rows.
 - **owner to-do** [#1818](https://github.com/bondo/tally/issues/1818): &#91;owner&#93; MO-O38&#58; Set the target age to 18 and over in Play Console
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
-- **PR to merge** [#1839](https://github.com/bondo/tally/issues/1839): M2-398.3&#58; the prompts and the review checklist carry the rule about calls to outside libraries
 - **PR to merge** [#1844](https://github.com/bondo/tally/issues/1844): M2-398.2&#58; App Check installation and Crashlytics succeed with the real libraries
+- **PR to merge** [#1847](https://github.com/bondo/tally/issues/1847): M6-05.1.30&#58; mypy --strict, step 2zo (test_handover_check)
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
-- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +26
+- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +25
 - **task** M2-270.10: waits on M2-270.9
 - **task** M2-372.1: waits on M2-375
 - **task** M2-382.8.2: waits on M2-382.8.1
