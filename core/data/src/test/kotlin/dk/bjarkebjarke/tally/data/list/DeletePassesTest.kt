@@ -5,11 +5,9 @@ import io.kotest.matchers.collections.shouldContainExactly
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.withContext
 import org.junit.jupiter.api.Test
 
 // trace: M3-12.1.1 LIST-04.1
@@ -27,7 +25,7 @@ class DeletePassesTest {
         val job: Job,
     )
 
-    /** A pass [name] of [listId] that sends one page and waits for its answer, which no cancel stops. */
+    /** A pass [name] of [listId] that sends one page and waits for its answer. */
     private fun start(
         listId: String,
         name: String,
@@ -35,9 +33,10 @@ class DeletePassesTest {
         val answer = CompletableDeferred<Unit>()
         val job =
             scope.backgroundScope.launch {
-                passes.alone(listId) {
+                passes.alone(listId) { turn ->
                     told += "$name begins"
-                    withContext(NonCancellable) { answer.await() }
+                    turn.sent = answer
+                    answer.await()
                     told += "$name ends"
                 }
             }
@@ -82,7 +81,7 @@ class DeletePassesTest {
             sending.job.cancel()
             waiting.job.cancel()
         }.shouldBeEmpty()
-        told { sending.answer.complete(Unit) } shouldContainExactly listOf("sending ends", "next begins")
+        told { sending.answer.complete(Unit) } shouldContainExactly listOf("next begins")
     }
 
     /** The flag of a pass that waited can be unanswered too. */

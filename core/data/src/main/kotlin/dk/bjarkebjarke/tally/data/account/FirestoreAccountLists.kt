@@ -95,9 +95,10 @@ class FirestoreAccountLists internal constructor(
      * sign-out terminated the flag is a failed task (`started`), so the pass ends [ListDeletion.Left].
      */
     private suspend fun delete(list: DocumentReference): Boolean {
+        val passes = session.deletePasses // of the flag's instance, also when a sign-out comes between
         val flag = started { list.update(ListPayloads.deleting().toFirestore()) }
         afterStep(PassStep.FLAG)
-        return ListDeletePass(list, session.deletePasses, afterStep).run { flag.await() } == ListDeletion.Deleted
+        return ListDeletePass(list, passes, afterStep).run { flag.await() } == ListDeletion.Deleted
     }
 
     /**

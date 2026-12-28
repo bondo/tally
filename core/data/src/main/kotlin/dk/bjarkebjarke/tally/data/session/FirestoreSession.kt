@@ -157,8 +157,9 @@ class FirestoreSession(
      */
     internal val deletes = MutableStateFlow<Set<String>>(emptySet())
 
-    /** One pass of a list's delete at a time (M3-12.1.1); [clear] ends every turn. */
-    internal val deletePasses = DeletePasses()
+    /** One pass of a list's delete at a time (M3-12.1.1); [clear] ends every turn, the next instance has its own. */
+    @Volatile internal var deletePasses = DeletePasses()
+        private set
 
     /**
      * The lost changes the user is told of (SYNC-02), of every repository on this session (M2-128.3): `Items.denials`.
@@ -189,6 +190,7 @@ class FirestoreSession(
                 instance.terminate().await()
                 followUps.clear() // a terminated instance may never answer
                 deletePasses.clear() // nor may a pass on it
+                deletePasses = DeletePasses()
                 formerMembers.clear()
                 unanswered = UnansweredListens(settling)
                 deniedLists = DeniedLists()
