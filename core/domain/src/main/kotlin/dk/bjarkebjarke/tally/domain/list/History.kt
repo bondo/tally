@@ -96,9 +96,11 @@ data class HistoryStep(
  * nothing more to read for it, and the stacks leave it out.
  * From the newest entries of a longer log an empty [undo] says only that older ones must be read. If it is not empty,
  * take the change that its last step is about (for a late Undo or Redo, the change that it undid or redid), and each
- * one that an entry after that change is about, also an undone one, but no tick, and an add only if it was undone. With
- * nothing unknown, the last of [undo] and of [redo] are right once the entries go back to the [HistoryEntry.base] of
- * all of these (null: all entries), as my other phone's change can have replaced one of mine from that far back unseen.
+ * one that an entry after that change is about, also an undone one, but no tick, and an add only if it was undone. Of a
+ * Redo among them, take also what I did to its item from the change that it put on again up to it: that may stay above
+ * it. With nothing unknown, the last of [undo] and of [redo] are right once the entries go back to the
+ * [HistoryEntry.base] of all of these (null: all entries), as my other phone's change can have replaced one of mine
+ * from that far back unseen.
  * Look again after reading more: another change can be the last then.
  */
 data class HistoryStacks(
@@ -127,6 +129,8 @@ object History {
      * does nothing. A Redo that lands after a new change ended the redo still puts its change back on the undo stack,
      * as it wrote the item. [dropped]: the [HistoryStep.key]s of the steps with nothing left to take back (H4), left
      * out till a newer entry of mine that counts (not a second Undo or Redo) writes the change again.
+     * Redo is off for an edit, a tick or a removal without a conflict when a later entry of mine wrote over what its
+     * Undo left (ITEM-07.4).
      *
      * [others]: the other members' logs of the list by uid, at least from the base of each entry of mine to it, and
      * on to its last Redo as a whole; null when nobody has looked: then no conflict is found, not with my other
@@ -144,7 +148,7 @@ object History {
         val named = entries.mapNotNull { it.undoes ?: it.redoes }
         return HistoryStacks(
             fold.undo.filter(shown),
-            fold.redo.filter(shown),
+            fold.redo.filter(shown).dropLastWhile(fold::overwritten),
             named.toSet() - entries.map { it.id }.toSet(),
         )
     }
