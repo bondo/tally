@@ -275,6 +275,27 @@ class ItemSheetViewModelTest {
             m.state().target shouldBe ItemSheetTarget.Add("nope", ListKind.PLAIN)
         }
 
+    /** [fake] on a phone with no room for an add, which says so when [gate] completes. */
+    private fun full(gate: CompletableDeferred<Unit> = CompletableDeferred(Unit)) =
+        object : Items by fake {
+            override suspend fun add(
+                listId: String,
+                fields: ItemFields,
+                have: Boolean,
+            ): ItemAdd = gate.await().let { ItemAdd.NoRoom }
+        }
+
+    // trace: M2-372 SYNC-01.5
+    @Test
+    fun anAddThePhoneHasNoRoomForClosesTheSheetSoTheMessageBehindItShows() =
+        runTest {
+            val m = ItemSheetViewModel(full(), { NOW_2026 }, SavedStateHandle())
+            m.openAdd("l1", ListKind.PLAIN, emptyList())
+            m.setName("Milk")
+            m.add()
+            m.state() shouldBe model().state()
+        }
+
     @Test
     fun doneClosesWithoutWritingAndDropsTheText() =
         runTest {
@@ -562,5 +583,22 @@ class ItemSheetViewModelTest {
             m.openAdd("l2", ListKind.PLAIN, emptyList())
             gate.complete(Unit)
             m.state().listFull shouldBe false
+        }
+
+    // trace: M2-372 SYNC-01.5
+    @Test
+    fun anAddThePhoneHasNoRoomForLeavesASheetOpenedSinceAsItIs() =
+        runTest {
+            val gate = CompletableDeferred<Unit>()
+            val m = ItemSheetViewModel(full(gate), { NOW_2026 }, SavedStateHandle())
+            m.openAdd("l1", ListKind.PLAIN, emptyList())
+            m.setName("Milk")
+            m.add()
+            m.close()
+            m.openEdit("l1", ListKind.PLAIN, item("2", "Bread"), emptyList())
+            m.setName("Rye bread")
+            val typed = m.state()
+            gate.complete(Unit)
+            m.state() shouldBe typed
         }
 }

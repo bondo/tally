@@ -135,6 +135,18 @@ class KeptLists {
             else -> kept.value[listId] ?: state.takeUnless { it == OpenList.AccessLost } ?: OpenList.Loading
         }
 
+    /**
+     * The list a change of an item of [listId] is planned on: the phone's [copy], or, when that has none, what is kept.
+     * It counts the items that are kept, as the copy of a list sent again may still be empty (the cap of M2.md L8).
+     */
+    fun plannedOn(
+        listId: String,
+        copy: TallyList?,
+    ): TallyList? {
+        val list = kept.value[listId]?.list ?: return copy
+        return copy?.copy(itemCount = list.itemCount) ?: list
+    }
+
     /** The user made [change], numbered [number] ([ChangeRecord.note]), on [listId]; [now]: its item with it. */
     @Synchronized
     fun changed(

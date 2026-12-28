@@ -82,7 +82,7 @@ class SweepError(Exception):
 
 def load(path: str | Path, allow_after: bool = False) -> Any:
     try:
-        return agent_metrics.load_reply(path, allow_after)  # type: ignore[no-untyped-call]  # justified: agent_metrics is not typed yet
+        return agent_metrics.load_reply(path, allow_after)
     except OSError as e:
         raise SweepError(f"{path}: cannot read ({e.strerror})") from e
     except ValueError as e:
@@ -171,7 +171,7 @@ def action_text(body: dict[str, Any]) -> str:
     em = body.get("external_metadata")
     served = em.get("last_served_model") if isinstance(em, dict) else None
     configured = body.get("configured_model")
-    if isinstance(served, str) and served and isinstance(configured, str) and configured and not agent_metrics._same_model(configured, served):  # type: ignore[no-untyped-call]  # justified: agent_metrics is not typed yet
+    if isinstance(served, str) and served and isinstance(configured, str) and configured and not agent_metrics._same_model(configured, served):
         words.append("fallback")
     return " ".join(words) or "?"
 
@@ -288,7 +288,7 @@ def newest_reply(sid: str, calls: Calls, results: Results) -> tuple[str, float]:
     if not isinstance(content, str):
         raise SweepError("the newest get_session reply has an unexpected shape")
     try:
-        data = unwrap(json.loads(agent_metrics.reply_json_text(content)))  # type: ignore[no-untyped-call]  # justified: agent_metrics is not typed yet
+        data = unwrap(json.loads(agent_metrics.reply_json_text(content)))
     except (ValueError, RecursionError) as e:
         raise SweepError(f"the newest get_session reply is not one JSON reply ({e})") from e
     if not isinstance(data, dict) or not isinstance(data.get("id"), str):
@@ -378,15 +378,15 @@ def check_archive_main(args: list[str]) -> str:
 def re_archives(label: str, text: str, posted_files: list[str]) -> str:
     """The `re-archive:` lines for the session rows of the comment text that a posted comment (saved `gh api` lists) already has.
     A row with a lower cost or token count than the posted one is an error: do not post it, a re-archive is cumulative (M1-268.1)."""
-    posted, errors = agent_metrics.posted_sessions(posted_files)  # type: ignore[no-untyped-call]  # justified: agent_metrics is not typed yet
-    rows, row_errors = agent_metrics.build([text], [label], only=("session",))  # type: ignore[no-untyped-call]  # justified: agent_metrics is not typed yet
+    posted, errors = agent_metrics.posted_sessions(posted_files)
+    rows, row_errors = agent_metrics.build([text], [label], only=("session",))
     errors += row_errors
     lines = []
     for row in rows:
         entry = posted.get(row["session_id"])
         if entry is None or not row["session_id"]:
             continue
-        verdict = agent_metrics.rearchive(entry[1], row)  # type: ignore[no-untyped-call]  # justified: agent_metrics is not typed yet
+        verdict = agent_metrics.rearchive(entry[1], row)
         if verdict == "lower":
             errors.append(
                 f"{label}: session {row['session_id']} has a lower cost or token count than its row posted in comment "
@@ -592,7 +592,7 @@ def metrics_open_and_all(repo: str, run: Run, then: str) -> tuple[list[int], lis
         return json.loads(out)
 
     try:
-        found: tuple[list[int], list[int]] = agent_metrics.metrics_issues(SimpleNamespace(get=get), repo)  # type: ignore[no-untyped-call]  # justified: agent_metrics is not typed yet
+        found: tuple[list[int], list[int]] = agent_metrics.metrics_issues(SimpleNamespace(get=get), repo)
         return found
     except ValueError as e:
         raise SweepError(f"{e}; {then}") from None
@@ -811,9 +811,9 @@ def post_main(args: list[str], run: Run) -> str:
     then = "post nothing, archive nothing"
     opened, numbers = metrics_open_and_all(repo, run, then)
     if len(opened) > 1:
-        raise SweepError(f"{agent_metrics.metrics_note(opened)}; {then}")  # type: ignore[no-untyped-call]  # justified: agent_metrics is not typed yet
+        raise SweepError(f"{agent_metrics.metrics_note(opened)}; {then}")
     target = opened[0] if opened else spec["issue"]
-    if note := agent_metrics.metrics_note(opened):  # type: ignore[no-untyped-call]  # justified: agent_metrics is not typed yet
+    if note := agent_metrics.metrics_note(opened):
         report = f"{note}\n{report}"
     comments = out_dir / "posted-comments.json"
     found = row_comments(repo, spec.get("previous_issue"), spec["issue"], run, then, numbers)

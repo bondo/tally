@@ -402,14 +402,15 @@ lists stay tidy.
 nothing is lost.
 * Given a list I can see, when I choose "Archive list" in its menu, then I am back on the Lists screen without it, a
   message says where it is, and nothing changes for the others; no confirmation is asked. <!-- ac: LIST-06.1 M2 -->
-* Given archived lists, then the last row of the Lists screen says "Archived" with their number, whatever type is chosen
-  (LIST-07), and opens all of them in the chosen order; without any there is no such row, and with all lists archived it
-  is the only row. <!-- ac: LIST-06.2 M2 -->
+* Given archived lists, then the last row of the Lists screen says "Archived" with their number and opens them in the
+  chosen order. With a type filter on (LIST-07), only those of that type are counted and shown, and the screen it opens
+  has the filter's chip on top (LIST-07.2). With none to count there is no such row, and with all lists archived it is
+  the only row (owner decision 8133499865). <!-- ac: LIST-06.2 M2 -->
 * Given an archived list, when I open it, then I can do everything I can on any list except pin it, and a change by
   someone else leaves it archived. <!-- ac: LIST-06.3 M2 -->
 * Given an archived list, when I choose "Bring back" in its menu, then I stay in the open list, a message confirms it,
-  and it is on the Lists screen again, not pinned (archiving removed the pin). When the Archived screen has no list left,
-  for whatever reason, it closes to the Lists screen. <!-- ac: LIST-06.4 M2 -->
+  and it is on the Lists screen again, not pinned (archiving removed the pin). When the Archived screen has no list of
+  the shown type left, for whatever reason, it closes to the Lists screen. <!-- ac: LIST-06.4 M2 -->
 * Given I export my lists, then the archived ones are in the file. <!-- ac: LIST-06.5 M2 -->
 * Given I archive or bring back a list, then, as for pins, it is there on another phone (LIST-05.4), works without a
   network and is sent later (LIST-05.5), and past 500 archived lists a message says that no more can be archived and

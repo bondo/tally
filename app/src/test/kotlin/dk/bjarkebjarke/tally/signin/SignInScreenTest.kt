@@ -2,6 +2,7 @@ package dk.bjarkebjarke.tally.signin
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -22,6 +23,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import dk.bjarkebjarke.tally.TallyTheme
+import dk.bjarkebjarke.tally.domain.session.SessionNote
 import io.kotest.matchers.comparables.shouldBeGreaterThan
 import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
 import io.kotest.matchers.comparables.shouldBeLessThanOrEqualTo
@@ -38,6 +40,7 @@ import org.robolectric.annotation.GraphicsMode
 // trace: M1-130 AUTH-10.3
 // trace: M2-218.1.2 SYNC-03.1
 // trace: M2-373 AUTH-07.6
+// trace: M2-374 AUTH-02.2 AUTH-02.3
 
 /** M1-16 (AUTH-01, wireframe 01): the sign-in screen in English and Danish, its two buttons and its messages. */
 @RunWith(RobolectricTestRunner::class)
@@ -53,11 +56,12 @@ class SignInScreenTest {
         state: SignInUiState = SignInUiState(),
         fontScale: Float = 1f,
         googleEnabled: Boolean = true,
+        sessionEnd: SessionNote? = null,
     ) = compose.setContent {
         CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
             TallyTheme(
                 false,
-            ) { SignInScreen(state, { google++ }, { email++ }, { shown++ }, googleEnabled = googleEnabled) }
+            ) { SignInScreen(state, { google++ }, { email++ }, { shown++ }, Modifier, googleEnabled, sessionEnd) }
         }
     }
 
@@ -148,6 +152,30 @@ class SignInScreenTest {
         (button.top - line.getUnclippedBoundsInRoot().bottom) shouldBeGreaterThan 0.dp
         compose.waitForIdle()
         shown shouldBe 0
+    }
+
+    /** M2-374 (flow.md 8.1, texts 3 and 4): an announced line above the buttons, beside the no-connection line. */
+    @Test
+    @Config(qualifiers = "en")
+    fun aSessionThatEndedIsAnAnnouncedLineAboveTheButtons() {
+        show(SignInUiState(message = SignInMessage.NeedsConnection), sessionEnd = SessionNote.Ended)
+        val line = compose.onNodeWithText("You were signed out. Sign in again.")
+        line.assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+        val other = compose.onNodeWithText("This needs a connection").getUnclippedBoundsInRoot()
+        (other.top - line.getUnclippedBoundsInRoot().bottom) shouldBeGreaterThan 0.dp
+        val button = compose.onNodeWithText("Continue with Google").getUnclippedBoundsInRoot()
+        (button.top - other.bottom) shouldBeGreaterThan 0.dp
+        compose.waitForIdle()
+        shown shouldBe 0
+    }
+
+    @Test
+    @Config(qualifiers = "da")
+    fun lostChangesAreToldOfInDanish() {
+        show(sessionEnd = SessionNote.EndedUnsentLost)
+        compose
+            .onNodeWithText("Du er blevet logget ud. Log ind igen. Ændringer, der ikke var sendt, er gået tabt.")
+            .assertExists()
     }
 
     @Test

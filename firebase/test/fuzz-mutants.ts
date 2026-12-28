@@ -64,6 +64,7 @@ const PLACE = "'[0-9A-Za-z]{0,49}[1-9A-Za-z](,[0-9A-Za-z]{0,49}[1-9A-Za-z])*'";
 // 20, have at least two cases each; with two places in ITEMS (fuzz.ts) instead of three, two once had none (R1-03).
 // M3-09's share and closing took two more of the 32 values of `item` (fuzz.ts), so the templates outside ITEMS get 12, not
 // 14: the older mutants on seed 1 within 8554 (an invite's secret of 21 or 23 characters), close to RUNS.
+// M3-09.1's deletes took one more (11 now): its own within 4926, the older ones still within 8554.
 // A new or renamed mutant has no number in fuzz-cases.json yet: `npm run renew-fuzz-cases` adds it.
 export const MUTANTS: [string, string, string][] = [
     ["Signed in without a verified email", "token.email_verified == true", "token != null"],
@@ -579,7 +580,7 @@ export const MUTANTS: [string, string, string][] = [
         "get(logDoc(lid, log)).data.uid == request.auth.uid",
         "get(logDoc(lid, log)).data.uid != null",
     ],
-    ["Entries: read without a start (H10)", "resource.data.at >= start && ", ""],
+    ["Entries: read without a start (H10)", "resource.data.at >= historyStart(list) && ", ""],
     [
         "Entries: a member's from before historyFrom (H10)",
         "? list.createdAt : list.historyFrom",
@@ -590,7 +591,57 @@ export const MUTANTS: [string, string, string][] = [
         "? list.createdAt : list.historyFrom",
         "? timestamp.value(0) : list.historyFrom",
     ],
-    ["Entries: read by anyone (H10)", "at >= start && followsList(list);", "at >= start;"],
+    [
+        "Entries: read by anyone (H10)",
+        "at >= historyStart(list) && followsList(list);",
+        "at >= historyStart(list);",
+    ],
+    [
+        "History delete: the list not deleting (H11)",
+        "return deleting(list) && (resource == null",
+        "return (resource == null",
+    ],
+    [
+        "History delete: what the caller cannot read (H11)",
+        "(resource == null || resource.data[time] >= historyStart(list))",
+        "true",
+    ],
+    [
+        "History delete: by anyone (H11)",
+        "[time] >= historyStart(list))\n        && followsList(list);",
+        "[time] >= historyStart(list));",
+    ],
+    [
+        "History delete: one that is gone, by anyone (H11)",
+        "resource.data[time] >= historyStart(list))\n        && followsList(list);",
+        "(resource.data[time] >= historyStart(list) && followsList(list)));",
+    ],
+    [
+        "History cleared: on a list that is not deleting (H11)",
+        "\n            && deleting(before) && (",
+        "\n            && (",
+    ],
+    [
+        "History cleared: by a member, with older entries (H11)",
+        "(!('historyPrivate' in before) || before.createdBy == request.auth.uid)\n            && ",
+        "",
+    ],
+    [
+        "History cleared: by anyone (H11)",
+        "before.createdBy == request.auth.uid)\n            && followsList(before)",
+        "before.createdBy == request.auth.uid)",
+    ],
+    ["History cleared: of false (H11)", "after.historyCleared == true", "true"],
+    [
+        "History cleared: with a rename (P4)",
+        "(['historyCleared', 'updatedAt'])",
+        "(['name', 'historyCleared', 'updatedAt'])",
+    ],
+    [
+        "List delete: with a history not cleared (H13)",
+        "resource.data.get('historyCleared', false) == true",
+        "true",
+    ],
     [
         "Entry: in another's log or a closed one (H8)",
         "return log.uid == request.auth.uid && ",

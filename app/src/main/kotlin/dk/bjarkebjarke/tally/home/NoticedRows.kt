@@ -56,7 +56,8 @@ internal fun Rows(
 }
 
 /**
- * No row to show: every list not archived is of the other type (LIST-07.4), or they could not be read (LIST-01.13).
+ * No list row to show: every list not archived, or with none of those every archived one, is of the other type
+ * (LIST-07.4), or they could not be read (LIST-01.13).
  * Under the partial-read notice when there is one, and over the Archived row when there are archived lists
  * (LIST-06.2): all scroll.
  */

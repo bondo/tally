@@ -298,15 +298,23 @@ function seesLogs(x: Ctx, lid: string, since: Value | undefined): boolean {
     const times = since instanceof Date && made instanceof Date;
     return follows(x, lid) && times && since.getTime() >= made.getTime();
 }
-// Read the entries of a log (M3-08.1, H10): one's own open log whole, on its document alone; any other by whoever
-// follows the list, `at` the entry's or the query's start: its creator from createdAt on, others from historyFrom.
-function readsEntry(x: Ctx, lid: string, log: string, at: Value | undefined): boolean {
+// What a caller who follows the list may see of its history: its creator from createdAt on, others from historyFrom.
+function seesFrom(x: Ctx, lid: string, at: Value | undefined): boolean {
     const list = x.before.get(`lists/${lid}`);
     const start = list?.createdBy === x.uid ? list.createdAt : list?.historyFrom;
     const late = at instanceof Date && start instanceof Date && at.getTime() >= start.getTime();
-    const mine = x.before.get(`lists/${lid}/history/${log}`)?.uid === x.uid;
-    return x.signedIn && (mine || (follows(x, lid) && late));
+    return follows(x, lid) && late;
 }
+// Read the entries of a log (M3-08.1, H10): one's own open log whole, on its document alone; any other as seesFrom,
+// `at` the entry's or the query's start.
+function readsEntry(x: Ctx, lid: string, log: string, at: Value | undefined): boolean {
+    const mine = x.before.get(`lists/${lid}/history/${log}`)?.uid === x.uid;
+    return x.signedIn && (mine || seesFrom(x, lid, at));
+}
+// Delete an entry or a log (M3-09.1, H11): only with its list, and only what seesFrom allows, or one that is gone.
+const clears = (x: At, lid: string, time: string): boolean =>
+    deleting(x.before.get(`lists/${lid}`)) &&
+    (x.old ? seesFrom(x, lid, x.old[time]) : follows(x, lid));
 // Make a log (M3-08, H7, H8): an id of 20 letters or digits, the caller's uid and the request time alone, by
 // whoever follows the list, which has a history and is not deleting.
 function makesLog(x: At, lid: string, log: string): boolean {
@@ -597,7 +605,7 @@ export const ROWS: Readonly<Record<string, Partial<Record<Method, Row>>>> = {
     // The counter write (shape 3, M2-10): the counts, countedItem and updatedAt, by the people of
     // shape 1, counting its item's change (countsChange), never while the list is deleting. The flag
     // (shape 4, M2-11): deleting set true and updatedAt, by the people of shape 1. Delete list
-    // (M2-11): by the same people, only while it is deleting. The order (shape 5, M2-270.2): sort HAND or KIND
+    // (M2-11): by the same people, only while it is deleting, with a history once it is cleared (M3-09.1). The order (shape 5, M2-270.2): sort HAND or KIND
     // and updatedAt, by the people of shape 1, never while deleting, the first time with the order document.
     // The start of its history (shape 6, M3-08): historyFrom now, once, and updatedAt, by the people of shape 1,
     // never while it is deleting.
@@ -643,13 +651,18 @@ export const ROWS: Readonly<Record<string, Partial<Record<Method, Row>>>> = {
             const shareKeys = ["sharedWith", "historyFrom", "historyPrivate", "updatedAt"];
             const shape7 =
                 only(x.old, x.doc, shareKeys) && unshared && past && hidden && shares(x, to);
+            // The end of its history (shape 8, M3-09.1): with historyPrivate by the creator alone.
+            const cleared = only(x.old, x.doc, ["historyCleared", "updatedAt"]);
+            const all = own || (!!x.old && !("historyPrivate" in x.old));
+            const shape8 = cleared && x.doc.historyCleared === true && deleting(x.old) && all;
             const people = own || shares(x, x.old?.sharedWith);
-            const shapes = rename || shape3 || shape4 || shape5 || shape6;
+            const shapes = rename || shape3 || shape4 || shape5 || shape6 || shape8;
             return x.signedIn && now && ((shapes && people) || shape2 || shape7);
         },
         delete: (x) =>
             x.signedIn &&
             deleting(x.old) &&
+            (!x.old || !("historyFrom" in x.old) || x.old.historyCleared === true) &&
             (x.old?.createdBy === x.uid || shares(x, x.old?.sharedWith)),
     },
     // Items (M2-09): whoever follows the list reads them; create (createsItem); update, name, have
@@ -691,20 +704,22 @@ export const ROWS: Readonly<Record<string, Partial<Record<Method, Row>>>> = {
         delete: (x, lid) => deleting(x.before.get(`lists/${lid}`)) && follows(x, lid),
     },
     // The logs of a list (M3-08): one's own always; the others' by whoever follows the list (seesLogs). A
-    // log is made (makesLog) and closed (M3-09, closesLog), and never deleted until M3-09.1.
+    // log is made (makesLog) and closed (M3-09, closesLog), and deleted with the list (M3-09.1, clears).
     "lists/{lid}/history/{log}": {
         get: (x, lid) =>
             x.signedIn && !!x.old && (x.old.uid === x.uid || seesLogs(x, lid, x.old.since)),
         list: (x, lid) => x.signedIn && (x.where.uid === x.uid || seesLogs(x, lid, x.from)),
         create: makesLog,
         update: closesLog,
+        delete: (x, lid) => clears(x, lid, "since"),
     },
     // The entries of a log (M3-08.1, readsEntry); a get of one that is not there, in one's own log too. Written
-    // with their change (M3-08.1.1, writesEntry), never changed.
+    // with their change (M3-08.1.1, writesEntry), never changed, deleted with the list (M3-09.1, clears).
     "lists/{lid}/history/{log}/changes/{cid}": {
         get: (x, lid, log) => readsEntry(x, lid, log, x.old?.at),
         list: (x, lid, log) => readsEntry(x, lid, log, x.from),
         create: writesEntry,
+        delete: (x, lid) => clears(x, lid, "at"),
     },
     // Anyone, even signed out (START-01); no client writes.
     "config/app": { get: () => true },
