@@ -5,10 +5,11 @@ Fails closed: `contents: read` and no override, no secret or token, one job, not
 workflow_dispatch, a push to main touching app/, core/ or gradle/, and a pull request only while it carries the label measure:startup. The emulator,
 the pinned actions, the KVM step and the emulators:exec wrapper are the ui-part job's (M2.md S2; the frozen job takes them from it, so a bump
 moves both). The emulator step first turns the phone's Wi-Fi off (M2-393.1: through it a new connection to the host takes about half a
-second), goes on only when that worked, and the measurement passes --wifi-off so that its figures say so. The APKs are built on the proxy ports the script listens on (M2-43.5), never the suite's own; the script measures sets P, O and P-RTT
-with `--tc 'sudo -n tc'`; M2-63 adds scripts/frame_budget.py as the emulator step's second line, on the same proxy ports; its ceiling is the
-script's own constant, never a workflow value. The figures go to the job summary and the artifact startup-figures (30 days, also when the run
-fails). The whole parsed job is compared with the frozen mapping. verify.sh and the CI `tasks` job run this check and its tests.
+second), goes on only when that worked, and the measurement passes --wifi-off so that its figures say so. The APKs are built on the proxy
+ports the script listens on (M2-43.5), never the suite's own; the script measures sets P, O and P-RTT with `--tc 'sudo -n tc'`; M2-63 adds
+scripts/frame_budget.py as the emulator step's second line, on the same proxy ports; its ceiling is the script's own constant, never a workflow
+value. The figures go to the job summary and the artifact startup-figures (30 days, also when the run fails). The whole parsed job is compared
+with the frozen mapping. verify.sh and the CI `tasks` job run this check and its tests.
 Run: python3 -I scripts/check_startup_workflow.py  (exit 1 and one line per problem).
 """
 
