@@ -45,6 +45,7 @@ GOOD_PLUGIN = (
     '"--historyInputLocation=${historyFile.get().asFile}",\n"--historyOutputLocation=${historyFile.get().asFile}",\n'
     'doFirst { arguments.prepareHistory() }\ndoLast { arguments.trustHistory() }\n"history.tests.sha256"\n'
     'val trusted = reuseHistory.get() && same && looksLikePitHistory(file)\n'
+    '"--mutationUnitSize=$UNIT_SIZE",\n'
 )
 GOOD_DEPENDABOT = (
     "updates:\n  - package-ecosystem: gradle\n    directory: /\n    schedule: { interval: weekly }\n"
@@ -128,6 +129,13 @@ class Negative(unittest.TestCase):
                 self.assertTrue(self.check(plugin=GOOD_PLUGIN.replace(needle, "x")))
                 self.assertTrue(self.check(plugin="// " + GOOD_PLUGIN.replace("\n", "\n// ")))
         self.assertTrue(self.check(plugin="--mutationThreshold=0"))
+
+    def test_plugin_must_split_a_class_into_units(self) -> None:
+        # M2-390.1: without it one thread gets all the mutants of the largest class, and its part nears the 30-minute limit.
+        needle = '"--mutationUnitSize=$UNIT_SIZE"'
+        self.assertIn(needle, GOOD_PLUGIN)
+        self.assertTrue(self.check(plugin=GOOD_PLUGIN.replace(needle, "x")))
+        self.assertTrue(self.check(plugin=GOOD_PLUGIN.replace(needle, "// " + needle)))
 
     def test_catalog_must_list_pit_and_its_junit5_plugin(self) -> None:
         for lib in ("pitest-command-line", "pitest-junit5-plugin"):
