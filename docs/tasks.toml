@@ -7722,6 +7722,17 @@ risk_class = "B"
 depends_on = []
 notes = "Owner decision 7985666043 on #1088 (proposal 9 of the CI speed review, 7973387338 on #1207), narrowing 7562826131: every shared file is in the closed DOCUMENTS list and docs_check, trace_check and tasks.py validate pass on the merged tree, run from main's checkout."
 
+[[task]]
+id = "M2-395"
+title = "Turning on two-step verification never ends the app"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-49.5"]
+notes = "Issue #1819, from the owner's try-out (M2-O4). Cause: finishEnrollment passed no name to MultiFactor.enroll, which the SDK rejects with an IllegalArgumentException on a thread of its own, so no catch of ours sees it. Component test over the real SDK against a faked server (TotpEnrolSdkTest); no integration level, as the Auth emulator does not exercise TOTP (owner decision 7626168106 on #808), so the real project is checked by the owner try-out M2-O4"
+
 # slot 6
 
 [[task]]
