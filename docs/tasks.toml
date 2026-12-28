@@ -3136,14 +3136,25 @@ notes = "area:security-rules. Split from M3-09.1 for size (R1-01 on #1774). Dele
 
 [[task]]
 id = "M3-10"
-title = "Rules 3: the fuzz model covers the history, and compat-1 runs on a list with history"
+title = "Rules 3: random histories of a list, the model against the rules"
 milestone = "M3"
 status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-09.1"]
-notes = "area:security-rules. File of open PR #1328. The rows of model.ts and fuzz.ts for each method and shape come with M3-08 to M3-09.1 (R1-01 on #1573); here the random histories over them, entries with their name (H18) too: the model and the rules agree on random batches, no entry before historyFrom reaches another member, a closed log takes no entry, never gets a uid again and keeps its entries till the list is deleted, and nobody but the creator deletes a log document while an entry of it stays that only the creator can read (the creator can: accepted, PLAN 3.1, M3-09.1). compat-run: every compat-1 item write passes on a list with history; its share and its list delete are denied there (H13) and pass without history"
+notes = "area:security-rules. File of open PR #1328. The rows of model.ts and fuzz.ts for each method and shape come with M3-08 to M3-09.1 (R1-01 on #1573); here the random histories over them, entries with their name (H18) too: the model and the rules agree on random batches, no entry before historyFrom reaches another member, a closed log takes no entry, never gets a uid again and keeps its entries till the list is deleted, and nobody but the creator deletes a log document while an entry of it stays that only the creator can read (the creator can: accepted, PLAN 3.1, M3-09.1). compat-1 on a list with a history is M3-10.1, for size"
+
+[[task]]
+id = "M3-10.1"
+title = "Rules 3a: compat-1 runs on a list with a history"
+milestone = "M3"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M3-10"]
+notes = "area:security-rules. Split from M3-10 for size. H13. compat-run: every compat-1 item write passes on a list with a history; its share and its list delete are denied there and pass without history. Written and passed: the tests in aaa5bc7 and the option list of runCompat in 89c57b9, both commits of the PR of M3-10, in compat-run.test.ts and compat.ts. About 55 lines"
 
 [[task]]
 id = "M3-11"
@@ -3307,7 +3318,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M3-10", "M3-12"]
+depends_on = ["M3-10", "M3-10.1", "M3-12"]
 notes = "area:sync-merge. File of open PR #1328. H7, H8, H13, H18. Builders in Payloads and WriteShapes for the log document (a random id, uid and since), its closing (H9), historyFrom and every kind of entry (add, edit, tick, remove, undo, redo with step; an Undo or Redo names the step before it of the same change: my newest entry about HistoryStep.id in that log, its last Undo or Redo of either half, sent or not, else HistoryStep.id itself. HistoryStep.last is that entry only without a conflict, as each half has its own, so the domain has to give this id; the rules of M3-08.1.1.1 refuse a Redo that names the change, but cannot see another wrong name, and then a step after a refused one overwrites someone. Tests: the two Undos and two Redos of a conflict, an Undo after an early Undo of a removal in conflict, a plain change undone and redone twice. Correct the KDoc of HistoryStep, which says that the next Undo or Redo names the change, and of HistoryStacks, which says that the Undo of a refused change can be there; the item's name on a tick and on an edit that leaves the name alone, H18), the compat-3 fixture, or the next free number (the older ones unchanged), OldShape for a list without historyFrom, label test:upgrade. Nothing calls the builders yet, so no build of this PR writes a history"
 
 [[task]]

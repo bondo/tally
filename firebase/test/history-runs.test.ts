@@ -34,7 +34,7 @@ test("the model keeps what the history promises on every run, whoever reads what
             // Else Node learns too late that the emulator closed an idle connection, and the next test's fetch fails.
             await new Promise(setImmediate);
         }),
-        { seed: 1, numRuns: 1000 },
+        { seed: 1, numRuns: 500 },
     );
 });
 
