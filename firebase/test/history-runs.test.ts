@@ -110,7 +110,13 @@ test.each<[string, string, string, string]>([
         "a closed log takes an entry",
         "return log.uid == request.auth.uid && !deleting(list)",
         "return !deleting(list)",
-        "a closed log took an entry",
+        "a log took another's entry",
+    ],
+    [
+        "someone writes into another's open log",
+        "return log.uid == request.auth.uid && !deleting(list)",
+        "return log.uid != null && !deleting(list)",
+        "a log took another's entry",
     ],
     [
         "a closed log gets a uid again",
