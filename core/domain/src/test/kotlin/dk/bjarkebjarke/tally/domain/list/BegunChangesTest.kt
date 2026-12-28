@@ -108,7 +108,7 @@ class BegunChangesTest :
             tap.next?.id shouldBe refused
         }
 
-        test("a tap waits for every change I began before it, not for one I began after it, which it leaves alone") {
+        test("a tap waits for every change I began before it, not for one I began after it") {
             val reads = List(3) { CompletableDeferred<Boolean>() }
             val before = reads.take(2).mapIndexed { i, read -> begin("$i", read) }
             val tap = StepTap(history, redo = false)
@@ -121,9 +121,10 @@ class BegunChangesTest :
             val last = before[0].await()
             going.join()
             tap.next?.id shouldBe last // in the order in which they were noted
+            tap.waiting()
             reads.last().complete(true)
             after.await()
-            tap.next shouldBe null
+            tap.next shouldBe null // it leaves that one alone once it waits, as it does what is noted from then on
         }
 
         test("a tap with nothing begun before it goes on at once and is of the newest change") {
@@ -140,17 +141,15 @@ class BegunChangesTest :
             other.cancelAndJoin()
         }
 
-        for ((ended, end) in listOf<Pair<String, OpenHistories.() -> Unit>>(
+        for ((name, ended) in listOf<Pair<String, OpenHistories.() -> Unit>>(
             "closed" to { end("l1") },
             "out" to { clear() },
         )) {
-            test(
-                "a tap goes on when the list is closed or the user signs out, though the change is not noted: $ended",
-            ) {
+            test("a tap goes on when the list is closed or I sign out, though the change is not noted: $name") {
                 val change = begin("Eggs", CompletableDeferred())
                 val going = goOn(StepTap(history, redo = false))
                 going.isCompleted shouldBe false
-                all.end()
+                all.ended()
                 going.join()
                 val late = begin("Eggs", CompletableDeferred())
                 goOn(StepTap(history, redo = false)).isCompleted shouldBe true
@@ -210,8 +209,8 @@ class BegunChangesTest :
                 tap.next?.id shouldBe newest
                 since.forEach { (read, made) ->
                     read.complete(Unit)
-                    made.await()
-                    tap.next shouldBe null
+                    val late = made.await()
+                    tap.next?.id shouldBe late // as of any tap that does not wait for a refusal
                 }
             }
             (checking > 200) shouldBe true

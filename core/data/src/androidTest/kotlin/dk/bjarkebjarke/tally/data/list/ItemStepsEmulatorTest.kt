@@ -509,21 +509,29 @@ class ItemStepsEmulatorTest {
 
     @Test // M2-321.1.1: the tick is noted after the tap, which so left it alone and answered Nothing
     fun anUndoWhileARefusedRemovalIsCheckedTakesATickMadeJustBeforeItBack() =
-        justBefore(HistoryChange.SetHave(false)) { items.setHave(listId, it, true) }
+        justBefore({ it == HistoryChange.SetHave(false) }) { items.setHave(listId, it, true) }
 
     @Test
     fun anUndoWhileARefusedRemovalIsCheckedTakesASaveMadeJustBeforeItBack() {
         val (old, new) = ItemFields("Alien", 1979) to ItemFields("Aliens", 1979)
-        justBefore(HistoryChange.Edit(new, old)) { items.save(listId, item(it), new, have = false) }
+        justBefore({ it == HistoryChange.Edit(new, old) }) { items.save(listId, item(it), new, have = false) }
     }
 
-    /** I do [change] to "Alien" and tap Undo at once, which is [undone] while my refused removal is checked. */
+    @Test
+    fun anUndoWhileARefusedRemovalIsCheckedTakesARemovalMadeJustBeforeItBack() =
+        justBefore({ it is HistoryChange.Add && it.item.fields.name == "Alien" }) { items.delete(listId, it) }
+
+    @Test
+    fun anUndoWhileARefusedRemovalIsCheckedTakesAnAddMadeJustBeforeItBack() =
+        justBefore({ it is HistoryChange.Remove && it.item.fields.name == "Heat" }) { add("Heat") }
+
+    /** I do [change] and tap Undo at once: it writes an [undone] while my refused removal of "Dune" is checked. */
     private fun justBefore(
-        undone: HistoryChange,
+        undone: (HistoryChange?) -> Boolean,
         change: suspend Screen.(alien: String) -> Unit,
     ) = whileChecked { alien, check ->
         val tapped = withContext(Dispatchers.Main) { awaitAll(async { change(alien) }, async { undo() }).last() }
-        assertEquals(undone, (tapped as? ItemStep.Done)?.change)
+        assertTrue("$tapped", undone((tapped as? ItemStep.Done)?.change))
         check.setResult(Unit)
         db.waitForPendingWrites().await()
         assertEquals(listOf("Alien", false), listOf(stored(alien)["name"], stored(alien)["have"]))

@@ -109,7 +109,7 @@ class StepTap(
     suspend fun begun() {
         if (earlier.isEmpty()) return
         history.waits.changes.first { synchronized(history) { history.waits.begun.none { it in earlier } } }
-        waiting()
+        synchronized(history) { steps = withNew() }
     }
 
     /** Whether it is known what the tap comes to, whatever follows the denials in [StepWaits.checks]. */
@@ -136,14 +136,14 @@ class StepTap(
             }
 
     /**
-     * It waits till [known], or it waited for what I [begun] before it, or it or a tap ahead of it goes on past a step
-     * ([skips]), and it leaves alone what is noted from now on.
+     * It waits till [known], or it or a tap ahead of it goes on past a step ([skips]), and it leaves alone what is
+     * noted from now on. What I began before the tap is noted already ([begun]).
      */
     fun waiting() =
         synchronized(history) {
             if (before == null) {
                 before = history.entries.toSet()
-                steps = (steps + whole()).distinct().sortedBy { it.last.id } // an older one may have come back
+                steps = withNew()
             }
         }
 
@@ -191,6 +191,9 @@ class StepTap(
 
     /** What this tap did was noted as [id]. */
     fun wrote(id: String) = synchronized(history) { history.waits.tapped[id] = number }
+
+    /** [steps] and those there are now: an older one may have come back. */
+    private fun withNew() = (steps + whole()).distinct().sortedBy { it.last.id }
 
     private fun whole() =
         synchronized(history) {
