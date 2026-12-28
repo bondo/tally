@@ -22,6 +22,7 @@ import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.testing.android.EmulatorAdminReads
 import dk.bjarkebjarke.tally.testing.android.HeldDocument
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart.UNDISPATCHED
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
@@ -425,16 +426,8 @@ class ListResumeEmulatorTest {
     @Test
     fun aSignOutLeavesNoTurnForTheNextUsersPassToWaitFor() =
         on.emulatorTest {
-            val began = CompletableDeferred<Unit>()
             val passes = on.session.deletePasses
-            val unanswered =
-                launch {
-                    passes.alone("films") {
-                        began.complete(Unit)
-                        awaitCancellation()
-                    }
-                }
-            began.await()
+            val unanswered = launch(start = UNDISPATCHED) { passes.alone("films") { awaitCancellation() } }
             check(on.session.clear())
             assertEquals("ran", withTimeout(WAIT_MS) { on.session.deletePasses.alone("films") { "ran" } })
             unanswered.cancel()
