@@ -44,7 +44,7 @@ lists app: Kotlin, Compose, Firebase (Firestore + Auth), no Cloud Functions, Eng
   reclaimed, so end every turn with all work committed and pushed and the handoff file current. On the next message check your
   branch head against `git ls-remote`, rerun `scripts/install-hooks.sh`, and treat anything not on the remote as lost.
 
-## Merging (owner decisions 7379631488, 7412178313, 8088970830, 8155946279)
+## Merging (owner decisions 7379631488, 7412178313, 7680868799, 8088970830, 8155946279)
 - Only the orchestrator session that holds the lock merges, and only with `python3 -I scripts/merge_ready.py`, from a clean
   checkout of `origin/main`. Every other session never merges.
 - Except as the next bullet says, a PR with clean reviews and green checks is merged without asking the owner, also when no
@@ -54,6 +54,18 @@ lists app: Kotlin, Compose, Firebase (Firestore + Auth), no Cloud Functions, Eng
   session, and is never made another way. A refusal holds back only that PR: every other PR the rules
   allow gets its own merge call, and the owner is told only after the check has refused that PR's own call. Details:
   `docs/ORCHESTRATION.md` §1.1 and §7.5.
+- Who writes an owner-only PR's `batch approval:` record (a PR that is not owner-only needs none):
+  - The orchestrator that holds the lock posts the low-risk record itself, with no approver session, when
+    `python3 -I scripts/approve_facts.py --low-risk` passes on the PR's head (exit 0, no FAIL line). This is intended: it
+    is the owner's standing rule (owner decision 7680868799), not the owner's approval of that PR. It never covers process
+    files, the security-rules, sync-merge and release areas, `risk:high`, or a PR the script fails or cannot decide.
+  - Until the owner decides otherwise, for a Dependabot bump that is owner-only just for dependency files and action
+    re-pins (not `risk:high`, not in those three areas), the orchestrator posts its own record, with its own note, after
+    doing the approver's checks itself (7412178313 item 2).
+  - Any other record comes from a separate approver session or from the owner; for a PR that needs the owner's own approval
+    (above), only from the owner. When the owner approves a merge in the orchestrator's session, the orchestrator posts the
+    record for the owner and names that approval in it (7378458193 item 2). The owner's word to repeat a refused merge call
+    is not such an approval: no record is posted from it.
 
 ## Reviews
 - Process and finding format: `REVIEW.md`. Every round is a fresh reviewer with the whole PR diff. Max 4 rounds per batch (a one-batch PR: per PR).

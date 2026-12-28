@@ -5663,6 +5663,18 @@ pr = 1720
 notes = "Docs only: a Merging section in CLAUDE.md with the existing rule, the findings in ORCHESTRATION 7.5. No change to who may merge or approve. The owner approves the PR in person. Source: #1688 comment 8097657401 (the refusals of the merges of #1689 and #1683). Tooling env"
 
 [[task]]
+id = "M2-310.2"
+title = "Process: CLAUDE.md says plainly who writes which merge record (docs)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-310.1"]
+pr = 1850
+notes = "Docs only: the Merging section of CLAUDE.md says who writes each batch approval record (ORCHESTRATION 1.1 and 7.5). No change to who may merge or approve. The owner reads the wording before the merge. Source: #1841 comment 8162682540 (the refusal of the merge of #1837). Tooling env"
+
+[[task]]
 id = "M2-360"
 title = "Flaky ListWaitReportTest (#1651): a timed-out end of a flow test says what was stuck"
 milestone = "M2"
