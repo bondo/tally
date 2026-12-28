@@ -134,9 +134,11 @@ class LandedRemovalTest :
 
         for (late in listOf(false, true)) {
             test("my own tick with the server's time is no change by others, seen only after the check: $late") {
-                history.resent(phone.refused(), gone = true)
-                phone.seen(null) // that one was heard of, and is taken back
-                phone.tap()
+                if (late) { // after a removal that was heard of, and taken back
+                    history.resent(phone.refused(), gone = true)
+                    phone.seen(null)
+                    phone.tap()
+                }
                 val tick = phone.mine(SetHave(true)) // the copy has this phone's estimate of its time
                 val sent = phone.copy?.copy(updatedAt = Instant.ofEpochMilli(9))
                 val remove = Remove(checkNotNull(phone.copy).kept(Instant.EPOCH), mine = true)
