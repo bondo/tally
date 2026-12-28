@@ -13,6 +13,7 @@ import dk.bjarkebjarke.tally.domain.household.HouseholdState
 import dk.bjarkebjarke.tally.domain.list.ArchivedLists
 import dk.bjarkebjarke.tally.domain.list.Archiving
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite
+import dk.bjarkebjarke.tally.domain.list.HandMove
 import dk.bjarkebjarke.tally.domain.list.HistoryChange
 import dk.bjarkebjarke.tally.domain.list.ItemDelete
 import dk.bjarkebjarke.tally.domain.list.ItemDenial
@@ -31,6 +32,7 @@ import dk.bjarkebjarke.tally.domain.list.LostAfterRestart
 import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.OpenOrder
 import dk.bjarkebjarke.tally.domain.list.OrderChoice
+import dk.bjarkebjarke.tally.domain.list.OrderMove
 import dk.bjarkebjarke.tally.domain.list.PinnedLists
 import dk.bjarkebjarke.tally.domain.list.Pinning
 import dk.bjarkebjarke.tally.domain.list.Progress
@@ -279,6 +281,11 @@ private object NoOrders : ItemOrders {
         listId: String,
         order: ItemOrder,
     ) = OrderChoice.Failed
+
+    override suspend fun move(
+        listId: String,
+        move: HandMove,
+    ) = OrderMove.Failed
 }
 
 /** For the tests of what archives nothing; the app's model always gets the real ones. */
