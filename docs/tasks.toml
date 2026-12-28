@@ -8131,13 +8131,13 @@ notes = "Issue #1587 (MG8). The one failed run (51619836799) holds only `inset 0
 id = "M2-306.1"
 title = "Fix the cause of the flaky AddItemSheetKeyboardTest warm-up (#1587) from its report"
 milestone = "M2"
-status = "parked"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M2-306"]
 issue = 1587
-notes = "Starts when the warm-up fails again (#1587 stays open until then): read the report of M2-306, reproduce that cause test-first and fix it, not with a longer wait or a retry. Not proved: the field asks for focus before the window has it, so the show request is dropped; another window (a not-responding dialog) holds the focus; the keyboard process does not start. Parked by owner decision 8103990520 on #1704 until the warm-up fails again"
+notes = "Failed again in job 161878403117 (comment 8158183460 on #1587): the launcher's not-responding dialog held the window focus. The keyboard test now hides new error dialogs and closes one already up. Reproduced in the JVM test from the report's focus line, not as a real ANR on a device"
 
 [[task]]
 id = "M2-316"
