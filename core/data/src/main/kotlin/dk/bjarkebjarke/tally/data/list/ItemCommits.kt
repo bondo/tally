@@ -437,8 +437,8 @@ internal class ItemCommits(
      * ([GivenBack.sure]). When the read fails or takes over [CHECK_SECONDS] (no connection) the phone's copy of the
      * list decides, as for any change made offline, and such a tick may be told of; with no copy, or on a list being
      * deleted, they are sent, and the denial tells of the lost list. Till then they are in memory only, as while held:
-     * not shown, not queued, but waited for by a sign-out (M2-323) and still in the record, as is [by] when it is its
-     * [own], landed or found.
+     * not shown, not queued, but waited for by a sign-out (M2-323) and still in the record; so is the entry of [by]
+     * when it is due to leave with them ([own]): it landed or was found.
      */
     private fun checkedBack(
         by: Sent,

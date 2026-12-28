@@ -331,7 +331,7 @@ class LostAfterRestartEmulatorTest {
 
     @Test
     fun aTickHeldBehindAFoundUndoWhenARenameWasRefusedInItsCheckIsToldOf() =
-        renamedInTheCheck(lost = true, FirebaseEmulator::loadWritesDeniedRules)
+        renamedInTheCheck(lost = true, refused = true)
 
     @Test // its check finds that another member ticked Milk
     fun aTickHeldBehindAFoundUndoThatIsNotNeededAfterARenameLeavesTheRecordEmpty() =
@@ -341,10 +341,10 @@ class LostAfterRestartEmulatorTest {
             forgotten()
         }
 
-    /** As the test before these; under [rules] Milk is then renamed, which is answered, and [then] follows. */
+    /** As the test before these; Milk is then renamed, which lands or is [refused] for good, and [then] follows. */
     private fun renamedInTheCheck(
         lost: Boolean,
-        rules: () -> Unit = {},
+        refused: Boolean = false,
         then: suspend Process.(String, ListItem, TaskCompletionSource<Unit>) -> Unit = { _, _, _ -> },
     ) = restarted(lost) { _, _ ->
         val check = TaskCompletionSource<Unit>()
@@ -352,9 +352,10 @@ class LostAfterRestartEmulatorTest {
         val (id, milk) =
             tickedThenSentAgain { id, new -> items.undo(id, (items.delete(id, new.id) as ItemDelete.Deleted).item) }
         withTimeout(WAIT_MS) { kinds.receiveAsFlow().first { it == DeniedWrite.Benign } }
-        rules()
+        if (refused) FirebaseEmulator.loadWritesDeniedRules()
         assertEquals(ItemSave.Saved, items.save(id, milk, ItemFields("Oat milk"), false))
         db.waitForPendingWrites().await()
+        if (refused) withTimeout(WAIT_MS) { repeat(2) { kinds.receive() } } // as sent again too
         delay(QUIET_MS) // its answer is followed
         FirebaseEmulator.restoreProjectRules()
         then(id, milk, check)
