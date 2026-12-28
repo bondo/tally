@@ -27,7 +27,7 @@ Status: accepted (M3-06, 2026-12-23; logs under a random id that one write close
 **The account id is only in the log's document** (`history/{log}`, `{ uid, since, until? }`; owner, 8046639211): not in a path nor in an entry, so one write *closes* the log of someone who goes, and what they did stays without a name. `{log}` is 20 random letters or digits. M3.md H7 to H9 has the rest, with what was not chosen.
 
 ## Results
-The spike's test-only files are in the history of this repository, last in commit 61fd550b: M3-08 to M3-09.1 moved the rules to `firestore.rules`, and M3-09.2 deleted the files and moved the tests that were missing to `firebase/test/history-log.test.ts`. "The block" below is the history block of `firebase/test/history-try.rules` (`git show 61fd550b:firebase/test/history-try.rules`), never deployed; `history.test.ts` put it on top of `firestore.rules`.
+The spike's test-only files are in the history of this repository, for example in commit 61fd550b: M3-08 to M3-09.1 moved the rules to `firestore.rules`, and M3-09.2 deleted the files and moved the tests that were missing to `firebase/test/history-log.test.ts`. "The block" below is the history block of `firebase/test/history-try.rules` (`git show 61fd550b:firebase/test/history-try.rules`), never deployed; `history.test.ts` put it on top of `firestore.rules`.
 The whole file is what M3-O8 pasted into the throwaway project, and `history-try.ts`, beside it, asked that project the main ones of the queries below, a queue of 20 offline, a member's own log without a range, and closing a log with its list gone; `history.test.ts` ran the script on the emulator too.
 
 | Question | Result in the emulator |

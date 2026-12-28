@@ -905,11 +905,6 @@ describe("writing an entry with its change", () => {
         ...{ item: NEW, counts: [1, 0], add: true },
         entry: { before: null, after: NEW },
     };
-    // The Undo of a removal: the item as it was, its adder too.
-    const BACK: Change = {
-        ...{ item: { ...MILK, createdBy: ALICE }, counts: [1, 0], add: true },
-        entry: { before: null, after: MILK },
-    };
     const ALONE: Change = { entry: { ...GONE, item: id("gone") } };
     const CLEARED: Change = {
         item: { releaseYear: firebase.firestore.FieldValue.delete() },
@@ -964,7 +959,6 @@ describe("writing an entry with its change", () => {
         ["a removal of an item I had added", REMOVED, { mine: true }],
         ["a cleared year", CLEARED, { name: "Oat milk" }],
         ["an Undo", RENAMED, { undoes: cid(1) }],
-        ["an Undo of a removal", BACK, { undoes: cid(1) }],
         ["the second Undo of a conflict", RENAMED, { undoes: cid(2), step: "before" }],
         ["an Undo of a Redo, the first of a conflict", RENAMED, { undoes: cid(0), step: "other" }],
         ["a Redo", RENAMED, { redoes: cid(2), step: "before" }],
@@ -975,7 +969,19 @@ describe("writing an entry with its change", () => {
         expect(await stored(`${logDoc("shared", id("bob"))}/changes/${cid(9)}`)).toBeDefined();
     });
 
-    // Each differs from an allowed one of the test above in one thing.
+    // The heaviest batch (ADR 0006): the adder's membership is read too.
+    test("verified only: an Undo of a removal, of an item another member added; not of one who left", async () => {
+        const back = (createdBy: string): Request => {
+            const item = { ...MILK, createdBy };
+            const entry = { before: null, after: MILK, undoes: cid(1) };
+            return write(BOB, { item, counts: [1, 0], add: true, entry });
+        };
+        await assertFails(back(RITA)(c(BOB).verified));
+        await h.verifiedOnly(c(BOB), back(CAROL));
+        expect(await stored(itemDoc("shared", id("new")))).toMatchObject({ createdBy: CAROL });
+    });
+
+    // Each differs from an allowed one of the first test in one thing.
     test.each<[string, Change, Fields]>([
         ["another time", RENAMED, { at: at(9) }],
         ["an unknown key, a move's", RENAMED, { move: true }],
@@ -1152,6 +1158,8 @@ describe("writing an entry with its change", () => {
     // From the spike (M3-06, ADR 0006), whose own rules are gone. Each phone is a new client, so none starts with
     // another's cache or network state. Bob's log holds one entry with a time, 1, at 5 ms.
     // trace: M3-06 ITEM-06.6
+    // trace: M3-09.2 ITEM-06.6
+    // trace: M3-24.9 ITEM-06.6
     describe("the offline queue (JS SDK) and the order (at, then id)", () => {
         const phone = (): h.Db => h.connect(env, BOB).verified;
         const named = (name: string): Change => ({
