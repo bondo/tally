@@ -6061,7 +6061,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-372", "M2-375"]
-notes = "area:sync-merge. The rest of RA-03 (R1-01 of #1664). These go to Firestore without the check of M2-372: MyListMarks.queue (pin, archive), FirestoreProfileRepository.saveName, the share and stop sharing of ListWrites, and the choice of a list's order (FirestoreItemOrders.choose, M2-270.6.1) with the move of an item (M2-270.6.2). So does the pass that takes former members off a list's items (FirestoreFormerMembers.commit, S1-01 of #1764): it stops and tells nobody, as the user changed nothing; its fix and test are ready as a patch in a comment on #1764. Before each of the user's changes, the same look at the free space, with the same limit; below it nothing is handed to Firestore, the screen shows what was there before, and text 5 of flow.md 8.1 says so (M2-375). Read first whether the transactions (household, join, rename of the own name) can end the app on a full phone as well, and say so in the PR; they are not in this row. Tests with too little space, for each of them. Tag SYNC-01.6, SYNC-01.7. About 160 lines with tests"
+notes = "area:sync-merge. The rest of RA-03 (R1-01 of #1664). These go to Firestore without the check of M2-372: MyListMarks.queue (pin, archive), FirestoreProfileRepository.saveName, the share and stop sharing of ListWrites, and the choice of a list's order (FirestoreItemOrders.choose, M2-270.6.1) with the move of an item (M2-270.6.2). The pass that takes former members off a list's items is M2-396. Before each of the user's changes, the same look at the free space, with the same limit; below it nothing is handed to Firestore, the screen shows what was there before, and text 5 of flow.md 8.1 says so (M2-375). Read first whether the transactions (household, join, rename of the own name) can end the app on a full phone as well, and say so in the PR; they are not in this row. Tests with too little space, for each of them. Tag SYNC-01.6, SYNC-01.7. About 160 lines with tests"
 
 [[task]]
 id = "M2-372.3"
@@ -6072,7 +6072,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-372"]
-notes = "area:sync-merge. The rest of RA-03 that no change of the user is behind (R1-03 of #1764). Firestore writes to its own files when a listener starts or stops, so whoever had a tick refused loses the app at the next tap on Back. Tried in that review on an emulated Android 14 phone (ext4, online) filled to 0 KB: leaving the open list ended the app after about 0.3 s, 2 of 2 runs (LocalStore.releaseTarget); opening a list already in the phone's copy after about 0.5 s, 1 of 1 (LocalStore.applyRemoteEvent). Control: 20 s with nothing done, still open; leaving with 48 KB free and 10 items went well, 1 run. No change is lost by it. To repeat: fill the storage as in comment 8121346910 on #1764, then cancel the collector of FirestoreItems.open, or start one on another list. One idea, not tried: while there is no room (FreeSpace) a listener that is left stays registered, as UnansweredListens keeps an unanswered one for a minute, and a list opens from the phone's copy alone. First show on the full phone that it helps; if it does not, stop and report. Say in the PR what is left: the listeners of the Lists screen, reads from the server (the members read of FirestoreFormerMembers too), what others change. Tag SYNC-01.5. About 150 lines with tests"
+notes = "area:sync-merge. The rest of RA-03 that no change of the user is behind (R1-03 of #1764). Firestore writes to its own files when a listener starts or stops, so whoever had a tick refused loses the app at the next tap on Back. Tried in that review on an emulated Android 14 phone (ext4, online) filled to 0 KB: leaving the open list ended the app after about 0.3 s, 2 of 2 runs (LocalStore.releaseTarget); opening a list already in the phone's copy after about 0.5 s, 1 of 1 (LocalStore.applyRemoteEvent). Control: 20 s with nothing done, still open; leaving with 48 KB free and 10 items went well, 1 run. No change is lost by it. To repeat: fill the storage as in comment 8121346910 on #1764, then cancel the collector of FirestoreItems.open, or start one on another list. One idea, not tried: while there is no room (FreeSpace) a listener that is left stays registered, as UnansweredListens keeps an unanswered one for a minute, and a list opens from the phone's copy alone. First show on the full phone that it helps; if it does not, stop and report. Say in the PR what is left: the listeners of the Lists screen, reads from the server (not the members read of FirestoreFormerMembers, which looks at the free space first since M2-396), what others change. Tag SYNC-01.5. About 150 lines with tests"
 
 [[task]]
 id = "M2-302"
@@ -7756,6 +7756,18 @@ depends_on = ["M2-49.5"]
 notes = "Issue #1819, from the owner's try-out (M2-O4). Cause: finishEnrollment passed no name to MultiFactor.enroll, which the SDK rejects with an IllegalArgumentException on a thread of its own, so no catch of ours sees it. Component test over the real SDK against a faked server (TotpEnrolSdkTest); no integration level, as the Auth emulator does not exercise TOTP (owner decision 7626168106 on #808), so the real project is checked by the owner try-out M2-O4"
 
 # slot 6
+
+[[task]]
+id = "M2-396"
+title = "Data: the clean-up of former members looks at the free space before each page"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-372"]
+issue = 1816
+notes = "area:sync-merge. S1-01 (minor) of #1764, split off M2-372 for size, issue #1816. An open list starts by itself to take former members' uids off its items (FirestoreFormerMembers), up to 3 items a page, and each page is a write that ends the app on a full phone. Before the pass begins and before each page the same look at the free space, with the same limit (FreeSpace, 1 MiB); below it no members are read (Firestore stores what it reads, R1-01 of #1826), the page is not sent and the pass ends, with nothing read again and nobody told, as the user changed nothing. The next open of the list goes on. Not here: the read again after a denied page, a transaction, when the space ran out while that page was on its way. Tag M2-396 alone, as SYNC-01.5 is about a change of the user. About 60 lines with tests"
 
 [[task]]
 id = "M2-386"
