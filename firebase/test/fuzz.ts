@@ -1191,7 +1191,7 @@ export function sdk(d: m.Doc): Record<string, unknown> {
 }
 
 type Query = ReturnType<ReturnType<h.Db["collection"]>["where"]>;
-function send(db: h.Db, r: m.Request): Promise<unknown> {
+export function send(db: h.Db, r: m.Request): Promise<unknown> {
     if (r.op !== "commit") {
         if (r.op === "get") return db.doc(r.path).get();
         let query: Query = db.collection(r.path);
