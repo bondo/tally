@@ -193,8 +193,8 @@ data class RefusedStep(
  * list itself, a new list, a rename or its delete, when [itemId] is null (M2-128.2, M2-324); or [DeniedWrite.Stale]
  * with the [step], an Undo or Redo that someone else's change of the item ended. The delete of an Undo or Redo is not
  * sent again, also when [DeniedWrite.Rejected] (M3-26). Whoever shows its message runs [onShown] once that was shown to
- * its end, so what was lost is told of at the next start if it never is (M2-213.4). Or the phone had no room for the
- * change ([noRoom], M2-372).
+ * its end, so what was lost is told of at the next start if it never is (M2-213.4), but not a change never sent. Or
+ * the phone had no room for the change ([noRoom], M2-372).
  */
 data class ItemDenial(
     val listId: String,

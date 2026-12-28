@@ -69,7 +69,7 @@ class QueuedRecord(
     /** The change [id] landed, was followed or was checked: forgotten, unless a later one took its place. */
     fun answered(id: String) = change { all -> all.filterNot { it.id == id } }
 
-    /** The change [id] was denied and nobody is told of it: forgotten, unless [refused] marked it for a message. */
+    /** What follows the answer of the change [id] is done: forgotten, unless [refused] marked it for a message. */
     fun settled(id: String) = change { all -> all.filterNot { it.id == id && !it.refused } }
 
     /**

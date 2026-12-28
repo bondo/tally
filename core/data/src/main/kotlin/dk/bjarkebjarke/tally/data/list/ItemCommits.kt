@@ -342,7 +342,7 @@ internal class ItemCommits(
      * [sent] planned again on [have], the server's item (null: not there), and queued under its change's number; not
      * when the server holds it already. A create names no adder but the caller ([UndoAdder.resent]); an edit only the
      * fields this client did not edit again since ([later], [CountedWrites.unrestated]; M2-79.1). Whether it was
-     * queued; with no room for it on the phone it is told of instead (M2-372), and stays on the record till then.
+     * queued; with no room for it on the phone it is told of instead (M2-372), and marked by [Sent.refused].
      */
     private fun resend(
         sent: Sent,
@@ -448,17 +448,18 @@ internal class ItemCommits(
             planned.map { it.first.number },
         )
         val due = if (session.current(auth, all.by.uid, all.db)) planned else emptyList()
-        val shown by lazy { session.refused(all.entries) } // marked once one of them is lost
-        for ((sent, batch) in due) {
+        val shown by lazy { session.refused(all.entries) }
+        val (gone, again) = // the lost ones marked first, as one queued takes the place of what is not (M2-213.4)
+            due.partition {
+                if (!editable) session.told.tryEmit(ItemDenial(listId, itemId, DeniedWrite.Rejected, onShown = shown))
+                !editable || !session.hasRoom(listId, itemId) { shown }
+            }
+        gone.forEach { (sent, _) -> lost(sent) }
+        for ((sent, batch) in again) {
             val edit = batch.change as? ItemChange.Edit
             val fields =
                 edit?.fields?.map { it.key }?.let { keys -> sent.fields.filterKeys { it in keys } } ?: sent.fields
-            if (!editable) session.told.tryEmit(ItemDenial(listId, itemId, DeniedWrite.Rejected, onShown = shown))
-            if (!editable || !session.hasRoom(listId, itemId) { shown }) {
-                lost(sent)
-            } else if (!queued { queue(sent.copy(batch = batch, fields = fields, sends = sent.sends + 1)) }) {
-                break
-            }
+            if (!queued { queue(sent.copy(batch = batch, fields = fields, sends = sent.sends + 1)) }) break
         }
         all.followed(session)
     }
