@@ -10,7 +10,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
 | M2 | Inventory lists | 598/639 (93%) | 41 |
-| M3 | Undo, redo and a log of changes | 68/99 (68%) | 31 |
+| M3 | Undo, redo and a log of changes | 69/100 (69%) | 31 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
 | M6 | Release | 78/82 (95%) | 4 |
@@ -1253,7 +1253,7 @@ flowchart LR
 
 Undo and redo of my own changes in each list, also after a conflict, and a log of who changed what.
 
-**Progress:** 68/99 done (68%), 31 open.
+**Progress:** 69/100 done (69%), 31 open.
 
 ### Tasks
 
@@ -1294,7 +1294,8 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-09 | Rules 2&#58; the logs when a list is shared and when someone goes | done | M3-08.1.1.1 | implementer |  |
 | M3-09.1 | Rules 2a&#58; the logs when a list is deleted | done | M3-09 | implementer |  |
 | M3-09.2 | Rules&#58; the test-only rules of the history spike go | done | M3-09.1 | implementer |  |
-| M3-10 | Rules 3&#58; the fuzz model covers the history, and compat-1 runs on a list with history | in progress | M3-09.1 | implementer | [#1810](https://github.com/bondo/tally/issues/1810) |
+| M3-10 | Rules 3&#58; random histories of a list, the model against the rules | done | M3-09.1 | implementer |  |
+| M3-10.1 | Rules 3a&#58; compat-1 runs on a list with a history | ready | M3-10 | implementer |  |
 | M3-11 | Domain&#58; the other side of a conflict | done | M3-02.1 | implementer |  |
 | M3-11.1 | Domain&#58; the two steps of Undo and Redo through a conflict of an edit | done | M3-11 | implementer |  |
 | M3-11.1.2 | Domain&#58; Undo and Redo taken before the other version was seen, and a later name without an entry | done | M3-11.1 | implementer |  |
@@ -1311,13 +1312,13 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-13 | Data&#58; a person who leaves, is removed or deletes their account is taken out of their changes | blocked | M3-12.1, M3-O4, M2-377, M2-385 | implementer |  |
 | M3-14 | Privacy text en and da&#58; the history says who changed what, who can see it and when it goes (doc… | done | M3-07 | implementer |  |
 | M3-14.1 | Privacy text&#58; once the history words are approved, date header and footer and remove the awaitin… | done | M3-14, M3-O10 | implementer |  |
-| M3-15 | Data&#58; the write shapes of the history entries | blocked | M3-10, M3-12 | implementer |  |
+| M3-15 | Data&#58; the write shapes of the history entries | blocked | M3-10, M3-10.1, M3-12 | implementer |  |
 | M3-15.1 | Data&#58; every item change writes its entry | blocked | M3-04.2, M3-13, M3-14, M3-14.1, M3-15, M3-O6 | implementer |  |
 | M3-16 | Data&#58; the open list reads my log, older entries in pages, and the other side | blocked | M3-11.2, M3-15.1, M3-27 | implementer |  |
 | M3-17 | Data&#58; Undo and Redo act on my log | blocked | M3-05.2, M3-16, M3-28.1 | implementer |  |
 | M3-17.1 | Data&#58; Undo and Redo through a conflict, and the snackbar's Undo in the history | blocked | M3-17 | implementer |  |
 | M3-18 | UI&#58; Undo shows the other side of a conflict | blocked | M3-17.1 | implementer |  |
-| M3-19 | Rules&#58; the list's name in the history | blocked | M3-10 | implementer |  |
+| M3-19 | Rules&#58; the list's name in the history | ready | M3-10 | implementer |  |
 | M3-19.1 | Data&#58; undo and redo of a list's rename, with its message | blocked | M3-15.1, M3-17, M3-19 | implementer |  |
 | M3-20 | Done-when&#58; two phones, one conflict, Undo shows the other side | blocked | M3-18 | implementer |  |
 | M3-21 | R12 screens vs wireframes for M3 (issue 65 review catalogue) | blocked | M3-05, M3-18, M3-24.7 | process |  |
@@ -1353,7 +1354,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-28 | One tap on Undo or Redo passes over all changes with nothing left to take back, with one message | done | M3-05.2, M3-26, M3-O13 | implementer |  |
 | M3-28.1 | Data&#58; one tap on Undo or Redo passes over all changes with nothing left to take back | done | M3-05, M3-28 | implementer |  |
 | M3-28.2 | The words for changes that one tap skips are approved (docs) | done | M3-28.1 | implementer |  |
-| M3-FU | Follow-up burn-down for M3 | blocked | M3-07, M3-06, M3-06.1, M3-27, M3-02, M3-02.1, M3-26, M3-03, M3-04, M3-04.1, M3-04.1.1, M3-04.3, M3-04.4, M3-04.2, M3-04.2.1, M3-01, M3-05, M3-05.1, M3-05.2, M3-08, M3-08.1, M3-08.1.1, M3-08.1.1.1, M3-09, M3-09.1, M3-09.2, M3-10, M3-11, M3-11.1, M3-11.1.2, M3-11.1.1, M3-11.1.1.1, M3-11.1.1.2, M3-11.1.3, M3-11.1.3.1, M3-11.1.3.1.1, M3-11.1.3.2, M3-11.2, M3-12, M3-12.1, M3-13, M3-14, M3-14.1, M3-15, M3-15.1, M3-16, M3-17, M3-17.1, M3-18, M3-19, M3-19.1, M3-20, M3-21, M3-22, M3-23, M3-24, M3-24.1, M3-24.2, M3-24.2.1, M3-24.2.2, M3-24.3, M3-24.3.1, M3-24.4, M3-24.4.2, M3-24.4.4, M3-24.4.3, M3-24.4.1, M3-24.5, M3-24.5.1, M3-24.5.3, M3-24.5.5, M3-24.5.4, M3-24.5.2, M3-24.5.6, M3-24.5.7, M3-24.5.8, M3-24.5.9, M3-24.6, M3-24.7, M3-24.8, M3-24.9, M3-28, M3-28.1, M3-28.2, M3-25, M3-25.1, M3-25.2 | implementer |  |
+| M3-FU | Follow-up burn-down for M3 | blocked | M3-07, M3-06, M3-06.1, M3-27, M3-02, M3-02.1, M3-26, M3-03, M3-04, M3-04.1, M3-04.1.1, M3-04.3, M3-04.4, M3-04.2, M3-04.2.1, M3-01, M3-05, M3-05.1, M3-05.2, M3-08, M3-08.1, M3-08.1.1, M3-08.1.1.1, M3-09, M3-09.1, M3-09.2, M3-10, M3-10.1, M3-11, M3-11.1, M3-11.1.2, M3-11.1.1, M3-11.1.1.1, M3-11.1.1.2, M3-11.1.3, M3-11.1.3.1, M3-11.1.3.1.1, M3-11.1.3.2, M3-11.2, M3-12, M3-12.1, M3-13, M3-14, M3-14.1, M3-15, M3-15.1, M3-16, M3-17, M3-17.1, M3-18, M3-19, M3-19.1, M3-20, M3-21, M3-22, M3-23, M3-24, M3-24.1, M3-24.2, M3-24.2.1, M3-24.2.2, M3-24.3, M3-24.3.1, M3-24.4, M3-24.4.2, M3-24.4.4, M3-24.4.3, M3-24.4.1, M3-24.5, M3-24.5.1, M3-24.5.3, M3-24.5.5, M3-24.5.4, M3-24.5.2, M3-24.5.6, M3-24.5.7, M3-24.5.8, M3-24.5.9, M3-24.6, M3-24.7, M3-24.8, M3-24.9, M3-28, M3-28.1, M3-28.2, M3-25, M3-25.1, M3-25.2 | implementer |  |
 | M3-O10 | Approve the words on the history of a list in the privacy text (M3-14), or say what to change | done | M3-14 | owner |  |
 | M3-25 | Undo and Redo of a move while the list is open | blocked | M2-270.9, M3-04.2 | implementer |  |
 | M3-25.1 | Rules&#58; a move in the stored history | blocked | M3-25, M3-19 | implementer |  |
@@ -1368,7 +1369,7 @@ flowchart LR
     n0["M3-O5 One console setting: stop indexing the … (owner to-do)"]:::owner
     n1["M3-O6 Raise the minimum app version to the… (owner to-do)"]:::owner
     n2["M3-O7 R10 device notes for M3 (docs/reviews… (owner to-do)"]:::owner
-    n3["M3-10 Rules 3: the fuzz model covers the his… (in progress)"]:::progress
+    n3["M3-10.1 Rules 3a: compat-1 runs on a list wit… (ready)"]:::ready
     n4["M3-11.1.3.1.1 Domain: an add of mine undone late, a… (in progress)"]:::progress
     n5["M3-11.1.3.2 Domain: who wrote what an Undo or R… (blocked)"]:::blocked
     n6["M3-11.2 Domain: the several-phones simulation… (blocked)"]:::blocked
@@ -1380,7 +1381,7 @@ flowchart LR
     n12["M3-17 Data: Undo and Redo act on my log (blocked)"]:::blocked
     n13["M3-17.1 Data: Undo and Redo through a conflict,… (blocked)"]:::blocked
     n14["M3-18 UI: Undo shows the other side of a con… (blocked)"]:::blocked
-    n15["M3-19 Rules: the list's name in the history (blocked)"]:::blocked
+    n15["M3-19 Rules: the list's name in the history (ready)"]:::ready
     n16["M3-19.1 Data: undo and redo of a list's rename… (blocked)"]:::blocked
     n17["M3-20 Done-when: two phones, one conflict, … (blocked)"]:::blocked
     n18["M3-21 R12 screens vs wireframes for M3 (is… (blocked)"]:::blocked
@@ -1415,7 +1416,6 @@ flowchart LR
     n11 --> n12
     n12 --> n13
     n13 --> n14
-    n3 --> n15
     n10 --> n16
     n12 --> n16
     n15 --> n16
@@ -1694,7 +1694,7 @@ Play internal track from main once CI is green; App Check enforcement after the 
 | M6-05.1.27 | mypy --strict, step 2zl&#58; check_build_guards and orch_wake, one per-module section each (issue 40… | done | M6-05.1.26 | implementer |  |
 | M6-05.1.28 | mypy --strict, step 2zm&#58; test_screenshots and hooks/test_stop_verify_guard, one per-module secti… | done | M6-05.1.27 | implementer |  |
 | M6-05.1.29 | mypy --strict, step 2zn&#58; test_check_java_api_level and test_release_launch, one per-module sectio… | done | M6-05.1.28 | implementer |  |
-| M6-05.1.30 | mypy --strict, step 2zo&#58; test_session_sweep_post and test_handover_check, one per-module section… | ready | M6-05.1.29 | implementer |  |
+| M6-05.1.30 | mypy --strict, step 2zo&#58; test_session_sweep_post and test_handover_check, one per-module section… | in progress | M6-05.1.29 | implementer | [#1847](https://github.com/bondo/tally/issues/1847) |
 | M6-05.19 | ruff format, chunk 19&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | done | M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1.1.1 | implementer |  |
 | M6-05.20 | ruff format, chunk 20&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | done | M6-05.19 | implementer |  |
 | M6-05.21 | ruff format, chunk 21&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | done | M6-05.20 | implementer |  |
@@ -1710,7 +1710,7 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 flowchart LR
     n0["M6-05.1.1.5 ruff format scripts/test_check_pit_con… (parked)"]:::parked
     n1["M6-05.1.1.6 ruff format scripts/test_check_build_g… (parked)"]:::parked
-    n2["M6-05.1.30 mypy --strict, step 2zo: test_session_… (ready)"]:::ready
+    n2["M6-05.1.30 mypy --strict, step 2zo: test_session_… (in progress)"]:::progress
     n3["M6-FU Follow-up burn-down for M6 (blocked)"]:::blocked
     n2 --> n3
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
@@ -1819,7 +1819,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 146 | 36 |
+| Class A | 147 | 36 |
 | Class B | 133 | 17 |
 | Class C | 105 | 144 |
 
@@ -1859,6 +1859,7 @@ Apart, in no slice: 474 done rows without a class, 22 docs-only rows.
 - **owner to-do** [#1818](https://github.com/bondo/tally/issues/1818): &#91;owner&#93; MO-O38&#58; Set the target age to 18 and over in Play Console
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
+- **PR to merge** [#1838](https://github.com/bondo/tally/issues/1838): M2-399&#58; a merge is tried before the owner is asked, and one refusal holds back only its own PR
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
