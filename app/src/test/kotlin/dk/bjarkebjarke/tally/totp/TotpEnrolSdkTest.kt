@@ -13,10 +13,13 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.ExternalResource
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
@@ -33,23 +36,81 @@ import java.util.concurrent.CopyOnWriteArrayList
 // trace: M2-395 AUTH-09.2
 
 /**
- * M2-395 (issue 1819): [FirebaseTotpMultiFactor] over the real Firebase Auth SDK, which the Auth emulator cannot do
- * for TOTP. Only the server is faked, in this JVM (the test JVM opens no socket), with the answers of Identity
- * Platform. The SDK checks some arguments on a thread of its own, where an exception ends the app and no `catch` of
- * ours sees it.
+ * M2-395 (issue 1819): [FirebaseTotpMultiFactor]'s enrollment over the real Firebase Auth SDK ([FakedAuthSdk]).
  */
-@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 class TotpEnrolSdkTest {
-    private val uncaught = CopyOnWriteArrayList<Throwable>()
-    private var handlerBefore: Thread.UncaughtExceptionHandler? = null
-    private lateinit var auth: FirebaseAuth
+    @get:Rule
+    val sdk = FakedAuthSdk()
     private lateinit var totp: FirebaseTotpMultiFactor
 
     @Before
     fun setUp() {
-        handlerBefore = Thread.getDefaultUncaughtExceptionHandler()
-        Thread.setDefaultUncaughtExceptionHandler { _, thrown -> uncaught += thrown }
+        totp = FirebaseTotpMultiFactor(sdk.auth)
+        sdk.await { sdk.auth.signInWithEmailAndPassword(EMAIL, PASSWORD) }
+        sdk.waitFor { sdk.auth.currentUser != null }
+    }
+
+    @Test
+    fun aCorrectCodeTurnsTheFactorOn() {
+        sdk.await { totp.startEnrollment().answer } shouldBe TotpAnswer.Done
+
+        sdk.await { totp.finishEnrollment(CODE) } shouldBe TotpAnswer.Done
+
+        sdk.await { totp.isEnrolled() } shouldBe true
+        FakeIdentityToolkit.finalized shouldBe listOf(SENT)
+    }
+
+    @Test
+    fun aWrongCodeIsAnAnswerAndTheSameKeyTakesTheNextOne() {
+        sdk.await { totp.startEnrollment().answer } shouldBe TotpAnswer.Done
+        FakeIdentityToolkit.finalizeError = "INVALID_CODE"
+
+        sdk.await { totp.finishEnrollment(CODE) } shouldBe TotpAnswer.WrongCode
+
+        FakeIdentityToolkit.finalizeError = null
+        sdk.await { totp.finishEnrollment(CODE) } shouldBe TotpAnswer.Done
+        FakeIdentityToolkit.finalized shouldBe listOf(SENT, SENT)
+    }
+
+    @Test
+    fun aRefusedFinishIsAnAnswer() {
+        sdk.await { totp.startEnrollment().answer } shouldBe TotpAnswer.Done
+        FakeIdentityToolkit.finalizeError = "SESSION_EXPIRED"
+
+        sdk.await { totp.finishEnrollment(CODE) } shouldBe TotpAnswer.Failed
+
+        sdk.await { totp.isEnrolled() } shouldBe false
+    }
+
+    @Test
+    fun aKeyAnswerWithAPartMissingIsFailedNotThrown() {
+        FakeIdentityToolkit.leftOut = "sessionInfo"
+
+        sdk.await { totp.startEnrollment().answer } shouldBe TotpAnswer.Failed
+    }
+
+    private companion object {
+        val CODE = requireNotNull(TotpCode.parse("123456"))
+
+        /** The factor's name, the key's session and the code, as the server gets them. */
+        val SENT = Triple("Authenticator app", "session", "123456")
+    }
+}
+
+/**
+ * The real Firebase Auth SDK over a faked Identity Platform, for what the Auth emulator cannot do (TOTP). The server is
+ * faked in this JVM, as the test JVM opens no socket. The SDK checks some arguments on a thread of its own, where an
+ * exception ends the app and no `catch` of ours sees it: [await] fails on such a one.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+class FakedAuthSdk : ExternalResource() {
+    private val uncaught = CopyOnWriteArrayList<Throwable>()
+    private var handlerBefore: Thread.UncaughtExceptionHandler? = null
+    lateinit var auth: FirebaseAuth
+        private set
+
+    override fun before() {
         FakeIdentityToolkit.install()
         val options =
             FirebaseOptions
@@ -66,65 +127,25 @@ class TotpEnrolSdkTest {
             )
         auth = FirebaseAuth.getInstance(app)
         auth.useEmulator("totp.invalid", 9099)
-        totp = FirebaseTotpMultiFactor(auth)
-        await { auth.signInWithEmailAndPassword(EMAIL, "password123") }
-        waitFor { auth.currentUser != null }
+        // Last: `after` does not run when `before` throws.
+        handlerBefore = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { _, thrown -> uncaught += thrown }
     }
 
-    @After
-    fun tearDown() {
+    override fun after() {
         Thread.setDefaultUncaughtExceptionHandler(handlerBefore)
-        if (::auth.isInitialized) auth.signOut()
+        auth.signOut()
         FakeIdentityToolkit.reset()
     }
 
-    @Test
-    fun aCorrectCodeTurnsTheFactorOn() {
-        await { totp.startEnrollment().answer } shouldBe TotpAnswer.Done
-
-        await { totp.finishEnrollment(CODE) } shouldBe TotpAnswer.Done
-
-        await { totp.isEnrolled() } shouldBe true
-        FakeIdentityToolkit.finalized shouldBe listOf(SENT)
-    }
-
-    @Test
-    fun aWrongCodeIsAnAnswerAndTheSameKeyTakesTheNextOne() {
-        await { totp.startEnrollment().answer } shouldBe TotpAnswer.Done
-        FakeIdentityToolkit.finalizeError = "INVALID_CODE"
-
-        await { totp.finishEnrollment(CODE) } shouldBe TotpAnswer.WrongCode
-
-        FakeIdentityToolkit.finalizeError = null
-        await { totp.finishEnrollment(CODE) } shouldBe TotpAnswer.Done
-        FakeIdentityToolkit.finalized shouldBe listOf(SENT, SENT)
-    }
-
-    @Test
-    fun aRefusedFinishIsAnAnswer() {
-        await { totp.startEnrollment().answer } shouldBe TotpAnswer.Done
-        FakeIdentityToolkit.finalizeError = "SESSION_EXPIRED"
-
-        await { totp.finishEnrollment(CODE) } shouldBe TotpAnswer.Failed
-
-        await { totp.isEnrolled() } shouldBe false
-    }
-
-    @Test
-    fun aKeyAnswerWithAPartMissingIsFailedNotThrown() {
-        FakeIdentityToolkit.leftOut = "sessionInfo"
-
-        await { totp.startEnrollment().answer } shouldBe TotpAnswer.Failed
-    }
-
     /** [call]'s result; fails on what it throws, on an exception no one catches and when it never answers. */
-    private fun <T> await(call: suspend () -> T): T {
+    fun <T> await(call: suspend () -> T): T {
         val result = CoroutineScope(SupervisorJob()).async { call() }
         waitFor { result.isCompleted }
         return result.getCompleted()
     }
 
-    private fun waitFor(done: () -> Boolean) {
+    fun waitFor(done: () -> Boolean) {
         val end = System.nanoTime() + LIMIT_NANOS
         while (!done() && uncaught.isEmpty() && System.nanoTime() < end) {
             shadowOf(Looper.getMainLooper()).idle()
@@ -135,27 +156,37 @@ class TotpEnrolSdkTest {
     }
 
     private companion object {
-        val CODE = requireNotNull(TotpCode.parse("123456"))
         const val LIMIT_NANOS = 10_000_000_000L
         const val POLL_MS = 10L
-
-        /** The factor's name, the key's session and the code, as the server gets them. */
-        val SENT = Triple("Authenticator app", "session", "123456")
     }
 }
 
-private const val EMAIL = "sam@example.com"
+internal const val EMAIL = "sam@example.com"
+internal const val PASSWORD = "password123"
 
 /**
  * Identity Platform's answers, for the SDK's `http` calls. `java.net.URL` takes one factory for the life of the JVM and
  * its handler cannot hand a call back, so any other `http` call fails as it did before: the test JVM opens no socket.
  */
-private object FakeIdentityToolkit {
+internal object FakeIdentityToolkit {
     var finalizeError: String? = null
     var leftOut: String? = null
+
+    /** The account has a TOTP factor: a password sign-in then answers with the second step, not with tokens. */
+    var enrolled = false
+    var signInError: String? = null
+    var withdrawError: String? = null
     val finalized = mutableListOf<Triple<String, String, String>>()
-    private var enrolled = false
+
+    /** Each code step of a sign-in: the pending credential, the factor's id and the code. */
+    val signInSteps = mutableListOf<Triple<String, String, String>>()
+
+    /** The factor's id of each turn-off the server was asked for. */
+    val withdrawn = mutableListOf<String>()
     private var installed = false
+
+    const val PENDING = "pending"
+    const val FACTOR_ID = "factor"
 
     fun install() {
         if (installed) return
@@ -166,7 +197,11 @@ private object FakeIdentityToolkit {
     fun reset() {
         finalizeError = null
         leftOut = null
+        signInError = null
+        withdrawError = null
         finalized.clear()
+        signInSteps.clear()
+        withdrawn.clear()
         enrolled = false
     }
 
@@ -213,12 +248,30 @@ private object FakeIdentityToolkit {
                     ?: ok(tokens().put("totpAuthInfo", JSONObject())).also { enrolled = true }
             }
 
+            path.endsWith("mfaSignIn:finalize") -> {
+                signInStep(JSONObject(body))
+            }
+
+            path.endsWith("mfaEnrollment:withdraw") -> {
+                withdraw(JSONObject(body))
+            }
+
             path.endsWith("getAccountInfo") || path.endsWith("accounts:lookup") -> {
                 ok(account())
             }
 
             path.endsWith("accounts:signInWithPassword") || path.endsWith("verifyPassword") -> {
-                ok(tokens().put("localId", "sam").put("email", EMAIL))
+                if (enrolled) {
+                    ok(
+                        JSONObject()
+                            .put("localId", "sam")
+                            .put("email", EMAIL)
+                            .put("mfaPendingCredential", PENDING)
+                            .put("mfaInfo", JSONArray().put(factor())),
+                    )
+                } else {
+                    ok(tokens().put("localId", "sam").put("email", EMAIL))
+                }
             }
 
             else -> {
@@ -235,6 +288,27 @@ private object FakeIdentityToolkit {
                 verification.getString("verificationCode"),
             )
     }
+
+    private fun signInStep(request: JSONObject): Pair<Int, String> {
+        signInSteps +=
+            Triple(
+                request.getString("mfaPendingCredential"),
+                request.getString("mfaEnrollmentId"),
+                request.getJSONObject("totpVerificationInfo").getString("verificationCode"),
+            )
+        return signInError?.let { refused(it) } ?: ok(tokens())
+    }
+
+    private fun withdraw(request: JSONObject): Pair<Int, String> {
+        withdrawn += request.getString("mfaEnrollmentId")
+        return withdrawError?.let { refused(it) } ?: ok(tokens()).also { enrolled = false }
+    }
+
+    private fun factor() =
+        JSONObject()
+            .put("totpInfo", JSONObject())
+            .put("mfaEnrollmentId", FACTOR_ID)
+            .put("enrolledAt", "2026-01-01T00:00:00Z")
 
     private fun ok(body: JSONObject) = HttpURLConnection.HTTP_OK to body.toString()
 
@@ -255,8 +329,7 @@ private object FakeIdentityToolkit {
     private fun account(): JSONObject {
         val user = JSONObject().put("localId", "sam").put("email", EMAIL).put("emailVerified", true)
         if (enrolled) {
-            val factor = JSONObject().put("totpInfo", JSONObject()).put("mfaEnrollmentId", "factor")
-            user.append("mfaInfo", factor.put("enrolledAt", "2026-01-01T00:00:00Z"))
+            user.append("mfaInfo", factor())
         }
         return JSONObject().append("users", user)
     }
