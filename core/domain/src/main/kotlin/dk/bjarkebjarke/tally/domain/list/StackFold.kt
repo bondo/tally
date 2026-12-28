@@ -660,7 +660,7 @@ private class Conflict(
     ) {
         if (other !in before) return
         if (off) {
-            stale = stale || (edit == null && shows.isNotEmpty())
+            stale = edit == null
             val stood = there.filterNotNull().filter { now.fields[it] == edit?.after?.get(it) }
             now = now.copy(fields = now.fields.with(stood, edit?.before ?: now.fields))
             shows = emptySet()
