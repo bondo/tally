@@ -84,6 +84,14 @@ H5: my phone knew of the Undo of the add and wrote the same name as before that:
   1 ->Milk; 2 Milk>Rye/1970; 2 Milk>- U2; 2 ->Milk R2; 5 Milk>Rye; 5 Milk>- => Rye, Milk, - | -
 H5: a change that I made after the Redo of the add, and undo, has nothing from before that below it
   1 ->Milk; 2 Milk>Tea; 2 Milk>- U2; 2 ->Milk R2; 2 Milk>Tea; 2 Tea>Milk U6; 2 Milk>Tea R6 => Milk, - | Tea
+H5: the same with a rename that my other phone redoes: the older one, which it starts from, stands again
+  1 ->Milk; 2 Milk>Tea; 2 Tea>Mine; 2 Mine>Tea U4; 2 Milk>- U2; 2 ->Milk R2; 2 Tea>Mine R4 => Tea, Milk, - | Mine
+H5: the same with a tick that it took back, and redoes that
+  1 ->Milk; 2 Milk>Milk+; 2 Milk+>Milk; 2 Milk>Milk+ U4; 2 Milk>- U2; 2 ->Milk R2; 2 Milk+>Milk R4 => Milk+, Milk, - | Milk
+H5: my other phone, still offline, renames it once more and undoes that: its first rename stands again
+  1 ->Milk; 2 Milk>Rye; 2 Milk>- U2; 2 ->Milk R2; 2 Rye>Milk/1970; 2 Milk/1970>Rye U6 => Milk, - | Milk/1970
+H5: the same without the Undo: a new change brings nothing back
+  1 ->Milk; 2 Milk>Rye; 2 Milk>- U2; 2 ->Milk R2; 2 Rye>Mine => Milk, - | Mine
 H5: my Redo of the add put on again what my other phone had removed, which then redoes the removal
   1 ->Milk; 2 Milk>-; 2 ->Milk R2; 2 Milk>- U2; 2 ->Milk R2; 2 Milk>- R3 => Milk, - | -
 H5: only I wrote it, my other phone's tick was shown and then I undid the add: nothing of that is there again
