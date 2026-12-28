@@ -820,7 +820,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-270.5.1 | Data&#58; follow a list's order document | done | M2-270.5 | implementer |  |
 | M2-270.6 | Data&#58; the write shapes of a list's order | done | M2-270.3 | implementer |  |
 | M2-270.6.1 | Data&#58; choose My order or today's order, also offline | done | M2-270.5.1, M2-270.6 | implementer |  |
-| M2-270.6.2 | Data&#58; move an item, also offline and on two phones | in progress | M2-270.6.1 | implementer | [#1799](https://github.com/bondo/tally/issues/1799) |
+| M2-270.6.2 | Data&#58; move an item, also offline and on two phones | ready | M2-270.6.1 | implementer |  |
 | M2-270.7 | Data&#58; a deleted list takes its order along | done | M2-270.5 | implementer |  |
 | M2-270.7.1 | Data&#58; the export follows My order | done | M2-270.7 | implementer |  |
 | M2-270.8 | UI&#58; choose My order, and the open list shown in it | ready | M2-270.6.1, M2-270.7, M2-270.7.1, M3-05.2, M3-24.6 | implementer |  |
@@ -934,7 +934,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-384 | An open list shows its name at once, also while its items are on their way | done | M3-05.2 | implementer |  |
 | M2-384.1 | A long list on its way says that its items are being fetched (en, da) | done | M2-384, M2-O8 | implementer |  |
 | M2-364 | A removal taken back with Undo while it is checked is not told of at the next start | blocked | M2-213.4, M2-363 | implementer |  |
-| M2-374 | The sign-in screen says that the session ended, and that unsent changes are lost (en, da) | in progress | M2-O6, M2-374.1, MO-O37 | implementer | [#1779](https://github.com/bondo/tally/issues/1779) |
+| M2-374 | The sign-in screen says that the session ended, and that unsent changes are lost (en, da) | ready | M2-O6, M2-374.1, MO-O37 | implementer |  |
 | M2-374.1 | Domain half of M2-374&#58; the signed-out cleanup notes a session that nobody ended on this phone | done | M2-O6 | implementer |  |
 | M2-374.2 | Privacy text&#58; the phone notes that a session ended by itself, and whether unsent changes were los… | done | M2-374.1 | implementer |  |
 | M2-374.3 | SignedOutCleanup requires its SessionEnds | blocked | M2-374 | implementer |  |
@@ -1072,7 +1072,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-128.4.2.2.4 | Tests&#58; a property test of what is shown of a refused new list, on a simulated phone and server … | done | M2-128.4.2.2 | implementer |  |
 | M2-128.4.2.2.1 | Data&#58; what is kept of a refused new list is told of every state, change and end (part 6 of the fo… | done | M2-128.4.2.2.4, M3-04.2 | implementer |  |
 | M2-128.4.2.2.5 | Data&#58; an item added to a refused new list, or a Save of one of its items, is kept and sent once … | done | M2-128.4.2.2.1, M2-379 | implementer |  |
-| M2-128.4.2.2.6 | Data&#58; an untick of an item whose tick is held is not lost, nor is one held here behind an older t… | ready | M2-128.4.2.2.5 | implementer |  |
+| M2-128.4.2.2.6 | Data&#58; an untick of an item whose tick is held is not lost, nor is one held here behind an older t… | in progress | M2-128.4.2.2.5 | implementer | [#1817](https://github.com/bondo/tally/issues/1817) |
 | M2-128.4.2.2.2 | Data&#58; the items of a refused new list stay on the open list, and can be ticked, removed and brou… | blocked | M2-128.4.2.2.6 | implementer |  |
 | M2-128.4.2.2.3 | Data&#58; a refused new list can be renamed, and also deleted once it was found on the server (part … | ready | M2-128.4.2.2.5 | implementer |  |
 | M2-118 | Forms&#58; the keyboard's Done key does what the main button does (review U-06) | done | none | implementer |  |
@@ -1139,7 +1139,7 @@ flowchart LR
     n6["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
     n7["M2-330.1.1 The home says that a delete of a share… (in progress)"]:::progress
     n8["M2-120.1 Tooling: the ui job reaches the Firebas… (parked)"]:::parked
-    n9["M2-270.6.2 Data: move an item, also offline and … (in progress)"]:::progress
+    n9["M2-270.6.2 Data: move an item, also offline and … (ready)"]:::ready
     n10["M2-270.8 UI: choose My order, and the open list… (ready)"]:::ready
     n11["M2-270.9 UI: move an item without dragging, f… (blocked)"]:::blocked
     n12["M2-270.10 UI: drag an item by its handle (blocked)"]:::blocked
@@ -1159,14 +1159,14 @@ flowchart LR
     n26["M2-303.1.3.1 docs/tasks.toml: the rest of the finis… (ready)"]:::ready
     n27["M2-213.4 A refused change stays on the record un… (in progress)"]:::progress
     n28["M2-364 A removal taken back with Undo while… (blocked)"]:::blocked
-    n29["M2-374 The sign-in screen says that the sessio… (in progress)"]:::progress
+    n29["M2-374 The sign-in screen says that the sessio… (ready)"]:::ready
     n30["M2-374.3 SignedOutCleanup requires its SessionEn… (blocked)"]:::blocked
     n31["M2-335 Sharing on a slow connection: a second… (blocked)"]:::blocked
     n32["M2-375 A change that a full phone could not ke… (blocked)"]:::blocked
     n33["M2-306.1 Fix the cause of the flaky AddItemShee… (parked)"]:::parked
     n34["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
     n35["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
-    n36["M2-128.4.2.2.6 Data: an untick of an item whose tick… (ready)"]:::ready
+    n36["M2-128.4.2.2.6 Data: an untick of an item whose tick… (in progress)"]:::progress
     n37["M2-128.4.2.2.2 Data: the items of a refused new list… (blocked)"]:::blocked
     n38["M2-128.4.2.2.3 Data: a refused new list can be renam… (ready)"]:::ready
     n39["M2-379.1 Data: the Undo button does not pass ove… (ready)"]:::ready
@@ -1843,13 +1843,19 @@ Apart, in no slice: 474 done rows without a class, 20 docs-only rows.
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
+- **PR to merge** [#1764](https://github.com/bondo/tally/issues/1764): M2-372&#58; a change of an item is refused, not lost with the app, when the phone has under 1 MiB …
 - **PR to merge** [#1777](https://github.com/bondo/tally/issues/1777): M3-11.1.3.1&#58; Undo and Redo of an item that both my phones changed
 - **PR to merge** [#1791](https://github.com/bondo/tally/issues/1791): M3-28.1&#58; one tap on Undo or Redo passes over all changes with nothing left to take back (data)
-- **PR to merge** [#1796](https://github.com/bondo/tally/issues/1796): M2-393&#58; the emulator tests run with the phone's Wi-Fi off, and the process-death tests apart
-- **PR to merge** [#1799](https://github.com/bondo/tally/issues/1799): M2-270.6.2&#58; Data&#58; move an item, also offline and on two phones
+- **PR to merge** [#1801](https://github.com/bondo/tally/issues/1801): M2-270.8.1&#58; UI&#58; the open list shown in My order
+- **PR to merge** [#1805](https://github.com/bondo/tally/issues/1805): M2-330.1.1&#58; The home says that a delete of a shared list needed a connection when the list was …
 - **PR to merge** [#1806](https://github.com/bondo/tally/issues/1806): M3-24.5.4&#58; the other texts of the screen of the log of changes
+- **PR to merge** [#1807](https://github.com/bondo/tally/issues/1807): M3-09.2&#58; the test-only rules of the history spike go
+- **PR to merge** [#1808](https://github.com/bondo/tally/issues/1808): M2-329&#58; an item added while the filter hides it turns the filter off
 - **PR to merge** [#1809](https://github.com/bondo/tally/issues/1809): M6-05.1.27&#58; mypy --strict, step 2zl (check_build_guards, orch_wake)
+- **PR to merge** [#1810](https://github.com/bondo/tally/issues/1810): M3-10&#58; random histories of a list, the model against the rules
 - **PR to merge** [#1811](https://github.com/bondo/tally/issues/1811): MO-04.1&#58; privacy section 10 says Tally is for adults (en, da)
+- **PR to merge** [#1812](https://github.com/bondo/tally/issues/1812): M2-394&#58; the Archived row and screen follow the type filter
+- **PR to merge** [#1814](https://github.com/bondo/tally/issues/1814): M3-12&#58; sharing a list with a history hides its earlier changes from the others (data)
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
