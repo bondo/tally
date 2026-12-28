@@ -231,8 +231,10 @@ class ListsViewModelArchiveTest {
         }
 
     // trace: M2-394 LIST-01.13
+
+    /** So the chip says that a filter hides what was read; the screen still shows the error. */
     @Test
-    fun halfReadWithOnlyArchivedListsOfTheOtherTypeIsUnreadAndNotHidden() =
+    fun halfReadWithOnlyArchivedListsOfTheOtherTypeIsUnreadAndHidden() =
         runTest {
             seedToArchive()
             archive.ids = setOf("a", "b", "c")
@@ -241,7 +243,7 @@ class ListsViewModelArchiveTest {
             val seen = states(model)
             model.showType(ListTypeFilter.COLLECTION)
             seen.loaded().failed shouldBe true
-            seen.loaded().allHidden shouldBe false
+            seen.loaded().allHidden shouldBe true
         }
 
     @Test
@@ -257,7 +259,7 @@ class ListsViewModelArchiveTest {
         }
 
     @Test
-    fun aFilterHidesEveryListOnlyAmongThoseNotArchived() =
+    fun archivedListsCountAsHiddenOnlyWithNoneOutsideTheArchive() =
         runTest {
             lists.seed(own("a", 1))
             lists.seed(own("b", 2).copy(kind = ListKind.COLLECTION))

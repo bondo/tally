@@ -10,6 +10,8 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.ui.NavDisplay
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.list.ListRow
 import dk.bjarkebjarke.tally.domain.list.ListTypeFilter
@@ -41,7 +43,15 @@ class ArchivedTypeFilterTest {
     private fun show(type: ListTypeFilter) {
         state = state.copy(type = type)
         val actions = ListsActions({}, {}, {}, { chosen += it }, {})
-        compose.setContent { TallyTheme(false) { ArchivedRoute(state, actions, null, {}, {}) } }
+        // in a NavDisplay, as the route holds the order during its transition
+        compose.setContent {
+            TallyTheme(false) {
+                NavDisplay(
+                    backStack = listOf(Unit),
+                    entryProvider = entryProvider { entry<Unit> { ArchivedRoute(state, actions, null, {}, {}) } },
+                )
+            }
+        }
     }
 
     @Test

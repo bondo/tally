@@ -81,6 +81,14 @@ class ArchivedRowTest {
         opened shouldBe 1
     }
 
+    // trace: M2-394 LIST-01.13
+    @Test
+    fun aHalfReadWithAFilterOnHasTheChipOverTheErrorAndTheRow() {
+        lists(ListsUiState.Loaded(emptyList(), failed = true, type = ListTypeFilter.COLLECTION, archived = AWAY))
+        compose.onNodeWithText("Collections").assertIsDisplayed()
+        compose.onNodeWithText("Try again").assertIsDisplayed()
+    }
+
     @Test
     fun underNoCollectionsTheRowStartsClearOfTheCreateListButton() {
         lists(

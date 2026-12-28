@@ -277,6 +277,12 @@ class ListsNotReadTest {
             copy()
             state().loaded().notOnPhone shouldBe true
             archive.archive("a")
+            // only in the archive, and of the other type: hidden too (M2-394)
+            copy(MINE)
+            state().loaded().allHidden shouldBe true
+            copy()
+            state().loaded().notOnPhone shouldBe true
+            model.showType(ListTypeFilter.ALL)
             copy(MINE)
             state().loaded().archived.size shouldBe 1
             copy()

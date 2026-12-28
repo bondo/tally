@@ -6816,6 +6816,17 @@ notes = "Findings A-09 and A-10 of the accessibility review on #1207. Split from
 # slot 4
 
 [[task]]
+id = "M2-394"
+title = "UI: the Archived row and screen follow the type filter"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-199.3.3.1"]
+notes = "Owner decision 8133499865 on #1704. With a type filter on, the Archived row counts and the Archived screen shows only that type, the screen with the filter chip on top; no row at 0, and the screen closes when no list of the shown type is left (LIST-06.2, LIST-06.4, LIST-07.2). With lists only in the archive and none of the type, the Lists screen says so and offers Show all (LIST-07.4). Replaces N20 of M2.md 8.5 for the filter"
+
+[[task]]
 id = "M2-384"
 title = "An open list shows its name at once, also while its items are on their way"
 milestone = "M2"

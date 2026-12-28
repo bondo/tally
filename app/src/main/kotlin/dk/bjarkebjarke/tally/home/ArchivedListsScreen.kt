@@ -33,6 +33,7 @@ import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.connectivity.OfflineBanner
 import dk.bjarkebjarke.tally.domain.connectivity.BannerState
 import dk.bjarkebjarke.tally.domain.list.ListRow
+import dk.bjarkebjarke.tally.domain.list.ListTypeFilter
 import dk.bjarkebjarke.tally.domain.list.Progress
 import dk.bjarkebjarke.tally.domain.list.Sharing
 import dk.bjarkebjarke.tally.openlist.HomeNotice
@@ -43,7 +44,7 @@ const val ARCHIVED_TAG = "archived_lists"
 
 /**
  * The archived lists (LIST-06.2, wireframe 53): the rows of the Lists screen, in the order given, with [onBack] and no
- * Create list button. [banner] and [notice] show as on the Lists screen.
+ * Create list button. [banner], the chip of a [type] filter ([onShowType]) and [notice] show as on the Lists screen.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -54,6 +55,8 @@ fun ArchivedListsScreen(
     modifier: Modifier = Modifier,
     banner: BannerState = BannerState.None,
     notice: HomeNotice? = null,
+    type: ListTypeFilter = ListTypeFilter.ALL,
+    onShowType: (ListTypeFilter) -> Unit = {},
 ) {
     val snackbar = remember { SnackbarHostState() }
     NoticeSnackbar(snackbar, notice?.notice, {}, { notice?.onOver() }, key = notice)
@@ -73,6 +76,7 @@ fun ArchivedListsScreen(
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             if (banner != BannerState.None) OfflineBanner(banner)
+            if (type != ListTypeFilter.ALL) TypeChip(type, onShowType)
             val scroll = rememberLazyListState()
             // only with rows: those read after a restore are not a new first row
             if (rows.isNotEmpty()) StayAtTop(scroll, rows.first().id)
