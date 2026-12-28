@@ -8,7 +8,9 @@ import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest
 import dk.bjarkebjarke.tally.data.household.inviteCode
 import dk.bjarkebjarke.tally.domain.household.Leaving
 import dk.bjarkebjarke.tally.domain.household.Membership
+import dk.bjarkebjarke.tally.domain.list.FreeSpace
 import dk.bjarkebjarke.tally.domain.list.ItemAdd
+import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.ItemFields
 import dk.bjarkebjarke.tally.domain.list.ItemSave
 import dk.bjarkebjarke.tally.domain.list.ItemTick
@@ -20,6 +22,7 @@ import dk.bjarkebjarke.tally.domain.list.ListSchema
 import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -578,6 +581,57 @@ class FormerMembersEmulatorTest {
             opened(listId) { delay(QUIET_MS) }
             db.enableNetwork().await()
             synced()
+            assertEquals(mapOf(b1 to List(2) { uid.getValue("Bob") }), stored(listId))
+        }
+
+    // trace: M2-396
+    @Test
+    fun onAFullPhoneNoPageIsSentNothingIsToldOfAndALaterPassWithRoomGoesOn() =
+        on.emulatorTest {
+            val (home, listId) = home()
+            add("Bob", listId, "B1", "B2", "B3", "B4") // two pages
+            on.signIn("Ann")
+            val bob = uid.getValue("Bob")
+            on.removeMember(home, bob)
+            val told = mutableListOf<ItemDenial>()
+            val listening = launch(start = CoroutineStart.UNDISPATCHED) { items.denials.collect { told += it } }
+            val read = read(listId)
+            var pages = 0
+            val reads = mutableListOf<String>()
+            // the space runs out between the pages: the first is sent, the second is not, nor read again
+            anonymise(read, reads) { if (++pages == 2) on.sessions.freeSpace = { FreeSpace.LEAST - 1 } }
+            synced()
+            assertEquals(2, pages)
+            assertEquals(listOf("households/$home/members"), reads)
+            val nulled = listOf<String?>(null, null)
+            val last = read.second.last().id
+            val expected = read.second.associate { it.id to nulled }
+            assertEquals(expected + (last to listOf(bob, bob)), stored(listId))
+            assertEquals(emptyList<ItemDenial>(), told) // the user changed nothing
+            listening.cancel()
+
+            on.sessions.freeSpace = { FreeSpace.LEAST }
+            opened(listId) { shown -> withTimeout(WAIT_MS) { shown.first { uids(it) == expected } } }
+            synced()
+            assertEquals(expected, stored(listId))
+        }
+
+    // trace: M2-396
+    @Test
+    fun onAPhoneFullFromTheStartNoMembersAreReadAndNoPageIsSent() =
+        on.emulatorTest {
+            val (home, listId) = home()
+            val (b1) = add("Bob", listId, "B1")
+            on.signIn("Ann")
+            on.removeMember(home, uid.getValue("Bob"))
+            val read = read(listId)
+            on.sessions.freeSpace = { FreeSpace.LEAST - 1 }
+            val reads = mutableListOf<String>()
+            val pages = mutableListOf<List<String>>()
+            anonymise(read, reads) { pages += it }
+            synced()
+            assertEquals(emptyList<String>(), reads) // Firestore stores what it reads, so a read takes space too
+            assertEquals(emptyList<List<String>>(), pages)
             assertEquals(mapOf(b1 to List(2) { uid.getValue("Bob") }), stored(listId))
         }
 

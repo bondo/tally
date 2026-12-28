@@ -227,6 +227,15 @@ internal class LostElsewhere(
             }
 }
 
+/**
+ * The delete of a shared list [ended] after the user had left the list, which is still there: a loss of it is told of
+ * again, and that the delete needs a connection (LIST-04.3). Its denial tells of a refused one.
+ */
+internal fun LostElsewhere.deleteEnded(ended: DeleteEnded) {
+    opened(ended.listId)
+    if (ended.end == DeleteEnd.NeedsConnection) tell(OpenListNotice.NeedsConnection) {}
+}
+
 private fun List<HomeNotice>.ofRestart() = firstOrNull { it.notice == OpenListNotice.ChangesLost }
 
 /** The items not added that a message counts, by list id, or null for the lists whose name is not known. */

@@ -94,7 +94,7 @@ class OpenListRouteTest {
     private var told = 0
     private val pins = FakePinnedLists()
     private val archive = FakeArchivedLists(pins = pins)
-    private val work = OpenListWork(rechecks, lost = lost, pins = pins, archive = archive) { told++ }
+    private val work = OpenListWork(rechecks, lost = RestartLoss(lost) { told++ }, pins = pins, archive = archive)
     private val model = OpenListViewModel(items, opened, me, FakeHouseholdDetails(), work) { 9_000L }
 
     private val sheet = ItemSheetViewModel(items, { 9_000L }, SavedStateHandle())
@@ -610,6 +610,11 @@ class OpenListRouteTest {
         compose.mainClock.advanceTimeBy(20_000)
         told shouldBe 0
         covered = false
+        compose.onNodeWithContentDescription("List menu").performClick()
+        compose.onNodeWithText("Sort order").performClick()
+        compose.mainClock.advanceTimeBy(20_000)
+        told shouldBe 0 // the Sort order dialog is over the list too
+        compose.onNodeWithText("Cancel").performClick()
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(20_000)
         told shouldBe 2
