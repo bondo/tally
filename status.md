@@ -1083,7 +1083,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-218.1.2 | Sign-in shows This needs a connection as the inline line, not a snackbar | done | M2-218.1 | implementer |  |
 | M2-379 | Data&#58; the Undo of a removal that landed but was answered as denied brings the item back | done | M2-321.1, M2-377, M3-26 | implementer |  |
 | M2-379.1 | Data&#58; the Undo button does not pass over a removal that landed but was answered as denied | ready | M2-379, M3-26 | implementer |  |
-| M2-329 | An item added while the filter hides it turns the filter off | ready | M2-326, M2-328 | implementer |  |
+| M2-329 | An item added while the filter hides it turns the filter off | in progress | M2-326, M2-328 | implementer | [#1808](https://github.com/bondo/tally/issues/1808) |
 | M2-339 | An export that cannot be saved says so instead of closing the app | done | none | implementer |  |
 | M2-269 | Story, wireframe and texts&#58; a notice when some lists could not be loaded (docs) | done | none | implementer |  |
 | M2-269.1 | Data&#58; the Lists overview says that one read failed, and when the membership check ended (#1284) | done | M2-269, MO-O26 | implementer |  |
@@ -1170,7 +1170,7 @@ flowchart LR
     n37["M2-128.4.2.2.2 Data: the items of a refused new list… (blocked)"]:::blocked
     n38["M2-128.4.2.2.3 Data: a refused new list can be renam… (ready)"]:::ready
     n39["M2-379.1 Data: the Undo button does not pass ove… (ready)"]:::ready
-    n40["M2-329 An item added while the filter hides … (ready)"]:::ready
+    n40["M2-329 An item added while the filter hides … (in progress)"]:::progress
     n41["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
     n42["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
     n43["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
@@ -1283,7 +1283,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-09 | Rules 2&#58; the logs when a list is shared and when someone goes | done | M3-08.1.1.1 | implementer |  |
 | M3-09.1 | Rules 2a&#58; the logs when a list is deleted | done | M3-09 | implementer |  |
 | M3-09.2 | Rules&#58; the test-only rules of the history spike go | in progress | M3-09.1 | implementer | [#1807](https://github.com/bondo/tally/issues/1807) |
-| M3-10 | Rules 3&#58; the fuzz model covers the history, and compat-1 runs on a list with history | ready | M3-09.1 | implementer |  |
+| M3-10 | Rules 3&#58; the fuzz model covers the history, and compat-1 runs on a list with history | in progress | M3-09.1 | implementer | [#1810](https://github.com/bondo/tally/issues/1810) |
 | M3-11 | Domain&#58; the other side of a conflict | done | M3-02.1 | implementer |  |
 | M3-11.1 | Domain&#58; the two steps of Undo and Redo through a conflict of an edit | done | M3-11 | implementer |  |
 | M3-11.1.2 | Domain&#58; Undo and Redo taken before the other version was seen, and a later name without an entry | done | M3-11.1 | implementer |  |
@@ -1352,7 +1352,7 @@ flowchart LR
     n1["M3-O6 Raise the minimum app version to the… (owner to-do)"]:::owner
     n2["M3-O7 R10 device notes for M3 (docs/reviews… (owner to-do)"]:::owner
     n3["M3-09.2 Rules: the test-only rules of the histo… (in progress)"]:::progress
-    n4["M3-10 Rules 3: the fuzz model covers the his… (ready)"]:::ready
+    n4["M3-10 Rules 3: the fuzz model covers the his… (in progress)"]:::progress
     n5["M3-11.1.3.1 Domain: Undo and Redo of an item that… (in progress)"]:::progress
     n6["M3-11.1.3.2 Domain: who wrote what an Undo or R… (blocked)"]:::blocked
     n7["M3-11.2 Domain: the several-phones simulation… (blocked)"]:::blocked
@@ -1677,7 +1677,7 @@ Play internal track from main once CI is green; App Check enforcement after the 
 | M6-05.1.24 | mypy --strict, step 2zi&#58; test_check_play_internal and test_coverage_impact, one per-module secti… | done | M6-05.1.23 | implementer |  |
 | M6-05.1.25 | mypy --strict, step 2zj&#58; test_play_ci_green and check_java_api_level, one per-module section each… | done | M6-05.1.24 | implementer |  |
 | M6-05.1.26 | mypy --strict, step 2zk&#58; agent_metrics and test_prepush_scope, one per-module section each (issu… | done | M6-05.1.25 | implementer |  |
-| M6-05.1.27 | mypy --strict, step 2zl&#58; check_build_guards and orch_wake, one per-module section each (issue 40… | ready | M6-05.1.26 | implementer |  |
+| M6-05.1.27 | mypy --strict, step 2zl&#58; check_build_guards and orch_wake, one per-module section each (issue 40… | in progress | M6-05.1.26 | implementer | [#1809](https://github.com/bondo/tally/issues/1809) |
 | M6-05.19 | ruff format, chunk 19&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | done | M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1.1.1 | implementer |  |
 | M6-05.20 | ruff format, chunk 20&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | done | M6-05.19 | implementer |  |
 | M6-05.21 | ruff format, chunk 21&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | done | M6-05.20 | implementer |  |
@@ -1693,7 +1693,7 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 flowchart LR
     n0["M6-05.1.1.5 ruff format scripts/test_check_pit_con… (parked)"]:::parked
     n1["M6-05.1.1.6 ruff format scripts/test_check_build_g… (parked)"]:::parked
-    n2["M6-05.1.27 mypy --strict, step 2zl: check_build_g… (ready)"]:::ready
+    n2["M6-05.1.27 mypy --strict, step 2zl: check_build_g… (in progress)"]:::progress
     n3["M6-FU Follow-up burn-down for M6 (blocked)"]:::blocked
     n2 --> n3
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
@@ -1736,7 +1736,7 @@ Owner to-dos and the agent tasks waiting on them, kept out of the feature milest
 | MO-01 | Privacy text&#58; replace the MO-O5 to-confirm marker in section 2 (en and da) with what the real … | blocked | MO-O5 | implementer |  |
 | MO-03 | assetlinks.json also lists the GitHub release key's SHA-256 | dropped | MO-02 | implementer |  |
 | MO-04 | Privacy text&#58; a section for users aged 13 to 17 (Play target age 13+) | done | none | implementer |  |
-| MO-04.1 | Privacy text&#58; once the owner approves section 10, remove its draft marker and set the approval d… | blocked | MO-04, MO-O15 | implementer |  |
+| MO-04.1 | Privacy text&#58; once the owner approves section 10, remove its draft marker and set the approval d… | in progress | MO-04, MO-O15 | implementer | [#1811](https://github.com/bondo/tally/issues/1811) |
 | MO-O18 | API keys, step 2&#58; trim the Android key's API restrictions to the nine APIs the app uses plus any … | owner to-do | MO-O17 | owner |  |
 | MO-O20 | API keys, step 4&#58; restrict the Browser key to the Auth action pages by HTTP referrer and to Identi… | owner to-do | MO-O17 | owner |  |
 | MO-07 | Docs&#58; record the hardened API key settings in M1.md R8 (final API lists, restrictions, skipped st… | blocked | MO-O18, MO-O19, MO-O20 | implementer |  |
@@ -1764,7 +1764,7 @@ flowchart LR
     n3["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::owner
     n4["MO-O9 Adopt Git LFS for screenshot goldens (d… (owner to-do)"]:::owner
     n5["MO-01 Privacy text: replace the MO-O5 to-con… (blocked)"]:::blocked
-    n6["MO-04.1 Privacy text: once the owner approves … (blocked)"]:::blocked
+    n6["MO-04.1 Privacy text: once the owner approves … (in progress)"]:::progress
     n7["MO-O18 API keys, step 2: trim the Android key… (owner to-do)"]:::owner
     n8["MO-O20 API keys, step 4: restrict the Browser… (owner to-do)"]:::owner
     n9["MO-07 Docs: record the hardened API key setti… (blocked)"]:::blocked
