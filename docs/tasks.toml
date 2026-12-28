@@ -7690,7 +7690,7 @@ risk = "high"
 risk_class = "A"
 depends_on = ["M2-372"]
 issue = 1816
-notes = "area:sync-merge. S1-01 (minor) of #1764, split off M2-372 for size, issue #1816. An open list starts by itself to take former members' uids off its items (FirestoreFormerMembers), up to 3 items a page, and each page is a write that ends the app on a full phone. Before each page the same look at the free space, with the same limit (FreeSpace, 1 MiB); below it the page is not sent and the pass ends, with nothing read again and nobody told, as the user changed nothing. The next open of the list goes on. Not here: the members read and the read again after a denied page, as they are reads (M2-372.3). Tag SYNC-01.5. About 60 lines with tests"
+notes = "area:sync-merge. S1-01 (minor) of #1764, split off M2-372 for size, issue #1816. An open list starts by itself to take former members' uids off its items (FirestoreFormerMembers), up to 3 items a page, and each page is a write that ends the app on a full phone. Before each page the same look at the free space, with the same limit (FreeSpace, 1 MiB); below it the page is not sent and the pass ends, with nothing read again and nobody told, as the user changed nothing. The next open of the list goes on. Not here: the members read and the read again after a denied page, as they are reads (M2-372.3). Tag M2-396 alone, as SYNC-01.5 is about a change of the user. About 60 lines with tests"
 
 [[task]]
 id = "M2-386"

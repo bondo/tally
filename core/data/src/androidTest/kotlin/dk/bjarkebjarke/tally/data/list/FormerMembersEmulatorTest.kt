@@ -584,7 +584,7 @@ class FormerMembersEmulatorTest {
             assertEquals(mapOf(b1 to List(2) { uid.getValue("Bob") }), stored(listId))
         }
 
-    // trace: M2-396 SYNC-01.5
+    // trace: M2-396
     @Test
     fun onAFullPhoneNoPageIsSentNothingIsToldOfAndALaterPassWithRoomGoesOn() =
         on.emulatorTest {

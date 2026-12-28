@@ -46,7 +46,7 @@ class FirestoreSession(
     internal val settling: CoroutineScope = CoroutineScope(SupervisorJob()),
     /** The unanswered writes, kept over a restart (M2-213); [clear] forgets them. Null: none are noted. */
     internal val queued: QueuedRecord? = null,
-    /** The bytes the app may still use where Firestore keeps its files, read at each change ([hasRoom]). */
+    /** The bytes the app may still use where Firestore keeps its files, read before each change ([hasRoom]) or page. */
     internal val freeSpace: () -> Long = { Long.MAX_VALUE },
     private val newInstance: () -> FirebaseFirestore,
 ) : LocalUserData,
