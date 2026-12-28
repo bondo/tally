@@ -178,10 +178,18 @@ class LostAfterRestartEmulatorTest {
 
     // trace: M2-213.4 SYNC-02.6 SYNC-02.7
     @Test // the network came back while no screen was there to show their messages
-    fun changesDeniedWhileTheAppLivesAreToldOfAtTheNextStartWhenTheirMessagesWereNotShown() =
+    fun changesDeniedWhileTheAppLivesAreToldOfAtTheNextStartWhenTheirMessagesWereNotShown() = deniedNotShown()
+
+    // trace: M2-213.4 M2-372 SYNC-01.5 SYNC-02.7
+    @Test
+    fun changesDeniedOnAFullPhoneAreToldOfAtTheNextStartWhenTheirMessagesWereNotShown() = deniedNotShown(freeSpace = 0)
+
+    /** An edit and a ticked add are refused; with too little [freeSpace] neither is sent again. */
+    private fun deniedNotShown(freeSpace: Long = Long.MAX_VALUE) =
         restarted(lost = true, FirebaseEmulator::loadShortItemNameRules) { listId, milk ->
             assertEquals(ItemSave.Saved, items.save(listId, milk, ItemFields(LONG), false))
             addTicked(listId, LONG)
+            on.sessions.freeSpace = { freeSpace }
             online(FirebaseEmulator::loadShortItemNameRules)
             val told = withTimeout(WAIT_MS) { List(2) { denials.receive() } }
             record.left() // the steps before it are done
@@ -453,8 +461,14 @@ class LostAfterRestartEmulatorTest {
 
     // trace: M2-372 SYNC-01.5
     @Test // the add's resend landed, and by the check of the list the phone has no room for the held tick
-    fun aTickWithNoRoomToBeGivenBackIsToldOfAndLeavesTheRecordEmpty() =
-        restarted(lost = false) { listId, _ ->
+    fun aTickWithNoRoomToBeGivenBackIsToldOfAndLeavesTheRecordEmpty() = notGivenBack(shown = true)
+
+    // trace: M2-213.4 M2-372 SYNC-01.5 SYNC-02.7
+    @Test
+    fun aTickWithNoRoomToBeGivenBackIsToldOfAtTheNextStartWhenItsMessageWasNotShown() = notGivenBack(shown = false)
+
+    private fun notGivenBack(shown: Boolean) =
+        restarted(lost = !shown) { listId, _ ->
             answer = { number, read -> read().also { if (number == 2) on.sessions.freeSpace = { 0 } } }
             coroutineScope {
                 val told = async(start = CoroutineStart.UNDISPATCHED) { session.told.first() }
@@ -462,7 +476,7 @@ class LostAfterRestartEmulatorTest {
                 online(FirebaseEmulator::loadWritesDeniedRules, after = FirebaseEmulator::restoreProjectRules)
                 assertEquals(listId to true, withTimeout(WAIT_MS) { told.await() }.run { this.listId to noRoom })
             }
-            forgotten()
+            if (shown) forgotten()
         }
 
     /** A ticked add is denied once, and the app ends at read-back number [unanswered] after it, if any. */
