@@ -49,9 +49,10 @@ class Phone:
     With `stuck`, the route answers only start once its mobile data was turned off and on again; `data_refuses` is how many times
     it does not turn it on."""
 
-    def __init__(self, *routes: str, refuses: int = 0, call_s: float = 0, stuck: int = 0, data_refuses: int = 0, keeps_data: int = 0) -> None:
+    def __init__(self, *routes: str, refuses: int = 0, call_s: float = 0, stuck: int = 0, data_refuses: int = 0, keeps_data: int = 0, lingers: int = 0) -> None:
         self.routes, self.refuses, self.call_s = list(routes), refuses, call_s
         self.stuck, self.data_refuses, self.keeps_data = stuck, data_refuses, keeps_data
+        self.lingers = lingers  # route answers that are still good after the mobile data was turned off
         self.data = True
         self.calls: list[str] = []
         self.times: list[float] = []
@@ -77,6 +78,9 @@ class Phone:
             return 0, ""
         if command == w.NETWORKS:
             return 0, STATE
+        if not self.data and self.lingers:
+            self.lingers -= 1
+            return 0, CABLE
         if self.stuck or not self.data:
             return 0, NONE
         return 0, self.routes.pop(0) if len(self.routes) > 1 else self.routes[0]
@@ -174,6 +178,18 @@ class NoRoute(Run):
         self.assertLess(phone.now, w.WAIT_S)
         self.assertIn("mobile data", out)
 
+    def test_a_route_that_outlives_the_switch_off_does_not_end_the_wait_with_the_data_off(self) -> None:
+        for lingers in (4, 5, 30):
+            with self.subTest(lingers=lingers):
+                code, phone, _ = self.go(CABLE, stuck=1, lingers=lingers)
+                self.assertEqual((code, phone.data, phone.calls.count(DATA_ON)), (0, True, 1))
+
+    def test_a_route_that_is_there_but_not_yet_steady_is_left_alone(self) -> None:
+        # The first good answer comes just before NUDGE_S, the third after it.
+        code, phone, _ = self.go(*[NONE] * 19, CABLE)
+        self.assertEqual(code, 0)
+        self.assertNotIn(DATA_OFF, phone.calls)
+
     def test_a_mobile_data_that_was_not_turned_on_is_asked_again(self) -> None:
         code, phone, _ = self.go(CABLE, stuck=1, data_refuses=2)
         self.assertEqual((code, phone.calls.count(DATA_OFF), phone.calls.count(DATA_ON), phone.data), (0, 1, 3, True))
@@ -229,6 +245,11 @@ class NoRoute(Run):
     def test_a_command_that_hangs_keeps_what_it_printed(self) -> None:
         code, text = w.shell("x", adb=["sh", "-c", "echo inet 10.0.2.15; exec sleep 5", "sh"], timeout=0.3)
         self.assertEqual((code, text), (1, "inet 10.0.2.15\nadb: TimeoutExpired"))
+
+    def test_a_command_that_hangs_in_the_middle_of_a_line_is_still_said_to_have_hung(self) -> None:
+        text = w.shell("x", adb=["sh", "-c", "printf 'inet 10.0.2.15\\n  mDataConn'; exec sleep 5", "sh"], timeout=0.3)[1]
+        self.assertEqual(text, "inet 10.0.2.15\n  mDataConn\nadb: TimeoutExpired")
+        self.assertEqual(w.kept(text), ["inet 10.0.2.15", "adb: TimeoutExpired"])
 
 
 if __name__ == "__main__":
