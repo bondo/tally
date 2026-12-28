@@ -27,8 +27,8 @@ Status: accepted (M3-06, 2026-12-23; logs under a random id that one write close
 **The account id is only in the log's document** (`history/{log}`, `{ uid, since, until? }`; owner, 8046639211): not in a path nor in an entry, so one write *closes* the log of someone who goes, and what they did stays without a name. `{log}` is 20 random letters or digits. M3.md H7 to H9 has the rest, with what was not chosen.
 
 ## Results
-`firebase/test/history.test.ts` puts the history block of `firebase/test/history-try.rules` on top of `firestore.rules`; it was never deployed.
-The whole file is what M3-O8 pastes into the throwaway project, and `firebase/test/history-try.ts` asks that project the main ones of the queries below, a queue of 20 offline, a member's own log without a range, and closing a log with its list gone; `history.test.ts` runs the script on the emulator too.
+The spike's test-only files are in the history of this repository, last in commit 61fd550b: M3-08 to M3-09.1 moved the rules to `firestore.rules`, and M3-09.2 deleted the files and moved the tests that were missing to `firebase/test/history-log.test.ts`. "The block" below is the history block of `firebase/test/history-try.rules` (`git show 61fd550b:firebase/test/history-try.rules`), never deployed; `history.test.ts` put it on top of `firestore.rules`.
+The whole file is what M3-O8 pasted into the throwaway project, and `history-try.ts`, beside it, asked that project the main ones of the queries below, a queue of 20 offline, a member's own log without a range, and closing a log with its list gone; `history.test.ts` ran the script on the emulator too.
 
 | Question | Result in the emulator |
 |---|---|
@@ -69,7 +69,7 @@ Counted by hand, no caching, as in [ADR 0002](0002-rules-spike.md) (e): the emul
 
 ## Needs care
 * An entry of a tick, or of an edit that leaves the name alone, also holds the item's `name` as its writer saw it, for the log of changes (M3.md H18, decided after the spike). The rules check its type and length only: compared with the item after the batch, an offline tick after an unseen rename would be denied.
-* The rules guide has no query with a range against a value from `get()`: production allows it (above), but no text promises it. The script goes when the test-only rules do (M3-09.2), so a later doubt means running it again from the history of this repository.
+* The rules guide has no query with a range against a value from `get()`: production allows it (above), but no text promises it. The script is gone with the test-only rules (M3-09.2), so a later doubt means running it again from the history of this repository (Results).
 * A log needs `historyFrom` on its list: the block denies a log document or an entry without it, or a version that knows no history could delete the list and leave the log behind (H13).
 * The block lets the list's creator read other logs without a start. A list deleted with entries left behind could then be made again under its id by someone who knew it, who would read them all, with the account ids in the log documents (tried in the review of #1573). So M3-08 and M3-08.1 let the creator read from the list's `createdAt` on, and the log documents too; a list made again has a new one. No call more. Limit: entries whose log document is gone too can be read by whoever makes the log again under its id, as their own (S1-01 on #1656). **Accepted (M3-09.1, PLAN 3.1):** the rules cannot see whether a log still has entries. But the block lets the creator delete any log, so whoever made the list again could delete one left behind, make it again and read it: the rules that ship let them delete only from `createdAt` on, no call more.
 * The form of the condition that ships (M3-08.1) picks the start, `createdAt` for the creator or `historyFrom` for a member, and the creator's query has a start of its own. Both have run on the emulator only: M3-07 tried a member's start, with the condition of `history-try.rules`.
