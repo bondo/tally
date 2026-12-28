@@ -179,13 +179,13 @@ class SharingDropEmulatorTest {
             val add = phone.link.holdToServer("Hers")
             assertTrue(FirestoreItems(phone.session, phone.auth).add(id, ItemFields("Hers")) is ItemAdd.Added)
             assertEquals(ListSharing.Failed, ended { phone.lists().share(id) })
+            assertEquals(ListSharing.Done, ended { phone.lists().stopSharing(id) }) // it is private already
             add.held.await()
             add.release()
             assertTrue(phone.session.awaitPendingWrites())
             assertEquals(listOf(null, 1L), on.fields("lists/$id", "sharedWith", "itemCount"))
         }
 
-    /** The server is asked then too: a first try can have landed. */
     @Test
     fun aListSharedAlreadyIsDoneAlsoWhenAnAddOfThisPhoneStaysOnItsWay() =
         onAnnsPhone(shared = true, framed = true) { phone ->
@@ -295,7 +295,7 @@ class SharingDropEmulatorTest {
     fun aListSharedWithAnotherHouseholdIsNotSharedAlready() =
         onAnnsPhone(shared = false) { phone ->
             // past the rules, which let nobody share with a household they are not in
-            EmulatorRest.commitAsAdmin(update("lists/$id", CHANGE to str(OTHER_HOME)))
+            EmulatorRest.commitAsAdmin(update("lists/$id", CHANGE to str(OTHER_HOME)), idempotent = true)
             assertEquals(ListSharing.Failed, ended { phone.lists { clock }.share(id) })
             assertEquals(OTHER_HOME, sharedWith())
         }

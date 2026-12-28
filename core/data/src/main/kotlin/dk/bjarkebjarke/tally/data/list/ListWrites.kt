@@ -58,7 +58,7 @@ internal object ListWrites {
     const val HISTORY_FROM = "historyFrom"
 }
 
-/** What each read for a share or a stop sharing may take. */
+/** What each read of [SharingChange] may take. */
 internal const val IN_TIME_MS = QUEUED_MS
 
 /**
