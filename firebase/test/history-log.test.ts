@@ -1191,11 +1191,11 @@ describe("writing an entry with its change", () => {
             ["an Undo", { undoes: cid(1) }],
             ["an Undo of a Redo", { undoes: cid(0) }],
             ["a Redo", { redoes: cid(2) }],
-        ])("verified only: %s, by a member and by a list's creator", async (_, more, list) => {
+        ])("verified only: %s, by a member and by a list's creator", async (_, more, list = {}) => {
             await h.verifiedOnly(c(BOB), rename(BOB, more, list));
             await h.verifiedOnly(c(ALICE), rename(ALICE, more, list, "private"));
             for (const lid of ["shared", "private"])
-                expect(await nameOf(lid)).toBe(list?.name ?? "Food");
+                expect(await nameOf(lid)).toBe(list.name ?? "Food");
         });
 
         test("a rename without an entry still passes (H13)", async () => {

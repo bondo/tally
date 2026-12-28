@@ -691,6 +691,28 @@ export const MUTANTS: [string, string, string][] = [
         "))",
     ],
     ["Entry: any step (H5)", "entry.step in ['other', 'before'] && ", ""],
+    ["List name entry: another name than the list's (H12)", "list.name == name && ", ""],
+    [
+        "List name entry: without a rename (H12)",
+        "== name && list.updatedAt == request.time",
+        "== name",
+    ],
+    [
+        "List name entry: beside another update of the list (H12)",
+        ".hasOnly(['updatedAt', 'name'])",
+        ".hasAny(['updatedAt', 'name'])",
+    ],
+    [
+        "List name entry: a name of 81 characters (P4)",
+        "(['name']) && validListName(fields.name)",
+        "(['name']) && validItemName(fields.name)",
+    ],
+    ["List name entry: an item's field too (P4)", "fields.keys().hasOnly(['name']) && ", ""],
+    [
+        "List name entry: an item's name, mine or a step (H12)",
+        "'at', 'base', 'undoes', 'redoes'])",
+        "'at', 'base', 'undoes', 'redoes', 'name', 'mine', 'step'])",
+    ],
 ];
 
 export type Mutant = (typeof MUTANTS)[number];

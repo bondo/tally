@@ -350,6 +350,14 @@ function itemFields(v: Value | undefined, whole: boolean): boolean {
     const have = !("have" in d) || typeof d.have === "boolean";
     return keys && known && name && have && YEARS.every((k) => !(k in d) || year(d[k]));
 }
+// An entry of the list's name (M3-19, H12): item null, before and after a list name alone, in the batch that renames it.
+const namesList = (v: Value | undefined): boolean =>
+    v instanceof Fields && keysAre(v.of, ["name"]) && validName(v.of.name, 80);
+function renamed(x: Ctx, lid: string, name: Value | undefined): boolean {
+    const [old, list] = [x.before.get(`lists/${lid}`), x.after.get(`lists/${lid}`)];
+    const now = list?.updatedAt === NOW && list.name === name;
+    return !!list && now && only(old, list, ["name", "updatedAt"]);
+}
 // Write an entry (M3-08.1.1, H7 to H9, H18), one line each: its id and keys; its types; name, only where neither
 // before nor after tells it; the step it names, in the same log, a Redo one that is itself an Undo or Redo
 // (M3-08.1.1.1, H2, H5); step and mine; the caller's log that counts, on a list with a history; the item, changed by it.
@@ -357,21 +365,23 @@ const ENTRY = ["item", "before", "after", "at", "base", "name", "undoes", "redoe
 function writesEntry(x: At, lid: string, log: string, cid: string): boolean {
     const [d, path] = [x.doc, `lists/${lid}/history/${log}`];
     const { item, before, after, step, mine } = d;
+    const ofList = item === null;
     const edit = before !== null && after !== null;
     const next = after instanceof Fields ? after.of : {};
     const keys = /^[A-Za-z0-9]{20}$/.test(cid) && Object.keys(d).every((k) => ENTRY.includes(k));
     const id = typeof item === "string" && /^[^/]{1,1500}$/.test(item);
     const whole = itemFields(before === null ? after : before, true);
     const fields = edit ? itemFields(before, false) && itemFields(after, false) : whole;
-    const types = id && fields && d.at === NOW && (d.base === null || time(d.base));
-    const nameless = edit && !("name" in next);
+    const valid = ofList ? namesList(before) && namesList(after) : id && fields;
+    const types = valid && d.at === NOW && (d.base === null || time(d.base));
+    const nameless = edit && !ofList && !("name" in next);
     const named = nameless ? validName(d.name, 200) : !("name" in d);
     const backs = ["undoes", "redoes"].filter((k) => k in d);
     const to = d[backs[0] ?? ""];
     const prior = typeof to === "string" && x.before.get(`${path}/changes/${to}`);
     const back = !!prior && ("undoes" in d || "undoes" in prior || "redoes" in prior);
     const steps = backs.length === 0 ? !("step" in d) : backs.length === 1 && back;
-    const half = !("step" in d) || step === "other" || step === "before";
+    const half = !("step" in d) || (!ofList && (step === "other" || step === "before"));
     const marks = half && (!("mine" in d) || (mine === true && after === null));
     const [list, own] = [x.before.get(`lists/${lid}`), x.before.get(path)];
     const since = (v?: Value): boolean =>
@@ -384,7 +394,8 @@ function writesEntry(x: At, lid: string, log: string, cid: string): boolean {
     const same = Object.keys(next).every((k) => left?.[k] === next[k]);
     const gone = before instanceof Fields ? Object.keys(before.of).filter((k) => !(k in next)) : [];
     const changed = left?.updatedAt === NOW && same;
-    const holds = after === null ? !left : changed && !gone.some((k) => k in left);
+    const itemHolds = after === null ? !left : changed && !gone.some((k) => k in left);
+    const holds = ofList ? renamed(x, lid, next.name) : itemHolds;
     return x.signedIn && keys && types && named && steps && marks && open && mineOrLate && holds;
 }
 // A count as the rules add it: anything but a number (a missing field, the request time) fails.
