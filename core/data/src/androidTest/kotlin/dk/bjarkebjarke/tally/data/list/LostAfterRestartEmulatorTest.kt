@@ -312,9 +312,10 @@ class LostAfterRestartEmulatorTest {
             forgottenUntold(DeniedWrite.Superseded, DeniedWrite.Benign)
         }
 
-    /** The changes were denied, of [expected], and left the record with no message. */
+    /** The changes were denied, of [expected] in any order, as each is read back alone, and left the record untold. */
     private suspend fun Process.forgottenUntold(vararg expected: DeniedWrite) {
-        assertEquals(expected.toList(), withTimeout(WAIT_MS) { List(expected.size) { kinds.receive() } })
+        val denied = withTimeout(WAIT_MS) { List(expected.size) { kinds.receive() } }
+        assertEquals(expected.sorted(), denied.sorted())
         assertEquals(null, denials.tryReceive().getOrNull())
         forgotten()
     }
