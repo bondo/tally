@@ -264,7 +264,8 @@ class HistoryTest :
             next(6) shouldBe world.mine[2]
         }
 
-        // trace: M3-11.1.3.1.1 (what the random test below found, made shorter)
+        // The random test below found this one, in a longer form.
+        // trace: M3-11.1.3.1.1 ITEM-06.2
         test("my add was undone and she put it back: a rename that stands again is next, with older entries read too") {
             val world = World(MILK, "Bread")
             world.by(ME, "Bread", SetHave(true))
