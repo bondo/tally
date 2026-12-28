@@ -293,6 +293,24 @@ class ShareListViewModelTest {
         slow.sent shouldBe listOf("share own", "share own")
     }
 
+    /** The share has landed and its answer comes only after the stop was confirmed. */
+    @Test
+    fun aShareThatEndsLeavesTheStopAfterItOnItsWay() {
+        val shares = CompletableDeferred<Unit>()
+        val slow = Slow(lists)
+        val model =
+            model(
+                object : Lists by slow {
+                    override suspend fun share(listId: String) = ListSharing.Done.also { shares.await() }
+                },
+            )
+        model.confirmed("own", ShareKind.Share)
+        model.confirmed("own", ShareKind.Stop)
+        shares.complete(Unit)
+        model.confirmed("own", ShareKind.Stop)
+        slow.sent shouldBe listOf("stop own")
+    }
+
     /** A sign-out that waits no longer ends Firestore, and a change on its way then is never answered. */
     @Test
     fun aChangeThatASignOutLeftUnansweredIsSentWhenItIsConfirmedAgain() {
