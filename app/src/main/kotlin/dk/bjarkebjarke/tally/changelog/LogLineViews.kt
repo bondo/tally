@@ -120,7 +120,8 @@ internal fun RunLine(
             }
         LineLayout(iconOf(run.kind), says, if (open) R.drawable.ic_expand_less else R.drawable.ic_expand_more) {
             Text(texts.what, style = MaterialTheme.typography.bodyLarge)
-            Facts(listOf(texts.names))
+            // Unfolded, the items below name themselves (wireframe 59).
+            if (!open) Facts(listOf(texts.names))
             Facts(listOfNotNull(texts.time))
         }
         if (open) run.lines.forEach { Unfolded(unfoldedText(it, zone)) }
@@ -134,11 +135,16 @@ private fun Unfolded(texts: LineText) {
         Modifier
             .semantics(mergeDescendants = true) {}
             .fillMaxWidth()
-            .padding(start = Spacing.l + Sizes.icon + Spacing.l, end = Spacing.l, bottom = Spacing.s),
+            // Under the words of the line: between its two icons.
+            .padding(
+                start = Spacing.l + Sizes.icon + Spacing.l,
+                end = Spacing.l + Sizes.icon + Spacing.l,
+                bottom = Spacing.s,
+            ),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.l)) {
-            Text(texts.what, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-            texts.time?.let { Small(it) }
+            Text(texts.what, Modifier.weight(1f).alignByBaseline(), style = MaterialTheme.typography.bodyLarge)
+            texts.time?.let { Small(it, Modifier.alignByBaseline()) }
         }
         Facts(texts.details)
     }
@@ -179,8 +185,16 @@ private fun Facts(facts: List<String>) {
 }
 
 @Composable
-private fun Small(text: String) {
-    Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+private fun Small(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        text,
+        modifier,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.bodyMedium,
+    )
 }
 
 @Preview(locale = "da")

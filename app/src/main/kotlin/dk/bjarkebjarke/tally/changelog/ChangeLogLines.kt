@@ -37,6 +37,7 @@ import dk.bjarkebjarke.tally.domain.list.LogEnd
 import dk.bjarkebjarke.tally.domain.list.LogLine
 import dk.bjarkebjarke.tally.domain.list.LogRow
 import dk.bjarkebjarke.tally.domain.list.LogText
+import dk.bjarkebjarke.tally.domain.list.RunKind
 import dk.bjarkebjarke.tally.domain.list.StepMark
 import dk.bjarkebjarke.tally.domain.list.Who
 import java.time.LocalDate
@@ -45,6 +46,7 @@ import java.time.ZoneId
 /**
  * The scrolling lines of the log of changes (flow.md 5.2, wireframes 58 to 65 and 69): the list's name, the rows of
  * [text] and, below them, where the log starts or "Show older" ([older]). [names] holds the members' names by uid.
+ * [addedNothing]: the last "Show older" added no line, so the log says how far back it has looked.
  */
 @Composable
 internal fun ChangeLogLines(
@@ -170,8 +172,8 @@ private fun End(
         return
     }
     Column {
-        // Only moves so far: how far back it has looked (wireframe 65).
-        val looked = if (text.rows.isEmpty() && !addedNothing) lookedBackText(end, today, zone) else null
+        // Only moves so far, or in the last page: how far back it has looked (wireframe 65).
+        val looked = if (text.rows.isEmpty() || addedNothing) lookedBackText(end, today, zone) else null
         looked?.let {
             Note(R.drawable.ic_history) { NoteText(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
         }
@@ -194,6 +196,12 @@ private fun ChangeLogLinesPreview() {
             listOf(
                 LogRow.Day(today),
                 LogRow.Single(Who.Me, LogLine("a", "1", null, StepMark.Undo, LineWhat.Removed("Mælk"))),
+                LogRow.Run(
+                    Who.Me,
+                    RunKind.Ticked,
+                    listOf("Ost", "Brød", "Æg").map { LogLine("a", it, null, null, LineWhat.Checked(it, true)) },
+                    complete = false,
+                ),
             ),
             LogEnd.More(null),
         )
