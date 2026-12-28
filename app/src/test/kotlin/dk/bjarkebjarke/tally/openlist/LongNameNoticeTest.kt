@@ -216,7 +216,7 @@ class LongNameNoticeTest {
 
     @Test
     fun theArchivedScreenShortensTheNameToo() {
-        showScreen { ArchivedListsScreen(emptyList(), {}, {}, notice = it) }
+        showScreen { ArchivedListsScreen(emptyList(), {}, {}, {}, notice = it) }
         lines("er fjernet fra") shouldBeLessThanOrEqual 3
     }
 
