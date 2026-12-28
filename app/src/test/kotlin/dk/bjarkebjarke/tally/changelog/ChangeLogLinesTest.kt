@@ -41,7 +41,8 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
-// trace: M3-24.5.2 M3-24.5.6 LIST-08.1 LIST-08.3 LIST-08.4 LIST-08.5 LIST-08.6 LIST-08.7 LIST-08.8 LIST-08.9
+// trace: M3-24.5.2 LIST-08.1 LIST-08.3 LIST-08.4 LIST-08.7 LIST-08.8 LIST-08.9
+// trace: M3-24.5.6 LIST-08.5 LIST-08.6
 
 private const val EN = "en-rGB-w360dp-h2000dp"
 private const val DA = "da-rDK-w360dp-h2000dp"
