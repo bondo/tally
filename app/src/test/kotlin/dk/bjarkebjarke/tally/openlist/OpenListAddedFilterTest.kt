@@ -105,4 +105,26 @@ class OpenListAddedFilterTest {
     fun aFullListKeepsItsFilter() {
         add(ItemFilter.HAVE, have = false, count = 2_000) shouldBe ItemFilter.HAVE
     }
+
+    /** A sheet restored after the process died can add before the list is read: nothing collects the state here. */
+    @Test
+    fun anAddBeforeTheListIsReadTurnsTheStoredFilterOff() {
+        runBlocking { opened.saveFilter("l1", ItemFilter.HAVE) }
+        model.open("l1")
+        model.showAdded("l1", false)
+        compose.waitForIdle()
+        runBlocking { opened.filter("l1") } shouldBe ItemFilter.ALL
+    }
+
+    @Test
+    fun anAddThatAnswersOverAnotherListLeavesBothFilters() {
+        runBlocking {
+            opened.saveFilter("l1", ItemFilter.HAVE)
+            opened.saveFilter("l2", ItemFilter.HAVE)
+        }
+        model.open("l2")
+        model.showAdded("l1", false)
+        compose.waitForIdle()
+        runBlocking { opened.filter("l1") to opened.filter("l2") } shouldBe (ItemFilter.HAVE to ItemFilter.HAVE)
+    }
 }
