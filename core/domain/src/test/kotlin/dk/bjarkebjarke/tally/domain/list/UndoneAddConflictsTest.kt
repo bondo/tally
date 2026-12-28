@@ -160,22 +160,23 @@ class UndoneAddConflictsTest :
             world.all() shouldBe listOf("(removed)")
         }
 
-        test("H1: the same with a rename from before the add that I redid after it: that is undone first too") {
+        test("H1: the same with a tick from before the add that I redid after it: that is undone first too") {
             val world = World(MILK, "Bread")
-            val rye = Edit(ItemFields("Bread"), ItemFields("Rye"))
-            world.by("me", "Bread", rye)
+            world.by("me", "Bread", SetHave(true))
             world.play("2 ->Milk")
-            world.by("me", "Bread", Edit(rye.after, rye.before)) { it.copy(undoes = "2") }
-            world.by("me", "Bread", rye) { it.copy(redoes = "2") }
+            world.by("me", "Bread", SetHave(false)) { it.copy(undoes = "2") }
+            world.by("me", "Bread", SetHave(true)) { it.copy(redoes = "2") }
             world.play("5 Milk>-; 6 ->Milk U6; 6 Milk>- U3; 7 ->Milk U6")
             world.stacks().undo.map { it.id } shouldBe listOf("3", "2")
         }
 
-        test("H1: a rename that stands again under a late Undo of my other phone stays below a newer one elsewhere") {
-            val world = World(MILK, "Bread").play("1 ->Milk; 2 Milk>Tea; 2 Tea>Mine; 2 Milk>- U2; 2 ->Milk R2")
-            world.by("me", "Bread", Edit(ItemFields("Bread"), ItemFields("Rye")))
+        test("H1: a rename that stands again under a late Undo of my other phone goes right above the add") {
+            val world = World(MILK, "Bread").play("1 ->Milk; 2 Milk>Tea; 2 Tea>Mine")
+            world.by("me", "Bread", SetHave(true))
+            world.play("2 Milk>- U2; 2 ->Milk R2")
+            world.by("me", "Bread", SetHave(false))
             world.play("2 Mine>Tea U4")
-            world.stacks().undo.map { it.id } shouldBe listOf("2", "3", "7")
+            world.stacks().undo.map { it.id } shouldBe listOf("5", "2", "3", "8")
         }
 
         test("H2: my other phone undoes and redoes a rename below the Redo of the add: its Redo is the last entry") {
