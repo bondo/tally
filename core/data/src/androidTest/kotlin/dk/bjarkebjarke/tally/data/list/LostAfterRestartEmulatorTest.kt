@@ -550,6 +550,13 @@ class LostAfterRestartEmulatorTest {
     fun aTickHeldBehindAFoundUndoWhenTheMessageOfARefusedRenameWasShownInItsCheckIsToldOf() =
         renamedInTheCheck(lost = true, refused = true) { _, _, _ -> shown() }
 
+    @Test // that another member ticked Milk is seen at the next start: the name has been told of
+    fun aTickMadeElsewhereWhenTheMessageOfARefusedRenameWasShownInItsCheckIsNotToldOf() =
+        renamedInTheCheck(lost = false, refused = true) { listId, milk, _ ->
+            shown()
+            tickedElsewhere(listId, milk)
+        }
+
     @Test
     fun aTickHeldBehindAFoundUndoThatIsNotNeededAfterTheMessageOfARefusedRenameLeavesTheRecordEmpty() =
         renamedInTheCheck(lost = false, refused = true) { listId, milk, check ->
@@ -561,7 +568,8 @@ class LostAfterRestartEmulatorTest {
     fun aTickHeldBehindAFoundUndoThatIsNotNeededAfterARenameLeavesTheRecordEmpty() =
         renamedInTheCheck(lost = false) { listId, milk, check ->
             notNeeded(listId, milk, check)
-            assertEquals(ItemSave.Saved, items.save(listId, milk.copy(name = "Oat milk"), ItemFields("Soy milk"), true))
+            val ticked = milk.copy(name = "Oat milk", have = true)
+            assertEquals(ItemSave.Saved, items.save(listId, ticked, ItemFields("Soy milk"), true))
             forgotten() // the check is over, so the new name stays for no tick (R3-01 of #1817)
         }
 
@@ -574,11 +582,19 @@ class LostAfterRestartEmulatorTest {
         }
 
     @Test // its check finds a list that a newer app wrote: it is told of, and the landed rename's entry stays for that
-    fun aTickHeldBehindAFoundUndoAndDroppedAfterARenameIsToldOfWhenItsMessageWasNotShown() =
-        renamedInTheCheck(lost = true) { listId, _, check ->
+    fun aTickHeldBehindAFoundUndoAndDroppedAfterARenameIsToldOfWhenItsMessageWasNotShown() = dropped(refused = false)
+
+    @Test // nor does the message of a refused rename, shown first, take that along
+    fun aTickHeldBehindAFoundUndoAndDroppedAfterARefusedRenameIsToldOfWhenItsMessageWasNotShown() =
+        dropped(refused = true)
+
+    private fun dropped(refused: Boolean) =
+        renamedInTheCheck(lost = true, refused) { listId, _, check ->
+            val renamed = if (refused) withTimeout(WAIT_MS) { denials.receive() } else null
             newerAppWrote(listId)
             check.setResult(Unit)
             assertEquals(DeniedWrite.Rejected, withTimeout(WAIT_MS) { denials.receive() }.kind)
+            renamed?.onShown()
         }
 
     /** Its message is shown to its end. */
