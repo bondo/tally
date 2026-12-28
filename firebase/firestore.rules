@@ -803,9 +803,13 @@ service cloud.firestore {
       let entry = request.resource.data;
       return cid.matches('^[A-Za-z0-9]{20}$') && entry.at == request.time
         && (entry.item == null ? validNameEntry(entry) : validEntry(entry))
-        && takesEntries(get(logDoc(lid, log)).data, get(listDoc(lid)).data)
-        && followsStep(lid, log, entry)
-        && (entry.item == null ? renamedTo(entry.after.name, get(listDoc(lid)).data, getAfter(listDoc(lid)).data)
+        && entersLog(lid, log, entry, get(listDoc(lid)).data);
+    }
+
+    // The part of it that reads: `list` is the list before the batch, read once, in the argument.
+    function entersLog(lid, log, entry, list) {
+      return takesEntries(get(logDoc(lid, log)).data, list) && followsStep(lid, log, entry)
+        && (entry.item == null ? renamedTo(entry.after.name, list, getAfter(listDoc(lid)).data)
           : entry.after == null ? !existsAfter(itemDoc(lid, entry.item))
           : leftAs(entry, getAfter(itemDoc(lid, entry.item)).data));
     }

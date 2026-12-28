@@ -60,8 +60,8 @@ Counted by hand, no caching, as in [ADR 0002](0002-rules-spike.md) (e): the emul
 |---|---|---|
 | Query the logs of a list; create my log document | the list 1, a member's membership 1 and household 1 = 3 | yes |
 | Query my own log; another's | the log document 1, asked first, so that the phone's own listener costs least; with the same 3 = 4. Asked last, my own cost a member 4 too, as `at` has no value in a query without a range | yes |
-| An entry | the same 3 (the membership with a `get`, for `joinedAt`), my log document 1, the item after the batch 1 = 5; of an Undo or Redo also the entry it names 1 = 6 | yes |
-| With its entry: a counted change; the Undo of a tick; the Undo of a removal; an edit; its Undo | 8 + 5 = 13; 8 + 6 = 14; 9 + 6 = 15; 3 + 5 = 8; 3 + 6 = 9 | yes |
+| An entry | the same 3 (the membership with a `get`, for `joinedAt`), my log document 1, the item after the batch 1 = 5; of an Undo or Redo also the entry it names 1 = 6. Of the list's name (M3-19) the same, with the list after the batch in place of the item | yes |
+| With its entry: a counted change; the Undo of a tick; the Undo of a removal; an edit; its Undo; a list's rename; its Undo | 8 + 5 = 13; 8 + 6 = 14; 9 + 6 = 15; 3 + 5 = 8; 3 + 6 = 9; 2 + 5 = 7; 2 + 6 = 8 | yes |
 | Close my own log | 0 | yes |
 | Close another's log | the same 3, a former member's membership 1 = 4 | yes |
 | A page of entries or log documents while the list is deleting, by the creator | each: the list 1; 10 a page = 10, 20 with the margin of 1 a write | 10 a page |
