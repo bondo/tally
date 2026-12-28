@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 606/643 (94%) | 37 |
+| M2 | Inventory lists | 607/643 (94%) | 36 |
 | M3 | Undo, redo and a log of changes | 71/100 (71%) | 29 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 606/643 done (94%), 37 open.
+**Progress:** 607/643 done (94%), 36 open.
 
 ### Tasks
 
@@ -1094,7 +1094,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-128.4.2.2.5 | Data&#58; an item added to a refused new list, or a Save of one of its items, is kept and sent once … | done | M2-128.4.2.2.1, M2-379 | implementer |  |
 | M2-128.4.2.2.6 | Data&#58; an untick of an item whose tick is held is not lost, nor is one held here behind an older t… | in progress | M2-128.4.2.2.5 | implementer | [#1817](https://github.com/bondo/tally/issues/1817) |
 | M2-128.4.2.2.2 | Data&#58; the items of a refused new list stay on the open list, and can be ticked, removed and brou… | blocked | M2-128.4.2.2.6 | implementer |  |
-| M2-128.4.2.2.3 | Data&#58; a refused new list can be renamed, and also deleted once it was found on the server (part … | ready | M2-128.4.2.2.5 | implementer |  |
+| M2-128.4.2.2.3 | Data&#58; a refused new list can be renamed, and also deleted once it was found on the server (part … | in progress | M2-128.4.2.2.5 | implementer | [#1854](https://github.com/bondo/tally/issues/1854) |
 | M2-118 | Forms&#58; the keyboard's Done key does what the main button does (review U-06) | done | none | implementer |  |
 | M2-148 | Device coverage follow-ups&#58; the avatar wiring test alone, and the three dialogs no emulator test… | done | M2-59.1 | implementer |  |
 | M2-218 | Too many attempts looks and behaves the same on sign-in and Change password (#786, first half) | done | none | implementer |  |
@@ -1102,7 +1102,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-218.1.1 | Too-many-attempts card on the code step, create account, reset password and two-step setup | done | M2-218 | implementer |  |
 | M2-218.1.2 | Sign-in shows This needs a connection as the inline line, not a snackbar | done | M2-218.1 | implementer |  |
 | M2-379 | Data&#58; the Undo of a removal that landed but was answered as denied brings the item back | done | M2-321.1, M2-377, M3-26 | implementer |  |
-| M2-379.1 | Data&#58; the Undo button does not pass over a removal that landed but was answered as denied | in progress | M2-379, M3-26 | implementer | [#1824](https://github.com/bondo/tally/issues/1824) |
+| M2-379.1 | Data&#58; the Undo button does not pass over a removal that landed but was answered as denied | done | M2-379, M3-26 | implementer |  |
 | M2-329 | An item added while the filter hides it turns the filter off | done | M2-326, M2-328 | implementer |  |
 | M2-339 | An export that cannot be saved says so instead of closing the app | done | none | implementer |  |
 | M2-269 | Story, wireframe and texts&#58; a notice when some lists could not be loaded (docs) | done | none | implementer |  |
@@ -1185,13 +1185,12 @@ flowchart LR
     n31["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
     n32["M2-128.4.2.2.6 Data: an untick of an item whose tick… (in progress)"]:::progress
     n33["M2-128.4.2.2.2 Data: the items of a refused new list… (blocked)"]:::blocked
-    n34["M2-128.4.2.2.3 Data: a refused new list can be renam… (ready)"]:::ready
-    n35["M2-379.1 Data: the Undo button does not pass ove… (in progress)"]:::progress
-    n36["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
-    n37["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n38["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n34["M2-128.4.2.2.3 Data: a refused new list can be renam… (in progress)"]:::progress
+    n35["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
+    n36["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n37["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n36 --> n1
     n37 --> n1
-    n38 --> n1
     n3 --> n2
     n2 --> n4
     n4 --> n5
@@ -1224,7 +1223,6 @@ flowchart LR
     n32 --> n6
     n33 --> n6
     n34 --> n6
-    n35 --> n6
     n8 --> n9
     n8 --> n10
     n10 --> n11
@@ -1341,7 +1339,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-24.5.4 | UI&#58; the other texts of the screen of the log of changes | done | M3-24.5.5 | implementer |  |
 | M3-24.5.2 | UI&#58; the lines of the log of changes | done | M3-24.5.4 | implementer |  |
 | M3-24.5.6 | UI&#58; many in a row and the end of the log of changes on the screen | done | M3-24.5.2 | implementer |  |
-| M3-24.5.7 | UI&#58; the screen of the log of changes and its states | ready | M3-24.5.6 | implementer |  |
+| M3-24.5.7 | UI&#58; the screen of the log of changes and its states | in progress | M3-24.5.6 | implementer | [#1855](https://github.com/bondo/tally/issues/1855) |
 | M3-24.5.8 | UI&#58; the route of the log of changes, with its goldens | blocked | M3-24.5.7 | implementer |  |
 | M3-24.5.9 | UI&#58; remove the draft marks of the log of changes and render its pictures again (docs) | blocked | M3-24.5.8 | implementer |  |
 | M3-24.6 | UI&#58; the Lists screen stops listening while a list is open | done | M3-24 | implementer |  |
@@ -1384,7 +1382,7 @@ flowchart LR
     n18["M3-22 R8 milestone quality review for M3 (… (blocked)"]:::blocked
     n19["M3-23 A monthly look at the stored size (doc… (blocked)"]:::blocked
     n20["M3-24.4.1 Data: read the log of changes from Fir… (blocked)"]:::blocked
-    n21["M3-24.5.7 UI: the screen of the log of changes an… (ready)"]:::ready
+    n21["M3-24.5.7 UI: the screen of the log of changes an… (in progress)"]:::progress
     n22["M3-24.5.8 UI: the route of the log of changes, w… (blocked)"]:::blocked
     n23["M3-24.5.9 UI: remove the draft marks of the log… (blocked)"]:::blocked
     n24["M3-24.7 UI: open the log of changes from a lis… (blocked)"]:::blocked
@@ -1811,7 +1809,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 150 | 35 |
+| Class A | 151 | 35 |
 | Class B | 137 | 17 |
 | Class C | 108 | 146 |
 
@@ -1851,11 +1849,12 @@ Apart, in no slice: 474 done rows without a class, 22 docs-only rows.
 - **owner to-do** [#1818](https://github.com/bondo/tally/issues/1818): &#91;owner&#93; MO-O38&#58; Set the target age to 18 and over in Play Console
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
+- **PR to merge** [#1817](https://github.com/bondo/tally/issues/1817): M2-128.4.2.2.6&#58; an untick of an item whose tick is held is not lost, nor is one held here behind…
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
-- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +26
+- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +25
 - **task** M2-270.9.1.1: waits on M2-270.9.1
 - **task** M2-270.9.2: waits on M2-270.9.1
 - **task** M2-270.10: waits on M2-270.9.2
