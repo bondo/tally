@@ -342,7 +342,7 @@ internal class ItemCommits(
      * [sent] planned again on [have], the server's item (null: not there), and queued under its change's number; not
      * when the server holds it already. A create names no adder but the caller ([UndoAdder.resent]); an edit only the
      * fields this client did not edit again since ([later], [CountedWrites.unrestated]; M2-79.1). Whether it was
-     * queued; with no room for it on the phone it is told of instead (M2-372).
+     * queued; with no room for it on the phone it is told of instead (M2-372), and stays on the record till then.
      */
     private fun resend(
         sent: Sent,
@@ -350,8 +350,7 @@ internal class ItemCommits(
         later: LaterChanges,
     ): Boolean {
         val again = CountedWrites.batch(CountedWrites.unrestated(sent.batch.change, later), have) ?: return false
-        val room = session.hasRoom(sent.listId, again.change.itemId)
-        if (!room) session.forgotten(sent.listId, sent.batch)
+        val room = session.hasRoom(sent.listId, again.change.itemId) { sent.refused(session) }
         val adder = UndoAdder.resent(sent.fields[CREATED_BY] as? String, sent.uid, sent.sends)
         val keys = (again.change as? ItemChange.Edit)?.fields?.map { it.key }
         val fields =
@@ -449,19 +448,13 @@ internal class ItemCommits(
             planned.map { it.first.number },
         )
         val due = if (session.current(auth, all.by.uid, all.db)) planned else emptyList()
-        if (!editable && due.isNotEmpty()) {
-            val shown = session.refused(all.entries)
-            for ((sent, _) in due) {
-                session.told.tryEmit(ItemDenial(listId, itemId, DeniedWrite.Rejected, onShown = shown))
-                lost(sent)
-            }
-            return all.held.forEach { it.noted.checked() }
-        }
+        val shown by lazy { session.refused(all.entries) } // marked once one of them is lost
         for ((sent, batch) in due) {
             val edit = batch.change as? ItemChange.Edit
             val fields =
                 edit?.fields?.map { it.key }?.let { keys -> sent.fields.filterKeys { it in keys } } ?: sent.fields
-            if (!session.hasRoom(listId, itemId)) {
+            if (!editable) session.told.tryEmit(ItemDenial(listId, itemId, DeniedWrite.Rejected, onShown = shown))
+            if (!editable || !session.hasRoom(listId, itemId) { shown }) {
                 lost(sent)
             } else if (!queued { queue(sent.copy(batch = batch, fields = fields, sends = sent.sends + 1)) }) {
                 break
@@ -513,9 +506,9 @@ internal class ItemCommits(
         val held = backs.flatMap { it.changes }.map { (sent, _) -> sent }
         val entries = held.map { it.entry } + own
 
-        /** All was sent again or left out: it leaves the record, and no Undo waits for it. */
+        /** All was sent again, left out or told of: it leaves the record, unless marked, and no Undo waits for it. */
         fun followed(session: FirestoreSession) {
-            entries.forEach(session::followed)
+            entries.forEach(session::settled)
             held.forEach { it.noted.checked() }
         }
     }
@@ -541,12 +534,17 @@ internal class ItemCommits(
             kind: DeniedWrite,
         ) {
             noted.told()
-            val itemId = batch.change.itemId
-            val add = batch.write == ItemWrite.Create
-            val shown = if (add) session.refused(listId, itemId) else session.refused(listOf(entry))
             val stale = noted.step.takeIf { kind == DeniedWrite.Stale }
-            session.told.tryEmit(ItemDenial(listId, itemId, kind, stale, shown))
+            session.told.tryEmit(ItemDenial(listId, batch.change.itemId, kind, stale, refused(session)))
         }
+
+        /** Marks it in the record, an add with all of its item, as lost: what forgets it once that was shown. */
+        fun refused(session: FirestoreSession): () -> Unit =
+            if (batch.write == ItemWrite.Create) {
+                session.refused(listId, batch.change.itemId)
+            } else {
+                session.refused(listOf(entry))
+            }
     }
 }
 
@@ -567,14 +565,6 @@ internal fun FirestoreSession.current(
     uid: String,
     db: FirebaseFirestore,
 ): Boolean = auth.currentUser?.uid == uid && holds(db)
-
-/** [batch] was told of as lost: with an add, all queued on its item leaves the record, at once until M2-213.4. */
-private fun FirestoreSession.forgotten(
-    listId: String,
-    batch: ItemBatch,
-) {
-    if (batch.write == ItemWrite.Create) queued?.refused(listId, batch.change.itemId)?.invoke()
-}
 
 /** The item of [change] as [KeptLists.changed] takes it: with what [fields], the write's, set; [uid] made it now. */
 private fun itemOf(

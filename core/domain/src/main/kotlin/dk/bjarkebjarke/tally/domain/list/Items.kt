@@ -229,7 +229,8 @@ data class ItemDenial(
         fun noRoom(
             listId: String,
             itemId: String,
-        ) = ItemDenial(listId, itemId, DeniedWrite.Rejected, noRoom = true)
+            onShown: () -> Unit = {},
+        ) = ItemDenial(listId, itemId, DeniedWrite.Rejected, noRoom = true).also { it.onShown = onShown }
     }
 }
 

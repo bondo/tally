@@ -396,6 +396,15 @@ class ItemsTest :
             shown shouldBe 1
         }
 
+        // trace: M2-213.4 M2-372
+        test("and the denial of a change that the phone has no room for") {
+            var shown = 0
+            val denial = ItemDenial.noRoom("l1", "i1") { shown++ }
+            denial shouldBe ItemDenial.noRoom("l1", "i1")
+            denial.onShown()
+            shown shouldBe 1
+        }
+
         test("denials are hot: one given while nobody collects is not kept for a later collector") {
             runTest {
                 val items = FakeItems("me")
