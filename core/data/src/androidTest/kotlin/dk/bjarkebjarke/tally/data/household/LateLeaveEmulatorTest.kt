@@ -3,7 +3,6 @@ package dk.bjarkebjarke.tally.data.household
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.Source
-import dk.bjarkebjarke.tally.data.SlowLink
 import dk.bjarkebjarke.tally.data.list.FirestoreLists
 import dk.bjarkebjarke.tally.domain.household.Deletion
 import dk.bjarkebjarke.tally.domain.household.Leaving
@@ -13,6 +12,7 @@ import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.testing.android.HeldDocument
+import dk.bjarkebjarke.tally.testing.android.SlowLink
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.completeWith
