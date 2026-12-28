@@ -918,7 +918,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-213.1 | Domain half of M2-213&#58; keep what the server has not answered, and tell at the next start what … | done | M2-128 | implementer |  |
 | M2-213.2 | Data layer of M2-213&#58; note each queued write on the record, and read back what landed | done | M2-213.1 | implementer |  |
 | M2-213.3 | Stories line SYNC-02.7 and the privacy text for the record of unsettled changes, part of M2-213 (d… | done | M2-213.2 | implementer |  |
-| M2-213.4 | A refused change stays on the record until its message was shown, so one never shown is told at… | ready | M2-213, M2-128.4.2, M2-213.4.1, M2-213.4.2, MO-O36 | implementer |  |
+| M2-213.4 | A refused change stays on the record until its message was shown, so one never shown is told at… | in progress | M2-213, M2-128.4.2, M2-213.4.1, M2-213.4.2, MO-O36 | implementer | [#1813](https://github.com/bondo/tally/issues/1813) |
 | M2-213.4.1 | Domain and app half of M2-213.4&#58; a denial carries what forgets it, run once its message was sh… | done | M2-213, M2-128.4.2 | implementer |  |
 | M2-213.4.2 | Privacy text&#58; the record also keeps a refused change until its message was shown (docs) | done | M2-213.4.1 | implementer |  |
 | M2-203 | CI&#58; the Gradle dependency list is submitted on main only, when build files change | done | none | implementer |  |
@@ -1157,7 +1157,7 @@ flowchart LR
     n24["M2-333 Sharing and Stop sharing are not queued… (in progress)"]:::progress
     n25["M2-363 An Undo of a refused removal brings th… (blocked)"]:::blocked
     n26["M2-303.1.3.1 docs/tasks.toml: the rest of the finis… (ready)"]:::ready
-    n27["M2-213.4 A refused change stays on the record un… (ready)"]:::ready
+    n27["M2-213.4 A refused change stays on the record un… (in progress)"]:::progress
     n28["M2-364 A removal taken back with Undo while… (blocked)"]:::blocked
     n29["M2-374 The sign-in screen says that the sessio… (in progress)"]:::progress
     n30["M2-374.3 SignedOutCleanup requires its SessionEn… (blocked)"]:::blocked
@@ -1294,7 +1294,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-11.1.3.1 | Domain&#58; Undo and Redo of an item that both my phones changed | in progress | M3-11.1.3 | implementer | [#1777](https://github.com/bondo/tally/issues/1777) |
 | M3-11.1.3.2 | Domain&#58; who wrote what an Undo or Redo step shows, and when | blocked | M3-11.1.3.1 | implementer |  |
 | M3-11.2 | Domain&#58; the several-phones simulation with undo and redo | blocked | M3-11.1.3.2 | implementer |  |
-| M3-12 | Data&#58; deleting a list clears its logs within a daily budget, sharing hides the earlier ones | ready | M3-09.1 | implementer |  |
+| M3-12 | Data&#58; deleting a list clears its logs within a daily budget, sharing hides the earlier ones | in progress | M3-09.1 | implementer | [#1814](https://github.com/bondo/tally/issues/1814) |
 | M3-13 | Data&#58; a person who leaves, is removed or deletes their account is taken out of their changes | blocked | M3-12, M3-O4, M2-377, M2-385 | implementer |  |
 | M3-14 | Privacy text en and da&#58; the history says who changed what, who can see it and when it goes (doc… | done | M3-07 | implementer |  |
 | M3-14.1 | Privacy text&#58; once the history words are approved, date header and footer and remove the awaitin… | done | M3-14, M3-O10 | implementer |  |
@@ -1356,7 +1356,7 @@ flowchart LR
     n5["M3-11.1.3.1 Domain: Undo and Redo of an item that… (in progress)"]:::progress
     n6["M3-11.1.3.2 Domain: who wrote what an Undo or R… (blocked)"]:::blocked
     n7["M3-11.2 Domain: the several-phones simulation… (blocked)"]:::blocked
-    n8["M3-12 Data: deleting a list clears its logs … (ready)"]:::ready
+    n8["M3-12 Data: deleting a list clears its logs … (in progress)"]:::progress
     n9["M3-13 Data: a person who leaves, is removed… (blocked)"]:::blocked
     n10["M3-15 Data: the write shapes of the history … (blocked)"]:::blocked
     n11["M3-15.1 Data: every item change writes its en… (blocked)"]:::blocked
@@ -1844,6 +1844,10 @@ Apart, in no slice: 474 done rows without a class, 20 docs-only rows.
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
 - **PR to merge** [#1777](https://github.com/bondo/tally/issues/1777): M3-11.1.3.1&#58; Undo and Redo of an item that both my phones changed
+- **PR to merge** [#1791](https://github.com/bondo/tally/issues/1791): M3-28.1&#58; one tap on Undo or Redo passes over all changes with nothing left to take back (data)
+- **PR to merge** [#1796](https://github.com/bondo/tally/issues/1796): M2-393&#58; the emulator tests run with the phone's Wi-Fi off, and the process-death tests apart
+- **PR to merge** [#1799](https://github.com/bondo/tally/issues/1799): M2-270.6.2&#58; Data&#58; move an item, also offline and on two phones
+- **PR to merge** [#1806](https://github.com/bondo/tally/issues/1806): M3-24.5.4&#58; the other texts of the screen of the log of changes
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
