@@ -421,8 +421,14 @@ class OpenListOfflineBannerWiringTest {
         deletes shouldBe 1
     }
 
-    /** [back] leaves a shared list while its delete, tapped twice, is sent; the connection is lost after that. */
-    private fun leftWhileItsDeleteIsSent(back: () -> Unit) {
+    /**
+     * [back] leaves a shared list while its delete, tapped twice, is sent; the connection is lost after that:
+     * [frames] later, while the list still fades out, or by default with the home settled. Then the list is lost.
+     */
+    private fun leftWhileItsDeleteIsSent(
+        frames: Int? = null,
+        back: () -> Unit,
+    ) {
         landed = false
         fakeConnectivity.online = true
         share()
@@ -434,28 +440,55 @@ class OpenListOfflineBannerWiringTest {
             compose.onNodeWithText("Delete").performClick()
             compose.onNodeWithText("Add item").assertIsDisplayed()
         }
+        compose.mainClock.autoAdvance = frames == null
         back()
-        compose.waitUntil(TIMEOUT_MS) { compose.onAllNodesWithText("Create list").fetchSemanticsNodes().isNotEmpty() }
+        if (frames == null) {
+            compose.waitUntil(TIMEOUT_MS) {
+                compose.onAllNodesWithText("Create list").fetchSemanticsNodes().isNotEmpty()
+            }
+        } else {
+            repeat(frames) { compose.mainClock.advanceTimeByFrame() }
+            compose.onNodeWithText("Add item").assertExists() // the list still fades out
+        }
         compose.onNodeWithText(NEEDS_CONNECTION).assertDoesNotExist()
         answer.complete(ListDeletion.NeedsConnection)
+        compose.mainClock.autoAdvance = true
         compose.waitUntil(TIMEOUT_MS) {
             compose.onAllNodesWithText(NEEDS_CONNECTION).fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNodeWithText(GONE).assertDoesNotExist()
         deletes shouldBe 1
+        compose.mainClock.advanceTimeBy(SHOWN_MS)
+        fakeItems.denials.tryEmit(ItemDenial("l1", "1", DeniedWrite.AccessLost)) // by another member
+        compose.waitUntil(TIMEOUT_MS) { compose.onAllNodesWithText(GONE).fetchSemanticsNodes().isNotEmpty() }
     }
 
-    // trace: M2-330.1.1 LIST-04.3 SYNC-03.1
+    private val arrow = { compose.onNodeWithContentDescription("Back").performClick().let {} }
+    private val systemBack = {
+        compose.activityRule.scenario
+            .onActivity { it.onBackPressedDispatcher.onBackPressed() }
+            .let {}
+    }
+
+    // trace: M2-330.1.1 LIST-04.3 SYNC-03.1 SYNC-02.4
     @Test
     fun aDeleteThatLostItsConnectionIsSaidOnTheHomeWhenItsListWasLeftWithTheArrow() =
-        leftWhileItsDeleteIsSent { compose.onNodeWithContentDescription("Back").performClick() }
+        leftWhileItsDeleteIsSent(back = arrow)
 
-    // trace: M2-330.1.1 LIST-04.3 SYNC-03.1
+    // trace: M2-330.1.1 LIST-04.3 SYNC-03.1 SYNC-02.4
+    @Test
+    fun aDeleteThatLosesItsConnectionWhileItsListFadesOutAfterTheArrowIsSaidOnTheHome() =
+        leftWhileItsDeleteIsSent(FADING_FRAMES, arrow)
+
+    // trace: M2-330.1.1 LIST-04.3 SYNC-03.1 SYNC-02.4
     @Test
     fun aDeleteThatLostItsConnectionIsSaidOnTheHomeWhenItsListWasLeftWithTheSystemBack() =
-        leftWhileItsDeleteIsSent {
-            compose.runOnIdle { compose.activity.onBackPressedDispatcher.onBackPressed() }
-        }
+        leftWhileItsDeleteIsSent(back = systemBack)
+
+    // trace: M2-330.1.1 LIST-04.3 SYNC-03.1 SYNC-02.4
+    @Test
+    fun aDeleteThatLosesItsConnectionWhileItsListFadesOutAfterTheSystemBackIsSaidOnTheHome() =
+        leftWhileItsDeleteIsSent(FADING_FRAMES, systemBack)
 
     // trace: M2-330 LIST-04.3 SYNC-03.1 SYNC-02.4
     @Test
@@ -491,6 +524,7 @@ class OpenListOfflineBannerWiringTest {
         const val PAST_GRACE_MS = 6_000L // the listeners are kept 5 s
         const val SHOWN_MS = 10_000L // longer than a short snackbar
         const val TIMEOUT_MS = 5_000L
+        const val FADING_FRAMES = 15 // of about 45
         const val BANNER = "Offline: changes are sent when you are online again"
     }
 }
