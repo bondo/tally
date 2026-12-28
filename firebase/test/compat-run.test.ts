@@ -1175,6 +1175,67 @@ test("the writes on a list in My order are all of a list or its items that a fix
     expect(olderOnLists([...sets, later]).sort()).toEqual(ordered);
 });
 
+// An older version on a list with a history that a newer one started (M3.md H13), private or shared since. All its
+// writes on the list and its items pass there as they do without one, but its share and its list delete, which know
+// nothing of the history: a compat-1 build is below the floor before any list has one (M3-O6).
+// trace: M3-10.1
+const STARTED = { historyFrom: new Date(0) };
+const HISTORIES = [
+    ["never shared since", STARTED],
+    ["shared since", { ...STARTED, historyPrivate: true }],
+] as const;
+const REFUSED = ["list.share", "list.delete"];
+const ON_LISTS = olderOnLists(FIRST).filter((g) => !REFUSED.includes(g));
+test.each(HISTORIES)(
+    "on a list with a history, %s, every write of compat-1 on an item passes, and on the list all but two",
+    async (_state, list) => {
+        const items = "create create.had undo edit edit.clearYear tick delete";
+        expect(ON_LISTS).toEqual(
+            expect.arrayContaining([
+                ...items.split(" ").map((write) => `item.${write}`),
+                ...["item.anonymise.account", "item.anonymise.former", "list.delete.items"],
+            ]),
+        );
+        expect(await c.runCompat(h.RULES, FIRST, { only: ON_LISTS, list })).toEqual([]);
+    },
+    2 * h.SETUP_TIMEOUT,
+);
+
+test.each(REFUSED.flatMap((group) => HISTORIES.map((state) => [group, ...state] as const)))(
+    "%s of compat-1 is denied in every form on a list with a history, %s, and passes without one",
+    async (group, _state, list) => {
+        expect(await c.runCompat(h.RULES, FIRST, { only: [group] })).toEqual([]);
+        const failures = await c.runCompat(h.RULES, FIRST, { only: [group], list });
+        // A form of a list whose history has ended (historyCleared) is not one with a history.
+        const forms = c.FORMS.filter(
+            (f) =>
+                f.groups.includes(group) &&
+                !Object.values(f.world ?? {}).some((doc) => doc?.historyCleared === true),
+        );
+        const rows = ["as its actor", ...forms.map((f) => f.name)];
+        expect(failures.map((f) => f.split(": expected allowed")[0])).toEqual(
+            rows.map((row) => `compat-1 ${group} ${row}`),
+        );
+        for (const f of failures) expect(f).toContain("PERMISSION_DENIED");
+    },
+    h.SETUP_TIMEOUT,
+);
+
+test(
+    "a rule that refuses a tick on a list with a history fails the suite there, and only there",
+    async () => {
+        const needle = "return counts(iid, list, after, 0, item.have ? 1 : -1) && ";
+        expect(h.RULES.split(needle)).toHaveLength(2);
+        const rules = h.RULES.replace(needle, `${needle}!('historyFrom' in list) && `);
+        const only = ["item.tick"];
+        expect(await c.runCompat(rules, FIRST, { only })).toEqual([]);
+        const failures = await c.runCompat(rules, FIRST, { only, list: STARTED });
+        expect(failures[0]).toContain("compat-1 item.tick");
+        expect(failures[0]).toContain("as its actor: expected allowed");
+    },
+    h.SETUP_TIMEOUT,
+);
+
 test("every form names groups, writes and fields that exist, and has a narrowed rule for each group", () => {
     const writes = ALL.flatMap((s) => s.writes);
     const cases = NARROWED.flatMap(([form, , , , only]) => only.map((g) => `${g} ${form}`));
