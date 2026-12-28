@@ -89,7 +89,7 @@ class ShareWithHistoryEmulatorTest {
             assertDenied { namesSince(first) }
         }
 
-    /** R1-03 of #1814: another phone starts it after the share read the list; the next share reads the list again. */
+    /** Started after the share read the list, as by another phone (R1-03 of #1814); the next share reads it again. */
     @Test
     fun aHistoryThatStartsDuringTheShareRefusesItAndTheNextOneHidesIt() =
         onAnnsList {
