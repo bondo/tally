@@ -234,11 +234,18 @@ internal fun List<Pair<String?, HistoryEntry>>.between(
     end: HistoryEntry,
 ) = takeWhile { it.second != end }.dropWhile { it.first != null || it.second.id != id }
 
-/** This log of one item has my change [id], and nobody else wrote the item from then on to [end]. */
+/**
+ * This log of one item has my change [id], and nobody else wrote the item from then on to [end]. None of my entries is
+ * among the [shared] either: those replaced what someone else wrote.
+ */
 internal fun List<Pair<String?, HistoryEntry>>.alone(
     id: String,
     end: HistoryEntry,
-) = between(id, end).let { since -> since.isNotEmpty() && since.all { it.first == null } }
+    shared: Set<String> = emptySet(),
+): Boolean {
+    val since = between(id, end)
+    return since.isNotEmpty() && since.none { (uid, entry) -> uid != null || entry.id in shared } && end.id !in shared
+}
 
 /** What this change wrote; null is the check. */
 internal fun HistoryChange.written(): Set<ItemField?> =
