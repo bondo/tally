@@ -26,6 +26,7 @@ import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListRename
+import dk.bjarkebjarke.tally.domain.list.ListSchema
 import dk.bjarkebjarke.tally.domain.list.LostAfterRestart
 import dk.bjarkebjarke.tally.domain.list.QueuedChange
 import dk.bjarkebjarke.tally.domain.list.QueuedRecord
@@ -211,14 +212,48 @@ class LostAfterRestartEmulatorTest {
             EmulatorRest.commitAsAdmin(update(path, *item.toTypedArray()))
         }
 
+    // trace: M2-213.4
+    @Test // someone ticked the item before the tick was sent again
+    fun aTickSentAgainAfterItsAddWasLostAndNotNeededLeavesTheRecordEmpty() =
+        resentTickOfALostAdd(DeniedWrite.Benign) { update(it, "have" to JSONObject().put("booleanValue", true)) }
+
+    // trace: M2-213.4
+    @Test // or removed it: that is not told of, as the add's loss is
+    fun aTickSentAgainAfterItsAddWasLostOnAnItemRemovedSinceLeavesTheRecordEmpty() =
+        resentTickOfALostAdd(DeniedWrite.ItemRemoved) { JSONObject().put("delete", EmulatorRest.document(it)) }
+
+    /** The tick is sent again, as the item is back, unticked; that is denied too, of [kind] after [elsewhere]. */
+    private fun resentTickOfALostAdd(
+        kind: DeniedWrite,
+        elsewhere: (String) -> JSONObject,
+    ) {
+        val changed = TaskCompletionSource<Unit>()
+        val resent: suspend Process.(String) -> Unit = { path ->
+            withTimeout(WAIT_MS) { repeat(3) { reads.receive() } } // the add's, the tick's and its resend's
+            EmulatorRest.commitAsAdmin(elsewhere(path))
+            changed.setResult(Unit)
+            assertEquals(kind, withTimeout(WAIT_MS) { kinds.receive() })
+            forgotten() // the add's message was shown
+        }
+        lateTickOfALostAdd(DeniedWrite.Rejected, resent) { path ->
+            answer = { number, read -> if (number == 3) changed.task.continueWithTask { read() } else read() }
+            EmulatorRest.commitAsAdmin(
+                update(path.substringBefore("/items"), "schemaVersion" to int(ListSchema.KNOWN_VERSION)),
+                update(path, "name" to str("Eggs"), "have" to JSONObject().put("booleanValue", false)),
+            )
+            FirebaseEmulator.loadWritesDeniedRules()
+        }
+    }
+
     /**
      * Ann's ticked add is not sent again, as a newer app wrote the list, and is told of, not shown. Its entry is that
-     * of the tick, whose answer, of [kind], comes after it and [meanwhile], which gets the item's path.
+     * of the tick, whose answer, of [kind], comes after it and [meanwhile], which gets the item's path, as does [then].
      */
     private fun lateTickOfALostAdd(
         kind: DeniedWrite,
+        then: (suspend Process.(String) -> Unit)? = null,
         meanwhile: (String) -> Unit,
-    ) = restarted(lost = true, FirebaseEmulator::loadShortItemNameRules) { listId, _ ->
+    ) = restarted(lost = then == null, FirebaseEmulator::loadShortItemNameRules) { listId, _ ->
         val answered = TaskCompletionSource<Unit>().also { tickAnswer = it.task }
         val add = addTicked(listId, LONG)
         newerAppWrote(listId)
@@ -227,6 +262,7 @@ class LostAfterRestartEmulatorTest {
         meanwhile("lists/$listId/items/$add")
         answered.setResult(Unit)
         assertEquals(kind, withTimeout(WAIT_MS) { kinds.receive() })
+        then?.invoke(this, "lists/$listId/items/$add")
     }
 
     // trace: M2-213.4 SYNC-02.7
@@ -253,6 +289,25 @@ class LostAfterRestartEmulatorTest {
             tickedElsewhere(listId, eggs)
             online({})
             assertEquals(DeniedWrite.Stale, withTimeout(WAIT_MS) { denials.receive() }.kind)
+        }
+
+    // trace: M2-213.4
+    @Test // another member ticked it too: it is not needed and nobody is told, so nothing waits for a message
+    fun aTickTheServerHasAlreadyLeavesTheRecordEmpty() =
+        restarted(lost = false) { listId, milk ->
+            assertEquals(ItemTick.Queued, items.setHave(listId, milk.id, true))
+            tickedElsewhere(listId, milk)
+            online({})
+            forgotten()
+        }
+
+    // trace: M2-213.4
+    @Test // nor is an Undo whose delete was refused
+    fun anUndoThatFoundItsItemLeavesTheRecordEmpty() =
+        restarted(lost = false) { listId, milk ->
+            items.undo(listId, (items.delete(listId, milk.id) as ItemDelete.Deleted).item)
+            online(FirebaseEmulator::loadWritesDeniedRules, after = FirebaseEmulator::restoreProjectRules)
+            forgotten()
         }
 
     @Test // R2-04 of #1404
