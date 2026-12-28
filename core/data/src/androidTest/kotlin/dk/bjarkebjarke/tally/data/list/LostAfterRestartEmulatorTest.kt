@@ -469,6 +469,9 @@ class LostAfterRestartEmulatorTest {
             assertEquals(ListRename.Renamed, lists.rename(new, "Films$LONG"))
             on.sessions.freeSpace = { freeSpace }
             online(FirebaseEmulator::loadShortListNameRules)
+            val told = withTimeout(WAIT_MS) { List(2) { denials.receive() } } // not of the new list's rename
+            assertEquals(setOf(freeSpace == 0L), told.map { it.noRoom }.toSet())
+            told.forEach { it.onShown() }
             forgotten()
         }
 
