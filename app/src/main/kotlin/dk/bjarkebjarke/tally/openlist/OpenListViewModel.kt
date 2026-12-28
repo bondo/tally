@@ -261,7 +261,7 @@ private object NoArchive : ArchivedLists {
 @HiltViewModel
 class OpenListViewModel(
     private val items: Items,
-    private val lastOpened: LastOpenedStore,
+    internal val lastOpened: LastOpenedStore,
     private val me: CurrentMembership,
     private val details: HouseholdDetails,
     private val work: OpenListWork = OpenListWork(),
@@ -292,7 +292,7 @@ class OpenListViewModel(
         private set
 
     /** The filter chosen since the last [open]; null while the stored one still holds. */
-    private val chosen = MutableStateFlow<ItemFilter?>(null)
+    internal val chosen = MutableStateFlow<ItemFilter?>(null)
 
     private val staying = StayingRows(viewModelScope)
 
@@ -610,9 +610,12 @@ fun OpenListViewModel.showAdded(
     listId: String,
     have: Boolean,
 ) {
-    val filter = (uiState.value as? OpenListUiState.Loaded)?.filter
     val hidden = if (have) ItemFilter.MISSING else ItemFilter.HAVE
-    if (shows(listId) && filter == hidden) setFilter(ItemFilter.ALL)
+    viewModelScope.launch {
+        // The stored one too: a restored sheet can add before the list is read
+        val filter = chosen.value ?: lastOpened.filter(listId)
+        if (shows(listId) && filter == hidden) setFilter(ItemFilter.ALL)
+    }
 }
 
 /** Pins or unpins the list shown (LIST-05), also a read-only one. */
