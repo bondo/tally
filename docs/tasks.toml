@@ -5547,7 +5547,18 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M2-270.9"]
-notes = "The UI is written and unit-tested in f0e412b (in the history of the branch of M2-270.9: git fetch origin refs/pull/1840/head), take it from there; its screenshot tests, goldens and androidTest step are not written. M2.md section 9. K22, K23, K26; wireframes 75 to 78 and 85, texts in flow.md 5.3. The handle, at least 48 dp, only in My order and not when only one row is shown, in the primary colour while its menu is open; Move to top, up, down and to bottom, the impossible ones left out; the row stays in view and keeps the focus; strings en and da, icons; screen tests also with a filter and with the first, last and only row. Keep the row's new parameters stable (OpenListRedrawTest); in My order Loaded.hand has no value equality, so check that an unchanged report there draws no row again. Screenshot tests (75, 76 with captureScreenRoboImage, 85 in Danish at 200 %): goldens recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. If kspDebugUnitTestKotlin says that the loaded files in snapshots differ, add -Pksp.incremental=false (that run ran no tests). The keyboard focus test needs LocalInputModeManager.requestInputMode(Keyboard). Tag ITEM-08.5, .10. About 450 lines"
+notes = "The UI is written and unit-tested in f0e412b (in the history of the branch of M2-270.9: git fetch origin refs/pull/1840/head), take it from there; its screenshot tests, goldens and androidTest step are not written. M2.md section 9. K22, K23, K26; wireframes 75 to 78 and 85, texts in flow.md 5.3. The handle, at least 48 dp, only in My order and not when only one row is shown, in the primary colour while its menu is open; Move to top, up, down and to bottom, the impossible ones left out; strings en and da, icons; screen tests also with a filter and with the first, last and only row. Keep the row's new parameters stable (OpenListRedrawTest); in My order Loaded.hand has no value equality, so check that an unchanged report there draws no row again. Keeping the moved row in view is M2-270.9.2, the screenshot tests and goldens are M2-270.9.1.1. If kspDebugUnitTestKotlin says that the loaded files in snapshots differ, add -Pksp.incremental=false (that run ran no tests). The keyboard focus test needs LocalInputModeManager.requestInputMode(Keyboard). Tag ITEM-08.5, .10. About 490 counted lines: f0e412b holds about 550 for this row with all its tests, of which the scroll into view goes to M2-270.9.2"
+
+[[task]]
+id = "M2-270.9.1.1"
+title = "UI: screenshot tests and goldens of the handle and its menu"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-270.9.1"]
+notes = "M2.md section 9. K22, K23, K26; wireframes 75, 76 (the menu open, with captureScreenRoboImage) and 85 (Danish at 200 % font): en and da, light and dark, and da light at 200 %. No existing golden should change. Goldens recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. Tag ITEM-08.5. About 150 lines"
 
 [[task]]
 id = "M2-270.9.2"
@@ -5558,7 +5569,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M2-270.9.1"]
-notes = "The UI is written and unit-tested in f0e412b (in the history of the branch of M2-270.9: git fetch origin refs/pull/1840/head), take it from there; its screenshot tests, goldens and androidTest step are not written. M2.md section 9. K24; wireframes 76 and 85, texts in flow.md 5.3. The same moves as custom actions of the row, only the possible ones; after a move the phone says the name and the new number among the rows shown (a polite live region) and stays on the row. A test at 200 % font in Danish. An androidTest step on the M2-57 harness: move up, seen by a second client. Tag ITEM-08.5, .10. About 250 lines"
+notes = "The UI is written and unit-tested in f0e412b (in the history of the branch of M2-270.9: git fetch origin refs/pull/1840/head), take it from there; its screenshot tests, goldens and androidTest step are not written. M2.md section 9. K24; wireframes 76 and 85, texts in flow.md 5.3. The row stays in view after a move (KeepMovedInView and its two tests in f0e412b; the handle keeps the focus by itself). The same moves as custom actions of the row, only the possible ones; after a move the phone says the name and the new number among the rows shown (a polite live region) and stays on the row. A test at 200 % font in Danish. An androidTest step on the M2-57 harness: move up, seen by a second client. Tag ITEM-08.5, .10. About 310 lines"
 
 [[task]]
 id = "M2-270.10"
@@ -5568,7 +5579,7 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M2-270.9.1"]
+depends_on = ["M2-270.9.2"]
 notes = "M2.md section 9. K25; wireframe 79. Add item is hidden while a row is held. M3-25 changes the same view model: the later one merges main. Without a new library: a drag on the handle, the row follows the finger, the others make room, the list scrolls near an edge; one write at the drop and none when it lands where it was; changes of others wait until the drop, and the drag ends without a write, with the existing message that the item was removed, when it is gone. Works with animations turned off. Component tests of the drag state in the view model and on the screen; an androidTest step on the M2-57 harness: drag past the edge of the screen in a list of 30, the order is kept after a restart. Tag ITEM-08.4, .10. Goldens recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. About 400 lines; split point: the edge scrolling"
 
 [[task]]
