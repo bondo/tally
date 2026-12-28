@@ -1282,7 +1282,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-08.1.1.1 | Rules 1d&#58; the entry of an Undo or Redo | done | M3-08.1.1 | implementer |  |
 | M3-09 | Rules 2&#58; the logs when a list is shared and when someone goes | done | M3-08.1.1.1 | implementer |  |
 | M3-09.1 | Rules 2a&#58; the logs when a list is deleted | done | M3-09 | implementer |  |
-| M3-09.2 | Rules&#58; the test-only rules of the history spike go | ready | M3-09.1 | implementer |  |
+| M3-09.2 | Rules&#58; the test-only rules of the history spike go | in progress | M3-09.1 | implementer | [#1807](https://github.com/bondo/tally/issues/1807) |
 | M3-10 | Rules 3&#58; the fuzz model covers the history, and compat-1 runs on a list with history | ready | M3-09.1 | implementer |  |
 | M3-11 | Domain&#58; the other side of a conflict | done | M3-02.1 | implementer |  |
 | M3-11.1 | Domain&#58; the two steps of Undo and Redo through a conflict of an edit | done | M3-11 | implementer |  |
@@ -1351,7 +1351,7 @@ flowchart LR
     n0["M3-O5 One console setting: stop indexing the … (owner to-do)"]:::owner
     n1["M3-O6 Raise the minimum app version to the… (owner to-do)"]:::owner
     n2["M3-O7 R10 device notes for M3 (docs/reviews… (owner to-do)"]:::owner
-    n3["M3-09.2 Rules: the test-only rules of the histo… (ready)"]:::ready
+    n3["M3-09.2 Rules: the test-only rules of the histo… (in progress)"]:::progress
     n4["M3-10 Rules 3: the fuzz model covers the his… (ready)"]:::ready
     n5["M3-11.1.3.1 Domain: Undo and Redo of an item that… (in progress)"]:::progress
     n6["M3-11.1.3.2 Domain: who wrote what an Undo or R… (blocked)"]:::blocked
@@ -1843,6 +1843,7 @@ Apart, in no slice: 474 done rows without a class, 20 docs-only rows.
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
+- **PR to merge** [#1777](https://github.com/bondo/tally/issues/1777): M3-11.1.3.1&#58; Undo and Redo of an item that both my phones changed
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
