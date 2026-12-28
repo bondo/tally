@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 603/640 (94%) | 37 |
+| M2 | Inventory lists | 604/640 (94%) | 36 |
 | M3 | Undo, redo and a log of changes | 70/100 (70%) | 30 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 603/640 done (94%), 37 open.
+**Progress:** 604/640 done (94%), 36 open.
 
 ### Tasks
 
@@ -1016,7 +1016,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-126 | The startup job prints its figures table in the job log | done | none | implementer |  |
 | M2-166 | Fix the cause of the flaky ReregisteredUntilFirstTest (#1293) | done | none | implementer |  |
 | M2-306 | Flaky AddItemSheetKeyboardTest warm-up (#1587)&#58; report the keyboard state at the next failure | done | none | implementer |  |
-| M2-306.1 | Fix the cause of the flaky AddItemSheetKeyboardTest warm-up (#1587) from its report | parked | M2-306 | implementer | [#1846](https://github.com/bondo/tally/issues/1846) |
+| M2-306.1 | Fix the cause of the flaky AddItemSheetKeyboardTest warm-up (#1587) from its report | parked | M2-306 | implementer |  |
 | M2-316 | The link of my own household, invites after a new owner, and a running account deletion say wh… | done | none | implementer |  |
 | M2-397 | Sign-in with a two-step code, a wrong code and turning two-step off are tested over the real SDK | done | M2-395 | implementer |  |
 | M2-387 | Privacy text&#58; when an account id goes, who can read an invite, and what the phone and a deleted … | done | M2-O8, M2-385 | implementer |  |
@@ -1061,7 +1061,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-307 | Tooling&#58; a hand-started workflow that repeats a pair of emulator tests | done | M2-302 | implementer |  |
 | M2-398 | Every call to an outside library succeeds once in a test with the real library&#58; the rule, and a li… | done | none | implementer |  |
 | M2-398.1 | Google sign-in&#58; creating the Credential Manager and clearing the credential state succeed with th… | done | M2-398 | implementer |  |
-| M2-398.2 | App start&#58; Crashlytics and the App Check installation succeed with the real library | in progress | M2-398 | implementer | [#1844](https://github.com/bondo/tally/issues/1844) |
+| M2-398.2 | App start&#58; Crashlytics and the App Check installation succeed with the real library | done | M2-398 | implementer |  |
 | M2-398.3 | Tooling&#58; the implementer and reviewer prompts carry the rule about calls to outside libraries | done | M2-398 | implementer |  |
 | M2-O8 | Approve the new texts of code review 5 (en, da), the privacy words among them, or say what to… | done | none | owner |  |
 | M2-388 | The message about a removed item with a long name takes at most three lines | done | M3-05.2 | implementer |  |
@@ -1179,16 +1179,15 @@ flowchart LR
     n28["M2-306.1 Fix the cause of the flaky AddItemShee… (parked)"]:::parked
     n29["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
     n30["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
-    n31["M2-398.2 App start: Crashlytics and the App Chec… (in progress)"]:::progress
-    n32["M2-128.4.2.2.6 Data: an untick of an item whose tick… (in progress)"]:::progress
-    n33["M2-128.4.2.2.2 Data: the items of a refused new list… (blocked)"]:::blocked
-    n34["M2-128.4.2.2.3 Data: a refused new list can be renam… (ready)"]:::ready
-    n35["M2-379.1 Data: the Undo button does not pass ove… (in progress)"]:::progress
-    n36["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
-    n37["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n38["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n31["M2-128.4.2.2.6 Data: an untick of an item whose tick… (in progress)"]:::progress
+    n32["M2-128.4.2.2.2 Data: the items of a refused new list… (blocked)"]:::blocked
+    n33["M2-128.4.2.2.3 Data: a refused new list can be renam… (ready)"]:::ready
+    n34["M2-379.1 Data: the Undo button does not pass ove… (in progress)"]:::progress
+    n35["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
+    n36["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n37["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n36 --> n1
     n37 --> n1
-    n38 --> n1
     n3 --> n2
     n2 --> n4
     n4 --> n5
@@ -1220,7 +1219,6 @@ flowchart LR
     n32 --> n6
     n33 --> n6
     n34 --> n6
-    n35 --> n6
     n8 --> n9
     n27 --> n14
     n18 --> n19
@@ -1231,7 +1229,7 @@ flowchart LR
     n13 --> n27
     n29 --> n30
     n20 --> n30
-    n32 --> n33
+    n31 --> n32
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1810,7 +1808,7 @@ flowchart LR
 |---|---|---|
 | Class A | 149 | 35 |
 | Class B | 136 | 17 |
-| Class C | 106 | 146 |
+| Class C | 107 | 146 |
 
 Apart, in no slice: 474 done rows without a class, 22 docs-only rows.
 
@@ -1848,12 +1846,11 @@ Apart, in no slice: 474 done rows without a class, 22 docs-only rows.
 - **owner to-do** [#1818](https://github.com/bondo/tally/issues/1818): &#91;owner&#93; MO-O38&#58; Set the target age to 18 and over in Play Console
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
-- **PR to merge** [#1846](https://github.com/bondo/tally/issues/1846): M2-306.1&#58; the keyboard test closes a not-responding dialog that holds the focus (#1587)
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
-- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +25
+- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +24
 - **task** M2-270.10: waits on M2-270.9
 - **task** M2-372.1: waits on M2-375
 - **task** M2-382.8.2: waits on M2-382.8.1
