@@ -5944,14 +5944,14 @@ notes = "area:sync-merge. RA-03 (minor), without its own text (M2-375). Review o
 
 [[task]]
 id = "M2-372.1"
-title = "Data: pin, archive, the name and sharing on a full phone leave Tally open too"
+title = "Data: pin, archive and the name on a full phone leave Tally open too"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-372", "M2-375"]
-notes = "area:sync-merge. The rest of RA-03 (R1-01 of #1664). These go to Firestore with no note on the phone: MyListMarks.queue (pin, archive), FirestoreProfileRepository.saveName and the share and stop sharing of ListWrites. Before each one, a small write to the phone that must work, by the way M2-372 proved; if it does not, nothing is handed to Firestore, the screen shows what was there before, and text 5 of flow.md 8.1 says so (M2-375). Read first whether the transactions (household, join, rename of the own name) can end the app on a full phone as well, and say so in the PR; they are not in this row. Tests with a store that fails, for each of the four. Tag SYNC-01.6, SYNC-01.7. About 120 lines with tests"
+notes = "area:sync-merge. The rest of RA-03 (R1-01 of #1664). These go to Firestore with no note on the phone: MyListMarks.queue (pin, archive) and FirestoreProfileRepository.saveName. Before each one, a small write to the phone that must work, by the way M2-372 proved; if it does not, nothing is handed to Firestore, the screen shows what was there before, and text 5 of flow.md 8.1 says so (M2-375). Read first whether the transactions (household, join, rename of the own name, and since M2-333 share and stop sharing) can end the app on a full phone as well, and say so in the PR; they are not in this row. Tests with a store that fails, for each of the three. Tag SYNC-01.6, SYNC-01.7. About 120 lines with tests"
 
 [[task]]
 id = "M2-302"
@@ -6359,17 +6359,6 @@ risk = "high"
 risk_class = "A"
 depends_on = ["M2-330.1"]
 notes = "area:sync-merge. L-03 (minor). Lists review of code review 3 (comment 8080930716 on #1207). ListWrites.shared awaits a queued update, so a drop at that moment shows Private while the others still have the list, and the other way round for Share. Send it the way Leave does (one attempt, no queue; M2-156.1.1); a lost connection then says Could not change sharing. Try again. After M2-330.1, which sends the delete of a shared list the same way. Emulator tests with the link cut as the change is sent, both ways. Tag SYNC-03.1, VIS-02.1, VIS-04.1. About 25 lines with tests"
-
-[[task]]
-id = "M2-333.1"
-title = "The home says that a share or stop sharing failed when the list was left while it was sent"
-milestone = "M2"
-status = "todo"
-assignee = "implementer"
-risk = "high"
-risk_class = "A"
-depends_on = ["M2-333", "M2-330.1.1"]
-notes = "area:sync-merge. Found in the self-review of M2-333. Since then a Share or Stop sharing that loses the connection is not sent later, and ShareListViewModel.confirm drops the answer when its list was closed meanwhile (closesOf), so nobody is told; only the list still shows as it was. Say Could not change sharing. Try again. on the home then (the text exists), as M2-330.1.1 does for the delete of a shared list: after it, and in its way. An answer from before a sign-out stays dropped. Unit tests of the view model and an emulator test in app/src/androidTest with the link cut as the change is sent. Tag SYNC-03.1, VIS-02.1, VIS-04.1. About 100 lines with tests"
 
 [[task]]
 id = "M2-363"
@@ -7208,8 +7197,8 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M2-333", "M3-05.2"]
-notes = "area:sync-merge. L-04 (minor). Lists review of code review 3 (comment 8080930716 on #1207). A list that is already as asked counts as done: shared with my household as it is now, or private; one shared with another household does not. That is decided from a read of the server, never from the copy on the phone, or Stop sharing could say it is done while the others still have the list (L-03). Share and Stop sharing are off in the menu while one runs. A failure after the list was left is told on the Lists screen, not dropped (an existing test expects the drop: change it, with the reason). After M2-333, which changes the same write, and #1606, which changes OpenListScreen.kt. Tag VIS-02.1, VIS-04.1, SYNC-03.1. Emulator tests of both ways. About 40 lines with tests"
+depends_on = ["M2-333", "M2-330.1.1", "M3-05.2"]
+notes = "area:sync-merge. L-04 (minor). Lists review of code review 3 (comment 8080930716 on #1207). A list that is already as asked counts as done: shared with my household as it is now, or private; one shared with another household does not. That is decided from a read of the server, never from the copy on the phone, or Stop sharing could say it is done while the others still have the list (L-03). Share and Stop sharing are off in the menu while one runs. A failure after the list was left is told on the Lists screen, not dropped (an existing test expects the drop: change it, with the reason): Could not change sharing. Try again. (the text exists), in the way M2-330.1.1 tells it of the delete, so after that one; an answer from before a sign-out stays dropped. Since M2-333 the view model does not send the same change of a list again while its first is on its way; the menu does not show that yet. A share refused by a change of this phone made meanwhile, as an add right after it on a slow connection, is sent once more (R1-04 of #1803), but never one refused by a change of another device, such as its stop sharing (SharingDropEmulatorTest). The reads that decide go past the listener of the open list, which can lag (M2-299, S1-01 of #1803): in a transaction, as SharedListFlag reads. After M2-333, which changes the same write, and #1606, which changes OpenListScreen.kt. Tag VIS-02.1, VIS-04.1, SYNC-03.1. Emulator tests of both ways, and one in app/src/androidTest of the message with the link cut as the change is sent. About 200 lines with tests"
 
 [[task]]
 id = "M2-345"
