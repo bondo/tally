@@ -263,6 +263,8 @@ STRICT_MODULES = [
     "test_coverage_impact",
     "test_play_ci_green",
     "check_java_api_level",
+    "agent_metrics",
+    "test_prepush_scope",
 ]
 
 

@@ -140,7 +140,7 @@ def rows_text(rounds: list[dict[str, Any]], number: int, batch: str) -> str:
         )
         blocks.append("# metrics:round\n" + buf.getvalue())
     text = "\n".join(blocks)
-    _, problems = agent_metrics.build([text], ["rows"])  # type: ignore[no-untyped-call]  # justified: agent_metrics is not typed yet
+    _, problems = agent_metrics.build([text], ["rows"])
     if problems:
         raise findings.FindingsError("; ".join(re.sub(r"^rows:\d+: ", "", p) for p in problems))
     return text

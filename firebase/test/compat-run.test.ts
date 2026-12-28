@@ -523,8 +523,8 @@ const NARROWED: [string, string, string, string, string[]][] = [
     [
         MEMBER,
         "to the creator, on the list delete",
-        "return deleting(resource.data) && followsList(resource.data);",
-        "return deleting(resource.data) && resource.data.createdBy == request.auth.uid;",
+        "&& followsList(resource.data);",
+        "&& resource.data.createdBy == request.auth.uid;",
         ["list.delete"],
     ],
     [

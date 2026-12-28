@@ -115,7 +115,7 @@ class HomeNoticeTest {
             denied(DeniedWrite.AccessLost)
             home() shouldBe OpenListNotice.ItemRemoved
             next() shouldBe OpenListNotice.ListGone
-            next() shouldBe OpenListNotice.ListFull
+            next() shouldBe OpenListNotice.ItemsNotAdded(1)
             next() shouldBe null
             model.notice.value shouldBe null
         }
@@ -215,7 +215,7 @@ class HomeNoticeTest {
             refused(DeniedWrite.ListFull, "c")
             refused(DeniedWrite.ListFull, "d")
             model.close()
-            home() to forgotten.size shouldBe (OpenListNotice.NamedListFull("Indkøb") to 2)
+            home() to forgotten.size shouldBe (OpenListNotice.ItemsNotAddedTo(1, "Indkøb") to 2)
             next() to forgotten.drop(2) shouldBe (null to listOf("c", "d"))
         }
 
