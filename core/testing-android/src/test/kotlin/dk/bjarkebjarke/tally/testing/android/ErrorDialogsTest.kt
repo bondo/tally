@@ -39,7 +39,7 @@ class ErrorDialogsTest {
     @Test
     fun stopsTheProcessWhoseNotRespondingDialogHoldsTheFocus() {
         val device = Device(dialog(launcher), app)
-        close(device)
+        assertEquals(setOf(launcher), close(device))
         assertEquals(listOf("am force-stop $launcher"), device.stops)
     }
 

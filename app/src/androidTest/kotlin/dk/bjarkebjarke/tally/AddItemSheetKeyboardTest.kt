@@ -99,6 +99,7 @@ class AddItemSheetKeyboardTest {
     private val context: Context = instrumentation.targetContext
     private val roots = CopyOnWriteArrayList<ViewRootForTest>()
     private val saved = mutableMapOf<Setting, String>()
+    private var closedDialogs = emptySet<String>()
 
     private class Setting(
         val namespace: String,
@@ -121,8 +122,8 @@ class AddItemSheetKeyboardTest {
                 "settings put ${setting.namespace} ${setting.key} ${valueFor(setting)}",
             )
         }
-        // After the settings: hide_error_dialogs is on by now, so no new dialog shows behind the closed one.
-        closeErrorDialogs(::shell, context.packageName, deviceClock)
+        // After the settings, so that hide_error_dialogs keeps another dialog from following the closed one.
+        closedDialogs = closeErrorDialogs(::shell, context.packageName, deviceClock)
         @OptIn(InternalComposeUiApi::class)
         ViewRootForTest.onViewCreatedCallback = { roots += it }
     }
@@ -286,7 +287,7 @@ class AddItemSheetKeyboardTest {
                 host = "window focus when the field was added $focusAtStart, now ${activity.hasWindowFocus()}, " +
                     "focused view ${focused?.javaClass?.simpleName}, " +
                     "input method active on it ${focused != null && input.isActive(focused)}, " +
-                    "accepting text ${input.isAcceptingText}"
+                    "accepting text ${input.isAcceptingText}, error dialogs closed $closedDialogs"
             }
         }.onFailure { host = "not read: ${it.message}" }
         val read = { command: String -> runCatching { shell(command) }.getOrElse { "not read: ${it.message}" } }
@@ -331,15 +332,15 @@ class AddItemSheetKeyboardTest {
         }
 
     private companion object {
+        val HIDE_ERROR_DIALOGS = Setting("global", "hide_error_dialogs")
         val SETTINGS =
             listOf(
                 Setting("global", "window_animation_scale"),
                 Setting("global", "transition_animation_scale"),
                 Setting("global", "animator_duration_scale"),
-                Setting("global", "hide_error_dialogs"),
+                HIDE_ERROR_DIALOGS,
                 Setting("secure", "show_ime_with_hard_keyboard"),
             )
-        val HIDE_ERROR_DIALOGS = SETTINGS[SETTINGS.lastIndex - 1]
         val HARDWARE_KEYBOARD = SETTINGS.last()
 
         // The longest a sheet may sit still under the keyboard: the stalled sheet of #958 sat for about half a second,
