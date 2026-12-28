@@ -261,7 +261,7 @@ class Times(Results):
 
 # trace: M2-260.1.2
 class AppTimes(unittest.TestCase):
-    """`--times`: what the time of the app part went on, per output directory. No source and no share is read: any test may be in it."""
+    """`--times`: what the time of the app and process-death parts went on, per output directory. No source and no share is read: any test may be in it."""
 
     def setUp(self) -> None:
         tmp = tempfile.TemporaryDirectory()

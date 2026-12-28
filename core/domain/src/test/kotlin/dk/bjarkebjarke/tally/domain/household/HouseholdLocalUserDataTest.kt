@@ -10,6 +10,7 @@ import dk.bjarkebjarke.tally.testing.FakeGoogleCredentials
 import dk.bjarkebjarke.tally.testing.FakeHouseholdNameStore
 import dk.bjarkebjarke.tally.testing.FakeLocalUserData
 import dk.bjarkebjarke.tally.testing.FakeSessionState
+import dk.bjarkebjarke.tally.testing.sessionEnds
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.property.Arb
@@ -157,7 +158,7 @@ class HouseholdLocalUserDataTest :
                 val phone = Phone()
                 phone.notices.startCheck() shouldBe HouseholdNotice.Removed("Home")
                 val session = FakeSessionState(signedIn = true)
-                SignedOutCleanup(session, phone.userData, backgroundScope).start()
+                SignedOutCleanup(session, phone.userData, backgroundScope, sessionEnds()).start()
                 runCurrent()
                 phone.names.saved shouldBe HOME
 

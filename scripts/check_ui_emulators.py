@@ -2,14 +2,14 @@
 
   * firebase.json starts both emulators on the ports EmulatorRest.kt (the :core:testing-android helper) uses, for a `demo-` project,
   * the `ui-part` job (ci.yml or ci-slow.yml, never both; M2-206): the parsed job equals one frozen mapping (EXPECTED_PART), which
-    runs the `:app`, `:core:data` and `:processdeath` (M2-64) connected tests in three parallel parts (M2-260), each inside
+    runs the `:app`, `:core:data` and `:processdeath` (M2-64) connected tests in four parallel parts (M2-260, M2-393), each inside
     `firebase emulators:exec --only auth,firestore --project demo-tally`, then prints the connect retries of every emulator run (M2-120.2).
     Its emulator step alone loads firebase/emulator-keepalive.cjs and checks the timeout the Auth emulator announces (M2-190.1).
     Any other key, step, flag, `if`, `needs` or fallback fails,
   * M2-260: the `ui` job, frozen too (EXPECTED_UI), runs also after a failed part and passes only when every part succeeded,
   * verify.sh and the CI `tasks` job run this check and its tests; verify.sh compiles the :core:data androidTest sources,
   * M2-64: the :processdeath test module (a self-instrumenting com.android.test module on the benchmark build) is included in settings, runs in
-    the same emulators:exec and is compiled by verify.sh,
+    a part of its own (M2-393) and is compiled by verify.sh,
   * :core:data has :core:testing and the JUnit Platform on its unit tests (#217 item 3): it applies tally.android.library, whose
     shared settings (build-logic Conventions.kt) add both to every module; checkTestSettings checks the result. And a smoke test.
 Run: python3 -I scripts/check_ui_emulators.py  (exit 1 and one line per problem).
@@ -67,15 +67,12 @@ EXPECTED_PART = {
     "strategy": {
         "fail-fast": False,
         "matrix": {
-            "part": ["data-1", "data-2", "app"],
+            "part": ["data-1", "data-2", "app", "processdeath"],
             "include": [
                 {"part": "data-1", "tasks": f"{SHARD}0", "outputs": "core/data/build/outputs"},
                 {"part": "data-2", "tasks": f"{SHARD}1", "outputs": "core/data/build/outputs"},
-                {
-                    "part": "app",
-                    "tasks": ":app:connectedDebugAndroidTest :processdeath:connectedBenchmarkAndroidTest",
-                    "outputs": "app/build/outputs processdeath/build/outputs",
-                },
+                {"part": "app", "tasks": ":app:connectedDebugAndroidTest", "outputs": "app/build/outputs"},
+                {"part": "processdeath", "tasks": ":processdeath:connectedBenchmarkAndroidTest", "outputs": "processdeath/build/outputs"},
             ],
         },
     },
@@ -116,6 +113,8 @@ EXPECTED_PART = {
                 # M2-190.1: the answer's headers go to the log, and the step fails unless the Auth emulator announces the preload's timeout.
                 '"cd .. && curl -sS -D $RUNNER_TEMP/auth-headers -o /dev/null http://127.0.0.1:9099/ && cat $RUNNER_TEMP/auth-headers '
                 "&& grep -qi '^keep-alive:.timeout=600[^0-9]' $RUNNER_TEMP/auth-headers "
+                # M2-393: the phone's Wi-Fi holds every new connection to the host for half a second.
+                "&& python3 -I scripts/emulator_wifi_off.py "
                 "&& ./gradlew --console=plain ${{ matrix.tasks }} "
                 '|| (python3 -I scripts/failing_tests.py --summary $GITHUB_STEP_SUMMARY ${{ matrix.outputs }} ; false)"',
             },
@@ -127,18 +126,18 @@ EXPECTED_PART = {
         },
         {
             "name": "the half ran exactly its own tests (M2-260)",
-            "if": "steps.scope.outputs.emulator != 'skip' && matrix.part != 'app'",
+            "if": "steps.scope.outputs.emulator != 'skip' && startsWith(matrix.part, 'data-')",
             "env": {"TASKS": "${{ matrix.tasks }}"},
             "run": "python3 -I scripts/ui_halves.py ${{ matrix.outputs }}",
         },
         {
-            "name": "what the time of the app part went on (M2-260.1.2)",
-            "if": "steps.scope.outputs.emulator != 'skip' && matrix.part == 'app'",
+            "name": "what the time of the app or process-death part went on (M2-260.1.2)",
+            "if": "steps.scope.outputs.emulator != 'skip' && !startsWith(matrix.part, 'data-')",
             "run": "python3 -I scripts/ui_halves.py --times ${{ matrix.outputs }}",
         },
         {
             "name": ":core:data coverage of this half (M2-260)",
-            "if": "steps.scope.outputs.emulator != 'skip' && matrix.part != 'app'",
+            "if": "steps.scope.outputs.emulator != 'skip' && startsWith(matrix.part, 'data-')",
             "uses": "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9",
             "with": {
                 "name": "device-coverage-${{ matrix.part }}",
@@ -211,7 +210,7 @@ EXPECTED_UI = {
 PART_PROBLEM = "the ui-part job (parsed) is not equal to EXPECTED_PART in check_ui_emulators.py"
 UI_PROBLEM = "the ui job (parsed) is not equal to EXPECTED_UI in check_ui_emulators.py"
 DATA_COMPILE = ":core:data:assembleDebugAndroidTest"
-# M2-64: the process-death test module (F13) runs in the same emulators:exec and is compiled by verify.sh's build step.
+# M2-64: the process-death test module (F13) runs in a part of its own (M2-393) and is compiled by verify.sh's build step.
 PD_COMPILE = ":processdeath:assembleBenchmark"
 PD_BUILD = "processdeath/build.gradle.kts"
 PD_TEST = "processdeath/src/main/kotlin/dk/bjarkebjarke/tally/processdeath/CreateAccountSurvivalTest.kt"

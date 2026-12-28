@@ -9,6 +9,7 @@ import java.time.Instant
 import kotlin.random.Random
 
 // trace: M2-270.6.1 ITEM-08.2 ITEM-08.3 ITEM-08.8
+// trace: M2-270.6.2 ITEM-08.4
 // trace: M2-270.3
 // trace: M2-270.6
 
@@ -83,5 +84,32 @@ class OrderPlanTest :
                 val added = handItem("a", 9)
                 order.sort(items + added) shouldBe today + added
             }
+        }
+
+        test("a move writes the moved item's place and, below an add not confirmed yet, that add's too") {
+            val items = listOf("a", "b", "new").map { handItem(it) }
+            val open = OpenList.Open(list(3), items, unconfirmed = setOf("new"))
+            val order = HandOrder(listOf("a", "b"), emptyMap())
+            movePlan(order, open, "b", Drop.Above("a"))?.places?.keys shouldBe setOf("b")
+            movePlan(order, open, "a", Drop.Below("new"))?.places?.keys shouldBe setOf("a", "new")
+            movePlan(order, open, "b", Drop.Below("a")) shouldBe null
+        }
+
+        test("a move takes out the entries of removed items past 500, but none while the copy misses an item") {
+            val open = OpenList.Open(list(2), listOf(handItem("a"), handItem("b")))
+
+            fun takenOut(
+                removed: Int,
+                itemCount: Int,
+            ): Int? {
+                val order = HandOrder(listOf("a", "b"), (1..removed).associate { "gone$it" to "1" })
+                val move = movePlan(order, open.copy(list = list(itemCount)), "b", Drop.Above("a"))
+                move?.places?.keys shouldBe setOf("b")
+                return move?.takeOut?.size
+            }
+            takenOut(500, itemCount = 2) shouldBe 0
+            takenOut(501, itemCount = 2) shouldBe 501
+            takenOut(501, itemCount = 3) shouldBe 0
+            takenOut(501, itemCount = 1) shouldBe 0
         }
     })

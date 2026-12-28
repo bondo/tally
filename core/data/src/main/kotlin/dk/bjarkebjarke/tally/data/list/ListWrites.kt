@@ -35,6 +35,9 @@ internal object ListWrites {
      * the open list answers that read: while it lags (M2-299) behind a change made elsewhere, every share is refused.
      * A stop sharing reads nothing, as every change of a member would refuse it: one that hangs can still make a list
      * private that was shared again within about a minute.
+     * A share of a list with a history hides what is older from the others ([ListPayloads.sharedFromNow], M3-12);
+     * without one it is as before. When another phone starts the history after [read], that share is refused too, and
+     * the next try has it.
      */
     suspend fun shared(
         session: FirestoreSession,
@@ -62,9 +65,9 @@ internal object ListWrites {
             else -> {
                 val list = read.reference
                 val meant = if (share) asIn(read) else StillMeant(emptyList()) { true }
-                sendIfStillMeant(list.firestore, meant) {
-                    it.update(list, ListPayloads.sharedWith(to).toFirestore())
-                }
+                val hides = to != null && read.contains(HISTORY_FROM)
+                val change = if (hides) ListPayloads.sharedFromNow(to) else ListPayloads.sharedWith(to)
+                sendIfStillMeant(list.firestore, meant) { it.update(list, change.toFirestore()) }
                 ListSharing.Done
             }
         }
@@ -98,4 +101,7 @@ internal object ListWrites {
             // written; the listeners bring the copy up to date once the server answers
         }
     }
+
+    /** The list's key that says it has a history, from when on the others read it (M3.md H13). */
+    private const val HISTORY_FROM = "historyFrom"
 }

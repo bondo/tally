@@ -402,14 +402,15 @@ lists stay tidy.
 nothing is lost.
 * Given a list I can see, when I choose "Archive list" in its menu, then I am back on the Lists screen without it, a
   message says where it is, and nothing changes for the others; no confirmation is asked. <!-- ac: LIST-06.1 M2 -->
-* Given archived lists, then the last row of the Lists screen says "Archived" with their number, whatever type is chosen
-  (LIST-07), and opens all of them in the chosen order; without any there is no such row, and with all lists archived it
-  is the only row. <!-- ac: LIST-06.2 M2 -->
+* Given archived lists, then the last row of the Lists screen says "Archived" with their number and opens them in the
+  chosen order. With a type filter on (LIST-07), only those of that type are counted and shown, and the screen it opens
+  has the filter's chip on top (LIST-07.2). With none to count there is no such row, and with all lists archived it is
+  the only row (owner decision 8133499865). <!-- ac: LIST-06.2 M2 -->
 * Given an archived list, when I open it, then I can do everything I can on any list except pin it, and a change by
   someone else leaves it archived. <!-- ac: LIST-06.3 M2 -->
 * Given an archived list, when I choose "Bring back" in its menu, then I stay in the open list, a message confirms it,
-  and it is on the Lists screen again, not pinned (archiving removed the pin). When the Archived screen has no list left,
-  for whatever reason, it closes to the Lists screen. <!-- ac: LIST-06.4 M2 -->
+  and it is on the Lists screen again, not pinned (archiving removed the pin). When the Archived screen has no list of
+  the shown type left, for whatever reason, it closes to the Lists screen. <!-- ac: LIST-06.4 M2 -->
 * Given I export my lists, then the archived ones are in the file. <!-- ac: LIST-06.5 M2 -->
 * Given I archive or bring back a list, then, as for pins, it is there on another phone (LIST-05.4), works without a
   network and is sent later (LIST-05.5), and past 500 archived lists a message says that no more can be archived and
@@ -528,7 +529,7 @@ list one at a time, so that a wrong tap or edit never costs me anything (owner, 
   are taken back one at a time, newest first, with no limit on the number of steps. <!-- ac: ITEM-06.2 M3 -->
 * Given a shared list, when I tap "Undo", then only my own newest change is taken back, never someone else's. When someone else
   has since changed the same name, year or check, or an item I added, that part stays as it is. Changes of mine with nothing left to take back are passed over:
-  the same tap takes back the newest one that can be, and one message says both (owner, 8087500540; the words are a draft: M3-O13). Their change to another part does not stop my Undo. <!-- ac: ITEM-06.3 M3 -->
+  the same tap takes back the newest one that can be, and one message says both (owner, 8087500540; the words: M3-O13, 8103884923). Their change to another part does not stop my Undo. <!-- ac: ITEM-06.3 M3 -->
 * Given I have nothing to undo, then "Undo" is shown but off. <!-- ac: ITEM-06.4 M3 -->
 * Given there is no network, when I tap "Undo", then it works at once on the changes my phone holds, and it is sent when the
   network returns; when the phone cannot tell whether someone else changed the same thing, nothing changes and a message says it needs a connection. <!-- ac: ITEM-06.5 M3 -->

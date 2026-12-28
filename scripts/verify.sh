@@ -261,6 +261,7 @@ step screenshots-wiring python3 -I scripts/check_screenshots.py
 step ui-emulators-tests python3 -I scripts/test_check_ui_emulators.py
 step ui-emulators python3 -I scripts/check_ui_emulators.py
 step ui-halves-tests python3 -I scripts/test_ui_halves.py
+step emulator-wifi-tests python3 -I scripts/test_emulator_wifi_off.py
 step emulator-jdk-tests python3 -I scripts/test_check_emulator_jdk.py
 step emulator-jdk python3 -I scripts/check_emulator_jdk.py
 step startup-measure-tests python3 -I scripts/test_startup_measure.py
