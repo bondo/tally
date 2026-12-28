@@ -64,10 +64,11 @@ All in suite I, against the Firestore emulator.
 | Call | Real-library success test |
 |---|---|
 | `FirebaseApp.initializeApp` | I `SignedOutLaunchTest#theAuthInstanceOfTheAppIsTheEmulatorOne` |
-| Install the App Check provider factory | **none**: emulator tests install a fake factory, unit tests the debug one; neither asserts it (M2-398.2) |
+| Install the App Check provider factory | U `AppCheckInstallSdkTest#theStartUpInstallsTheFactoryAndTheLibraryTakesItsTokens`, with a test provider; the shipped factories' tokens: see "App Check token" below |
 | Debug App Check factory | U `AppCheckModuleTest#debugBuildInstallsTheDebugFactory` (the factory only) |
 | App Check token, debug and Play Integrity | **none**: needs the real project, Play and a device; no release unit tests run |
-| Crashlytics: collection on or off, delete unsent reports (`AccountModule`) | **none**: tests pass lambdas, or nothing is asserted (M2-398.2) |
+| Crashlytics: collection on or off (`AccountModule`) | U `CrashlyticsSdkTest#turningCollectionOnAndOffIsWhatTheLibraryThenHolds`, `CrashlyticsSdkTest#theStartUpTurnsCollectionOnForAStoredChoice` |
+| Crashlytics: delete unsent reports (`AccountModule`) | U `CrashlyticsSdkTest#theStartUpDeletesAReportRecordedWhileCollectionWasOff`, `CrashlyticsSdkTest#turningCollectionOffDeletesAnUnsentReport` |
 | Async trace sections (`SectionTracer`, `androidx.tracing`) | U `SectionWiringTest#applicationStartIsTracedOnceAndClosed` |
 
 ## Other libraries
