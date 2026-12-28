@@ -7,6 +7,7 @@ name: Startup measurement
 # version (code 1: the merge base, or the parent commit of a push to main). A pull request also runs for the label test:upgrade (PLAN 3.1).
 # M2-63 adds the scroll frame-time budget (scripts/frame_budget.py) as the second of the emulator step's three lines: its table goes below the startup
 # table, its JSON beside startup.json, and the step fails when the head is over the budget.
+# M2-393.1: the emulator's Wi-Fi is turned off first (scripts/emulator_wifi_off.py), and the figures say that their series breaks there.
 on:
   workflow_dispatch:
   push:
@@ -88,7 +89,7 @@ jobs:
           # M2-382.1: -no-metrics answers the emulator's metrics question; the input replaces the action's defaults, so they are restated.
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
           script: |
-            cd firebase && { npx --no-install firebase emulators:exec --only auth,firestore --project demo-tally "cd .. && python3 -I scripts/startup_measure.py --apk $RUNNER_TEMP/startup/head.apk $BASE_APK_ARGS --sets P,O,P-RTT --proxy-auth-port 19099 --proxy-firestore-port 18080 --tc 'sudo -n tc' --out $RUNNER_TEMP/startup/startup.json --table $RUNNER_TEMP/startup/table.md"; a=$?; npx --no-install firebase emulators:exec --only auth,firestore --project demo-tally "cd .. && python3 -I scripts/frame_budget.py --apk $RUNNER_TEMP/startup/head.apk $BASE_APK_ARGS --proxy-auth-port 19099 --proxy-firestore-port 18080 --out $RUNNER_TEMP/startup/frames.json --table $RUNNER_TEMP/startup/table.md"; c=$?; npx --no-install firebase emulators:exec --only auth,firestore --project demo-tally "cd .. && python3 -I scripts/startup_upgrade.py --apk $RUNNER_TEMP/startup/head.apk --base-apk $RUNNER_TEMP/startup/base.apk --base-rev $BASE_REV --head-rev $HEAD_REV --proxy-auth-port 19099 --proxy-firestore-port 18080 --out $RUNNER_TEMP/startup/upgrade.json --table $RUNNER_TEMP/startup/upgrade.md"; b=$?; exit $((a | b | c)); }
+            python3 -I scripts/emulator_wifi_off.py && cd firebase && { npx --no-install firebase emulators:exec --only auth,firestore --project demo-tally "cd .. && python3 -I scripts/startup_measure.py --apk $RUNNER_TEMP/startup/head.apk $BASE_APK_ARGS --sets P,O,P-RTT --wifi-off --proxy-auth-port 19099 --proxy-firestore-port 18080 --tc 'sudo -n tc' --out $RUNNER_TEMP/startup/startup.json --table $RUNNER_TEMP/startup/table.md"; a=$?; npx --no-install firebase emulators:exec --only auth,firestore --project demo-tally "cd .. && python3 -I scripts/frame_budget.py --apk $RUNNER_TEMP/startup/head.apk $BASE_APK_ARGS --proxy-auth-port 19099 --proxy-firestore-port 18080 --out $RUNNER_TEMP/startup/frames.json --table $RUNNER_TEMP/startup/table.md"; c=$?; npx --no-install firebase emulators:exec --only auth,firestore --project demo-tally "cd .. && python3 -I scripts/startup_upgrade.py --apk $RUNNER_TEMP/startup/head.apk --base-apk $RUNNER_TEMP/startup/base.apk --base-rev $BASE_REV --head-rev $HEAD_REV --proxy-auth-port 19099 --proxy-firestore-port 18080 --out $RUNNER_TEMP/startup/upgrade.json --table $RUNNER_TEMP/startup/upgrade.md"; b=$?; exit $((a | b | c)); }
       - name: job summary (the figures table, or the reason there is none)
         if: always()
         run: |
