@@ -11,7 +11,7 @@ import * as h from "./harness";
 // history, once, and each makes logs of their own, whose document holds their uid and the request time.
 // They find a list's logs by a query from its createdAt on, and anyone their own by uid. M3-08.1 (H10): they
 // read the entries of a log. M3-08.1.1 (H7 to H9, H18): each writes entries into their own, with the change;
-// M3-08.1.1.1 (H2, H5): that of an Undo or Redo names the step before it.
+// M3-08.1.1.1 (H2, H5): that of an Undo or Redo names the step before it. M3-19 (H12): one of the list's name.
 // M3-09 (H9, H10): a share of a list with a history starts what a member reads anew, and a log is closed when
 // its writer goes. M3-09.1 (H11, H13): entries and logs are deleted with their list. Each test seeds its world
 // with rules off.
@@ -1158,6 +1158,168 @@ describe("writing an entry with its change", () => {
         await assertSucceeds(write(BOB, ALONE)(c(BOB).verified));
         const tea = { name: "Tea", updatedAt: NOW, updatedBy: BOB };
         await assertSucceeds(c(BOB).verified.doc(itemDoc("shared")).update(tea));
+    });
+
+    // The list's own name (H12, H18): item is null, before and after hold the name alone, in the batch of the rename.
+    // trace: M3-19 ITEM-06.11
+    describe("of the list's name", () => {
+        const FOOD: Fields = { item: null, before: { name: "List" }, after: { name: "Food" } };
+        const LONGEST = "\u{1F3E0}".repeat(80); // a list name's bound, in code points
+        const OUT = firebase.firestore.FieldValue.delete();
+        // The list's update (null: none), by default the rename to the name in FOOD, and the entry, in one batch.
+        const rename =
+            (uid: string, more: Fields = {}, list: Fields | null = {}, lid = "shared", log = uid) =>
+            async (db: h.Db): Promise<void> => {
+                const batch = db.batch();
+                const update = { name: "Food", updatedAt: NOW, ...list };
+                if (list) batch.update(db.doc(listDoc(lid)), update);
+                const entry = Object.entries({ ...FOOD, at: NOW, base: null, ...more });
+                const kept = Object.fromEntries(entry.filter(([, v]) => v !== OUT));
+                batch.set(db.doc(`${logDoc(lid, id(log))}/changes/${cid(9)}`), kept);
+                await batch.commit();
+            };
+        const nameOf = async (lid: string): Promise<unknown> =>
+            (await c(ALICE).verified.doc(listDoc(lid)).get()).get("name");
+        const HISTORY = { historyFrom: at(3) };
+
+        test.each<[string, Fields, Fields?]>([
+            ["a new name", {}],
+            ["its base a time", { base: at(5) }],
+            ["an old name the list no longer has", { before: { name: LONGEST } }],
+            ["the longest name", { after: { name: LONGEST } }, { name: LONGEST }],
+            ["the name it has already", { after: { name: "List" } }, { name: "List" }],
+            ["an Undo", { undoes: cid(1) }],
+            ["an Undo of a Redo", { undoes: cid(0) }],
+            ["a Redo", { redoes: cid(2) }],
+        ])("verified only: %s, by a member and by a list's creator", async (_, more, list) => {
+            await h.verifiedOnly(c(BOB), rename(BOB, more, list));
+            await h.verifiedOnly(c(ALICE), rename(ALICE, more, list, "private"));
+            for (const lid of ["shared", "private"])
+                expect(await nameOf(lid)).toBe(list?.name ?? "Food");
+        });
+
+        test("a rename without an entry still passes (H13)", async () => {
+            const renamed = { name: "Food", updatedAt: NOW };
+            for (const uid of [ALICE, BOB])
+                await h.verifiedOnly(c(uid), (db) => db.doc(listDoc("shared")).update(renamed));
+        });
+
+        // Each differs from an allowed one in one thing.
+        test.each<[string, Fields]>([
+            ["no item", { item: OUT }],
+            ["the id of an item", { item: id("item") }],
+            ["an empty item", { item: "" }],
+            ["a before of null, as an add", { before: null }],
+            ["an after of null, as a removal", { after: null }],
+            ["no before", { before: OUT }],
+            ["no after", { after: OUT }],
+            ["an empty before", { before: {} }],
+            ["an empty after", { after: {} }],
+            ["a before that is a text", { before: "List" }],
+            ["an after that is a text", { after: "Food" }],
+            ["an item's field in before", { before: { name: "List", have: false } }],
+            ["an item's field in after", { after: { name: "Food", have: false } }],
+            ["the list's creator in before", { before: { name: "List", createdBy: ALICE } }],
+            ["the list's creator in after", { after: { name: "Food", createdBy: ALICE } }],
+            ["the list's household in after", { after: { name: "Food", sharedWith: HOME } }],
+            ["an old name of 81 characters", { before: { name: "a".repeat(81) } }],
+            ["a blank old name", { before: { name: " " } }],
+            ["an old name that is no text", { before: { name: 7 } }],
+            ["another new name than the list's", { after: { name: "Films" } }],
+            ["an item's name beside them", { name: "Milk" }],
+            ["mine", { mine: true }],
+            ["the step of a conflict", { undoes: cid(1), step: "other" }],
+            ["an unknown key, a move's", { move: true }],
+            ["another time", { at: at(9) }],
+            ["a base that is no time", { base: "now" }],
+            ["no base", { base: OUT }],
+            ["both an Undo and a Redo", { undoes: cid(2), redoes: cid(2) }],
+            ["an Undo of null", { undoes: null }],
+            ["an Undo of an entry its log does not hold", { undoes: cid(3) }],
+            ["a Redo of a change, not of its Undo", { redoes: cid(1) }],
+        ])("denied, with its rename: %s", async (_, more) => {
+            await assertFails(rename(BOB, more)(c(BOB).verified));
+            expect(await nameOf("shared")).toBe("List");
+            await assertSucceeds(rename(BOB)(c(BOB).verified));
+        });
+
+        // The entry says that the list got the name it has, so that only the batch's update can be wrong.
+        const SAME: Fields = { after: { name: "List" } };
+        test("denied: without the rename, or beside another update of the list, which passes alone", async () => {
+            const db = c(ALICE).verified;
+            await assertFails(rename(ALICE, SAME, null)(db));
+            await assertFails(rename(ALICE, {}, null)(db));
+            const other = async (update: Fields): Promise<void> => {
+                await seedLists({ ...HISTORY, sort: "HAND" });
+                await db.doc(listDoc("shared")).update({ ...update, updatedAt: NOW });
+                await seedLists({ ...HISTORY, sort: "HAND" });
+                await assertFails(rename(ALICE, SAME, { ...update, name: "List" })(db));
+            };
+            for (const update of [{ sort: "KIND" }, { deleting: true }, { sharedWith: null }])
+                await other(update);
+            await assertSucceeds(rename(ALICE, SAME, { name: "List" })(db));
+        });
+
+        test("denied: beside a counted tick, which passes with its own entry", async () => {
+            await assertFails(
+                write(BOB, { ...TICKED, entry: { ...SAME, item: null, before: { name: "Food" } } })(
+                    c(BOB).verified,
+                ),
+            );
+            await assertSucceeds(write(BOB, TICKED)(c(BOB).verified));
+        });
+
+        test("denied: an item's change under an item of null", async () => {
+            for (const change of [RENAMED, TICKED, REMOVED, ADDED])
+                await assertFails(write(BOB, change, { item: null })(c(BOB).verified));
+            expect(await stored(itemDoc("shared"))).toMatchObject(MILK);
+        });
+
+        test("denied, with its rename: in another's log, a closed one or one that is not there", async () => {
+            for (const log of ["alice", "closed", "none"])
+                await assertFails(rename(BOB, {}, {}, "shared", log)(c(BOB).verified));
+            for (const log of ["bob", "closed"])
+                await assertFails(rename(ALICE, {}, {}, "shared", log)(c(ALICE).verified));
+            expect(await nameOf("shared")).toBe("List");
+        });
+
+        // H9: bob's log is from 5 ms, alice's from 0; hers, on her own list, always counts.
+        test("denied: in my log from before the last share or my return, but not on my own list", async () => {
+            await seedLists({ historyFrom: at(6) });
+            await assertFails(rename(BOB)(c(BOB).verified));
+            await assertSucceeds(rename(ALICE)(c(ALICE).verified));
+            await seedLists(HISTORY);
+            await seed({ [`households/${HOME}/members/${BOB}`]: { joinedAt: at(6) } });
+            await assertFails(rename(BOB)(c(BOB).verified));
+            await seed({ [`households/${HOME}/members/${BOB}`]: { joinedAt: at(5) } });
+            await assertSucceeds(rename(BOB)(c(BOB).verified));
+        });
+
+        test("denied: on a list without a history or a deleting one", async () => {
+            for (const wrong of [{}, { ...HISTORY, deleting: true }]) {
+                await seedLists(wrong);
+                for (const uid of [ALICE, BOB]) await assertFails(rename(uid)(c(uid).verified));
+            }
+        });
+
+        test.each(OTHERS)("denied: by %s, into their own log", async (_, uid, lid) => {
+            await seed({ [logDoc(lid, id(uid))]: { uid, since: at(5) } });
+            await assertFails(rename(uid, {}, {}, lid)(c(uid).verified));
+        });
+
+        test("denied: by a tombstone member", () => onlyWhileLive(rename(DAN, {}, {}, "toms")));
+
+        // Two blind renames: the later one wins, and its entry holds the old name its writer saw.
+        test("two renames from one old name, each with its entry; the creator reads both", async () => {
+            await assertSucceeds(rename(ALICE)(c(ALICE).verified));
+            const films = { after: { name: "Films" } };
+            await assertSucceeds(rename(BOB, films, { name: "Films" })(c(BOB).verified));
+            expect(await nameOf("shared")).toBe("Films");
+            for (const [log, name] of Object.entries({ alice: "Food", bob: "Films" }))
+                expect(
+                    await stored(`${logDoc("shared", id(log))}/changes/${cid(9)}`),
+                ).toMatchObject({ ...FOOD, after: { name } });
+        });
     });
 
     // From the spike (M3-06, ADR 0006), whose own rules are gone. Each phone is a new client, so none starts with
