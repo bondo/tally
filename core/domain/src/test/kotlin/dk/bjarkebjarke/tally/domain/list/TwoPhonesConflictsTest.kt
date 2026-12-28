@@ -3,6 +3,7 @@ package dk.bjarkebjarke.tally.domain.list
 import dk.bjarkebjarke.tally.domain.list.HistoryChange.Add
 import dk.bjarkebjarke.tally.domain.list.HistoryChange.Edit
 import dk.bjarkebjarke.tally.domain.list.HistoryChange.Remove
+import dk.bjarkebjarke.tally.domain.list.HistoryChange.SetHave
 import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldNotContain
@@ -49,7 +50,7 @@ H5: my other phone undid the same name, then I put mine on again: Undo takes it 
 H5: both my phones wrote the same name, one undid and redid its own offline: one Undo takes it off
   1 Milk>Oat; 1 Milk>Oat; 1 Oat>Milk U3; 1 Milk>Oat R3 => Milk | Oat
 H5: both my phones change what I added, and I undo one change and the add: undoing all takes it off again
-  1 ->Milk; 2 Milk>Mine/1970; 2 Milk>Rye; 2 Rye>Milk U4; 2 Milk>- U2 => -, - | Rye
+  1 ->Milk; 2 Milk>Mine/1970; 2 Milk>Rye; 2 Rye>Milk U4; 2 Milk>- U2 => - | Rye
 H5: the same, both changes are undone and not the add: the older name does not come back
   1 ->Milk; 2 Milk>Rye/1970; 2 Milk>Mine; 2 Rye/1970>Milk U3; 2 Mine>Milk U4 => - | Mine/1970
 H5: my other phone ticks what I added, and I remove it unseen: undoing all takes the add back each time
@@ -90,6 +91,32 @@ private fun oneChange(rnd: Random): World {
     phone.offline(if (remove) Remove(phone.values(MILK), mine = false) else Edit(ItemFields(MILK), new))
     repeat(rnd.nextInt(5)) { phone.tap(undo = rnd.nextBoolean()) }
     return phone
+}
+
+/** What two [phones] of mine wrote since [seen] lands in turn, without what the server refuses, and its Undo. */
+internal fun World.land(
+    phones: List<World>,
+    rnd: Random,
+    seen: Int = START,
+) {
+    val logs = phones.map { phone -> phone.mine.filter { it.id.toInt() > seen }.toMutableList() }
+    val landed =
+        phones.map { phone ->
+            phone.mine
+                .map { it.id }
+                .filter { it.toInt() <= seen }
+                .associateWith { it }
+        }
+    val ids = landed.map { it.toMutableMap<String?, String>() }
+    for (phone in logs.flatMapIndexed { phone, log -> log.map { phone } }.shuffled(rnd)) {
+        val (next, known) = logs[phone].removeFirst() to ids[phone]
+        val change = next.change
+        val there = items[MILK]
+        val refused = if (change is Add) there != null else there == null || (change as? SetHave)?.have == there.have
+        if (refused || (next.undoes ?: next.redoes).let { it != null && it !in known }) continue
+        known[next.id] =
+            by(ME, MILK, change, seen) { it.copy(undoes = known[next.undoes], redoes = known[next.redoes]) }.id
+    }
 }
 
 /** Undo and Redo of an item that both my phones changed, each before it saw what the other did. */
@@ -141,14 +168,7 @@ class TwoPhonesConflictsTest :
                     val new = ItemFields(listOf("Oat", "Soy", MILK).random(rnd), listOf(null, 1985).random(rnd))
                     if (new != now) world.by(ANNA, MILK, Edit(now, new))
                 }
-                val logs = List(2) { oneChange(rnd).mine }
-                val landed = List(2) { mutableMapOf<String?, String>() }
-                for (phone in logs.flatMapIndexed { phone, log -> log.map { phone } }.shuffled(rnd)) {
-                    val (next, ids) = logs[phone].removeFirst() to landed[phone]
-                    val known = (next.undoes ?: next.redoes).let { it == null || it in ids }
-                    if (!known || (next.change is Add) == (MILK in world.items)) continue
-                    ids[next.id] = world.offline(next.change, ids[next.undoes], ids[next.redoes])
-                }
+                world.land(List(2) { oneChange(rnd) }, rnd)
                 withClue("${world.mine} ${world.annas}") {
                     val ends = List(6) { world.all(undo = it % 2 == 0).let { world.state() } }
                     ends.drop(2) shouldBe ends.dropLast(2)
