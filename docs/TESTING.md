@@ -281,3 +281,19 @@ and writes nothing in the newer shape; the data layer refuses such a write too. 
 * **V4 A rejected queued write shows one short message**, and the app checks the gate again, so a too-old app lands on
   "Update the app" (M2-79). Weighed: a silent drop (the user believes the change was saved). The message wording comes to
   the owner as a new SYNC-02 line in M2-79's PR.
+
+## 12. Calls to outside libraries (M2-398, owner decision 8150265873 on #1704)
+
+Every call to an outside library succeeds at least once in a test with the real library. A fake that accepts everything, and
+a test of the refusal only, show nothing about that: two-step verification ended the app at its first real success (#1819).
+
+* **Real library** means the shipped library's code runs through to the call's success, and the test asserts it. What is
+  behind it may be an emulator or a faked server (`TotpEnrolSdkTest`). A fake or stub of our port, or of the library's own
+  classes, does not count, and neither do the rules tests in `firebase/test`, which do not run our calls.
+* **Outside library** means a dependency shipped in the APK that does work for us (Firebase, Google sign-in, ZXing,
+  DataStore). The Android platform and the libraries the app is built on (Compose, Hilt, Navigation and the like) are not
+  meant.
+* **Where no such test is possible** (it needs the real project, Play or a real account), the PR that adds or changes the call
+  says so clearly in its description, naming the call, before the owner is asked to try it.
+* The calls and their tests are listed in [`docs/OUTSIDE-CALLS.md`](OUTSIDE-CALLS.md), kept up to date by the PRs that change
+  either. No check enforces this; the role prompts get the rule in M2-398.4.
