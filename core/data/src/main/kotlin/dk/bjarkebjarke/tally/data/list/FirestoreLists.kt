@@ -163,7 +163,9 @@ class FirestoreLists internal constructor(
 
     /**
      * Update list shape 2 (PLAN 3.1): `sharedWith` to the caller's household, or back to null, on their own list as the
-     * server holds it, with `updatedAt`; never queued ([ListWrites.shared], M2-333), so a sign-out waits for it here.
+     * server holds it, with `updatedAt`; a share of a list with a history is shape 7 instead, which also sends
+     * `historyFrom` and `historyPrivate` (M3-12). Never queued ([ListWrites.shared], M2-333), so a sign-out waits for
+     * it here.
      * Offline the server read fails at once (SYNC-03), also while the connection returns and its listen is sent: a
      * listener of its own waits for that answer (M2-176.1).
      */
