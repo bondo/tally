@@ -4,6 +4,7 @@ import dk.bjarkebjarke.tally.domain.session.LocalUserData
 import dk.bjarkebjarke.tally.domain.session.SignedOutCleanup
 import dk.bjarkebjarke.tally.testing.FakeSessionState
 import dk.bjarkebjarke.tally.testing.endAndAwait
+import dk.bjarkebjarke.tally.testing.sessionEnds
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -50,7 +51,7 @@ class EndScopeTest {
 
     private fun TestScope.watching(): CoroutineScope =
         CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler)).also {
-            SignedOutCleanup(session, userData, it).start()
+            SignedOutCleanup(session, userData, it, sessionEnds()).start()
             runCurrent()
         }
 
