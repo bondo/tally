@@ -1,4 +1,4 @@
-package dk.bjarkebjarke.tally.data
+package dk.bjarkebjarke.tally.testing.android
 
 import java.io.OutputStream
 import java.nio.ByteBuffer

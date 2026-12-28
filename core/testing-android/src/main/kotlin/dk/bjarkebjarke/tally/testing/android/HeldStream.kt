@@ -1,4 +1,4 @@
-package dk.bjarkebjarke.tally.data
+package dk.bjarkebjarke.tally.testing.android
 
 import kotlinx.coroutines.CompletableDeferred
 import java.io.ByteArrayOutputStream
@@ -10,7 +10,7 @@ import java.nio.ByteBuffer
  * that holds [text] on, while every other stream goes on. [held] completes at that frame; [release] sends what was
  * kept, in order. A stream is of one connection: what a new one carries passes.
  */
-internal class HeldStream(
+class HeldStream(
     val text: String,
 ) {
     val held = CompletableDeferred<Unit>()
