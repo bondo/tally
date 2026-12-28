@@ -2,9 +2,7 @@ package dk.bjarkebjarke.tally.data.list
 
 import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.google.firebase.firestore.MetadataChanges
 import com.google.firebase.firestore.Source
-import dk.bjarkebjarke.tally.data.FirebaseEmulator
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorFixture
 import dk.bjarkebjarke.tally.data.household.LinkedPhone
@@ -16,6 +14,7 @@ import dk.bjarkebjarke.tally.domain.list.ItemFields
 import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListSharing
+import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -187,17 +186,45 @@ class SharingDropEmulatorTest {
             assertEquals(listOf(null, 1L), on.fields("lists/$id", "sharedWith", "itemCount"))
         }
 
+    /** The server is asked then too: a first try can have landed. */
+    @Test
+    fun aListSharedAlreadyIsDoneAlsoWhenAnAddOfThisPhoneStaysOnItsWay() =
+        onAnnsPhone(shared = true, framed = true) { phone ->
+            val add = phone.link.holdToServer("Hers")
+            assertTrue(FirestoreItems(phone.session, phone.auth).add(id, ItemFields("Hers")) is ItemAdd.Added)
+            assertEquals(ListSharing.Done, ended { phone.lists().share(id) })
+            add.release()
+        }
+
+    /** The read that asks whether it is private already gets no answer; the stop sharing is then sent (5 s). */
+    @Test
+    fun aStopSharingOfAPrivateListDoesNotWaitForACheckThatHangs() =
+        onAnnsPhone(shared = false, framed = true) { phone ->
+            phone.opened()
+            val check = phone.link.holdToServer("/lists/$id")
+            assertEquals(ListSharing.Done, ended { phone.lists().stopSharing(id) })
+            check.held.await()
+            check.release()
+        }
+
     @Test
     fun aSecondShareAfterOneThatLandedWhoseAnswerWasLostIsDone() = secondTry(shared = false) { share(id) }
 
     @Test
     fun aSecondStopSharingAfterOneThatLandedWhoseAnswerWasLostIsDone() = secondTry(shared = true) { stopSharing(id) }
 
+    /** The library sends a call that was cut once more by itself, so that one is cut too. */
     @Test
     fun aStopSharingWhoseAnswerIsLostIsDoneWhenTheConnectionIsBackAtOnce() =
         onAnnsPhone(shared = true) { phone ->
             val stopping = answerLost(phone) { stopSharing(id) }
+            val again =
+                phone.asItSends(CHANGE) {
+                    phone.link.cut()
+                    phone.link.restore()
+                }
             phone.link.restore()
+            again.await()
             assertEquals(ListSharing.Done, stopping.await())
             assertEquals(null, sharedWith())
         }
@@ -220,8 +247,9 @@ class SharingDropEmulatorTest {
         change: suspend FirestoreLists.() -> ListSharing,
     ): Deferred<ListSharing?> {
         val before = sharedWith()
-        phone.link.delayMs = ANSWER_MS
+        val sent = phone.asItSends(CHANGE) { phone.link.delayMs = ANSWER_MS }
         val first = async { ended { phone.lists().change() } }
+        sent.await()
         while (sharedWith() == before) delay(POLL_MS)
         phone.link.cut()
         phone.link.delayMs = 0
@@ -245,7 +273,6 @@ class SharingDropEmulatorTest {
             assertEquals(null, sharedWith())
         }
 
-    /** S1-01 of #1803. */
     @Test
     fun aListChangedOnAnotherDeviceThatTheOpenListHasNotHeardOfIsShared() =
         lagging({ rename(id, "Movies") }) { phone ->
@@ -269,12 +296,8 @@ class SharingDropEmulatorTest {
     @Test
     fun aListSharedWithAnotherHouseholdIsNotSharedAlready() =
         onAnnsPhone(shared = false) { phone ->
-            FirebaseEmulator.loadAllowAllRules() // the rules let nobody share with a household they are not in
-            try {
-                phone.list.update("sharedWith", OTHER_HOME).await()
-            } finally {
-                FirebaseEmulator.restoreProjectRules()
-            }
+            // past the rules, which let nobody share with a household they are not in
+            EmulatorRest.commitAsAdmin(update("lists/$id", CHANGE to str(OTHER_HOME)))
             assertEquals(ListSharing.Failed, ended { phone.lists { clock }.share(id) })
             assertEquals(OTHER_HOME, sharedWith())
         }
@@ -293,10 +316,7 @@ class SharingDropEmulatorTest {
             assertEquals(listOf(home, 1L), on.fields("lists/$id", "sharedWith", "itemCount"))
         }
 
-    /**
-     * One that lands between the read and the share refuses it, and it is not sent once more: the server's list would
-     * look the same had another device shared it and stopped sharing it before that add.
-     */
+    /** One that lands between the read and the share refuses it; [SharingChange] says why it stays refused. */
     @Test
     fun aShareRefusedByAnAddOfThisPhoneIsNotSentAgain() =
         onAnnsPhone(shared = false, framed = true) { phone ->
@@ -316,11 +336,8 @@ class SharingDropEmulatorTest {
 
     /** A listener on the list, as the open list has, once the server has answered it. */
     private suspend fun LinkedPhone.opened() {
-        val heard = CompletableDeferred<Unit>()
-        list.addSnapshotListener(MetadataChanges.INCLUDE) { doc, _ ->
-            if (doc?.metadata?.isFromCache == false) heard.complete(Unit)
-        }
-        heard.await()
+        list.addSnapshotListener { _, _ -> }
+        server() // through that listener, once it is up to date
     }
 
     /** A delete right after it reads there whether the list is shared (LIST-04.3): with no listener, and with some. */
@@ -385,7 +402,7 @@ class SharingDropEmulatorTest {
         /** Only the write of the change names it: the reads of the list before it do not. */
         const val CHANGE = "sharedWith"
         const val OTHER_HOME = "anotherHousehold0000"
-        const val ANSWER_MS = 1_500L
+        const val ANSWER_MS = 30_000L
         const val POLL_MS = 50L
 
         /** Longer than a share's read of the list may take. */
