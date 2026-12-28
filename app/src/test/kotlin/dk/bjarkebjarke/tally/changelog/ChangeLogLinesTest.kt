@@ -187,6 +187,12 @@ class ChangeLogLinesTest {
         says("Anna ticked 3 items").performSemanticsAction(SemanticsActions.Collapse)
         compose.onNodeWithText("Bread").assertDoesNotExist()
         says("“Milk”, “Bread”, “Eggs”").assertExists()
+
+        // TalkBack's action unfolds too, and a tap folds.
+        says("Anna ticked 3 items").performSemanticsAction(SemanticsActions.Expand)
+        compose.onNodeWithText("Bread").assertExists()
+        says("Anna ticked 3 items").performClick()
+        compose.onNodeWithText("Bread").assertDoesNotExist()
     }
 
     @Test
