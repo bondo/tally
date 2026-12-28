@@ -107,7 +107,7 @@ class CreateListViewModel
                         state.update { it?.copy(error = result.error) }
                     }
 
-                    ListCreation.Failed -> {
+                    ListCreation.Failed, ListCreation.NoRoom -> {
                         state.update { it }
                     }
                 }

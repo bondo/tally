@@ -202,11 +202,23 @@ class LostAfterRestartEmulatorTest {
     // trace: M2-213.4 SYNC-02.6 SYNC-02.7
     @Test
     fun aRenameAndANewListDeniedWhileTheAppLivesAreToldOfAtTheNextStartWhenTheirMessagesWereNotShown() =
+        listsDeniedNotShown()
+
+    // trace: M2-372.2 SYNC-01.5 SYNC-02.7
+    @Test
+    fun aRenameAndANewListDeniedOnAFullPhoneAreToldOfAtTheNextStartWhenTheirMessagesWereNotShown() =
+        listsDeniedNotShown(freeSpace = 0)
+
+    /** A rename and a new list are refused; with too little [freeSpace] neither is sent again. */
+    private fun listsDeniedNotShown(freeSpace: Long = Long.MAX_VALUE) =
         restarted(lost = true, FirebaseEmulator::loadShortListNameRules) { listId, milk ->
             assertEquals(ListRename.Renamed, lists.rename(listId, LONG))
             val new = (lists.create(ListKind.PLAIN, LONG) as ListCreation.Created).id
+            on.sessions.freeSpace = { freeSpace }
             online(FirebaseEmulator::loadShortListNameRules)
-            withTimeout(WAIT_MS) { repeat(2) { denials.receive() } }
+            val told = withTimeout(WAIT_MS) { List(2) { denials.receive() } }
+            assertEquals(setOf(freeSpace == 0L), told.map { it.noRoom }.toSet())
+            on.sessions.freeSpace = { Long.MAX_VALUE }
             assertEquals(ItemTick.Queued, items.setHave(listId, milk.id, true)) // it lands, and writes the list
             withTimeout(WAIT_MS) { while (record.left().size + kept.changes.size != 2) delay(50) }
             assertEquals(setOf(listId, new), kept.changes.map { it.listId }.toSet())
@@ -443,11 +455,19 @@ class LostAfterRestartEmulatorTest {
         }
 
     @Test
-    fun aRenameAndARenamedNewListDeniedWhileTheAppLivesLeaveTheRecordEmpty() =
+    fun aRenameAndARenamedNewListDeniedWhileTheAppLivesLeaveTheRecordEmpty() = listsDenied()
+
+    // trace: M2-372.2 SYNC-01.5
+    @Test
+    fun aRenameAndARenamedNewListDeniedOnAFullPhoneLeaveTheRecordEmpty() = listsDenied(freeSpace = 0)
+
+    /** Their messages are shown; with too little [freeSpace] neither is sent again. */
+    private fun listsDenied(freeSpace: Long = Long.MAX_VALUE) =
         restarted(lost = false, FirebaseEmulator::loadShortListNameRules) { listId, _ ->
             assertEquals(ListRename.Renamed, lists.rename(listId, LONG))
             val new = (lists.create(ListKind.PLAIN, LONG) as ListCreation.Created).id
             assertEquals(ListRename.Renamed, lists.rename(new, "Films$LONG"))
+            on.sessions.freeSpace = { freeSpace }
             online(FirebaseEmulator::loadShortListNameRules)
             forgotten()
         }

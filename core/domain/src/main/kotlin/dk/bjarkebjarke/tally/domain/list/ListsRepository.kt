@@ -129,6 +129,9 @@ sealed interface ListCreation {
 
     /** Nobody is signed in, or a sign-out is ending. Nothing written. */
     data object Failed : ListCreation
+
+    /** The phone has too little free space ([FreeSpace], M2-372.2): nothing written; told of on [Items.denials]. */
+    data object NoRoom : ListCreation
 }
 
 sealed interface ListRename {
@@ -143,4 +146,7 @@ sealed interface ListRename {
 
     /** Nobody is signed in, a sign-out is ending, or the list is not one of the visible ones. Nothing written. */
     data object Failed : ListRename
+
+    /** As [ListCreation.NoRoom]. */
+    data object NoRoom : ListRename
 }

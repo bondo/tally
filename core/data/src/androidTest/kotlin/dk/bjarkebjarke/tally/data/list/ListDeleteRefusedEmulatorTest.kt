@@ -98,6 +98,21 @@ class ListDeleteRefusedEmulatorTest {
             assertEquals(false, EmulatorAdminReads.exists("lists/$id"))
         }
 
+    // trace: M2-372.2 SYNC-01.5
+    @Test
+    fun aRefusedDeleteIsNotSentAgainButToldOfOnAFullPhone() =
+        offline { id ->
+            val refuse = atStep
+            atStep = { step, times ->
+                if (step == PassStep.REFUSED) on.sessions.freeSpace = { 0 } else refuse(step, times)
+            }
+            assertEquals(ListDeletion.Failed, deleted(id))
+            assertEquals(listOf(PassStep.FLAG, PassStep.REFUSED), steps)
+            assertEquals(listOf(ItemDenial.noRoom(id, null)), told)
+            assertEquals(null, on.read("lists/$id").getBoolean("deleting"))
+            assertEquals(true, shows(id))
+        }
+
     // R1-01 of #1623: what the user changed on the list in that time would be lost with the second send.
     @Test
     fun theListIsNotShownBetweenTheRefusalsOfItsDelete() = hiddenBetweenTheRefusals(asMember = false)
