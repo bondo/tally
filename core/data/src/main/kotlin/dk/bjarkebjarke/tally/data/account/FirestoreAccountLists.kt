@@ -97,16 +97,17 @@ class FirestoreAccountLists internal constructor(
     private suspend fun delete(list: DocumentReference): Boolean {
         val flag = started { list.update(ListPayloads.deleting().toFirestore()) }
         afterStep(PassStep.FLAG)
-        return ListDeletePass(list, afterStep).run { flag.await() } == ListDeletion.Deleted
+        return ListDeletePass(list, session.deletePasses, afterStep).run { flag.await() } == ListDeletion.Deleted
     }
 
     /**
      * The pass of a list someone flagged, once the server holds every write this phone queued: a `Source.SERVER`
      * read shows pending writes, so a flag of this phone's may not be on the server yet (PLAN 3.1 Delete list).
      */
-    private suspend fun finish(list: DocumentReference): Boolean =
-        ListDeletePass(list, afterStep).run { started { list.firestore.waitForPendingWrites() }.await() } ==
-            ListDeletion.Deleted
+    private suspend fun finish(list: DocumentReference): Boolean {
+        val pass = ListDeletePass(list, session.deletePasses, afterStep)
+        return pass.run { started { list.firestore.waitForPendingWrites() }.await() } == ListDeletion.Deleted
+    }
 
     /** [anonymiseOwnItems] on [list], which was not flagged when it was listed. */
     private suspend fun anonymiseOn(

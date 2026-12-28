@@ -60,7 +60,7 @@ internal class ListDelete(
     private suspend fun sendQueued(sends: Int): ListDeletion {
         val flag = flag() ?: return ListDeletion.Failed
         after(PassStep.FLAG)
-        val pass = ListDeletePass(list, after, read)
+        val pass = ListDeletePass(list, session.deletePasses, after, read)
         val failure = failure { flag.await() }
         return when {
             failure == null -> followed(pass.run {}, sends, known = true)
@@ -73,7 +73,7 @@ internal class ListDelete(
         flag: SharedListFlag,
         sends: Int,
     ): ListDeletion {
-        val pass = ListDeletePass(list, after, read)
+        val pass = ListDeletePass(list, session.deletePasses, after, read)
         val failure = failure { flag.send() }
         val refused = failure != null && (failure.isDenial() || failure.isConflict())
         val check = if (refused) started(read).ended() else null

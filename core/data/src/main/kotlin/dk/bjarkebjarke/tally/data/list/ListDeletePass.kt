@@ -5,6 +5,7 @@ import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Source
+import com.google.firebase.firestore.WriteBatch
 import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.domain.list.ListDeletion
 import dk.bjarkebjarke.tally.domain.list.ListSchema
@@ -20,14 +21,18 @@ import kotlinx.coroutines.tasks.await
  * most [PASSES] passes in all; readable and not flagged (the flag itself was denied; it never goes back) is
  * [ListDeletion.Failed], or [ListDeletion.ReadOnly] when a newer app wrote the list. Any other failure (offline server
  * read, an instance a sign-out terminated) is [ListDeletion.Left]; a call in flight on an instance being terminated may
- * never answer, which only holds the caller's coroutine. [after] runs after each [PassStep] (tests).
+ * never answer, which only holds the caller's coroutine. All of it is one turn on [passes].
+ * [after] runs after each [PassStep] (tests).
  */
 internal class ListDeletePass(
     private val list: DocumentReference,
+    private val passes: DeletePasses,
     private val after: suspend (PassStep) -> Unit,
     private val read: () -> Task<DocumentSnapshot> = { list.get(Source.SERVER) },
 ) {
-    suspend fun run(acknowledged: suspend () -> Unit): ListDeletion {
+    suspend fun run(acknowledged: suspend () -> Unit): ListDeletion = passes.alone(list.id) { inTurn(acknowledged) }
+
+    private suspend fun inTurn(acknowledged: suspend () -> Unit): ListDeletion {
         repeat(PASSES) { pass ->
             val ended =
                 try {
@@ -48,21 +53,24 @@ internal class ListDeletePass(
         val ordered = hasHandOrder(answer.await())
         after(PassStep.READ)
         items.chunked(PAGE).forEach { page ->
+            commit { page.forEach(::delete) }
+            after(PassStep.PAGE)
+        }
+        commit {
+            if (ordered) delete(handOrderDoc(list))
+            delete(list)
+        }
+    }
+
+    private suspend fun commit(deletes: WriteBatch.() -> Unit) {
+        val sent =
             started {
                 list.firestore
                     .batch()
-                    .apply { page.forEach(::delete) }
+                    .apply(deletes)
                     .commit()
-            }.await()
-            after(PassStep.PAGE)
-        }
-        started {
-            list.firestore
-                .batch()
-                .apply { if (ordered) delete(handOrderDoc(list)) }
-                .delete(list)
-                .commit()
-        }.await()
+            }
+        sent.await()
     }
 
     /** How the delete ended, by the [check] of the list after a denial: null (retry) while still flagged. */

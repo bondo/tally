@@ -19,6 +19,7 @@ import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListDeletion
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListSharing
+import dk.bjarkebjarke.tally.testing.android.EmulatorAdminReads
 import dk.bjarkebjarke.tally.testing.android.HeldDocument
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Deferred
@@ -27,6 +28,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
 import org.junit.After
@@ -43,8 +46,8 @@ import org.junit.runner.RunWith
 /**
  * M2-21.1 on the emulators (`ui` job) with the project's rules: the resume of PLAN 3.1 Delete list at an app start
  * ([FirestoreLists.finishDeletes]), finishers that overlap on two phones ([SecondPhone]) and a member's delete.
- * [steps] records phone 1's [PassStep]s and [steps2] phone 2's; [atStep] and [atStep2] run there, and a [ProcessEnd]
- * thrown there ends the process at that point.
+ * [steps] records phone 1's [PassStep]s and [steps2] phone 2's, or a second pass's on phone 1; [atStep] and [atStep2]
+ * run there, and a [ProcessEnd] thrown there ends the process at that point.
  */
 @RunWith(AndroidJUnit4::class)
 class ListResumeEmulatorTest {
@@ -359,6 +362,60 @@ class ListResumeEmulatorTest {
             val expected = FinishedDeletes(mapOf(own to ListDeletion.Deleted), answered = false)
             assertEquals(expected, resuming.finishDeletes())
             assertGone(own)
+        }
+
+    // trace: M3-12.1.1 LIST-04.1
+    @Test
+    fun aResumeWaitsForTheDeleteOfTheSameListOnThisPhoneAndThenFindsItGone() =
+        on.emulatorTest {
+            val id = listWith(7)
+            val asked = CompletableDeferred<Unit>()
+            val real = FirestoreCurrentMembership(on.session, on.auth)
+            // The resume has found the list when it asks for the household, and its pass is what comes next.
+            val telling =
+                object : CurrentMembership {
+                    override fun current() = real.current().onStart { asked.complete(Unit) }
+                }
+            val resuming = FirestoreLists(on.session, on.auth, telling) { steps2 += it }
+            var resume: Deferred<FinishedDeletes>? = null
+            atStep = {
+                if (it == PassStep.READ) {
+                    resume = async { resuming.finishDeletes() } // the app comes to the front meanwhile
+                    withTimeout(WAIT_MS) { asked.await() }
+                    delay(WAIT_OFFLINE_MS)
+                    assertEquals(emptyList<PassStep>(), steps2) // it has not read what this pass is about to delete
+                }
+            }
+            assertEquals(ListDeletion.Deleted, lists.delete(id))
+            assertEquals(finished(id), withTimeout(WAIT_MS) { checkNotNull(resume).await() })
+            assertEquals(listOf(PassStep.FLAG, PassStep.READ, PassStep.PAGE, PassStep.PAGE), steps)
+            assertTrue(steps2.isEmpty())
+            assertGone(id)
+        }
+
+    // trace: M3-12.1.1 LIST-04.1
+    @Test
+    fun aCancelledDeleteHasItsTurnTillTheServerAnsweredThePageOnItsWay() =
+        on.emulatorTest {
+            val id = listWith(7)
+            val first = EmulatorAdminReads.ids("lists/$id/items").min() // on the first page
+            val read = CompletableDeferred<Unit>()
+            atStep = { if (it == PassStep.READ) read.complete(Unit) }
+            val next =
+                HeldDocument("lists/$id/items/$first").use {
+                    val delete = launch { lists.delete(id) }
+                    withTimeout(WAIT_MS) { read.await() }
+                    delete.cancel() // its page is sent, and not answered while the item is held
+                    val list = db.document("lists/$id")
+                    val pass = ListDeletePass(list, on.session.deletePasses, { step -> steps2 += step })
+                    val next = async { pass.run {} }
+                    delay(WAIT_OFFLINE_MS)
+                    assertEquals(emptyList<PassStep>(), steps2)
+                    next
+                }
+            assertEquals(ListDeletion.Deleted, withTimeout(WAIT_MS) { next.await() })
+            assertEquals(listOf(PassStep.READ, PassStep.PAGE), steps2) // the two items left
+            assertGone(id)
         }
 
     /** A resume the server answered in full that finished exactly [ids]. */
