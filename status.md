@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 588/630 (93%) | 42 |
+| M2 | Inventory lists | 589/631 (93%) | 42 |
 | M3 | Undo, redo and a log of changes | 66/94 (70%) | 28 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 588/630 done (93%), 42 open.
+**Progress:** 589/631 done (93%), 42 open.
 
 ### Tasks
 
@@ -996,6 +996,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-175.2 | Tooling&#58; the SessionEnd metrics hook and its test go (review C-10, dead tooling) | done | none | implementer |  |
 | M2-175.3 | The handoff files of branches that no longer exist go (review C-10) (docs) | done | none | implementer |  |
 | M2-205 | Tooling&#58; merge_ready.py merges without an update when only documents overlap with newer main | done | none | implementer |  |
+| M2-395 | Turning on two-step verification never ends the app | done | M2-49.5 | implementer |  |
 | M2-386 | A list that filled up while I was offline says how many of my items were not added (en, da) | done | M2-O8, M3-05.2 | implementer |  |
 | M2-336 | A phone that has not read any lists yet does not say that there are none | done | M2-326, M2-312, M2-324, M2-270.5 | implementer |  |
 | M2-376 | A refused invite points to the date and time of the phone (en, da) | done | M2-O6, M2-378 | implementer |  |
@@ -1799,7 +1800,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 142 | 35 |
+| Class A | 142 | 36 |
 | Class B | 129 | 17 |
 | Class C | 104 | 141 |
 
@@ -1839,9 +1840,8 @@ Apart, in no slice: 474 done rows without a class, 21 docs-only rows.
 - **owner to-do** [#1818](https://github.com/bondo/tally/issues/1818): &#91;owner&#93; MO-O38&#58; Set the target age to 18 and over in Play Console
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
-- **PR to merge** [#1808](https://github.com/bondo/tally/issues/1808): M2-329&#58; an item added while the filter hides it turns the filter off
 - **PR to merge** [#1810](https://github.com/bondo/tally/issues/1810): M3-10&#58; random histories of a list, the model against the rules
-- **PR to merge** [#1814](https://github.com/bondo/tally/issues/1814): M3-12&#58; sharing a list with a history hides its earlier changes from the others (data)
+- **PR to merge** [#1823](https://github.com/bondo/tally/issues/1823): M2-374.3&#58; SignedOutCleanup requires its SessionEnds
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
