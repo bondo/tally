@@ -126,7 +126,8 @@ internal class StackFold(
         val step = entry.step(id, conflicts[id]?.from ?: byId[id].takeIf { !entry.whole })
         val conflict = conflicts[id]
         val back = taken.back(id, entry, left.getValue(entry.itemId))
-        val above = back.lastOrNull()?.let { taken.above(it.last, undoable) }.orEmpty()
+        val last = back.lastOrNull { it.id != entry.undoes } ?: back.lastOrNull() // that one is off again below
+        val above = last?.let { taken.above(it.last, undoable) }.orEmpty()
         stands += back.associate { it.id to true }
         undoable += back.associateBy { Key(it.id) }
         undoable.raise(above)
