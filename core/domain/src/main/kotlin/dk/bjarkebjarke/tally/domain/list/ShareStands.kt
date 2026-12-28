@@ -4,9 +4,9 @@ import java.time.Instant
 
 /**
  * Whether a share on its way is still of the private list that its creator shared (M2-333). [now] is the server's list,
- * read for the share; null when it is gone. When that answer came [inTime], the list is as it was at the confirm. A
- * later one can hold a stop sharing made on another device meanwhile, so it only counts while the list did not change
- * since it was [shown]: every change moves its time. A null [shown]: a change of this phone was unsent then.
+ * read for the share; null when it is gone. An answer that came [inTime] counts as it is: a stop sharing made on
+ * another device in those seconds is undone (accepted, PLAN 3.1). A later one only counts while the list did not change
+ * since it was [shown], as every change moves its time. A null [shown]: a change of this phone was unsent then.
  */
 fun shareStands(
     shown: Instant?,

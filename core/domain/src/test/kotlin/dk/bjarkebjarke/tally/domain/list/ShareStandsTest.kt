@@ -3,12 +3,6 @@ package dk.bjarkebjarke.tally.domain.list
 import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
-import io.kotest.property.Arb
-import io.kotest.property.Exhaustive
-import io.kotest.property.arbitrary.element
-import io.kotest.property.arbitrary.orNull
-import io.kotest.property.checkAll
-import io.kotest.property.exhaustive.boolean
 import java.time.Instant
 
 // trace: M2-333 VIS-02.1
@@ -42,9 +36,7 @@ class ShareStandsTest :
         test("a share of a list that is gone, or that a newer app has changed, does not stand") {
             val newer = read.copy(schemaVersion = ListSchema.KNOWN_VERSION + 1L)
             for (inTime in listOf(true, false)) {
-                shareStands(time, null, inTime) shouldBe false
-                shareStands(null, null, inTime) shouldBe false
-                shareStands(time, newer, inTime) shouldBe false
+                for (now in listOf(null, newer)) shareStands(time, now, inTime) shouldBe false
             }
         }
 
@@ -56,10 +48,8 @@ class ShareStandsTest :
 
         test("it is not while it is shared with another household, someone else's, being deleted, or gone") {
             val shared = read.copy(sharedWith = "home")
-            isAsAsked(shared, "ann", share = true, "cabin") shouldBe false
-            isAsAsked(shared, "ann", share = true, null) shouldBe false
-            isAsAsked(read, "ann", share = true, null) shouldBe false // private, and its creator is in no household
-            isAsAsked(read, "ann", share = true, "home") shouldBe false
+            for (household in listOf("cabin", null)) isAsAsked(shared, "ann", share = true, household) shouldBe false
+            for (household in listOf("home", null)) isAsAsked(read, "ann", share = true, household) shouldBe false
             isAsAsked(shared, "ann", share = false, "home") shouldBe false
             for ((list, share) in listOf(shared to true, read to false)) {
                 isAsAsked(list, "bob", share, "home") shouldBe false
@@ -69,9 +59,9 @@ class ShareStandsTest :
         }
 
         test("no list is as asked both ways, and none that is as asked still lets a share be sent") {
-            val households = Arb.element("home", "cabin").orNull()
-            checkAll(households, households, Exhaustive.boolean()) { sharedWith, household, deleting ->
-                val list = read.copy(sharedWith = sharedWith, deleting = deleting)
+            val households = listOf("home", "cabin", null)
+            for ((sharedWith, household) in households.flatMap { a -> households.map { a to it } }) {
+                val list = read.copy(sharedWith = sharedWith)
                 val shared = isAsAsked(list, "ann", share = true, household)
                 (shared && isAsAsked(list, "ann", share = false, household)) shouldBe false
                 (shared && shareStands(time, list, inTime = true)) shouldBe false

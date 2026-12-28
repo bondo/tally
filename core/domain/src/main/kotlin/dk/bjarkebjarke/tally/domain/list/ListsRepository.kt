@@ -84,10 +84,7 @@ sealed interface ListSharing {
     /** The list's `schemaVersion` is newer than this app knows (M2-80): nothing written. */
     data object ReadOnly : ListSharing
 
-    /**
-     * Signed out, not the caller's own list, one being deleted or shared with another household, offline, cut off, or
-     * refused.
-     */
+    /** Signed out, not the caller's own list in the state needed (not deleting), offline, cut off, or refused. */
     data object Failed : ListSharing
 }
 

@@ -193,18 +193,20 @@ class SharingDropEmulatorTest {
     @Test
     fun aSecondStopSharingAfterOneThatLandedWhoseAnswerWasLostIsDone() = secondTry(shared = true) { stopSharing(id) }
 
-    /** The connection is lost while the answer of the first [change] is on its way back to the phone. */
+    @Test
+    fun aStopSharingWhoseAnswerIsLostIsDoneWhenTheConnectionIsBackAtOnce() =
+        onAnnsPhone(shared = true) { phone ->
+            val stopping = answerLost(phone) { stopSharing(id) }
+            phone.link.restore()
+            assertEquals(ListSharing.Done, stopping.await())
+            assertEquals(null, sharedWith())
+        }
+
     private fun secondTry(
         shared: Boolean,
         change: suspend FirestoreLists.() -> ListSharing,
     ) = onAnnsPhone(shared) { phone ->
-        val before = sharedWith()
-        phone.link.delayMs = ANSWER_MS
-        val first = async { ended { phone.lists().change() } }
-        while (sharedWith() == before) delay(POLL_MS)
-        phone.link.cut()
-        assertEquals(ListSharing.Failed, first.await())
-        phone.link.delayMs = 0
+        assertEquals(ListSharing.Failed, answerLost(phone, change).await())
         phone.reconnected()
         val made = on.fields("lists/$id", "sharedWith", "updatedAt")
         assertEquals(ListSharing.Done, ended { phone.lists().change() })
@@ -212,12 +214,26 @@ class SharingDropEmulatorTest {
         assertEquals(made.first(), phone.copy())
     }
 
+    /** [change], landed, and the connection lost while its answer is on its way back to the phone. */
+    private suspend fun CoroutineScope.answerLost(
+        phone: LinkedPhone,
+        change: suspend FirestoreLists.() -> ListSharing,
+    ): Deferred<ListSharing?> {
+        val before = sharedWith()
+        phone.link.delayMs = ANSWER_MS
+        val first = async { ended { phone.lists().change() } }
+        while (sharedWith() == before) delay(POLL_MS)
+        phone.link.cut()
+        phone.link.delayMs = 0
+        return first
+    }
+
     /** The open list's listener answers the phone's reads of the list, and still has it as it was (M2-299). */
     @Test
     fun aListSharedOnAnotherDeviceThatTheOpenListHasNotHeardOfIsSharedAlready() =
         lagging({ share(id) }) { phone ->
             val updated = on.fields("lists/$id", "updatedAt")
-            assertEquals(ListSharing.Done, ended { phone.lists().share(id) })
+            assertEquals(ListSharing.Done, ended { phone.lists { clock }.share(id) })
             assertEquals(listOf(home) + updated, on.fields("lists/$id", "sharedWith", "updatedAt"))
         }
 
@@ -225,7 +241,7 @@ class SharingDropEmulatorTest {
     @Test
     fun aStopSharingOfAListTheOpenListStillHasAsPrivateIsMade() =
         lagging({ share(id) }) { phone ->
-            assertEquals(ListSharing.Done, ended { phone.lists().stopSharing(id) })
+            assertEquals(ListSharing.Done, ended { phone.lists { clock }.stopSharing(id) })
             assertEquals(null, sharedWith())
         }
 
@@ -233,7 +249,7 @@ class SharingDropEmulatorTest {
     @Test
     fun aListChangedOnAnotherDeviceThatTheOpenListHasNotHeardOfIsShared() =
         lagging({ rename(id, "Movies") }) { phone ->
-            assertEquals(ListSharing.Done, ended { phone.lists().share(id) })
+            assertEquals(ListSharing.Done, ended { phone.lists { clock }.share(id) })
             assertEquals(listOf(home, "Movies"), on.fields("lists/$id", "sharedWith", "name"))
         }
 
@@ -255,15 +271,11 @@ class SharingDropEmulatorTest {
         onAnnsPhone(shared = false) { phone ->
             FirebaseEmulator.loadAllowAllRules() // the rules let nobody share with a household they are not in
             try {
-                on.session
-                    .firestore()
-                    .document("lists/$id")
-                    .update("sharedWith", OTHER_HOME)
-                    .await()
+                phone.list.update("sharedWith", OTHER_HOME).await()
             } finally {
                 FirebaseEmulator.restoreProjectRules()
             }
-            assertEquals(ListSharing.Failed, ended { phone.lists().share(id) })
+            assertEquals(ListSharing.Failed, ended { phone.lists { clock }.share(id) })
             assertEquals(OTHER_HOME, sharedWith())
         }
 
@@ -273,7 +285,7 @@ class SharingDropEmulatorTest {
         onAnnsPhone(shared = false, framed = true) { phone ->
             phone.opened()
             val read = phone.link.holdToServer("/lists/$id")
-            val sharing = async { ended { phone.lists().share(id) } }
+            val sharing = async { ended { phone.lists { clock }.share(id) } }
             read.held.await()
             phone.adds("Hers")
             read.release()
