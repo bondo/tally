@@ -47,6 +47,7 @@ import java.time.ZoneId
  * The scrolling lines of the log of changes (flow.md 5.2, wireframes 58 to 65 and 69): the list's name, the rows of
  * [text] and, below them, where the log starts or "Show older" ([older]). [names] holds the members' names by uid.
  * [addedNothing]: the last "Show older" added no line, so the log says how far back it has looked.
+ * [notice] stands first and scrolls away with the lines.
  */
 @Composable
 internal fun ChangeLogLines(
@@ -59,10 +60,12 @@ internal fun ChangeLogLines(
     modifier: Modifier = Modifier,
     older: OlderButton = OlderButton.On,
     addedNothing: Boolean = false,
+    notice: (@Composable () -> Unit)? = null,
 ) {
     // The lines of the unfolded runs: a run stays unfolded when older ones join it.
     var unfolded by rememberSaveable { mutableStateOf(listOf<String>()) }
     LazyColumn(modifier.fillMaxSize()) {
+        notice?.let { item("notice") { it() } }
         item("list") {
             Text(
                 listName,
