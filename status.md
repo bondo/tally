@@ -1685,7 +1685,7 @@ Play internal track from main once CI is green; App Check enforcement after the 
 | M6-05.1.27 | mypy --strict, step 2zl&#58; check_build_guards and orch_wake, one per-module section each (issue 40… | done | M6-05.1.26 | implementer |  |
 | M6-05.1.28 | mypy --strict, step 2zm&#58; test_screenshots and hooks/test_stop_verify_guard, one per-module secti… | done | M6-05.1.27 | implementer |  |
 | M6-05.1.29 | mypy --strict, step 2zn&#58; test_check_java_api_level and test_release_launch, one per-module sectio… | done | M6-05.1.28 | implementer |  |
-| M6-05.1.30 | mypy --strict, step 2zo&#58; test_session_sweep_post and test_handover_check, one per-module section… | in progress | M6-05.1.29 | implementer | [#1847](https://github.com/bondo/tally/issues/1847) |
+| M6-05.1.30 | mypy --strict, step 2zo&#58; test_session_sweep_post and test_handover_check, one per-module section… | ready | M6-05.1.29 | implementer |  |
 | M6-05.19 | ruff format, chunk 19&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | done | M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1.1.1 | implementer |  |
 | M6-05.20 | ruff format, chunk 20&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | done | M6-05.19 | implementer |  |
 | M6-05.21 | ruff format, chunk 21&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | done | M6-05.20 | implementer |  |
@@ -1701,7 +1701,7 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 flowchart LR
     n0["M6-05.1.1.5 ruff format scripts/test_check_pit_con… (parked)"]:::parked
     n1["M6-05.1.1.6 ruff format scripts/test_check_build_g… (parked)"]:::parked
-    n2["M6-05.1.30 mypy --strict, step 2zo: test_session_… (in progress)"]:::progress
+    n2["M6-05.1.30 mypy --strict, step 2zo: test_session_… (ready)"]:::ready
     n3["M6-FU Follow-up burn-down for M6 (blocked)"]:::blocked
     n2 --> n3
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
@@ -1850,8 +1850,6 @@ Apart, in no slice: 474 done rows without a class, 22 docs-only rows.
 - **owner to-do** [#1818](https://github.com/bondo/tally/issues/1818): &#91;owner&#93; MO-O38&#58; Set the target age to 18 and over in Play Console
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
-- **PR to merge** [#1844](https://github.com/bondo/tally/issues/1844): M2-398.2&#58; App Check installation and Crashlytics succeed with the real libraries
-- **PR to merge** [#1847](https://github.com/bondo/tally/issues/1847): M6-05.1.30&#58; mypy --strict, step 2zo (test_handover_check)
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
