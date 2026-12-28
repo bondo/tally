@@ -12,6 +12,7 @@ import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite
+import dk.bjarkebjarke.tally.domain.list.FreeSpace
 import dk.bjarkebjarke.tally.domain.list.ItemAdd
 import dk.bjarkebjarke.tally.domain.list.ItemDelete
 import dk.bjarkebjarke.tally.domain.list.ItemDenial
@@ -192,6 +193,7 @@ class LostAfterRestartEmulatorTest {
             on.sessions.freeSpace = { freeSpace }
             online(FirebaseEmulator::loadShortItemNameRules)
             val told = withTimeout(WAIT_MS) { List(2) { denials.receive() } }
+            assertEquals(setOf(freeSpace == 0L), told.map { it.noRoom }.toSet())
             record.left() // the steps before it are done
             assertEquals(told.map { it.itemId }.toSet(), kept.changes.map { it.itemId }.toSet())
             told.first { it.itemId == milk.id }.onShown() // the add's was not, so the next start tells
@@ -467,17 +469,28 @@ class LostAfterRestartEmulatorTest {
     @Test
     fun aTickWithNoRoomToBeGivenBackIsToldOfAtTheNextStartWhenItsMessageWasNotShown() = notGivenBack(shown = false)
 
-    private fun notGivenBack(shown: Boolean) =
-        restarted(lost = !shown) { listId, _ ->
-            answer = { number, read -> read().also { if (number == 2) on.sessions.freeSpace = { 0 } } }
-            coroutineScope {
-                val told = async(start = CoroutineStart.UNDISPATCHED) { session.told.first() }
-                addTicked(listId, "Eggs")
-                online(FirebaseEmulator::loadWritesDeniedRules, after = FirebaseEmulator::restoreProjectRules)
-                assertEquals(listId to true, withTimeout(WAIT_MS) { told.await() }.run { this.listId to noRoom })
-            }
-            if (shown) forgotten()
+    // trace: M2-213.4 M2-372 SYNC-01.5 SYNC-02.7
+    @Test // the tick, sent again, does not take the place of the edit made after it
+    fun anEditWithNoRoomToBeGivenBackAfterItsTickIsToldOfAtTheNextStartWhenItsMessageWasNotShown() =
+        notGivenBack(shown = false, room = 1)
+
+    /** Ann's ticked add lands when sent again, and there is [room] for so many of the changes it held: with 1 two. */
+    private fun notGivenBack(
+        shown: Boolean,
+        room: Int = 0,
+    ) = restarted(lost = !shown) { listId, milk ->
+        var left = room
+        val space = { if (left-- > 0) FreeSpace.LEAST else 0 }
+        answer = { number, read -> read().also { if (number == 2) on.sessions.freeSpace = space } }
+        coroutineScope {
+            val told = async(start = CoroutineStart.UNDISPATCHED) { session.told.first() }
+            val eggs = milk.copy(id = addTicked(listId, "Eggs"), name = "Eggs")
+            if (room > 0) assertEquals(ItemSave.Saved, items.save(listId, eggs, ItemFields("Six eggs"), true))
+            online(FirebaseEmulator::loadWritesDeniedRules, after = FirebaseEmulator::restoreProjectRules)
+            assertEquals(listId to true, withTimeout(WAIT_MS) { told.await() }.run { this.listId to noRoom })
         }
+        if (shown) forgotten()
+    }
 
     /** A ticked add is denied once, and the app ends at read-back number [unanswered] after it, if any. */
     private fun deniedAdd(
