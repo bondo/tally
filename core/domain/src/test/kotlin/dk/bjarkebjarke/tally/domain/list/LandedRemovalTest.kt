@@ -132,6 +132,17 @@ class LandedRemovalTest :
             put.history.stacks().undo shouldBe emptyList()
         }
 
+        test("my own untick of Milk that my other phone put back as I had ticked it can be undone, my tick not") {
+            val put = MilkPhone(ME).apply { mine(SetHave(true)) } // R3-01
+            val ticked = put.copy
+            val removal = put.remove().also(put.history::denied) // heard of before, so no snapshot comes now
+            put.history.resent(removal, gone = true)
+            put.seen(ticked?.copy(updatedAt = Instant.ofEpochMilli(9)))
+            put.mine(SetHave(false))
+            wrote(put.tap()) shouldBe SetHave(true)
+            put.tap() shouldBe StepPlan.ChangedSince
+        }
+
         for (late in listOf(false, true)) {
             test("my own tick with the server's time is no change by others, seen only after the check: $late") {
                 if (late) { // after a removal that was heard of, and taken back
