@@ -23,7 +23,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-// trace: M3-12.1.1 ITEM-06.10
+// trace: M3-12.1.1 LIST-04.1
 
 /**
  * A list's delete and its history (M3.md H11, H13) on the emulators (`ui` job) with the project's rules. A list without

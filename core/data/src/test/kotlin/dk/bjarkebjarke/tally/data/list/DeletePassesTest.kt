@@ -85,16 +85,13 @@ class DeletePassesTest {
         told { sending.answer.complete(Unit) } shouldContainExactly listOf("sending ends", "next begins")
     }
 
+    /** The flag of a pass that waited can be unanswered too. */
     @Test
-    fun aSignOutLetsWhoWaitsGoOnAndTheNextUsersPassDoesNotWait() {
-        val unanswered = start("films", "unanswered")
-        val waiting = start("films", "waiting")
-        told { passes.clear() } shouldContainExactly listOf("waiting begins")
-        told { waiting.answer.complete(Unit) } shouldContainExactly listOf("waiting ends")
-        val next = start("films", "next")
+    fun aSignOutLetsWhoWaitsGoOnAndNoneWaitsForAnotherFromThenOn() {
+        start("films", "unanswered")
+        start("films", "waiting")
         start("films", "last")
-        // an answer after all does not end the turn of the pass that came since
-        told { unanswered.answer.complete(Unit) } shouldContainExactly listOf("unanswered ends")
-        told { next.answer.complete(Unit) } shouldContainExactly listOf("next ends", "last begins")
+        told { passes.clear() } shouldContainExactly listOf("waiting begins", "last begins")
+        told { start("films", "late") } shouldContainExactly listOf("late begins")
     }
 }

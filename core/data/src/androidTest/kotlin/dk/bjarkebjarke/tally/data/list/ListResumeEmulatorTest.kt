@@ -24,6 +24,8 @@ import dk.bjarkebjarke.tally.testing.android.HeldDocument
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
@@ -405,7 +407,8 @@ class ListResumeEmulatorTest {
                 HeldDocument("lists/$id/items/$first").use {
                     val delete = launch { lists.delete(id) }
                     withTimeout(WAIT_MS) { read.await() }
-                    delete.cancel() // its page is sent, and not answered while the item is held
+                    // its page is sent, and not answered while the item is held
+                    withTimeout(WAIT_MS) { delete.cancelAndJoin() }
                     val list = db.document("lists/$id")
                     val pass = ListDeletePass(list, on.session.deletePasses, { step -> steps2 += step })
                     val next = async { pass.run {} }
@@ -416,6 +419,25 @@ class ListResumeEmulatorTest {
             assertEquals(ListDeletion.Deleted, withTimeout(WAIT_MS) { next.await() })
             assertEquals(listOf(PassStep.READ, PassStep.PAGE), steps2) // the two items left
             assertGone(id)
+        }
+
+    // trace: M3-12.1.1 LIST-04.1
+    @Test
+    fun aSignOutLeavesNoTurnForTheNextUsersPassToWaitFor() =
+        on.emulatorTest {
+            val began = CompletableDeferred<Unit>()
+            val passes = on.session.deletePasses
+            val unanswered =
+                launch {
+                    passes.alone("films") {
+                        began.complete(Unit)
+                        awaitCancellation()
+                    }
+                }
+            began.await()
+            check(on.session.clear())
+            assertEquals("ran", withTimeout(WAIT_MS) { on.session.deletePasses.alone("films") { "ran" } })
+            unanswered.cancel()
         }
 
     /** A resume the server answered in full that finished exactly [ids]. */
