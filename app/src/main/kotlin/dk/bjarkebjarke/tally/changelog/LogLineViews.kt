@@ -1,5 +1,6 @@
 package dk.bjarkebjarke.tally.changelog
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -20,6 +21,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.collapse
+import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Preview
@@ -32,6 +35,7 @@ import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.list.LineWhat
 import dk.bjarkebjarke.tally.domain.list.LogLine
 import dk.bjarkebjarke.tally.domain.list.LogRow
+import dk.bjarkebjarke.tally.domain.list.RunKind
 import dk.bjarkebjarke.tally.domain.list.StepMark
 import dk.bjarkebjarke.tally.domain.list.Who
 import dk.bjarkebjarke.tally.home.AfterSeparator
@@ -67,6 +71,14 @@ private fun iconOf(what: LineWhat): Int =
         is LineWhat.Renamed, is LineWhat.Changed, is LineWhat.ListRenamed -> R.drawable.ic_edit
     }
 
+internal fun iconOf(kind: RunKind): Int =
+    when (kind) {
+        RunKind.Ticked -> R.drawable.ic_check_box
+        RunKind.Unticked -> R.drawable.ic_check_box_outline_blank
+        RunKind.Added -> R.drawable.ic_add
+        RunKind.Removed -> R.drawable.ic_delete
+    }
+
 @Composable
 internal fun SingleLine(
     row: LogRow.Single,
@@ -81,10 +93,68 @@ internal fun SingleLine(
     }
 }
 
+/** Many in a row: a tap on the line unfolds its items below it and folds them again. */
+@Composable
+internal fun RunLine(
+    run: LogRow.Run,
+    names: Map<String, String>,
+    zone: ZoneId,
+    open: Boolean,
+    onToggle: () -> Unit,
+) {
+    val texts = runText(run, names, zone)
+    Column {
+        val says =
+            Modifier.clickable(onClick = onToggle).semantics {
+                if (open) {
+                    collapse {
+                        onToggle()
+                        true
+                    }
+                } else {
+                    expand {
+                        onToggle()
+                        true
+                    }
+                }
+            }
+        LineLayout(iconOf(run.kind), says, if (open) R.drawable.ic_expand_less else R.drawable.ic_expand_more) {
+            Text(texts.what, style = MaterialTheme.typography.bodyLarge)
+            // Unfolded, the items below name themselves (wireframe 59).
+            if (!open) Facts(listOf(texts.names))
+            Facts(listOfNotNull(texts.time))
+        }
+        if (open) run.lines.forEach { Unfolded(unfoldedText(it, zone)) }
+    }
+}
+
+/** One item of an unfolded run, under the words of its line. */
+@Composable
+private fun Unfolded(texts: LineText) {
+    Column(
+        Modifier
+            .semantics(mergeDescendants = true) {}
+            .fillMaxWidth()
+            // Under the words of the line: between its two icons.
+            .padding(
+                start = Spacing.l + Sizes.icon + Spacing.l,
+                end = Spacing.l + Sizes.icon + Spacing.l,
+                bottom = Spacing.s,
+            ),
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.l)) {
+            Text(texts.what, Modifier.weight(1f).alignByBaseline(), style = MaterialTheme.typography.bodyLarge)
+            texts.time?.let { Small(it, Modifier.alignByBaseline()) }
+        }
+        Facts(texts.details)
+    }
+}
+
 @Composable
 private fun LineLayout(
     icon: Int,
     modifier: Modifier = Modifier,
+    end: Int? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Row(
@@ -96,6 +166,7 @@ private fun LineLayout(
     ) {
         LineIcon(icon)
         Column(Modifier.weight(1f), content = content)
+        end?.let { LineIcon(it) }
     }
 }
 
@@ -114,8 +185,16 @@ private fun Facts(facts: List<String>) {
 }
 
 @Composable
-private fun Small(text: String) {
-    Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+private fun Small(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        text,
+        modifier,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.bodyMedium,
+    )
 }
 
 @Preview(locale = "da")

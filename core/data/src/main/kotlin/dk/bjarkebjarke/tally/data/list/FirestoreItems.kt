@@ -256,7 +256,8 @@ class FirestoreItems internal constructor(
     /**
      * The Save of [opened], which the copy did not answer: [ItemSave.Removed], told of on [denials], while the copy
      * still answers the list, or it is kept; else a sign-out terminated the instance between the two reads, which
-     * removed no item.
+     * removed no item. Accepted (M2-213.4): nothing was sent, so it is not on the record, and the next start does not
+     * tell of it if the app ends before that message was shown.
      */
     private suspend fun removed(
         listId: String,
@@ -375,7 +376,7 @@ class FirestoreItems internal constructor(
         val batch = checkNotNull(CountedWrites.batch(ItemChange.Create(deleted.id, deleted.have), null))
         val stamp = "$listId/${deleted.id}" in estimated // the server's time, as the unsent add's was to be
         val created = if (uid != null && list != null) undone(deleted, uid, list, stamp) else null
-        val removal = session.histories.of(uid, listId)?.removal(deleted.id) // null: not noted, or refused
+        val removal = session.histories.of(uid, listId)?.removal(deleted.id) // null: not noted, or refused for good
         val full = list != null && CountedWrites.isFull(list.itemCount)
         val removed = commits.record.removed(listId, deleted.id)
         val start = CountedWrites.undo(back, undone = removal?.last?.undoes != null, removed, full)
@@ -399,8 +400,10 @@ class FirestoreItems internal constructor(
             else -> {
                 queued(ItemUndo.Queued, ItemUndo.Failed) {
                     val add = HistoryChange.Add(deleted.kept(deleted.createdAt.takeUnless { stamp }))
-                    val made = Made(null, add, undoes = removal?.id)
-                    made.unsure = start == UndoStart.Check
+                    val unsure = start == UndoStart.Check
+                    // an Undo that is checked itself is an add of its own: what it finds is not known yet (M2-379.1)
+                    val made = Made(null, add, undoes = removal?.id.takeUnless { unsure })
+                    made.unsure = unsure
                     noted.commit(listId, batch, created, uid, made)
                 }
             }

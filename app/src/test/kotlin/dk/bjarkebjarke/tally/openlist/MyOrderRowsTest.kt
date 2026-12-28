@@ -1,6 +1,7 @@
 package dk.bjarkebjarke.tally.openlist
 
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
@@ -11,6 +12,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.lifecycle.SavedStateHandle
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.household.CurrentUser
@@ -47,6 +49,7 @@ import java.time.Instant
 
 // trace: M2-270.8.1 ITEM-08.1 ITEM-08.6 ITEM-08.11
 // trace: M2-270.8.2 ITEM-08.1 ITEM-08.2 ITEM-08.3 ITEM-08.8 ITEM-08.11
+// trace: M2-270.8.3 ITEM-08.2
 
 private fun item(
     name: String,
@@ -382,5 +385,78 @@ class MyOrderRowsTest {
         val mark = compose.onAllNodesWithTag(SORT_ORDER_MARK_TAG, true)[1].getBoundsInRoot()
         val label = compose.onNodeWithText("My order", useUnmergedTree = true).getBoundsInRoot()
         (mark.top + mark.bottom) shouldBe (label.top + label.bottom)
+    }
+
+    /** The title of the Danish dialog, opened at 200 percent font: one unbroken line, its style's size in sp. */
+    private fun danishTitleSize(): Int {
+        RuntimeEnvironment.setFontScale(2f)
+        show()
+        compose.onNodeWithContentDescription("Listemenu").performClick()
+        click("Rækkefølge")
+        val title = titleLayout()
+        title.lineCount shouldBe 1
+        return title.layoutInput.style.fontSize.value
+            .toInt()
+    }
+
+    private fun titleLayout(): TextLayoutResult {
+        val layouts = mutableListOf<TextLayoutResult>()
+        compose
+            .onNodeWithTag(SORT_ORDER_TITLE_TAG)
+            .fetchSemanticsNode()
+            .config[SemanticsActions.GetTextLayoutResult]
+            .action
+            ?.invoke(layouts)
+        return layouts.single()
+    }
+
+    // Android 14 and later grow a large title less than the body text, so it fits in the dialog's own style here
+    @Test
+    @Config(qualifiers = "da-w320dp-h640dp-xhdpi")
+    fun `the Danish title is one whole word at 200 percent on a narrow phone`() {
+        danishTitleSize() shouldBe HEADLINE_SP
+    }
+
+    @Test
+    @Config(qualifiers = "da-w220dp-h640dp-xhdpi")
+    fun `a title too wide for the dialog takes a smaller style and stays whole`() {
+        danishTitleSize() shouldBe TITLE_MEDIUM_SP
+    }
+
+    @Test
+    @Config(qualifiers = "da-w232dp-h640dp-xhdpi")
+    fun `a title only a little too wide takes the next style, not the smallest`() {
+        danishTitleSize() shouldBe TITLE_LARGE_SP
+    }
+
+    @Test
+    @Config(qualifiers = "da-w160dp-h640dp-xhdpi")
+    fun `a title too wide for every style stops at the smallest one`() {
+        RuntimeEnvironment.setFontScale(2f)
+        show()
+        compose.onNodeWithContentDescription("Listemenu").performClick()
+        click("Rækkefølge")
+        val title = titleLayout()
+        title.lineCount shouldBe 2
+        title.layoutInput.style.fontSize.value
+            .toInt() shouldBe TITLE_MEDIUM_SP
+    }
+
+    @Test
+    @Config(qualifiers = "en-w180dp-h640dp-xhdpi")
+    fun `a title that wraps between its words keeps the dialog's own style`() {
+        RuntimeEnvironment.setFontScale(2f)
+        show()
+        openDialog()
+        val title = titleLayout()
+        title.lineCount shouldBe 2
+        title.layoutInput.style.fontSize.value
+            .toInt() shouldBe HEADLINE_SP
+    }
+
+    private companion object {
+        const val HEADLINE_SP = 24
+        const val TITLE_LARGE_SP = 22
+        const val TITLE_MEDIUM_SP = 16
     }
 }
