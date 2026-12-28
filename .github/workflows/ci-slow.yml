@@ -33,7 +33,8 @@ jobs:
   # tests and the threshold on that third, and keeps its own history. `pit` below is the required check.
   # M2-390 (#1770, part 1 of 3 cancelled at 30 minutes): four parts, the slowest classes dealt out by weight (core/domain/build.gradle.kts),
   # the rest by name; the threshold holds on each part.
-  # M2-390.1 (#1770): eight parts, as the random-history tests of M3-11.1.3.1 about doubled the time of a part.
+  # M2-390.1 (#1770): eight parts, as the random-history tests of M3-11.1.3.1 about doubled the time of a part;
+  # PitestPlugin.kt also splits a class into units, so the largest class no longer runs on one thread.
   pit-part:
     name: pit-part
     if: github.event_name != 'pull_request' || github.event.pull_request.draft != true
