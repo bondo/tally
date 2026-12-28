@@ -59,8 +59,8 @@ const KINDS = {
     open: `${OPEN} flag erase drop start`,
     plain: "start start share member entry make read",
     deleting:
-        "erase erase erase erase drop drop clear remove share close member entry make read read",
-    gone: "again again read entry erase close",
+        "erase erase drop drop clear clear clear clear remove remove remove share close member entry make read read",
+    gone: "again again again read entry erase close",
 };
 const kinds = (list: m.Doc | undefined): string[] =>
     KINDS[
@@ -193,8 +193,8 @@ function request(world: m.World, s: Step, n: number): [string, m.Request] {
 }
 
 // What a run remembers of its entries: whom one is kept for, the list's creator at the first share after it, or nobody
-// once its list is gone; and the ones left behind without their log, which whoever makes it again may read (accepted,
-// PLAN 3.1, the delete row).
+// once its list is gone; and the ones left behind without their log, which whoever makes it again may read and leave
+// behind once more (accepted, PLAN 3.1, the delete row).
 export type Memory = { hidden: Map<string, string | null>; loose: Set<string> };
 function remember({ hidden, loose }: Memory, now: m.World, next: m.World): void {
     const [list, after] = [now.get(LIST), next.get(LIST)];
@@ -213,7 +213,7 @@ export function breach(
     by: string,
     r: m.Request,
 ): string | null {
-    const kept = (e: string): boolean => hidden.has(e) && hidden.get(e) !== by && !loose.has(e);
+    const kept = (e: string): boolean => hidden.has(e) && hidden.get(e) !== by;
     if (r.op !== "commit") {
         const from = r.op === "list" ? (r.from?.getTime() ?? -1) : -1;
         const late = (e: string): boolean => Number(now.get(e)?.at) >= from;
@@ -229,13 +229,17 @@ export function breach(
     for (const log of LOGS.filter((g) => now.has(g))) {
         const [had, has] = [under(now, log), under(next, log)];
         const dropped = !next.has(log);
-        if (now.get(log)?.uid === null) {
+        const [uid, after] = [now.get(log)?.uid, next.get(log)?.uid];
+        if (uid === null) {
             if (has.some((e) => !had.includes(e))) return "a closed log took an entry";
-            if (!dropped && next.get(log)?.uid !== null) return "a closed log got a uid again";
+            if (!dropped && after !== null) return "a closed log got a uid again";
         }
+        // So whoever's uid is on a log wrote its entries, as the reads take it, all but those left behind.
+        if (!dropped && after !== uid && after !== null) return "a log went to someone else";
         const fewer = dropped || had.some((e) => !has.includes(e));
         if (fewer && !now.get(LIST)?.deleting) return "a log lost an entry while its list stays";
-        if (dropped && has.some(kept)) return "a log went before an entry only the creator reads";
+        if (dropped && has.some((e) => kept(e) && !loose.has(e)))
+            return "a log went before an entry only the creator reads";
     }
     return null;
 }
