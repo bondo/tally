@@ -83,31 +83,65 @@ pitest {
         ),
     )
     mutationThreshold.set(80)
-    // M2-390: CI runs PIT in parts (eight since M2-390.1), and by name alone one part got most of the slow classes.
-    // These are the slowest, with estimated thread-seconds; PitestPlugin.kt deals them out by these weights. It only
-    // chooses the part: every class is mutated.
-    // Estimate (2026-12-27, one full local run, 4 threads, --verbosity=VERBOSE): the time between two "Running mutation"
+    // M2-390: CI runs PIT in parts (nine since M2-390.2), and by name alone one part got most of the slow classes.
+    // These are classes with estimated thread-seconds; PitestPlugin.kt deals them out by these weights and the rest by
+    // name. It only chooses the part: every class is mutated.
+    // Estimate (M2-390.2, 2026-12-28, one full local run, 4 threads, --verbosity=VERBOSE): the time between two "Running mutation"
     // log lines, shared among the up to four classes then in work. Measure again when one part's CI time nears 20 minutes.
-    // The threshold holds on each part, so check every part's score before changing a weight: M2-390.1 measured again and
-    // kept these, as weights from the new times would have left one part at 78.9%.
+    // Conflict is the slowest class and one class cannot be in two parts, so more parts do not shorten its part: the
+    // small classes listed here are those that would otherwise join it by name, or make another part too slow.
+    // The threshold holds on each part, so check every part's score before changing a weight.
     partWeights.set(
         mapOf(
-            "dk.bjarkebjarke.tally.domain.list.Conflict" to 799,
-            "dk.bjarkebjarke.tally.domain.household.SelfHealNotices" to 658,
-            "dk.bjarkebjarke.tally.domain.list.Conflicts" to 533,
-            "dk.bjarkebjarke.tally.domain.list.OpenHistory" to 525,
-            "dk.bjarkebjarke.tally.domain.list.StackFold" to 520,
-            "dk.bjarkebjarke.tally.domain.account.DeleteAccount" to 510,
-            "dk.bjarkebjarke.tally.domain.session.PasswordAccount" to 334,
-            "dk.bjarkebjarke.tally.domain.list.QueuedRecord" to 250,
-            "dk.bjarkebjarke.tally.domain.session.SignedOutCleanup" to 241,
-            "dk.bjarkebjarke.tally.domain.list.StackFoldKt" to 213,
-            "dk.bjarkebjarke.tally.domain.list.LostAfterRestart" to 197,
-            "dk.bjarkebjarke.tally.domain.list.StepWaits" to 175,
-            "dk.bjarkebjarke.tally.domain.list.StepPlans" to 172,
-            "dk.bjarkebjarke.tally.domain.list.Placement" to 172,
-            "dk.bjarkebjarke.tally.domain.list.OpenHistories" to 167,
-            "dk.bjarkebjarke.tally.domain.session.CutReadsKt" to 164,
+            "dk.bjarkebjarke.tally.domain.list.Conflict" to 1637,
+            "dk.bjarkebjarke.tally.domain.list.StackFold" to 1286,
+            "dk.bjarkebjarke.tally.domain.list.Conflicts" to 755,
+            "dk.bjarkebjarke.tally.domain.household.SelfHealNotices" to 706,
+            "dk.bjarkebjarke.tally.domain.account.DeleteAccount" to 557,
+            "dk.bjarkebjarke.tally.domain.list.StackFoldKt" to 415,
+            "dk.bjarkebjarke.tally.domain.list.OpenHistory" to 394,
+            "dk.bjarkebjarke.tally.domain.list.StepTap" to 345,
+            "dk.bjarkebjarke.tally.domain.list.QueuedRecord" to 251,
+            "dk.bjarkebjarke.tally.domain.list.ListOrderKt" to 245,
+            "dk.bjarkebjarke.tally.domain.list.Places" to 237,
+            "dk.bjarkebjarke.tally.domain.list.KeptLists" to 230,
+            "dk.bjarkebjarke.tally.domain.session.SignedOutCleanup" to 205,
+            "dk.bjarkebjarke.tally.domain.list.StepPlans" to 203,
+            "dk.bjarkebjarke.tally.domain.list.LostAfterRestart" to 195,
+            "dk.bjarkebjarke.tally.domain.session.PasswordAccount" to 184,
+            "dk.bjarkebjarke.tally.domain.list.Placement" to 168,
+            "dk.bjarkebjarke.tally.domain.list.OpenHistories" to 162,
+            "dk.bjarkebjarke.tally.domain.session.SignOut" to 161,
+            "dk.bjarkebjarke.tally.domain.list.LogLines" to 144,
+            "dk.bjarkebjarke.tally.domain.session.SessionEnds" to 98,
+            "dk.bjarkebjarke.tally.domain.list.OverviewReads" to 96,
+            "dk.bjarkebjarke.tally.domain.connectivity.ConnectivityKt" to 95,
+            "dk.bjarkebjarke.tally.domain.session.SessionNoteLocalUserData" to 95,
+            "dk.bjarkebjarke.tally.domain.list.HistoryEntry" to 88,
+            "dk.bjarkebjarke.tally.domain.session.EmailLimits" to 84,
+            "dk.bjarkebjarke.tally.domain.list.Wanted" to 71,
+            "dk.bjarkebjarke.tally.domain.list.DeniedLists" to 67,
+            "dk.bjarkebjarke.tally.domain.export.ExportedList" to 66,
+            "dk.bjarkebjarke.tally.domain.list.FormerMembers" to 66,
+            "dk.bjarkebjarke.tally.domain.list.LineWhat" to 66,
+            "dk.bjarkebjarke.tally.domain.export.Export" to 65,
+            "dk.bjarkebjarke.tally.domain.household.HouseholdLocalUserData" to 62,
+            "dk.bjarkebjarke.tally.domain.list.HandOrderKt" to 62,
+            "dk.bjarkebjarke.tally.domain.list.HandOrder" to 61,
+            "dk.bjarkebjarke.tally.domain.list.History" to 59,
+            "dk.bjarkebjarke.tally.domain.list.PinnedListsKt" to 59,
+            "dk.bjarkebjarke.tally.domain.list.StepWaits" to 59,
+            "dk.bjarkebjarke.tally.domain.list.Place" to 57,
+            "dk.bjarkebjarke.tally.domain.list.ListChanges" to 55,
+            "dk.bjarkebjarke.tally.domain.list.TripNumbers" to 55,
+            "dk.bjarkebjarke.tally.domain.Validation" to 54,
+            "dk.bjarkebjarke.tally.domain.list.ItemSavePlan" to 39,
+            "dk.bjarkebjarke.tally.domain.session.OpenFollowUps" to 30,
+            "dk.bjarkebjarke.tally.domain.list.HistoryStep" to 25,
+            "dk.bjarkebjarke.tally.domain.session.SecondFactor" to 25,
+            "dk.bjarkebjarke.tally.domain.start.UpdateRechecks" to 25,
+            "dk.bjarkebjarke.tally.domain.list.HistoryChange" to 24,
+            "dk.bjarkebjarke.tally.domain.household.InviteLink" to 21,
         ),
     )
     outputFormats.set(listOf("XML", "HTML"))
