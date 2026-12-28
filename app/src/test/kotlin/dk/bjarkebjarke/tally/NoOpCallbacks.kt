@@ -159,6 +159,7 @@ fun TallyAppNoOps(
 ) = TallyApp(
     state,
     onInviteClose = onInviteClose,
+    onListLeft = {},
     onAcknowledgeNotice = onAcknowledgeNotice,
     finishActions = finishActions,
     onDismissTransferFirst = onDismissTransferFirst,
@@ -225,6 +226,7 @@ fun TallyAppNoOps(
 ) = TallyApp(
     viewModel,
     onInviteClose = {},
+    onListLeft = {},
     listsActions = ListsActions({}, {}, {}, {}, {}),
     modifier = modifier,
     signIn = signIn,

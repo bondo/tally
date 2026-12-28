@@ -3652,7 +3652,7 @@ notes = "Rest of M3-24.5.3: flow.md 5.2, the range of times of a folded line (fr
 id = "M3-24.5.4"
 title = "UI: the other texts of the screen of the log of changes"
 milestone = "M3"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
@@ -3668,7 +3668,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M3-24.5.4"]
-notes = "Rest of M3-24.5, part 3: the screen on ChangeLogViewModel, not yet reachable, as wireframes 57 to 71: folded and unfolded runs with their state for TalkBack; Show older with the focus on the first new line; the end, the divider, offline, nothing on the phone, empty, loading, the full error, the notice (the unsent lines stay under it, no Show older until it works), the messages; a lost list closes it with the message there is today, also when the open list finds it out (the view model sees it only at a read). LIST-08.1 to .12. Accessibility checks as on the other screens, ScreenCoverage entry. Goldens (light and dark, en and da, Danish at 200 %) recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. Also removes the draft marks of LIST-08 and screens 57 to 71 (stories.md, flow.md, the wireframes README and wireframes.html) and renders the pictures of those screens again. About 500 lines without goldens; split above 500, the split point being the removal of the draft marks and the rendered pictures, as a docs PR of its own. It needs: the texts of M3-24.5.1, .3, .4 and .5 and ChangeLogViewModel, which has no @HiltViewModel as nothing binds ChangeLogs before M3-24.4.1; the screen calls open() with the list and the phone's zone, collects uiState, calls close() when it leaves and problemShown() after a message"
+notes = "Rest of M3-24.5, part 3: the screen on ChangeLogViewModel, not yet reachable, as wireframes 57 to 71: folded and unfolded runs with their state for TalkBack; Show older with the focus on the first new line; the end, the divider, offline, nothing on the phone, empty, loading, the full error, the notice (the unsent lines stay under it, no Show older until it works), the messages; a lost list closes it with the message there is today, also when the open list finds it out (the view model sees it only at a read). LIST-08.1 to .12. Accessibility checks as on the other screens, ScreenCoverage entry. Goldens (light and dark, en and da, Danish at 200 %) recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. Also removes the draft marks of LIST-08 and screens 57 to 71 (stories.md, flow.md, the wireframes README and wireframes.html) and renders the pictures of those screens again. About 500 lines without goldens; split above 500, the split point being the removal of the draft marks and the rendered pictures, as a docs PR of its own. It needs: the texts of M3-24.5.1, .3, .4 and .5 and ChangeLogViewModel, which has no @HiltViewModel as nothing binds ChangeLogs before M3-24.4.1; the screen calls open() with the list and the phone's zone, collects uiState, calls close() when it leaves and problemShown() after a message. The texts around the lines are in ScreenText.kt; the view model does not say that a tap on Show older added no line (H20, wireframe 65), so the screen sees it itself before it shows lookedBackText under the lines"
 
 [[task]]
 id = "M3-24.6"
@@ -3741,7 +3741,7 @@ notes = "area:sync-merge. Split from M3-28 for size, and written: core/data and 
 id = "M3-28.2"
 title = "The words for changes that one tap skips are approved (docs)"
 milestone = "M3"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
@@ -4966,7 +4966,7 @@ notes = "area:sync-merge. The data half of M2-330 (L-01, owner decision 80870447
 id = "M2-330.1.1"
 title = "The home says that a delete of a shared list needed a connection when the list was left while it was sent"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
@@ -5432,12 +5432,45 @@ notes = "Split from M2-270.7 for size. M2.md section 9. K18. A list in My order 
 id = "M2-270.8"
 title = "UI: choose My order, and the open list shown in it"
 milestone = "M2"
-status = "todo"
+status = "dropped"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "Split for size, about 990 counted lines, into M2-270.8.1, .8.2 and .8.3, which hold all of it (orchestrator)"
+
+[[task]]
+id = "M2-270.8.1"
+title = "UI: the open list shown in My order"
+milestone = "M2"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M2-270.6.1", "M2-270.7", "M2-270.7.1", "M3-05.2", "M3-24.6"]
-notes = "M2.md section 9. K7, K13, K22 and the approved wireframes 72 to 75, 80, 81 and 86, texts in flow.md 5.3. Tests the dialog in Danish at 200 % font on a narrow phone (320 dp): the title is one whole word, in a smaller style. After M3-05.2, which changes the same screen and view model; #1447 and M2-213 change strings.xml. Sort order in the list's menu with the current one under it, and its dialog with the current one marked, By name or By release year by the list's type, absent on a read-only list; the rows in My order, with Missing and Have over it; the messages as designed, also that the first choice needs a connection (K8). M3-24.6 pays for its reads (9.5). OpenListViewModel combines the order in; the screen does not jump while the order is still loading. An androidTest step on the M2-57 harness: choose, add an item, it is last, also after a restart. Tag ITEM-08.1, .2, .3, .8, .11. Goldens recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. About 350 lines. Also removes the draft marks of ITEM-08 and screens 72 to 86 (stories.md, flow.md, the wireframes README and wireframes.html) and renders the pictures of those screens again"
+notes = "Part 1 of the former M2-270.8, split for size. M2.md section 9. K7, K13, K22. OpenListViewModel combines the order in; the list waits for it as for its items, and the screen does not jump while it loads. Nothing chooses My order yet, so a list looks as before. Tag ITEM-08.1, .6, .11. About 330 lines"
+
+[[task]]
+id = "M2-270.8.2"
+title = "UI: choose My order or today's order"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-270.8.1"]
+notes = "Part 2 of the former M2-270.8. M2.md section 9. K8, K13, K22; wireframes 72 to 75, 80 and 81, texts in flow.md 5.3. Sort order in the list's menu with the current one under it, its dialog with the current one marked, By name or By release year by the list's type, absent on a read-only list; the messages, also that the first choice needs a connection; a newer choice cancels a start that waits. An androidTest step on the M2-57 harness: choose, add an item, it is last, also after a restart (MyOrderTest, never run on an emulator yet). Source: 36515384 on branch m2/show-my-order-270-8, which held M2-270.8 whole: take from 2a3392b and 36515384 SortOrderDialog.kt without OneWordTitle, the menu entry, chooseOrder and ListMark.Order, NoticeSnackbar, the strings, Loaded.sort, ScreenCoverage and MyOrderTest, and the dialog cases of SortOrderTest (66b5748). Tag ITEM-08.1, .2, .3, .8, .11. The ListMenu goldens change: recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. About 470 lines"
+
+[[task]]
+id = "M2-270.8.3"
+title = "UI: the Sort order title stays one word, its goldens and the approved marks"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-270.8.2"]
+notes = "Part 3 of the former M2-270.8. M2.md section 9; wireframe 86, flow.md 5.3. Tests the dialog in Danish at 200 % font on a narrow phone (320 dp): the title is one whole word, in a smaller style when too wide. At 320 dp on the current Android it fits as it is (non-linear font scaling), so the smaller style is tested at 220 dp. Source: 36515384 on branch m2/show-my-order-270-8, which held M2-270.8 whole: OneWordTitle and its two tests, SortOrderDialogScreenshotTest, and from a647db2 the removal of the draft marks of ITEM-08 and screens 72 to 86 (stories.md, flow.md, the wireframes README and wireframes.html) with their rendered pictures. Tag ITEM-08.2. Goldens recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. About 170 lines"
 
 [[task]]
 id = "M2-270.9"
@@ -5447,7 +5480,7 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M2-270.6.2", "M2-270.8"]
+depends_on = ["M2-270.6.2", "M2-270.8.2"]
 notes = "M2.md section 9. K6, K22 to K24, K26; wireframes 75 to 78 and 85, texts in flow.md 5.3. The handle, at least 48 dp, only in My order and not when only one row is shown, in the primary colour while its menu is open; its menu with Move to top, up, down and to bottom, the impossible ones left out; the same four as custom actions of the row; after a move the row stays in view, keeps the focus and its new number is announced; en and da. Tests at 200 % font in Danish, with a filter on, and with the first, last and only row. An androidTest step on the M2-57 harness: move up, seen by a second client. Tag ITEM-08.5, .10. Goldens recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. About 350 lines"
 
 [[task]]

@@ -9,11 +9,13 @@ import dagger.hilt.components.SingletonComponent
 import dagger.hilt.testing.TestInstallIn
 import dk.bjarkebjarke.tally.ApplicationScope
 import dk.bjarkebjarke.tally.data.list.FirestoreArchivedLists
+import dk.bjarkebjarke.tally.data.list.FirestoreItemOrders
 import dk.bjarkebjarke.tally.data.list.FirestoreItems
 import dk.bjarkebjarke.tally.data.list.FirestorePinnedLists
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.household.SelfHealNotices
 import dk.bjarkebjarke.tally.domain.list.ArchivedLists
+import dk.bjarkebjarke.tally.domain.list.ItemOrders
 import dk.bjarkebjarke.tally.domain.list.Items
 import dk.bjarkebjarke.tally.domain.list.LastOpenedStore
 import dk.bjarkebjarke.tally.domain.list.ListSortStore
@@ -53,6 +55,10 @@ object ListTestModule {
     @Provides
     @Singleton
     fun items(session: FirestoreSession): Items = FirestoreItems(session)
+
+    @Provides
+    @Singleton
+    fun itemOrders(session: FirestoreSession): ItemOrders = FirestoreItemOrders(session)
 
     @Provides
     @Singleton
