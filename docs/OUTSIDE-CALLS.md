@@ -14,7 +14,7 @@ the call succeeds with the real library. Suite **U** = CI job `unit`; **I** = th
 |---|---|
 | The account picker, `CredentialManager.getCredential` (`CredentialManagerGoogleCredentials`) | **none**: needs Play services, a Google account and the real web client id (MO-O3 to MO-O5) |
 | `CredentialManager.create` (`SessionModule`) | I `CredentialManagerEmulatorTest#creatingTheCredentialManagerSucceeds` (the same call, not through `SessionModule`) |
-| `clearCredentialState` at sign-out | I `CredentialManagerEmulatorTest#theSignOutClearOfTheCredentialStateSucceeds` (the library's answer, which the adapter swallows) |
+| `clearCredentialState` at sign-out | I `CredentialManagerEmulatorTest#theSignOutClearOfTheCredentialStateSucceeds` (the library's answer, which the adapter swallows; CI's API 34 runs the platform's provider, so the Play services path of Android 13 and below is not run) |
 | Building the request and reading the ID token (`googleid`) | U `CredentialManagerGoogleCredentialsTest#theButtonShowsEveryGoogleAccountAndAnswersThePickedIdToken`; the request is not sent |
 | Firebase sign-in with the Google ID token (`FirebaseAuthentication`) | I `SessionEmulatorTest#aGoogleCredentialSignsInWithAVerifiedEmail`, with the emulator's fake token |
 | Reauthentication with Google (`FirebaseAccountDeletion`) | I `DeleteAccountEmulatorTest#theFirebaseCallsAnswerPerTheirContract`, with the emulator's fake token |
