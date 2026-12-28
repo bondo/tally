@@ -110,12 +110,17 @@ class UndoLandedRemovalEmulatorTest {
     @Test
     fun theButtonBringsTheItemBackOnceTheListenerHeardOfTheRemoval() =
         refused {
-            check.setResult(Unit)
-            settled()
-            db.disableNetwork().await()
-            db.enableNetwork().await()
-            until { it.items.isEmpty() && it.list.itemCount == 0 }
+            heard()
             stepBack(items.steps.undo(listId))
+        }
+
+    @Test
+    fun theButtonAfterAnUndoMadeOnceTheListenerHeardOfTheRemovalLeavesTheItem() =
+        refused {
+            heard()
+            assertEquals(ItemUndo.Queued, undo())
+            assertEquals(ItemStep.Nothing, items.steps.undo(listId))
+            isBack()
         }
 
     @Test
@@ -201,7 +206,9 @@ class UndoLandedRemovalEmulatorTest {
         }
         private val formerMembers = FirestoreFormerMembers(linked.session, linked.auth)
         val items =
-            FirestoreItems(linked.session, linked.auth, { 2026 }, formerMembers, CommitSeams(readBack)) { kind ->
+            FirestoreItems(linked.session, linked.auth, {
+                2026
+            }, formerMembers, CommitSeams(readBack, checkSeconds = CHECK_SECONDS)) { kind ->
                 classified.update { it + kind }
             }
         val shown = MutableStateFlow<OpenList>(OpenList.Loading)
@@ -214,6 +221,15 @@ class UndoLandedRemovalEmulatorTest {
 
         /** A tap on Undo of the steps waits while the server is read, and so does not remove "Dune" again. */
         suspend fun stepWaits() = assertNull(withTimeoutOrNull(STEP_MS) { items.steps.undo(listId) })
+
+        /** The refusal is checked, and then the listener is told that "Dune" is gone. */
+        suspend fun heard() {
+            check.setResult(Unit)
+            settled()
+            db.disableNetwork().await()
+            db.enableNetwork().await()
+            until { it.items.isEmpty() && it.list.itemCount == 0 }
+        }
 
         /** [step], the button's, brought "Dune" back, and a second tap does nothing; its adder is not known (H8). */
         suspend fun stepBack(step: ItemStep) {
@@ -322,6 +338,7 @@ class UndoLandedRemovalEmulatorTest {
 
     private companion object {
         const val WAIT_MS = 10_000L
-        const val STEP_MS = 1_000L // a tap gives up after 3 s
+        const val STEP_MS = 1_000L
+        const val CHECK_SECONDS = 20L // longer than any test waits
     }
 }

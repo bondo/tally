@@ -133,11 +133,46 @@ class LandedRemovalTest :
             wrote(phone.tap()) shouldBe SetHave(false)
         }
 
+        test("the snackbar's Undo is of it, so the button does not remove Milk again") {
+            val tick = phone.mine(SetHave(true))
+            val removal = phone.refused()
+            history.removal("milk") shouldBe null
+            history.resent(removal, gone = true)
+            phone.seen(null)
+            val step = checkNotNull(history.removal("milk"))
+            (step.id to step.last.undoes) shouldBe (removal to null)
+            phone.mine(Add(milk(ANNA).copy(have = true).kept(Instant.EPOCH)), undoes = step.id)
+            undo() shouldBe listOf(tick)
+        }
+
+        test("an Undo of my add, found gone too, stands: Redo brings Milk back") {
+            val added = MilkPhone(ME).apply { seen(null) }
+            val add = added.mine(Add(milk(ME).kept(Instant.EPOCH)))
+            val copy = added.copy
+            val removal = added.mine(Remove(milk(ME).kept(Instant.EPOCH), mine = true), undoes = add)
+            added.history.denied(removal)
+            added.seen(copy)
+            added.history.resent(removal, gone = true)
+            added.history.offered.value shouldBe StepsOffered(redo = true)
+            wrote(added.tap(redo = true)).shouldBeInstanceOf<Add>()
+        }
+
+        test("a Redo of a removal, found gone too, stands: Undo brings Milk back") {
+            val removal = phone.remove()
+            phone.tap()
+            val copy = phone.copy
+            val again = phone.mine(Remove(milk(ME).kept(Instant.EPOCH), mine = false), redoes = removal)
+            history.denied(again)
+            phone.seen(copy)
+            history.resent(again, gone = true)
+            history.offered.value shouldBe StepsOffered(undo = true)
+            wrote(phone.tap()).shouldBeInstanceOf<Add>()
+        }
+
         for (checked in listOf(false, true)) {
-            test("the snackbar's Undo is an add of its own, and leaves no step below it; after the check: $checked") {
+            test("an Undo of the snackbar that is checked itself leaves no step below it; after the check: $checked") {
                 val removal = phone.refused()
                 if (checked) history.resent(removal, gone = true)
-                history.removal("milk") shouldBe null
                 val add = phone.mine(Add(milk(ANNA).kept(Instant.EPOCH)))
                 history.denied(add) // its own check, till it is sent
                 if (!checked) history.resent(removal, gone = true)
