@@ -45,7 +45,7 @@ GOOD_PLUGIN = (
     '"--historyInputLocation=${historyFile.get().asFile}",\n"--historyOutputLocation=${historyFile.get().asFile}",\n'
     'doFirst { arguments.prepareHistory() }\ndoLast { arguments.trustHistory() }\n"history.tests.sha256"\n'
     'val trusted = reuseHistory.get() && same && looksLikePitHistory(file)\n'
-    '"--mutationUnitSize=$UNIT_SIZE",\n'
+    '"--mutationUnitSize=$UNIT_SIZE",\nconst val UNIT_SIZE = 20\n'
 )
 GOOD_DEPENDABOT = (
     "updates:\n  - package-ecosystem: gradle\n    directory: /\n    schedule: { interval: weekly }\n"
@@ -136,6 +136,13 @@ class Negative(unittest.TestCase):
         self.assertIn(needle, GOOD_PLUGIN)
         self.assertTrue(self.check(plugin=GOOD_PLUGIN.replace(needle, "x")))
         self.assertTrue(self.check(plugin=GOOD_PLUGIN.replace(needle, "// " + needle)))
+        # 0 is PIT's default (a whole class), and a huge unit is the same in effect.
+        for value in ("0", "51", "100000"):
+            with self.subTest(value=value):
+                self.assertTrue(self.check(plugin=GOOD_PLUGIN.replace("UNIT_SIZE = 20", f"UNIT_SIZE = {value}")))
+        for value in ("1", "50"):
+            with self.subTest(value=value):
+                self.assertEqual(self.check(plugin=GOOD_PLUGIN.replace("UNIT_SIZE = 20", f"UNIT_SIZE = {value}")), [])
 
     def test_catalog_must_list_pit_and_its_junit5_plugin(self) -> None:
         for lib in ("pitest-command-line", "pitest-junit5-plugin"):
