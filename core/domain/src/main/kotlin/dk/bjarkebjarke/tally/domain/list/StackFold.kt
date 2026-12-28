@@ -177,7 +177,7 @@ internal class StackFold(
                 mine
                     .takeLastWhile { it.id != add }
                     .filter { it.itemId != item }
-                    .map { it.id }
+                    .flatMap { listOfNotNull(it.id, it.redoes) }
                     .toSet()
             for (key in undoable.keys.filter { it.id in later }) undoable.remove(key)?.let { undoable[key] = it }
         } else if (change is HistoryChange.Add && stands[id] == false) {
