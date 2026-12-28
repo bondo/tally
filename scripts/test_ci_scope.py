@@ -287,9 +287,10 @@ PIT_TASK = ":core:domain:pitest"
 # M2-309: each of the three `pit-part` jobs mutates a third of the classes, by name, and holds the threshold on its third.
 # M2-390: now four jobs, each with a part that PitestPlugin.kt picks by name and weight, and the threshold on that part.
 # M2-390.1: eight jobs, since the random-history tests of M3-11.1.3.1 made two of the four reach the 30-minute limit (issue 1770).
-PIT_RUN = f"./gradlew -q --console=plain {PIT_TASK} -Ptally.pitest.part=${{{{ matrix.part }}}}/8"
-PIT_MATRIX = "part: [1, 2, 3, 4, 5, 6, 7, 8]"
-PIT_STRATEGY = {"fail-fast": False, "matrix": {"part": [1, 2, 3, 4, 5, 6, 7, 8]}}
+# M2-390.2: nine jobs, with the slowest class alone among the slow ones in its part (issue 1770).
+PIT_RUN = f"./gradlew -q --console=plain {PIT_TASK} -Ptally.pitest.part=${{{{ matrix.part }}}}/9"
+PIT_MATRIX = "part: [1, 2, 3, 4, 5, 6, 7, 8, 9]"
+PIT_STRATEGY = {"fail-fast": False, "matrix": {"part": [1, 2, 3, 4, 5, 6, 7, 8, 9]}}
 # The whole required `pit` job (parsed), as check_ui_emulators.py freezes `ui`: it passes only when every part succeeded.
 EXPECTED_PIT = {
     "name": "pit",
