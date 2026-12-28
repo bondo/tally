@@ -295,7 +295,8 @@ class LostAfterRestartEmulatorTest {
         if (lost) withTimeout(WAIT_MS) { repeat(unanswered) { reads.receive() } } else forgotten()
     }
 
-    // trace: M2-128.4.2.2.6 M2-128.4.2.2.5 SYNC-02.7
+    // trace: M2-128.4.2.2.6 SYNC-02.7
+    // trace: M2-128.4.2.2.5
     @Test // #1786, #1787: the new list and Milk landed, but not the answers, so a Save that ticks Milk is held
     fun aSaveHeldOnARefusedNewListWhenTheAppEndedIsToldOf() =
         restarted(lost = true) { _, _ ->

@@ -230,7 +230,9 @@ class NewListOpenEmulatorTest {
             sent(id, listOf("Milk"), have = 0)
         }
 
-    // trace: M2-128.4.2.2.6 M2-128.4.2.2 M2-389 SYNC-01.2
+    // trace: M2-128.4.2.2.6 SYNC-01.2
+    // trace: M2-128.4.2.2
+    // trace: M2-389
     // R1-02 of #1754: with no connection, the check of the untick reads Milk before the older tick lands.
     @Test
     fun anUntickHeldHereIsNotLostWhenItsCheckReadsTheItemBeforeAnOlderTickLands() =
@@ -243,7 +245,9 @@ class NewListOpenEmulatorTest {
             with(screen) { shown.until("Milk unticked") { it.haves() == listOf(false) } }
         }
 
-    // trace: M2-128.4.2.2.6 M2-128.4.2.2 M2-389 SYNC-01.2
+    // trace: M2-128.4.2.2.6 SYNC-01.2
+    // trace: M2-128.4.2.2
+    // trace: M2-389
     // R1-03 of #1754: the copy has Milk ticked, but only by the older tick, which the server then refuses. The untick
     // between them waits for its check, so nothing holds the new tick.
     @Test
