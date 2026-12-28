@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 600/640 (93%) | 40 |
+| M2 | Inventory lists | 601/640 (93%) | 39 |
 | M3 | Undo, redo and a log of changes | 69/100 (69%) | 31 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 600/640 done (93%), 40 open.
+**Progress:** 601/640 done (93%), 39 open.
 
 ### Tasks
 
@@ -1060,7 +1060,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-217.1 | Tooling&#58; CI runs the release-gate self-test on a change of a manifest that release or benchmark … | done | M2-217 | implementer |  |
 | M2-307 | Tooling&#58; a hand-started workflow that repeats a pair of emulator tests | done | M2-302 | implementer |  |
 | M2-398 | Every call to an outside library succeeds once in a test with the real library&#58; the rule, and a li… | done | none | implementer |  |
-| M2-398.1 | Google sign-in&#58; creating the Credential Manager and clearing the credential state succeed with th… | in progress | M2-398 | implementer | [#1842](https://github.com/bondo/tally/issues/1842) |
+| M2-398.1 | Google sign-in&#58; creating the Credential Manager and clearing the credential state succeed with th… | done | M2-398 | implementer |  |
 | M2-398.2 | App start&#58; Crashlytics and the App Check installation succeed with the real library | in progress | M2-398 | implementer | [#1844](https://github.com/bondo/tally/issues/1844) |
 | M2-398.3 | Tooling&#58; the implementer and reviewer prompts carry the rule about calls to outside libraries | in progress | M2-398 | implementer | [#1839](https://github.com/bondo/tally/issues/1839) |
 | M2-O8 | Approve the new texts of code review 5 (en, da), the privacy words among them, or say what to… | done | none | owner |  |
@@ -1180,18 +1180,17 @@ flowchart LR
     n29["M2-306.1 Fix the cause of the flaky AddItemShee… (parked)"]:::parked
     n30["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
     n31["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
-    n32["M2-398.1 Google sign-in: creating the Credential… (in progress)"]:::progress
-    n33["M2-398.2 App start: Crashlytics and the App Chec… (in progress)"]:::progress
-    n34["M2-398.3 Tooling: the implementer and reviewe… (in progress)"]:::progress
-    n35["M2-128.4.2.2.6 Data: an untick of an item whose tick… (in progress)"]:::progress
-    n36["M2-128.4.2.2.2 Data: the items of a refused new list… (blocked)"]:::blocked
-    n37["M2-128.4.2.2.3 Data: a refused new list can be renam… (ready)"]:::ready
-    n38["M2-379.1 Data: the Undo button does not pass ove… (in progress)"]:::progress
-    n39["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
-    n40["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n41["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n32["M2-398.2 App start: Crashlytics and the App Chec… (in progress)"]:::progress
+    n33["M2-398.3 Tooling: the implementer and reviewe… (in progress)"]:::progress
+    n34["M2-128.4.2.2.6 Data: an untick of an item whose tick… (in progress)"]:::progress
+    n35["M2-128.4.2.2.2 Data: the items of a refused new list… (blocked)"]:::blocked
+    n36["M2-128.4.2.2.3 Data: a refused new list can be renam… (ready)"]:::ready
+    n37["M2-379.1 Data: the Undo button does not pass ove… (in progress)"]:::progress
+    n38["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
+    n39["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n40["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n39 --> n1
     n40 --> n1
-    n41 --> n1
     n3 --> n2
     n2 --> n4
     n4 --> n5
@@ -1226,7 +1225,6 @@ flowchart LR
     n35 --> n6
     n36 --> n6
     n37 --> n6
-    n38 --> n6
     n9 --> n10
     n28 --> n15
     n19 --> n20
@@ -1237,7 +1235,7 @@ flowchart LR
     n14 --> n28
     n30 --> n31
     n21 --> n31
-    n35 --> n36
+    n34 --> n35
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1817,7 +1815,7 @@ flowchart LR
 | Class | Covered | Not covered |
 |---|---|---|
 | Class A | 149 | 35 |
-| Class B | 133 | 17 |
+| Class B | 134 | 17 |
 | Class C | 105 | 145 |
 
 Apart, in no slice: 474 done rows without a class, 22 docs-only rows.
@@ -1860,7 +1858,7 @@ Apart, in no slice: 474 done rows without a class, 22 docs-only rows.
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
-- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +28
+- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +27
 - **task** M2-270.10: waits on M2-270.9
 - **task** M2-372.1: waits on M2-375
 - **task** M2-382.8.2: waits on M2-382.8.1
