@@ -126,7 +126,10 @@ class WifiOff(Run):
     def test_the_limit_is_in_seconds_also_when_adb_is_slow(self) -> None:
         code, phone, _ = self.go(WIFI, call_s=w.ADB_S)
         self.assertEqual(code, 1)
-        self.assertLessEqual(phone.now, w.WAIT_S + 2 * w.ADB_S + 1)
+        # The wait, from the switch to its last question; the networks are asked for once before it and once after it (M2-393.2).
+        waited = phone.times[-1] - phone.times[phone.calls.index(OFF)]
+        self.assertLessEqual(waited, w.WAIT_S + 2 * w.ADB_S + 1)
+        self.assertLessEqual(phone.now, w.WAIT_S + 4 * w.ADB_S + 1)
 
     def test_an_adb_that_fails_hangs_or_is_missing_is_no_success(self) -> None:
         for name, command, answer in (
