@@ -6,6 +6,7 @@ import dk.bjarkebjarke.tally.domain.list.HistoryChange.Remove
 import dk.bjarkebjarke.tally.domain.list.HistoryChange.SetHave
 import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
 import io.kotest.property.Arb
 import io.kotest.property.arbitrary.long
@@ -82,6 +83,47 @@ class UndoneAddConflictsTest :
             History.stacks(world.mine).undo.filter { it.id == "2" } shouldBe emptyList()
         }
 
+        // trace: M3-11.1.3.1.1 SYNC-04.1 SYNC-04.4
+        test("H4: her log is gone, my Undo that showed her name says that she wrote it: my add stays undone") {
+            val history = "1 ->Milk; Anna Milk>Soy; 2 Milk>-; 2 ->Milk U4; 2 Milk>- U2; 6 ->Soy U4 Other"
+            val world = World().play(history)
+            world.stacks().undo shouldBe emptyList()
+            world.annas.clear()
+            world.stacks().undo shouldBe emptyList()
+        }
+
+        test("H4: the same when she had put the old name back: undoing and redoing all leaves the item there") {
+            val world = World().play("1 ->Milk; 2 Milk>Mine; Anna Mine>Milk; 2 Milk>- U2; 5 ->Milk U5 Other")
+            world.annas.clear()
+            world.hers.clear()
+            repeat(3) {
+                world.all()
+                world.name() shouldBe MILK
+                world.all(undo = false)
+            }
+        }
+
+        test("H5: nobody has looked, my Undo of the add showed what she wrote: my rename can still be taken back") {
+            val world = World().play("1 ->Milk; Anna Milk>Milk+; 2 Milk>Rye; 2 Milk>- U2; 5 ->Rye+ U5 Other")
+            History.stacks(world.mine).undo.map { it.id } shouldBe listOf("4")
+        }
+
+        test("H4: someone put the item back without an entry, and I removed that: undoing all leaves it there") {
+            val world = World().play("1 ->Milk; 2 Milk>- U2")
+            world.annas -= world.by(ANNA, MILK, Add(world.removed.getValue(MILK)))
+            world.play("4 Milk>-")
+            world.all() shouldBe listOf(MILK)
+        }
+
+        test("H1: my other phone undoes a removal once more after I renamed another item: that is undone first") {
+            val world = World(MILK, "Bread").play("1 ->Milk; 2 Milk>-; 2 ->Milk U3; 2 Milk>- U2")
+            world.by("me", "Bread", Edit(ItemFields("Bread"), ItemFields("Rye")))
+            world.play("4 ->Milk U3")
+            world.tap()
+            world.values("Bread").fields.name shouldBe "Bread"
+            world.all() shouldBe listOf("(removed)")
+        }
+
         test("H5: my late Undo of an add of one item leaves the steps of another") {
             val world = World(MILK, "Bread")
             world.by("me", "Bread", Edit(ItemFields("Bread"), ItemFields("Rye")))
@@ -91,7 +133,8 @@ class UndoneAddConflictsTest :
         }
 
         // She writes after my add, then the entries of two phones that saw only that add land in turn.
-        test("random: Undo all ends without the item, or as she left it if she wrote it, and the same each time") {
+        // Where I had replaced her name or year unseen, the last step is to the value from before both.
+        test("random: Undo all ends without the item, or on her values or the old if she wrote it, each time") {
             checkAll(1000, Arb.long()) { seed ->
                 val (rnd, world) = Random(seed) to World().play("1 ->Milk")
                 repeat(rnd.nextInt(4)) {
@@ -104,15 +147,12 @@ class UndoneAddConflictsTest :
                 withClue("${world.mine} ${world.annas}") {
                     val ends = List(6) { world.all(undo = it % 2 == 0).let { world.state() } }
                     ends.drop(2) shouldBe ends.dropLast(2)
-                    // A step of a rename ends on the value from before both (H5).
                     val (item, milk) = ends.first()[MILK] to ItemFields(MILK)
                     item?.have shouldBe hers?.have
-                    ItemField.entries.filter {
-                        item?.fields?.get(
-                            it,
-                        ) !in listOf(hers?.fields?.get(it), milk[it])
-                    } shouldBe
-                        emptyList()
+                    for (field in ItemField.entries) {
+                        val either = listOf(hers?.fields?.get(field), milk[field])
+                        either shouldContain item?.fields?.get(field)
+                    }
                 }
             }
         }
