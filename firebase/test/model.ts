@@ -381,7 +381,7 @@ function writesEntry(x: At, lid: string, log: string, cid: string): boolean {
     const prior = typeof to === "string" && x.before.get(`${path}/changes/${to}`);
     const back = !!prior && ("undoes" in d || "undoes" in prior || "redoes" in prior);
     const steps = backs.length === 0 ? !("step" in d) : backs.length === 1 && back;
-    const half = !("step" in d) || (!ofList && (step === "other" || step === "before"));
+    const half = !("step" in d) || step === "other" || step === "before";
     const marks = half && (!("mine" in d) || (mine === true && after === null));
     const [list, own] = [x.before.get(`lists/${lid}`), x.before.get(path)];
     const since = (v?: Value): boolean =>

@@ -327,6 +327,7 @@ export const ENTRIES: [Written, ...Written[]] = [
     [YES, "list", { base: m.T0, before: named(EIGHTY), undoes: I1 }],
     [NO, "list", { after: named("Food") }],
     [NO, "list", { before: named(EIGHTY_ONE) }],
+    [NO, "list", { before: named(EIGHTY_ONE), undoes: I1 }],
     [NO, "list", { before: fields({ name: "Food", have: false }) }],
     [NO, "list", { before: null }],
     [NO, "list", { name: "Milk" }],
@@ -966,10 +967,13 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
         return { ...draft(uid, world), read };
     },
     // M3-08.1.1, write an entry with its change: ENTRIES by n >> 2, by writer(n), into their own log, G1, whose
-    // entries are I1, a change, and I2, its Undo (M3-08.1.1.1); G2 is bob's here.
+    // entries are I1, a change, and I2, its Undo (M3-08.1.1.1); G2 is bob's here. Past the first round of ENTRIES, a
+    // variant that is denied for itself is written only by carol in L2 or alice in L1, who may write, so that nothing
+    // else denies it: half of its cases judged only the writer, too few for its mutant to be found (M3-19).
     "entry: write": (n) => {
-        const [uid, lid] = writer(n);
-        const [, change, more, around = {}] = ENTRIES[(n >> 2) % ENTRIES.length] ?? ENTRIES[0];
+        const v = n >> 2;
+        const [want, change, more, around = {}] = ENTRIES[v % ENTRIES.length] ?? ENTRIES[0];
+        const [uid, lid] = writer(want === NO && v >= ENTRIES.length ? n - (n % 2) : n);
         const [writes, entry] = CHANGES[change](uid, lid);
         const world = around.none ? { ...ITEMED } : logged(lid, around.list);
         world[log(lid, G1)] = { uid, since: m.T0 };

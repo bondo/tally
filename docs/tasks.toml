@@ -3110,7 +3110,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-19"]
-notes = "area:security-rules. Found by M3-19. M3.md H5: an Undo that names a late Undo or Redo of mine for its step says step: late, and the rules must let it in before the app that writes it (M3-15); validEntry takes other and before only. Allow it beside undoes; deny it beside redoes, unless M3-15 or M3-16 needs it, alone, and on an entry of the list's name. In the same PR model.ts, fuzz.ts, fuzz-mutants.ts and the row of PLAN 3.1. ITEM-06.6. About 50 lines"
+notes = "area:security-rules. Found by M3-19. M3.md H5: an Undo that names a late Undo or Redo of mine for its step says step: late, and the rules must let it in before the app that writes it (M3-15); validStep, for an item's entry and one of the list's name, takes other and before only. Allow it beside undoes on both; deny it beside redoes, as H5 gives it to an Undo only, and alone. Each new variant of entry: write in fuzz.ts thins the others out: when the fuzz misses a mutant, give it a second variant. In the same PR model.ts, fuzz.ts, fuzz-mutants.ts and the row of PLAN 3.1. ITEM-06.6. About 50 lines"
 
 [[task]]
 id = "M3-09"
@@ -3428,7 +3428,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M3-15.1", "M3-17", "M3-19"]
+depends_on = ["M3-15.1", "M3-17", "M3-17.1", "M3-19"]
 notes = "area:sync-merge. Files of open PRs #1309, #1318, #1319, #1330 and #1331 (FirestoreLists, strings). H4, H12: the rename writes its entry (a new compat fixture); Undo and Redo of my rename, dropped when someone else renamed the list since. The message for it, en and da (ITEM-06.1). Emulator tests: undone, redone, renamed by someone else in between, a private and a shared list. ITEM-06.11. Cases: 7978532697 on #1299"
 
 [[task]]

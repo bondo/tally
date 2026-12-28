@@ -687,8 +687,8 @@ export const MUTANTS: [string, string, string][] = [
     ],
     [
         "Entry: a step beside no Undo or Redo (H5)",
-        " && entry.keys().hasAny(['undoes', 'redoes'])))",
-        "))",
+        " && entry.keys().hasAny(['undoes', 'redoes']));",
+        ");",
     ],
     ["Entry: any step (H5)", "entry.step in ['other', 'before'] && ", ""],
     ["List name entry: another name than the list's (H12)", "list.name == name && ", ""],
@@ -709,9 +709,14 @@ export const MUTANTS: [string, string, string][] = [
     ],
     ["List name entry: an item's field too (P4)", "fields.keys().hasOnly(['name']) && ", ""],
     [
-        "List name entry: an item's name, mine or a step (H12)",
-        "'at', 'base', 'undoes', 'redoes'])",
-        "'at', 'base', 'undoes', 'redoes', 'name', 'mine', 'step'])",
+        "List name entry: an item's name or mine (H12)",
+        "'at', 'base', 'undoes', 'redoes', 'step'])",
+        "'at', 'base', 'undoes', 'redoes', 'step', 'name', 'mine'])",
+    ],
+    [
+        "List name entry: any step, or one beside no Undo or Redo (H5)",
+        " is timestamp) && validStep(entry)",
+        " is timestamp)",
     ],
 ];
 
