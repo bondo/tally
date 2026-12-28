@@ -39,7 +39,7 @@ const step = fc.record({
     iid: fc.constantFrom(...ITEMS),
     log: fc.nat(7),
     name: fc.constantFrom("Milk", "Milk", "Oat milk", ""),
-    back: fc.constantFrom("", "", "undoes", "redoes"),
+    back: fc.constantFrom("", "undoes", "redoes", "redoes"),
     v: fc.nat(999),
 });
 type Step = typeof step extends fc.Arbitrary<infer T> ? T : never;
@@ -79,9 +79,15 @@ function change(world: m.World, s: Step, log: string, cid: string): m.Write[] {
             ...{ countedItem: s.iid, updatedAt: m.NOW },
         },
     });
-    const named = under(world, log);
+    // A Redo names an Undo or Redo (H2); where there is none it is an Undo, but now and then names any entry, which
+    // the rules refuse of a plain change.
+    const all = under(world, log);
+    const undone = all.filter((e) => "step" in (world.get(e) ?? {}));
+    const guided = s.back === "redoes" && s.v % 4 > 0;
+    const named = guided && undone.length > 0 ? undone : all;
+    const key = guided && undone.length === 0 ? "undoes" : s.back;
     const to = named[s.v % (named.length || 1)]?.split("/").at(-1);
-    const back: m.Doc = s.back && to !== undefined ? { [s.back]: to, step: "other" } : {};
+    const back: m.Doc = key && to !== undefined ? { [key]: to, step: "other" } : {};
     const entry = (data: m.Doc): m.Write => ({
         op: "set",
         path: `${log}/changes/${cid}`,
