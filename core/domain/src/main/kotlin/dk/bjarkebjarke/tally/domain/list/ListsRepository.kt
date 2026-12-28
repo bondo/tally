@@ -88,11 +88,7 @@ sealed interface ListSharing {
 
 /** How [Lists.delete] ended. */
 sealed interface ListDeletion {
-    /**
-     * List and items gone, or the list no longer readable: finished either way, no SYNC-02 message (PLAN 3.1). Also
-     * when all that is left is a history from before the share, which only the list's creator can delete: the list
-     * stays hidden, and their app ends it at its next start (M3.md H11).
-     */
+    /** List and items gone, or the list no longer readable: finished either way, no SYNC-02 message (PLAN 3.1). */
     data object Deleted : ListDeletion
 
     /**
