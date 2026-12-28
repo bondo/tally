@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 604/640 (94%) | 36 |
+| M2 | Inventory lists | 605/640 (94%) | 35 |
 | M3 | Undo, redo and a log of changes | 70/100 (70%) | 30 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 604/640 done (94%), 36 open.
+**Progress:** 605/640 done (94%), 35 open.
 
 ### Tasks
 
@@ -1016,7 +1016,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-126 | The startup job prints its figures table in the job log | done | none | implementer |  |
 | M2-166 | Fix the cause of the flaky ReregisteredUntilFirstTest (#1293) | done | none | implementer |  |
 | M2-306 | Flaky AddItemSheetKeyboardTest warm-up (#1587)&#58; report the keyboard state at the next failure | done | none | implementer |  |
-| M2-306.1 | Fix the cause of the flaky AddItemSheetKeyboardTest warm-up (#1587) from its report | parked | M2-306 | implementer |  |
+| M2-306.1 | Fix the cause of the flaky AddItemSheetKeyboardTest warm-up (#1587) from its report | done | M2-306 | implementer |  |
 | M2-316 | The link of my own household, invites after a new owner, and a running account deletion say wh… | done | none | implementer |  |
 | M2-397 | Sign-in with a two-step code, a wrong code and turning two-step off are tested over the real SDK | done | M2-395 | implementer |  |
 | M2-387 | Privacy text&#58; when an account id goes, who can read an invite, and what the phone and a deleted … | done | M2-O8, M2-385 | implementer |  |
@@ -1176,18 +1176,17 @@ flowchart LR
     n25["M2-335 Data: sharing on a slow connection: a … (ready)"]:::ready
     n26["M2-335.1 Sharing on a slow connection: the men… (blocked)"]:::blocked
     n27["M2-375 A change that a full phone could not ke… (blocked)"]:::blocked
-    n28["M2-306.1 Fix the cause of the flaky AddItemShee… (parked)"]:::parked
-    n29["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
-    n30["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
-    n31["M2-128.4.2.2.6 Data: an untick of an item whose tick… (in progress)"]:::progress
-    n32["M2-128.4.2.2.2 Data: the items of a refused new list… (blocked)"]:::blocked
-    n33["M2-128.4.2.2.3 Data: a refused new list can be renam… (ready)"]:::ready
-    n34["M2-379.1 Data: the Undo button does not pass ove… (in progress)"]:::progress
-    n35["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
-    n36["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n37["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n28["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
+    n29["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
+    n30["M2-128.4.2.2.6 Data: an untick of an item whose tick… (in progress)"]:::progress
+    n31["M2-128.4.2.2.2 Data: the items of a refused new list… (blocked)"]:::blocked
+    n32["M2-128.4.2.2.3 Data: a refused new list can be renam… (ready)"]:::ready
+    n33["M2-379.1 Data: the Undo button does not pass ove… (in progress)"]:::progress
+    n34["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
+    n35["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n36["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n35 --> n1
     n36 --> n1
-    n37 --> n1
     n3 --> n2
     n2 --> n4
     n4 --> n5
@@ -1213,12 +1212,12 @@ flowchart LR
     n25 --> n6
     n26 --> n6
     n27 --> n6
+    n28 --> n6
     n29 --> n6
     n30 --> n6
     n31 --> n6
     n32 --> n6
     n33 --> n6
-    n34 --> n6
     n8 --> n9
     n27 --> n14
     n18 --> n19
@@ -1227,9 +1226,9 @@ flowchart LR
     n22 --> n24
     n25 --> n26
     n13 --> n27
-    n29 --> n30
-    n20 --> n30
-    n31 --> n32
+    n28 --> n29
+    n20 --> n29
+    n30 --> n31
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1808,7 +1807,7 @@ flowchart LR
 |---|---|---|
 | Class A | 149 | 35 |
 | Class B | 136 | 17 |
-| Class C | 107 | 146 |
+| Class C | 108 | 146 |
 
 Apart, in no slice: 474 done rows without a class, 22 docs-only rows.
 
