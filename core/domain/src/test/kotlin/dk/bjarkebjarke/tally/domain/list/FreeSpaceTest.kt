@@ -13,7 +13,8 @@ class FreeSpaceTest :
     FunSpec({
         val mib = 1024L * 1024L
 
-        test("boundary values: 1 MiB is enough, one byte less is not, nor is a full phone") {
+        test("boundary values: 1 MiB is enough and so is one byte more, one byte less is not, nor is a full phone") {
+            FreeSpace.enough(mib + 1) shouldBe true
             FreeSpace.enough(mib) shouldBe true
             FreeSpace.enough(mib - 1) shouldBe false
             FreeSpace.enough(0) shouldBe false
