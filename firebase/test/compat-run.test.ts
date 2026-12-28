@@ -400,6 +400,34 @@ test(
     h.SETUP_TIMEOUT,
 );
 
+// trace: M3-12
+test(
+    "compat-7's share of a list with a history is sent, and compat-1's is denied there and still passes without one",
+    async () => {
+        const seventh = ALL.filter((s) => s.shapeSet === "compat-7");
+        const only = ["list.share.history"];
+        expect(seventh.flatMap((s) => c.sentWrites(s))).toEqual(
+            expect.arrayContaining([...only, "list.share"]),
+        );
+        expect(await c.runCompat(h.RULES, seventh, { only: [...only, "list.share"] })).toEqual([]);
+        // The share as every version before sends it, on the same lists (M3.md H13).
+        const older = seventh.map((s) => ({
+            ...s,
+            writes: s.writes
+                .filter((w) => w.id === "list.share")
+                .map((w) => ({ ...w, id: "list.share.history" })),
+        }));
+        const failures = await c.runCompat(h.RULES, older, { only });
+        const forms = c.FORMS.filter((f) => f.groups.includes("list.share.history"));
+        expect(forms.map((f) => f.name)).toContain("again, after a stop sharing");
+        expect(failures.map((f) => f.split(": expected allowed")[0])).toEqual([
+            "compat-7 list.share.history as its actor",
+            ...forms.map((f) => `compat-7 list.share.history ${f.name}`),
+        ]);
+    },
+    h.SETUP_TIMEOUT,
+);
+
 // trace: M2-150
 // One rule narrowed for one other form an installed app sends a write in (#1210): the rows of that form fail, each
 // naming the write and the form, and no other row does, so the write's first form alone would not show it.
@@ -431,6 +459,8 @@ const NULLED = ["item.anonymise.account", "item.anonymise.former"];
 const YEARS = "['releaseYear', 'reReleaseYear']";
 const MOVES = ["order.move", "order.move.several", "order.move.takeOut", "order.move.back"];
 const ORDERS = ["order.start", "list.sort", ...MOVES];
+const HISTORY_SHARE = "&& after.historyFrom == request.time && after.historyPrivate == true";
+const SHARED_HOME = "get(householdDoc(after.sharedWith)).data";
 const NARROWED: [string, string, string, string, string[]][] = [
     [
         "a PLAIN list, the default kind",
@@ -1026,6 +1056,32 @@ const NARROWED: [string, string, string, string, string[]][] = [
         "allow delete: if signedIn() && !existsAfter(orderDoc(lid)) && deletesList();",
         ["list.delete"],
     ],
+    // trace: M3-12
+    // The share of a list with a history (compat-7), in the forms of any share and in the one only it has.
+    ...(
+        [
+            [PLAIN, "to COLLECTION lists", "before.kind == 'COLLECTION'"],
+            [
+                "on a list with a countedItem",
+                "to lists that never counted an item",
+                "!('countedItem' in before)",
+            ],
+            [
+                "by a member, not the owner",
+                "to the household's owner",
+                `${SHARED_HOME}.ownerUid == request.auth.uid`,
+            ],
+            [NO_INVITE, "to households that made an invite", `'countedInvite' in ${SHARED_HOME}`],
+            [ORDERED, "to lists without sort", "!('sort' in before)"],
+            ["again, after a stop sharing", "to a first share", "!('historyPrivate' in before)"],
+        ] as const
+    ).map(([form, to, only]): [string, string, string, string, string[]] => [
+        form,
+        `${to}, on a share with a history`,
+        HISTORY_SHARE,
+        `${HISTORY_SHARE} && ${only}`,
+        ["list.share.history"],
+    ]),
     // trace: M2-270.6
     // The order's own writes (compat-4), in the forms of any write of a list and in those only they have.
     [

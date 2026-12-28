@@ -4,6 +4,7 @@ import dk.bjarkebjarke.tally.domain.session.SignedOutCleanup
 import dk.bjarkebjarke.tally.testing.FakeLastOpenedStore
 import dk.bjarkebjarke.tally.testing.FakeLocalUserData
 import dk.bjarkebjarke.tally.testing.FakeSessionState
+import dk.bjarkebjarke.tally.testing.sessionEnds
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.property.Arb
@@ -43,7 +44,8 @@ class LastOpenedLocalUserDataTest :
                 val store = FakeLastOpenedStore(mapOf("groceries" to 5L))
                 store.filters = mapOf("groceries" to ItemFilter.MISSING)
                 val session = FakeSessionState(signedIn = true)
-                SignedOutCleanup(session, LastOpenedLocalUserData(FakeLocalUserData(), store), backgroundScope).start()
+                val userData = LastOpenedLocalUserData(FakeLocalUserData(), store)
+                SignedOutCleanup(session, userData, backgroundScope, sessionEnds()).start()
                 runCurrent()
                 store.times shouldBe mapOf("groceries" to 5L)
 
