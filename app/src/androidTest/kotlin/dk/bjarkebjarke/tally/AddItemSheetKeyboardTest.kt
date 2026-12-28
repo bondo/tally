@@ -48,7 +48,9 @@ import dk.bjarkebjarke.tally.openlist.AddItemSheetActions
 import dk.bjarkebjarke.tally.openlist.AddItemSheetState
 import dk.bjarkebjarke.tally.openlist.ItemFieldsState
 import dk.bjarkebjarke.tally.openlist.ItemSheetText
+import dk.bjarkebjarke.tally.testing.android.PollClock
 import dk.bjarkebjarke.tally.testing.android.WINDOW_DUMP_COMMAND
+import dk.bjarkebjarke.tally.testing.android.closeErrorDialogs
 import dk.bjarkebjarke.tally.testing.android.keyboardFacts
 import dk.bjarkebjarke.tally.testing.android.keyboardLogSince
 import org.junit.After
@@ -83,7 +85,9 @@ import kotlin.math.abs
  * - the sheet ends above the keyboard.
  * Precondition, failing and never skipped: the soft keyboard shows (inset above 0 at the end). The emulator runner
  * turns animations off, so the setup turns the three scales to 1 and shows the soft keyboard with a hardware
- * keyboard attached, and the teardown restores all four.
+ * keyboard attached, and the teardown restores what the setup changed.
+ * A system error dialog holds the window focus, and a window without it gets no keyboard (M2-306.1, #1587: the CI
+ * emulator's launcher had stopped responding). The setup keeps new ones from showing and closes one already up.
  * A warm-up that fails says why it can (M2-306, #1587): the window focus, the input method and window manager state
  * and the keyboard's log.
  * No assertion counts frames (a slow CI emulator drops frames); the loop ends when the samples stop changing, which
@@ -104,7 +108,7 @@ class AddItemSheetKeyboardTest {
     /** Compose's own animations (the sheet's slide) run [SLIDE_SCALE] times slower; the keyboard keeps its speed. */
     private fun valueFor(setting: Setting): String =
         when (setting) {
-            HARDWARE_KEYBOARD -> "1"
+            HARDWARE_KEYBOARD, HIDE_ERROR_DIALOGS -> "1"
             SETTINGS[2] -> SLIDE_SCALE.toString()
             else -> "1.0"
         }
@@ -117,6 +121,8 @@ class AddItemSheetKeyboardTest {
                 "settings put ${setting.namespace} ${setting.key} ${valueFor(setting)}",
             )
         }
+        // After the settings: hide_error_dialogs is on by now, so no new dialog shows behind the closed one.
+        closeErrorDialogs(::shell, context.packageName, deviceClock)
         @OptIn(InternalComposeUiApi::class)
         ViewRootForTest.onViewCreatedCallback = { roots += it }
     }
@@ -312,6 +318,13 @@ class AddItemSheetKeyboardTest {
         }
     }
 
+    private val deviceClock =
+        object : PollClock {
+            override fun now() = SystemClock.uptimeMillis()
+
+            override fun pause() = Thread.sleep(POLL_MILLIS)
+        }
+
     private fun shell(command: String): String =
         ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(command)).use {
             it.bufferedReader().readText()
@@ -323,8 +336,10 @@ class AddItemSheetKeyboardTest {
                 Setting("global", "window_animation_scale"),
                 Setting("global", "transition_animation_scale"),
                 Setting("global", "animator_duration_scale"),
+                Setting("global", "hide_error_dialogs"),
                 Setting("secure", "show_ime_with_hard_keyboard"),
             )
+        val HIDE_ERROR_DIALOGS = SETTINGS[SETTINGS.lastIndex - 1]
         val HARDWARE_KEYBOARD = SETTINGS.last()
 
         // The longest a sheet may sit still under the keyboard: the stalled sheet of #958 sat for about half a second,
