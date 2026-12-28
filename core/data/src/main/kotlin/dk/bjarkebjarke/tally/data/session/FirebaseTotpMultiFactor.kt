@@ -83,8 +83,8 @@ class FirebaseTotpMultiFactor(
 }
 
 /**
- * The factor's name on the account; no screen shows it. The SDK demands one: without it `enroll` throws on a thread of
- * the SDK, which ends the app (M2-395, issue 1819).
+ * The factor's name on the account. It is account data, not UI text: no screen of Tally shows it. The SDK demands one:
+ * without it `enroll` throws on a thread of the SDK, which ends the app (M2-395, issue 1819).
  */
 private const val FACTOR_NAME = "Authenticator app"
 

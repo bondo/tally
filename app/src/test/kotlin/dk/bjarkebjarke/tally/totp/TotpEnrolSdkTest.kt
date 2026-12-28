@@ -7,6 +7,7 @@ import com.google.firebase.auth.FirebaseAuth
 import dk.bjarkebjarke.tally.data.session.FirebaseTotpMultiFactor
 import dk.bjarkebjarke.tally.domain.session.TotpAnswer
 import dk.bjarkebjarke.tally.domain.session.TotpCode
+import dk.bjarkebjarke.tally.testing.NetworkAccessBlockedException
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -72,9 +73,9 @@ class TotpEnrolSdkTest {
 
     @After
     fun tearDown() {
-        auth.signOut()
-        FakeIdentityToolkit.reset()
         Thread.setDefaultUncaughtExceptionHandler(handlerBefore)
+        if (::auth.isInitialized) auth.signOut()
+        FakeIdentityToolkit.reset()
     }
 
     @Test
@@ -84,6 +85,7 @@ class TotpEnrolSdkTest {
         await { totp.finishEnrollment(CODE) } shouldBe TotpAnswer.Done
 
         await { totp.isEnrolled() } shouldBe true
+        FakeIdentityToolkit.finalized shouldBe listOf(SENT)
     }
 
     @Test
@@ -95,6 +97,7 @@ class TotpEnrolSdkTest {
 
         FakeIdentityToolkit.finalizeError = null
         await { totp.finishEnrollment(CODE) } shouldBe TotpAnswer.Done
+        FakeIdentityToolkit.finalized shouldBe listOf(SENT, SENT)
     }
 
     @Test
@@ -135,6 +138,9 @@ class TotpEnrolSdkTest {
         val CODE = requireNotNull(TotpCode.parse("123456"))
         const val LIMIT_NANOS = 10_000_000_000L
         const val POLL_MS = 10L
+
+        /** The factor's name, the key's session and the code, as the server gets them. */
+        val SENT = Triple("Authenticator app", "session", "123456")
     }
 }
 
@@ -147,6 +153,7 @@ private const val EMAIL = "sam@example.com"
 private object FakeIdentityToolkit {
     var finalizeError: String? = null
     var leftOut: String? = null
+    val finalized = mutableListOf<Triple<String, String, String>>()
     private var enrolled = false
     private var installed = false
 
@@ -159,12 +166,13 @@ private object FakeIdentityToolkit {
     fun reset() {
         finalizeError = null
         leftOut = null
+        finalized.clear()
         enrolled = false
     }
 
     private object Handler : URLStreamHandler() {
         override fun openConnection(url: URL): URLConnection {
-            if (url.host != "totp.invalid") throw java.net.UnknownHostException("network blocked in tests: ${url.host}")
+            if (url.host != "totp.invalid") throw NetworkAccessBlockedException("network blocked in tests: ${url.host}")
             return Connection(url)
         }
     }
@@ -173,7 +181,7 @@ private object FakeIdentityToolkit {
         url: URL,
     ) : HttpURLConnection(url) {
         private val sent = ByteArrayOutputStream()
-        private val answer by lazy { answer(url.path) }
+        private val answer by lazy { answer(url.path, sent.toString(Charsets.UTF_8.name())) }
 
         override fun getOutputStream() = sent
 
@@ -190,13 +198,17 @@ private object FakeIdentityToolkit {
         override fun usingProxy() = false
     }
 
-    private fun answer(path: String): Pair<Int, String> =
+    private fun answer(
+        path: String,
+        body: String,
+    ): Pair<Int, String> =
         when {
             path.endsWith("mfaEnrollment:start") -> {
                 ok(JSONObject().put("totpSessionInfo", key()))
             }
 
             path.endsWith("mfaEnrollment:finalize") -> {
+                record(JSONObject(body))
                 finalizeError?.let { refused(it) }
                     ?: ok(tokens().put("totpAuthInfo", JSONObject())).also { enrolled = true }
             }
@@ -205,10 +217,24 @@ private object FakeIdentityToolkit {
                 ok(account())
             }
 
-            else -> {
+            path.endsWith("accounts:signInWithPassword") || path.endsWith("verifyPassword") -> {
                 ok(tokens().put("localId", "sam").put("email", EMAIL))
             }
+
+            else -> {
+                refused("NOT_FAKED $path")
+            }
         }
+
+    private fun record(request: JSONObject) {
+        val verification = request.getJSONObject("totpVerificationInfo")
+        finalized +=
+            Triple(
+                request.optString("displayName"),
+                verification.getString("sessionInfo"),
+                verification.getString("verificationCode"),
+            )
+    }
 
     private fun ok(body: JSONObject) = HttpURLConnection.HTTP_OK to body.toString()
 
