@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 583/624 (93%) | 41 |
+| M2 | Inventory lists | 584/625 (93%) | 41 |
 | M3 | Undo, redo and a log of changes | 63/93 (67%) | 30 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 583/624 done (93%), 41 open.
+**Progress:** 584/625 done (93%), 41 open.
 
 ### Tasks
 
@@ -933,6 +933,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-313.1 | Open list&#58; the filtered-empty message is read out, and a read-only list gives its items room | done | M2-313 | implementer |  |
 | M2-393 | Tooling&#58; the emulator tests of the ui job take less time (CI speed) | done | M2-260 | implementer |  |
 | M2-393.1 | Tooling&#58; the startup measurement does not depend on the phone emulator's Wi-Fi | ready | M2-393 | implementer |  |
+| M2-394 | UI&#58; the Archived row and screen follow the type filter | done | M2-199.3.3.1 | implementer |  |
 | M2-384 | An open list shows its name at once, also while its items are on their way | done | M3-05.2 | implementer |  |
 | M2-384.1 | A long list on its way says that its items are being fetched (en, da) | done | M2-384, M2-O8 | implementer |  |
 | M2-364 | A removal taken back with Undo while it is checked is not told of at the next start | blocked | M2-213.4, M2-363 | implementer |  |
@@ -1333,7 +1334,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-24.9 | Spike, part 3&#58; logs under a random id that one write closes, in the rules block and the script | done | M3-06.1, M3-24.8 | implementer |  |
 | M3-28 | One tap on Undo or Redo passes over all changes with nothing left to take back, with one message | done | M3-05.2, M3-26, M3-O13 | implementer |  |
 | M3-28.1 | Data&#58; one tap on Undo or Redo passes over all changes with nothing left to take back | done | M3-05, M3-28 | implementer |  |
-| M3-28.2 | The words for changes that one tap skips are approved (docs) | ready | M3-28.1 | implementer |  |
+| M3-28.2 | The words for changes that one tap skips are approved (docs) | in progress | M3-28.1 | implementer | [#1820](https://github.com/bondo/tally/issues/1820) |
 | M3-FU | Follow-up burn-down for M3 | blocked | M3-07, M3-06, M3-06.1, M3-27, M3-02, M3-02.1, M3-26, M3-03, M3-04, M3-04.1, M3-04.1.1, M3-04.3, M3-04.4, M3-04.2, M3-04.2.1, M3-01, M3-05, M3-05.1, M3-05.2, M3-08, M3-08.1, M3-08.1.1, M3-08.1.1.1, M3-09, M3-09.1, M3-09.2, M3-10, M3-11, M3-11.1, M3-11.1.2, M3-11.1.1, M3-11.1.1.1, M3-11.1.1.2, M3-11.1.3, M3-11.1.3.1, M3-11.1.3.2, M3-11.2, M3-12, M3-13, M3-14, M3-14.1, M3-15, M3-15.1, M3-16, M3-17, M3-17.1, M3-18, M3-19, M3-19.1, M3-20, M3-21, M3-22, M3-23, M3-24, M3-24.1, M3-24.2, M3-24.2.1, M3-24.2.2, M3-24.3, M3-24.3.1, M3-24.4, M3-24.4.2, M3-24.4.4, M3-24.4.3, M3-24.4.1, M3-24.5, M3-24.5.1, M3-24.5.3, M3-24.5.5, M3-24.5.4, M3-24.5.2, M3-24.6, M3-24.7, M3-24.8, M3-24.9, M3-28, M3-28.1, M3-28.2, M3-25, M3-25.1, M3-25.2 | implementer |  |
 | M3-O10 | Approve the words on the history of a list in the privacy text (M3-14), or say what to change | done | M3-14 | owner |  |
 | M3-25 | Undo and Redo of a move while the list is open | blocked | M2-270.9, M3-04.2 | implementer |  |
@@ -1371,7 +1372,7 @@ flowchart LR
     n22["M3-24.5.4 UI: the other texts of the screen of th… (in progress)"]:::progress
     n23["M3-24.5.2 UI: the screen of the log of changes (blocked)"]:::blocked
     n24["M3-24.7 UI: open the log of changes from a lis… (blocked)"]:::blocked
-    n25["M3-28.2 The words for changes that one tap ski… (ready)"]:::ready
+    n25["M3-28.2 The words for changes that one tap ski… (in progress)"]:::progress
     n26["M3-FU Follow-up burn-down for M3 (blocked)"]:::blocked
     n27["M3-25 Undo and Redo of a move while the lis… (blocked)"]:::blocked
     n28["M3-25.1 Rules: a move in the stored history (blocked)"]:::blocked
@@ -1796,7 +1797,7 @@ flowchart LR
 | Class | Covered | Not covered |
 |---|---|---|
 | Class A | 140 | 34 |
-| Class B | 126 | 17 |
+| Class B | 127 | 17 |
 | Class C | 104 | 141 |
 
 Apart, in no slice: 474 done rows without a class, 20 docs-only rows.
