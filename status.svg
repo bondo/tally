@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="3282" viewBox="0 0 880 3282" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">9 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 353/355; M2 Inventory lists 603/640; M3 Undo, redo and a log of changes 69/100; M4 Packing lists and trips 7/29; M5 Barcode scanning 0/0; M6 Release 78/82; MO Owner backlog 25/38), 9 PRs waiting, 30 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="3282" class="bg"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="3282" viewBox="0 0 880 3282" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">9 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 353/355; M2 Inventory lists 603/640; M3 Undo, redo and a log of changes 69/100; M4 Packing lists and trips 7/29; M5 Barcode scanning 0/0; M6 Release 79/83; MO Owner backlog 25/38), 9 PRs waiting, 30 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="3282" class="bg"/>
 <text x="24" y="36" class="fg t">Tally status</text>
 <text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-28 19:48 UTC</text>
 <text x="24" y="56" class="muted s">Checked every 30 minutes; the picture is rewritten only when something changes. Open follow-ups: 12. Outside questions: 0.</text>
@@ -240,12 +240,12 @@
 <text x="40" y="1998" class="muted s">(After v1.) Camera scanning, product lookup with a fallback to manual entry, duplicate warning.</text>
 <rect x="24" y="2034" width="832" height="192" rx="6" class="card"/>
 <text x="40" y="2058" class="fg h">M6 Release</text>
-<text x="840" y="2058" class="fg" text-anchor="end">95%  78/82</text>
+<text x="840" y="2058" class="fg" text-anchor="end">95%  79/83</text>
 <text x="40" y="2076" class="muted s">Play internal track from main once CI is green; App Check enforcement after the monitoring period.</text>
 <rect x="40" y="2088" width="640" height="8" rx="3" class="track"/>
-<rect x="40" y="2088" width="608" height="8" rx="3" class="bar"/>
+<rect x="40" y="2088" width="609" height="8" rx="3" class="bar"/>
 <polyline points="40,2116 43,2119 48,2112" class="tick mk-done"/>
-<text x="60" y="2120" class="ok">78 done</text>
+<text x="60" y="2120" class="ok">79 done</text>
 <rect x="39" y="2135" width="10" height="3" class="muted mk-parked"/>
 <text x="60" y="2140" class="muted">parked</text>
 <text x="180" y="2140" class="fg h">M6-05.1.…</text>
@@ -257,12 +257,12 @@
 <circle cx="44" cy="2176" r="4.5" class="ok mk-ready"/>
 <text x="60" y="2180" class="ok">ready</text>
 <text x="180" y="2180" class="fg h">M6-05.1.…</text>
-<text x="262" y="2180" class="fg">mypy --strict, step 2zo: test_session_sweep_post and test_handover_check, one…</text>
+<text x="262" y="2180" class="fg">mypy --strict, step 2zp: test_session_sweep_post and test_firebase_ts, one pe…</text>
 <rect x="40" y="2192" width="8" height="8" class="warn mk-blocked"/>
 <text x="60" y="2200" class="warn">blocked</text>
 <text x="180" y="2200" class="fg h">M6-FU</text>
 <text x="262" y="2200" class="fg">Follow-up burn-down for M6</text>
-<text x="262" y="2214" class="muted s">waits on M6-05.1.30</text>
+<text x="262" y="2214" class="muted s">waits on M6-05.1.31</text>
 <rect x="24" y="2238" width="832" height="400" rx="6" class="card"/>
 <text x="40" y="2262" class="fg h">MO Owner backlog</text>
 <text x="840" y="2262" class="fg" text-anchor="end">65%  25/38</text>
