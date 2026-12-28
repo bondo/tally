@@ -264,12 +264,22 @@ class OutsideCalls(Has):
     def rule(self, path: str, start: str) -> str:
         lines = [ln for ln in read(path).splitlines() if re.match(start, ln)]
         self.assertEqual(len(lines), 1, f"{path}: one line about calls to outside libraries")
-        self.has(lines[0], "`docs/TESTING.md` section 12", "`docs/OUTSIDE-CALLS.md`", "new or changed", "real library", "in every case", "no such test is possible", "row says none and why")
+        self.has(
+            lines[0],
+            "`docs/TESTING.md` section 12",
+            "`docs/OUTSIDE-CALLS.md`",
+            "new or changed",
+            "real library",
+            "in every case",
+            "no such test is possible",
+            "row says none and why",
+        )
         return lines[0]
 
     def test_the_implementer_prompt_carries_the_rule_about_outside_calls(self) -> None:
         line = self.rule(IMPLEMENTER, r"Calls to outside libraries")
-        self.has(line, "has a test in which it succeeds with the real library", "a fake or a refusal-only test does not count", "PR body names the call")
+        self.has(line, "has a test in which it succeeds with the real library", "PR body names the call")
+        self.has(line, "a fake or a refusal-only test does not count")
 
     def test_the_reviewer_prompt_carries_the_rule_about_outside_calls(self) -> None:
         self.has(self.rule(REVIEWER, r"Calls to outside libraries"), "`REVIEW.md` item 17", "PR description names the call")
