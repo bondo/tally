@@ -490,6 +490,8 @@ const HISTORY_SHARE = "&& after.historyFrom == request.time && after.historyPriv
 const SHARED_HOME = "get(householdDoc(after.sharedWith)).data";
 const HISTORY_CLEARED = "&& after.historyCleared == true";
 const HISTORY_DELETE = "(resource == null || resource.data[time] >= historyStart(list))";
+const ENTRY_DELETE = "allow delete: if signedIn() && deletesHistory(get(listDoc(lid)).data, 'at');";
+const LIST_CLEARED = "|| resource.data.get('historyCleared', false) == true)";
 const BEFORE_SHARE = "by the creator, from before the share";
 const NARROWED: [string, string, string, string, string[]][] = [
     [
@@ -1118,14 +1120,22 @@ const NARROWED: [string, string, string, string, string[]][] = [
         [
             [PLAIN, "to COLLECTION lists", "list.kind == 'COLLECTION'"],
             [PRIVATE, "to shared lists", "list.sharedWith is string"],
-            [MEMBER, "to the list's creator", "list.createdBy == request.auth.uid"],
+            [
+                MEMBER,
+                "to the list's creator",
+                "(list.createdBy == request.auth.uid || 'historyPrivate' in list)",
+            ],
             [
                 ORPHANED,
                 "to lists of a live household",
                 "(list.sharedWith == null || get(householdDoc(list.sharedWith)).data.deleted == false)",
             ],
             [ORDERED, "to lists without sort", "!('sort' in list)"],
-            [BEFORE_SHARE, "to lists shared without one", "!('historyPrivate' in list)"],
+            [
+                BEFORE_SHARE,
+                "to lists shared without one",
+                "(!('historyPrivate' in list) || list.createdBy != request.auth.uid)",
+            ],
         ] as const
     ).flatMap(([form, to, only]): [string, string, string, string, string[]][] => [
         [
@@ -1151,6 +1161,20 @@ const NARROWED: [string, string, string, string, string[]][] = [
         ["list.clearHistory"],
     ],
     [
+        "by a member, since the share",
+        "to the creator, where a history was shared",
+        HISTORY_DELETE,
+        `${HISTORY_DELETE} && (list.createdBy == request.auth.uid || !('historyPrivate' in list))`,
+        ["list.delete.history"],
+    ],
+    [
+        "of entries alone, before the last page",
+        "to a log's last entries, with its document",
+        ENTRY_DELETE,
+        ENTRY_DELETE.replace(";", " && !existsAfter(logDoc(lid, log));"),
+        ["list.delete.history"],
+    ],
+    [
         GONE,
         "to logs and entries that exist",
         HISTORY_DELETE,
@@ -1165,10 +1189,10 @@ const NARROWED: [string, string, string, string, string[]][] = [
         ["list.delete.history"],
     ],
     [
-        "once its history is gone",
-        "to lists that never had one, on the delete",
-        "|| resource.data.get('historyCleared', false) == true)",
-        ")",
+        "by a member, once its history is gone",
+        "to the creator, on the delete of a list that had one",
+        LIST_CLEARED,
+        LIST_CLEARED.replace("true)", "true && resource.data.createdBy == request.auth.uid)"),
         ["list.delete"],
     ],
     // trace: M2-270.6
