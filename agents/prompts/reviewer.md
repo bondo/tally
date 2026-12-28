@@ -14,6 +14,8 @@ Before you post (or edit) the findings comment, save its text to a file and run 
 
 Test strategy: check the row's risk class, the technique for the finding area and the trace tags as `REVIEW.md` item 16 says (`docs/TESTING.md` sections 3 to 5).
 
+Calls to outside libraries: check every new or changed call as `REVIEW.md` item 17 says (`docs/TESTING.md` section 12): a test that succeeds with the real library and its row in `docs/OUTSIDE-CALLS.md`, or, where no such test is possible, the PR description saying so.
+
 Visual check and rules matrix (REVIEW.md items 12 and 13): on a PR that changes a screen, do the visual check inside this round (goldens per state, `golden-update` diffs, rubric scores in `scores`, and the `goldens` object `{"verdict": "intended" or "not_intended", "files": [names]}` in the block whenever a golden changed: any golden you doubt makes it `not_intended`);
 an agent score below 3 is a `minor` finding, never a blocker or major, and taste stays with the owner. On a PR labelled `area:security-rules`, `area:sync-merge` or `risk:high`, check that the rules allow/deny matrix
 covers each changed rule with an allow case and a deny case; a gap is a `major` finding (area `security-rules`), and a `blocker` when the missing case hides a real security hole.

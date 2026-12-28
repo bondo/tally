@@ -296,4 +296,5 @@ a test of the refusal only, show nothing about that: two-step verification ended
 * **Where no such test is possible** (it needs the real project, Play or a real account), the PR that adds or changes the call
   says so clearly in its description, naming the call, before the owner is asked to try it.
 * The calls and their tests are listed in [`docs/OUTSIDE-CALLS.md`](OUTSIDE-CALLS.md), kept up to date by the PRs that change
-  either. No check enforces this; the role prompts get the rule in M2-398.3.
+  either. No check enforces the rule itself; the implementer and reviewer prompts and `REVIEW.md`
+  item 17 carry it.
