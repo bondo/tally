@@ -403,7 +403,7 @@ class FirestoreItems internal constructor(
         val batch = checkNotNull(CountedWrites.batch(ItemChange.Create(deleted.id, deleted.have), null))
         val stamp = "$listId/${deleted.id}" in estimated // the server's time, as the unsent add's was to be
         val created = if (uid != null && list != null) undone(deleted, uid, list, stamp) else null
-        val removal = session.histories.of(uid, listId)?.removal(deleted.id) // null: not noted, or refused
+        val removal = session.histories.of(uid, listId)?.removal(deleted.id) // null: not noted, or refused for good
         val full = list != null && CountedWrites.isFull(list.itemCount)
         val removed = commits.record.removed(listId, deleted.id)
         val start = CountedWrites.undo(back, undone = removal?.last?.undoes != null, removed, full)
@@ -427,8 +427,10 @@ class FirestoreItems internal constructor(
             else -> {
                 queued(ItemUndo.Queued, ItemUndo.Failed) {
                     val add = HistoryChange.Add(deleted.kept(deleted.createdAt.takeUnless { stamp }))
-                    val made = Made(null, add, undoes = removal?.id)
-                    made.unsure = start == UndoStart.Check
+                    val unsure = start == UndoStart.Check
+                    // an Undo that is checked itself is an add of its own: what it finds is not known yet (M2-379.1)
+                    val made = Made(null, add, undoes = removal?.id.takeUnless { unsure })
+                    made.unsure = unsure
                     noted.commit(listId, batch, created, uid, made)
                 }
             }
