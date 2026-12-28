@@ -69,6 +69,7 @@ class ShareListViewModel
 
         private fun drop() {
             signOuts++
+            sending.clear() // one that the sign-out did not wait for may never be answered
             listId = null
             messageList = null
             state.value = ShareUiState()
