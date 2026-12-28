@@ -82,9 +82,7 @@ fun OpenListRoute(
         fetching = fetchingDue(model.fetchingWait),
         onBack = onBack,
         onSetHave = model::setHave,
-        onEditItem = { itemId ->
-            loaded?.items?.firstOrNull { it.id == itemId }?.let { sheet.openEdit(id, loaded.kind, it, loaded.items) }
-        },
+        onEditItem = lastingEdit(id, sheet, loaded),
         onAddItem = { loaded?.let { sheet.openAdd(id, it.kind, it.items) } },
         onFilter = model::setFilter,
         onRename = onRename,
@@ -111,4 +109,21 @@ fun OpenListRoute(
             sheet.close()
         },
     )
+}
+
+/** One edit action for as long as the list and its sheet are the same: a new one would draw every row again. */
+@Composable
+private fun lastingEdit(
+    id: String,
+    sheet: ItemSheetViewModel,
+    loaded: OpenListUiState.Loaded?,
+): (String) -> Unit {
+    val current by rememberUpdatedState(loaded)
+    return remember(sheet, id) {
+        { itemId ->
+            current?.let { list ->
+                list.items.firstOrNull { it.id == itemId }?.let { sheet.openEdit(id, list.kind, it, list.items) }
+            }
+        }
+    }
 }

@@ -519,7 +519,7 @@ class OpenListRouteTest {
         compose.waitForIdle()
         items.denials.tryEmit(ItemDenial("l1", "1", DeniedWrite.ListFull))
         compose.waitForIdle()
-        compose.onNodeWithText("This list is full").assertIsDisplayed()
+        compose.onNodeWithText("The list is full: 1 item was not added").assertIsDisplayed()
     }
 
     // M2-79 (V4): changes the live rules rejected again after their resend are told of in one message, and the update

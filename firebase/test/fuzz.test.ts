@@ -195,14 +195,20 @@ test.each<[number, string | undefined]>([
 
 // M3-08's variants (fuzz.ts), pinned for carol in L2; "log: read" from 384 on is of the list made again. M3-08.1's
 // entries: also bob, its creator (n + 2), and alice, removed from H1 (n + 1); from 384 on made again too. M3-09's share
-// and closing: also the other callers (n + 1 to n + 3).
+// and closing: also the other callers (n + 1 to n + 3), as M3-09.1's deletes: alice, the creator of L1, is n + 2.
 // trace: M3-08
 // trace: M3-09
+// trace: M3-09.1
 // trace: M3-08.1
 test.each<[string, number[], number[]]>([
     ["list: history", [0], [4, 8, 12, 16, 20]],
     ["list: share", [0], [1, 2, 3, 4, 8, 12, 16, 20, 24, 28]],
     ["log: close", [0, 1, 2, 3, 4, 6, 10, 13], [5, 7, 8, 9, 12, 16, 20, 24, 28, 32, 36, 40]],
+    [
+        "history: delete",
+        [0, 2, 6, 8, 10, 14, 24, 26, 30, 40, 42, 48, 50],
+        [1, 3, 4, 9, 12, 16, 18, 20, 22, 25, 27, 28, 32, 34, 36, 38, 41, 43, 44, 46, 49, 51],
+    ],
     ["log: make", [0], [4, 8, 12, 16, 20, 24, 28, 32]],
     ["log: read", [0, 48, 64, 80, 96, 432], [16, 32, 112, 384, 448, 480]],
     ["entry: read", [0, 16, 32, 48, 80, 112], [64, 96]],

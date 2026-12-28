@@ -456,6 +456,16 @@
         <item quantity="other"><xliff:g id="item_count" example="12">%1$d</xliff:g> more items were removed from <xliff:g id="list_name" example="Groceries">%2$s</xliff:g></item>
     </plurals>
     <string name="home_list_full"><xliff:g id="list_name" example="Groceries">%1$s</xliff:g> is full</string>
+    <!-- Short message at the bottom when the server refused added items as the list is full. -->
+    <plurals name="open_list_items_not_added">
+        <item quantity="one">The list is full: <xliff:g id="item_count" example="1">%d</xliff:g> item was not added</item>
+        <item quantity="other">The list is full: <xliff:g id="item_count" example="6">%d</xliff:g> items were not added</item>
+    </plurals>
+    <!-- The same on the Lists screen, with the name of the list. -->
+    <plurals name="home_items_not_added">
+        <item quantity="one"><xliff:g id="list_name" example="Groceries">%2$s</xliff:g> is full: <xliff:g id="item_count" example="1">%1$d</xliff:g> item was not added</item>
+        <item quantity="other"><xliff:g id="list_name" example="Groceries">%2$s</xliff:g> is full: <xliff:g id="item_count" example="6">%1$d</xliff:g> items were not added</item>
+    </plurals>
     <string name="open_list_gone">This list is no longer available</string>
     <string name="open_list_changes_lost">Some changes could not be saved</string>
     <!-- Short message at the bottom when the server refused changes made on this phone. -->
@@ -601,4 +611,8 @@
         <item quantity="other">“<xliff:g id="item_name" example="Milk">%1$s</xliff:g>”, “<xliff:g id="item_name" example="Bread">%2$s</xliff:g>”, “<xliff:g id="item_name" example="Eggs">%3$s</xliff:g>” and <xliff:g id="count" example="9">%4$d</xliff:g> more</item>
     </plurals>
     <string name="log_names_more">“<xliff:g id="item_name" example="Milk">%1$s</xliff:g>”, “<xliff:g id="item_name" example="Bread">%2$s</xliff:g>”, “<xliff:g id="item_name" example="Eggs">%3$s</xliff:g>” and more</string>
+    <string name="log_time_range"><xliff:g id="first_time" example="08:40">%1$s</xliff:g>–<xliff:g id="last_time" example="08:52">%2$s</xliff:g></string>
+    <string name="log_day_today">Today</string>
+    <string name="log_day_yesterday">Yesterday</string>
+    <string name="log_day_not_sent">Not sent yet</string>
 </resources>

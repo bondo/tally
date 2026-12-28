@@ -381,6 +381,14 @@
         <item quantity="other">%1$d andre ting er fjernet fra %2$s</item>
     </plurals>
     <string name="home_list_full">%1$s er fuld</string>
+    <plurals name="open_list_items_not_added">
+        <item quantity="one">Listen er fuld: %d ting blev ikke tilføjet</item>
+        <item quantity="other">Listen er fuld: %d ting blev ikke tilføjet</item>
+    </plurals>
+    <plurals name="home_items_not_added">
+        <item quantity="one">%2$s er fuld: %1$d ting blev ikke tilføjet</item>
+        <item quantity="other">%2$s er fuld: %1$d ting blev ikke tilføjet</item>
+    </plurals>
     <string name="open_list_gone">Listen er ikke længere tilgængelig</string>
     <string name="open_list_changes_lost">Nogle ændringer kunne ikke gemmes</string>
     <plurals name="open_list_changes_dropped">
@@ -517,4 +525,8 @@
         <item quantity="other">»%1$s«, »%2$s«, »%3$s« og %4$d til</item>
     </plurals>
     <string name="log_names_more">»%1$s«, »%2$s«, »%3$s« og flere</string>
+    <string name="log_time_range">%1$s–%2$s</string>
+    <string name="log_day_today">I dag</string>
+    <string name="log_day_yesterday">I går</string>
+    <string name="log_day_not_sent">Ikke sendt endnu</string>
 </resources>

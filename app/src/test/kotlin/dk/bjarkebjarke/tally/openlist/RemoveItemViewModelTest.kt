@@ -121,7 +121,7 @@ class RemoveItemViewModelTest {
             items.denials.tryEmit(ItemDenial("other", "1", DeniedWrite.ListFull))
             model.notice.value shouldBe null
             items.denials.tryEmit(ItemDenial("l1", "1", DeniedWrite.ListFull))
-            model.notice.value shouldBe OpenListNotice.ListFull
+            model.notice.value shouldBe OpenListNotice.ItemsNotAdded(1)
         }
 
     @Test
