@@ -19,6 +19,7 @@ import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.ItemFilter
 import dk.bjarkebjarke.tally.domain.list.ItemOrder
 import dk.bjarkebjarke.tally.domain.list.ItemOrders
+import dk.bjarkebjarke.tally.domain.list.ItemSorter
 import dk.bjarkebjarke.tally.domain.list.ItemStep
 import dk.bjarkebjarke.tally.domain.list.ItemUndo
 import dk.bjarkebjarke.tally.domain.list.Items
@@ -39,7 +40,6 @@ import dk.bjarkebjarke.tally.domain.list.StepsOffered
 import dk.bjarkebjarke.tally.domain.list.fields
 import dk.bjarkebjarke.tally.domain.list.filterItems
 import dk.bjarkebjarke.tally.domain.list.progress
-import dk.bjarkebjarke.tally.domain.list.sortItems
 import dk.bjarkebjarke.tally.domain.start.UpdateRechecks
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
@@ -232,7 +232,13 @@ class OpenListWork(
     val lost: RestartLoss = RestartLoss(),
     val archive: ArchivedLists = NoArchive,
     val orders: ItemOrders = NoOrders,
-)
+) {
+    /** One sorter for each open; the tests put a counting one here. */
+    internal var sorter: () -> ItemSorter = { ItemSorter() }
+
+    /** [listId]'s order, read in the background; not read at first, as nothing comes while the copy has no list. */
+    fun order(listId: String) = orders.open(listId).flowOn(background).onStart { emit(OpenOrder.Loading) }
+}
 
 /** [found] has a value when changes were lost over a restart ([LostAfterRestart.found]); [told] once shown. */
 class RestartLoss(
@@ -557,6 +563,7 @@ class OpenListViewModel(
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun shown(id: String): Flow<OpenListUiState> {
         var stamped = false
+        val sorter = work.sorter() // of this open: it keeps the name keys and the last order
         val open =
             // flowOn moves what is above it: the snapshots become items off the main thread, the rest stays on it.
             // No queue: a snapshot waits for the one before it to be taken, so the data layer can drop stale ones
@@ -597,14 +604,8 @@ class OpenListViewModel(
                     flow { emit(lastOpened.filter(id)) }
                         .combine(chosen) { stored, now -> now ?: stored }
                         .combine(staying.ids) { shown, _ -> shown } // again when rows stop staying
-                // Starts as not read: it emits nothing while the phone's copy has no list
-                val order =
-                    work.orders
-                        .open(id)
-                        .flowOn(work.background)
-                        .onStart { emit(OpenOrder.Loading) }
                 combine(
-                    combine(open, order, ::Pair),
+                    open.combine(work.order(id), ::Pair),
                     names,
                     filter,
                     householdName,
@@ -614,7 +615,8 @@ class OpenListViewModel(
                     .map {
                         withContext(work.background) {
                             // the newest ids, not those of when the inputs were combined
-                            state(it, user.uid, staying.ids.value)
+                            sorter
+                                .state(it, user.uid, staying.ids.value)
                                 .withOwn(it, user.uid)
                         }
                     }
@@ -677,7 +679,7 @@ private fun OpenListWork.marks(id: String): Flow<Marks> =
         ::Marks,
     ).distinctUntilChanged()
 
-private fun state(
+private fun ItemSorter.state(
     inputs: Inputs,
     myUid: String,
     staying: Set<String>,
@@ -692,17 +694,20 @@ private fun state(
         }
 
         is OpenList.Open -> {
-            read.shown(inputs, myUid, staying) ?: OpenListUiState.Loading
+            shown(read, inputs, myUid, staying) ?: OpenListUiState.Loading
         }
     }
 
 /** The list as the screen shows it; null while it is in My order and that is not read yet (M2.md K13). */
-private fun OpenList.Open.shown(
+private fun ItemSorter.shown(
+    read: OpenList.Open,
     inputs: Inputs,
     myUid: String,
     staying: Set<String>,
 ): OpenListUiState.Loaded? {
-    val sorted = inOrder(inputs.order) ?: return null
+    val sorted = inOrder(read, inputs.order) ?: return null
+    val list = read.list
+    val items = read.items
     return OpenListUiState.Loaded(
         name = list.name,
         kind = list.kind,
@@ -717,11 +722,16 @@ private fun OpenList.Open.shown(
 }
 
 /** The items in the list's order; null while My order is not read ([OpenOrder.Today] beside it means that too). */
-private fun OpenList.Open.inOrder(hand: OpenOrder): List<ListItem>? {
-    if (list.sort != ItemOrder.HAND) return sortItems(list.kind, items)
+private fun ItemSorter.inOrder(
+    read: OpenList.Open,
+    hand: OpenOrder,
+): List<ListItem>? {
+    val list = read.list
+    val items = read.items
+    if (list.sort != ItemOrder.HAND) return sort(list.kind, items)
     return when (hand) {
-        is OpenOrder.ByHand -> hand.order.sort(items, unconfirmed)
-        OpenOrder.NoDocument -> sortItems(list.kind, items)
+        is OpenOrder.ByHand -> hand.order.sort(items, read.unconfirmed)
+        OpenOrder.NoDocument -> sort(list.kind, items)
         OpenOrder.Loading, OpenOrder.Today -> null
     }
 }
