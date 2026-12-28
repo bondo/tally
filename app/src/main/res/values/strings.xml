@@ -400,6 +400,14 @@
         <item quantity="one">You cannot archive more than <xliff:g id="max" example="500">%1$d</xliff:g> list</item>
         <item quantity="other">You cannot archive more than <xliff:g id="max" example="500">%1$d</xliff:g> lists</item>
     </plurals>
+    <string name="sort_order">Sort order</string>
+    <string name="sort_order_by_name">By name</string>
+    <string name="sort_order_by_year">By release year</string>
+    <string name="sort_order_mine">My order</string>
+    <string name="sort_order_mine_note">Move items with the handle at the end of each row. New items go last.</string>
+    <string name="sort_order_shared">The sort order is the same for everyone who can see this list.</string>
+    <string name="sort_order_for_all">“My order” applies to everyone who can see this list</string>
+    <string name="sort_order_needs_connection">This needs a connection: the whole list is not on this phone yet</string>
     <string name="open_list_rename">Rename list</string>
     <string name="rename_list_confirm">Rename</string>
     <string name="open_list_delete">Delete list</string>

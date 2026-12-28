@@ -91,6 +91,7 @@ fun OpenListRoute(
         onShare = onShare,
         onPin = model::setPinned,
         onArchive = model::setArchived,
+        onSort = model::chooseOrder,
         snackbar = snackbar,
     )
     ItemSheetRoute(

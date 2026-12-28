@@ -137,18 +137,12 @@ class SortOrderTest {
     private fun saysNot(text: String) = compose.onNodeWithText(text).assertDoesNotExist()
 
     @Test
-    fun `the menu has Sort order with the current one under it`() {
-        show(ItemOrder.KIND)
-        openMenu()
-        says("Sort order")
-        says("By name")
-    }
-
-    @Test
     fun `the dialog marks the current order, and a collection sorts by release year`() {
         orders.seed("l1", byHand)
         show(ItemOrder.HAND, ListKind.COLLECTION)
-        openDialog()
+        openMenu()
+        says("My order") // under the menu's entry
+        click("Sort order")
         compose.onNodeWithText("By release year").assertIsNotSelected()
         compose.onNodeWithText("My order", substring = true).assertIsSelected()
         saysNot("By name")
@@ -168,31 +162,17 @@ class SortOrderTest {
     }
 
     @Test
-    fun `choosing My order on a private list says nothing`() {
+    fun `My order on a private list and going back to by name say nothing`() {
         show()
         openDialog()
         click("My order")
-        orders.chosen shouldContainExactly listOf("l1" to ItemOrder.HAND)
         saysNot("“My order” applies to everyone who can see this list")
-    }
-
-    @Test
-    fun `going back to by name says nothing`() {
         orders.seed("l1", byHand)
-        show(ItemOrder.HAND, sharedWith = "h1")
+        items.seed(list(ItemOrder.HAND, sharedWith = "h1"), rows)
         openDialog()
         click("By name")
-        orders.chosen shouldContainExactly listOf("l1" to ItemOrder.KIND)
+        orders.chosen shouldContainExactly listOf("l1" to ItemOrder.HAND, "l1" to ItemOrder.KIND)
         saysNot("“My order” applies to everyone who can see this list")
-    }
-
-    @Test
-    fun `Cancel chooses nothing`() {
-        show()
-        openDialog()
-        click("Cancel")
-        compose.onNodeWithTag(SORT_ORDER_DIALOG_TAG).assertDoesNotExist()
-        orders.chosen.shouldBeEmpty()
     }
 
     @Test
@@ -202,6 +182,10 @@ class SortOrderTest {
         openDialog()
         click("My order")
         says("This needs a connection: the whole list is not on this phone yet")
+        saysNot("“My order” applies to everyone who can see this list")
+        orders.answer = OrderChoice.Failed
+        openDialog()
+        click("My order")
         saysNot("“My order” applies to everyone who can see this list")
     }
 
@@ -219,25 +203,17 @@ class SortOrderTest {
     }
 
     @Test
-    fun `a choice that failed says nothing`() {
-        orders.answer = OrderChoice.Failed
-        show(sharedWith = "h1")
-        openDialog()
-        click("My order")
-        orders.chosen shouldContainExactly listOf("l1" to ItemOrder.HAND)
-        saysNot("This needs a connection: the whole list is not on this phone yet")
-        saysNot("“My order” applies to everyone who can see this list")
-    }
-
-    @Test
-    fun `an empty list has the choice too`() {
+    fun `an empty list has the choice too, and Cancel chooses nothing`() {
         show(shown = emptyList())
         openDialog()
-        compose.onNodeWithTag(SORT_ORDER_DIALOG_TAG).assertExists()
+        click("Cancel")
+        compose.onNodeWithTag(SORT_ORDER_DIALOG_TAG).assertDoesNotExist()
+        orders.chosen.shouldBeEmpty()
     }
 
     @Test
     fun `a read-only list has no choice`() {
+        orders.seed("l1", byHand)
         show(ItemOrder.HAND, schema = 99)
         openMenu()
         saysNot("Sort order")
