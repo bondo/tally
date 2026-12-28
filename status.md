@@ -849,7 +849,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-381.2.1 | Decide what the start shows while a sign-out still runs (SignOut.running) | done | M2-381.2 | implementer |  |
 | M2-321 | Undo waits while a refused change is being checked | done | M3-04.2 | implementer |  |
 | M2-321.1 | Undo waits while a refused tick or edit is held behind its item's refused add | done | M2-321 | implementer |  |
-| M2-321.1.1 | An Undo that waits takes back a change made just before the tap | ready | M2-321.1 | implementer |  |
+| M2-321.1.1 | An Undo that waits takes back a change made just before the tap | in progress | M2-321.1 | implementer | [#1861](https://github.com/bondo/tally/issues/1861) |
 | M2-341 | The CSV export has a row for a list without items | done | none | implementer |  |
 | M2-361 | Numbers in names sort as numbers&#58; Bind 2 before Bind 10 | done | M2-326 | implementer |  |
 | M2-311 | Fix the flaky JourneyTest wait for the invite button from the next failure's create log (#1453) | parked | M2-228 | implementer |  |
@@ -1164,7 +1164,7 @@ flowchart LR
     n9["M2-270.9.1.1 UI: screenshot tests and goldens of the… (blocked)"]:::blocked
     n10["M2-270.9.2 UI: the moves as TalkBack and switch … (blocked)"]:::blocked
     n11["M2-270.10 UI: drag an item by its handle (blocked)"]:::blocked
-    n12["M2-321.1.1 An Undo that waits takes back a change… (ready)"]:::ready
+    n12["M2-321.1.1 An Undo that waits takes back a change… (in progress)"]:::progress
     n13["M2-311 Fix the flaky JourneyTest wait for the… (parked)"]:::parked
     n14["M2-281.2 Fix the cause of the flaky release-smo… (parked)"]:::parked
     n15["M2-372.2 Data: a new list, a rename and a list… (in progress)"]:::progress
@@ -1853,6 +1853,7 @@ Apart, in no slice: 474 done rows without a class, 23 docs-only rows.
 - **owner to-do** [#1818](https://github.com/bondo/tally/issues/1818): &#91;owner&#93; MO-O38&#58; Set the target age to 18 and over in Play Console
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
+- **PR to merge** [#1857](https://github.com/bondo/tally/issues/1857): M2-270.9.1&#58; UI&#58; the handle with its menu to move an item without dragging
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
