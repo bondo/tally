@@ -14,6 +14,7 @@ import sys
 import tempfile
 import time
 import unittest
+from collections.abc import Callable
 
 import gitenv  # noqa: F401  # justified: imported for its side effect, drops GIT_DIR and friends (see gitenv.py)
 
@@ -26,27 +27,27 @@ SID = "11111111-2222-3333-4444-555555555555"
 ENV_NAMES = ("CLAUDE_PROJECT_DIR", "CLAUDE_CODE_SESSION_ID")
 
 
-def clean_env(env=None):
+def clean_env(env: dict[str, str] | None = None) -> dict[str, str]:
     e = {k: v for k, v in os.environ.items() if k not in ENV_NAMES}
     e.update(env or {})
     return e
 
 
-def git_repo():
+def git_repo() -> str:
     d = os.path.realpath(tempfile.mkdtemp())
     subprocess.run(["git", "init", "-q", d], check=True)
     return d
 
 
-def git_dir(repo):
+def git_dir(repo: str) -> str:
     return subprocess.run(["git", "-C", repo, "rev-parse", "--absolute-git-dir"], capture_output=True, text=True, check=True).stdout.strip()
 
 
-def markers(repo):
+def markers(repo: str) -> list[str]:
     return sorted(n for n in os.listdir(git_dir(repo)) if n.startswith("tally-verify-"))
 
 
-def write_marker(repo, pid, session=SID, started=None, root=None, text=None):
+def write_marker(repo: str, pid: int, session: str = SID, started: int | None = None, root: str | None = None, text: str | None = None) -> str:
     path = os.path.join(git_dir(repo), f"tally-verify-{pid}.running")
     if text is None:
         text = f"pid={pid}\nsession={session}\nroot={root or repo}\nstarted={int(time.time()) if started is None else started}\n"
@@ -55,7 +56,7 @@ def write_marker(repo, pid, session=SID, started=None, root=None, text=None):
     return path
 
 
-def wait_for(cond, seconds=20):
+def wait_for(cond: Callable[[], object], seconds: float = 20) -> bool:
     end = time.time() + seconds
     while time.time() < end:
         if cond():
@@ -64,13 +65,13 @@ def wait_for(cond, seconds=20):
     return False
 
 
-def dead(pid):
+def dead(pid: int | None) -> bool:
     """True once pid is gone or a zombie (an orphan's parent may never reap it)."""
     state = subprocess.run(["ps", "-o", "stat=", "-p", str(pid)], capture_output=True, text=True).stdout.strip()
     return state == "" or state.startswith("Z")
 
 
-def read_pid(path):
+def read_pid(path: str) -> int | None:
     """The pid a test process wrote to path, or None while the file is missing or not yet written."""
     try:
         with open(path, encoding="utf-8") as f:
@@ -79,7 +80,7 @@ def read_pid(path):
         return None
 
 
-def comsubs_after_signal_traps(script):
+def comsubs_after_signal_traps(script: str) -> list[int] | None:
     """Line numbers of code that runs a `$(...)` or backquote command substitution once the script has trapped HUP, INT or TERM
     (R2-01: bash 5.2 can fail a trap that lands while it expands one, with "unexpected EOF while looking for matching `)'", and
     the run then ignores the signal). Comment lines and arithmetic `$((...))` do not count. None (R3-01: fail closed) when no
@@ -101,11 +102,11 @@ def comsubs_after_signal_traps(script):
 SIGNAL_TRAP = re.compile(r"\s*trap '.*' (HUP|INT|TERM)$")
 
 
-def code_lines(script):
+def code_lines(script: str) -> list[str]:
     return [ln for ln in script.splitlines() if ln.strip() and not ln.lstrip().startswith("#")]
 
 
-def pre_trap_violations(script):
+def pre_trap_violations(script: str) -> list[str] | None:
     """R1-01: the code lines above the first HUP, INT or TERM trap, which run untrapped, other than `set`, a constant assignment, the EXIT
     trap and function definitions (a body runs later, when called, so it is skipped). None (fail closed) when there is no such trap."""
     lines = code_lines(script)
@@ -165,7 +166,7 @@ SHELL_WORDS = frozenset(
 )
 
 
-def foreground_violations(script):
+def foreground_violations(script: str) -> list[str] | None:
     """R1-02: the code lines under the signal traps (#489 (b): bash 5.2 jobs.c acts on a SIGINT that landed during a foreground child only
     when it reaps the child, so one landing after the child's cleanup is lost) with a simple command whose first word is not a shell
     builtin or keyword, an assignment, `command -v`, the step runner's own `"$@"` or one of verify.sh's runners. A variable, a quoted
@@ -203,12 +204,12 @@ def foreground_violations(script):
     return bad
 
 
-def marker_pid(repo):
+def marker_pid(repo: str) -> int:
     (name,) = markers(repo)
     return int(name.split("-")[2].split(".")[0])
 
 
-def exec_done(pid):
+def exec_done(pid: int) -> bool:
     """True once `pid` runs bash on verify.sh (its command line names it), i.e. the fork's exec is through."""
     try:
         with open(f"/proc/{pid}/cmdline", "rb") as f:
@@ -217,11 +218,19 @@ def exec_done(pid):
         return False
 
 
-def ended(p):
+def ended(p: subprocess.Popen[bytes]) -> bool:
     return p.poll() is not None
 
 
-def run_hook(repo, session=SID, stdin=None, env=None, cwd=None, project_dir=True, active=False):
+def run_hook(
+    repo: str,
+    session: str = SID,
+    stdin: str | None = None,
+    env: dict[str, str] | None = None,
+    cwd: str | None = None,
+    project_dir: bool = True,
+    active: bool = False,
+) -> subprocess.CompletedProcess[str]:
     e = clean_env(env)
     if project_dir:
         e["CLAUDE_PROJECT_DIR"] = repo
@@ -233,11 +242,11 @@ def run_hook(repo, session=SID, stdin=None, env=None, cwd=None, project_dir=True
 
 
 class HookCase(unittest.TestCase):
-    def setUp(self):
+    def setUp(self) -> None:
         self.repo = git_repo()
         self.addCleanup(shutil.rmtree, self.repo, True)
 
-    def fake_verify(self):
+    def fake_verify(self) -> subprocess.Popen[bytes]:
         """A live process whose command line names scripts/verify.sh, as a real run's does."""
         d = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, d, True)
@@ -249,38 +258,38 @@ class HookCase(unittest.TestCase):
         self.addCleanup(self.stop, p)
         return p
 
-    def stop(self, p):
+    def stop(self, p: subprocess.Popen[bytes]) -> None:
         """Kills the process and its children (an orphaned sleep would outlive the test)."""
         if p.poll() is None:
             os.killpg(p.pid, signal.SIGKILL)
         p.wait()
 
-    def blocked(self, r):
+    def blocked(self, r: subprocess.CompletedProcess[str]) -> str:
         self.assertEqual(r.returncode, 0, r.stderr)
-        out = json.loads(r.stdout)
+        out: dict[str, str] = json.loads(r.stdout)
         self.assertEqual(out["decision"], "block")
         return out["reason"]
 
-    def allowed(self, r):
+    def allowed(self, r: subprocess.CompletedProcess[str]) -> None:
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(r.stdout.strip(), "", "the hook must not block")
 
 
 class Running(HookCase):
-    def test_a_live_verify_run_of_this_session_blocks(self):
+    def test_a_live_verify_run_of_this_session_blocks(self) -> None:
         p = self.fake_verify()
         write_marker(self.repo, p.pid)
         reason = self.blocked(run_hook(self.repo))
         for word in ("scripts/verify.sh", "still running", str(p.pid), "foreground", "Monitor"):
             self.assertIn(word, reason)
 
-    def test_it_keeps_blocking_on_the_repeated_stop(self):
+    def test_it_keeps_blocking_on_the_repeated_stop(self) -> None:
         """stop_hook_active does not let the turn end while the run lives (the pid and age checks end the block)."""
         p = self.fake_verify()
         write_marker(self.repo, p.pid)
         self.blocked(run_hook(self.repo, active=True))
 
-    def test_without_project_dir_the_git_root_of_cwd_is_used(self):
+    def test_without_project_dir_the_git_root_of_cwd_is_used(self) -> None:
         p = self.fake_verify()
         write_marker(self.repo, p.pid)
         sub = os.path.join(self.repo, "app", "src")
@@ -289,38 +298,38 @@ class Running(HookCase):
 
 
 class Allowed(HookCase):
-    def test_no_marker(self):
+    def test_no_marker(self) -> None:
         self.allowed(run_hook(self.repo))
 
-    def test_not_a_git_checkout(self):
+    def test_not_a_git_checkout(self) -> None:
         plain = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, plain, True)
         self.allowed(run_hook(plain))
 
-    def test_stale_marker_with_a_dead_pid(self):
+    def test_stale_marker_with_a_dead_pid(self) -> None:
         p = self.fake_verify()
         write_marker(self.repo, p.pid)
         self.stop(p)
         self.allowed(run_hook(self.repo))
 
-    def test_reused_pid_of_a_process_that_is_not_verify(self):
+    def test_reused_pid_of_a_process_that_is_not_verify(self) -> None:
         p = subprocess.Popen(["sleep", "60"], start_new_session=True)
         self.addCleanup(self.stop, p)
         write_marker(self.repo, p.pid)
         self.allowed(run_hook(self.repo))
 
-    def test_another_sessions_run(self):
+    def test_another_sessions_run(self) -> None:
         p = self.fake_verify()
         write_marker(self.repo, p.pid)
         self.allowed(run_hook(self.repo, session="99999999-0000-0000-0000-000000000000"))
 
-    def test_a_run_outside_any_session(self):
+    def test_a_run_outside_any_session(self) -> None:
         p = self.fake_verify()
         write_marker(self.repo, p.pid, session="")
         self.allowed(run_hook(self.repo))
         self.allowed(run_hook(self.repo, session=""))
 
-    def test_a_marker_older_than_the_cap_or_from_the_future(self):
+    def test_a_marker_older_than_the_cap_or_from_the_future(self) -> None:
         p = self.fake_verify()
         path = write_marker(self.repo, p.pid, started=int(time.time()) - 3 * 3600 - 60)
         self.allowed(run_hook(self.repo))
@@ -328,7 +337,7 @@ class Allowed(HookCase):
         write_marker(self.repo, p.pid, started=int(time.time()) + 3600)
         self.allowed(run_hook(self.repo))
 
-    def test_a_marker_from_another_checkout(self):
+    def test_a_marker_from_another_checkout(self) -> None:
         """Another checkout's run, same session and live pid, does not block this one: neither its git dir nor its root."""
         p = self.fake_verify()
         other = git_repo()
@@ -338,7 +347,7 @@ class Allowed(HookCase):
         write_marker(self.repo, p.pid, root=other)
         self.allowed(run_hook(self.repo))
 
-    def test_malformed_markers(self):
+    def test_malformed_markers(self) -> None:
         p = self.fake_verify()
         now = int(time.time())
         for text in (
@@ -358,13 +367,13 @@ class Allowed(HookCase):
                 self.allowed(run_hook(self.repo))
                 os.remove(path)
 
-    def test_a_temp_file_is_not_a_marker(self):
+    def test_a_temp_file_is_not_a_marker(self) -> None:
         p = self.fake_verify()
         path = write_marker(self.repo, p.pid)
         os.rename(path, path + ".tmp")
         self.allowed(run_hook(self.repo))
 
-    def test_bad_hook_input_never_fails(self):
+    def test_bad_hook_input_never_fails(self) -> None:
         for stdin in ("", "x", "[]", "{}", json.dumps({"session_id": 5})):
             with self.subTest(stdin=stdin):
                 self.allowed(run_hook(self.repo, stdin=stdin))
@@ -373,7 +382,7 @@ class Allowed(HookCase):
 class VerifyMarker(HookCase):
     """The real scripts/verify.sh, copied into a scratch checkout whose guards step is a stub; every later step fails fast."""
 
-    def checkout(self, guards, verify_text=None):
+    def checkout(self, guards: str, verify_text: str | None = None) -> None:
         os.makedirs(os.path.join(self.repo, "scripts"))
         if verify_text is None:
             shutil.copy(VERIFY, os.path.join(self.repo, "scripts", "verify.sh"))
@@ -386,7 +395,7 @@ class VerifyMarker(HookCase):
         self.tmp = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.tmp, True)
 
-    def start(self, session=SID, path_prefix=None, wrap=None):
+    def start(self, session: str | None = SID, path_prefix: str | None = None, wrap: str | None = None) -> subprocess.Popen[bytes]:
         """Runs verify.sh as its own process group's leader, or under `bash -c wrap` (which names verify.sh as $0) leading it."""
         path = os.environ.get("PATH", "")
         env = clean_env({"TMPDIR": self.tmp, "SKIP_FIREBASE": "1", "PATH": f"{path_prefix}:{path}" if path_prefix else path})
@@ -398,7 +407,7 @@ class VerifyMarker(HookCase):
         self.addCleanup(self.stop, p)
         return p
 
-    def test_running_blocks_and_the_marker_names_the_run(self):
+    def test_running_blocks_and_the_marker_names_the_run(self) -> None:
         self.checkout("sleep 60")
         p = self.start()
         # Wait for the renamed marker: `markers` also lists the .tmp it is written to first (issue 486, CI job 142440138960).
@@ -411,14 +420,14 @@ class VerifyMarker(HookCase):
         self.blocked(run_hook(self.repo))
         self.allowed(run_hook(self.repo, session="99999999-0000-0000-0000-000000000000"))
 
-    def test_finished_run_removes_its_marker_even_when_it_fails(self):
+    def test_finished_run_removes_its_marker_even_when_it_fails(self) -> None:
         self.checkout("exit 0")
         p = self.start()
         self.assertEqual(p.wait(timeout=300), 1, "the later steps fail in the scratch checkout")
         self.assertEqual(markers(self.repo), [])
         self.allowed(run_hook(self.repo))
 
-    def test_interrupted_run_removes_its_marker(self):
+    def test_interrupted_run_removes_its_marker(self) -> None:
         for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
             with self.subTest(sig=sig):
                 if not os.path.exists(os.path.join(self.repo, "scripts")):
@@ -431,10 +440,10 @@ class VerifyMarker(HookCase):
                 self.assertEqual(markers(self.repo), [])
                 self.allowed(run_hook(self.repo))
 
-    def held_mv(self):
+    def held_mv(self) -> str:
         return self.held("mv")
 
-    def held(self, name):
+    def held(self, name: str) -> str:
         """A directory with a `name` command that ignores HUP, INT and TERM, writes `started`, runs the real command only once the test
         writes `go`, then writes `done`. A signal sent between `started` and `go` lands while verify.sh waits for that command, and the
         child then exits normally: as the real mv does when the signal arrives as it exits or between fork and exec (issue 486; #489)."""
@@ -448,7 +457,7 @@ class VerifyMarker(HookCase):
         os.chmod(os.path.join(d, name), 0o755)
         return d
 
-    def assert_stopped_cleanly(self, p, sig):
+    def assert_stopped_cleanly(self, p: subprocess.Popen[bytes], sig: signal.Signals) -> None:
         """The run ends soon after the signal, dies from it, never starts the step after guards, and leaves no marker."""
         self.assertTrue(wait_for(lambda: p.poll() is not None), f"verify.sh kept running after {sig.name}")
         self.assertEqual(p.returncode, -sig, f"verify.sh must die from {sig.name}, so its caller stops too")
@@ -456,7 +465,7 @@ class VerifyMarker(HookCase):
         self.assertEqual(markers(self.repo), [])
         self.allowed(run_hook(self.repo))
 
-    def reset(self, p):
+    def reset(self, p: subprocess.Popen[bytes]) -> None:
         """Ends a subTest's run and its group and clears what it left (step logs, a killed run's marker), so the next signal is
         judged alone."""
         with contextlib.suppress(ProcessLookupError):
@@ -466,7 +475,7 @@ class VerifyMarker(HookCase):
         for name in markers(self.repo):
             os.remove(os.path.join(git_dir(self.repo), name))
 
-    def test_a_signal_during_the_marker_rename_stops_the_run_and_removes_the_marker(self):
+    def test_a_signal_during_the_marker_rename_stops_the_run_and_removes_the_marker(self) -> None:
         """Issue 486: SIGINT while the rename's child exits normally let bash carry on into the guards step, marker in place."""
         self.checkout("sleep 60")
         for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
@@ -483,7 +492,7 @@ class VerifyMarker(HookCase):
                 finally:
                     self.reset(p)
 
-    def test_a_signal_stops_the_run_even_when_the_step_exits_normally(self):
+    def test_a_signal_stops_the_run_even_when_the_step_exits_normally(self) -> None:
         """A step whose command handles the signal and exits 0 (as a tool catching Ctrl-C may) must not let the run go on (in a
         git checkout, where the traps are set with the marker)."""
         self.checkout("trap 'exit 0' HUP INT TERM\nsh -c ': >\"$TMPDIR/guards-started\"; exec sleep 60'")
@@ -500,7 +509,7 @@ class VerifyMarker(HookCase):
                     with contextlib.suppress(FileNotFoundError):
                         os.remove(started)
 
-    def test_a_signal_the_step_never_gets_does_not_wait_for_the_step(self):
+    def test_a_signal_the_step_never_gets_does_not_wait_for_the_step(self) -> None:
         """R1-01: a signal that reaches verify.sh but not its step (sent to its pid alone, or by killpg just before the step is
         forked) ends the run at once and stops the step's whole tree (a script and the child it waits for), whether verify.sh
         leads its process group or runs under a shell."""
@@ -527,7 +536,7 @@ class VerifyMarker(HookCase):
                             with contextlib.suppress(FileNotFoundError):
                                 os.remove(path)
 
-    def test_a_signal_to_the_run_spares_its_pipeline_peer(self):
+    def test_a_signal_to_the_run_spares_its_pipeline_peer(self) -> None:
         """R1-01 self-review: verify.sh leading a job-control pipeline (`scripts/verify.sh | tee log`) stops itself and its steps
         on a signal, but not the peer that reads its output (it is in the run's process group, not below the run)."""
         self.checkout("sleep 60")
@@ -552,7 +561,7 @@ class VerifyMarker(HookCase):
                     with contextlib.suppress(FileNotFoundError):
                         os.remove(peer)
 
-    def held_startup_run(self, name, sig, wait_seconds=10):
+    def held_startup_run(self, name: str, sig: signal.Signals, wait_seconds: float = 10) -> bool:
         """Holds the startup command `name`, signals the run's group, and returns whether the run ended while the command was still held;
         then lets the command finish and checks the run stopped cleanly."""
         held = self.held(name)
@@ -569,7 +578,7 @@ class VerifyMarker(HookCase):
         finally:
             self.reset(p)
 
-    def test_a_signal_during_any_command_verify_sh_starts_before_its_first_step_stops_the_run(self):
+    def test_a_signal_during_any_command_verify_sh_starts_before_its_first_step_stops_the_run(self) -> None:
         """#489: the commands the run starts before its first step (`git rev-parse`, `mkdir`, `rm`, the `ci_scope.py` scope queries) run
         in the background under `wait`: a signal that lands while one runs, and that the command ignores, ends the run at once, while
         the command is still held (R1-05). The startup `rm` is also the handler's, which waits for it, so only the end state counts."""
@@ -581,7 +590,7 @@ class VerifyMarker(HookCase):
                     if name != "rm":
                         self.assertTrue(ended_early, f"verify.sh waited for {name} to finish before it stopped")
 
-    def test_the_held_command_test_notices_a_startup_command_in_the_foreground(self):
+    def test_the_held_command_test_notices_a_startup_command_in_the_foreground(self) -> None:
         """R1-05: with `verify_run` taken off a startup command, the run lives until the held command finishes: the test above would fail."""
         with open(VERIFY, encoding="utf-8") as f:
             text = f.read()
@@ -592,7 +601,7 @@ class VerifyMarker(HookCase):
                 self.checkout("sleep 60", verify_text=text.replace(call, call.removeprefix("verify_run "), 1))
                 self.assertFalse(self.held_startup_run(name, signal.SIGINT, wait_seconds=3), f"the run ended before the foreground {name} did")
 
-    def test_random_instant_interrupts_are_never_dropped(self):
+    def test_random_instant_interrupts_are_never_dropped(self) -> None:
         """#489: SIGINT to the whole group at a random instant of the startup (12 of 4000 runs dropped one before the fix): a small sample."""
         self.checkout("sleep 60")
         rng = random.Random(489)
@@ -610,7 +619,7 @@ class VerifyMarker(HookCase):
                 finally:
                     self.reset(p)
 
-    def test_a_run_without_a_session_id_does_not_block(self):
+    def test_a_run_without_a_session_id_does_not_block(self) -> None:
         self.checkout("sleep 60")
         self.start(session=None)
         self.assertTrue(wait_for(lambda: markers(self.repo)), "verify.sh wrote no marker")
@@ -624,15 +633,15 @@ class NoCommandSubstitutionUnderTraps(unittest.TestCase):
 
     TRAPS = "trap 'f HUP' HUP\ntrap 'f INT' INT\ntrap 'f TERM' TERM\n"
 
-    def test_verify_sh_runs_none_under_its_traps(self):
+    def test_verify_sh_runs_none_under_its_traps(self) -> None:
         with open(VERIFY, encoding="utf-8") as f:
             self.assertEqual(comsubs_after_signal_traps(f.read()), [], "None: verify.sh has no signal trap line to scan from")
 
     @staticmethod
-    def code(script):
+    def code(script: str) -> list[str]:
         return [ln for ln in script.splitlines() if ln.strip() and not ln.lstrip().startswith("#")]
 
-    def test_the_signal_traps_are_set_before_anything_else_runs(self):
+    def test_the_signal_traps_are_set_before_anything_else_runs(self) -> None:
         """#489 (a): the `cd`, the git directory and the clock read ran before the traps (an untrapped startup window). Now the traps come
         before the first `cd`, so the substitution scan above covers the whole script."""
         with open(VERIFY, encoding="utf-8") as f:
@@ -642,14 +651,14 @@ class NoCommandSubstitutionUnderTraps(unittest.TestCase):
         self.assertEqual(len(trapped), 3, "the HUP, INT and TERM traps")
         self.assertLess(max(trapped), first_cd)
 
-    def foreground_commands(self, script):
+    def foreground_commands(self, script: str) -> list[str] | None:
         return foreground_violations(script)
 
-    def test_verify_sh_runs_no_bare_external_command_under_its_traps(self):
+    def test_verify_sh_runs_no_bare_external_command_under_its_traps(self) -> None:
         with open(VERIFY, encoding="utf-8") as f:
             self.assertEqual(self.foreground_commands(f.read()), [])
 
-    def test_the_foreground_check_flags_a_bare_command_and_allows_the_runners(self):
+    def test_the_foreground_check_flags_a_bare_command_and_allows_the_runners(self) -> None:
         traps = "trap 'f HUP' HUP\ntrap 'f INT' INT\ntrap 'f TERM' TERM\n"
         for line in (
             "mkdir -p x",
@@ -667,7 +676,7 @@ class NoCommandSubstitutionUnderTraps(unittest.TestCase):
             with self.subTest(line=line):
                 self.assertEqual(self.foreground_commands(traps + line + "\n"), [])
 
-    def test_the_foreground_check_fails_closed_on_any_command_it_does_not_know(self):
+    def test_the_foreground_check_fails_closed_on_any_command_it_does_not_know(self) -> None:
         """R1-02: not a denylist. Anything that is not a shell builtin, keyword, assignment or one of verify.sh's runners is flagged."""
         traps = "trap 'f HUP' HUP\ntrap 'f INT' INT\ntrap 'f TERM' TERM\n"
         for line in (
@@ -720,7 +729,7 @@ class NoCommandSubstitutionUnderTraps(unittest.TestCase):
             with self.subTest(line=line):
                 self.assertEqual(self.foreground_commands(traps + line + "\n"), [])
 
-    def test_nothing_runs_above_the_traps_but_assignments_functions_and_the_exit_trap(self):
+    def test_nothing_runs_above_the_traps_but_assignments_functions_and_the_exit_trap(self) -> None:
         """R1-01: the region above the first HUP, INT or TERM trap is untrapped. Every line there must be `set`, a constant assignment, a
         function definition (its body runs later) or the EXIT trap, so a `$(git ..)` or a bare `mkdir` above the traps is flagged."""
         good = "set -uo pipefail\nVERIFY_MARKER=\nverify_on_signal() {\n  table=$(ps -A)\n  rm -f x\n}\ntrap 'rm -f m' EXIT\ntrap 'f HUP' HUP\n"
@@ -747,27 +756,27 @@ class NoCommandSubstitutionUnderTraps(unittest.TestCase):
                 self.assertEqual(pre_trap_violations(good.replace("VERIFY_MARKER=\n", "VERIFY_MARKER=\n" + line + "\n")), [line])
         self.assertIsNone(pre_trap_violations("set -u\n"), "None: no signal trap to end the region (fails closed)")
 
-    def test_verify_sh_runs_nothing_above_its_traps(self):
+    def test_verify_sh_runs_nothing_above_its_traps(self) -> None:
         with open(VERIFY, encoding="utf-8") as f:
             self.assertEqual(pre_trap_violations(f.read()), [])
 
     BASH_4 = re.compile(r"%\([^)]*\)T|\$\{[^}]*(?:,,|\^\^)|\bdeclare\s+-A|\bmapfile\b|\breadarray\b|&>>|\|&|\bcoproc\b|\bwait\s+-n\b|;;&|;&")
 
-    def bash_4_constructs(self, script):
+    def bash_4_constructs(self, script: str) -> list[str]:
         return [ln.strip() for ln in code_lines(script) if self.BASH_4.search(ln)]
 
-    def test_verify_sh_uses_nothing_newer_than_bash_3_2(self):
+    def test_verify_sh_uses_nothing_newer_than_bash_3_2(self) -> None:
         """R1-06: macOS's /bin/bash is 3.2; `printf '%(%s)T'` (bash 4.2) left the marker's `started=` empty, so the Stop hook ignored the run."""
         with open(VERIFY, encoding="utf-8") as f:
             self.assertEqual(self.bash_4_constructs(f.read()), [])
 
-    def test_the_bash_3_2_check_flags_what_bash_3_2_lacks(self):
+    def test_the_bash_3_2_check_flags_what_bash_3_2_lacks(self) -> None:
         flagged = ("printf -v t '%(%s)T' -1", "declare -A m", "mapfile -t a < f", "x=${y,,}", "x=${y^^}", "a |& b", "a &>> f", "wait -n", "coproc x { y; }")
         self.assertEqual([ln for ln in flagged if not self.bash_4_constructs(ln + "\n")], [], "not flagged")
         fine = ("date +%s", "printf '%s' 1", "x=${y%$'\\n'}", "read -r -d '' x", "wait $!", 'echo "$((SECONDS - 1))"')
         self.assertEqual([ln for ln in fine if self.bash_4_constructs(ln + "\n")], [], "flagged")
 
-    def test_the_check_finds_the_traps_in_any_form(self):
+    def test_the_check_finds_the_traps_in_any_form(self) -> None:
         """R3-01: fail closed. Traps in another form still start the scan; a script without one is None, not a pass."""
         for traps in (
             'trap "f HUP" HUP\ntrap "f INT" INT\ntrap "f TERM" TERM\n',
@@ -780,12 +789,12 @@ class NoCommandSubstitutionUnderTraps(unittest.TestCase):
             with self.subTest(script=script):
                 self.assertIsNone(comsubs_after_signal_traps(script))
 
-    def test_the_check_flags_a_substitution_after_the_traps(self):
+    def test_the_check_flags_a_substitution_after_the_traps(self) -> None:
         for line in ('x="$(date +%s)"', "x=$(pwd -P)", 'echo "a$([ 1 = 1 ] && echo b)"', "x=`date`", '  [ "$(wc -l <f)" -le 12 ]'):
             with self.subTest(line=line):
                 self.assertEqual(comsubs_after_signal_traps("x=1\n" + self.TRAPS + "y=2\n" + line + "\n"), [6])
 
-    def test_the_check_allows_what_does_not_substitute(self):
+    def test_the_check_allows_what_does_not_substitute(self) -> None:
         for script in (
             "x=$(pwd -P)\n" + self.TRAPS + "y=2\n",  # before the traps
             self.TRAPS + 'printf "%s" "$((SECONDS - 1))"\n',  # arithmetic
@@ -796,7 +805,7 @@ class NoCommandSubstitutionUnderTraps(unittest.TestCase):
 
 
 class Wiring(unittest.TestCase):
-    def test_settings_wire_the_stop_hook(self):
+    def test_settings_wire_the_stop_hook(self) -> None:
         with open(os.path.join(ROOT, ".claude", "settings.json"), encoding="utf-8") as f:
             stop = json.load(f)["hooks"]["Stop"]
         self.assertEqual(
