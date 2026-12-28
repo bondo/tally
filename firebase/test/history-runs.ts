@@ -1,7 +1,7 @@
 import { initializeTestEnvironment } from "@firebase/rules-unit-testing";
 import fc from "fast-check";
 import firebase from "firebase/compat/app";
-import { sdk, send } from "./fuzz";
+import { sdk, send, symbols } from "./fuzz";
 import * as h from "./harness";
 import * as m from "./model";
 
@@ -9,7 +9,7 @@ import * as m from "./model";
 // share and an entry to the delete of the list and one made again under its id. The model and the rules agree on
 // every request, and no step breaks what the history promises (breach), which is worked out from the documents and
 // not from the model's rows. fuzz.ts covers each row's boundary in one request; this is what follows from many.
-export const [BOB, CAROL, DAN, ALICE] = ["bob", "carol", "dan", "alice"]; // the creator, two members, a stranger
+const [BOB, CAROL, DAN, ALICE] = ["bob", "carol", "dan", "alice"]; // the creator, two members, a stranger
 const H1 = "Kq3ZtW9xLm2RbV7nPc4D";
 export const LIST = "lists/Pz8YwV2nQs5TxK1mRc7B";
 const ITEMS = [h.itemId("i1"), h.itemId("i2")];
@@ -19,7 +19,7 @@ const LISTED: m.Doc = {
     ...{ createdAt: m.T0, updatedAt: m.T0, itemCount: 0, haveCount: 0 },
 };
 const MEMBER = { role: "member", displayName: "Name", joinedAt: m.T0 };
-export const START: m.World = new Map<string, m.Doc>([
+const START: m.World = new Map<string, m.Doc>([
     [
         m.household(H1),
         { name: "Home", createdBy: BOB, createdAt: m.T0, ownerUid: BOB, deleted: false },
@@ -42,7 +42,7 @@ const step = fc.record({
     back: fc.constantFrom("", "", "undoes", "redoes"),
     v: fc.nat(999),
 });
-export type Step = typeof step extends fc.Arbitrary<infer T> ? T : never;
+type Step = typeof step extends fc.Arbitrary<infer T> ? T : never;
 export const runs = fc.array(step, { minLength: 1, maxLength: 50, size: "max" });
 
 // What a step may do, by the list as it is, so that a run gets to its end: each as often as it is named.
@@ -135,25 +135,17 @@ export function reads(world: m.World): m.Request[] {
 }
 
 // The request of a step in `world`, its `n`-th; "member" is the household's (its own tests cover it): rules off.
-export function request(world: m.World, s: Step, n: number): [string, m.Request] {
+function request(world: m.World, s: Step, n: number): [string, m.Request] {
     const list = world.get(LIST);
     const pool = kinds(list);
     const kind = pool[s.op % pool.length] ?? "read";
     const own = LOGS.find((g) => world.get(g)?.uid === s.by);
     const log = (s.log > 1 ? own : undefined) ?? LOGS[s.log % 4] ?? "";
-    const up = (path: string, data: m.Doc): m.Request => ({
+    const one = (op: m.Write["op"], path: string, data: m.Doc = {}): m.Request => ({
         op: "commit",
-        writes: [{ op: "update", path, data }],
+        writes: [{ op, path, data }],
     });
-    const del = (path: string): m.Request => ({
-        op: "commit",
-        writes: [{ op: "delete", path, data: {} }],
-    });
-    const set = (path: string, data: m.Doc): m.Request => ({
-        op: "commit",
-        writes: [{ op: "set", path, data }],
-    });
-    const now = (data: m.Doc): m.Request => up(LIST, { ...data, updatedAt: m.NOW });
+    const now = (data: m.Doc): m.Request => one("update", LIST, { ...data, updatedAt: m.NOW });
     const pick = <T>(all: readonly T[]): T | undefined => all[s.v % (all.length || 1)];
     const read = pick(reads(world)) ?? { op: "get", path: LIST };
     const entry = pick(LOGS.flatMap((g) => under(world, g)));
@@ -163,19 +155,22 @@ export function request(world: m.World, s: Step, n: number): [string, m.Request]
     const start: m.Doc = past ? { historyFrom: m.NOW, historyPrivate: true } : {};
     const requests: Record<string, () => m.Request> = {
         entry: () => ({ op: "commit", writes: change(world, s, log, h.itemId(`e${String(n)}`)) }),
-        make: () => set(log, { uid: s.by, since: m.NOW }),
-        close: () => up(log, { uid: null, until: m.NOW }),
-        reopen: () => up(log, { uid: s.by, until: m.NOW }),
-        member: () => (world.has(guest) ? del(guest) : set(guest, { ...MEMBER, joinedAt: m.NOW })),
+        make: () => one("set", log, { uid: s.by, since: m.NOW }),
+        close: () => one("update", log, { uid: null, until: m.NOW }),
+        reopen: () => one("update", log, { uid: s.by, until: m.NOW }),
+        member: () =>
+            world.has(guest)
+                ? one("delete", guest)
+                : one("set", guest, { ...MEMBER, joinedAt: m.NOW }),
         share: () => now(list?.sharedWith ? { sharedWith: null } : { sharedWith: H1, ...start }),
         start: () => now({ historyFrom: m.NOW }),
         flag: () => now({ deleting: true }),
-        erase: () => del(entry ?? `${log}/changes/${ITEMS[0] ?? ""}`),
-        drop: () => del(s.log > 3 && entry ? logOf(entry) : log),
+        erase: () => one("delete", entry ?? `${log}/changes/${ITEMS[0] ?? ""}`),
+        drop: () => one("delete", s.log > 3 && entry ? logOf(entry) : log),
         clear: () => now({ historyCleared: true }),
-        remove: () => del(LIST),
+        remove: () => one("delete", LIST),
         again: () =>
-            set(LIST, {
+            one("set", LIST, {
                 ...{ ...LISTED, createdBy: s.by, sharedWith: null },
                 ...{ createdAt: m.NOW, updatedAt: m.NOW },
             }),
@@ -188,7 +183,7 @@ export function request(world: m.World, s: Step, n: number): [string, m.Request]
 // once its list is gone; and the ones left behind without their log, which whoever makes it again may read (accepted,
 // PLAN 3.1, the delete row).
 export type Memory = { hidden: Map<string, string | null>; loose: Set<string> };
-export function remember({ hidden, loose }: Memory, now: m.World, next: m.World): void {
+function remember({ hidden, loose }: Memory, now: m.World, next: m.World): void {
     const [list, after] = [now.get(LIST), next.get(LIST)];
     const shared = !!after?.sharedWith && !list?.sharedWith;
     for (const entry of LOGS.flatMap((g) => under(next, g))) {
@@ -264,8 +259,6 @@ const settle = (w: m.World, at: Date): m.World =>
             Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v === m.NOW ? at : v])),
         ]),
     );
-
-const symbols = (_k: string, v: unknown): unknown => (typeof v === "symbol" ? v.toString() : v);
 
 // The runs on `rules`: the emulator's verdict on each request must be the model's, unless `model` is false: then
 // only a breach ends a run (the negative cases).
