@@ -292,4 +292,15 @@ class ShareListViewModelTest {
         model.confirmed("own", ShareKind.Share)
         slow.sent shouldBe listOf("share own", "share own")
     }
+
+    /** A sign-out that waits no longer ends Firestore, and a change on its way then is never answered. */
+    @Test
+    fun aChangeThatASignOutLeftUnansweredIsSentWhenItIsConfirmedAgain() {
+        val slow = Slow(lists)
+        val model = model(slow).apply { confirmed("shared", ShareKind.Stop) }
+        session.signedIn = false
+        session.signedIn = true
+        model.confirmed("shared", ShareKind.Stop)
+        slow.sent shouldBe listOf("stop shared", "stop shared")
+    }
 }
