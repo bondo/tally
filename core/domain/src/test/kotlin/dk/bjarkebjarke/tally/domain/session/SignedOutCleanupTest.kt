@@ -4,6 +4,7 @@ import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeLocalUserData
 import dk.bjarkebjarke.tally.testing.FakePasswordAuthentication
 import dk.bjarkebjarke.tally.testing.FakeSessionState
+import dk.bjarkebjarke.tally.testing.sessionEnds
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.property.Arb
@@ -27,6 +28,7 @@ private fun clearsFor(states: List<Boolean>): List<String> =
     states.indices.filter { !states[it] && (it == 0 || states[it - 1]) }.flatMap { CLEARED }
 
 // trace: M1-89 AUTH-03.5
+// trace: M2-374.3
 
 /** One phone: the session the test sets, the copy on the phone, and its watcher, not started yet. */
 private class WatchedPhone(
@@ -35,7 +37,7 @@ private class WatchedPhone(
     val steps = mutableListOf<String>()
     val session = FakeSessionState()
     val userData = FakeLocalUserData(steps = steps)
-    val cleanup = SignedOutCleanup(session, userData, scope)
+    val cleanup = SignedOutCleanup(session, userData, scope, sessionEnds())
 }
 
 /** Signs out, holds that clear while the [later] states come, then lets it end: the steps while held and at the end. */
@@ -176,7 +178,7 @@ class SignedOutCleanupTest :
                             error("the session failed")
                         }
                     }
-                SignedOutCleanup(failing, FakeLocalUserData(steps = steps), backgroundScope).start()
+                SignedOutCleanup(failing, FakeLocalUserData(steps = steps), backgroundScope, sessionEnds()).start()
                 runCurrent()
                 steps shouldBe CLEARED
                 backgroundScope.coroutineContext.job.children
