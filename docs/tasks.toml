@@ -5907,7 +5907,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-372"]
-notes = "area:sync-merge. Split off M2-372 for size. The same look at the free space (hasRoom, 1 MiB) before a new list, a rename and the delete of a list, before anything of the list is dropped (ListCommits.deleted), and before each is sent again (ListCommits, ListDelete); below it nothing is noted or committed, and it is told of on the denials. A new list not sent again takes its items along. The dialogs of a new list and a rename close then, as the message shows behind them (outcome NoRoom). The change and its tests were written and run once: the patch is in comment 8129316484 on #1764, from before a denial had ItemDenial.noRoom, so take that in (a list has no item id). The pages in which a deleted list's items go only follow a flag that had room; say so in the PR. Tag SYNC-01.2, SYNC-01.5. About 180 lines with tests"
+notes = "area:sync-merge. Split off M2-372 for size. The same look at the free space (hasRoom, 1 MiB) before a new list, a rename and the delete of a list, before anything of the list is dropped (ListCommits.deleted), and before each is sent again (ListCommits, ListDelete); below it nothing is noted or committed, and it is told of on the denials. A new list not sent again takes its items along. The dialogs of a new list and a rename close then, as the message shows behind them (outcome NoRoom). The change and its tests were written and run once: the patch is in comment 8129316484 on #1764, from before a denial had ItemDenial.noRoom, so take that in (a list has no item id). It no longer applies as it is: it conflicts with M2-372 (FullPhoneEmulatorTest, HasRoom) and with M2-330.1 (ListDelete). The pages in which a deleted list's items go only follow a flag that had room; say so in the PR. Tag SYNC-01.2, SYNC-01.5. About 180 lines with tests"
 
 [[task]]
 id = "M2-372.1"
@@ -5918,7 +5918,18 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-372", "M2-375"]
-notes = "area:sync-merge. The rest of RA-03 (R1-01 of #1664). These go to Firestore without the check of M2-372: MyListMarks.queue (pin, archive), FirestoreProfileRepository.saveName and the share and stop sharing of ListWrites. Before each one, the same look at the free space, with the same limit; below it nothing is handed to Firestore, the screen shows what was there before, and text 5 of flow.md 8.1 says so (M2-375). Read first whether the transactions (household, join, rename of the own name) can end the app on a full phone as well, and say so in the PR; they are not in this row. Tests with too little space, for each of the four. Tag SYNC-01.6, SYNC-01.7. About 120 lines with tests"
+notes = "area:sync-merge. The rest of RA-03 (R1-01 of #1664). These go to Firestore without the check of M2-372: MyListMarks.queue (pin, archive), FirestoreProfileRepository.saveName, the share and stop sharing of ListWrites, and the choice of a list's order (FirestoreItemOrders.choose, M2-270.6.1) with the move of an item (M2-270.6.2). Before each one, the same look at the free space, with the same limit; below it nothing is handed to Firestore, the screen shows what was there before, and text 5 of flow.md 8.1 says so (M2-375). Read first whether the transactions (household, join, rename of the own name) can end the app on a full phone as well, and say so in the PR; they are not in this row. Tests with too little space, for each of them. Tag SYNC-01.6, SYNC-01.7. About 160 lines with tests"
+
+[[task]]
+id = "M2-372.3"
+title = "Data: opening or leaving a list on a full phone leaves Tally open"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-372"]
+notes = "area:sync-merge. The rest of RA-03 that no change of the user is behind (R1-03 of #1764). Firestore writes to its own files when a listener starts or stops, so whoever had a tick refused loses the app at the next tap on Back. Tried in that review on an emulated Android 14 phone (ext4, online) filled to 0 KB: leaving the open list ended the app after about 0.3 s, 2 of 2 runs (LocalStore.releaseTarget); opening a list already in the phone's copy after about 0.5 s, 1 of 1 (LocalStore.applyRemoteEvent). Control: 20 s with nothing done, still open; leaving with 48 KB free and 10 items went well, 1 run. No change is lost by it. To repeat: fill the storage as in comment 8121346910 on #1764, then cancel the collector of FirestoreItems.open, or start one on another list. One idea, not tried: while there is no room (FreeSpace) a listener that is left stays registered, as UnansweredListens keeps an unanswered one for a minute, and a list opens from the phone's copy alone. First show on the full phone that it helps; if it does not, stop and report. Say in the PR what is left: the listeners of the Lists screen, reads from the server (the members read of FirestoreFormerMembers too), what others change. Tag SYNC-01.5. About 150 lines with tests"
 
 [[task]]
 id = "M2-302"
