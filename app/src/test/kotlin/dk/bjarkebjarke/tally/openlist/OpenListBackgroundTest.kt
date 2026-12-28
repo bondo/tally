@@ -11,14 +11,18 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.SavedStateHandle
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.household.CurrentUser
+import dk.bjarkebjarke.tally.domain.list.HandOrder
+import dk.bjarkebjarke.tally.domain.list.ItemOrder
 import dk.bjarkebjarke.tally.domain.list.Items
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.OpenList
+import dk.bjarkebjarke.tally.domain.list.OpenOrder
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.itemsheet.ItemSheetViewModel
 import dk.bjarkebjarke.tally.testing.FakeCurrentMembership
 import dk.bjarkebjarke.tally.testing.FakeHouseholdDetails
+import dk.bjarkebjarke.tally.testing.FakeItemOrders
 import dk.bjarkebjarke.tally.testing.FakeItems
 import dk.bjarkebjarke.tally.testing.FakeLastOpenedStore
 import io.kotest.matchers.shouldBe
@@ -74,12 +78,13 @@ class OpenListBackgroundTest {
     private val stored = FakeItems("sam").apply { seed(list("l1", "Shopping"), many) }
     private val items = SlowItems(stored)
     private val me = FakeCurrentMembership().apply { user = CurrentUser("sam", "h1") }
-    private val model =
-        OpenListViewModel(items, FakeLastOpenedStore(), me, FakeHouseholdDetails(), offTheCallersThread()) { 1L }
+    private val orders = FakeItemOrders()
+    private val work = OpenListWork(background = offTheCallersThread().background, orders = orders)
+    private val model = OpenListViewModel(items, FakeLastOpenedStore(), me, FakeHouseholdDetails(), work) { 1L }
     private val sheet = ItemSheetViewModel(items, { 1L }, SavedStateHandle())
     private var backs = 0
 
-    private fun openAndScroll() {
+    private fun openAndScroll(there: String = item(SCROLLED_TO)) {
         compose.setContent {
             TallyTheme(false) {
                 OpenListRoute(model, "l1", sheet, onBack = { backs++ }, onRename = {}, onDelete = {
@@ -94,7 +99,7 @@ class OpenListBackgroundTest {
             }
         }
         compose.onNodeWithTag(OPEN_LIST_ITEMS_TAG).performScrollToIndex(SCROLLED_TO)
-        compose.onNodeWithText(item(SCROLLED_TO)).assertIsDisplayed()
+        compose.onNodeWithText(there).assertIsDisplayed()
     }
 
     /** Six seconds in the background, past the 5 s the listener is kept, then back with the read not yet answered. */
@@ -120,6 +125,24 @@ class OpenListBackgroundTest {
         compose.onNodeWithText(item(SCROLLED_TO)).assertIsDisplayed()
         answer()
         compose.onNodeWithText(item(SCROLLED_TO)).assertIsDisplayed()
+    }
+
+    // trace: M2-270.8.1
+    @Test
+    fun aListInMyOrderKeepsItsPlaceWhileItsOrderIsReadAgain() {
+        val handOrder = many.asReversed() // not the order by name, so a jump to today's order shows
+        val byHand = OpenOrder.ByHand(HandOrder(handOrder.map { it.id }, emptyMap()))
+        stored.seed(list("l1", "Shopping").copy(sort = ItemOrder.HAND), many)
+        orders.seed("l1", byHand)
+        val there = handOrder[SCROLLED_TO].name
+        openAndScroll(there)
+        awayAndBack { orders.seed("l1", OpenOrder.Loading) }
+        answer()
+        (model.uiState.value as OpenListUiState.Loaded).rows.map { it.name } shouldBe handOrder.map { it.name }
+        compose.onNodeWithText(there).assertIsDisplayed()
+        orders.seed("l1", byHand)
+        compose.waitForIdle()
+        compose.onNodeWithText(there).assertIsDisplayed()
     }
 
     @Test

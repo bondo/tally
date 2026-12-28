@@ -31,6 +31,7 @@ import dk.bjarkebjarke.tally.domain.household.Households
 import dk.bjarkebjarke.tally.domain.list.ArchivedLists
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite
 import dk.bjarkebjarke.tally.domain.list.ItemDenial
+import dk.bjarkebjarke.tally.domain.list.ItemOrders
 import dk.bjarkebjarke.tally.domain.list.Items
 import dk.bjarkebjarke.tally.domain.list.LastOpenedStore
 import dk.bjarkebjarke.tally.domain.list.ListDeletion
@@ -66,6 +67,7 @@ import dk.bjarkebjarke.tally.testing.FakeGoogleCredentials
 import dk.bjarkebjarke.tally.testing.FakeHouseholdDetails
 import dk.bjarkebjarke.tally.testing.FakeHouseholdNotices
 import dk.bjarkebjarke.tally.testing.FakeHouseholds
+import dk.bjarkebjarke.tally.testing.FakeItemOrders
 import dk.bjarkebjarke.tally.testing.FakeItems
 import dk.bjarkebjarke.tally.testing.FakeLastOpenedStore
 import dk.bjarkebjarke.tally.testing.FakeListSortStore
@@ -218,6 +220,9 @@ class OpenListOfflineBannerWiringTest {
 
     @BindValue @JvmField
     val pinnedLists: PinnedLists = FakePinnedLists()
+
+    @BindValue @JvmField
+    val itemOrders: ItemOrders = FakeItemOrders()
 
     @BindValue @JvmField
     val archivedLists: ArchivedLists = FakeArchivedLists()
