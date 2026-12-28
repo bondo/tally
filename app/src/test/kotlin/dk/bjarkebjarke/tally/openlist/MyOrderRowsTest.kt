@@ -430,6 +430,19 @@ class MyOrderRowsTest {
     }
 
     @Test
+    @Config(qualifiers = "da-w160dp-h640dp-xhdpi")
+    fun `a title too wide for every style stops at the smallest one`() {
+        RuntimeEnvironment.setFontScale(2f)
+        show()
+        compose.onNodeWithContentDescription("Listemenu").performClick()
+        click("Rækkefølge")
+        val title = titleLayout()
+        title.lineCount shouldBe 2
+        title.layoutInput.style.fontSize.value
+            .toInt() shouldBe TITLE_MEDIUM_SP
+    }
+
+    @Test
     @Config(qualifiers = "en-w180dp-h640dp-xhdpi")
     fun `a title that wraps between its words keeps the dialog's own style`() {
         RuntimeEnvironment.setFontScale(2f)
