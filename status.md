@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 584/625 (93%) | 41 |
+| M2 | Inventory lists | 585/627 (93%) | 42 |
 | M3 | Undo, redo and a log of changes | 63/93 (67%) | 30 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 584/625 done (93%), 41 open.
+**Progress:** 585/627 done (93%), 42 open.
 
 ### Tasks
 
@@ -866,8 +866,10 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-171 | Tooling&#58; the guard no longer takes a Kotlin error argument in app code for a check setting (#1310) | done | none | implementer |  |
 | M2-191 | One state holder finishes an account deletion, on Account and at the start of the app (review C-09) | done | none | implementer |  |
 | M2-392 | Tests&#58; the compat-1 run of the rules tests stays well under its time limit | done | none | implementer |  |
-| M2-372 | Data&#58; a change that cannot be noted on a full phone is not handed to Firestore, so Tally stays open | in progress | M2-128.4.2.2.1, M2-379 | implementer | [#1764](https://github.com/bondo/tally/issues/1764) |
+| M2-372 | Data&#58; a change of an item is not handed to Firestore when the phone has too little space left, so… | done | M2-128.4.2.2.1, M2-379 | implementer |  |
+| M2-372.2 | Data&#58; a new list, a rename and a list's delete on a full phone leave Tally open too | ready | M2-372 | implementer |  |
 | M2-372.1 | Data&#58; pin, archive, the name and sharing on a full phone leave Tally open too | blocked | M2-372, M2-375 | implementer |  |
+| M2-372.3 | Data&#58; opening or leaving a list on a full phone leaves Tally open | ready | M2-372 | implementer |  |
 | M2-302 | A failed processdeath launch names what was in front (#1567) | done | none | implementer |  |
 | M2-302.1 | Fix the cause of the flaky processdeath launch from the next failure's message (#1567) | parked | M2-302 | implementer |  |
 | M2-292 | Tooling&#58; the wake digest knows the last review round of every open PR | done | none | implementer |  |
@@ -964,7 +966,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-385 | Data&#58; a former member's account id keeps being taken off the items after the list is left | done | none | implementer |  |
 | M2-335 | Sharing on a slow connection&#58; a second try that finds it done is no failure, and a late failure is… | blocked | M2-333, M3-05.2 | implementer |  |
 | M2-345 | The read estimate counts a list I made and share twice | done | M2-324, M2-270.5 | implementer |  |
-| M2-375 | A change that a full phone could not keep says why (en, da) | blocked | M2-O6, M2-372 | implementer |  |
+| M2-375 | A change that a full phone could not keep says why (en, da) | blocked | M2-O6, M2-372, M2-372.2 | implementer |  |
 | M2-325 | Rules&#58; the owner's transfer and soft delete keep the household's invite count a whole number | done | M2-15 | implementer |  |
 | M2-315 | A join or create whose answer was lost says that it worked | done | none | implementer |  |
 | M2-315.1 | A second phone cannot bring a deleted account back | done | M2-315 | implementer |  |
@@ -1148,36 +1150,37 @@ flowchart LR
     n12["M2-321.1.1 An Undo that waits takes back a change… (ready)"]:::ready
     n13["M2-311 Fix the flaky JourneyTest wait for the… (parked)"]:::parked
     n14["M2-281.2 Fix the cause of the flaky release-smo… (parked)"]:::parked
-    n15["M2-372 Data: a change that cannot be noted on … (in progress)"]:::progress
+    n15["M2-372.2 Data: a new list, a rename and a list… (ready)"]:::ready
     n16["M2-372.1 Data: pin, archive, the name and shari… (blocked)"]:::blocked
-    n17["M2-302.1 Fix the cause of the flaky processdeath… (parked)"]:::parked
-    n18["M2-382.8 Build: the Gradle 10 deprecation that K… (ready)"]:::ready
-    n19["M2-382.8.1 Lint: remove the unused imports and b… (in progress)"]:::progress
-    n20["M2-382.8.2 Lint: convert the strings that StringSh… (blocked)"]:::blocked
-    n21["M2-382.8.3 Build: detekt alpha.7, which ends its … (blocked)"]:::blocked
-    n22["M2-382.9 Build: Kover's Configuration.setVisible… (blocked)"]:::blocked
-    n23["M2-333 Sharing and Stop sharing are not queued… (in progress)"]:::progress
-    n24["M2-363 An Undo of a refused removal brings th… (blocked)"]:::blocked
-    n25["M2-303.1.3.1 docs/tasks.toml: the rest of the finis… (ready)"]:::ready
-    n26["M2-213.4 A refused change stays on the record un… (in progress)"]:::progress
-    n27["M2-393.1 Tooling: the startup measurement does… (ready)"]:::ready
-    n28["M2-364 A removal taken back with Undo while… (blocked)"]:::blocked
-    n29["M2-374.3 SignedOutCleanup requires its SessionEn… (ready)"]:::ready
-    n30["M2-335 Sharing on a slow connection: a second… (blocked)"]:::blocked
-    n31["M2-375 A change that a full phone could not ke… (blocked)"]:::blocked
-    n32["M2-306.1 Fix the cause of the flaky AddItemShee… (parked)"]:::parked
-    n33["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
-    n34["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
-    n35["M2-128.4.2.2.6 Data: an untick of an item whose tick… (in progress)"]:::progress
-    n36["M2-128.4.2.2.2 Data: the items of a refused new list… (blocked)"]:::blocked
-    n37["M2-128.4.2.2.3 Data: a refused new list can be renam… (ready)"]:::ready
-    n38["M2-379.1 Data: the Undo button does not pass ove… (ready)"]:::ready
-    n39["M2-329 An item added while the filter hides … (in progress)"]:::progress
-    n40["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
-    n41["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n42["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
-    n41 --> n1
+    n17["M2-372.3 Data: opening or leaving a list on a fu… (ready)"]:::ready
+    n18["M2-302.1 Fix the cause of the flaky processdeath… (parked)"]:::parked
+    n19["M2-382.8 Build: the Gradle 10 deprecation that K… (ready)"]:::ready
+    n20["M2-382.8.1 Lint: remove the unused imports and b… (in progress)"]:::progress
+    n21["M2-382.8.2 Lint: convert the strings that StringSh… (blocked)"]:::blocked
+    n22["M2-382.8.3 Build: detekt alpha.7, which ends its … (blocked)"]:::blocked
+    n23["M2-382.9 Build: Kover's Configuration.setVisible… (blocked)"]:::blocked
+    n24["M2-333 Sharing and Stop sharing are not queued… (in progress)"]:::progress
+    n25["M2-363 An Undo of a refused removal brings th… (blocked)"]:::blocked
+    n26["M2-303.1.3.1 docs/tasks.toml: the rest of the finis… (ready)"]:::ready
+    n27["M2-213.4 A refused change stays on the record un… (in progress)"]:::progress
+    n28["M2-393.1 Tooling: the startup measurement does… (ready)"]:::ready
+    n29["M2-364 A removal taken back with Undo while… (blocked)"]:::blocked
+    n30["M2-374.3 SignedOutCleanup requires its SessionEn… (ready)"]:::ready
+    n31["M2-335 Sharing on a slow connection: a second… (blocked)"]:::blocked
+    n32["M2-375 A change that a full phone could not ke… (blocked)"]:::blocked
+    n33["M2-306.1 Fix the cause of the flaky AddItemShee… (parked)"]:::parked
+    n34["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
+    n35["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
+    n36["M2-128.4.2.2.6 Data: an untick of an item whose tick… (in progress)"]:::progress
+    n37["M2-128.4.2.2.2 Data: the items of a refused new list… (blocked)"]:::blocked
+    n38["M2-128.4.2.2.3 Data: a refused new list can be renam… (ready)"]:::ready
+    n39["M2-379.1 Data: the Undo button does not pass ove… (ready)"]:::ready
+    n40["M2-329 An item added while the filter hides … (in progress)"]:::progress
+    n41["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
+    n42["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n43["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
     n42 --> n1
+    n43 --> n1
     n3 --> n2
     n2 --> n4
     n4 --> n5
@@ -1193,7 +1196,7 @@ flowchart LR
     n12 --> n6
     n15 --> n6
     n16 --> n6
-    n18 --> n6
+    n17 --> n6
     n19 --> n6
     n20 --> n6
     n21 --> n6
@@ -1207,28 +1210,28 @@ flowchart LR
     n29 --> n6
     n30 --> n6
     n31 --> n6
-    n33 --> n6
+    n32 --> n6
     n34 --> n6
     n35 --> n6
     n36 --> n6
     n37 --> n6
     n38 --> n6
     n39 --> n6
+    n40 --> n6
     n9 --> n10
     n10 --> n11
-    n15 --> n16
-    n31 --> n16
-    n19 --> n20
+    n32 --> n16
     n20 --> n21
-    n18 --> n22
-    n26 --> n24
-    n26 --> n28
-    n24 --> n28
-    n23 --> n30
-    n15 --> n31
-    n33 --> n34
-    n21 --> n34
-    n35 --> n36
+    n21 --> n22
+    n19 --> n23
+    n27 --> n25
+    n27 --> n29
+    n25 --> n29
+    n24 --> n31
+    n15 --> n32
+    n34 --> n35
+    n22 --> n35
+    n36 --> n37
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1788,7 +1791,7 @@ flowchart LR
 | Milestone | Traced | Charter-only | Untraced | Name |
 |---|---|---|---|---|
 | M1 | 73 | 6 | 0 | Accounts and households |
-| M2 | 133 | 0 | 15 | Inventory lists |
+| M2 | 134 | 0 | 14 | Inventory lists |
 | M3 | 33 | 0 | 4 | Undo, redo and a log of changes |
 | M4 | 2 | 0 | 20 | Packing lists and trips |
 
@@ -1796,7 +1799,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 140 | 34 |
+| Class A | 141 | 34 |
 | Class B | 127 | 17 |
 | Class C | 104 | 141 |
 
@@ -1836,9 +1839,7 @@ Apart, in no slice: 474 done rows without a class, 20 docs-only rows.
 - **owner to-do** [#1818](https://github.com/bondo/tally/issues/1818): &#91;owner&#93; MO-O38&#58; Set the target age to 18 and over in Play Console
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
-- **PR to merge** [#1801](https://github.com/bondo/tally/issues/1801): M2-270.8.1&#58; UI&#58; the open list shown in My order
 - **PR to merge** [#1805](https://github.com/bondo/tally/issues/1805): M2-330.1.1&#58; The home says that a delete of a shared list needed a connection when the list was …
-- **PR to merge** [#1806](https://github.com/bondo/tally/issues/1806): M3-24.5.4&#58; the other texts of the screen of the log of changes
 - **PR to merge** [#1808](https://github.com/bondo/tally/issues/1808): M2-329&#58; an item added while the filter hides it turns the filter off
 - **PR to merge** [#1810](https://github.com/bondo/tally/issues/1810): M3-10&#58; random histories of a list, the model against the rules
 - **PR to merge** [#1814](https://github.com/bondo/tally/issues/1814): M3-12&#58; sharing a list with a history hides its earlier changes from the others (data)
@@ -1846,16 +1847,16 @@ Apart, in no slice: 474 done rows without a class, 20 docs-only rows.
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
-- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +29
+- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +30
 - **task** M2-270.9: waits on M2-270.8
 - **task** M2-270.10: waits on M2-270.9
-- **task** M2-372.1: waits on M2-372, M2-375
+- **task** M2-372.1: waits on M2-375
 - **task** M2-382.8.2: waits on M2-382.8.1
 - **task** M2-382.8.3: waits on M2-382.8.2
 - **task** M2-382.9: waits on M2-382.8
 - **task** M2-363: waits on M2-213.4
 - **task** M2-364: waits on M2-213.4, M2-363
 - **task** M2-335: waits on M2-333
-- **task** M2-375: waits on M2-372
+- **task** M2-375: waits on M2-372.2
 - **task** M2-127.4: waits on M2-127.1, M2-382.8.3
 - **task** M2-128.4.2.2.2: waits on M2-128.4.2.2.6
