@@ -9,11 +9,15 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.TallyTheme
+import dk.bjarkebjarke.tally.connectivity.OFFLINE_BANNER_TAG
 import dk.bjarkebjarke.tally.domain.list.LogEnd
 import dk.bjarkebjarke.tally.domain.list.LogText
 import io.kotest.matchers.floats.shouldBeLessThan
@@ -143,6 +147,14 @@ class ChangeLogScreenTest {
             "The list was shared on 1 December 2026",
             "older version of Tally",
         )
+    }
+
+    @Test
+    fun theListNameStandsClearOfTheOfflineBar() {
+        show(ChangeLogUiState.Failed(offline = true, retrying = false))
+
+        val bar = compose.onNodeWithTag(OFFLINE_BANNER_TAG).getBoundsInRoot()
+        (says("Groceries").getBoundsInRoot().top - bar.bottom) shouldBe Spacing.s
     }
 
     @Test
