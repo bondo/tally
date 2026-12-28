@@ -26,6 +26,7 @@ import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListRename
 import dk.bjarkebjarke.tally.domain.list.LostAfterRestart
+import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.QueuedChange
 import dk.bjarkebjarke.tally.domain.list.QueuedRecord
 import dk.bjarkebjarke.tally.domain.list.ServerView
@@ -34,8 +35,12 @@ import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeQueuedChangeStore
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
@@ -289,6 +294,35 @@ class LostAfterRestartEmulatorTest {
         online(FirebaseEmulator::loadWritesDeniedRules, after = FirebaseEmulator::restoreProjectRules)
         if (lost) withTimeout(WAIT_MS) { repeat(unanswered) { reads.receive() } } else forgotten()
     }
+
+    // trace: M2-128.4.2.2.6 M2-128.4.2.2.5 SYNC-02.7
+    @Test // #1786, #1787: the new list and Milk landed, but not the answers, so a Save that ticks Milk is held
+    fun aSaveHeldOnARefusedNewListWhenTheAppEndedIsToldOf() =
+        restarted(lost = true) { _, _ ->
+            db.enableNetwork().await()
+            val id = (lists.create(ListKind.PLAIN, "Films") as ListCreation.Created).id
+            db.waitForPendingWrites().await()
+            db.disableNetwork().await()
+            listCommits { unanswered() }.commit(id, NEW, checkNotNull(on.auth.uid)) // as sent again
+            coroutineScope {
+                val shown = MutableStateFlow<OpenList>(OpenList.Loading)
+                val screen = launch { items.open(id).collect { shown.value = it } }
+                val open = shown.filterIsInstance<OpenList.Open>()
+                withTimeout(WAIT_MS) { open.first() }
+                items.add(id, ItemFields("Milk")) as ItemAdd.Added
+                val milk = withTimeout(WAIT_MS) { open.first { it.items.isNotEmpty() } }.items.single()
+                online(FirebaseEmulator::loadWritesDeniedRules, after = FirebaseEmulator::restoreProjectRules)
+                withTimeout(WAIT_MS) { session.keptLists.kept.first { id in it } }
+                db.disableNetwork().await()
+                val fields = arrayOf("name" to str("Milk"), "have" to JSONObject().put("booleanValue", false))
+                EmulatorRest.commitAsAdmin(
+                    update("lists/$id/items/${milk.id}", *fields),
+                    update("lists/$id", "itemCount" to int(1)),
+                )
+                assertEquals(ItemSave.Saved, items.save(id, milk, ItemFields("Milk"), true))
+                screen.cancel()
+            }
+        }
 
     // trace: M2-322
     @Test // the connection dropped while the server was read, and the app ends as it is read again

@@ -5,11 +5,13 @@ import com.google.android.gms.tasks.TaskCompletionSource
 import com.google.android.gms.tasks.Tasks
 import dk.bjarkebjarke.tally.data.FirebaseEmulator
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite
+import dk.bjarkebjarke.tally.domain.list.ItemDelete
 import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.ItemFields
 import dk.bjarkebjarke.tally.domain.list.ItemOrder
 import dk.bjarkebjarke.tally.domain.list.ItemSave
 import dk.bjarkebjarke.tally.domain.list.ItemTick
+import dk.bjarkebjarke.tally.domain.list.ItemUndo
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListRename
 import dk.bjarkebjarke.tally.domain.list.ListSchema
@@ -20,6 +22,8 @@ import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.Runnable
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,6 +38,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.concurrent.CopyOnWriteArraySet
+import kotlin.coroutines.CoroutineContext
 
 // trace: M2-128.4.2 SYNC-02.4 SYNC-02.6
 // trace: M2-128.4.2.2
@@ -122,6 +127,67 @@ class NewListOpenEmulatorTest {
             sent(id, listOf("Oat milk"), have = 1)
         }
 
+    // trace: M2-128.4.2.2.6 SYNC-01.2
+    // Milk landed as it was made; its rename and tick, held, wait for the check of the list as the connection is lost.
+    @Test
+    fun aSaveOverHeldChangesWhoseCheckIsOfflineWinsOverThem() =
+        openWhileRefused { id, _, answer ->
+            saved(id, milk, "Oat milk", true)
+            val check = TaskCompletionSource<Unit>().also { new.checks = it.task }
+            answer.setResult(Unit)
+            until { new.readBacks == 1 }
+            db.disableNetwork().await()
+            until {
+                new.on.session
+                    .cachedItem(id, milk.id)
+                    ?.name == "Milk"
+            }
+            saved(id, milk.copy(name = "Oat milk", have = true), "Soy milk", false)
+            check.setException(NewListItemsEmulatorTest.OFFLINE)
+            db.enableNetwork().await()
+            sent(id, listOf("Soy milk"), have = 0)
+        }
+
+    // trace: M2-128.4.2.2.6 SYNC-01.2
+    // The untick read Milk's copy before the held tick was given back into it, and goes on after.
+    @Test
+    fun aSaveThatTakesBackATickGivenBackSinceTheCopyWasReadIsPlannedAgain() =
+        openWhileRefused { id, _, answer ->
+            saved(id, milk, "Milk", true)
+            val check = TaskCompletionSource<Unit>().also { new.checks = it.task }
+            answer.setResult(Unit)
+            until { new.readBacks == 1 }
+            until {
+                new.on.session
+                    .cachedItem(id, milk.id)
+                    ?.have == false
+            }
+            val steps = Channel<Runnable>(Channel.UNLIMITED)
+            val byStep =
+                object : CoroutineDispatcher() {
+                    override fun dispatch(
+                        context: CoroutineContext,
+                        block: Runnable,
+                    ) {
+                        steps.trySend(block)
+                    }
+                }
+            coroutineScope {
+                val untick = launch(byStep) { saved(id, milk.copy(have = true), "Milk", false) }
+                repeat(2) { steps.receive().run() } // its start, and what follows its read of the list
+                val afterItsReadOfMilk = steps.receive()
+                check.setResult(Unit)
+                until {
+                    new.on.session
+                        .cachedItem(id, milk.id)
+                        ?.have == true
+                }
+                afterItsReadOfMilk.run()
+                while (!untick.isCompleted) steps.tryReceive().getOrNull()?.run() ?: delay(POLL_MS)
+            }
+            sent(id, listOf("Milk"), have = 0)
+        }
+
     // trace: M2-128.4.2.2.5
     // The held tick and rename alone: with no connection for the check they are sent as any change made offline.
     @Test
@@ -146,6 +212,111 @@ class NewListOpenEmulatorTest {
             read.setResult(Unit)
             sent(id, listOf("Oat milk"), have = 1)
         }
+
+    // trace: M2-128.4.2.2.6 SYNC-01.2
+    // Offline once the list was found: Milk is queued again, and in the copy without its tick, which is held.
+    @Test
+    fun aSaveThatTakesAHeldTickBackWhileTheItemIsQueuedAgainLeavesItUnticked() =
+        openWhileRefused(listens = true, landed = true) { id, _, answer ->
+            saved(id, milk, "Milk", true)
+            val read = TaskCompletionSource<Unit>().also { new.checks = it.task }
+            answer.setResult(Unit)
+            until { new.readBacks == 1 }
+            db.disableNetwork().await() // the read-back is a transaction, which still reaches the emulator
+            read.setResult(Unit)
+            until { new.on.session.cachedItem(id, milk.id) != null }
+            saved(id, milk.copy(have = true), "Milk", false)
+            db.enableNetwork().await()
+            sent(id, listOf("Milk"), have = 0)
+        }
+
+    // trace: M2-128.4.2.2.6 M2-128.4.2.2 M2-389 SYNC-01.2
+    // R1-02 of #1754: with no connection, the check of the untick reads Milk before the older tick lands.
+    @Test
+    fun anUntickHeldHereIsNotLostWhenItsCheckReadsTheItemBeforeAnOlderTickLands() =
+        withAnOlderTickOnItsWay { id, shown, undone ->
+            undone.setResult(Unit)
+            until { new.readBacks == CHECK }
+            delay(QUIET_MS) // the check is answered
+            db.enableNetwork().await()
+            sent(id, listOf("Milk"), have = 0)
+            with(screen) { shown.until("Milk unticked") { it.haves() == listOf(false) } }
+        }
+
+    // trace: M2-128.4.2.2.6 M2-128.4.2.2 M2-389 SYNC-01.2
+    // R1-03 of #1754: the copy has Milk ticked, but only by the older tick, which the server then refuses. The untick
+    // between them waits for its check, so nothing holds the new tick.
+    @Test
+    fun aTickMadeAgainWhileAnOlderOneIsOnItsWayIsNotLostWhenTheServerRefusesThatOne() =
+        withAnOlderTickOnItsWay { id, shown, undone ->
+            val restored = TaskCompletionSource<Unit>()
+            new.check = { restored.task }
+            undone.setResult(Unit)
+            until { new.readBacks == CHECK }
+            milkRead(id)
+            assertEquals(
+                true,
+                new.on.session
+                    .cachedItem(id, milk.id)
+                    ?.have,
+            )
+            saved(id, milk, "Milk", true)
+            FirebaseEmulator.loadWritesDeniedRules()
+            try {
+                db.enableNetwork().await()
+                db.waitForPendingWrites().await()
+            } finally {
+                FirebaseEmulator.restoreProjectRules()
+            }
+            restored.setResult(Unit)
+            sent(id, listOf("Milk"), have = 1)
+            with(screen) { shown.until("Milk ticked") { it.haves() == listOf(true) } }
+        }
+
+    /**
+     * The list and Milk landed, the answers were lost. Milk was ticked, removed and brought back, all refused with the
+     * list. For [block] the phone is offline and has no Milk in its copy; the tick, held till Milk's add was found, is
+     * queued again, and an untick since is held behind the Undo, whose read-back waits for the task [block] gets.
+     */
+    private fun withAnOlderTickOnItsWay(
+        block: suspend (String, MutableStateFlow<OpenList>, TaskCompletionSource<Unit>) -> Unit,
+    ) = openWhileRefused(listens = true, landed = true, queued = { id, milk ->
+        assertEquals(ItemTick.Queued, new.items.setHave(id, milk.id, true))
+        val deleted = new.items.delete(id, milk.id) as ItemDelete.Deleted
+        assertEquals(ItemUndo.Queued, new.items.undo(id, deleted.item))
+    }) { id, shown, answer ->
+        db.disableNetwork().await() // a read-back is a transaction, which still reaches the emulator
+        EmulatorRest.commitAsAdmin(milkOnTheServer(id), update("lists/$id", "itemCount" to int(1)))
+        val undone = TaskCompletionSource<Unit>()
+        new.check = { if (it == UNDONE) undone.task else Tasks.forResult(Unit) }
+        answer.setResult(Unit)
+        until { new.readBacks == UNDONE }
+        delay(QUIET_MS) // the add's is answered
+        saved(id, milk.copy(have = true), "Milk", false)
+        block(id, shown, undone)
+    }
+
+    private fun milkOnTheServer(id: String) =
+        update(
+            "lists/$id/items/${milk.id}",
+            "name" to str("Milk"),
+            "have" to JSONObject().put("booleanValue", false),
+        )
+
+    /** The phone's copy gets Milk as the server has it, and what is queued stays so: a bundle needs no network. */
+    private suspend fun milkRead(id: String) {
+        val doc = milkOnTheServer(id).getJSONObject("update").put("updateTime", LONG_AGO)
+        val meta = JSONObject(mapOf("name" to doc["name"], "readTime" to LONG_AGO, "exists" to true))
+        val body = bundled("documentMetadata", meta) + bundled("document", doc)
+        val sizes = mapOf("version" to 1, "totalDocuments" to 1, "totalBytes" to body.length)
+        val head = JSONObject(sizes).put("id", "milk").put("createTime", LONG_AGO)
+        db.loadBundle((bundled("metadata", head) + body).toByteArray()).await()
+    }
+
+    private fun bundled(
+        key: String,
+        value: JSONObject,
+    ) = JSONObject().put(key, value).toString().let { "${it.length}$it" }
 
     // trace: M2-128.4.2.2.5 SYNC-02.6
     @Test // one message, "3 changes could not be saved": the list, Milk and Eggs, not the Saves
@@ -199,11 +370,7 @@ class NewListOpenEmulatorTest {
     private fun savedOnceFound(end: suspend (String) -> Unit) =
         openWhileRefused(listens = true, landed = true) { id, _, answer ->
             db.disableNetwork().await()
-            val fields = arrayOf("name" to str("Milk"), "have" to JSONObject().put("booleanValue", false))
-            EmulatorRest.commitAsAdmin(
-                update("lists/$id/items/${milk.id}", *fields),
-                update("lists/$id", "itemCount" to int(1)),
-            )
+            EmulatorRest.commitAsAdmin(milkOnTheServer(id), update("lists/$id", "itemCount" to int(1)))
             saved(id, milk, "Oat milk", false)
             answer.setResult(Unit)
             until { new.readBacks == 1 }
@@ -564,6 +731,9 @@ class NewListOpenEmulatorTest {
     private companion object {
         const val WAIT_MS = 10_000L
         const val POLL_MS = 20L
+        const val UNDONE = 3 // the read-back of the Undo, after those of the add and the removal
+        const val CHECK = 4 // the check of the untick, once the Undo gives it back
+        const val LONG_AGO = "2020-01-01T00:00:00Z"
         const val QUIET_MS = 1_000L // time for a write to be queued, had the open sent one
     }
 }

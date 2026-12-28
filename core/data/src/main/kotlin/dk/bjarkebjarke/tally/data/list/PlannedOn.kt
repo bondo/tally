@@ -13,6 +13,9 @@ internal enum class Planned {
 
     /** The item as it is kept ([keptItem]), the copy having none: held if something gives it back, else queued. */
     Kept,
+
+    /** Nothing, as the copy is so already; queued as [Copy] until the fix. */
+    Copied,
 }
 
 /** The open list as a change of its items is planned on it ([KeptLists.plannedOn]). */

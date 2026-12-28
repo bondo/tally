@@ -21,7 +21,10 @@ enum class UpdateDenial {
 data class GivenBack<T>(
     val have: Boolean?,
     val changes: List<Pair<T, ItemChange>>,
-)
+) {
+    /** These, with those [unsent]; the same until the fix. */
+    fun sure(unsent: (T) -> Boolean): GivenBack<T> = copy(changes = changes.onEach { unsent(it.first) })
+}
 
 /**
  * M2-20.4: this client's creates of each item (adds, Undos) by [ChangeRecord] number. While a create is denied its item
