@@ -3716,14 +3716,25 @@ notes = "Rest of M3-24.5.2: in ChangeLogLines the folded line that a tap unfolds
 
 [[task]]
 id = "M3-24.5.7"
-title = "UI: the screen of the log of changes and its states"
+title = "UI: the screen of the log of changes and its states without lines"
+milestone = "M3"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M3-24.5.6"]
+notes = "Split at 500 counted lines: this is ChangeLogScreen (changelog/) in its states without lines, not yet reachable: title and Back, offline bar, loading, offline with nothing on the phone, no changes and the full error (wireframes 67, 68, 71), accessibility checks and the ScreenCoverage entry. LIST-08.9, .10, .12. The lines on the screen, the notice and the messages of Show older are M3-24.5.10"
+
+[[task]]
+id = "M3-24.5.10"
+title = "UI: the lines, the notice and the messages of Show older on the screen of the log of changes"
 milestone = "M3"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M3-24.5.6"]
-notes = "ChangeLogScreen on ChangeLogUiState, not yet reachable: title and Back, offline bar, the notice (first item of the log, the unsent lines under it, no Show older until it works), loading, offline with nothing on the phone, no changes, the full error, the messages of Show older (wireframes 66 to 68, 71). The texts are in ScreenText.kt. Accessibility checks as on the other screens, ScreenCoverage entry. LIST-08.9, .10, .12. About 400 lines"
+depends_on = ["M3-24.5.7"]
+notes = "Rest of M3-24.5.7: on ChangeLogScreen the lines (ChangeLogLines, Show older off while loading and gone with gaps), the notice as the first item of the log (PartialReadCard with its own text, read again after a failed retry) and the messages of Show older (wireframes 66, 71). A Shown state without rows that may have older changes (wireframe 65) goes to ChangeLogLines too, with a test. LIST-08.9, .12. Written and tested in commit 3ec351f of M3-24.5.7's pull request (ChangeLogScreen, the notice slot of ChangeLogLines, PartialReadCard, their tests): take them from there, and fix what a self-review found in it: a notice that arrives over a long log lands above the view, so it is neither seen nor read (StayAtTop, with tests at the top and scrolled down); it is read again after a rotation (hold Heard with its number, as Lists does in the view model); it is composed twice on arrival, as it is numbered in a late effect; the message of Show older may cover that button at the end of a long log (bottom padding). About 300 lines"
 
 [[task]]
 id = "M3-24.5.8"
@@ -3733,7 +3744,7 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M3-24.5.7"]
+depends_on = ["M3-24.5.10"]
 notes = "The route on ChangeLogViewModel (which has no @HiltViewModel, as nothing binds ChangeLogs before M3-24.4.1): open() with the list and the phone's zone, uiState, close() when it leaves, problemShown() after a message; after Show older the focus goes to the first new line, and a tap that added no line shows lookedBackText (the view model does not say it: H20, wireframe 65); a lost list closes it with the message there is today, also when the open list finds it out (the view model sees it only at a read). LIST-08.6, .11, .12. Goldens of wireframes 58 to 71 (light and dark, en and da, Danish at 200 %) recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. About 350 lines without goldens. From review R1-02 of #1827: the dot before a wrapped fact lines up with the fact's first line at 200 % text, without changing the Lists rows"
 
 [[task]]
