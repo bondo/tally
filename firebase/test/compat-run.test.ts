@@ -428,6 +428,33 @@ test(
     h.SETUP_TIMEOUT,
 );
 
+// trace: M3-12.1
+test(
+    "compat-8 deletes a list's history, and a list with one goes only once that is said, as no older app says",
+    async () => {
+        const eighth = ALL.filter((s) => s.shapeSet === "compat-8");
+        const only = ["list.delete.history", "list.clearHistory", "list.delete"];
+        expect(eighth.flatMap((s) => c.sentWrites(s))).toEqual(
+            expect.arrayContaining(["list.delete.entry", "list.delete.log", ...only.slice(1)]),
+        );
+        expect(await c.runCompat(h.RULES, eighth, { only })).toEqual([]);
+        // The list delete of every version before, right after its items (M3.md H11).
+        const older = ALL.filter((s) => s.shapeSet === "compat-7").map((s) => ({
+            ...s,
+            writes: s.writes
+                .filter((w) => (w.batch ?? w.id) === "list.delete")
+                .map((w) => ({ ...w, batch: "list.clearHistory" })),
+        }));
+        const failures = await c.runCompat(h.RULES, older, { only });
+        const forms = c.FORMS.filter((f) => f.groups.includes("list.clearHistory"));
+        expect(failures.map((f) => f.split(": expected allowed")[0])).toEqual([
+            "compat-7 list.delete + list.delete.order as its actor",
+            ...forms.map((f) => `compat-7 list.delete + list.delete.order ${f.name}`),
+        ]);
+    },
+    h.SETUP_TIMEOUT,
+);
+
 // trace: M2-150
 // One rule narrowed for one other form an installed app sends a write in (#1210): the rows of that form fail, each
 // naming the write and the form, and no other row does, so the write's first form alone would not show it.
@@ -461,6 +488,9 @@ const MOVES = ["order.move", "order.move.several", "order.move.takeOut", "order.
 const ORDERS = ["order.start", "list.sort", ...MOVES];
 const HISTORY_SHARE = "&& after.historyFrom == request.time && after.historyPrivate == true";
 const SHARED_HOME = "get(householdDoc(after.sharedWith)).data";
+const HISTORY_CLEARED = "&& after.historyCleared == true";
+const HISTORY_DELETE = "(resource == null || resource.data[time] >= historyStart(list))";
+const BEFORE_SHARE = "by the creator, from before the share";
 const NARROWED: [string, string, string, string, string[]][] = [
     [
         "a PLAIN list, the default kind",
@@ -1082,6 +1112,65 @@ const NARROWED: [string, string, string, string, string[]][] = [
         `${HISTORY_SHARE} && ${only}`,
         ["list.share.history"],
     ]),
+    // trace: M3-12.1
+    // The deletes of a history (compat-8): `list` is the list in both rules.
+    ...(
+        [
+            [PLAIN, "to COLLECTION lists", "list.kind == 'COLLECTION'"],
+            [PRIVATE, "to shared lists", "list.sharedWith is string"],
+            [MEMBER, "to the list's creator", "list.createdBy == request.auth.uid"],
+            [
+                ORPHANED,
+                "to lists of a live household",
+                "(list.sharedWith == null || get(householdDoc(list.sharedWith)).data.deleted == false)",
+            ],
+            [ORDERED, "to lists without sort", "!('sort' in list)"],
+            [BEFORE_SHARE, "to lists shared without one", "!('historyPrivate' in list)"],
+        ] as const
+    ).flatMap(([form, to, only]): [string, string, string, string, string[]][] => [
+        [
+            form,
+            `${to}, on the deletes of a history`,
+            HISTORY_DELETE,
+            `${HISTORY_DELETE} && ${only}`,
+            ["list.delete.history"],
+        ],
+        [
+            form,
+            `${to}, on the end of a history`,
+            HISTORY_CLEARED,
+            `${HISTORY_CLEARED} && ${only.replaceAll("list.", "before.").replace("in list", "in before")}`,
+            ["list.clearHistory"],
+        ],
+    ]),
+    [
+        "on a list with a countedItem",
+        "to lists that never counted an item, on the end of a history",
+        HISTORY_CLEARED,
+        `${HISTORY_CLEARED} && !('countedItem' in before)`,
+        ["list.clearHistory"],
+    ],
+    [
+        GONE,
+        "to logs and entries that exist",
+        HISTORY_DELETE,
+        "resource.data[time] >= historyStart(list)",
+        ["list.delete.history"],
+    ],
+    [
+        "of a closed log",
+        "to open logs",
+        HISTORY_DELETE,
+        `${HISTORY_DELETE} && (resource == null || !('until' in resource.data))`,
+        ["list.delete.history"],
+    ],
+    [
+        "once its history is gone",
+        "to lists that never had one, on the delete",
+        "|| resource.data.get('historyCleared', false) == true)",
+        ")",
+        ["list.delete"],
+    ],
     // trace: M2-270.6
     // The order's own writes (compat-4), in the forms of any write of a list and in those only they have.
     [
