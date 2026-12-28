@@ -67,7 +67,7 @@ H5: the same with the same year
 H5: she took my tick back and ticked it again, and I undid mine and the add: the item stays each time
   1 ->Milk; 2 Milk>Milk+; Anna Milk+>Milk; Anna Milk>Milk+; 3 Milk+>Milk U3; 3 Milk>- U2 => Milk | Milk+
 H5: my other phone took her tick back, I undid my rename and the add: her tick is shown each time
-  1 ->Milk; Anna Milk>Milk+; 3 Milk+>Milk; 2 Milk>Rye; 2 Rye>Milk U5; 2 Milk>- U2 => Milk+ | Rye
+  1 ->Milk; Anna Milk>Milk+; 3 Milk+>Milk; 2 Milk>Rye; 2 Rye>Milk U5; 2 Milk>- U2 => Milk, Milk+ | Rye
 H5: I undo and redo the add under a rename of my other phone, which then undoes that: Redo puts it on again
   1 ->Milk; 2 Milk>Rye; 2 Milk>- U2; 2 ->Milk R2; 2 Rye>Milk U3 => - | Rye
 H5: the same with two renames: the first one stands again, and Undo takes it back
