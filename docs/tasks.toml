@@ -7031,7 +7031,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M2-393.1"]
-notes = "#1843 (27 and 28 December 2026). The phone of one ui-part (processdeath) job had no network at all 60 s after its Wi-Fi was turned off; in 120 other ui and repeat jobs the route was there 2 to 14 s after scripts/emulator_wifi_off.py started, so a longer wait would probably not have helped. So 20 s after the Wi-Fi went off without a route the script turns the mobile data off and on again, once, and then and on a failure prints what the phone says about its networks, from before the switch too. Not shown: why that phone had none, and that the restart helps such a phone. Tooling env"
+notes = "#1843 (27 and 28 December 2026). The phones of two ui-part jobs (processdeath of #1810, app of #1836) had no network at all 60 s after their Wi-Fi was turned off; in 120 other ui and repeat jobs the route was there 2 to 14 s after scripts/emulator_wifi_off.py started, so a longer wait would probably not have helped. So 20 s after the Wi-Fi went off without a route the script turns the mobile data off and on again, once, and then and on a failure prints what the phone says about its networks, from before the switch too. Not shown: why those phones had none, and that the restart helps such a phone. Tooling env"
 
 # slot 4
 

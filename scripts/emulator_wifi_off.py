@@ -10,8 +10,8 @@ routes to the host through the default network eth0 (`dev eth0 table ...`), STEA
 emulators answer is for the tests to find out.
 
 A phone without that route NUDGE_S seconds after its Wi-Fi went off gets its mobile data turned off for DOWN_S seconds and on again,
-once (M2-393.2, #1843: a job whose phone had no network at all 60 s after the switch). In 120 other ui and repeat jobs of 27 and
-28 December 2026 the route was there 2 to 14 s after the start of this script. Why that phone had none is not known, so then, and on a
+once (M2-393.2, #1843: two jobs whose phones had no network at all 60 s after the switch). In 120 other ui and repeat jobs of 27 and
+28 December 2026 the route was there 2 to 14 s after the start of this script. Why those phones had none is not known, so then, and on a
 failure, this prints what the phone says about its networks, from before the switch too.
 
 Usage, inside the emulator runner: python3 -I scripts/emulator_wifi_off.py
@@ -51,7 +51,9 @@ def shell(command: str, adb: Sequence[str] = ("adb", "shell"), timeout: float = 
     except OSError as e:
         return 1, f"adb: {type(e).__name__}"
     except subprocess.TimeoutExpired as e:
-        return 1, (e.stdout or b"").decode(errors="replace") + f"adb: {type(e).__name__}"
+        printed = (e.stdout or b"").decode(errors="replace")
+        cut = "\n" if printed and not printed.endswith("\n") else ""  # the hang keeps a line of its own
+        return 1, f"{printed}{cut}adb: {type(e).__name__}"
     return done.returncode, done.stdout.decode(errors="replace")
 
 
@@ -90,7 +92,7 @@ def main(
             nudge_at = clock() + NUDGE_S
         answer = adb(ROUTE)[1].strip()
         route = OTHER_NETWORK.search(answer)
-        steady = steady + 1 if off and route else 0
+        steady = steady + 1 if off and route and not data_off else 0  # a route may outlive the data for a moment
         if route and steady == STEADY:
             print(f"emulator_wifi_off: the phone reaches the host without Wi-Fi: {route[0].strip()}")
             return 0
