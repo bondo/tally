@@ -56,6 +56,7 @@ internal fun ChangeLogLines(
     onShowOlder: () -> Unit,
     modifier: Modifier = Modifier,
     older: OlderButton = OlderButton.On,
+    addedNothing: Boolean = false,
 ) {
     // The lines of the unfolded runs: a run stays unfolded when older ones join it.
     var unfolded by rememberSaveable { mutableStateOf(listOf<String>()) }
@@ -91,7 +92,7 @@ internal fun ChangeLogLines(
                 }
             }
         }
-        item("end") { End(text, zone, today, older, onShowOlder) }
+        item("end") { End(text, zone, today, older, addedNothing, onShowOlder) }
     }
 }
 
@@ -160,6 +161,7 @@ private fun End(
     zone: ZoneId,
     today: LocalDate,
     older: OlderButton,
+    addedNothing: Boolean,
     onShowOlder: () -> Unit,
 ) {
     val end = text.end
@@ -169,7 +171,7 @@ private fun End(
     }
     Column {
         // Only moves so far: how far back it has looked (wireframe 65).
-        val looked = if (text.rows.isEmpty()) lookedBackText(end, today, zone) else null
+        val looked = if (text.rows.isEmpty() && !addedNothing) lookedBackText(end, today, zone) else null
         looked?.let {
             Note(R.drawable.ic_history) { NoteText(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
         }

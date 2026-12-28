@@ -8,10 +8,12 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertAll
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
@@ -93,9 +95,19 @@ class ChangeLogLinesTest {
     private fun show(
         text: LogText,
         button: OlderButton = OlderButton.On,
+        addedNothing: Boolean = false,
     ) = compose.setContent {
         TallyTheme(false) {
-            ChangeLogLines(text, "Groceries", mapOf("anna" to "Anna"), zone, today, { older++ }, older = button)
+            ChangeLogLines(
+                text,
+                "Groceries",
+                mapOf("anna" to "Anna"),
+                zone,
+                today,
+                { older++ },
+                older = button,
+                addedNothing = addedNothing,
+            )
         }
     }
 
@@ -168,9 +180,38 @@ class ChangeLogLinesTest {
         says("Anna ticked 3 items").performClick()
 
         compose.onNodeWithText("Bread", substring = false).assert(hasTexts("08:45"))
+        // Unfolded, the items stand below: the line no longer names them.
+        says("“Milk”, “Bread”, “Eggs”").assertDoesNotExist()
         says("Anna ticked 3 items").assert(SemanticsMatcher.keyIsDefined(SemanticsActions.Collapse))
         says("Anna ticked 3 items").performSemanticsAction(SemanticsActions.Collapse)
         compose.onNodeWithText("Bread").assertDoesNotExist()
+        says("“Milk”, “Bread”, “Eggs”").assertExists()
+    }
+
+    @Test
+    fun anUnfoldedAddedItemShowsItsYearsAndThatItWasTicked() {
+        val values = ItemValues(ItemFields("Star", 1985, 2015), have = true, createdAt = null)
+        val added =
+            LogRow.Run(
+                Who.Me,
+                RunKind.Added,
+                listOf("a", "b", "c").map { line(it, LineWhat.Added(values)) },
+                complete = true,
+            )
+        show(log(added))
+
+        says("You added 3 items").performClick()
+
+        compose
+            .onAllNodesWithText("Star", substring = false)
+            .assertAll(hasTexts("Release year 1985", "Re-released 2015", "Ticked", "08:40"))
+    }
+
+    @Test
+    fun aRunThatIsNotAllLoadedSaysSeveral() {
+        show(log(ticks(complete = false), end = LogEnd.More(null)))
+
+        says("Anna ticked several items").assertExists()
     }
 
     @Test
@@ -190,9 +231,11 @@ class ChangeLogLinesTest {
 
     @Test
     fun whereTheLogStartsStandsBelowTheLastLine() {
-        show(log(end = LogEnd.SinceShare(LocalDate.of(2026, 12, 1))))
+        show(log(LogRow.Day(today), ticked, end = LogEnd.SinceShare(LocalDate.of(2026, 12, 1))))
 
-        says("The list was shared on 1 December 2026").assertExists()
+        val last = says("Anna ticked “Milk”").fetchSemanticsNode().boundsInRoot
+        val note = says("The list was shared on 1 December 2026").fetchSemanticsNode().boundsInRoot
+        (note.top >= last.bottom) shouldBe true
         says("older version of Tally").assertExists()
         compose.onNodeWithText("Show older").assertDoesNotExist()
     }
@@ -246,6 +289,22 @@ class ChangeLogLinesTest {
 
         compose.onNodeWithText("Bread").assertExists()
         compose.onNodeWithText("Rice").assertDoesNotExist()
+    }
+
+    @Test
+    fun aLogSinceItsFirstRecordSaysFromWhichDate() {
+        show(log(ticked, end = LogEnd.SinceStart(LocalDate.of(2026, 11, 20))))
+
+        says("The log starts on 20 November 2026").assertExists()
+    }
+
+    @Test
+    fun aTapThatAddedNoLineSaysHowFarBackItLookedBelowTheLines() {
+        val more = LogEnd.More(Instant.parse("2026-12-03T14:05:00+01:00"))
+        show(log(LogRow.Day(today), ticked, end = more), addedNothing = true)
+
+        says("No changes to show back to 3 December, 14:05.").assertExists()
+        compose.onNodeWithText("Show older").assertExists()
     }
 
     @Test
