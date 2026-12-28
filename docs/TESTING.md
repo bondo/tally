@@ -29,7 +29,7 @@ M2-382). A local run takes the `java` on `PATH`; the Nix shell holds no JDK.
 | Compatibility | `minSdk`/`targetSdk` and the Java API level check (`checkJavaApiLevel`); Firebase SDK on the emulator suite | component, system |
 | Interaction capability (usability, accessibility) | ATF checks in the `ui` job; goldens light/dark × en/da and Danish 200 %; `HardcodedText`, `MissingTranslation`, plurals per locale; rubric (R9, R12, R10) | component, system, acceptance |
 | Reliability | offline and sync: the multi-replica simulation (M2-06), counted writes and races on the emulator (M2-20), the two-client test (M2-36), denied-write handling; resumable deletes | component, integration, system |
-| Security | rules allow/deny matrix (REVIEW item 13), the rules fuzzer and mutants (M1-06, M2-17), the counts equal a recount after random runs of item batches (M2-17, #207), `email_verified` on every rule, gitleaks, zizmor, CodeQL | integration |
+| Security | rules allow/deny matrix (REVIEW item 13), the rules fuzzer and mutants (M1-06, M2-17), the counts equal a recount after random runs of item batches (M2-17, #207), random histories of a list keep its log's promises (M3-10), `email_verified` on every rule, gitleaks, zizmor, CodeQL | integration |
 | Maintainability | detekt, spotless, Android Lint, Kover floors, PIT floor, ruff, mypy | static, component |
 | Flexibility (installability, adaptability) | the release APK installs and starts (M2-54); `LocaleConfig`; screen sizes in charters | system, acceptance |
 | Safety | not applicable: the app controls nothing physical | |
@@ -296,4 +296,5 @@ a test of the refusal only, show nothing about that: two-step verification ended
 * **Where no such test is possible** (it needs the real project, Play or a real account), the PR that adds or changes the call
   says so clearly in its description, naming the call, before the owner is asked to try it.
 * The calls and their tests are listed in [`docs/OUTSIDE-CALLS.md`](OUTSIDE-CALLS.md), kept up to date by the PRs that change
-  either. No check enforces this; the role prompts get the rule in M2-398.3.
+  either. No check enforces the rule itself; the implementer and reviewer prompts and `REVIEW.md`
+  item 17 carry it.

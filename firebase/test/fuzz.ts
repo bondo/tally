@@ -1191,7 +1191,7 @@ export function sdk(d: m.Doc): Record<string, unknown> {
 }
 
 type Query = ReturnType<ReturnType<h.Db["collection"]>["where"]>;
-function send(db: h.Db, r: m.Request): Promise<unknown> {
+export function send(db: h.Db, r: m.Request): Promise<unknown> {
     if (r.op !== "commit") {
         if (r.op === "get") return db.doc(r.path).get();
         let query: Query = db.collection(r.path);
@@ -1208,7 +1208,8 @@ function send(db: h.Db, r: m.Request): Promise<unknown> {
     return batch.commit();
 }
 
-const symbols = (_k: string, v: unknown): unknown => (typeof v === "symbol" ? v.toString() : v);
+export const symbols = (_k: string, v: unknown): unknown =>
+    typeof v === "symbol" ? v.toString() : v;
 
 // Runs the property of the fuzz on `rules`: for every case the emulator's verdict must be the
 // model's. A failure names both and the case built.

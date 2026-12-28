@@ -26,7 +26,10 @@ Phone mode (--phone, M2-43.6) measures the owner's phone over adb: no seeding, i
 on the phone, P and O only (O in airplane mode, put back also on failure, and run last), labelled `phone`. Known limit: no home-tag check, since the
 phone may run a build without test tags, so a start on the wrong screen still counts when its Fully drawn line shows.
 
-Usage: scripts/startup_measure.py --apk head.apk [--base-apk base.apk] [--sets P,O,P-RTT] [--out figures.json] [--table table.md] [--runs 10]
+`--wifi-off` (M2-393.1) says that the caller turned the emulator's Wi-Fi off (scripts/emulator_wifi_off.py): the table and the JSON then carry
+WIFI_OFF_NOTE, which says where the series of figures breaks. The script itself never turns Wi-Fi off; it is refused with --phone.
+
+Usage: scripts/startup_measure.py --apk head.apk [--base-apk base.apk] [--sets P,O,P-RTT] [--wifi-off] [--out figures.json] [--table table.md] [--runs 10]
        scripts/startup_measure.py --phone [--sets P,O] [--out figures.json] [--table table.md] [--runs 10]
 """
 
@@ -50,6 +53,10 @@ from collections.abc import Callable, Iterable, Iterator, Sequence
 from typing import Any
 
 PACKAGE = "dk.bjarkebjarke.tally"
+WIFI_OFF_NOTE = (  # M2-393.1: under the figures of a CI run, as the log, the job summary and the artifact are where they are compared
+    "Series break (M2-393.1): the phone emulator's Wi-Fi was off. Do not compare with figures that lack this line: with its Wi-Fi, "
+    "Fully drawn of the online sets was slower and much less steady."
+)
 ACTIVITY = ".MainActivity"
 HOME_TAG = "home"
 EMAIL_BUTTON_TAG = "signin_email_button"
@@ -947,7 +954,8 @@ def markdown_table(result: Figures) -> str:
             cells = _cells(summary["fully_drawn_ms"]) + _cells(summary["total_time_ms"])
             lines.append("| " + " | ".join([name, label, *cells, str(summary["failed_runs"])]) + " |")
     dropped = [f"{d['set']} dropped: {d['reason']}" for d in result.get("dropped", [])]
-    return "\n".join(lines + (["", *dropped] if dropped else [])) + "\n"
+    note = ["", result["note"]] if "note" in result else []
+    return "\n".join(lines + (["", *dropped] if dropped else []) + note) + "\n"
 
 
 def _url_port(url: str) -> int | None:
@@ -980,6 +988,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--proxy-firestore-port", type=int, default=None, help="and here for the Firestore emulator (both or neither)")
     parser.add_argument("--tc", default=None, help="P-RTT's third way: the tc command for netem on loopback (default tc; e.g. 'sudo -n tc')")
     parser.add_argument("--no-netem", action="store_true", help="never try netem on the loopback")
+    parser.add_argument("--wifi-off", action="store_true", help="the emulator's Wi-Fi was turned off before this: the figures say so")
     parser.add_argument("--package", default=PACKAGE)
     parser.add_argument("--runs", type=int, default=10, help="runs per set, the first discarded (at least 2)")
     parser.add_argument("--project", default="demo-tally")
@@ -1010,6 +1019,8 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
             parser.error("P-RTT is refused with --phone (the phone's traffic does not go through the suite)")
         if any(port is not None for port in ports):
             parser.error("the proxy ports are refused with --phone (the phone's traffic does not go through the suite)")
+        if args.wifi_off:
+            parser.error("--wifi-off is refused with --phone (it is about the emulator's Wi-Fi)")
         if args.tc is not None:
             parser.error("--tc is refused with --phone (the phone's traffic does not go through the loopback)")
     elif not args.apk:
@@ -1042,6 +1053,8 @@ def main(argv: list[str] | None = None) -> int:
     except MeasureError as error:
         print("startup_measure: " + str(error), file=sys.stderr)
         return 1
+    if args.wifi_off:
+        result["note"] = WIFI_OFF_NOTE
     for dropped in result["dropped"]:
         print(f"startup_measure: {dropped['set']} dropped: {dropped['reason']}", file=sys.stderr)
     for path, text in ((args.table, markdown_table(result)),):
