@@ -58,13 +58,13 @@ class OpenHistory(
         val noted = items.getOrPut(itemId) { Noted(Shown.of(item)) }
         noted.unsettled += entry
         noted.refused = null
-        noted.landed?.takeIf { (undoes ?: redoes) != it.step }?.let { denied += it.id }
-        noted.landed = null
-        if (!change.whole && noted.stale == Shown.of(item)) { // it is there for me: maybe my other phone put it back
+        if (!change.whole && noted.there(item) == null) { // for me it is there: maybe my other phone put it back
             noted.shown = Shown.of(item)
             noted.stale = null
             SLOTS.forEach { noted.others[it] = id(entries.size - 1) }
         }
+        noted.landed?.takeIf { (undoes ?: redoes) != it.step }?.let { denied += it.id }
+        noted.landed = null
         noted.planned[entry.id] = Shown.of(item.takeUnless { change is HistoryChange.Add })
         waits.noted(entry.id)
         steps.value = stacks().offered
