@@ -42,13 +42,14 @@ All in suite I, against the Firestore emulator.
 |---|---|
 | Clear the cache and wait for pending writes at sign-out (`FirestoreSession`) | `SessionEmulatorTest#signOutWithEverythingSentAsksNothingAndKeepsTheServerCopy` |
 | Minimum version read | `MinVersionEmulatorTest#theMinimumIsReadSignedOutUnderTheProjectRules` |
-| Probe listener on the own users doc before a cut read is sent again (`ReadAgain`) | **none** found (M2-398.3) |
+| Probe listener on the own users doc before a cut read is sent again (`ReadAgain`) | `ListReadBackEmulatorTest#aRenameWhoseReadBackFailsWithoutADenialIsReadBackAgainAndLands` (the first read's failure is injected; the probe is real) |
 | Save the name, name listener, rename transaction (profile adapters) | `ProfileEmulatorTest#aNewAccountWithNoUsersDocGetsOneWithTheNameAndNoHousehold`, `ProfileEmulatorTest#theNameStateFollowsTheSignedInUsersDoc`, `RenameEmulatorTest#aMembersRenameSetsTheUsersDocAndTheOwnMemberDocTogether` |
 | Account deletion: own lists, own uid on others' items, users doc | `AccountListsEmulatorTest#everyOwnListGoesWithEveryItemOnItAndAFlaggedOneIsFinished`, `AccountListsEmulatorTest#theOwnUidGoesFromOtherPeoplesSharedListsInPagesOfFiveAndNothingElseChanges`, `DeleteAccountEmulatorTest#aCrashAfterTheUsersDocDeleteRunAgainDeletesTheAuthUser` |
+| Account deletion: are there other members | `DeleteAccountEmulatorTest#theFirebaseCallsAnswerPerTheirContract` |
 | Create, join and leave a household | `HouseholdsEmulatorTest#theCreatorIsTheOwnerAndOnlyMemberAndInvitesToTheHousehold`, `HouseholdsEmulatorTest#aMemberWithMoreThanEightOpenInvitesLeavesWithThemAndTheNameCopyGoes` |
 | Invites: create, count, revoke | `InviteCapEmulatorTest#twentyInvitesFillTheWindowTheTwentyFirstIsRefusedAndANewWindowOpensOnceItHasEnded`, `HouseholdsEmulatorTest#aMemberRevokesAndCleansUpTheirOwnInvitesAndTheOwnerAllOfTheHouseholds` |
 | Household, members and membership listeners | `HouseholdsEmulatorTest#membersReadTheLiveHouseholdEachReadSavingItsNameAndATombstoneLeavesTheSavedName`, `MemberNamesEmulatorTest#aMemberShowsWithTheServersTimeOfTheirJoin`, `HouseholdsEmulatorTest#theCurrentMembershipIsOneLiveCollectionThroughACreateASignOutAndAnotherUser`, `OpenListHouseholdEmulatorTest#aMemberRemovedWhileAListIsOpenLosesIt` |
-| Repairs at start | `HouseholdsEmulatorTest#underATombstoneAMembersStartDeletesTheOwnMemberDocThenClears` |
+| Repairs at start | `HouseholdsEmulatorTest#underATombstoneAMembersStartDeletesTheOwnMemberDocThenClears`, `SelfHealInvitesEmulatorTest#aPlainMembersStartDeletesTheirOpenAndExpiredInvitesThenTheMemberDocThenClears`, `RemoveMemberEmulatorTest#theOwnersStartDeletesMoreMarkersACrashLeftThanOnePage` |
 | Remove a member, transfer, delete the household | `RemoveMemberEmulatorTest#theOwnerRemovesAMemberWithTheirInvitesAndTheMarkerGoesAndAgainAfterARejoin`, `RemoveMemberListsEmulatorTest#theRemovalUnsharesTheRemovedMembersListsInPagesThenDeletesTheMarkerAndLeavesTheOthersListsShared`, `TransferOwnershipEmulatorTest#afterATransferTheHouseholdReadsWithTheNewOwnerAndBothRolesAndOnlyTheFormerOwnerMayLeave`, `DeleteHouseholdEmulatorTest#theOwnerDeletesTheHouseholdItsCleanupThenTheOwnersClearAndTheCopyGoWithNoHh06` |
 | Create, rename, share and stop sharing a list; overview listeners | `ListsEmulatorTest#aListIsCreatedPrivateWithCountsZeroAndRenamedByUpdatingOnlyItsNameAndUpdatedAt`, `ListsEmulatorTest#theCreatorSharesWithTheirHouseholdOnlineAndStopsSharingAndAMembersStopIsRefusedBeforeAnyWrite`, `ListsEmulatorTest#theOverviewHasOwnListsAndTheHouseholdsSharedOnesWhileInItAndHidesDeletingLists` |
 | Delete a list, finish a cut delete | `ListDeleteEmulatorTest#theFlagThenTheItemsInPagesOfFiveThenTheListAndAnUnknownListIsFailed`, `SharedListDeleteEmulatorTest#onlineASharedListIsDeletedAlsoRightAfterAnAddAndATickOfThisPhone`, `ListResumeEmulatorTest#aDeleteWhoseProcessEndedAfterTheFlagOrAfterAPageIsFinishedAtTheNextStart` |
@@ -63,11 +64,11 @@ All in suite I, against the Firestore emulator.
 | Call | Real-library success test |
 |---|---|
 | `FirebaseApp.initializeApp` | I `SignedOutLaunchTest#theAuthInstanceOfTheAppIsTheEmulatorOne` |
-| Install the App Check provider factory | **none**: app tests install a fake factory and assert no success (M2-398.2) |
+| Install the App Check provider factory | **none**: emulator tests install a fake factory, unit tests the debug one; neither asserts it (M2-398.2) |
 | Debug App Check factory | U `AppCheckModuleTest#debugBuildInstallsTheDebugFactory` (the factory only) |
 | App Check token, debug and Play Integrity | **none**: needs the real project, Play and a device; no release unit tests run |
 | Crashlytics: collection on or off, delete unsent reports (`AccountModule`) | **none**: tests pass lambdas, or nothing is asserted (M2-398.2) |
-| Async trace sections (`SectionTracer`, `androidx.tracing`) | **none**: tests use a recording tracer (M2-398.2) |
+| Async trace sections (`SectionTracer`, `androidx.tracing`) | U `SectionWiringTest#applicationStartIsTracedOnceAndClosed` |
 
 ## Other libraries
 

@@ -8561,7 +8561,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = []
-notes = "Owner decision 8150265873 on #1704, item 2, after #1819. The rule is docs/TESTING.md section 12, the list docs/OUTSIDE-CALLS.md. Item 1 (two-step over the real SDK) is M2-397. Docs only; the gaps are M2-398.1 to M2-398.3, the role prompts M2-398.4"
+notes = "Owner decision 8150265873 on #1704, item 2, after #1819. The rule is docs/TESTING.md section 12, the list docs/OUTSIDE-CALLS.md. Item 1 (two-step over the real SDK) is M2-397. Docs only; the gaps are M2-398.1 and M2-398.2 (two-step: M2-397), the role prompts M2-398.3"
 
 [[task]]
 id = "M2-398.1"
@@ -8576,28 +8576,17 @@ notes = "docs/OUTSIDE-CALLS.md, Google sign-in. An emulator test on CI that asse
 
 [[task]]
 id = "M2-398.2"
-title = "App start: Crashlytics, the App Check installation and the trace sections succeed with the real library"
+title = "App start: Crashlytics and the App Check installation succeed with the real library"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M2-398"]
-notes = "docs/OUTSIDE-CALLS.md, App start. Real-library tests for turning Crashlytics collection on and off, deleting unsent reports, installing an App Check provider factory and a trace section; where one cannot be asserted, the list says why. The App Check token needs the real project. About 150 lines"
+notes = "docs/OUTSIDE-CALLS.md, App start. Real-library tests for turning Crashlytics collection on and off, deleting unsent reports, and installing an App Check provider factory; where one cannot be asserted, the list says why. The App Check token needs the real project. About 120 lines"
 
 [[task]]
 id = "M2-398.3"
-title = "The probe that waits for the server before a cut read is sent again succeeds with the real Firestore"
-milestone = "M2"
-status = "todo"
-assignee = "implementer"
-risk = "normal"
-risk_class = "B"
-depends_on = ["M2-398"]
-notes = "docs/OUTSIDE-CALLS.md, Cloud Firestore: the probe listener on users/{uid} in ReadAgain.kt. No emulator test found that runs it to a server answer. Cut the connection as the other emulator tests do, then assert that the read is sent again. About 80 lines"
-
-[[task]]
-id = "M2-398.4"
 title = "Tooling: the implementer and reviewer prompts carry the rule about calls to outside libraries"
 milestone = "M2"
 status = "todo"
