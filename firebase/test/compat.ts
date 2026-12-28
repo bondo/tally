@@ -173,6 +173,8 @@ const FV = firebase.firestore.FieldValue;
 const HOME = "household00000000001";
 const LIST = "list0000000000000001";
 const ITEM = "item0000000000000001";
+const LOG = "log00000000000000001";
+const ENTRY = "00000000000000000001";
 const OTHER_ITEM = "2tem0000000000000002"; // a digit first, as an id may have
 const CODE = `${HOME}_-_${"s".repeat(20)}`;
 const T0 = new Date(0);
@@ -222,6 +224,8 @@ const P = {
     list: `lists/${LIST}`,
     item: `lists/${LIST}/items/${ITEM}`,
     order: `lists/${LIST}/order/hand`,
+    log: `lists/${LIST}/history/${LOG}`,
+    entry: `lists/${LIST}/history/${LOG}/changes/${ENTRY}`,
     alice: `users/${ALICE}`,
     bob: `households/${HOME}/members/${BOB}`,
 };
@@ -273,6 +277,18 @@ export const SCENARIOS: Record<string, Record<string, Fields | null>> = {
     "list.unshare": {},
     "list.flagDeleting": {},
     "list.delete.items": { [P.list]: listPatch({ deleting: true }) },
+    "list.delete.history": {
+        [P.list]: listPatch({ deleting: true, historyFrom: T0 }),
+        [P.log]: { uid: ALICE, since: T0 },
+        [P.entry]: {
+            item: ITEM,
+            before: { name: "Oat" },
+            after: { name: "Milk" },
+            at: T0,
+            base: null,
+        },
+    },
+    "list.clearHistory": { [P.list]: listPatch({ deleting: true, historyFrom: T0 }) },
     "list.delete": { [P.list]: listPatch({ deleting: true }) },
     "order.start": {},
     "list.sort": { ...ordered(), [P.list]: listPatch({ sort: "KIND" }) },
@@ -306,8 +322,9 @@ const groupOf = (w: Write): string => w.batch ?? w.id;
 // actor: who sends it (`as`), a world laid over the scenario's (fields over a document's own, undefined drops a field,
 // null the document) and values over OVERRIDES. A form with values skips an alternative it has none for: that is its
 // first form again. The fields are the fixture's, but the app leaves out what is not set or not changed (Payloads.kt):
-// a value undefined drops its field, and `adds` holds fields the fixture's write does not have (#1281). The last forms
-// are at a limit the app allows, upper or lower (#1282). compat-run.test.ts narrows a rule for each.
+// a value undefined drops its field, and `adds` holds fields the fixture's write does not have (#1281). `leaves` names
+// the writes of the batch that the app does not send in this form. The last forms are at a limit the app allows, upper or
+// lower (#1282). compat-run.test.ts narrows a rule for each.
 export interface Form {
     name: string;
     groups: string[];
@@ -316,6 +333,7 @@ export interface Form {
     world?: Record<string, Fields | null>;
     values?: Record<string, Fields>;
     adds?: Record<string, Fields>;
+    leaves?: string[];
 }
 const PINS_499 = Array.from({ length: 499 }, (_x, i) => `pin${String(i).padStart(17, "0")}`);
 const ARCHIVED_499 = Array.from({ length: 499 }, (_x, i) => `old${String(i).padStart(17, "0")}`);
@@ -352,6 +370,7 @@ const NAMED = [
 ];
 const MOVES = ["order.move", "order.move.several", "order.move.takeOut", "order.move.back"];
 const ORDERS = ["order.start", "list.sort", ...MOVES];
+const HISTORY_GONE = ["list.delete.history", "list.clearHistory"];
 const FULL = Array.from({ length: 2000 }, (_x, i) => `full${String(i).padStart(16, "0")}`);
 const PLACES_3999 = Array.from({ length: 3999 }, (_x, i) => `gone${String(i).padStart(16, "0")}`);
 const CLEANED = { [P.home]: TOMB, [`households/${HOME}/members/${BOB}`]: null };
@@ -366,6 +385,7 @@ export const FORMS: Form[] = [
         groups: [
             ...["list.rename", "list.share", "list.stopSharing", "list.unshare"],
             ...["list.flagDeleting", "item.undo", ...ORDERS, "list.share.history"],
+            ...HISTORY_GONE,
         ],
         world: { [P.list]: { kind: "PLAIN" } },
     },
@@ -392,7 +412,7 @@ export const FORMS: Form[] = [
         groups: [
             ...["list.rename", "list.share", "list.stopSharing", "list.unshare"],
             ...["list.flagDeleting", "item.undo", "item.tick", "item.delete", ...ORDERS],
-            "list.share.history",
+            ...["list.share.history", "list.clearHistory"],
         ],
         world: { [P.list]: { countedItem: ITEM } },
     },
@@ -407,14 +427,17 @@ export const FORMS: Form[] = [
         groups: [
             ...["list.rename", "list.flagDeleting", "list.delete.items", "list.delete"],
             ...["item.create", "item.create.had", "item.undo", "item.edit", "item.edit.clearYear"],
-            ...["item.tick", "item.delete", "item.anonymise.former", ...ORDERS],
+            ...["item.tick", "item.delete", "item.anonymise.former", ...ORDERS, ...HISTORY_GONE],
         ],
         as: ALICE,
         world: { [P.list]: { sharedWith: null } },
     },
     {
         name: "by a member, not the creator",
-        groups: ["list.rename", "list.flagDeleting", "list.delete.items", "list.delete"],
+        groups: [
+            ...["list.rename", "list.flagDeleting", "list.delete.items", "list.delete"],
+            ...HISTORY_GONE,
+        ],
         as: BOB,
     },
     {
@@ -551,7 +574,7 @@ export const FORMS: Form[] = [
         groups: [
             ...["list.rename", "list.flagDeleting", "list.delete.items", "list.delete"],
             ...["item.create", "item.create.had", "item.undo", "item.edit", "item.edit.clearYear"],
-            ...["item.tick", "item.delete", ...ORDERS],
+            ...["item.tick", "item.delete", ...ORDERS, ...HISTORY_GONE],
         ],
         as: BOB,
         world: { ...CLEANED, [P.list]: { createdBy: BOB } },
@@ -615,6 +638,11 @@ export const FORMS: Form[] = [
     },
     // What another device, or this one before it lost the connection, already deleted.
     { name: "of a doc already gone", groups: ["list.delete.items"], world: { [P.item]: null } },
+    {
+        name: "of a doc already gone",
+        groups: ["list.delete.history"],
+        world: { [P.log]: null, [P.entry]: null },
+    },
     {
         name: "of a doc already gone",
         groups: [
@@ -749,6 +777,47 @@ export const FORMS: Form[] = [
         groups: ["list.share.history"],
         world: { [P.list]: { historyPrivate: true } },
     },
+    // Only the creator deletes what is older than the share, and ends the history of a list that was shared with one.
+    {
+        name: "by the creator, from before the share",
+        groups: HISTORY_GONE,
+        world: { [P.list]: { historyFrom: new Date(1), historyPrivate: true } },
+    },
+    // The usual delete by a member after a share (M3.md H11): what is not older than it.
+    {
+        name: "by a member, since the share",
+        groups: ["list.delete.history"],
+        as: BOB,
+        world: {
+            [P.list]: { historyFrom: new Date(1), historyPrivate: true },
+            [P.log]: { since: new Date(1) },
+            [P.entry]: { at: new Date(1) },
+        },
+    },
+    // A log's document goes with its last entries, so every page before them is entries alone.
+    {
+        name: "of entries alone, before the last page",
+        groups: ["list.delete.history"],
+        leaves: ["list.delete.log"],
+    },
+    {
+        name: "of a closed log",
+        groups: ["list.delete.history"],
+        world: { [P.log]: { uid: null, until: T0 } },
+    },
+    {
+        name: "by the creator, once its history is gone",
+        groups: ["list.delete"],
+        world: {
+            [P.list]: { historyFrom: new Date(1), historyPrivate: true, historyCleared: true },
+        },
+    },
+    {
+        name: "by a member, once its history is gone",
+        groups: ["list.delete"],
+        as: BOB,
+        world: { [P.list]: { historyFrom: T0, historyCleared: true } },
+    },
     // An installed app mostly pins onto pins already there, up to the limit.
     {
         name: "onto 499 pins, the last the limit allows",
@@ -763,7 +832,7 @@ export const FORMS: Form[] = [
             ...["list.rename", "list.share", "list.stopSharing", "list.unshare"],
             ...["list.flagDeleting", "list.delete.items", "list.delete"],
             ...["item.create", "item.create.had", "item.undo", "item.edit", "item.edit.clearYear"],
-            ...["item.tick", "item.delete", ...NULLED, "list.share.history"],
+            ...["item.tick", "item.delete", ...NULLED, "list.share.history", ...HISTORY_GONE],
         ],
         world: {
             [P.list]: { sort: "HAND" },
@@ -862,6 +931,7 @@ const OVERRIDES: Record<string, Fields> = {
     "list.create": { itemCount: 0, haveCount: 0 },
     "list.flagDeleting": { deleting: true },
     "list.share.history": { historyPrivate: true },
+    "list.clearHistory": { historyCleared: true },
     "order.start": { start: ITEM },
     "order.start.list": { sort: "HAND" },
     "list.sort": { sort: "HAND" },
@@ -957,6 +1027,8 @@ function idsOf(w: Write, caller: string | null): Record<string, string> {
         code: CODE,
         itemId: ITEM,
         otherItemId: OTHER_ITEM,
+        logId: LOG,
+        entryId: ENTRY,
         householdId: fresh ? NEW_HOME : HOME,
         listId: w.id === "list.create" ? NEW_LIST : LIST,
     };
@@ -1032,7 +1104,8 @@ export async function runCompat(
                     const db = clientOf(uid, verified);
                     // A deny row also sends each write of a batch alone, so one write's own rule cannot hide behind
                     // the others (a users/ write is the caller's own on those rows, and allowed).
-                    const sends: [string, Write[]][] = [[g.name, g.writes]];
+                    const sent = g.writes.filter((w) => !form?.leaves?.includes(w.id));
+                    const sends: [string, Write[]][] = [[g.name, sent]];
                     if (!allowed && g.writes.length > 1)
                         for (const w of g.writes)
                             if (w.path.startsWith("users/") ? !(own || !verified) : true)
