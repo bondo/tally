@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 607/643 (94%) | 36 |
+| M2 | Inventory lists | 608/644 (94%) | 36 |
 | M3 | Undo, redo and a log of changes | 71/100 (71%) | 29 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 607/643 done (94%), 36 open.
+**Progress:** 608/644 done (94%), 36 open.
 
 ### Tasks
 
@@ -836,6 +836,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-300 | Tooling&#58; a golden renamed out of the screenshots folder needs the golden-update label (#899) | done | none | implementer |  |
 | M2-310 | Process&#58; the orchestrator asks the owner about a merge only after a refusal, or for one that stay… | done | none | implementer | [#1614](https://github.com/bondo/tally/issues/1614) |
 | M2-310.1 | Process&#58; CLAUDE.md states the merge rule, so the auto-mode check can read it (docs) | done | M2-310 | implementer | [#1720](https://github.com/bondo/tally/issues/1720) |
+| M2-310.2 | Process&#58; CLAUDE.md says plainly who writes which merge record (docs) | done | M2-310.1 | implementer | [#1850](https://github.com/bondo/tally/issues/1850) |
 | M2-360 | Flaky ListWaitReportTest (#1651)&#58; a timed-out end of a flow test says what was stuck | done | none | implementer | [#1665](https://github.com/bondo/tally/issues/1665) |
 | M2-360.1 | Fix the cause of the flaky ListWaitReportTest timeout (#1651) from the stuck report | done | M2-360 | implementer |  |
 | M2-360.2 | Find why Firestore's connect goes unanswered after a network change (#1651) | done | M2-360.1 | implementer |  |
@@ -1813,7 +1814,7 @@ flowchart LR
 | Class B | 137 | 17 |
 | Class C | 108 | 146 |
 
-Apart, in no slice: 474 done rows without a class, 22 docs-only rows.
+Apart, in no slice: 474 done rows without a class, 23 docs-only rows.
 
 ### System level
 
