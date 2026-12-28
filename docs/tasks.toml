@@ -6846,7 +6846,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M3-05.2"]
-notes = "LT-02 (minor), the half without a text; the line is M2-384.1. Code review 5 (comment 8089670868 on #1207), owner decision 8103932019 on #1704. A list of 2,000 items opened for the first time was an empty screen for 6.6 s at 1 Mbit/s and 23.6 s at 250 kbit/s. The top bar takes the name from the list until it is loaded, then as today. Decided here, cheap to change: the name comes from what the Lists screen already has (ListsViewModel, archived lists too), so the data layer stays as it is and this is not area:sync-merge; when it is not known (a start that Android restores on the list) the bar is empty as today until it is. Only the name: the menu, the summary and Add item wait for the list. Offline, with a list that is not on the phone, the name shows above the text that exists. A list that is gone still closes. After M3-05.2 (#1606), which changes OpenListScreen.kt, OpenListRoute.kt and OpenListViewModel.kt; M2-327, M2-328 and M2-335 change some of them too, the later one merges main. Tests: the name before the first read, the new name when a rename comes with the read, another list opened next never shows the first one's name. Tag ITEM-05.10. About 20 lines with tests"
+notes = "LT-02 (minor), the half without a text; the line is M2-384.1. Code review 5 (comment 8089670868 on #1207), owner decision 8103932019 on #1704. A list of 2,000 items opened for the first time was an empty screen for 6.6 s at 1 Mbit/s and 23.6 s at 250 kbit/s. The top bar takes the name from the list until it is loaded, then as today. Decided here, cheap to change: the name comes from what the Lists screen already has (ListsViewModel, archived lists too), so the data layer stays as it is and this is not area:sync-merge; when it is not known (a start that Android restores on the list) the bar is empty as today until it is. Only the name: the menu, the summary and Add item wait for the list. Offline, with a list that is not on the phone, the name shows above the text that exists. A list that is gone still closes. After M3-05.2 (#1606), which changes OpenListScreen.kt, OpenListRoute.kt and OpenListViewModel.kt; M2-327, M2-328 and M2-335.1 change some of them too, the later one merges main. Tests: the name before the first read, the new name when a rename comes with the read, another list opened next never shows the first one's name. Tag ITEM-05.10. About 20 lines with tests"
 
 [[task]]
 id = "M2-384.1"
@@ -7213,14 +7213,25 @@ notes = "area:sync-merge. LT-03 (minor), fixed in the app as the owner chose; th
 
 [[task]]
 id = "M2-335"
-title = "Sharing on a slow connection: a second try that finds it done is no failure, and a late failure is told"
+title = "Data: sharing on a slow connection: a second try that finds it done is no failure"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M2-333", "M2-330.1.1", "M3-05.2"]
-notes = "area:sync-merge. L-04 (minor). Lists review of code review 3 (comment 8080930716 on #1207). A list that is already as asked counts as done: shared with my household as it is now, or private; one shared with another household does not. That is decided from a read of the server, never from the copy on the phone, or Stop sharing could say it is done while the others still have the list (L-03). Share and Stop sharing are off in the menu while one runs. A failure after the list was left is told on the Lists screen, not dropped (an existing test expects the drop: change it, with the reason): Could not change sharing. Try again. (the text exists), in the way M2-330.1.1 tells it of the delete, so after that one; an answer from before a sign-out stays dropped. Since M2-333 the view model does not send the same change of a list again while its first is on its way; the menu does not show that yet. The change itself outlives the view model, so what is on its way, and its failure, must be known beyond it: after Back has finished the activity (Android 8 to 11) a new view model knows nothing of it. A share refused by a change of this phone made meanwhile, as an add right after it on a slow connection, is sent once more (R1-04 of #1803), but never one refused by a change of another device, such as its stop sharing (SharingDropEmulatorTest). Settle first how to tell the two apart, as both move updatedAt; if there is no safe way, leave the share refused. The reads that decide go past the listener of the open list, which can lag (M2-299, S1-01 of #1803): in a transaction, as SharedListFlag reads. After M2-333, which changes the same write, and #1606, which changes OpenListScreen.kt. Tag VIS-02.1, VIS-04.1, SYNC-03.1. Emulator tests of both ways, and one in app/src/androidTest of the message with the link cut as the change is sent. About 200 lines with tests"
+depends_on = ["M2-333"]
+notes = "area:sync-merge. L-04 (minor), the half in core/data; the app half is M2-335.1. Lists review of code review 3 (comment 8080930716 on #1207). A list that is already as asked counts as done: shared with my household as it is now, or private; one shared with another household does not. That is decided from a read of the server, never from the copy on the phone, or Stop sharing could say it is done while the others still have the list (L-03). A share refused by a change of this phone made meanwhile, as an add right after it on a slow connection, is sent once more (R1-04 of #1803), but never one refused by a change of another device, such as its stop sharing (SharingDropEmulatorTest). Settle first how to tell the two apart, as both move updatedAt; if there is no safe way, leave the share refused. The reads that decide go past the listener of the open list, which can lag (M2-299, S1-01 of #1803): in a transaction, as SharedListFlag reads. PLAN 3.1 follows (Update list, what is accepted). Emulator tests of both ways. Tag VIS-02.1, VIS-04.1, SYNC-03.1. About 250 lines with tests"
+
+[[task]]
+id = "M2-335.1"
+title = "Sharing on a slow connection: the menu shows that it runs, and a late failure is told on the home"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-335", "M2-330.1.1", "M3-05.2"]
+notes = "area:sync-merge. L-04 (minor), the app half of M2-335, split for size (R2-03 of #1803). Share and Stop sharing are off in the menu while one runs; since M2-333 the view model only does not send the same change of a list again while its first is on its way. A failure after the list was left is told on the Lists screen, not dropped (an existing test expects the drop: change it, with the reason): Could not change sharing. Try again. (the text exists), in the way M2-330.1.1 tells it of the delete, so after that one; an answer from before a sign-out stays dropped. The change itself outlives the view model, so what is on its way, and its failure, must be known beyond it: after Back has finished the activity (Android 8 to 11) a new view model knows nothing of it. After #1606, which changes OpenListScreen.kt. Unit tests, and an emulator test in app/src/androidTest of the message with the link cut as the change is sent. Tag VIS-02.1, VIS-04.1, SYNC-03.1. About 350 lines with tests"
 
 [[task]]
 id = "M2-345"
