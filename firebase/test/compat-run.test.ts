@@ -1190,6 +1190,13 @@ const NARROWED: [string, string, string, string, string[]][] = [
         ["list.delete.history"],
     ],
     [
+        "by the creator, once its history is gone",
+        "to lists shared without one, on the delete",
+        LIST_CLEARED,
+        LIST_CLEARED.replace("true)", "true && !('historyPrivate' in resource.data))"),
+        ["list.delete"],
+    ],
+    [
         "by a member, once its history is gone",
         "to the creator, on the delete of a list that had one",
         LIST_CLEARED,
@@ -1307,6 +1314,9 @@ test("every form names groups, writes and fields that exist, and has a narrowed 
         for (const id of f.leaves ?? []) {
             const w = writes.find((x) => x.id === id);
             expect(f.groups).toContain(w?.batch ?? w?.id);
+            expect(writes.some((x) => x.batch === w?.batch && !f.leaves?.includes(x.id))).toBe(
+                true,
+            );
         }
         for (const [id, adds] of Object.entries(f.adds ?? {})) {
             const w = writes.find((x) => x.id === id);
