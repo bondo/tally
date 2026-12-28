@@ -11,6 +11,7 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertAll
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -19,6 +20,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.core.app.ApplicationProvider
 import dk.bjarkebjarke.tally.R
+import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.list.ItemFields
 import dk.bjarkebjarke.tally.domain.list.ItemValues
@@ -132,6 +134,13 @@ class ChangeLogLinesTest {
         says("You added “Dove”")
             .assert(hasTexts("Release year 1991", "Re-released 2015", "Ticked", "09:31", "With Undo"))
         says("“Juice” was removed").assert(hasTexts("08:40", "With Redo"))
+    }
+
+    @Test
+    fun theListNameStandsClearOfWhatIsAbove() {
+        show(log(ticked))
+
+        compose.onNodeWithText("Groceries").getBoundsInRoot().top shouldBe Spacing.s
     }
 
     @Test
