@@ -5966,14 +5966,25 @@ notes = "Bug #1773: firebase/test/compat-run.test.ts, the compat-1 run on today'
 
 [[task]]
 id = "M2-372"
-title = "Data: a change that cannot be noted on a full phone is not handed to Firestore, so Tally stays open"
+title = "Data: a change of an item is not handed to Firestore when the phone has too little space left, so Tally stays open"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-128.4.2.2.1", "M2-379"]
+notes = "area:sync-merge. RA-03 (minor), without its own text (M2-375). Review of the released app (comment 8088501320 on #1207), owner decision 8089093813 on #1589. With no storage left Firestore ends the app at the next write, and the tick is lost. PLANNED ANEW (owner decision 8122053388 on #1704): the first plan, to commit only once the change is noted, does not work: with 4 to 48 KB free the note was written and Firestore then ended the app, in 7 of 7 runs on an emulated phone (#1764). Now: before a change of an item is noted or handed over, a resend or a give-back too, the app reads the free space it may use where Firestore keeps its files (StatFs.availableBytes, no write), and with under 1 MiB (FreeSpace) the change is not made and is told of on the denials with the text that exists (1 change could not be saved). The limit is from a trial on the emulated phone (#1764): one change took at most 104 KiB while it was written, ten quick ones 116 KiB, and Firestore ended the app only with 96 KiB or less left. Accepted: another app can take the space in between, and Firestore also writes what others changed, and can end the app there. Lists are M2-372.2, split off for size; pin, archive, the name and sharing M2-372.1. Tag SYNC-01.2, SYNC-01.5"
+
+[[task]]
+id = "M2-372.2"
+title = "Data: a new list, a rename and a list's delete on a full phone leave Tally open too"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M2-128.4.2.2.1", "M2-379"]
-notes = "area:sync-merge. RA-03 (minor), without its own text (M2-375). Review of the released app (comment 8088501320 on #1207), owner decision 8089093813 on #1589. With no storage left Firestore ends the app at the next write, and the tick is lost. QueuedRecord notes each change after the commit today and nobody looks at whether that worked. Now the note comes first, and the commit only once it is written, in the order of the taps. When it cannot be written nothing is committed: the change is not shown and is told of on the denials with the text that exists (1 change could not be saved). For items (ItemCommits.queue, resends too) and lists (ListCommits, the list delete). A sign-out waits for a change that is still being noted; a kill between note and commit is told of at the next start, which is right. The fix is not tried: first show on an emulated phone with full storage, as the review did, that the note fails when Firestore would; if it does not, stop and report. Measure what the wait adds to a tick. Not covered: pin, archive, the name and sharing, which have no note (M2-372.1); and Firestore also writes what others changed, and can end the app there. After the open work on ItemCommits (#1620, M2-128.4.2.2.1); M2-213.4 changes the same record, the later one merges main. Tests with a store that fails: tick, add, edit, delete, rename, new list; two quick taps keep their order. Split items from lists if it passes the size rule. Tag SYNC-01.2, SYNC-01.5. About 250 lines with tests"
+depends_on = ["M2-372"]
+notes = "area:sync-merge. Split off M2-372 for size. The same look at the free space (hasRoom, 1 MiB) before a new list, a rename and the delete of a list, before anything of the list is dropped (ListCommits.deleted), and before each is sent again (ListCommits, ListDelete); below it nothing is noted or committed, and it is told of on the denials. A new list not sent again takes its items along. The dialogs of a new list and a rename close then, as the message shows behind them (outcome NoRoom). The change and its tests were written and run once: the patch is in comment 8129316484 on #1764, from before a denial had ItemDenial.noRoom, so take that in (a list has no item id). It no longer applies as it is: it conflicts with M2-372 (FullPhoneEmulatorTest, HasRoom) and with M2-330.1 (ListDelete). The pages in which a deleted list's items go only follow a flag that had room; say so in the PR. Tag SYNC-01.2, SYNC-01.5. About 180 lines with tests"
 
 [[task]]
 id = "M2-372.1"
@@ -5984,7 +5995,18 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-372", "M2-375"]
-notes = "area:sync-merge. The rest of RA-03 (R1-01 of #1664). These go to Firestore with no note on the phone: MyListMarks.queue (pin, archive), FirestoreProfileRepository.saveName and the share and stop sharing of ListWrites. Before each one, a small write to the phone that must work, by the way M2-372 proved; if it does not, nothing is handed to Firestore, the screen shows what was there before, and text 5 of flow.md 8.1 says so (M2-375). Read first whether the transactions (household, join, rename of the own name) can end the app on a full phone as well, and say so in the PR; they are not in this row. Tests with a store that fails, for each of the four. Tag SYNC-01.6, SYNC-01.7. About 120 lines with tests"
+notes = "area:sync-merge. The rest of RA-03 (R1-01 of #1664). These go to Firestore without the check of M2-372: MyListMarks.queue (pin, archive), FirestoreProfileRepository.saveName, the share and stop sharing of ListWrites, and the choice of a list's order (FirestoreItemOrders.choose, M2-270.6.1) with the move of an item (M2-270.6.2). So does the pass that takes former members off a list's items (FirestoreFormerMembers.commit, S1-01 of #1764): it stops and tells nobody, as the user changed nothing; its fix and test are ready as a patch in a comment on #1764. Before each of the user's changes, the same look at the free space, with the same limit; below it nothing is handed to Firestore, the screen shows what was there before, and text 5 of flow.md 8.1 says so (M2-375). Read first whether the transactions (household, join, rename of the own name) can end the app on a full phone as well, and say so in the PR; they are not in this row. Tests with too little space, for each of them. Tag SYNC-01.6, SYNC-01.7. About 160 lines with tests"
+
+[[task]]
+id = "M2-372.3"
+title = "Data: opening or leaving a list on a full phone leaves Tally open"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-372"]
+notes = "area:sync-merge. The rest of RA-03 that no change of the user is behind (R1-03 of #1764). Firestore writes to its own files when a listener starts or stops, so whoever had a tick refused loses the app at the next tap on Back. Tried in that review on an emulated Android 14 phone (ext4, online) filled to 0 KB: leaving the open list ended the app after about 0.3 s, 2 of 2 runs (LocalStore.releaseTarget); opening a list already in the phone's copy after about 0.5 s, 1 of 1 (LocalStore.applyRemoteEvent). Control: 20 s with nothing done, still open; leaving with 48 KB free and 10 items went well, 1 run. No change is lost by it. To repeat: fill the storage as in comment 8121346910 on #1764, then cancel the collector of FirestoreItems.open, or start one on another list. One idea, not tried: while there is no room (FreeSpace) a listener that is left stays registered, as UnansweredListens keeps an unanswered one for a minute, and a list opens from the phone's copy alone. First show on the full phone that it helps; if it does not, stop and report. Say in the PR what is left: the listeners of the Lists screen, reads from the server (the members read of FirestoreFormerMembers too), what others change. Tag SYNC-01.5. About 150 lines with tests"
 
 [[task]]
 id = "M2-302"
@@ -7285,7 +7307,7 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M2-O6", "M2-372"]
+depends_on = ["M2-O6", "M2-372", "M2-372.2"]
 notes = "The text of RA-03. Review of the released app (comment 8088501320 on #1207), owner decision 8089093813 on #1589. flow.md 8.1, text 5 as M2-O6 approves it, in place of the general message of M2-372, on the open list and on the Lists screen, where the changes of a list that was left are told of. Two such changes in a row show it once at a time. Tag SYNC-01.6. About 60 lines with tests"
 
 [[task]]

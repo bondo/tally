@@ -9,6 +9,8 @@ import com.google.firebase.firestore.QuerySnapshot
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.data.session.NoRoomException
+import dk.bjarkebjarke.tally.data.session.hasRoom
 import dk.bjarkebjarke.tally.data.shape.ItemPayloads
 import dk.bjarkebjarke.tally.data.shape.NewItem
 import dk.bjarkebjarke.tally.data.shape.Sentinel
@@ -81,6 +83,8 @@ internal class FirestoreItemSteps(
     /**
      * [ItemCommits.commit] of [batch], with [made] noted first when the list was opened, and the copy asked for the
      * item at once after. A throw, on the instance a sign-out terminated, ends the history: it holds an unsent write.
+     * When the phone has no room for it ([FirestoreSession.hasRoom]) it throws a
+     * [NoRoomException] before anything is noted.
      */
     fun commit(
         listId: String,
@@ -89,6 +93,7 @@ internal class FirestoreItemSteps(
         uid: String,
         made: Made,
     ) {
+        if (!session.hasRoom(listId, batch.change.itemId)) throw NoRoomException()
         val history = session.histories.of(uid, listId)
         val unnoted = Noted(made.was, step = made.step, unsure = made.unsure, planned = made.planned)
         if (history == null) return commits.commit(listId, batch, fields, uid, unnoted)

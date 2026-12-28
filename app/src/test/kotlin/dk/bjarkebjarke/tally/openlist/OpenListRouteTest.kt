@@ -558,6 +558,23 @@ class OpenListRouteTest {
         reads shouldBe 2
     }
 
+    // trace: M2-372 SYNC-01.5
+    // The server was not asked, so the app is not too old; and the gate's read would write to the phone that is full.
+    @Test
+    fun aChangeThePhoneHasNoRoomForIsToldOfButDoesNotReadTheUpdateGateAgain() {
+        var reads = 0
+        val gate = rechecks.rechecked { flow { emit(reads++ > 0) } }
+        val reading = CoroutineScope(UnconfinedTestDispatcher()).launch { gate.updateRequired().collect {} }
+        items.seed(list("l1"), listOf(item("1", "Milk")))
+        show()
+        compose.waitForIdle()
+        items.denials.tryEmit(ItemDenial.noRoom("l1", "1"))
+        compose.waitForIdle()
+        compose.onNodeWithText("1 change could not be saved").assertIsDisplayed()
+        reading.cancel()
+        reads shouldBe 1 // the first read only
+    }
+
     // M2-79 (V4) negative case: only a rejected change may be an old app, so no other denial reads config/app again.
     @Test
     fun denialsThatAreNotRejectedDoNotReadTheUpdateGateAgain() {
