@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 608/644 (94%) | 36 |
+| M2 | Inventory lists | 609/644 (94%) | 35 |
 | M3 | Undo, redo and a log of changes | 72/102 (70%) | 30 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 608/644 done (94%), 36 open.
+**Progress:** 609/644 done (94%), 35 open.
 
 ### Tasks
 
@@ -877,7 +877,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-372 | Data&#58; a change of an item is not handed to Firestore when the phone has too little space left, so… | done | M2-128.4.2.2.1, M2-379 | implementer |  |
 | M2-372.2 | Data&#58; a new list, a rename and a list's delete on a full phone leave Tally open too | in progress | M2-372 | implementer | [#1851](https://github.com/bondo/tally/issues/1851) |
 | M2-372.1 | Data&#58; pin, archive, the name and sharing on a full phone leave Tally open too | blocked | M2-372, M2-375 | implementer |  |
-| M2-372.3 | Data&#58; opening or leaving a list on a full phone leaves Tally open | ready | M2-372 | implementer |  |
+| M2-372.3 | Data&#58; opening or leaving a list on a full phone leaves Tally open | in progress | M2-372 | implementer | [#1859](https://github.com/bondo/tally/issues/1859) |
 | M2-302 | A failed processdeath launch names what was in front (#1567) | done | none | implementer |  |
 | M2-302.1 | Fix the cause of the flaky processdeath launch from the next failure's message (#1567) | parked | M2-302 | implementer |  |
 | M2-292 | Tooling&#58; the wake digest knows the last review round of every open PR | done | none | implementer |  |
@@ -1093,8 +1093,8 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-128.4.2.2.4 | Tests&#58; a property test of what is shown of a refused new list, on a simulated phone and server … | done | M2-128.4.2.2 | implementer |  |
 | M2-128.4.2.2.1 | Data&#58; what is kept of a refused new list is told of every state, change and end (part 6 of the fo… | done | M2-128.4.2.2.4, M3-04.2 | implementer |  |
 | M2-128.4.2.2.5 | Data&#58; an item added to a refused new list, or a Save of one of its items, is kept and sent once … | done | M2-128.4.2.2.1, M2-379 | implementer |  |
-| M2-128.4.2.2.6 | Data&#58; an untick of an item whose tick is held is not lost, nor is one held here behind an older t… | in progress | M2-128.4.2.2.5 | implementer | [#1817](https://github.com/bondo/tally/issues/1817) |
-| M2-128.4.2.2.2 | Data&#58; the items of a refused new list stay on the open list, and can be ticked, removed and brou… | blocked | M2-128.4.2.2.6 | implementer |  |
+| M2-128.4.2.2.6 | Data&#58; an untick of an item whose tick is held is not lost, nor is one held here behind an older t… | done | M2-128.4.2.2.5 | implementer |  |
+| M2-128.4.2.2.2 | Data&#58; the items of a refused new list stay on the open list, and can be ticked, removed and brou… | ready | M2-128.4.2.2.6 | implementer |  |
 | M2-128.4.2.2.3 | Data&#58; a refused new list can be renamed, and also deleted once it was found on the server (part … | in progress | M2-128.4.2.2.5 | implementer | [#1854](https://github.com/bondo/tally/issues/1854) |
 | M2-118 | Forms&#58; the keyboard's Done key does what the main button does (review U-06) | done | none | implementer |  |
 | M2-148 | Device coverage follow-ups&#58; the avatar wiring test alone, and the three dialogs no emulator test… | done | M2-59.1 | implementer |  |
@@ -1169,7 +1169,7 @@ flowchart LR
     n14["M2-281.2 Fix the cause of the flaky release-smo… (parked)"]:::parked
     n15["M2-372.2 Data: a new list, a rename and a list… (in progress)"]:::progress
     n16["M2-372.1 Data: pin, archive, the name and shari… (blocked)"]:::blocked
-    n17["M2-372.3 Data: opening or leaving a list on a fu… (ready)"]:::ready
+    n17["M2-372.3 Data: opening or leaving a list on a fu… (in progress)"]:::progress
     n18["M2-302.1 Fix the cause of the flaky processdeath… (parked)"]:::parked
     n19["M2-382.8 Build: the Gradle 10 deprecation that K… (ready)"]:::ready
     n20["M2-382.8.1 Lint: remove the unused imports and b… (in progress)"]:::progress
@@ -1184,14 +1184,13 @@ flowchart LR
     n29["M2-375 A change that a full phone could not ke… (blocked)"]:::blocked
     n30["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
     n31["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
-    n32["M2-128.4.2.2.6 Data: an untick of an item whose tick… (in progress)"]:::progress
-    n33["M2-128.4.2.2.2 Data: the items of a refused new list… (blocked)"]:::blocked
-    n34["M2-128.4.2.2.3 Data: a refused new list can be renam… (in progress)"]:::progress
-    n35["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
-    n36["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n37["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n32["M2-128.4.2.2.2 Data: the items of a refused new list… (ready)"]:::ready
+    n33["M2-128.4.2.2.3 Data: a refused new list can be renam… (in progress)"]:::progress
+    n34["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
+    n35["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n36["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n35 --> n1
     n36 --> n1
-    n37 --> n1
     n3 --> n2
     n2 --> n4
     n4 --> n5
@@ -1223,7 +1222,6 @@ flowchart LR
     n31 --> n6
     n32 --> n6
     n33 --> n6
-    n34 --> n6
     n8 --> n9
     n8 --> n10
     n10 --> n11
@@ -1236,7 +1234,6 @@ flowchart LR
     n15 --> n29
     n30 --> n31
     n22 --> n31
-    n32 --> n33
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1815,7 +1812,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 152 | 35 |
+| Class A | 154 | 34 |
 | Class B | 137 | 17 |
 | Class C | 108 | 146 |
 
@@ -1855,12 +1852,12 @@ Apart, in no slice: 474 done rows without a class, 23 docs-only rows.
 - **owner to-do** [#1818](https://github.com/bondo/tally/issues/1818): &#91;owner&#93; MO-O38&#58; Set the target age to 18 and over in Play Console
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
-- **PR to merge** [#1817](https://github.com/bondo/tally/issues/1817): M2-128.4.2.2.6&#58; an untick of an item whose tick is held is not lost, nor is one held here behind…
+- **PR to merge** [#1855](https://github.com/bondo/tally/issues/1855): M3-24.5.7&#58; UI&#58; the screen of the log of changes and its states without lines
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
-- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +25
+- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +24
 - **task** M2-270.9.1.1: waits on M2-270.9.1
 - **task** M2-270.9.2: waits on M2-270.9.1
 - **task** M2-270.10: waits on M2-270.9.2
@@ -1872,4 +1869,3 @@ Apart, in no slice: 474 done rows without a class, 23 docs-only rows.
 - **task** M2-335.1: waits on M2-335
 - **task** M2-375: waits on M2-372.2
 - **task** M2-127.4: waits on M2-127.1, M2-382.8.3
-- **task** M2-128.4.2.2.2: waits on M2-128.4.2.2.6
