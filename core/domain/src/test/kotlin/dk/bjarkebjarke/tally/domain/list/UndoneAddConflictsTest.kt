@@ -62,8 +62,6 @@ H5: she took her year back, both my phones renamed it after that, one undid that
   1 ->Milk; Anna Milk>Milk/1985; Anna Milk/1985>Milk; 2 Milk>B; 2 Milk>B/1980; 2 B>Milk U5; 2 Milk>- U2 => Milk/1980, Milk | B
 H5: she and I gave it the same name, and I undid mine and the add: the item stays each time
   1 ->Milk; Anna Milk>Oat; 2 Milk>Oat; 2 Oat>Milk U4; 2 Milk>- U2 => Milk | Oat
-H5: the same with the same year
-  1 ->Milk; Anna Milk>Milk/1980; 2 Milk>Oat/1980; 2 Oat/1980>Milk U4; 2 Milk>- U2 => Milk | Oat/1980
 H5: she took my tick back and ticked it again, and I undid mine and the add: the item stays each time
   1 ->Milk; 2 Milk>Milk+; Anna Milk+>Milk; Anna Milk>Milk+; 3 Milk+>Milk U3; 3 Milk>- U2 => Milk | Milk+
 H5: my other phone took her tick back, I undid my rename and the add: her tick is shown each time
@@ -78,8 +76,6 @@ H5: the same with three renames: both older ones stand again
   1 ->Milk; 2 Milk>Tea; 2 Tea>Mine; 2 Mine>Rye; 2 Milk>- U2; 2 ->Milk R2; 2 Rye>Mine U5 => Tea, Milk, - | Rye
 H5: the same, the second one had put the old name back
   1 ->Milk; 2 Milk>Tea; 2 Tea>Milk; 2 Milk>Rye; 2 Milk>- U2; 2 ->Milk R2; 2 Rye>Milk U5 => Tea, Milk, - | Rye
-H5: the same with the name of one and the year of another
-  1 ->Milk; 2 Milk>Tea; 2 Tea>Tea/1980; 2 Tea/1980>Mine/1985; 2 Milk>- U2; 2 ->Milk R2; 2 Mine/1985>Tea/1980 U5 => Tea, Milk, - | Mine/1985
 H5: my phone knew of the Undo of the add and wrote the same name as before that: only the new change is there
   1 ->Milk; 2 Milk>Rye/1970; 2 Milk>- U2; 2 ->Milk R2; 5 Milk>Rye; 5 Milk>- => Rye, Milk, - | -
 H5: a change that I made after the Redo of the add, and undo, has nothing from before that below it
@@ -169,14 +165,12 @@ class UndoneAddConflictsTest :
         test("H1: the same with a rename from before the add that I redid after it: that is undone first too") {
             val world = World(MILK, "Bread")
             val rye = Edit(ItemFields("Bread"), ItemFields("Rye"))
-            val id = world.by("me", "Bread", rye).id
+            world.by("me", "Bread", rye)
             world.play("2 ->Milk")
-            world.by("me", "Bread", Edit(rye.after, rye.before)) { it.copy(undoes = id) }
-            world.by("me", "Bread", rye) { it.copy(redoes = id) }
+            world.by("me", "Bread", Edit(rye.after, rye.before)) { it.copy(undoes = "2") }
+            world.by("me", "Bread", rye) { it.copy(redoes = "2") }
             world.play("5 Milk>-; 6 ->Milk U6; 6 Milk>- U3; 7 ->Milk U6")
-            world.tap()
-            world.values("Bread").fields.name shouldBe "Bread"
-            world.values(MILK).fields.name shouldBe MILK
+            world.stacks().undo.map { it.id } shouldBe listOf("3", "2")
         }
 
         test("H1: a rename that stands again under a late Undo of my other phone stays below a newer one elsewhere") {

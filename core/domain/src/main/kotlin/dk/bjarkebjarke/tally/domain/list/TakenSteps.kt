@@ -9,14 +9,7 @@ internal class TakenSteps(
     private val order = mine.map { it.id }
 
     /** Each by its change, with that Undo. */
-    private val steps = LinkedHashMap<String, Pair<HistoryStep, HistoryEntry>>()
-
-    fun add(
-        step: HistoryStep,
-        undo: HistoryEntry,
-    ) {
-        steps[step.id] = step to undo
-    }
+    val steps = LinkedHashMap<String, Pair<HistoryStep, HistoryEntry>>()
 
     /**
      * The steps that stand again before [entry], an Undo or Redo of [id] by a phone that did not know that my add had

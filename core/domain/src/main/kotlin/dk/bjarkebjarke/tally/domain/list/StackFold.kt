@@ -188,7 +188,7 @@ internal class StackFold(
             if (!log.alone(id, entry, shared)) return
             val later = log.between(id, entry).map { it.second.id }.toSet()
             for (key in undoable.keys.filter { it.part == null && it.id in later }) {
-                undoable.remove(key)?.let { taken.add(it, entry) }
+                undoable.remove(key)?.let { taken.steps[key.id] = it to entry }
             }
             stands += later.filter { it in stands }.associateWith { false }
         }
@@ -258,7 +258,9 @@ internal class StackFold(
         if (redo.change is HistoryChange.Remove || above.isEmpty()) return emptySet()
         above.forEach { it.under(redo) }
         val keys = undoable.keys.filter { it.id in later }
-        undoable.raise(keys.dropWhile { key -> above.none { it.write.id == key.id } })
+        for (key in keys.dropWhile { key -> above.none { it.write.id == key.id } }) {
+            undoable.remove(key)?.let { undoable[key] = it }
+        }
         // Below the value from before both of an edit comes mine again, but an add is taken back as a whole.
         val theirs = above.filter { add || Part.Before !in it.parts }.flatMap { it.theirs }.toSet()
         // Someone else wrote the item before my late Undo of the add, so the add is not mine to take back now (H4).
@@ -278,7 +280,9 @@ internal class StackFold(
             conflict.undone(tap)
         } else if (conflict.redone(tap, logs.getValue(entry.itemId).takeWhile { it.second != entry })) {
             val only = entry.part().takeIf { entry.half != null && it != Part.Before && !conflict.gone }
-            undoable.raise(conflict.parts.filter { only == null || it == only }.map { Key(id, it) })
+            for (key in conflict.parts.filter { only == null || it == only }.map { Key(id, it) }) {
+                undoable.remove(key)?.let { undoable[key] = it }
+            }
             above(id, entry).let { conflict.replaced(it, mine = it) }
         }
         val undos = conflict.undos.associate { Key(id, undo = it.step.last.id) to it.step }
