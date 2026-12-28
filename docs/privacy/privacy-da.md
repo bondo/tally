@@ -4,10 +4,10 @@
 > igen 2026-12-23 og i afsnit 2 igen 2026-12-24, ordene om arkiverede lister i det (de gemte id'er og
 > eksporten; opgave MO-O35) godkendt 2026-12-24, ordene om Min rækkefølge i det (opgave M2-O5) godkendt
 > 2026-12-25, ordene i det om noten om, at du er blevet logget ud (opgave MO-O37), godkendt 2026-12-27, og
-> ordene om listernes historik i afsnit 2, 3 og 7 (opgave M3-O10) godkendt 2026-12-27, og ændringerne fra
-> opgave M2-O8 i afsnit 2, 3 og 7 godkendt 2026-12-27, kommentar 8114890318 på issue 1704), undtagen ordene i afsnit 2
-> om en afvist ændring i den fortegnelse, telefonen gemmer, et udkast der afventer godkendelse (opgave MO-O36), og
-> afsnit 10, et udkast der afventer godkendelse (opgave MO-04).
+> ordene om listernes historik i afsnit 2, 3 og 7 (opgave M3-O10) godkendt 2026-12-27, ændringerne fra
+> opgave M2-O8 i afsnit 2, 3 og 7 godkendt 2026-12-27, kommentar 8114890318 på issue 1704, og ordene i afsnit 2
+> om en afvist ændring i den fortegnelse, telefonen gemmer (opgave MO-O36), godkendt 2026-12-27, kommentar
+> 8133226336 på issue 1704), undtagen afsnit 10, et udkast der afventer godkendelse (opgave MO-04).
 > Ikke juridisk rådgivning og ingen påstand om, at appen overholder nogen lov.
 > Tekst i `[Skal bekræftes ...]` mangler stadig at blive bekræftet.
 > Den engelske tekst er `privacy-en.md`; de har de samme afsnit.
@@ -242,4 +242,4 @@ ikke nogens alder og stoler derfor på, at du følger det.
   `[Skal bekræftes (MO-04): hvad tjekket præcist er, og hvad kontohaveren får at vide; om samtykkealderen gælder for nedbrudsrapporter, og om
   aftalen som grundlag holder for brugere under 18.]`
 
-_Afsnit 1 til 9 godkendt 2026-12-06; ændringer i afsnit 2, 3, 5 og 7 godkendt 2026-12-22, i afsnit 5 igen 2026-12-23 og i afsnit 2 igen 2026-12-24; ordene om arkiverede lister i afsnit 2 (de gemte id'er og eksporten; opgave MO-O35) godkendt 2026-12-24. Ordene om Min rækkefølge i afsnit 2 (opgave M2-O5) godkendt 2026-12-25. Ordene i afsnit 2 om noten om, at du er blevet logget ud (opgave MO-O37), godkendt 2026-12-27. Ordene om listernes historik i afsnit 2, 3 og 7 (opgave M3-O10) godkendt 2026-12-27. Ændringerne fra opgave M2-O8 i afsnit 2, 3 og 7 godkendt 2026-12-27 (kommentar 8114890318 på #1704). Ordene i afsnit 2 om en afvist ændring i den fortegnelse, telefonen gemmer (opgave MO-O36), og afsnit 10 afventer godkendelse._
+_Afsnit 1 til 9 godkendt 2026-12-06; ændringer i afsnit 2, 3, 5 og 7 godkendt 2026-12-22, i afsnit 5 igen 2026-12-23 og i afsnit 2 igen 2026-12-24; ordene om arkiverede lister i afsnit 2 (de gemte id'er og eksporten; opgave MO-O35) godkendt 2026-12-24. Ordene om Min rækkefølge i afsnit 2 (opgave M2-O5) godkendt 2026-12-25. Ordene i afsnit 2 om noten om, at du er blevet logget ud (opgave MO-O37), godkendt 2026-12-27. Ordene om listernes historik i afsnit 2, 3 og 7 (opgave M3-O10) godkendt 2026-12-27. Ændringerne fra opgave M2-O8 i afsnit 2, 3 og 7 godkendt 2026-12-27 (kommentar 8114890318 på #1704). Ordene i afsnit 2 om en afvist ændring i den fortegnelse, telefonen gemmer (opgave MO-O36), godkendt 2026-12-27 (kommentar 8133226336 på #1704). Afsnit 10 afventer godkendelse._

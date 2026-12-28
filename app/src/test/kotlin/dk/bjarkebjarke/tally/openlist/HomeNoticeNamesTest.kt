@@ -92,7 +92,10 @@ class HomeNoticeNamesTest {
             denied(DeniedWrite.ItemRemoved, "l1", "1")
             denied(DeniedWrite.ListFull, "l1", "2")
             told() shouldBe
-                listOf(OpenListNotice.ItemRemovedFrom("Milk", "Groceries"), OpenListNotice.NamedListFull("Groceries"))
+                listOf(
+                    OpenListNotice.ItemRemovedFrom("Milk", "Groceries"),
+                    OpenListNotice.ItemsNotAddedTo(1, "Groceries"),
+                )
         }
 
     @Test
@@ -117,7 +120,7 @@ class HomeNoticeNamesTest {
             denied(DeniedWrite.ItemRemoved, "l1", null)
             denied(DeniedWrite.ItemRemoved, "l2", "1") // the id of an item of another list
             denied(DeniedWrite.ListFull, "l2", "1")
-            told() shouldBe listOf(OpenListNotice.ItemRemoved, OpenListNotice.ListFull)
+            told() shouldBe listOf(OpenListNotice.ItemRemoved, OpenListNotice.ItemsNotAdded(1))
         }
 
     @Test
@@ -136,8 +139,8 @@ class HomeNoticeNamesTest {
                 listOf(
                     OpenListNotice.ItemRemovedFrom("Milk", "Groceries"),
                     OpenListNotice.ItemRemovedFrom("Eggs", "Groceries"),
-                    OpenListNotice.NamedListFull("Groceries"),
-                    OpenListNotice.NamedListFull("Hardware"),
+                    OpenListNotice.ItemsNotAddedTo(2, "Groceries"),
+                    OpenListNotice.ItemsNotAddedTo(1, "Hardware"),
                 )
         }
 
@@ -181,7 +184,7 @@ class HomeNoticeNamesTest {
             denied(DeniedWrite.ItemRemoved, "l1", "1")
             denied(DeniedWrite.ListFull, "l1", "2")
             model.close()
-            told() shouldBe listOf(OpenListNotice.NamedListFull("Groceries"))
+            told() shouldBe listOf(OpenListNotice.ItemsNotAddedTo(1, "Groceries"))
         }
 
     @Test
@@ -303,8 +306,8 @@ class HomeNoticeNamesTest {
                 listOf(
                     OpenListNotice.ItemRemoved,
                     OpenListNotice.ListGone,
-                    OpenListNotice.NamedListFull("Groceries"),
-                    OpenListNotice.NamedListFull("Hardware"),
+                    OpenListNotice.ItemsNotAddedTo(1, "Groceries"),
+                    OpenListNotice.ItemsNotAddedTo(1, "Hardware"),
                 )
         }
 }

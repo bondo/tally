@@ -70,7 +70,7 @@ class NewListItemsEmulatorTest {
     private val late = TaskCompletionSource<Unit>()
     private var holding = false
 
-    /** How often the server was read for an item change; each such read waits for [checks]. */
+    /** How often the server was read for an item change; each such read waits for [checks], and fails with it. */
     @Volatile internal var readBacks = 0
         private set
     internal var checks: Task<Unit> = Tasks.forResult(Unit)
@@ -378,7 +378,7 @@ class NewListItemsEmulatorTest {
         private const val YEAR = 2026
         private const val MANY = 80
         private val LONG = "M".repeat(FirebaseEmulator.SHORT_ITEM_NAME + 1) // a name only the stricter rules deny
-        private val FILMS = ListChange("Films", ListKind.PLAIN)
+        internal val FILMS = ListChange("Films", ListKind.PLAIN)
         val OFFLINE = FirebaseFirestoreException("offline", Code.UNAVAILABLE)
     }
 }
