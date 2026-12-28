@@ -1208,7 +1208,8 @@ export function send(db: h.Db, r: m.Request): Promise<unknown> {
     return batch.commit();
 }
 
-export const symbols = (_k: string, v: unknown): unknown => (typeof v === "symbol" ? v.toString() : v);
+export const symbols = (_k: string, v: unknown): unknown =>
+    typeof v === "symbol" ? v.toString() : v;
 
 // Runs the property of the fuzz on `rules`: for every case the emulator's verdict must be the
 // model's. A failure names both and the case built.
