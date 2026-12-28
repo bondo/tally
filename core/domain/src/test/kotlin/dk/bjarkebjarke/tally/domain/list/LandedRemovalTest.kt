@@ -138,7 +138,9 @@ class LandedRemovalTest :
             val removal = put.remove().also(put.history::denied) // heard of before, so no snapshot comes now
             put.history.resent(removal, gone = true)
             put.seen(ticked?.copy(updatedAt = Instant.ofEpochMilli(9)))
-            put.mine(SetHave(false))
+            val untick = put.history.note("milk", put.copy, SetHave(false))
+            put.seen(put.copy, put.copy?.copy(have = false, updatedAt = Instant.ofEpochMilli(10))) // the first is late
+            put.history.settled(untick)
             wrote(put.tap()) shouldBe SetHave(true)
             put.tap() shouldBe StepPlan.ChangedSince
         }

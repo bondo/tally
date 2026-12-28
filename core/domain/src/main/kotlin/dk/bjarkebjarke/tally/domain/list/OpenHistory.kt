@@ -60,6 +60,11 @@ class OpenHistory(
         noted.refused = null
         noted.landed?.takeIf { (undoes ?: redoes) != it.step }?.let { denied += it.id }
         noted.landed = null
+        if (!change.whole && noted.stale == Shown.of(item)) { // it is there for me: maybe my other phone put it back
+            noted.shown = Shown.of(item)
+            noted.stale = null
+            SLOTS.forEach { noted.others[it] = id(entries.size - 1) }
+        }
         noted.planned[entry.id] = Shown.of(item.takeUnless { change is HistoryChange.Add })
         waits.noted(entry.id)
         steps.value = stacks().offered
