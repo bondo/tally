@@ -36,7 +36,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.time.Instant
 
-// trace: M2-344 M2-270.9.1
+// trace: M2-344
 
 private const val ROWS = 6
 
@@ -140,6 +140,7 @@ class OpenListRedrawTest {
         (sorts to keys) shouldBe (2 to ROWS)
     }
 
+    // trace: M2-270.9.1 ITEM-08.5
     @Test
     fun inMyOrderAReportThatLeavesTheRowsAsTheyWereDrawsNoRow() {
         val mine = LIST.copy(sort = ItemOrder.HAND, schemaVersion = 1)
