@@ -3136,14 +3136,25 @@ notes = "area:security-rules. Split from M3-09.1 for size (R1-01 on #1774). Dele
 
 [[task]]
 id = "M3-10"
-title = "Rules 3: the fuzz model covers the history, and compat-1 runs on a list with history"
+title = "Rules 3: random histories of a list, the model against the rules"
+milestone = "M3"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M3-09.1"]
+notes = "area:security-rules. File of open PR #1328. The rows of model.ts and fuzz.ts for each method and shape come with M3-08 to M3-09.1 (R1-01 on #1573); here the random histories over them, entries with their name (H18) too: the model and the rules agree on random batches, no entry before historyFrom reaches another member, a closed log takes no entry, never gets a uid again and keeps its entries till the list is deleted, and nobody but the creator deletes a log document while an entry of it stays that only the creator can read (the creator can: accepted, PLAN 3.1, M3-09.1). compat-1 on a list with a history is M3-10.1, for size"
+
+[[task]]
+id = "M3-10.1"
+title = "Rules 3a: compat-1 runs on a list with a history"
 milestone = "M3"
 status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M3-09.1"]
-notes = "area:security-rules. File of open PR #1328. The rows of model.ts and fuzz.ts for each method and shape come with M3-08 to M3-09.1 (R1-01 on #1573); here the random histories over them, entries with their name (H18) too: the model and the rules agree on random batches, no entry before historyFrom reaches another member, a closed log takes no entry, never gets a uid again and keeps its entries till the list is deleted, and nobody but the creator deletes a log document while an entry of it stays that only the creator can read (the creator can: accepted, PLAN 3.1, M3-09.1). compat-run: every compat-1 item write passes on a list with history; its share and its list delete are denied there (H13) and pass without history"
+depends_on = ["M3-10"]
+notes = "area:security-rules. Split from M3-10 for size. H13. compat-run: every compat-1 item write passes on a list with a history; its share and its list delete are denied there and pass without history. Written and passed: the tests in aaa5bc7 and the option list of runCompat in 89c57b9, both commits of the PR of M3-10, in compat-run.test.ts and compat.ts. About 55 lines"
 
 [[task]]
 id = "M3-11"
@@ -3329,7 +3340,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M3-10", "M3-12"]
+depends_on = ["M3-10", "M3-10.1", "M3-12"]
 notes = "area:sync-merge. File of open PR #1328. H7, H8, H13, H18. Builders in Payloads and WriteShapes for the log document (a random id, uid and since), historyFrom and every kind of entry (add, edit, tick, remove, undo, redo with step; an Undo or Redo names the step before it of the same change: my newest entry about HistoryStep.id in that log, its last Undo or Redo of either half, sent or not, else HistoryStep.id itself. HistoryStep.last is that entry only without a conflict, as each half has its own, so the domain has to give this id; the rules of M3-08.1.1.1 refuse a Redo that names the change, but cannot see another wrong name, and then a step after a refused one overwrites someone. Tests: the two Undos and two Redos of a conflict, an Undo after an early Undo of a removal in conflict, a plain change undone and redone twice. Correct the KDoc of HistoryStep, which says that the next Undo or Redo names the change, and of HistoryStacks, which says that the Undo of a refused change can be there; the item's name on a tick and on an edit that leaves the name alone, H18), the next free compat fixture (the older ones unchanged), OldShape for a list without historyFrom, label test:upgrade. Nothing calls the builders yet, so no build of this PR writes a history"
 
 [[task]]
@@ -4581,12 +4592,23 @@ notes = "Done: test_screenshots, hooks/test_stop_verify_guard."
 id = "M6-05.1.29"
 title = "mypy --strict, step 2zn: test_check_java_api_level and test_release_launch, one per-module section each (issue 40; about 519 errors)"
 milestone = "M6"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M6-05.1.28"]
-notes = "Tooling env (mypy.ini is owner-controlled), owner merge. Same method as M6-05.1.28: re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts`; test_check_java_api_level 251, test_release_launch 268; about 400 changed lines or fewer (a changed line counts twice: if both modules do not fit, take one). Leave out modules changed or deleted by open PRs. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). hooks/test_guards_mentions, hooks/test_guards_yaml_fold, hooks/test_guards_rewrap and hooks/test_guards_runner_options are strict already; the errors the global --strict run still shows there go when test_guards_sh is typed. Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row under the first free M6-05.1.x id (checked against docs/tasks.toml and the open PRs); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task)"
+notes = "Done: test_check_java_api_level, test_release_launch."
+
+[[task]]
+id = "M6-05.1.30"
+title = "mypy --strict, step 2zo: test_session_sweep_post and test_handover_check, one per-module section each (issue 40; about 575 errors)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M6-05.1.29"]
+notes = "Tooling env (mypy.ini is owner-controlled), owner merge. Same method as M6-05.1.29: re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts`; test_session_sweep_post 272, test_handover_check 303; about 400 changed lines or fewer (a changed line counts twice: if both modules do not fit, take one). Leave out modules changed or deleted by open PRs. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). hooks/test_guards_mentions, hooks/test_guards_yaml_fold, hooks/test_guards_rewrap and hooks/test_guards_runner_options are strict already; the errors the global --strict run still shows there go when test_guards_sh is typed. Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row under the first free M6-05.1.x id (checked against docs/tasks.toml and the open PRs); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task)"
 
 [[task]]
 id = "M6-05.19"
@@ -4994,6 +5016,17 @@ risk = "normal"
 risk_class = "C"
 depends_on = []
 notes = "#1770: pit-part (1) was cancelled at 30 minutes, also on main. The parts of M2-309 were split by class name alone, and part 1 got about half of the PIT time. PIT now runs in four parts, the slowest classes dealt out by measured weight (core/domain/build.gradle.kts). Tooling environment."
+
+[[task]]
+id = "M2-390.1"
+title = "Tooling: the pit parts stay well under 30 minutes again, also with the random-history tests"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-390"]
+notes = "#1770: since M3-11.1.3.1 (#1777) parts of the four reached the 30-minute limit, also on main, where a cancelled part leaves no green run for the Play upload. PIT now runs in eight parts and splits a class into units of 20 mutants. Threshold, mutators, targets, tests and the limit are unchanged. #1770 is closed only after some main runs. Tooling environment."
 
 [[task]]
 id = "M2-330"
@@ -5509,12 +5542,12 @@ notes = "Part 1 of the former M2-270.8, split for size. M2.md section 9. K7, K13
 id = "M2-270.8.2"
 title = "UI: choose My order or today's order"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M2-270.8.1"]
-notes = "Part 2 of the former M2-270.8. M2.md section 9. K8, K13, K22; wireframes 72 to 75, 80 and 81, texts in flow.md 5.3. Sort order in the list's menu with the current one under it, its dialog with the current one marked, By name or By release year by the list's type, absent on a read-only list; the messages, also that the first choice needs a connection; a newer choice cancels a start that waits. An androidTest step on the M2-57 harness: choose, add an item, it is last, also after a restart (MyOrderTest, never run on an emulator yet). Source: 36515384 on branch m2/show-my-order-270-8, which held M2-270.8 whole: take from 2a3392b and 36515384 SortOrderDialog.kt without OneWordTitle, the menu entry, chooseOrder and ListMark.Order, NoticeSnackbar, the strings, Loaded.sort, ScreenCoverage and MyOrderTest, and the dialog cases of SortOrderTest (66b5748). Tag ITEM-08.1, .2, .3, .8, .11. The ListMenu goldens change: recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. About 470 lines"
+notes = "Part 2 of the former M2-270.8. M2.md section 9. K8, K13, K22; wireframes 72 to 75, 80 and 81, texts in flow.md 5.3. Sort order in the list's menu with the current one under it, its dialog with the current one marked, By name or By release year by the list's type, absent on a read-only list; the messages, also that the first choice needs a connection; a newer choice cancels a start that waits. Source: 36515384 on branch m2/show-my-order-270-8, which held M2-270.8 whole: take from 2a3392b and 36515384 SortOrderDialog.kt without OneWordTitle, the menu entry, chooseOrder and ListMark.Order, NoticeSnackbar, the strings, Loaded.sort, ScreenCoverage, and the dialog cases of SortOrderTest (66b5748). Tag ITEM-08.1, .2, .3, .8, .11. The ListMenu goldens change: recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. About 470 lines"
 
 [[task]]
 id = "M2-270.8.3"
@@ -5525,7 +5558,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M2-270.8.2"]
-notes = "Part 3 of the former M2-270.8. M2.md section 9; wireframe 86, flow.md 5.3. Tests the dialog in Danish at 200 % font on a narrow phone (320 dp): the title is one whole word, in a smaller style when too wide. At 320 dp on the current Android it fits as it is (non-linear font scaling), so the smaller style is tested at 220 dp. Source: 36515384 on branch m2/show-my-order-270-8, which held M2-270.8 whole: OneWordTitle and its two tests, SortOrderDialogScreenshotTest, and from a647db2 the removal of the draft marks of ITEM-08 and screens 72 to 86 (stories.md, flow.md, the wireframes README and wireframes.html) with their rendered pictures. Tag ITEM-08.2. Goldens recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. About 170 lines"
+notes = "Part 3 of the former M2-270.8. M2.md section 9; wireframe 86, flow.md 5.3. Tests the dialog in Danish at 200 % font on a narrow phone (320 dp): the title is one whole word, in a smaller style when too wide. At 320 dp on the current Android it fits as it is (non-linear font scaling), so the smaller style is tested at 220 dp. Source: 36515384 on branch m2/show-my-order-270-8, which held M2-270.8 whole: OneWordTitle and its two tests, SortOrderDialogScreenshotTest, from 66b5748 MyOrderTest (the androidTest step moved from .8.2 for size; choose, add, last also after a restart), and from a647db2 the removal of the draft marks of ITEM-08 and screens 72 to 86 (stories.md, flow.md, the wireframes README and wireframes.html) with their rendered pictures. Tag ITEM-08.2. Goldens recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. About 270 lines"
 
 [[task]]
 id = "M2-270.9"
@@ -6105,7 +6138,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-372", "M2-375"]
-notes = "area:sync-merge. The rest of RA-03 (R1-01 of #1664). These go to Firestore without the check of M2-372: MyListMarks.queue (pin, archive), FirestoreProfileRepository.saveName, the share and stop sharing of ListWrites, and the choice of a list's order (FirestoreItemOrders.choose, M2-270.6.1) with the move of an item (M2-270.6.2). The pass that takes former members off a list's items is M2-396. Before each of the user's changes, the same look at the free space, with the same limit; below it nothing is handed to Firestore, the screen shows what was there before, and text 5 of flow.md 8.1 says so (M2-375). Read first whether the transactions (household, join, rename of the own name) can end the app on a full phone as well, and say so in the PR; they are not in this row. Tests with too little space, for each of them. Tag SYNC-01.6, SYNC-01.7. About 160 lines with tests"
+notes = "area:sync-merge. The rest of RA-03 (R1-01 of #1664). These go to Firestore without the check of M2-372: MyListMarks.queue (pin, archive), FirestoreProfileRepository.saveName, the share and stop sharing of ListWrites (a transaction since M2-333, whose list is then read into the phone's copy), and the choice of a list's order (FirestoreItemOrders.choose, M2-270.6.1) with the move of an item (M2-270.6.2). The pass that takes former members off a list's items is M2-396. Before each of the user's changes, the same look at the free space, with the same limit; below it nothing is handed to Firestore, the screen shows what was there before, and text 5 of flow.md 8.1 says so (M2-375). Read first whether the transactions (household, join, rename of the own name) can end the app on a full phone as well, and say so in the PR; they are not in this row. Tests with too little space, for each of them. Tag SYNC-01.6, SYNC-01.7. About 160 lines with tests"
 
 [[task]]
 id = "M2-372.3"
@@ -6518,7 +6551,7 @@ notes = "LT-01 (minor), first of the findings of code review 5. Code review 5 (c
 id = "M2-333"
 title = "Sharing and Stop sharing are not queued when the connection drops"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
@@ -6993,7 +7026,7 @@ notes = "area:release (as M2-260: the Play upload waits for ui on main). Asked f
 id = "M2-393.1"
 title = "Tooling: the startup measurement does not depend on the phone emulator's Wi-Fi"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
@@ -7022,7 +7055,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M3-05.2"]
-notes = "LT-02 (minor), the half without a text; the line is M2-384.1. Code review 5 (comment 8089670868 on #1207), owner decision 8103932019 on #1704. A list of 2,000 items opened for the first time was an empty screen for 6.6 s at 1 Mbit/s and 23.6 s at 250 kbit/s. The top bar takes the name from the list until it is loaded, then as today. Decided here, cheap to change: the name comes from what the Lists screen already has (ListsViewModel, archived lists too), so the data layer stays as it is and this is not area:sync-merge; when it is not known (a start that Android restores on the list) the bar is empty as today until it is. Only the name: the menu, the summary and Add item wait for the list. Offline, with a list that is not on the phone, the name shows above the text that exists. A list that is gone still closes. After M3-05.2 (#1606), which changes OpenListScreen.kt, OpenListRoute.kt and OpenListViewModel.kt; M2-327, M2-328 and M2-335 change some of them too, the later one merges main. Tests: the name before the first read, the new name when a rename comes with the read, another list opened next never shows the first one's name. Tag ITEM-05.10. About 20 lines with tests"
+notes = "LT-02 (minor), the half without a text; the line is M2-384.1. Code review 5 (comment 8089670868 on #1207), owner decision 8103932019 on #1704. A list of 2,000 items opened for the first time was an empty screen for 6.6 s at 1 Mbit/s and 23.6 s at 250 kbit/s. The top bar takes the name from the list until it is loaded, then as today. Decided here, cheap to change: the name comes from what the Lists screen already has (ListsViewModel, archived lists too), so the data layer stays as it is and this is not area:sync-merge; when it is not known (a start that Android restores on the list) the bar is empty as today until it is. Only the name: the menu, the summary and Add item wait for the list. Offline, with a list that is not on the phone, the name shows above the text that exists. A list that is gone still closes. After M3-05.2 (#1606), which changes OpenListScreen.kt, OpenListRoute.kt and OpenListViewModel.kt; M2-327, M2-328 and M2-335.1 change some of them too, the later one merges main. Tests: the name before the first read, the new name when a rename comes with the read, another list opened next never shows the first one's name. Tag ITEM-05.10. About 20 lines with tests"
 
 [[task]]
 id = "M2-384.1"
@@ -7389,14 +7422,25 @@ notes = "area:sync-merge. LT-03 (minor), fixed in the app as the owner chose; th
 
 [[task]]
 id = "M2-335"
-title = "Sharing on a slow connection: a second try that finds it done is no failure, and a late failure is told"
+title = "Data: sharing on a slow connection: a second try that finds it done is no failure"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M2-333", "M3-05.2"]
-notes = "area:sync-merge. L-04 (minor). Lists review of code review 3 (comment 8080930716 on #1207). A list that is already as asked counts as done: shared with my household as it is now, or private; one shared with another household does not. That is decided from a read of the server, never from the copy on the phone, or Stop sharing could say it is done while the others still have the list (L-03). Share and Stop sharing are off in the menu while one runs. A failure after the list was left is told on the Lists screen, not dropped (an existing test expects the drop: change it, with the reason). After M2-333, which changes the same write, and #1606, which changes OpenListScreen.kt. Tag VIS-02.1, VIS-04.1, SYNC-03.1. Emulator tests of both ways. About 40 lines with tests"
+depends_on = ["M2-333"]
+notes = "area:sync-merge. L-04 (minor), the half in core/data; the app half is M2-335.1. Lists review of code review 3 (comment 8080930716 on #1207). A list that is already as asked counts as done: shared with my household as it is now, or private; one shared with another household does not. Tests that expect Failed there change, with the reason: ListsEmulatorTest (private already) and ShareListViewModelTest.aRefusedChangeSaysSo, with FakeLists. That is decided from a read of the server, never from the copy on the phone, or Stop sharing could say it is done while the others still have the list (L-03). A share refused by a change of this phone made meanwhile, as an add right after it on a slow connection, is sent once more (R1-04 of #1803), with its keys chosen from a new read, as that change can have started the list's history (M3-12), but never one refused by a change of another device, such as its stop sharing (SharingDropEmulatorTest). Settle first how to tell the two apart, as both move updatedAt; if there is no safe way, leave the share refused. The reads that decide go past the listener of the open list, which can lag (M2-299, S1-01 of #1803): in a transaction, as SharedListFlag reads. PLAN 3.1 follows (Update list, what is accepted). Emulator tests of both ways. Tag VIS-02.1, VIS-04.1, SYNC-03.1. About 250 lines with tests"
+
+[[task]]
+id = "M2-335.1"
+title = "Sharing on a slow connection: the menu shows that it runs, and a late failure is told on the home"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-335", "M2-330.1.1", "M3-05.2"]
+notes = "area:sync-merge. L-04 (minor), the app half of M2-335, split for size (R2-03 of #1803). Share and Stop sharing are off in the menu while one runs; since M2-333 the view model only does not send the same change of a list again while its first is on its way. A failure after the list was left is told on the Lists screen, not dropped (an existing test expects the drop: change it, with the reason): Could not change sharing. Try again. (the text exists), in the way M2-330.1.1 tells it of the delete, so after that one; an answer from before a sign-out stays dropped. The change itself outlives the view model, so what is on its way, and its failure, must be known beyond it: after Back has finished the activity (Android 8 to 11) a new view model knows nothing of it. After #1606, which changes OpenListScreen.kt. Unit tests, and an emulator test in app/src/androidTest of the message with the link cut as the change is sent. Tag VIS-02.1, VIS-04.1, SYNC-03.1. About 350 lines with tests"
 
 [[task]]
 id = "M2-345"

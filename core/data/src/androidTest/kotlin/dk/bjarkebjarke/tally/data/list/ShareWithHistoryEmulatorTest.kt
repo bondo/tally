@@ -9,12 +9,14 @@ import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorFixture
 import dk.bjarkebjarke.tally.data.household.inviteCode
+import dk.bjarkebjarke.tally.domain.household.CurrentMembership
 import dk.bjarkebjarke.tally.domain.household.Membership
 import dk.bjarkebjarke.tally.domain.list.ItemAdd
 import dk.bjarkebjarke.tally.domain.list.ItemFields
 import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListSharing
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.tasks.await
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -85,6 +87,24 @@ class ShareWithHistoryEmulatorTest {
             assertEquals(Membership.Member(home), on.households.join(code))
             assertEquals(emptyList<String>(), namesSince(historyFrom()))
             assertDenied { namesSince(first) }
+        }
+
+    /** Started after the share read the list, as by another phone (R1-03 of #1814); the next share reads it again. */
+    @Test
+    fun aHistoryThatStartsDuringTheShareRefusesItAndTheNextOneHidesIt() =
+        onAnnsList {
+            val current = FirestoreCurrentMembership(on.session, on.auth)
+            val late =
+                object : CurrentMembership {
+                    override fun current() = current.current().onStart { startHistory() }
+                }
+            assertEquals(ListSharing.Failed, FirestoreLists(on.session, on.auth, late).share(id))
+            assertEquals(listOf(null, null), on.fields("lists/$id", "sharedWith", PRIVATE))
+            val started = historyFrom()
+
+            assertEquals(ListSharing.Done, lists.share(id))
+            assertEquals(listOf(home, true), on.fields("lists/$id", "sharedWith", PRIVATE))
+            assertTrue(historyFrom() > started)
         }
 
     /** As by every version before: the rules refuse the two keys there. */

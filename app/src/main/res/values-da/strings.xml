@@ -328,6 +328,14 @@
         <item quantity="one">Du kan højst arkivere <xliff:g id="max" example="500">%1$d</xliff:g> liste</item>
         <item quantity="other">Du kan højst arkivere <xliff:g id="max" example="500">%1$d</xliff:g> lister</item>
     </plurals>
+    <string name="sort_order">Rækkefølge</string>
+    <string name="sort_order_by_name">Efter navn</string>
+    <string name="sort_order_by_year">Efter udgivelsesår</string>
+    <string name="sort_order_mine">Min rækkefølge</string>
+    <string name="sort_order_mine_note">Flyt ting med håndtaget sidst i hver række. Nye ting kommer nederst.</string>
+    <string name="sort_order_shared">Rækkefølgen er den samme for alle, der kan se listen.</string>
+    <string name="sort_order_for_all">»Min rækkefølge« gælder for alle, der kan se listen</string>
+    <string name="sort_order_needs_connection">Det kræver internetforbindelse: hele listen er ikke hentet til denne telefon endnu</string>
     <string name="open_list_rename">Omdøb liste</string>
     <string name="rename_list_confirm">Omdøb</string>
     <string name="open_list_delete">Slet liste</string>

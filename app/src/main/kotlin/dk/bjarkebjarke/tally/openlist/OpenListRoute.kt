@@ -60,17 +60,16 @@ fun OpenListRoute(
             }
         }
     }
-    // Leaving twice is harmless (Back and [onShowLists] only clear what is open); a stable state does not recompose.
-    if (state == OpenListUiState.Gone) SideEffect(onBack)
-    if (state == OpenListUiState.Archived) SideEffect(onShowLists)
+    LeaveWhenOver(state, onBack, onShowLists)
     val sheetState by sheet.uiState.collectAsStateWithLifecycle()
     val loaded = state as? OpenListUiState.Loaded
     SideEffect { loaded?.let { sheet.listItems(it.items) } }
     // Only a list that is gone takes its sheet with it: a sheet restored while the list is still being read is kept.
     SideEffect { if (state == OpenListUiState.Gone) sheet.close() }
+    val sorting = rememberSorting(id, state)
     val latest by model.notice.collectAsStateWithLifecycle()
     // A message of a loss waits: it would run out behind a sheet or dialog over the list, and is not said again
-    val over = sheetState.target != null || covered
+    val over = sheetState.target != null || covered || sorting.value
     val notice = latest.takeIf { !over || it is OpenListNotice.Removed || it is OpenListNotice.Here }
     OpenListScreen(
         heldOpenItems(state, transitionRunning),
@@ -91,8 +90,10 @@ fun OpenListRoute(
         onShare = onShare,
         onPin = model::setPinned,
         onArchive = model::setArchived,
+        onSort = { sorting.value = true },
         snackbar = snackbar,
     )
+    SortOrderRoute(sorting.value, loaded, { sorting.value = false }, model::chooseOrder)
     ItemSheetRoute(
         sheetState,
         ItemSheetCallbacks(
@@ -109,6 +110,18 @@ fun OpenListRoute(
             sheet.close()
         },
     )
+}
+
+/** Leaves the list that is gone or was archived from its menu. */
+@Composable
+private fun LeaveWhenOver(
+    state: OpenListUiState,
+    onBack: () -> Unit,
+    onShowLists: () -> Unit,
+) {
+    // Leaving twice is harmless (Back and [onShowLists] only clear what is open); a stable state does not recompose.
+    if (state == OpenListUiState.Gone) SideEffect(onBack)
+    if (state == OpenListUiState.Archived) SideEffect(onShowLists)
 }
 
 /** One edit action for as long as the list and its sheet are the same: a new one would draw every row again. */

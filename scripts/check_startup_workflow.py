@@ -4,10 +4,12 @@ Fails closed: `contents: read` and no override, no secret or token, one job, not
 (GRADLE_OPTS) and jobs at the top, and the cancelling concurrency in the job (a run its `if` skips must not cancel a measurement). Triggers:
 workflow_dispatch, a push to main touching app/, core/ or gradle/, and a pull request only while it carries the label measure:startup. The emulator,
 the pinned actions, the KVM step and the emulators:exec wrapper are the ui-part job's (M2.md S2; the frozen job takes them from it, so a bump
-moves both). The APKs are built on the proxy ports the script listens on (M2-43.5), never the suite's own; the script measures sets P, O and P-RTT
-with `--tc 'sudo -n tc'`; M2-63 adds scripts/frame_budget.py as the emulator step's second line, on the same proxy ports; its ceiling is the
-script's own constant, never a workflow value. The figures go to the job summary and the artifact startup-figures (30 days, also when the run
-fails). The whole parsed job is compared with the frozen mapping. verify.sh and the CI `tasks` job run this check and its tests.
+moves both). The emulator step first turns the phone's Wi-Fi off (M2-393.1: through it a new connection to the host takes about half a
+second), goes on only when that worked, and the measurement passes --wifi-off so that its figures say so. The APKs are built on the proxy
+ports the script listens on (M2-43.5), never the suite's own; the script measures sets P, O and P-RTT with `--tc 'sudo -n tc'`; M2-63 adds
+scripts/frame_budget.py as the emulator step's second line, on the same proxy ports; its ceiling is the script's own constant, never a workflow
+value. The figures go to the job summary and the artifact startup-figures (30 days, also when the run fails). The whole parsed job is compared
+with the frozen mapping. verify.sh and the CI `tasks` job run this check and its tests.
 Run: python3 -I scripts/check_startup_workflow.py  (exit 1 and one line per problem).
 """
 
@@ -62,9 +64,10 @@ EXPECTED_BUILD_RUN = (
     f'cp "$RUNNER_TEMP/base/{APK_DIR}" "$RUNNER_TEMP/startup/base.apk"\n'
 )
 FRAMES = "scripts/frame_budget.py"  # M2-63: the scroll frame-time budget, the emulator step's second line (the ceiling is the script's own)
+WIFI_OFF = "python3 -I scripts/emulator_wifi_off.py && "  # M2-393.1: first, and a switch that failed stops the step
 EXPECTED_SCRIPT = (
-    f'cd firebase && {{ npx --no-install {EXEC} "cd .. && python3 -I scripts/startup_measure.py --apk $RUNNER_TEMP/startup/head.apk $BASE_APK_ARGS '
-    f"{SETS} --proxy-auth-port 19099 --proxy-firestore-port 18080{TC} --out $RUNNER_TEMP/startup/startup.json "
+    f'{WIFI_OFF}cd firebase && {{ npx --no-install {EXEC} "cd .. && python3 -I scripts/startup_measure.py --apk $RUNNER_TEMP/startup/head.apk $BASE_APK_ARGS '
+    f"{SETS} --wifi-off --proxy-auth-port 19099 --proxy-firestore-port 18080{TC} --out $RUNNER_TEMP/startup/startup.json "
     f'--table $RUNNER_TEMP/startup/table.md"; a=$?; '
     f'npx --no-install {EXEC} "cd .. && python3 -I {FRAMES} --apk $RUNNER_TEMP/startup/head.apk $BASE_APK_ARGS '
     "--proxy-auth-port 19099 --proxy-firestore-port 18080 --out $RUNNER_TEMP/startup/frames.json "
@@ -224,6 +227,10 @@ def workflow_problems(root: Path) -> list[str]:
     script = str((emulator.get("with") or {}).get("script", ""))
     if script.count(f"npx --no-install {EXEC} ") != 3:  # the measurement, the frame budget and the upgrade check, each in its own emulator suite
         out.append(f"startup.yml: each script line (the measurement, the frame budget and the upgrade check) must run inside `{EXEC}`, as the ui-part job does")
+    if not script.startswith(f"{WIFI_OFF}cd firebase && "):
+        out.append(f"startup.yml: the script must turn the phone's Wi-Fi off first and go on only when that worked (`{WIFI_OFF}`; M2-393.1)")
+    if " --wifi-off " not in script:
+        out.append("startup.yml: the measurement must pass --wifi-off, so that its figures say where the series breaks (M2-393.1)")
     if TC not in script:
         out.append(f"startup.yml: the script must pass{TC} (netem needs root; M2-43.2)")
     if SETS not in script:
