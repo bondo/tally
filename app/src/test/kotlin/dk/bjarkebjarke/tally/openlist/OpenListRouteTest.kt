@@ -610,6 +610,11 @@ class OpenListRouteTest {
         compose.mainClock.advanceTimeBy(20_000)
         told shouldBe 0
         covered = false
+        compose.onNodeWithContentDescription("List menu").performClick()
+        compose.onNodeWithText("Sort order").performClick()
+        compose.mainClock.advanceTimeBy(20_000)
+        told shouldBe 0 // the Sort order dialog is over the list too
+        compose.onNodeWithText("Cancel").performClick()
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(20_000)
         told shouldBe 2

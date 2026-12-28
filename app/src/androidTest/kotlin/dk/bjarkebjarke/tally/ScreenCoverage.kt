@@ -144,6 +144,11 @@ val SCREEN_COVERAGE =
             "StopSharingTest#theMemberNoLongerSeesAListItsCreatorStoppedSharing",
         ),
         ScreenCoverage(
+            "SortOrderDialog",
+            "sort_order_dialog",
+            "ListDialogsEndFlowTest#aDialogOpenWhenItsListGoesAwayIsNotThereWhenTheListIsOpenedAgain",
+        ),
+        ScreenCoverage(
             "RenameListDialog",
             "rename_list_dialog",
             "ListScreensTest#aCreatorRenamesRemovesWithUndoGoesOfflineAndDeletes",

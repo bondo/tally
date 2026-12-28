@@ -109,6 +109,7 @@ fun OpenListScreen(
     onUndo: () -> Unit,
     onDismissNotice: () -> Unit,
     onStep: (redo: Boolean) -> Unit,
+    onSort: () -> Unit,
     modifier: Modifier = Modifier,
     banner: BannerState = BannerState.None,
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
@@ -138,7 +139,7 @@ fun OpenListScreen(
                         Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.open_list_back))
                     }
                 },
-                actions = { loaded?.let { ListMenu(it, onRename, onDelete, onShare, onPin, onArchive) } },
+                actions = { loaded?.let { ListMenu(it, onRename, onDelete, onShare, onPin, onArchive, onSort) } },
             )
         },
         snackbarHost = { SnackbarHosts(snackbar, notices) },
@@ -214,9 +215,10 @@ private fun Body(
 }
 
 /**
- * The list's menu (wireframe 10): Pin or Unpin (LIST-05), Archive or Bring back (LIST-06), rename, Share (disabled with
- * the reason while in no household, OQ-20) or, for the creator of a shared list, Stop sharing (VIS-04; never offered to
- * others), and delete. A read-only list has the first two alone, as they write nothing to it (LIST-01.8).
+ * The list's menu (wireframes 10, 72): Pin or Unpin (LIST-05), Archive or Bring back (LIST-06), Sort order (ITEM-08),
+ * rename, Share (disabled with the reason while in no household, OQ-20) or, for the creator of a shared list, Stop
+ * sharing (VIS-04; never offered to others), and delete. A read-only list has the first two alone, as they write
+ * nothing to it (LIST-01.8).
  */
 @Composable
 private fun ListMenu(
@@ -226,6 +228,7 @@ private fun ListMenu(
     onShare: (ShareKind, String) -> Unit,
     onPin: (Boolean) -> Unit,
     onArchive: (Boolean) -> Unit,
+    onSort: () -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
     Box {
@@ -235,6 +238,10 @@ private fun ListMenu(
         DropdownMenu(open, { open = false }) {
             MarkEntries(list.pinned, list.archived, { open = false }, onPin, onArchive)
             if (list.readOnly) return@DropdownMenu
+            SortOrderEntry(list.kind, list.sort) {
+                open = false
+                onSort()
+            }
             DropdownMenuItem(
                 { Text(stringResource(R.string.open_list_rename)) },
                 onClick = {
@@ -528,6 +535,7 @@ private fun OpenListScreenPreview() {
             onUndo = {},
             onDismissNotice = {},
             onStep = {},
+            onSort = {},
         )
     }
 }
