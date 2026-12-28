@@ -1,8 +1,9 @@
 package dk.bjarkebjarke.tally.changelog
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,9 +14,17 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
@@ -34,8 +43,8 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 /**
- * The scrolling lines of the log of changes (flow.md 5.2, wireframes 58, 62 to 64 and 69): the list's name and the rows
- * of [text]. [names] holds the members' names by uid.
+ * The scrolling lines of the log of changes (flow.md 5.2, wireframes 58 to 65 and 69): the list's name, the rows of
+ * [text] and, below them, where the log starts or "Show older" ([older]). [names] holds the members' names by uid.
  */
 @Composable
 internal fun ChangeLogLines(
@@ -48,7 +57,9 @@ internal fun ChangeLogLines(
     modifier: Modifier = Modifier,
     older: OlderButton = OlderButton.On,
 ) {
-    LazyColumn(modifier.fillMaxSize().clickable(enabled = older == OlderButton.Gone, onClick = onShowOlder)) {
+    // The lines of the unfolded runs: a run stays unfolded when older ones join it.
+    var unfolded by rememberSaveable { mutableStateOf(listOf<String>()) }
+    LazyColumn(modifier.fillMaxSize()) {
         item("list") {
             Text(
                 listName,
@@ -64,7 +75,7 @@ internal fun ChangeLogLines(
                 }
 
                 is LogRow.OnlyYou -> {
-                    OnlyYouNote(onlyYouText(row))
+                    Note(R.drawable.ic_lock, divider = true) { NoteText(onlyYouText(row)) }
                 }
 
                 is LogRow.Single -> {
@@ -72,10 +83,15 @@ internal fun ChangeLogLines(
                 }
 
                 is LogRow.Run -> {
-                    // Many in a row: M3-24.5.6, before anything shows the log.
+                    val keys = row.lines.map(::lineKey)
+                    val open = keys.any { it in unfolded }
+                    RunLine(row, names, zone, open) {
+                        unfolded = if (open) unfolded - keys.toSet() else unfolded + keys
+                    }
                 }
             }
         }
+        item("end") { End(text, zone, today, older, onShowOlder) }
     }
 }
 
@@ -102,11 +118,28 @@ private fun DayHeading(text: String) {
     )
 }
 
-/** The creator's divider: a line, and that only they see what is below. */
 @Composable
-private fun OnlyYouNote(text: String) {
+private fun NoteText(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        text,
+        modifier,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.bodyMedium,
+    )
+}
+
+/** A sentence about the log itself, with its icon; [divider]: a line above it. */
+@Composable
+private fun Note(
+    icon: Int,
+    divider: Boolean = false,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     Column {
-        HorizontalDivider(Modifier.padding(top = Spacing.s))
+        if (divider) HorizontalDivider(Modifier.padding(top = Spacing.s))
         Row(
             Modifier
                 .semantics(mergeDescendants = true) {}
@@ -114,9 +147,36 @@ private fun OnlyYouNote(text: String) {
                 .padding(horizontal = Spacing.l, vertical = Spacing.m),
             horizontalArrangement = Arrangement.spacedBy(Spacing.l),
         ) {
-            val style = MaterialTheme.typography.bodyMedium
-            LineIcon(R.drawable.ic_lock, style)
-            Text(text, Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant, style = style)
+            LineIcon(icon, MaterialTheme.typography.bodyMedium)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xs), content = content)
+        }
+    }
+}
+
+/** Below the last row: where the log starts, or "Show older" while there may be more (H19, H20). */
+@Composable
+private fun End(
+    text: LogText,
+    zone: ZoneId,
+    today: LocalDate,
+    older: OlderButton,
+    onShowOlder: () -> Unit,
+) {
+    val end = text.end
+    if (end !is LogEnd.More) {
+        Note(R.drawable.ic_history, divider = true) { endTexts(end).forEach { NoteText(it) } }
+        return
+    }
+    Column {
+        // Only moves so far: how far back it has looked (wireframe 65).
+        val looked = if (text.rows.isEmpty()) lookedBackText(end, today, zone) else null
+        looked?.let {
+            Note(R.drawable.ic_history) { NoteText(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
+        }
+        if (older != OlderButton.Gone) {
+            Box(Modifier.fillMaxWidth().padding(horizontal = Spacing.l), contentAlignment = Alignment.Center) {
+                TextButton(onShowOlder, enabled = older == OlderButton.On) { Text(logLabels().showOlder) }
+            }
         }
     }
 }
@@ -133,7 +193,7 @@ private fun ChangeLogLinesPreview() {
                 LogRow.Day(today),
                 LogRow.Single(Who.Me, LogLine("a", "1", null, StepMark.Undo, LineWhat.Removed("Mælk"))),
             ),
-            LogEnd.SinceStart(null),
+            LogEnd.More(null),
         )
     TallyTheme {
         Surface { ChangeLogLines(text, "Indkøb", emptyMap(), ZoneId.of("Europe/Copenhagen"), today, {}) }
