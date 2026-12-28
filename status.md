@@ -10,7 +10,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
 | M2 | Inventory lists | 609/644 (94%) | 35 |
-| M3 | Undo, redo and a log of changes | 72/102 (70%) | 30 |
+| M3 | Undo, redo and a log of changes | 73/103 (70%) | 30 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
 | M6 | Release | 79/83 (95%) | 4 |
@@ -1246,7 +1246,7 @@ flowchart LR
 
 Undo and redo of my own changes in each list, also after a conflict, and a log of who changed what.
 
-**Progress:** 72/102 done (70%), 30 open.
+**Progress:** 73/103 done (70%), 30 open.
 
 ### Tasks
 
@@ -1339,8 +1339,9 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-24.5.4 | UI&#58; the other texts of the screen of the log of changes | done | M3-24.5.5 | implementer |  |
 | M3-24.5.2 | UI&#58; the lines of the log of changes | done | M3-24.5.4 | implementer |  |
 | M3-24.5.6 | UI&#58; many in a row and the end of the log of changes on the screen | done | M3-24.5.2 | implementer |  |
-| M3-24.5.7 | UI&#58; the screen of the log of changes and its states | in progress | M3-24.5.6 | implementer | [#1855](https://github.com/bondo/tally/issues/1855) |
-| M3-24.5.8 | UI&#58; the route of the log of changes, with its goldens | blocked | M3-24.5.7 | implementer |  |
+| M3-24.5.7 | UI&#58; the screen of the log of changes and its states without lines | done | M3-24.5.6 | implementer |  |
+| M3-24.5.10 | UI&#58; the lines, the notice and the messages of Show older on the screen of the log of changes | ready | M3-24.5.7 | implementer |  |
+| M3-24.5.8 | UI&#58; the route of the log of changes, with its goldens | blocked | M3-24.5.10 | implementer |  |
 | M3-24.5.9 | UI&#58; remove the draft marks of the log of changes and render its pictures again (docs) | blocked | M3-24.5.8 | implementer |  |
 | M3-24.6 | UI&#58; the Lists screen stops listening while a list is open | done | M3-24 | implementer |  |
 | M3-24.7 | UI&#58; open the log of changes from a list, with a test on two phones | blocked | M3-17.1, M3-19.1, M3-24.4.1, M3-24.5.8, M3-24.6 | implementer |  |
@@ -1349,7 +1350,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-28 | One tap on Undo or Redo passes over all changes with nothing left to take back, with one message | done | M3-05.2, M3-26, M3-O13 | implementer |  |
 | M3-28.1 | Data&#58; one tap on Undo or Redo passes over all changes with nothing left to take back | done | M3-05, M3-28 | implementer |  |
 | M3-28.2 | The words for changes that one tap skips are approved (docs) | done | M3-28.1 | implementer |  |
-| M3-FU | Follow-up burn-down for M3 | blocked | M3-07, M3-06, M3-06.1, M3-27, M3-02, M3-02.1, M3-26, M3-03, M3-04, M3-04.1, M3-04.1.1, M3-04.3, M3-04.4, M3-04.2, M3-04.2.1, M3-01, M3-05, M3-05.1, M3-05.2, M3-08, M3-08.1, M3-08.1.1, M3-08.1.1.1, M3-09, M3-09.1, M3-09.2, M3-10, M3-10.1, M3-11, M3-11.1, M3-11.1.2, M3-11.1.1, M3-11.1.1.1, M3-11.1.1.2, M3-11.1.3, M3-11.1.3.1, M3-11.1.3.1.1, M3-11.1.3.2, M3-11.2, M3-12, M3-12.1, M3-12.1.1, M3-12.1.2, M3-13, M3-14, M3-14.1, M3-15, M3-15.1, M3-16, M3-17, M3-17.1, M3-18, M3-19, M3-19.1, M3-20, M3-21, M3-22, M3-23, M3-24, M3-24.1, M3-24.2, M3-24.2.1, M3-24.2.2, M3-24.3, M3-24.3.1, M3-24.4, M3-24.4.2, M3-24.4.4, M3-24.4.3, M3-24.4.1, M3-24.5, M3-24.5.1, M3-24.5.3, M3-24.5.5, M3-24.5.4, M3-24.5.2, M3-24.5.6, M3-24.5.7, M3-24.5.8, M3-24.5.9, M3-24.6, M3-24.7, M3-24.8, M3-24.9, M3-28, M3-28.1, M3-28.2, M3-25, M3-25.1, M3-25.2 | implementer |  |
+| M3-FU | Follow-up burn-down for M3 | blocked | M3-07, M3-06, M3-06.1, M3-27, M3-02, M3-02.1, M3-26, M3-03, M3-04, M3-04.1, M3-04.1.1, M3-04.3, M3-04.4, M3-04.2, M3-04.2.1, M3-01, M3-05, M3-05.1, M3-05.2, M3-08, M3-08.1, M3-08.1.1, M3-08.1.1.1, M3-09, M3-09.1, M3-09.2, M3-10, M3-10.1, M3-11, M3-11.1, M3-11.1.2, M3-11.1.1, M3-11.1.1.1, M3-11.1.1.2, M3-11.1.3, M3-11.1.3.1, M3-11.1.3.1.1, M3-11.1.3.2, M3-11.2, M3-12, M3-12.1, M3-12.1.1, M3-12.1.2, M3-13, M3-14, M3-14.1, M3-15, M3-15.1, M3-16, M3-17, M3-17.1, M3-18, M3-19, M3-19.1, M3-20, M3-21, M3-22, M3-23, M3-24, M3-24.1, M3-24.2, M3-24.2.1, M3-24.2.2, M3-24.3, M3-24.3.1, M3-24.4, M3-24.4.2, M3-24.4.4, M3-24.4.3, M3-24.4.1, M3-24.5, M3-24.5.1, M3-24.5.3, M3-24.5.5, M3-24.5.4, M3-24.5.2, M3-24.5.6, M3-24.5.7, M3-24.5.10, M3-24.5.8, M3-24.5.9, M3-24.6, M3-24.7, M3-24.8, M3-24.9, M3-28, M3-28.1, M3-28.2, M3-25, M3-25.1, M3-25.2 | implementer |  |
 | M3-O10 | Approve the words on the history of a list in the privacy text (M3-14), or say what to change | done | M3-14 | owner |  |
 | M3-25 | Undo and Redo of a move while the list is open | blocked | M2-270.9.2, M3-04.2 | implementer |  |
 | M3-25.1 | Rules&#58; a move in the stored history | blocked | M3-25, M3-19 | implementer |  |
@@ -1383,7 +1384,7 @@ flowchart LR
     n19["M3-22 R8 milestone quality review for M3 (… (blocked)"]:::blocked
     n20["M3-23 A monthly look at the stored size (doc… (blocked)"]:::blocked
     n21["M3-24.4.1 Data: read the log of changes from Fir… (blocked)"]:::blocked
-    n22["M3-24.5.7 UI: the screen of the log of changes an… (in progress)"]:::progress
+    n22["M3-24.5.10 UI: the lines, the notice and the mess… (ready)"]:::ready
     n23["M3-24.5.8 UI: the route of the log of changes, w… (blocked)"]:::blocked
     n24["M3-24.5.9 UI: remove the draft marks of the log… (blocked)"]:::blocked
     n25["M3-24.7 UI: open the log of changes from a lis… (blocked)"]:::blocked
@@ -1813,7 +1814,7 @@ flowchart LR
 | Class | Covered | Not covered |
 |---|---|---|
 | Class A | 154 | 34 |
-| Class B | 137 | 17 |
+| Class B | 138 | 17 |
 | Class C | 108 | 146 |
 
 Apart, in no slice: 474 done rows without a class, 23 docs-only rows.
@@ -1852,7 +1853,6 @@ Apart, in no slice: 474 done rows without a class, 23 docs-only rows.
 - **owner to-do** [#1818](https://github.com/bondo/tally/issues/1818): &#91;owner&#93; MO-O38&#58; Set the target age to 18 and over in Play Console
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
-- **PR to merge** [#1855](https://github.com/bondo/tally/issues/1855): M3-24.5.7&#58; UI&#58; the screen of the log of changes and its states without lines
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
