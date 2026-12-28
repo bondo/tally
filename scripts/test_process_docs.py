@@ -1,4 +1,5 @@
-"""Checks that the shared documents (docs/tasks.toml, docs/PLAN.md, docs/ORCHESTRATION.md) still say what agents rely on.
+"""Checks that the shared documents (docs/tasks.toml, docs/PLAN.md, docs/ORCHESTRATION.md, the role prompts and others) still say what
+agents rely on.
 
 They were hook tests until M2-207. They live outside scripts/hooks/ so that no hook test reads these documents
 (scripts/hooks/test_prepush_scope.py holds that): almost every PR edits docs/tasks.toml, and the hook suite is to be skipped for
@@ -28,6 +29,10 @@ from test_settings_permissions import ADD_REPO_RULE, MERGE_RULE, PINNED_DENY, WR
 PLAN = "docs/PLAN.md"
 ORCHESTRATION = "docs/ORCHESTRATION.md"
 TASKS = "docs/tasks.toml"
+TESTING = "docs/TESTING.md"
+IMPLEMENTER = "agents/prompts/implementer.md"
+REVIEWER = "agents/prompts/reviewer.md"
+CHECKLIST = "REVIEW.md"
 
 
 def read(*parts: str) -> str:
@@ -252,6 +257,43 @@ class ProcessFileLists(Has):
                 self.assertIn(entry, m.group(1), f"{doc} does not list {entry}")
 
 
+# trace: M2-398.3
+class OutsideCalls(Has):
+    """The rule of docs/TESTING.md section 12 has its own line in the implementer prompt, the reviewer prompt and REVIEW.md."""
+
+    def rule(self, path: str, start: str) -> str:
+        lines = [ln for ln in read(path).splitlines() if re.match(start, ln)]
+        self.assertEqual(len(lines), 1, f"{path}: one line about calls to outside libraries")
+        self.has(
+            lines[0],
+            "`docs/TESTING.md` section 12",
+            "`docs/OUTSIDE-CALLS.md`",
+            "new or changed",
+            "real library",
+            "in every case",
+            "no such test is possible",
+            "row says none and why",
+        )
+        return lines[0]
+
+    def test_the_implementer_prompt_carries_the_rule_about_outside_calls(self) -> None:
+        line = self.rule(IMPLEMENTER, r"Calls to outside libraries")
+        self.has(line, "has a test in which it succeeds with the real library", "PR body names the call")
+        self.has(line, "a fake or a refusal-only test does not count")
+
+    def test_the_reviewer_prompt_carries_the_rule_about_outside_calls(self) -> None:
+        self.has(self.rule(REVIEWER, r"Calls to outside libraries"), "`REVIEW.md` item 17", "PR description names the call")
+
+    def test_the_review_checklist_has_the_item_about_outside_calls(self) -> None:
+        line = self.rule(CHECKLIST, r"17\. \*\*Calls to outside libraries")
+        self.has(line, "asserts the success", "does not count", "nor does a test of a refusal only", "PR description names the call")
+
+    def test_the_test_strategy_no_longer_says_the_prompts_still_lack_the_rule(self) -> None:
+        section = read(TESTING).partition("## 12. ")[2]
+        self.has(section, "`REVIEW.md` item 17")
+        self.assertNotIn("in M2-398.3", " ".join(section.split()))
+
+
 def drop(needle: str) -> Callable[[str], str]:
     """Removes every occurrence, ignoring case and line wrapping."""
     pattern = r"\s+".join(map(re.escape, needle.split()))
@@ -303,6 +345,29 @@ BROKEN = {
         ("agents/prompts/implementer.md", drop("merges `main` only with the command of")),
     ],
     "test_the_documented_lists_name_every_process_file": [("CLAUDE.md", drop("`scripts/linters.pins`")), (ORCHESTRATION, drop("`scripts/linters.pins`"))],
+    "test_the_implementer_prompt_carries_the_rule_about_outside_calls": [
+        (IMPLEMENTER, drop("PR body names the call")),
+        (IMPLEMENTER, drop("new or changed")),
+        (IMPLEMENTER, drop("has a test in which it succeeds with the real library")),
+        (IMPLEMENTER, drop("in every case")),
+        (IMPLEMENTER, drop("a fake or a refusal-only test does not count")),
+    ],
+    "test_the_reviewer_prompt_carries_the_rule_about_outside_calls": [
+        (REVIEWER, drop("`REVIEW.md` item 17")),
+        (REVIEWER, drop("real library")),
+        (REVIEWER, drop("in every case")),
+        (REVIEWER, drop("PR description names the call")),
+    ],
+    "test_the_review_checklist_has_the_item_about_outside_calls": [
+        (CHECKLIST, drop("does not count")),
+        (CHECKLIST, drop("in every case")),
+        (CHECKLIST, drop("nor does a test of a refusal only")),
+        (CHECKLIST, drop("`docs/OUTSIDE-CALLS.md`")),
+    ],
+    "test_the_test_strategy_no_longer_says_the_prompts_still_lack_the_rule": [
+        (TESTING, drop("`REVIEW.md` item 17")),
+        (TESTING, add("the role prompts get the rule in M2-398.3.")),
+    ],
 }
 
 
@@ -353,7 +418,7 @@ class BrokenDocuments(unittest.TestCase):
         absence_only = {"test_plan_no_longer_says_the_owner_merges_every_pr"}
         for name in BROKEN.keys() - absence_only:
             with self.subTest(check=name):
-                self.assertFalse(run_check(name, {PLAN: "", ORCHESTRATION: "", TASKS: ""}))
+                self.assertFalse(run_check(name, dict.fromkeys((PLAN, ORCHESTRATION, TASKS, TESTING, IMPLEMENTER, REVIEWER, CHECKLIST), "")))
 
     def test_the_gate_fails_on_a_skipped_check_and_on_no_checks(self) -> None:
         class Skipped(unittest.TestCase):
