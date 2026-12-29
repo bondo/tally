@@ -12,6 +12,7 @@ import dk.bjarkebjarke.tally.domain.connectivity.BannerState
 import dk.bjarkebjarke.tally.domain.list.ItemFilter
 import dk.bjarkebjarke.tally.domain.list.ListSort
 import dk.bjarkebjarke.tally.domain.list.ListTypeFilter
+import dk.bjarkebjarke.tally.domain.list.MoveStep
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
 import dk.bjarkebjarke.tally.home.Heard
 import dk.bjarkebjarke.tally.home.HomeScreen
@@ -79,6 +80,7 @@ fun OpenListScreenNoOps(
     onSort: () -> Unit = {},
     fetching: Boolean = false,
     listName: String? = null,
+    onMove: (String, MoveStep) -> Unit = { _, _ -> },
 ) = OpenListScreen(
     state,
     onBack,
@@ -95,6 +97,7 @@ fun OpenListScreenNoOps(
     onDismissNotice,
     onStep,
     onSort,
+    onMove,
     modifier,
     banner,
     snackbar,

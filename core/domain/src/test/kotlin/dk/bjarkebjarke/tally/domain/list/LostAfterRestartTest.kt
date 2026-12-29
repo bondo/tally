@@ -251,6 +251,55 @@ class LostAfterRestartTest :
             phone.told shouldBe 2
         }
 
+        // trace: M2-128.4.2.2.6 SYNC-02.7
+        phoneTest("an untick not sent takes back the item's tick, for a later rename too, and no other") { phone ->
+            val untick = Wanted(have = false)
+            val refused = phone.record.refused(setOf(phone.queued(tick)))
+            phone.queued(edit, was = BEFORE)
+            phone.record.unsent("l", "i", untick) // the rename wants no have, and the tick has its own message
+            runCurrent()
+            phone.store.changes.map { it.wanted } shouldBe listOf(Wanted(have = true), Wanted(was = BEFORE))
+            refused()
+            listOf("l" to "j", "b" to "i").forEach { (list, item) -> phone.record.queued(list, item, Wanted.by(tick)) }
+            val ticked = phone.queued(tick)
+            phone.record.unsent("l", "i", untick)
+            runCurrent()
+            val others = List(2) { Wanted(have = true) }
+            phone.store.changes.map { it.wanted } shouldBe others + Wanted(have = false, was = BEFORE)
+            phone.store.changes
+                .last()
+                .id shouldBe ticked
+            phone.queued(edit)
+            phone.store.changes.map { it.wanted } shouldBe others + Wanted(have = false, was = BEFORE)
+        }
+
+        // trace: M2-128.4.2.2.6 SYNC-02.7
+        phoneTest("the tick whose place a refused rename took has an entry of its own beside it") { phone ->
+            phone.record.queued("l", "j", Wanted.by(tick))
+            phone.queued(tick)
+            val rename = phone.queued(edit, was = BEFORE)
+            val kept = phone.record.haveApart(rename)
+            val shown = phone.record.refused(setOf(rename))
+            runCurrent()
+            phone.store.changes
+                .map { it.wanted to it.refused }
+                .drop(1) shouldBe
+                listOf(Wanted(have = true, was = BEFORE) to true, Wanted(have = true) to false)
+            shown()
+            runCurrent()
+            phone.store.changes
+                .map { it.id }
+                .drop(1) shouldBe listOf(kept)
+            phone.record.settled(kept)
+            val alone = phone.queued(edit, was = BEFORE)
+            phone.record.haveApart(alone) // it took no tick's place
+            phone.record.haveApart(rename) // is on the record no more, as when a later change took its place
+            runCurrent()
+            phone.store.changes
+                .map { it.id }
+                .drop(1) shouldBe listOf(alone)
+        }
+
         // trace: M2-213.4.1
         phoneTest("a message of a lost add or list forgets what was queued before, and nothing since") { phone ->
             phone.queued(create)

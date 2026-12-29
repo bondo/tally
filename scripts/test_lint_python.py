@@ -271,6 +271,9 @@ STRICT_MODULES = [
     "test_stop_verify_guard",
     "test_check_java_api_level",
     "test_release_launch",
+    "test_handover_check",
+    "test_session_sweep_post",
+    "test_firebase_ts",
 ]
 
 

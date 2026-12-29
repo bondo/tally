@@ -270,30 +270,57 @@ class FirestoreItems internal constructor(
 
     /**
      * [plan]'s edit as an `update()` of the changed fields only, never `set(merge)`, so an edit of an item deleted
-     * meanwhile fails instead of bringing it back (PLAN 3.2); then its flip as M2-06's counted batch of its own,
-     * counted on the have of its item [on], and not sent when that holds it already (PLAN 3.1 Items). Both queued or
-     * held, not awaited.
+     * meanwhile fails instead of bringing it back (PLAN 3.2); then its [flip], again on the copy as it is now when that
+     * only numbered it: an older change held here may have been sent just before. Queued or held, not awaited.
      */
-    private fun send(
+    private suspend fun send(
         listId: String,
         plan: ItemSavePlan,
         on: PlannedOn,
         made: HistoryChange.Edit,
         uid: String,
-    ): ItemSave =
-        queued(ItemSave.Saved, ItemSave.Failed) {
-            if (plan.changed.isNotEmpty()) {
-                val edit = checkNotNull(CountedWrites.batch(ItemChange.Edit(on.item.id, plan.changed), on.item.have))
-                val change = Made(on.item, made, on.doc?.let(ListDocs::written)).apply { planned = on.planned }
-                noted.commit(listId, edit, ItemPayloads.edit(plan.changed, made.after), uid, change)
-            }
-            plan.flip?.let { flip ->
-                CountedWrites.batch(flip, on.item.have)?.let {
-                    val ticked = Made(on.item, HistoryChange.SetHave(flip.have)).apply { planned = on.planned }
-                    noted.commit(listId, it, ItemPayloads.have(flip.have), uid, ticked)
+    ): ItemSave {
+        var copied = false
+        val saved =
+            queued(ItemSave.Saved, ItemSave.Failed) {
+                if (plan.changed.isNotEmpty()) {
+                    val edit =
+                        checkNotNull(CountedWrites.batch(ItemChange.Edit(on.item.id, plan.changed), on.item.have))
+                    val change = Made(on.item, made, on.doc?.let(ListDocs::written)).apply { planned = on.planned }
+                    noted.commit(listId, edit, ItemPayloads.edit(plan.changed, made.after), uid, change)
                 }
+                copied = plan.flip?.let { flip(listId, it, on, uid) } == Planned.Copied
             }
-        }
+        val now = if (copied) session.plannedOn(listId, on.item.id) else null
+        if (now == null || now.item.have == plan.flip?.have) return saved
+        return send(listId, plan.copy(changed = emptySet()), now, made, uid)
+    }
+
+    /**
+     * [flip] as M2-06's counted batch of its own, on the have of its item [on]. Not sent when the copy holds it already
+     * (PLAN 3.1 Items): then nothing (null), unless the item is kept with the other have (M2-128.4.2.2.6). An older
+     * change of this phone may undo it then: the copy is so only by a write of the item on its way, or without an older
+     * tick behind one, so it is sent behind that write, which the server may refuse (R1-03 of #1754); or one is held
+     * here, so it is only numbered ([Planned.Copied]).
+     */
+    private fun flip(
+        listId: String,
+        flip: ItemChange.SetHave,
+        on: PlannedOn,
+        uid: String,
+    ): Planned? {
+        val planned =
+            when {
+                on.item.have != flip.have -> on.planned
+                on.shown.have == flip.have -> return null
+                on.doc?.metadata?.hasPendingWrites() == true -> Planned.Copy
+                else -> Planned.Copied
+            }
+        val batch = checkNotNull(CountedWrites.batch(flip, !flip.have))
+        val made = Made(on.item, HistoryChange.SetHave(flip.have)).also { it.planned = planned }
+        noted.commit(listId, batch, ItemPayloads.have(flip.have), uid, made)
+        return planned
+    }
 
     override suspend fun setHave(
         listId: String,
@@ -376,7 +403,7 @@ class FirestoreItems internal constructor(
         val batch = checkNotNull(CountedWrites.batch(ItemChange.Create(deleted.id, deleted.have), null))
         val stamp = "$listId/${deleted.id}" in estimated // the server's time, as the unsent add's was to be
         val created = if (uid != null && list != null) undone(deleted, uid, list, stamp) else null
-        val removal = session.histories.of(uid, listId)?.removal(deleted.id) // null: not noted, or refused
+        val removal = session.histories.of(uid, listId)?.removal(deleted.id) // null: not noted, or refused for good
         val full = list != null && CountedWrites.isFull(list.itemCount)
         val removed = commits.record.removed(listId, deleted.id)
         val start = CountedWrites.undo(back, undone = removal?.last?.undoes != null, removed, full)
@@ -400,8 +427,10 @@ class FirestoreItems internal constructor(
             else -> {
                 queued(ItemUndo.Queued, ItemUndo.Failed) {
                     val add = HistoryChange.Add(deleted.kept(deleted.createdAt.takeUnless { stamp }))
-                    val made = Made(null, add, undoes = removal?.id)
-                    made.unsure = start == UndoStart.Check
+                    val unsure = start == UndoStart.Check
+                    // an Undo that is checked itself is an add of its own: what it finds is not known yet (M2-379.1)
+                    val made = Made(null, add, undoes = removal?.id.takeUnless { unsure })
+                    made.unsure = unsure
                     noted.commit(listId, batch, created, uid, made)
                 }
             }
@@ -437,7 +466,7 @@ private fun edit(
 ) = HistoryChange.Edit(opened.fields, fields.copy(name = ListValidation.normalizedItemName(fields.name)))
 
 /** [itemId] in the phone's copy of the open list; null when the copy does not hold it. */
-private suspend fun FirestoreSession.cachedItem(
+internal suspend fun FirestoreSession.cachedItem(
     listId: String,
     itemId: String,
 ): ListItem? = cached { items(listId).document(itemId.ifBlank { UNKNOWN }) }?.let(::item)

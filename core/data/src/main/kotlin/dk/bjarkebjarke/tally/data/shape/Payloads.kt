@@ -144,6 +144,9 @@ internal object ListPayloads {
 
     fun deleting() = mapOf("deleting" to true, "updatedAt" to now)
 
+    /** The history of a list being deleted is gone (M3.md H11): the rules let a list with one go only after this. */
+    fun historyCleared() = mapOf("historyCleared" to true, "updatedAt" to now)
+
     /** The order everyone sees (M2.md K7): HAND (My order; the first time with [OrderPayloads.start]) or KIND. */
     fun sort(sort: String) = mapOf("sort" to sort, "updatedAt" to now)
 }
