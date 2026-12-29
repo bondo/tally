@@ -120,23 +120,23 @@ internal fun rememberDragPosition(
 }
 
 /**
- * The row of [id] while a row is [held]: that one is lifted under the finger (wireframe 79), the others slide to make
- * room.
+ * The row of [id] in [scope] while a row is [held]: that one is lifted under the finger (wireframe 79), the others
+ * slide to make room.
  */
 @Composable
-internal fun LazyItemScope.draggedRow(
+internal fun Modifier.draggedRow(
+    scope: LazyItemScope,
     id: String,
     held: String?,
     position: DragPosition,
 ): Modifier =
     when (held) {
         null -> {
-            Modifier
+            this
         }
 
         id -> {
-            Modifier
-                .zIndex(1f)
+            zIndex(1f)
                 .graphicsLayer {
                     translationY = position.offset(id)
                     shadowElevation = Spacing.xs.toPx()
@@ -144,6 +144,6 @@ internal fun LazyItemScope.draggedRow(
         }
 
         else -> {
-            Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null)
+            with(scope) { animateItem(fadeInSpec = null, fadeOutSpec = null) }
         }
     }

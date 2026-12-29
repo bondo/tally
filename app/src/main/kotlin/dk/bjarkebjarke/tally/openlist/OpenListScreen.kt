@@ -229,7 +229,7 @@ private fun Body(
                 // The only row has nowhere to move to, so it gets no handle (ITEM-08.5)
                 val moves = Offered(movable && at > 0, movable && at < loaded.rows.lastIndex)
                 val collection = loaded.kind == ListKind.COLLECTION
-                val dragged = draggedRow(row.id, held, position)
+                val dragged = Modifier.draggedRow(this, row.id, held, position)
                 ItemRow(row, collection, !loaded.readOnly, moves, actions, pin, position, drag, row.id == held, dragged)
             }
         }
