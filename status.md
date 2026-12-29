@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 629/659 (95%) | 30 |
+| M2 | Inventory lists | 631/663 (95%) | 32 |
 | M3 | Undo, redo and a log of changes | 78/107 (72%) | 29 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 629/659 done (95%), 30 open.
+**Progress:** 631/663 done (95%), 32 open.
 
 ### Tasks
 
@@ -782,6 +782,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-38 | R12 screens vs wireframes for M2 (issue 65 review catalogue) | blocked | M2-29, M2-30.1, M2-30.2, M2-30.3, M2-30.4, M2-31, M2-32, M2-33, M2-34, M2-35, M2-28, M2-49 | process |  |
 | M2-39 | R8 milestone quality review for M2 (issue 65 review catalogue) | blocked | M2-03, M2-04, M2-05, M2-06, M2-07, M2-08, M2-09, M2-10, M2-11, M2-12, M2-13, M2-14, M2-15, M2-15.1, M2-15.2, M2-16, M2-17, M2-18, M2-18.1, M2-19, M2-19.1, M2-19.1.1, M2-20, M2-20.1, M2-20.2, M2-20.3, M2-20.4, M2-20.4.1, M2-21, M2-21.1, M2-21.1.1, M2-21.2, M2-22, M2-23, M2-24, M2-25, M2-25.1, M2-25.2, M2-26, M2-27, M2-28, M2-29, M2-30.1, M2-30.2, M2-30.3, M2-30.4, M2-31, M2-32, M2-33, M2-34, M2-35, M2-36, M2-37, M2-38, M2-40, M2-01, M2-02, M2-41, M2-42, M2-43, M2-43.3, M2-43.1, M2-43.4, M2-43.2, M2-44, M2-45, M2-46, M2-47, M2-48, M2-49, M2-50, M2-50.1, M2-50.2, M2-50.3, M2-50.4, M2-51, M2-52, M2-53, M2-54, M2-55, M2-56, M2-57, M2-58, M2-59, M2-60, M2-61, M2-62, M2-63, M2-64, M2-65, M2-66, M2-67, M2-68, M2-69, M2-70, M2-71, M2-72, M2-73, M2-74, M2-75, M2-76, M2-77, M2-78, M2-79, M2-80 | process |  |
 | M2-FU | Follow-up burn-down for M2 | blocked | M2-01, M2-10, M2-19, M2-19.1, M2-19.1.1, M2-24, M2-55, M2-56, M2-61, M2-62, M2-64, M2-45, M2-68, M2-75, M2-150, M2-90, M2-81, M2-102, M2-102.1, M2-92, M2-156, M2-156.1, M2-156.1.1, M2-86, M2-96, M2-96.2, M2-02, M2-08, M2-11, M2-32, M2-32.1, M2-32.2, M2-32.3, M2-32.4, M2-32.5, M2-50, M2-50.4, M2-50.2, M2-50.3, M2-50.1, M2-53, M2-57, M2-57.1, M2-48, M2-70, M2-77, M2-77.2, M2-77.3, M2-77.1, M2-79, M2-79.1, M2-79.2, M2-101, M2-182, M2-103, M2-94, M2-94.1, M2-94.2, M2-94.3, M2-94.4, M2-94.5, M2-94.6, M2-95, M2-139, M2-06, M2-07, M2-09, M2-14, M2-65, M2-43, M2-43.3, M2-43.1, M2-43.4, M2-43.5, M2-43.6, M2-43.2, M2-47, M2-290, M2-110, M2-294, M2-294.1, M2-294.2, M2-294.3, M2-294.4, M2-294.5, M2-294.6, M2-294.7, M2-294.8, M2-294.9, M2-294.10, M2-366, M2-287, M2-137, M2-208, M2-369, M2-289, M2-20, M2-20.3, M2-20.1, M2-20.2, M2-20.2.1, M2-20.4, M2-20.4.1, M2-20.4.2, M2-21, M2-21.1, M2-21.1.1, M2-21.2, M2-23, M2-25, M2-25.1, M2-25.2, M2-31, M2-31.1, M2-31.2, M2-31.2.1, M2-31.3, M2-71, M2-252, M2-163, M2-163.1, M2-163.2, M2-163.3, M2-163.4, M2-163.5, M2-163.5.1, M2-93, M2-93.1, M2-113, M2-124, M2-288, M2-138, M2-138.1, M2-13, M2-18, M2-18.1, M2-69, M2-380, M2-291, M2-121, M2-91, M2-342, M2-142, M2-173, M2-173.1, M2-323, M2-194, M2-365, M2-85, M2-346, M2-206, M2-206.1, M2-206.1.1, M2-367, M2-367.1, M2-348, M2-198, M2-198.1, M2-198.2, M2-299, M2-149, M2-149.1, M2-149.2, M2-22, M2-40, M2-35, M2-35.1, M2-35.2, M2-35.3, M2-58, M2-36, M2-117, M2-260, M2-260.3, M2-260.2, M2-260.1, M2-260.1.1, M2-260.1.2, M2-210, M2-210.1, M2-343, M2-183, M2-183.1, M2-193, M2-214, M2-214.1, M2-214.2, M2-225, M2-115, M2-326, M2-106, M2-347, M2-337, M2-147, M2-378, M2-178, M2-108, M2-209, M2-03, M2-04, M2-05, M2-12, M2-15, M2-15.1, M2-15.2, M2-16, M2-17, M2-26, M2-27, M2-28, M2-29, M2-30, M2-30.… | implementer |  |
+| M2-O10 | Choose the words when a full phone refuses a change of the household or the rename of the own n… | owner to-do | none | owner |  |
 | M2-400 | Flaky test&#58; the answer of a confirmed email comes twice after a token refresh (#1883) | done | M2-366 | implementer |  |
 | M2-390 | Tooling&#58; every pit part stays well under its 30-minute limit | done | none | implementer |  |
 | M2-390.1 | Tooling&#58; the pit parts stay well under 30 minutes again, also with the random-history tests | done | M2-390 | implementer |  |
@@ -878,10 +879,13 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-171 | Tooling&#58; the guard no longer takes a Kotlin error argument in app code for a check setting (#1310) | done | none | implementer |  |
 | M2-191 | One state holder finishes an account deletion, on Account and at the start of the app (review C-09) | done | none | implementer |  |
 | M2-401 | Bug #1879&#58; the handle colour test of MoveRowsTest fails when it is run alone | done | M2-270.9.2 | implementer |  |
+| M2-402 | Flaky test&#58; the helper that lists the screen's labels does not throw while there is no current pa… | done | none | implementer |  |
 | M2-392 | Tests&#58; the compat-1 run of the rules tests stays well under its time limit | done | none | implementer |  |
 | M2-372 | Data&#58; a change of an item is not handed to Firestore when the phone has too little space left, so… | done | M2-128.4.2.2.1, M2-379 | implementer |  |
 | M2-372.2 | Data&#58; a new list, a rename and a list's delete on a full phone leave Tally open too | done | M2-372 | implementer |  |
-| M2-372.1 | Data&#58; pin, archive, the name and sharing on a full phone leave Tally open too | in progress | M2-372, M2-375 | implementer | [#1898](https://github.com/bondo/tally/issues/1898) |
+| M2-372.1 | Data&#58; pin, archive, order and sharing on a full phone leave Tally open too | done | M2-372, M2-375 | implementer |  |
+| M2-372.1.1 | The name saved at the name step on a full phone leaves Tally open and says why (en, da) | ready | M2-372.1 | implementer |  |
+| M2-372.1.2 | Data&#58; changes of the household and the rename of the own name on a full phone leave Tally open | blocked | M2-372.1, M2-O10 | implementer |  |
 | M2-372.3 | Data&#58; opening or leaving a list on a full phone leaves Tally open | done | M2-372 | implementer |  |
 | M2-372.4 | Data&#58; deleting an account, or a list's delete that goes on, on a full phone leaves Tally open | ready | M2-372.2 | implementer |  |
 | M2-302 | A failed processdeath launch names what was in front (#1567) | done | none | implementer |  |
@@ -1174,31 +1178,33 @@ flowchart LR
     n4["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
     n5["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
     n6["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
-    n7["M2-120.1 Tooling: the ui job reaches the Firebas… (parked)"]:::parked
-    n8["M2-270.10.1 UI: drag an item by its handle, on the… (ready)"]:::ready
-    n9["M2-270.10.2 UI: the list scrolls near an edge whil… (blocked)"]:::blocked
-    n10["M2-311 Fix the flaky JourneyTest wait for the… (parked)"]:::parked
-    n11["M2-281.2 Fix the cause of the flaky release-smo… (parked)"]:::parked
-    n12["M2-372.1 Data: pin, archive, the name and shari… (in progress)"]:::progress
-    n13["M2-372.4 Data: deleting an account, or a list's … (ready)"]:::ready
-    n14["M2-302.1 Fix the cause of the flaky processdeath… (parked)"]:::parked
-    n15["M2-382.8 Build: the Gradle 10 deprecation that K… (ready)"]:::ready
-    n16["M2-382.8.1 Lint: remove the unused imports and b… (in progress)"]:::progress
-    n17["M2-382.8.2 Lint: convert the strings that StringSh… (blocked)"]:::blocked
-    n18["M2-382.8.3 Build: detekt alpha.7, which ends its … (blocked)"]:::blocked
-    n19["M2-382.9 Build: Kover's Configuration.setVisible… (blocked)"]:::blocked
-    n20["M2-303.1.3.1 docs/tasks.toml: the rest of the finis… (ready)"]:::ready
-    n21["M2-335.1.1 The home says that Share or Stop shari… (ready)"]:::ready
-    n22["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
-    n23["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
-    n24["M2-127.7 Dependency bump left out of M2-127.6:… (ready)"]:::ready
-    n25["M2-127.8 Dependency bump left out of M2-127.6:… (ready)"]:::ready
-    n26["M2-127.9 Dependency bump left out of M2-127.6:… (blocked)"]:::blocked
-    n27["M2-128.4.2.2.2 Data: the items of a refused new list… (ready)"]:::ready
-    n28["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
-    n29["M2-O9 Put JDK 25 on PATH in the setup script … (owner to-do)"]:::owner
-    n30["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n30 --> n1
+    n7["M2-O10 Choose the words when a full phone re… (owner to-do)"]:::owner
+    n8["M2-120.1 Tooling: the ui job reaches the Firebas… (parked)"]:::parked
+    n9["M2-270.10.1 UI: drag an item by its handle, on the… (ready)"]:::ready
+    n10["M2-270.10.2 UI: the list scrolls near an edge whil… (blocked)"]:::blocked
+    n11["M2-311 Fix the flaky JourneyTest wait for the… (parked)"]:::parked
+    n12["M2-281.2 Fix the cause of the flaky release-smo… (parked)"]:::parked
+    n13["M2-372.1.1 The name saved at the name step on a … (ready)"]:::ready
+    n14["M2-372.1.2 Data: changes of the household and the … (blocked)"]:::blocked
+    n15["M2-372.4 Data: deleting an account, or a list's … (ready)"]:::ready
+    n16["M2-302.1 Fix the cause of the flaky processdeath… (parked)"]:::parked
+    n17["M2-382.8 Build: the Gradle 10 deprecation that K… (ready)"]:::ready
+    n18["M2-382.8.1 Lint: remove the unused imports and b… (in progress)"]:::progress
+    n19["M2-382.8.2 Lint: convert the strings that StringSh… (blocked)"]:::blocked
+    n20["M2-382.8.3 Build: detekt alpha.7, which ends its … (blocked)"]:::blocked
+    n21["M2-382.9 Build: Kover's Configuration.setVisible… (blocked)"]:::blocked
+    n22["M2-303.1.3.1 docs/tasks.toml: the rest of the finis… (ready)"]:::ready
+    n23["M2-335.1.1 The home says that Share or Stop shari… (ready)"]:::ready
+    n24["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
+    n25["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
+    n26["M2-127.7 Dependency bump left out of M2-127.6:… (ready)"]:::ready
+    n27["M2-127.8 Dependency bump left out of M2-127.6:… (ready)"]:::ready
+    n28["M2-127.9 Dependency bump left out of M2-127.6:… (blocked)"]:::blocked
+    n29["M2-128.4.2.2.2 Data: the items of a refused new list… (ready)"]:::ready
+    n30["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
+    n31["M2-O9 Put JDK 25 on PATH in the setup script … (owner to-do)"]:::owner
+    n32["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n32 --> n1
     n3 --> n2
     n2 --> n4
     n4 --> n5
@@ -1207,12 +1213,11 @@ flowchart LR
     n2 --> n6
     n4 --> n6
     n5 --> n6
-    n8 --> n6
     n9 --> n6
-    n12 --> n6
+    n10 --> n6
     n13 --> n6
+    n14 --> n6
     n15 --> n6
-    n16 --> n6
     n17 --> n6
     n18 --> n6
     n19 --> n6
@@ -1224,13 +1229,16 @@ flowchart LR
     n25 --> n6
     n26 --> n6
     n27 --> n6
-    n8 --> n9
-    n16 --> n17
-    n17 --> n18
-    n15 --> n19
-    n22 --> n23
-    n18 --> n23
-    n29 --> n26
+    n28 --> n6
+    n29 --> n6
+    n9 --> n10
+    n7 --> n14
+    n18 --> n19
+    n19 --> n20
+    n17 --> n21
+    n24 --> n25
+    n20 --> n25
+    n31 --> n28
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1803,7 +1811,7 @@ flowchart LR
 | Milestone | Traced | Charter-only | Untraced | Name |
 |---|---|---|---|---|
 | M1 | 73 | 6 | 0 | Accounts and households |
-| M2 | 137 | 0 | 11 | Inventory lists |
+| M2 | 138 | 0 | 10 | Inventory lists |
 | M3 | 34 | 0 | 3 | Undo, redo and a log of changes |
 | M4 | 2 | 0 | 20 | Packing lists and trips |
 
@@ -1811,9 +1819,9 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 166 | 35 |
+| Class A | 167 | 35 |
 | Class B | 145 | 17 |
-| Class C | 109 | 154 |
+| Class C | 110 | 154 |
 
 Apart, in no slice: 474 done rows without a class, 23 docs-only rows.
 
@@ -1846,13 +1854,14 @@ Apart, in no slice: 474 done rows without a class, 23 docs-only rows.
 - **owner to-do** [#1183](https://github.com/bondo/tally/issues/1183): &#91;owner&#93; M2-O2&#58; Write the R10 device notes for M2
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
 - **owner to-do** [#1907](https://github.com/bondo/tally/issues/1907): &#91;owner&#93; M2-O9&#58; Put JDK 25 on PATH in the setup script of the agent environments
-- **PR to merge** [#1902](https://github.com/bondo/tally/issues/1902): M2-402&#58; a screen summary with no current package no longer hides a failed launch
+- **owner to-do** [#1908](https://github.com/bondo/tally/issues/1908): &#91;owner&#93; M2-O10&#58; Choose the words when a full phone refuses a change of the household or your o…
 - **task** M2-78.1: waits on MO-O8
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
-- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +18
+- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +19
 - **task** M2-270.10.2: waits on M2-270.10.1
+- **task** M2-372.1.2: waits on M2-O10
 - **task** M2-382.8.2: waits on M2-382.8.1
 - **task** M2-382.8.3: waits on M2-382.8.2
 - **task** M2-382.9: waits on M2-382.8
