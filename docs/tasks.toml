@@ -7566,14 +7566,25 @@ notes = "area:sync-merge. L-04 (minor), the half in core/data; the app half is M
 
 [[task]]
 id = "M2-335.1"
-title = "Sharing on a slow connection: the menu shows that it runs, and a late failure is told on the home"
+title = "Sharing on a slow connection: the menu shows that it runs, and a failure outlives the list's screen"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-335", "M2-330.1.1", "M3-05.2"]
+notes = "area:sync-merge. L-04 (minor), the app half of M2-335, split for size (R2-03 of #1803), and split again: that a failure after the list was left is told on the home is M2-335.1.1. Share and Stop sharing are off in the menu while one of the list runs. What is on its way, and its failure, is known to the whole app, also after Back has finished the activity (Android 8 to 11). A failure after the list was left is kept, not dropped, and told on that list's own screen when it is opened again; an answer from before a sign-out stays dropped. Tag VIS-02.1, VIS-04.1, SYNC-03.1"
+
+[[task]]
+id = "M2-335.1.1"
+title = "The home says that Share or Stop sharing failed when the list was left while it was sent"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M2-335", "M2-330.1.1", "M3-05.2"]
-notes = "area:sync-merge. L-04 (minor), the app half of M2-335, split for size (R2-03 of #1803). Share and Stop sharing are off in the menu while one runs; since M2-333 the view model only does not send the same change of a list again while its first is on its way. A failure after the list was left is told on the Lists screen, not dropped (an existing test expects the drop: change it, with the reason): Could not change sharing. Try again. (the text exists), in the way M2-330.1.1 tells it of the delete, so after that one; an answer from before a sign-out stays dropped. The change itself outlives the view model, so what is on its way, and its failure, must be known beyond it: after Back has finished the activity (Android 8 to 11) a new view model knows nothing of it. After #1606, which changes OpenListScreen.kt. Unit tests, and an emulator test in app/src/androidTest of the message with the link cut as the change is sent. Tag VIS-02.1, VIS-04.1, SYNC-03.1. About 350 lines with tests"
+depends_on = ["M2-335.1"]
+notes = "area:sync-merge. The rest of L-04 (minor), split from M2-335.1 for size. A failure of Share or Stop sharing after its list was left is told on the Lists screen: Could not change sharing. Try again. (the text exists), once for all such lists; on the list itself while that is on screen; no more once the list is tried again. Written, its unit tests pass, the emulator test only compiled: on the PR of M2-335.1, taken out by one commit; fetch that PR's head and revert 9044aab13a6f (its test LeftWhileSentTest replaces LeftWhileDeletedTest). PLAN 3.1 is in it. Tag VIS-02.1, VIS-04.1, SYNC-03.1. About 210 lines with tests"
 
 [[task]]
 id = "M2-345"
