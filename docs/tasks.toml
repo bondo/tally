@@ -6726,6 +6726,18 @@ notes = "Found in M2-382.8: Kover 0.9.11 calls Configuration.setVisible while th
 # slot 3
 
 [[task]]
+id = "M2-403"
+title = "UI: a tap anywhere at the end of a row opens the menu of the move handle"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-270.9.2"]
+issue = 1892
+notes = "M2.md section 9. K23, K25, K26; flow.md 5.3. Reported by the owner on build 1004: a tap beside the handle opened the edit sheet. The handle's button now takes the whole end of the row, from the padding before the icon to the row's edge and over its whole height; the icon and the wrapping of the name stay, so no golden changes. Dragging (M2-270.10) starts from the same button. Tag ITEM-08.5"
+
+[[task]]
 id = "M2-383"
 title = "The keyboard's Done key on New list closes the keyboard and makes no list"
 milestone = "M2"
