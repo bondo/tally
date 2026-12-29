@@ -42,6 +42,7 @@ import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.MoveStep
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import java.time.Instant
@@ -75,7 +76,8 @@ internal fun Modifier.moveActions(
 /**
  * The open list's [content], and in its corner what says where the [moved] item landed (M2.md K24), to TalkBack and
  * switches alone: the rows themselves show it. That is always there, as only a change of a live region is said, takes
- * no room in the layout, and comes after [content], which would else cover it from TalkBack.
+ * no room in the layout, and comes after [content], which would else cover it from TalkBack. Its words go after a
+ * while: the number would else be found there when it is no longer true.
  */
 @Composable
 internal fun AnnouncingColumn(
@@ -84,8 +86,20 @@ internal fun AnnouncingColumn(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val words = moved?.let { stringResource(R.string.open_list_moved, it.name, it.position, it.total) }.orEmpty()
+    // A move made before this screen was (a rotation) has been said
+    var over by remember { mutableIntStateOf(moved?.n ?: 0) }
+    LaunchedEffect(moved?.n) {
+        if (moved == null || moved.n == over) return@LaunchedEffect
+        delay(SAID_MS)
+        over = moved.n
+    }
     // The same words for the next move would be no change: every other move ends in a mark that is not read out
-    val said = if (moved != null && moved.n % 2 == 0) words + UNSEEN else words
+    val said =
+        when {
+            moved == null || moved.n == over -> ""
+            moved.n % 2 == 0 -> words + UNSEEN
+            else -> words
+        }
     Box(modifier) {
         Column(Modifier.fillMaxSize(), content = content)
         Box(
@@ -140,6 +154,7 @@ internal fun KeepMovedInView(
     }
 }
 
+private const val SAID_MS = 5_000L
 private const val SHOWN_MS = 1_000L
 private const val UNSEEN = '\u200B'
 
