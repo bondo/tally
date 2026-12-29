@@ -106,9 +106,18 @@ internal fun rememberDragPosition(
                 // Only a layout of these very rows says which row is where
                 if (latest.getOrNull(own.index)?.id != held) return@collect
                 val bottom = top + own.size
+                // Never to a place wholly out of view, past a tall row an edge cuts off: the row would no longer be
+                // laid out, so it could not be drawn under the finger or moved back
+                val info = list.layoutInfo
                 val target =
-                    shown.lastOrNull { it.index > own.index && bottom > it.offset + it.size / 2 }
-                        ?: shown.firstOrNull { it.index < own.index && top < it.offset + it.size / 2 }
+                    shown.lastOrNull {
+                        it.index > own.index && bottom > it.offset + it.size / 2 &&
+                            it.offset + it.size - own.size < info.viewportEndOffset
+                    }
+                        ?: shown.firstOrNull {
+                            it.index < own.index && top < it.offset + it.size / 2 &&
+                                it.offset + own.size > info.viewportStartOffset
+                        }
                         ?: return@collect
                 // The list would else follow the first row as it moves, by its key
                 list.requestScrollToItem(list.firstVisibleItemIndex, list.firstVisibleItemScrollOffset)
