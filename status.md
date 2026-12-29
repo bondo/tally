@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 625/650 (96%) | 25 |
+| M2 | Inventory lists | 626/651 (96%) | 25 |
 | M3 | Undo, redo and a log of changes | 77/105 (73%) | 28 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 625/650 done (96%), 25 open.
+**Progress:** 626/651 done (96%), 25 open.
 
 ### Tasks
 
@@ -913,6 +913,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-382.8.2 | Lint&#58; convert the strings that StringShouldBeRawString reports | blocked | M2-382.8.1 | implementer |  |
 | M2-382.8.3 | Build&#58; detekt alpha.7, which ends its Gradle 10 deprecation | blocked | M2-382.8.2 | implementer |  |
 | M2-382.9 | Build&#58; Kover's Configuration.setVisible deprecation (Gradle 11) | blocked | M2-382.8 | implementer |  |
+| M2-403 | UI&#58; a tap anywhere at the end of a row opens the menu of the move handle | done | M2-270.9.2 | implementer |  |
 | M2-383 | The keyboard's Done key on New list closes the keyboard and makes no list | done | none | implementer |  |
 | M2-333 | Sharing and Stop sharing are not queued when the connection drops | done | M2-330.1 | implementer |  |
 | M2-363 | An Undo of a refused removal brings the item back though someone else removed it too | done | M2-213.4, M2-321, M2-128.4.2.2.1 | implementer |  |
@@ -1786,7 +1787,7 @@ flowchart LR
 | Class | Covered | Not covered |
 |---|---|---|
 | Class A | 166 | 34 |
-| Class B | 143 | 17 |
+| Class B | 144 | 17 |
 | Class C | 109 | 151 |
 
 Apart, in no slice: 474 done rows without a class, 23 docs-only rows.
@@ -1821,6 +1822,7 @@ Apart, in no slice: 474 done rows without a class, 23 docs-only rows.
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
 - **PR to merge** [#1882](https://github.com/bondo/tally/issues/1882): M2-127.6&#58; weekly grouped dependency bumps (Dependabot #1869 to #1877)
+- **PR to merge** [#1904](https://github.com/bondo/tally/issues/1904): M2-404&#58; flaky rules tests that read the clock where a denial is expected
 - **task** M2-78.1: waits on MO-O8
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
