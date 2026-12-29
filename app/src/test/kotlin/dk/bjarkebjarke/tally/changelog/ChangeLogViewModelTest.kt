@@ -10,6 +10,7 @@ import dk.bjarkebjarke.tally.domain.list.LogRow
 import dk.bjarkebjarke.tally.domain.list.LoggedWhat
 import dk.bjarkebjarke.tally.domain.list.OpenChangeLog
 import dk.bjarkebjarke.tally.testing.FakeChangeLogs
+import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -49,6 +50,9 @@ class ChangeLogViewModelTest {
     private var following = 0
     private val opens = mutableListOf<String>()
 
+    /** While true, "Show older" reads and adds no line, as a page with only moves does (H20). */
+    private var olderAddsNothing = false
+
     /** While set, a read of the first page or of an older one waits for it. */
     private var gate: CompletableDeferred<Unit>? = null
 
@@ -72,7 +76,7 @@ class ChangeLogViewModelTest {
                     override suspend fun older(): LogAnswer {
                         olders++
                         gate?.await()
-                        return log.older()
+                        return if (olderAddsNothing) LogAnswer.Read else log.older()
                     }
                 }
             }
@@ -312,6 +316,85 @@ class ChangeLogViewModelTest {
             model.shown().unread shouldBe false
         }
 
+    // trace: M3-24.5.10 LIST-08.12
+    @Test
+    fun theNoticeIsNumberedAsItComesAndAgainWhenARetryFails() =
+        test {
+            val model = opened()
+            model.shown().told shouldBe 0
+            network.emit(false)
+            world.failReads(world.creator, true)
+            network.emit(true)
+            runCurrent()
+            val first = model.shown().told
+            model.shown().unread shouldBe true
+            first shouldBeGreaterThan 0
+            model.retry()
+            runCurrent()
+            model.shown().told shouldBe first
+            advanceTimeBy(1_001)
+            val second = model.shown().told
+            second shouldBeGreaterThan first
+            world.failReads(world.creator, false)
+            model.retry()
+            advanceTimeBy(1_001)
+            model.shown().unread shouldBe false
+            // A notice of a log opened anew does not pass for one already read out.
+            model.close()
+            model.open("l1", ZoneOffset.UTC)
+            runCurrent()
+            network.emit(false)
+            world.failReads(world.creator, true)
+            network.emit(true)
+            runCurrent()
+            model.shown().told shouldBeGreaterThan second
+        }
+
+    // trace: M3-24.5.10 LIST-08.12
+    @Test
+    fun backOnlineAnOldFailureIsNotReadOutWhileTheLogIsReadAgain() =
+        test {
+            val model = opened()
+            network.emit(false)
+            world.failReads(world.creator, true)
+            network.emit(true)
+            runCurrent()
+            val first = model.shown().told
+            network.emit(false)
+            runCurrent()
+            gate = CompletableDeferred()
+            network.emit(true)
+            runCurrent()
+            // The notice of the lines' gaps stays, under the number that was read out.
+            model.shown().unread shouldBe true
+            model.shown().told shouldBe first
+            gate?.complete(Unit)
+            runCurrent()
+            model.shown().told shouldBeGreaterThan first
+        }
+
+    // trace: M3-24.5.10 LIST-08.12
+    @Test
+    fun aRetryTappedWhileTheLogIsReadAgainNumbersItsFailureOnce() =
+        test {
+            val model = opened()
+            network.emit(false)
+            world.failReads(world.creator, true)
+            network.emit(true)
+            runCurrent()
+            val first = model.shown().told
+            network.emit(false)
+            runCurrent()
+            gate = CompletableDeferred()
+            network.emit(true)
+            runCurrent()
+            model.retry()
+            runCurrent()
+            gate?.complete(Unit)
+            advanceTimeBy(1_001)
+            model.shown().told shouldBe first + 1
+        }
+
     @Test
     fun showOlderWaitsForARetryThatWorksAndThenReads() =
         test(lines = ChangeLog.PAGE + 1) {
@@ -411,5 +494,94 @@ class ChangeLogViewModelTest {
             model.showOlder()
             runCurrent()
             model.uiState.value shouldBe ChangeLogUiState.ListLost
+        }
+
+    private fun ChangeLogViewModel.lineKeys() = lines().map { "${it.line.logId}/${it.line.entryId}" }
+
+    // trace: M3-24.5.11 LIST-08.6
+    @Test
+    fun showOlderNamesTheFirstNewLineUntilItHasTheFocus() =
+        test(lines = ChangeLog.PAGE + 3) {
+            val model = opened()
+            model.shown().firstNew shouldBe null
+            model.showOlder()
+            runCurrent()
+            model.lines().size shouldBe ChangeLog.PAGE + 3
+            model.shown().firstNew shouldBe model.lineKeys()[ChangeLog.PAGE]
+            model.shown().addedNothing shouldBe false
+            model.focusShown()
+            runCurrent()
+            model.shown().firstNew shouldBe null
+        }
+
+    // trace: M3-24.5.11 LIST-08.6
+    @Test
+    fun aFirstNewLineNotYetFocusedIsForgottenAtTheNextTapAndAtARead() =
+        test(lines = 2 * ChangeLog.PAGE + 1) {
+            val model = opened()
+            model.showOlder()
+            runCurrent()
+            model.shown().firstNew shouldNotBe null
+            gate = CompletableDeferred()
+            model.showOlder()
+            runCurrent()
+            model.shown().firstNew shouldBe null
+            gate?.complete(Unit)
+            runCurrent()
+            model.shown().firstNew shouldNotBe null
+            online(false)
+            online(true)
+            model.shown().firstNew shouldBe null
+        }
+
+    // trace: M3-24.5.11 LIST-08.6
+    @Test
+    fun aShowOlderThatAddsNoLineSaysSoUntilTheNextTapOrRead() =
+        test(lines = ChangeLog.PAGE + 1) {
+            val model = opened()
+            olderAddsNothing = true
+            model.showOlder()
+            runCurrent()
+            model.shown().addedNothing shouldBe true
+            model.shown().firstNew shouldBe null
+            gate = CompletableDeferred()
+            olderAddsNothing = false
+            model.showOlder()
+            runCurrent()
+            model.shown().addedNothing shouldBe false
+            gate?.complete(Unit)
+            runCurrent()
+            olderAddsNothing = true
+            model.showOlder()
+            runCurrent()
+            model.shown().addedNothing shouldBe true
+            online(false)
+            online(true)
+            model.shown().addedNothing shouldBe false
+        }
+
+    // trace: M3-24.5.11 LIST-08.9
+    @Test
+    fun aShowOlderThatFailsDoesNotSayThatItLookedBack() =
+        test(lines = ChangeLog.PAGE + 1) {
+            val model = opened()
+            online(false)
+            model.showOlder()
+            runCurrent()
+            model.shown().problem shouldBe OlderProblem.NeedsConnection
+            model.shown().addedNothing shouldBe false
+            model.shown().firstNew shouldBe null
+        }
+
+    // trace: M3-24.5.11 LIST-08.6
+    @Test
+    fun aLineOfMineThatCameAtTheTopIsNotTheFirstNewOne() =
+        test(lines = ChangeLog.PAGE + 3) {
+            val model = opened()
+            world.write(me, LoggedWhat.Check(true), "Elsewhere")
+            model.showOlder()
+            runCurrent()
+            model.lines().size shouldBe ChangeLog.PAGE + 4
+            model.shown().firstNew shouldBe model.lineKeys()[ChangeLog.PAGE + 1]
         }
 }

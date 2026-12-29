@@ -35,7 +35,7 @@ class UpgradeDevice(FakeDevice):
         name_shown: bool = True,
         never_draws: bool = False,
     ) -> None:
-        super().__init__(suite)  # type: ignore[no-untyped-call]  # justified: the fakes of test_startup_measure are not strict yet (RA2)
+        super().__init__(suite)
         self.codes = codes or {"base.apk": 1, "head.apk": 2}
         self.keep_session = keep_session
         self.install_refusal = install_refusal
@@ -74,7 +74,7 @@ class UpgradeDevice(FakeDevice):
             self.calls.append(list(args))
             if self.never_draws:
                 return 0, "<?xml version='1.0'?><hierarchy></hierarchy>"
-            body = node("home", 810) + '<node content-desc="Household" bounds="[900,0][950,50]" />'  # type: ignore[no-untyped-call]  # justified: the fakes of test_startup_measure are not strict yet (RA2)
+            body = node("home", 810) + '<node content-desc="Household" bounds="[900,0][950,50]" />'
             if self.screen == "household" and self.name_shown:
                 body += f'<node text="{NAME}" bounds="[10,10][60,60]" />'
             return 0, f"<?xml version='1.0'?><hierarchy>{body}</hierarchy>"
@@ -85,17 +85,17 @@ class UpgradeDevice(FakeDevice):
         if "logcat -d" in joined and self.upgraded and self.crash_after_upgrade:
             self.calls.append(list(args))
             return 0, self.crash_after_upgrade
-        answer: tuple[int, str] = super().__call__(args)  # type: ignore[no-untyped-call]  # justified: the fakes of test_startup_measure are not strict yet (RA2)
+        answer: tuple[int, str] = super().__call__(args)
         return answer
 
 
 class Upgrade(unittest.TestCase):
     # trace: M2-61
     def setUp(self) -> None:
-        self.suite = FakeSuite()  # type: ignore[no-untyped-call]  # justified: the fakes of test_startup_measure are not strict yet (RA2)
+        self.suite = FakeSuite()
         self.addCleanup(self.suite.close)
         self.emulators = Emulators(self.suite.url, self.suite.url, "demo-tally")
-        self.clock = Clock()  # type: ignore[no-untyped-call]  # justified: the fakes of test_startup_measure are not strict yet (RA2)
+        self.clock = Clock()
 
     def upgrade(self, device: UpgradeDevice, base_rev: str = "aaa", head_rev: str = "bbb") -> dict[str, Any]:
         return su.run_upgrade(Adb(device), self.emulators, "/x/base.apk", "/x/head.apk", PKG, base_rev, head_rev, self.clock.sleep, self.clock.time)
@@ -170,7 +170,7 @@ class Cli(unittest.TestCase):
     def run_main(self, argv: list[str], device: UpgradeDevice) -> tuple[int, str, str]:
         out, err = io.StringIO(), io.StringIO()
         with redirect_stdout(out), redirect_stderr(err):
-            code = su.main(argv, adb=Adb(device), clock=Clock())  # type: ignore[no-untyped-call]  # justified: the fakes of test_startup_measure are not strict yet (RA2)
+            code = su.main(argv, adb=Adb(device), clock=Clock())
         return code, out.getvalue(), err.getvalue()
 
     def argv(self, suite: FakeSuite, tmp: str, *extra: str) -> list[str]:
@@ -195,7 +195,7 @@ class Cli(unittest.TestCase):
         ]
 
     def test_exit_codes_and_files(self) -> None:
-        suite = FakeSuite()  # type: ignore[no-untyped-call]  # justified: the fakes of test_startup_measure are not strict yet (RA2)
+        suite = FakeSuite()
         self.addCleanup(suite.close)
         with tempfile.TemporaryDirectory() as tmp:
             code, _, _ = self.run_main(self.argv(suite, tmp), UpgradeDevice(suite))
@@ -211,7 +211,7 @@ class Cli(unittest.TestCase):
 
     # trace: M2-126
     def test_a_pass_prints_the_result_between_the_log_markers_and_a_failure_prints_none(self) -> None:
-        suite = FakeSuite()  # type: ignore[no-untyped-call]  # justified: the fakes of test_startup_measure are not strict yet (RA2)
+        suite = FakeSuite()
         self.addCleanup(suite.close)
         with tempfile.TemporaryDirectory() as tmp:
             code, out, _ = self.run_main(self.argv(suite, tmp), UpgradeDevice(suite))
@@ -223,7 +223,7 @@ class Cli(unittest.TestCase):
 
     # trace: M2-126
     def test_without_out_stdout_is_the_json_alone_and_without_table_the_result_is_still_printed(self) -> None:
-        suite = FakeSuite()  # type: ignore[no-untyped-call]  # justified: the fakes of test_startup_measure are not strict yet (RA2)
+        suite = FakeSuite()
         self.addCleanup(suite.close)
         with tempfile.TemporaryDirectory() as tmp:
             argv = self.argv(suite, tmp)
@@ -235,7 +235,7 @@ class Cli(unittest.TestCase):
             self.assertRegex(out, r"\A===== upgrade result begin =====\nUpgrade over .*: pass .*\n===== upgrade result end =====\n\Z")
 
     def test_arguments(self) -> None:
-        suite = FakeSuite()  # type: ignore[no-untyped-call]  # justified: the fakes of test_startup_measure are not strict yet (RA2)
+        suite = FakeSuite()
         self.addCleanup(suite.close)
         base = ["--apk", "/x/head.apk", "--base-apk", "/x/base.apk", "--base-rev", "a", "--head-rev", "b"]
         for bad in (

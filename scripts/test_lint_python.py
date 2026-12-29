@@ -274,6 +274,9 @@ STRICT_MODULES = [
     "test_handover_check",
     "test_session_sweep_post",
     "test_firebase_ts",
+    "test_startup_measure",
+    "test_session_sweep_script",
+    "test_pr_next",
 ]
 
 

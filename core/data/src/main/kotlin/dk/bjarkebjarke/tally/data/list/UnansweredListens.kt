@@ -23,12 +23,14 @@ internal fun orderKey(listId: String) = "open.$listId.order"
  *
  * After [limitMs] it goes unanswered: a phone that stays offline must not read every list it closed when it is back. A
  * connection lost meanwhile makes the client forget its listens, so that only matters within one round trip.
+ * On a full phone the client keeps one that ended here until there is room ([leaving], M2-372.3).
  *
  * Not covered: a list the server had answered, closed by the user while its denials are on their way. Nothing tells.
  */
 internal class UnansweredListens(
     private val scope: CoroutineScope,
     private val limitMs: Long = LIMIT_MS,
+    private val leaving: (ListenerRegistration) -> ListenerRegistration = { it },
 ) {
     /** Those the client still has; it drops a denied one. */
     private val listens = mutableSetOf<Listen<*>>()
@@ -58,7 +60,7 @@ internal class UnansweredListens(
         val listen = Listen(query, fromCache, listener)
         synchronized(listens) { listens += listen }
         try {
-            listen.registration = start(listen)
+            listen.registration = leaving(start(listen))
         } catch (terminated: IllegalStateException) {
             synchronized(listens) { listens -= listen }
             throw terminated

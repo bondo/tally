@@ -7,11 +7,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -45,6 +48,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.LocalPinnableContainer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -58,7 +62,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import dk.bjarkebjarke.tally.EmptyStateBubble
 import dk.bjarkebjarke.tally.EmptyStateIcon
@@ -92,7 +95,7 @@ const val OPEN_LIST_ITEMS_TAG = "open_list_items"
  * bar above the summary (SYNC-01). The menu pins or unpins through [onPin] and archives or brings back through
  * [onArchive].
  * The two buttons at the end of the chip row are Undo and Redo ([onStep]; M3-05), none on a read-only list.
- * A handle's menu moves a row through [onMove] (ITEM-08.5).
+ * A handle's menu or a row's action moves a row through [onMove] (ITEM-08.5); [moved] is then said and kept in view.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -105,7 +108,7 @@ fun OpenListScreen(
     onFilter: (ItemFilter) -> Unit,
     onRename: (String) -> Unit,
     onDelete: (String, Int) -> Unit,
-    onShare: (ShareKind, String) -> Unit,
+    onShare: ((ShareKind, String) -> Unit)?,
     onPin: (Boolean) -> Unit,
     onArchive: (Boolean) -> Unit,
     onUndo: () -> Unit,
@@ -119,6 +122,7 @@ fun OpenListScreen(
     notice: OpenListNotice? = null,
     listName: String? = null,
     fetching: Boolean = false,
+    moved: Moved? = null,
 ) {
     val loaded = state as? OpenListUiState.Loaded
     // Its own host: an Undo that stays must not hold up the messages of the shared one (R2-01)
@@ -159,7 +163,7 @@ fun OpenListScreen(
         if (loaded == null) {
             NotShownYet(state, banner, Modifier.fillMaxSize().padding(padding), fetching)
         } else {
-            Column(Modifier.fillMaxSize().padding(padding)) {
+            AnnouncingColumn(moved, Modifier.fillMaxSize().padding(padding)) {
                 if (banner != BannerState.None) OfflineBanner(banner)
                 // On a read-only list with items the update prompt scrolls away with the rows, or they get almost no
                 // room with large text or sideways (issue #1207, A-10). The chips stay in that LazyColumn when a filter
@@ -178,9 +182,8 @@ fun OpenListScreen(
                         Header(loaded, onFilter, onStep, opaque)
                     }
                 }
-                val rows =
-                    remember(onSetHave, onEditItem, onMove) { RowActions(onSetHave, onEditItem, onMove) }
-                Body(loaded, rows, Modifier.weight(1f), top.takeIf { scrolls })
+                val rows = remember(onSetHave, onEditItem, onMove) { RowActions(onSetHave, onEditItem, onMove) }
+                Body(loaded, rows, moved, Modifier.weight(1f), top.takeIf { scrolls })
             }
         }
     }
@@ -191,6 +194,7 @@ fun OpenListScreen(
 private fun Body(
     loaded: OpenListUiState.Loaded,
     actions: RowActions,
+    moved: Moved?,
     modifier: Modifier = Modifier,
     top: (LazyListScope.() -> Unit)? = null,
 ) {
@@ -204,6 +208,8 @@ private fun Body(
         ShowNewPrompt(list, top != null)
         StayAtTop(list, loaded.rows.firstOrNull()?.id)
         if (top != null) BringNoneIntoView(list, loaded.rows.isEmpty(), loaded.filter)
+        KeepMovedInView(list, loaded.rows, moved)
+        val pin = remember { MovedPin() }
         val movable = loaded.hand != null
         LazyColumn(
             modifier.fillMaxWidth().testTag(OPEN_LIST_ITEMS_TAG),
@@ -215,7 +221,8 @@ private fun Body(
             itemsIndexed(loaded.rows, key = { _, row -> row.id }) { at, row ->
                 // The only row has nowhere to move to, so it gets no handle (ITEM-08.5)
                 val moves = Offered(movable && at > 0, movable && at < loaded.rows.lastIndex)
-                ItemRow(row, loaded.kind == ListKind.COLLECTION, !loaded.readOnly, moves, actions)
+                val collection = loaded.kind == ListKind.COLLECTION
+                ItemRow(row, collection, !loaded.readOnly, moves, actions, pin)
             }
         }
     }
@@ -224,15 +231,15 @@ private fun Body(
 /**
  * The list's menu (wireframes 10, 72): Pin or Unpin (LIST-05), Archive or Bring back (LIST-06), Sort order (ITEM-08),
  * rename, Share (disabled with the reason while in no household, OQ-20) or, for the creator of a shared list, Stop
- * sharing (VIS-04; never offered to others), and delete. A read-only list has the first two alone, as they write
- * nothing to it (LIST-01.8).
+ * sharing (VIS-04; never offered to others), both off without [onShare], and delete. A read-only list has the first
+ * two alone, as they write nothing to it (LIST-01.8).
  */
 @Composable
 private fun ListMenu(
     list: OpenListUiState.Loaded,
     onRename: (String) -> Unit,
     onDelete: (String, Int) -> Unit,
-    onShare: (ShareKind, String) -> Unit,
+    onShare: ((ShareKind, String) -> Unit)?,
     onPin: (Boolean) -> Unit,
     onArchive: (Boolean) -> Unit,
     onSort: () -> Unit,
@@ -257,9 +264,9 @@ private fun ListMenu(
                 },
                 leadingIcon = { Icon(painterResource(R.drawable.ic_edit), null) },
             )
-            ShareEntries(list) {
+            ShareEntries(list, onShare != null) {
                 open = false
-                onShare(it, list.household.orEmpty())
+                onShare?.invoke(it, list.household.orEmpty())
             }
             DropdownMenuItem(
                 { Text(stringResource(R.string.open_list_delete), color = MaterialTheme.colorScheme.error) },
@@ -275,10 +282,14 @@ private fun ListMenu(
     }
 }
 
-/** Share, or Stop sharing for the creator of a shared list; [onChoose] gets the kind (the menu closes there). */
+/**
+ * Share, or Stop sharing for the creator of a shared list; [onChoose] gets the kind (the menu closes there). Neither is
+ * [enabled] while one of the list is on its way (M2-335.1).
+ */
 @Composable
 private fun ShareEntries(
     list: OpenListUiState.Loaded,
+    enabled: Boolean,
     onChoose: (ShareKind) -> Unit,
 ) {
     Column {
@@ -302,7 +313,7 @@ private fun ShareEntries(
                 onClick = {
                     onChoose(ShareKind.Share)
                 },
-                enabled = !none,
+                enabled = enabled && !none,
                 leadingIcon = { Icon(painterResource(R.drawable.ic_group), null) },
             )
         }
@@ -312,6 +323,7 @@ private fun ShareEntries(
                 onClick = {
                     onChoose(ShareKind.Stop)
                 },
+                enabled = enabled,
                 leadingIcon = { Icon(painterResource(R.drawable.ic_lock), null) },
             )
         }
@@ -450,17 +462,31 @@ private fun ItemRow(
     editable: Boolean,
     moves: Offered,
     actions: RowActions,
+    pin: MovedPin,
 ) {
+    val container = LocalPinnableContainer.current
+    val move: (MoveStep) -> Unit = {
+        pin.hold(container)
+        actions.onMove(item.id, it)
+    }
     val label = stringResource(R.string.open_list_have_it, item.name)
+    // The handle takes the end of the row: its whole height, and the space around the icon (issue #1892). The row and
+    // the name then leave their end padding to the handle's own, or the icon and the name's wrapping would move
+    val handled = moves.steps.isNotEmpty()
+    val end = if (handled) Modifier else Modifier.padding(end = Spacing.s)
     Row(
         Modifier
             .fillMaxWidth()
             .heightIn(min = Sizes.listRowMin)
+            // Only for the handle to fill the height: a row without one is not measured twice
+            .then(if (handled) Modifier.height(IntrinsicSize.Min) else Modifier)
             .clickable(
                 enabled = editable,
                 onClickLabel = stringResource(R.string.open_list_edit),
             ) { actions.onEditItem(item.id) }
-            .padding(horizontal = Spacing.s),
+            .moveActions(moves.steps, move)
+            .padding(start = Spacing.s)
+            .then(end),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Checkbox(
@@ -469,7 +495,7 @@ private fun ItemRow(
             Modifier.semantics { contentDescription = label },
             enabled = editable,
         )
-        Column(Modifier.weight(1f).padding(vertical = Spacing.s, horizontal = Spacing.s)) {
+        Column(Modifier.weight(1f).padding(start = Spacing.s, top = Spacing.s, bottom = Spacing.s).then(end)) {
             Text(item.name, style = MaterialTheme.typography.bodyLarge)
             val years = if (showYears) yearsOf(item) else null
             if (years != null) {
@@ -480,8 +506,8 @@ private fun ItemRow(
                 )
             }
         }
-        if (moves.steps.isNotEmpty()) {
-            MoveHandle(item, moves.steps) { actions.onMove(item.id, it) }
+        if (handled) {
+            MoveHandle(item, moves.steps, move, Modifier.fillMaxHeight())
         }
     }
 }

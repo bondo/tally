@@ -36,21 +36,28 @@ fun ShareListRoute(
 ) {
     ClosedWithList(id, changingConfigurations, model::closed)
     val state = model.uiState.collectAsStateWithLifecycle().value
-    val text =
-        when (state.message.takeIf { model.messageIsFor(id) }) {
-            ShareMessage.NeedsConnection -> stringResource(R.string.needs_connection)
-            ShareMessage.Failed -> stringResource(R.string.share_list_failed)
-            null -> null
-        }
-    LaunchedEffect(text) {
-        if (text != null) {
+    val needsConnection = stringResource(R.string.needs_connection)
+    val offline = state.needsConnection && model.messageIsFor(id)
+    LaunchedEffect(offline) {
+        if (offline) {
             // Shown or cut short by leaving the list, the message is spent: it must not come back on the next list.
             try {
-                snackbar.showSnackbar(text)
+                snackbar.showSnackbar(needsConnection)
             } finally {
                 model.messageShown()
             }
         }
+    }
+    val failure =
+        model.changing
+            .collectAsStateWithLifecycle()
+            .value.failed
+            .firstOrNull { it.listId == id }
+    val couldNotChange = stringResource(R.string.share_list_failed)
+    LaunchedEffect(failure) {
+        if (failure == null) return@LaunchedEffect
+        snackbar.showSnackbar(couldNotChange)
+        model.told(failure) // cut short by leaving the list, it is said again when that is opened
     }
     val ask = state.ask ?: return
     if (model.isFor(id)) ShareListDialog(ask, model::confirm, model::cancel)

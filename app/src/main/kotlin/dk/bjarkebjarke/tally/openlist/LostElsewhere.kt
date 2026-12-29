@@ -37,9 +37,10 @@ class HomeNotice(
  * on a list that is not open, and where an archived list is (LIST-06.1). In the order they came: one per kind however
  * many changes were lost, with the dropped changes counted (SYNC-02.6) and the items not added to a full list, each
  * once (SYNC-02.9), and one per name where [names] has it (M2-266), but of a list's removed items only the first [NAMED]
- * messages name them and one counts the rest (M2-370). A lost list and dropped changes do not wait behind these. What
- * the record on the phone keeps of a loss goes with its message ([ItemDenial.onShown]): forgotten once that was shown
- * to its end, and not when a sign-out cuts it off (M2-213.4). On the main thread only.
+ * messages name them and one counts the rest (M2-370). A lost list, dropped changes and a full phone (one message,
+ * M2-375) do not wait behind these. What the record on the phone keeps of a loss goes with its message
+ * ([ItemDenial.onShown]): forgotten once that was shown to its end, and not when a sign-out cuts it off (M2-213.4). On
+ * the main thread only.
  */
 internal class LostElsewhere(
     private val names: SeenNames,
@@ -105,7 +106,7 @@ internal class LostElsewhere(
         when (denial.kind) {
             DeniedWrite.ItemRemoved, DeniedWrite.ListFull -> tell(names.notice(denial), denial, denial.onShown)
             DeniedWrite.AccessLost -> lost(denial.listId, denial.onShown)
-            DeniedWrite.Rejected -> tell(OpenListNotice.ChangesDropped(1), onShown = denial.onShown)
+            DeniedWrite.Rejected -> tell(denial.droppedNotice(), onShown = denial.onShown)
             DeniedWrite.Stale -> denial.step?.let { tell(OpenListNotice.NotStepped(it), onShown = denial.onShown) }
             else -> Unit // benign and the rest show nothing (SYNC-02)
         }
@@ -236,6 +237,14 @@ internal fun LostElsewhere.deleteEnded(ended: DeleteEnded) {
     if (ended.end == DeleteEnd.NeedsConnection) tell(OpenListNotice.NeedsConnection) {}
 }
 
+/** What is said of one change that was rejected: that the phone had no room for it (M2-375), or that it was dropped. */
+internal fun ItemDenial.droppedNotice(): OpenListNotice =
+    if (noRoom) OpenListNotice.OutOfStorage else OpenListNotice.ChangesDropped(1)
+
+/** Whether no later start tells of what this message tells of, so another one must not end it. */
+private fun OpenListNotice.toldOnlyNow(): Boolean =
+    this is OpenListNotice.NotStepped || this == OpenListNotice.OutOfStorage
+
 private fun List<HomeNotice>.ofRestart() = firstOrNull { it.notice == OpenListNotice.ChangesLost }
 
 /** The items not added that a message counts, by list id, or null for the lists whose name is not known. */
@@ -289,11 +298,14 @@ private class Removals {
 }
 
 /**
- * [this] with [added] in its place: at the end, but a lost list and dropped changes go ahead of the named messages, the
- * count of removed items with them, that are not showing yet, that is all but the first.
+ * [this] with [added] in its place: at the end, but a lost list, dropped changes and a full phone go ahead of the named
+ * messages, the count of removed items with them, that are not showing yet, that is all but the first.
  */
 private fun List<HomeNotice>.withNew(added: HomeNotice): List<HomeNotice> {
-    val goesAhead = added.notice == OpenListNotice.ListGone || added.notice is OpenListNotice.ChangesDropped
+    val goesAhead =
+        added.notice.let {
+            it == OpenListNotice.ListGone || it == OpenListNotice.OutOfStorage || it is OpenListNotice.ChangesDropped
+        }
     val named = indices.drop(1).firstOrNull { this[it].notice is OpenListNotice.Named }
     val at = named.takeIf { goesAhead } ?: size
     return take(at) + added + drop(at)
@@ -338,8 +350,8 @@ internal class SeenNames {
  * The losses that the open list's message tells of: a removed item and a full list without names. [of] gives the home
  * their form with names, one each, should the list be left before it is over (M2-266), and what to run when it is over
  * (M2-213.4). A message cut off by another one or by another open is not: the next start tells of its changes. Only a
- * refused Undo or Redo waits for the message before it, and comes again after one that cut it off ([over]), as nothing
- * tells of it later (M3-26).
+ * refused Undo or Redo (M3-26) and a full phone (M2-375) wait for the message before them, and come again after one
+ * that cut them off ([over]), as nothing tells of them later.
  */
 internal class ForHome {
     private var here: OpenListNotice? = null
@@ -369,10 +381,10 @@ internal class ForHome {
         val told = HomeNotice(home, denial, denial.onShown)
         if (now == null || now != this.here) {
             waiting = emptyList()
-        } else if (here is OpenListNotice.NotStepped && !more) {
+        } else if (here.toldOnlyNow() && !more) {
             waiting.firstOrNull { it.notice == here }?.join(denial.onShown) ?: run { waiting += told }
             return
-        } else if (now is OpenListNotice.NotStepped && !more) {
+        } else if (now.toldOnlyNow() && !more) {
             waiting = listOf(kept.reduce { one, same -> one.apply { join(same.onOver) } }) + waiting
         }
         kept =
@@ -384,6 +396,18 @@ internal class ForHome {
             }
         this.here = here
         shown.value = here
+    }
+
+    /** Shows [told] unless a loss shows: the home is never to tell of it, nor again of an older one like it. */
+    fun sayUnkept(
+        shown: MutableStateFlow<OpenListNotice?>,
+        told: OpenListNotice,
+    ) {
+        if (shown.value.let { it != null && it !is OpenListNotice.Here }) return
+        here = null
+        kept = emptyList()
+        waiting = emptyList()
+        shown.value = told
     }
 
     /** What [left], the message as the open list was left, told of, and what waits; nothing for one of no loss. */

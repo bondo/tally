@@ -68,8 +68,8 @@ internal fun NoticeSnackbar(
                 countedText(notice)
             }
 
-            OpenListNotice.ChangesLost -> {
-                stringResource(R.string.open_list_changes_lost)
+            is OpenListNotice.Unsaved -> {
+                unsavedText(notice)
             }
 
             OpenListNotice.ListGone -> {
@@ -99,6 +99,14 @@ internal fun NoticeSnackbar(
         if (result == SnackbarResult.ActionPerformed) undone() else dismissed()
     }
 }
+
+@Composable
+@ReadOnlyComposable
+private fun unsavedText(notice: OpenListNotice.Unsaved): String =
+    when (notice) {
+        OpenListNotice.ChangesLost -> stringResource(R.string.open_list_changes_lost)
+        OpenListNotice.OutOfStorage -> stringResource(R.string.open_list_out_of_storage)
+    }
 
 @Composable
 @ReadOnlyComposable

@@ -9,6 +9,9 @@ import com.google.firebase.firestore.QuerySnapshot
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.data.session.hasRoom
+import dk.bjarkebjarke.tally.data.session.listening
+import dk.bjarkebjarke.tally.data.session.roomToListen
 import dk.bjarkebjarke.tally.data.session.snapshots
 import dk.bjarkebjarke.tally.data.shape.ListPayloads
 import dk.bjarkebjarke.tally.data.shape.OrderPayloads
@@ -45,7 +48,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  *
  * A choice (M2-270.6.1) and a move (M2-270.6.2) are queued and not awaited, as in [FirestoreLists]. Nothing follows
  * one that the server refuses, so none reaches the session's denials: the copy then shows the order the server has
- * (K8, K11).
+ * (K8, K11). One that the phone has no room for is refused before that, and told of there ([hasRoom], M2-372.1).
  */
 class FirestoreItemOrders(
     private val session: FirestoreSession,
@@ -54,9 +57,12 @@ class FirestoreItemOrders(
     override fun open(listId: String): Flow<OpenOrder> =
         flow<OpenOrder> {
             val local = UnsentSince(listId)
-            snapshots<DocumentSnapshot>(seen = { local.seen(it.metadata.hasPendingWrites()) }) {
-                listenTo(session.list(listId), ListenSource.CACHE, it)
-            }.mapNotNull { ListDocs.toList(it)?.sort }
+            val doc = { session.list(listId) }
+            val seen = { snap: DocumentSnapshot -> local.seen(snap.metadata.hasPendingWrites()) }
+            session
+                .listening({ doc().get(Source.CACHE) }, { snapshots(seen, register = it) }) {
+                    listenTo(doc(), ListenSource.CACHE, it)
+                }.mapNotNull { ListDocs.toList(it)?.sort }
                 .distinctUntilChanged()
                 .flatMapLatest { sort ->
                     if (sort == ItemOrder.HAND) byHand(listId, local) else flowOf(OpenOrder.Today)
@@ -75,9 +81,10 @@ class FirestoreItemOrders(
         return when {
             list == null -> OrderChoice.Failed
             plan == null -> OrderChoice.ReadOnly
-            plan is OrderPlan.Start -> start(list)
+            plan is OrderPlan.Nothing -> OrderChoice.Queued
+            !session.hasRoom(listId, null) -> OrderChoice.Failed
             plan is OrderPlan.Sort -> sort(listId, plan.sort.name)
-            else -> OrderChoice.Queued
+            else -> start(list)
         }
     }
 
@@ -89,6 +96,7 @@ class FirestoreItemOrders(
         return when {
             list == null -> OrderMove.Failed
             !list.editable -> OrderMove.ReadOnly
+            !session.hasRoom(listId, null) -> OrderMove.Failed
             else -> queued(OrderMove.Queued, OrderMove.Failed) { write(listId, move) }
         }
     }
@@ -106,22 +114,36 @@ class FirestoreItemOrders(
 
     private fun queue(write: () -> Unit) = queued(OrderChoice.Queued, OrderChoice.Failed, write)
 
-    /** The sort and the order document in one batch (K8), with the phone's items or, if some miss, the server's. */
+    /**
+     * The sort and the order document in one batch (K8), with the phone's items or, if some miss, the server's, whose
+     * answer can take the last of the space: it is looked at again before the write.
+     */
     private suspend fun start(list: TallyList): OrderChoice {
         val kept = session.keptLists.kept.value[list.id] // a refused new list, whose items go with either
         val unsent = kept?.items.orEmpty()
         val ids =
             read { session.items(list.id).get(Source.CACHE) }?.let { startIds(list, it, fromServer = false, unsent) }
                 ?: read { serverItems(list.id) }?.let { startIds(list, it, fromServer = true, unsent) }
-                ?: return OrderChoice.NeedsConnection
-        return queue {
-            val doc = session.list(list.id)
-            session
-                .firestore()
-                .batch()
-                .update(doc, ListPayloads.sort(ItemOrder.HAND.name).toFirestore())
-                .set(handOrderDoc(doc), OrderPayloads.start(ids).toFirestore())
-                .commit()
+        return when {
+            ids == null -> {
+                OrderChoice.NeedsConnection
+            }
+
+            !session.hasRoom(list.id, null) -> {
+                OrderChoice.Failed
+            }
+
+            else -> {
+                queue {
+                    val doc = session.list(list.id)
+                    session
+                        .firestore()
+                        .batch()
+                        .update(doc, ListPayloads.sort(ItemOrder.HAND.name).toFirestore())
+                        .set(handOrderDoc(doc), OrderPayloads.start(ids).toFirestore())
+                        .commit()
+                }
+            }
         }
     }
 
@@ -152,13 +174,16 @@ class FirestoreItemOrders(
     ): Flow<OpenOrder> {
         val doc = handOrderDoc(session.list(listId))
         return session
-            .followed(orderKey(listId), DocumentSnapshot::getMetadata, local) { source, listener ->
-                listenTo(doc, source, listener)
-            }.map(::openOrder)
+            .followed(orderKey(listId), document { doc }, local)
+            .map(::openOrder)
             .catch { error ->
                 if (error !is FirebaseFirestoreException) throw error
                 emit(OpenOrder.NoDocument)
-            }.onStart { emit(OpenOrder.Loading) }
+            }.onStart {
+                // the copy may hold none, which is told of only once there is room (M2-372.3)
+                val coming = session.roomToListen() || cached { doc } != null
+                emit(if (coming) OpenOrder.Loading else OpenOrder.NoDocument)
+            }
     }
 
     /**

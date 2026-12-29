@@ -99,6 +99,7 @@ class LostAfterRestartEmulatorTest {
         }
 
     // trace: M2-379
+    // trace: M2-364 SYNC-02.7
     @Test // the app ends before the server was read for the Undo, whose item was not removed as someone ticked it
     fun anUndoOfARefusedDeleteNotCheckedWhenTheAppEndedIsNotToldOf() =
         restarted(lost = false) { listId, milk ->
@@ -128,17 +129,6 @@ class LostAfterRestartEmulatorTest {
             items.add(listId, ItemFields("Eggs")) as ItemAdd.Added
             deletedElsewhere(listId)
         }
-
-    private fun tickedElsewhere(
-        listId: String,
-        item: ListItem,
-    ) = EmulatorRest.commitAsAdmin(
-        update("lists/$listId/items/${item.id}", "have" to JSONObject().put("booleanValue", true)),
-        update("lists/$listId", "haveCount" to int(1)),
-    )
-
-    private fun deletedElsewhere(listId: String) =
-        EmulatorRest.commitAsAdmin(update("lists/$listId", "deleting" to JSONObject().put("booleanValue", true)))
 
     @Test // S1-05 of #1404: at the second edit or rename the copy has only an estimate of the time before it
     fun editsTheRulesNoLongerTakeAreToldOf() =
@@ -206,11 +196,23 @@ class LostAfterRestartEmulatorTest {
     // trace: M2-213.4 SYNC-02.6 SYNC-02.7
     @Test
     fun aRenameAndANewListDeniedWhileTheAppLivesAreToldOfAtTheNextStartWhenTheirMessagesWereNotShown() =
+        listsDeniedNotShown()
+
+    // trace: M2-372.2 SYNC-01.5 SYNC-02.7
+    @Test
+    fun aRenameAndANewListDeniedOnAFullPhoneAreToldOfAtTheNextStartWhenTheirMessagesWereNotShown() =
+        listsDeniedNotShown(freeSpace = 0)
+
+    /** A rename and a new list are refused; with too little [freeSpace] neither is sent again. */
+    private fun listsDeniedNotShown(freeSpace: Long = Long.MAX_VALUE) =
         restarted(lost = true, FirebaseEmulator::loadShortListNameRules) { listId, milk ->
             assertEquals(ListRename.Renamed, lists.rename(listId, LONG))
             val new = (lists.create(ListKind.PLAIN, LONG) as ListCreation.Created).id
+            on.sessions.freeSpace = { freeSpace }
             online(FirebaseEmulator::loadShortListNameRules)
-            withTimeout(WAIT_MS) { repeat(2) { denials.receive() } }
+            val told = withTimeout(WAIT_MS) { List(2) { denials.receive() } }
+            assertEquals(setOf(freeSpace == 0L), told.map { it.noRoom }.toSet())
+            on.sessions.freeSpace = { Long.MAX_VALUE }
             assertEquals(ItemTick.Queued, items.setHave(listId, milk.id, true)) // it lands, and writes the list
             withTimeout(WAIT_MS) { while (record.left().size + kept.changes.size != 2) delay(50) }
             assertEquals(setOf(listId, new), kept.changes.map { it.listId }.toSet())
@@ -401,9 +403,6 @@ class LostAfterRestartEmulatorTest {
             if (shown) forgotten() else withTimeout(WAIT_MS) { denials.receive() }
         }
 
-    private fun newerAppWrote(listId: String) =
-        EmulatorRest.commitAsAdmin(update("lists/$listId", "schemaVersion" to int(99)))
-
     @Test // #1432: the server holds the tick already, by another member
     fun aTickHeldByAnUndoThatFoundItsItemLeavesTheRecordEmpty() =
         restarted(lost = false) { listId, milk ->
@@ -447,12 +446,24 @@ class LostAfterRestartEmulatorTest {
         }
 
     @Test
-    fun aRenameAndARenamedNewListDeniedWhileTheAppLivesLeaveTheRecordEmpty() =
+    fun aRenameAndARenamedNewListDeniedWhileTheAppLivesLeaveTheRecordEmpty() = listsDenied()
+
+    // trace: M2-372.2 SYNC-01.5
+    @Test
+    fun aRenameAndARenamedNewListDeniedOnAFullPhoneLeaveTheRecordEmpty() = listsDenied(freeSpace = 0)
+
+    /** Their messages are shown; with too little [freeSpace] neither is sent again. */
+    private fun listsDenied(freeSpace: Long = Long.MAX_VALUE) =
         restarted(lost = false, FirebaseEmulator::loadShortListNameRules) { listId, _ ->
             assertEquals(ListRename.Renamed, lists.rename(listId, LONG))
             val new = (lists.create(ListKind.PLAIN, LONG) as ListCreation.Created).id
             assertEquals(ListRename.Renamed, lists.rename(new, "Films$LONG"))
+            on.sessions.freeSpace = { freeSpace }
             online(FirebaseEmulator::loadShortListNameRules)
+            val told = withTimeout(WAIT_MS) { List(2) { denials.receive() } }
+            assertEquals(setOf(freeSpace == 0L), told.map { it.noRoom }.toSet())
+            assertEquals(null, withTimeoutOrNull(QUIET_MS) { denials.receive() }) // nothing of the new list's rename
+            told.forEach { it.onShown() }
             forgotten()
         }
 
@@ -720,11 +731,6 @@ class LostAfterRestartEmulatorTest {
 
     private fun ListCommits.queue(change: ListChange) = commit("new", change, checkNotNull(on.auth.uid))
 
-    private fun <T> offline(): Task<T> =
-        Tasks.forException(FirebaseFirestoreException("offline", FirebaseFirestoreException.Code.UNAVAILABLE))
-
-    private fun <T> unanswered(): Task<T> = TaskCompletionSource<T>().task
-
     /** One process of the app on Ann's phone, on what [store] and Firestore's own files hold. */
     private inner class Process(
         store: FakeQueuedChangeStore,
@@ -831,3 +837,22 @@ class LostAfterRestartEmulatorTest {
         val LONG = "M".repeat(FirebaseEmulator.SHORT_ITEM_NAME + 1) // a name only the stricter rules deny
     }
 }
+
+private fun tickedElsewhere(
+    listId: String,
+    item: ListItem,
+) = EmulatorRest.commitAsAdmin(
+    update("lists/$listId/items/${item.id}", "have" to JSONObject().put("booleanValue", true)),
+    update("lists/$listId", "haveCount" to int(1)),
+)
+
+private fun deletedElsewhere(listId: String) =
+    EmulatorRest.commitAsAdmin(update("lists/$listId", "deleting" to JSONObject().put("booleanValue", true)))
+
+private fun newerAppWrote(listId: String) =
+    EmulatorRest.commitAsAdmin(update("lists/$listId", "schemaVersion" to int(99)))
+
+private fun <T> offline(): Task<T> =
+    Tasks.forException(FirebaseFirestoreException("offline", FirebaseFirestoreException.Code.UNAVAILABLE))
+
+private fun <T> unanswered(): Task<T> = TaskCompletionSource<T>().task

@@ -228,7 +228,7 @@ data class ItemDenial(
         /** Not saved, as [DeniedWrite.Rejected] is, but for want of space: not sent, or not sent again ([noRoom]). */
         fun noRoom(
             listId: String,
-            itemId: String,
+            itemId: String?,
             onShown: () -> Unit = {},
         ) = ItemDenial(listId, itemId, DeniedWrite.Rejected, noRoom = true).also { it.onShown = onShown }
     }

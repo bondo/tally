@@ -8,6 +8,7 @@ import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.data.session.hasRoom
 import dk.bjarkebjarke.tally.data.shape.ListPayloads
 import dk.bjarkebjarke.tally.data.shape.toFirestore
 import dk.bjarkebjarke.tally.domain.list.AfterDenial
@@ -60,7 +61,7 @@ internal class ListDelete(
     private suspend fun sendQueued(sends: Int): ListDeletion {
         val flag = flag() ?: return ListDeletion.Failed
         after(PassStep.FLAG)
-        val pass = ListDeletePass(list, after, read)
+        val pass = ListDeletePass(list, session.deletePasses, after, read)
         val failure = failure { flag.await() }
         return when {
             failure == null -> followed(pass.run {}, sends, known = true)
@@ -73,7 +74,7 @@ internal class ListDelete(
         flag: SharedListFlag,
         sends: Int,
     ): ListDeletion {
-        val pass = ListDeletePass(list, after, read)
+        val pass = ListDeletePass(list, session.deletePasses, after, read)
         val failure = failure { flag.send() }
         val refused = failure != null && (failure.isDenial() || failure.isConflict())
         val check = if (refused) started(read).ended() else null
@@ -120,7 +121,10 @@ internal class ListDelete(
         return if (again(sends, known && ended != ListDeletion.ReadOnly)) send(sends + 1) else ended
     }
 
-    /** Whether the flag, refused after [sends] sends, is sent again (if known [editable]); else it is told of. */
+    /**
+     * Whether the flag, refused after [sends] sends, is sent again (if known [editable], and with room for it on the
+     * phone, M2-372.2); else it is told of.
+     */
     private fun again(
         sends: Int,
         editable: Boolean,
@@ -128,7 +132,7 @@ internal class ListDelete(
         if (!session.current(auth, uid, list.firestore)) return false
         val next = CountedWrites.after(DeniedWrite.Rejected, sends, editable)
         if (next == AfterDenial.Show) session.told.tryEmit(ItemDenial(list.id, null, DeniedWrite.Rejected))
-        return next == AfterDenial.Resend
+        return next == AfterDenial.Resend && session.hasRoom(list.id, null)
     }
 
     /** Update list shape 4, queued: `deleting` and `updatedAt`; null on the instance a sign-out terminated. */

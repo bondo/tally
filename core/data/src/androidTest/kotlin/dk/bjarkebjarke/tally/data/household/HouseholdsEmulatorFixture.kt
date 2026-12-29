@@ -7,6 +7,7 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.FirebaseEmulator
 import dk.bjarkebjarke.tally.data.TestSessions
+import dk.bjarkebjarke.tally.data.endTransactionReads
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.household.HouseholdNameCopy
 import dk.bjarkebjarke.tally.domain.household.HouseholdNameStore
@@ -63,6 +64,7 @@ open class HouseholdsEmulatorFixture {
 
     @Before
     fun setUp() {
+        endTransactionReads() // what an earlier test left reading, also one that does not use this fixture (M2-405)
         EmulatorRest.requireRunning()
         FirebaseEmulator.restoreProjectRules()
         val app = FirebaseEmulator.app(InstrumentationRegistry.getInstrumentation().targetContext)
@@ -73,6 +75,7 @@ open class HouseholdsEmulatorFixture {
     @After
     fun tearDown() {
         if (::session.isInitialized) emulatorTest { sessions.retire() }
+        endTransactionReads() // the instances are terminated: nothing answers these reads any more
         if (::auth.isInitialized) auth.signOut()
     }
 

@@ -7,6 +7,7 @@ import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.household.usersDoc
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.data.session.hasRoom
 import dk.bjarkebjarke.tally.data.shape.toFirestore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -53,13 +54,15 @@ internal class MyListMarks(
         }
 
     /**
-     * Queues an `update()` of [fields], not awaited: it shows at once and is sent when there is a connection. False
-     * when it failed at once.
+     * Queues an `update()` of [fields], the mark of [listId], not awaited: it shows at once and is sent when there is a
+     * connection. False when it failed at once, or for want of room on the phone, which is told of ([hasRoom]).
      */
     fun queue(
         doc: DocumentReference,
+        listId: String,
         fields: Map<String, Any?>,
     ): Boolean {
+        if (!session.hasRoom(listId, null)) return false
         val write = started { doc.update(fields.toFirestore()) }
         return !write.isComplete || write.isSuccessful
     }

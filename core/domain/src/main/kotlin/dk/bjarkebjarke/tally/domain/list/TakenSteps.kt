@@ -1,6 +1,7 @@
 package dk.bjarkebjarke.tally.domain.list
 
 import dk.bjarkebjarke.tally.domain.list.Conflicts.saw
+import java.time.Instant
 
 /** The [steps] that stand again; [lone]: beside them a value is back of which the change was undone, or refused. */
 internal class Again(
@@ -77,3 +78,19 @@ internal fun List<HistoryEntry>.others(
     item: String,
     id: String?,
 ) = takeLastWhile { it.id != id }.filter { it.itemId != item }.flatMap { listOfNotNull(it.id, it.redoes) }.toSet()
+
+/**
+ * How far to count my Undos as seen for what there was before this edit, which [wrote] is about: as far as my phone
+ * had [seen] them, but if [wrote] is an Undo or Redo of my other phone that it had not seen, not those that landed
+ * after this edit.
+ */
+internal fun HistoryEntry.seenBefore(
+    wrote: HistoryEntry?,
+    seen: Instant?,
+) = at.takeIf { landedBy(seen) && !wrote.landedBy(seen) } ?: seen
+
+/** Up to when the phone that made this entry had seen all when it made it, but no later than [time]. */
+internal fun HistoryEntry.seenByBoth(time: Instant?) = time?.let { minOf(it, base ?: Instant.MIN) }
+
+/** The server had this entry at [time]. */
+internal fun HistoryEntry?.landedBy(time: Instant?) = this?.at != null && time != null && at <= time

@@ -36,7 +36,10 @@ enum class OrderChoice {
     /** The list's `schemaVersion` is newer than this app knows (M2-80): nothing written. */
     ReadOnly,
 
-    /** The list is not in the phone's copy (not open, gone or being deleted), or the instance a sign-out terminated. */
+    /**
+     * The list is not in the phone's copy (not open, gone or being deleted), or the instance a sign-out terminated; or
+     * the phone has too little free space, which [Items.denials] tells of (M2-372.1).
+     */
     Failed,
 }
 
@@ -51,7 +54,10 @@ enum class OrderMove {
     /** The list's `schemaVersion` is newer than this app knows (M2-80): nothing written. */
     ReadOnly,
 
-    /** The list is not in the phone's copy (not open, gone or being deleted), or the instance a sign-out terminated. */
+    /**
+     * The list is not in the phone's copy (not open, gone or being deleted), or the instance a sign-out terminated; or
+     * the phone has too little free space, which [Items.denials] tells of (M2-372.1).
+     */
     Failed,
 }
 

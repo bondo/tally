@@ -1,5 +1,6 @@
 package dk.bjarkebjarke.tally.data.list
 
+import android.os.SystemClock
 import com.google.android.gms.tasks.Task
 import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
@@ -15,6 +16,8 @@ import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.data.session.hasRoom
+import dk.bjarkebjarke.tally.data.session.listening
 import dk.bjarkebjarke.tally.data.session.reportedSnapshots
 import dk.bjarkebjarke.tally.domain.ListValidation
 import dk.bjarkebjarke.tally.domain.household.CurrentMembership
@@ -50,7 +53,8 @@ import java.time.Instant
  * (PLAN 3.2), and each listener reports its snapshot's `hasPendingWrites` to the session (M2.md L19).
  *
  * Create and rename are queued and not awaited: offline they would never answer, and the change shows at once (M2.md
- * L4); [ListCommits] follows one the rules deny. Delete queues its flag the same way, so
+ * L4); [ListCommits] follows one the rules deny. A rename and a delete of a new list the server refused go by what is
+ * kept of it while the phone's copy has none (M2-128.4.2.2.3, [plannedList]). Delete queues its flag the same way, so
  * the list leaves the overview at once, then awaits it and runs [ListDeletePass] ([ListDelete], which also follows a
  * refused flag), which [ListDeleteResume] runs on every flagged list (at each signed-in start from M2-21.2). The flag
  * of a shared list is not queued ([SharedListFlag], M2-330.1); nor are share and stop sharing (SYNC-03, M2-333).
@@ -61,6 +65,8 @@ class FirestoreLists internal constructor(
     private val membership: CurrentMembership,
     // the tests' seam; numbers this phone's changes: one instance per app
     private val commits: ListCommits = ListCommits(session, auth, {}),
+    // the phone's clock, which also runs while it sleeps: how long a share's read took ([SharingChange])
+    private val now: () -> Long = SystemClock::elapsedRealtime,
     private val afterStep: suspend (PassStep) -> Unit,
 ) : Lists {
     constructor(
@@ -106,15 +112,19 @@ class FirestoreLists internal constructor(
         key: String,
         read: String,
         query: (Query) -> Query,
-    ): Flow<QueryRead> =
-        session
-            .reportedSnapshots(key, QuerySnapshot::getMetadata) {
-                query(session.firestore().collection(LISTS)).addSnapshotListener(MetadataChanges.INCLUDE, it)
-            }.map { QueryRead(read, it.documents.mapNotNull(ListDocs::toList), !it.metadata.isFromCache) }
+    ): Flow<QueryRead> {
+        val lists = { query(session.firestore().collection(LISTS)) }
+        return session
+            .listening(
+                { lists().get(Source.CACHE) },
+                { session.reportedSnapshots(key, QuerySnapshot::getMetadata, register = it) },
+            ) { lists().addSnapshotListener(MetadataChanges.INCLUDE, it) }
+            .map { QueryRead(read, it.documents.mapNotNull(ListDocs::toList), !it.metadata.isFromCache) }
             .catch { error ->
                 if (error !is FirebaseFirestoreException) throw error
                 emit(QueryRead(read, null, fromServer = false))
             }
+    }
 
     override suspend fun create(
         kind: ListKind,
@@ -124,8 +134,12 @@ class FirestoreLists internal constructor(
         val invalid = ListValidation.listName(name)
         if (invalid != null || uid == null) return invalid?.let { ListCreation.InvalidName(it) } ?: ListCreation.Failed
         val document = session.firestore().collection(LISTS).document()
-        val queued = commits.commit(document.id, ListChange(ListValidation.normalizedListName(name), kind), uid)
-        return if (queued) ListCreation.Created(document.id) else ListCreation.Failed
+        val change = ListChange(ListValidation.normalizedListName(name), kind)
+        return when {
+            !session.hasRoom(document.id, null) -> ListCreation.NoRoom
+            commits.commit(document.id, change, uid) -> ListCreation.Created(document.id)
+            else -> ListCreation.Failed
+        }
     }
 
     override suspend fun rename(
@@ -134,23 +148,27 @@ class FirestoreLists internal constructor(
     ): ListRename {
         val invalid = ListValidation.listName(name)
         val uid = auth.currentUser?.uid
-        val snapshot = if (invalid == null && uid != null) visible(listId) else null
+        val on = if (invalid == null && uid != null) session.plannedList(listId) else null
         return when {
             invalid != null -> {
                 ListRename.InvalidName(invalid)
             }
 
-            snapshot != null && ListDocs.toList(snapshot)?.editable == false -> {
+            on?.list?.editable == false -> {
                 ListRename.ReadOnly // M2-80: nothing queued
             }
 
-            snapshot == null || uid == null -> {
+            on == null || uid == null -> {
                 ListRename.Failed
+            }
+
+            !session.hasRoom(listId, null) -> {
+                ListRename.NoRoom
             }
 
             else -> {
                 val change = ListChange(ListValidation.normalizedListName(name))
-                val queued = commits.commit(listId, change, uid, ListDocs.written(snapshot))
+                val queued = commits.commit(listId, change, uid, on.doc?.let(ListDocs::written))
                 if (queued) ListRename.Renamed else ListRename.Failed
             }
         }
@@ -165,7 +183,8 @@ class FirestoreLists internal constructor(
      * Update list shape 2 (PLAN 3.1): `sharedWith` to the caller's household, or back to null, on their own list as the
      * server holds it, with `updatedAt`; a share of a list with a history also sends `historyFrom` and
      * `historyPrivate` (PLAN 3.1 History: share the list; shape 7 of the rules, M3-12). Never queued
-     * ([ListWrites.shared], M2-333), so a sign-out waits for it here.
+     * ([SharingChange], M2-333), so a sign-out waits for it here. The free space is looked at first (M2-372.1), as the
+     * read writes to the phone's copy too.
      * Offline the server read fails at once (SYNC-03), also while the connection returns and its listen is sent: a
      * listener of its own waits for that answer (M2-176.1).
      */
@@ -173,8 +192,20 @@ class FirestoreLists internal constructor(
         listId: String,
         share: Boolean,
     ): ListSharing {
-        val uid = auth.currentUser?.uid ?: return ListSharing.Failed
-        return try {
+        val uid = auth.currentUser?.uid
+        return when {
+            uid == null -> ListSharing.Failed
+            !session.hasRoom(listId, null) -> ListSharing.NoRoom
+            else -> sharing(uid, listId, share)
+        }
+    }
+
+    private suspend fun sharing(
+        uid: String,
+        listId: String,
+        share: Boolean,
+    ): ListSharing =
+        try {
             val read =
                 started {
                     val doc = session.list(listId)
@@ -188,14 +219,13 @@ class FirestoreLists internal constructor(
             if (list != null && ListWrites.readOnly(list, uid)) {
                 ListSharing.ReadOnly
             } else {
-                ListWrites.shared(session, membership, read, uid, share).also {
+                SharingChange(session, uid, read, share, now).run(membership).also {
                     if (it == ListSharing.Done) ListWrites.cached(session, uid, listId)
                 }
             }
         } catch (expected: FirebaseFirestoreException) {
             ListSharing.Failed // offline, denied, or the instance a sign-out terminated
         }
-    }
 
     override suspend fun delete(listId: String): ListDeletion {
         val user = auth.currentUser
@@ -203,19 +233,20 @@ class FirestoreLists internal constructor(
         // the same, or be sent just now, so it is flagged too; the rules deny that where there is none. Read before the
         // copy, as it may be found or land meanwhile.
         val refused = user != null && session.deniedLists.creates.value[listId] == ListDenial.Held
-        val snapshot = user?.let { visible(listId) }
-        val document = snapshot?.reference ?: if (refused) session.list(listId) else null
+        val on = user?.let { session.plannedList(listId) }
+        val document = on?.doc?.reference ?: if (on != null || refused) session.list(listId) else null
         return when {
-            snapshot != null && ListDocs.toList(snapshot)?.editable == false -> {
+            on?.list?.editable == false -> {
                 ListDeletion.ReadOnly // M2-80: nothing queued
             }
 
-            user == null || document == null -> {
+            // with no room, before anything of the list is dropped (M2-372.2)
+            user == null || document == null || !session.hasRoom(listId, null) -> {
                 ListDeletion.Failed
             }
 
             else -> {
-                val shared = snapshot?.takeIf { it.getString(SHARED_WITH) != null }
+                val shared = on?.doc?.takeIf { it.getString(SHARED_WITH) != null }
                 if (shared == null) commits.deleted(listId)
                 val ended = ListDelete(document, user.uid, session, auth, afterStep).run(shared)
                 // a shared list can be there still: what was refused of it before is then told of
@@ -226,18 +257,6 @@ class FirestoreLists internal constructor(
     }
 
     override suspend fun finishDeletes(): FinishedDeletes = ListDeleteResume(session, auth, membership, afterStep).run()
-
-    /**
-     * [listId]'s doc when the phone's copy holds it and it is not being deleted (the overview's listeners put every
-     * visible list there); null otherwise, also on the instance a sign-out terminated (its calls throw, `started`).
-     */
-    private suspend fun visible(listId: String): DocumentSnapshot? =
-        try {
-            val doc = started { session.list(listId).get(Source.CACHE) }.await()
-            doc.takeIf { doc.exists() && doc.getBoolean(ListDeletePass.DELETING) != true }
-        } catch (expected: FirebaseFirestoreException) {
-            null // not in the copy, or the instance was terminated
-        }
 
     private companion object {
         const val LISTS = "lists"

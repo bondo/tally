@@ -16,8 +16,8 @@ import dk.bjarkebjarke.tally.testing.android.logcatSince
 import dk.bjarkebjarke.tally.testing.android.pollUntil
 import dk.bjarkebjarke.tally.testing.android.readFresh
 import dk.bjarkebjarke.tally.testing.android.summarizeFront
-import dk.bjarkebjarke.tally.testing.android.summarizeLabels
 import dk.bjarkebjarke.tally.testing.android.summarizeRecentsTasks
+import dk.bjarkebjarke.tally.testing.android.summarizeScreen
 import dk.bjarkebjarke.tally.testing.android.summarizeSystemLog
 
 /**
@@ -122,18 +122,13 @@ internal fun UiDevice.windowSummary(): String =
         .joinToString("; ") { "${it.resourceName}=${it.text}" }
         .ifEmpty { "nothing of ${AppDriver.PACKAGE}" }
 
-/**
- * What is on top, for a failure message: the foreground package, then the labels it shows (#1061: short, because
- * `scripts/failing_tests.py` keeps 300 characters of a line, and the earlier resource-id list never got that far).
- */
-internal fun UiDevice.screenSummary(): String =
-    "$currentPackageName: " +
-        summarizeLabels(screenLabels(), SUMMARY_MAX)
+/** What is on top, for a failure message. */
+internal fun UiDevice.screenSummary(): String = summarizeScreen(currentPackageName, ::screenLabels, SUMMARY_MAX)
 
-/** The labels of the foreground package; read again when a node goes stale while the screen redraws (M2-102.1). */
-private fun UiDevice.screenLabels(): List<NodeLabel> =
+/** The labels of the package [pkg]; read again when a node goes stale while the screen redraws (M2-102.1). */
+private fun UiDevice.screenLabels(pkg: String): List<NodeLabel> =
     readFresh({ it is StaleObjectException }) {
-        findObjects(By.pkg(currentPackageName)).map { NodeLabel(it.contentDescription, it.text) }
+        findObjects(By.pkg(pkg)).map { NodeLabel(it.contentDescription, it.text) }
     }
 
 // failing_tests.py keeps 5 lines of a message, 300 characters each. The screen labels have a line of their own
