@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 621/647 (95%) | 26 |
+| M2 | Inventory lists | 623/648 (96%) | 25 |
 | M3 | Undo, redo and a log of changes | 76/104 (73%) | 28 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 621/647 done (95%), 26 open.
+**Progress:** 623/648 done (96%), 25 open.
 
 ### Tasks
 
@@ -782,6 +782,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-38 | R12 screens vs wireframes for M2 (issue 65 review catalogue) | blocked | M2-29, M2-30.1, M2-30.2, M2-30.3, M2-30.4, M2-31, M2-32, M2-33, M2-34, M2-35, M2-28, M2-49 | process |  |
 | M2-39 | R8 milestone quality review for M2 (issue 65 review catalogue) | blocked | M2-03, M2-04, M2-05, M2-06, M2-07, M2-08, M2-09, M2-10, M2-11, M2-12, M2-13, M2-14, M2-15, M2-15.1, M2-15.2, M2-16, M2-17, M2-18, M2-18.1, M2-19, M2-19.1, M2-19.1.1, M2-20, M2-20.1, M2-20.2, M2-20.3, M2-20.4, M2-20.4.1, M2-21, M2-21.1, M2-21.1.1, M2-21.2, M2-22, M2-23, M2-24, M2-25, M2-25.1, M2-25.2, M2-26, M2-27, M2-28, M2-29, M2-30.1, M2-30.2, M2-30.3, M2-30.4, M2-31, M2-32, M2-33, M2-34, M2-35, M2-36, M2-37, M2-38, M2-40, M2-01, M2-02, M2-41, M2-42, M2-43, M2-43.3, M2-43.1, M2-43.4, M2-43.2, M2-44, M2-45, M2-46, M2-47, M2-48, M2-49, M2-50, M2-50.1, M2-50.2, M2-50.3, M2-50.4, M2-51, M2-52, M2-53, M2-54, M2-55, M2-56, M2-57, M2-58, M2-59, M2-60, M2-61, M2-62, M2-63, M2-64, M2-65, M2-66, M2-67, M2-68, M2-69, M2-70, M2-71, M2-72, M2-73, M2-74, M2-75, M2-76, M2-77, M2-78, M2-79, M2-80 | process |  |
 | M2-FU | Follow-up burn-down for M2 | blocked | M2-01, M2-10, M2-19, M2-19.1, M2-19.1.1, M2-24, M2-55, M2-56, M2-61, M2-62, M2-64, M2-45, M2-68, M2-75, M2-150, M2-90, M2-81, M2-102, M2-102.1, M2-92, M2-156, M2-156.1, M2-156.1.1, M2-86, M2-96, M2-96.2, M2-02, M2-08, M2-11, M2-32, M2-32.1, M2-32.2, M2-32.3, M2-32.4, M2-32.5, M2-50, M2-50.4, M2-50.2, M2-50.3, M2-50.1, M2-53, M2-57, M2-57.1, M2-48, M2-70, M2-77, M2-77.2, M2-77.3, M2-77.1, M2-79, M2-79.1, M2-79.2, M2-101, M2-182, M2-103, M2-94, M2-94.1, M2-94.2, M2-94.3, M2-94.4, M2-94.5, M2-94.6, M2-95, M2-139, M2-06, M2-07, M2-09, M2-14, M2-65, M2-43, M2-43.3, M2-43.1, M2-43.4, M2-43.5, M2-43.6, M2-43.2, M2-47, M2-290, M2-110, M2-294, M2-294.1, M2-294.2, M2-294.3, M2-294.4, M2-294.5, M2-294.6, M2-294.7, M2-294.8, M2-294.9, M2-294.10, M2-366, M2-287, M2-137, M2-208, M2-369, M2-289, M2-20, M2-20.3, M2-20.1, M2-20.2, M2-20.2.1, M2-20.4, M2-20.4.1, M2-20.4.2, M2-21, M2-21.1, M2-21.1.1, M2-21.2, M2-23, M2-25, M2-25.1, M2-25.2, M2-31, M2-31.1, M2-31.2, M2-31.2.1, M2-31.3, M2-71, M2-252, M2-163, M2-163.1, M2-163.2, M2-163.3, M2-163.4, M2-163.5, M2-163.5.1, M2-93, M2-93.1, M2-113, M2-124, M2-288, M2-138, M2-138.1, M2-13, M2-18, M2-18.1, M2-69, M2-380, M2-291, M2-121, M2-91, M2-342, M2-142, M2-173, M2-173.1, M2-323, M2-194, M2-365, M2-85, M2-346, M2-206, M2-206.1, M2-206.1.1, M2-367, M2-367.1, M2-348, M2-198, M2-198.1, M2-198.2, M2-299, M2-149, M2-149.1, M2-149.2, M2-22, M2-40, M2-35, M2-35.1, M2-35.2, M2-35.3, M2-58, M2-36, M2-117, M2-260, M2-260.3, M2-260.2, M2-260.1, M2-260.1.1, M2-260.1.2, M2-210, M2-210.1, M2-343, M2-183, M2-183.1, M2-193, M2-214, M2-214.1, M2-214.2, M2-225, M2-115, M2-326, M2-106, M2-347, M2-337, M2-147, M2-378, M2-178, M2-108, M2-209, M2-03, M2-04, M2-05, M2-12, M2-15, M2-15.1, M2-15.2, M2-16, M2-17, M2-26, M2-27, M2-28, M2-29, M2-30, M2-30.… | implementer |  |
+| M2-400 | Flaky test&#58; the answer of a confirmed email comes twice after a token refresh (#1883) | done | M2-366 | implementer |  |
 | M2-390 | Tooling&#58; every pit part stays well under its 30-minute limit | done | none | implementer |  |
 | M2-390.1 | Tooling&#58; the pit parts stay well under 30 minutes again, also with the random-history tests | done | M2-390 | implementer |  |
 | M2-390.2 | Tooling&#58; no pit part comes near its 30-minute limit | done | M2-390.1 | implementer |  |
@@ -949,7 +950,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-394 | UI&#58; the Archived row and screen follow the type filter | done | M2-199.3.3.1 | implementer |  |
 | M2-384 | An open list shows its name at once, also while its items are on their way | done | M3-05.2 | implementer |  |
 | M2-384.1 | A long list on its way says that its items are being fetched (en, da) | done | M2-384, M2-O8 | implementer |  |
-| M2-364 | A removal taken back with Undo while it is checked is not told of at the next start | in progress | M2-213.4, M2-363 | implementer | [#1890](https://github.com/bondo/tally/issues/1890) |
+| M2-364 | A removal taken back with Undo while it is checked is not told of at the next start | done | M2-213.4, M2-363 | implementer |  |
 | M2-374 | The sign-in screen says that the session ended, and that unsent changes are lost (en, da) | done | M2-O6, M2-374.1, MO-O37 | implementer |  |
 | M2-374.1 | Domain half of M2-374&#58; the signed-out cleanup notes a session that nobody ended on this phone | done | M2-O6 | implementer |  |
 | M2-374.2 | Privacy text&#58; the phone notes that a session ended by itself, and whether unsent changes were los… | done | M2-374.1 | implementer |  |
@@ -1175,16 +1176,15 @@ flowchart LR
     n17["M2-382.8.3 Build: detekt alpha.7, which ends its … (blocked)"]:::blocked
     n18["M2-382.9 Build: Kover's Configuration.setVisible… (blocked)"]:::blocked
     n19["M2-303.1.3.1 docs/tasks.toml: the rest of the finis… (ready)"]:::ready
-    n20["M2-364 A removal taken back with Undo while… (in progress)"]:::progress
-    n21["M2-335.1 Sharing on a slow connection: the men… (in progress)"]:::progress
-    n22["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
-    n23["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
-    n24["M2-128.4.2.2.2 Data: the items of a refused new list… (ready)"]:::ready
-    n25["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
-    n26["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n27["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n20["M2-335.1 Sharing on a slow connection: the men… (in progress)"]:::progress
+    n21["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
+    n22["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
+    n23["M2-128.4.2.2.2 Data: the items of a refused new list… (ready)"]:::ready
+    n24["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
+    n25["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n26["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n25 --> n1
     n26 --> n1
-    n27 --> n1
     n3 --> n2
     n2 --> n4
     n4 --> n5
@@ -1206,12 +1206,11 @@ flowchart LR
     n21 --> n6
     n22 --> n6
     n23 --> n6
-    n24 --> n6
     n15 --> n16
     n16 --> n17
     n14 --> n18
-    n22 --> n23
-    n17 --> n23
+    n21 --> n22
+    n17 --> n22
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1787,7 +1786,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 162 | 34 |
+| Class A | 164 | 34 |
 | Class B | 143 | 17 |
 | Class C | 109 | 150 |
 
@@ -1825,12 +1824,11 @@ Apart, in no slice: 474 done rows without a class, 23 docs-only rows.
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
 - **owner to-do** [#1818](https://github.com/bondo/tally/issues/1818): &#91;owner&#93; MO-O38&#58; Set the target age to 18 and over in Play Console
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
-- **PR to merge** [#1886](https://github.com/bondo/tally/issues/1886): M2-400&#58; a token that cannot be read no longer sends a verified user back (#1883)
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
-- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +15
+- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +14
 - **task** M2-382.8.2: waits on M2-382.8.1
 - **task** M2-382.8.3: waits on M2-382.8.2
 - **task** M2-382.9: waits on M2-382.8
