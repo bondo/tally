@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 613/646 (94%) | 33 |
+| M2 | Inventory lists | 614/646 (95%) | 32 |
 | M3 | Undo, redo and a log of changes | 74/104 (71%) | 30 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 613/646 done (94%), 33 open.
+**Progress:** 614/646 done (95%), 32 open.
 
 ### Tasks
 
@@ -974,8 +974,8 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-224.4 | Tooling&#58; run_parallel.py acts on a cancel at once, also when the signal lands just before it start… | done | M2-224.1 | implementer |  |
 | M2-304 | Lists rows&#58; no dot left at the end of a wrapped line at 200 % font (#769) | done | none | implementer | [#1598](https://github.com/bondo/tally/issues/1598) |
 | M2-385 | Data&#58; a former member's account id keeps being taken off the items after the list is left | done | none | implementer |  |
-| M2-335 | Data&#58; sharing on a slow connection&#58; a second try that finds it done is no failure | in progress | M2-333 | implementer | [#1853](https://github.com/bondo/tally/issues/1853) |
-| M2-335.1 | Sharing on a slow connection&#58; the menu shows that it runs, and a late failure is told on the ho… | blocked | M2-335, M2-330.1.1, M3-05.2 | implementer |  |
+| M2-335 | Data&#58; sharing on a slow connection&#58; a second try that finds it done is no failure | done | M2-333 | implementer |  |
+| M2-335.1 | Sharing on a slow connection&#58; the menu shows that it runs, and a late failure is told on the ho… | ready | M2-335, M2-330.1.1, M3-05.2 | implementer |  |
 | M2-345 | The read estimate counts a list I made and share twice | done | M2-324, M2-270.5 | implementer |  |
 | M2-375 | A change that a full phone could not keep says why (en, da) | blocked | M2-O6, M2-372, M2-372.2 | implementer |  |
 | M2-325 | Rules&#58; the owner's transfer and soft delete keep the household's invite count a whole number | done | M2-15 | implementer |  |
@@ -1180,17 +1180,16 @@ flowchart LR
     n23["M2-363 An Undo of a refused removal brings th… (in progress)"]:::progress
     n24["M2-303.1.3.1 docs/tasks.toml: the rest of the finis… (ready)"]:::ready
     n25["M2-364 A removal taken back with Undo while… (blocked)"]:::blocked
-    n26["M2-335 Data: sharing on a slow connection: a … (in progress)"]:::progress
-    n27["M2-335.1 Sharing on a slow connection: the men… (blocked)"]:::blocked
-    n28["M2-375 A change that a full phone could not ke… (blocked)"]:::blocked
-    n29["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
-    n30["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
-    n31["M2-128.4.2.2.2 Data: the items of a refused new list… (ready)"]:::ready
-    n32["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
-    n33["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n34["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n26["M2-335.1 Sharing on a slow connection: the men… (ready)"]:::ready
+    n27["M2-375 A change that a full phone could not ke… (blocked)"]:::blocked
+    n28["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
+    n29["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
+    n30["M2-128.4.2.2.2 Data: the items of a refused new list… (ready)"]:::ready
+    n31["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
+    n32["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n33["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n32 --> n1
     n33 --> n1
-    n34 --> n1
     n3 --> n2
     n2 --> n4
     n4 --> n5
@@ -1219,17 +1218,15 @@ flowchart LR
     n28 --> n6
     n29 --> n6
     n30 --> n6
-    n31 --> n6
     n9 --> n10
-    n28 --> n15
+    n27 --> n15
     n19 --> n20
     n20 --> n21
     n18 --> n22
     n23 --> n25
-    n26 --> n27
-    n14 --> n28
-    n29 --> n30
-    n21 --> n30
+    n14 --> n27
+    n28 --> n29
+    n21 --> n29
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1811,7 +1808,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 156 | 34 |
+| Class A | 157 | 34 |
 | Class B | 139 | 17 |
 | Class C | 109 | 148 |
 
@@ -1855,13 +1852,12 @@ Apart, in no slice: 474 done rows without a class, 23 docs-only rows.
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
-- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +22
+- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +21
 - **task** M2-270.10: waits on M2-270.9.2
 - **task** M2-372.1: waits on M2-375
 - **task** M2-382.8.2: waits on M2-382.8.1
 - **task** M2-382.8.3: waits on M2-382.8.2
 - **task** M2-382.9: waits on M2-382.8
 - **task** M2-364: waits on M2-363
-- **task** M2-335.1: waits on M2-335
 - **task** M2-375: waits on M2-372.2
 - **task** M2-127.4: waits on M2-127.1, M2-382.8.3
