@@ -6330,6 +6330,17 @@ notes = "Test fix (docs/DECISIONS.md MG8). The press ripple of the touch click s
 # slot 2
 
 [[task]]
+id = "M2-402"
+title = "Flaky test: the helper that lists the screen's labels does not throw while there is no current package"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Issue #1889 (MG8). The launch check of processdeath failed (the error of #1567), and building its message threw 'applicationPackage cannot be null' from the screen's labels, which hid it: the Home window had the focus, but accessibility gave no root node for it, so there was no current package. The helper now says so and reads no labels. M2-302.1's logcat of a failed launch is in the report of run 52466875477; the lines that matter are kept in the description of PR #1902"
+
+[[task]]
 id = "M2-392"
 title = "Tests: the compat-1 run of the rules tests stays well under its time limit"
 milestone = "M2"
