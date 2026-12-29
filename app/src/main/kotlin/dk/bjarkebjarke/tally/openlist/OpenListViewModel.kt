@@ -128,7 +128,7 @@ sealed interface OpenListNotice {
         val item: ListItem,
     ) : OpenListNotice
 
-    /** Another member removed the item an edit, tick or delete of this phone was for (SYNC-02.3). */
+    /** Another member removed the item an edit, tick, delete or drag of this phone was for (SYNC-02.3). */
     data object ItemRemoved : OpenListNotice
 
     /** Said on the open list only, never on the home. */
@@ -370,6 +370,9 @@ class OpenListViewModel(
     /** The last move of the list shown, for the screen to say and keep in view. */
     internal val moved = MutableStateFlow<Moved?>(null)
     internal var moveCount = 0 // never back to 0: the screen tells one move from the next by it
+
+    /** The row under a finger, or just dropped; the screen shows its list instead of [uiState]. */
+    internal val dragging = MutableStateFlow<Dragging?>(null)
     private var requests = 0
 
     /** A new one for each [open] and [close], so a list opened anew waits again (M2-384.1). */
@@ -408,7 +411,10 @@ class OpenListViewModel(
                         .filter {
                             loaded != request || it is OpenListUiState.Loaded || it is OpenListUiState.Gone ||
                                 it is OpenListUiState.Archived
-                        }.onEach { if (it is OpenListUiState.Loaded) loaded = request }
+                        }.onEach {
+                            if (it is OpenListUiState.Loaded) loaded = request
+                            endDragIfGone(it) { forHome.sayUnkept(info, OpenListNotice.ItemRemoved) }
+                        }
                 }
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), OpenListUiState.Loading)
 
@@ -558,6 +564,7 @@ class OpenListViewModel(
         undoable.value = null
         info.value = null
         moved.value = null
+        dragging.value = null
         elsewhere.opened(id)
         forHome.opened()
         request.value = Request(id, ++requests)
@@ -575,6 +582,7 @@ class OpenListViewModel(
         // does (SYNC-02.4)
         undoable.value = null
         moved.value = null
+        dragging.value = null
         info.value?.takeIf { it != OpenListNotice.ListGone }?.let {
             info.value = null
             forHome.of(it).forEach { told -> elsewhere.tell(told.notice, told.denial, told.onOver) }
