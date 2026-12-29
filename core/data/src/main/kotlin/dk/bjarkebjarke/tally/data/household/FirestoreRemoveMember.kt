@@ -5,6 +5,7 @@ import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.data.session.needRoom
 import dk.bjarkebjarke.tally.data.session.noRoom
 import dk.bjarkebjarke.tally.data.session.startedWithRoom
 import dk.bjarkebjarke.tally.data.shape.HouseholdPayloads
@@ -78,15 +79,15 @@ internal class FirestoreRemoveMember(
         target: String,
     ): Removal {
         val inBatch = session.deleteInvitesBeyond(db, householdId, target, REMOVE_BATCH_INVITES)
-        session
-            .startedWithRoom {
-                db
-                    .batch()
-                    .set(db.document(marker(householdId, target)), HouseholdPayloads.removedMarker().toFirestore())
-                    .delete(db.document(memberPath(householdId, target)))
-                    .apply { inBatch.forEach { delete(db.document("$INVITES/$it")) } }
-                    .commit()
-            }.await()
+        started {
+            session.needRoom()
+            db
+                .batch()
+                .set(db.document(marker(householdId, target)), HouseholdPayloads.removedMarker().toFirestore())
+                .delete(db.document(memberPath(householdId, target)))
+                .apply { inBatch.forEach { delete(db.document("$INVITES/$it")) } }
+                .commit()
+        }.await()
         return Removal.Removed
     }
 

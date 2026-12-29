@@ -102,7 +102,7 @@ class FirestoreHouseholdStart(
         householdId: String,
     ): Boolean =
         tracer.section("selfHeal:markers") {
-            if (!mayWrite(uid)) return@section false
+            if (signedInUid() != uid) return@section false
             try {
                 val db = session.firestore()
                 val markers = started { db.collection("$HOUSEHOLDS/$householdId/$REMOVED").get(Source.SERVER) }.await()

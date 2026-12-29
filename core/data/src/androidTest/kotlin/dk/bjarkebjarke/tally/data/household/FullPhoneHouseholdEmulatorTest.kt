@@ -1,6 +1,7 @@
 package dk.bjarkebjarke.tally.data.household
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dk.bjarkebjarke.tally.data.list.FirestoreLists
 import dk.bjarkebjarke.tally.domain.household.Deletion
 import dk.bjarkebjarke.tally.domain.household.HouseholdFacts
 import dk.bjarkebjarke.tally.domain.household.INVITE_PAGE
@@ -13,12 +14,14 @@ import dk.bjarkebjarke.tally.domain.household.Revoking
 import dk.bjarkebjarke.tally.domain.household.SelfHealNotices
 import dk.bjarkebjarke.tally.domain.household.Transfer
 import dk.bjarkebjarke.tally.domain.list.FreeSpace
+import dk.bjarkebjarke.tally.domain.list.ListCreation
+import dk.bjarkebjarke.tally.domain.list.ListKind
+import dk.bjarkebjarke.tally.domain.list.ListSharing
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -59,7 +62,7 @@ class FullPhoneHouseholdEmulatorTest {
         room(looks = 0)
         db.disableNetwork().await()
         assertEquals(answer, withTimeoutOrNull(ANSWER_MS) { change() })
-        assertNotNull(withTimeoutOrNull(ANSWER_MS) { db.waitForPendingWrites().await() })
+        assertTrue(session.queuedSent()) // offline: nothing is queued
         db.enableNetwork().await()
         room()
     }
@@ -135,17 +138,26 @@ class FullPhoneHouseholdEmulatorTest {
         }
 
     @Test
-    fun aMarkerLeftForWantOfRoomWaitsForAStartWithRoom() =
+    fun whatFollowsARemovalStopsBeforeEachWriteAndGoesOnAtAStartWithRoom() =
         fixture {
             val (home, bob) = withBob()
-            val ann = checkNotNull(start.signedInUid())
-            room(looks = 2) // the removal's and its batch's, not the marker's
+            signIn("Bob")
+            val lists = FirestoreLists(session, auth, FirestoreCurrentMembership(session, auth))
+            val list = "lists/${(lists.create(ListKind.PLAIN, "Bob's") as ListCreation.Created).id}"
+            session.firestore().waitForPendingWrites().await()
+            assertEquals(ListSharing.Done, lists.share(list.substringAfter('/')))
+            val ann = signIn("Ann")
+            val marker = "households/$home/removed/$bob"
+            room(looks = 2) // the removal's and its batch's, not the unshare's
             assertEquals(Removal.Removed, households.removeMember(home, bob))
+            assertEquals(home, read(list)["sharedWith"])
+            room(looks = 1) // the unshare's, not the marker's
             assertFalse(start.deleteRemovedMarkers(ann, home))
-            assertTrue(read("households/$home/removed/$bob").exists())
+            assertTrue(runCatching { read(list) }.isFailure) // no longer shared with Ann
+            assertTrue(read(marker).exists())
             room()
             assertTrue(start.deleteRemovedMarkers(ann, home))
-            assertFalse(read("households/$home/removed/$bob").exists())
+            assertFalse(read(marker).exists())
         }
 
     @Test
@@ -162,6 +174,7 @@ class FullPhoneHouseholdEmulatorTest {
             room()
             assertTrue(start.cleanUpDeleted(ann, home))
             room(looks = 0)
+            assertFalse(start.unshareOwnLists(ann, home))
             assertFalse(start.clear(ann)) // the rules would take it now
             room()
             assertNull(SelfHealNotices(start, names, appScope).startCheck())

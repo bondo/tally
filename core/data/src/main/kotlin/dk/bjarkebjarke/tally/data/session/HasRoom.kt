@@ -31,9 +31,14 @@ internal class NoRoomException : IllegalStateException("too little free space")
  */
 internal fun <T> FirestoreSession.startedWithRoom(call: () -> Task<T>): Task<T> =
     started {
-        if (!FreeSpace.enough(freeSpace())) throw NoRoomException()
+        needRoom()
         call()
     }
+
+/** The look of [startedWithRoom], for use in [started]. */
+internal fun FirestoreSession.needRoom() {
+    if (!FreeSpace.enough(freeSpace())) throw NoRoomException()
+}
 
 /**
  * [send] for the user [uid], else [failed]; [noRoom] when the phone has too little free space for a change of theirs
