@@ -14,7 +14,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
 | M6 | Release | 82/86 (95%) | 4 |
-| MO | Owner backlog | 26/38 (68%) | 12 |
+| MO | Owner backlog | 27/38 (71%) | 11 |
 
 ## M0 Foundation and process
 
@@ -1184,9 +1184,7 @@ flowchart LR
     n23["M2-128.4.2.2.2 Data: the items of a refused new list… (ready)"]:::ready
     n24["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
     n25["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n26["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
     n25 --> n1
-    n26 --> n1
     n3 --> n2
     n2 --> n4
     n4 --> n5
@@ -1695,7 +1693,7 @@ flowchart LR
 
 Owner to-dos and the agent tasks waiting on them, kept out of the feature milestones so those can finish.
 
-**Progress:** 26/38 done (68%), 12 open.
+**Progress:** 27/38 done (71%), 11 open.
 
 ### Tasks
 
@@ -1729,7 +1727,7 @@ Owner to-dos and the agent tasks waiting on them, kept out of the feature milest
 | MO-07 | Docs&#58; record the hardened API key settings in M1.md R8 (final API lists, restrictions, skipped st… | blocked | MO-O18, MO-O19, MO-O20 | implementer |  |
 | MO-FU | Follow-up burn-down for MO | blocked | MO-05, MO-02, MO-01, MO-03, MO-04, MO-04.1, MO-07, MO-06 | implementer |  |
 | MO-O21 | Record in floor.json the version code of the first Play build that writes compat-1 | owner to-do | M2-77 | owner |  |
-| MO-O22 | Grant the rules deploy's service account read on Firestore documents, for the minVersionCode chec… | owner to-do | M2-78 | owner |  |
+| MO-O22 | Grant the rules deploy's service account read on Firestore documents, for the minVersionCode chec… | done | M2-78 | owner |  |
 | MO-O24 | Approve the pinned-list line of the privacy text (en, da) | done | M2-197.2 | owner |  |
 | MO-O25 | Approve the privacy text on the record of unsettled changes (en, da) | done | M2-213.3 | owner |  |
 | MO-O35 | Approve the archived-list words of the privacy text (en, da) | done | M2-199.2 | owner |  |
@@ -1757,7 +1755,6 @@ flowchart LR
     n8["MO-07 Docs: record the hardened API key setti… (blocked)"]:::blocked
     n9["MO-FU Follow-up burn-down for MO (blocked)"]:::blocked
     n10["MO-O21 Record in floor.json the version code o… (owner to-do)"]:::owner
-    n11["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::owner
     n2 --> n5
     n6 --> n8
     n7 --> n8
@@ -1821,11 +1818,10 @@ Apart, in no slice: 474 done rows without a class, 23 docs-only rows.
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
 - **owner to-do** [#1140](https://github.com/bondo/tally/issues/1140): &#91;owner&#93; MO-O21&#58; Record the version code of the first Play build that writes compat-1 in floor.j…
 - **owner to-do** [#1183](https://github.com/bondo/tally/issues/1183): &#91;owner&#93; M2-O2&#58; Write the R10 device notes for M2
-- **owner to-do** [#1199](https://github.com/bondo/tally/issues/1199): &#91;owner&#93; MO-O22&#58; grant the rules deploy service account a custom role with only datastore.entiti…
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
 - **PR to merge** [#1882](https://github.com/bondo/tally/issues/1882): M2-127.6&#58; weekly grouped dependency bumps (Dependabot #1869 to #1877)
-- **task** M2-78.1: waits on MO-O8, MO-O22
+- **task** M2-78.1: waits on MO-O8
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
