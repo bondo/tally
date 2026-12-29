@@ -91,7 +91,7 @@ internal fun SingleLine(
     focus: FocusRequester? = null,
 ) {
     val texts = lineText(row.who, row.line, names, zone)
-    LineLayout(iconOf(row.line), focusedLine(focus).semantics(mergeDescendants = true) {}) {
+    LineLayout(iconOf(row.line), Modifier.focusedLine(focus).semantics(mergeDescendants = true) {}) {
         Text(texts.what, style = MaterialTheme.typography.bodyLarge)
         Facts(texts.details)
         Facts(listOfNotNull(texts.time, texts.mark))
@@ -149,7 +149,8 @@ private fun Unfolded(
     focus: FocusRequester? = null,
 ) {
     Column(
-        focusedLine(focus)
+        Modifier
+            .focusedLine(focus)
             .semantics(mergeDescendants = true) {}
             .fillMaxWidth()
             // Under the words of the line: between its two icons.

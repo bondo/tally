@@ -208,7 +208,7 @@ class ChangeLogFocusTest {
 
     // The notice is one more item above the rows.
     @Test
-    fun theLineAskedForIsBroughtToTheTopBelowANoticeToo() {
+    fun theLineAskedForIsBroughtToTheTopWithANoticeToo() {
         show(long, notice = { Text("Notice") })
 
         focus("log/Item 15")

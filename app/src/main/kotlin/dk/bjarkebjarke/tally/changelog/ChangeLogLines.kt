@@ -175,10 +175,10 @@ private fun rowFocus(
 
 /** What a line without a tap starts with to take the focus when asked ([focus]) and show it to a keyboard user. */
 @Composable
-internal fun focusedLine(focus: FocusRequester?): Modifier {
-    if (focus == null) return Modifier
+internal fun Modifier.focusedLine(focus: FocusRequester?): Modifier {
+    if (focus == null) return this
     val source = remember { MutableInteractionSource() }
-    val asked = Modifier.focusRequester(focus).focusable(interactionSource = source)
+    val asked = focusRequester(focus).focusable(interactionSource = source)
     return asked.indication(source, LocalIndication.current)
 }
 
