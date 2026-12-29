@@ -214,7 +214,10 @@ class OpenHistory(
         }
         val change = step.change
         if (change is HistoryChange.Move) {
-            item?.let { moved[it.id] = it.name }
+            item?.let {
+                moved[it.id] = it.name
+                items[it.id]?.name = it.name
+            }
             return StepPlans.move(change, item, place).also(drop)
         }
         val noted = items.getValue(step.last.itemId)
@@ -285,7 +288,6 @@ class OpenHistory(
         first: Shown,
     ) {
         var name = first.fields?.name.orEmpty()
-            private set
         var shown = first
             set(now) {
                 field = now
