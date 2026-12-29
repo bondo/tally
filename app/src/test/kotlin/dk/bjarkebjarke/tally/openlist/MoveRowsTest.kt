@@ -469,7 +469,7 @@ class MoveRowsTest {
                 IntArray(image.width * image.height).also { image.readPixels(it) }.count { it == primary }
             }
         inPrimary() shouldBe 0
-        // A semantics click leaves no ripple on the handle, which would tint the icon while it fades (#1879)
+        // A semantics click draws no press ripple, which would tint the icon (#1879)
         handle("Bread").performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
         inPrimary() shouldBeGreaterThan 0
