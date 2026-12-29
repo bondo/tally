@@ -114,6 +114,20 @@ H5: a removal in conflict is not an edit that stands again: Redo all still remov
   1 ->Milk; 2 Milk>Rye; 2 Milk>-; 4 ->Rye U4 Other; 2 Milk>- U2; 2 ->Milk U4; 4 Rye>Milk U3 => - | -
 H5: an older rename in conflict stands again with the year of a late Undo: undoing all ends without the item
   1 ->Milk; 2 Milk>Mine/1970; 2 Milk>Rye; 2 Rye>Tea/1980; 2 Tea/1980>Tea; 2 Mine/1970>Milk U3; 2 Milk>- U2; 2 ->Milk R2; 2 Tea>Tea/1980 U6 => Milk, Milk, - | Mine/1970
+H5: my other phone undoes only the first half of its rename in conflict: the half below that is still there
+  1 ->Milk; 2 Milk>Rye; 2 Milk>Oat; 2 Rye>Milk U3; 2 Milk>- U2; 2 ->Milk R2; 4 Oat>Rye U4 Other => Milk, - | Oat
+H5: the same after an Undo of a newer rename: the one in conflict stands again with both halves
+  1 ->Milk; 2 Milk>Rye; 2 Milk>Tea; 4 Tea>Oat; 3 Rye>Milk U3; 3 Milk>- U2; 3 ->Milk R2; 4 Oat>Tea U5; 4 Tea>Rye U4 Other => Milk, - | Oat
+H5: my other phone undoes and redoes its rename of a name that I had undone: that name does not come back
+  1 ->Milk; 2 Milk>Rye; 3 Rye>Milk U3; 2 Rye>Oat; 3 Milk>- U2; 3 ->Milk R2; 2 Oat>Rye U5; 8 Rye>Oat R5 => Milk, - | Oat
+H5: the same with a name and year, and a removal that it undoes: the rename stands again, the year does not
+  1 ->Milk; 2 Milk>Tea/1980; 3 Tea/1980>Milk U3; 2 Tea/1980>Oat; 4 Milk>- U2; 4 ->Milk R2; 2 Oat>-; 2 ->Oat U8 => Milk, - | -
+H5: the same with a name that the server had refused: it was never on the list, so Undo does not show it
+  1 ->Milk; 2 Milk>-; 2 ->Milk U3; 2 Oat>Milk/1980; 2 Milk>- U2; 2 ->Milk R2; 2 Oat>Milk/1980 R5 => Milk, - | Milk/1980
+H5: a rename in conflict of which nothing is left once a newer one is undone: only I wrote, so no Undo says otherwise
+  1 ->Milk; 2 Milk>Rye; 2 Milk>Tea; 2 Rye>Milk U3; 2 Milk>- U2; 2 ->Milk R2; 2 Tea>Oat; 2 Oat>Tea U8 => Milk, - | Oat
+H5: my other phone undoes its rename in conflict as a whole: the name that I redid since is not shown for it
+  1 ->Milk; 2 Milk>Rye; 2 Milk>Oat; 2 Rye>Milk U3; 2 Milk>- U2; 2 ->Milk R2; 7 Milk>Rye R3; 2 Oat>Milk U4 => Milk, - | Oat
 H4: she renames it before and after my removal and its Undo, then I undo the add: her last name is there
   1 ->Milk; Anna Milk>Oat; 2 Milk>-; 2 ->Milk U4; Anna Milk>Soy; 2 Milk>- U2 => Soy | Milk
 """
