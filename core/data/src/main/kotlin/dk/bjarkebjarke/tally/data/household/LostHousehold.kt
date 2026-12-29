@@ -9,6 +9,7 @@ import com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.MetadataChanges.INCLUDE
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.data.session.leftWithRoom
 import dk.bjarkebjarke.tally.data.session.snapshots
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -48,7 +49,7 @@ private fun <S : Any> FirestoreSession.lost(
     says: (S) -> Boolean,
     register: FirebaseFirestore.(EventListener<S>) -> ListenerRegistration,
 ): Flow<Unit> =
-    snapshots { firestore().register(it) }
+    snapshots { firestore().register(it).leftWithRoom(this) }
         .filter(says)
         .map {}
         .catch { error ->

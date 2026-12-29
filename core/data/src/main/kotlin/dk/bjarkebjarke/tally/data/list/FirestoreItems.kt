@@ -63,7 +63,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 /**
  * [Items] over Firestore (M2-19, PLAN 3.1 Items, 3.2). An open list is two snapshot listeners, the list doc and its
  * items, removed when the collector stops and the server has answered ([UnansweredListens]), and for someone else's
- * shared list two on its household ([lostHousehold], M2-225), removed at once;
+ * shared list two on its household ([lostHousehold], M2-225), removed at once; on a full phone each waits for room;
  * each of the first two reports its `hasPendingWrites` to the session as the overview's do
  * (M2.md L19), under a name of its own per list. Writes are queued and not awaited, as in [FirestoreLists]: an add is
  * M2-06's counted batch, which the open list's copy of the list doc plans (its `itemCount` for the cap of L8); a Save
@@ -150,19 +150,8 @@ internal class SentItems(
     override fun open(listId: String): Flow<OpenList> {
         val local = UnsentSince(listId) // of the list doc's snapshots, which had a write of this phone's (R1-01, S3-01)
         val list =
-            session.followed(listKey(listId), DocumentSnapshot::getMetadata, local, local::seen) { source, listener ->
-                listenTo(session.list(listId), source, listener)
-            }
-        val items =
-            session.followed(itemsKey(listId), QuerySnapshot::getMetadata, local) { source, listener ->
-                val all = session.items(listId)
-                // the copy's limit, which no list reaches, makes it a query of its own, as [listenTo]'s
-                val query = if (source == ListenSource.CACHE) all.limit(Int.MAX_VALUE.toLong()) else all
-                query.addSnapshotListener(listenOptions(source)) { snap, error ->
-                    snap?.let { noted.seen(listId, it) } // here, as a slow collector does not get every snapshot
-                    listener.onEvent(snap, error)
-                }
-            }
+            session.followed(listKey(listId), document { session.list(listId) }, local, local::seen)
+        val items = session.followed(itemsKey(listId), itemsOf(listId), local)
         val anonymised = AtomicBoolean() // once per open, also across a retry
         // A denied listen is unreadable (SYNC-02) unless the list listener saw a write unsent: a create can land after
         // the listens, and after only one of them was denied. The first editable Open state read from the server, with
@@ -217,6 +206,17 @@ internal class SentItems(
                 it != OpenList.AccessLost && it != OpenList.NeverSaved
             }
     }
+
+    private fun itemsOf(listId: String) =
+        Followed(QuerySnapshot::getMetadata, { session.items(listId).get(Source.CACHE) }) { source, listener ->
+            val all = session.items(listId)
+            // the copy's limit, which no list reaches, makes it a query of its own, as [listenTo]'s
+            val query = if (source == ListenSource.CACHE) all.limit(Int.MAX_VALUE.toLong()) else all
+            query.addSnapshotListener(listenOptions(source)) { snap, error ->
+                snap?.let { noted.seen(listId, it) } // here, as a slow collector does not get every snapshot
+                listener.onEvent(snap, error)
+            }
+        }
 
     override suspend fun add(
         listId: String,

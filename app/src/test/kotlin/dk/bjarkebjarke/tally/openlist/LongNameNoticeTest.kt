@@ -178,6 +178,21 @@ class LongNameNoticeTest {
         compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.ContentDescription)).assertDoesNotExist()
     }
 
+    // trace: M2-375 SYNC-01.6
+    @Test // LANG-01: it has no name to shorten, so it is shown whole, on as many lines as it takes
+    fun theMessageOfAFullPhoneIsNotCutAtAnyTextSize() {
+        show(OpenListNotice.OutOfStorage)
+        for (scale in listOf(1f, 1.3f, 2f)) {
+            fontScale = scale
+            compose.waitForIdle()
+            compose
+                .onNodeWithText(
+                    "Din telefon har ikke mere lagerplads. Ændringen blev ikke gemt.",
+                ).assertIsDisplayed()
+            withClue(scale) { layout("lagerplads").hasVisualOverflow shouldBe false }
+        }
+    }
+
     @Test
     fun closeAndUndoStillWorkOnAShortenedMessage() {
         show(removed(named(200)))

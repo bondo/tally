@@ -27,6 +27,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.UUID
 
+// trace: M2-57 VIS-04.1
+
 /**
  * M2-57 (owner decision 7576375018 item 1, F12), VIS-04: the creator of a shared list stops sharing it; the member's
  * Lists screen no longer shows it after their next sign-in. Negative: the member is offered no Stop sharing (nor
