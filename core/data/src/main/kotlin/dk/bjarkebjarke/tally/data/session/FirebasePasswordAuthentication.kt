@@ -50,6 +50,9 @@ class FirebasePasswordAuthentication internal constructor(
 ) : PasswordAuthentication,
     EmailVerification,
     SecondFactorResolver {
+    /** Of the instance, not of one collection: the gate is collected again after the app was in the background. */
+    private val claimed = ClaimedVerified()
+
     constructor(auth: FirebaseAuth, pending: PendingSecondFactor = PendingSecondFactor()) : this(
         auth,
         signInCall = { email, password -> auth.signInWithEmailAndPassword(email, password).await() },
@@ -135,8 +138,8 @@ class FirebasePasswordAuthentication internal constructor(
      * The `email_verified` claim of the signed-in user's ID token, which the rules check, so the gate does not open
      * before they would allow the user's writes (but see M2-342 below); false while nobody is signed in. Firebase
      * calls the listener at every sign-in, sign-out and new token. Offline with an expired token the claim cannot be
-     * read: then the email as last read. A claim that says verified before the email as last read does reloads the
-     * user, beside the gate (M2-366).
+     * read: then the email as last read, or what the last token that was read said (M2-400). A claim that says
+     * verified before the email as last read does reloads the user, beside the gate (M2-366).
      * A start with an expired token does not wait for the new one when the email as last read is verified (M2-342).
      */
     override fun verified(): Flow<Boolean> =
@@ -158,20 +161,32 @@ class FirebasePasswordAuthentication internal constructor(
                 // M2-366: not awaited, so the start never waits. A lost connection leaves it to the
                 // next token; an account that is disabled or gone is signed out by the SDK, as at a token refresh.
                 rememberVerified(claim, user.isEmailVerified) { user.reload() }
+                claimed.read(user.uid, claim)
                 claim
-            }) { user.isEmailVerified }
+            }) { user.isEmailVerified || claimed.holds(user.uid) }
         }
     }
 }
 
-/** M2-400: stub, remembers nothing yet. */
+/**
+ * M2-400: the user whose token, as last read, said verified. While a later token cannot be read, that still counts:
+ * the reload that saves it on the phone (M2-366) may have failed or not be done. In memory only.
+ */
 internal class ClaimedVerified {
+    @Volatile private var verifiedUid: String? = null
+
     fun read(
         uid: String,
         claim: Any?,
-    ) = Unit
+    ) {
+        if (claim == true) {
+            verifiedUid = uid
+        } else if (verifiedUid == uid) {
+            verifiedUid = null
+        }
+    }
 
-    fun holds(uid: String) = false
+    fun holds(uid: String) = verifiedUid == uid
 }
 
 /** One token event of the gate: its [answer], and whether [early] true may be said while that is still being read. */
@@ -220,8 +235,9 @@ internal suspend fun answer(
 /**
  * The gate's answer (M1-129): the ID token's `email_verified` claim, true only as the JSON boolean; when the token
  * cannot be read (offline with an expired token) or its refresh stalls past [timeoutMs] (R1-01), the email as last
- * read. That is safe: `isEmailVerified` only turns true from a server reload, and a refresh that ends later fires the
- * ID-token listener, so the gate reads the real claim then.
+ * read, or an earlier claim for the same user ([ClaimedVerified]). That is safe: `isEmailVerified` only turns true
+ * from a server reload, a claim comes in a token the server issued, the rules still check the real token, and a refresh
+ * that ends later fires the ID-token listener, so the gate reads the real claim then.
  */
 internal suspend fun claimOrLastRead(
     claim: suspend () -> Any?,

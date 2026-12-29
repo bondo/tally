@@ -29,7 +29,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.UUID
 
-// trace: M2-366 M2-400 AUTH-02.1 AUTH-06.7
+// trace: M2-366 AUTH-02.1 AUTH-06.7
+// trace: M2-400 AUTH-06.7
 
 /**
  * M2-366 (SI-01, comment 8087842351 on #1207): an email verified by its link, with Continue never tapped, is
