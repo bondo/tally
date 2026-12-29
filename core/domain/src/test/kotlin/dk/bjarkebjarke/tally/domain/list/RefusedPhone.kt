@@ -348,7 +348,8 @@ internal class RefusedPhone {
             lost(sent)
         } else if (sent.adds && there != null && kind == DeniedWrite.Benign) {
             seen += "item found"
-            if (sent.number in undos) restored(sent, there)
+            // only while the list is kept: on any other, what differs is another member's (M2-379)
+            if (sent.number in undos && "l" in kept.kept.value) restored(sent, there)
             settled(sent.number, landed = false)
             giveBack(listOf(GivenBack(there.have, creates.found("l", sent.id, sent.number, there.have))))
         } else {

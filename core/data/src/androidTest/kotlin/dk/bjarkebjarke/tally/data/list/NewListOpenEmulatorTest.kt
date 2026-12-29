@@ -57,7 +57,7 @@ class NewListOpenEmulatorTest {
     internal val new = NewListItemsEmulatorTest()
     private val screen = OpenListAccessEmulatorTest()
     private val kept get() = new.on.session.keptLists.kept
-    private lateinit var milk: ListItem
+    internal lateinit var milk: ListItem
 
     @Before
     fun setUp() = new.setUp()
@@ -279,9 +279,10 @@ class NewListOpenEmulatorTest {
     /**
      * The list and Milk landed, the answers were lost. Milk was ticked, removed and brought back, all refused with the
      * list. For [block] the phone is offline and has no Milk in its copy; the tick, held till Milk's add was found, is
-     * queued again, and an untick since is held behind the Undo, whose read-back waits for the task [block] gets.
+     * queued again, and an [untick] since is held behind the Undo, whose read-back waits for the task [block] gets.
      */
-    private fun withAnOlderTickOnItsWay(
+    internal fun withAnOlderTickOnItsWay(
+        untick: Boolean = true,
         block: suspend (String, MutableStateFlow<OpenList>, TaskCompletionSource<Unit>) -> Unit,
     ) = openWhileRefused(listens = true, landed = true, queued = { id, milk ->
         assertEquals(ItemTick.Queued, new.items.setHave(id, milk.id, true))
@@ -295,12 +296,12 @@ class NewListOpenEmulatorTest {
         answer.setResult(Unit)
         until { new.readBacks == UNDONE }
         delay(QUIET_MS) // the add's is answered
-        saved(id, milk.copy(have = true), "Milk", false)
+        if (untick) saved(id, milk.copy(have = true), "Milk", false)
         block(id, shown, undone)
     }
 
     /** Milk in the phone's copy. */
-    private suspend fun copied(id: String) = new.on.session.cachedItem(id, milk.id)
+    internal suspend fun copied(id: String) = new.on.session.cachedItem(id, milk.id)
 
     private fun milkOnTheServer(id: String) =
         update(
@@ -310,7 +311,7 @@ class NewListOpenEmulatorTest {
         )
 
     /** The phone's copy gets Milk as the server has it, and what is queued stays so: a bundle needs no network. */
-    private suspend fun milkRead(id: String) {
+    internal suspend fun milkRead(id: String) {
         val doc = milkOnTheServer(id).getJSONObject("update").put("updateTime", LONG_AGO)
         val meta = JSONObject(mapOf("name" to doc["name"], "readTime" to LONG_AGO, "exists" to true))
         val body = bundled("documentMetadata", meta) + bundled("document", doc)
@@ -701,7 +702,7 @@ class NewListOpenEmulatorTest {
 
     private val db get() = new.on.session.firestore()
 
-    private suspend fun saved(
+    internal suspend fun saved(
         id: String,
         opened: ListItem,
         name: String,
@@ -716,7 +717,7 @@ class NewListOpenEmulatorTest {
      * Every change was sent, or found not needed: [names] are there, nothing is told of, and nothing is kept once the
      * server tells of the list again.
      */
-    private suspend fun sent(
+    internal suspend fun sent(
         id: String,
         names: List<String>,
         have: Long,
@@ -729,7 +730,7 @@ class NewListOpenEmulatorTest {
 
     private fun OpenList.haves() = (this as? OpenList.Open)?.items.orEmpty().map { it.have }
 
-    private suspend fun until(test: suspend () -> Boolean) = withTimeout(WAIT_MS) { while (!test()) delay(POLL_MS) }
+    internal suspend fun until(test: suspend () -> Boolean) = withTimeout(WAIT_MS) { while (!test()) delay(POLL_MS) }
 
     private suspend fun MutableStateFlow<OpenList>.untilItems(vararg names: String) =
         with(screen) { untilItems(*names) }
