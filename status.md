@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 632/663 (95%) | 31 |
+| M2 | Inventory lists | 633/665 (95%) | 32 |
 | M3 | Undo, redo and a log of changes | 79/109 (72%) | 30 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 632/663 done (95%), 31 open.
+**Progress:** 633/665 done (95%), 32 open.
 
 ### Tasks
 
@@ -984,6 +984,8 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-224.4 | Tooling&#58; run_parallel.py acts on a cancel at once, also when the signal lands just before it start… | done | M2-224.1 | implementer |  |
 | M2-304 | Lists rows&#58; no dot left at the end of a wrapped line at 200 % font (#769) | done | none | implementer | [#1598](https://github.com/bondo/tally/issues/1598) |
 | M2-404 | Flaky test&#58; a time that is not the request time is never the request time (rules tests) | done | none | implementer |  |
+| M2-405 | Flaky test&#58; a share stalled at its transaction's read ends once the phone is connected again | done | M2-335 | implementer |  |
+| M2-405.1 | Data&#58; an instance ended while a transaction reads keeps one of the library's five transaction thre… | ready | M2-405 | implementer |  |
 | M2-385 | Data&#58; a former member's account id keeps being taken off the items after the list is left | done | none | implementer |  |
 | M2-335 | Data&#58; sharing on a slow connection&#58; a second try that finds it done is no failure | done | M2-333 | implementer |  |
 | M2-335.1 | Sharing on a slow connection&#58; the menu shows that it runs, and a failure outlives the list's scr… | done | M2-335, M2-330.1.1, M3-05.2 | implementer |  |
@@ -1193,17 +1195,18 @@ flowchart LR
     n19["M2-382.8.3 Build: detekt alpha.7, which ends its … (blocked)"]:::blocked
     n20["M2-382.9 Build: Kover's Configuration.setVisible… (blocked)"]:::blocked
     n21["M2-303.1.3.1 docs/tasks.toml: the rest of the finis… (ready)"]:::ready
-    n22["M2-335.1.1 The home says that Share or Stop shari… (ready)"]:::ready
-    n23["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
-    n24["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
-    n25["M2-127.7 Dependency bump left out of M2-127.6:… (ready)"]:::ready
-    n26["M2-127.8 Dependency bump left out of M2-127.6:… (ready)"]:::ready
-    n27["M2-127.9 Dependency bump left out of M2-127.6:… (blocked)"]:::blocked
-    n28["M2-128.4.2.2.2 Data: the items of a refused new list… (ready)"]:::ready
-    n29["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
-    n30["M2-O9 Put JDK 25 on PATH in the setup script … (owner to-do)"]:::owner
-    n31["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n31 --> n1
+    n22["M2-405.1 Data: an instance ended while a transa… (ready)"]:::ready
+    n23["M2-335.1.1 The home says that Share or Stop shari… (ready)"]:::ready
+    n24["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
+    n25["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
+    n26["M2-127.7 Dependency bump left out of M2-127.6:… (ready)"]:::ready
+    n27["M2-127.8 Dependency bump left out of M2-127.6:… (ready)"]:::ready
+    n28["M2-127.9 Dependency bump left out of M2-127.6:… (blocked)"]:::blocked
+    n29["M2-128.4.2.2.2 Data: the items of a refused new list… (ready)"]:::ready
+    n30["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
+    n31["M2-O9 Put JDK 25 on PATH in the setup script … (owner to-do)"]:::owner
+    n32["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n32 --> n1
     n3 --> n2
     n2 --> n4
     n4 --> n5
@@ -1230,13 +1233,14 @@ flowchart LR
     n26 --> n6
     n27 --> n6
     n28 --> n6
+    n29 --> n6
     n8 --> n9
     n17 --> n18
     n18 --> n19
     n16 --> n20
-    n23 --> n24
-    n19 --> n24
-    n30 --> n27
+    n24 --> n25
+    n19 --> n25
+    n31 --> n28
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1822,7 +1826,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 167 | 35 |
+| Class A | 167 | 36 |
 | Class B | 146 | 17 |
 | Class C | 110 | 154 |
 
@@ -1861,7 +1865,7 @@ Apart, in no slice: 474 done rows without a class, 23 docs-only rows.
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
-- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +19
+- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +20
 - **task** M2-270.10.2: waits on M2-270.10.1
 - **task** M2-382.8.2: waits on M2-382.8.1
 - **task** M2-382.8.3: waits on M2-382.8.2
