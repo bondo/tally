@@ -128,6 +128,16 @@ H5: a rename in conflict of which nothing is left once a newer one is undone: on
   1 ->Milk; 2 Milk>Rye; 2 Milk>Tea; 2 Rye>Milk U3; 2 Milk>- U2; 2 ->Milk R2; 2 Tea>Oat; 2 Oat>Tea U8 => Milk, - | Oat
 H5: my other phone undoes its rename in conflict as a whole: the name that I redid since is not shown for it
   1 ->Milk; 2 Milk>Rye; 2 Milk>Oat; 2 Rye>Milk U3; 2 Milk>- U2; 2 ->Milk R2; 7 Milk>Rye R3; 2 Oat>Milk U4 => Milk, - | Oat
+H5: a late Undo of a rename that was made on one in conflict: that one stands again with its name and year
+  1 ->Milk; 2 Milk>Rye/1980; 2 Milk>Tea/1980; 2 Tea/1980>Rye/1980; 2 Milk>- U2; 6 ->Milk R2; 2 Rye/1980>Tea/1980 U5 => Milk, - | Rye/1980
+H5: my other phone had undone its rename in conflict before my Undo of the add: that one does not stand again
+  1 ->Milk; 2 Milk>Oat; 2 Milk>Oat; 2 Oat>Tea; 2 Oat>Milk U4; 6 Milk>- U2; 6 ->Milk R2; 2 Tea>Oat U5; 9 Oat>Oat+ => Oat, Milk, - | Oat+
+H5: I undid and redid the add twice: an older rename in conflict stands again as it was before the first time
+  1 ->Milk; 2 Milk>Oat; 2 Milk>Rye; 4 Rye>Tea; 2 Milk>- U2; 2 ->Milk R2; 2 Milk>- U2; 8 ->Milk R2; 4 Tea>Rye U5; 4 Rye>Tea R5 => Rye, Milk, - | Tea
+H5: my other phone undoes a rename of a name that I had undone: the item can still be undone off the list
+  1 ->Milk; 2 Milk>Rye; 3 Rye>Milk U3; 2 Rye>Mine/1980; 3 Milk>- U2; 3 ->Milk R2; 2 Mine/1980>Rye U5 => Milk, - | Mine/1980
+H5: the same with a name that the server had refused, and two Undos and Redos of the add
+  1 ->Milk; 2 Milk>- U2; 2 ->Milk R2; 2 Tea>Oat; 2 Milk>- U2; 2 ->Milk R2; 2 Oat>Tea U5 => Milk, - | Oat
 H4: she renames it before and after my removal and its Undo, then I undo the add: her last name is there
   1 ->Milk; Anna Milk>Oat; 2 Milk>-; 2 ->Milk U4; Anna Milk>Soy; 2 Milk>- U2 => Soy | Milk
 """
@@ -230,6 +240,16 @@ class UndoneAddConflictsTest :
             }
         }
 
+        test("H1: a rename in conflict that stands again goes above an older one that does") {
+            val twice = "2 Milk>- U2; 2 ->Milk R2"
+            val world = World().play("1 ->Milk; 2 Milk>Rye; $twice; 2 Rye>Oat; 2 Oat>Milk; $twice; 2 Milk>Oat U7")
+            world
+                .stacks()
+                .undo
+                .map { it.id }
+                .distinct() shouldBe listOf("2", "3", "6")
+        }
+
         test("H1: a rename that stands again goes below another item that I added since") {
             val world = World().play("1 ->Milk; 2 Milk>Tea; 2 Tea>Mine; 2 Milk>- U2; 2 ->Milk R2")
             world.by("me", "Bread", Add(world.values(MILK)))
@@ -291,6 +311,8 @@ class UndoneAddConflictsTest :
             val before = "1 ->Milk; 2 Milk>Rye; 2 Milk>Tea/1980; 2 Tea/1980>Oat/1980; 4 Tea/1980>Rye/1980 U4 Other"
             val world = World().play("$before; 2 Milk>- U2; 2 ->Milk R2; 2 Oat/1980>Tea/1980 U5")
             world.stacks().redo.map { it.id } shouldBe listOf("5")
+            world.play("9 Tea/1980>Rye/1980 U4 Other") // once more: the Undo from before that is not back with it
+            world.stacks().redo.map { it.id } shouldBe listOf("5", "4")
         }
 
         test("H2: my other phone undoes and redoes a rename below the Redo of the add: its Redo is the last entry") {
