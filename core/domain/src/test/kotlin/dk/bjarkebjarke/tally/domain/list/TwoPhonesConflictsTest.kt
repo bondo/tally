@@ -15,6 +15,7 @@ import java.util.concurrent.TimeUnit
 import kotlin.random.Random
 
 // trace: M3-11.1.3.1 SYNC-04.1 SYNC-04.2 SYNC-04.3 SYNC-04.4 SYNC-04.5 SYNC-04.6
+// trace: M3-29 SYNC-04.1 SYNC-04.3 SYNC-04.6
 
 private const val ME = "me"
 private const val ANNA = "anna"
@@ -80,6 +81,12 @@ H5: the same, its Undo puts a year back that it had taken off
   1 ->Milk; 2 Milk>Tea/1980; 2 Tea/1980>Tea; 2 Tea>Tea/1980 U4; 2 Milk>- => Tea/1980, Milk, - | -
 H2: two phones show my older name at the same time: that counts once
   1 Milk>Rye; 1 Milk>Mine; 3 Mine>Rye U3 Other; 3 Mine>Rye U3 Other => Milk | Mine
+H5: an Undo of my other phone had put my year back before I renamed it: the value from before both has it
+  1 Milk>Milk/1980; 2 Milk/1980>Rye; 2 Milk/1980>Milk U2; 3 Rye>Milk/1980 U3; Anna Milk/1980>Oat/1980; 5 Milk/1980>Mine => Oat, Milk/1980 | Mine
+H4: she wrote the year that I had undone, and my Undo had shown it: my removal gives it back
+  1 Milk>Milk/1980; Anna Milk/1980>Milk; Anna Milk>Milk/1980; 1 Milk/1980>Milk U2; 5 Milk>Milk/1980 U5 Other; 6 Milk/1980>Rye; 6 Rye>Milk/1980 U7; 7 Rye>- => Milk/1980 | -
+H5: the same with an edit over her new name
+  1 Milk>Milk/1980; Anna Milk/1980>Milk; Anna Milk>Milk/1980; 1 Milk/1980>Milk U2; 5 Milk>Milk/1980 U5 Other; Anna Milk/1980>Oat/1980; 6 Milk/1980>Rye/1990 => Oat/1990, Milk/1980 | Rye/1990
 """
 
 /** A phone offline from the start: it edits or removes Milk once, and taps Undo and Redo of that. */

@@ -264,6 +264,29 @@ class HistoryTest :
             next(6) shouldBe world.mine[2]
         }
 
+        // #1868: the shortest forms of the two histories that the random test below found.
+        // trace: M3-29 SYNC-04.1 SYNC-04.3
+        test("a value that was back on the list when I made my change: the whole log gives it as the newest do") {
+            val year = "1 Milk>Milk/1980; 2 Milk/1980>Rye; 2 Milk/1980>Milk U2; 3 Rye>Milk/1980 U3"
+            val hers = "1 Milk>Milk/1980; Anna Milk/1980>Milk; Anna Milk>Milk/1980; 1 Milk/1980>Milk U2"
+            val milk = ItemFields(MILK, 1980)
+            for ((history, right) in listOf(
+                "$year; 1 Milk>Mine; 5 Milk/1980>Mine" to Edit(ItemFields("Mine", 1980), ItemFields("Mine")),
+                "$hers; 5 Milk>Milk/1980 U5 Other; 6 Milk/1980>Rye; 6 Rye>Milk/1980 U7; 7 Rye>-" to
+                    Remove(World().values(MILK).copy(fields = milk), mine = false),
+            )) {
+                val world = World().play(history)
+                val whole = world.mine.size
+                for (count in listOf(whole, if (right is Edit) 2 else 3)) {
+                    val stacks = History.stacks(world.mine.takeLast(count), others = mapOf(ANNA to world.annas))
+                    withClue("the newest $count of $whole: $history") {
+                        stacks.unknown shouldBe emptySet()
+                        stacks.next(redo = false)?.change shouldBe right
+                    }
+                }
+            }
+        }
+
         test(
             "random: the newest entries of two phones give the next Undo and Redo of the whole log, back to the bases",
         ) {
