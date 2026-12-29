@@ -25,6 +25,7 @@ import dk.bjarkebjarke.tally.domain.household.Leaving
 import dk.bjarkebjarke.tally.domain.household.Membership
 import dk.bjarkebjarke.tally.domain.household.OpenInvite
 import dk.bjarkebjarke.tally.domain.household.Removal
+import dk.bjarkebjarke.tally.domain.household.Revoking
 import dk.bjarkebjarke.tally.domain.household.SelfHealNotices
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
@@ -145,7 +146,7 @@ class HouseholdsEmulatorTest : HouseholdsEmulatorFixture() {
             assertEquals(listOf(HouseholdState.Failed), details.household(home).toList())
             assertEquals(listOf(null), details.members(home).toList())
             assertNull(details.openInvites(home))
-            assertFalse(details.revokeInvite(code))
+            assertEquals(Revoking.Failed, details.revokeInvite(code))
             assertEquals(ann, start.signedInUid())
             assertNull(start.read(ann))
             assertFalse(start.clear(ann))
@@ -187,7 +188,7 @@ class HouseholdsEmulatorTest : HouseholdsEmulatorFixture() {
             assertEquals(listOf(HouseholdState.Failed), details.household(home).toList()) // not Gone: no refusal
             assertEquals(listOf(null), details.members(home).toList())
             assertNull(details.openInvites(home))
-            assertFalse(details.revokeInvite(code))
+            assertEquals(Revoking.Failed, details.revokeInvite(code))
             assertNull(start.signedInUid())
             assertNull(start.read(dan))
             assertFalse(start.clear(dan))
@@ -253,16 +254,16 @@ class HouseholdsEmulatorTest : HouseholdsEmulatorFixture() {
             names.save(HouseholdNameCopy("away", "Away"))
             assertEquals(setOf(bobOpen, bobRevoked), codes(details.openInvites(home)))
             assertEquals(HouseholdNameCopy(home, "Home"), names.copy()) // its household read saves the copy
-            assertTrue(details.revokeInvite(bobRevoked))
-            assertFalse(details.revokeInvite(toCat)) // neither its creator nor the owner (HH-02)
-            assertFalse(details.revokeInvite(bobRevoked)) // already gone
-            assertFalse(details.revokeInvite(bobExpired)) // Bob's cleanup deleted it
-            assertFalse(details.revokeInvite("not-an-invite"))
+            assertEquals(Revoking.Revoked, details.revokeInvite(bobRevoked))
+            assertEquals(Revoking.Failed, details.revokeInvite(toCat)) // neither its creator nor the owner (HH-02)
+            assertEquals(Revoking.Failed, details.revokeInvite(bobRevoked)) // already gone
+            assertEquals(Revoking.Failed, details.revokeInvite(bobExpired)) // Bob's cleanup deleted it
+            assertEquals(Revoking.Failed, details.revokeInvite("not-an-invite"))
             assertEquals(setOf(bobOpen), codes(details.openInvites(home)))
 
             signIn("Ann") // the owner sees the household's invites, Bob's too, and revokes his
             assertEquals(setOf(toCat, bobOpen), codes(details.openInvites(home)))
-            assertTrue(details.revokeInvite(bobOpen))
+            assertEquals(Revoking.Revoked, details.revokeInvite(bobOpen))
             assertEquals(setOf(toCat), codes(details.openInvites(home)))
             val left =
                 session
@@ -277,7 +278,7 @@ class HouseholdsEmulatorTest : HouseholdsEmulatorFixture() {
 
             val cat = signIn("Cat") // not a member
             assertNull(details.openInvites(home))
-            assertFalse(details.revokeInvite(toCat))
+            assertEquals(Revoking.Failed, details.revokeInvite(toCat))
             assertEquals(Membership.Member(home), households.join(toCat))
             assertEquals(listOf(home), fields("users/$cat", "householdId"))
         }

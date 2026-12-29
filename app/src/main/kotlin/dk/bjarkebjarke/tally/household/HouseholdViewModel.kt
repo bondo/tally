@@ -17,6 +17,7 @@ import dk.bjarkebjarke.tally.domain.household.Households
 import dk.bjarkebjarke.tally.domain.household.InviteResult
 import dk.bjarkebjarke.tally.domain.household.Membership
 import dk.bjarkebjarke.tally.domain.household.OpenInvite
+import dk.bjarkebjarke.tally.domain.household.Revoking
 import dk.bjarkebjarke.tally.domain.household.splitAtExpiry
 import dk.bjarkebjarke.tally.domain.session.SessionState
 import dk.bjarkebjarke.tally.domain.start.UpdateRechecks
@@ -326,7 +327,7 @@ class HouseholdViewModel(
         state.update { it.starting() }
         viewModelScope.launch {
             val result = connectivity.whenOnline { details.revokeInvite(code) }
-            val revoked = result is ConnectionResult.Done && result.value
+            val revoked = result == ConnectionResult.Done(Revoking.Revoked)
             state.update {
                 when {
                     revoked -> it.copy(invites = it.invites.filterNot { row -> row.code == code })
@@ -431,4 +432,7 @@ enum class HouseholdMessage {
     RevokeFailed,
     TransferFirst,
     ManageFailed,
+
+    /** The phone has too little free space for the change (M2-372.1.2), which was not made. */
+    OutOfStorage,
 }

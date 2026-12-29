@@ -20,6 +20,7 @@ import dk.bjarkebjarke.tally.domain.household.HouseholdNameStore
 import dk.bjarkebjarke.tally.domain.household.HouseholdState
 import dk.bjarkebjarke.tally.domain.household.Invites
 import dk.bjarkebjarke.tally.domain.household.OpenInvite
+import dk.bjarkebjarke.tally.domain.household.Revoking
 import dk.bjarkebjarke.tally.domain.household.householdState
 import dk.bjarkebjarke.tally.domain.household.splitAtExpiry
 import kotlinx.coroutines.flow.Flow
@@ -99,13 +100,13 @@ class FirestoreHouseholdDetails(
         return open
     }
 
-    override suspend fun revokeInvite(code: String): Boolean {
-        if (!Invites.isWellFormed(code) || auth.currentUser == null) return false
+    override suspend fun revokeInvite(code: String): Revoking {
+        if (!Invites.isWellFormed(code) || auth.currentUser == null) return Revoking.Failed
         return try {
             started { session.firestore().document("$INVITES/$code").delete() }.await()
-            true
+            Revoking.Revoked
         } catch (expected: FirebaseFirestoreException) {
-            false
+            Revoking.Failed
         }
     }
 

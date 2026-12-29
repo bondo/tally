@@ -13,6 +13,7 @@ import dk.bjarkebjarke.tally.domain.household.Leaving
 import dk.bjarkebjarke.tally.domain.household.Membership
 import dk.bjarkebjarke.tally.domain.household.OpenInvite
 import dk.bjarkebjarke.tally.domain.household.Removal
+import dk.bjarkebjarke.tally.domain.household.Revoking
 import dk.bjarkebjarke.tally.domain.household.Transfer
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
@@ -136,7 +137,7 @@ class FakeHouseholdDetails : HouseholdDetails {
     var invites: List<OpenInvite>? = emptyList()
     val openedFor = mutableListOf<String>()
     val revoked = mutableListOf<String>()
-    var revokeResult = true
+    var revokeResult = Revoking.Revoked
 
     /** Flows the next [household] calls return, one each (listeners that ended on a first error), then [household]. */
     val scripted = ArrayDeque<Flow<HouseholdState>>()
@@ -169,9 +170,9 @@ class FakeHouseholdDetails : HouseholdDetails {
         return read
     }
 
-    override suspend fun revokeInvite(code: String): Boolean {
+    override suspend fun revokeInvite(code: String): Revoking {
         revoked += code
-        if (revokeResult) invites = invites?.filterNot { it.code == code }
+        if (revokeResult == Revoking.Revoked) invites = invites?.filterNot { it.code == code }
         return revokeResult
     }
 }

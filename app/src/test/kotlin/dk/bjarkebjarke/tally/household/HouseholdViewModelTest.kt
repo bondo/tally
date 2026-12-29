@@ -11,6 +11,7 @@ import dk.bjarkebjarke.tally.domain.household.Leaving
 import dk.bjarkebjarke.tally.domain.household.Membership
 import dk.bjarkebjarke.tally.domain.household.OpenInvite
 import dk.bjarkebjarke.tally.domain.household.Removal
+import dk.bjarkebjarke.tally.domain.household.Revoking
 import dk.bjarkebjarke.tally.domain.household.Transfer
 import dk.bjarkebjarke.tally.domain.start.UpdateGate
 import dk.bjarkebjarke.tally.domain.start.UpdateRechecks
@@ -327,10 +328,10 @@ class HouseholdViewModelTest {
         details.revoked shouldBe emptyList()
         state.message shouldBe HouseholdMessage.NeedsConnection
         connectivity.online = true
-        details.revokeResult = false
+        details.revokeResult = Revoking.Failed
         viewModel.revoke("c1")
         (state.message to state.invites.size) shouldBe (HouseholdMessage.RevokeFailed to 2)
-        details.revokeResult = true
+        details.revokeResult = Revoking.Revoked
         viewModel.revoke("c1")
         details.revoked shouldBe listOf("c1", "c1")
         (state.message to state.invites) shouldBe (null to listOf(InviteRow("c2", 1)))
@@ -574,6 +575,33 @@ class HouseholdViewModelTest {
         confirmed(ManageConfirm.Delete)
         households.calls shouldBe listOf("delete h1", "delete h1")
         (state.householdId to state.message) shouldBe (null to null)
+    }
+
+    // trace: M2-372.1.2
+    @Test
+    fun onAFullPhoneEachChangeSaysThatThePhoneIsOutOfStorageAndNothingChanges() {
+        inHousehold()
+        details.invites = listOf(invite("c1"))
+        households.inviteResult = InviteResult.NoRoom
+        households.removeResult = Removal.NoRoom
+        households.transferResult = Transfer.NoRoom
+        households.deleteResult = Deletion.NoRoom
+        details.revokeResult = Revoking.NoRoom
+        val changes =
+            listOf(
+                { viewModel.invite() },
+                { viewModel.revoke("c1") },
+                { confirmed(ManageConfirm.Remove("anna", "Anna")) },
+                { confirmed(ManageConfirm.MakeOwner("anna", "Anna")) },
+                { confirmed(ManageConfirm.Delete) },
+            )
+        changes.forEach { change ->
+            change()
+            (state.message to state.busy) shouldBe (HouseholdMessage.OutOfStorage to false)
+            viewModel.used(OneOff.Message)
+        }
+        (state.householdId to state.shareCode) shouldBe ("h1" to null)
+        state.invites shouldBe listOf(InviteRow("c1", 1))
     }
 
     @Test
