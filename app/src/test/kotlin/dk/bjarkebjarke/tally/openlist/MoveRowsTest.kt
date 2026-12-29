@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
 import androidx.lifecycle.SavedStateHandle
+import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.household.CurrentUser
 import dk.bjarkebjarke.tally.domain.list.HandMove
@@ -348,6 +349,43 @@ class MoveRowsTest {
         saved.emulateSavedInstanceStateRestore()
         compose.waitForIdle()
         saysNothing("Cheese")
+    }
+
+    private fun row(name: String) =
+        compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions) and hasText(name))
+
+    @Test
+    @Config(qualifiers = "en-h900dp")
+    fun `a move of a row wholly in view does not scroll`() {
+        show(rows = numbered(10..40))
+        val first = row("Item 10").getBoundsInRoot().top
+        act("Item 12", "Move down")
+        row("Item 10").getBoundsInRoot().top shouldBe first
+    }
+
+    @Test
+    fun `a move that leaves the row partly out of view brings it wholly in view`() {
+        show(rows = numbered(10..40))
+        // The room under the rows is kept free for the Add item button
+        val end = compose.onNodeWithTag(OPEN_LIST_ITEMS_TAG).getBoundsInRoot().bottom - Sizes.fab * 2
+        val last =
+            (10..40).last {
+                val node = compose.onAllNodes(hasText("Item $it"))
+                node.fetchSemanticsNodes().isNotEmpty() && row("Item $it").getBoundsInRoot().bottom <= end
+            }
+        act("Item $last", "Move down")
+        row("Item $last").getBoundsInRoot().bottom shouldBeLessThanOrEqualTo end
+    }
+
+    @Test
+    fun `only the row last moved is kept when it is off the screen`() {
+        show(rows = numbered(10..40))
+        act("Item 11", "Move down")
+        act("Item 13", "Move down")
+        compose.onNodeWithTag(OPEN_LIST_ITEMS_TAG).performScrollToIndex(30)
+        compose.waitForIdle()
+        compose.onNodeWithText("Item 11").assertDoesNotExist()
+        compose.onNodeWithText("Item 13").assertExists()
     }
 
     @Test
