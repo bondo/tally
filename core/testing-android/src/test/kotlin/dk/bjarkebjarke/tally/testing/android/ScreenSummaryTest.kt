@@ -37,4 +37,18 @@ class ScreenSummaryTest {
 
         assertEquals("a.launcher: labels not read (IllegalStateException: the node is gone)", summary)
     }
+
+    @Test
+    fun labelsLongerThanTheMaximumAreCut() {
+        val summary = summarizeScreen("a.launcher", { listOf(NodeLabel("Home screen", "Search the web")) }, 12)
+
+        assertEquals("a.launcher: Home screen…", summary)
+    }
+
+    @Test
+    fun aLongErrorOfAFailedReadIsCutAtTheMaximum() {
+        val summary = summarizeScreen("a.launcher", { error("the node is gone") }, 30)
+
+        assertEquals("a.launcher: labels not read (IllegalStateE", summary)
+    }
 }
