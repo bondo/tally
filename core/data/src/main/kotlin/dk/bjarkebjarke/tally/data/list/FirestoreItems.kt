@@ -36,6 +36,7 @@ import dk.bjarkebjarke.tally.domain.list.Items
 import dk.bjarkebjarke.tally.domain.list.KeptLists
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.OpenList
+import dk.bjarkebjarke.tally.domain.list.StepWaits
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.domain.list.UndoAdder
 import dk.bjarkebjarke.tally.domain.list.UndoStart
@@ -62,7 +63,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 /**
  * [Items] over Firestore (M2-19, PLAN 3.1 Items, 3.2). An open list is two snapshot listeners, the list doc and its
  * items, removed when the collector stops and the server has answered ([UnansweredListens]), and for someone else's
- * shared list two on its household ([lostHousehold], M2-225), removed at once;
+ * shared list two on its household ([lostHousehold], M2-225), removed at once; on a full phone each waits for room;
  * each of the first two reports its `hasPendingWrites` to the session as the overview's do
  * (M2.md L19), under a name of its own per list. Writes are queued and not awaited, as in [FirestoreLists]: an add is
  * M2-06's counted batch, which the open list's copy of the list doc plans (its `itemCount` for the cap of L8); a Save
@@ -74,17 +75,22 @@ import java.util.concurrent.atomic.AtomicBoolean
  * [ItemCommits], which classifies a denied one and resends, drops or tells of it ([denials], M2-20.2, M2-20.2.1); an
  * Undo that finds the item this phone removed in the copy goes by the server ([CountedWrites.undo], M2-379); a
  * Save of an item no longer there is told of there too (M2-128.3). Each write is noted for Undo and Redo ([steps],
- * M3-04.4). An add and a Save on a new list the server refused are planned on what is kept of it (M2-128.4.2.2.5,
- * [KeptLists]).
+ * M3-04.4), and is known there from before its first read of the copy ([StepWaits.making], M2-321.1.1): so each runs
+ * through here to [SentItems]. An add and a Save on a new list the server refused are planned on what is kept of it
+ * (M2-128.4.2.2.5, [KeptLists]).
  */
-class FirestoreItems internal constructor(
-    private val session: FirestoreSession,
-    private val auth: FirebaseAuth,
-    private val currentYear: () -> Int,
-    private val formerMembers: FirestoreFormerMembers, // the tests' seam
-    seams: CommitSeams = CommitSeams(), // the tests' seams
-    classified: (DeniedWrite) -> Unit = {}, // the tests' seam
-) : Items {
+class FirestoreItems private constructor(
+    private val sent: SentItems,
+) : Items by sent {
+    internal constructor(
+        session: FirestoreSession,
+        auth: FirebaseAuth,
+        currentYear: () -> Int,
+        formerMembers: FirestoreFormerMembers, // the tests' seam
+        seams: CommitSeams = CommitSeams(), // the tests' seams
+        classified: (DeniedWrite) -> Unit = {}, // the tests' seam
+    ) : this(SentItems(session, auth, currentYear, formerMembers, ItemCommits(session, auth, classified, seams)))
+
     constructor(
         session: FirestoreSession,
         auth: FirebaseAuth,
@@ -93,8 +99,45 @@ class FirestoreItems internal constructor(
 
     constructor(session: FirestoreSession) : this(session, FirebaseAuth.getInstance())
 
-    private val commits = ItemCommits(session, auth, classified, seams)
-    private val noted = FirestoreItemSteps(session, auth, commits)
+    override suspend fun add(
+        listId: String,
+        fields: ItemFields,
+        have: Boolean,
+    ): ItemAdd = sent.noted.making(listId) { sent.add(listId, fields, have) }
+
+    override suspend fun save(
+        listId: String,
+        opened: ListItem,
+        fields: ItemFields,
+        have: Boolean,
+    ): ItemSave = sent.noted.making(listId) { sent.save(listId, opened, fields, have) }
+
+    override suspend fun setHave(
+        listId: String,
+        itemId: String,
+        have: Boolean,
+    ): ItemTick = sent.noted.making(listId) { sent.setHave(listId, itemId, have) }
+
+    override suspend fun delete(
+        listId: String,
+        itemId: String,
+    ): ItemDelete = sent.noted.making(listId) { sent.delete(listId, itemId) }
+
+    override suspend fun undo(
+        listId: String,
+        deleted: ListItem,
+    ): ItemUndo = sent.noted.making(listId) { sent.undo(listId, deleted) }
+}
+
+/** What [FirestoreItems] does, but for telling the history of a list that a change of it has begun. */
+internal class SentItems(
+    private val session: FirestoreSession,
+    private val auth: FirebaseAuth,
+    private val currentYear: () -> Int,
+    private val formerMembers: FirestoreFormerMembers,
+    private val commits: ItemCommits,
+) : Items {
+    val noted = FirestoreItemSteps(session, auth, commits)
 
     override val steps: ItemSteps = noted
 
@@ -107,19 +150,8 @@ class FirestoreItems internal constructor(
     override fun open(listId: String): Flow<OpenList> {
         val local = UnsentSince(listId) // of the list doc's snapshots, which had a write of this phone's (R1-01, S3-01)
         val list =
-            session.followed(listKey(listId), DocumentSnapshot::getMetadata, local, local::seen) { source, listener ->
-                listenTo(session.list(listId), source, listener)
-            }
-        val items =
-            session.followed(itemsKey(listId), QuerySnapshot::getMetadata, local) { source, listener ->
-                val all = session.items(listId)
-                // the copy's limit, which no list reaches, makes it a query of its own, as [listenTo]'s
-                val query = if (source == ListenSource.CACHE) all.limit(Int.MAX_VALUE.toLong()) else all
-                query.addSnapshotListener(listenOptions(source)) { snap, error ->
-                    snap?.let { noted.seen(listId, it) } // here, as a slow collector does not get every snapshot
-                    listener.onEvent(snap, error)
-                }
-            }
+            session.followed(listKey(listId), document { session.list(listId) }, local, local::seen)
+        val items = session.followed(itemsKey(listId), itemsOf(listId), local)
         val anonymised = AtomicBoolean() // once per open, also across a retry
         // A denied listen is unreadable (SYNC-02) unless the list listener saw a write unsent: a create can land after
         // the listens, and after only one of them was denied. The first editable Open state read from the server, with
@@ -174,6 +206,17 @@ class FirestoreItems internal constructor(
                 it != OpenList.AccessLost && it != OpenList.NeverSaved
             }
     }
+
+    private fun itemsOf(listId: String) =
+        Followed(QuerySnapshot::getMetadata, { session.items(listId).get(Source.CACHE) }) { source, listener ->
+            val all = session.items(listId)
+            // the copy's limit, which no list reaches, makes it a query of its own, as [listenTo]'s
+            val query = if (source == ListenSource.CACHE) all.limit(Int.MAX_VALUE.toLong()) else all
+            query.addSnapshotListener(listenOptions(source)) { snap, error ->
+                snap?.let { noted.seen(listId, it) } // here, as a slow collector does not get every snapshot
+                listener.onEvent(snap, error)
+            }
+        }
 
     override suspend fun add(
         listId: String,
