@@ -7133,6 +7133,17 @@ risk_class = "C"
 depends_on = ["M2-393"]
 notes = "Found by M2-393: through the phone emulator's Wi-Fi every new connection to the host takes about 515 ms, through eth0 11 to 23 ms, and by chance some runs are off Wi-Fi. startup.yml's app reaches the host the same way, so a start that opens a connection may be half a second slower or faster by chance. Not measured there. First show it: the route and the figures of some runs, with Wi-Fi on and off on one runner. If so, run scripts/emulator_wifi_off.py there too, and say in the figures where the series breaks. Tooling env (startup.yml, check_startup_workflow.py)"
 
+[[task]]
+id = "M2-393.2"
+title = "Tooling: an emulator phone without a route to the host gets one again, instead of a red ui-part"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-393.1"]
+notes = "#1843 (27 and 28 December 2026). The phones of two ui-part jobs (processdeath of #1810, app of #1836) had no network at all 60 s after their Wi-Fi was turned off; in 120 other ui and repeat jobs the route was there 2 to 14 s after scripts/emulator_wifi_off.py started, so a longer wait would probably not have helped. So 20 s after the Wi-Fi went off without a route the script turns the mobile data off and on again, once, and then and on a failure prints what the phone says about its networks, from before the switch too. Not shown: why those phones had none, and that the restart helps such a phone. Tooling env"
+
 # slot 4
 
 [[task]]
