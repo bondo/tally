@@ -1,12 +1,17 @@
 package dk.bjarkebjarke.tally.openlist
 
 import dk.bjarkebjarke.tally.domain.household.CurrentUser
+import dk.bjarkebjarke.tally.domain.list.DeniedWrite
+import dk.bjarkebjarke.tally.domain.list.HandMove
 import dk.bjarkebjarke.tally.domain.list.HandOrder
+import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.ItemFilter
 import dk.bjarkebjarke.tally.domain.list.ItemOrder
+import dk.bjarkebjarke.tally.domain.list.ItemOrders
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.OpenOrder
+import dk.bjarkebjarke.tally.domain.list.OrderMove
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.testing.FakeCurrentMembership
 import dk.bjarkebjarke.tally.testing.FakeHouseholdDetails
@@ -18,6 +23,7 @@ import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -75,9 +81,9 @@ class DragViewModelTest {
         orders.seed("l1", OpenOrder.ByHand(HandOrder(ITEMS.map { it.id }, emptyMap())))
     }
 
-    private fun TestScope.open(): OpenListViewModel {
+    private fun TestScope.open(port: ItemOrders = orders): OpenListViewModel {
         val model =
-            OpenListViewModel(items, FakeLastOpenedStore(), me, FakeHouseholdDetails(), OpenListWork(orders = orders)) {
+            OpenListViewModel(items, FakeLastOpenedStore(), me, FakeHouseholdDetails(), OpenListWork(orders = port)) {
                 1L
             }
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.uiState.collect {} }
@@ -90,6 +96,20 @@ class DragViewModelTest {
             ?.shown
             ?.rows
             ?.map { it.name }
+
+    /** The order as the phone shows it once the last move is applied. */
+    private fun shows() =
+        orders.seed(
+            "l1",
+            OpenOrder.ByHand(
+                HandOrder(
+                    ITEMS.map { it.id },
+                    orders.moved
+                        .last()
+                        .second.places,
+                ),
+            ),
+        )
 
     /** The names My order would show once the last move is applied to all of [rows]. */
     private fun written(rows: List<ListItem> = ITEMS): List<String> =
@@ -112,12 +132,15 @@ class DragViewModelTest {
             orders.moved.shouldBeEmpty()
             model.drop()
             written() shouldContainExactly listOf("Bread", "Cheese", "Apple", "Dates")
+            // Queued is not yet shown: the row stays where it was dropped until the new order is read
+            model.heldNames() shouldBe listOf("Bread", "Cheese", "Apple", "Dates")
+            shows()
             model.dragging.value.shouldBeNull()
             model.moved.value shouldBe Moved("Apple", "Apple", 3, 4, 1)
         }
 
     @Test
-    fun `a row dropped where it was writes nothing, also when others moved meanwhile`() =
+    fun `a row dropped where it was writes nothing, also when the list changed meanwhile`() =
         runTest {
             seed()
             val model = open()
@@ -143,6 +166,8 @@ class DragViewModelTest {
             model.drop()
             // Dropped below Apple, which is gone: it lands above the row that was below it
             written(renamed.drop(1) + item("Eggs", 5)) shouldContainExactly listOf("Dates", "Bread", "Brie", "Eggs")
+            // Said as it landed, not as it was at the lift
+            model.moved.value shouldBe Moved("Dates", "Dates", 1, 4, 1)
         }
 
     @Test
@@ -190,6 +215,76 @@ class DragViewModelTest {
             model.drop()
             written() shouldContainExactly listOf("Apple", "Dates", "Bread", "Cheese")
             model.moved.value shouldBe Moved("Dates", "Dates", 2, 3, 1)
+        }
+
+    @Test
+    fun `a row on its way is left alone, and is let go of after a while without the new order`() =
+        runTest {
+            seed()
+            val answer = CompletableDeferred<OrderMove>()
+            val model =
+                open(
+                    object : ItemOrders by orders {
+                        override suspend fun move(
+                            listId: String,
+                            move: HandMove,
+                        ) = answer.await()
+                    },
+                )
+            model.lift("Apple")
+            model.dragTo(9)
+            model.dragTo(1)
+            model.drop()
+            model.dragTo(3)
+            model.cancelDrag()
+            model.lift("Dates")
+            model.drop()
+            model.heldNames() shouldBe listOf("Bread", "Apple", "Cheese", "Dates")
+            answer.complete(OrderMove.Queued)
+            model.dragging.value.shouldNotBeNull()
+            testScheduler.advanceUntilIdle()
+            model.dragging.value.shouldBeNull()
+        }
+
+    @Test
+    fun `a move that is not written lets go at once and says nothing`() =
+        runTest {
+            seed()
+            orders.moveAnswer = OrderMove.Failed
+            val model = open()
+            model.lift("Apple")
+            model.dragTo(1)
+            model.drop()
+            model.dragging.value.shouldBeNull()
+            model.moved.value.shouldBeNull()
+        }
+
+    @Test
+    fun `a held row that a filter comes to hide stays held, and a list no longer in My order ends the drag`() =
+        runTest {
+            seed()
+            val model = open()
+            model.setFilter(ItemFilter.MISSING)
+            model.lift("Apple")
+            seed(ITEMS.map { if (it.id == "Apple") it.copy(have = true) else it })
+            model.dragging.value.shouldNotBeNull()
+            seed(sort = ItemOrder.KIND)
+            model.dragging.value.shouldBeNull()
+            model.notice.value.shouldBeNull()
+        }
+
+    @Test
+    fun `the removal of a held row is never told of on the home, nor is an older one again`() =
+        runTest {
+            seed()
+            val model = open()
+            items.denials.tryEmit(ItemDenial("l1", "Old", DeniedWrite.ItemRemoved))
+            model.dismissNotice()
+            model.lift("Apple")
+            seed(ITEMS.drop(1))
+            model.notice.value shouldBe OpenListNotice.ItemRemoved
+            model.close()
+            model.homeNotice.value.shouldBeNull()
         }
 
     @Test
