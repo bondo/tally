@@ -21,8 +21,9 @@ import dk.bjarkebjarke.tally.rememberConfigurationChange
  * the list's items, and closes when the list is gone. [onRename]
  * gets the list's name when the menu's "Rename list" is chosen (LIST-03, M2-30.2); [onDelete] gets its name and
  * item count when "Delete list" is (LIST-04, M2-30.3). [banner] shows the offline or waiting bar (SYNC-01).
- * [onShare] gets the choice of Share or Stop sharing and the household's name (VIS-02, VIS-04, M2-34); [snackbar] is
- * where the share confirmation's messages show. While [transitionRunning] (the open animation, M2-92, #956) the items
+ * [onShare] gets the choice of Share or Stop sharing and the household's name (VIS-02, VIS-04, M2-34), null while one
+ * of the list is on its way; [snackbar] is where the share confirmation's messages show.
+ * While [transitionRunning] (the open animation, M2-92, #956) the items
  * keep the order they were shown in when the animation started (M2-94.6, OrderHold): the cache's and the server's
  * snapshots follow each other, and a re-order must not show during the animation; an item's name or have shows at once,
  * an added item shows last and a removed one leaves at once, and the server's order applies once it has finished.
@@ -37,7 +38,7 @@ fun OpenListRoute(
     onBack: () -> Unit,
     onRename: (String) -> Unit,
     onDelete: (String, Int) -> Unit,
-    onShare: (ShareKind, String) -> Unit,
+    onShare: ((ShareKind, String) -> Unit)?,
     banner: BannerState = BannerState.None,
     transitionRunning: Boolean = false,
     snackbar: SnackbarHostState = remember { SnackbarHostState() },

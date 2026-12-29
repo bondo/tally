@@ -105,7 +105,7 @@ fun OpenListScreen(
     onFilter: (ItemFilter) -> Unit,
     onRename: (String) -> Unit,
     onDelete: (String, Int) -> Unit,
-    onShare: (ShareKind, String) -> Unit,
+    onShare: ((ShareKind, String) -> Unit)?,
     onPin: (Boolean) -> Unit,
     onArchive: (Boolean) -> Unit,
     onUndo: () -> Unit,
@@ -224,15 +224,15 @@ private fun Body(
 /**
  * The list's menu (wireframes 10, 72): Pin or Unpin (LIST-05), Archive or Bring back (LIST-06), Sort order (ITEM-08),
  * rename, Share (disabled with the reason while in no household, OQ-20) or, for the creator of a shared list, Stop
- * sharing (VIS-04; never offered to others), and delete. A read-only list has the first two alone, as they write
- * nothing to it (LIST-01.8).
+ * sharing (VIS-04; never offered to others), both off without [onShare], and delete. A read-only list has the first
+ * two alone, as they write nothing to it (LIST-01.8).
  */
 @Composable
 private fun ListMenu(
     list: OpenListUiState.Loaded,
     onRename: (String) -> Unit,
     onDelete: (String, Int) -> Unit,
-    onShare: (ShareKind, String) -> Unit,
+    onShare: ((ShareKind, String) -> Unit)?,
     onPin: (Boolean) -> Unit,
     onArchive: (Boolean) -> Unit,
     onSort: () -> Unit,
@@ -257,9 +257,9 @@ private fun ListMenu(
                 },
                 leadingIcon = { Icon(painterResource(R.drawable.ic_edit), null) },
             )
-            ShareEntries(list) {
+            ShareEntries(list, onShare != null) {
                 open = false
-                onShare(it, list.household.orEmpty())
+                onShare?.invoke(it, list.household.orEmpty())
             }
             DropdownMenuItem(
                 { Text(stringResource(R.string.open_list_delete), color = MaterialTheme.colorScheme.error) },
@@ -275,10 +275,14 @@ private fun ListMenu(
     }
 }
 
-/** Share, or Stop sharing for the creator of a shared list; [onChoose] gets the kind (the menu closes there). */
+/**
+ * Share, or Stop sharing for the creator of a shared list; [onChoose] gets the kind (the menu closes there). Neither is
+ * [enabled] while one of the list is on its way (M2-335.1).
+ */
 @Composable
 private fun ShareEntries(
     list: OpenListUiState.Loaded,
+    enabled: Boolean,
     onChoose: (ShareKind) -> Unit,
 ) {
     Column {
@@ -302,7 +306,7 @@ private fun ShareEntries(
                 onClick = {
                     onChoose(ShareKind.Share)
                 },
-                enabled = !none,
+                enabled = enabled && !none,
                 leadingIcon = { Icon(painterResource(R.drawable.ic_group), null) },
             )
         }
@@ -312,6 +316,7 @@ private fun ShareEntries(
                 onClick = {
                     onChoose(ShareKind.Stop)
                 },
+                enabled = enabled,
                 leadingIcon = { Icon(painterResource(R.drawable.ic_lock), null) },
             )
         }
