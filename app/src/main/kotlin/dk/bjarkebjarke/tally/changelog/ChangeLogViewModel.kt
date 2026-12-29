@@ -224,8 +224,10 @@ class ChangeLogViewModel(
             // The notice is numbered as it comes and when a retry fails, so that TalkBack reads it (LIST-08.12).
             val retryFailed = retried && !flags.retrying
             val failed = unread && !flags.rereading
-            if (failed && (!noticed || retryFailed)) told++
-            noticed = failed
+            // While a retry runs, a notice that comes waits for its end, so that one failure has one number.
+            val arrives = failed && !noticed && !flags.retrying
+            if (arrives || (failed && retryFailed)) told++
+            noticed = arrives || (failed && noticed)
             retried = flags.retrying
             return ChangeLogUiState.Shown(
                 text,

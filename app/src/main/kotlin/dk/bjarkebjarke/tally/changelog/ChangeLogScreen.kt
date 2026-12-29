@@ -107,7 +107,7 @@ internal fun ChangeLogScreen(
                         onShowOlder,
                         older = olderButton(state),
                         addedNothing = addedNothing,
-                        notice = notice(state, heard, onRetry),
+                        notice = noticeText(state)?.let { noticeCard(it, state, heard, onRetry) },
                     )
                 }
             }
@@ -131,16 +131,14 @@ private fun olderButton(state: ChangeLogUiState.Shown) =
         else -> OlderButton.On
     }
 
-/** The notice above the lines when there may be gaps; null when there is none. */
-@Composable
-@ReadOnlyComposable
-private fun notice(
+/** The notice above the lines when there may be gaps. */
+private fun noticeCard(
+    text: String,
     state: ChangeLogUiState.Shown,
     heard: Heard,
     onRetry: () -> Unit,
-): (@Composable () -> Unit)? {
-    val text = noticeText(state) ?: return null
-    return {
+): @Composable () -> Unit =
+    {
         PartialReadCard(
             PartialNotice(state.told, state.retrying),
             heard,
@@ -149,7 +147,6 @@ private fun notice(
             text = text,
         )
     }
-}
 
 /** The message after a "Show older" that gave nothing. */
 @Composable
