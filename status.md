@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 612/646 (94%) | 34 |
+| M2 | Inventory lists | 613/646 (94%) | 33 |
 | M3 | Undo, redo and a log of changes | 74/104 (71%) | 30 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 612/646 done (94%), 34 open.
+**Progress:** 613/646 done (94%), 33 open.
 
 ### Tasks
 
@@ -832,7 +832,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-270.9 | UI&#58; move an item without dragging, the view model side | done | M2-270.6.2, M2-270.8.2 | implementer |  |
 | M2-270.9.1 | UI&#58; the handle with its menu to move an item without dragging | done | M2-270.9 | implementer |  |
 | M2-270.9.1.1 | UI&#58; screenshot tests and goldens of the handle and its menu | in progress | M2-270.9.1 | implementer | [#1864](https://github.com/bondo/tally/issues/1864) |
-| M2-270.9.2 | UI&#58; the moves as TalkBack and switch actions, and the new number is said | ready | M2-270.9.1 | implementer |  |
+| M2-270.9.2 | UI&#58; the moves as TalkBack and switch actions, and the new number is said | in progress | M2-270.9.1 | implementer | [#1866](https://github.com/bondo/tally/issues/1866) |
 | M2-270.10 | UI&#58; drag an item by its handle | blocked | M2-270.9.2 | implementer |  |
 | M2-300 | Tooling&#58; a golden renamed out of the screenshots folder needs the golden-update label (#899) | done | none | implementer |  |
 | M2-310 | Process&#58; the orchestrator asks the owner about a merge only after a refusal, or for one that stay… | done | none | implementer | [#1614](https://github.com/bondo/tally/issues/1614) |
@@ -1097,7 +1097,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-128.4.2.2.5 | Data&#58; an item added to a refused new list, or a Save of one of its items, is kept and sent once … | done | M2-128.4.2.2.1, M2-379 | implementer |  |
 | M2-128.4.2.2.6 | Data&#58; an untick of an item whose tick is held is not lost, nor is one held here behind an older t… | done | M2-128.4.2.2.5 | implementer |  |
 | M2-128.4.2.2.2 | Data&#58; the items of a refused new list stay on the open list, and can be ticked, removed and brou… | ready | M2-128.4.2.2.6 | implementer |  |
-| M2-128.4.2.2.3 | Data&#58; a refused new list can be renamed, and also deleted once it was found on the server (part … | in progress | M2-128.4.2.2.5 | implementer | [#1854](https://github.com/bondo/tally/issues/1854) |
+| M2-128.4.2.2.3 | Data&#58; a refused new list can be renamed, and also deleted once it was found on the server (part … | done | M2-128.4.2.2.5 | implementer |  |
 | M2-118 | Forms&#58; the keyboard's Done key does what the main button does (review U-06) | done | none | implementer |  |
 | M2-148 | Device coverage follow-ups&#58; the avatar wiring test alone, and the three dialogs no emulator test… | done | M2-59.1 | implementer |  |
 | M2-218 | Too many attempts looks and behaves the same on sign-in and Change password (#786, first half) | done | none | implementer |  |
@@ -1163,7 +1163,7 @@ flowchart LR
     n6["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
     n7["M2-120.1 Tooling: the ui job reaches the Firebas… (parked)"]:::parked
     n8["M2-270.9.1.1 UI: screenshot tests and goldens of the… (in progress)"]:::progress
-    n9["M2-270.9.2 UI: the moves as TalkBack and switch … (ready)"]:::ready
+    n9["M2-270.9.2 UI: the moves as TalkBack and switch … (in progress)"]:::progress
     n10["M2-270.10 UI: drag an item by its handle (blocked)"]:::blocked
     n11["M2-321.1.1 An Undo that waits takes back a change… (in progress)"]:::progress
     n12["M2-311 Fix the flaky JourneyTest wait for the… (parked)"]:::parked
@@ -1186,12 +1186,11 @@ flowchart LR
     n29["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
     n30["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
     n31["M2-128.4.2.2.2 Data: the items of a refused new list… (ready)"]:::ready
-    n32["M2-128.4.2.2.3 Data: a refused new list can be renam… (in progress)"]:::progress
-    n33["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
-    n34["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n35["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n32["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
+    n33["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n34["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n33 --> n1
     n34 --> n1
-    n35 --> n1
     n3 --> n2
     n2 --> n4
     n4 --> n5
@@ -1221,7 +1220,6 @@ flowchart LR
     n29 --> n6
     n30 --> n6
     n31 --> n6
-    n32 --> n6
     n9 --> n10
     n28 --> n15
     n19 --> n20
@@ -1282,7 +1280,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-08.1 | Rules 1b&#58; who reads the entries of a log | done | M3-08 | implementer |  |
 | M3-08.1.1 | Rules 1c&#58; write an entry of a log with its change | done | M3-08.1 | implementer |  |
 | M3-08.1.1.1 | Rules 1d&#58; the entry of an Undo or Redo | done | M3-08.1.1 | implementer |  |
-| M3-08.1.2 | Rules 1e&#58; the step of an Undo of a late Undo or Redo | ready | M3-19 | implementer |  |
+| M3-08.1.2 | Rules 1e&#58; the step of an Undo of a late Undo or Redo | in progress | M3-19 | implementer | [#1865](https://github.com/bondo/tally/issues/1865) |
 | M3-09 | Rules 2&#58; the logs when a list is shared and when someone goes | done | M3-08.1.1.1 | implementer |  |
 | M3-09.1 | Rules 2a&#58; the logs when a list is deleted | done | M3-09 | implementer |  |
 | M3-09.2 | Rules&#58; the test-only rules of the history spike go | done | M3-09.1 | implementer |  |
@@ -1339,7 +1337,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-24.5.2 | UI&#58; the lines of the log of changes | done | M3-24.5.4 | implementer |  |
 | M3-24.5.6 | UI&#58; many in a row and the end of the log of changes on the screen | done | M3-24.5.2 | implementer |  |
 | M3-24.5.7 | UI&#58; the screen of the log of changes and its states without lines | done | M3-24.5.6 | implementer |  |
-| M3-24.5.10 | UI&#58; the lines, the notice and the messages of Show older on the screen of the log of changes | ready | M3-24.5.7 | implementer |  |
+| M3-24.5.10 | UI&#58; the lines, the notice and the messages of Show older on the screen of the log of changes | in progress | M3-24.5.7 | implementer | [#1867](https://github.com/bondo/tally/issues/1867) |
 | M3-24.5.8 | UI&#58; the route of the log of changes, with its goldens | blocked | M3-24.5.10 | implementer |  |
 | M3-24.5.9 | UI&#58; remove the draft marks of the log of changes and render its pictures again (docs) | blocked | M3-24.5.8 | implementer |  |
 | M3-24.6 | UI&#58; the Lists screen stops listening while a list is open | done | M3-24 | implementer |  |
@@ -1364,7 +1362,7 @@ flowchart LR
     n0["M3-O5 One console setting: stop indexing the … (owner to-do)"]:::owner
     n1["M3-O6 Raise the minimum app version to the… (owner to-do)"]:::owner
     n2["M3-O7 R10 device notes for M3 (docs/reviews… (owner to-do)"]:::owner
-    n3["M3-08.1.2 Rules 1e: the step of an Undo of a late… (ready)"]:::ready
+    n3["M3-08.1.2 Rules 1e: the step of an Undo of a late… (in progress)"]:::progress
     n4["M3-11.1.3.1.1 Domain: an add of mine undone late, a… (in progress)"]:::progress
     n5["M3-11.1.3.2 Domain: who wrote what an Undo or R… (blocked)"]:::blocked
     n6["M3-11.2 Domain: the several-phones simulation… (blocked)"]:::blocked
@@ -1383,7 +1381,7 @@ flowchart LR
     n19["M3-22 R8 milestone quality review for M3 (… (blocked)"]:::blocked
     n20["M3-23 A monthly look at the stored size (doc… (blocked)"]:::blocked
     n21["M3-24.4.1 Data: read the log of changes from Fir… (blocked)"]:::blocked
-    n22["M3-24.5.10 UI: the lines, the notice and the mess… (ready)"]:::ready
+    n22["M3-24.5.10 UI: the lines, the notice and the mess… (in progress)"]:::progress
     n23["M3-24.5.8 UI: the route of the log of changes, w… (blocked)"]:::blocked
     n24["M3-24.5.9 UI: remove the draft marks of the log… (blocked)"]:::blocked
     n25["M3-24.7 UI: open the log of changes from a lis… (blocked)"]:::blocked
@@ -1392,7 +1390,7 @@ flowchart LR
     n28["M3-25.1 Rules: a move in the stored history (blocked)"]:::blocked
     n29["M3-25.2 Data: Undo takes back moves from the … (blocked)"]:::blocked
     n30["M2-270.10 UI: drag an item by its handle (blocked)"]:::ext
-    n31["M2-270.9.2 UI: the moves as TalkBack and switch … (ready)"]:::ext
+    n31["M2-270.9.2 UI: the moves as TalkBack and switch … (in progress)"]:::ext
     n8 --> n1
     n9 --> n1
     n15 --> n2
@@ -1813,7 +1811,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 155 | 34 |
+| Class A | 156 | 34 |
 | Class B | 139 | 17 |
 | Class C | 109 | 148 |
 
@@ -1857,7 +1855,7 @@ Apart, in no slice: 474 done rows without a class, 23 docs-only rows.
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
-- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +23
+- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +22
 - **task** M2-270.10: waits on M2-270.9.2
 - **task** M2-372.1: waits on M2-375
 - **task** M2-382.8.2: waits on M2-382.8.1
