@@ -129,32 +129,28 @@ class UndoRestoredEmulatorTest {
         }
 
     // trace: M2-128.4.2.2.7 SYNC-02.2
-    // S2-01 of #1880: Eggs had landed, but its add is not checked yet; this phone's tick has landed since.
-    @Test
+    @Test // S2-01 of #1880: Eggs has landed, its add is not checked yet; this phone's tick has landed since
     fun anUndoLeavesWhatAnotherMemberChangedBeforeTheRemoval() =
         open.openWhileRefused(listens = true, landed = true) { id, _, answer ->
-            lateinit var eggs: String
             denying {
-                eggs = new.add(id, "Eggs")
+                open.milk = open.milk.copy(id = new.add(id, "Eggs"))
                 db.waitForPendingWrites().await()
             }
-            val path = "lists/$id/items/$eggs"
+            val path = "lists/$id/items/${open.milk.id}"
             val by = str(checkNotNull(new.on.auth.uid))
             val at = JSONObject().put("timestampValue", "2026-01-01T00:00:00Z")
-            val made = arrayOf("name" to str("Eggs"), "have" to have(false), "createdBy" to by, "createdAt" to at)
-            val landed = update(path, *made, "updatedBy" to by, "updatedAt" to at)
-            EmulatorRest.commitAsAdmin(landed, update("lists/$id", "itemCount" to int(1)))
+            val made = update(path, "createdBy" to by, "createdAt" to at, "updatedBy" to by, "updatedAt" to at)
+            EmulatorRest.commitAsAdmin(open.milkOnTheServer(id), made, update("lists/$id", "itemCount" to int(1)))
             val added = TaskCompletionSource<Unit>()
             new.check = { if (it == 2) added.task else Tasks.forResult(Unit) }
             answer.setResult(Unit)
-            val there = suspend { with(new.on.session) { cachedItem(id, eggs) } }
-            open.until { new.readBacks == 2 && there() != null }
-            assertEquals(ItemTick.Queued, new.items.setHave(id, eggs, true))
+            open.until { new.readBacks == 2 && open.copied(id) != null }
+            assertEquals(ItemTick.Queued, new.items.setHave(id, open.milk.id, true))
             db.waitForPendingWrites().await()
-            val theirs = update(path, "name" to str("Brown eggs"), "have" to have(false))
-            EmulatorRest.commitAsAdmin(theirs, update("lists/$id", "haveCount" to int(0)))
-            open.until { there()?.name == "Brown eggs" }
-            val deleted = new.items.delete(id, eggs) as ItemDelete.Deleted
+            val renamed = update(path, "name" to str("Brown eggs"))
+            EmulatorRest.commitAsAdmin(open.milkOnTheServer(id), renamed, update("lists/$id", "haveCount" to int(0)))
+            open.until { open.copied(id)?.name == "Brown eggs" }
+            val deleted = new.items.delete(id, open.milk.id) as ItemDelete.Deleted
             db.waitForPendingWrites().await()
             assertEquals(ItemUndo.Queued, new.items.undo(id, deleted.item))
             added.setResult(Unit)
@@ -189,8 +185,7 @@ class UndoRestoredEmulatorTest {
 
     /**
      * Milk is sent again, and its tick waits for the check that [since] gets; Milk is removed, which is refused, and
-     * its Undo tapped after [since], and both [again] before that Undo is checked. In the end it is there, ticked, as
-     * [name].
+     * its Undo tapped after [since], and both [again] before its check. In the end it is there, ticked, as [name].
      */
     private fun undoneAfter(
         name: String,
@@ -199,8 +194,7 @@ class UndoRestoredEmulatorTest {
     ) = open.openWhileRefused(queued = { id, milk ->
         assertEquals(ItemTick.Queued, new.items.setHave(id, milk.id, true))
     }) { id, _, answer ->
-        // the checks of the tick, of the removal and of its Undo
-        val held = List(if (again) 3 else 2) { TaskCompletionSource<Unit>() }
+        val held = List(3) { TaskCompletionSource<Unit>() } // the checks of the tick, the removal and its Undo
         new.check = { held.getOrNull(it - 1)?.task ?: Tasks.forResult(Unit) }
         answer.setResult(Unit)
         open.until { new.readBacks == 1 && open.copied(id) != null }
@@ -220,12 +214,10 @@ class UndoRestoredEmulatorTest {
         open.sent(id, listOf(name), have = 1)
     }
 
-    private fun have(value: Boolean) = JSONObject().put("booleanValue", value)
-
     /** Another member ticks Milk, unheard here. */
     private fun tickedElsewhere(id: String) =
         EmulatorRest.commitAsAdmin(
-            update("lists/$id/items/${open.milk.id}", "have" to have(true)),
+            update("lists/$id/items/${open.milk.id}", "have" to JSONObject().put("booleanValue", true)),
             update("lists/$id", "haveCount" to int(1)),
         )
 

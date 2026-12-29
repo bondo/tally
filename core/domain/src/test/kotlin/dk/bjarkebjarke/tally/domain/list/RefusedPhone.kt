@@ -146,7 +146,8 @@ internal class RefusedPhone {
         event: Event,
         item: ListItem?,
     ) {
-        if (event == Event.Undo) removed.values.lastOrNull()?.let(::undone)
+        val back = removed.values.lastOrNull()?.let { copied(it.id, it) ?: it }
+        if (event == Event.Undo && back != null) made(Create(back.id, back.have), back)
         if (item == null) return
         when (event) {
             Event.Tick -> made(SetHave(item.id, !item.have), item.copy(have = !item.have))
@@ -156,18 +157,11 @@ internal class RefusedPhone {
         }
     }
 
-    /** [id] in the copy with what is held here of it, which a removal takes away; null when it is not there. */
-    private fun copied(id: String) =
-        copy()[id]?.let { item ->
-            kept.latest("l", item, record.after("l", id, 0), queued = queue.any { it.id == id && it.adds })
-        }
-
-    /** The Undo of the removal of [gone] brings it back with what was changed since, once that was refused. */
-    private fun undone(gone: ListItem) {
-        val since = record.afterRemoval("l", gone.id, Long.MAX_VALUE).set
-        val back = copied(gone.id)?.let { gone.with(it, since) } ?: gone
-        made(Create(back.id, back.have), back)
-    }
+    /** What a removal of [id] takes away, or the Undo of that of [gone] brings back; null when the copy has it not. */
+    private fun copied(
+        id: String,
+        gone: ListItem? = null,
+    ) = copy()[id]?.let { item -> kept.latest("l", item, record, queue.any { it.id == id && it.adds }, gone) }
 
     /** Another member ticks, renames or removes an item. */
     private fun theirs(pick: Int) {

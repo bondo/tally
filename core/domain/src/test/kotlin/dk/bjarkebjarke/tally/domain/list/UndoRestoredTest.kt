@@ -73,22 +73,20 @@ class UndoRestoredTest :
         }
 
         // S2-01 and R2-01 of #1880
-        test("a removal takes away the copy's item with what is open here: a change, or its Undo's of what was mine") {
-            val lists = KeptLists()
+        test("a removal takes away what the copy has and what is open here, its Undo adds what was changed since") {
+            val (lists, record) = KeptLists() to ChangeRecord()
             val copy = there.copy(name = "Soy milk", have = true) // as another member made it
-            val renamed = LaterChanges.of(Edit("milk", setOf(Name)))
-            val undone = renamed.copy(deleted = true)
-            val latest = { mine: LaterChanges, queued: Boolean -> lists.latest("l", copy, mine, queued) }
+            val latest = { gone: ListItem? -> lists.latest("l", copy, record, queued = false, gone) }
+            val made = { change: ItemChange -> lists.changed("l", record.note("l", change), change, there) }
             lists.seen("l", ListCopy(keptOpen(emptyList()), emptyList()), ListDenial.Held) { true }
-            latest(undone, true) shouldBe copy // nothing was made here
-            lists.changed("l", 1, ItemChange.Create("milk", false), there)
-            latest(none, false) shouldBe copy
-            latest(none, true) shouldBe copy.copy(name = there.name, have = false)
-            latest(undone, false) shouldBe copy.copy(name = there.name)
-            lists.changed("l", 2, Edit("milk", setOf(Name)), there.copy(name = "Oat milk"))
-            latest(renamed, false) shouldBe copy.copy(name = "Oat milk")
-            lists.settled("l", 2, landed = true)
-            latest(renamed, false) shouldBe copy
+            made(ItemChange.Create("milk", false))
+            latest(null) shouldBe copy
+            made(ItemChange.Delete("milk"))
+            latest(there) shouldBe there
+            record.note("l", ticked)
+            latest(there) shouldBe there.copy(have = true)
+            made(ItemChange.Create("milk", false))
+            latest(null) shouldBe copy.copy(have = false)
         }
 
         test("an Undo sends the have also when the server has it, while an older tick or untick is on its way") {

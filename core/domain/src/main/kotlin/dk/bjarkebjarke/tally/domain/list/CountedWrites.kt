@@ -258,8 +258,7 @@ data class LaterChanges(
     val fields: Set<ItemField> = emptySet(),
     val deleted: Boolean = false,
 ) {
-    /** What of the item they set (null: its have). */
-    val set: Set<ItemField?> get() = if (have) fields + null else fields
+    val set: Set<ItemField?> get() = if (have) fields + null else fields // null: its have
 
     companion object {
         /** [change] alone after it; nothing for null. */

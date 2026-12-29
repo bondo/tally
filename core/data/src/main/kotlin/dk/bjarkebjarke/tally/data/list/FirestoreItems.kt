@@ -425,7 +425,7 @@ internal class SentItems(
             }
 
             else -> {
-                val deleted = session.latest(listId, item, doc, commits.record)
+                val deleted = session.keptLists.latest(listId, item, commits.record, addedAt(doc) == null)
                 queued(ItemDelete.Deleted(deleted), ItemDelete.Failed) {
                     val addedAt = addedAt(doc)
                     val removal = HistoryChange.Remove(deleted.kept(addedAt), mine = item.createdBy == uid)
@@ -443,7 +443,7 @@ internal class SentItems(
     ): ItemUndo {
         val uid = auth.currentUser?.uid
         val list = if (uid != null && deleted.id.isNotBlank()) session.cachedList(listId) else null
-        val there = session.copied(list, deleted, commits.record) // another phone's Undo, a 2nd tap
+        val there = session.broughtBack(list, deleted, commits.record) // another phone's Undo, a 2nd tap
         val item = there ?: deleted
         val batch = checkNotNull(CountedWrites.batch(ItemChange.Create(item.id, item.have), null))
         val stamp = "$listId/${deleted.id}" in estimated // the server's time, as the unsent add's was to be

@@ -148,27 +148,29 @@ class KeptLists {
     }
 
     /**
-     * [copy], an item of [listId] in the phone's copy, as it is now, so what a removal of it takes away and its Undo
-     * brings back (M2-128.4.2.2.7): as the copy has it, also what others changed, but for what a change made here set
-     * that is still open, as the copy may lack it. Of an open add only as an Undo, which removed it before, and only
-     * [mine], what was ever changed here ([ChangeRecord.after]); an add found on the server sets nothing. While the
-     * copy has it only by an add that is [queued] (again), it lacks also what landed: then all that was changed here.
+     * What a removal of [copy], an item of [listId] in the phone's copy, takes away (M2-128.4.2.2.7): the item as the
+     * copy has it, also with what others changed, and on it each change of the [record] that is open still, as the copy
+     * may lack it: of an open Undo what was ever changed here, of an add found on the server nothing. While an add is
+     * [queued], the copy has that alone: all that was changed here. For an Undo: [gone] with what was changed since.
      */
     @Synchronized
     fun latest(
         listId: String,
         copy: ListItem,
-        mine: LaterChanges,
+        record: ChangeRecord,
         queued: Boolean,
+        gone: ListItem? = null,
     ): ListItem {
         val list = lists[listId]?.takeIf { it.refused }
-        val entry = list?.entries?.get(copy.id) ?: return copy
-        val undone = if (mine.deleted) mine.set else emptySet()
+        val entry = list?.entries?.get(copy.id)
+        val mine = record.after(listId, copy.id, 0)
         val set =
-            entry.made.filter { (field, number) ->
-                queued || list.open[number].let { it != null && (it !is ItemChange.Create || field in undone) }
+            entry?.made.orEmpty().filter { (field, number) ->
+                val open = list?.open?.get(number)
+                queued || (open != null && (open !is ItemChange.Create || (mine.deleted && field in mine.set)))
             }
-        return copy.with(entry.item, set.keys)
+        val now = copy.with(entry?.item ?: copy, set.keys)
+        return gone?.with(now, record.afterRemoval(listId, copy.id, Long.MAX_VALUE).set) ?: now
     }
 
     /** The user made [change], numbered [number] ([ChangeRecord.note]), on [listId]; [now]: its item with it. */
@@ -267,7 +269,7 @@ class KeptLists {
 }
 
 /** This item with what [set] names (null: have) as [now] has it. */
-fun ListItem.with(
+private fun ListItem.with(
     now: ListItem,
     set: Set<ItemField?>,
 ) = copy(
