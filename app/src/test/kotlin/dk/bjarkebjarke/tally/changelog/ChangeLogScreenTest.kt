@@ -90,10 +90,7 @@ class ChangeLogScreenTest {
         Settings.System.putString(app.contentResolver, Settings.System.TIME_12_24, "24")
     }
 
-    private fun show(
-        first: ChangeLogUiState,
-        addedNothing: Boolean = false,
-    ) {
+    private fun show(first: ChangeLogUiState) {
         state = first
         compose.setContent {
             TallyTheme(false) {
@@ -109,7 +106,6 @@ class ChangeLogScreenTest {
                         onRetry = { retries++ },
                         onShowOlder = { olders++ },
                         onProblemOver = { problemsShown++ },
-                        addedNothing = addedNothing,
                     )
                 }
             }
@@ -353,7 +349,7 @@ class ChangeLogScreenTest {
 
     @Test
     fun aTapThatAddedNoLineSaysHowFarBackItLooked() {
-        show(shown(end = LogEnd.More(Instant.parse("2026-12-03T14:05:00+01:00"))), addedNothing = true)
+        show(shown(end = LogEnd.More(Instant.parse("2026-12-03T14:05:00+01:00"))).copy(addedNothing = true))
 
         inOrder("You ticked “Butter”", "No changes to show back to 3 December, 14:05.", "Show older")
     }

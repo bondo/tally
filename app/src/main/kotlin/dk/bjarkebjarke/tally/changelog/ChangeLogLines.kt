@@ -18,6 +18,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -65,7 +66,10 @@ internal fun ChangeLogLines(
     older: OlderButton = OlderButton.On,
     addedNothing: Boolean = false,
     notice: (@Composable () -> Unit)? = null,
+    focusLine: String? = null,
+    onFocus: () -> Unit = {},
 ) {
+    SideEffect(focusLine, onFocus) {}
     // The lines of the unfolded runs: a run stays unfolded when older ones join it.
     var unfolded by rememberSaveable { mutableStateOf(listOf<String>()) }
     val scroll = rememberLazyListState()

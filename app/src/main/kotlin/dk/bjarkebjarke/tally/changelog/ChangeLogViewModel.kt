@@ -51,6 +51,8 @@ sealed interface ChangeLogUiState {
         val loadingOlder: Boolean = false,
         val problem: OlderProblem? = null,
         val told: Int = 0,
+        val firstNew: String? = null,
+        val addedNothing: Boolean = false,
     ) : ChangeLogUiState
 }
 
@@ -99,6 +101,8 @@ class ChangeLogViewModel(
     fun problemShown() {
         session?.flags?.update { it.copy(problem = null) }
     }
+
+    fun focusShown() = Unit
 
     private data class Flags(
         val offline: Boolean = false,
