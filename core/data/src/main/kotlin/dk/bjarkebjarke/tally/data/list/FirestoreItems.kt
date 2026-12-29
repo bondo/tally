@@ -433,7 +433,7 @@ internal class SentItems(
                 val deleted = kept?.copy(createdAt = item.createdAt) ?: item
                 queued(ItemDelete.Deleted(deleted), ItemDelete.Failed) {
                     val addedAt = addedAt(doc)
-                    val removal = HistoryChange.Remove(item.kept(addedAt), mine = item.createdBy == uid)
+                    val removal = HistoryChange.Remove(deleted.kept(addedAt), mine = item.createdBy == uid)
                     noted.commit(listId, batch, emptyMap(), uid, Made(item, removal))
                     val key = "$listId/${item.id}" // noted per delete, so a later delete of a sent add clears it
                     if (addedAt == null) estimated += key else estimated -= key

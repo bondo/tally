@@ -177,7 +177,7 @@ enum class UndoStart {
  * This client's changes of each item, numbered in the order it made them (M2-20.2): the later change of a denied one,
  * which [CountedWrites.classify] takes, is the last change of its item noted after it. Kept for the instance's life:
  * the last change of each item and the numbers of its last tick, delete, create (M2-379, [removed]) and edit of each
- * field (M2-79.1, [after]), all that [CountedWrites.classify] and [CountedWrites.undo] read. A resend keeps its number.
+ * field (M2-79.1, [after]), all that [CountedWrites]' classify, undo and restored read. A resend keeps its number.
  */
 class ChangeRecord {
     private var count = 0L
