@@ -13,5 +13,8 @@ fun summarizeScreen(
     max: Int,
 ): String {
     if (foreground == null) return "no foreground package (no accessibility root)"
-    return "$foreground: " + summarizeLabels(labelsOf(foreground), max)
+    val labels =
+        runCatching { summarizeLabels(labelsOf(foreground), max) }
+            .getOrElse { "labels not read (${it.javaClass.simpleName}: ${it.message})".take(max) }
+    return "$foreground: $labels"
 }
