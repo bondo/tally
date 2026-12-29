@@ -1,6 +1,7 @@
 package dk.bjarkebjarke.tally.data.list
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.google.android.gms.tasks.Task
 import com.google.android.gms.tasks.TaskCompletionSource
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestoreException
@@ -12,6 +13,8 @@ import dk.bjarkebjarke.tally.data.household.withLinkedPhone
 import dk.bjarkebjarke.tally.domain.list.CountedWrites
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite
 import dk.bjarkebjarke.tally.domain.list.ItemAdd
+import dk.bjarkebjarke.tally.domain.list.ItemBatch
+import dk.bjarkebjarke.tally.domain.list.ItemChange
 import dk.bjarkebjarke.tally.domain.list.ItemDelete
 import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.ItemFields
@@ -44,6 +47,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.util.concurrent.CopyOnWriteArrayList
 
 // trace: M2-379 ITEM-03.1
 // trace: M2-379.1 ITEM-06.3
@@ -233,6 +237,7 @@ class UndoLandedRemovalEmulatorTest {
         check.setResult(Unit)
         settled()
         followed(*listOf(undo, removal).sorted().toTypedArray())
+        assertEquals(listOf(ItemChange.Delete(id)), sent)
         assertFalse(stored().exists())
     }
 
@@ -249,6 +254,16 @@ class UndoLandedRemovalEmulatorTest {
         var check = TaskCompletionSource<Unit>()
         val classified = MutableStateFlow<List<DeniedWrite>>(emptyList())
         val db get() = linked.session.firestore()
+
+        /** The changes this phone sent, also those refused. */
+        val sent = CopyOnWriteArrayList<ItemChange>()
+
+        /** Notes [batch] and holds nothing. */
+        private fun queued(batch: ItemBatch): Task<Unit>? {
+            sent += batch.change
+            return null
+        }
+
         private val readBack: ReadBack = { store, list, item ->
             checking.complete(Unit)
             check.task.onSuccessTask { _ -> linked.session.serverView(store, list, item) }
@@ -257,7 +272,7 @@ class UndoLandedRemovalEmulatorTest {
         val items =
             FirestoreItems(linked.session, linked.auth, {
                 2026
-            }, formerMembers, CommitSeams(readBack, checkSeconds = CHECK_SECONDS)) { kind ->
+            }, formerMembers, CommitSeams(readBack, ::queued, CHECK_SECONDS)) { kind ->
                 classified.update { it + kind }
             }
         val shown = MutableStateFlow<OpenList>(OpenList.Loading)
