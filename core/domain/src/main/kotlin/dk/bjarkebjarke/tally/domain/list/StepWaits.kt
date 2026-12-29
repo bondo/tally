@@ -8,10 +8,11 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /**
- * What a tap on Undo or Redo of one [OpenHistory] waits for: each write noted, till it is settled, and the refused ones
- * till it is known what follows (M2-321), if its step depends on that ([StepTap.known]): the server is read, or they
- * are held till the refused add of their item, or their refused new list, is there (M2-321.1). Under the lock of its
- * [history], as who waits may be resumed in place and then asks that.
+ * What a tap on Undo or Redo of one [OpenHistory] waits for: my changes begun before it, till each is noted ([making],
+ * M2-321.1.1); each write noted, till it is settled; and the refused ones, till it is known what follows (M2-321), if
+ * its step depends on that ([StepTap.known]): the server is read, or they are held till the refused add of their item,
+ * or their refused new list, is there (M2-321.1). Under the lock of its [history], as who waits may be resumed in place
+ * and then asks that.
  */
 class StepWaits internal constructor(
     private val history: OpenHistory,
@@ -105,12 +106,20 @@ class StepTap(
     private var before: Set<HistoryEntry>? = null
     private var steps = whole()
 
-    /** Waits till all that I began before the tap is noted, or came to nothing: the tap is of that too. */
+    /**
+     * Waits till all that I began before the tap is noted, or came to nothing: the tap is of that too. When it met a
+     * refused change, or one ahead of it has passed over a change, it is [waiting] from then on, also if it is [known]
+     * now: so it leaves alone what is noted later.
+     */
     suspend fun begun() {
         if (earlier.isEmpty()) return
+        val waits = synchronized(history) { !known || behindPassing }
         history.waits.changes.first { synchronized(history) { history.waits.begun.none { it in earlier } } }
-        synchronized(history) { steps = withNew() }
+        if (waits) waiting() else synchronized(history) { steps = withNew() }
     }
+
+    /** A tap ahead has passed over a change already. */
+    private val behindPassing get() = history.waits.queue.any { it.skipped.count > 0 }
 
     /** Whether it is known what the tap comes to, whatever follows the denials in [StepWaits.checks]. */
     val known: Boolean
@@ -172,7 +181,7 @@ class StepTap(
     suspend fun inTurn(step: suspend () -> ItemStep?): ItemStep? {
         val waits = history.waits
         synchronized(history) {
-            if (waits.queue.any { it.skipped.count > 0 }) waiting() // one ahead has passed over a change already
+            if (behindPassing) waiting()
             waits.queue += this
         }
         try {

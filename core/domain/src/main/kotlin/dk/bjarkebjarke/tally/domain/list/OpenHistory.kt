@@ -17,7 +17,8 @@ import java.time.Instant
  * A write of mine that the server refused is told of ([denied]), as no snapshot may show it, and so is one sent again
  * ([resent]). Every entry's `at` is null: one phone's changes are in the order of their ids.
  *
- * The caller [note]s a write, sends it and at once asks the phone's copy for the item; that answer is [settled]. It
+ * The caller runs each change in [StepWaits.making], from before its first read of the phone's copy. In it, it [note]s
+ * a write, sends it and at once asks the phone's copy for the item; that answer is [settled], also later. It
  * passes the snapshots and those answers in the order the copy gave them, and [plan]s the next step once all are
  * settled ([quiet]). When a write cannot be sent (signed out) the whole history goes ([OpenHistories.end]).
  * Thread-safe.
@@ -34,7 +35,10 @@ class OpenHistory(
     /** Whether Undo and Redo have a step to take: their buttons are on. */
     val offered: StateFlow<StepsOffered> = steps.asStateFlow()
 
-    /** What the next tap waits for: the writes not [settled], and the [denied] ones in [StepWaits.checks]. */
+    /**
+     * What the next tap waits for: my changes begun and not noted yet ([StepWaits.making]), the writes not [settled],
+     * and the [denied] ones in [StepWaits.checks].
+     */
     val waits = StepWaits(this)
 
     /** Whether every write noted is [settled]. */
