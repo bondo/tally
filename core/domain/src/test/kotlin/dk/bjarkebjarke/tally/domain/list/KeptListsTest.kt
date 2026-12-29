@@ -75,6 +75,7 @@ private class KeptScreen {
 /** What an open list shows of a refused new list and its items, till they are sent again. */
 class KeptListsTest :
     FunSpec({
+        // trace: M2-128.4.2.2.3 LIST-03.1
         test("a refused list and its items stay as they were shown, counted for the cap, whatever leaves the copy") {
             val screen = KeptScreen()
             screen.copy(MILK, EGGS)
@@ -292,6 +293,20 @@ class KeptListsTest :
             screen.lists.plannedOn("l", null) shouldBe kept.list
             screen.lists.plannedOn("l", empty) shouldBe empty.copy(itemCount = 2)
             screen.lists.plannedOn("other", empty) shouldBe empty
+        }
+
+        // trace: M2-128.4.2.2.6
+        test("a flip the copy has already takes back an open one, and shows once it is only numbered") {
+            val screen = KeptScreen()
+            screen.refused(MILK)
+            screen.lists.changed("l", 2, SetHave("milk", true), TICKED)
+            screen.create = null
+            screen.copy(MILK) shouldBe keptOpen(listOf(TICKED)) // the add landed, the tick is held
+            screen.lists.changed("l", 3, SetHave("milk", false), MILK)
+            screen.lists.settled("l", 3, landed = false)
+            screen.shown shouldBe listOf(MILK)
+            screen.lists.settled("l", 2, landed = false) // dropped, as 3 says it
+            screen.shown shouldBe listOf(MILK)
         }
 
         test("an item whose last add is lost leaves, also when the copy still has it for a moment") {

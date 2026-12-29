@@ -23,6 +23,9 @@ import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
@@ -41,11 +44,13 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 // trace: M2-379 ITEM-03.1
+// trace: M2-379.1 ITEM-06.3
 
 /**
  * The Undo of the snackbar after a removal that landed but was answered as denied, against the Auth and Firestore
  * emulators (`ui` job) with the project's rules (M2-379, comment 8098160752 on #1567): the phone's copy has the item
- * again till its listener hears of the removal, which here it does not till [Phone.isBack].
+ * again till its listener hears of the removal, which here it does not till [Phone.isBack]. And the Undo button once
+ * that removal was found to have landed (M2-379.1).
  */
 @RunWith(AndroidJUnit4::class)
 class UndoLandedRemovalEmulatorTest {
@@ -80,6 +85,61 @@ class UndoLandedRemovalEmulatorTest {
             followed(DeniedWrite.Benign, DeniedWrite.Rejected)
             assertEquals(ItemStep.ChangedSince("Dune"), items.steps.undo(listId))
             assertTrue(stored().exists())
+        }
+
+    @Test
+    fun theButtonBringsTheItemBackOnceAfterThatCheckButBeforeTheListenerHearsOfIt() =
+        refused {
+            check.setResult(Unit)
+            withTimeout(WAIT_MS) { classified.first { it.isNotEmpty() } }
+            until { it.items.size == 1 } // the listener has not heard of it
+            stepBack(items.steps.undo(listId))
+        }
+
+    @Test
+    fun theButtonTappedWhileTheRefusalIsCheckedWaitsAndBringsTheItemBackOnce() =
+        refused {
+            coroutineScope {
+                val tapped = async(start = CoroutineStart.UNDISPATCHED) { items.steps.undo(listId) }
+                assertNull(withTimeoutOrNull(STEP_MS) { tapped.await() })
+                check.setResult(Unit)
+                stepBack(tapped.await())
+            }
+        }
+
+    @Test
+    fun theButtonBringsTheItemBackOnceTheListenerHeardOfTheRemoval() =
+        refused {
+            heard()
+            stepBack(items.steps.undo(listId))
+        }
+
+    @Test
+    fun theButtonAfterAnUndoMadeOnceTheListenerHeardLeavesTheItem() = leaves { heard() }
+
+    @Test // S1-01 of #1824
+    fun theButtonAfterAnUndoMadeOnceTheListenerHeardButBeforeThatCheckLeavesTheItem() = leaves { toldGone() }
+
+    /** After [first] the snackbar's Undo brings "Dune" back, and the button has nothing to do, nor after the check. */
+    private fun leaves(first: suspend Phone.() -> Unit) =
+        refused {
+            first()
+            assertEquals(ItemUndo.Queued, undo())
+            assertEquals(ItemStep.Nothing, items.steps.undo(listId))
+            check.trySetResult(Unit)
+            isBack()
+            assertEquals(ItemStep.Nothing, items.steps.undo(listId))
+        }
+
+    @Test
+    fun theButtonAfterAnUndoMadeWhileTheRefusalWasCheckedLeavesTheItem() =
+        refused {
+            assertEquals(ItemUndo.Queued, undo())
+            check.setResult(Unit)
+            isBack()
+            assertEquals(ItemStep.ChangedSince("Dune"), items.steps.undo(listId))
+            assertEquals(ItemStep.Nothing, items.steps.undo(listId))
+            isBack()
         }
 
     @Test
@@ -154,7 +214,9 @@ class UndoLandedRemovalEmulatorTest {
         }
         private val formerMembers = FirestoreFormerMembers(linked.session, linked.auth)
         val items =
-            FirestoreItems(linked.session, linked.auth, { 2026 }, formerMembers, CommitSeams(readBack)) { kind ->
+            FirestoreItems(linked.session, linked.auth, {
+                2026
+            }, formerMembers, CommitSeams(readBack, checkSeconds = CHECK_SECONDS)) { kind ->
                 classified.update { it + kind }
             }
         val shown = MutableStateFlow<OpenList>(OpenList.Loading)
@@ -167,6 +229,27 @@ class UndoLandedRemovalEmulatorTest {
 
         /** A tap on Undo of the steps waits while the server is read, and so does not remove "Dune" again. */
         suspend fun stepWaits() = assertNull(withTimeoutOrNull(STEP_MS) { items.steps.undo(listId) })
+
+        /** The refusal is checked, and then the listener is told that "Dune" is gone. */
+        suspend fun heard() {
+            check.setResult(Unit)
+            settled()
+            toldGone()
+        }
+
+        suspend fun toldGone() {
+            db.disableNetwork().await()
+            db.enableNetwork().await()
+            until { it.items.isEmpty() && it.list.itemCount == 0 }
+        }
+
+        /** [step], the button's, brought "Dune" back, and a second tap does nothing; its adder is not known (H8). */
+        suspend fun stepBack(step: ItemStep) {
+            assertEquals("Dune", (step as ItemStep.Done).name)
+            assertEquals(ItemStep.Nothing, items.steps.undo(listId))
+            isBack(adder = null)
+            followed(DeniedWrite.Benign) // the Undo was not refused
+        }
 
         suspend fun stored(): DocumentSnapshot = on.read(path)
 
@@ -195,10 +278,13 @@ class UndoLandedRemovalEmulatorTest {
         }
 
         /** "Dune" is on the server as it was, but for a tick, and shows once the listener was told what it missed. */
-        suspend fun isBack(have: Long = 0) {
+        suspend fun isBack(
+            have: Long = 0,
+            adder: String? = bob,
+        ) {
             settled()
             assertEquals(
-                listOf("Dune", bob, have == 1L),
+                listOf("Dune", adder, have == 1L),
                 stored().run { listOf(get("name"), get("createdBy"), get("have")) },
             )
             on.assertCountsEqualARecount(listId, 1, have)
@@ -264,6 +350,7 @@ class UndoLandedRemovalEmulatorTest {
 
     private companion object {
         const val WAIT_MS = 10_000L
-        const val STEP_MS = 1_000L // a tap gives up after 3 s
+        const val STEP_MS = 1_000L
+        const val CHECK_SECONDS = 20L // longer than any test waits
     }
 }

@@ -51,7 +51,8 @@ import java.time.Instant
  * (PLAN 3.2), and each listener reports its snapshot's `hasPendingWrites` to the session (M2.md L19).
  *
  * Create and rename are queued and not awaited: offline they would never answer, and the change shows at once (M2.md
- * L4); [ListCommits] follows one the rules deny. Delete queues its flag the same way, so
+ * L4); [ListCommits] follows one the rules deny. A rename and a delete of a new list the server refused go by what is
+ * kept of it while the phone's copy has none (M2-128.4.2.2.3, [plannedList]). Delete queues its flag the same way, so
  * the list leaves the overview at once, then awaits it and runs [ListDeletePass] ([ListDelete], which also follows a
  * refused flag), which [ListDeleteResume] runs on every flagged list (at each signed-in start from M2-21.2). The flag
  * of a shared list is not queued ([SharedListFlag], M2-330.1); nor are share and stop sharing (SYNC-03, M2-333).
@@ -137,23 +138,23 @@ class FirestoreLists internal constructor(
     ): ListRename {
         val invalid = ListValidation.listName(name)
         val uid = auth.currentUser?.uid
-        val snapshot = if (invalid == null && uid != null) visible(listId) else null
+        val on = if (invalid == null && uid != null) session.plannedList(listId) else null
         return when {
             invalid != null -> {
                 ListRename.InvalidName(invalid)
             }
 
-            snapshot != null && ListDocs.toList(snapshot)?.editable == false -> {
+            on?.list?.editable == false -> {
                 ListRename.ReadOnly // M2-80: nothing queued
             }
 
-            snapshot == null || uid == null -> {
+            on == null || uid == null -> {
                 ListRename.Failed
             }
 
             else -> {
                 val change = ListChange(ListValidation.normalizedListName(name))
-                val queued = commits.commit(listId, change, uid, ListDocs.written(snapshot))
+                val queued = commits.commit(listId, change, uid, on.doc?.let(ListDocs::written))
                 if (queued) ListRename.Renamed else ListRename.Failed
             }
         }
@@ -206,10 +207,10 @@ class FirestoreLists internal constructor(
         // the same, or be sent just now, so it is flagged too; the rules deny that where there is none. Read before the
         // copy, as it may be found or land meanwhile.
         val refused = user != null && session.deniedLists.creates.value[listId] == ListDenial.Held
-        val snapshot = user?.let { visible(listId) }
-        val document = snapshot?.reference ?: if (refused) session.list(listId) else null
+        val on = user?.let { session.plannedList(listId) }
+        val document = on?.doc?.reference ?: if (on != null || refused) session.list(listId) else null
         return when {
-            snapshot != null && ListDocs.toList(snapshot)?.editable == false -> {
+            on?.list?.editable == false -> {
                 ListDeletion.ReadOnly // M2-80: nothing queued
             }
 
@@ -218,7 +219,7 @@ class FirestoreLists internal constructor(
             }
 
             else -> {
-                val shared = snapshot?.takeIf { it.getString(SHARED_WITH) != null }
+                val shared = on?.doc?.takeIf { it.getString(SHARED_WITH) != null }
                 if (shared == null) commits.deleted(listId)
                 val ended = ListDelete(document, user.uid, session, auth, afterStep).run(shared)
                 // a shared list can be there still: what was refused of it before is then told of
@@ -229,18 +230,6 @@ class FirestoreLists internal constructor(
     }
 
     override suspend fun finishDeletes(): FinishedDeletes = ListDeleteResume(session, auth, membership, afterStep).run()
-
-    /**
-     * [listId]'s doc when the phone's copy holds it and it is not being deleted (the overview's listeners put every
-     * visible list there); null otherwise, also on the instance a sign-out terminated (its calls throw, `started`).
-     */
-    private suspend fun visible(listId: String): DocumentSnapshot? =
-        try {
-            val doc = started { session.list(listId).get(Source.CACHE) }.await()
-            doc.takeIf { doc.exists() && doc.getBoolean(ListDeletePass.DELETING) != true }
-        } catch (expected: FirebaseFirestoreException) {
-            null // not in the copy, or the instance was terminated
-        }
 
     private companion object {
         const val LISTS = "lists"
