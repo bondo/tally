@@ -34,17 +34,18 @@ class FirestorePinnedLists(
             // The rules refuse a list past the limit (N1), so it is not queued at all (N9).
             !canPin(marks.cached(doc), listId) -> Pinning.Full
 
-            else -> queue(doc, UserPayloads.pin(listId))
+            else -> queue(doc, listId, UserPayloads.pin(listId))
         }
     }
 
     override suspend fun unpin(listId: String): Pinning {
         val doc = marks.doc() ?: return Pinning.Failed
-        return queue(doc, UserPayloads.unpin(listId))
+        return queue(doc, listId, UserPayloads.unpin(listId))
     }
 
     private fun queue(
         doc: DocumentReference,
+        listId: String,
         fields: Map<String, Any?>,
-    ): Pinning = if (marks.queue(doc, fields)) Pinning.Sent else Pinning.Failed
+    ): Pinning = if (marks.queue(doc, listId, fields)) Pinning.Sent else Pinning.Failed
 }

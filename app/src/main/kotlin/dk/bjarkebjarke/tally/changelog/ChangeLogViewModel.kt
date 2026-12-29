@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import dk.bjarkebjarke.tally.domain.connectivity.ConnectivityUpdates
 import dk.bjarkebjarke.tally.domain.list.ChangeLogs
 import dk.bjarkebjarke.tally.domain.list.LogAnswer
+import dk.bjarkebjarke.tally.domain.list.LogLine
+import dk.bjarkebjarke.tally.domain.list.LogRow
 import dk.bjarkebjarke.tally.domain.list.LogText
 import dk.bjarkebjarke.tally.domain.list.OpenChangeLog
 import dk.bjarkebjarke.tally.home.Heard
@@ -18,6 +20,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
@@ -41,7 +44,8 @@ sealed interface ChangeLogUiState {
 
     /**
      * [unread]: the lines stay, but the last read of the first page failed, so there may be gaps. [told] numbers the
-     * notice of that: TalkBack reads it again when it changes.
+     * notice of that: TalkBack reads it again when it changes. After a "Show older" that read its page, [firstNew] is
+     * the first line it added ([lineKey]) until [focusShown], or [addedNothing] is true (H20).
      */
     data class Shown(
         val text: LogText,
@@ -51,6 +55,8 @@ sealed interface ChangeLogUiState {
         val loadingOlder: Boolean = false,
         val problem: OlderProblem? = null,
         val told: Int = 0,
+        val firstNew: String? = null,
+        val addedNothing: Boolean = false,
     ) : ChangeLogUiState
 }
 
@@ -100,6 +106,11 @@ class ChangeLogViewModel(
         session?.flags?.update { it.copy(problem = null) }
     }
 
+    /** The focus is on [ChangeLogUiState.Shown.firstNew]. */
+    fun focusShown() {
+        session?.flags?.update { it.copy(firstNew = null) }
+    }
+
     private data class Flags(
         val offline: Boolean = false,
         val answer: LogAnswer? = null,
@@ -108,6 +119,8 @@ class ChangeLogViewModel(
         val problem: OlderProblem? = null,
         // Back online, while the first page is read again: a failure still shown is the old one.
         val rereading: Boolean = false,
+        val firstNew: String? = null,
+        val addedNothing: Boolean = false,
     )
 
     private inner class Session(
@@ -158,7 +171,10 @@ class ChangeLogViewModel(
                     reading.withLock {
                         waiting = false
                         val answer = log.open()
-                        flags.update { it.copy(answer = answer, rereading = false) }
+                        flags.update {
+                            // A new read of the first page ends what the last "Show older" said.
+                            it.copy(answer = answer, rereading = false, firstNew = null, addedNothing = false)
+                        }
                     }
                 }.also { latest = it }
         }
@@ -178,20 +194,46 @@ class ChangeLogViewModel(
 
         fun showOlder() {
             if (flags.value.loadingOlder) return
-            flags.update { it.copy(loadingOlder = true, problem = null) }
+            flags.update { it.copy(loadingOlder = true, problem = null, firstNew = null, addedNothing = false) }
             scope.launch {
+                var firstNew: String? = null
+                var addedNothing = false
                 val answer =
                     reading.withLock {
                         // Lines with gaps after being offline get no older ones until a read works.
                         val gaps = flags.value.run { answer == LogAnswer.Unread && !offline }
-                        if (gaps) null else log.older()
+                        if (gaps) return@withLock null
+                        val before = lineKeys().toSet()
+                        log.older().also { read ->
+                            if (read == LogAnswer.Read) {
+                                // Older lines come below the ones there were, a newer one of mine above them.
+                                val after = lineKeys()
+                                firstNew = after.drop(after.indexOfLast { it in before } + 1).firstOrNull()
+                                addedNothing = firstNew == null
+                            }
+                        }
                     }
                 flags.update {
                     val lost = if (answer == LogAnswer.ListLost) answer else it.answer
-                    it.copy(answer = lost, loadingOlder = false, problem = problem(answer))
+                    it.copy(
+                        answer = lost,
+                        loadingOlder = false,
+                        problem = problem(answer),
+                        firstNew = firstNew,
+                        addedNothing = addedNothing,
+                    )
                 }
             }
         }
+
+        /** The lines now given, top to bottom. */
+        private suspend fun lineKeys(): List<String> =
+            log.lines
+                .first()
+                ?.rows
+                .orEmpty()
+                .flatMap { it.lines() }
+                .map(::lineKey)
 
         private fun problem(answer: LogAnswer?) =
             when (answer) {
@@ -237,9 +279,22 @@ class ChangeLogViewModel(
                 loadingOlder = flags.loadingOlder,
                 problem = flags.problem,
                 told = if (unread) told else 0,
+                firstNew = flags.firstNew,
+                addedNothing = flags.addedNothing,
             )
         }
     }
 }
+
+/** What tells a line of the log from the others, also when it joins a run. */
+internal fun lineKey(line: LogLine) = "${line.logId}/${line.entryId}"
+
+/** The lines of a row: none for a heading. */
+internal fun LogRow.lines(): List<LogLine> =
+    when (this) {
+        is LogRow.Single -> listOf(line)
+        is LogRow.Run -> lines
+        is LogRow.Day, is LogRow.OnlyYou -> emptyList()
+    }
 
 private const val RETRY_MIN_MS = 1_000L

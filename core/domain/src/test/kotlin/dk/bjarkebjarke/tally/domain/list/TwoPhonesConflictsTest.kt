@@ -15,6 +15,7 @@ import java.util.concurrent.TimeUnit
 import kotlin.random.Random
 
 // trace: M3-11.1.3.1 SYNC-04.1 SYNC-04.2 SYNC-04.3 SYNC-04.4 SYNC-04.5 SYNC-04.6
+// trace: M3-29 SYNC-04.1 SYNC-04.3 SYNC-04.6
 
 private const val ME = "me"
 private const val ANNA = "anna"
@@ -80,6 +81,68 @@ H5: the same, its Undo puts a year back that it had taken off
   1 ->Milk; 2 Milk>Tea/1980; 2 Tea/1980>Tea; 2 Tea>Tea/1980 U4; 2 Milk>- => Tea/1980, Milk, - | -
 H2: two phones show my older name at the same time: that counts once
   1 Milk>Rye; 1 Milk>Mine; 3 Mine>Rye U3 Other; 3 Mine>Rye U3 Other => Milk | Mine
+H5: an Undo of my other phone had put my year back before I renamed it: the value from before both has it
+  1 Milk>Milk/1980; 2 Milk/1980>Rye; 2 Milk/1980>Milk U2; 3 Rye>Milk/1980 U3; Anna Milk/1980>Oat/1980; 5 Milk/1980>Mine => Oat, Milk/1980 | Mine
+H4: she wrote the year that I had undone, and my Undo had shown it: my removal gives it back
+  1 Milk>Milk/1980; Anna Milk/1980>Milk; Anna Milk>Milk/1980; 1 Milk/1980>Milk U2; 5 Milk>Milk/1980 U5 Other; 6 Milk/1980>Rye; 6 Rye>Milk/1980 U7; 7 Rye>- => Milk/1980 | -
+H5: the same with an edit over her new name
+  1 Milk>Milk/1980; Anna Milk/1980>Milk; Anna Milk>Milk/1980; 1 Milk/1980>Milk U2; 5 Milk>Milk/1980 U5 Other; Anna Milk/1980>Oat/1980; 6 Milk/1980>Rye/1990 => Oat/1990, Milk/1980 | Rye/1990
+H5: the same Undo of my other phone, but mine was made without having seen it: that name does not come back
+  1 Milk>Rye; 2 Rye>Mine; 2 Rye>Milk U2; 3 Mine>Rye U3; 4 Milk>Tea => Milk | Tea
+H5: my year was put back after I had undone and redone the add: the value from before both has it
+  1 ->Milk; 2 Milk>Milk/1980; 3 Milk/1980>Rye; 3 Milk/1980>Milk U3; 5 Rye>- U2; 6 ->Rye R2; 4 Rye>Milk/1980 U4; Anna Milk/1980>Oat/1980; 8 Milk/1980>Mine => Oat, Milk/1980, Milk/1980 | Mine
+H5: my other phone put a name back after my Redo of the add, and mine had seen it: the value from before both is that one
+  1 ->Milk; 2 Milk>Rye; 3 Rye>Milk; 1 Milk>- U2; 5 ->Milk R2; 3 Milk>Rye U4; Anna Rye>Oat; 7 Rye>Tea => Oat, Rye, Rye, Rye | Tea
+H5: a name that I had undone and that was not on the list when I made my change does not come back
+  1 Milk>Rye; 2 Rye>Tea; 3 Tea>Cola; 2 Rye>Milk U2; 3 Cola>Tea U4; Anna Tea>Oat; 6 Tea>Mine; 6 Tea>Rye U3 => Oat, Milk | Tea
+H5: the same, but it was on the list when I made the change that my other phone undoes: it stays
+  1 Milk>Rye; 2 Rye>Tea; 2 Rye>Milk U2; 3 Tea>Rye U3; 5 Rye>Cola; Anna Cola>Oat; 6 Cola>Mine; 6 Cola>Rye U6 => Oat, Rye | Cola
+H5: the same, but my phone had not seen that it was put back: it does not come back
+  1 Milk>Rye; 2 Rye>Tea; Anna Tea>Oat; 1 Rye>Milk U2; 2 Tea>Rye U3; 6 Rye>Cola; 1 Milk>Mine; 6 Cola>Rye U7 => Milk, Oat, Milk | Cola
+H2: her year was on the list when I made my change, then my other phone repeats the Undo that mine had seen: it stays
+  1 Milk>Milk/1980; Anna Milk/1980>Milk; Anna Milk>Milk/1980; 1 Milk/1980>Milk U2; 5 Milk>Milk/1980 U5 Other; Anna Milk/1980>Oat/1980; 6 Milk/1980>Rye; 2 Milk/1980>Milk U2 => Oat, Milk/1980 | Rye
+H5: each of my phones undid its own rename, then one renames it again unseen: undoing all ends on the first name
+  1 Milk>Rye; 2 Rye>Milk/1979; 1 Rye>Milk U2; 2 Milk/1979>Rye U3; 5 Rye>Milk; 2 Rye>Mine; 5 Milk>Rye U6 => Milk | Milk
+H5: the same with a year, a Redo and one more rename: undoing all does not stop at the name that was put back
+  1 Milk>Rye/1979; 2 Rye/1979>Milk/1979; 1 Rye/1979>Milk U2; 2 Milk/1979>Rye/1979 U3; 5 Rye>Milk R3; 5 Rye>Mine; 5 Mine>Rye U7; 5 Milk>Rye U3; 9 Rye>Mine => Rye, Milk | Mine
+H5: below a rename that I undo later is one that I had put on again: that one comes back, not the undone one above it
+  1 Milk>Rye; 1 Milk>Mine; 3 Mine>Tea; 4 Tea>Cola; 1 Mine>Milk U3; 6 Milk>Cola R3; 5 Cola>Tea U5; Anna Tea>Oat; 8 Tea>Soy; 8 Tea>Mine U4 => Oat, Mine, Mine, Mine | Tea
+H5: the same with one that I never undid, made offline: it stays, also when I put the add on again since
+  1 ->Milk; 2 Milk>Rye; 2 Rye>Tea; 4 Tea>Cola; 1 Milk>- U2; 6 ->Milk R2; 5 Cola>Tea U5; Anna Tea>Oat; 8 Tea>Mine; 8 Tea>Rye U4 => Oat, Rye, Rye, Rye | Tea
+H5: the same two renames, and my phone had seen that the upper one was undone: the lower one is what is left
+  1 Milk>Rye; 1 Milk>Mine; 3 Mine>Tea; 4 Tea>Cola; 1 Mine>Milk U3; 6 Milk>Cola R3; 5 Cola>Tea U5; Anna Tea>Oat; 6 Tea>Mine U4; 9 Oat>Milk => Mine, Oat, Oat | Milk
+H5: my phone had seen the Undo and the Redo of a name, then my other phone undoes it again: it does not come back
+  1 Milk>Rye; 2 Rye>Milk U2; 3 Milk>Rye R2; Anna Rye>Oat; 4 Rye>Mine; 4 Rye>Milk U2 => Oat, Milk | Rye
+H5: I rename twice without having seen a Redo that is undone again in between: that name does not come back
+  1 Milk>Rye; 2 Rye>Mine; 2 Rye>Milk U2; 4 Milk>Rye R2; 4 Milk>Cola; 4 Rye>Milk U2; 4 Cola>Tea; 8 Tea>Cola => Tea, Milk, Milk | Cola
+H5: a late Undo of a rename by a phone that had seen nothing: the name that I had undone before does not come back
+  1 Milk>Rye; 2 Rye>Mine; 2 Rye>Milk U2; 3 Mine>Rye U3; 5 Rye>Mine; 1 Milk>Tea; 5 Mine>Cola; 1 Tea>Milk U7 => Mine, Rye, Milk, Mine, Milk | Cola
+H5: two offline renames, both undone, one again after a Redo that my phone had not seen: nothing is left to undo
+  1 Milk>Rye; 1 Milk>Mine; 2 Rye>Milk U2; 1 Mine>Milk U3; 5 Milk>Mine R3; 5 Milk>Rye; 5 Mine>Milk U3 Other => Milk | Rye
+H5: below a rename that is undone, redone and undone again is one that stands: that one is what is left
+  1 Milk>Rye; 1 Milk>Mine; 3 Mine>Tea; 4 Tea>Cola; 1 Mine>Milk U3; 6 Milk>Cola R3; 5 Cola>Tea U5; Anna Tea>Oat; 6 Tea>Mine U4; 9 Oat>Milk; 6 Mine>Tea R4; 9 Milk>Rye; 6 Tea>Mine U4 => Oat, Mine, Milk, Mine, Mine | Tea
+H5: two late Undos in a row above a rename that I had put on again before: that one stands, not the undone one
+  1 Milk>Rye; 1 Milk>Mine; 3 Mine>Tea; 4 Tea>Cola; 1 Mine>Milk U3; 6 Milk>Cola R3; 5 Cola>Tea U5; 6 Tea>Mine U4; 3 Mine>Rye; 7 Cola>Tea/1980; 11 Tea/1980>Mine/1980 U10 => Mine, Rye, Milk | Tea/1980
+H5: I rename without having seen that my other phone shows my older name: Undo shows that one, then the one before
+  1 Milk>Rye; 1 Milk>Mine; 3 Mine>Rye U3 Other; 3 Mine>Tea => Rye, Milk | Tea
+H5: two offline renames, both undone and one redone, and I had not seen the last two: Undo shows the one that stands
+  1 Milk>Mine/1980; 1 Milk>Mine; 1 Mine/1980>Milk U2; 1 Mine>Milk U3; 3 Milk>Mine R3; 4 Milk>Tea => Mine, Milk | Tea
+H5: my rename, then a late Undo by a phone that had seen nothing: the name that was undone before mine does not come back
+  1 Milk>Rye; 1 Milk>Mine; 3 Mine>Tea; 4 Tea>Cola; 1 Mine>Milk U3; 6 Milk>Cola R3; 5 Cola>Tea U5; 7 Cola>Oat; 1 Tea>Mine U4 => Rye, Milk | Tea
+H4: my other phone had put her year back, and I write that year too without having seen it: undoing mine leaves hers
+  1 Milk>Milk/1980; Anna Milk/1980>Milk; Anna Milk>Milk/1980; 1 Milk/1980>Milk U2; 5 Milk>Milk/1980 U5 Other; 5 Milk>Mine/1980 => Milk/1980 | Mine/1980
+H5: my other phone puts a name back twice, without having seen that I had undone it: that name does not come back
+  1 Milk>Rye; 2 Rye>Mine; 2 Rye>Milk U2; 3 Mine>Rye U3; 3 Rye>Milk; 3 Milk>Rye U6; 3 Milk>Tea => Milk | Tea
+H5: a late Undo of a rename that was redone: below it is what its phone had seen when it made it, not when it redid it
+  1 Milk>Rye; 2 Rye>Mine; 1 Rye>Milk U2; 2 Mine>Rye U3; 5 Rye>Mine R3; 6 Mine>Milk; 6 Milk>Mine U7; 7 Milk>Tea; 7 Mine>Rye U3 => Milk | Mine
+H5: I rename a name that was back on the list under one that I had redone, then it is undone late: it does not come back
+  1 Milk>Rye; 2 Rye>Mine; 3 Mine>Rye U3; 4 Rye>Tea; 4 Rye>Mine R3; 5 Tea>Rye U5; Anna Rye>Oat; 7 Rye>Cola; 5 Rye>Milk U2 => Oat, Milk, Milk | Rye
+H5: an undone name was back on the list when I renamed it, then a step of it is redone late: from before both is that name
+  Anna Milk>Oat; 1 Milk>Rye; 3 Rye>Tea; 3 Rye>Oat U3 Other; 5 Oat>Milk U3 Before; 4 Tea>Rye U4; Anna Rye>Soy; 7 Rye>Cola; 5 Milk>Oat R3 Before => Oat, Soy, Rye | Oat
+H5: of five renames on two phones only the first two stand, the second after a Redo: no undone name is shown
+  1 Milk>Rye; 1 Milk>Mine; 3 Mine>Tea; 4 Tea>Cola; 1 Mine>Milk U3; 6 Milk>Cola R3; 5 Cola>Tea U5; 6 Cola>Mine; 5 Tea>Mine U4; 6 Mine>Cola U9 => Rye, Milk | Tea
+H5: two renames by a phone that had seen nothing, both undone, the second late: the first name does not come back
+  1 Milk>Rye; 1 Rye>Tea; 3 Tea>Cola; 2 Rye>Milk U2; 3 Cola>Tea U4; Anna Tea>Oat; 6 Tea>Mine; 6 Tea>Rye U3 => Oat, Milk | Tea
 """
 
 /** A phone offline from the start: it edits or removes Milk once, and taps Undo and Redo of that. */
@@ -98,6 +161,19 @@ class TwoPhonesConflictsTest :
         for ((name, case) in CASES.trim().lines().chunked(2)) {
             val (history, shown, mine) = case.trim().split(" => ", " | ")
             test(name) { TapCase(name, history, shown, mine).check() }
+        }
+
+        test("H3: the same steps when a phone that had seen nothing has no base, and before my last entry has landed") {
+            for ((_, case) in CASES.trim().lines().chunked(2)) {
+                val world = World().play(case.trim().substringBefore(" => "))
+                val steps = { mine: List<HistoryEntry> ->
+                    val stacks = History.stacks(mine, others = mapOf(ANNA to world.annas))
+                    (stacks.undo + stacks.redo).map { Triple(it.id, it.half, it.change) }
+                }
+                val noBase = world.mine.map { it.copy(base = it.base?.takeIf { base -> base.toEpochMilli() > START }) }
+                val notLanded = world.mine.dropLast(1) + world.mine.last().copy(at = null)
+                withClue(case) { listOf(noBase, notLanded).forEach { steps(it) shouldBe steps(world.mine) } }
+            }
         }
 
         // trace: M3-11.1.3.1 ITEM-07.4

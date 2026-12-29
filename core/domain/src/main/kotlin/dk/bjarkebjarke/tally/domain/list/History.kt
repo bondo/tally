@@ -43,8 +43,9 @@ sealed interface HistoryChange {
 /**
  * One entry of a person's log (M3.md H2, H7). [id] starts with the phone's running number at a fixed width, as ids are
  * ordered as text. [at] is the server's time, null only while the server has not confirmed the entry. An Undo or Redo
- * names the change it [undoes] or [redoes], one of the two ([undoes] if both), and of a conflict the [half] it is
- * about. [base]: the newest `updatedAt` my phone had seen when I made the change, for an edit when its sheet opened,
+ * says which change it [undoes] or [redoes], one of the two ([undoes] if both), and of a conflict the [half] it is
+ * about; a stored entry names the step before it instead ([NamedStep]), and its reader follows the names to the change.
+ * [base]: the newest `updatedAt` my phone had seen when I made the change, for an edit when its sheet opened,
  * not at Save; an Undo that shows the other version had seen what it read for that; null if none (H3).
  */
 data class HistoryEntry(
@@ -118,6 +119,20 @@ data class HistoryStacks(
 data class StepsOffered(
     val undo: Boolean = false,
     val redo: Boolean = false,
+)
+
+/**
+ * How the entry of an Undo, or with [redo] of a Redo, says what it is about (M3.md H2, H5): [before], the entry of the
+ * step before it of the same change, and of a conflict the [half]. [late], of an Undo only, as the rules refuse it on a
+ * Redo: it takes back what [before], itself an Undo or Redo, had replaced unseen, not the change that [before] is
+ * about, so a reader follows the names no further. Its half is always [ConflictHalf.Other], which a stored entry then
+ * does not say.
+ */
+data class NamedStep(
+    val redo: Boolean,
+    val before: String,
+    val half: ConflictHalf?,
+    val late: Boolean,
 )
 
 /** Undo and Redo of one person's own changes in one list, from their log (M3.md H1, H2). */

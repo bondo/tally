@@ -7,11 +7,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -59,7 +62,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import dk.bjarkebjarke.tally.EmptyStateBubble
 import dk.bjarkebjarke.tally.EmptyStateIcon
@@ -468,16 +470,23 @@ private fun ItemRow(
         actions.onMove(item.id, it)
     }
     val label = stringResource(R.string.open_list_have_it, item.name)
+    // The handle takes the end of the row: its whole height, and the space around the icon (issue #1892). The row and
+    // the name then leave their end padding to the handle's own, or the icon and the name's wrapping would move
+    val handled = moves.steps.isNotEmpty()
+    val end = if (handled) Modifier else Modifier.padding(end = Spacing.s)
     Row(
         Modifier
             .fillMaxWidth()
             .heightIn(min = Sizes.listRowMin)
+            // Only for the handle to fill the height: a row without one is not measured twice
+            .then(if (handled) Modifier.height(IntrinsicSize.Min) else Modifier)
             .clickable(
                 enabled = editable,
                 onClickLabel = stringResource(R.string.open_list_edit),
             ) { actions.onEditItem(item.id) }
             .moveActions(moves.steps, move)
-            .padding(horizontal = Spacing.s),
+            .padding(start = Spacing.s)
+            .then(end),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Checkbox(
@@ -486,7 +495,7 @@ private fun ItemRow(
             Modifier.semantics { contentDescription = label },
             enabled = editable,
         )
-        Column(Modifier.weight(1f).padding(vertical = Spacing.s, horizontal = Spacing.s)) {
+        Column(Modifier.weight(1f).padding(start = Spacing.s, top = Spacing.s, bottom = Spacing.s).then(end)) {
             Text(item.name, style = MaterialTheme.typography.bodyLarge)
             val years = if (showYears) yearsOf(item) else null
             if (years != null) {
@@ -497,8 +506,8 @@ private fun ItemRow(
                 )
             }
         }
-        if (moves.steps.isNotEmpty()) {
-            MoveHandle(item, moves.steps, move)
+        if (handled) {
+            MoveHandle(item, moves.steps, move, Modifier.fillMaxHeight())
         }
     }
 }
