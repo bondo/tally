@@ -21,6 +21,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.collapse
@@ -89,7 +91,7 @@ internal fun SingleLine(
     focus: FocusRequester? = null,
 ) {
     val texts = lineText(row.who, row.line, names, zone)
-    LineLayout(iconOf(row.line), Modifier.focusedBy(focus).semantics(mergeDescendants = true) {}) {
+    LineLayout(iconOf(row.line), focusedLine(focus).semantics(mergeDescendants = true) {}) {
         Text(texts.what, style = MaterialTheme.typography.bodyLarge)
         Facts(texts.details)
         Facts(listOfNotNull(texts.time, texts.mark))
@@ -111,8 +113,11 @@ internal fun RunLine(
     val inside = focus != null && open && run.lines.any { lineKey(it) == focusLine }
     val texts = runText(run, names, zone)
     Column {
+        // The tap's own focus target takes the focus: it has the keys and shows it. In touch mode only when asked to.
+        val asked =
+            focus.takeUnless { inside }?.let { Modifier.focusRequester(it).focusProperties { canFocus = true } }
         val says =
-            Modifier.focusedBy(focus.takeUnless { inside }).clickable(onClick = onToggle).semantics {
+            (asked ?: Modifier).clickable(onClick = onToggle).semantics {
                 if (open) {
                     collapse {
                         onToggle()
@@ -144,8 +149,7 @@ private fun Unfolded(
     focus: FocusRequester? = null,
 ) {
     Column(
-        Modifier
-            .focusedBy(focus)
+        focusedLine(focus)
             .semantics(mergeDescendants = true) {}
             .fillMaxWidth()
             // Under the words of the line: between its two icons.

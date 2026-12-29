@@ -1,6 +1,9 @@
 package dk.bjarkebjarke.tally.changelog
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -170,9 +173,15 @@ private fun rowFocus(
     return RowFocus(requester, focusRow, focusKey)
 }
 
-/** What a line that can be asked to take the focus (with [focus]) starts its modifiers with. */
-internal fun Modifier.focusedBy(focus: FocusRequester?): Modifier =
-    if (focus == null) this else focusRequester(focus).focusable()
+/** What a line that can be asked to take the focus (with [focus]) and has no tap starts its modifiers with. */
+@Composable
+internal fun focusedLine(focus: FocusRequester?): Modifier {
+    if (focus == null) return Modifier
+    val source = remember { MutableInteractionSource() }
+    // A sighted keyboard user has to see where the focus went.
+    val asked = Modifier.focusRequester(focus).focusable(interactionSource = source)
+    return asked.indication(source, LocalIndication.current)
+}
 
 private fun rowKey(row: LogRow): String =
     when (row) {
