@@ -87,6 +87,21 @@ class HomeListGoneMessageTest {
         compose.onNodeWithText("2 ændringer kunne ikke gemmes").assertIsDisplayed()
     }
 
+    // trace: M2-375 SYNC-01.6
+    @Test
+    @Config(qualifiers = "en")
+    fun aFullPhoneIsToldOnTheHomeInEnglish() {
+        show(OpenListNotice.OutOfStorage)
+        said("Your phone is out of storage. The change was not saved.")
+    }
+
+    @Test
+    @Config(qualifiers = "da")
+    fun aFullPhoneIsToldOnTheHomeInDanish() {
+        show(OpenListNotice.OutOfStorage)
+        said("Din telefon har ikke mere lagerplads. Ændringen blev ikke gemt.")
+    }
+
     // trace: M2-213 SYNC-02.7
     @Test
     @Config(qualifiers = "en")
