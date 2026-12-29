@@ -63,6 +63,7 @@ class DragViewModelTest {
     private fun seed(
         rows: List<ListItem> = ITEMS,
         sort: ItemOrder = ItemOrder.HAND,
+        read: Boolean = true,
     ) {
         val list =
             TallyList(
@@ -78,7 +79,7 @@ class DragViewModelTest {
                 sort = sort,
             )
         items.seed(list, rows)
-        orders.seed("l1", OpenOrder.ByHand(HandOrder(ITEMS.map { it.id }, emptyMap())))
+        if (read) orders.seed("l1", OpenOrder.ByHand(HandOrder(ITEMS.map { it.id }, emptyMap())))
     }
 
     private fun TestScope.open(port: ItemOrders = orders): OpenListViewModel {
@@ -239,13 +240,14 @@ class DragViewModelTest {
         runTest {
             seed()
             val answer = CompletableDeferred<OrderMove>()
+            var sent = 0
             val model =
                 open(
                     object : ItemOrders by orders {
                         override suspend fun move(
                             listId: String,
                             move: HandMove,
-                        ) = answer.await()
+                        ) = answer.also { sent++ }.await()
                     },
                 )
             model.lift("Apple")
@@ -256,9 +258,14 @@ class DragViewModelTest {
             model.cancelDrag()
             model.lift("Dates")
             model.drop()
+            sent shouldBe 1
             model.heldNames() shouldBe listOf("Bread", "Apple", "Cheese", "Dates")
             answer.complete(OrderMove.Queued)
+            // The items change, and the dropped one goes, while the order is not read anew: still held, nothing said
+            seed(ITEMS + item("Eggs", 5), read = false)
+            seed(ITEMS.drop(1), read = false)
             model.dragging.value.shouldNotBeNull()
+            model.notice.value.shouldBeNull()
             testScheduler.advanceUntilIdle()
             model.dragging.value.shouldBeNull()
         }
@@ -302,6 +309,21 @@ class DragViewModelTest {
             model.notice.value shouldBe OpenListNotice.ItemRemoved
             model.close()
             model.homeNotice.value.shouldBeNull()
+        }
+
+    @Test
+    fun `the removal of a held row leaves a loss message, which still goes to the home`() =
+        runTest {
+            seed()
+            val model = open()
+            items.denials.tryEmit(ItemDenial("l1", "Old", DeniedWrite.ListFull))
+            val loss = model.notice.value.shouldNotBeNull()
+            model.lift("Apple")
+            seed(ITEMS.drop(1))
+            model.dragging.value.shouldBeNull()
+            model.notice.value shouldBe loss
+            model.close()
+            model.homeNotice.value.shouldNotBeNull()
         }
 
     @Test
