@@ -30,4 +30,11 @@ class ScreenSummaryTest {
         assertEquals("a.launcher: Home; Search", summary)
         assertEquals(listOf("a.launcher"), read)
     }
+
+    @Test
+    fun aFailedReadOfTheLabelsIsToldOfAndNotThrown() {
+        val summary = summarizeScreen("a.launcher", { error("the node is gone") }, 100)
+
+        assertEquals("a.launcher: labels not read (IllegalStateException: the node is gone)", summary)
+    }
 }
