@@ -190,6 +190,31 @@ class MoveStepsTest :
             }
         }
 
+        test("after any moves of someone else my Undo gives only my item its old place, or it writes nothing") {
+            val seen = mutableSetOf<Boolean>()
+            checkAll(200, Arb.long()) { seed ->
+                val rnd = Random(seed)
+                phone {
+                    val mine = move("Milk", listOf(MoveStep.DOWN, MoveStep.BOTTOM).random(rnd))!!
+                    var order = order()
+                    repeat(rnd.nextInt(1, 4)) {
+                        val (id, anchor) = ROWS.map(ListItem::id).shuffled(rnd)
+                        order = order.move(ROWS, id, Drop.Below(anchor))?.let(order::after) ?: order
+                    }
+                    orders.seed("l1", OpenOrder.ByHand(order))
+                    val before = ROWS.associate { row -> row.id to order.place(row.id) }
+                    val same = before["Milk"] == mine.places["Milk"]
+                    steps.undo("l1") shouldBe
+                        if (same) done(Move(mine.places["Milk"], null), "Milk") else ItemStep.MovedSince("Milk")
+                    val after = order()
+                    ROWS.associate { row -> row.id to after.place(row.id) } shouldBe
+                        if (same) before + ("Milk" to null) else before
+                    seen += same
+                }
+            }
+            seen shouldBe setOf(true, false)
+        }
+
         test("a move of an item that is gone since is dropped as any change of it, with the last name seen") {
             phone {
                 move("Milk", MoveStep.BOTTOM)

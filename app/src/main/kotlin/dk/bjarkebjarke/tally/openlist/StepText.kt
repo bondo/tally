@@ -26,7 +26,7 @@ internal fun stepText(
         }
 
         is ItemStep.MovedSince -> {
-            val since = if (stepped.redo) R.string.open_list_not_redone else R.string.open_list_not_undone
+            val since = if (stepped.redo) R.string.open_list_not_redone_moved else R.string.open_list_not_undone_moved
             stringResource(since, name(step.name))
         }
 
@@ -83,7 +83,7 @@ private fun undoneText(
         }
 
         is HistoryChange.Move -> {
-            stringResource(R.string.open_list_undone_changed, name(done.name))
+            stringResource(R.string.open_list_undone_moved, name(done.name))
         }
     }
 
@@ -117,7 +117,7 @@ private fun redoneText(
         }
 
         is HistoryChange.Move -> {
-            stringResource(R.string.open_list_redone_changed, name(done.name))
+            stringResource(R.string.open_list_redone_moved, name(done.name))
         }
     }
 

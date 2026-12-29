@@ -62,7 +62,6 @@ class OpenHistory(
         redoes: String? = null,
     ): String {
         val entry = HistoryEntry(id(entries.size + 1), null, itemId, change, undoes, redoes)
-        if (change is HistoryChange.Move) return entry.id // no step yet
         entries += entry
         if (change is HistoryChange.Move) {
             moved[itemId] = item?.name.orEmpty()
