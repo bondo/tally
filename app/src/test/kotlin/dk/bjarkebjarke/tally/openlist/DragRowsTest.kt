@@ -9,16 +9,22 @@ import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.test.ComposeUiTestConfig
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.SavedStateHandle
+import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.household.CurrentUser
 import dk.bjarkebjarke.tally.domain.list.HandOrder
@@ -36,6 +42,7 @@ import dk.bjarkebjarke.tally.testing.FakeLastOpenedStore
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.comparables.shouldBeGreaterThan
+import io.kotest.matchers.floats.shouldBeLessThan
 import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
 import org.junit.Rule
@@ -104,9 +111,9 @@ class DragRowsTest {
 
     private var primary = 0
 
-    private fun show() {
-        seed(ITEMS)
-        orders.seed("l1", OpenOrder.ByHand(HandOrder(ITEMS.map { it.id }, emptyMap())))
+    private fun show(rows: List<ListItem> = ITEMS) {
+        seed(rows)
+        orders.seed("l1", OpenOrder.ByHand(HandOrder(rows.map { it.id }, emptyMap())))
         compose.setContent {
             TallyTheme(false) {
                 primary = MaterialTheme.colorScheme.primary.toArgb()
@@ -274,6 +281,127 @@ class DragRowsTest {
         inPrimary("Bread") shouldBe 0
         lift("Apple")
         inPrimary("Apple") shouldBe 0
+    }
+
+    private val many = (10..39).map { item("Item $it", it.toLong()) }
+
+    private val manyHeight get() = top("Item 17") - top("Item 16")
+
+    private fun scrollTo(index: Int) {
+        compose.onNodeWithTag(OPEN_LIST_ITEMS_TAG).performScrollToIndex(index)
+        compose.waitForIdle()
+    }
+
+    private fun dragBy(
+        name: String,
+        by: Dp,
+    ) {
+        val pixels = with(compose.density) { by.toPx() }
+        handle(name).performTouchInput {
+            down(center)
+            repeat(STEPS) { moveBy(Offset(0f, pixels / STEPS)) }
+        }
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun `a row dropped near the bottom of a long list stays where it was dropped`() {
+        show(many)
+        val end = compose.onNodeWithTag(OPEN_LIST_ITEMS_TAG).getBoundsInRoot().bottom
+        dragBy("Item 11", end - top("Item 11") - 80.dp)
+        val dropped = top("Item 11")
+        lift("Item 11")
+        compose.mainClock.advanceTimeBy(5_000)
+        compose.waitForIdle()
+        orders.moved.size shouldBe 1
+        // Scrolled no further than to clear the room kept for Add item
+        (dropped - top("Item 11")).value shouldBeLessThan (Sizes.fab * 2).value
+        compose.onNodeWithText("Item 12").assertIsDisplayed()
+    }
+
+    @Test
+    fun `dragging the first row in view of a scrolled list leaves the list where it is`() {
+        show(many)
+        scrollTo(5)
+        val height = manyHeight
+        val after = top("Item 18")
+        dragBy("Item 15", height * 2.2f)
+        top("Item 18") shouldBe after
+        top("Item 16") shouldBe after - height * 3
+    }
+
+    @Test
+    fun `a cancelled drag in a scrolled list leaves the list where it was`() {
+        show(many)
+        scrollTo(5)
+        val first = top("Item 15")
+        dragBy("Item 15", manyHeight * 2.2f)
+        handle("Item 15").performTouchInput { cancel() }
+        compose.waitForIdle()
+        top("Item 15") shouldBe first
+    }
+
+    @Test
+    fun `a second finger on another handle does not take the held row over`() {
+        show()
+        val height = rowHeight
+        val apple = handle("Apple").getBoundsInRoot()
+        val dates = handle("Dates").getBoundsInRoot()
+        val (first, second, step) =
+            with(compose.density) {
+                Triple(
+                    Offset(apple.left.toPx() + 5f, apple.top.toPx() + 5f),
+                    Offset(dates.left.toPx() + 5f, dates.top.toPx() + 5f),
+                    (height * 1.2f).toPx(),
+                )
+            }
+        compose.onRoot().performTouchInput {
+            down(0, first)
+            repeat(STEPS) { moveBy(0, Offset(0f, step / STEPS)) }
+        }
+        compose.waitForIdle()
+        val held = top("Apple")
+        compose.onRoot().performTouchInput {
+            down(1, second)
+            repeat(STEPS) { moveBy(1, Offset(0f, -step / STEPS)) }
+        }
+        compose.waitForIdle()
+        top("Apple") shouldBe held
+        compose.onRoot().performTouchInput { up(1) }
+        compose.waitForIdle()
+        orders.moved.shouldBeEmpty()
+        addItem().assertDoesNotExist()
+        compose.onRoot().performTouchInput { up(0) }
+        compose.waitForIdle()
+        orders.moved.size shouldBe 1
+        namesDown() shouldContainExactly listOf("Bread", "Apple", "Cheese", "Dates")
+    }
+
+    @Test
+    fun `a flick that lets go before a frame still lands where the finger was`() {
+        show()
+        val by = with(compose.density) { (rowHeight * 2.2f).toPx() }
+        handle("Apple").performTouchInput {
+            down(center)
+            repeat(STEPS) { moveBy(Offset(0f, by / STEPS)) }
+            up()
+        }
+        compose.waitForIdle()
+        namesDown() shouldContainExactly listOf("Bread", "Cheese", "Apple", "Dates")
+        orders.moved.size shouldBe 1
+    }
+
+    @Test
+    fun `with Missing on a row is dragged among the rows shown`() {
+        show(ITEMS.map { if (it.name == "Bread") it.copy(have = true) else it })
+        compose.onNodeWithText("Missing").performClick()
+        compose.waitForIdle()
+        val height = top("Cheese") - top("Apple")
+        dragBy("Apple", height * 1.2f)
+        lift("Apple")
+        (top("Cheese") < top("Apple")) shouldBe true
+        (top("Apple") < top("Dates")) shouldBe true
+        orders.moved.size shouldBe 1
     }
 
     private companion object {
