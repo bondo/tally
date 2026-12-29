@@ -145,6 +145,10 @@ private fun namedText(
         OpenListNotice.NeedsConnection -> {
             stringResource(R.string.needs_connection)
         }
+
+        OpenListNotice.SharingFailed -> {
+            stringResource(R.string.share_list_failed)
+        }
     }
 
 @Composable

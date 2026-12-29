@@ -7,6 +7,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -48,16 +49,18 @@ fun ShareListRoute(
             }
         }
     }
+    SideEffect(id) { model.opened(id) }
+    val away = model.failedAway.collectAsStateWithLifecycle().value
     val failure =
         model.changing
             .collectAsStateWithLifecycle()
             .value.failed
-            .firstOrNull { it.listId == id }
+            .firstOrNull { it.listId == id && it !in away }
     val couldNotChange = stringResource(R.string.share_list_failed)
     LaunchedEffect(failure) {
         if (failure == null) return@LaunchedEffect
         snackbar.showSnackbar(couldNotChange)
-        model.told(failure) // cut short by leaving the list, it is said again when that is opened
+        model.told(failure) // cut short by leaving the list, the home says it
     }
     val ask = state.ask ?: return
     if (model.isFor(id)) ShareListDialog(ask, model::confirm, model::cancel)

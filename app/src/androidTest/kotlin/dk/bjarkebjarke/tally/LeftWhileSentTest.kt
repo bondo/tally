@@ -40,8 +40,8 @@ import java.util.UUID
 /**
  * On the emulators: a shared list is left with Back while a change of it is on its way over a connection that hangs
  * ([SlowLink]) and is then lost. Its delete (M2-330.1.1): the home hides the list meanwhile, then says that this needs
- * a connection and shows the list again, which the server still has. Its Stop sharing (M2-335.1): the menu has it off
- * meanwhile; opened again, the list says that sharing could not be changed, and the server still has it shared.
+ * a connection and shows the list again, which the server still has. Its Stop sharing (M2-335.1.1): the menu has it off
+ * meanwhile, then the home says that sharing could not be changed, and the server still has the list shared.
  */
 @HiltAndroidTest
 @UninstallModules(EmulatorSuiteTestModule::class)
@@ -115,7 +115,7 @@ class LeftWhileSentTest {
     }
 
     @Test
-    fun aListLeftWhileItsStopSharingLosesTheConnectionIsStillSharedAndSaysThatItFailedWhenOpenedAgain() {
+    fun aListLeftWhileItsStopSharingLosesTheConnectionIsStillSharedAndTheHomeSaysThatItFailed() {
         val id = anOpenSharedList()
         val household = AdminReads.field("lists/$id", SHARED)
         awaitStopSharing(on = true) // the share itself has ended
@@ -129,11 +129,11 @@ class LeftWhileSentTest {
         steps.await("the menu to go") { !steps.has(R.string.open_list_stop_sharing) }
 
         steps.backToListsFromList()
-        steps.openList(list)
+        steps.await("the home with the list") { onTheHome() && steps.hasExactText(list) }
         assertFalse("said before the connection was lost", steps.has(R.string.share_list_failed))
 
         link.cut()
-        steps.awaitText(R.string.share_list_failed)
+        steps.await("the message on the home") { onTheHome() && steps.has(R.string.share_list_failed) }
         steps.await("the message to go") { !steps.has(R.string.share_list_failed) }
         compose.onAllNodes(isRoot()).tryPerformAccessibilityChecks()
         assertEquals(household, AdminReads.field("lists/$id", SHARED))

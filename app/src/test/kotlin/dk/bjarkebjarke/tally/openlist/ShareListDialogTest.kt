@@ -214,7 +214,7 @@ class ShareListDialogTest {
     /** The failure of the list "l1", which is not there, on its own screen: a message on it alone (M2-335.1). */
     @Test
     @Config(qualifiers = "en")
-    fun aFailureIsToldOnItsOwnListOnlyAndAgainWhenThatWasLeftBeforeItsEnd() {
+    fun aFailureIsToldOnItsOwnListOnlyAndIsForTheHomeWhenThatWasLeftBeforeItsEnd() {
         val model = model(FakeLists("sam", "h1"), online = true)
         val snackbar = SnackbarHostState()
         var shown by mutableStateOf("l1")
@@ -231,6 +231,7 @@ class ShareListDialogTest {
         shown = "l2"
         compose.waitForIdle()
         compose.onNodeWithText(FAILED).assertDoesNotExist()
+        model.failedAway.value.map { it.listId } shouldBe listOf("l1")
         shown = "l1"
         compose.waitForIdle()
         compose.onNodeWithText(FAILED).assertIsDisplayed()

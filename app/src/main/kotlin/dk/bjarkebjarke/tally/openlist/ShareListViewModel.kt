@@ -8,7 +8,11 @@ import dk.bjarkebjarke.tally.domain.connectivity.Connectivity
 import dk.bjarkebjarke.tally.domain.connectivity.whenOnline
 import dk.bjarkebjarke.tally.domain.session.SessionState
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -30,7 +34,8 @@ data class ShareUiState(
 /**
  * The share and stop-sharing confirmations (VIS-02, VIS-04). Confirm needs a connection (OQ-22, SYNC-03): offline
  * nothing is sent and the screen says so (wireframe 33). What is on its way, and what failed, is in [changes], as both
- * outlive the activity: a failure is told on the list's own screen, also when that is opened again (M2-335.1).
+ * outlive the activity (M2-335.1). A failure is told on the list's own screen while that is there, else on the home
+ * (M2-335.1.1).
  */
 @HiltViewModel
 class ShareListViewModel
@@ -47,6 +52,14 @@ class ShareListViewModel
 
         /** The changes on their way, while which the menu has both off, and those that failed, until [told]. */
         val changing: StateFlow<SharingState> = changes.state
+
+        /** The lists on screen: one that was left can still be there while the animation runs, but is not in this. */
+        private val here = MutableStateFlow(emptySet<String>())
+
+        /** The failures of [changing] that the home tells of, not the screen of their list. */
+        val failedAway: StateFlow<List<SharingFailed>> =
+            combine(changes.state, here) { now, lists -> now.failed.filterNot { it.listId in lists } }
+                .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
         init {
             // Nobody signed in, by the session: the next person sees no question and no message.
@@ -72,8 +85,15 @@ class ShareListViewModel
         /** Whether the confirmation, if any, is for the list [id]. */
         fun isFor(id: String): Boolean = listId == id
 
+        /** The list [id] is on screen. */
+        fun opened(id: String) = here.update { it + id }
+
+        /** The screen leaves the list [id], which can still fade out: from now on the home tells of a failure. */
+        fun left(id: String) = here.update { it - id }
+
         /** The list [id] closed: its confirmation and message go. */
         fun closed(id: String) {
+            left(id)
             if (isFor(id)) state.value = ShareUiState()
         }
 
