@@ -81,7 +81,7 @@
 <path d="M498 1311 H502 V1286 H1620 V1274 H1629" class="edge s3" data-from="M4-15" data-to="M4-13" marker-end="url(#ah3)"/>
 <path d="M1934 1341 H1938 V1316 H1947" class="edge s1" data-from="M4-17" data-to="M4-18" marker-end="url(#ah1)"/>
 <path d="M178 1267 H184 V1282 H2096 V1262 H2106" class="edge s4" data-from="M4-27" data-to="M4-FU" marker-end="url(#ah4)"/>
-<path d="M178 1472 H193" class="edge s4" data-from="M6-05.1.34" data-to="M6-FU" marker-end="url(#ah4)"/>
+<path d="M178 1472 H193" class="edge s4" data-from="M6-05.1.35" data-to="M6-FU" marker-end="url(#ah4)"/>
 <path d="M338 1605 H342 V1630 H353" class="edge s2" data-from="MO-01" data-to="MO-FU" marker-end="url(#ah2)"/>
 <path d="M338 1695 H342 V1640 H353" class="edge s3" data-from="MO-07" data-to="MO-FU" marker-end="url(#ah3)"/>
 <path d="M178 1694 H193" class="edge s0" data-from="MO-O18" data-to="MO-07" marker-end="url(#ah0)"/>
@@ -105,7 +105,7 @@
 <text x="34" y="242" class="fg h">M2 Inventory lists: 629/659 done, 30 open</text>
 <text x="34" y="922" class="fg h">M3 Undo, redo and a log of changes: 78/107 done, 29 open</text>
 <text x="34" y="1204" class="fg h">M4 Packing lists and trips: 7/29 done, 22 open</text>
-<text x="34" y="1386" class="fg h">M6 Release: 82/86 done, 4 open</text>
+<text x="34" y="1386" class="fg h">M6 Release: 83/87 done, 4 open</text>
 <text x="34" y="1518" class="fg h">MO Owner backlog: 27/38 done, 11 open</text>
 <g data-id="M1-138" data-state="parked"><title>M1-138: Java API level check: also look up classes named only in annotations on record components (follo… (parked)</title><rect x="34" y="154" width="144" height="24" rx="4" class="nd-parked"/><rect x="39" y="165" width="10" height="3" class="muted mk-parked"/><text x="54" y="171" class="fg n">M1-138</text></g>
 <g data-id="M1-O23" data-state="parked"><title>M1-O23: TalkBack on a device: what is heard after Change password ends in a field error (M1-22.5) (parked)</title><rect x="34" y="184" width="144" height="24" rx="4" class="nd-parked"/><rect x="39" y="195" width="10" height="3" class="muted mk-parked"/><text x="54" y="201" class="fg n">M1-O23</text></g>
@@ -192,7 +192,7 @@
 <g data-id="M4-27" data-state="blocked"><title>M4-27: Tooling: drop the actionlint ignore for the call of ci-slow.yml once a release reads $/ (blocked)</title><rect x="34" y="1254" width="144" height="24" rx="4" class="nd-blocked"/><rect x="40" y="1262" width="8" height="8" class="warn mk-blocked"/><text x="54" y="1271" class="fg n">M4-27</text></g>
 <g data-id="M6-05.1.1.5" data-state="parked"><title>M6-05.1.1.5: ruff format scripts/test_check_pit_config.py once guards.sh accepts its reflowed lines (issue 40;… (parked)</title><rect x="34" y="1400" width="144" height="24" rx="4" class="nd-parked"/><rect x="39" y="1411" width="10" height="3" class="muted mk-parked"/><text x="54" y="1417" class="fg n">M6-05.1.1.5</text></g>
 <g data-id="M6-05.1.1.6" data-state="parked"><title>M6-05.1.1.6: ruff format scripts/test_check_build_guards.py once the pre-push guard accepts its reflowed fixtu… (parked)</title><rect x="34" y="1430" width="144" height="24" rx="4" class="nd-parked"/><rect x="39" y="1441" width="10" height="3" class="muted mk-parked"/><text x="54" y="1447" class="fg n">M6-05.1.1.6</text></g>
-<g data-id="M6-05.1.34" data-state="review"><title>M6-05.1.34: mypy --strict, step 2zs: test_pr_next, its own per-module section (issue 40; about 330 errors) (in progress)</title><rect x="34" y="1460" width="144" height="24" rx="4" class="nd-review"/><polygon points="39,1476 49,1476 44,1467" class="info mk-progress"/><text x="54" y="1477" class="fg n">M6-05.1.34</text></g>
+<g data-id="M6-05.1.35" data-state="ready"><title>M6-05.1.35: mypy --strict, step 2zt: test_collab_inbox, its own per-module section (issue 40; about 340 erro… (ready)</title><rect x="34" y="1460" width="144" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="1472" r="4.5" class="ok mk-ready"/><text x="54" y="1477" class="fg n">M6-05.1.35</text></g>
 <g data-id="M6-FU" data-state="blocked"><title>M6-FU: Follow-up burn-down for M6 (blocked)</title><rect x="194" y="1460" width="144" height="24" rx="4" class="nd-blocked"/><rect x="200" y="1468" width="8" height="8" class="warn mk-blocked"/><text x="214" y="1477" class="fg n">M6-FU</text></g>
 <g data-id="MO-O3" data-state="owner"><title>MO-O3: Check once in the real project what the email and password emulator tests recorded (M1-121) (owner to-do)</title><rect x="34" y="1532" width="144" height="24" rx="4" class="nd-owner"/><polygon points="39,1544 44,1539 49,1544 44,1549" class="bad mk-owner"/><text x="54" y="1549" class="fg n">MO-O3</text></g>
 <g data-id="MO-O4" data-state="owner"><title>MO-O4: Check once in the real project, with Google sign-in on, what the Google emulator tests recorded … (owner to-do)</title><rect x="34" y="1562" width="144" height="24" rx="4" class="nd-owner"/><polygon points="39,1574 44,1569 49,1574 44,1579" class="bad mk-owner"/><text x="54" y="1579" class="fg n">MO-O4</text></g>
@@ -227,5 +227,5 @@
 <text x="24" y="1860" class="muted s">Colours are the Okabe-Ito colour-blind-safe palette; tasks far apart may share one.</text>
 <text x="24" y="1880" class="muted s">Arrows point from dependency to dependent. Transitive arrows (A to C when A to B to C exists) are not drawn:</text>
 <text x="24" y="1900" class="muted s">59 transitive arrows hidden.</text>
-<text x="24" y="1920" class="muted s">Also not drawn: 997 dependencies on done or dropped tasks, 2 on whole milestones.</text>
+<text x="24" y="1920" class="muted s">Also not drawn: 998 dependencies on done or dropped tasks, 2 on whole milestones.</text>
 </svg>
