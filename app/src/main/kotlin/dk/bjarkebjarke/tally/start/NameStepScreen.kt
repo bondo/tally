@@ -39,10 +39,11 @@ import dk.bjarkebjarke.tally.rememberOneLineField
 
 const val NAME_STEP_CONTINUE_TAG = "name_step_continue"
 
-/** What typing and Continue (or the keyboard's Done) do. */
+/** What typing and Continue (or the keyboard's Done) do, and what runs once the message of a full phone was shown. */
 data class NameStepActions(
     val onName: (String) -> Unit,
     val onContinue: () -> Unit,
+    val onMessageShown: () -> Unit = {},
 )
 
 /** The start gate's name step: [viewModel]'s state on the stateless [NameStepScreen]. */

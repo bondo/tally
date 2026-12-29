@@ -79,6 +79,9 @@ class NameStepViewModel
             }
         }
 
+        /** The screen has shown that the phone is out of storage: it does not show it again. */
+        fun messageShown() = state.update { it.copy(outOfStorage = false) }
+
         private companion object {
             const val NAME_KEY = "name"
             const val ACCOUNT_KEY = "account"
@@ -92,4 +95,6 @@ data class NameStepUiState(
     val nameError: NameError? = null,
     /** The name is being saved: Continue waits. */
     val busy: Boolean = false,
+    /** The name was not saved, as the phone has too little free space (SYNC-01.7): said once. */
+    val outOfStorage: Boolean = false,
 )

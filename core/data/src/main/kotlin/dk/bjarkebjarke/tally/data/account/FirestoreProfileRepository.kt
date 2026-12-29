@@ -14,6 +14,7 @@ import dk.bjarkebjarke.tally.data.household.usersDoc
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.data.shape.UserPayloads
 import dk.bjarkebjarke.tally.data.shape.toFirestore
+import dk.bjarkebjarke.tally.domain.account.NameSaving
 import dk.bjarkebjarke.tally.domain.account.ProfileRepository
 import dk.bjarkebjarke.tally.domain.account.Renaming
 import kotlinx.coroutines.flow.Flow
@@ -51,14 +52,8 @@ class FirestoreProfileRepository(
      * written for one that is gone (M2-315.1). Still open: a save between the deletion's two steps, and one made with
      * no connection.
      */
-    override suspend fun saveName(name: String) {
-        val uid = auth.currentUser?.uid ?: return
-        val doc =
-            try {
-                session.firestore().document("$USERS/$uid")
-            } catch (expected: IllegalStateException) {
-                return // a terminated instance: a sign-out is under way, nothing to save for
-            }
+    override suspend fun saveName(name: String): NameSaving {
+        val doc = auth.currentUser?.uid?.let(::doc) ?: return NameSaving.Failed
         val fields =
             when {
                 cached(doc) -> UserPayloads.userName(name)
@@ -67,7 +62,16 @@ class FirestoreProfileRepository(
             }
         // queued locally; the server's answer is not awaited
         fields?.let { started { doc.set(it.toFirestore(), SetOptions.merge()) } }
+        return if (fields == null) NameSaving.Failed else NameSaving.Queued
     }
+
+    /** `users/{[uid]}`; null on a terminated instance: a sign-out is under way, nothing to save for. */
+    private fun doc(uid: String): DocumentReference? =
+        try {
+            session.firestore().document("$USERS/$uid")
+        } catch (expected: IllegalStateException) {
+            null
+        }
 
     /** Asks the server, with [ASK_MS] to answer: a cache that was cleared at sign-in would know of no name. */
     override suspend fun saveNameIfNone(name: String) {
