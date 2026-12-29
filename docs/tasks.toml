@@ -8688,7 +8688,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = []
-notes = "Major version; needs test code changes (#1872). tsc fails in firebase/test (fuzz.ts, fuzz.test.ts, fuzz-known.ts, history-runs.ts and its test, recount.ts and its test): fc.check and IAsyncProperty are gone, includeErrorInReport is not a parameter, and fc.property is now asynchronous. The fuzz case numbers in fuzz-known.ts may need renewal"
+notes = "Major version; needs test code changes (#1872). tsc fails in firebase/test (fuzz.ts, fuzz.test.ts, fuzz-known.ts, history-runs.ts and its test, recount.ts and its test): fc.check and IAsyncProperty are gone, includeErrorInReport is no longer a runner parameter (it is a reporter option), and fc.property is now asynchronous. The fuzz case numbers in fuzz-known.ts may need renewal"
 
 [[task]]
 id = "M2-127.8"
