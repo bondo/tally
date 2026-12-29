@@ -34,6 +34,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -51,6 +52,7 @@ private val long = List(30) { single("Item $it") }
 
 /** M3-24.5.8: after "Show older" the focus goes to the first new line, and the dot before a wrapped fact. */
 @RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "en-rGB-w360dp-h640dp")
 class ChangeLogFocusTest {
     @get:Rule
