@@ -396,6 +396,14 @@ class MoveRowsTest {
     }
 
     @Test
+    fun `a move of a row cut by the top edge brings it wholly in view`() {
+        show(rows = numbered(10..40))
+        compose.onNodeWithTag(OPEN_LIST_ITEMS_TAG).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 20f) }
+        act("Item 10", "Move down")
+        row("Item 10").getBoundsInRoot().height shouldBeGreaterThanOrEqualTo Sizes.listRowMin
+    }
+
+    @Test
     fun `only the row last moved is kept when it is off the screen`() {
         show(rows = numbered(10..40))
         act("Item 11", "Move down")

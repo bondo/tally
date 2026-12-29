@@ -282,6 +282,14 @@ class TwoClientSyncTest {
         return user.uid
     }
 
+    /** 20 letters and digits, as the app's ids are: the rules refuse any other in a list's order. */
+    private fun newItemId() =
+        UUID
+            .randomUUID()
+            .toString()
+            .replace("-", "")
+            .take(ITEM_ID_LENGTH)
+
     /** Past the rules (the emulator's admin access): the household of [a] and [b] and its list with two items. */
     private fun seedHousehold(
         a: String,
@@ -289,8 +297,8 @@ class TwoClientSyncTest {
     ) {
         val household = "hh${UUID.randomUUID().toString().take(ID_LENGTH)}"
         listId = "li${UUID.randomUUID().toString().take(ID_LENGTH)}"
-        alien = "it${UUID.randomUUID().toString().take(ID_LENGTH)}"
-        heat = "it${UUID.randomUUID().toString().take(ID_LENGTH)}"
+        alien = newItemId()
+        heat = newItemId()
         val now = Date()
         EmulatorRest.seedFields("users/$a", mapOf("householdId" to household, "name" to "Ann"))
         EmulatorRest.seedFields("users/$b", mapOf("householdId" to household, "name" to "Ben"))
@@ -350,6 +358,7 @@ class TwoClientSyncTest {
         const val HEAT = "Heat"
         const val RENAMED = "Aliens"
         const val ID_LENGTH = 12
+        const val ITEM_ID_LENGTH = 20
         const val WAIT_S = 10L
         const val WAIT_MS = 10_000L
 
