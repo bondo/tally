@@ -14,7 +14,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
 | M6 | Release | 82/86 (95%) | 4 |
-| MO | Owner backlog | 25/38 (65%) | 13 |
+| MO | Owner backlog | 26/38 (68%) | 12 |
 
 ## M0 Foundation and process
 
@@ -1695,7 +1695,7 @@ flowchart LR
 
 Owner to-dos and the agent tasks waiting on them, kept out of the feature milestones so those can finish.
 
-**Progress:** 25/38 done (65%), 13 open.
+**Progress:** 26/38 done (68%), 12 open.
 
 ### Tasks
 
@@ -1738,7 +1738,7 @@ Owner to-dos and the agent tasks waiting on them, kept out of the feature milest
 | MO-O26 | Approve the screen and texts of the notice that some lists could not be loaded (M2-269) | done | M2-269 | owner |  |
 | MO-06 | Docs&#58; the immutable OIDC subject in MO-O12, M1-O19 and the README | done | MO-O12 | implementer |  |
 | MO-O37 | Approve the privacy text on the note of a session that ended by itself (en, da) | done | M2-374.2 | owner |  |
-| MO-O38 | Play Console&#58; set the target age to 18 and over | owner to-do | MO-04.1 | owner |  |
+| MO-O38 | Play Console&#58; set the target age to 18 and over | done | MO-04.1 | owner |  |
 
 ### Open tasks and what blocks them
 
@@ -1758,7 +1758,6 @@ flowchart LR
     n9["MO-FU Follow-up burn-down for MO (blocked)"]:::blocked
     n10["MO-O21 Record in floor.json the version code o… (owner to-do)"]:::owner
     n11["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::owner
-    n12["MO-O38 Play Console: set the target age to 18 … (owner to-do)"]:::owner
     n2 --> n5
     n6 --> n8
     n7 --> n8
@@ -1824,8 +1823,8 @@ Apart, in no slice: 474 done rows without a class, 23 docs-only rows.
 - **owner to-do** [#1183](https://github.com/bondo/tally/issues/1183): &#91;owner&#93; M2-O2&#58; Write the R10 device notes for M2
 - **owner to-do** [#1199](https://github.com/bondo/tally/issues/1199): &#91;owner&#93; MO-O22&#58; grant the rules deploy service account a custom role with only datastore.entiti…
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
-- **owner to-do** [#1818](https://github.com/bondo/tally/issues/1818): &#91;owner&#93; MO-O38&#58; Set the target age to 18 and over in Play Console
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
+- **PR to merge** [#1882](https://github.com/bondo/tally/issues/1882): M2-127.6&#58; weekly grouped dependency bumps (Dependabot #1869 to #1877)
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49

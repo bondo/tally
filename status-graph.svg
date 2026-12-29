@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="2282" height="1876" viewBox="0 0 2282 1876" role="img" aria-labelledby="ti de"><title id="ti">Open tasks and their dependencies</title><desc id="de">94 open tasks, 87 dependencies</desc><style>.bg{fill:#ffffff}.card{fill:#f6f8fa}.fg{fill:#1f2328}.muted{fill:#59636e}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.edge{fill:none;stroke-width:1.8}.crit{stroke-width:3.6}.key{stroke:#8c959f}.s0{stroke:#e69f00}.f0{fill:#e69f00}.s1{stroke:#56b4e9}.f1{fill:#56b4e9}.s2{stroke:#009e73}.f2{fill:#009e73}.s3{stroke:#0072b2}.f3{fill:#0072b2}.s4{stroke:#d55e00}.f4{fill:#d55e00}.s5{stroke:#cc79a7}.f5{fill:#cc79a7}.nd-ready{fill:#dafbe1;stroke:#1a7f37}.nd-review{fill:#ddf4ff;stroke:#0969da}.nd-blocked{fill:#fff8c5;stroke:#9a6700}.nd-owner{fill:#ffebe9;stroke:#cf222e}.nd-parked{fill:#f6f8fa;stroke:#59636e}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:14px}.t{font-size:22px;font-weight:600}.h{font-size:14px;font-weight:600;paint-order:stroke;stroke:#f6f8fa;stroke-width:4px}.s{font-size:14px}.n{font-size:14px;font-weight:600}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}.fg{fill:#e6edf3}.muted{fill:#9198a1}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.key{stroke:#6e7681}.h{stroke:#161b22}.nd-ready{fill:#12261e;stroke:#3fb950}.nd-review{fill:#10294d;stroke:#4493f8}.nd-blocked{fill:#2f2408;stroke:#d29922}.nd-owner{fill:#3b1219;stroke:#f85149}.nd-parked{fill:#161b22;stroke:#9198a1}}</style><defs><marker id="ah0" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" class="f0"/></marker><marker id="ah1" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" class="f1"/></marker><marker id="ah2" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" class="f2"/></marker><marker id="ah3" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" class="f3"/></marker><marker id="ah4" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" class="f4"/></marker><marker id="ah5" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" class="f5"/></marker><marker id="ac0" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0 0L8 4L0 8z" class="f0"/></marker><marker id="ac1" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0 0L8 4L0 8z" class="f1"/></marker><marker id="ac2" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0 0L8 4L0 8z" class="f2"/></marker><marker id="ac3" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0 0L8 4L0 8z" class="f3"/></marker><marker id="ac4" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0 0L8 4L0 8z" class="f4"/></marker><marker id="ac5" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0 0L8 4L0 8z" class="f5"/></marker></defs><rect width="2282" height="1876" class="bg"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="2282" height="1846" viewBox="0 0 2282 1846" role="img" aria-labelledby="ti de"><title id="ti">Open tasks and their dependencies</title><desc id="de">93 open tasks, 87 dependencies</desc><style>.bg{fill:#ffffff}.card{fill:#f6f8fa}.fg{fill:#1f2328}.muted{fill:#59636e}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.edge{fill:none;stroke-width:1.8}.crit{stroke-width:3.6}.key{stroke:#8c959f}.s0{stroke:#e69f00}.f0{fill:#e69f00}.s1{stroke:#56b4e9}.f1{fill:#56b4e9}.s2{stroke:#009e73}.f2{fill:#009e73}.s3{stroke:#0072b2}.f3{fill:#0072b2}.s4{stroke:#d55e00}.f4{fill:#d55e00}.s5{stroke:#cc79a7}.f5{fill:#cc79a7}.nd-ready{fill:#dafbe1;stroke:#1a7f37}.nd-review{fill:#ddf4ff;stroke:#0969da}.nd-blocked{fill:#fff8c5;stroke:#9a6700}.nd-owner{fill:#ffebe9;stroke:#cf222e}.nd-parked{fill:#f6f8fa;stroke:#59636e}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:14px}.t{font-size:22px;font-weight:600}.h{font-size:14px;font-weight:600;paint-order:stroke;stroke:#f6f8fa;stroke-width:4px}.s{font-size:14px}.n{font-size:14px;font-weight:600}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}.fg{fill:#e6edf3}.muted{fill:#9198a1}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.key{stroke:#6e7681}.h{stroke:#161b22}.nd-ready{fill:#12261e;stroke:#3fb950}.nd-review{fill:#10294d;stroke:#4493f8}.nd-blocked{fill:#2f2408;stroke:#d29922}.nd-owner{fill:#3b1219;stroke:#f85149}.nd-parked{fill:#161b22;stroke:#9198a1}}</style><defs><marker id="ah0" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" class="f0"/></marker><marker id="ah1" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" class="f1"/></marker><marker id="ah2" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" class="f2"/></marker><marker id="ah3" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" class="f3"/></marker><marker id="ah4" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" class="f4"/></marker><marker id="ah5" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" class="f5"/></marker><marker id="ac0" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0 0L8 4L0 8z" class="f0"/></marker><marker id="ac1" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0 0L8 4L0 8z" class="f1"/></marker><marker id="ac2" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0 0L8 4L0 8z" class="f2"/></marker><marker id="ac3" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0 0L8 4L0 8z" class="f3"/></marker><marker id="ac4" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0 0L8 4L0 8z" class="f4"/></marker><marker id="ac5" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0 0L8 4L0 8z" class="f5"/></marker></defs><rect width="2282" height="1846" class="bg"/>
 <text x="24" y="36" class="fg t">Open tasks and their dependencies</text>
-<text x="24" y="56" class="muted s">94 open tasks in 6 milestones. Task ids only; titles are on the status detail page.</text>
+<text x="24" y="56" class="muted s">93 open tasks in 6 milestones. Task ids only; titles are on the status detail page.</text>
 <text x="24" y="76" class="muted s">All done: M0 28/28; M0.5 35/35</text>
 <text x="24" y="96" class="muted s">Not planned yet: M5</text>
 <rect x="24" y="122" width="2234" height="92" rx="6" class="card"/>
@@ -8,7 +8,7 @@
 <rect x="24" y="772" width="2234" height="244" rx="6" class="card"/>
 <rect x="24" y="1026" width="2234" height="196" rx="6" class="card"/>
 <rect x="24" y="1232" width="2234" height="122" rx="6" class="card"/>
-<rect x="24" y="1364" width="2234" height="332" rx="6" class="card"/>
+<rect x="24" y="1364" width="2234" height="302" rx="6" class="card"/>
 <path d="M178 647 H182 V662 H502 V642 H512" class="edge s0" data-from="M2-127.1" data-to="M2-127.4" marker-end="url(#ah0)"/>
 <path d="M657 647 H663 V554 H674" class="edge s4" data-from="M2-127.4" data-to="M2-FU" marker-end="url(#ah4)"/>
 <path d="M178 587 H183 V566 H662 V552 H674" class="edge s3" data-from="M2-128.4.2.2.2" data-to="M2-FU" marker-end="url(#ah3)"/>
@@ -101,7 +101,7 @@
 <text x="34" y="790" class="fg h">M3 Undo, redo and a log of changes: 77/105 done, 28 open</text>
 <text x="34" y="1044" class="fg h">M4 Packing lists and trips: 7/29 done, 22 open</text>
 <text x="34" y="1250" class="fg h">M6 Release: 82/86 done, 4 open</text>
-<text x="34" y="1382" class="fg h">MO Owner backlog: 25/38 done, 13 open</text>
+<text x="34" y="1382" class="fg h">MO Owner backlog: 26/38 done, 12 open</text>
 <g data-id="M1-138" data-state="parked"><title>M1-138: Java API level check: also look up classes named only in annotations on record components (follo… (parked)</title><rect x="34" y="154" width="144" height="24" rx="4" class="nd-parked"/><rect x="39" y="165" width="10" height="3" class="muted mk-parked"/><text x="54" y="171" class="fg n">M1-138</text></g>
 <g data-id="M1-O23" data-state="parked"><title>M1-O23: TalkBack on a device: what is heard after Change password ends in a field error (M1-22.5) (parked)</title><rect x="34" y="184" width="144" height="24" rx="4" class="nd-parked"/><rect x="39" y="195" width="10" height="3" class="muted mk-parked"/><text x="54" y="201" class="fg n">M1-O23</text></g>
 <g data-id="M2-O2" data-state="owner"><title>M2-O2: R10 device notes for M2 (docs/reviews/README.md 3.5) (owner to-do)</title><rect x="34" y="256" width="144" height="24" rx="4" class="nd-owner"/><polygon points="39,268 44,263 49,268 44,273" class="bad mk-owner"/><text x="54" y="273" class="fg n">M2-O2</text></g>
@@ -195,28 +195,27 @@
 <g data-id="MO-FU" data-state="blocked"><title>MO-FU: Follow-up burn-down for MO (blocked)</title><rect x="354" y="1546" width="144" height="24" rx="4" class="nd-blocked"/><rect x="360" y="1554" width="8" height="8" class="warn mk-blocked"/><text x="374" y="1563" class="fg n">MO-FU</text></g>
 <g data-id="MO-O21" data-state="owner"><title>MO-O21: Record in floor.json the version code of the first Play build that writes compat-1 (owner to-do)</title><rect x="34" y="1636" width="144" height="24" rx="4" class="nd-owner"/><polygon points="39,1648 44,1643 49,1648 44,1653" class="bad mk-owner"/><text x="54" y="1653" class="fg n">MO-O21</text></g>
 <g data-id="MO-O22" data-state="owner"><title>MO-O22: Grant the rules deploy's service account read on Firestore documents, for the minVersionCode chec… (owner to-do)</title><rect x="34" y="1426" width="144" height="24" rx="4" class="nd-owner"/><polygon points="39,1438 44,1433 49,1438 44,1443" class="bad mk-owner"/><text x="54" y="1443" class="fg n">MO-O22</text></g>
-<g data-id="MO-O38" data-state="owner"><title>MO-O38: Play Console: set the target age to 18 and over (owner to-do)</title><rect x="34" y="1666" width="144" height="24" rx="4" class="nd-owner"/><polygon points="39,1678 44,1673 49,1678 44,1683" class="bad mk-owner"/><text x="54" y="1683" class="fg n">MO-O38</text></g>
-<circle cx="30" cy="1710" r="4.5" class="ok mk-ready"/>
-<text x="40" y="1714" class="fg s">ready</text>
-<polygon points="107,1714 117,1714 112,1705" class="info mk-progress"/>
-<text x="122" y="1714" class="fg s">in progress</text>
-<rect x="238" y="1706" width="8" height="8" class="warn mk-blocked"/>
-<text x="252" y="1714" class="fg s">blocked</text>
-<polygon points="335,1710 340,1705 345,1710 340,1715" class="bad mk-owner"/>
-<text x="350" y="1714" class="fg s">owner to-do</text>
-<rect x="465" y="1709" width="10" height="3" class="muted mk-parked"/>
-<text x="480" y="1714" class="fg s">parked</text>
-<text x="24" y="1738" class="fg s">Arrow colour (one per source task):</text>
-<path d="M312 1734 H336" class="edge s0"/>
-<path d="M342 1734 H366" class="edge s1"/>
-<path d="M372 1734 H396" class="edge s2"/>
-<path d="M402 1734 H426" class="edge s3"/>
-<path d="M432 1734 H456" class="edge s4"/>
-<path d="M462 1734 H486" class="edge s5"/>
-<path d="M24 1756 H48" class="edge crit key"/>
-<text x="56" y="1760" class="fg s">critical path: the longest chain of open tasks (14 tasks)</text>
-<text x="24" y="1784" class="muted s">Colours are the Okabe-Ito colour-blind-safe palette; tasks far apart may share one.</text>
-<text x="24" y="1804" class="muted s">Arrows point from dependency to dependent. Transitive arrows (A to C when A to B to C exists) are not drawn:</text>
-<text x="24" y="1824" class="muted s">57 transitive arrows hidden.</text>
-<text x="24" y="1844" class="muted s">Also not drawn: 995 dependencies on done or dropped tasks, 2 on whole milestones.</text>
+<circle cx="30" cy="1680" r="4.5" class="ok mk-ready"/>
+<text x="40" y="1684" class="fg s">ready</text>
+<polygon points="107,1684 117,1684 112,1675" class="info mk-progress"/>
+<text x="122" y="1684" class="fg s">in progress</text>
+<rect x="238" y="1676" width="8" height="8" class="warn mk-blocked"/>
+<text x="252" y="1684" class="fg s">blocked</text>
+<polygon points="335,1680 340,1675 345,1680 340,1685" class="bad mk-owner"/>
+<text x="350" y="1684" class="fg s">owner to-do</text>
+<rect x="465" y="1679" width="10" height="3" class="muted mk-parked"/>
+<text x="480" y="1684" class="fg s">parked</text>
+<text x="24" y="1708" class="fg s">Arrow colour (one per source task):</text>
+<path d="M312 1704 H336" class="edge s0"/>
+<path d="M342 1704 H366" class="edge s1"/>
+<path d="M372 1704 H396" class="edge s2"/>
+<path d="M402 1704 H426" class="edge s3"/>
+<path d="M432 1704 H456" class="edge s4"/>
+<path d="M462 1704 H486" class="edge s5"/>
+<path d="M24 1726 H48" class="edge crit key"/>
+<text x="56" y="1730" class="fg s">critical path: the longest chain of open tasks (14 tasks)</text>
+<text x="24" y="1754" class="muted s">Colours are the Okabe-Ito colour-blind-safe palette; tasks far apart may share one.</text>
+<text x="24" y="1774" class="muted s">Arrows point from dependency to dependent. Transitive arrows (A to C when A to B to C exists) are not drawn:</text>
+<text x="24" y="1794" class="muted s">57 transitive arrows hidden.</text>
+<text x="24" y="1814" class="muted s">Also not drawn: 994 dependencies on done or dropped tasks, 2 on whole milestones.</text>
 </svg>

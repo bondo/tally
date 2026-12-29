@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="3268" viewBox="0 0 880 3268" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">9 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 353/355; M2 Inventory lists 625/650; M3 Undo, redo and a log of changes 77/105; M4 Packing lists and trips 7/29; M5 Barcode scanning 0/0; M6 Release 82/86; MO Owner backlog 25/38), 13 PRs waiting, 21 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="3268" class="bg"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="3248" viewBox="0 0 880 3248" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">9 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 353/355; M2 Inventory lists 625/650; M3 Undo, redo and a log of changes 77/105; M4 Packing lists and trips 7/29; M5 Barcode scanning 0/0; M6 Release 82/86; MO Owner backlog 26/38), 13 PRs waiting, 21 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="3248" class="bg"/>
 <text x="24" y="36" class="fg t">Tally status</text>
-<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-29 11:36 UTC</text>
+<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-29 11:41 UTC</text>
 <text x="24" y="56" class="muted s">Checked every 30 minutes; the picture is rewritten only when something changes. Open follow-ups: 12. Outside questions: 0.</text>
 <text x="24" y="90" class="fg h">Milestones</text>
 <line x1="24" y1="98" x2="856" y2="98" class="rule"/>
@@ -262,14 +262,14 @@
 <text x="180" y="2186" class="fg h">M6-FU</text>
 <text x="262" y="2186" class="fg">Follow-up burn-down for M6</text>
 <text x="262" y="2200" class="muted s">waits on M6-05.1.34</text>
-<rect x="24" y="2224" width="832" height="400" rx="6" class="card"/>
+<rect x="24" y="2224" width="832" height="380" rx="6" class="card"/>
 <text x="40" y="2248" class="fg h">MO Owner backlog</text>
-<text x="840" y="2248" class="fg" text-anchor="end">65%  25/38</text>
+<text x="840" y="2248" class="fg" text-anchor="end">68%  26/38</text>
 <text x="40" y="2266" class="muted s">Owner to-dos and the agent tasks waiting on them, kept out of the feature milestones so those can finish.</text>
 <rect x="40" y="2278" width="640" height="8" rx="3" class="track"/>
-<rect x="40" y="2278" width="421" height="8" rx="3" class="bar"/>
+<rect x="40" y="2278" width="437" height="8" rx="3" class="bar"/>
 <polyline points="40,2306 43,2309 48,2302" class="tick mk-done"/>
-<text x="60" y="2310" class="ok">25 done</text>
+<text x="60" y="2310" class="ok">26 done</text>
 <polygon points="39,2326 44,2321 49,2326 44,2331" class="bad mk-owner"/>
 <text x="60" y="2330" class="bad">owner to-do</text>
 <text x="180" y="2330" class="fg h">MO-O3</text>
@@ -321,90 +321,88 @@
 <text x="60" y="2592" class="bad">owner to-do</text>
 <text x="180" y="2592" class="fg h">MO-O22</text>
 <text x="262" y="2592" class="fg">Grant the rules deploy&apos;s service account read on Firestore documents, for the …</text>
-<text x="60" y="2612" class="muted">+1 more open tasks</text>
-<text x="24" y="2658" class="fg h">Owner queue</text>
-<text x="856" y="2658" class="muted s" text-anchor="end">open PRs that are not drafts</text>
-<line x1="24" y1="2666" x2="856" y2="2666" class="rule"/>
-<text x="24" y="2690" class="fg h">#1336</text>
-<text x="80" y="2690" class="fg">Bump detekt from 2.0.0-alpha.6 to 2.0.0-alpha.8</text>
-<text x="856" y="2690" class="bad" text-anchor="end">CI failing</text>
-<text x="24" y="2712" class="fg h">#1339</text>
-<text x="80" y="2712" class="fg">Bump hono from 4.13.17 to 4.13.28 in /firebase</text>
-<text x="856" y="2712" class="ok" text-anchor="end">CI passing</text>
-<text x="24" y="2734" class="fg h">#1869</text>
-<text x="80" y="2734" class="fg">Bump google-github-actions/auth from 3.0.0 to 3.1.0</text>
-<text x="856" y="2734" class="bad" text-anchor="end">CI failing</text>
-<text x="24" y="2756" class="fg h">#1870</text>
-<text x="80" y="2756" class="fg">Bump actions/upload-pages-artifact from 5.0.0 to 5.0.1</text>
-<text x="856" y="2756" class="bad" text-anchor="end">CI failing</text>
-<text x="24" y="2778" class="fg h">#1871</text>
-<text x="80" y="2778" class="fg">Bump typescript-eslint from 8.76.0 to 8.77.0 in /firebase…</text>
-<text x="856" y="2778" class="bad" text-anchor="end">CI failing</text>
-<text x="24" y="2800" class="fg h">#1872</text>
-<text x="80" y="2800" class="fg">Bump fast-check from 4.11.0 to 5.0.1 in /firebase</text>
-<text x="856" y="2800" class="bad" text-anchor="end">CI failing</text>
-<text x="24" y="2822" class="fg h">#1873</text>
-<text x="80" y="2822" class="fg">Bump ruff from 0.17.7 to 0.17.8 in /scripts</text>
-<text x="856" y="2822" class="bad" text-anchor="end">CI failing</text>
-<text x="24" y="2844" class="fg h">#1874</text>
-<text x="80" y="2844" class="fg">Bump firebase-tools from 15.40.0 to 16.0.1 in /firebase</text>
-<text x="856" y="2844" class="bad" text-anchor="end">CI failing</text>
-<text x="24" y="2866" class="muted">+5 more</text>
-<text x="24" y="2900" class="fg h">BLOCKERS</text>
-<text x="856" y="2900" class="muted s" text-anchor="end">21 open</text>
-<line x1="24" y1="2908" x2="856" y2="2908" class="rule"/>
-<text x="24" y="2932" class="bad">owner to-do</text>
-<text x="120" y="2932" class="fg h">#688</text>
-<text x="190" y="2932" class="fg">[owner] MO-O5: Check once with a real Google sign-in wh…</text>
-<text x="856" y="2932" class="muted" text-anchor="end">21d</text>
-<text x="24" y="2954" class="bad">owner to-do</text>
-<text x="120" y="2954" class="fg h">#689</text>
-<text x="190" y="2954" class="fg">[owner] MO-O3: Check once in the real project what the e…</text>
-<text x="856" y="2954" class="muted" text-anchor="end">21d</text>
-<text x="24" y="2976" class="bad">owner to-do</text>
-<text x="120" y="2976" class="fg h">#690</text>
-<text x="190" y="2976" class="fg">[owner] MO-O4: Check once in the real project, with Goog…</text>
-<text x="856" y="2976" class="muted" text-anchor="end">21d</text>
-<text x="24" y="2998" class="bad">owner to-do</text>
-<text x="120" y="2998" class="fg h">#716</text>
-<text x="190" y="2998" class="fg">[owner] MO-O8: Register App Check (Play Integrity, device…</text>
-<text x="856" y="2998" class="muted" text-anchor="end">20d</text>
-<text x="24" y="3020" class="bad">owner to-do</text>
-<text x="120" y="3020" class="fg h">#845</text>
-<text x="190" y="3020" class="fg">[owner] MO-O18: trim the Android API key&apos;s API restricti…</text>
-<text x="856" y="3020" class="muted" text-anchor="end">16d</text>
-<text x="24" y="3042" class="bad">owner to-do</text>
-<text x="120" y="3042" class="fg h">#846</text>
-<text x="190" y="3042" class="fg">[owner] MO-O20: restrict the Browser API key by referrer…</text>
-<text x="856" y="3042" class="muted" text-anchor="end">16d</text>
-<text x="24" y="3064" class="bad">owner to-do</text>
-<text x="120" y="3064" class="fg h">#1140</text>
-<text x="190" y="3064" class="fg">[owner] MO-O21: Record the version code of the first Play…</text>
-<text x="856" y="3064" class="muted" text-anchor="end">9d</text>
-<text x="24" y="3086" class="bad">owner to-do</text>
-<text x="120" y="3086" class="fg h">#1183</text>
-<text x="190" y="3086" class="fg">[owner] M2-O2: Write the R10 device notes for M2</text>
-<text x="856" y="3086" class="muted" text-anchor="end">8d</text>
-<text x="24" y="3108" class="bad">owner to-do</text>
-<text x="120" y="3108" class="fg h">#1199</text>
-<text x="190" y="3108" class="fg">[owner] MO-O22: grant the rules deploy service account a …</text>
-<text x="856" y="3108" class="muted" text-anchor="end">7d</text>
-<text x="24" y="3130" class="bad">owner to-do</text>
-<text x="120" y="3130" class="fg h">#1211</text>
-<text x="190" y="3130" class="fg">[owner] M2-O4: Try two-step verification on your phone …</text>
-<text x="856" y="3130" class="muted" text-anchor="end">7d</text>
-<text x="24" y="3152" class="bad">owner to-do</text>
-<text x="120" y="3152" class="fg h">#1818</text>
-<text x="190" y="3152" class="fg">[owner] MO-O38: Set the target age to 18 and over in Play…</text>
-<text x="856" y="3152" class="muted" text-anchor="end">1d</text>
-<text x="24" y="3174" class="info">PR to merge</text>
-<text x="120" y="3174" class="fg h">#1339</text>
-<text x="190" y="3174" class="fg">Bump hono from 4.13.17 to 4.13.28 in /firebase</text>
-<text x="24" y="3196" class="warn">task</text>
-<text x="120" y="3196" class="fg h">M2-78.1</text>
-<text x="190" y="3196" class="fg">waits on MO-O8, MO-O22</text>
-<text x="24" y="3218" class="warn">task</text>
-<text x="120" y="3218" class="fg h">M2-49</text>
-<text x="190" y="3218" class="fg">waits on M2-O4</text>
-<text x="24" y="3240" class="muted">+7 more</text>
+<text x="24" y="2638" class="fg h">Owner queue</text>
+<text x="856" y="2638" class="muted s" text-anchor="end">open PRs that are not drafts</text>
+<line x1="24" y1="2646" x2="856" y2="2646" class="rule"/>
+<text x="24" y="2670" class="fg h">#1336</text>
+<text x="80" y="2670" class="fg">Bump detekt from 2.0.0-alpha.6 to 2.0.0-alpha.8</text>
+<text x="856" y="2670" class="bad" text-anchor="end">CI failing</text>
+<text x="24" y="2692" class="fg h">#1339</text>
+<text x="80" y="2692" class="fg">Bump hono from 4.13.17 to 4.13.28 in /firebase</text>
+<text x="856" y="2692" class="ok" text-anchor="end">CI passing</text>
+<text x="24" y="2714" class="fg h">#1869</text>
+<text x="80" y="2714" class="fg">Bump google-github-actions/auth from 3.0.0 to 3.1.0</text>
+<text x="856" y="2714" class="bad" text-anchor="end">CI failing</text>
+<text x="24" y="2736" class="fg h">#1870</text>
+<text x="80" y="2736" class="fg">Bump actions/upload-pages-artifact from 5.0.0 to 5.0.1</text>
+<text x="856" y="2736" class="bad" text-anchor="end">CI failing</text>
+<text x="24" y="2758" class="fg h">#1871</text>
+<text x="80" y="2758" class="fg">Bump typescript-eslint from 8.76.0 to 8.77.0 in /firebase…</text>
+<text x="856" y="2758" class="bad" text-anchor="end">CI failing</text>
+<text x="24" y="2780" class="fg h">#1872</text>
+<text x="80" y="2780" class="fg">Bump fast-check from 4.11.0 to 5.0.1 in /firebase</text>
+<text x="856" y="2780" class="bad" text-anchor="end">CI failing</text>
+<text x="24" y="2802" class="fg h">#1873</text>
+<text x="80" y="2802" class="fg">Bump ruff from 0.17.7 to 0.17.8 in /scripts</text>
+<text x="856" y="2802" class="bad" text-anchor="end">CI failing</text>
+<text x="24" y="2824" class="fg h">#1874</text>
+<text x="80" y="2824" class="fg">Bump firebase-tools from 15.40.0 to 16.0.1 in /firebase</text>
+<text x="856" y="2824" class="bad" text-anchor="end">CI failing</text>
+<text x="24" y="2846" class="muted">+5 more</text>
+<text x="24" y="2880" class="fg h">BLOCKERS</text>
+<text x="856" y="2880" class="muted s" text-anchor="end">21 open</text>
+<line x1="24" y1="2888" x2="856" y2="2888" class="rule"/>
+<text x="24" y="2912" class="bad">owner to-do</text>
+<text x="120" y="2912" class="fg h">#688</text>
+<text x="190" y="2912" class="fg">[owner] MO-O5: Check once with a real Google sign-in wh…</text>
+<text x="856" y="2912" class="muted" text-anchor="end">21d</text>
+<text x="24" y="2934" class="bad">owner to-do</text>
+<text x="120" y="2934" class="fg h">#689</text>
+<text x="190" y="2934" class="fg">[owner] MO-O3: Check once in the real project what the e…</text>
+<text x="856" y="2934" class="muted" text-anchor="end">21d</text>
+<text x="24" y="2956" class="bad">owner to-do</text>
+<text x="120" y="2956" class="fg h">#690</text>
+<text x="190" y="2956" class="fg">[owner] MO-O4: Check once in the real project, with Goog…</text>
+<text x="856" y="2956" class="muted" text-anchor="end">21d</text>
+<text x="24" y="2978" class="bad">owner to-do</text>
+<text x="120" y="2978" class="fg h">#716</text>
+<text x="190" y="2978" class="fg">[owner] MO-O8: Register App Check (Play Integrity, device…</text>
+<text x="856" y="2978" class="muted" text-anchor="end">20d</text>
+<text x="24" y="3000" class="bad">owner to-do</text>
+<text x="120" y="3000" class="fg h">#845</text>
+<text x="190" y="3000" class="fg">[owner] MO-O18: trim the Android API key&apos;s API restricti…</text>
+<text x="856" y="3000" class="muted" text-anchor="end">16d</text>
+<text x="24" y="3022" class="bad">owner to-do</text>
+<text x="120" y="3022" class="fg h">#846</text>
+<text x="190" y="3022" class="fg">[owner] MO-O20: restrict the Browser API key by referrer…</text>
+<text x="856" y="3022" class="muted" text-anchor="end">16d</text>
+<text x="24" y="3044" class="bad">owner to-do</text>
+<text x="120" y="3044" class="fg h">#1140</text>
+<text x="190" y="3044" class="fg">[owner] MO-O21: Record the version code of the first Play…</text>
+<text x="856" y="3044" class="muted" text-anchor="end">9d</text>
+<text x="24" y="3066" class="bad">owner to-do</text>
+<text x="120" y="3066" class="fg h">#1183</text>
+<text x="190" y="3066" class="fg">[owner] M2-O2: Write the R10 device notes for M2</text>
+<text x="856" y="3066" class="muted" text-anchor="end">8d</text>
+<text x="24" y="3088" class="bad">owner to-do</text>
+<text x="120" y="3088" class="fg h">#1199</text>
+<text x="190" y="3088" class="fg">[owner] MO-O22: grant the rules deploy service account a …</text>
+<text x="856" y="3088" class="muted" text-anchor="end">7d</text>
+<text x="24" y="3110" class="bad">owner to-do</text>
+<text x="120" y="3110" class="fg h">#1211</text>
+<text x="190" y="3110" class="fg">[owner] M2-O4: Try two-step verification on your phone …</text>
+<text x="856" y="3110" class="muted" text-anchor="end">7d</text>
+<text x="24" y="3132" class="info">PR to merge</text>
+<text x="120" y="3132" class="fg h">#1339</text>
+<text x="190" y="3132" class="fg">Bump hono from 4.13.17 to 4.13.28 in /firebase</text>
+<text x="24" y="3154" class="info">PR to merge</text>
+<text x="120" y="3154" class="fg h">#1882</text>
+<text x="190" y="3154" class="fg">M2-127.6: weekly grouped dependency bumps (Dependabot #1…</text>
+<text x="24" y="3176" class="warn">task</text>
+<text x="120" y="3176" class="fg h">M2-78.1</text>
+<text x="190" y="3176" class="fg">waits on MO-O8, MO-O22</text>
+<text x="24" y="3198" class="warn">task</text>
+<text x="120" y="3198" class="fg h">M2-49</text>
+<text x="190" y="3198" class="fg">waits on M2-O4</text>
+<text x="24" y="3220" class="muted">+7 more</text>
 </svg>
