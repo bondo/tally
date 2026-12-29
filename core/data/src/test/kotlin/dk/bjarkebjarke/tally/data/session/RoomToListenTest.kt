@@ -2,6 +2,9 @@ package dk.bjarkebjarke.tally.data.session
 
 import com.google.firebase.firestore.EventListener
 import com.google.firebase.firestore.ListenerRegistration
+import dk.bjarkebjarke.tally.data.list.Followed
+import dk.bjarkebjarke.tally.data.list.UnsentSince
+import dk.bjarkebjarke.tally.data.list.followed
 import dk.bjarkebjarke.tally.domain.list.FreeSpace
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -9,6 +12,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import org.junit.jupiter.api.Test
 
 // trace: M2-372.3 SYNC-01.5
@@ -53,6 +57,24 @@ class RoomToListenTest {
     @Test
     fun theCopyIsNotReadWhenThereIsRoom() {
         shown() shouldBe listOf("live", "live")
+    }
+
+    @Test
+    fun aListenerLeftUnansweredStaysOnAFullPhoneAfterItsMinuteToo() {
+        val what =
+            Followed<String>({ error("no snapshot") }, { error("no read") }) { _, _ ->
+                ListenerRegistration { removed++ }
+            }
+        val screen = scope.backgroundScope.launch { session.followed("list", what, UnsentSince("1")).collect {} }
+        scope.runCurrent()
+        screen.cancel()
+        scope.runCurrent()
+        space = 0
+        scope.advanceTimeBy(100 * ROOM_MS)
+        removed shouldBe 0
+        space = FreeSpace.LEAST
+        scope.advanceTimeBy(ROOM_MS + 1)
+        removed shouldBe 1
     }
 
     private val told = mutableListOf<String>()
