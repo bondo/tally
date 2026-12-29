@@ -2,20 +2,28 @@ package dk.bjarkebjarke.tally.openlist
 
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.unit.dp
@@ -41,17 +49,19 @@ import dk.bjarkebjarke.tally.testing.FakeLastOpenedStore
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
+import io.kotest.matchers.comparables.shouldBeLessThanOrEqualTo
 import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.Instant
 
-// trace: M2-270.9.1 ITEM-08.5 ITEM-08.10
+// trace: M2-270.9.1 M2-270.9.2 ITEM-08.5 ITEM-08.10
 
 private fun item(
     name: String,
@@ -59,7 +69,10 @@ private fun item(
     have: Boolean = false,
 ) = ListItem(name, name, have, null, null, "sam", Instant.ofEpochSecond(at), Instant.ofEpochSecond(at), "sam")
 
-/** M2-270.9.1: moving an item without dragging, from the menu of the handle at the end of its row. */
+/**
+ * M2-270.9.1 and .9.2: moving an item without dragging, from the menu of the handle at the end of its row or as an
+ * action of the row, with the new number said and the row kept in view.
+ */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "en")
@@ -81,6 +94,7 @@ class MoveRowsTest {
     private var start = three.map { it.id }
     private lateinit var inputMode: InputModeManager
     private lateinit var shown: TallyList
+    private var restoration: StateRestorationTester? = null
 
     private fun show(
         rows: List<ListItem> = three,
@@ -106,13 +120,14 @@ class MoveRowsTest {
             )
         items.seed(shown, rows)
         orders.seed("l1", order ?: OpenOrder.ByHand(HandOrder(start, emptyMap())))
-        compose.setContent {
+        val content: @Composable () -> Unit = {
             inputMode = LocalInputModeManager.current
             TallyTheme(false) {
                 colour(MaterialTheme.colorScheme.primary.toArgb())
-                OpenListRoute(model, "l1", sheet, {}, {}, { _, _ -> }, { _, _ -> })
+                OpenListRoute(model, "l1", sheet, {}, {}, { _, _ -> }, { _, _ -> }, changingConfigurations = { true })
             }
         }
+        restoration?.setContent(content) ?: compose.setContent(content)
         compose.waitForIdle()
     }
 
@@ -147,6 +162,132 @@ class MoveRowsTest {
                 .fetchSemanticsNodes()
                 .isNotEmpty()
         }
+
+    private fun rowActions(name: String) =
+        compose
+            .onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions) and hasText(name))
+            .fetchSemanticsNode()
+            .config[SemanticsActions.CustomActions]
+
+    private fun liveRegion(
+        what: String,
+        said: (List<String>) -> Boolean,
+    ) = SemanticsMatcher("live region $what") {
+        it.config.getOrNull(SemanticsProperties.LiveRegion) != null &&
+            said(it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty())
+    }
+
+    private fun says(text: String) = compose.onNode(liveRegion("says $text") { it == listOf(text) }).assertExists()
+
+    private fun saysNothing(name: String) =
+        compose.onNode(liveRegion("about $name") { said -> said.any { it.startsWith(name) } }).assertDoesNotExist()
+
+    private fun numbered(numbers: IntRange) = numbers.map { item("Item $it", it.toLong()) }
+
+    @Test
+    fun `the row has the possible moves as its own actions, none by name or on a lone row`() {
+        show()
+        rowActions("Apple").map { it.label } shouldContainExactly listOf("Move down", "Move to bottom")
+        rowActions("Bread").map { it.label } shouldContainExactly
+            listOf("Move to top", "Move up", "Move down", "Move to bottom")
+        rowActions("Cheese").map { it.label } shouldContainExactly listOf("Move to top", "Move up")
+        items.seed(shown.copy(sort = ItemOrder.KIND), three)
+        compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions)).assertCountEquals(0)
+        items.seed(shown.copy(itemCount = 1), three.take(1))
+        compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions)).assertCountEquals(0)
+    }
+
+    @Test
+    fun `an action of the row moves it and says its new number`() {
+        show()
+        saysNothing("Cheese")
+        compose.runOnIdle { rowActions("Cheese").first { it.label == "Move up" }.action() }
+        compose.waitForIdle()
+        apply(orders.moved.single().second)
+        shownNames() shouldContainExactly listOf("Apple", "Cheese", "Bread")
+        says("Cheese, 2 of 3")
+    }
+
+    @Test
+    fun `each move of the menu says the new number`() {
+        show()
+        val moves =
+            listOf("Move up" to 1, "Move down" to 2, "Move to bottom" to 3, "Move to top" to 1)
+        for ((entry, number) in moves) {
+            tap("Bread")
+            choose(entry)
+            says("Bread, $number of 3")
+        }
+    }
+
+    @Test
+    fun `with a filter on the number counts the rows shown`() {
+        show()
+        compose.onNodeWithText("Missing").performClick()
+        compose.waitForIdle()
+        tap("Cheese")
+        choose("Move up")
+        says("Cheese, 1 of 2")
+    }
+
+    @Test
+    fun `a move that is not written says nothing`() {
+        orders.moveAnswer = OrderMove.Failed
+        show()
+        tap("Bread")
+        compose.onNodeWithText("Move up").performClick()
+        compose.waitForIdle()
+        saysNothing("Bread")
+    }
+
+    @Test
+    fun `the announcement takes no room above the summary`() {
+        show()
+        val quiet = compose.onNode(liveRegion("that says nothing") { it == listOf("") }).getBoundsInRoot()
+        val summary = compose.onNodeWithText("1 of 3").getBoundsInRoot()
+        (summary.top < quiet.bottom) shouldBe true
+    }
+
+    @Test
+    fun `a row moved off the screen is scrolled to`() {
+        show(rows = numbered(10..40))
+        tap("Item 12") // not the first row in view, which the list would follow by itself
+        choose("Move to bottom")
+        compose.onNodeWithText("Item 12").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a move already shown does not scroll back to the row when the screen is made again`() {
+        val saved = StateRestorationTester(compose).also { restoration = it }
+        show(rows = numbered(10..40))
+        tap("Item 12")
+        choose("Move to bottom")
+        compose.onNodeWithTag(OPEN_LIST_ITEMS_TAG).performScrollToIndex(0)
+        saved.emulateSavedInstanceStateRestore()
+        compose.waitForIdle()
+        compose.onNodeWithText("Item 10").assertIsDisplayed()
+        compose.onNodeWithText("Item 12").assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "da")
+    fun `at 200 percent in Danish the name wraps before the handle, and a move is offered and said`() {
+        RuntimeEnvironment.setFontScale(2f)
+        val long = "Engel med trompet og to små stjerner, forgyldt"
+        show(rows = listOf(item(long, 1), item("Mælk", 2)))
+        val bounds = compose.onNodeWithContentDescription("Flyt $long").getBoundsInRoot()
+        bounds.width shouldBeGreaterThanOrEqualTo 48.dp
+        compose.onNodeWithText(long, useUnmergedTree = true).getBoundsInRoot().right shouldBeLessThanOrEqualTo
+            bounds.left
+        rowActions("Mælk").map { it.label } shouldContainExactly listOf("Flyt øverst", "Flyt op")
+        compose.onNodeWithContentDescription("Flyt Mælk").performClick()
+        compose.waitForIdle()
+        for (entry in listOf("Flyt øverst", "Flyt op")) compose.onNodeWithText(entry).assertIsDisplayed()
+        compose.onNodeWithText("Flyt op").performClick()
+        compose.waitForIdle()
+        orders.moved.size shouldBe 1
+        says("Mælk, 1 af 2")
+    }
 
     @Test
     fun `each row of a list in My order has a handle of at least 48 dp`() {
@@ -224,12 +365,12 @@ class MoveRowsTest {
     }
 
     @Test
-    fun `the handle of the moved row keeps the focus`() {
-        show(rows = (10..12).map { item("Item $it", it.toLong()) })
+    fun `the handle of the moved row keeps the focus, and the row stays in view`() {
+        show(rows = numbered(10..40))
         compose.runOnIdle { inputMode.requestInputMode(InputMode.Keyboard) } // a keyboard or a switch, not a finger
         handle("Item 10").requestFocus()
         val moves =
-            listOf("Move to bottom" to listOf("11", "12", "10"), "Move to top" to listOf("10", "11", "12"))
+            listOf("Move to bottom" to (11..40) + 10, "Move to top" to (10..40).toList())
         for ((entry, numbers) in moves) {
             handle("Item 10").performSemanticsAction(SemanticsActions.OnClick)
             compose.waitForIdle()
@@ -237,6 +378,7 @@ class MoveRowsTest {
             compose.waitForIdle()
             apply(orders.moved.last().second)
             shownNames() shouldContainExactly numbers.map { "Item $it" }
+            compose.onNodeWithText("Item 10").assertIsDisplayed()
             handle("Item 10").assertIsFocused()
         }
     }
