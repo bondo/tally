@@ -71,7 +71,7 @@ internal fun ChangeLogLines(
     val scroll = rememberLazyListState()
     StayAtTop(scroll, notice != null)
     // Room under "Show older", so that the message of a tap on it does not cover the button.
-    LazyColumn(modifier.fillMaxSize(), scroll, PaddingValues(bottom = Sizes.fab * 2)) {
+    LazyColumn(modifier.fillMaxSize(), scroll, PaddingValues(bottom = Sizes.fab * 3)) {
         notice?.let { item("notice") { it() } }
         item("list") {
             Text(

@@ -106,6 +106,8 @@ class ChangeLogViewModel(
         val retrying: Boolean = false,
         val loadingOlder: Boolean = false,
         val problem: OlderProblem? = null,
+        // Back online, while the first page is read again: a failure still shown is the old one.
+        val rereading: Boolean = false,
     )
 
     private inner class Session(
@@ -142,7 +144,7 @@ class ChangeLogViewModel(
                 // A read may have ended offline while nothing followed the network.
                 val missed = flags.value.answer.let { it == LogAnswer.NothingHeld || it == LogAnswer.Gaps }
                 val back = online && (flags.value.offline || missed)
-                flags.update { it.copy(offline = !online) }
+                flags.update { it.copy(offline = !online, rereading = back) }
                 if (back) readFirst()
             }
         }
@@ -156,7 +158,7 @@ class ChangeLogViewModel(
                     reading.withLock {
                         waiting = false
                         val answer = log.open()
-                        flags.update { it.copy(answer = answer) }
+                        flags.update { it.copy(answer = answer, rereading = false) }
                     }
                 }.also { latest = it }
         }
@@ -221,8 +223,9 @@ class ChangeLogViewModel(
             val unread = flags.answer == LogAnswer.Unread && !flags.offline
             // The notice is numbered as it comes and when a retry fails, so that TalkBack reads it (LIST-08.12).
             val retryFailed = retried && !flags.retrying
-            if (unread && (!noticed || retryFailed)) told++
-            noticed = unread
+            val failed = unread && !flags.rereading
+            if (failed && (!noticed || retryFailed)) told++
+            noticed = failed
             retried = flags.retrying
             return ChangeLogUiState.Shown(
                 text,
