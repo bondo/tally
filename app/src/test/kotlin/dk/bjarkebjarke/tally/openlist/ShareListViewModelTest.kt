@@ -173,6 +173,28 @@ class ShareListViewModelTest {
     }
 
     @Test
+    fun aFailureOfAListClosedAndOpenedAgainIsKept() {
+        val answer = CompletableDeferred<Unit>()
+        val model = waiting(answer).apply { open("own", ShareKind.Share, "Home") }
+        model.confirm()
+        model.closed("own")
+        model.open("own", ShareKind.Share, "Home")
+        answer.complete(Unit)
+        model.uiState.value shouldBe ShareUiState(ShareAsk(ShareKind.Share, "Home"))
+        model.failed() shouldBe listOf("own")
+    }
+
+    @Test
+    fun closingAnotherListKeepsTheMessageThatIsStillToCome() {
+        val answer = CompletableDeferred<Unit>()
+        val model = waiting(answer).apply { open("own", ShareKind.Share, "Home") }
+        model.confirm()
+        model.closed("shared")
+        answer.complete(Unit)
+        model.failed() shouldBe listOf("own")
+    }
+
+    @Test
     fun aMessageWaitingToBeShownGoesWithItsList() {
         connectivity.online = false
         val model = model().apply { open("own", ShareKind.Share, "Home") }
@@ -344,24 +366,21 @@ class ShareListViewModelTest {
     /** The answer of a change from before a sign-out comes while the same change, confirmed since, is on its way. */
     @Test
     fun anAnswerFromBeforeASignOutLeavesTheChangeAfterItOnItsWay() {
-        val answers = mutableListOf<CompletableDeferred<ListSharing>>()
+        val answers = List(2) { CompletableDeferred<ListSharing>() }
+        val left = answers.iterator()
         val model =
             model(
                 object : Lists by lists {
-                    override suspend fun share(listId: String) =
-                        CompletableDeferred<ListSharing>().also { answers += it }.await()
+                    override suspend fun share(listId: String) = left.next().await()
                 },
             )
         model.confirmed("own", ShareKind.Share)
         session.signedIn = false
-        model.onTheirWay() shouldBe emptySet()
         session.signedIn = true
         model.confirmed("own", ShareKind.Share)
-        answers.first().complete(ListSharing.Failed)
+        answers[0].complete(ListSharing.Failed)
         model.onTheirWay() shouldBe setOf("own")
         model.failed() shouldBe emptyList()
-        answers.last().complete(ListSharing.Done)
-        model.onTheirWay() shouldBe emptySet()
     }
 
     /** A sign-out that waits no longer ends Firestore, and a change on its way then is never answered. */

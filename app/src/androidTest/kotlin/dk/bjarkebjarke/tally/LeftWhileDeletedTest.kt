@@ -1,6 +1,9 @@
 package dk.bjarkebjarke.tally
 
 import android.content.Context
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isEnabled
+import androidx.compose.ui.test.isNotEnabled
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -8,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.tryPerformAccessibilityChecks
 import androidx.test.core.app.ApplicationProvider
+import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.firebase.auth.FirebaseAuth
 import dagger.hilt.android.testing.BindValue
@@ -22,6 +26,7 @@ import dk.bjarkebjarke.tally.testing.android.SlowLink
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -31,11 +36,12 @@ import org.junit.runner.RunWith
 import java.util.UUID
 
 // trace: M2-330.1.1 LIST-04.3 SYNC-03.1
+// trace: M2-335.1 VIS-04.1 SYNC-03.1
 
 /**
  * M2-330.1.1 on the emulators: a shared list is left with Back while its delete is on its way over a connection that
  * hangs ([SlowLink]) and is then lost. The home hides the list meanwhile, then says that this needs a connection and
- * shows the list again, which the server still has.
+ * shows the list again, which the server still has. M2-335.1: the same with Stop sharing, off meanwhile.
  */
 @HiltAndroidTest
 @UninstallModules(EmulatorSuiteTestModule::class)
@@ -106,6 +112,30 @@ class LeftWhileDeletedTest {
         compose.onAllNodes(isRoot()).tryPerformAccessibilityChecks()
         assertEquals(list, AdminReads.field("lists/$id", "name"))
         assertNull(AdminReads.field("lists/$id", FLAG))
+    }
+
+    @Test
+    fun aStopSharingThatLosesTheConnectionAfterItsListWasLeftIsSaidThereWhenItIsOpenedAgain() {
+        val id = anOpenSharedList()
+        val stop = hasText(context.getString(R.string.open_list_stop_sharing))
+        val menu = compose.onNodeWithContentDescription(context.getString(R.string.open_list_menu))
+        menu.performClick()
+        steps.await("the share to end") { steps.anyNode(stop and isEnabled()) }
+        val sent = link.beforeSending("sharedWith") { link.stall() }
+        compose.onNode(stop).performClick()
+        steps.awaitText(R.string.stop_sharing_title)
+        steps.text(R.string.stop_sharing_confirm).performClick()
+        steps.await("the change on its way") { sent.isCompleted }
+        menu.performClick()
+        steps.await("Stop sharing off") { steps.anyNode(stop and isNotEnabled()) }
+        Espresso.pressBack() // the menu
+        steps.await("the menu to go") { !steps.anyNode(stop) }
+        steps.backToListsFromList()
+
+        link.cut()
+        steps.openList(list)
+        steps.awaitText(R.string.share_list_failed)
+        assertNotEquals("null", AdminReads.field("lists/$id", "sharedWith"))
     }
 
     /** A new user's list, shared with their household and open; its id. */

@@ -7584,7 +7584,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-335.1"]
-notes = "area:sync-merge. The rest of L-04 (minor), split from M2-335.1 for size. A failure of Share or Stop sharing after its list was left is told on the Lists screen: Could not change sharing. Try again. (the text exists), once for all such lists; on the list itself while that is on screen; no more once the list is tried again. Written, its unit tests pass, the emulator test only compiled: on the PR of M2-335.1, taken out by one commit; fetch that PR's head and revert 9044aab13a6f (its test LeftWhileSentTest replaces LeftWhileDeletedTest). PLAN 3.1 is in it. Tag VIS-02.1, VIS-04.1, SYNC-03.1. About 210 lines with tests"
+notes = "area:sync-merge. The rest of L-04 (minor), split from M2-335.1 for size. A failure of Share or Stop sharing after its list was left is told on the Lists screen: Could not change sharing. Try again. (the text exists), once for all such lists; on the list itself while that is on screen; no more once the list is tried again. Written, its unit tests pass, the emulator test only compiled: on the PR of M2-335.1, commit 0cd59247788f; fetch that PR's head and cherry-pick it. LeftWhileSentTest of it is the Stop sharing test of LeftWhileDeletedTest with the message on the home: change that test. Also hold a failure back while a dialog or sheet is over the list, as noticeToShow does: today its message runs out under it, unseen. PLAN 3.1 is in it. Tag VIS-02.1, VIS-04.1, SYNC-03.1. About 200 lines with tests"
 
 [[task]]
 id = "M2-345"

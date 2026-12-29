@@ -130,13 +130,6 @@ class ShareListDialogTest {
 
     @Test
     @Config(qualifiers = "en")
-    fun stopSharingIsOffWhileAChangeOfTheListIsOnItsWay() {
-        menu(Sharing.Shared(null), mine = true, household = "Home", onShare = null)
-        compose.onNodeWithText("Stop sharing").assertIsNotEnabled()
-    }
-
-    @Test
-    @Config(qualifiers = "en")
     fun someoneElsesSharedListOffersNeitherEntry() {
         menu(Sharing.Shared("Anna"), mine = false, household = "Home")
         compose.onNodeWithText("Delete list").assertIsDisplayed()

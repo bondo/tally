@@ -95,6 +95,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLooper
 import java.time.Instant
 import java.util.concurrent.TimeUnit
+import javax.inject.Inject
 
 /** The household reads of the delete-account step, which this test never reaches: nobody is signed in to them. */
 internal object SignedOutStart : HouseholdStart {
@@ -184,6 +185,9 @@ class OpenListOfflineBannerWiringTest {
 
     /** What a shared list's delete comes to; null while its answer does not come. */
     private val answer = CompletableDeferred<ListDeletion>()
+
+    @Inject
+    lateinit var changes: SharingChanges
 
     private var stops = 0
 
@@ -511,6 +515,8 @@ class OpenListOfflineBannerWiringTest {
     // trace: M2-335.1 VIS-04.1 SYNC-03.1
     @Test
     fun stopSharingIsOffInTheMenuWhileItIsSentAndThatItFailedIsSaidOnTheList() {
+        hilt.inject()
+        changes.send("l2", ShareKind.Stop) // the menu of l1 stays on
         fakeConnectivity.online = true
         share()
         openTheList()
@@ -518,7 +524,8 @@ class OpenListOfflineBannerWiringTest {
         compose.onNodeWithContentDescription("List menu").performClick()
         compose.onNodeWithText("Stop sharing").performClick()
         compose.onNodeWithText("Stop sharing").performClick() // the dialog's
-        compose.waitUntil(TIMEOUT_MS) { stops == 1 }
+        compose.waitUntil(TIMEOUT_MS) { stops == 2 }
+        changes.state.value.onTheirWay.keys shouldBe setOf("l1", "l2") // one for the app, not for each activity
         compose.onNodeWithContentDescription("List menu").performClick()
         compose.onNodeWithText("Stop sharing").assertIsNotEnabled()
         stopped.complete(ListSharing.Failed)
