@@ -321,7 +321,13 @@ object CountedWrites {
         there: ListItem,
         later: LaterChanges,
         racing: Boolean,
-    ): List<ItemBatch> = emptyList()
+    ): List<ItemBatch> {
+        if (later.deleted) return emptyList()
+        val plan = ItemSavePlan.of(there, wanted.fields, wanted.have)
+        val edit = ItemChange.Edit(there.id, plan.changed - later.fields).takeIf { it.fields.isNotEmpty() }
+        val flip = ItemChange.SetHave(there.id, wanted.have).takeIf { (racing || plan.flip != null) && !later.have }
+        return listOfNotNull(edit?.let { batch(it, there.have) }, flip?.let { batch(it, !wanted.have) })
+    }
 
     /** The add item UI says the list is full instead of adding (L8). */
     fun isFull(itemCount: Int): Boolean = itemCount >= MAX_ITEMS
