@@ -6271,7 +6271,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-372", "M2-375"]
-notes = "area:sync-merge. The rest of RA-03 (R1-01 of #1664). These go to Firestore without the check of M2-372: MyListMarks.queue (pin, archive), the share and stop sharing of ListWrites (a transaction since M2-333, whose list is then read into the phone's copy), and the choice of a list's order (FirestoreItemOrders.choose, M2-270.6.1) with the move of an item (M2-270.6.2). The pass that takes former members off a list's items is M2-396. Before each of the user's changes, the same look at the free space, with the same limit; below it nothing is handed to Firestore, the screen shows what was there before, and text 5 of flow.md 8.1 says so (M2-375). The name at the name step is M2-372.1.1, split off for size; the transactions (household, join, rename of the own name) are M2-372.6. Tests with too little space, for each of them. Tag SYNC-01.6, SYNC-01.7. About 160 lines with tests"
+notes = "area:sync-merge. The rest of RA-03 (R1-01 of #1664). These go to Firestore without the check of M2-372: MyListMarks.queue (pin, archive), the share and stop sharing of ListWrites (a transaction since M2-333, whose list is then read into the phone's copy), and the choice of a list's order (FirestoreItemOrders.choose, M2-270.6.1) with the move of an item (M2-270.6.2). The pass that takes former members off a list's items is M2-396. Before each of the user's changes, the same look at the free space, with the same limit; below it nothing is handed to Firestore, the screen shows what was there before, and text 5 of flow.md 8.1 says so (M2-375). The name at the name step is M2-372.1.1, split off for size; the transactions (household, join, rename of the own name) are M2-372.1.2. Tests with too little space, for each of them. Tag SYNC-01.6, SYNC-01.7. About 160 lines with tests"
 
 [[task]]
 id = "M2-372.1.1"
@@ -6283,6 +6283,17 @@ risk = "high"
 risk_class = "A"
 depends_on = ["M2-372.1"]
 notes = "area:sync-merge. Split off M2-372.1 for size; written and tested there: revert commit ee80c2a589 of #1898 (fetch refs/pull/1898/head). FirestoreProfileRepository.saveName looks at the free space (FreeSpace, 1 MiB) before the name is queued and answers NameSaving.NoRoom; saveNameIfNone looks before it asks the server. The name step then keeps what was typed and shows text 5 of flow.md 8.1 in a short message above the keyboard. Not on the denials, as those show on the lists only. A sign-up on a full phone saves no name and the name step asks for it. Tests with too little space, en and da. Tag SYNC-01.6, SYNC-01.7. About 220 lines with tests"
+
+[[task]]
+id = "M2-372.1.2"
+title = "Data: changes of the household and the rename of the own name on a full phone leave Tally open"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-372.1"]
+notes = "area:sync-merge. Found by M2-372.1 and its review (R1-01 of #1898), which tried it with the real client on the JVM on a disk with 0 KB free, one run each. (1) These are queued on the phone first, as any write, with no look at the free space, and each stopped the client: making an invite (FirestoreInviteCount), revoking one (FirestoreHouseholdDetails.revokeInvite, also for the expired ones when the invites are read), removing a member (FirestoreRemoveMember), handing the household over (FirestoreTransferOwnership) and deleting it (FirestoreDeleteHousehold, its flag and its pages, deletePaged). (2) Making or joining a household, a Leave and a rename are transactions. One alone writes nothing on the phone (its reads and its commit go straight to the server), but the reads from the server around it do, and so does the changed doc that comes back to the listener on it: making a household and a rename stopped the client; the join and the Leave are read from the code only. Before each of the user's changes the same look at the free space (FreeSpace, 1 MiB); below it nothing is sent and the screen says so, with the words the owner chooses. The self-heal and the invites cleaned up by themselves tell nobody. Tests with too little space, for each. Tag M2-372.1.2. About 300 lines with tests; split it in (1) and (2) if it grows"
 
 [[task]]
 id = "M2-372.3"
@@ -6305,17 +6316,6 @@ risk = "high"
 risk_class = "A"
 depends_on = ["M2-372.2"]
 notes = "area:sync-merge. The rest of RA-03 that M2-372.2 left, read from the code, not tried. These queue writes on lists without the look at the free space (hasRoom, FreeSpace, 1 MiB): the pages in which a deleted list's items go (ListDeletePass), which follow a flag that had room, but not always just now, as ListDeleteResume runs them at a later start; and the account deletion (FirestoreAccountLists: the flag of each own list, its pages, and the pages that take the user's uid off others' items). Before each page or flag the same look; below it the pass ends as with no connection (ListDeletion.Left, or false for the account), which the next start or the next try goes on from. Nobody is told of the pages at a start, as the list is gone for the user; the account deletion says that it did not succeed, as it does today. Tests with too little space, before the first page and between two. Tag M2-372.4 alone, as for M2-396. About 80 lines with tests"
-
-[[task]]
-id = "M2-372.6"
-title = "Data: making or joining a household and the rename of the own name on a full phone leave Tally open"
-milestone = "M2"
-status = "todo"
-assignee = "implementer"
-risk = "high"
-risk_class = "A"
-depends_on = ["M2-372.1"]
-notes = "area:sync-merge. Found by M2-372.1, read from the code of Firestore 27.3.0 and of the app, not tried. A transaction itself writes nothing on the phone (its reads and its commit go straight to the server), so it cannot end the app. What goes with it can: the read of the user's own doc from the server before it and after it (serverTransaction), the other reads from the server (an invite looked at or made, a Leave), and, once it is through, the changed doc that comes back to the listener on it. So on a phone with 0 KB free a household made or joined, a Leave and a rename can end the app, before the change is sent or right after the server has it. Before each of them the same look at the free space (FreeSpace, 1 MiB); below it nothing is sent and the screen says so. SYNC-01.7 does not name these screens, so the owner says first whether text 5 of flow.md 8.1 is right there. Tests with too little space, for each. Tag M2-372.6. About 150 lines with tests"
 
 [[task]]
 id = "M2-302"
