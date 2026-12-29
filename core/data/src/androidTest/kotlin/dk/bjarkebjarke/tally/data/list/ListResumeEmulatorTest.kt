@@ -5,6 +5,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.FirebaseEmulator
 import dk.bjarkebjarke.tally.data.SecondPhone
+import dk.bjarkebjarke.tally.data.account.FirestoreAccountLists
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest
 import dk.bjarkebjarke.tally.data.household.inviteCode
@@ -25,6 +26,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart.UNDISPATCHED
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
@@ -424,12 +426,35 @@ class ListResumeEmulatorTest {
 
     // trace: M3-12.1.1 LIST-04.1
     @Test
-    fun aSignOutLeavesNoTurnForTheNextUsersPassToWaitFor() =
+    fun aSharedListsDeleteAndAnAccountDeletionWaitForTheTurnBeforeTheirs() =
+        on.emulatorTest {
+            val shared = listWith(0, homeWithBob())
+            val bob = on.signIn("Bob")
+            val own = (lists.create(ListKind.PLAIN, "Bob's") as ListCreation.Created).id
+            on.read("lists/$shared") // into Bob's copy
+            val turn = CompletableDeferred<Unit>()
+            for (id in listOf(shared, own)) launch { on.session.deletePasses.alone(id) { turn.await() } }
+            val account = FirestoreAccountLists(on.session, on.auth, { _, _ -> }) { steps2 += it }
+            val deletes = mutableListOf(async { lists.delete(shared) == ListDeletion.Deleted })
+            deletes += async { account.deleteOwnLists(bob) }
+            withTimeout(WAIT_MS) { while (steps.isEmpty() || steps2.isEmpty()) delay(1) }
+            deletes += async { account.deleteOwnLists(bob) } // finds the list flagged by the one before
+            delay(WAIT_OFFLINE_MS)
+            assertEquals(List(2) { PassStep.FLAG }, steps + steps2) // none has read its list
+            turn.complete(Unit)
+            assertEquals(List(3) { true }, withTimeout(WAIT_MS) { deletes.awaitAll() })
+            for (id in listOf(shared, own)) assertGone(id)
+        }
+
+    // trace: M3-12.1.1
+    @Test
+    fun aSignOutLeavesNoTurnForAWaitingPassOrTheNextUsersToWaitFor() =
         on.emulatorTest {
             val passes = on.session.deletePasses
             val unanswered = launch(start = UNDISPATCHED) { passes.alone("films") { awaitCancellation() } }
+            val waiting = launch(start = UNDISPATCHED) { passes.alone("films") {} }
             check(on.session.clear())
-            assertEquals("ran", withTimeout(WAIT_MS) { on.session.deletePasses.alone("films") { "ran" } })
+            withTimeout(WAIT_MS) { on.session.deletePasses.alone("films") { waiting.join() } }
             unanswered.cancel()
         }
 
