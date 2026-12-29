@@ -2,12 +2,14 @@ package dk.bjarkebjarke.tally.openlist
 
 import dk.bjarkebjarke.tally.domain.list.Drop
 import dk.bjarkebjarke.tally.domain.list.movePlan
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * A row held by its handle (ITEM-08.4, M2.md K25): [shown] is the list as it was at the lift, its rows in the order
  * the drag has them so far, so that the changes of others wait; [from] is where the row was. Once [dropped], [shown]
- * stays until the move is queued, so the row does not jump back.
+ * stays until the new order is read, so the row does not jump back.
  */
 internal data class Dragging(
     val itemId: String,
@@ -16,11 +18,11 @@ internal data class Dragging(
     val dropped: Boolean = false,
 )
 
-/** Holds the row of [itemId], if it can be moved. */
+/** Holds the row of [itemId], if it can be moved and no dropped row is still on its way. */
 fun OpenListViewModel.lift(itemId: String) {
     val loaded = uiState.value as? OpenListUiState.Loaded ?: return
     val from = loaded.rows.indexOfFirst { it.id == itemId }
-    if (loaded.hand != null && from >= 0) dragging.value = Dragging(itemId, loaded, from)
+    if (dragging.value == null && loaded.hand != null && from >= 0) dragging.value = Dragging(itemId, loaded, from)
 }
 
 /** Puts the held row at [index] of the rows shown: the others make room. */
@@ -39,11 +41,21 @@ fun OpenListViewModel.drop() {
     val drag = dragging.value?.takeUnless { it.dropped } ?: return
     val over = drag.copy(dropped = true)
     dragging.value = over
-    val write = (uiState.value as? OpenListUiState.Loaded)?.let(drag::written)
+    val now = uiState.value as? OpenListUiState.Loaded
+    val write = now?.let(drag::written)
     if (write == null) {
         dragging.value = null
     } else {
-        send(write) { dragging.compareAndSet(over, null) }
+        val before = now.hand?.order
+        send(write) { queued ->
+            // Queued is not yet shown: each reading of the order is a new one. Not for ever, should none come
+            if (queued) {
+                withTimeoutOrNull(READ_MS) {
+                    uiState.first { (it as? OpenListUiState.Loaded)?.hand?.order !== before }
+                }
+            }
+            dragging.compareAndSet(over, null)
+        }
     }
 }
 
@@ -52,7 +64,7 @@ fun OpenListViewModel.cancelDrag() {
     dragging.update { it?.takeIf { drag -> drag.dropped } }
 }
 
-/** Ends the drag, without a write, when the list of [state] is not there to drag in or the held item is gone. */
+/** Ends the drag, without a write, when [state] has no list in My order to drag in or the held item is gone. */
 internal fun OpenListViewModel.endDragIfGone(
     state: OpenListUiState,
     removed: () -> Unit,
@@ -60,15 +72,12 @@ internal fun OpenListViewModel.endDragIfGone(
     val drag = dragging.value ?: return
     if (state !is OpenListUiState.Loaded) {
         dragging.value = null
-    } else if (!drag.dropped && state.items.none { it.id == drag.itemId }) {
-        dragging.value = null
-        removed()
+    } else if (!drag.dropped) {
+        val gone = state.items.none { it.id == drag.itemId }
+        if (gone || state.hand == null) dragging.value = null
+        if (gone) removed()
     }
 }
-
-/** [OpenListNotice.ItemRemoved] in place of [said], unless that tells of something lost (SYNC-02). */
-internal fun itemRemovedOver(said: OpenListNotice?) =
-    if (said == null || said is OpenListNotice.Here) OpenListNotice.ItemRemoved else said
 
 /**
  * The write that puts the row below the one shown above it, or above the one shown below it (K6), of those [now] still
@@ -77,13 +86,20 @@ internal fun itemRemovedOver(said: OpenListNotice?) =
 private fun Dragging.written(now: OpenListUiState.Loaded): Write? {
     val ids = shown.rows.map { it.id }
     val to = ids.indexOf(itemId)
-    val there = now.rows.map { it.id }.toSet()
+    val others = now.rows.map { it.id } - itemId
     val anchor =
-        ids.take(to).lastOrNull { it in there }?.let(Drop::Below)
-            ?: ids.drop(to + 1).firstOrNull { it in there }?.let(Drop::Above)
+        ids.take(to).lastOrNull { it in others }?.let(Drop::Below)
+            ?: ids.drop(to + 1).firstOrNull { it in others }?.let(Drop::Above)
     return now.hand?.takeIf { to != from }?.let { read ->
-        anchor
-            ?.let { movePlan(read.order, read.open, itemId, it) }
-            ?.let { Write(read.open.list.id, it, itemId, shown.rows[to].name, to + 1, ids.size) }
+        anchor?.let { drop ->
+            movePlan(read.order, read.open, itemId, drop)?.let { move ->
+                // Said as it lands among the rows shown now, under the name it has now
+                val at = others.indexOf(drop.anchor) + if (drop is Drop.Below) 1 else 0
+                val name = now.items.first { it.id == itemId }.name
+                Write(read.open.list.id, move, itemId, name, at + 1, others.size + 1)
+            }
+        }
     }
 }
+
+private const val READ_MS = 2_000L

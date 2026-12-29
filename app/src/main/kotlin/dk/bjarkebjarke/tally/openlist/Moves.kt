@@ -56,20 +56,21 @@ fun OpenListViewModel.move(
     step: MoveStep,
 ) {
     val loaded = uiState.value as? OpenListUiState.Loaded ?: return
-    loaded.written(itemId, step)?.let(::send)
+    loaded.written(itemId, step)?.let { send(it) }
 }
 
-/** Sends [write], and says it once it is queued if the list is still the one it was made on; [done] after either. */
+/** Sends [write], and says it once it is queued if the list is still the one it was made on; then [done]. */
 internal fun OpenListViewModel.send(
     write: Write,
-    done: () -> Unit = {},
+    done: suspend (queued: Boolean) -> Unit = {},
 ) {
     val asked = opening
     viewModelScope.launch {
-        if (orders.move(write.listId, write.move) == OrderMove.Queued && opening == asked) {
+        val queued = orders.move(write.listId, write.move) == OrderMove.Queued
+        if (queued && opening == asked) {
             moved.value = Moved(write.itemId, write.name, write.position, write.total, ++moveCount)
         }
-        done()
+        done(queued)
     }
 }
 

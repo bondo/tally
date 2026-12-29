@@ -386,6 +386,18 @@ internal class ForHome {
         shown.value = here
     }
 
+    /** Shows [told] unless a loss shows: the home is never to tell of it, nor again of an older one like it. */
+    fun sayUnkept(
+        shown: MutableStateFlow<OpenListNotice?>,
+        told: OpenListNotice,
+    ) {
+        if (shown.value.let { it != null && it !is OpenListNotice.Here }) return
+        here = null
+        kept = emptyList()
+        waiting = emptyList()
+        shown.value = told
+    }
+
     /** What [left], the message as the open list was left, told of, and what waits; nothing for one of no loss. */
     fun of(left: OpenListNotice?): List<HomeNotice> = if (left == here) kept + waiting else emptyList()
 

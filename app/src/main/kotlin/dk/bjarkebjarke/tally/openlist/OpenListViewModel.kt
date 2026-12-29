@@ -128,7 +128,7 @@ sealed interface OpenListNotice {
         val item: ListItem,
     ) : OpenListNotice
 
-    /** Another member removed the item an edit, tick or delete of this phone was for (SYNC-02.3). */
+    /** Another member removed the item an edit, tick, delete or drag of this phone was for (SYNC-02.3). */
     data object ItemRemoved : OpenListNotice
 
     /** Said on the open list only, never on the home. */
@@ -407,7 +407,7 @@ class OpenListViewModel(
                                 it is OpenListUiState.Archived
                         }.onEach {
                             if (it is OpenListUiState.Loaded) loaded = request
-                            endDragIfGone(it) { info.update(::itemRemovedOver) }
+                            endDragIfGone(it) { forHome.sayUnkept(info, OpenListNotice.ItemRemoved) }
                         }
                 }
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), OpenListUiState.Loading)
