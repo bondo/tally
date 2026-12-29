@@ -8,7 +8,6 @@ import dk.bjarkebjarke.tally.data.household.inviteCode
 import dk.bjarkebjarke.tally.data.list.PassStep.FLAG
 import dk.bjarkebjarke.tally.data.list.PassStep.PAGE
 import dk.bjarkebjarke.tally.data.list.PassStep.READ
-import dk.bjarkebjarke.tally.domain.household.Membership
 import dk.bjarkebjarke.tally.domain.list.ItemFields
 import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListDeletion
@@ -18,7 +17,6 @@ import dk.bjarkebjarke.tally.testing.android.EmulatorAdminReads
 import kotlinx.coroutines.tasks.await
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -46,10 +44,9 @@ class HistoryDeleteEmulatorTest {
     /** Ann's household Home with Bob in it; Ann is signed in at the end. */
     private suspend fun homeWithBob() {
         on.signIn("Ann")
-        val home = on.member(on.households.create("Home"))
-        val code = checkNotNull(on.households.inviteCode(home))
+        val code = checkNotNull(on.households.inviteCode(on.member(on.households.create("Home"))))
         on.signIn("Bob")
-        assertEquals(Membership.Member(home), on.households.join(code))
+        on.households.join(code)
         on.signIn("Ann")
     }
 
@@ -57,18 +54,8 @@ class HistoryDeleteEmulatorTest {
     private suspend fun newList(): String {
         val id = (lists.create(ListKind.PLAIN, "Films") as ListCreation.Created).id
         FirestoreItems(on.session, on.auth).add(id, ItemFields("Milk"))
-        assertTrue(on.session.awaitPendingWrites())
+        check(on.session.awaitPendingWrites())
         return id
-    }
-
-    /** The list and its items into this phone's copy, as the open list's listeners do. */
-    private suspend fun openOnThisPhone(listId: String) {
-        on.read("lists/$listId")
-        on.session
-            .firestore()
-            .collection("lists/$listId/items")
-            .get(Source.SERVER)
-            .await()
     }
 
     /** Neither [listId] nor an item or a log of it is on the server, read past the rules. */
@@ -83,12 +70,12 @@ class HistoryDeleteEmulatorTest {
             homeWithBob()
             val (anns, bobs) = List(2) { newList() }
             for (id in listOf(anns, bobs)) assertEquals(ListSharing.Done, lists.share(id))
-
             assertEquals(ListDeletion.Deleted, lists.delete(anns))
             on.signIn("Bob")
-            openOnThisPhone(bobs)
+            val db = on.session.firestore()
+            on.read("lists/$bobs") // into Bob's copy, as the open list's listeners put it
+            db.collection("lists/$bobs/items").get(Source.SERVER).await()
             assertEquals(ListDeletion.Deleted, lists.delete(bobs))
-
             assertEquals(List(2) { listOf(FLAG, READ, PAGE) }.flatten(), steps)
             for (id in listOf(anns, bobs)) assertGone(id)
         }

@@ -70,13 +70,8 @@ internal class ListDeletePass(
         turn: DeletePasses.Turn,
         deletes: WriteBatch.() -> Unit,
     ) {
-        val sent =
-            started {
-                list.firestore
-                    .batch()
-                    .apply(deletes)
-                    .commit()
-            }
+        val db = list.firestore
+        val sent = started { db.batch().apply(deletes).commit() }
         turn.sent = sent.asDeferred()
         sent.await()
     }

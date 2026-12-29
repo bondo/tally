@@ -12,7 +12,7 @@ import kotlinx.coroutines.test.runCurrent
 import org.junit.jupiter.api.Test
 import java.io.IOException
 
-// trace: M3-12.1.1 LIST-04.1
+// trace: M3-12.1.1
 
 /** M3-12.1.1: one pass of a list's delete at a time, and a sign-out leaves none waiting. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -20,20 +20,15 @@ class DeletePassesTest {
     private val scope = TestScope()
     private val passes = DeletePasses()
     private val told = mutableListOf<String>()
+    private val callers = mutableMapOf<String, Job>()
 
-    /** What a pass that [start] began waits for, and its caller's job. */
-    private class Started(
-        val answer: CompletableDeferred<Unit>,
-        val job: Job,
-    )
-
-    /** A pass [name] of [listId] that sends one page and waits for its answer. */
+    /** Starts a pass [name] of [listId] that sends one page and waits for its answer, which this returns. */
     private fun start(
         listId: String,
         name: String,
-    ): Started {
+    ): CompletableDeferred<Unit> {
         val answer = CompletableDeferred<Unit>()
-        val job =
+        callers[name] =
             scope.backgroundScope.launch {
                 try {
                     passes.alone(listId) { turn ->
@@ -47,7 +42,7 @@ class DeletePassesTest {
                 }
             }
         scope.runCurrent()
-        return Started(answer, job)
+        return answer
     }
 
     private fun told(action: () -> Unit): List<String> {
@@ -64,9 +59,9 @@ class DeletePassesTest {
         val third = start("films", "third")
         start("books", "other")
         told shouldContainExactly listOf("first begins", "other begins")
-        told { first.answer.complete(Unit) } shouldContainExactly listOf("first ends", "second begins")
-        told { second.answer.complete(Unit) } shouldContainExactly listOf("second ends", "third begins")
-        told { third.answer.complete(Unit) } shouldContainExactly listOf("third ends")
+        told { first.complete(Unit) } shouldContainExactly listOf("first ends", "second begins")
+        told { second.complete(Unit) } shouldContainExactly listOf("second ends", "third begins")
+        told { third.complete(Unit) } shouldContainExactly listOf("third ends")
         told { start("films", "fourth") } shouldContainExactly listOf("fourth begins")
     }
 
@@ -74,20 +69,20 @@ class DeletePassesTest {
     fun aPassThatFailsGivesItsTurnAway() {
         val failing = start("films", "failing")
         start("films", "next")
-        told { failing.answer.completeExceptionally(IOException()) } shouldContainExactlyInAnyOrder
+        told { failing.completeExceptionally(IOException()) } shouldContainExactlyInAnyOrder
             listOf("failing fails", "next begins")
     }
 
     @Test
     fun aCancelledPassHasItsTurnTillItsPageIsAnsweredAndOneCancelledWhileItWaitsNeverBegins() {
         val sending = start("films", "sending")
-        val waiting = start("films", "waiting")
+        start("films", "waiting")
         start("films", "next")
         told {
-            sending.job.cancel()
-            waiting.job.cancel()
+            callers.getValue("sending").cancel()
+            callers.getValue("waiting").cancel()
         }.shouldBeEmpty()
-        told { sending.answer.complete(Unit) } shouldContainExactly listOf("next begins")
+        told { sending.complete(Unit) } shouldContainExactly listOf("next begins")
     }
 
     /** The flag of a pass that waited can be unanswered too. */
