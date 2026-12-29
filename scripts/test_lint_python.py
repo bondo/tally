@@ -275,6 +275,7 @@ STRICT_MODULES = [
     "test_session_sweep_post",
     "test_firebase_ts",
     "test_startup_measure",
+    "test_session_sweep_script",
 ]
 
 
