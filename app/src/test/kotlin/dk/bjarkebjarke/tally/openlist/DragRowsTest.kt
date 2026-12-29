@@ -1,12 +1,15 @@
 package dk.bjarkebjarke.tally.openlist
 
 import androidx.activity.ComponentActivity
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.test.ComposeUiTestConfig
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -33,6 +36,7 @@ import dk.bjarkebjarke.tally.testing.FakeLastOpenedStore
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.comparables.shouldBeGreaterThan
+import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
 import org.junit.Rule
 import org.junit.Test
@@ -98,11 +102,14 @@ class DragRowsTest {
         items.seed(list, rows)
     }
 
+    private var primary = 0
+
     private fun show() {
         seed(ITEMS)
         orders.seed("l1", OpenOrder.ByHand(HandOrder(ITEMS.map { it.id }, emptyMap())))
         compose.setContent {
             TallyTheme(false) {
+                primary = MaterialTheme.colorScheme.primary.toArgb()
                 if (composed) {
                     OpenListRoute(
                         model,
@@ -251,6 +258,22 @@ class DragRowsTest {
         namesDown() shouldContainExactly ITEMS.map { it.name }
         addItem().assertExists()
         orders.moved.shouldBeEmpty()
+    }
+
+    private fun inPrimary(name: String) =
+        handle(name).captureToImage().let { image ->
+            IntArray(image.width * image.height).also { image.readPixels(it) }.count { it == primary }
+        }
+
+    @Test
+    fun `the handle of the held row is in the primary colour until the drop`() {
+        show()
+        inPrimary("Apple") shouldBe 0
+        drag("Apple", 2.2f)
+        inPrimary("Apple") shouldBeGreaterThan 0
+        inPrimary("Bread") shouldBe 0
+        lift("Apple")
+        inPrimary("Apple") shouldBe 0
     }
 
     private companion object {
