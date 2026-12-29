@@ -5170,7 +5170,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-29"]
-notes = "area:sync-merge. S5-01 of #1896 (#1909), H5, SYNC-04.1, .3. Owner decision 8195160596: a task of its own, before M3-16. Only I write, on two phones that were offline at times, and only renames and Undos of them: after '1 Milk>Rye; 2 Rye>Tea; 1 Rye>Milk U2; 2 Tea>Rye U3; 5 Rye>Cola; 1 Milk>Mine; 5 Cola>Rye U6; 8 Rye>Milk; 8 Rye>Oat; 8 Milk>Rye U9' each tap swaps Milk and Rye for ever, Redo too. 8 of the 11 endless histories found by a random scan end on main before #1896, 3 do not. Cause, from the issue: the Undo of a rename in conflict writes what standing leaves of the other version, so Conflict.shownBy counts that version as not shown yet and offers the step again. The reviewer's starting point is in #1909 and is not finished: Redo still does not run out. FIRST tests that Undo all and Redo all end for this history, and a property test of it"
+notes = "area:sync-merge. S5-01 of #1896 (#1909), H5, SYNC-04.1, .3. Owner decision 8195160596: a task of its own, before M3-16. Only I write, on two phones that were offline at times, and only renames and Undos of them: after '1 Milk>Rye; 2 Rye>Tea; 1 Rye>Milk U2; 2 Tea>Rye U3; 5 Rye>Cola; 1 Milk>Mine; 5 Cola>Rye U6; 8 Rye>Milk; 8 Rye>Oat; 8 Milk>Rye U9' each tap swaps Milk and Rye for ever, Redo too. 8 of the 11 endless histories found by a random scan end on main before #1896, 3 do not. Cause, from the issue: the Undo of a rename in conflict writes what standing leaves of the other version, so Conflict.shownBy counts that version as not shown yet and offers the step again. The reviewer's starting point is in #1909 and is not finished: Redo still does not run out. FIRST tests that Undo all and Redo all end for this history, and a property test of it. Its integration level is M3-17.1, whose emulator tests get the tag trace: M3-30 too"
 
 [[task]]
 id = "M2-O10"
@@ -9142,7 +9142,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = []
-notes = "Flaky Startup measurement, #1204, row 3 of the study there (last comment). Seen twice on main on 2026-12-29, set P-RTT: runs 52539019402 (3ce911d) and 52587217106 (225a746, passed on its one re-run): all uiautomator dumps fail with a null root node, app process none while MainActivity is listed as resumed, no crash or ANR line; an app death is not ruled out. FIRST make that failure print why the process ended (dumpsys activity exit-info, the ActivityManager and lmkd lines), then find the cause from the next failure; no longer wait, no skip"
+notes = "Flaky Startup measurement, #1204, row 3 of the study there (last comment). Seen twice on main on 2026-12-29, set P-RTT: runs 52539019402 (3ce911d) and 52587217106 (225a746, passed on its one re-run): all uiautomator dumps fail with a null root node, app process none while MainActivity is listed as resumed, no crash or ANR line; an app death is not ruled out. FIRST make that failure print why the process ended (dumpsys activity exit-info, the ActivityManager and lmkd lines); no longer wait, no skip. Done when a test with a dead app process shows the reason in the failure text; #1204 stays open, and the cause gets its own row from the next failure"
 
 [[task]]
 id = "M2-398"
