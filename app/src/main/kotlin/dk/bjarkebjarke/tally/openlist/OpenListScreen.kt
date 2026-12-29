@@ -94,8 +94,6 @@ const val OPEN_LIST_ITEMS_TAG = "open_list_items"
  * [onArchive].
  * The two buttons at the end of the chip row are Undo and Redo ([onStep]; M3-05), none on a read-only list.
  * A handle's menu or a row's action moves a row through [onMove] (ITEM-08.5); [moved] is then said and kept in view.
- * A handle also drags its row through [drag] (ITEM-08.4); while the row of [held] is under a finger, Add item is
- * hidden.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -123,8 +121,6 @@ fun OpenListScreen(
     listName: String? = null,
     fetching: Boolean = false,
     moved: Moved? = null,
-    held: String? = null,
-    drag: DragCallbacks = DragCallbacks(),
 ) {
     val loaded = state as? OpenListUiState.Loaded
     // Its own host: an Undo that stays must not hold up the messages of the shared one (R2-01)
@@ -153,7 +149,7 @@ fun OpenListScreen(
         },
         snackbarHost = { SnackbarHosts(snackbar, notices) },
         floatingActionButton = {
-            if (loaded != null && !loaded.readOnly && held == null) {
+            if (loaded != null && !loaded.readOnly) {
                 ExtendedFloatingActionButton(onAddItem) {
                     Icon(painterResource(R.drawable.ic_add), null)
                     Spacer(Modifier.width(Spacing.s))
@@ -185,7 +181,7 @@ fun OpenListScreen(
                     }
                 }
                 val rows = remember(onSetHave, onEditItem, onMove) { RowActions(onSetHave, onEditItem, onMove) }
-                Body(loaded, rows, moved, Modifier.weight(1f), top.takeIf { scrolls }, held, drag)
+                Body(loaded, rows, moved, Modifier.weight(1f), top.takeIf { scrolls })
             }
         }
     }
@@ -199,8 +195,6 @@ private fun Body(
     moved: Moved?,
     modifier: Modifier = Modifier,
     top: (LazyListScope.() -> Unit)? = null,
-    held: String? = null,
-    drag: DragCallbacks = DragCallbacks(),
 ) {
     val none = if (loaded.filter == ItemFilter.HAVE) R.string.open_list_have_none else R.string.open_list_have_all
     if (loaded.empty) {
@@ -214,7 +208,6 @@ private fun Body(
         if (top != null) BringNoneIntoView(list, loaded.rows.isEmpty(), loaded.filter)
         KeepMovedInView(list, loaded.rows, moved)
         val pin = remember { MovedPin() }
-        val position = rememberDragPosition(list, loaded.rows, held, drag)
         val movable = loaded.hand != null
         LazyColumn(
             modifier.fillMaxWidth().testTag(OPEN_LIST_ITEMS_TAG),
@@ -227,8 +220,7 @@ private fun Body(
                 // The only row has nowhere to move to, so it gets no handle (ITEM-08.5)
                 val moves = Offered(movable && at > 0, movable && at < loaded.rows.lastIndex)
                 val collection = loaded.kind == ListKind.COLLECTION
-                val dragged = draggedRow(row.id, held, position)
-                ItemRow(row, collection, !loaded.readOnly, moves, actions, pin, position, drag, dragged)
+                ItemRow(row, collection, !loaded.readOnly, moves, actions, pin)
             }
         }
     }
@@ -464,9 +456,6 @@ private fun ItemRow(
     moves: Offered,
     actions: RowActions,
     pin: MovedPin,
-    position: DragPosition,
-    drag: DragCallbacks,
-    modifier: Modifier = Modifier,
 ) {
     val container = LocalPinnableContainer.current
     val move: (MoveStep) -> Unit = {
@@ -474,10 +463,8 @@ private fun ItemRow(
         actions.onMove(item.id, it)
     }
     val label = stringResource(R.string.open_list_have_it, item.name)
-    // Pinned, so the row under the finger stays composed wherever the drag takes it
-    val finger = position.finger(item.id, drag) { pin.hold(container) }
     Row(
-        modifier
+        Modifier
             .fillMaxWidth()
             .heightIn(min = Sizes.listRowMin)
             .clickable(
@@ -506,7 +493,7 @@ private fun ItemRow(
             }
         }
         if (moves.steps.isNotEmpty()) {
-            MoveHandle(item, moves.steps, move, finger)
+            MoveHandle(item, moves.steps, move)
         }
     }
 }
