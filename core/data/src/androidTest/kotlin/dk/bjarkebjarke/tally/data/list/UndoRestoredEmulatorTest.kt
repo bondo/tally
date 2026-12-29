@@ -6,6 +6,7 @@ import com.google.android.gms.tasks.Tasks
 import dk.bjarkebjarke.tally.data.FirebaseEmulator
 import dk.bjarkebjarke.tally.domain.list.ItemDelete
 import dk.bjarkebjarke.tally.domain.list.ItemDenial
+import dk.bjarkebjarke.tally.domain.list.ItemStep
 import dk.bjarkebjarke.tally.domain.list.ItemTick
 import dk.bjarkebjarke.tally.domain.list.ItemUndo
 import dk.bjarkebjarke.tally.domain.list.ListSchema
@@ -125,6 +126,25 @@ class UndoRestoredEmulatorTest {
         undoneAfter("Milk") { id, tick ->
             tick.setResult(Unit)
             open.until { open.copied(id)?.have == true }
+        }
+
+    @Test // as another member ticks it too, unheard here, the removal is refused
+    fun theUndoButtonLeavesATickThatWasHeldWhenItsItemWasRemoved() =
+        open.openWhileRefused(queued = { id, milk ->
+            assertEquals(ItemTick.Queued, new.items.setHave(id, milk.id, true))
+        }) { id, _, answer ->
+            val held = TaskCompletionSource<Unit>()
+            new.check = { if (it == 1) held.task else Tasks.forResult(Unit) }
+            answer.setResult(Unit)
+            open.until { new.readBacks == 1 && open.copied(id) != null }
+            db.disableNetwork().await()
+            assertEquals(ItemDelete.Deleted::class, new.items.delete(id, open.milk.id)::class)
+            assertEquals(ItemStep.Done::class, new.items.steps.undo(id)::class)
+            tickedElsewhere(id)
+            db.enableNetwork().await()
+            db.waitForPendingWrites().await()
+            held.setResult(Unit)
+            open.sent(id, listOf("Milk"), have = 1)
         }
 
     /**
