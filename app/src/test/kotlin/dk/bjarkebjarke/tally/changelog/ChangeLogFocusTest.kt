@@ -180,7 +180,6 @@ class ChangeLogFocusTest {
         gained shouldBe 2
     }
 
-    // From review R1-01 of #1887.
     @Test
     @OptIn(ExperimentalTestApi::class)
     fun theFocusedRunUnfoldsAtTheFirstEnter() {
@@ -207,7 +206,7 @@ class ChangeLogFocusTest {
         }
     }
 
-    // From review R1-02 of #1887: the notice is one more item above the rows.
+    // The notice is one more item above the rows.
     @Test
     fun theLineAskedForIsBroughtToTheTopBelowANoticeToo() {
         show(long, notice = { Text("Notice") })
@@ -231,7 +230,6 @@ class ChangeLogFocusTest {
     }
 }
 
-/** An indication that only keeps which of the things it is on show the focus now. */
 private class FocusMarks : IndicationNodeFactory {
     val focused = mutableSetOf<FocusInteraction.Focus>()
 
