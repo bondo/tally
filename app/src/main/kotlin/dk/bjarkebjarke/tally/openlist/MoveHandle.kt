@@ -1,6 +1,7 @@
 package dk.bjarkebjarke.tally.openlist
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -152,8 +153,12 @@ internal fun KeepMovedInView(
         val end = info.viewportEndOffset - info.afterContentPadding
         val to = at()
         // Rows can move only where nothing scrolls above them, so a row's index is its index in the lazy list
-        val out = row == null || row.offset < 0 || row.offset + row.size > end
-        if (out && to >= 0) list.scrollToItem(to)
+        // A row cut at the bottom only, as after a drop there, is cleared of it, not taken to the top of the list
+        if (row != null && row.offset >= 0 && row.offset + row.size > end) {
+            list.scrollBy((row.offset + row.size - end).toFloat())
+        } else if ((row == null || row.offset < 0) && to >= 0) {
+            list.scrollToItem(to)
+        }
         done = moved.n
     }
 }
