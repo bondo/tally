@@ -136,7 +136,6 @@ class ChangeLogFocusTest {
 
     private fun theFocused(text: String) = compose.onNode(isFocused() and hasAnyDescendant(hasText(text, true)), true)
 
-    // trace: M3-24.5.11 LIST-08.6
     @Test
     fun theLineAskedForIsScrolledToAndKeepsTheFocus() {
         show(long)

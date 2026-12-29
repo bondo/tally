@@ -181,7 +181,7 @@ internal fun Modifier.focusedLine(focus: FocusRequester?): Modifier {
     if (focus == null) return this
     val source = remember { MutableInteractionSource() }
     val asked = focusRequester(focus).focusable(interactionSource = source)
-    // By touch no line shows the focus, as with Android's own views; TalkBack has it all the same.
+    // By touch a line without a tap shows no focus, as with Android's own views; TalkBack has it all the same.
     val shown = LocalInputModeManager.current.inputMode != InputMode.Touch
     return asked.indication(source, LocalIndication.current.takeIf { shown })
 }
