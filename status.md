@@ -10,7 +10,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
 | M2 | Inventory lists | 632/663 (95%) | 31 |
-| M3 | Undo, redo and a log of changes | 78/107 (72%) | 29 |
+| M3 | Undo, redo and a log of changes | 79/109 (72%) | 30 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
 | M6 | Release | 83/87 (95%) | 4 |
@@ -1249,7 +1249,7 @@ flowchart LR
 
 Undo and redo of my own changes in each list, also after a conflict, and a log of who changed what.
 
-**Progress:** 78/107 done (72%), 29 open.
+**Progress:** 79/109 done (72%), 30 open.
 
 ### Tasks
 
@@ -1348,7 +1348,9 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-24.5.6 | UI&#58; many in a row and the end of the log of changes on the screen | done | M3-24.5.2 | implementer |  |
 | M3-24.5.7 | UI&#58; the screen of the log of changes and its states without lines | done | M3-24.5.6 | implementer |  |
 | M3-24.5.10 | UI&#58; the lines, the notice and the messages of Show older on the screen of the log of changes | done | M3-24.5.7 | implementer |  |
-| M3-24.5.8 | UI&#58; the route of the log of changes, with its goldens | ready | M3-24.5.10 | implementer |  |
+| M3-24.5.11 | UI&#58; the first new line of Show older on the log of changes, its focus and the dot at a wrapped f… | done | M3-24.5.10 | implementer |  |
+| M3-24.5.12 | UI&#58; the route of the log of changes | ready | M3-24.5.11 | implementer |  |
+| M3-24.5.8 | UI&#58; the goldens of the log of changes | blocked | M3-24.5.12 | implementer |  |
 | M3-24.5.9 | UI&#58; remove the draft marks of the log of changes and render its pictures again (docs) | blocked | M3-24.5.8 | implementer |  |
 | M3-24.6 | UI&#58; the Lists screen stops listening while a list is open | done | M3-24 | implementer |  |
 | M3-24.7 | UI&#58; open the log of changes from a list, with a test on two phones | blocked | M3-17.1, M3-19.1, M3-24.4.1, M3-24.5.8, M3-24.6 | implementer |  |
@@ -1357,7 +1359,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-28 | One tap on Undo or Redo passes over all changes with nothing left to take back, with one message | done | M3-05.2, M3-26, M3-O13 | implementer |  |
 | M3-28.1 | Data&#58; one tap on Undo or Redo passes over all changes with nothing left to take back | done | M3-05, M3-28 | implementer |  |
 | M3-28.2 | The words for changes that one tap skips are approved (docs) | done | M3-28.1 | implementer |  |
-| M3-FU | Follow-up burn-down for M3 | blocked | M3-07, M3-06, M3-06.1, M3-27, M3-02, M3-02.1, M3-26, M3-03, M3-04, M3-04.1, M3-04.1.1, M3-04.3, M3-04.4, M3-04.2, M3-04.2.1, M3-01, M3-05, M3-05.1, M3-05.2, M3-08, M3-08.1, M3-08.1.1, M3-08.1.1.1, M3-08.1.2, M3-09, M3-09.1, M3-09.2, M3-10, M3-10.1, M3-11, M3-11.1, M3-11.1.2, M3-11.1.1, M3-11.1.1.1, M3-11.1.1.2, M3-11.1.3, M3-11.1.3.1, M3-11.1.3.1.1, M3-11.1.3.2, M3-11.2, M3-12, M3-12.1, M3-12.1.1, M3-12.1.3, M3-12.1.2, M3-13, M3-14, M3-14.1, M3-15, M3-15.2, M3-15.3, M3-15.1, M3-16, M3-17, M3-17.1, M3-18, M3-19, M3-19.1, M3-20, M3-21, M3-22, M3-23, M3-24, M3-24.1, M3-24.2, M3-24.2.1, M3-24.2.2, M3-24.3, M3-24.3.1, M3-24.4, M3-24.4.2, M3-24.4.4, M3-24.4.3, M3-24.4.1, M3-24.5, M3-24.5.1, M3-24.5.3, M3-24.5.5, M3-24.5.4, M3-24.5.2, M3-24.5.6, M3-24.5.7, M3-24.5.10, M3-24.5.8, M3-24.5.9, M3-24.6, M3-24.7, M3-24.8, M3-24.9, M3-28, M3-28.1, M3-28.2, M3-25, M3-25.1, M3-25.2 | implementer |  |
+| M3-FU | Follow-up burn-down for M3 | blocked | M3-07, M3-06, M3-06.1, M3-27, M3-02, M3-02.1, M3-26, M3-03, M3-04, M3-04.1, M3-04.1.1, M3-04.3, M3-04.4, M3-04.2, M3-04.2.1, M3-01, M3-05, M3-05.1, M3-05.2, M3-08, M3-08.1, M3-08.1.1, M3-08.1.1.1, M3-08.1.2, M3-09, M3-09.1, M3-09.2, M3-10, M3-10.1, M3-11, M3-11.1, M3-11.1.2, M3-11.1.1, M3-11.1.1.1, M3-11.1.1.2, M3-11.1.3, M3-11.1.3.1, M3-11.1.3.1.1, M3-11.1.3.2, M3-11.2, M3-12, M3-12.1, M3-12.1.1, M3-12.1.3, M3-12.1.2, M3-13, M3-14, M3-14.1, M3-15, M3-15.2, M3-15.3, M3-15.1, M3-16, M3-17, M3-17.1, M3-18, M3-19, M3-19.1, M3-20, M3-21, M3-22, M3-23, M3-24, M3-24.1, M3-24.2, M3-24.2.1, M3-24.2.2, M3-24.3, M3-24.3.1, M3-24.4, M3-24.4.2, M3-24.4.4, M3-24.4.3, M3-24.4.1, M3-24.5, M3-24.5.1, M3-24.5.3, M3-24.5.5, M3-24.5.4, M3-24.5.2, M3-24.5.6, M3-24.5.7, M3-24.5.10, M3-24.5.11, M3-24.5.12, M3-24.5.8, M3-24.5.9, M3-24.6, M3-24.7, M3-24.8, M3-24.9, M3-28, M3-28.1, M3-28.2, M3-25, M3-25.1, M3-25.2 | implementer |  |
 | M3-O10 | Approve the words on the history of a list in the privacy text (M3-14), or say what to change | done | M3-14 | owner |  |
 | M3-25 | Undo and Redo of a move while the list is open | in progress | M2-270.9.2, M3-04.2 | implementer | [#1900](https://github.com/bondo/tally/issues/1900) |
 | M3-25.1 | Rules&#58; a move in the stored history | blocked | M3-25, M3-19 | implementer |  |
@@ -1391,19 +1393,20 @@ flowchart LR
     n19["M3-22 R8 milestone quality review for M3 (… (blocked)"]:::blocked
     n20["M3-23 A monthly look at the stored size (doc… (blocked)"]:::blocked
     n21["M3-24.4.1 Data: read the log of changes from Fir… (blocked)"]:::blocked
-    n22["M3-24.5.8 UI: the route of the log of changes, w… (ready)"]:::ready
-    n23["M3-24.5.9 UI: remove the draft marks of the log… (blocked)"]:::blocked
-    n24["M3-24.7 UI: open the log of changes from a lis… (blocked)"]:::blocked
-    n25["M3-FU Follow-up burn-down for M3 (blocked)"]:::blocked
-    n26["M3-25 Undo and Redo of a move while the lis… (in progress)"]:::progress
-    n27["M3-25.1 Rules: a move in the stored history (blocked)"]:::blocked
-    n28["M3-25.2 Data: Undo takes back moves from the … (blocked)"]:::blocked
-    n29["M2-270.10.2 UI: the list scrolls near an edge whil… (blocked)"]:::ext
+    n22["M3-24.5.12 UI: the route of the log of changes (ready)"]:::ready
+    n23["M3-24.5.8 UI: the goldens of the log of changes (blocked)"]:::blocked
+    n24["M3-24.5.9 UI: remove the draft marks of the log… (blocked)"]:::blocked
+    n25["M3-24.7 UI: open the log of changes from a lis… (blocked)"]:::blocked
+    n26["M3-FU Follow-up burn-down for M3 (blocked)"]:::blocked
+    n27["M3-25 Undo and Redo of a move while the lis… (in progress)"]:::progress
+    n28["M3-25.1 Rules: a move in the stored history (blocked)"]:::blocked
+    n29["M3-25.2 Data: Undo takes back moves from the … (blocked)"]:::blocked
+    n30["M2-270.10.2 UI: the list scrolls near an edge whil… (blocked)"]:::ext
     n7 --> n1
     n8 --> n1
     n15 --> n2
     n16 --> n2
-    n24 --> n2
+    n25 --> n2
     n3 --> n4
     n4 --> n5
     n6 --> n7
@@ -1422,49 +1425,51 @@ flowchart LR
     n14 --> n16
     n15 --> n17
     n15 --> n18
-    n24 --> n18
+    n25 --> n18
     n16 --> n19
     n17 --> n19
     n18 --> n19
     n20 --> n19
-    n24 --> n19
+    n25 --> n19
+    n30 --> n19
     n29 --> n19
-    n28 --> n19
     n11 --> n20
     n12 --> n21
     n22 --> n23
-    n14 --> n24
-    n16 --> n24
-    n21 --> n24
-    n22 --> n24
-    n3 --> n25
-    n4 --> n25
-    n5 --> n25
-    n6 --> n25
-    n7 --> n25
-    n8 --> n25
-    n9 --> n25
-    n10 --> n25
-    n11 --> n25
-    n12 --> n25
-    n13 --> n25
+    n23 --> n24
     n14 --> n25
-    n15 --> n25
     n16 --> n25
-    n17 --> n25
-    n18 --> n25
-    n19 --> n25
-    n20 --> n25
     n21 --> n25
-    n22 --> n25
     n23 --> n25
-    n24 --> n25
-    n26 --> n25
-    n27 --> n25
-    n28 --> n25
-    n26 --> n27
+    n3 --> n26
+    n4 --> n26
+    n5 --> n26
+    n6 --> n26
+    n7 --> n26
+    n8 --> n26
+    n9 --> n26
+    n10 --> n26
+    n11 --> n26
+    n12 --> n26
+    n13 --> n26
+    n14 --> n26
+    n15 --> n26
+    n16 --> n26
+    n17 --> n26
+    n18 --> n26
+    n19 --> n26
+    n20 --> n26
+    n21 --> n26
+    n22 --> n26
+    n23 --> n26
+    n24 --> n26
+    n25 --> n26
+    n27 --> n26
+    n28 --> n26
+    n29 --> n26
     n27 --> n28
-    n14 --> n28
+    n28 --> n29
+    n14 --> n29
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1818,7 +1823,7 @@ flowchart LR
 | Class | Covered | Not covered |
 |---|---|---|
 | Class A | 167 | 35 |
-| Class B | 145 | 17 |
+| Class B | 146 | 17 |
 | Class C | 110 | 154 |
 
 Apart, in no slice: 474 done rows without a class, 23 docs-only rows.
