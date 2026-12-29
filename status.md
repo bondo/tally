@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 626/651 (96%) | 25 |
+| M2 | Inventory lists | 628/657 (95%) | 29 |
 | M3 | Undo, redo and a log of changes | 77/105 (73%) | 28 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 626/651 done (96%), 25 open.
+**Progress:** 628/657 done (95%), 29 open.
 
 ### Tasks
 
@@ -977,6 +977,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-224.3 | Tooling&#58; a test of scripts/test_merge_ready.py runs a real &#96;git fetch&#96; in the checkout | done | M2-224 | implementer |  |
 | M2-224.4 | Tooling&#58; run_parallel.py acts on a cancel at once, also when the signal lands just before it start… | done | M2-224.1 | implementer |  |
 | M2-304 | Lists rows&#58; no dot left at the end of a wrapped line at 200 % font (#769) | done | none | implementer | [#1598](https://github.com/bondo/tally/issues/1598) |
+| M2-404 | Flaky test&#58; a time that is not the request time is never the request time (rules tests) | done | none | implementer |  |
 | M2-385 | Data&#58; a former member's account id keeps being taken off the items after the list is left | done | none | implementer |  |
 | M2-335 | Data&#58; sharing on a slow connection&#58; a second try that finds it done is no failure | done | M2-333 | implementer |  |
 | M2-335.1 | Sharing on a slow connection&#58; the menu shows that it runs, and a failure outlives the list's scr… | done | M2-335, M2-330.1.1, M3-05.2 | implementer |  |
@@ -1062,6 +1063,10 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-127.3 | Dependency bump left out of M2-127&#58; Firebase BoM 35.3.0 | done | none | implementer |  |
 | M2-127.4 | Dependency bump left out of M2-127&#58; compose-rules detekt 0.7.0 with a matching detekt | blocked | M2-127.1, M2-382.8.3 | implementer |  |
 | M2-127.5 | Dependency bump left out of M2-127&#58; Hilt 2.61 | done | none | implementer |  |
+| M2-127.6 | Weekly grouped dependency bumps (Dependabot #1869 to #1877) | done | none | implementer |  |
+| M2-127.7 | Dependency bump left out of M2-127.6&#58; fast-check 5.0.1 | ready | none | implementer |  |
+| M2-127.8 | Dependency bump left out of M2-127.6&#58; mypy 2.5.0 | ready | none | implementer |  |
+| M2-127.9 | Dependency bump left out of M2-127.6&#58; firebase-tools 16.0.1 | blocked | M2-O9 | implementer |  |
 | M2-107 | Diagnostics&#58; a timed-out step wait names the wait and the screen it saw (#1141) | done | none | implementer |  |
 | M2-107.1 | Fix the cause of the flaky StopSharingTest sign-in timeout (#1141) from the next occurrence's scr… | done | M2-107 | implementer |  |
 | M2-97 | Accessibility-check failures in the ui job show the failing node and bounds first, and the connect… | done | none | implementer |  |
@@ -1152,6 +1157,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-309 | Tooling&#58; the pit job stays well under its 30-minute limit | done | none | implementer |  |
 | M2-389 | Data&#58; after a Deny, the items shown of a refused new list are not those the user made (property… | done | M2-379 | implementer |  |
 | M2-399 | Orchestrator rules&#58; a merge is tried before the owner is asked, and one refusal holds back only i… | done | M2-310 | implementer |  |
+| M2-O9 | Put JDK 25 on PATH in the setup script of the agent environments | owner to-do | none | owner |  |
 
 ### Open tasks and what blocks them
 
@@ -1182,10 +1188,14 @@ flowchart LR
     n20["M2-335.1.1 The home says that Share or Stop shari… (ready)"]:::ready
     n21["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
     n22["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
-    n23["M2-128.4.2.2.2 Data: the items of a refused new list… (ready)"]:::ready
-    n24["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
-    n25["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n25 --> n1
+    n23["M2-127.7 Dependency bump left out of M2-127.6:… (ready)"]:::ready
+    n24["M2-127.8 Dependency bump left out of M2-127.6:… (ready)"]:::ready
+    n25["M2-127.9 Dependency bump left out of M2-127.6:… (blocked)"]:::blocked
+    n26["M2-128.4.2.2.2 Data: the items of a refused new list… (ready)"]:::ready
+    n27["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
+    n28["M2-O9 Put JDK 25 on PATH in the setup script … (owner to-do)"]:::owner
+    n29["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n29 --> n1
     n3 --> n2
     n2 --> n4
     n4 --> n5
@@ -1207,11 +1217,15 @@ flowchart LR
     n21 --> n6
     n22 --> n6
     n23 --> n6
+    n24 --> n6
+    n25 --> n6
+    n26 --> n6
     n15 --> n16
     n16 --> n17
     n14 --> n18
     n21 --> n22
     n17 --> n22
+    n28 --> n25
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1788,7 +1802,7 @@ flowchart LR
 |---|---|---|
 | Class A | 166 | 34 |
 | Class B | 144 | 17 |
-| Class C | 109 | 151 |
+| Class C | 109 | 153 |
 
 Apart, in no slice: 474 done rows without a class, 23 docs-only rows.
 
@@ -1820,15 +1834,15 @@ Apart, in no slice: 474 done rows without a class, 23 docs-only rows.
 - **owner to-do** [#1140](https://github.com/bondo/tally/issues/1140): &#91;owner&#93; MO-O21&#58; Record the version code of the first Play build that writes compat-1 in floor.j…
 - **owner to-do** [#1183](https://github.com/bondo/tally/issues/1183): &#91;owner&#93; M2-O2&#58; Write the R10 device notes for M2
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
+- **owner to-do** [#1907](https://github.com/bondo/tally/issues/1907): &#91;owner&#93; M2-O9&#58; Put JDK 25 on PATH in the setup script of the agent environments
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
-- **PR to merge** [#1882](https://github.com/bondo/tally/issues/1882): M2-127.6&#58; weekly grouped dependency bumps (Dependabot #1869 to #1877)
-- **PR to merge** [#1904](https://github.com/bondo/tally/issues/1904): M2-404&#58; flaky rules tests that read the clock where a denial is expected
 - **task** M2-78.1: waits on MO-O8
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
-- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +14
+- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +17
 - **task** M2-382.8.2: waits on M2-382.8.1
 - **task** M2-382.8.3: waits on M2-382.8.2
 - **task** M2-382.9: waits on M2-382.8
 - **task** M2-127.4: waits on M2-127.1, M2-382.8.3
+- **task** M2-127.9: waits on M2-O9
