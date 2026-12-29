@@ -149,8 +149,8 @@ class SlowLink(
     }
 
     /** Closes every connection, and each new one at once, till [restore]. */
-    fun cut() {
-        down = true
+    fun cut(refuseNew: Boolean = true) {
+        down = refuseNew
         sockets.forEach { it.close() }
     }
 
