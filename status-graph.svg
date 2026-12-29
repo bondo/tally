@@ -15,7 +15,7 @@
 <path d="M178 739 H184 V726 H665 V558 H674" class="edge s2" data-from="M2-270.10" data-to="M2-FU" marker-end="url(#ah2)"/>
 <path d="M178 747 H184 V758 H1777 V912 H1787" class="edge s2" data-from="M2-270.10" data-to="M3-22" marker-end="url(#ah2)"/>
 <path d="M178 515 H182 V530 H665 V546 H674" class="edge s0" data-from="M2-303.1.3.1" data-to="M2-FU" marker-end="url(#ah0)"/>
-<path d="M178 549 H182 V570 H661 V550 H674" class="edge s1" data-from="M2-335.1" data-to="M2-FU" marker-end="url(#ah1)"/>
+<path d="M178 549 H182 V570 H661 V550 H674" class="edge s1" data-from="M2-335.1.1" data-to="M2-FU" marker-end="url(#ah1)"/>
 <path d="M178 451 H182 V466 H663 V542 H674" class="edge s1" data-from="M2-372.1" data-to="M2-FU" marker-end="url(#ah1)"/>
 <path d="M178 483 H182 V498 H664 V544 H674" class="edge s4" data-from="M2-372.4" data-to="M2-FU" marker-end="url(#ah4)"/>
 <path d="M498 298 H512" class="edge s5" data-from="M2-38" data-to="M2-39" marker-end="url(#ah5)"/>
@@ -31,8 +31,8 @@
 <path d="M178 846 H194" class="edge s2" data-from="M3-11.1.3.1.1" data-to="M3-11.1.3.2" marker-end="url(#ah2)"/>
 <path d="M339 846 H353" class="edge s5" data-from="M3-11.1.3.2" data-to="M3-11.2" marker-end="url(#ah5)"/>
 <path d="M498 847 H502 V862 H823 V874 H832" class="edge s0" data-from="M3-11.2" data-to="M3-16" marker-end="url(#ah0)"/>
-<path d="M178 998 H194" class="edge s3" data-from="M3-12.1.1" data-to="M3-12.1.2" marker-end="url(#ah3)"/>
 <path d="M339 998 H353" class="edge s1" data-from="M3-12.1.2" data-to="M3-13" marker-end="url(#ah1)"/>
+<path d="M178 998 H194" class="edge s3" data-from="M3-12.1.3" data-to="M3-12.1.2" marker-end="url(#ah3)"/>
 <path d="M498 998 H512" class="edge s2" data-from="M3-13" data-to="M3-O6" marker-end="url(#ah2)"/>
 <path d="M178 879 H184 V894 H661 V914 H674" class="edge s4" data-from="M3-15" data-to="M3-15.1" marker-end="url(#ah4)"/>
 <path d="M819 919 H823 V884 H832" class="edge s3" data-from="M3-15.1" data-to="M3-16" marker-end="url(#ah3)"/>
@@ -97,8 +97,8 @@
 <path d="M1932 1135 H1936 V1170 H1945" class="edge s5 crit" data-from="M4-16" data-to="M4-18" marker-end="url(#ac5)"/>
 <path d="M2090 1175 H2094 V1140 H2103" class="edge s1 crit" data-from="M4-18" data-to="M4-FU" marker-end="url(#ac1)"/>
 <text x="34" y="140" class="fg h">M1 Accounts and households: 353/355 done, 2 open</text>
-<text x="34" y="242" class="fg h">M2 Inventory lists: 623/648 done, 25 open</text>
-<text x="34" y="790" class="fg h">M3 Undo, redo and a log of changes: 76/104 done, 28 open</text>
+<text x="34" y="242" class="fg h">M2 Inventory lists: 624/649 done, 25 open</text>
+<text x="34" y="790" class="fg h">M3 Undo, redo and a log of changes: 77/105 done, 28 open</text>
 <text x="34" y="1044" class="fg h">M4 Packing lists and trips: 7/29 done, 22 open</text>
 <text x="34" y="1250" class="fg h">M6 Release: 82/86 done, 4 open</text>
 <text x="34" y="1382" class="fg h">MO Owner backlog: 25/38 done, 13 open</text>
@@ -124,7 +124,7 @@
 <g data-id="M2-382.8.3" data-state="blocked"><title>M2-382.8.3: Build: detekt alpha.7, which ends its Gradle 10 deprecation (blocked)</title><rect x="354" y="666" width="144" height="24" rx="4" class="nd-blocked"/><rect x="360" y="674" width="8" height="8" class="warn mk-blocked"/><text x="374" y="683" class="fg n">M2-382.8.3</text></g>
 <g data-id="M2-382.9" data-state="blocked"><title>M2-382.9: Build: Kover's Configuration.setVisible deprecation (Gradle 11) (blocked)</title><rect x="195" y="406" width="144" height="24" rx="4" class="nd-blocked"/><rect x="201" y="414" width="8" height="8" class="warn mk-blocked"/><text x="215" y="423" class="fg n">M2-382.9</text></g>
 <g data-id="M2-303.1.3.1" data-state="ready"><title>M2-303.1.3.1: docs/tasks.toml: the rest of the finished rows move to docs/tasks-done/ (data only) (ready)</title><rect x="34" y="502" width="144" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="514" r="4.5" class="ok mk-ready"/><text x="54" y="519" class="fg n">M2-303.1.3…</text></g>
-<g data-id="M2-335.1" data-state="review"><title>M2-335.1: Sharing on a slow connection: the menu shows that it runs, and a late failure is told on the ho… (in progress)</title><rect x="34" y="534" width="144" height="28" rx="4" class="nd-review"/><polygon points="39,552 49,552 44,543" class="info mk-progress"/><text x="54" y="553" class="fg n">M2-335.1</text></g>
+<g data-id="M2-335.1.1" data-state="ready"><title>M2-335.1.1: The home says that Share or Stop sharing failed when the list was left while it was sent (ready)</title><rect x="34" y="534" width="144" height="28" rx="4" class="nd-ready"/><circle cx="44" cy="548" r="4.5" class="ok mk-ready"/><text x="54" y="553" class="fg n">M2-335.1.1</text></g>
 <g data-id="M2-127.1" data-state="review"><title>M2-127.1: Dependency bump left out of M2-127: Kotlin 2.5.0 (in progress)</title><rect x="34" y="634" width="144" height="24" rx="4" class="nd-review"/><polygon points="39,650 49,650 44,641" class="info mk-progress"/><text x="54" y="651" class="fg n">M2-127.1</text></g>
 <g data-id="M2-127.4" data-state="blocked"><title>M2-127.4: Dependency bump left out of M2-127: compose-rules detekt 0.7.0 with a matching detekt (blocked)</title><rect x="513" y="634" width="144" height="24" rx="4" class="nd-blocked"/><rect x="519" y="642" width="8" height="8" class="warn mk-blocked"/><text x="533" y="651" class="fg n">M2-127.4</text></g>
 <g data-id="M2-128.4.2.2.2" data-state="ready"><title>M2-128.4.2.2.2: Data: the items of a refused new list stay on the open list, and can be ticked, removed and brou… (ready)</title><rect x="34" y="574" width="144" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="586" r="4.5" class="ok mk-ready"/><text x="54" y="591" class="fg n">M2-128.4.2…</text></g>
@@ -135,7 +135,7 @@
 <g data-id="M3-11.1.3.1.1" data-state="review"><title>M3-11.1.3.1.1: Domain: an add of mine undone late, and an item that both my phones removed (in progress)</title><rect x="34" y="834" width="144" height="24" rx="4" class="nd-review"/><polygon points="39,850 49,850 44,841" class="info mk-progress"/><text x="54" y="851" class="fg n">M3-11.1.3.…</text></g>
 <g data-id="M3-11.1.3.2" data-state="blocked"><title>M3-11.1.3.2: Domain: who wrote what an Undo or Redo step shows, and when (blocked)</title><rect x="195" y="834" width="144" height="24" rx="4" class="nd-blocked"/><rect x="201" y="842" width="8" height="8" class="warn mk-blocked"/><text x="215" y="851" class="fg n">M3-11.1.3.2</text></g>
 <g data-id="M3-11.2" data-state="blocked"><title>M3-11.2: Domain: the several-phones simulation with undo and redo (blocked)</title><rect x="354" y="834" width="144" height="24" rx="4" class="nd-blocked"/><rect x="360" y="842" width="8" height="8" class="warn mk-blocked"/><text x="374" y="851" class="fg n">M3-11.2</text></g>
-<g data-id="M3-12.1.1" data-state="review"><title>M3-12.1.1: Data: deleting a list clears its logs (in progress)</title><rect x="34" y="986" width="144" height="24" rx="4" class="nd-review"/><polygon points="39,1002 49,1002 44,993" class="info mk-progress"/><text x="54" y="1003" class="fg n">M3-12.1.1</text></g>
+<g data-id="M3-12.1.3" data-state="ready"><title>M3-12.1.3: Data: deleting a list clears its logs (ready)</title><rect x="34" y="986" width="144" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="998" r="4.5" class="ok mk-ready"/><text x="54" y="1003" class="fg n">M3-12.1.3</text></g>
 <g data-id="M3-12.1.2" data-state="blocked"><title>M3-12.1.2: Data: deleting the logs of a list keeps to a daily budget and goes on the next day (blocked)</title><rect x="195" y="986" width="144" height="24" rx="4" class="nd-blocked"/><rect x="201" y="994" width="8" height="8" class="warn mk-blocked"/><text x="215" y="1003" class="fg n">M3-12.1.2</text></g>
 <g data-id="M3-13" data-state="blocked"><title>M3-13: Data: a person who leaves, is removed or deletes their account is taken out of their changes (blocked)</title><rect x="354" y="986" width="144" height="24" rx="4" class="nd-blocked"/><rect x="360" y="994" width="8" height="8" class="warn mk-blocked"/><text x="374" y="1003" class="fg n">M3-13</text></g>
 <g data-id="M3-15" data-state="review"><title>M3-15: Data: the write shapes of the history entries (in progress)</title><rect x="34" y="866" width="144" height="24" rx="4" class="nd-review"/><polygon points="39,882 49,882 44,873" class="info mk-progress"/><text x="54" y="883" class="fg n">M3-15</text></g>
@@ -154,7 +154,7 @@
 <g data-id="M3-24.5.9" data-state="blocked"><title>M3-24.5.9: UI: remove the draft marks of the log of changes and render its pictures again (docs) (blocked)</title><rect x="195" y="906" width="144" height="24" rx="4" class="nd-blocked"/><rect x="201" y="914" width="8" height="8" class="warn mk-blocked"/><text x="215" y="923" class="fg n">M3-24.5.9</text></g>
 <g data-id="M3-24.7" data-state="blocked"><title>M3-24.7: UI: open the log of changes from a list, with a test on two phones (blocked)</title><rect x="1468" y="906" width="144" height="24" rx="4" class="nd-blocked"/><rect x="1474" y="914" width="8" height="8" class="warn mk-blocked"/><text x="1488" y="923" class="fg n">M3-24.7</text></g>
 <g data-id="M3-FU" data-state="blocked"><title>M3-FU: Follow-up burn-down for M3 (blocked)</title><rect x="1946" y="906" width="144" height="24" rx="4" class="nd-blocked"/><rect x="1952" y="914" width="8" height="8" class="warn mk-blocked"/><text x="1966" y="923" class="fg n">M3-FU</text></g>
-<g data-id="M3-25" data-state="ready"><title>M3-25: Undo and Redo of a move while the list is open (ready)</title><rect x="34" y="954" width="144" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="966" r="4.5" class="ok mk-ready"/><text x="54" y="971" class="fg n">M3-25</text></g>
+<g data-id="M3-25" data-state="review"><title>M3-25: Undo and Redo of a move while the list is open (in progress)</title><rect x="34" y="954" width="144" height="24" rx="4" class="nd-review"/><polygon points="39,970 49,970 44,961" class="info mk-progress"/><text x="54" y="971" class="fg n">M3-25</text></g>
 <g data-id="M3-25.1" data-state="blocked"><title>M3-25.1: Rules: a move in the stored history (blocked)</title><rect x="195" y="954" width="144" height="24" rx="4" class="nd-blocked"/><rect x="201" y="962" width="8" height="8" class="warn mk-blocked"/><text x="215" y="971" class="fg n">M3-25.1</text></g>
 <g data-id="M3-25.2" data-state="blocked"><title>M3-25.2: Data: Undo takes back moves from the stored history (blocked)</title><rect x="1309" y="954" width="144" height="24" rx="4" class="nd-blocked"/><rect x="1315" y="962" width="8" height="8" class="warn mk-blocked"/><text x="1329" y="971" class="fg n">M3-25.2</text></g>
 <g data-id="M4-02" data-state="blocked"><title>M4-02: Start gate: M3 is done and the review of the M4 plan is clean (blocked)</title><rect x="34" y="1058" width="144" height="24" rx="4" class="nd-blocked"/><rect x="40" y="1066" width="8" height="8" class="warn mk-blocked"/><text x="54" y="1075" class="fg n">M4-02</text></g>
