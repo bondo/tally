@@ -1288,7 +1288,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-13 | Data&#58; a person who leaves, is removed or deletes their account is taken out of their changes | blocked | M3-12.1.2, M3-O4, M2-377, M2-385 | implementer |  |
 | M3-14 | Privacy text en and da&#58; the history says who changed what, who can see it and when it goes (doc… | done | M3-07 | implementer |  |
 | M3-14.1 | Privacy text&#58; once the history words are approved, date header and footer and remove the awaitin… | done | M3-14, M3-O10 | implementer |  |
-| M3-15 | Data&#58; the write shapes of the history entries | ready | M3-10, M3-10.1, M3-12, M3-08.1.2 | implementer |  |
+| M3-15 | Data&#58; the write shapes of the history entries | in progress | M3-10, M3-10.1, M3-12, M3-08.1.2 | implementer | [#1893](https://github.com/bondo/tally/issues/1893) |
 | M3-15.1 | Data&#58; every item change writes its entry | blocked | M3-04.2, M3-13, M3-14, M3-14.1, M3-15, M3-O6 | implementer |  |
 | M3-16 | Data&#58; the open list reads my log, older entries in pages, and the other side | blocked | M3-11.2, M3-15.1, M3-27 | implementer |  |
 | M3-17 | Data&#58; Undo and Redo act on my log | blocked | M3-05.2, M3-16, M3-28.1 | implementer |  |
@@ -1352,7 +1352,7 @@ flowchart LR
     n6["M3-12.1.1 Data: deleting a list clears its logs (in progress)"]:::progress
     n7["M3-12.1.2 Data: deleting the logs of a list keeps… (blocked)"]:::blocked
     n8["M3-13 Data: a person who leaves, is removed… (blocked)"]:::blocked
-    n9["M3-15 Data: the write shapes of the history … (ready)"]:::ready
+    n9["M3-15 Data: the write shapes of the history … (in progress)"]:::progress
     n10["M3-15.1 Data: every item change writes its en… (blocked)"]:::blocked
     n11["M3-16 Data: the open list reads my log, olde… (blocked)"]:::blocked
     n12["M3-17 Data: Undo and Redo act on my log (blocked)"]:::blocked
