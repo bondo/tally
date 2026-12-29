@@ -90,6 +90,7 @@ fun OpenListRoute(
         onSort = { sorting.value = true },
         snackbar = snackbar,
         onMove = model::move,
+        moved = model.moved.collectAsStateWithLifecycle().value,
     )
     SortOrderRoute(sorting.value, loaded, { sorting.value = false }, model::chooseOrder)
     ItemSheetRoute(

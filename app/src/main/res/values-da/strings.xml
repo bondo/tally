@@ -316,6 +316,7 @@
     <string name="open_list_move_down">Flyt ned</string>
     <string name="open_list_move_bottom">Flyt nederst</string>
     <string name="open_list_move_handle">Flyt <xliff:g id="item_name" example="Milk">%1$s</xliff:g></string>
+    <string name="open_list_moved"><xliff:g id="item_name" example="Milk">%1$s</xliff:g>, <xliff:g id="position" example="3">%2$d</xliff:g> af <xliff:g id="total" example="12">%3$d</xliff:g></string>
     <string name="open_list_menu">Listemenu</string>
     <string name="open_list_pin">Fastgør liste</string>
     <string name="open_list_unpin">Frigør liste</string>
