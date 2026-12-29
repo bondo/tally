@@ -5,14 +5,15 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * An open list in the phone's copy: its [items] also while it has no list; [synced]: list and items were read from the
- * server, with no write of the list pending. An item found there may leave for a moment when the list is read first,
- * but not while a change made here to it is open.
+ * An open list in the phone's copy: its [items] also while it has no list, and the [unconfirmed] of them, as
+ * [OpenList.Open]'s; [synced]: list and items were read from the server, with no write of the list pending. An item
+ * found there may leave for a moment when the list is read first, but not while a change made here to it is open.
  */
 data class ListCopy(
     val state: OpenList,
     val items: List<ListItem>,
     val synced: Boolean = false,
+    val unconfirmed: Set<String> = emptySet(),
 )
 
 /**
@@ -154,6 +155,7 @@ class KeptLists {
         number: Long,
         change: ItemChange,
         now: ListItem,
+        unconfirmed: Boolean = false,
     ) {
         val list = lists[listId] ?: return
         val id = change.itemId

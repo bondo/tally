@@ -43,9 +43,9 @@ private data class RefusedWrite(
 
 /**
  * M2-128.4.2.2.4: a phone with a new list open, and the server that refuses it. A denial is followed as ItemCommits
- * and ListCommits do; a change is planned, and held here, as the rows M2-128.4.2.2.5 and .6 say; an Undo that finds its
- * item in the copy or on the server sends what differs, as M2-128.4.2.2.2 says. [KeptLists] is told of the copy only
- * when that or the list's denial changed, as the listeners do.
+ * and ListCommits do; a change is planned, and held here, as the rows M2-128.4.2.2.5 and .6 say; an Undo whose item
+ * the copy has is checked first, and one that finds its item on the server sends what differs, as M2-128.4.2.2.2 says.
+ * [KeptLists] is told of the copy only when that or the list's denial changed, as the listeners do.
  */
 internal class RefusedPhone {
     val seen = mutableSetOf<String>() // what came up in this run
@@ -89,7 +89,7 @@ internal class RefusedPhone {
         tell()
     }
 
-    private fun copy(of: List<RefusedWrite> = queue) = LinkedHashMap(read).also { items -> of.forEach { it.on(items) } }
+    private fun copy() = LinkedHashMap(read).also { items -> queue.forEach { it.on(items) } }
 
     private fun tell() {
         val items = copy().values.toList()
@@ -227,10 +227,7 @@ internal class RefusedPhone {
         val sent = RefusedWrite(record.note("l", change), batch ?: ItemBatch(change, ItemWrite.Update, 0, 0), now)
         noted(sent)
         if (change is Create && there != null) {
-            creates.back("l", now.id, sent.number) // it is there: what an older add held is not needed
-            // a tick or name it has only by an older change not answered yet counts as differing too (M2-389)
-            restored(sent, there, copy(queue.filterNot { it.update })[now.id] ?: there)
-            settled(sent.number, landed = false)
+            denied(sent.copy(sends = 0)) // the server may be without it: read first (M2-379)
         } else if (batch == null) {
             settled(sent.number, landed = false)
         } else if (change is Create || there != null || !held(sent.copy(here = true))) {
@@ -256,20 +253,18 @@ internal class RefusedPhone {
         creates.sent("l", sent.id, sent.number)
     }
 
-    /** What [undo] brings back and [there] or [sure] has otherwise is sent, unless the user changed it again since. */
+    /** What [undo] brings back and [there], the server's item, has otherwise is sent. */
     private fun restored(
         undo: RefusedWrite,
         there: ListItem,
-        sure: ListItem = there,
     ) {
         val later = record.after("l", undo.id, undo.number)
-        val name = Edit(undo.id, setOf(ItemField.Name))
-        val flip = SetHave(undo.id, undo.now.have)
-        val renamed = listOf(there, sure).any { it.name != undo.now.name } && later.fields.isEmpty()
-        val on = listOf(there, sure).find { it.have != flip.have } // the flip is planned on that one
-        listOfNotNull(name.takeIf { renamed }, flip.takeIf { on != null && !later.have }).forEach {
+        val racing = queue.any { it.id == undo.id && it.number < undo.number && it.batch?.change is SetHave }
+        CountedWrites.restored(undo.now, there, later, racing).forEach { batch ->
             seen += "restored"
-            made(it, mine[undo.id] ?: undo.now, on ?: there)
+            val sent = RefusedWrite(record.note("l", batch.change), batch, mine[undo.id] ?: undo.now)
+            noted(sent)
+            queue += sent
         }
     }
 
@@ -282,12 +277,12 @@ internal class RefusedPhone {
         val refused = deny && (sent.batch == null || sent.sends > 1)
         val landed = sent.landed != null || (!refused && taken(sent))
         if (sent.batch == null) return if (landed) listLanded() else listDenied(sent)
-        if (landed) {
-            landed(sent)
-        } else if (lists.changeDenied("l", sent.number, sent) != ListDenial.Held) {
-            followed(sent)
-        }
+        if (landed) landed(sent) else denied(sent)
         if (sent.update) giveBack(creates.answered("l", sent.id, sent.number))
+    }
+
+    private fun denied(sent: RefusedWrite) {
+        if (lists.changeDenied("l", sent.number, sent) != ListDenial.Held) followed(sent)
     }
 
     /** The phone is told that [sent] landed; the items as read since have it already. */

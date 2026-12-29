@@ -310,6 +310,19 @@ object CountedWrites {
             else -> UndoStart.Nothing
         }
 
+    /**
+     * M2-128.4.2.2.2: what is left to send of an Undo that found its item on the server, as [there]: the edit and the
+     * flip that make it the item brought back, [wanted], less what this client changed [later]; none once it removed
+     * the item again. [racing]: an older tick or untick of this client is on its way, and may land after that read, so
+     * the flip is sent also when the item is so already.
+     */
+    fun restored(
+        wanted: ListItem,
+        there: ListItem,
+        later: LaterChanges,
+        racing: Boolean,
+    ): List<ItemBatch> = emptyList()
+
     /** The add item UI says the list is full instead of adding (L8). */
     fun isFull(itemCount: Int): Boolean = itemCount >= MAX_ITEMS
 

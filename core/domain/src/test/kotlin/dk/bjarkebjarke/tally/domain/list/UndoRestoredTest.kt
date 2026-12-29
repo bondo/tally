@@ -1,0 +1,63 @@
+package dk.bjarkebjarke.tally.domain.list
+
+import dk.bjarkebjarke.tally.domain.list.ItemChange.Edit
+import dk.bjarkebjarke.tally.domain.list.ItemChange.SetHave
+import dk.bjarkebjarke.tally.domain.list.ItemField.Name
+import dk.bjarkebjarke.tally.domain.list.ItemField.ReReleaseYear
+import dk.bjarkebjarke.tally.domain.list.ItemField.ReleaseYear
+import io.kotest.assertions.withClue
+import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.shouldBe
+
+// trace: M2-128.4.2.2.2 SYNC-01.2 ITEM-03.1
+// trace: M2-389 SYNC-01.2
+
+/** What is sent of an Undo whose item was on the server already. */
+class UndoRestoredTest :
+    FunSpec({
+        val there = keptItem("milk").copy(releaseYear = 1999)
+        val ticked = SetHave("milk", true)
+        val none = LaterChanges(null)
+
+        fun restored(
+            wanted: ListItem,
+            later: LaterChanges = none,
+            racing: Boolean = false,
+        ) = CountedWrites.restored(wanted, there, later, racing)
+
+        test("an Undo sends each field and the have that its item has otherwise on the server, and nothing else") {
+            val changed = there.copy(name = "Oat milk", have = true, releaseYear = null, reReleaseYear = 2001)
+            val table =
+                listOf(
+                    there to emptyList(),
+                    there.copy(updatedBy = "bob", createdBy = null) to emptyList(),
+                    there.copy(name = "Oat milk") to listOf(Edit("milk", setOf(Name))),
+                    there.copy(have = true) to listOf(ticked),
+                    changed to listOf(Edit("milk", setOf(Name, ReleaseYear, ReReleaseYear)), ticked),
+                )
+            for ((wanted, expected) in table) {
+                val batches = restored(wanted)
+                withClue("$wanted") {
+                    batches.map { it.change } shouldBe expected
+                    batches.sumOf { it.haveCountDelta } shouldBe if (wanted.have) 1 else 0
+                    batches.sumOf { it.itemCountDelta } shouldBe 0
+                }
+            }
+        }
+
+        test("an Undo leaves what was changed again since, and an item removed again, as they are") {
+            val wanted = there.copy(name = "Oat milk", have = true, reReleaseYear = 2001)
+            val renamed = LaterChanges.of(Edit("milk", setOf(Name)))
+            restored(wanted, renamed).map { it.change } shouldBe listOf(Edit("milk", setOf(ReReleaseYear)), ticked)
+            val flipped = LaterChanges.of(SetHave("milk", false))
+            restored(wanted, flipped, racing = true).map { it.change } shouldBe
+                listOf(Edit("milk", setOf(Name, ReReleaseYear)))
+            restored(wanted, LaterChanges.of(ItemChange.Delete("milk")), racing = true) shouldBe emptyList()
+        }
+
+        test("an Undo sends the have also when the server has it, while an older tick or untick is on its way") {
+            val untick = CountedWrites.batch(SetHave("milk", false), true)
+            restored(there, racing = true) shouldBe listOf(untick)
+            restored(there.copy(have = true), racing = true) shouldBe listOf(CountedWrites.batch(ticked, false))
+        }
+    })

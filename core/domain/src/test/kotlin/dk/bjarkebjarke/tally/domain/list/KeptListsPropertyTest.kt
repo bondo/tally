@@ -86,8 +86,8 @@ class KeptListsPropertyTest :
         for (changes in listOf(listOf(Event.Tick), listOf(Event.Tick, Event.Name))) {
             for (answer in listOf(Event.Deny, Event.Answer)) {
                 test("an Undo keeps what the copy has only by an older $changes, each then answered by $answer") {
-                    val undone = listOf(Event.Undo) + changes.map { answer }
-                    val phone = followed(changedAndRemoved(changes) + undone.map { it to 0 })
+                    val undone = listOf(Event.Undo to 0, Event.Check to 1) + changes.map { answer to 0 }
+                    val phone = followed(changedAndRemoved(changes) + undone)
                     phone.over shouldBe false
                     phone.seen shouldContain "restored" // else the run no longer gets to that Undo
                 }
