@@ -949,7 +949,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-394 | UI&#58; the Archived row and screen follow the type filter | done | M2-199.3.3.1 | implementer |  |
 | M2-384 | An open list shows its name at once, also while its items are on their way | done | M3-05.2 | implementer |  |
 | M2-384.1 | A long list on its way says that its items are being fetched (en, da) | done | M2-384, M2-O8 | implementer |  |
-| M2-364 | A removal taken back with Undo while it is checked is not told of at the next start | ready | M2-213.4, M2-363 | implementer |  |
+| M2-364 | A removal taken back with Undo while it is checked is not told of at the next start | in progress | M2-213.4, M2-363 | implementer | [#1890](https://github.com/bondo/tally/issues/1890) |
 | M2-374 | The sign-in screen says that the session ended, and that unsent changes are lost (en, da) | done | M2-O6, M2-374.1, MO-O37 | implementer |  |
 | M2-374.1 | Domain half of M2-374&#58; the signed-out cleanup notes a session that nobody ended on this phone | done | M2-O6 | implementer |  |
 | M2-374.2 | Privacy text&#58; the phone notes that a session ended by itself, and whether unsent changes were los… | done | M2-374.1 | implementer |  |
@@ -1176,7 +1176,7 @@ flowchart LR
     n18["M2-382.8.3 Build: detekt alpha.7, which ends its … (blocked)"]:::blocked
     n19["M2-382.9 Build: Kover's Configuration.setVisible… (blocked)"]:::blocked
     n20["M2-303.1.3.1 docs/tasks.toml: the rest of the finis… (ready)"]:::ready
-    n21["M2-364 A removal taken back with Undo while… (ready)"]:::ready
+    n21["M2-364 A removal taken back with Undo while… (in progress)"]:::progress
     n22["M2-335.1 Sharing on a slow connection: the men… (in progress)"]:::progress
     n23["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
     n24["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
