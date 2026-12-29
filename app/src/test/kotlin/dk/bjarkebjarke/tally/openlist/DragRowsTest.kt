@@ -1,0 +1,259 @@
+package dk.bjarkebjarke.tally.openlist
+
+import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.ComposeUiTestConfig
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.SavedStateHandle
+import dk.bjarkebjarke.tally.TallyTheme
+import dk.bjarkebjarke.tally.domain.household.CurrentUser
+import dk.bjarkebjarke.tally.domain.list.HandOrder
+import dk.bjarkebjarke.tally.domain.list.ItemOrder
+import dk.bjarkebjarke.tally.domain.list.ListItem
+import dk.bjarkebjarke.tally.domain.list.ListKind
+import dk.bjarkebjarke.tally.domain.list.OpenOrder
+import dk.bjarkebjarke.tally.domain.list.TallyList
+import dk.bjarkebjarke.tally.itemsheet.ItemSheetViewModel
+import dk.bjarkebjarke.tally.testing.FakeCurrentMembership
+import dk.bjarkebjarke.tally.testing.FakeHouseholdDetails
+import dk.bjarkebjarke.tally.testing.FakeItemOrders
+import dk.bjarkebjarke.tally.testing.FakeItems
+import dk.bjarkebjarke.tally.testing.FakeLastOpenedStore
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.comparables.shouldBeGreaterThan
+import io.kotest.matchers.shouldBe
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.time.Instant
+
+// trace: M2-270.10.1 ITEM-08.4
+
+private fun item(
+    name: String,
+    at: Long,
+) = ListItem(name, name, false, null, null, "sam", Instant.ofEpochSecond(at), Instant.ofEpochSecond(at), "sam")
+
+private val ITEMS = listOf("Apple", "Bread", "Cheese", "Dates").mapIndexed { at, name -> item(name, at + 1L) }
+
+/** M2-270.10.1: dragging a row of the open list by its handle. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "en")
+class DragRowsTest {
+    /** The system's animator duration scale: 0 with animations turned off. */
+    private var animations = 1f
+
+    @get:Rule
+    val compose =
+        createAndroidComposeRule<ComponentActivity>(
+            ComposeUiTestConfig(
+                object : MotionDurationScale {
+                    override val scaleFactor get() = animations
+                },
+            ),
+        )
+
+    /** Whether the route is in the composition. */
+    private var composed by mutableStateOf(true)
+
+    private val items = FakeItems("sam")
+    private val orders = FakeItemOrders()
+    private val me = FakeCurrentMembership().apply { user = CurrentUser("sam", "h1") }
+    private val model =
+        OpenListViewModel(items, FakeLastOpenedStore(), me, FakeHouseholdDetails(), OpenListWork(orders = orders)) {
+            9_000L
+        }
+    private val sheet = ItemSheetViewModel(items, { 9_000L }, SavedStateHandle())
+
+    private fun seed(rows: List<ListItem>) {
+        val list =
+            TallyList(
+                "l1",
+                ListKind.PLAIN,
+                "Shop",
+                "sam",
+                null,
+                Instant.EPOCH,
+                Instant.EPOCH,
+                rows.size,
+                0,
+                sort = ItemOrder.HAND,
+            )
+        items.seed(list, rows)
+    }
+
+    private fun show() {
+        seed(ITEMS)
+        orders.seed("l1", OpenOrder.ByHand(HandOrder(ITEMS.map { it.id }, emptyMap())))
+        compose.setContent {
+            TallyTheme(false) {
+                if (composed) {
+                    OpenListRoute(
+                        model,
+                        "l1",
+                        sheet,
+                        {},
+                        {},
+                        { _, _ -> },
+                        { _, _ -> },
+                        changingConfigurations = { true },
+                    )
+                }
+            }
+        }
+        compose.waitForIdle()
+    }
+
+    private fun handle(name: String) = compose.onNodeWithContentDescription("Move $name")
+
+    private fun top(name: String) = compose.onNodeWithText(name).getBoundsInRoot().top
+
+    private val rowHeight get() = top("Bread") - top("Apple")
+
+    /** Puts a finger on [name]'s handle and moves it [rows] row heights down; it stays there. */
+    private fun drag(
+        name: String,
+        rows: Float,
+    ) {
+        val by = with(compose.density) { (rowHeight * rows).toPx() }
+        handle(name).performTouchInput {
+            down(center)
+            repeat(STEPS) { moveBy(Offset(0f, by / STEPS)) }
+        }
+        compose.waitForIdle()
+    }
+
+    private fun lift(name: String) {
+        handle(name).performTouchInput { up() }
+        compose.waitForIdle()
+    }
+
+    private fun namesDown() = ITEMS.map { it.name }.sortedBy { top(it).value }
+
+    private fun addItem() = compose.onNode(hasText("Add item"))
+
+    @Test
+    fun `the row follows the finger, the others make room, and the drop writes one move`() {
+        show()
+        val before = top("Apple")
+        val height = rowHeight
+        addItem().assertExists()
+        drag("Apple", 2.2f)
+        (top("Apple") - before) shouldBeGreaterThan height * 1.5f
+        namesDown() shouldContainExactly listOf("Bread", "Cheese", "Apple", "Dates")
+        addItem().assertDoesNotExist()
+        orders.moved.shouldBeEmpty()
+        lift("Apple")
+        addItem().assertExists()
+        HandOrder(
+            ITEMS.map { it.id },
+            orders.moved
+                .single()
+                .second.places,
+        ).sort(ITEMS)
+            .map { it.name } shouldContainExactly listOf("Bread", "Cheese", "Apple", "Dates")
+    }
+
+    @Test
+    fun `a row dragged up and a row dragged back to its place`() {
+        show()
+        drag("Dates", -2.2f)
+        namesDown() shouldContainExactly listOf("Apple", "Dates", "Bread", "Cheese")
+        val back = with(compose.density) { (rowHeight * 2.2f).toPx() }
+        handle("Dates").performTouchInput { moveBy(Offset(0f, back)) }
+        compose.waitForIdle()
+        lift("Dates")
+        namesDown() shouldContainExactly ITEMS.map { it.name }
+        orders.moved.shouldBeEmpty()
+    }
+
+    @Test
+    fun `a tap on the handle still opens its menu`() {
+        show()
+        handle("Bread").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Move to top").assertExists()
+        addItem().assertExists()
+    }
+
+    @Test
+    fun `a held row that someone else removes ends the drag with the message`() {
+        show()
+        drag("Apple", 1.2f)
+        compose.runOnIdle { seed(ITEMS.drop(1)) }
+        compose.waitForIdle()
+        compose.onNodeWithText("Apple").assertDoesNotExist()
+        compose.onNodeWithText("This item was removed").assertExists()
+        addItem().assertExists()
+        orders.moved.size shouldBe 0
+    }
+
+    @Test
+    fun `a drag can start at the very edge of the row, beside the handle's icon`() {
+        show()
+        val by = with(compose.density) { (rowHeight * 1.2f).toPx() }
+        handle("Apple").performTouchInput {
+            down(Offset(width - 1f, 1f))
+            repeat(STEPS) { moveBy(Offset(0f, by / STEPS)) }
+        }
+        compose.waitForIdle()
+        lift("Apple")
+        namesDown() shouldContainExactly listOf("Bread", "Apple", "Cheese", "Dates")
+        orders.moved.size shouldBe 1
+    }
+
+    @Test
+    fun `a row is dragged and dropped with animations turned off`() {
+        animations = 0f
+        show()
+        drag("Apple", 2.2f)
+        namesDown() shouldContainExactly listOf("Bread", "Cheese", "Apple", "Dates")
+        lift("Apple")
+        namesDown() shouldContainExactly listOf("Bread", "Cheese", "Apple", "Dates")
+        orders.moved.size shouldBe 1
+    }
+
+    @Test
+    fun `a gesture the system takes away puts the row back and writes nothing`() {
+        show()
+        drag("Apple", 2.2f)
+        handle("Apple").performTouchInput { cancel() }
+        compose.waitForIdle()
+        namesDown() shouldContainExactly ITEMS.map { it.name }
+        addItem().assertExists()
+        orders.moved.shouldBeEmpty()
+    }
+
+    @Test
+    fun `a screen that leaves with a row held gives the drag up`() {
+        show()
+        drag("Apple", 2.2f)
+        compose.runOnIdle { composed = false }
+        compose.waitForIdle()
+        compose.runOnIdle { composed = true }
+        compose.waitForIdle()
+        namesDown() shouldContainExactly ITEMS.map { it.name }
+        addItem().assertExists()
+        orders.moved.shouldBeEmpty()
+    }
+
+    private companion object {
+        const val STEPS = 20
+    }
+}
