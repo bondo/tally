@@ -19,7 +19,7 @@ rules_version = '2';
 // their own invites under a tombstone (#281). M2-197: the pinned lists in the users doc; M2-199: the archived.
 // M2-270.2: a list's sort and its order document (My order); M2-270.2.1: the moves in it.
 // M3-08: the start of a list's history, and its logs; M3-08.1: who reads their entries; M3-08.1.1: writing them;
-// M3-08.1.1.1: those of an Undo or Redo; M3-09: the share of a list with a history, and closing a log;
+// M3-08.1.1.1: those of an Undo or Redo; M3-19: of the list's name; M3-09: the share of a list with a history, and closing a log;
 // M3-09.1: deleting a list with its logs.
 // Every later allow statement starts `if signedIn() && ...` (rules.test.ts checks it), and its
 // allow tests go through verifiedOnly (firebase/test/harness.ts), which fails unless an unverified
@@ -798,13 +798,19 @@ service cloud.firestore {
     // Write an entry with its change (M3-08.1.1, M3.md H7 to H9, H18): in one's own log that counts, now, on a list
     // with a history that is not deleting. Five calls: the log's document, the list, a member's two, the item after
     // the batch; an Undo or Redo one more. Accepted: before, base and name are the writer's word, so a removal's entry
-    // of a gone item passes.
+    // of a gone item passes. One whose item is null is of the list's name (M3-19), its fifth call the list after the batch.
     function createsEntry(lid, log, cid) {
       let entry = request.resource.data;
-      return cid.matches('^[A-Za-z0-9]{20}$') && entry.at == request.time && validEntry(entry)
-        && takesEntries(get(logDoc(lid, log)).data, get(listDoc(lid)).data)
-        && followsStep(lid, log, entry)
-        && (entry.after == null ? !existsAfter(itemDoc(lid, entry.item))
+      return cid.matches('^[A-Za-z0-9]{20}$') && entry.at == request.time
+        && (entry.item == null ? validNameEntry(entry) : validEntry(entry))
+        && entersLog(lid, log, entry, get(listDoc(lid)).data);
+    }
+
+    // The part of it that reads: `list` is the list before the batch, read once, in the argument.
+    function entersLog(lid, log, entry, list) {
+      return takesEntries(get(logDoc(lid, log)).data, list) && followsStep(lid, log, entry)
+        && (entry.item == null ? renamedTo(entry.after.name, list, getAfter(listDoc(lid)).data)
+          : entry.after == null ? !existsAfter(itemDoc(lid, entry.item))
           : leftAs(entry, getAfter(itemDoc(lid, entry.item)).data));
     }
 
@@ -832,9 +838,26 @@ service cloud.firestore {
           : validFields(entry.before == null ? entry.after : entry.before, true))
         && (entry.base == null || entry.base is timestamp)
         && ('name' in entry) == (edit && !('name' in entry.after)) && validItemName(entry.get('name', '-'))
-        && (!('step' in entry)
-          || (entry.step in ['other', 'before'] && entry.keys().hasAny(['undoes', 'redoes'])))
+        && validStep(entry)
         && (!('mine' in entry) || (entry.mine == true && entry.after == null));
+    }
+
+    // The half of a conflict (H5), only beside undoes or redoes, on an entry of an item or of the list's name. Makes no call.
+    function validStep(entry) {
+      return !('step' in entry)
+        || (entry.step in ['other', 'before'] && entry.keys().hasAny(['undoes', 'redoes']));
+    }
+
+    // The keys and types of an entry of the list's name (M3-19, H12, H18): before and after hold a list name each and
+    // nothing else, before as its writer saw it. No name or mine: those are of an item. Makes no call.
+    function validNameEntry(entry) {
+      return entry.keys().hasOnly(['item', 'before', 'after', 'at', 'base', 'undoes', 'redoes', 'step'])
+        && (entry.base == null || entry.base is timestamp) && validStep(entry)
+        && nameAlone(entry.before) && nameAlone(entry.after);
+    }
+
+    function nameAlone(fields) {
+      return fields.keys().hasOnly(['name']) && validListName(fields.name);
     }
 
     // The fields of an item in before or after, each as on an item; `whole`: an add's or a removal's.
@@ -862,6 +885,14 @@ service cloud.firestore {
         && item.diff(entry.after).unchangedKeys().hasAll(entry.after.keys())
         && (entry.before == null
           || !item.keys().hasAny(entry.before.keys().removeAll(entry.after.keys())));
+    }
+
+    // The list after the batch: its update there is a rename to `name` (shape 1 of updatesList), also to the name it had.
+    // Any other update leaves the name as it is, so without the check of the keys an entry would pass beside a tick.
+    // Makes no call.
+    function renamedTo(name, before, list) {
+      return list.name == name && list.updatedAt == request.time
+        && list.diff(before).affectedKeys().hasOnly(['updatedAt', 'name']);
     }
 
     match /users/{uid} {

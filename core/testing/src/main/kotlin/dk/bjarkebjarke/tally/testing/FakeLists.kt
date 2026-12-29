@@ -14,6 +14,7 @@ import dk.bjarkebjarke.tally.domain.list.OverviewReads
 import dk.bjarkebjarke.tally.domain.list.QueryRead
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.domain.list.UnsentChanges
+import dk.bjarkebjarke.tally.domain.list.isAsAsked
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -161,6 +162,7 @@ class FakeLists(
     ): ListSharing {
         val mine = stored.value.firstOrNull { it.id == listId && it.createdBy == uid && !it.deleting }
         val own = mine?.takeIf { (it.sharedWith == null) == share }
+        val asAsked = isAsAsked(mine, uid, share, household.value)
         val to = if (share) household.value else null
         return when {
             mine?.editable == false -> {
@@ -168,7 +170,7 @@ class FakeLists(
             }
 
             own == null || (share && to == null) -> {
-                own?.let { ListSharing.NoHousehold } ?: ListSharing.Failed
+                if (asAsked) ListSharing.Done else own?.let { ListSharing.NoHousehold } ?: ListSharing.Failed
             }
 
             else -> {

@@ -20,6 +20,8 @@ internal object WriteShapes {
     private const val LIST = "lists/{listId}"
     private const val ITEM = "$LIST/items/{itemId}"
     private const val ORDER = "$LIST/order/hand"
+    private const val LOG = "$LIST/history/{logId}"
+    private const val ENTRY = "$LOG/changes/{entryId}"
     private const val MOVED = "{itemId}"
     private const val OTHER = "{otherItemId}"
     private val years = ItemFields("n", 1999, 2000)
@@ -199,6 +201,9 @@ internal object WriteShapes {
             WriteShape("list.unshare", Method.Update, LIST, "creator", "list.unshare", ListPayloads.sharedWith(null)),
             WriteShape("list.flagDeleting", Method.Update, LIST, "creator", null, ListPayloads.deleting()),
             WriteShape("list.deleteItem", Method.Delete, ITEM, "creator", "list.delete.items"),
+            WriteShape("list.delete.entry", Method.Delete, ENTRY, "creator", "list.delete.history"),
+            WriteShape("list.delete.log", Method.Delete, LOG, "creator", "list.delete.history"),
+            WriteShape("list.clearHistory", Method.Update, LIST, "creator", null, ListPayloads.historyCleared()),
             WriteShape("list.delete", Method.Delete, LIST, "creator", "list.delete"),
             WriteShape("list.delete.order", Method.Delete, ORDER, "creator", "list.delete"),
             WriteShape("order.start", Method.Set, ORDER, "member", "order.start", OrderPayloads.start(listOf("i"))),

@@ -253,13 +253,17 @@ export const ORDERS: [Variant, ...Variant[]] = [
 ];
 
 // Entries (M3-08.1.1): a change's writes to the item and its entry. "alone" is a removal's entry of an item that is
-// not there, without a write, so that only the entry's own rule judges it.
+// not there, without a write, so that only the entry's own rule judges it. The last three are of the list's name (M3-19):
+// its rename, and an entry of the name it has, beside the deleting flag and without a write.
 const fields = (of: m.Doc): m.Fields => new m.Fields(of);
 const MILK = fields({ name: "Milk", have: false, createdAt: m.T0 });
 const now = (uid: string): m.Doc => ({ updatedAt: m.NOW, updatedBy: uid });
 type Edit = (uid: string, lid: string) => [m.Write[], m.Doc];
 const UNTICKED = fields({ have: false });
-const CHANGES: Record<"tick" | "rename" | "remove" | "add" | "alone", Edit> = {
+const named = (name: string): m.Fields => fields({ name });
+const KEPT: m.Doc = { item: null, before: named("Fish"), after: named("Food") };
+type Kind = "tick" | "rename" | "remove" | "add" | "alone" | "list" | "flag" | "still";
+const CHANGES: Record<Kind, Edit> = {
     tick: (uid, lid) => [
         [up(item(lid), { have: true, ...now(uid) }), up(list(lid), count(I1, 2, 2))],
         { before: UNTICKED, after: fields({ have: true }), name: "Milk" },
@@ -280,6 +284,12 @@ const CHANGES: Record<"tick" | "rename" | "remove" | "add" | "alone", Edit> = {
         { item: I2, before: null, after: MILK },
     ],
     alone: () => [[], { item: I9, before: MILK, after: null }],
+    list: (_uid, lid) => [
+        [up(list(lid), { name: "Fish", updatedAt: m.NOW })],
+        { item: null, before: named("Food"), after: named("Fish") },
+    ],
+    flag: (_uid, lid) => [[up(list(lid), { deleting: true, updatedAt: m.NOW })], KEPT],
+    still: () => [[], KEPT],
 };
 // Each variant of "entry: write": the model's verdict for a member, the change, what its entry has instead, and the
 // log, the entry's id, the keys of the list and the member's joinedAt when not the usual ones.
@@ -313,6 +323,24 @@ export const ENTRIES: [Written, ...Written[]] = [
     [NO, "alone", {}, { list: { historyFrom: OPENED } }],
     [NO, "alone", {}, { joinedAt: OPENED }],
     [NO, "alone", {}, { none: true }],
+    [YES, "list", {}],
+    [YES, "list", { base: m.T0, before: named(EIGHTY), undoes: I1 }],
+    [NO, "list", { after: named("Food") }],
+    [NO, "list", { before: named(EIGHTY_ONE) }],
+    [NO, "list", { before: named(EIGHTY_ONE), undoes: I1 }],
+    [NO, "list", { before: fields({ name: "Food", have: false }) }],
+    [NO, "list", { before: null }],
+    [NO, "list", { name: "Milk" }],
+    [NO, "list", { mine: true }],
+    [YES, "list", { undoes: I1, step: "other" }],
+    [NO, "list", { step: "other" }],
+    [NO, "list", { undoes: I1, step: "both" }],
+    [NO, "list", { redoes: I1 }],
+    [NO, "list", {}, { log: G2 }],
+    [NO, "list", { item: I1 }],
+    [NO, "tick", { item: null }],
+    [NO, "flag", {}],
+    [NO, "still", {}],
 ];
 
 // The n-th variant of a document: users doc holding null or an id, member doc of either role,
@@ -939,10 +967,13 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
         return { ...draft(uid, world), read };
     },
     // M3-08.1.1, write an entry with its change: ENTRIES by n >> 2, by writer(n), into their own log, G1, whose
-    // entries are I1, a change, and I2, its Undo (M3-08.1.1.1); G2 is bob's here.
+    // entries are I1, a change, and I2, its Undo (M3-08.1.1.1); G2 is bob's here. Past the first round of ENTRIES, a
+    // variant that is denied for itself is written only by carol in L2 or alice in L1, who may write, so that nothing
+    // else denies it: half of its cases judged only the writer, too few for its mutant to be found (M3-19).
     "entry: write": (n) => {
-        const [uid, lid] = writer(n);
-        const [, change, more, around = {}] = ENTRIES[(n >> 2) % ENTRIES.length] ?? ENTRIES[0];
+        const v = n >> 2;
+        const [want, change, more, around = {}] = ENTRIES[v % ENTRIES.length] ?? ENTRIES[0];
+        const [uid, lid] = writer(want === NO && v >= ENTRIES.length ? n - (n % 2) : n);
         const [writes, entry] = CHANGES[change](uid, lid);
         const world = around.none ? { ...ITEMED } : logged(lid, around.list);
         world[log(lid, G1)] = { uid, since: m.T0 };
