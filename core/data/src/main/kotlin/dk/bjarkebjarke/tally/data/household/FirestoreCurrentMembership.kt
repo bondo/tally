@@ -70,11 +70,8 @@ internal fun <T : Any> usersDoc(
         } else {
             reregisteredUntilFirst(REREGISTER_MS, ::notListening) {
                 snapshots {
-                    session
-                        .firestore()
-                        .document("users/$uid")
-                        .addSnapshotListener(it)
-                        .leftWithRoom(session)
+                    val own = session.firestore().document("users/$uid")
+                    own.addSnapshotListener(it).leftWithRoom(session)
                 }
             }.settleCachedAbsence({ !it.exists() && it.metadata.isFromCache }, OFFLINE_FIRST_START_MS)
                 .map<DocumentSnapshot, T?> { read(uid, it) }

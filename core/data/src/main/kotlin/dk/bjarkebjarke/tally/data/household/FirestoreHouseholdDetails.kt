@@ -109,10 +109,7 @@ class FirestoreHouseholdDetails(
         }
     }
 
-    /**
-     * [register]'s snapshots on [session]'s instance, with too little room on the phone what [read] finds in its copy
-     * ([listening]); signed out, it ends as [snapshots] does with no listener.
-     */
+    /** [register]'s snapshots on [session]'s instance; signed out, it ends as [snapshots] does with no listener. */
     private fun <S : Any> listen(
         read: FirebaseFirestore.() -> Task<S>,
         register: FirebaseFirestore.(EventListener<S>) -> ListenerRegistration,

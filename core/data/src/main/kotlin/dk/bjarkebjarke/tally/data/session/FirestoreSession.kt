@@ -47,9 +47,8 @@ class FirestoreSession(
     /** The unanswered writes, kept over a restart (M2-213); [clear] forgets them. Null: none are noted. */
     internal val queued: QueuedRecord? = null,
     /**
-     * The bytes the app may still use where Firestore keeps its files, read before each change ([hasRoom]), before a
-     * listener starts or stops ([roomToListen]), and by the clean-up of former members at its start and before each
-     * page (M2-396).
+     * The bytes the app may still use where Firestore keeps its files, read before each change ([hasRoom]), and by the
+     * clean-up of former members at its start and before each page (M2-396); for listeners by [roomToListen].
      */
     internal val freeSpace: () -> Long = { Long.MAX_VALUE },
     private val newInstance: () -> FirebaseFirestore,

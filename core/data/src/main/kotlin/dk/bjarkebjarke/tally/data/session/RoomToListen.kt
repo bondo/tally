@@ -18,13 +18,13 @@ import kotlinx.coroutines.launch
  */
 internal fun FirestoreSession.roomToListen(): Boolean = FreeSpace.enough(freeSpace())
 
-/** Returns once there is [roomToListen], at once or by a look each [ROOM_MS]: nothing tells of freed space. */
-private suspend fun FirestoreSession.awaitRoom() {
+/** True once there is [roomToListen], at once or by a look each [ROOM_MS]: nothing tells of freed space. */
+private suspend fun FirestoreSession.awaitRoom(): Boolean {
     while (!roomToListen()) delay(ROOM_MS)
+    return true
 }
 
-/** Short, as a list opened on a full phone shows no change until then. */
-internal const val ROOM_MS = 1_000L
+internal const val ROOM_MS = 1_000L // short, as a list opened on a full phone shows no change until then
 
 /**
  * This registration, which once removed stays with the client while there is no [roomToListen]. A listener on the same
@@ -32,14 +32,7 @@ internal const val ROOM_MS = 1_000L
  */
 internal fun ListenerRegistration.leftWithRoom(session: FirestoreSession) =
     ListenerRegistration {
-        if (session.roomToListen()) {
-            remove()
-        } else {
-            session.settling.launch {
-                session.awaitRoom()
-                remove()
-            }
-        }
+        if (session.roomToListen()) remove() else session.settling.launch { if (session.awaitRoom()) remove() }
     }
 
 /**
@@ -57,10 +50,7 @@ internal fun <S : Any> FirestoreSession.listening(
         if (!roomToListen()) {
             // it ends after that one, so a write it saw unsent counts till it is sent, not till there is room
             val once = snapshots { told -> read()?.addOnSuccessListener { told.onEvent(it, null) }?.let { NOTHING } }
-            emitUntil(once.take(1)) {
-                awaitRoom()
-                true
-            }
+            emitUntil(once.take(1), ::awaitRoom)
         }
         emitAll(snapshots { register(it)?.leftWithRoom(this@listening) })
     }

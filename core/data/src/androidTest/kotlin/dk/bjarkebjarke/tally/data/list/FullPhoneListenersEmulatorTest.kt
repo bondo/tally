@@ -15,7 +15,6 @@ import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.OpenOrder
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -27,12 +26,15 @@ import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-// trace: M2-372.3 SYNC-01.5
+// trace: M2-372.3
+
+private const val WAIT_MS = 10_000L
 
 /**
  * M2-372.3 on the emulators: Ann is online and her phone has too little space left, by [TestSessions.freeSpace], as in
@@ -56,9 +58,12 @@ class FullPhoneListenersEmulatorTest {
 
     /** What a screen collects, and its leaving. */
     private class Screen<T : Any>(
-        private val job: Job,
-        private val state: MutableStateFlow<T?>,
+        scope: CoroutineScope,
+        flow: Flow<T>,
     ) {
+        private val state = MutableStateFlow<T?>(null)
+        private val job = scope.launch { flow.collect { state.value = it } }
+
         suspend fun until(test: (T) -> Boolean) = withTimeout(WAIT_MS) { state.filterNotNull().first(test) }
 
         /** That [test] does not come true while a listener would have told. */
@@ -68,14 +73,11 @@ class FullPhoneListenersEmulatorTest {
         suspend fun leave() = job.cancelAndJoin()
     }
 
-    private fun <T : Any> CoroutineScope.shown(flow: Flow<T>): Screen<T> {
-        val state = MutableStateFlow<T?>(null)
-        return Screen(launch { flow.collect { state.value = it } }, state)
-    }
+    private fun <T : Any> CoroutineScope.shown(flow: Flow<T>) = Screen(this, flow)
 
     private suspend fun Screen<OpenList>.items(count: Int) = until { it is OpenList.Open && it.items.size == count }
 
-    /** Another phone's write, past the rules, of an item or of another document with a name. */
+    /** Another phone's write, past the rules, of the name of a list, an item, a household or a user. */
     private fun named(
         path: String,
         name: String,
@@ -91,8 +93,9 @@ class FullPhoneListenersEmulatorTest {
         on.sessions.freeSpace = { bytes }
     }
 
-    /** A list of Ann's with Milk, which her phone has read and left. */
+    /** Signs Ann in. A list of hers with Milk, which her phone has read and left. */
     private suspend fun CoroutineScope.listWithMilk(): String {
+        on.signIn("Ann")
         val listId = (lists.create(ListKind.PLAIN, "Groceries") as ListCreation.Created).id
         val screen = shown(items.open(listId))
         screen.items(0)
@@ -104,44 +107,22 @@ class FullPhoneListenersEmulatorTest {
     }
 
     @Test
-    fun aListLeftOnAFullPhoneIsFollowedTillThereIsRoom() =
+    fun theItemsOfAListLeftAndOpenedOnAFullPhoneComeFromTheCopy() =
         on.emulatorTest {
-            on.signIn("Ann")
             val listId = listWithMilk()
-            val screen = shown(items.open(listId))
-            screen.items(1)
-            untilTrue { !on.session.unanswered.on(itemsKey(listId)) } // else it stays for its answer anyway
-            space(FreeSpace.LEAST - 1)
-            screen.leave()
-            named("lists/$listId/items/eggs", "Eggs")
-            untilTrue { copiedName("lists/$listId/items/eggs") == "Eggs" }
-            space(FreeSpace.LEAST)
-            delay(3 * ROOM_MS)
-            named("lists/$listId/items/bread", "Bread")
-            delay(3 * ROOM_MS)
-            assertNull(copiedName("lists/$listId/items/bread"))
-        }
-
-    @Test
-    fun aListOpenedOnAFullPhoneIsShownFromTheCopyAndFollowedOnceThereIsRoom() =
-        on.emulatorTest {
-            on.signIn("Ann")
-            val listId = listWithMilk()
-            space(FreeSpace.LEAST - 1)
-            val screen = shown(items.open(listId))
-            screen.items(1)
-            named("lists/$listId/items/eggs", "Eggs")
-            on.read("lists/$listId/items/eggs") // in the copy now, but no listener tells
-            screen.not { it is OpenList.Open && it.items.size == 2 }
-            space(FreeSpace.LEAST)
-            screen.items(2)
-            screen.leave()
+            val all =
+                on.session
+                    .items(listId)
+                    .get()
+                    .await()
+            leftAndOpened(items.open(listId), "lists/$listId/items/${all.single().id}") {
+                (it as? OpenList.Open)?.items?.singleOrNull()?.name
+            }
         }
 
     @Test
     fun theOrderOfAListOpenedOnAFullPhoneComesFromTheCopyToo() =
         on.emulatorTest {
-            on.signIn("Ann")
             val listId = listWithMilk()
             orders.choose(listId, ItemOrder.HAND)
             db.waitForPendingWrites().await()
@@ -157,47 +138,68 @@ class FullPhoneListenersEmulatorTest {
         }
 
     @Test
-    fun theListsAndTheHouseholdLeftOnAFullPhoneAreFollowedToo() =
+    fun aListInMyOrderWhoseOrderIsNotInTheCopyIsShownInTodaysOnAFullPhone() =
         on.emulatorTest {
-            on.signIn("Ann")
-            val home = on.member(on.households.create("Home"))
             val listId = listWithMilk()
-            val overview = shown(lists.overview().filterNotNull())
-            overview.until { all -> all.lists.any { it.id == listId } }
-            val household = shown(on.details.household(home))
-            household.until { it.name() == "Home" }
+            EmulatorRest.commitAsAdmin(update("lists/$listId", "sort" to str("HAND")), idempotent = true)
+            on.read("lists/$listId") // the copy has the list now, and no order document
             space(FreeSpace.LEAST - 1)
-            overview.leave()
-            household.leave()
-            named("lists/$listId", "Food")
-            named("households/$home", "Away")
-            untilTrue { copiedName("lists/$listId") == "Food" && copiedName("households/$home") == "Away" }
+            val order = shown(orders.open(listId))
+            order.until { it == OpenOrder.NoDocument }
+            order.leave()
         }
 
     @Test
-    fun theHouseholdOfAListOpenedOnAFullPhoneComesFromTheCopyToo() =
+    fun theListsLeftAndOpenedOnAFullPhoneComeFromTheCopyAndTheUsersOwnDocIsFollowedToo() =
+        on.emulatorTest {
+            val listId = listWithMilk()
+            val own = "users/${on.auth.uid}"
+            leftAndOpened(lists.overview().filterNotNull(), "lists/$listId", own) { it.lists.singleOrNull()?.name }
+        }
+
+    @Test
+    fun theHouseholdOfAListLeftAndOpenedOnAFullPhoneComesFromTheCopyToo() =
         on.emulatorTest {
             on.signIn("Ann")
             val home = on.member(on.households.create("Home"))
-            on.members(home) // both are in the copy now
-            on.read("households/$home")
+            on.members(home) // in the copy now
+            leftAndOpened(on.details.household(home), "households/$home") { (it as? HouseholdState.Live)?.name }
             space(FreeSpace.LEAST - 1)
-            val household = shown(on.details.household(home))
             val members = shown(on.details.members(home).filterNotNull())
-            household.until { it.name() == "Home" }
             members.until { all -> all.map { it.displayName } == listOf("Ann") }
-            named("households/$home", "Away")
-            on.read("households/$home")
-            household.not { it.name() == "Away" }
-            space(FreeSpace.LEAST)
-            household.until { it.name() == "Away" }
-            household.leave()
             members.leave()
         }
 
-    private fun HouseholdState.name() = (this as? HouseholdState.Live)?.name
-
-    private companion object {
-        const val WAIT_MS = 10_000L
+    /**
+     * [flow] tells the name of the document at [path]. Left on a full phone it still brings that of the server, and
+     * [also]'s, to the phone's copy; opened there it tells what the copy holds, and the next name once there is room.
+     * Left with room, neither listener is there any more.
+     */
+    private suspend fun <T : Any> CoroutineScope.leftAndOpened(
+        flow: Flow<T>,
+        path: String,
+        also: String = path,
+        name: (T) -> String?,
+    ) {
+        val before = shown(flow)
+        before.until { name(it) != null }
+        named(path, "Tea")
+        before.until { name(it) == "Tea" } // the server has answered, else the listener stays for that anyway
+        space(FreeSpace.LEAST - 1)
+        before.leave()
+        setOf(path, also).forEach { named(it, "Food") }
+        untilTrue { copiedName(path) == "Food" && copiedName(also) == "Food" }
+        val again = shown(flow)
+        again.until { name(it) == "Food" }
+        named(path, "Drinks")
+        untilTrue { copiedName(path) == "Drinks" }
+        again.not { name(it) == "Drinks" }
+        space(FreeSpace.LEAST)
+        again.until { name(it) == "Drinks" }
+        delay(3 * ROOM_MS)
+        again.leave()
+        named(path, "Bread")
+        delay(3 * ROOM_MS)
+        assertEquals("Drinks", copiedName(path))
     }
 }

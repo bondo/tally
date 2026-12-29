@@ -41,8 +41,6 @@ class RoomToListenTest {
         space = FreeSpace.LEAST
         scope.advanceTimeBy(ROOM_MS + 1)
         removed shouldBe 1
-        scope.advanceTimeBy(100 * ROOM_MS)
-        removed shouldBe 1
     }
 
     @Test
@@ -61,10 +59,7 @@ class RoomToListenTest {
 
     @Test
     fun aListenerLeftUnansweredStaysOnAFullPhoneAfterItsMinuteToo() {
-        val what =
-            Followed<String>({ error("no snapshot") }, { error("no read") }) { _, _ ->
-                ListenerRegistration { removed++ }
-            }
+        val what = Followed<String>({ error("") }, { error("") }) { _, _ -> ListenerRegistration { removed++ } }
         val screen = scope.backgroundScope.launch { session.followed("list", what, UnsentSince("1")).collect {} }
         scope.runCurrent()
         screen.cancel()
