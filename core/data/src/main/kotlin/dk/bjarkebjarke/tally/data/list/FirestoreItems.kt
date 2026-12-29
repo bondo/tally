@@ -36,6 +36,7 @@ import dk.bjarkebjarke.tally.domain.list.Items
 import dk.bjarkebjarke.tally.domain.list.KeptLists
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.OpenList
+import dk.bjarkebjarke.tally.domain.list.StepWaits
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.domain.list.UndoAdder
 import dk.bjarkebjarke.tally.domain.list.UndoStart
@@ -74,17 +75,22 @@ import java.util.concurrent.atomic.AtomicBoolean
  * [ItemCommits], which classifies a denied one and resends, drops or tells of it ([denials], M2-20.2, M2-20.2.1); an
  * Undo that finds the item this phone removed in the copy goes by the server ([CountedWrites.undo], M2-379); a
  * Save of an item no longer there is told of there too (M2-128.3). Each write is noted for Undo and Redo ([steps],
- * M3-04.4). An add and a Save on a new list the server refused are planned on what is kept of it (M2-128.4.2.2.5,
- * [KeptLists]).
+ * M3-04.4), and is known there from before its first read of the copy ([StepWaits.making], M2-321.1.1): so each runs
+ * through here to [SentItems]. An add and a Save on a new list the server refused are planned on what is kept of it
+ * (M2-128.4.2.2.5, [KeptLists]).
  */
-class FirestoreItems internal constructor(
-    private val session: FirestoreSession,
-    private val auth: FirebaseAuth,
-    private val currentYear: () -> Int,
-    private val formerMembers: FirestoreFormerMembers, // the tests' seam
-    seams: CommitSeams = CommitSeams(), // the tests' seams
-    classified: (DeniedWrite) -> Unit = {}, // the tests' seam
-) : Items {
+class FirestoreItems private constructor(
+    private val sent: SentItems,
+) : Items by sent {
+    internal constructor(
+        session: FirestoreSession,
+        auth: FirebaseAuth,
+        currentYear: () -> Int,
+        formerMembers: FirestoreFormerMembers, // the tests' seam
+        seams: CommitSeams = CommitSeams(), // the tests' seams
+        classified: (DeniedWrite) -> Unit = {}, // the tests' seam
+    ) : this(SentItems(session, auth, currentYear, formerMembers, ItemCommits(session, auth, classified, seams)))
+
     constructor(
         session: FirestoreSession,
         auth: FirebaseAuth,
@@ -93,8 +99,45 @@ class FirestoreItems internal constructor(
 
     constructor(session: FirestoreSession) : this(session, FirebaseAuth.getInstance())
 
-    private val commits = ItemCommits(session, auth, classified, seams)
-    private val noted = FirestoreItemSteps(session, auth, commits)
+    override suspend fun add(
+        listId: String,
+        fields: ItemFields,
+        have: Boolean,
+    ): ItemAdd = sent.noted.making(listId) { sent.add(listId, fields, have) }
+
+    override suspend fun save(
+        listId: String,
+        opened: ListItem,
+        fields: ItemFields,
+        have: Boolean,
+    ): ItemSave = sent.noted.making(listId) { sent.save(listId, opened, fields, have) }
+
+    override suspend fun setHave(
+        listId: String,
+        itemId: String,
+        have: Boolean,
+    ): ItemTick = sent.noted.making(listId) { sent.setHave(listId, itemId, have) }
+
+    override suspend fun delete(
+        listId: String,
+        itemId: String,
+    ): ItemDelete = sent.noted.making(listId) { sent.delete(listId, itemId) }
+
+    override suspend fun undo(
+        listId: String,
+        deleted: ListItem,
+    ): ItemUndo = sent.noted.making(listId) { sent.undo(listId, deleted) }
+}
+
+/** What [FirestoreItems] does, but for telling the history of a list that a change of it has begun. */
+internal class SentItems(
+    private val session: FirestoreSession,
+    private val auth: FirebaseAuth,
+    private val currentYear: () -> Int,
+    private val formerMembers: FirestoreFormerMembers,
+    private val commits: ItemCommits,
+) : Items {
+    val noted = FirestoreItemSteps(session, auth, commits)
 
     override val steps: ItemSteps = noted
 
