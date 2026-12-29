@@ -381,7 +381,7 @@ class ListsEmulatorTest {
             db.disableNetwork().await()
             assertEquals(ListSharing.Failed, lists.share(id)) // needs a connection (SYNC-03): nothing queued
             db.enableNetwork().await()
-            assertEquals(ListSharing.Failed, lists.stopSharing(id)) // private already
+            assertEquals(ListSharing.Done, lists.stopSharing(id)) // private already (M2-335)
             assertEquals(ListSharing.Done, lists.share(id))
             assertEquals(home, on.read("lists/$id").getString("sharedWith"))
             assertEquals(ListSharing.Failed, lists.share("noSuchList0000000000"))

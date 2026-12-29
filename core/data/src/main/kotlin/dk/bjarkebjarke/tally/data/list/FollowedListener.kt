@@ -22,7 +22,6 @@ import kotlinx.coroutines.flow.retryWhen
  * when the query is listened to again, and drops it, so the list stays empty. So [UnansweredListens] keeps the
  * listener a collector leaves till its answer (M2-176.1). A denial that may answer such a listen from before this
  * one says nothing of the list now: the listener asks again.
- *
  * On a full phone it shows what the phone's copy holds until there is room for a listener ([listening]).
  */
 internal fun <S : Any> FirestoreSession.followed(

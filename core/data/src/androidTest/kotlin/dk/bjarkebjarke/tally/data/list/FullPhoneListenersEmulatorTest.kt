@@ -10,6 +10,7 @@ import dk.bjarkebjarke.tally.domain.list.FreeSpace
 import dk.bjarkebjarke.tally.domain.list.ItemFields
 import dk.bjarkebjarke.tally.domain.list.ItemOrder
 import dk.bjarkebjarke.tally.domain.list.ListCreation
+import dk.bjarkebjarke.tally.domain.list.ListDeletion
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.OpenOrder
@@ -26,6 +27,7 @@ import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
@@ -36,10 +38,9 @@ import org.junit.runner.RunWith
 private const val WAIT_MS = 10_000L
 
 /**
- * M2-372.3 on the emulators: Ann is online and her phone has too little space left, by [TestSessions.freeSpace], as in
- * [FullPhoneEmulatorTest]. Firestore writes when a listener starts or stops, so until there is room none does: one that
- * is left goes on filling the phone's copy, and a list opens from that copy. That this keeps the app open was shown on
- * a phone that was really full (the PR).
+ * M2-372.3 on the emulators: Ann is online, with too little space left by [TestSessions.freeSpace]. Firestore writes
+ * when a listener starts or stops, so until there is room none does. That this keeps the app open was shown on a phone
+ * that was really full (the PR).
  */
 @RunWith(AndroidJUnit4::class)
 class FullPhoneListenersEmulatorTest {
@@ -74,8 +75,6 @@ class FullPhoneListenersEmulatorTest {
 
     private fun <T : Any> CoroutineScope.shown(flow: Flow<T>) = Screen(this, flow)
 
-    private suspend fun Screen<OpenList>.items(count: Int) = until { it is OpenList.Open && it.items.size == count }
-
     /** Another phone's write, past the rules, of the name of a list, an item, a household or a user. */
     private fun named(
         path: String,
@@ -99,10 +98,10 @@ class FullPhoneListenersEmulatorTest {
     private suspend fun CoroutineScope.listWithMilk(): String {
         on.signIn("Ann")
         val listId = (lists.create(ListKind.PLAIN, "Groceries") as ListCreation.Created).id
+        db.waitForPendingWrites().await() // opened before, its listeners can be denied, and then stay for a minute
         val screen = shown(items.open(listId))
-        screen.items(0)
         items.add(listId, ItemFields("Milk"))
-        screen.items(1)
+        screen.until { it is OpenList.Open && it.items.size == 1 }
         db.waitForPendingWrites().await()
         screen.leave()
         return listId
@@ -117,7 +116,8 @@ class FullPhoneListenersEmulatorTest {
                     .items(listId)
                     .get()
                     .await()
-            leftAndOpened(items.open(listId), "lists/$listId/items/${all.single().id}") {
+            val delete = suspend { assertEquals(ListDeletion.Failed, lists.delete(listId)) } // no room
+            leftAndOpened(items.open(listId), "lists/$listId/items/${all.single().id}", leaving = delete) {
                 (it as? OpenList.Open)?.items?.singleOrNull()?.name
             }
         }
@@ -173,20 +173,21 @@ class FullPhoneListenersEmulatorTest {
         }
 
     /**
-     * [flow] tells the name of the document at [path]. Left on a full phone it still brings that of the server, and
-     * [also]'s, to the phone's copy; opened there it tells what the copy holds, and the next name once there is room.
-     * Left with room, neither listener is there any more.
+     * [flow] tells the name of the document at [path]. Left on a full phone, after [leaving], it still fills the copy,
+     * as [also]'s does; opened there it tells what the copy holds. With room it follows, and what was left goes.
      */
     private suspend fun <T : Any> CoroutineScope.leftAndOpened(
         flow: Flow<T>,
         path: String,
         also: String = path,
+        leaving: suspend () -> Unit = {},
         name: (T) -> String?,
     ) {
         val before = shown(flow)
         before.until { name(it) != null }
         untilTrue { answered(path) } // else it stays for its answer anyway
         space(FreeSpace.LEAST - 1)
+        leaving()
         before.leave()
         setOf(path, also).forEach { named(it, "Food") }
         untilTrue { copiedName(path) == "Food" && copiedName(also) == "Food" }

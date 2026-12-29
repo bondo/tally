@@ -1,5 +1,6 @@
 package dk.bjarkebjarke.tally.data.list
 
+import android.os.SystemClock
 import com.google.android.gms.tasks.Task
 import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
@@ -15,6 +16,7 @@ import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.data.session.hasRoom
 import dk.bjarkebjarke.tally.data.session.listening
 import dk.bjarkebjarke.tally.data.session.reportedSnapshots
 import dk.bjarkebjarke.tally.domain.ListValidation
@@ -63,6 +65,8 @@ class FirestoreLists internal constructor(
     private val membership: CurrentMembership,
     // the tests' seam; numbers this phone's changes: one instance per app
     private val commits: ListCommits = ListCommits(session, auth, {}),
+    // the phone's clock, which also runs while it sleeps: how long a share's read took ([SharingChange])
+    private val now: () -> Long = SystemClock::elapsedRealtime,
     private val afterStep: suspend (PassStep) -> Unit,
 ) : Lists {
     constructor(
@@ -130,8 +134,12 @@ class FirestoreLists internal constructor(
         val invalid = ListValidation.listName(name)
         if (invalid != null || uid == null) return invalid?.let { ListCreation.InvalidName(it) } ?: ListCreation.Failed
         val document = session.firestore().collection(LISTS).document()
-        val queued = commits.commit(document.id, ListChange(ListValidation.normalizedListName(name), kind), uid)
-        return if (queued) ListCreation.Created(document.id) else ListCreation.Failed
+        val change = ListChange(ListValidation.normalizedListName(name), kind)
+        return when {
+            !session.hasRoom(document.id, null) -> ListCreation.NoRoom
+            commits.commit(document.id, change, uid) -> ListCreation.Created(document.id)
+            else -> ListCreation.Failed
+        }
     }
 
     override suspend fun rename(
@@ -154,6 +162,10 @@ class FirestoreLists internal constructor(
                 ListRename.Failed
             }
 
+            !session.hasRoom(listId, null) -> {
+                ListRename.NoRoom
+            }
+
             else -> {
                 val change = ListChange(ListValidation.normalizedListName(name))
                 val queued = commits.commit(listId, change, uid, on.doc?.let(ListDocs::written))
@@ -171,7 +183,7 @@ class FirestoreLists internal constructor(
      * Update list shape 2 (PLAN 3.1): `sharedWith` to the caller's household, or back to null, on their own list as the
      * server holds it, with `updatedAt`; a share of a list with a history also sends `historyFrom` and
      * `historyPrivate` (PLAN 3.1 History: share the list; shape 7 of the rules, M3-12). Never queued
-     * ([ListWrites.shared], M2-333), so a sign-out waits for it here.
+     * ([SharingChange], M2-333), so a sign-out waits for it here.
      * Offline the server read fails at once (SYNC-03), also while the connection returns and its listen is sent: a
      * listener of its own waits for that answer (M2-176.1).
      */
@@ -194,7 +206,7 @@ class FirestoreLists internal constructor(
             if (list != null && ListWrites.readOnly(list, uid)) {
                 ListSharing.ReadOnly
             } else {
-                ListWrites.shared(session, membership, read, uid, share).also {
+                SharingChange(session, uid, read, share, now).run(membership).also {
                     if (it == ListSharing.Done) ListWrites.cached(session, uid, listId)
                 }
             }
@@ -216,7 +228,8 @@ class FirestoreLists internal constructor(
                 ListDeletion.ReadOnly // M2-80: nothing queued
             }
 
-            user == null || document == null -> {
+            // with no room, before anything of the list is dropped (M2-372.2)
+            user == null || document == null || !session.hasRoom(listId, null) -> {
                 ListDeletion.Failed
             }
 
