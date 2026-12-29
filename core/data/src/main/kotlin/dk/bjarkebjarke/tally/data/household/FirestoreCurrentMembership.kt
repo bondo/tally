@@ -4,6 +4,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestoreException
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.data.session.leftWithRoom
 import dk.bjarkebjarke.tally.data.session.notListening
 import dk.bjarkebjarke.tally.data.session.snapshots
 import dk.bjarkebjarke.tally.domain.household.CurrentMembership
@@ -68,7 +69,10 @@ internal fun <T : Any> usersDoc(
             flowOf(null)
         } else {
             reregisteredUntilFirst(REREGISTER_MS, ::notListening) {
-                snapshots { session.firestore().document("users/$uid").addSnapshotListener(it) }
+                snapshots {
+                    val own = session.firestore().document("users/$uid")
+                    own.addSnapshotListener(it).leftWithRoom(session)
+                }
             }.settleCachedAbsence({ !it.exists() && it.metadata.isFromCache }, OFFLINE_FIRST_START_MS)
                 .map<DocumentSnapshot, T?> { read(uid, it) }
                 .catch { error -> if (error is FirebaseFirestoreException) emit(null) else throw error }
