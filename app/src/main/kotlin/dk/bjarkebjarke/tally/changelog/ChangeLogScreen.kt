@@ -69,8 +69,8 @@ internal fun ChangeLogScreen(
     onRetry: () -> Unit,
     onShowOlder: () -> Unit,
     onProblemOver: () -> Unit,
+    onFocus: () -> Unit,
     modifier: Modifier = Modifier,
-    addedNothing: Boolean = false,
 ) {
     val snackbar = remember { SnackbarHostState() }
     ProblemMessage(snackbar, (state as? ChangeLogUiState.Shown)?.problem, onProblemOver)
@@ -105,9 +105,11 @@ internal fun ChangeLogScreen(
                         zone,
                         today,
                         onShowOlder,
+                        onFocus,
                         older = olderButton(state),
-                        addedNothing = addedNothing,
+                        addedNothing = state.addedNothing,
                         notice = noticeText(state)?.let { noticeCard(it, state, heard, onRetry) },
+                        focusLine = state.firstNew,
                     )
                 }
             }
@@ -233,5 +235,5 @@ private fun ChangeLogScreenPreview() {
     val state = ChangeLogUiState.Failed(offline = false, retrying = false)
     val zone = ZoneId.of("Europe/Copenhagen")
     val day = LocalDate.of(2026, 12, 10)
-    TallyTheme { ChangeLogScreen(state, "Indk\u00F8b", emptyMap(), zone, day, Heard(), {}, {}, {}, {}) }
+    TallyTheme { ChangeLogScreen(state, "Indk\u00F8b", emptyMap(), zone, day, Heard(), {}, {}, {}, {}, {}) }
 }

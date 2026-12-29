@@ -50,6 +50,9 @@ class ChangeLogViewModelTest {
     private var following = 0
     private val opens = mutableListOf<String>()
 
+    /** While true, "Show older" reads and adds no line, as a page with only moves does (H20). */
+    private var olderAddsNothing = false
+
     /** While set, a read of the first page or of an older one waits for it. */
     private var gate: CompletableDeferred<Unit>? = null
 
@@ -73,7 +76,7 @@ class ChangeLogViewModelTest {
                     override suspend fun older(): LogAnswer {
                         olders++
                         gate?.await()
-                        return log.older()
+                        return if (olderAddsNothing) LogAnswer.Read else log.older()
                     }
                 }
             }
@@ -491,5 +494,62 @@ class ChangeLogViewModelTest {
             model.showOlder()
             runCurrent()
             model.uiState.value shouldBe ChangeLogUiState.ListLost
+        }
+
+    private fun ChangeLogViewModel.lineKeys() = lines().map { "${it.line.logId}/${it.line.entryId}" }
+
+    // trace: M3-24.5.11 LIST-08.6
+    @Test
+    fun showOlderNamesTheFirstNewLineUntilItHasTheFocus() =
+        test(lines = ChangeLog.PAGE + 3) {
+            val model = opened()
+            model.shown().firstNew shouldBe null
+            model.showOlder()
+            runCurrent()
+            model.lines().size shouldBe ChangeLog.PAGE + 3
+            model.shown().firstNew shouldBe model.lineKeys()[ChangeLog.PAGE]
+            model.shown().addedNothing shouldBe false
+            model.focusShown()
+            runCurrent()
+            model.shown().firstNew shouldBe null
+        }
+
+    // trace: M3-24.5.11 LIST-08.6
+    @Test
+    fun aShowOlderThatAddsNoLineSaysSoUntilTheNextTapOrRead() =
+        test(lines = ChangeLog.PAGE + 1) {
+            val model = opened()
+            olderAddsNothing = true
+            model.showOlder()
+            runCurrent()
+            model.shown().addedNothing shouldBe true
+            model.shown().firstNew shouldBe null
+            gate = CompletableDeferred()
+            olderAddsNothing = false
+            model.showOlder()
+            runCurrent()
+            model.shown().addedNothing shouldBe false
+            gate?.complete(Unit)
+            runCurrent()
+            olderAddsNothing = true
+            model.showOlder()
+            runCurrent()
+            model.shown().addedNothing shouldBe true
+            online(false)
+            online(true)
+            model.shown().addedNothing shouldBe false
+        }
+
+    // trace: M3-24.5.11 LIST-08.9
+    @Test
+    fun aShowOlderThatFailsDoesNotSayThatItLookedBack() =
+        test(lines = ChangeLog.PAGE + 1) {
+            val model = opened()
+            online(false)
+            model.showOlder()
+            runCurrent()
+            model.shown().problem shouldBe OlderProblem.NeedsConnection
+            model.shown().addedNothing shouldBe false
+            model.shown().firstNew shouldBe null
         }
 }

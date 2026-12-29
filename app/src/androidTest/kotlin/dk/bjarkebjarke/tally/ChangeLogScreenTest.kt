@@ -61,7 +61,7 @@ class ChangeLogScreenTest {
         compose.setContent {
             TallyTheme(false) {
                 val day = LocalDate.of(2026, 12, 10)
-                ChangeLogScreen(state, "Groceries", emptyMap(), ZoneOffset.UTC, day, Heard(), {}, {}, {}, {})
+                ChangeLogScreen(state, "Groceries", emptyMap(), ZoneOffset.UTC, day, Heard(), {}, {}, {}, {}, {})
             }
         }
         states.forEach {

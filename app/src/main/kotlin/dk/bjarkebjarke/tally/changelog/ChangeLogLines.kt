@@ -18,6 +18,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -61,11 +62,14 @@ internal fun ChangeLogLines(
     zone: ZoneId,
     today: LocalDate,
     onShowOlder: () -> Unit,
+    onFocus: () -> Unit,
     modifier: Modifier = Modifier,
     older: OlderButton = OlderButton.On,
     addedNothing: Boolean = false,
     notice: (@Composable () -> Unit)? = null,
+    focusLine: String? = null,
 ) {
+    SideEffect(focusLine, onFocus) {}
     // The lines of the unfolded runs: a run stays unfolded when older ones join it.
     var unfolded by rememberSaveable { mutableStateOf(listOf<String>()) }
     val scroll = rememberLazyListState()
@@ -216,6 +220,6 @@ private fun ChangeLogLinesPreview() {
             LogEnd.More(null),
         )
     TallyTheme {
-        Surface { ChangeLogLines(text, "Indkøb", emptyMap(), ZoneId.of("Europe/Copenhagen"), today, {}) }
+        Surface { ChangeLogLines(text, "Indkøb", emptyMap(), ZoneId.of("Europe/Copenhagen"), today, {}, {}) }
     }
 }
