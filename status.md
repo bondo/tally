@@ -975,7 +975,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-304 | Lists rows&#58; no dot left at the end of a wrapped line at 200 % font (#769) | done | none | implementer | [#1598](https://github.com/bondo/tally/issues/1598) |
 | M2-385 | Data&#58; a former member's account id keeps being taken off the items after the list is left | done | none | implementer |  |
 | M2-335 | Data&#58; sharing on a slow connection&#58; a second try that finds it done is no failure | done | M2-333 | implementer |  |
-| M2-335.1 | Sharing on a slow connection&#58; the menu shows that it runs, and a late failure is told on the ho… | ready | M2-335, M2-330.1.1, M3-05.2 | implementer |  |
+| M2-335.1 | Sharing on a slow connection&#58; the menu shows that it runs, and a late failure is told on the ho… | in progress | M2-335, M2-330.1.1, M3-05.2 | implementer | [#1878](https://github.com/bondo/tally/issues/1878) |
 | M2-345 | The read estimate counts a list I made and share twice | done | M2-324, M2-270.5 | implementer |  |
 | M2-375 | A change that a full phone could not keep says why (en, da) | blocked | M2-O6, M2-372, M2-372.2 | implementer |  |
 | M2-325 | Rules&#58; the owner's transfer and soft delete keep the household's invite count a whole number | done | M2-15 | implementer |  |
@@ -1180,7 +1180,7 @@ flowchart LR
     n23["M2-363 An Undo of a refused removal brings th… (in progress)"]:::progress
     n24["M2-303.1.3.1 docs/tasks.toml: the rest of the finis… (ready)"]:::ready
     n25["M2-364 A removal taken back with Undo while… (blocked)"]:::blocked
-    n26["M2-335.1 Sharing on a slow connection: the men… (ready)"]:::ready
+    n26["M2-335.1 Sharing on a slow connection: the men… (in progress)"]:::progress
     n27["M2-375 A change that a full phone could not ke… (blocked)"]:::blocked
     n28["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
     n29["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
@@ -1846,7 +1846,6 @@ Apart, in no slice: 474 done rows without a class, 23 docs-only rows.
 - **owner to-do** [#1199](https://github.com/bondo/tally/issues/1199): &#91;owner&#93; MO-O22&#58; grant the rules deploy service account a custom role with only datastore.entiti…
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
 - **owner to-do** [#1818](https://github.com/bondo/tally/issues/1818): &#91;owner&#93; MO-O38&#58; Set the target age to 18 and over in Play Console
-- **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
