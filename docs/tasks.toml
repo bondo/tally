@@ -8259,6 +8259,18 @@ notes = "Issue #1819, from the owner's try-out (M2-O4). Cause: finishEnrollment 
 # slot 6
 
 [[task]]
+id = "M2-406"
+title = "Flaky test: the app survived am kill in the process-death tests"
+issue = 1906
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Issue #1906 (MG8). killProcess sent `am kill` once, as soon as the app's window had left the screen. The system leaves a process alone without a word while its activity has not stopped, so a slow stop lost the one command (inferred from the two job logs: the app's main thread still ran App Check logging when the command came). It now sends the command again till the old process is gone. Tests only"
+
+[[task]]
 id = "M2-396"
 title = "Data: the clean-up of former members looks at the free space before each page"
 milestone = "M2"
