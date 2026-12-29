@@ -6,15 +6,22 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTestConfig
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
 import androidx.lifecycle.SavedStateHandle
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.household.CurrentUser
@@ -38,6 +45,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.Instant
@@ -98,9 +106,9 @@ class DragRowsTest {
         items.seed(list, rows)
     }
 
-    private fun show() {
-        seed(ITEMS)
-        orders.seed("l1", OpenOrder.ByHand(HandOrder(ITEMS.map { it.id }, emptyMap())))
+    private fun show(rows: List<ListItem> = ITEMS) {
+        seed(rows)
+        orders.seed("l1", OpenOrder.ByHand(HandOrder(rows.map { it.id }, emptyMap())))
         compose.setContent {
             TallyTheme(false) {
                 if (composed) {
@@ -253,7 +261,55 @@ class DragRowsTest {
         orders.moved.shouldBeEmpty()
     }
 
+    /** Sixteen rows of which the fifth is much taller, with the font at 200 %. */
+    private fun showWithATallRow() {
+        RuntimeEnvironment.setFontScale(2f)
+        show((1..16).map { item(if (it == 5) TALL else "Row $it", it.toLong()) })
+    }
+
+    private val listBounds get() = compose.onNodeWithTag(OPEN_LIST_ITEMS_TAG).getBoundsInRoot()
+
+    /** Drags [name] until its handle's middle is at [edge], back to where it was, and lets go. */
+    private fun dragToAndBack(
+        name: String,
+        edge: Dp,
+    ) {
+        val bounds = handle(name).getBoundsInRoot()
+        val by = with(compose.density) { (edge - (bounds.top + bounds.bottom) / 2).toPx() }
+        handle(name).performTouchInput {
+            down(center)
+            repeat(STEPS) { moveBy(Offset(0f, by / STEPS)) }
+        }
+        compose.waitForIdle()
+        handle(name).assertIsDisplayed()
+        handle(name).performTouchInput { repeat(STEPS) { moveBy(Offset(0f, -by / STEPS)) } }
+        compose.waitForIdle()
+        lift(name)
+    }
+
+    @Test
+    @Config(qualifiers = "en-w360dp-h600dp")
+    fun `a row dragged past a tall row cut by the bottom edge stays in view and comes back`() {
+        showWithATallRow()
+        dragToAndBack("Row 1", listBounds.bottom - 1.dp)
+        orders.moved.shouldBeEmpty()
+    }
+
+    @Test
+    @Config(qualifiers = "en-w360dp-h600dp")
+    fun `a row dragged past a tall row cut by the top edge stays in view and comes back`() {
+        showWithATallRow()
+        compose.onNodeWithTag(OPEN_LIST_ITEMS_TAG).performScrollToIndex(4)
+        // Most of the tall row is above the list's top edge
+        val cut = with(compose.density) { (compose.onNodeWithText(TALL).getBoundsInRoot().height * 0.4f).toPx() }
+        compose.onNodeWithTag(OPEN_LIST_ITEMS_TAG).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, cut) }
+        compose.waitForIdle()
+        dragToAndBack("Row 7", listBounds.top + 1.dp)
+        orders.moved.shouldBeEmpty()
+    }
+
     private companion object {
+        const val TALL = "Angel with trumpet and two small stars, gold-plated, a gift from grandmother in 1986"
         const val STEPS = 20
     }
 }
