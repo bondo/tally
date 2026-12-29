@@ -466,14 +466,16 @@ private fun ItemRow(
         actions.onMove(item.id, it)
     }
     val label = stringResource(R.string.open_list_have_it, item.name)
-    // The handle takes the end of the row: its whole height, and the space around the icon (issue #1892)
+    // The handle takes the end of the row: its whole height, and the space around the icon (issue #1892). The row and
+    // the name then leave their end padding to the handle's own, or the icon and the name's wrapping would move
     val handled = moves.steps.isNotEmpty()
     val gap = if (handled) 0.dp else Spacing.s
     Row(
         Modifier
             .fillMaxWidth()
             .heightIn(min = Sizes.listRowMin)
-            .height(IntrinsicSize.Min)
+            // Only for the handle to fill the height: a row without one is not measured twice
+            .then(if (handled) Modifier.height(IntrinsicSize.Min) else Modifier)
             .clickable(
                 enabled = editable,
                 onClickLabel = stringResource(R.string.open_list_edit),

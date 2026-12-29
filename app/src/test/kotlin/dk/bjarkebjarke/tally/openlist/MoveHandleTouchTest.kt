@@ -70,8 +70,11 @@ class MoveHandleTouchTest {
         }
     private val sheet = ItemSheetViewModel(items, { 9_000L }, SavedStateHandle())
 
-    private fun show(sort: ItemOrder = ItemOrder.HAND) {
-        RuntimeEnvironment.setFontScale(2f)
+    private fun show(
+        sort: ItemOrder = ItemOrder.HAND,
+        fontScale: Float = 2f,
+    ) {
+        RuntimeEnvironment.setFontScale(fontScale)
         val rows = listOf(LONG, "Bell").mapIndexed { i, name -> item(name, i + 1L) }
         val list =
             TallyList(
@@ -165,6 +168,23 @@ class MoveHandleTouchTest {
         val row = row(LONG)
         touch(square(row) - Spacing.s + 1.dp, row.top + row.height / 2)
         opensTheMenu()
+    }
+
+    @Test
+    fun `a tap just before the handle's button edits`() {
+        show()
+        val row = row(LONG)
+        touch(square(row) - Spacing.s - 1.dp, row.top + 1.dp)
+        opensTheSheet()
+    }
+
+    @Test
+    fun `a tap at the end of a one-line row at normal font opens the menu`() {
+        show(fontScale = 1f)
+        val row = row("Bell")
+        touch(row.right - 1.dp, row.bottom - 1.dp)
+        compose.onNodeWithText("Move to top").assertExists()
+        compose.onNodeWithText("Edit item").assertDoesNotExist()
     }
 
     @Test
