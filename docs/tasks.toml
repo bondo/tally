@@ -3481,7 +3481,7 @@ milestone = "M3"
 status = "todo"
 assignee = "process"
 risk = "normal"
-depends_on = ["M3-14", "M3-19.1", "M3-20", "M3-21", "M3-23", "M3-24.7", "M2-270.10", "M3-25.2"]
+depends_on = ["M3-14", "M3-19.1", "M3-20", "M3-21", "M3-23", "M3-24.7", "M2-270.10.2", "M3-25.2"]
 notes = "As M2-39: exit criteria of docs/TESTING.md section 6, the read counter against M3-16, the console's reads of a day against M3.md section 2 (a change's too, and the listener of a list's order, M2.md 9.5), and the stored size of the history against M3.md section 1"
 
 [[task]]
@@ -5694,14 +5694,36 @@ notes = "The UI is written and unit-tested in f0e412b (in the history of the bra
 
 [[task]]
 id = "M2-270.10"
-title = "UI: drag an item by its handle"
+title = "UI: drag an item by its handle, the view model side"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-270.9.2"]
+notes = "M2.md section 9. K25. Part 1 of the former M2-270.10, which was split at about 700 counted lines: the view model's lift, dragTo, drop and cancelDrag. The others' changes wait until the drop, one move is written at the drop and none when the row lands where it was, and a held item that is removed ends the drag with the existing message. Nothing on screen calls it yet. Tags ITEM-08.4, .10. About 390 lines"
+
+[[task]]
+id = "M2-270.10.1"
+title = "UI: drag an item by its handle, on the screen"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M2-270.9.2"]
-notes = "M2.md section 9. K25; wireframe 79. Add item is hidden while a row is held. M3-25 changes the same view model: the later one merges main. Without a new library: a drag on the handle, the row follows the finger, the others make room, the list scrolls near an edge; one write at the drop and none when it lands where it was; changes of others wait until the drop, and the drag ends without a write, with the existing message that the item was removed, when it is gone. Works with animations turned off. Component tests of the drag state in the view model and on the screen; an androidTest step on the M2-57 harness: drag past the edge of the screen in a list of 30, the order is kept after a restart. Tag ITEM-08.4, .10. Goldens recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. About 400 lines; split point: the edge scrolling"
+depends_on = ["M2-270.10"]
+notes = "M2.md section 9. K25; wireframe 79. The UI and its component tests (DragRows.kt, DragRowsTest.kt) are written and passed in 348d25e (in the history of the branch of M2-270.10, m2/drag-handle-270-10: git fetch origin refs/pull/<its PR>/head), take it from there. The row follows the finger, the others make room, Add item is hidden while a row is held; works with animations turned off. Not yet written: screenshot tests and goldens of wireframe 79, recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. Tag ITEM-08.4. About 350 lines"
+
+[[task]]
+id = "M2-270.10.2"
+title = "UI: the list scrolls near an edge while a row is dragged"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-270.10.1"]
+notes = "M2.md section 9. K25; wireframe 79. The split point of M2-270.10. A held row near the top or the bottom edge scrolls the list, and moves on through the rows that come in. An androidTest step on the M2-57 harness: drag past the edge of the screen in a list of 30, the order is kept after a restart. Tag ITEM-08.4, .10. About 150 lines"
 
 [[task]]
 id = "M2-300"
