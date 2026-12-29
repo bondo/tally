@@ -6,13 +6,11 @@ import com.google.firebase.firestore.FirebaseFirestore
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.data.shape.ListPayloads
 import dk.bjarkebjarke.tally.data.shape.toFirestore
-import dk.bjarkebjarke.tally.domain.ListValidation
 import dk.bjarkebjarke.tally.domain.list.AfterDenial
 import dk.bjarkebjarke.tally.domain.list.CountedWrites
 import dk.bjarkebjarke.tally.domain.list.DeniedLists
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite
 import dk.bjarkebjarke.tally.domain.list.ItemDenial
-import dk.bjarkebjarke.tally.domain.list.KeptLists
 import dk.bjarkebjarke.tally.domain.list.ListChange
 import dk.bjarkebjarke.tally.domain.list.ListChanges
 import dk.bjarkebjarke.tally.domain.list.ListSchema
@@ -39,20 +37,13 @@ internal class ListCommits(
 ) {
     private val changes = ListChanges()
 
-    /**
-     * [change] of [listId] by [uid], not awaited; whether it was queued, as [queue] says. [was]: as [Wanted.was]. A
-     * rename shows at once also on a list the server refused ([KeptLists.renamed]).
-     */
+    /** [change] of [listId] by [uid], not awaited; whether it was queued, as [queue] says. [was]: as [Wanted.was]. */
     fun commit(
         listId: String,
         change: ListChange,
         uid: String,
         was: Instant? = null,
-    ): Boolean =
-        queue(Sent(listId, change, uid, changes.note(listId, change.name), 1, was)).also { queued ->
-            val name = ListValidation.normalizedListName(change.name)
-            if (queued && change.kind == null) session.keptLists.renamed(listId, name)
-        }
+    ): Boolean = queue(Sent(listId, change, uid, changes.note(listId, change.name), 1, was))
 
     /** This client deletes [listId]: what is denied of it from before is no longer wanted, even if its create lands. */
     fun deleted(listId: String) {

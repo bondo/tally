@@ -590,7 +590,7 @@ internal class ItemCommits(
 
         /**
          * It is the Undo of a removal and found its item as [server] says: on a list still kept since the server
-         * refused it, what the item has otherwise is sent by [send] ([CountedWrites.restored], M2-128.4.2.2.2), as its
+         * refused it, what the item has otherwise is sent by [send] ([CountedWrites.restored], M2-128.4.2.2.7), as its
          * first add was without the ticks and names held here since, and an older change may be refused with nobody
          * told. On any other list what differs is another member's (M2-379).
          */

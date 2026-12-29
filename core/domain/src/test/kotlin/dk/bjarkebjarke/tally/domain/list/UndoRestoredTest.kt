@@ -9,7 +9,7 @@ import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 
-// trace: M2-128.4.2.2.2 SYNC-01.2 ITEM-03.1
+// trace: M2-128.4.2.2.7 SYNC-01.2 ITEM-03.1
 // trace: M2-389 SYNC-01.2
 
 /** What is sent of an Undo whose item was on the server already. */

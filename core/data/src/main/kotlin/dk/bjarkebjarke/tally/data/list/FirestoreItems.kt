@@ -34,7 +34,6 @@ import dk.bjarkebjarke.tally.domain.list.ItemUndo
 import dk.bjarkebjarke.tally.domain.list.ItemValues
 import dk.bjarkebjarke.tally.domain.list.Items
 import dk.bjarkebjarke.tally.domain.list.KeptLists
-import dk.bjarkebjarke.tally.domain.list.ListDenial
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.TallyList
@@ -75,8 +74,8 @@ import java.util.concurrent.atomic.AtomicBoolean
  * [ItemCommits], which classifies a denied one and resends, drops or tells of it ([denials], M2-20.2, M2-20.2.1); an
  * Undo that finds the item this phone removed in the copy goes by the server ([CountedWrites.undo], M2-379); a
  * Save of an item no longer there is told of there too (M2-128.3). Each write is noted for Undo and Redo ([steps],
- * M3-04.4). A new list the server refused shows as it is kept ([KeptLists], M2-128.4.2.2.2), and a change of its items
- * is planned on that.
+ * M3-04.4). An add and a Save on a new list the server refused are planned on what is kept of it (M2-128.4.2.2.5,
+ * [KeptLists]).
  */
 class FirestoreItems internal constructor(
     private val session: FirestoreSession,
@@ -133,8 +132,7 @@ class FirestoreItems internal constructor(
         // denial is caught in here: past the channel, one that comes while the collector takes a state would reach
         // the collector.
         // A list the server refused when it was made stays open till that create is answered for good (M2-128.4.2),
-        // though its listens are denied and it is gone from the phone's copy ([emitTillCreated]): it shows what is kept
-        // of it ([shown]).
+        // though its listens are denied and it is gone from the phone's copy ([shownState], [emitTillCreated]).
         return channelFlow {
             val creates = session.deniedLists.creates
             val uid = auth.currentUser?.uid.orEmpty()
@@ -149,28 +147,26 @@ class FirestoreItems internal constructor(
                     }
             }
             val read = itemsRead()
-            val copies = combine(list, items, creates, ::Triple)
             try {
-                session
-                    .shown(listId, copies) { (doc, snap) ->
-                        val state = openState(doc, snap, read::of)
-                        val opened = state as? OpenList.Open
-                        household.value = opened?.list.takeUnless { doc.metadata.isFromCache }?.readThrough(uid)
-                        val server = asOnServer(doc, snap) // also of a read-only list, for what is kept of it
-                        // nothing is written to a list that is read-only for this version (LIST-01.8, M2-377)
-                        if (server && opened?.list?.editable == true && anonymised.compareAndSet(false, true)) {
-                            // it catches every Firestore failure; anything else is a bug and ends the app
-                            val held = serverItems(snap)
-                            val db = doc.reference.firestore
-                            session.formerMembers.start(listId) { formerMembers.anonymise(opened.list, held, db) }
-                        }
-                        session.seen(listId, state, snap, server, commits.waiting)
-                        state
-                    }.collect(::send)
+                combine(list, items, creates, ::Triple).collect { (doc, snap) ->
+                    val state = openState(doc, snap, read::of)
+                    val fromServer = (state as? OpenList.Open)?.list.takeUnless { doc.metadata.isFromCache }
+                    household.value = fromServer?.readThrough(uid)
+                    val server = asOnServer(doc, snap) // also of a read-only list, for what is kept of it
+                    // nothing is written to a list that is read-only for this version (LIST-01.8, M2-377)
+                    val writable = server && state is OpenList.Open && state.list.editable
+                    if (writable && anonymised.compareAndSet(false, true)) {
+                        // it catches every Firestore failure; anything else is a bug and ends the app
+                        val held = serverItems(snap)
+                        val db = doc.reference.firestore
+                        session.formerMembers.start(listId) { formerMembers.anonymise(state.list, held, db) }
+                    }
+                    // the create as it stands now: a denial is noted before the snapshots without the list come
+                    shownState(session.seen(listId, state, snap, server, commits.waiting), state)?.let { send(it) }
+                }
             } catch (expected: FirebaseFirestoreException) {
                 session.keptLists.gone(listId)
-                val lost = creates.value[listId] == ListDenial.Lost
-                send(if (lost) OpenList.NeverSaved else OpenList.AccessLost)
+                send(shownState(creates.value[listId], OpenList.AccessLost) ?: OpenList.AccessLost)
             }
         }.buffer(Channel.RENDEZVOUS)
             .transformWhile {
@@ -274,7 +270,8 @@ class FirestoreItems internal constructor(
 
     /**
      * [plan]'s edit as an `update()` of the changed fields only, never `set(merge)`, so an edit of an item deleted
-     * meanwhile fails instead of bringing it back (PLAN 3.2); then its flip ([flipped]). Queued or held, not awaited.
+     * meanwhile fails instead of bringing it back (PLAN 3.2); then its [flip], again on the copy as it is now when that
+     * only numbered it: an older change held here may have been sent just before. Queued or held, not awaited.
      */
     private suspend fun send(
         listId: String,
@@ -283,33 +280,20 @@ class FirestoreItems internal constructor(
         made: HistoryChange.Edit,
         uid: String,
     ): ItemSave {
-        val edited =
-            queued(ok = true, failed = false) {
+        var copied = false
+        val saved =
+            queued(ItemSave.Saved, ItemSave.Failed) {
                 if (plan.changed.isNotEmpty()) {
                     val edit =
                         checkNotNull(CountedWrites.batch(ItemChange.Edit(on.item.id, plan.changed), on.item.have))
                     val change = Made(on.item, made, on.doc?.let(ListDocs::written)).apply { planned = on.planned }
                     noted.commit(listId, edit, ItemPayloads.edit(plan.changed, made.after), uid, change)
                 }
+                copied = plan.flip?.let { flip(listId, it, on, uid) } == Planned.Copied
             }
-        val sent = edited && plan.flip?.let { flipped(listId, it, on, uid) } != false
-        return if (sent) ItemSave.Saved else ItemSave.Failed
-    }
-
-    /**
-     * [flip] of the item [on], a tick or a Save's; again on the copy as it is now when that only numbered it: an older
-     * change held here may have been sent just before. Whether it was queued or held, or not needed; not awaited.
-     */
-    private suspend fun flipped(
-        listId: String,
-        flip: ItemChange.SetHave,
-        on: PlannedOn,
-        uid: String,
-    ): Boolean {
-        var planned: Planned? = null
-        val sent = queued(ok = true, failed = false) { planned = flip(listId, flip, on, uid) }
-        val now = if (planned == Planned.Copied) session.plannedOn(listId, on.item.id) else null
-        return if (now == null || now.item.have == flip.have) sent else flipped(listId, flip, now, uid)
+        val now = if (copied) session.plannedOn(listId, on.item.id) else null
+        if (now == null || now.item.have == plan.flip?.have) return saved
+        return send(listId, plan.copy(changed = emptySet()), now, made, uid)
     }
 
     /**
@@ -344,14 +328,33 @@ class FirestoreItems internal constructor(
         have: Boolean,
     ): ItemTick {
         val uid = auth.currentUser?.uid
-        val list = uid?.let { session.openList(listId) }
-        val on = if (list?.editable == true) session.plannedOn(listId, itemId) else null
+        val list = uid?.let { session.cachedList(listId) }
+        val item = if (list?.editable == true) session.cachedItem(listId, itemId) else null
+        val batch = item?.let { CountedWrites.batch(ItemChange.SetHave(it.id, have), it.have) }
+        // no batch when the copy holds that have: it would count nothing
         return when {
-            uid == null || list == null -> ItemTick.Failed
-            !list.editable -> ItemTick.ReadOnly
-            on == null -> ItemTick.Removed
-            flipped(listId, ItemChange.SetHave(on.item.id, have), on, uid) -> ItemTick.Queued
-            else -> ItemTick.Failed
+            uid == null || list == null -> {
+                ItemTick.Failed
+            }
+
+            !list.editable -> {
+                ItemTick.ReadOnly
+            }
+
+            item == null -> {
+                ItemTick.Removed
+            }
+
+            batch == null -> {
+                ItemTick.Queued
+            }
+
+            else -> {
+                queued(
+                    ItemTick.Queued,
+                    ItemTick.Failed,
+                ) { noted.commit(listId, batch, ItemPayloads.have(have), uid, Made(item, HistoryChange.SetHave(have))) }
+            }
         }
     }
 
@@ -360,9 +363,11 @@ class FirestoreItems internal constructor(
         itemId: String,
     ): ItemDelete {
         val uid = auth.currentUser?.uid
-        val list = uid?.let { session.openList(listId) }
-        val on = if (list?.editable == true) session.plannedOn(listId, itemId) else null
-        val batch = on?.let { CountedWrites.batch(ItemChange.Delete(it.item.id), it.item.have) }
+        val list = uid?.let { session.cachedList(listId) }
+        val doc =
+            if (list?.editable == true) cached { session.items(listId).document(itemId.ifBlank { UNKNOWN }) } else null
+        val item = doc?.let(::item)
+        val batch = item?.let { CountedWrites.batch(ItemChange.Delete(it.id), it.have) }
         return when {
             uid == null || list == null -> {
                 ItemDelete.Failed
@@ -372,18 +377,15 @@ class FirestoreItems internal constructor(
                 ItemDelete.ReadOnly
             }
 
-            on == null || batch == null -> {
+            item == null || batch == null -> {
                 ItemDelete.Removed
             }
 
             else -> {
-                // as it is shown: the copy may lack a tick or a name that is held here
-                val item = on.shown.copy(createdAt = on.item.createdAt)
                 queued(ItemDelete.Deleted(item), ItemDelete.Failed) {
-                    val addedAt = on.doc?.let(::addedAt) // an item that is only kept has this phone's estimate
+                    val addedAt = addedAt(doc)
                     val removal = HistoryChange.Remove(item.kept(addedAt), mine = item.createdBy == uid)
-                    val made = Made(on.item, removal).apply { planned = on.planned }
-                    noted.commit(listId, batch, emptyMap(), uid, made)
+                    noted.commit(listId, batch, emptyMap(), uid, Made(item, removal))
                     val key = "$listId/${item.id}" // noted per delete, so a later delete of a sent add clears it
                     if (addedAt == null) estimated += key else estimated -= key
                 }
@@ -396,8 +398,8 @@ class FirestoreItems internal constructor(
         deleted: ListItem,
     ): ItemUndo {
         val uid = auth.currentUser?.uid
-        val list = if (uid != null && deleted.id.isNotBlank()) session.openList(listId) else null
-        val back = list != null && session.plannedOn(listId, deleted.id) != null // another phone's Undo, a 2nd tap
+        val list = if (uid != null && deleted.id.isNotBlank()) session.cachedList(listId) else null
+        val back = list != null && session.cachedItem(listId, deleted.id) != null // another phone's Undo, a 2nd tap
         val batch = checkNotNull(CountedWrites.batch(ItemChange.Create(deleted.id, deleted.have), null))
         val stamp = "$listId/${deleted.id}" in estimated // the server's time, as the unsent add's was to be
         val created = if (uid != null && list != null) undone(deleted, uid, list, stamp) else null

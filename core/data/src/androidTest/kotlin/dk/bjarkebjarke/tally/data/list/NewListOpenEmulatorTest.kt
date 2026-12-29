@@ -277,15 +277,20 @@ class NewListOpenEmulatorTest {
         }
 
     /**
-     * The list and Milk landed, the answers were lost. Milk was ticked, removed and brought back, all refused with the
-     * list. For [block] the phone is offline and has no Milk in its copy; the tick, held till Milk's add was found, is
-     * queued again, and an [untick] since is held behind the Undo, whose read-back waits for the task [block] gets.
+     * The list and Milk landed, the answers were lost. Milk was ticked by [tick], and is [name] then, removed and
+     * brought back, all refused with the list. For [block] the phone is offline and has no Milk in its copy; the tick,
+     * held till Milk's add was found, is queued again, and an [untick] since is held behind the Undo, whose read-back
+     * waits for the task [block] gets.
      */
     internal fun withAnOlderTickOnItsWay(
         untick: Boolean = true,
+        name: String = "Milk",
+        tick: suspend (String, ListItem) -> Unit = { id, milk ->
+            assertEquals(ItemTick.Queued, new.items.setHave(id, milk.id, true))
+        },
         block: suspend (String, MutableStateFlow<OpenList>, TaskCompletionSource<Unit>) -> Unit,
-    ) = openWhileRefused(listens = true, landed = true, queued = { id, milk ->
-        assertEquals(ItemTick.Queued, new.items.setHave(id, milk.id, true))
+    ) = openWhileRefused(listens = true, landed = true, name = name, queued = { id, milk ->
+        tick(id, milk)
         val deleted = new.items.delete(id, milk.id) as ItemDelete.Deleted
         assertEquals(ItemUndo.Queued, new.items.undo(id, deleted.item))
     }) { id, shown, answer ->

@@ -16,7 +16,6 @@ import java.time.Instant
 
 // trace: M2-128.4.2.2 SYNC-01.2 SYNC-02.6
 // trace: M2-128.4.2.2.1
-// trace: M2-128.4.2 SYNC-02.6
 
 internal fun keptItem(
     id: String,
@@ -144,7 +143,6 @@ class KeptListsTest :
             screen.lists.kept.value shouldBe emptyMap() // the copy has it all
         }
 
-        // trace: M2-128.4.2.2.2 ITEM-04.1
         test("what an open change here set wins over the copy, each field for itself, till it landed") {
             val screen = KeptScreen()
             screen.copy(MILK)
@@ -245,7 +243,6 @@ class KeptListsTest :
             screen.shown shouldBe listOf(MILK)
         }
 
-        // trace: M2-128.4.2.2.2 ITEM-03.1
         test("an item removed here does not come back, but by a lost removal or another phone") {
             val screen = KeptScreen()
             val lists = screen.lists
@@ -267,7 +264,6 @@ class KeptListsTest :
             screen.copy(EGGS) shouldBe keptOpen(listOf(EGGS))
         }
 
-        // trace: M2-128.4.2.2.2 ITEM-04.1 ITEM-03.1
         test("an item brought back shows as it was, also while its first add is sent again behind the Undo") {
             val screen = KeptScreen()
             val lists = screen.lists
@@ -329,18 +325,7 @@ class KeptListsTest :
             screen.copy(list = false) shouldBe keptOpen(listOf(EGGS))
         }
 
-        // trace: M2-128.4.2.2.2 LIST-03.1
-        test("a refused list that is renamed shows its new name till the copy has the list again") {
-            val screen = KeptScreen()
-            screen.lists.renamed("l", "Films") // not open
-            screen.refused(MILK)
-            screen.lists.renamed("l", "Films")
-            screen.copy(list = false) shouldBe keptOpen(listOf(MILK), "Films")
-            screen.create = null
-            screen.copy(name = "Series") shouldBe keptOpen(listOf(MILK), "Series")
-        }
-
-        // trace: M2-128.4.2.2.2 ITEM-08.2
+        // trace: M2-128.4.2.2.7 ITEM-08.2
         // trace: M2-270.5
         test("an item whose add the server has not confirmed says so, till the copy has it with the server's time") {
             val screen = KeptScreen()

@@ -126,17 +126,6 @@ class KeptLists {
         publish(listId)
     }
 
-    /** The user renamed [listId] to [name]: a refused list has it till the copy has the list again ([seen]). */
-    @Synchronized
-    fun renamed(
-        listId: String,
-        name: String,
-    ) {
-        val list = lists[listId] ?: return
-        list.list = list.list?.copy(name = name)
-        publish(listId)
-    }
-
     /**
      * What the screen shows of [listId], whose copy is [state] and whose create stands as [create]: one refused for
      * good was never saved, one refused before it was seen is loading.

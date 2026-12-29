@@ -313,7 +313,7 @@ object CountedWrites {
         }
 
     /**
-     * M2-128.4.2.2.2: what is left to send of an Undo that found its item on the server, as [there]: the edit and the
+     * M2-128.4.2.2.7: what is left to send of an Undo that found its item on the server, as [there]: the edit and the
      * flip that make it the item brought back, [wanted], less what this client changed [later]; none once it removed
      * the item again. [racing]: an older tick or untick of this client is on its way, and may land after that read, so
      * the flip is sent also when the item is so already.
