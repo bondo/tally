@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 634/670 (94%) | 36 |
+| M2 | Inventory lists | 635/671 (94%) | 36 |
 | M3 | Undo, redo and a log of changes | 81/114 (71%) | 33 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 634/670 done (94%), 36 open.
+**Progress:** 635/671 done (94%), 36 open.
 
 ### Tasks
 
@@ -1019,6 +1019,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-175.3 | The handoff files of branches that no longer exist go (review C-10) (docs) | done | none | implementer |  |
 | M2-205 | Tooling&#58; merge_ready.py merges without an update when only documents overlap with newer main | done | none | implementer |  |
 | M2-395 | Turning on two-step verification never ends the app | done | M2-49.5 | implementer |  |
+| M2-406 | Flaky test&#58; the app survived am kill in the process-death tests | done | none | implementer |  |
 | M2-396 | Data&#58; the clean-up of former members looks at the free space before each page | done | M2-372 | implementer |  |
 | M2-386 | A list that filled up while I was offline says how many of my items were not added (en, da) | done | M2-O8, M3-05.2 | implementer |  |
 | M2-336 | A phone that has not read any lists yet does not say that there are none | done | M2-326, M2-312, M2-324, M2-270.5 | implementer |  |
@@ -1857,7 +1858,7 @@ flowchart LR
 |---|---|---|
 | Class A | 168 | 38 |
 | Class B | 146 | 17 |
-| Class C | 110 | 154 |
+| Class C | 111 | 154 |
 
 Apart, in no slice: 474 done rows without a class, 23 docs-only rows.
 
