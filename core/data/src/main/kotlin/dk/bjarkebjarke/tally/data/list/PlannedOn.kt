@@ -2,6 +2,7 @@ package dk.bjarkebjarke.tally.data.list
 
 import com.google.firebase.firestore.DocumentSnapshot
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.domain.list.ChangeRecord
 import dk.bjarkebjarke.tally.domain.list.KeptLists
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.TallyList
@@ -54,4 +55,14 @@ internal suspend fun FirestoreSession.plannedOn(
     val doc = cached { items(listId).document(itemId.ifBlank { UNKNOWN }) }
     val copy = doc?.let(::item)
     return (copy ?: keptItem(listId, itemId))?.let { PlannedOn(it, doc.takeIf { copy != null }, before ?: it) }
+}
+
+/** [deleted] as its Undo brings it back when the phone's copy of [list] has it ([KeptLists.latest]), or null. */
+internal suspend fun FirestoreSession.broughtBack(
+    list: TallyList?,
+    deleted: ListItem,
+    record: ChangeRecord,
+): ListItem? {
+    val doc = if (list == null) return null else cached { items(list.id).document(deleted.id) }
+    return doc?.let(::item)?.let { keptLists.latest(list.id, it, record, addedAt(doc) == null, deleted) }
 }
