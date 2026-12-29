@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 624/649 (96%) | 25 |
+| M2 | Inventory lists | 625/650 (96%) | 25 |
 | M3 | Undo, redo and a log of changes | 77/105 (73%) | 28 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 624/649 done (96%), 25 open.
+**Progress:** 625/650 done (96%), 25 open.
 
 ### Tasks
 
@@ -875,6 +875,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-111 | Fix the flaky ExportListsTest add-item timeout (#1196) | done | none | implementer |  |
 | M2-171 | Tooling&#58; the guard no longer takes a Kotlin error argument in app code for a check setting (#1310) | done | none | implementer |  |
 | M2-191 | One state holder finishes an account deletion, on Account and at the start of the app (review C-09) | done | none | implementer |  |
+| M2-401 | Bug #1879&#58; the handle colour test of MoveRowsTest fails when it is run alone | done | M2-270.9.2 | implementer |  |
 | M2-392 | Tests&#58; the compat-1 run of the rules tests stays well under its time limit | done | none | implementer |  |
 | M2-372 | Data&#58; a change of an item is not handed to Firestore when the phone has too little space left, so… | done | M2-128.4.2.2.1, M2-379 | implementer |  |
 | M2-372.2 | Data&#58; a new list, a rename and a list's delete on a full phone leave Tally open too | done | M2-372 | implementer |  |
@@ -1790,7 +1791,7 @@ flowchart LR
 |---|---|---|
 | Class A | 166 | 34 |
 | Class B | 143 | 17 |
-| Class C | 109 | 150 |
+| Class C | 109 | 151 |
 
 Apart, in no slice: 474 done rows without a class, 23 docs-only rows.
 
@@ -1826,7 +1827,6 @@ Apart, in no slice: 474 done rows without a class, 23 docs-only rows.
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
 - **owner to-do** [#1818](https://github.com/bondo/tally/issues/1818): &#91;owner&#93; MO-O38&#58; Set the target age to 18 and over in Play Console
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
-- **PR to merge** [#1897](https://github.com/bondo/tally/issues/1897): M2-401&#58; the handle colour test opens the menu without a ripple (#1879)
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
