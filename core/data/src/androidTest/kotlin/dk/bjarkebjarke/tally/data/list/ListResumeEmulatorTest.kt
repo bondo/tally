@@ -443,7 +443,7 @@ class ListResumeEmulatorTest {
             assertEquals(List(2) { PassStep.FLAG }, steps + steps2) // none has read its list
             turn.complete(Unit)
             assertEquals(List(3) { true }, withTimeout(WAIT_MS) { deletes.awaitAll() })
-            for (id in listOf(shared, own)) assertGone(id)
+            for (id in listOf(shared, own)) assertFalse(EmulatorAdminReads.exists("lists/$id"))
         }
 
     // trace: M3-12.1.1
