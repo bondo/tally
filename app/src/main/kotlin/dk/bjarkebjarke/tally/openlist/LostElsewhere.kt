@@ -241,6 +241,10 @@ internal fun LostElsewhere.deleteEnded(ended: DeleteEnded) {
 internal fun ItemDenial.droppedNotice(): OpenListNotice =
     if (noRoom) OpenListNotice.OutOfStorage else OpenListNotice.ChangesDropped(1)
 
+/** Whether no later start tells of what this message tells of, so another one must not end it. */
+private fun OpenListNotice.toldOnlyNow(): Boolean =
+    this is OpenListNotice.NotStepped || this == OpenListNotice.OutOfStorage
+
 private fun List<HomeNotice>.ofRestart() = firstOrNull { it.notice == OpenListNotice.ChangesLost }
 
 /** The items not added that a message counts, by list id, or null for the lists whose name is not known. */
@@ -346,8 +350,8 @@ internal class SeenNames {
  * The losses that the open list's message tells of: a removed item and a full list without names. [of] gives the home
  * their form with names, one each, should the list be left before it is over (M2-266), and what to run when it is over
  * (M2-213.4). A message cut off by another one or by another open is not: the next start tells of its changes. Only a
- * refused Undo or Redo waits for the message before it, and comes again after one that cut it off ([over]), as nothing
- * tells of it later (M3-26).
+ * refused Undo or Redo (M3-26) and a full phone (M2-375) wait for the message before them, and come again after one
+ * that cut them off ([over]), as nothing tells of them later.
  */
 internal class ForHome {
     private var here: OpenListNotice? = null
@@ -377,10 +381,10 @@ internal class ForHome {
         val told = HomeNotice(home, denial, denial.onShown)
         if (now == null || now != this.here) {
             waiting = emptyList()
-        } else if (here is OpenListNotice.NotStepped && !more) {
+        } else if (here.toldOnlyNow() && !more) {
             waiting.firstOrNull { it.notice == here }?.join(denial.onShown) ?: run { waiting += told }
             return
-        } else if (now is OpenListNotice.NotStepped && !more) {
+        } else if (now.toldOnlyNow() && !more) {
             waiting = listOf(kept.reduce { one, same -> one.apply { join(same.onOver) } }) + waiting
         }
         kept =

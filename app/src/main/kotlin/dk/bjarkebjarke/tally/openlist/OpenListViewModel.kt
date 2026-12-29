@@ -474,10 +474,8 @@ class OpenListViewModel(
                             return@collect elsewhere.lost(denial.listId, denial.onShown)
                         }
                         val shown = (info.value as? OpenListNotice.ChangesDropped)?.count ?: 0
-                        // the home counts the dropped changes again
-                        val one = denial.droppedNotice()
-                        val here =
-                            if (denial.noRoom) one else OpenListNotice.ChangesDropped(shown + 1)
+                        val one = denial.droppedNotice() // the home counts the dropped changes again
+                        val here = if (denial.noRoom) one else OpenListNotice.ChangesDropped(shown + 1)
                         forHome.say(info, here, one, denial)
                     }
 
