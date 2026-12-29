@@ -7,6 +7,7 @@ import dk.bjarkebjarke.tally.domain.list.ChangeLogs
 import dk.bjarkebjarke.tally.domain.list.LogAnswer
 import dk.bjarkebjarke.tally.domain.list.LogText
 import dk.bjarkebjarke.tally.domain.list.OpenChangeLog
+import dk.bjarkebjarke.tally.home.Heard
 import dk.bjarkebjarke.tally.whileShown
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -66,6 +67,10 @@ class ChangeLogViewModel(
 
     private var session: Session? = null
 
+    private var told = 0 // across logs, so that no notice passes for one already read out
+
+    val heard = Heard()
+
     /** Opens the log of [listId] and reads its first page; the log already open is left as it is. */
     fun open(
         listId: String,
@@ -114,6 +119,9 @@ class ChangeLogViewModel(
         private val reading = Mutex()
         private var waiting = false
         private var latest: Job? = null
+
+        private var noticed = false
+        private var retried = false
 
         /** The log and the network are followed while the screen collects the state (ADR 0005). */
         fun start() {
@@ -209,14 +217,23 @@ class ChangeLogViewModel(
         private fun withLines(
             text: LogText,
             flags: Flags,
-        ) = ChangeLogUiState.Shown(
-            text,
-            offline = flags.offline,
-            unread = flags.answer == LogAnswer.Unread && !flags.offline,
-            retrying = flags.retrying,
-            loadingOlder = flags.loadingOlder,
-            problem = flags.problem,
-        )
+        ): ChangeLogUiState.Shown {
+            val unread = flags.answer == LogAnswer.Unread && !flags.offline
+            // The notice is numbered as it comes and when a retry fails, so that TalkBack reads it (LIST-08.12).
+            val retryFailed = retried && !flags.retrying
+            if (unread && (!noticed || retryFailed)) told++
+            noticed = unread
+            retried = flags.retrying
+            return ChangeLogUiState.Shown(
+                text,
+                offline = flags.offline,
+                unread = unread,
+                retrying = flags.retrying,
+                loadingOlder = flags.loadingOlder,
+                problem = flags.problem,
+                told = if (unread) told else 0,
+            )
+        }
     }
 }
 

@@ -4,12 +4,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -30,7 +32,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dk.bjarkebjarke.tally.R
+import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
+import dk.bjarkebjarke.tally.StayAtTop
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.list.LineWhat
 import dk.bjarkebjarke.tally.domain.list.LogEnd
@@ -47,6 +51,7 @@ import java.time.ZoneId
  * The scrolling lines of the log of changes (flow.md 5.2, wireframes 58 to 65 and 69): the list's name, the rows of
  * [text] and, below them, where the log starts or "Show older" ([older]). [names] holds the members' names by uid.
  * [addedNothing]: the last "Show older" added no line, so the log says how far back it has looked.
+ * [notice] stands first and scrolls away with the lines.
  */
 @Composable
 internal fun ChangeLogLines(
@@ -59,10 +64,15 @@ internal fun ChangeLogLines(
     modifier: Modifier = Modifier,
     older: OlderButton = OlderButton.On,
     addedNothing: Boolean = false,
+    notice: (@Composable () -> Unit)? = null,
 ) {
     // The lines of the unfolded runs: a run stays unfolded when older ones join it.
     var unfolded by rememberSaveable { mutableStateOf(listOf<String>()) }
-    LazyColumn(modifier.fillMaxSize()) {
+    val scroll = rememberLazyListState()
+    StayAtTop(scroll, notice != null)
+    // Room under "Show older", so that the message of a tap on it does not cover the button.
+    LazyColumn(modifier.fillMaxSize(), scroll, PaddingValues(bottom = Sizes.fab * 2)) {
+        notice?.let { item("notice") { it() } }
         item("list") {
             Text(
                 listName,
