@@ -6231,14 +6231,14 @@ notes = "Finding C-09 of the code review on #1207 (comment 7929133630). account/
 
 [[task]]
 id = "M2-402"
-title = "Flaky test: the helper that lists the screen's labels does not throw while no window has the focus"
+title = "Flaky test: the helper that lists the screen's labels does not throw while there is no current package"
 milestone = "M2"
 status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = []
-notes = "Issue #1889 (MG8). The launch check of processdeath failed (the error of #1567), and building its message threw 'applicationPackage cannot be null' from the screen's labels, which hid it: the Home window had the focus, but accessibility gave no root node for it, so there was no current package. The helper now says so and reads no labels. M2-302.1's logcat of a failed launch is in the report of run 52466875477"
+notes = "Issue #1889 (MG8). The launch check of processdeath failed (the error of #1567), and building its message threw 'applicationPackage cannot be null' from the screen's labels, which hid it: the Home window had the focus, but accessibility gave no root node for it, so there was no current package. The helper now says so and reads no labels. M2-302.1's logcat of a failed launch is in the report of run 52466875477; the lines that matter are kept in the description of PR #1902"
 
 [[task]]
 id = "M2-392"
