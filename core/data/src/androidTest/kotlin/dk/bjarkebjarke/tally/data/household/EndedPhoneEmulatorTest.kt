@@ -31,7 +31,7 @@ class EndedPhoneEmulatorTest {
     fun phonesThatEndWhileTheirTransactionsReadLeaveTheThreadsFree() =
         on.emulatorTest {
             val uid = on.signIn("Ann")
-            repeat(TRANSACTION_THREADS - 1) {
+            repeat(TRANSACTION_THREADS) {
                 on.withLinkedPhone("Ann", framed = true) { phone ->
                     val read = phone.link.holdToServer("/users/$uid")
                     val db = phone.session.firestore()

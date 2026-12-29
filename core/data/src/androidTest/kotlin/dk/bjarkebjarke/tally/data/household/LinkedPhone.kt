@@ -6,6 +6,7 @@ import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Source
+import com.google.firebase.firestore.core.Transaction
 import dk.bjarkebjarke.tally.data.FirebaseEmulator
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.testing.android.SlowLink
@@ -14,7 +15,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.Assert.assertTrue
+import java.util.concurrent.ThreadPoolExecutor
 
 /** A user's phone behind [link] (M2-156.1); their other device is the fixture's. */
 internal class LinkedPhone(
@@ -57,7 +60,11 @@ internal class LinkedPhone(
     }
 }
 
-/** [block] with a [LinkedPhone] signed in as [name], whom the fixture signed in before; [framed] as [SlowLink]'s. */
+/**
+ * [block] with a [LinkedPhone] signed in as [name], whom the fixture signed in before; [framed] as [SlowLink]'s.
+ * At the end the connection is lost first, so a transaction of the phone that still reads fails and leaves its thread
+ * while the phone's instance is there to hear of it; only then is the instance terminated (M2-405, #1895).
+ */
 internal suspend fun HouseholdsEmulatorFixture.withLinkedPhone(
     name: String,
     framed: Boolean = false,
@@ -67,10 +74,28 @@ internal suspend fun HouseholdsEmulatorFixture.withLinkedPhone(
     val auth = FirebaseAuth.getInstance(app)
     auth.signInWithCredential(GoogleAuthProvider.getCredential(googleToken(name), null)).await()
     val phone = LinkedPhone(link, FirestoreSession { FirebaseFirestore.getInstance(app) }, auth)
+    val taken = transactionThreadsTaken()
     try {
         block(phone)
     } finally {
+        link.cut()
+        awaitTransactionThreads(taken)
         phone.session.clear()
         auth.signOut()
     }
 }
+
+/** The threads of the library's one pool (27.3.0) that run a transaction function, of all instances of the process. */
+private fun transactionThreadsTaken() = (Transaction.getDefaultExecutor() as ThreadPoolExecutor).activeCount
+
+/** Waits till no more are taken than [before]; a failure here names the test whose phone holds one. */
+private suspend fun awaitTransactionThreads(before: Int) {
+    val free =
+        withTimeoutOrNull(TRANSACTIONS_END_MS) {
+            while (transactionThreadsTaken() > before) delay(TRANSACTIONS_POLL_MS)
+        }
+    checkNotNull(free) { "${transactionThreadsTaken()} transaction threads taken, $before before the phone" }
+}
+
+private const val TRANSACTIONS_END_MS = 15_000L
+private const val TRANSACTIONS_POLL_MS = 20L

@@ -7601,13 +7601,24 @@ notes = "Follow-up from #749 (R1-03). The separator wraps with the part that fol
 id = "M2-405"
 title = "Flaky test: a share stalled at its transaction's read ends once the phone is connected again"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-335"]
 issue = 1895
-notes = "area:sync-merge. #1895 (MG8). SharingDropEmulatorTest, the share stalled at its transaction's read: the share had not ended after 20 s. Find the cause first; never raise the time limit alone or skip the test"
+notes = "area:sync-merge. #1895 (MG8). SharingDropEmulatorTest, the share stalled at its transaction's read: the share had not ended after 20 s. Find the cause first; never raise the time limit alone or skip the test. FOUND: a test fault over a limit of the library. Firestore 27.3.0 runs the transaction functions of all instances on one pool of 5 threads; a test phone terminated while its transaction read never got the answer and kept its thread. LinkedPhone now loses the connection and waits for the threads before it ends the instance (EndedPhoneEmulatorTest). The app side is M2-405.1"
+
+[[task]]
+id = "M2-405.1"
+title = "Data: an instance ended while a transaction reads keeps one of the library's five transaction threads"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-405"]
+notes = "area:sync-merge. Found in M2-405, where it was a test fault; not seen in the app. Firestore 27.3.0 runs the transaction functions of the whole process on one pool of 5 threads, a read there has no time limit, and an instance terminated while it reads drops the answer, so the thread stays taken till the process ends. FirestoreSession.clear() terminates. A sign-out waits for a share or stop sharing, but not for a check that gave up after its time limit (SharingChange.asAsked) and still reads. With all 5 taken, no transaction starts. Find out whether 5 can be reached in one process, then keep clear() from terminating while one reads, or write down why not"
 
 [[task]]
 id = "M2-385"
