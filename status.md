@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 614/646 (95%) | 32 |
+| M2 | Inventory lists | 615/647 (95%) | 32 |
 | M3 | Undo, redo and a log of changes | 74/104 (71%) | 30 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 614/646 done (95%), 32 open.
+**Progress:** 615/647 done (95%), 32 open.
 
 ### Tasks
 
@@ -876,9 +876,10 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-191 | One state holder finishes an account deletion, on Account and at the start of the app (review C-09) | done | none | implementer |  |
 | M2-392 | Tests&#58; the compat-1 run of the rules tests stays well under its time limit | done | none | implementer |  |
 | M2-372 | Data&#58; a change of an item is not handed to Firestore when the phone has too little space left, so… | done | M2-128.4.2.2.1, M2-379 | implementer |  |
-| M2-372.2 | Data&#58; a new list, a rename and a list's delete on a full phone leave Tally open too | in progress | M2-372 | implementer | [#1851](https://github.com/bondo/tally/issues/1851) |
+| M2-372.2 | Data&#58; a new list, a rename and a list's delete on a full phone leave Tally open too | done | M2-372 | implementer |  |
 | M2-372.1 | Data&#58; pin, archive, the name and sharing on a full phone leave Tally open too | blocked | M2-372, M2-375 | implementer |  |
 | M2-372.3 | Data&#58; opening or leaving a list on a full phone leaves Tally open | in progress | M2-372 | implementer | [#1859](https://github.com/bondo/tally/issues/1859) |
+| M2-372.4 | Data&#58; deleting an account, or a list's delete that goes on, on a full phone leaves Tally open | ready | M2-372.2 | implementer |  |
 | M2-302 | A failed processdeath launch names what was in front (#1567) | done | none | implementer |  |
 | M2-302.1 | Fix the cause of the flaky processdeath launch from the next failure's message (#1567) | parked | M2-302 | implementer |  |
 | M2-292 | Tooling&#58; the wake digest knows the last review round of every open PR | done | none | implementer |  |
@@ -977,7 +978,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-335 | Data&#58; sharing on a slow connection&#58; a second try that finds it done is no failure | done | M2-333 | implementer |  |
 | M2-335.1 | Sharing on a slow connection&#58; the menu shows that it runs, and a late failure is told on the ho… | in progress | M2-335, M2-330.1.1, M3-05.2 | implementer | [#1878](https://github.com/bondo/tally/issues/1878) |
 | M2-345 | The read estimate counts a list I made and share twice | done | M2-324, M2-270.5 | implementer |  |
-| M2-375 | A change that a full phone could not keep says why (en, da) | blocked | M2-O6, M2-372, M2-372.2 | implementer |  |
+| M2-375 | A change that a full phone could not keep says why (en, da) | ready | M2-O6, M2-372, M2-372.2 | implementer |  |
 | M2-325 | Rules&#58; the owner's transfer and soft delete keep the household's invite count a whole number | done | M2-15 | implementer |  |
 | M2-315 | A join or create whose answer was lost says that it worked | done | none | implementer |  |
 | M2-315.1 | A second phone cannot bring a deleted account back | done | M2-315 | implementer |  |
@@ -1168,9 +1169,9 @@ flowchart LR
     n11["M2-321.1.1 An Undo that waits takes back a change… (in progress)"]:::progress
     n12["M2-311 Fix the flaky JourneyTest wait for the… (parked)"]:::parked
     n13["M2-281.2 Fix the cause of the flaky release-smo… (parked)"]:::parked
-    n14["M2-372.2 Data: a new list, a rename and a list… (in progress)"]:::progress
-    n15["M2-372.1 Data: pin, archive, the name and shari… (blocked)"]:::blocked
-    n16["M2-372.3 Data: opening or leaving a list on a fu… (in progress)"]:::progress
+    n14["M2-372.1 Data: pin, archive, the name and shari… (blocked)"]:::blocked
+    n15["M2-372.3 Data: opening or leaving a list on a fu… (in progress)"]:::progress
+    n16["M2-372.4 Data: deleting an account, or a list's … (ready)"]:::ready
     n17["M2-302.1 Fix the cause of the flaky processdeath… (parked)"]:::parked
     n18["M2-382.8 Build: the Gradle 10 deprecation that K… (ready)"]:::ready
     n19["M2-382.8.1 Lint: remove the unused imports and b… (in progress)"]:::progress
@@ -1181,7 +1182,7 @@ flowchart LR
     n24["M2-303.1.3.1 docs/tasks.toml: the rest of the finis… (ready)"]:::ready
     n25["M2-364 A removal taken back with Undo while… (blocked)"]:::blocked
     n26["M2-335.1 Sharing on a slow connection: the men… (in progress)"]:::progress
-    n27["M2-375 A change that a full phone could not ke… (blocked)"]:::blocked
+    n27["M2-375 A change that a full phone could not ke… (ready)"]:::ready
     n28["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
     n29["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
     n30["M2-128.4.2.2.2 Data: the items of a refused new list… (ready)"]:::ready
@@ -1219,12 +1220,11 @@ flowchart LR
     n29 --> n6
     n30 --> n6
     n9 --> n10
-    n27 --> n15
+    n27 --> n14
     n19 --> n20
     n20 --> n21
     n18 --> n22
     n23 --> n25
-    n14 --> n27
     n28 --> n29
     n21 --> n29
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
@@ -1683,7 +1683,7 @@ Play internal track from main once CI is green; App Check enforcement after the 
 | M6-05.1.29 | mypy --strict, step 2zn&#58; test_check_java_api_level and test_release_launch, one per-module sectio… | done | M6-05.1.28 | implementer |  |
 | M6-05.1.30 | mypy --strict, step 2zo&#58; test_session_sweep_post and test_handover_check, one per-module section… | done | M6-05.1.29 | implementer |  |
 | M6-05.1.31 | mypy --strict, step 2zp&#58; test_session_sweep_post and test_firebase_ts, one per-module section ea… | done | M6-05.1.30 | implementer |  |
-| M6-05.1.32 | mypy --strict, step 2zq&#58; test_startup_measure and test_session_sweep_script, one per-module sec… | ready | M6-05.1.31 | implementer |  |
+| M6-05.1.32 | mypy --strict, step 2zq&#58; test_startup_measure and test_session_sweep_script, one per-module sec… | in progress | M6-05.1.31 | implementer | [#1881](https://github.com/bondo/tally/issues/1881) |
 | M6-05.19 | ruff format, chunk 19&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | done | M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1.1.1 | implementer |  |
 | M6-05.20 | ruff format, chunk 20&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | done | M6-05.19 | implementer |  |
 | M6-05.21 | ruff format, chunk 21&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | done | M6-05.20 | implementer |  |
@@ -1699,7 +1699,7 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 flowchart LR
     n0["M6-05.1.1.5 ruff format scripts/test_check_pit_con… (parked)"]:::parked
     n1["M6-05.1.1.6 ruff format scripts/test_check_build_g… (parked)"]:::parked
-    n2["M6-05.1.32 mypy --strict, step 2zq: test_startup_… (ready)"]:::ready
+    n2["M6-05.1.32 mypy --strict, step 2zq: test_startup_… (in progress)"]:::progress
     n3["M6-FU Follow-up burn-down for M6 (blocked)"]:::blocked
     n2 --> n3
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
@@ -1808,7 +1808,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 157 | 34 |
+| Class A | 158 | 34 |
 | Class B | 139 | 17 |
 | Class C | 109 | 148 |
 
@@ -1858,5 +1858,4 @@ Apart, in no slice: 474 done rows without a class, 23 docs-only rows.
 - **task** M2-382.8.3: waits on M2-382.8.2
 - **task** M2-382.9: waits on M2-382.8
 - **task** M2-364: waits on M2-363
-- **task** M2-375: waits on M2-372.2
 - **task** M2-127.4: waits on M2-127.1, M2-382.8.3
