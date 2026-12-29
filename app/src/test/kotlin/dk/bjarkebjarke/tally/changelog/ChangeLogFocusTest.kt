@@ -5,7 +5,10 @@ import android.provider.Settings
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.getBoundsInRoot
@@ -15,6 +18,7 @@ import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import dk.bjarkebjarke.tally.TallyTheme
@@ -25,6 +29,7 @@ import dk.bjarkebjarke.tally.domain.list.LogRow
 import dk.bjarkebjarke.tally.domain.list.LogText
 import dk.bjarkebjarke.tally.domain.list.RunKind
 import dk.bjarkebjarke.tally.domain.list.Who
+import dk.bjarkebjarke.tally.domain.list.YearChange
 import dk.bjarkebjarke.tally.home.SEPARATOR_TAG
 import io.kotest.matchers.floats.shouldBeLessThan
 import io.kotest.matchers.shouldBe
@@ -38,6 +43,7 @@ import org.robolectric.annotation.GraphicsMode
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlin.math.abs
 
 // trace: M3-24.5.11 LIST-08.6
 
@@ -67,6 +73,9 @@ class ChangeLogFocusTest {
         Settings.System.putString(app.contentResolver, Settings.System.TIME_12_24, "24")
     }
 
+    /** How often something in the log got the focus. */
+    private var gained = 0
+
     private fun show(rows: List<LogRow>) =
         compose.setContent {
             TallyTheme(false) {
@@ -77,6 +86,7 @@ class ChangeLogFocusTest {
                     zone,
                     today,
                     {},
+                    modifier = Modifier.onFocusChanged { if (it.hasFocus) gained++ },
                     focusLine = focusLine,
                     onFocus = {
                         focused++
@@ -115,6 +125,30 @@ class ChangeLogFocusTest {
         focused shouldBe 1
     }
 
+    @Test
+    fun inAnUnfoldedRunTheFocusGoesToTheLineItself() {
+        val names = List(20) { "Item $it" }
+        show(listOf(LogRow.Run(Who.Me, RunKind.Ticked, names.map(::line), true)))
+        compose.onNodeWithText("20 items", substring = true).performClick()
+
+        focus("log/Item 18")
+
+        theFocused("Item 18").assertIsDisplayed()
+        compose.onAllNodes(isFocused() and hasAnyDescendant(hasText("20 items", true)), true).assertCountEquals(0)
+    }
+
+    // TalkBack is moved by the event of getting the focus, which a node that has it does not send again.
+    @Test
+    fun aSecondShowOlderThatJoinsTheSameRunMovesTheFocusToItAgain() {
+        val run = LogRow.Run(Who.Me, RunKind.Ticked, listOf("Milk", "Bread", "Eggs").map(::line), true)
+        show(listOf(run))
+
+        focus("log/Bread")
+        focus("log/Eggs")
+
+        gained shouldBe 2
+    }
+
     // From review R1-02 of #1827: the dot stands beside the first line of the fact that wraps after it.
     @Test
     @Config(qualifiers = "en-rGB-w240dp-h640dp", fontScale = 2f)
@@ -125,10 +159,8 @@ class ChangeLogFocusTest {
         val dot = compose.onNodeWithTag(SEPARATOR_TAG, useUnmergedTree = true).getBoundsInRoot()
         val fact = compose.onNodeWithText("Re-release", substring = true, useUnmergedTree = true).getBoundsInRoot()
         (fact.bottom - fact.top > 40.dp) shouldBe true
-        (dot.top - fact.top).value shouldBeLessThan 1f
+        abs((dot.top - fact.top).value) shouldBeLessThan 1f
     }
 }
 
-private infix fun Int.change(to: Int) =
-    dk.bjarkebjarke.tally.domain.list
-        .YearChange(this, to)
+private infix fun Int.change(to: Int) = YearChange(this, to)

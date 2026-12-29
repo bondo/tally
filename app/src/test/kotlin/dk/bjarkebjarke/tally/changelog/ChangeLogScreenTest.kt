@@ -12,8 +12,10 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -80,6 +82,7 @@ class ChangeLogScreenTest {
     private var retries = 0
     private var olders = 0
     private var problemsShown = 0
+    private var focuses = 0
     private var onScreen by mutableStateOf(true)
     private val heard = Heard()
     private var state by mutableStateOf<ChangeLogUiState>(ChangeLogUiState.Loading)
@@ -106,7 +109,7 @@ class ChangeLogScreenTest {
                         onRetry = { retries++ },
                         onShowOlder = { olders++ },
                         onProblemOver = { problemsShown++ },
-                        onFocus = {},
+                        onFocus = { focuses++ },
                     )
                 }
             }
@@ -353,5 +356,14 @@ class ChangeLogScreenTest {
         show(shown(end = LogEnd.More(Instant.parse("2026-12-03T14:05:00+01:00"))).copy(addedNothing = true))
 
         inOrder("You ticked “Butter”", "No changes to show back to 3 December, 14:05.", "Show older")
+    }
+
+    // trace: M3-24.5.11 LIST-08.6
+    @Test
+    fun theFirstNewLineGetsTheFocusAndItIsSaid() {
+        show(shown().copy(firstNew = "log/Butter"))
+
+        compose.onNode(isFocused()).assertTextContains("Butter", substring = true)
+        focuses shouldBe 1
     }
 }

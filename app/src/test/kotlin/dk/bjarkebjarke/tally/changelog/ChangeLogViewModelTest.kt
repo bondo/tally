@@ -552,4 +552,16 @@ class ChangeLogViewModelTest {
             model.shown().addedNothing shouldBe false
             model.shown().firstNew shouldBe null
         }
+
+    // trace: M3-24.5.11 LIST-08.6
+    @Test
+    fun aLineOfMineThatCameAtTheTopIsNotTheFirstNewOne() =
+        test(lines = ChangeLog.PAGE + 3) {
+            val model = opened()
+            world.write(me, LoggedWhat.Check(true), "Elsewhere")
+            model.showOlder()
+            runCurrent()
+            model.lines().size shouldBe ChangeLog.PAGE + 4
+            model.shown().firstNew shouldBe model.lineKeys()[ChangeLog.PAGE + 1]
+        }
 }
