@@ -38,7 +38,10 @@ sealed interface ChangeLogUiState {
 
     data object ListLost : ChangeLogUiState
 
-    /** [unread]: the lines stay, but the last read of the first page failed, so there may be gaps. */
+    /**
+     * [unread]: the lines stay, but the last read of the first page failed, so there may be gaps. [told] numbers the
+     * notice of that: TalkBack reads it again when it changes.
+     */
     data class Shown(
         val text: LogText,
         val offline: Boolean = false,
@@ -46,6 +49,7 @@ sealed interface ChangeLogUiState {
         val retrying: Boolean = false,
         val loadingOlder: Boolean = false,
         val problem: OlderProblem? = null,
+        val told: Int = 0,
     ) : ChangeLogUiState
 }
 

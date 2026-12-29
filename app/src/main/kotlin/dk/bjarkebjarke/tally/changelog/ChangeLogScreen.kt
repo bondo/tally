@@ -17,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -37,6 +38,9 @@ import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.connectivity.OfflineBar
 import dk.bjarkebjarke.tally.home.CentredMessage
+import dk.bjarkebjarke.tally.home.Heard
+import java.time.LocalDate
+import java.time.ZoneId
 
 const val CHANGE_LOG_TAG = "change_log"
 
@@ -49,10 +53,19 @@ const val CHANGE_LOG_TAG = "change_log"
 internal fun ChangeLogScreen(
     state: ChangeLogUiState,
     listName: String,
+    names: Map<String, String>,
+    zone: ZoneId,
+    today: LocalDate,
+    heard: Heard,
     onBack: () -> Unit,
     onRetry: () -> Unit,
+    onShowOlder: () -> Unit,
+    onProblemOver: () -> Unit,
     modifier: Modifier = Modifier,
+    addedNothing: Boolean = false,
 ) {
+    // Not used yet: the lines and the messages come with M3-24.5.10.
+    remember(names, zone, today, heard, onShowOlder, onProblemOver, addedNothing) {}
     Scaffold(
         modifier.testTag(CHANGE_LOG_TAG),
         topBar = {
@@ -148,5 +161,7 @@ private fun StateScreen(
 @Composable
 private fun ChangeLogScreenPreview() {
     val state = ChangeLogUiState.Failed(offline = false, retrying = false)
-    TallyTheme { ChangeLogScreen(state, "Indk\u00F8b", {}, {}) }
+    val zone = ZoneId.of("Europe/Copenhagen")
+    val day = LocalDate.of(2026, 12, 10)
+    TallyTheme { ChangeLogScreen(state, "Indk\u00F8b", emptyMap(), zone, day, Heard(), {}, {}, {}, {}) }
 }

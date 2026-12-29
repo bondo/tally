@@ -10,6 +10,7 @@ import dk.bjarkebjarke.tally.domain.list.LogRow
 import dk.bjarkebjarke.tally.domain.list.LoggedWhat
 import dk.bjarkebjarke.tally.domain.list.OpenChangeLog
 import dk.bjarkebjarke.tally.testing.FakeChangeLogs
+import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -310,6 +311,40 @@ class ChangeLogViewModelTest {
             model.retry()
             advanceTimeBy(1_001)
             model.shown().unread shouldBe false
+        }
+
+    // trace: M3-24.5.10 LIST-08.12
+    @Test
+    fun theNoticeIsNumberedAsItComesAndAgainWhenARetryFails() =
+        test {
+            val model = opened()
+            model.shown().told shouldBe 0
+            network.emit(false)
+            world.failReads(world.creator, true)
+            network.emit(true)
+            runCurrent()
+            val first = model.shown().told
+            model.shown().unread shouldBe true
+            first shouldBeGreaterThan 0
+            model.retry()
+            runCurrent()
+            model.shown().told shouldBe first
+            advanceTimeBy(1_001)
+            val second = model.shown().told
+            second shouldBeGreaterThan first
+            world.failReads(world.creator, false)
+            model.retry()
+            advanceTimeBy(1_001)
+            model.shown().unread shouldBe false
+            // A notice of a log opened anew does not pass for one already read out.
+            model.close()
+            model.open("l1", ZoneOffset.UTC)
+            runCurrent()
+            network.emit(false)
+            world.failReads(world.creator, true)
+            network.emit(true)
+            runCurrent()
+            model.shown().told shouldBeGreaterThan second
         }
 
     @Test
