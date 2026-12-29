@@ -38,8 +38,8 @@ sealed interface ItemStep {
 }
 
 /**
- * Undo and Redo of this user's own changes of a list, its moves too, since it was first opened ([Items.open]), in
- * memory (M3-04.3; M3.md H1, H4). Throws nothing but `CancellationException`.
+ * Undo and Redo of this user's own changes of a list since it was first opened ([Items.open]), in memory (M3-04.3;
+ * M3.md H1, H4). Throws nothing but `CancellationException`.
  */
 interface ItemSteps {
     /**

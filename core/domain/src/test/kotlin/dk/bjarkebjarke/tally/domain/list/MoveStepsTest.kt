@@ -123,9 +123,11 @@ class MoveStepsTest :
             phone {
                 items.setHave("l1", "Eggs", true)
                 steps.undo("l1")
+                steps.offered("l1").first() shouldBe StepsOffered(redo = true)
                 move("Milk", MoveStep.DOWN)
                 steps.redo("l1") shouldBe ItemStep.Nothing
                 steps.undo("l1")
+                steps.offered("l1").first() shouldBe StepsOffered(redo = true)
                 items.setHave("l1", "Eggs", true)
                 steps.offered("l1").first() shouldBe StepsOffered(undo = true)
             }
@@ -194,13 +196,12 @@ class MoveStepsTest :
             for (first in listOf(false, true)) {
                 phone {
                     items.save("l1", ROWS[0], ItemFields("Oat milk"), have = false)
-                    val renamed = { item: ListItem -> item.copy(name = "Soy milk") }
-                    if (first) theirs("Milk", renamed)
-                    move("Milk", MoveStep.BOTTOM)
-                    if (!first) theirs("Milk", renamed)
+                    if (!first) move("Milk", MoveStep.BOTTOM)
+                    for (name in listOf("Soy milk", "Oat milk")) theirs("Milk") { it.copy(name = name) } // and back
+                    if (first) move("Milk", MoveStep.BOTTOM)
                     steps.undo("l1").shouldBeInstanceOf<ItemStep.Done>()
-                    steps.undo("l1") shouldBe ItemStep.ChangedSince("Soy milk")
-                    rows().first() shouldBe Triple("Milk", "Soy milk", false)
+                    steps.undo("l1") shouldBe ItemStep.ChangedSince("Oat milk")
+                    rows().first() shouldBe Triple("Milk", "Oat milk", false)
                 }
             }
         }

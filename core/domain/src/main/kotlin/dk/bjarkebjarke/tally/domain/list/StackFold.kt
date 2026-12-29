@@ -27,7 +27,7 @@ internal class StackFold(
     /** Each item as my entries left it; only the values that they wrote mean anything. */
     private val left = mutableMapOf<String, ItemValues>()
 
-    /** My last entry so far about each item. */
+    /** My last entry so far about each item, but a move. */
     private val latest = mutableMapOf<String, HistoryEntry>()
     private val writes = MyWrites()
 

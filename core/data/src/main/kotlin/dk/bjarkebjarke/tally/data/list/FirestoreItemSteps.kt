@@ -214,15 +214,9 @@ internal class FirestoreItemSteps(
         }
         return when (plan) {
             is StepPlan.Write -> sent(plan)
-
             StepPlan.ChangedSince -> if (tap.skips(step)) null else ItemStep.ChangedSince(name)
-
             StepPlan.ListFull -> ItemStep.ListFull
-
-            is StepPlan.Move -> ItemStep.Failed
-
-            // no move is noted till M3-25.4
-            StepPlan.NotKnown -> ItemStep.Failed // not from an OpenHistory, whose notes always answer
+            is StepPlan.Move, StepPlan.NotKnown -> ItemStep.Failed // neither yet: moves are noted from M3-25.4 on
         }
     }
 }
