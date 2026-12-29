@@ -15,7 +15,7 @@
     "@types/jest": "30.0.0",
     "@types/node": "22.20.8",
     "eslint": "10.17.0",
-    "fast-check": "4.11.0",
+    "fast-check": "5.0.1",
     "firebase": "12.19.0",
     "firebase-tools": "15.40.0",
     "jest": "30.5.2",
