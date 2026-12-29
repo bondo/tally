@@ -842,9 +842,12 @@ service cloud.firestore {
         && (!('mine' in entry) || (entry.mine == true && entry.after == null));
     }
 
-    // The half of a conflict (H5), only beside undoes or redoes, on an entry of an item or of the list's name. Makes no call.
+    // The half of a conflict (H5), only beside undoes or redoes, on an entry of an item or of the list's name; late, only
+    // beside undoes: the Undo or Redo it names had replaced something unseen. Accepted: that it had, and that it is no
+    // plain change, is the writer's word. Makes no call.
     function validStep(entry) {
       return !('step' in entry)
+        || (entry.step == 'late' && 'undoes' in entry)
         || (entry.step in ['other', 'before'] && entry.keys().hasAny(['undoes', 'redoes']));
     }
 

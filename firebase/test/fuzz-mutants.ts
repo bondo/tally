@@ -691,6 +691,17 @@ export const MUTANTS: [string, string, string][] = [
         ");",
     ],
     ["Entry: any step (H5)", "entry.step in ['other', 'before'] && ", ""],
+    ["Entry: any step of an Undo (H5)", "entry.step == 'late' && ", ""],
+    [
+        "Entry: a late step of a Redo (H5)",
+        "== 'late' && 'undoes' in entry)",
+        "== 'late' && entry.keys().hasAny(['undoes', 'redoes']))",
+    ],
+    [
+        "Entry: a late step beside no Undo or Redo (H5)",
+        "== 'late' && 'undoes' in entry)",
+        "== 'late' && !('redoes' in entry))",
+    ],
     ["List name entry: another name than the list's (H12)", "list.name == name && ", ""],
     [
         "List name entry: without a rename (H12)",
