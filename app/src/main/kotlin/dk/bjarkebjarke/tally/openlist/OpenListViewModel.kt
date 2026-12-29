@@ -227,11 +227,17 @@ sealed interface OpenListNotice {
     /** A shared list left while its delete was sent is still there (LIST-04.3): the text has no name. */
     data object NeedsConnection : Named
 
+    /** A message of changes that were not saved, in words with no name or count. */
+    sealed interface Unsaved : OpenListNotice
+
     /** Changes not answered when the app last ended were refused since (SYNC-02.7): one message, whatever they were. */
-    data object ChangesLost : OpenListNotice
+    data object ChangesLost : Unsaved
 
     /** The list was deleted, unshared or is no longer readable: the screen leaves it (SYNC-02.4, SYNC-02.5). */
     data object ListGone : OpenListNotice
+
+    /** A change the phone had no room for (SYNC-01.6): one message, however many came while it showed. */
+    data object OutOfStorage : Unsaved
 
     /**
      * Changes of this phone the server's rules rejected again after their resend were dropped (M2-79, V4): [count] of
@@ -468,8 +474,9 @@ class OpenListViewModel(
                             return@collect elsewhere.lost(denial.listId, denial.onShown)
                         }
                         val shown = (info.value as? OpenListNotice.ChangesDropped)?.count ?: 0
-                        val one = OpenListNotice.ChangesDropped(1) // the home counts them again
-                        forHome.say(info, OpenListNotice.ChangesDropped(shown + 1), one, denial)
+                        val one = denial.droppedNotice() // the home counts the dropped changes again
+                        val here = if (denial.noRoom) one else OpenListNotice.ChangesDropped(shown + 1)
+                        forHome.say(info, here, one, denial)
                     }
 
                     DeniedWrite.Stale -> {

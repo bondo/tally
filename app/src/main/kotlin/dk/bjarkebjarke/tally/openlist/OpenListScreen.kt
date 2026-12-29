@@ -7,11 +7,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -59,7 +62,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import dk.bjarkebjarke.tally.EmptyStateBubble
 import dk.bjarkebjarke.tally.EmptyStateIcon
@@ -106,7 +108,7 @@ fun OpenListScreen(
     onFilter: (ItemFilter) -> Unit,
     onRename: (String) -> Unit,
     onDelete: (String, Int) -> Unit,
-    onShare: (ShareKind, String) -> Unit,
+    onShare: ((ShareKind, String) -> Unit)?,
     onPin: (Boolean) -> Unit,
     onArchive: (Boolean) -> Unit,
     onUndo: () -> Unit,
@@ -229,15 +231,15 @@ private fun Body(
 /**
  * The list's menu (wireframes 10, 72): Pin or Unpin (LIST-05), Archive or Bring back (LIST-06), Sort order (ITEM-08),
  * rename, Share (disabled with the reason while in no household, OQ-20) or, for the creator of a shared list, Stop
- * sharing (VIS-04; never offered to others), and delete. A read-only list has the first two alone, as they write
- * nothing to it (LIST-01.8).
+ * sharing (VIS-04; never offered to others), both off without [onShare], and delete. A read-only list has the first
+ * two alone, as they write nothing to it (LIST-01.8).
  */
 @Composable
 private fun ListMenu(
     list: OpenListUiState.Loaded,
     onRename: (String) -> Unit,
     onDelete: (String, Int) -> Unit,
-    onShare: (ShareKind, String) -> Unit,
+    onShare: ((ShareKind, String) -> Unit)?,
     onPin: (Boolean) -> Unit,
     onArchive: (Boolean) -> Unit,
     onSort: () -> Unit,
@@ -262,9 +264,9 @@ private fun ListMenu(
                 },
                 leadingIcon = { Icon(painterResource(R.drawable.ic_edit), null) },
             )
-            ShareEntries(list) {
+            ShareEntries(list, onShare != null) {
                 open = false
-                onShare(it, list.household.orEmpty())
+                onShare?.invoke(it, list.household.orEmpty())
             }
             DropdownMenuItem(
                 { Text(stringResource(R.string.open_list_delete), color = MaterialTheme.colorScheme.error) },
@@ -280,10 +282,14 @@ private fun ListMenu(
     }
 }
 
-/** Share, or Stop sharing for the creator of a shared list; [onChoose] gets the kind (the menu closes there). */
+/**
+ * Share, or Stop sharing for the creator of a shared list; [onChoose] gets the kind (the menu closes there). Neither is
+ * [enabled] while one of the list is on its way (M2-335.1).
+ */
 @Composable
 private fun ShareEntries(
     list: OpenListUiState.Loaded,
+    enabled: Boolean,
     onChoose: (ShareKind) -> Unit,
 ) {
     Column {
@@ -307,7 +313,7 @@ private fun ShareEntries(
                 onClick = {
                     onChoose(ShareKind.Share)
                 },
-                enabled = !none,
+                enabled = enabled && !none,
                 leadingIcon = { Icon(painterResource(R.drawable.ic_group), null) },
             )
         }
@@ -317,6 +323,7 @@ private fun ShareEntries(
                 onClick = {
                     onChoose(ShareKind.Stop)
                 },
+                enabled = enabled,
                 leadingIcon = { Icon(painterResource(R.drawable.ic_lock), null) },
             )
         }
@@ -463,16 +470,23 @@ private fun ItemRow(
         actions.onMove(item.id, it)
     }
     val label = stringResource(R.string.open_list_have_it, item.name)
+    // The handle takes the end of the row: its whole height, and the space around the icon (issue #1892). The row and
+    // the name then leave their end padding to the handle's own, or the icon and the name's wrapping would move
+    val handled = moves.steps.isNotEmpty()
+    val end = if (handled) Modifier else Modifier.padding(end = Spacing.s)
     Row(
         Modifier
             .fillMaxWidth()
             .heightIn(min = Sizes.listRowMin)
+            // Only for the handle to fill the height: a row without one is not measured twice
+            .then(if (handled) Modifier.height(IntrinsicSize.Min) else Modifier)
             .clickable(
                 enabled = editable,
                 onClickLabel = stringResource(R.string.open_list_edit),
             ) { actions.onEditItem(item.id) }
             .moveActions(moves.steps, move)
-            .padding(horizontal = Spacing.s),
+            .padding(start = Spacing.s)
+            .then(end),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Checkbox(
@@ -481,7 +495,7 @@ private fun ItemRow(
             Modifier.semantics { contentDescription = label },
             enabled = editable,
         )
-        Column(Modifier.weight(1f).padding(vertical = Spacing.s, horizontal = Spacing.s)) {
+        Column(Modifier.weight(1f).padding(start = Spacing.s, top = Spacing.s, bottom = Spacing.s).then(end)) {
             Text(item.name, style = MaterialTheme.typography.bodyLarge)
             val years = if (showYears) yearsOf(item) else null
             if (years != null) {
@@ -492,8 +506,8 @@ private fun ItemRow(
                 )
             }
         }
-        if (moves.steps.isNotEmpty()) {
-            MoveHandle(item, moves.steps, move)
+        if (handled) {
+            MoveHandle(item, moves.steps, move, Modifier.fillMaxHeight())
         }
     }
 }

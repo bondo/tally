@@ -3,6 +3,7 @@ package dk.bjarkebjarke.tally.data.session
 import com.google.android.gms.tasks.Task
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
+import dk.bjarkebjarke.tally.data.list.DeletePasses
 import dk.bjarkebjarke.tally.data.list.FormerMemberPasses
 import dk.bjarkebjarke.tally.data.list.HeldChange
 import dk.bjarkebjarke.tally.data.list.ListDelete
@@ -48,7 +49,7 @@ class FirestoreSession(
     internal val queued: QueuedRecord? = null,
     /**
      * The bytes the app may still use where Firestore keeps its files, read before each change ([hasRoom]), and by the
-     * clean-up of former members at its start and before each page (M2-396).
+     * clean-up of former members at its start and before each page (M2-396); for listeners by [roomToListen].
      */
     internal val freeSpace: () -> Long = { Long.MAX_VALUE },
     private val newInstance: () -> FirebaseFirestore,
@@ -133,7 +134,7 @@ class FirestoreSession(
     internal val unsent = UnsentChanges()
 
     /** The open list's server listeners, also those left before an answer (M2-176.1); [clear] forgets them. */
-    @Volatile internal var unanswered = UnansweredListens(settling)
+    @Volatile internal var unanswered = UnansweredListens(settling) { it.leftWithRoom(this) }
         private set
 
     /** What takes former members' uids off the lists opened, also once they are left (M2-385); [clear] ends it. */
@@ -155,6 +156,10 @@ class FirestoreSession(
      * is checked, so that nobody changes a list that the second send deletes (R1-01 of #1623); [clear] forgets them.
      */
     internal val deletes = MutableStateFlow<Set<String>>(emptySet())
+
+    /** One pass of a list's delete at a time (M3-12.1.1); [clear] ends every turn, the next instance has its own. */
+    @Volatile internal var deletePasses = DeletePasses()
+        private set
 
     /**
      * The lost changes the user is told of (SYNC-02), of every repository on this session (M2-128.3): `Items.denials`.
@@ -184,8 +189,10 @@ class FirestoreSession(
                 unsent.clear()
                 instance.terminate().await()
                 followUps.clear() // a terminated instance may never answer
+                deletePasses.clear() // nor may a pass on it
+                deletePasses = DeletePasses()
                 formerMembers.clear()
-                unanswered = UnansweredListens(settling)
+                unanswered = UnansweredListens(settling) { it.leftWithRoom(this@FirestoreSession) }
                 deniedLists = DeniedLists()
                 keptLists = KeptLists()
                 deletes.value = emptySet()

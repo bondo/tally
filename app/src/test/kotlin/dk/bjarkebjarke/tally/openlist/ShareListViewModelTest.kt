@@ -29,6 +29,7 @@ import java.time.Instant
 // trace: M2-180.5
 // trace: M2-333
 // trace: M2-335 VIS-02.1 VIS-04.1
+// trace: M2-335.1 VIS-02.1 VIS-04.1 SYNC-03.1
 
 /** M2-34 (VIS-02, VIS-04): the share and stop-sharing confirmations, with fakes. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -48,7 +49,11 @@ class ShareListViewModelTest {
     @After
     fun resetDispatcher() = Dispatchers.resetMain()
 
-    private fun model(of: Lists = lists) = ShareListViewModel(of, connectivity, session, scope)
+    private fun model(of: Lists = lists) = ShareListViewModel(SharingChanges(of, session, scope), connectivity, session)
+
+    private fun ShareListViewModel.failed() = changing.value.failed.map { it.listId }
+
+    private fun ShareListViewModel.onTheirWay() = changing.value.onTheirWay.keys
 
     private fun sharedWith(id: String) = lists.all.first { it.id == id }.sharedWith
 
@@ -96,7 +101,7 @@ class ShareListViewModelTest {
         val model = model().apply { open("own", ShareKind.Share, "Home") }
         model.confirm()
         sharedWith("own") shouldBe null
-        model.uiState.value shouldBe ShareUiState(message = ShareMessage.NeedsConnection)
+        model.uiState.value shouldBe ShareUiState(needsConnection = true)
     }
 
     @Test
@@ -105,7 +110,7 @@ class ShareListViewModelTest {
         val model = model().apply { open("shared", ShareKind.Stop, "Home") }
         model.confirm()
         sharedWith("shared") shouldBe "h1"
-        model.uiState.value.message shouldBe ShareMessage.NeedsConnection
+        model.uiState.value.needsConnection shouldBe true
     }
 
     @Test
@@ -113,7 +118,13 @@ class ShareListViewModelTest {
         lists.householdId = "h2" // the list is shared with another household
         val model = model().apply { open("shared", ShareKind.Share, "Home") }
         model.confirm()
-        model.uiState.value shouldBe ShareUiState(message = ShareMessage.Failed)
+        model.uiState.value shouldBe ShareUiState()
+        model.failed() shouldBe listOf("shared")
+        model.told(
+            model.changing.value.failed
+                .single(),
+        )
+        model.failed() shouldBe emptyList()
     }
 
     @Test
@@ -123,6 +134,7 @@ class ShareListViewModelTest {
             model.open(id, kind, "Home")
             model.confirm()
             model.uiState.value shouldBe ShareUiState()
+            model.failed() shouldBe emptyList()
         }
         listOf(sharedWith("shared"), sharedWith("own")) shouldBe listOf("h1", null)
     }
@@ -138,20 +150,18 @@ class ShareListViewModelTest {
 
     /** A model whose confirm waits for [answer]. */
     private fun waiting(answer: CompletableDeferred<Unit>) =
-        ShareListViewModel(
+        model(
             object : Lists by lists {
                 override suspend fun share(listId: String): ListSharing {
                     answer.await()
                     return ListSharing.Failed
                 }
             },
-            connectivity,
-            session,
-            scope,
         )
 
+    /** Till M2-335.1 it was dropped: nobody was told that the list is not shared. */
     @Test
-    fun aMessageForAClosedListIsDroppedAlsoOnTheNextList() {
+    fun aFailureOfAClosedListIsKeptAndIsNotForTheNextList() {
         val answer = CompletableDeferred<Unit>()
         val model = waiting(answer).apply { open("own", ShareKind.Share, "Home") }
         model.confirm()
@@ -159,10 +169,11 @@ class ShareListViewModelTest {
         model.open("shared", ShareKind.Stop, "Home")
         answer.complete(Unit)
         model.uiState.value shouldBe ShareUiState(ShareAsk(ShareKind.Stop, "Home"))
+        model.failed() shouldBe listOf("own")
     }
 
     @Test
-    fun aMessageForAListClosedAndOpenedAgainIsDropped() {
+    fun aFailureOfAListClosedAndOpenedAgainIsKept() {
         val answer = CompletableDeferred<Unit>()
         val model = waiting(answer).apply { open("own", ShareKind.Share, "Home") }
         model.confirm()
@@ -170,6 +181,7 @@ class ShareListViewModelTest {
         model.open("own", ShareKind.Share, "Home")
         answer.complete(Unit)
         model.uiState.value shouldBe ShareUiState(ShareAsk(ShareKind.Share, "Home"))
+        model.failed() shouldBe listOf("own")
     }
 
     @Test
@@ -179,7 +191,7 @@ class ShareListViewModelTest {
         model.confirm()
         model.closed("shared")
         answer.complete(Unit)
-        model.uiState.value shouldBe ShareUiState(message = ShareMessage.Failed)
+        model.failed() shouldBe listOf("own")
     }
 
     @Test
@@ -225,6 +237,16 @@ class ShareListViewModelTest {
         session.signedIn = false
         answer.complete(Unit)
         model.uiState.value shouldBe ShareUiState()
+        model.failed() shouldBe emptyList()
+    }
+
+    @Test
+    fun aFailureNotToldYetIsNotToldAfterASignOut() {
+        lists.householdId = "h2"
+        val model = model().apply { confirmed("shared", ShareKind.Share) }
+        model.failed() shouldBe listOf("shared")
+        session.signedIn = false
+        model.failed() shouldBe emptyList()
     }
 
     /** The changes sent so far; each waits for [answer], then says [came] and is made if that is Done. */
@@ -279,17 +301,23 @@ class ShareListViewModelTest {
         repeat(2) { model.confirmed("own", ShareKind.Share) }
         slow.sent shouldBe listOf("share own")
         slow.answer.complete(Unit)
-        model.uiState.value shouldBe ShareUiState() // no "Could not change sharing" about a list that is shared
+        model.failed() shouldBe emptyList() // no "Could not change sharing" about a list that is shared
         sharedWith("own") shouldBe "h1"
     }
 
+    /** Till M2-335.1 a Stop was sent beside the Share of its list: now the menu has both off till the first ended. */
     @Test
-    fun anotherChangeOrAnotherListIsSentWhileAShareIsOnItsWay() {
+    fun whileAChangeIsOnItsWayOnlyThoseOfOtherListsAreSent() {
         val slow = Slow(lists)
         val model = model(slow)
-        val shareAndStop = listOf("own" to ShareKind.Share, "own" to ShareKind.Stop)
-        for ((id, kind) in shareAndStop + ("shared" to ShareKind.Stop) + shareAndStop) model.confirmed(id, kind)
-        slow.sent shouldBe listOf("share own", "stop own", "stop shared", "share own", "stop own")
+        val confirms = listOf("own" to ShareKind.Share, "own" to ShareKind.Stop, "shared" to ShareKind.Stop)
+        for ((id, kind) in confirms) model.confirmed(id, kind)
+        slow.sent shouldBe listOf("share own", "stop shared")
+        model.onTheirWay() shouldBe setOf("own", "shared")
+        slow.answer.complete(Unit)
+        model.onTheirWay() shouldBe emptySet()
+        model.confirmed("own", ShareKind.Stop)
+        slow.sent shouldBe listOf("share own", "stop shared", "stop own")
     }
 
     /** The list was left, opened again and shared again there: that screen waits for the answer of the first. */
@@ -301,27 +329,58 @@ class ShareListViewModelTest {
         model.confirmed("own", ShareKind.Share)
         slow.answer.complete(Unit)
         slow.sent shouldBe listOf("share own")
-        model.uiState.value shouldBe ShareUiState(message = ShareMessage.Failed)
+        model.failed() shouldBe listOf("own")
         model.confirmed("own", ShareKind.Share)
         slow.sent shouldBe listOf("share own", "share own")
     }
 
-    /** The share has landed and its answer comes only after the stop was confirmed. */
     @Test
-    fun aShareThatEndsLeavesTheStopAfterItOnItsWay() {
-        val shares = CompletableDeferred<Unit>()
-        val slow = Slow(lists)
+    fun aFailureIsNotToldOfOnceItsListIsTriedAgain() {
+        lists.householdId = "h2"
+        val model = model().apply { confirmed("shared", ShareKind.Share) }
+        model.confirmed("own", ShareKind.Share) // another list
+        model.failed() shouldBe listOf("shared")
+        lists.householdId = "h1"
+        model.confirmed("shared", ShareKind.Share)
+        model.failed() shouldBe emptyList()
+    }
+
+    /** Back on Android 8 to 11 finished the activity: the next one has a new model. */
+    @Test
+    fun anotherActivityKnowsWhatIsOnItsWayAndThatItFailed() {
+        val slow = Slow(lists, ListSharing.Failed)
+        val changes = SharingChanges(slow, session, scope)
+        val activity = ViewModelStore()
+        val factory = viewModelFactory { initializer { ShareListViewModel(changes, connectivity, session) } }
+        ViewModelProvider(activity, factory)[ShareListViewModel::class.java].confirmed("own", ShareKind.Share)
+        activity.clear()
+        val next = ShareListViewModel(changes, connectivity, session)
+        next.onTheirWay() shouldBe setOf("own")
+        next.confirmed("own", ShareKind.Share)
+        slow.sent shouldBe listOf("share own")
+        slow.answer.complete(Unit)
+        next.onTheirWay() shouldBe emptySet()
+        next.failed() shouldBe listOf("own")
+    }
+
+    /** The answer of a change from before a sign-out comes while the same change, confirmed since, is on its way. */
+    @Test
+    fun anAnswerFromBeforeASignOutLeavesTheChangeAfterItOnItsWay() {
+        val answers = List(2) { CompletableDeferred<ListSharing>() }
+        val left = answers.iterator()
         val model =
             model(
-                object : Lists by slow {
-                    override suspend fun share(listId: String) = ListSharing.Done.also { shares.await() }
+                object : Lists by lists {
+                    override suspend fun share(listId: String) = left.next().await()
                 },
             )
         model.confirmed("own", ShareKind.Share)
-        model.confirmed("own", ShareKind.Stop)
-        shares.complete(Unit)
-        model.confirmed("own", ShareKind.Stop)
-        slow.sent shouldBe listOf("stop own")
+        session.signedIn = false
+        session.signedIn = true
+        model.confirmed("own", ShareKind.Share)
+        answers[0].complete(ListSharing.Failed)
+        model.onTheirWay() shouldBe setOf("own")
+        model.failed() shouldBe emptyList()
     }
 
     /** A sign-out that waits no longer ends Firestore, and a change on its way then is never answered. */
