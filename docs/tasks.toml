@@ -7766,18 +7766,6 @@ issue = 1895
 notes = "area:sync-merge. #1895 (MG8). SharingDropEmulatorTest, the share stalled at its transaction's read: the share had not ended after 20 s. Find the cause first; never raise the time limit alone or skip the test. FOUND: a test fault over a limit of the library. Firestore 27.3.0 runs the transaction functions of all instances on one pool of 5 threads, and an instance terminated while its transaction reads never gets the answer, so the thread stays taken. Test phones of several kinds end that way (the fixture's sessions, SecondPhone, LinkedPhone); with four so kept, the stalled share holds the last one and the other device's share waits till gRPC's keepalive gives the connection up, 50 s later. HouseholdsEmulatorFixture now interrupts the reads left behind, between two tests (EndedPhoneEmulatorTest). The app side is M2-405.1"
 
 [[task]]
-id = "M2-406"
-title = "Flaky test: the app survived am kill in the process-death tests"
-issue = 1906
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-risk_class = "C"
-depends_on = []
-notes = "Issue #1906 (MG8). killProcess sent `am kill` once, as soon as the app's window had left the screen. The system leaves a process alone without a word while its activity has not stopped, so a slow stop lost the one command (inferred from the two job logs: the app's main thread still ran App Check logging when the command came). It now sends the command again till the old process is gone. Tests only"
-
-[[task]]
 id = "M2-405.1"
 title = "Data: an instance ended while a transaction reads keeps one of the library's five transaction threads"
 milestone = "M2"
@@ -8528,6 +8516,18 @@ risk = "normal"
 risk_class = "B"
 depends_on = []
 notes = "H-03, H-05 and H-06 of the code review in #1207 (comment 8075672231). The screen for one's own household's link, the invites read again when the owner changes, and a line while an account deletion runs"
+
+[[task]]
+id = "M2-406"
+title = "Flaky test: the app survived am kill in the process-death tests"
+issue = 1906
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Issue #1906 (MG8). killProcess sent `am kill` once, as soon as the app's window had left the screen. The system leaves a process alone without a word while its activity has not stopped, so a slow stop lost the one command (inferred from the two job logs: the app's main thread still ran App Check logging when the command came). It now sends the command again till the old process is gone. Tests only"
 
 # slot 7
 
