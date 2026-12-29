@@ -31,12 +31,7 @@ fun AppDriver.rotateAndBack() {
 fun AppDriver.killProcess() {
     val before = checkNotNull(pid()) { "${AppDriver.PACKAGE} has no process to kill" }
     device.pressHome()
-    var sent = false // Temporary, to be reverted: the one command of before, to see the fault forced on CI.
-    val died =
-        killUntilDead(KILL_MS, RealClock, before, { pid() }) {
-            if (!sent) shell("am kill ${AppDriver.PACKAGE}")
-            sent = true
-        }
+    val died = killUntilDead(KILL_MS, RealClock, before, { pid() }) { shell("am kill ${AppDriver.PACKAGE}") }
     check(died) {
         "${AppDriver.PACKAGE} (pid $before) survived am kill for $KILL_MS ms; " +
             "oom_score_adj ${shell("cat /proc/$before/oom_score_adj").trim()}"
