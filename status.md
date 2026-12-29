@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 617/647 (95%) | 30 |
+| M2 | Inventory lists | 618/647 (95%) | 29 |
 | M3 | Undo, redo and a log of changes | 75/104 (72%) | 29 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 617/647 done (95%), 30 open.
+**Progress:** 618/647 done (95%), 29 open.
 
 ### Tasks
 
@@ -913,7 +913,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-382.9 | Build&#58; Kover's Configuration.setVisible deprecation (Gradle 11) | blocked | M2-382.8 | implementer |  |
 | M2-383 | The keyboard's Done key on New list closes the keyboard and makes no list | done | none | implementer |  |
 | M2-333 | Sharing and Stop sharing are not queued when the connection drops | done | M2-330.1 | implementer |  |
-| M2-363 | An Undo of a refused removal brings the item back though someone else removed it too | in progress | M2-213.4, M2-321, M2-128.4.2.2.1 | implementer | [#1862](https://github.com/bondo/tally/issues/1862) |
+| M2-363 | An Undo of a refused removal brings the item back though someone else removed it too | done | M2-213.4, M2-321, M2-128.4.2.2.1 | implementer |  |
 | M2-373 | Signing in says so (en, da) | done | M2-O6, M2-367, M2-368 | implementer |  |
 | M2-373.1 | Check your email says when the email could not be sent (en, da) | done | M2-O6, M2-367, M2-368, M2-373 | implementer |  |
 | M2-303 | docs/tasks.toml back under the 1 MB guard&#58; long notes of done rows become one line (docs) | done | none | implementer | [#1576](https://github.com/bondo/tally/issues/1576) |
@@ -949,7 +949,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-394 | UI&#58; the Archived row and screen follow the type filter | done | M2-199.3.3.1 | implementer |  |
 | M2-384 | An open list shows its name at once, also while its items are on their way | done | M3-05.2 | implementer |  |
 | M2-384.1 | A long list on its way says that its items are being fetched (en, da) | done | M2-384, M2-O8 | implementer |  |
-| M2-364 | A removal taken back with Undo while it is checked is not told of at the next start | blocked | M2-213.4, M2-363 | implementer |  |
+| M2-364 | A removal taken back with Undo while it is checked is not told of at the next start | ready | M2-213.4, M2-363 | implementer |  |
 | M2-374 | The sign-in screen says that the session ended, and that unsent changes are lost (en, da) | done | M2-O6, M2-374.1, MO-O37 | implementer |  |
 | M2-374.1 | Domain half of M2-374&#58; the signed-out cleanup notes a session that nobody ended on this phone | done | M2-O6 | implementer |  |
 | M2-374.2 | Privacy text&#58; the phone notes that a session ended by itself, and whether unsent changes were los… | done | M2-374.1 | implementer |  |
@@ -1176,19 +1176,18 @@ flowchart LR
     n18["M2-382.8.2 Lint: convert the strings that StringSh… (blocked)"]:::blocked
     n19["M2-382.8.3 Build: detekt alpha.7, which ends its … (blocked)"]:::blocked
     n20["M2-382.9 Build: Kover's Configuration.setVisible… (blocked)"]:::blocked
-    n21["M2-363 An Undo of a refused removal brings th… (in progress)"]:::progress
-    n22["M2-303.1.3.1 docs/tasks.toml: the rest of the finis… (ready)"]:::ready
-    n23["M2-364 A removal taken back with Undo while… (blocked)"]:::blocked
-    n24["M2-335.1 Sharing on a slow connection: the men… (in progress)"]:::progress
-    n25["M2-375 A change that a full phone could not ke… (in progress)"]:::progress
-    n26["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
-    n27["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
-    n28["M2-128.4.2.2.2 Data: the items of a refused new list… (ready)"]:::ready
-    n29["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
-    n30["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n31["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n21["M2-303.1.3.1 docs/tasks.toml: the rest of the finis… (ready)"]:::ready
+    n22["M2-364 A removal taken back with Undo while… (ready)"]:::ready
+    n23["M2-335.1 Sharing on a slow connection: the men… (in progress)"]:::progress
+    n24["M2-375 A change that a full phone could not ke… (in progress)"]:::progress
+    n25["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
+    n26["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
+    n27["M2-128.4.2.2.2 Data: the items of a refused new list… (ready)"]:::ready
+    n28["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
+    n29["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n30["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n29 --> n1
     n30 --> n1
-    n31 --> n1
     n3 --> n2
     n2 --> n4
     n4 --> n5
@@ -1214,15 +1213,13 @@ flowchart LR
     n25 --> n6
     n26 --> n6
     n27 --> n6
-    n28 --> n6
     n8 --> n9
-    n25 --> n12
+    n24 --> n12
     n17 --> n18
     n18 --> n19
     n16 --> n20
-    n21 --> n23
-    n26 --> n27
-    n19 --> n27
+    n25 --> n26
+    n19 --> n26
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1802,7 +1799,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 159 | 34 |
+| Class A | 160 | 34 |
 | Class B | 141 | 17 |
 | Class C | 109 | 149 |
 
@@ -1846,11 +1843,10 @@ Apart, in no slice: 474 done rows without a class, 23 docs-only rows.
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
-- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +19
+- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +18
 - **task** M2-270.10: waits on M2-270.9.2
 - **task** M2-372.1: waits on M2-375
 - **task** M2-382.8.2: waits on M2-382.8.1
 - **task** M2-382.8.3: waits on M2-382.8.2
 - **task** M2-382.9: waits on M2-382.8
-- **task** M2-364: waits on M2-363
 - **task** M2-127.4: waits on M2-127.1, M2-382.8.3
