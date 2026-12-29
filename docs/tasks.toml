@@ -3428,7 +3428,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M3-11.2", "M3-15.1", "M3-27"]
+depends_on = ["M3-11.2", "M3-15.1", "M3-27", "M3-30"]
 notes = "area:sync-merge. Once an open: my own logs by uid, without a range on since, as a log this phone made offline is not in a query with one (PLAN 3.1; test: first change offline, close and open the list offline, Undo still offers it and no second log is made), and the others' log documents with since from the list's createdAt on (the rule asks for that start, and for the creator's query of another log too; without a confirmed createdAt there is no other log yet); a listener on my newest 20 entries while the list is open, in each log of mine that counts (H7: nearly always one), without a range on at, as a phone leaves its unsent changes out of such a query (H10; test: a member's offline tick is the next Undo), 20 older ones at a time when Undo needs them or HistoryStacks.unknown names an entry, till the end of the log and not all of it again at each open, and also, with nothing unknown, back to the base of the change that is next for Undo and of each change that an entry after that change is about, undone or not, but no tick, and an add only if it was undone, and of a Redo among them also of what I did to its item from the change that it put on again up to it (null: to the start of the log; with two logs of mine, only what is newer than the oldest entry loaded from each log that has more counts as my newest entries; asked again after each read, as another change can be next then), as my other phone's unseen change of the same item can lie there (KDoc of HistoryStacks; U-02 of code review 4, 8087466427 on #1207; tested on the domain by M3-27; test: 20 ticks after a rename on one phone, then the late rename of my other phone, and Undo shows the first rename; the same with a late removal of my other phone that it has undone; and a read that makes another change the next one, with an older base; these are also the integration level of M3-27: tag them trace: M3-27 too); what it loads keeps each entry's name (H18) and also the entries Undo cannot use (an unknown kind, a move), so that M3-24.4.1 need not read my log again; an Undo or Redo names the step before it, not always the change (H2, M3-08.1.1.1), so the reader follows the names back to the change before the stacks see them, as the merged stacks name the change (tests: an Undo, its Redo and an Undo again; the two Undos of a conflict and their Redos), and a name whose entry is not loaded is unknown; an entry marked move is no step and, in my log or another's, no change of the item for H3 and H4 (H12; tests with seeded moves: I add Milk, rename it and undo the rename, someone else moves it, and my next Undo, which now looks up their log, still takes Milk off; I add Milk, then a move of mine, and my next Undo is still the add); after a saved edit or removal, and when Undo or Redo is tapped, before it takes a step, for each edit or removal that the rule for my own log names and that this phone has not looked up yet (also a later one that is undone; not at each open, as PLAN 3.3 has no room for those reads; test: offline I tick Bread, remove Milk and undo that, and close the list before it is sent, Anna had renamed Milk to Oat milk; when I open it again no entry of another log is read, and the next Undo gives Oat milk, SYNC-04.6), and without a tap only when my whole log is read and nothing is left for Undo, however it came to that (at the open, after a tap, also one that passed over changes with nothing left, or after an entry of my other phone), then for each edit or removal in it not looked up yet, as each is undone or passed over (offline: once the network is back); after each look the rule is asked again, as another change can be next then (tests: the same without the tick of Bread, Undo is on at the open and gives Oat milk; the same with the tick of Bread last, the first Undo unticks Bread, Undo stays on and the next gives Oat milk; the same, but my other phone undoes the tick while the list is open), the other logs between base (historyFrom when that is later) and it, for a change that was redone as a whole up to its last such Redo (H3); before an Undo or Redo of an item whose updatedAt is not the step's, the other logs from the step on, in pages kept while the list is open (H4); closed logs are other logs too, but none whose until is before the window (H9; test: no read of it); on someone else's list only, my own steps count from joinedAt and historyFrom on (H9), the creator's all count (H10); an item without updatedBy whose updatedAt is the time of an entry of mine was last written by me, as the removal of former members' ids can empty updatedBy after my edit on my other phone (M2-385, R1-04 of PR 1759; StepPlans.othersSince answers ChangedSince there today; domain test: the Undo is a write); the PLAN 3.3 rows and ReadEstimate, per open and of a change. Emulator tests: my second phone sees the same next Undo; after a sign-out and sign-in too; offline only what the phone holds; no log yet; access lost; no query when updatedAt is the step's and its window was looked up. ITEM-06.2, .5"
 
 [[task]]
@@ -5159,11 +5159,24 @@ notes = "docs/FOLLOW-UPS.md section 8"
 # * A planning PR adds its milestone's rows (numbered above its existing ids) in that milestone's section above.
 # Rows here sort after the rows above, by id. A status or notes edit stays where the row is. Burn-down rows stay above.
 # slot 0
+
+[[task]]
+id = "M3-30"
+title = "Domain: Undo and Redo always run out, also after late Undos of two phones"
+issue = 1909
+milestone = "M3"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M3-29"]
+notes = "area:sync-merge. S5-01 of #1896 (#1909), H5, SYNC-04.1, .3. Owner decision 8195160596: a task of its own, before M3-16. Only I write, on two phones that were offline at times, and only renames and Undos of them: after '1 Milk>Rye; 2 Rye>Tea; 1 Rye>Milk U2; 2 Tea>Rye U3; 5 Rye>Cola; 1 Milk>Mine; 5 Cola>Rye U6; 8 Rye>Milk; 8 Rye>Oat; 8 Milk>Rye U9' each tap swaps Milk and Rye for ever, Redo too. 8 of the 11 endless histories found by a random scan end on main before #1896, 3 do not. Cause, from the issue: the Undo of a rename in conflict writes what standing leaves of the other version, so Conflict.shownBy counts that version as not shown yet and offers the step again. The reviewer's starting point is in #1909 and is not finished: Redo still does not run out. FIRST tests that Undo all and Redo all end for this history, and a property test of it"
+
 [[task]]
 id = "M2-O10"
 title = "Choose the words when a full phone refuses a change of the household or the rename of the own name (M2-372.1.2)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "owner"
 risk = "normal"
 depends_on = []
@@ -6436,7 +6449,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-372.1", "M2-O10"]
-notes = "area:sync-merge. Found by M2-372.1 and its review (R1-01 of #1898), which tried it with the real client on the JVM on a disk with 0 KB free, one run each. (1) These are queued on the phone first, as any write, with no look at the free space, and each stopped the client: making an invite (FirestoreInviteCount), revoking one (FirestoreHouseholdDetails.revokeInvite, also for the expired ones when the invites are read), removing a member (FirestoreRemoveMember), handing the household over (FirestoreTransferOwnership) and deleting it (FirestoreDeleteHousehold, its flag and its pages, deletePaged). (2) Making or joining a household, a Leave and a rename are transactions. One alone writes nothing on the phone (its reads and its commit go straight to the server), but the reads from the server around it do, and so does the changed doc that comes back to the listener on it: making a household and a rename stopped the client; the join and the Leave are read from the code only. Before each of the user's changes the same look at the free space (FreeSpace, 1 MiB); below it nothing is sent and the screen says so, with the words the owner chooses (M2-O10). The self-heal and the invites cleaned up by themselves tell nobody. Tests with too little space, for each. Tag M2-372.1.2. About 300 lines with tests; split it in (1) and (2) if it grows"
+notes = "area:sync-merge. Found by M2-372.1 and its review (R1-01 of #1898), which tried it with the real client on the JVM on a disk with 0 KB free, one run each. (1) These are queued on the phone first, as any write, with no look at the free space, and each stopped the client: making an invite (FirestoreInviteCount), revoking one (FirestoreHouseholdDetails.revokeInvite, also for the expired ones when the invites are read), removing a member (FirestoreRemoveMember), handing the household over (FirestoreTransferOwnership) and deleting it (FirestoreDeleteHousehold, its flag and its pages, deletePaged). (2) Making or joining a household, a Leave and a rename are transactions. One alone writes nothing on the phone (its reads and its commit go straight to the server), but the reads from the server around it do, and so does the changed doc that comes back to the listener on it: making a household and a rename stopped the client; the join and the Leave are read from the code only. Before each of the user's changes the same look at the free space (FreeSpace, 1 MiB); below it nothing is sent and the screen says so, with the words the owner chooses (M2-O10). Owner, 2026-12-29 (8189261319): text 5 of flow.md 8.1, the same as everywhere else, for a change of the household and for the rename of the own name too. The self-heal and the invites cleaned up by themselves tell nobody. Tests with too little space, for each. Tag M2-372.1.2. About 300 lines with tests; split it in (1) and (2) if it grows"
 
 [[task]]
 id = "M2-372.3"
@@ -6597,7 +6610,7 @@ notes = "Bug #1202: NoNoOpActionsDefaultsTest and NoNoOpCallbackDefaultsTest fai
 id = "MO-O22"
 title = "Grant the rules deploy's service account read on Firestore documents, for the minVersionCode check (S3-01 of PR 1168)"
 milestone = "MO"
-status = "todo"
+status = "done"
 assignee = "owner"
 risk = "normal"
 depends_on = ["M2-78"]
@@ -8520,6 +8533,18 @@ notes = "H-03, H-05 and H-06 of the code review in #1207 (comment 8075672231). T
 # slot 7
 
 [[task]]
+id = "M2-407"
+title = "Data: the Undo of a removal is not lost when its check answers just before the Undo is noted"
+issue = 1899
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = []
+notes = "area:sync-merge. #1899, by reading the code only, not reproduced: FirestoreItems.undo reads the phone's copy before it notes the Undo; if the check of the removal answers Stale in between, the removal is sent again first and may land after the Undo, which wrote nothing. FIRST a test that forces that order of the two answers. If it fails, fix it. If no order loses the Undo, close #1899 with that proof and change nothing in the app"
+
+[[task]]
 id = "M2-397"
 title = "Sign-in with a two-step code, a wrong code and turning two-step off are tested over the real SDK"
 milestone = "M2"
@@ -9108,6 +9133,18 @@ notes = "To catch a flake that shows about once in 1,000 launches: repeat-tests.
 # slot 8
 
 [[task]]
+id = "M2-408"
+title = "Flaky test: find the rest of the cause of the JourneyTest wait for the invite button"
+issue = 1453
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-228"]
+notes = "#1453 (MG8), still open: #1601 (M2-228) repaired only the cause the study could force, a Create household that overtakes the queued name, not proven to be what failed. Find the cause of the rest first, with the create's log lines of a later failure if there is one; no longer time limit alone, no skipped test. M2-311 (same issue) is parked till the test fails again (owner 8087385839): start this row only after such a failure or the owner's word"
+
+[[task]]
 id = "M2-398"
 title = "Every call to an outside library succeeds once in a test with the real library: the rule, and a list of the calls without one (docs)"
 milestone = "M2"
@@ -9155,7 +9192,7 @@ notes = "docs/TESTING.md section 12, in the implementer and reviewer prompts and
 id = "MO-O38"
 title = "Play Console: set the target age to 18 and over"
 milestone = "MO"
-status = "todo"
+status = "done"
 assignee = "owner"
 risk = "normal"
 depends_on = ["MO-04.1"]
