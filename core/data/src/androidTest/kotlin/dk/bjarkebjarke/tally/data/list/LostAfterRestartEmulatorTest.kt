@@ -99,6 +99,7 @@ class LostAfterRestartEmulatorTest {
         }
 
     // trace: M2-379
+    // trace: M2-364 SYNC-02.7
     @Test // the app ends before the server was read for the Undo, whose item was not removed as someone ticked it
     fun anUndoOfARefusedDeleteNotCheckedWhenTheAppEndedIsNotToldOf() =
         restarted(lost = false) { listId, milk ->

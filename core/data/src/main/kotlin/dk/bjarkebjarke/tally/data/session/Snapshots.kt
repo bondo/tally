@@ -58,7 +58,7 @@ internal fun <S : Any> FirestoreSession.reportedSnapshots(
     key: String,
     metadata: (S) -> SnapshotMetadata,
     report: (Boolean) -> Unit = {},
-    register: (EventListener<S>) -> ListenerRegistration,
+    register: (EventListener<S>) -> ListenerRegistration?,
 ): Flow<S> =
     snapshots(
         seen = {

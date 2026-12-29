@@ -828,8 +828,8 @@ service cloud.firestore {
     // An entry's keys, types and lengths, so it stores no more than a change needs and no account id (H8). before
     // is null for an add, after for a removal, and the other then holds the whole item; else both hold what
     // changed. name, the item's on the writer's screen, is there when neither tells it (H18), and never compared
-    // with the item: a tick made offline after an unseen rename would be refused. step: the half of a conflict that an
-    // Undo or Redo is about (H5). Makes no call.
+    // with the item: a tick made offline after an unseen rename would be refused. step: validStep.
+    // Makes no call.
     function validEntry(entry) {
       let edit = entry.before != null && entry.after != null;
       return entry.keys().hasOnly(['item', 'before', 'after', 'at', 'base', 'name', 'undoes', 'redoes', 'step', 'mine'])
@@ -842,9 +842,12 @@ service cloud.firestore {
         && (!('mine' in entry) || (entry.mine == true && entry.after == null));
     }
 
-    // The half of a conflict (H5), only beside undoes or redoes, on an entry of an item or of the list's name. Makes no call.
+    // The half of a conflict (H5), only beside undoes or redoes, on an entry of an item or of the list's name; late, only
+    // beside undoes: the Undo or Redo it names had replaced something unseen. Accepted: that it had, and that it is no
+    // plain change, is the writer's word. Makes no call.
     function validStep(entry) {
       return !('step' in entry)
+        || (entry.step == 'late' && 'undoes' in entry)
         || (entry.step in ['other', 'before'] && entry.keys().hasAny(['undoes', 'redoes']));
     }
 

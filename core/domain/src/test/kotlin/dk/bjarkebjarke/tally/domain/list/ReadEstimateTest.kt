@@ -141,6 +141,26 @@ class ReadEstimateTest :
             }
         }
 
+        // trace: M3-12.1.1
+        test("the delete of a list's history reads each entry once, and the rules' reads of each page") {
+            fun history(
+                shared: Boolean,
+                vararg logs: Int,
+            ) = ReadEstimate.deletePass(12, shared, logs = logs.toList()) - ReadEstimate.deletePass(12, shared)
+
+            // the creator: the logs 2 + 1; 12 entries on 2 pages, each 2 rules reads for the query and 1 for the batch
+            history(false, 12, 3) shouldBe (2 + 1) + (12 + 2 * 3) + (3 + 3)
+            // a full page is followed by an empty one, billed as one read
+            history(false, 10) shouldBe (1 + 1) + (10 + 1 + 2 * 3)
+            // a member: the household's two on each, 5 entries a page, and two on the write that ends it
+            history(true, 12) shouldBe (1 + 3) + (12 + 3 * (4 + 3)) + 2
+            history(false) shouldBe 1 + 1
+            ReadEstimate.deletePass(12, false, passes = 2, logs = listOf(3)) shouldBe
+                ReadEstimate.deletePass(12, false, passes = 2) + 2 * history(false, 3)
+            // H16: a year at 50 changes a day, 23,731 of the 50,000 reads a day of all users
+            history(false, 18_250) shouldBe (1 + 1) + (18_250 + 1 + 1_826 * 3)
+        }
+
         test("an empty list's pass is still billed one read for the query and has no page") {
             ReadEstimate.deletePass(items = 0, shared = false) shouldBe 1 + 1 + 1
             ReadEstimate.deletePass(items = 0, shared = true) shouldBe 3 + 1 + 1 + 2 + 2

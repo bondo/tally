@@ -110,6 +110,7 @@ class ListDeleteRefusedEmulatorTest {
             assertEquals(listOf(PassStep.FLAG, PassStep.REFUSED), steps)
             assertEquals(listOf(ItemDenial.noRoom(id, null)), told)
             assertEquals(null, on.read("lists/$id").getBoolean("deleting"))
+            on.sessions.freeSpace = { Long.MAX_VALUE } // the server answers the overview only then (M2-372.3)
             assertEquals(true, shows(id))
         }
 

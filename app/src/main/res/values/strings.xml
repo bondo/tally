@@ -486,6 +486,8 @@
         <item quantity="other"><xliff:g id="list_name" example="Groceries">%2$s</xliff:g> is full: <xliff:g id="item_count" example="6">%1$d</xliff:g> items were not added</item>
     </plurals>
     <string name="open_list_gone">This list is no longer available</string>
+    <!-- Short message at the bottom when a change was not saved because the phone has too little free space. -->
+    <string name="open_list_out_of_storage">Your phone is out of storage. The change was not saved.</string>
     <string name="open_list_changes_lost">Some changes could not be saved</string>
     <!-- Short message at the bottom when the server refused changes made on this phone. -->
     <plurals name="open_list_changes_dropped">
