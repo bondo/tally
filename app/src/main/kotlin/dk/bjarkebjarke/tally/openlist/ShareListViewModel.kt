@@ -135,10 +135,9 @@ class ShareListViewModel
                             .await()
                     }
                 val message =
-                    when {
-                        result is ConnectionResult.NeedsConnection -> ShareMessage.NeedsConnection
-                        (result as ConnectionResult.Done).value == ListSharing.Done -> null
-                        else -> ShareMessage.Failed
+                    when (result) {
+                        is ConnectionResult.NeedsConnection -> ShareMessage.NeedsConnection
+                        is ConnectionResult.Done -> result.value.message()
                     }
                 if (sending[id] === change) sending.remove(id)
                 if (change.confirmed == moment(id)) {
@@ -152,6 +151,13 @@ class ShareListViewModel
         fun messageShown() {
             state.value = state.value.copy(message = null)
         }
+    }
+
+/** NoRoom: the denials tell of it, as of every change of a list that a full phone refused (M2-372.1). */
+private fun ListSharing.message(): ShareMessage? =
+    when (this) {
+        ListSharing.Done, ListSharing.NoRoom -> null
+        ListSharing.NoHousehold, ListSharing.ReadOnly, ListSharing.Failed -> ShareMessage.Failed
     }
 
 /** A change on its way to the server; [confirmed]: the moment it was last confirmed. */

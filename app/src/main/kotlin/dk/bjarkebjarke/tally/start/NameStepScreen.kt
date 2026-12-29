@@ -2,8 +2,11 @@ package dk.bjarkebjarke.tally.start
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -13,11 +16,16 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ScaffoldDefaults
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -36,6 +44,7 @@ import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.NameError
 import dk.bjarkebjarke.tally.rememberOneLineField
+import kotlinx.coroutines.launch
 
 const val NAME_STEP_CONTINUE_TAG = "name_step_continue"
 
@@ -65,13 +74,14 @@ internal fun NameStepRoute(
     // Before the first frame (not in an effect after it): another account never sees the last one's name.
     val uiState = remember(viewModel) { viewModel.apply { opened() }.uiState }
     val state by uiState.collectAsStateWithLifecycle()
-    screen(state, NameStepActions(viewModel::nameChanged, viewModel::save), modifier)
+    screen(state, NameStepActions(viewModel::nameChanged, viewModel::save, viewModel::messageShown), modifier)
 }
 
 /**
  * AUTH-12, wireframe 42: "What should we call you?", a note (that the name came from Google, when it did, and that the
  * household sees the name and never the email), "Your name" with its field error, and Continue. No back arrow: the
- * step is required; system Back is left to the root, so it leaves the app and saves nothing.
+ * step is required; system Back is left to the root, so it leaves the app and saves nothing. That a full phone could
+ * not save the name is a snackbar (SYNC-01.7), above the keyboard, which stays open after its Done.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -80,8 +90,21 @@ fun NameStepScreen(
     actions: NameStepActions,
     modifier: Modifier = Modifier,
 ) {
+    val snackbars = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val full = stringResource(R.string.open_list_out_of_storage)
+    SideEffect(state.outOfStorage) {
+        if (state.outOfStorage) {
+            // Spent at once, so the next try shows it again; the snackbar outlives this effect.
+            snackbars.currentSnackbarData?.dismiss()
+            scope.launch { snackbars.showSnackbar(full) }
+            actions.onMessageShown()
+        }
+    }
     Scaffold(
         modifier,
+        snackbarHost = { SnackbarHost(snackbars) },
+        contentWindowInsets = ScaffoldDefaults.contentWindowInsets.union(WindowInsets.ime),
         topBar = {
             TopAppBar(title = { Text(stringResource(R.string.gate_name_title), Modifier.semantics { heading() }) })
         },

@@ -17,6 +17,7 @@ import dk.bjarkebjarke.tally.data.shape.toFirestore
 import dk.bjarkebjarke.tally.domain.account.NameSaving
 import dk.bjarkebjarke.tally.domain.account.ProfileRepository
 import dk.bjarkebjarke.tally.domain.account.Renaming
+import dk.bjarkebjarke.tally.domain.list.FreeSpace
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -51,6 +52,9 @@ class FirestoreProfileRepository(
      * take the write for as long as the token lives. So Firebase is asked about the account first, and nothing is
      * written for one that is gone (M2-315.1). Still open: a save between the deletion's two steps, and one made with
      * no connection.
+     *
+     * With too little free space nothing is handed to Firestore, which would end the app (M2-372.1). The answer says
+     * so, as the denials that tell of a list's change are not on the name step's screen.
      */
     override suspend fun saveName(name: String): NameSaving {
         val doc = auth.currentUser?.uid?.let(::doc) ?: return NameSaving.Failed
@@ -60,9 +64,21 @@ class FirestoreProfileRepository(
                 auth.stillSignedInAfter { it.reload().await() } -> UserPayloads.newUser(name)
                 else -> null
             }
-        // queued locally; the server's answer is not awaited
-        fields?.let { started { doc.set(it.toFirestore(), SetOptions.merge()) } }
-        return if (fields == null) NameSaving.Failed else NameSaving.Queued
+        return when {
+            fields == null -> {
+                NameSaving.Failed
+            }
+
+            !FreeSpace.enough(session.freeSpace()) -> {
+                NameSaving.NoRoom
+            }
+
+            else -> {
+                // queued locally; the server's answer is not awaited
+                started { doc.set(fields.toFirestore(), SetOptions.merge()) }
+                NameSaving.Queued
+            }
+        }
     }
 
     /** `users/{[uid]}`; null on a terminated instance: a sign-out is under way, nothing to save for. */
@@ -73,10 +89,13 @@ class FirestoreProfileRepository(
             null
         }
 
-    /** Asks the server, with [ASK_MS] to answer: a cache that was cleared at sign-in would know of no name. */
+    /**
+     * Asks the server, with [ASK_MS] to answer: a cache that was cleared at sign-in would know of no name. Not on a
+     * full phone, as its answer is written there too (M2-372.1).
+     */
     override suspend fun saveNameIfNone(name: String) {
         val uid = auth.currentUser?.uid ?: return
-        if (serverSaysNoName(uid)) saveName(name)
+        if (FreeSpace.enough(session.freeSpace()) && serverSaysNoName(uid)) saveName(name)
     }
 
     private suspend fun serverSaysNoName(uid: String): Boolean =

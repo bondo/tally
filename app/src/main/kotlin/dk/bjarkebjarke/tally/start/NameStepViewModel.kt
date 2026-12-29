@@ -8,6 +8,7 @@ import dk.bjarkebjarke.tally.domain.NameError
 import dk.bjarkebjarke.tally.domain.Validation
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
 import dk.bjarkebjarke.tally.domain.account.AccountProfiles
+import dk.bjarkebjarke.tally.domain.account.NameSaving
 import dk.bjarkebjarke.tally.domain.account.ProfileRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -19,7 +20,8 @@ import javax.inject.Inject
 /**
  * The name step's state (AUTH-12, wireframe 42, M1-39.2): the field starts with the Auth profile's name (Google's,
  * [AccountProfiles]), and Continue ([save]) checks it and saves it through [ProfileRepository.saveName], which queues
- * the write and never throws; the start gate then leaves the step (FirestoreNameState follows the queued write).
+ * the write and never throws; the start gate then leaves the step (FirestoreNameState follows the queued write). On a
+ * full phone nothing is saved and the step stays and says so (SYNC-01.7).
  * The typed name survives process death in [savedState], also after Continue (a refused save brings the step back),
  * kept with the email of the account it was typed for: a view model outlives a sign-out in its activity, so [opened]
  * starts another account from its own profile name.
@@ -72,10 +74,10 @@ class NameStepViewModel
                 state.update { it.copy(nameError = error) }
                 return
             }
-            state.update { it.copy(busy = true) }
+            state.update { it.copy(busy = true, outOfStorage = false) }
             viewModelScope.launch {
-                names.saveName(Validation.normalizedName(current.name))
-                state.update { it.copy(busy = false) }
+                val saving = names.saveName(Validation.normalizedName(current.name))
+                state.update { it.copy(busy = false, outOfStorage = saving == NameSaving.NoRoom) }
             }
         }
 
