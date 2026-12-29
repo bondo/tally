@@ -101,7 +101,8 @@ class MoveHandleScreenshotTest {
         compose.onRoot().captureGolden(fileName)
     }
 
-    // The menu is in a window of its own, so the whole screen is captured.
+    // The menu is in a window of its own, so the whole screen is captured. Roborazzi reads the screen's last frame for
+    // that, not a fresh one (GoldenCapture.kt, issues 448 and 501): if these flake in CI, that is where to look.
     @OptIn(ExperimentalRoborazziApi::class)
     private fun captureMenu(
         fileName: String,
