@@ -62,6 +62,7 @@ import kotlin.coroutines.CoroutineContext
 
 // trace: M2-321 ITEM-06.3
 // trace: M2-321.1 ITEM-06.3
+// trace: M2-321.1.1 ITEM-06.3
 // trace: M3-02
 // trace: M3-02.1
 // trace: M3-04
@@ -505,6 +506,49 @@ class ItemStepsEmulatorTest {
             db.waitForPendingWrites().await()
             on.assertCountsEqualARecount(listId, 0, 0)
         }
+
+    @Test // S1-01 of #1861: the snackbar's Undo is noted after the tap, which so had nothing to put on again
+    fun aRedoTappedRightAfterTheSnackbarsUndoRemovesTheItemAgain() =
+        withOpen {
+            val deleted = (items.delete(listId, id) as ItemDelete.Deleted).item
+            until { it.items.isEmpty() }
+            val taps =
+                withContext(Dispatchers.Main) { awaitAll(async { items.undo(listId, deleted) }, async { redo() }) }
+            assertTrue("$taps", (taps.last() as? ItemStep.Done)?.change is HistoryChange.Remove)
+            db.waitForPendingWrites().await()
+            on.assertCountsEqualARecount(listId, 0, 0)
+        }
+
+    @Test // M2-321.1.1: the tick is noted after the tap, which so left it alone and answered Nothing
+    fun anUndoWhileARefusedRemovalIsCheckedTakesATickMadeJustBeforeItBack() =
+        justBefore({ it == HistoryChange.SetHave(false) }) { items.setHave(listId, it, true) }
+
+    @Test
+    fun anUndoWhileARefusedRemovalIsCheckedTakesASaveMadeJustBeforeItBack() {
+        val (old, new) = ItemFields("Alien", 1979) to ItemFields("Aliens", 1979)
+        justBefore({ it == HistoryChange.Edit(new, old) }) { items.save(listId, item(it), new, have = false) }
+    }
+
+    @Test
+    fun anUndoWhileARefusedRemovalIsCheckedTakesARemovalMadeJustBeforeItBack() =
+        justBefore({ it is HistoryChange.Add && it.item.fields.name == "Alien" }) { items.delete(listId, it) }
+
+    @Test
+    fun anUndoWhileARefusedRemovalIsCheckedTakesAnAddMadeJustBeforeItBack() =
+        justBefore({ it is HistoryChange.Remove && it.item.fields.name == "Heat" }) { add("Heat") }
+
+    /** I do [change] and tap Undo at once: it writes an [undone] while my refused removal of "Dune" is checked. */
+    private fun justBefore(
+        undone: (HistoryChange?) -> Boolean,
+        change: suspend Screen.(alien: String) -> Unit,
+    ) = whileChecked { alien, check ->
+        val tapped = withContext(Dispatchers.Main) { awaitAll(async { change(alien) }, async { undo() }).last() }
+        assertTrue("$tapped", undone((tapped as? ItemStep.Done)?.change))
+        check.setResult(Unit)
+        withTimeout(WAIT_MS) { on.session.awaitRefusedChanges() } // its read ends before the test does (R1-03 of #1861)
+        assertEquals(listOf("Alien", false), listOf(stored(alien)["name"], stored(alien)["have"]))
+        on.assertCountsEqualARecount(listId, 1, 0)
+    }
 
     @Test
     fun aTapThatWaitsEndsWhenTheListIsClosedAlsoWhenItIsOpenedAgain() =
