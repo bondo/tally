@@ -89,7 +89,7 @@ internal fun SingleLine(
     focus: FocusRequester? = null,
 ) {
     val texts = lineText(row.who, row.line, names, zone)
-    LineLayout(iconOf(row.line), focusedBy(focus).semantics(mergeDescendants = true) {}) {
+    LineLayout(iconOf(row.line), Modifier.focusedBy(focus).semantics(mergeDescendants = true) {}) {
         Text(texts.what, style = MaterialTheme.typography.bodyLarge)
         Facts(texts.details)
         Facts(listOfNotNull(texts.time, texts.mark))
@@ -105,11 +105,14 @@ internal fun RunLine(
     open: Boolean,
     onToggle: () -> Unit,
     focus: FocusRequester? = null,
+    focusLine: String? = null,
 ) {
+    // Unfolded, the line asked for has an item of its own; folded, the head stands for it.
+    val inside = focus != null && open && run.lines.any { lineKey(it) == focusLine }
     val texts = runText(run, names, zone)
     Column {
         val says =
-            focusedBy(focus).clickable(onClick = onToggle).semantics {
+            Modifier.focusedBy(focus.takeUnless { inside }).clickable(onClick = onToggle).semantics {
                 if (open) {
                     collapse {
                         onToggle()
@@ -128,15 +131,21 @@ internal fun RunLine(
             if (!open) Facts(listOf(texts.names))
             Facts(listOfNotNull(texts.time))
         }
-        if (open) run.lines.forEach { Unfolded(unfoldedText(it, zone)) }
+        if (open) {
+            run.lines.forEach { Unfolded(unfoldedText(it, zone), focus.takeIf { _ -> lineKey(it) == focusLine }) }
+        }
     }
 }
 
 /** One item of an unfolded run, under the words of its line. */
 @Composable
-private fun Unfolded(texts: LineText) {
+private fun Unfolded(
+    texts: LineText,
+    focus: FocusRequester? = null,
+) {
     Column(
         Modifier
+            .focusedBy(focus)
             .semantics(mergeDescendants = true) {}
             .fillMaxWidth()
             // Under the words of the line: between its two icons.

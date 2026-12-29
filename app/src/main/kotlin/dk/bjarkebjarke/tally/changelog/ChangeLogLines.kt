@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.HorizontalDivider
@@ -31,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -80,23 +82,7 @@ internal fun ChangeLogLines(
     var unfolded by rememberSaveable { mutableStateOf(listOf<String>()) }
     val scroll = rememberLazyListState()
     StayAtTop(scroll, notice != null)
-    val focus = remember { FocusRequester() }
-    // The key of the row that got the focus: it keeps what makes it focusable, or the focus would go.
-    var focusRow by rememberSaveable { mutableStateOf<String?>(null) }
-    val focused by rememberUpdatedState(onFocus)
-    LaunchedEffect(focusLine, text) {
-        val index = text.rows.indexOfFirst { row -> row.lines().any { lineKey(it) == focusLine } }
-        if (index < 0) return@LaunchedEffect
-        val key = rowKey(text.rows[index])
-        focusRow = key
-        withFrameNanos {} // the row takes the requester first
-        if (scroll.layoutInfo.visibleItemsInfo.none { it.key == key }) {
-            scroll.scrollToItem(index + if (notice == null) 1 else 2) // below the notice and the list's name
-            withFrameNanos {}
-        }
-        focus.requestFocus()
-        focused()
-    }
+    val focus = rowFocus(focusLine, text, scroll, above = if (notice == null) 1 else 2, onFocus)
     // Room under "Show older", so that the message of a tap on it does not cover the button.
     LazyColumn(modifier.fillMaxSize(), scroll, PaddingValues(bottom = Sizes.fab * 3)) {
         notice?.let { item("notice") { it() } }
@@ -109,7 +95,7 @@ internal fun ChangeLogLines(
             )
         }
         items(text.rows, key = ::rowKey) { row ->
-            val here = focus.takeIf { rowKey(row) == focusRow }
+            val here = focus.requester.takeIf { rowKey(row) == focus.row }
             when (row) {
                 is LogRow.Day -> {
                     DayHeading(dayText(row.date, today))
@@ -133,6 +119,7 @@ internal fun ChangeLogLines(
                         open,
                         { unfolded = if (open) unfolded - keys.toSet() else unfolded + keys },
                         here,
+                        focus.line,
                     )
                 }
             }
@@ -141,9 +128,51 @@ internal fun ChangeLogLines(
     }
 }
 
+/** The row that can be asked to take the focus, and the line of it that was asked for. */
+private data class RowFocus(
+    val requester: FocusRequester,
+    val row: String?,
+    val line: String?,
+)
+
+/**
+ * Gives the row with the line [line] the focus, brought into view first ([above]: the items of the list before the
+ * rows), and calls [onFocus] then. The row keeps what makes it focusable, or the focus would go.
+ */
+@Composable
+private fun rowFocus(
+    line: String?,
+    text: LogText,
+    scroll: LazyListState,
+    above: Int,
+    onFocus: () -> Unit,
+): RowFocus {
+    val requester = remember { FocusRequester() }
+    var focusRow by rememberSaveable { mutableStateOf<String?>(null) }
+    var focusKey by rememberSaveable { mutableStateOf<String?>(null) }
+    val focusManager = LocalFocusManager.current
+    val focused by rememberUpdatedState(onFocus)
+    LaunchedEffect(line, text) {
+        val index = text.rows.indexOfFirst { row -> row.lines().any { lineKey(it) == line } }
+        if (index < 0) return@LaunchedEffect
+        val key = rowKey(text.rows[index])
+        focusRow = key
+        focusKey = line
+        withFrameNanos {} // the row takes the requester first
+        if (scroll.layoutInfo.visibleItemsInfo.none { it.key == key }) {
+            scroll.scrollToItem(index + above)
+            withFrameNanos {}
+        }
+        focusManager.clearFocus() // a row that has the focus already says nothing when asked again
+        requester.requestFocus()
+        focused()
+    }
+    return RowFocus(requester, focusRow, focusKey)
+}
+
 /** What a line that can be asked to take the focus (with [focus]) starts its modifiers with. */
-internal fun focusedBy(focus: FocusRequester?): Modifier =
-    if (focus == null) Modifier else Modifier.focusRequester(focus).focusable()
+internal fun Modifier.focusedBy(focus: FocusRequester?): Modifier =
+    if (focus == null) this else focusRequester(focus).focusable()
 
 private fun rowKey(row: LogRow): String =
     when (row) {

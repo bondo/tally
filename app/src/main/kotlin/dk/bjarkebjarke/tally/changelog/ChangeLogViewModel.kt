@@ -172,7 +172,7 @@ class ChangeLogViewModel(
                         waiting = false
                         val answer = log.open()
                         flags.update {
-                            // The first page is what shows again: nothing was added to it.
+                            // A new read of the first page ends what the last "Show older" said.
                             it.copy(answer = answer, rereading = false, firstNew = null, addedNothing = false)
                         }
                     }
@@ -206,7 +206,9 @@ class ChangeLogViewModel(
                         val before = lineKeys().toSet()
                         log.older().also { read ->
                             if (read == LogAnswer.Read) {
-                                firstNew = lineKeys().firstOrNull { it !in before }
+                                // Older lines come below the ones there were, a newer one of mine above them.
+                                val after = lineKeys()
+                                firstNew = after.drop(after.indexOfLast { it in before } + 1).firstOrNull()
                                 addedNothing = firstNew == null
                             }
                         }
