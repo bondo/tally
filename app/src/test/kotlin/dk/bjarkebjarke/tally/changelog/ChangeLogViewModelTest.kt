@@ -347,6 +347,29 @@ class ChangeLogViewModelTest {
             model.shown().told shouldBeGreaterThan second
         }
 
+    // trace: M3-24.5.10 LIST-08.12
+    @Test
+    fun backOnlineAnOldFailureIsNotReadOutWhileTheLogIsReadAgain() =
+        test {
+            val model = opened()
+            network.emit(false)
+            world.failReads(world.creator, true)
+            network.emit(true)
+            runCurrent()
+            val first = model.shown().told
+            network.emit(false)
+            runCurrent()
+            gate = CompletableDeferred()
+            network.emit(true)
+            runCurrent()
+            // The notice of the lines' gaps stays, under the number that was read out.
+            model.shown().unread shouldBe true
+            model.shown().told shouldBe first
+            gate?.complete(Unit)
+            runCurrent()
+            model.shown().told shouldBeGreaterThan first
+        }
+
     @Test
     fun showOlderWaitsForARetryThatWorksAndThenReads() =
         test(lines = ChangeLog.PAGE + 1) {

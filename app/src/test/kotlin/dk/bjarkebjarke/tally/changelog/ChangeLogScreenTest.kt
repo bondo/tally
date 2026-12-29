@@ -40,11 +40,13 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
-// trace: M3-24.5.7 M3-24.5.10 LIST-08.9 LIST-08.10 LIST-08.12
+// trace: M3-24.5.7 LIST-08.9 LIST-08.10 LIST-08.12
+// trace: M3-24.5.10 LIST-08.6 LIST-08.9 LIST-08.12
 
 private const val EN = "en-rGB-w360dp-h2000dp"
 private const val DA = "da-rDK-w360dp-h2000dp"
@@ -323,11 +325,13 @@ class ChangeLogScreenTest {
         problemsShown shouldBe 1
     }
 
+    // Native graphics: the legacy ones do not measure the text, so it would never wrap.
     @Test
-    @Config(qualifiers = "da-rDK-w360dp-h640dp", fontScale = 2f)
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(qualifiers = "da-rDK-w320dp-h640dp", fontScale = 2f)
     fun theMessageDoesNotCoverShowOlderAtTheEndOfALongLog() {
         show(shown(long))
-        // Past the last item: as far down as the log goes.
+        // The end of the log, as far down as it goes.
         scrollTo(long.size + 1)
 
         state = shown(long).copy(problem = OlderProblem.Unread)

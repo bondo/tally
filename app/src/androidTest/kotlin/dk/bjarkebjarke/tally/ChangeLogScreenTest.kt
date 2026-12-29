@@ -17,6 +17,7 @@ import dk.bjarkebjarke.tally.domain.list.LogEnd
 import dk.bjarkebjarke.tally.domain.list.LogLine
 import dk.bjarkebjarke.tally.domain.list.LogRow
 import dk.bjarkebjarke.tally.domain.list.LogText
+import dk.bjarkebjarke.tally.domain.list.RunKind
 import dk.bjarkebjarke.tally.domain.list.Who
 import dk.bjarkebjarke.tally.home.Heard
 import org.junit.Before
@@ -26,7 +27,7 @@ import org.junit.runner.RunWith
 import java.time.LocalDate
 import java.time.ZoneOffset
 
-// trace: M3-24.5.7 M3-24.5.10
+// trace: M3-24.5.7
 
 /**
  * M3-24.5.7 (F12, wireframes 59, 66 to 68 and 71): the log of changes and its states on the device, with ATF
@@ -45,7 +46,8 @@ class ChangeLogScreenTest {
     @Test
     fun theLogAndItsStatesPassTheChecks() {
         val line = LogLine("log", "1", null, null, LineWhat.Checked("Butter", have = true))
-        val lines = listOf(LogRow.Day(null), LogRow.Single(Who.Me, line))
+        val many = LogRow.Run(Who.Me, RunKind.Ticked, listOf("2", "3", "4").map { line.copy(entryId = it) }, false)
+        val lines = listOf(LogRow.Day(null), LogRow.Single(Who.Me, line), many)
         val states =
             listOf(
                 ChangeLogUiState.Shown(LogText(emptyList(), LogEnd.SinceStart(null)), offline = true),
