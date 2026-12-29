@@ -9134,15 +9134,15 @@ notes = "To catch a flake that shows about once in 1,000 launches: repeat-tests.
 
 [[task]]
 id = "M2-408"
-title = "Flaky test: find the rest of the cause of the JourneyTest wait for the invite button"
-issue = 1453
+title = "Tooling: a Startup measurement whose app is gone prints why the process ended"
+issue = 1204
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
-depends_on = ["M2-228"]
-notes = "#1453 (MG8), still open: #1601 (M2-228) repaired only the cause the study could force, a Create household that overtakes the queued name, not proven to be what failed. Find the cause of the rest first, with the create's log lines of a later failure if there is one; no longer time limit alone, no skipped test. M2-311 (same issue) is parked till the test fails again (owner 8087385839): start this row only after such a failure or the owner's word"
+depends_on = []
+notes = "Flaky Startup measurement, #1204, row 3 of the study there (last comment). Seen twice on main on 2026-12-29, set P-RTT: runs 52539019402 (3ce911d) and 52587217106 (225a746, passed on its one re-run): all uiautomator dumps fail with a null root node, app process none while MainActivity is listed as resumed, no crash or ANR line; an app death is not ruled out. FIRST make that failure print why the process ended (dumpsys activity exit-info, the ActivityManager and lmkd lines), then find the cause from the next failure; no longer wait, no skip"
 
 [[task]]
 id = "M2-398"
