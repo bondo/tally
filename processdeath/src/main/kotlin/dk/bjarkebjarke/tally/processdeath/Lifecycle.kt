@@ -5,13 +5,13 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Until
 import dk.bjarkebjarke.tally.testing.android.ReturnState
 import dk.bjarkebjarke.tally.testing.android.activityRecords
+import dk.bjarkebjarke.tally.testing.android.killUntilDead
 import dk.bjarkebjarke.tally.testing.android.logcatSince
 import dk.bjarkebjarke.tally.testing.android.pollUntil
 import dk.bjarkebjarke.tally.testing.android.returnFailureMessage
 import dk.bjarkebjarke.tally.testing.android.summarizeSystemLog
 
 private const val KILL_MS = 10_000L
-private const val POLL_MS = 250L
 private const val LOG_MAX = 270
 
 /** Landscape, then back to portrait: the activity is destroyed and recreated each time. */
@@ -29,11 +29,11 @@ fun AppDriver.rotateAndBack() {
 fun AppDriver.killProcess() {
     val before = checkNotNull(pid()) { "${AppDriver.PACKAGE} has no process to kill" }
     device.pressHome()
-    device.wait(Until.gone(By.pkg(AppDriver.PACKAGE).depth(0)), AppDriver.LAUNCH_MS)
-    shell("am kill ${AppDriver.PACKAGE}")
-    val deadline = System.currentTimeMillis() + KILL_MS
-    while (pid() == before && System.currentTimeMillis() < deadline) Thread.sleep(POLL_MS)
-    check(pid() != before) { "${AppDriver.PACKAGE} (pid $before) survived am kill" }
+    val died = killUntilDead(KILL_MS, RealClock, before, { pid() }) { shell("am kill ${AppDriver.PACKAGE}") }
+    check(died) {
+        "${AppDriver.PACKAGE} (pid $before) survived am kill for $KILL_MS ms; " +
+            "oom_score_adj ${shell("cat /proc/$before/oom_score_adj").trim()}"
+    }
 }
 
 /**
