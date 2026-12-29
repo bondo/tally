@@ -5137,6 +5137,16 @@ notes = "docs/FOLLOW-UPS.md section 8"
 # * A planning PR adds its milestone's rows (numbered above its existing ids) in that milestone's section above.
 # Rows here sort after the rows above, by id. A status or notes edit stays where the row is. Burn-down rows stay above.
 # slot 0
+[[task]]
+id = "M2-O10"
+title = "Choose the words when a full phone refuses a change of the household or the rename of the own name (M2-372.1.2)"
+milestone = "M2"
+status = "todo"
+assignee = "owner"
+risk = "normal"
+depends_on = []
+notes = "SYNC-01.7 names pin, archive, sharing and the name at the name step, not these: making, joining, leaving or deleting a household, handing it over, removing a member, making or revoking an invite, and the rename of the own name. With under 1 MiB free they are to be refused as well, or Tally ends (M2-372.1.2). Question: is text 5 of flow.md 8.1 right there too, en \"Your phone is out of storage. The change was not saved.\", da \"Din telefon har ikke mere lagerplads. Ændringen blev ikke gemt.\", or which words are? Recommended: yes, text 5 for all of them, as the reason and what the user can do are the same and nothing new is translated"
+
 
 [[task]]
 id = "M2-400"
@@ -6375,14 +6385,36 @@ notes = "area:sync-merge. Split off M2-372 for size. The same look at the free s
 
 [[task]]
 id = "M2-372.1"
-title = "Data: pin, archive, the name and sharing on a full phone leave Tally open too"
+title = "Data: pin, archive, order and sharing on a full phone leave Tally open too"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-372", "M2-375"]
+notes = "area:sync-merge. The rest of RA-03 (R1-01 of #1664). These go to Firestore without the check of M2-372: MyListMarks.queue (pin, archive), the share and stop sharing of ListWrites (a transaction since M2-333, whose list is then read into the phone's copy), and the choice of a list's order (FirestoreItemOrders.choose, M2-270.6.1) with the move of an item (M2-270.6.2). The pass that takes former members off a list's items is M2-396. Before each of the user's changes, the same look at the free space, with the same limit; below it nothing is handed to Firestore, the screen shows what was there before, and text 5 of flow.md 8.1 says so (M2-375). The name at the name step is M2-372.1.1, split off for size; the transactions (household, join, rename of the own name) are M2-372.1.2. Tests with too little space, for each of them. Tag SYNC-01.6, SYNC-01.7. About 160 lines with tests"
+
+[[task]]
+id = "M2-372.1.1"
+title = "The name saved at the name step on a full phone leaves Tally open and says why (en, da)"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M2-372", "M2-375"]
-notes = "area:sync-merge. The rest of RA-03 (R1-01 of #1664). These go to Firestore without the check of M2-372: MyListMarks.queue (pin, archive), FirestoreProfileRepository.saveName, the share and stop sharing of ListWrites (a transaction since M2-333, whose list is then read into the phone's copy), and the choice of a list's order (FirestoreItemOrders.choose, M2-270.6.1) with the move of an item (M2-270.6.2); until this row is in, such a choice or move with under 1 MiB free is saved and sent but, on a list opened or put in My order since the phone filled up, not shown until there is room, as no listener starts then (M2-372.3, S1-01 of #1859). The pass that takes former members off a list's items is M2-396. Before each of the user's changes, the same look at the free space, with the same limit; below it nothing is handed to Firestore, the screen shows what was there before, and text 5 of flow.md 8.1 says so (M2-375). Read first whether the transactions (household, join, rename of the own name) can end the app on a full phone as well, and say so in the PR; they are not in this row. Tests with too little space, for each of them. Tag SYNC-01.6, SYNC-01.7. About 160 lines with tests"
+depends_on = ["M2-372.1"]
+notes = "area:sync-merge. Split off M2-372.1 for size; written and tested there: revert commit ee80c2a589 of #1898 (fetch refs/pull/1898/head). FirestoreProfileRepository.saveName looks at the free space (FreeSpace, 1 MiB) before the name is queued and answers NameSaving.NoRoom; saveNameIfNone looks before it asks the server. The name step then keeps what was typed and shows text 5 of flow.md 8.1 in a short message above the keyboard. Not on the denials, as those show on the lists only. A sign-up on a full phone saves no name and the name step asks for it. Tests with too little space, en and da. Tag SYNC-01.6, SYNC-01.7. About 220 lines with tests"
+
+[[task]]
+id = "M2-372.1.2"
+title = "Data: changes of the household and the rename of the own name on a full phone leave Tally open"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-372.1", "M2-O10"]
+notes = "area:sync-merge. Found by M2-372.1 and its review (R1-01 of #1898), which tried it with the real client on the JVM on a disk with 0 KB free, one run each. (1) These are queued on the phone first, as any write, with no look at the free space, and each stopped the client: making an invite (FirestoreInviteCount), revoking one (FirestoreHouseholdDetails.revokeInvite, also for the expired ones when the invites are read), removing a member (FirestoreRemoveMember), handing the household over (FirestoreTransferOwnership) and deleting it (FirestoreDeleteHousehold, its flag and its pages, deletePaged). (2) Making or joining a household, a Leave and a rename are transactions. One alone writes nothing on the phone (its reads and its commit go straight to the server), but the reads from the server around it do, and so does the changed doc that comes back to the listener on it: making a household and a rename stopped the client; the join and the Leave are read from the code only. Before each of the user's changes the same look at the free space (FreeSpace, 1 MiB); below it nothing is sent and the screen says so, with the words the owner chooses (M2-O10). The self-heal and the invites cleaned up by themselves tell nobody. Tests with too little space, for each. Tag M2-372.1.2. About 300 lines with tests; split it in (1) and (2) if it grows"
 
 [[task]]
 id = "M2-372.3"
@@ -6393,7 +6425,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-372"]
-notes = "area:sync-merge. The rest of RA-03 that no change of the user is behind (R1-03 of #1764). Firestore writes to its own files when a listener starts or stops, so whoever had a tick refused loses the app at the next tap on Back. Tried in that review on an emulated Android 14 phone (ext4, online) filled to 0 KB: leaving the open list ended the app after about 0.3 s, 2 of 2 runs (LocalStore.releaseTarget); opening a list already in the phone's copy after about 0.5 s, 1 of 1 (LocalStore.applyRemoteEvent). Control: 20 s with nothing done, still open; leaving with 48 KB free and 10 items went well, 1 run. No change is lost by it. To repeat: fill the storage as in comment 8121346910 on #1764, then cancel the collector of FirestoreItems.open, or start one on another list. The refused delete of a private list leaves the list by itself, as the app leaves it at once (DeleteListRoute), so SYNC-01.5 holds for that delete only once this row is done (R1-01 of #1851): there with 0 KB free the message is hardly seen before the app ends; its tests take this case too. DONE: with under 1 MiB free (FreeSpace) no listener of the open list, its order and household or the Lists screen starts or stops. One that is left stays with the client until there is room, also one the server had not answered, and what is opened is read from the phone's copy, once. Of the user's own doc and of the loss of a household (lostHousehold) only the leaving waits: they still start at once. LEFT: coming back to Tally after more than 5 s, on a phone that filled up meanwhile, still ends the app at 0 KB, by the listener on the user's own doc and the reads from the server of the update gate and the self-heal; no row has it yet. At 0 KB any message of the server still ends the app, as Firestore notes the time of each: what others change, and every new connection (seen on the full phone). Reads from the server too (not the members read of FirestoreFormerMembers, which looks at the free space first since M2-396), and the start of the app. A long list that is not on the phone can take more than 1 MiB when it is opened (R1-06 of #1859). An order chosen or an item moved on a list opened, or put in My order, since the phone filled up is saved but not shown until there is room (M2-372.1). Tag M2-372.3 alone, as SYNC-01.5 is about a change of the user"
+notes = "area:sync-merge. The rest of RA-03 that no change of the user is behind (R1-03 of #1764). Firestore writes to its own files when a listener starts or stops, so whoever had a tick refused loses the app at the next tap on Back. Tried in that review on an emulated Android 14 phone (ext4, online) filled to 0 KB: leaving the open list ended the app after about 0.3 s, 2 of 2 runs (LocalStore.releaseTarget); opening a list already in the phone's copy after about 0.5 s, 1 of 1 (LocalStore.applyRemoteEvent). Control: 20 s with nothing done, still open; leaving with 48 KB free and 10 items went well, 1 run. No change is lost by it. To repeat: fill the storage as in comment 8121346910 on #1764, then cancel the collector of FirestoreItems.open, or start one on another list. The refused delete of a private list leaves the list by itself, as the app leaves it at once (DeleteListRoute), so SYNC-01.5 holds for that delete only once this row is done (R1-01 of #1851): there with 0 KB free the message is hardly seen before the app ends; its tests take this case too. DONE: with under 1 MiB free (FreeSpace) no listener of the open list, its order and household or the Lists screen starts or stops. One that is left stays with the client until there is room, also one the server had not answered, and what is opened is read from the phone's copy, once. Of the user's own doc and of the loss of a household (lostHousehold) only the leaving waits: they still start at once. LEFT: coming back to Tally after more than 5 s, on a phone that filled up meanwhile, still ends the app at 0 KB, by the listener on the user's own doc and the reads from the server of the update gate and the self-heal; no row has it yet. At 0 KB any message of the server still ends the app, as Firestore notes the time of each: what others change, and every new connection (seen on the full phone). Reads from the server too (not the members read of FirestoreFormerMembers, which looks at the free space first since M2-396), and the start of the app. A long list that is not on the phone can take more than 1 MiB when it is opened (R1-06 of #1859). An order chosen or an item moved then is refused since M2-372.1. Tag M2-372.3 alone, as SYNC-01.5 is about a change of the user"
 
 [[task]]
 id = "M2-372.4"

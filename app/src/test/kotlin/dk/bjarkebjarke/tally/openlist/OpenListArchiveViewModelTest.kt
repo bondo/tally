@@ -30,6 +30,7 @@ import org.junit.Test
 import java.time.Instant
 
 // trace: M2-199.3.3 LIST-06.1 LIST-06.4 LIST-06.6 LIST-01.8
+// trace: M2-372.1 SYNC-01.7
 
 private fun list(
     id: String,
@@ -160,6 +161,23 @@ class OpenListArchiveViewModelTest {
             model.notice.value shouldBe null
             model.homeNotice.value shouldBe null
             model.archived() shouldBe false
+        }
+
+    @Test
+    fun anArchiveTheFullPhoneRefusedIsToldOfAsThatAndTheListStaysOpen() =
+        runTest {
+            val full =
+                object : ArchivedLists by archive {
+                    override suspend fun archive(listId: String): Archiving {
+                        items.denials.tryEmit(ItemDenial.noRoom(listId, null)) shouldBe true
+                        return Archiving.Failed
+                    }
+                }
+            val model = open(full)
+            model.setArchived(true)
+            model.notice.value shouldBe OpenListNotice.OutOfStorage
+            model.archived() shouldBe false
+            model.homeNotice.value shouldBe null
         }
 
     @Test

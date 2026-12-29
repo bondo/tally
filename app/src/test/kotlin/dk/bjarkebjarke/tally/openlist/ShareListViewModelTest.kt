@@ -30,6 +30,7 @@ import java.time.Instant
 // trace: M2-333
 // trace: M2-335 VIS-02.1 VIS-04.1
 // trace: M2-335.1 VIS-02.1 VIS-04.1 SYNC-03.1
+// trace: M2-372.1 SYNC-01.7
 
 /** M2-34 (VIS-02, VIS-04): the share and stop-sharing confirmations, with fakes. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -125,6 +126,24 @@ class ShareListViewModelTest {
                 .single(),
         )
         model.failed() shouldBe emptyList()
+    }
+
+    @Test // the list's own message tells of it, as the change is on the denials
+    fun aFullPhoneClosesTheConfirmationWithNoMessageBesides() {
+        val full =
+            object : Lists by lists {
+                override suspend fun share(listId: String) = ListSharing.NoRoom
+
+                override suspend fun stopSharing(listId: String) = ListSharing.NoRoom
+            }
+        val model = model(full)
+        for (kind in ShareKind.entries) {
+            model.open("own", kind, "Home")
+            model.confirm()
+            model.uiState.value shouldBe ShareUiState()
+            model.failed() shouldBe emptyList()
+            model.onTheirWay() shouldBe emptySet() // the menu offers it again
+        }
     }
 
     @Test

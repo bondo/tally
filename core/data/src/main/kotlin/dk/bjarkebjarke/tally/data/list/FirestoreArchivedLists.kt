@@ -33,17 +33,18 @@ class FirestoreArchivedLists(
             // The rules refuse a list past the limit (N1), so nothing is queued and the pin stays (N9).
             !canArchive(marks.cached(doc), listId) -> Archiving.Full
 
-            else -> queue(doc, UserPayloads.archive(listId))
+            else -> queue(doc, listId, UserPayloads.archive(listId))
         }
     }
 
     override suspend fun unarchive(listId: String): Archiving {
         val doc = marks.doc() ?: return Archiving.Failed
-        return queue(doc, UserPayloads.unarchive(listId))
+        return queue(doc, listId, UserPayloads.unarchive(listId))
     }
 
     private fun queue(
         doc: DocumentReference,
+        listId: String,
         fields: Map<String, Any?>,
-    ): Archiving = if (marks.queue(doc, fields)) Archiving.Sent else Archiving.Failed
+    ): Archiving = if (marks.queue(doc, listId, fields)) Archiving.Sent else Archiving.Failed
 }

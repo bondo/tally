@@ -183,7 +183,8 @@ class FirestoreLists internal constructor(
      * Update list shape 2 (PLAN 3.1): `sharedWith` to the caller's household, or back to null, on their own list as the
      * server holds it, with `updatedAt`; a share of a list with a history also sends `historyFrom` and
      * `historyPrivate` (PLAN 3.1 History: share the list; shape 7 of the rules, M3-12). Never queued
-     * ([SharingChange], M2-333), so a sign-out waits for it here.
+     * ([SharingChange], M2-333), so a sign-out waits for it here. The free space is looked at first (M2-372.1), as the
+     * read writes to the phone's copy too.
      * Offline the server read fails at once (SYNC-03), also while the connection returns and its listen is sent: a
      * listener of its own waits for that answer (M2-176.1).
      */
@@ -191,8 +192,20 @@ class FirestoreLists internal constructor(
         listId: String,
         share: Boolean,
     ): ListSharing {
-        val uid = auth.currentUser?.uid ?: return ListSharing.Failed
-        return try {
+        val uid = auth.currentUser?.uid
+        return when {
+            uid == null -> ListSharing.Failed
+            !session.hasRoom(listId, null) -> ListSharing.NoRoom
+            else -> sharing(uid, listId, share)
+        }
+    }
+
+    private suspend fun sharing(
+        uid: String,
+        listId: String,
+        share: Boolean,
+    ): ListSharing =
+        try {
             val read =
                 started {
                     val doc = session.list(listId)
@@ -213,7 +226,6 @@ class FirestoreLists internal constructor(
         } catch (expected: FirebaseFirestoreException) {
             ListSharing.Failed // offline, denied, or the instance a sign-out terminated
         }
-    }
 
     override suspend fun delete(listId: String): ListDeletion {
         val user = auth.currentUser
