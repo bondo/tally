@@ -206,6 +206,17 @@ class ChangeLogFocusTest {
         }
     }
 
+    // From review R2-02 of #1887: the focus is there for TalkBack, but a finger user is left with no shaded line.
+    @Test
+    fun byTouchAFocusedLineHasTheFocusWithoutShowingIt() {
+        show(listOf(single("Tea")))
+
+        focus("log/Tea")
+
+        theFocused("Tea").assertIsFocused()
+        marks.focused.size shouldBe 0
+    }
+
     // The notice is one more item above the rows.
     @Test
     fun theLineAskedForIsBroughtToTheTopWithANoticeToo() {
