@@ -193,7 +193,6 @@ class SharingDropEmulatorTest {
             assertTrue(FirestoreItems(phone.session, phone.auth).add(id, ItemFields("Hers")) is ItemAdd.Added)
             assertEquals(ListSharing.Done, ended { phone.lists().share(id) })
             add.held.await()
-            add.release()
         }
 
     /** The read that asks whether it is private already gets no answer; the stop sharing is then sent (5 s). */
@@ -216,13 +215,9 @@ class SharingDropEmulatorTest {
     @Test
     fun aStopSharingWhoseAnswerIsLostIsDoneWhenTheConnectionIsBackAtOnce() =
         onAnnsPhone(shared = true) { phone ->
-            val stopping = answerLost(phone) { stopSharing(id) }
-            val again =
-                phone.asItSends(CHANGE) {
-                    phone.link.cut()
-                    phone.link.restore()
-                }
-            phone.link.restore()
+            val stopping = answerHeld(phone) { stopSharing(id) }
+            val again = phone.asItSends(CHANGE) { phone.link.cut(refuseNew = false) }
+            phone.link.cut(refuseNew = false)
             again.await()
             assertEquals(ListSharing.Done, stopping.await())
             assertEquals(null, sharedWith())
@@ -232,7 +227,9 @@ class SharingDropEmulatorTest {
         shared: Boolean,
         change: suspend FirestoreLists.() -> ListSharing,
     ) = onAnnsPhone(shared) { phone ->
-        assertEquals(ListSharing.Failed, answerLost(phone, change).await())
+        val first = answerHeld(phone, change)
+        phone.link.cut()
+        assertEquals(ListSharing.Failed, first.await())
         phone.reconnected()
         val made = on.fields("lists/$id", "sharedWith", "updatedAt")
         assertEquals(ListSharing.Done, ended { phone.lists().change() })
@@ -240,8 +237,8 @@ class SharingDropEmulatorTest {
         assertEquals(made.first(), phone.copy())
     }
 
-    /** [change], landed, and the connection lost while its answer is on its way back to the phone. */
-    private suspend fun CoroutineScope.answerLost(
+    /** [change], landed, whose answer the link holds till the test loses the connection; later answers pass at once. */
+    private suspend fun CoroutineScope.answerHeld(
         phone: LinkedPhone,
         change: suspend FirestoreLists.() -> ListSharing,
     ): Deferred<ListSharing?> {
@@ -250,7 +247,7 @@ class SharingDropEmulatorTest {
         val first = async { ended { phone.lists().change() } }
         sent.await()
         while (sharedWith() == before) delay(POLL_MS)
-        phone.link.cut()
+        delay(QUIET_MS) // the answer has reached the link by then
         phone.link.delayMs = 0
         return first
     }
