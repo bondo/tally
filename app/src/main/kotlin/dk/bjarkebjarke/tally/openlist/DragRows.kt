@@ -123,9 +123,18 @@ internal class DragPosition(
         // Only a layout of these very rows says which row is where
         if (rows.getOrNull(own.index)?.id != id) return
         val bottom = top + own.size
+        // Never to a place wholly out of view, past a tall row an edge cuts off: the row would no longer be laid out,
+        // so it could not be drawn under the finger or moved back
+        val info = list.layoutInfo
         val passed =
-            laid.lastOrNull { it.index > own.index && bottom > it.offset + it.size / 2 }
-                ?: laid.firstOrNull { it.index < own.index && top < it.offset + it.size / 2 }
+            laid.lastOrNull {
+                it.index > own.index && bottom > it.offset + it.size / 2 &&
+                    it.offset + it.size - own.size < info.viewportEndOffset
+            }
+                ?: laid.firstOrNull {
+                    it.index < own.index && top < it.offset + it.size / 2 &&
+                        it.offset + own.size > info.viewportStartOffset
+                }
         // Back over its own place before the list was laid out again is a move too
         val target = (passed ?: own).index
         if (target != asked) {
