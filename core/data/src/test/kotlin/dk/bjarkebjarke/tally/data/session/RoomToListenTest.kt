@@ -15,7 +15,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import org.junit.jupiter.api.Test
 
-// trace: M2-372.3 SYNC-01.5
+// trace: M2-372.3
 
 /** M2-372.3: with too little space left on the phone no listener is started or stopped until there is room. */
 @OptIn(ExperimentalCoroutinesApi::class)
