@@ -287,6 +287,7 @@ class HouseholdViewModel(
                             result == ConnectionResult.NeedsConnection -> HouseholdMessage.NeedsConnection
                             made is InviteResult.LimitReached -> HouseholdMessage.InviteLimitReached
                             made == InviteResult.Refused -> HouseholdMessage.InviteRefused
+                            made == InviteResult.NoRoom -> HouseholdMessage.OutOfStorage
                             code == null -> HouseholdMessage.InviteFailed
                             else -> null
                         },
@@ -331,6 +332,7 @@ class HouseholdViewModel(
             state.update {
                 when {
                     revoked -> it.copy(invites = it.invites.filterNot { row -> row.code == code })
+                    result == ConnectionResult.Done(Revoking.NoRoom) -> it.copy(message = HouseholdMessage.OutOfStorage)
                     result is ConnectionResult.Done -> it.copy(message = HouseholdMessage.RevokeFailed)
                     else -> it.copy(message = HouseholdMessage.NeedsConnection)
                 }

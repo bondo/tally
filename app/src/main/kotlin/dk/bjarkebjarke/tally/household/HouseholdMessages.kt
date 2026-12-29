@@ -89,7 +89,7 @@ private fun HouseholdMessage.text(): Int =
         HouseholdMessage.RevokeFailed -> R.string.household_revoke_failed
         HouseholdMessage.TransferFirst -> R.string.household_transfer_first
         HouseholdMessage.ManageFailed -> R.string.household_manage_failed
-        HouseholdMessage.OutOfStorage -> R.string.household_manage_failed
+        HouseholdMessage.OutOfStorage -> R.string.open_list_out_of_storage
     }
 
 @Preview(locale = "da")

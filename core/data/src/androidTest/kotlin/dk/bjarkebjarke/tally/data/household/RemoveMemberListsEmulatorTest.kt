@@ -78,7 +78,7 @@ class RemoveMemberListsEmulatorTest {
             removeMember(home.id, home.bob) // the batch alone: the process ended before the unshare
             val db = session.firestore().apply { disableNetwork().await() } // the unshare's query fails UNAVAILABLE
             // R2-02: false at once; a marker delete sent first, or after any failure, would wait for the server
-            assertEquals(false, withTimeoutOrNull(3_000) { finishRemoval(db, home.id, home.bob) })
+            assertEquals(false, withTimeoutOrNull(3_000) { session.finishRemoval(home.id, home.bob) })
             db.enableNetwork().await()
             db.waitForPendingWrites().await()
             assertTrue(read("households/${home.id}/removed/${home.bob}").exists())
@@ -140,7 +140,7 @@ class RemoveMemberListsEmulatorTest {
         removeMember(home.id, home.bob)
         val first = home.bobs.min()
         val changed = duringTheUnshareOf(first) { change(first) }
-        assertTrue(finishRemoval(session.firestore(), home.id, home.bob))
+        assertTrue(session.finishRemoval(home.id, home.bob))
         changed.await()
         assertFalse(read("households/${home.id}/removed/${home.bob}").exists())
         assertFalse(home.bobs.any { readable(it) })
@@ -154,7 +154,7 @@ class RemoveMemberListsEmulatorTest {
             signIn("Ann")
             removeMember(home.id, home.bob)
             val deleted = duringTheUnshareOf(home.bobs.single()) { tombstone(home.id) }
-            assertTrue(finishRemoval(session.firestore(), home.id, home.bob))
+            assertTrue(session.finishRemoval(home.id, home.bob))
             deleted.await()
             assertFalse(read("households/${home.id}/removed/${home.bob}").exists())
             signIn("Bob")
@@ -168,7 +168,7 @@ class RemoveMemberListsEmulatorTest {
             signIn("Ann")
             removeMember(home.id, home.bob)
             schemaVersion(home.bobs.first(), JSONObject().put("stringValue", "1")) // the rules deny its update
-            assertFalse(finishRemoval(session.firestore(), home.id, home.bob))
+            assertFalse(session.finishRemoval(home.id, home.bob))
             assertTrue(read("households/${home.id}/removed/${home.bob}").exists())
 
             schemaVersion(home.bobs.first(), JSONObject().put("integerValue", "1"))
