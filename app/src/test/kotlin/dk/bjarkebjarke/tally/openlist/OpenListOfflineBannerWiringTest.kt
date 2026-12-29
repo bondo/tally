@@ -1,6 +1,8 @@
 package dk.bjarkebjarke.tally.openlist
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -36,6 +38,7 @@ import dk.bjarkebjarke.tally.domain.list.Items
 import dk.bjarkebjarke.tally.domain.list.LastOpenedStore
 import dk.bjarkebjarke.tally.domain.list.ListDeletion
 import dk.bjarkebjarke.tally.domain.list.ListKind
+import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.domain.list.ListSortStore
 import dk.bjarkebjarke.tally.domain.list.ListTypeFilter
 import dk.bjarkebjarke.tally.domain.list.Lists
@@ -182,6 +185,11 @@ class OpenListOfflineBannerWiringTest {
     /** What a shared list's delete comes to; null while its answer does not come. */
     private val answer = CompletableDeferred<ListDeletion>()
 
+    private var stops = 0
+
+    /** What Stop sharing comes to, once the server has answered. */
+    private val stopped = CompletableDeferred<ListSharing>()
+
     /** Whether the server holds the flag of a shared list's delete at once, so that the phone's copy has it. */
     private var landed = true
 
@@ -194,6 +202,11 @@ class OpenListOfflineBannerWiringTest {
                 if (fakeLists.all.single().sharedWith == null) return fakeLists.delete(listId)
                 if (landed) fakeItems.seed(list.copy(sharedWith = "h1", deleting = true))
                 return answer.await()
+            }
+
+            override suspend fun stopSharing(listId: String): ListSharing {
+                stops++
+                return stopped.await()
             }
         }
 
@@ -495,6 +508,26 @@ class OpenListOfflineBannerWiringTest {
     fun aDeleteThatLosesItsConnectionWhileItsListFadesOutAfterTheSystemBackIsSaidOnTheHome() =
         leftWhileItsDeleteIsSent(FADING_FRAMES, systemBack)
 
+    // trace: M2-335.1 VIS-04.1 SYNC-03.1
+    @Test
+    fun stopSharingIsOffInTheMenuWhileItIsSentAndThatItFailedIsSaidOnTheList() {
+        fakeConnectivity.online = true
+        share()
+        openTheList()
+        compose.waitUntil(TIMEOUT_MS) { compose.onAllNodesWithText("Add item").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithContentDescription("List menu").performClick()
+        compose.onNodeWithText("Stop sharing").performClick()
+        compose.onNodeWithText("Stop sharing").performClick() // the dialog's
+        compose.waitUntil(TIMEOUT_MS) { stops == 1 }
+        compose.onNodeWithContentDescription("List menu").performClick()
+        compose.onNodeWithText("Stop sharing").assertIsNotEnabled()
+        stopped.complete(ListSharing.Failed)
+        compose.waitUntil(TIMEOUT_MS) {
+            compose.onAllNodesWithText(SHARING_FAILED).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("Stop sharing").assertIsEnabled()
+    }
+
     // trace: M2-330 LIST-04.3 SYNC-03.1 SYNC-02.4
     @Test
     fun offlineAListSharedWhileItsDeleteIsAskedAboutStaysAndItsLaterLossIsToldOf() {
@@ -526,6 +559,7 @@ class OpenListOfflineBannerWiringTest {
     private companion object {
         const val GONE = "This list is no longer available"
         const val NEEDS_CONNECTION = "This needs a connection"
+        const val SHARING_FAILED = "Could not change sharing. Try again."
         const val PAST_GRACE_MS = 6_000L // the listeners are kept 5 s
         const val SHOWN_MS = 10_000L // longer than a short snackbar
         const val TIMEOUT_MS = 5_000L

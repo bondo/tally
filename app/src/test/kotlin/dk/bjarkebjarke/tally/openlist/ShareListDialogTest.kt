@@ -2,9 +2,11 @@ package dk.bjarkebjarke.tally.openlist
 
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -37,6 +39,7 @@ import org.robolectric.annotation.Config
 import java.time.Instant
 
 // trace: M2-34 VIS-02.1 VIS-02.3 VIS-04.1 VIS-04.2 SYNC-03.1
+// trace: M2-335.1 VIS-02.1 VIS-04.1 SYNC-03.1
 
 /** M2-34 (wireframes 10, 12, 33): the menu's Share and Stop sharing entries, the confirmations, the offline message. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -58,6 +61,7 @@ class ShareListDialogTest {
         mine: Boolean,
         household: String?,
         description: String = "List menu",
+        onShare: ((ShareKind, String) -> Unit)? = { kind, home -> asked += kind to home },
     ) {
         compose.setContent {
             TallyTheme(false) {
@@ -73,7 +77,7 @@ class ShareListDialogTest {
                         mine = mine,
                         household = household,
                     ),
-                    onShare = { kind, home -> asked += kind to home },
+                    onShare = onShare,
                 )
             }
         }
@@ -112,6 +116,23 @@ class ShareListDialogTest {
         compose.onNodeWithText("Share with household").assertDoesNotExist()
         compose.onNodeWithText("Stop sharing").performClick()
         asked shouldBe listOf(ShareKind.Stop to "Home")
+    }
+
+    /** One at a time, so that a slow one is not sent again, nor its opposite (M2-335.1). */
+    @Test
+    @Config(qualifiers = "en")
+    fun shareIsOffWhileAChangeOfTheListIsOnItsWay() {
+        menu(Sharing.Private, mine = true, household = "Home", onShare = null)
+        compose.onNodeWithText("Share with household").assertIsNotEnabled()
+        compose.onNodeWithText("You need a household to share").assertDoesNotExist()
+        compose.onNodeWithText("Rename list").assertIsEnabled()
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun stopSharingIsOffWhileAChangeOfTheListIsOnItsWay() {
+        menu(Sharing.Shared(null), mine = true, household = "Home", onShare = null)
+        compose.onNodeWithText("Stop sharing").assertIsNotEnabled()
     }
 
     @Test
@@ -154,7 +175,7 @@ class ShareListDialogTest {
             FakeLists("sam", "h1").apply {
                 seed(TallyList("l1", ListKind.PLAIN, "Games", "sam", null, Instant.EPOCH, Instant.EPOCH, 2, 0))
             }
-        val model = ShareListViewModel(lists, FakeConnectivity(online = false), FakeSessionState(), TestScope())
+        val model = model(lists, online = false)
         model.open("l1", ShareKind.Share, "Home")
         val snackbar = SnackbarHostState()
         compose.setContent {
@@ -171,13 +192,7 @@ class ShareListDialogTest {
     @Test
     @Config(qualifiers = "en")
     fun aMessageCutShortByLeavingTheListDoesNotComeBackOnTheNext() {
-        val model =
-            ShareListViewModel(
-                FakeLists("sam", "h1"),
-                FakeConnectivity(online = false),
-                FakeSessionState(),
-                TestScope(),
-            )
+        val model = model(FakeLists("sam", "h1"), online = false)
         model.open("l1", ShareKind.Share, "Home")
         val snackbar = SnackbarHostState()
         var shown by mutableStateOf(true)
@@ -193,7 +208,48 @@ class ShareListDialogTest {
         compose.onNodeWithText("This needs a connection").assertIsDisplayed()
         shown = false // the list is left while the snackbar shows
         compose.waitForIdle()
-        model.uiState.value.message shouldBe null
+        model.uiState.value.needsConnection shouldBe false
+    }
+
+    /** The failure of the list "l1", which is not there, on its own screen: a message on it alone (M2-335.1). */
+    @Test
+    @Config(qualifiers = "en")
+    fun aFailureIsToldOnItsOwnListOnlyAndAgainWhenThatWasLeftBeforeItsEnd() {
+        val model = model(FakeLists("sam", "h1"), online = true)
+        val snackbar = SnackbarHostState()
+        var shown by mutableStateOf("l1")
+        compose.setContent {
+            TallyTheme(false) {
+                OpenListScreenNoOps(OpenListUiState.Loading, snackbar = snackbar)
+                key(shown) { ShareListRoute(model, shown, snackbar) }
+            }
+        }
+        compose.waitForIdle()
+        model.open("l1", ShareKind.Share, "Home")
+        compose.onNodeWithText("Share").performClick()
+        compose.onNodeWithText(FAILED).assertIsDisplayed()
+        shown = "l2"
+        compose.waitForIdle()
+        compose.onNodeWithText(FAILED).assertDoesNotExist()
+        shown = "l1"
+        compose.waitForIdle()
+        compose.onNodeWithText(FAILED).assertIsDisplayed()
+        compose.mainClock.advanceTimeBy(SHOWN_MS)
+        compose.onNodeWithText(FAILED).assertDoesNotExist()
+        model.changing.value.failed shouldBe emptyList()
+    }
+
+    private fun model(
+        lists: FakeLists,
+        online: Boolean,
+    ): ShareListViewModel {
+        val changes = SharingChanges(lists, FakeSessionState(), TestScope(UnconfinedTestDispatcher()))
+        return ShareListViewModel(changes, FakeConnectivity(online), FakeSessionState())
+    }
+
+    private companion object {
+        const val FAILED = "Could not change sharing. Try again."
+        const val SHOWN_MS = 10_000L // longer than a short snackbar
     }
 
     @Test
