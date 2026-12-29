@@ -1,7 +1,6 @@
 package dk.bjarkebjarke.tally.openlist
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -153,12 +152,8 @@ internal fun KeepMovedInView(
         val end = info.viewportEndOffset - info.afterContentPadding
         val to = at()
         // Rows can move only where nothing scrolls above them, so a row's index is its index in the lazy list
-        // A row cut at the bottom only, as after a drop there, is cleared of it, not taken to the top of the list
-        if (row != null && row.offset >= 0 && row.offset + row.size > end) {
-            list.scrollBy((row.offset + row.size - end).toFloat())
-        } else if ((row == null || row.offset < 0) && to >= 0) {
-            list.scrollToItem(to)
-        }
+        val out = row == null || row.offset < 0 || row.offset + row.size > end
+        if (out && to >= 0) list.scrollToItem(to)
         done = moved.n
     }
 }
@@ -170,8 +165,7 @@ private const val UNSEEN = '\u200B'
 /**
  * The handle at the end of a row in My order (wireframes 75 to 78): a tap opens the menu of the [moves] that are
  * possible. It is one button around its icon, with a margin at each side and as high as [modifier] makes it, so that a
- * finger beside the icon does not edit the item instead (issue #1892); a drag can start anywhere on it too. Its icon is
- * in the primary colour while the menu is open or the row is [held].
+ * finger beside the icon does not edit the item instead (issue #1892); a drag can start anywhere on it too.
  */
 @Composable
 internal fun MoveHandle(
@@ -179,7 +173,6 @@ internal fun MoveHandle(
     moves: List<MoveStep>,
     onMove: (MoveStep) -> Unit,
     modifier: Modifier = Modifier,
-    held: Boolean = false,
 ) {
     var open by remember { mutableStateOf(false) }
     val name = stringResource(R.string.open_list_move_handle, item.name)
@@ -196,7 +189,7 @@ internal fun MoveHandle(
                 painterResource(R.drawable.ic_drag_indicator),
                 null,
                 tint =
-                    if (open || held) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    if (open) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
             )
             DropdownMenu(open, { open = false }) {
                 moves.forEach { step ->
