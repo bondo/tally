@@ -1,5 +1,6 @@
 package dk.bjarkebjarke.tally.data.list
 
+import android.os.SystemClock
 import com.google.android.gms.tasks.Task
 import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
@@ -62,6 +63,8 @@ class FirestoreLists internal constructor(
     private val membership: CurrentMembership,
     // the tests' seam; numbers this phone's changes: one instance per app
     private val commits: ListCommits = ListCommits(session, auth, {}),
+    // the phone's clock, which also runs while it sleeps: how long a share's read took ([SharingChange])
+    private val now: () -> Long = SystemClock::elapsedRealtime,
     private val afterStep: suspend (PassStep) -> Unit,
 ) : Lists {
     constructor(
@@ -166,7 +169,7 @@ class FirestoreLists internal constructor(
      * Update list shape 2 (PLAN 3.1): `sharedWith` to the caller's household, or back to null, on their own list as the
      * server holds it, with `updatedAt`; a share of a list with a history also sends `historyFrom` and
      * `historyPrivate` (PLAN 3.1 History: share the list; shape 7 of the rules, M3-12). Never queued
-     * ([ListWrites.shared], M2-333), so a sign-out waits for it here.
+     * ([SharingChange], M2-333), so a sign-out waits for it here.
      * Offline the server read fails at once (SYNC-03), also while the connection returns and its listen is sent: a
      * listener of its own waits for that answer (M2-176.1).
      */
@@ -189,7 +192,7 @@ class FirestoreLists internal constructor(
             if (list != null && ListWrites.readOnly(list, uid)) {
                 ListSharing.ReadOnly
             } else {
-                ListWrites.shared(session, membership, read, uid, share).also {
+                SharingChange(session, uid, read, share, now).run(membership).also {
                     if (it == ListSharing.Done) ListWrites.cached(session, uid, listId)
                 }
             }

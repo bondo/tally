@@ -9,6 +9,7 @@ import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorFixture
 import dk.bjarkebjarke.tally.data.household.inviteCode
+import dk.bjarkebjarke.tally.data.household.withLinkedPhone
 import dk.bjarkebjarke.tally.domain.household.CurrentMembership
 import dk.bjarkebjarke.tally.domain.household.Membership
 import dk.bjarkebjarke.tally.domain.list.ItemAdd
@@ -27,6 +28,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 // trace: M3-12 ITEM-06.6
+// trace: M2-335 VIS-02.1
 
 /**
  * M3-12 on the emulators (`ui` job) with the project's rules: Ann shares a list whose changes are logged (M3.md H10,
@@ -89,16 +91,30 @@ class ShareWithHistoryEmulatorTest {
             assertDenied { namesSince(first) }
         }
 
-    /** Started after the share read the list, as by another phone (R1-03 of #1814); the next share reads it again. */
+    /** Started after the list was read at the tap, as by another phone: the share goes by the read it is sent with. */
     @Test
-    fun aHistoryThatStartsDuringTheShareRefusesItAndTheNextOneHidesIt() =
+    fun aHistoryThatStartsBeforeTheShareIsSentIsHiddenByIt() =
         onAnnsList {
             val current = FirestoreCurrentMembership(on.session, on.auth)
             val late =
                 object : CurrentMembership {
                     override fun current() = current.current().onStart { startHistory() }
                 }
-            assertEquals(ListSharing.Failed, FirestoreLists(on.session, on.auth, late).share(id))
+            assertEquals(ListSharing.Done, FirestoreLists(on.session, on.auth, late).share(id))
+            assertEquals(listOf(home, true), on.fields("lists/$id", "sharedWith", PRIVATE))
+            assertEquals(historyFrom(), on.read("lists/$id").getTimestamp("updatedAt"))
+        }
+
+    /** Started after that read (R1-03 of #1814); the next share reads it again. */
+    @Test
+    fun aHistoryThatStartsAsTheShareIsSentRefusesItAndTheNextOneHidesIt() =
+        onAnnsList {
+            on.withLinkedPhone("Ann") { phone ->
+                val started = phone.asItSends("sharedWith") { startHistory() }
+                val current = FirestoreCurrentMembership(phone.session, phone.auth)
+                assertEquals(ListSharing.Failed, FirestoreLists(phone.session, phone.auth, current).share(id))
+                started.await()
+            }
             assertEquals(listOf(null, null), on.fields("lists/$id", "sharedWith", PRIVATE))
             val started = historyFrom()
 
