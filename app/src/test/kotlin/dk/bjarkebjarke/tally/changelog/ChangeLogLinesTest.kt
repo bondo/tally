@@ -108,6 +108,7 @@ class ChangeLogLinesTest {
                 zone,
                 today,
                 { older++ },
+                onFocus = {},
                 older = button,
                 addedNothing = addedNothing,
             )
@@ -235,7 +236,7 @@ class ChangeLogLinesTest {
         val restored = StateRestorationTester(compose)
         var rows = ticks()
         restored.setContent {
-            TallyTheme(false) { ChangeLogLines(log(rows), "Groceries", emptyMap(), zone, today, {}) }
+            TallyTheme(false) { ChangeLogLines(log(rows), "Groceries", emptyMap(), zone, today, {}, {}) }
         }
         says("3 items were ticked").performClick()
         rows = rows.copy(lines = rows.lines + line("Rice", LineWhat.Checked("Rice", true), at("08:30")))

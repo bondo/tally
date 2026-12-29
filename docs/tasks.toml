@@ -3781,15 +3781,37 @@ depends_on = ["M3-24.5.7"]
 notes = "Rest of M3-24.5.7: on ChangeLogScreen the lines (ChangeLogLines, Show older off while loading and gone with gaps), the notice as the first item of the log (PartialReadCard with its own text, read again after a failed retry) and the messages of Show older (wireframes 66, 71). A Shown state without rows that may have older changes (wireframe 65) goes to ChangeLogLines too, with a test. LIST-08.9, .12. Written and tested in commit 3ec351f of M3-24.5.7's pull request (ChangeLogScreen, the notice slot of ChangeLogLines, PartialReadCard, their tests): take them from there, and fix what a self-review found in it: a notice that arrives over a long log lands above the view, so it is neither seen nor read (StayAtTop, with tests at the top and scrolled down); it is read again after a rotation (hold Heard with its number, as Lists does in the view model); it is composed twice on arrival, as it is numbered in a late effect; the message of Show older may cover that button at the end of a long log (bottom padding). About 300 lines"
 
 [[task]]
-id = "M3-24.5.8"
-title = "UI: the route of the log of changes, with its goldens"
+id = "M3-24.5.11"
+title = "UI: the first new line of Show older on the log of changes, its focus and the dot at a wrapped fact"
+milestone = "M3"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M3-24.5.10"]
+notes = "First part of the split of M3-24.5.8: the view model says which line a Show older added first, or that it added none (H20, wireframe 65), the focus goes to that line, and the dot before a wrapped fact stands at the fact's first line without changing the Lists rows (review R1-02 of #1827). LIST-08.6"
+
+[[task]]
+id = "M3-24.5.12"
+title = "UI: the route of the log of changes"
 milestone = "M3"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M3-24.5.10"]
-notes = "The route on ChangeLogViewModel (which has no @HiltViewModel, as nothing binds ChangeLogs before M3-24.4.1): open() with the list and the phone's zone, uiState, close() when it leaves, problemShown() after a message; after Show older the focus goes to the first new line, and a tap that added no line shows lookedBackText (the view model does not say it: H20, wireframe 65); a lost list closes it with the message there is today, also when the open list finds it out (the view model sees it only at a read). LIST-08.6, .11, .12. Goldens of wireframes 58 to 71 (light and dark, en and da, Danish at 200 %) recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. About 350 lines without goldens. From review R1-02 of #1827: the dot before a wrapped fact lines up with the fact's first line at 200 % text, without changing the Lists rows"
+depends_on = ["M3-24.5.11"]
+notes = "Second part of M3-24.5.8: ChangeLogRoute on ChangeLogViewModel (which has no @HiltViewModel, as nothing binds ChangeLogs before M3-24.4.1) with ChangeLogRouteTest: open() with the list and the phone's zone, close() when it leaves but not on a configuration change, problemShown() after a message, focusShown() as onFocus; a lost list closes it with the message there is today, also when the open list finds it out. LIST-08.6, .11, .12. Source: branch m3/changelog-route-24-5-8 @ 2dfafa0 (not to be changed or deleted), its handoff/m3-changelog-route-24-5-8.md. KSP there often fails with 'Number of loaded files in snapshots differs': ./gradlew --stop, rm -rf app/build/kspCaches app/build/generated/ksp, run again. Take ChangeLogRoute.kt and its test from there. About 210 lines"
+
+[[task]]
+id = "M3-24.5.8"
+title = "UI: the goldens of the log of changes"
+milestone = "M3"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M3-24.5.12"]
+notes = "Third part: ChangeLogScreenScreenshotTest and ChangeLogGolden.kt, goldens of wireframes 58 to 71 in the cases of GoldenCases.online (78 files), recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. Source: branch m3/changelog-route-24-5-8 @ 2dfafa0 (not to be changed or deleted), its handoff/m3-changelog-route-24-5-8.md. KSP there often fails with 'Number of loaded files in snapshots differs': ./gradlew --stop, rm -rf app/build/kspCaches app/build/generated/ksp, run again. The en dark 200 % variant has not been looked at; the other five variants were compared with docs/product/wireframes/wireframes.html and matched. Record with ./gradlew :app:recordRoborazziDebug --tests '*ChangeLogScreenScreenshotTest'. About 350 lines without goldens"
 
 [[task]]
 id = "M3-24.5.9"

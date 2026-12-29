@@ -18,7 +18,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.collapse
@@ -84,9 +88,10 @@ internal fun SingleLine(
     row: LogRow.Single,
     names: Map<String, String>,
     zone: ZoneId,
+    focus: FocusRequester? = null,
 ) {
     val texts = lineText(row.who, row.line, names, zone)
-    LineLayout(iconOf(row.line), Modifier.semantics(mergeDescendants = true) {}) {
+    LineLayout(iconOf(row.line), Modifier.focusedLine(focus).semantics(mergeDescendants = true) {}) {
         Text(texts.what, style = MaterialTheme.typography.bodyLarge)
         Facts(texts.details)
         Facts(listOfNotNull(texts.time, texts.mark))
@@ -101,11 +106,18 @@ internal fun RunLine(
     zone: ZoneId,
     open: Boolean,
     onToggle: () -> Unit,
+    focus: FocusRequester? = null,
+    focusLine: String? = null,
 ) {
+    // Unfolded, the line asked for has an item of its own; folded, the head stands for it.
+    val inside = focus != null && open && run.lines.any { lineKey(it) == focusLine }
     val texts = runText(run, names, zone)
     Column {
+        // The tap's own focus target takes the focus: it has the keys and shows it. In touch mode only when asked to.
+        val asked =
+            focus.takeUnless { inside }?.let { Modifier.focusRequester(it).focusProperties { canFocus = true } }
         val says =
-            Modifier.clickable(onClick = onToggle).semantics {
+            (asked ?: Modifier).clickable(onClick = onToggle).semantics {
                 if (open) {
                     collapse {
                         onToggle()
@@ -124,15 +136,21 @@ internal fun RunLine(
             if (!open) Facts(listOf(texts.names))
             Facts(listOfNotNull(texts.time))
         }
-        if (open) run.lines.forEach { Unfolded(unfoldedText(it, zone)) }
+        if (open) {
+            run.lines.forEach { Unfolded(unfoldedText(it, zone), focus.takeIf { _ -> lineKey(it) == focusLine }) }
+        }
     }
 }
 
 /** One item of an unfolded run, under the words of its line. */
 @Composable
-private fun Unfolded(texts: LineText) {
+private fun Unfolded(
+    texts: LineText,
+    focus: FocusRequester? = null,
+) {
     Column(
         Modifier
+            .focusedLine(focus)
             .semantics(mergeDescendants = true) {}
             .fillMaxWidth()
             // Under the words of the line: between its two icons.
@@ -179,7 +197,8 @@ private fun Facts(facts: List<String>) {
     val style = MaterialTheme.typography.bodyMedium
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
         facts.forEachIndexed { index, fact ->
-            if (index == 0) Small(fact) else AfterSeparator(color, style) { Small(fact) }
+            // The dot stands at the first line of a fact that wraps (large text).
+            if (index == 0) Small(fact) else AfterSeparator(color, style, Alignment.Top) { Small(fact) }
         }
     }
 }
