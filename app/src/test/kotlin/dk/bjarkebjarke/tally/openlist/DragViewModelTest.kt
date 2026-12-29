@@ -218,6 +218,23 @@ class DragViewModelTest {
         }
 
     @Test
+    fun `a row that a filter comes to hide during the drag is still where the drop lands by`() =
+        runTest {
+            for ((to, order) in listOf(1 to "Apple Dates Bread Cheese", 0 to "Dates Apple Bread Cheese")) {
+                seed()
+                val model = open()
+                model.setFilter(ItemFilter.MISSING)
+                model.lift("Dates")
+                model.dragTo(to)
+                seed(ITEMS.map { if (it.id == "Apple") it.copy(have = true) else it })
+                model.drop()
+                written().joinToString(" ") shouldBe order
+                model.moved.value shouldBe Moved("Dates", "Dates", 1, 2, 1)
+                orders.moved.clear()
+            }
+        }
+
+    @Test
     fun `a row on its way is left alone, and is let go of after a while without the new order`() =
         runTest {
             seed()
