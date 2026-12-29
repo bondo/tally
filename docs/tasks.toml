@@ -5712,7 +5712,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M2-270.10"]
-notes = "M2.md section 9. K25; wireframe 79. The UI and its component tests (DragRows.kt, DragRowsTest.kt) are written and passed in 348d25e (in the history of the branch of M2-270.10, m2/drag-handle-270-10: git fetch origin refs/pull/<its PR>/head), take it from there. The row follows the finger, the others make room, Add item is hidden while a row is held; works with animations turned off. Not yet written: screenshot tests and goldens of wireframe 79, recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. Tag ITEM-08.4. M3-25 changes the same view model: the later one merges main. About 350 lines"
+notes = "M2.md section 9. K25; wireframe 79. The UI and its component tests (DragRows.kt, DragRowsTest.kt) are written and passed in 348d25e (in the history of the branch of M2-270.10, m2/drag-handle-270-10: git fetch origin refs/pull/1891/head), take it from there. The row follows the finger, the others make room, Add item is hidden while a row is held; works with animations turned off. Not yet written: screenshot tests and goldens of wireframe 79, recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. Tag ITEM-08.4. M3-25 changes the same view model: the later one merges main. About 350 lines"
 
 [[task]]
 id = "M2-270.10.2"
