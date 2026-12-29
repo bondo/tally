@@ -3001,7 +3001,7 @@ status = "todo"
 assignee = "owner"
 risk = "normal"
 depends_on = ["M3-12.1.2", "M3-13", "M2-369"]
-notes = "M3.md H13, docs/TESTING.md section 10 steps 3 and 4. Before any build writes the history (M3-15.1 waits). In the console, once the build with M3-12.1.1, M3-12.1.2 and M3-13 is on Google Play internal testing; the PR that records it raises firebase/test/compat/floor.json to the newest fixture of that build (M3-13's, or M3-12.1's; not M3-12's, as no build with only that can delete such a list) with its version code. Done after 7 days, when no tester is below it"
+notes = "M3.md H13, docs/TESTING.md section 10 steps 3 and 4. Before any build writes the history (M3-15.1 waits). In the console, once the build with M3-12.1.3, M3-12.1.2 and M3-13 is on Google Play internal testing; the PR that records it raises firebase/test/compat/floor.json to the newest fixture of that build (M3-13's, or M3-12.1's; not M3-12's, as no build with only that can delete such a list) with its version code. Done after 7 days, when no tester is below it"
 
 [[task]]
 id = "M3-O7"
@@ -3297,7 +3297,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-09.1"]
-notes = "area:sync-merge. H10, H13. Lists.share sends historyFrom and historyPrivate only when the list has historyFrom: a new write shape, the compat-7 fixture (the older ones unchanged). Every other list is shared as before, by any version, and a stop sharing leaves both keys as they are. Emulator tests: a member reads what changed since the share and nothing older, also after a stop and a second share; the creator reads all; a list without a history is shared without the two keys. Split for size: the delete pass with its budget is M3-12.1 to M3-12.1.2. #1803 (M2-333) sends the same write as a transaction. ITEM-06.6"
+notes = "area:sync-merge. H10, H13. Lists.share sends historyFrom and historyPrivate only when the list has historyFrom: a new write shape, the compat-7 fixture (the older ones unchanged). Every other list is shared as before, by any version, and a stop sharing leaves both keys as they are. Emulator tests: a member reads what changed since the share and nothing older, also after a stop and a second share; the creator reads all; a list without a history is shared without the two keys. Split for size: the delete pass with its budget is M3-12.1 to M3-12.1.3. #1803 (M2-333) sends the same write as a transaction. ITEM-06.6"
 
 [[task]]
 id = "M3-12.1"
@@ -3308,18 +3308,29 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-12"]
-notes = "area:sync-merge. H11, H13, H15. ListPayloads.historyCleared and the compat-8 fixture (the older ones unchanged): the deletes of an entry and of a log document in one batch, and historyCleared. The compat run sends them in every form of a list, also of a closed log, one from before the share and one already gone, and the list delete once historyCleared is there. Nothing sends them yet, as M3-15 before M3-15.1. Split for size: the pass that sends them is M3-12.1.1, its daily budget M3-12.1.2. ITEM-06.10"
+notes = "area:sync-merge. H11, H13, H15. ListPayloads.historyCleared and the compat-8 fixture (the older ones unchanged): the deletes of an entry and of a log document in one batch, and historyCleared. The compat run sends them in every form of a list, also of a closed log, one from before the share and one already gone, and the list delete once historyCleared is there. Nothing sends them yet, as M3-15 before M3-15.1. Split for size: the pass that sends them is M3-12.1.3, after the turns of M3-12.1.1, its daily budget M3-12.1.2. ITEM-06.10"
 
 [[task]]
 id = "M3-12.1.1"
+title = "Data: one pass of a list's delete at a time on a phone"
+milestone = "M3"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M3-12.1"]
+notes = "area:sync-merge. H11, H15. Two passes on one phone (a delete that runs while the app comes to the front and resumes, or an account deletion beside either) could lose entries of a log for good: a page read shows this phone's own deletes that are not answered yet, so a short or empty page does not say that the log has no more. So the passes on a list take turns (DeletePasses, one per session): one waits for the other's end, also for the answer to the page a cancelled one has sent, and a sign-out ends every turn, as a call on a terminated instance may never answer. The pass of today loses nothing without it, as it reads all items at once; the test is that a resume reads nothing while the delete has its pages still to send. ReadEstimate.deletePass counts the entries of the logs (PLAN 3.3), and HistoryDeleteEmulatorTest has the delete of a list without a history. Split for size: the logs are M3-12.1.3. LIST-04.1"
+
+[[task]]
+id = "M3-12.1.3"
 title = "Data: deleting a list clears its logs"
 milestone = "M3"
 status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M3-12.1"]
-notes = "area:sync-merge. H10, H11, H13, H15. ListDeletePass deletes all logs, closed ones too, after the items (HistoryDeletePass): the log documents from the list's createdAt on, the entries of each from there too for the creator and from historyFrom on for a member (PLAN 3.1), a page at a time (10 for the creator, 5 for a member, H15), each log document in the batch of its last entries, one from before historyFrom only by the creator (H11). Then it sets historyCleared and deletes the list; with historyPrivate a member leaves both to the creator, and nothing is left for the member to do (also in an account deletion). The resume and FirestoreAccountLists use it; ReadEstimate.deletePass counts entries. Written, its 7 emulator tests pass: on the PR of M3-12.1, taken out again in commit b7ed7cf for size. Fetch that PR's head (git fetch origin refs/pull/1833/head), revert b7ed7cf on your branch, and take its PLAN 3.1 and 3.3 text from commit afe4dd5. Both commits are older than the last split: in their files M3-12.1 stands for this row and M3-12.1.1 for M3-12.1.2, also in the trace tags, so change those ids. Two things the self-review found are still to fix, each with a test that fails first. (1) Major: two passes on one phone (a delete that runs while the app comes to the front and resumes, or an account deletion beside either) can lose entries for good: a page read shows this phone's own deletes that are not answered yet, so a short or empty page does not say that the log has no more, and the second pass then deletes the log document and the list. So one pass a list at a time on each Firestore instance; the lock may not outlive a sign-out, as a call on a terminated instance may never answer. Test: finishDeletes on the same instance while a page of a log of several pages is on its way. (2) Minor, not run: historyCleared is an update, so when another finisher has just deleted the list it may fail with NOT_FOUND, which ends the pass as Left: read the list again, as after a denial. Test: a second finisher after the last page of the logs. Emulator tests: a crash after each step, two finishers, a list without a history also by a member, a member's delete of a list with earlier entries in the creator's log and in a closed one, which the creator finishes at the next start: read with the rules off, no entry and no log document is left. About 650 lines with tests (the revert alone is 512), so split it, each part below 500: first the lock, with a test on the pass of today, which loses nothing without it as it reads all items at once (finishDeletes while a page of items is on its way: one READ step at a time), the read estimate with its test and the PLAN 3.3 text, and HistoryDeleteEmulatorTest with the one test of lists without a history and the helpers that one uses; then the logs with the other tests, that of finding 1 too, finding 2 and the PLAN 3.1 text. ITEM-06.10"
+depends_on = ["M3-12.1.1"]
+notes = "area:sync-merge. H10, H11, H13, H15. ListDeletePass deletes all logs, closed ones too, after the items (HistoryDeletePass): the log documents from the list's createdAt on, the entries of each from there too for the creator and from historyFrom on for a member (PLAN 3.1), a page at a time (10 for the creator, 5 for a member, H15), each log document in the batch of its last entries, one from before historyFrom only by the creator (H11). Then it sets historyCleared and deletes the list; with historyPrivate a member leaves both to the creator, and nothing is left for the member to do (also in an account deletion). The resume and FirestoreAccountLists use it. Written, its 7 emulator tests pass: on the PR of M3-12.1, taken out again in commit b7ed7cf for size. Fetch that PR's head (git fetch origin refs/pull/1833/head) and revert b7ed7cf on your branch; its read estimate and one test of HistoryDeleteEmulatorTest (aListWithoutAHistory...) came in with M3-12.1.1, and the pass has turns since, so the revert conflicts there: keep both, and send the pages of a log through ListDeletePass.commit or as it does (DeletePasses.Turn.sent: a cancelled pass keeps its turn till what it sent is answered). Take its PLAN 3.1 text from commit afe4dd5. Both commits are older than the last splits: in their files M3-12.1 stands for this row and M3-12.1.1 for M3-12.1.2, also in the trace tags, so change those ids. Two tests more, each failing first. (1) The turns of M3-12.1.1 on a log: finishDeletes on the same instance while a page of a log of several pages is on its way; without the turns (DeletePasses.alone as pass()) it leaves entries behind. (2) Minor, not run: historyCleared is an update, so when another finisher has just deleted the list it may fail with NOT_FOUND, which ends the pass as Left: read the list again, as after a denial; the test is a second finisher after the last page of the logs. Emulator tests: a crash after each step, two finishers, a member's delete of a list with earlier entries in the creator's log and in a closed one, which the creator finishes at the next start: read with the rules off, no entry and no log document is left. About 480 lines with tests; split point, above 500 lines: first the pass with its tests, then points (1) and (2) with theirs, before M3-12.1.2. ITEM-06.10"
 
 [[task]]
 id = "M3-12.1.2"
@@ -3329,7 +3340,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M3-12.1.1"]
+depends_on = ["M3-12.1.3"]
 notes = "area:sync-merge. H16, the last part of M3-12.1, split for size. Read HistoryDeletePass first: its pages are read and deleted without a cap. At most 2,000 entries a day from one phone, 5,000 while it deletes an account; the count is kept on the phone with the day of the limit's reset, with a clock the tests set. A page without an answer in 30 seconds ends the day's run and no further page is queued. A run that stops for either ends as ListDeletion.Left, but does not start again each time the app comes to the front that day (FinishedDeletes.complete, M2-173); the next start on a later day goes on, and an account deletion waits for it (AUTH-04.5; its screen is M3-13). Several lists share the one budget; the items of a list do not count. No new write shape. Emulator tests: a log larger than one budget stops and goes on the next day, a list of the same run after it too, a page that is never answered ends the run and queues no more (a test seam, as the emulator has no limit), the count outlives the process, and no entry and no log document is left at the end, read with the rules off. PLAN 3.3 has the numbers. ITEM-06.10"
 
 [[task]]
@@ -3341,7 +3352,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-12.1.2", "M3-O4", "M2-377", "M2-385"]
-notes = "area:sync-merge. Files of open PRs #1263, #1309, #1330 and #1331 (strings). H9, H16 (owner, 8046639211). The query of a list's log documents starts at the list's createdAt (PLAN 3.1), as a refusal is silent here; my own logs are found by uid without a range. One write closes a log (a new write shape, in the next free compat fixture, the older ones unchanged), nothing is copied, and no entry is deleted but with its list. Always first the items, then the log (H9). Leave and removal do nothing at once, as for items; account deletion closes them beside the own-uid anonymise of M2-40, before it leaves, and waits for that, also my log from before the share on someone else's list that is being deleted, which M3-12.1.1 leaves to its creator; it also waits for the own lists, over several days if needed: the marker of M1-32.4 resumes it, and the account screen says so (en and da). The open list closes what is left, beside FirestoreFormerMembers and as that does it (the members read from the server, a refusal is silent): a member and the creator the log of anyone who is no member any more, the creator every log but their own when the list is not shared, also when that happens while the list is open; for which FirestoreFormerMembers' pass, once an open today, runs again; and on someone else's list only, my own log from before my joinedAt or historyFrom, after nulling my uid on the items I added or last changed before that (M2-12's rule allows it; H9; the creator keeps theirs, H10). A log is closed only when the pass over the items has ended without one left. On a long list that takes minutes, so the pass, and the logs with it, go on after the list is left (M2-385, LT-03 of code review 5), and the next open takes up what a closed app left. ReadEstimate and the PLAN 3.3 row: 1 write a person and list. Emulator tests, each with every entry still there: leave, removal, stop sharing, a deleted household, account deletion; a crash after the items, between two logs and after them, and the next run does the rest; closed twice at once; closed offline, sent after the person is back: refused, no message; an account with more entries on its own lists than one budget goes on at the next start; removed and back before anyone opened the list, and stopped and shared again: a member's old steps do not count, the new ones do; the creator's steps from before the share are still there after they open the shared list; no uid of a former member is left on the list, in its items or its logs, after its creator opens it; left and back, removed and back, and stopped and shared again with the list open all the time: no item that a closed log names has the uid from before. Split point, above 400 lines: first the own logs with the account screen, then the open list. ITEM-06.12, AUTH-04.5, LIST-08.8"
+notes = "area:sync-merge. Files of open PRs #1263, #1309, #1330 and #1331 (strings). H9, H16 (owner, 8046639211). The query of a list's log documents starts at the list's createdAt (PLAN 3.1), as a refusal is silent here; my own logs are found by uid without a range. One write closes a log (a new write shape, in the next free compat fixture, the older ones unchanged), nothing is copied, and no entry is deleted but with its list. Always first the items, then the log (H9). Leave and removal do nothing at once, as for items; account deletion closes them beside the own-uid anonymise of M2-40, before it leaves, and waits for that, also my log from before the share on someone else's list that is being deleted, which M3-12.1.3 leaves to its creator; it also waits for the own lists, over several days if needed: the marker of M1-32.4 resumes it, and the account screen says so (en and da). The open list closes what is left, beside FirestoreFormerMembers and as that does it (the members read from the server, a refusal is silent): a member and the creator the log of anyone who is no member any more, the creator every log but their own when the list is not shared, also when that happens while the list is open; for which FirestoreFormerMembers' pass, once an open today, runs again; and on someone else's list only, my own log from before my joinedAt or historyFrom, after nulling my uid on the items I added or last changed before that (M2-12's rule allows it; H9; the creator keeps theirs, H10). A log is closed only when the pass over the items has ended without one left. On a long list that takes minutes, so the pass, and the logs with it, go on after the list is left (M2-385, LT-03 of code review 5), and the next open takes up what a closed app left. ReadEstimate and the PLAN 3.3 row: 1 write a person and list. Emulator tests, each with every entry still there: leave, removal, stop sharing, a deleted household, account deletion; a crash after the items, between two logs and after them, and the next run does the rest; closed twice at once; closed offline, sent after the person is back: refused, no message; an account with more entries on its own lists than one budget goes on at the next start; removed and back before anyone opened the list, and stopped and shared again: a member's old steps do not count, the new ones do; the creator's steps from before the share are still there after they open the shared list; no uid of a former member is left on the list, in its items or its logs, after its creator opens it; left and back, removed and back, and stopped and shared again with the list open all the time: no item that a closed log names has the uid from before. Split point, above 400 lines: first the own logs with the account screen, then the open list. ITEM-06.12, AUTH-04.5, LIST-08.8"
 
 [[task]]
 id = "M3-14"
@@ -6271,6 +6282,18 @@ risk_class = "A"
 depends_on = []
 notes = "Finding C-09 of the code review on #1207 (comment 7929133630). account/DeleteAccountSteps.kt holds the confirm, password, code step and run for both; the dialog that can be cancelled (Account) and the one that cannot (the start) differ in the host it is given. One wanted change of behaviour: typing a new password clears the old error at the start of the app too. DeleteAccountViewModel.errorShown (dead, see M2-175.1) is removed"
 
+[[task]]
+id = "M2-401"
+title = "Bug #1879: the handle colour test of MoveRowsTest fails when it is run alone"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+issue = 1879
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-270.9.2"]
+notes = "Test fix (docs/DECISIONS.md MG8). The press ripple of the touch click still lay over the handle's dots at the capture when the test ran alone, so no pixel was exactly primary. After other tests it happened to be out of the way; why is not shown. Advancing the Compose test clock alone did not clear it. The test now opens the menu with a semantics click, which draws no ripple; both colour assertions are unchanged"
+
 # slot 2
 
 [[task]]
@@ -7632,14 +7655,25 @@ notes = "area:sync-merge. L-04 (minor), the half in core/data; the app half is M
 
 [[task]]
 id = "M2-335.1"
-title = "Sharing on a slow connection: the menu shows that it runs, and a late failure is told on the home"
+title = "Sharing on a slow connection: the menu shows that it runs, and a failure outlives the list's screen"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-335", "M2-330.1.1", "M3-05.2"]
+notes = "area:sync-merge. L-04 (minor), the app half of M2-335, split for size (R2-03 of #1803), and split again: that a failure after the list was left is told on the home is M2-335.1.1. Share and Stop sharing are off in the menu while one of the list runs. What is on its way, and its failure, is known to the whole app, also after Back has finished the activity (Android 8 to 11). A failure after the list was left is kept, not dropped, and told on that list's own screen when it is opened again; an answer from before a sign-out stays dropped. Tag VIS-02.1, VIS-04.1, SYNC-03.1"
+
+[[task]]
+id = "M2-335.1.1"
+title = "The home says that Share or Stop sharing failed when the list was left while it was sent"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M2-335", "M2-330.1.1", "M3-05.2"]
-notes = "area:sync-merge. L-04 (minor), the app half of M2-335, split for size (R2-03 of #1803). Share and Stop sharing are off in the menu while one runs; since M2-333 the view model only does not send the same change of a list again while its first is on its way. A failure after the list was left is told on the Lists screen, not dropped (an existing test expects the drop: change it, with the reason): Could not change sharing. Try again. (the text exists), in the way M2-330.1.1 tells it of the delete, so after that one; an answer from before a sign-out stays dropped. The change itself outlives the view model, so what is on its way, and its failure, must be known beyond it: after Back has finished the activity (Android 8 to 11) a new view model knows nothing of it. After #1606, which changes OpenListScreen.kt. Unit tests, and an emulator test in app/src/androidTest of the message with the link cut as the change is sent. Tag VIS-02.1, VIS-04.1, SYNC-03.1. About 350 lines with tests"
+depends_on = ["M2-335.1"]
+notes = "area:sync-merge. The rest of L-04 (minor), split from M2-335.1 for size. A failure of Share or Stop sharing after its list was left is told on the Lists screen: Could not change sharing. Try again. (the text exists), once for all such lists; on the list itself while that is on screen; no more once the list is tried again. Written, its unit tests pass, the emulator test only compiled: on the PR of M2-335.1, commit 0cd59247788f; fetch that PR's head and cherry-pick it. LeftWhileSentTest of it is the Stop sharing test of LeftWhileDeletedTest with the message on the home: change that test. Also hold a failure back while a dialog or sheet is over the list, as noticeToShow does: today its message runs out under it, unseen. PLAN 3.1 is in it. It also carries the fix of #1885 (R1-02 of #1878): a change that did land is not said to have failed later, so SharingFailed keeps the ShareKind, and once the list is loaded and already as asked (shared after a Share, private after a Stop) its failure is dropped without a message. Tag SYNC-03.1. About 240 lines with tests"
 
 [[task]]
 id = "M2-345"

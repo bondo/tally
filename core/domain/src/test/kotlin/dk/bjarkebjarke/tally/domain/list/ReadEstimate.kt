@@ -21,6 +21,9 @@ object ReadEstimate {
     /** Items per delete batch of the list delete's pass (`ListDeletePass.PAGE`). */
     const val DELETE_PAGE = 5
 
+    /** Log entries per delete batch of the creator's pass (M3.md H15); a member's is [DELETE_PAGE]. */
+    const val HISTORY_PAGE = 10
+
     /** One list of the export: its [items], whether it is shared and whether it is in My order ([hand]). */
     data class ExportList(
         val items: Int,
@@ -106,13 +109,14 @@ object ReadEstimate {
      * (shared: the household's two), with the rules' read of the list doc for its order when it is [ordered]. A retry
      * reads the whole pass again, after the re-read of the list from the server (1 doc, plus the household's two when
      * [shared]) that decides it. The re-read that ends the last pass as deleted or failed is left out (R1-05, S1-01,
-     * R1-01).
+     * R1-01). With a history, whose [logs] hold that many entries each, also [deleteHistory].
      */
     fun deletePass(
         items: Int,
         shared: Boolean,
         passes: Int = 1,
         ordered: Boolean = false,
+        logs: List<Int>? = null,
     ): Int {
         require(items in 0..MAX_ITEMS) { "a list holds 0 to $MAX_ITEMS items" }
         require(passes >= 1) { "a delete makes at least one pass" }
@@ -121,7 +125,25 @@ object ReadEstimate {
         val pages = (items + DELETE_PAGE - 1) / DELETE_PAGE * (1 + household)
         val last = household + if (ordered) 1 else 0
         val list = 1 + household
-        return passes * (list + query + pages + last) + (passes - 1) * list
+        val history = logs?.let { deleteHistory(it, shared) } ?: 0
+        return passes * (list + query + pages + history + last) + (passes - 1) * list
+    }
+
+    /**
+     * At most, for the history of a deleted list (M3-12.1.3): the query of its logs with the rules' read of the list
+     * and, for a [member], the household's two; per log its entries, read a page at a time till a page is not full (an
+     * empty one is billed too), each query with the rules' reads of the log and the list, and each batch with one of
+     * the list, a member's both with the household's two; and the write that says it is gone, a member's with the two.
+     */
+    private fun deleteHistory(
+        logs: List<Int>,
+        member: Boolean,
+    ): Int {
+        val page = if (member) DELETE_PAGE else HISTORY_PAGE
+        val household = if (member) SHARED_RULES_READS else 0
+        val perPage = (2 + household) + (1 + household)
+        val entries = logs.sumOf { n -> n + (if (n % page == 0) 1 else 0) + (n / page + 1) * perPage }
+        return billed(logs.size) + ITEMS_LIST_READ + household + entries + household
     }
 
     /**

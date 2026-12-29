@@ -5,6 +5,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.FirebaseEmulator
 import dk.bjarkebjarke.tally.data.SecondPhone
+import dk.bjarkebjarke.tally.data.account.FirestoreAccountLists
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest
 import dk.bjarkebjarke.tally.data.household.inviteCode
@@ -19,14 +20,21 @@ import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListDeletion
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListSharing
+import dk.bjarkebjarke.tally.testing.android.EmulatorAdminReads
 import dk.bjarkebjarke.tally.testing.android.HeldDocument
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart.UNDISPATCHED
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
 import org.junit.After
@@ -43,8 +51,8 @@ import org.junit.runner.RunWith
 /**
  * M2-21.1 on the emulators (`ui` job) with the project's rules: the resume of PLAN 3.1 Delete list at an app start
  * ([FirestoreLists.finishDeletes]), finishers that overlap on two phones ([SecondPhone]) and a member's delete.
- * [steps] records phone 1's [PassStep]s and [steps2] phone 2's; [atStep] and [atStep2] run there, and a [ProcessEnd]
- * thrown there ends the process at that point.
+ * [steps] records phone 1's [PassStep]s and [steps2] phone 2's, or a second pass's on phone 1; [atStep] and [atStep2]
+ * run there, and a [ProcessEnd] thrown there ends the process at that point.
  */
 @RunWith(AndroidJUnit4::class)
 class ListResumeEmulatorTest {
@@ -359,6 +367,95 @@ class ListResumeEmulatorTest {
             val expected = FinishedDeletes(mapOf(own to ListDeletion.Deleted), answered = false)
             assertEquals(expected, resuming.finishDeletes())
             assertGone(own)
+        }
+
+    // trace: M3-12.1.1 LIST-04.1
+    @Test
+    fun aResumeWaitsForTheDeleteOfTheSameListOnThisPhoneAndThenFindsItGone() =
+        on.emulatorTest {
+            val id = listWith(7)
+            val asked = CompletableDeferred<Unit>()
+            val real = FirestoreCurrentMembership(on.session, on.auth)
+            // The resume has found the list when it asks for the household, and its pass is what comes next.
+            val telling =
+                object : CurrentMembership {
+                    override fun current() = real.current().onStart { asked.complete(Unit) }
+                }
+            val resuming = FirestoreLists(on.session, on.auth, telling) { steps2 += it }
+            var resume: Deferred<FinishedDeletes>? = null
+            atStep = {
+                if (it == PassStep.READ) {
+                    resume = async { resuming.finishDeletes() } // the app comes to the front meanwhile
+                    withTimeout(WAIT_MS) { asked.await() }
+                    delay(WAIT_OFFLINE_MS)
+                    assertEquals(emptyList<PassStep>(), steps2) // it has not read what this pass is about to delete
+                }
+            }
+            assertEquals(ListDeletion.Deleted, lists.delete(id))
+            assertEquals(finished(id), withTimeout(WAIT_MS) { checkNotNull(resume).await() })
+            assertEquals(listOf(PassStep.FLAG, PassStep.READ, PassStep.PAGE, PassStep.PAGE), steps)
+            assertTrue(steps2.isEmpty())
+            assertGone(id)
+        }
+
+    // trace: M3-12.1.1 LIST-04.1
+    @Test
+    fun aCancelledDeleteHasItsTurnTillTheServerAnsweredThePageOnItsWay() =
+        on.emulatorTest {
+            val id = listWith(7)
+            val first = EmulatorAdminReads.ids("lists/$id/items").min() // on the first page
+            val read = CompletableDeferred<Unit>()
+            atStep = { if (it == PassStep.READ) read.complete(Unit) }
+            val next =
+                HeldDocument("lists/$id/items/$first").use {
+                    val delete = launch { lists.delete(id) }
+                    withTimeout(WAIT_MS) { read.await() }
+                    // its page is sent, and not answered while the item is held
+                    withTimeout(WAIT_MS) { delete.cancelAndJoin() }
+                    val list = db.document("lists/$id")
+                    val pass = ListDeletePass(list, on.session.deletePasses, { step -> steps2 += step })
+                    val next = async { pass.run {} }
+                    delay(WAIT_OFFLINE_MS)
+                    assertEquals(emptyList<PassStep>(), steps2)
+                    next
+                }
+            assertEquals(ListDeletion.Deleted, withTimeout(WAIT_MS) { next.await() })
+            assertEquals(listOf(PassStep.READ, PassStep.PAGE), steps2) // the two items left
+            assertGone(id)
+        }
+
+    // trace: M3-12.1.1 LIST-04.1
+    @Test
+    fun aSharedListsDeleteAndAnAccountDeletionWaitForTheTurnBeforeTheirs() =
+        on.emulatorTest {
+            val shared = listWith(0, homeWithBob())
+            val bob = on.signIn("Bob")
+            val own = (lists.create(ListKind.PLAIN, "Bob's") as ListCreation.Created).id
+            on.read("lists/$shared") // into Bob's copy
+            val turn = CompletableDeferred<Unit>()
+            for (id in listOf(shared, own)) launch { on.session.deletePasses.alone(id) { turn.await() } }
+            val account = FirestoreAccountLists(on.session, on.auth, { _, _ -> }) { steps2 += it }
+            val deletes = mutableListOf(async { lists.delete(shared) == ListDeletion.Deleted })
+            deletes += async { account.deleteOwnLists(bob) }
+            withTimeout(WAIT_MS) { while (steps.isEmpty() || steps2.isEmpty()) delay(1) }
+            deletes += async { account.deleteOwnLists(bob) } // finds the list flagged by the one before
+            delay(2 * WAIT_OFFLINE_MS)
+            assertEquals(List(2) { PassStep.FLAG }, steps + steps2) // none has read its list
+            turn.complete(Unit)
+            assertEquals(List(3) { true }, withTimeout(WAIT_MS) { deletes.awaitAll() })
+            for (id in listOf(shared, own)) assertFalse(EmulatorAdminReads.exists("lists/$id"))
+        }
+
+    // trace: M3-12.1.1
+    @Test
+    fun aSignOutLeavesNoTurnForAWaitingPassOrTheNextUsersToWaitFor() =
+        on.emulatorTest {
+            val passes = on.session.deletePasses
+            val unanswered = launch(start = UNDISPATCHED) { passes.alone("films") { awaitCancellation() } }
+            val waiting = launch(start = UNDISPATCHED) { passes.alone("films") {} }
+            check(on.session.clear())
+            withTimeout(WAIT_MS) { on.session.deletePasses.alone("films") { waiting.join() } }
+            unanswered.cancel()
         }
 
     /** A resume the server answered in full that finished exactly [ids]. */
