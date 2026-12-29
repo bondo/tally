@@ -451,12 +451,14 @@
     <string name="open_list_undone_unticked">Undone: “<xliff:g id="item_name" example="Heart">%1$s</xliff:g>” unticked</string>
     <string name="open_list_undone_renamed">Undone: “<xliff:g id="old_name" example="Milk">%1$s</xliff:g>” renamed to “<xliff:g id="new_name" example="Oat milk">%2$s</xliff:g>”</string>
     <string name="open_list_undone_changed">Undone: “<xliff:g id="item_name" example="Heart">%1$s</xliff:g>” changed</string>
+    <string name="open_list_undone_moved">Undone: “<xliff:g id="item_name" example="Milk">%1$s</xliff:g>” moved</string>
     <string name="open_list_redone_added">Redone: “<xliff:g id="item_name" example="Heart">%1$s</xliff:g>” added</string>
     <string name="open_list_redone_removed">Redone: “<xliff:g id="item_name" example="Heart">%1$s</xliff:g>” removed</string>
     <string name="open_list_redone_ticked">Redone: “<xliff:g id="item_name" example="Heart">%1$s</xliff:g>” ticked</string>
     <string name="open_list_redone_unticked">Redone: “<xliff:g id="item_name" example="Heart">%1$s</xliff:g>” unticked</string>
     <string name="open_list_redone_renamed">Redone: “<xliff:g id="old_name" example="Milk">%1$s</xliff:g>” renamed to “<xliff:g id="new_name" example="Oat milk">%2$s</xliff:g>”</string>
     <string name="open_list_redone_changed">Redone: “<xliff:g id="item_name" example="Heart">%1$s</xliff:g>” changed</string>
+    <string name="open_list_redone_moved">Redone: “<xliff:g id="item_name" example="Milk">%1$s</xliff:g>” moved</string>
     <string name="open_list_not_undone">Not undone: someone else changed “<xliff:g id="item_name" example="Heart">%1$s</xliff:g>”</string>
     <string name="open_list_not_redone">Not redone: someone else changed “<xliff:g id="item_name" example="Heart">%1$s</xliff:g>”</string>
     <!-- A line of its own below the message of an Undo or Redo, or alone (M3-28). -->

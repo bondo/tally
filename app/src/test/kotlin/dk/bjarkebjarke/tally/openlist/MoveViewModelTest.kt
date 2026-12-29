@@ -3,9 +3,11 @@ package dk.bjarkebjarke.tally.openlist
 import dk.bjarkebjarke.tally.domain.household.CurrentUser
 import dk.bjarkebjarke.tally.domain.list.HandMove
 import dk.bjarkebjarke.tally.domain.list.HandOrder
+import dk.bjarkebjarke.tally.domain.list.HistoryChange
 import dk.bjarkebjarke.tally.domain.list.ItemFilter
 import dk.bjarkebjarke.tally.domain.list.ItemOrder
 import dk.bjarkebjarke.tally.domain.list.ItemOrders
+import dk.bjarkebjarke.tally.domain.list.ItemStep
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.MoveStep
@@ -197,6 +199,30 @@ class MoveViewModelTest {
             model.moved.value?.n shouldBe 2 // never the same number twice
             model.open("l1")
             model.moved.value.shouldBeNull()
+        }
+
+    // trace: M3-25 ITEM-08.15
+    @Test
+    fun `Undo takes a move back and Redo makes it again, each with its message`() =
+        runTest {
+            seed()
+            val linked = FakeItemOrders(items)
+            linked.seed("l1", OpenOrder.ByHand(HandOrder(START, emptyMap())))
+            val model = open(linked)
+            model.move("Bread", MoveStep.UP)
+            val place =
+                linked.moved
+                    .single()
+                    .second.places["Bread"]
+            for ((redo, change, names) in listOf(
+                Triple(false, HistoryChange.Move(place, null), START),
+                Triple(true, HistoryChange.Move(null, place), listOf("Bread", "Apple", "Cheese")),
+            )) {
+                model.step(redo)
+                model.names() shouldContainExactly names
+                val said = model.notice.value as OpenListNotice.Stepped
+                (said.step to said.redo) shouldBe (ItemStep.Done(change, "Bread") to redo)
+            }
         }
 
     @Test
