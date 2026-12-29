@@ -11,10 +11,12 @@ import androidx.test.uiautomator.Until
 import dk.bjarkebjarke.tally.testing.android.LaunchState
 import dk.bjarkebjarke.tally.testing.android.NodeLabel
 import dk.bjarkebjarke.tally.testing.android.PollClock
+import dk.bjarkebjarke.tally.testing.android.activityRecords
 import dk.bjarkebjarke.tally.testing.android.launchFailureMessage
 import dk.bjarkebjarke.tally.testing.android.logcatSince
 import dk.bjarkebjarke.tally.testing.android.pollUntil
 import dk.bjarkebjarke.tally.testing.android.readFresh
+import dk.bjarkebjarke.tally.testing.android.stopAndClear
 import dk.bjarkebjarke.tally.testing.android.summarizeFront
 import dk.bjarkebjarke.tally.testing.android.summarizeRecentsTasks
 import dk.bjarkebjarke.tally.testing.android.summarizeScreen
@@ -34,8 +36,15 @@ class AppDriver {
     /** A first start: the app's data cleared, so it opens on the sign-in screen, and a clean device orientation. */
     fun launchFresh() {
         device.setOrientationNatural()
-        shell("am force-stop $PACKAGE")
-        shell("pm clear $PACKAGE")
+        val left =
+            stopAndClear(
+                UI_MS,
+                RealClock,
+                stop = { shell("am force-stop $PACKAGE") },
+                activities = { activityRecords(shell("dumpsys activity activities"), PACKAGE) },
+                clear = { shell("pm clear $PACKAGE") },
+            )
+        check(left.isEmpty()) { "$PACKAGE still had activities $UI_MS ms after force-stop: $left" }
         device.pressHome()
         val started = System.currentTimeMillis()
         startApp(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
