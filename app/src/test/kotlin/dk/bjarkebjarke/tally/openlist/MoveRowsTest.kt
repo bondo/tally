@@ -52,6 +52,7 @@ import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
 import io.kotest.matchers.comparables.shouldBeLessThanOrEqualTo
 import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -63,6 +64,8 @@ import java.time.Instant
 
 // trace: M2-270.9.1 ITEM-08.5 ITEM-08.10
 // trace: M2-270.9.2 ITEM-08.5 ITEM-08.10
+
+private const val UNSEEN = '\u200B'
 
 private fun item(
     name: String,
@@ -178,7 +181,33 @@ class MoveRowsTest {
             said(it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty())
     }
 
-    private fun says(text: String) = compose.onNode(liveRegion("says $text") { it == listOf(text) }).assertExists()
+    private fun says(text: String) =
+        compose
+            .onNode(
+                liveRegion("says $text") { said -> said.map { it.trimEnd(UNSEEN) } == listOf(text) },
+            ).assertExists()
+
+    private fun announced() =
+        compose
+            .onNode(liveRegion("of a move") { said -> said.any { it.isNotEmpty() } })
+            .fetchSemanticsNode()
+            .config[SemanticsProperties.ContentDescription]
+            .single()
+
+    private fun rowId(name: String) =
+        compose
+            .onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions) and hasText(name))
+            .fetchSemanticsNode()
+            .id
+
+    private fun act(
+        name: String,
+        action: String,
+    ) {
+        compose.runOnIdle { rowActions(name).first { it.label == action }.action() }
+        compose.waitForIdle()
+        apply(orders.moved.last().second)
+    }
 
     private fun saysNothing(name: String) =
         compose.onNode(liveRegion("about $name") { said -> said.any { it.startsWith(name) } }).assertDoesNotExist()
@@ -268,6 +297,43 @@ class MoveRowsTest {
         compose.waitForIdle()
         compose.onNodeWithText("Item 10").assertIsDisplayed()
         compose.onNodeWithText("Item 12").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a row moved off the screen stays the same node, so TalkBack stays on it`() {
+        show(rows = numbered(10..40))
+        val before = rowId("Item 12")
+        for (action in listOf("Move to bottom", "Move to top", "Move to bottom")) {
+            act("Item 12", action)
+            compose.onNodeWithText("Item 12").assertIsDisplayed()
+            rowId("Item 12") shouldBe before
+        }
+    }
+
+    @Test
+    fun `the same words for a new move are said again`() {
+        show()
+        act("Cheese", "Move up")
+        val first = announced()
+        orders.seed("l1", OpenOrder.ByHand(HandOrder(start, emptyMap()))) // someone else puts it back
+        placed.clear()
+        compose.waitForIdle()
+        act("Cheese", "Move up")
+        says("Cheese, 2 of 3")
+        announced() shouldNotBe first
+    }
+
+    @Test
+    fun `a moved row is scrolled to also when another change lands it elsewhere`() {
+        show(rows = numbered(10..40))
+        tap("Item 12")
+        compose.onNodeWithText("Move to bottom").performClick()
+        compose.waitForIdle()
+        val others = start - "Item 12"
+        orders.seed("l1", OpenOrder.ByHand(HandOrder(others.dropLast(1) + "Item 12" + others.last(), emptyMap())))
+        compose.mainClock.advanceTimeBy(5_000)
+        compose.waitForIdle()
+        compose.onNodeWithText("Item 12").assertIsDisplayed()
     }
 
     @Test
