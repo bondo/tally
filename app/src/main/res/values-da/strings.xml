@@ -311,6 +311,11 @@
     <string name="item_sheet_added">»%1$s« er tilføjet</string>
     <string name="item_sheet_done">Færdig</string>
     <string name="item_sheet_add">Tilføj</string>
+    <string name="open_list_move_top">Flyt øverst</string>
+    <string name="open_list_move_up">Flyt op</string>
+    <string name="open_list_move_down">Flyt ned</string>
+    <string name="open_list_move_bottom">Flyt nederst</string>
+    <string name="open_list_move_handle">Flyt <xliff:g id="item_name" example="Milk">%1$s</xliff:g></string>
     <string name="open_list_menu">Listemenu</string>
     <string name="open_list_pin">Fastgør liste</string>
     <string name="open_list_unpin">Frigør liste</string>

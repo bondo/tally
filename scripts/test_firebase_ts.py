@@ -12,7 +12,9 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from collections.abc import Sequence
 from pathlib import Path
+from typing import Any
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import yaml_load  # noqa: E402  # justified: must follow the sys.path insert above
@@ -119,32 +121,32 @@ MIN_TESTS = 1335  # the 1224 of before, the 2 of fuzz-mutants.test.ts, M2-09's t
 MUTANT_FILES = [f"fuzz-mutants-{i}.test.ts" for i in range(WORKERS)]
 
 
-def read(*parts):
+def read(*parts: str) -> str:
     with open(os.path.join(ROOT, *parts), encoding="utf-8") as f:
         return f.read()
 
 
-def active_lines(text):
+def active_lines(text: str) -> list[str]:
     return [ln.strip() for ln in text.splitlines() if ln.strip() and not ln.strip().startswith("#")]
 
 
-def runs(text, command):
+def runs(text: str, command: str) -> bool:
     """True if an active line is exactly the command as a verify.sh `step <name> <cmd>` (or `step_launch`, M1-167) or a workflow `run: <cmd>`."""
     pattern = re.compile(rf"^(?:step(?:_launch)?\s+[\w-]+\s+|(?:-\s+)?run:\s+){re.escape(command)}$")
     return any(pattern.match(ln) for ln in active_lines(text))
 
 
-def top_level_step(text, command):
+def top_level_step(text: str, command: str) -> bool:
     """Like runs(), but the line must not be indented, so a step moved into the --fast branch does not count."""
     return runs("\n".join(ln for ln in text.splitlines() if ln == ln.lstrip()), command)
 
 
-def job(text, name):
+def job(text: str, name: str) -> str | None:
     m = re.search(rf"^  {re.escape(name)}:\n(.*?)(?=^  [A-Za-z][\w-]*:\n|\Z)", text, re.S | re.M)
     return m.group(1) if m else None
 
 
-def base_ref_wired(body):
+def base_ref_wired(body: str) -> bool:
     """True if the checkout keeps full history (fetch-depth: 0) and the step running `npm test --silent` sets GUARD_BASE to the PR's base, as guards does."""
     steps = re.split(r"(?m)^      - ", body)
     checkout = next((st for st in steps if st.startswith("uses: actions/checkout@")), "")
@@ -171,25 +173,25 @@ REQUIRED_CHECKS = (
 )  # kept in sync with the ruleset on main (docs/BRANCH-PROTECTION.md sections 2 and 6; issue 184)
 
 
-def documented_checks(text):
+def documented_checks(text: str) -> list[str]:
     """The check names in the first "Required checks (N): `a`, `b`, ..." line (or the PLAN item 6 list), sorted."""
     m = re.search(r"(?:Required checks \(\d+\):|all \d+ checks green \()([^.;]*?)(?:;|\.|\))", text, re.S)
     return sorted(set(re.findall(r"`([a-z][a-z-]*)`", m.group(1)))) if m else []
 
 
-def documented_count(text):
+def documented_count(text: str) -> int | None:
     """The N in "Required checks (N):" or "all N checks green", or None."""
     m = re.search(r"(?:Required checks \(|all )(\d+)(?:\)| checks green)", text)
     return int(m.group(1)) if m else None
 
 
-def plan_item4_checks(text):
+def plan_item4_checks(text: str) -> list[str]:
     """Check names that open a bullet in PLAN section 5 item 4 (the CI list)."""
     m = re.search(r"(?ms)^4\. \*\*CI \(GitHub Actions\).*?(?=^5\. )", text)
     return sorted(set(re.findall(r"(?m)^   \* `([a-z][a-z-]*)`", m.group(0)))) if m else []
 
 
-def ordered(text, commands):
+def ordered(text: str, commands: Sequence[str]) -> bool:
     """True if every command is an active step and they appear in the given order."""
     lines = active_lines(text)
     at = -1
@@ -201,7 +203,7 @@ def ordered(text, commands):
     return True
 
 
-def dependabot_ignore_problems(cfg, policy=IGNORE_POLICY):
+def dependabot_ignore_problems(cfg: dict[str, Any], policy: dict[str, list[str]] = IGNORE_POLICY) -> list[str]:
     """Problems with the ignore rules of the npm entry for /firebase: each package in `policy` must have exactly one rule that
     ignores exactly the listed update types (a version-specific rule is no substitute), and no other package may be ignored."""
     entries = [e for e in cfg.get("updates", []) if e.get("package-ecosystem") == "npm" and e.get("directory") == "/firebase"]
@@ -221,7 +223,7 @@ def dependabot_ignore_problems(cfg, policy=IGNORE_POLICY):
     return problems
 
 
-def dependabot_cooldown_problems(cfg, ecosystems=COOLDOWN_ECOSYSTEMS, days=COOLDOWN_DAYS):
+def dependabot_cooldown_problems(cfg: dict[str, Any], ecosystems: Sequence[str] = COOLDOWN_ECOSYSTEMS, days: int = COOLDOWN_DAYS) -> list[str]:
     """Problems with the cooldown (issue 186): every update entry, and every ecosystem in `ecosystems`, must delay a new release by at
     least `days` days (a whole number) through cooldown.default-days. Security updates are not delayed by cooldown."""
     updates = cfg.get("updates", [])
@@ -234,7 +236,7 @@ def dependabot_cooldown_problems(cfg, ecosystems=COOLDOWN_ECOSYSTEMS, days=COOLD
     return problems
 
 
-def dependabot_group_problems(cfg):
+def dependabot_group_problems(cfg: dict[str, Any]) -> list[str]:
     """Problems with the groups of the npm entry for /firebase: the SDK group holds exactly SDK_PATTERNS for every update type, and
     comes before every other group, because a dependency joins the first group that matches it."""
     entries = [e for e in cfg.get("updates", []) if e.get("package-ecosystem") == "npm" and e.get("directory") == "/firebase"]
@@ -256,7 +258,7 @@ def dependabot_group_problems(cfg):
     return problems
 
 
-def ci_node_version(workflow_text):
+def ci_node_version(workflow_text: str) -> str | None:
     """The Node the CI firebase job's setup-node installs, as a concrete version to test engines against, or None when it cannot be
     resolved. A bare major (`22`) means the newest 22.x, so it maps to major.999.999 (engines ranges are lower bounds in practice)."""
     body = job(workflow_text, "firebase")
@@ -277,14 +279,15 @@ ENGINES_JS = (
 )
 
 
-def lockfile_engine_offenders(lock, node_version):
+def lockfile_engine_offenders(lock: dict[str, Any], node_version: str) -> list[str]:
     """Packages in a package-lock (as a dict) whose engines.node range excludes node_version, as `name range` strings."""
     done = subprocess.run(["node", "-e", ENGINES_JS, node_version], cwd=FB, input=json.dumps(lock), capture_output=True, text=True, check=False)
     assert done.returncode == 0, done.stdout + done.stderr
-    return json.loads(done.stdout)
+    offenders: list[str] = json.loads(done.stdout)
+    return offenders
 
 
-def tsconfig_problems(cfg):
+def tsconfig_problems(cfg: dict[str, Any]) -> list[str]:
     problems = []
     opts = cfg.get("compilerOptions", {})
     if opts.get("strict") is not True:
@@ -309,7 +312,7 @@ def tsconfig_problems(cfg):
     return problems
 
 
-def tool(name, *args, cwd=FB):
+def tool(name: str, *args: str, cwd: str = FB) -> tuple[int, str]:
     done = subprocess.run([os.path.join(BIN, name), *args], cwd=cwd, capture_output=True, text=True, check=False)
     return done.returncode, done.stdout + done.stderr
 
@@ -318,7 +321,7 @@ class Fixture:
     """A throwaway directory inside firebase/ (so the project tsconfig, ESLint and Prettier configs apply) holding one TypeScript file.
     `options` are compilerOptions laid over the project's."""
 
-    def __init__(self, source, name="sample.ts", options=None):
+    def __init__(self, source: str, name: str = "sample.ts", options: dict[str, object] | None = None) -> None:
         self.dir = tempfile.mkdtemp(prefix="fixture-tmp-", dir=FB)
         self.file = os.path.join(self.dir, name)
         with open(self.file, "w", encoding="utf-8") as f:
@@ -326,40 +329,40 @@ class Fixture:
         with open(os.path.join(self.dir, "tsconfig.json"), "w", encoding="utf-8") as f:
             json.dump({"extends": "../tsconfig.json", "include": ["./*.ts"], "exclude": [], "compilerOptions": options or {}}, f)
 
-    def __enter__(self):
+    def __enter__(self) -> "Fixture":
         return self
 
-    def __exit__(self, *exc):
+    def __exit__(self, *exc: object) -> None:
         shutil.rmtree(self.dir, ignore_errors=True)
 
 
-def tsc(source):
+def tsc(source: str) -> tuple[int, str]:
     with Fixture(source) as fx:
         return tool("tsc", "--noEmit", "-p", os.path.join(fx.dir, "tsconfig.json"))
 
 
-def eslint(source):
+def eslint(source: str) -> tuple[int, str]:
     with Fixture(source) as fx:
         return tool("eslint", "--max-warnings", "0", fx.file)
 
 
-def prettier(source):
+def prettier(source: str) -> tuple[int, str]:
     with Fixture(source) as fx:
         return tool("prettier", "--check", fx.file)
 
 
-def jest(options=None):
+def jest(options: dict[str, object] | None = None) -> tuple[int, str]:
     """Jest with the project's jest.config.cjs (preset ts-jest) on one passing test, as npm test runs it but without the emulator, and
     without the cache, so ts-jest compiles (and would warn) on every run."""
     with Fixture('export {};\n\ntest("adds", () => {\n    expect(1 + 1).toBe(2);\n});\n', "sample.test.ts", options) as fx:
         return tool("jest", "--no-cache", "--rootDir", fx.dir)
 
 
-def mutant_problems(listing, mutant_files=MUTANT_FILES, minimum=MIN_MUTANTS):
+def mutant_problems(listing: dict[str, list[str]], mutant_files: Sequence[str] = MUTANT_FILES, minimum: int = MIN_MUTANTS) -> list[str]:
     """`listing` maps each test file to the titles of its tests. Every mutant test runs exactly once over the mutant files, none is left
     out (at least `minimum`), and no mutant file is without one."""
     problems = []
-    seen = {}
+    seen: dict[str, list[str]] = {}
     for name in mutant_files:
         titles = [t for t in listing.get(name, []) if t.startswith(MUTANT_TEST)]
         if not titles:
@@ -373,7 +376,7 @@ def mutant_problems(listing, mutant_files=MUTANT_FILES, minimum=MIN_MUTANTS):
     return problems
 
 
-def project_id_problems(files):
+def project_id_problems(files: dict[str, str]) -> list[str]:
     """`files` maps each test file to its text. Every initializeTestEnvironment call takes `projectId: h.PROJECT`, or a shorthand
     `projectId` that the code right before the call binds from it (`const projectId = `${h.PROJECT}-x`;`, then the call, maybe as
     `const env = await`): not a comment, another scope or an overwritten binding. harness.ts gives one id per jest worker, so two workers
@@ -391,12 +394,12 @@ def project_id_problems(files):
     return problems
 
 
-def harness_project_problems(text):
+def harness_project_problems(text: str) -> list[str]:
     code = "\n".join(ln for ln in text.splitlines() if not ln.strip().startswith("//"))
     return [] if re.search(r"export const PROJECT = [^;]*JEST_WORKER_ID", code) else ["harness.ts: PROJECT is not built from JEST_WORKER_ID"]
 
 
-def collected_tests():
+def collected_tests() -> dict[str, list[str]]:
     """Every test of the rules suite as jest collects it, without running one (no emulator): a name pattern nothing matches skips all."""
     with tempfile.TemporaryDirectory() as out:
         report = os.path.join(out, "report.json")
@@ -411,7 +414,7 @@ def collected_tests():
 
 
 class HelperNegativeCases(unittest.TestCase):
-    def test_commented_out_or_masked_command_does_not_count(self):
+    def test_commented_out_or_masked_command_does_not_count(self) -> None:
         cmd = "bash -c 'cd firebase && npm run typecheck --silent'"
         self.assertFalse(runs(f"# step t {cmd}\n", cmd))
         self.assertFalse(runs(f"step t {cmd} || true\n", cmd))
@@ -419,22 +422,22 @@ class HelperNegativeCases(unittest.TestCase):
         self.assertTrue(runs(f"step t {cmd}\n", cmd))
         self.assertTrue(runs(f"        run: {cmd}\n", cmd))
 
-    def test_step_in_a_branch_is_not_top_level(self):
+    def test_step_in_a_branch_is_not_top_level(self) -> None:
         self.assertFalse(top_level_step('if [ "$FAST" = 0 ]; then\n  step t python3 -I x.py\nfi\n', "python3 -I x.py"))
         self.assertTrue(top_level_step("step t python3 -I x.py\n", "python3 -I x.py"))
 
-    def test_order_matters(self):
+    def test_order_matters(self) -> None:
         self.assertTrue(ordered("step a one\nstep b two\n", ["one", "two"]))
         self.assertFalse(ordered("step b two\nstep a one\n", ["one", "two"]))
         self.assertFalse(ordered("step a one\n", ["one", "two"]))
 
-    def test_dependabot_check_rejects_a_missing_wrong_or_misplaced_ignore(self):
+    def test_dependabot_check_rejects_a_missing_wrong_or_misplaced_ignore(self) -> None:
         major, minor, patch = ALL_TYPES[0], ALL_TYPES[1], ALL_TYPES[2]
 
-        def rule(name, types=None):
+        def rule(name: str, types: Sequence[str] | None = None) -> dict[str, object]:
             return {"dependency-name": name, "update-types": list(types or IGNORE_POLICY.get(name, MAJOR))}
 
-        def cfg(rules, eco="npm", directory="/firebase"):
+        def cfg(rules: list[dict[str, object]], eco: str = "npm", directory: str = "/firebase") -> dict[str, Any]:
             return {"updates": [{"package-ecosystem": eco, "directory": directory, "ignore": rules}]}
 
         ts, node = rule("typescript"), rule("@types/node")
@@ -471,11 +474,11 @@ class HelperNegativeCases(unittest.TestCase):
             with self.subTest(name):
                 self.assertNotEqual(dependabot_ignore_problems(c), [])
 
-    def test_dependabot_group_check_rejects_a_missing_split_or_late_sdk_group(self):
-        def cfg(groups, directory="/firebase"):
+    def test_dependabot_group_check_rejects_a_missing_split_or_late_sdk_group(self) -> None:
+        def cfg(groups: dict[str, Any], directory: str = "/firebase") -> dict[str, Any]:
             return {"updates": [{"package-ecosystem": "npm", "directory": directory, "groups": groups}]}
 
-        sdk = {"patterns": list(SDK_PATTERNS)}
+        sdk: dict[str, object] = {"patterns": list(SDK_PATTERNS)}
         rest = {"update-types": ["minor", "patch"]}
         self.assertEqual(dependabot_group_problems(cfg({SDK_GROUP: sdk, "npm-minor-patch": rest})), [])
         self.assertEqual(dependabot_group_problems(cfg({SDK_GROUP: {**sdk, "update-types": ["major", "minor", "patch"]}, "npm-minor-patch": rest})), [])
@@ -496,8 +499,8 @@ class HelperNegativeCases(unittest.TestCase):
             with self.subTest(name):
                 self.assertNotEqual(dependabot_group_problems(c), [])
 
-    def test_ci_node_version_is_read_from_the_firebase_job_only(self):
-        def wf(version, job_name="firebase"):
+    def test_ci_node_version_is_read_from_the_firebase_job_only(self) -> None:
+        def wf(version: str, job_name: str = "firebase") -> str:
             return f"jobs:\n  {job_name}:\n    steps:\n      - uses: actions/setup-node@x\n        with:\n          node-version: {version}\n"
 
         self.assertEqual(ci_node_version(wf("22")), "22.999.999")
@@ -510,8 +513,8 @@ class HelperNegativeCases(unittest.TestCase):
         self.assertIsNone(ci_node_version(wf("22", job_name="unit")), "another job's node-version must not count")
         self.assertIsNone(ci_node_version("jobs:\n  firebase:\n    steps: []\n"))
 
-    def test_engines_check_rejects_a_lockfile_that_needs_a_newer_node(self):
-        def lock(*ranges):
+    def test_engines_check_rejects_a_lockfile_that_needs_a_newer_node(self) -> None:
+        def lock(*ranges: str) -> dict[str, Any]:
             return {"packages": {"": {"name": "x"}, **{f"node_modules/p{i}": {"engines": {"node": r}} for i, r in enumerate(ranges)}}}
 
         self.assertEqual(lockfile_engine_offenders(lock(">=20.0.0", "^22.13.0 || >=24", "18 || 20 || >=22"), "22.999.999"), [])
@@ -522,8 +525,8 @@ class HelperNegativeCases(unittest.TestCase):
         self.assertEqual(lockfile_engine_offenders(lock(">=24.12.0"), "24.12.0"), [])
         self.assertEqual(lockfile_engine_offenders(lock("^20.19.0 || ^22.13.0 || >=24"), "22.5.0"), ["node_modules/p0 ^20.19.0 || ^22.13.0 || >=24"])
 
-    def test_tsconfig_allowlist_rejects_every_weakening(self):
-        good = {
+    def test_tsconfig_allowlist_rejects_every_weakening(self) -> None:
+        good: dict[str, Any] = {
             "compilerOptions": {
                 "strict": True,
                 "noEmit": True,
@@ -561,7 +564,7 @@ class HelperNegativeCases(unittest.TestCase):
 
 
 class Config(unittest.TestCase):
-    def test_dependencies_are_pinned_exactly_and_complete(self):
+    def test_dependencies_are_pinned_exactly_and_complete(self) -> None:
         dev = json.loads(read("firebase", "package.json"))["devDependencies"]
         self.assertEqual(REQUIRED_DEV - set(dev), set())
         for name, version in dev.items():
@@ -569,7 +572,7 @@ class Config(unittest.TestCase):
         # ts-jest declares typescript >=4.3 <7 and typescript-eslint <6.1: the TypeScript major is 6, not the current 7.
         self.assertTrue(dev["typescript"].startswith("6."), dev["typescript"])
 
-    def test_scripts_are_exactly_the_agreed_commands(self):
+    def test_scripts_are_exactly_the_agreed_commands(self) -> None:
         scripts = json.loads(read("firebase", "package.json"))["scripts"]
         for name, command in SCRIPTS.items():
             self.assertEqual(scripts.get(name), command, name)
@@ -578,10 +581,10 @@ class Config(unittest.TestCase):
         self.assertIn(f'"jest --maxWorkers={WORKERS}"', scripts["test"])
         self.assertTrue(scripts["test"].startswith("firebase emulators:exec --only firestore --project demo-tally"))
 
-    def test_tsconfig_is_strict(self):
+    def test_tsconfig_is_strict(self) -> None:
         self.assertEqual(tsconfig_problems(json.loads(read("firebase", "tsconfig.json"))), [])
 
-    def test_eslint_config_uses_strict_type_checked_and_turns_nothing_off(self):
+    def test_eslint_config_uses_strict_type_checked_and_turns_nothing_off(self) -> None:
         text = read("firebase", "eslint.config.mjs")
         self.assertIn("strictTypeChecked", text)
         self.assertIn("projectService", text)
@@ -590,11 +593,11 @@ class Config(unittest.TestCase):
         for word in ('"off"', "'off'", '"warn"', "'warn'", "ignores", "disable", "reportUnused"):
             self.assertNotIn(word, text, word)
 
-    def test_prettier_config_is_only_the_print_width(self):
+    def test_prettier_config_is_only_the_print_width(self) -> None:
         self.assertEqual(json.loads(read("firebase", ".prettierrc.json")), {"printWidth": 100})
         self.assertFalse(os.path.exists(os.path.join(FB, ".prettierignore")))
 
-    def test_jest_runs_typescript_through_ts_jest(self):
+    def test_jest_runs_typescript_through_ts_jest(self) -> None:
         text = read("firebase", "jest.config.cjs")
         self.assertIn("ts-jest", text)
         self.assertNotIn("isolatedModules", text)
@@ -602,7 +605,7 @@ class Config(unittest.TestCase):
         for word in ("testMatch", "testPathIgnorePatterns", "testRegex", "modulePathIgnorePatterns"):
             self.assertNotIn(word, text, word)
 
-    def test_javascript_rules_test_is_gone_and_the_typescript_suite_has_every_part(self):
+    def test_javascript_rules_test_is_gone_and_the_typescript_suite_has_every_part(self) -> None:
         """M1-52 (see #202): every operation as each of three clients on the PLAN section 3 paths, the deny suite, the PLAN pin
         and the mutant check. npm test checks what they do; this also runs where that step is skipped (SKIP_FIREBASE)."""
         self.assertFalse(os.path.exists(os.path.join(FB, "test", "rules.test.js")))
@@ -667,17 +670,17 @@ class Config(unittest.TestCase):
                 with self.subTest(file=name, part=needle):
                     self.assertTrue(any(needle in ln for ln in lines), needle)
 
-    def test_dependabot_ignores_only_the_major_updates_of_typescript_firebase_rules_unit_testing_and_types_node(self):
+    def test_dependabot_ignores_only_the_major_updates_of_typescript_firebase_rules_unit_testing_and_types_node(self) -> None:
         self.assertEqual(dependabot_ignore_problems(yaml_load.safe_load(read(".github", "dependabot.yml"))), [])
 
-    def test_dependabot_groups_firebase_and_rules_unit_testing_ahead_of_the_catch_all(self):
+    def test_dependabot_groups_firebase_and_rules_unit_testing_ahead_of_the_catch_all(self) -> None:
         self.assertEqual(dependabot_group_problems(yaml_load.safe_load(read(".github", "dependabot.yml"))), [])
 
-    def test_dependabot_cooldown_check_rejects_a_missing_short_or_malformed_cooldown(self):
+    def test_dependabot_cooldown_check_rejects_a_missing_short_or_malformed_cooldown(self) -> None:
         base = [{"package-ecosystem": e, "directory": "/", "cooldown": {"default-days": 7}} for e in COOLDOWN_ECOSYSTEMS]
         self.assertEqual(dependabot_cooldown_problems({"updates": base}), [])
         self.assertEqual(dependabot_cooldown_problems({"updates": [*base[:3], {**base[3], "cooldown": {"default-days": 10}}]}), [])
-        bad = {
+        bad: dict[str, dict[str, Any]] = {
             "no cooldown on one": {"updates": [*base[:3], {"package-ecosystem": "github-actions", "directory": "/"}]},
             "short": {"updates": [*base[:3], {**base[3], "cooldown": {"default-days": 6}}]},
             "zero": {"updates": [*base[:3], {**base[3], "cooldown": {"default-days": 0}}]},
@@ -692,34 +695,36 @@ class Config(unittest.TestCase):
             with self.subTest(name):
                 self.assertNotEqual(dependabot_cooldown_problems(c), [])
 
-    def test_every_dependabot_ecosystem_has_a_seven_day_cooldown(self):
+    def test_every_dependabot_ecosystem_has_a_seven_day_cooldown(self) -> None:
         self.assertEqual(dependabot_cooldown_problems(yaml_load.safe_load(read(".github", "dependabot.yml"))), [])
 
-    def test_ci_node_satisfies_every_engines_range_in_the_lockfile(self):
+    def test_ci_node_satisfies_every_engines_range_in_the_lockfile(self) -> None:
         node = ci_node_version(CI_YML)
         self.assertIsNotNone(node, "the ci.yml firebase job needs a literal node-version (22, 22.x or 22.1.2)")
+        assert node is not None
         lock = json.loads(read("firebase", "package-lock.json"))
         self.assertEqual(lockfile_engine_offenders(lock, node), [], f"packages whose engines.node excludes the CI Node {node}")
 
-    def test_fixture_directories_are_gitignored(self):
+    def test_fixture_directories_are_gitignored(self) -> None:
         self.assertIn("firebase/fixture-tmp-*/", active_lines(read(".gitignore")))
 
 
 class VerifyAndCiWiring(unittest.TestCase):
-    def test_verify_runs_install_checks_tests_and_rules_in_order_even_in_fast_mode(self):
+    def test_verify_runs_install_checks_tests_and_rules_in_order_even_in_fast_mode(self) -> None:
         verify = read("scripts", "verify.sh")
         for cmd in VERIFY[:5]:
             self.assertTrue(top_level_step(verify, cmd), cmd)
         self.assertTrue(ordered(verify, VERIFY), "steps missing or out of order")
 
-    def test_rules_emulator_step_alone_may_be_skipped(self):
+    def test_rules_emulator_step_alone_may_be_skipped(self) -> None:
         verify = read("scripts", "verify.sh")
         self.assertRegex(verify, r'if \[ "\$\{SKIP_FIREBASE:-0\}" = 1 \]; then\n[^\n]*\n(?:else|fi)')
         self.assertTrue(runs(verify.split('SKIP_FIREBASE:-0}" = 1 ]')[1], VERIFY[5]))
 
-    def test_ci_tooling_job_runs_each_check_in_order_in_the_firebase_directory(self):
+    def test_ci_tooling_job_runs_each_check_in_order_in_the_firebase_directory(self) -> None:
         body = job(CI_YML, TOOLING_JOB)
         self.assertIsNotNone(body, f"ci.yml needs its {TOOLING_JOB} job")
+        assert body is not None
         for cmd in CI:
             self.assertTrue(runs(body, cmd), cmd)
         self.assertTrue(ordered(body, CI), "steps missing or out of order")
@@ -729,9 +734,10 @@ class VerifyAndCiWiring(unittest.TestCase):
         self.assertNotIn("continue-on-error", body)
         self.assertNotIn("|| true", body)
 
-    def test_ci_firebase_job_runs_only_install_and_the_rules_tests(self):
+    def test_ci_firebase_job_runs_only_install_and_the_rules_tests(self) -> None:
         body = job(CI_YML, "firebase")
         self.assertIsNotNone(body, "ci.yml needs its firebase job")
+        assert body is not None
         for cmd in CI_FIREBASE:
             self.assertTrue(runs(body, cmd), cmd)
         self.assertTrue(ordered(body, CI_FIREBASE), "steps missing or out of order")
@@ -741,14 +747,15 @@ class VerifyAndCiWiring(unittest.TestCase):
         self.assertNotIn("continue-on-error", body)
         self.assertNotIn("|| true", body)
 
-    def test_ci_firebase_job_has_the_base_branch_for_the_floor_test(self):
+    def test_ci_firebase_job_has_the_base_branch_for_the_floor_test(self) -> None:
         """M2-77.1: the compat suite reads firebase/test/compat/floor.json on $GUARD_BASE, so the job needs history and the same base as guards."""
         body = job(CI_YML, "firebase")
         self.assertIsNotNone(body)
+        assert body is not None
         self.assertTrue(base_ref_wired(body), "the firebase job needs fetch-depth: 0 on its checkout and GUARD_BASE on the rules tests step")
-        self.assertIn("GUARD_BASE: origin/${{ github.base_ref || 'main' }}", job(read(".github", "workflows", "guards.yml"), "guards"))
+        self.assertIn("GUARD_BASE: origin/${{ github.base_ref || 'main' }}", job(read(".github", "workflows", "guards.yml"), "guards") or "")
 
-    def test_base_ref_wiring_check_has_negative_cases(self):
+    def test_base_ref_wiring_check_has_negative_cases(self) -> None:
         good = (
             "    steps:\n      - uses: actions/checkout@x\n        with:\n          fetch-depth: 0\n          persist-credentials: false\n"
             "      - name: rules tests\n        env:\n          GUARD_BASE: origin/${{ github.base_ref || 'main' }}\n        run: npm test --silent\n"
@@ -760,31 +767,31 @@ class VerifyAndCiWiring(unittest.TestCase):
         self.assertFalse(base_ref_wired(good.replace("origin/${{ github.base_ref || 'main' }}", "origin/main")))
         self.assertFalse(base_ref_wired(good.replace("        env:\n          GUARD_BASE: origin/${{ github.base_ref || 'main' }}\n", "")))
 
-    def test_every_step_the_firebase_job_ran_still_runs_in_one_of_the_two_jobs(self):
+    def test_every_step_the_firebase_job_ran_still_runs_in_one_of_the_two_jobs(self) -> None:
         text = CI_YML
         both = (job(text, "firebase") or "") + (job(text, TOOLING_JOB) or "")
         for cmd in (*CI, *CI_FIREBASE, CI_ROOT_CMD, "python3 -I scripts/check_nix_shell.py --live"):
             self.assertTrue(runs(both, cmd), cmd)
 
-    def test_job_wiring_checks_have_negative_cases(self):
+    def test_job_wiring_checks_have_negative_cases(self) -> None:
         good = "  firebase:\n    steps:\n      - run: npm ci --ignore-scripts --silent\n      - run: npm test --silent\n"
         self.assertTrue(ordered(good, CI_FIREBASE))
         self.assertFalse(ordered(good.replace("npm test", "npm run x"), CI_FIREBASE))
         self.assertFalse(ordered("      - run: npm test --silent\n      - run: npm ci --ignore-scripts --silent\n", CI_FIREBASE))
 
-    def test_ci_has_no_new_job_and_keeps_the_required_check_names(self):
+    def test_ci_has_no_new_job_and_keeps_the_required_check_names(self) -> None:
         for name in REQUIRED_CHECKS:
             text = read(".github", "workflows", "guards.yml") if name == "guards" else CI_YML
             self.assertIsNotNone(job(text, name), name)
             self.assertRegex(text, rf"(?m)^    name: {name}$")
 
-    def test_every_ci_job_is_a_required_check(self):
+    def test_every_ci_job_is_a_required_check(self) -> None:
         text = "".join(t.split("\njobs:\n", 1)[1] for t in (CI_YML, read(".github", "workflows", "guards.yml")))
         jobs = re.findall(r"(?m)^  ([A-Za-z][\w-]*):\n", text)
         self.assertEqual(sorted(jobs), sorted([*REQUIRED_CHECKS, "play-wake", "play-wake", "ui-part", "pit-part"]))
         # M2-208: play-wake is once in each file, on main only. M2-260, M2-309: ui-part and pit-part are no checks to require: `ui` and `pit` wait.
 
-    def test_docs_list_exactly_the_required_checks(self):
+    def test_docs_list_exactly_the_required_checks(self) -> None:
         for parts in (("docs", "BRANCH-PROTECTION.md"), ("docs", "PLAN.md")):
             with self.subTest(doc=parts[-1]):
                 text = read(*parts)
@@ -793,10 +800,10 @@ class VerifyAndCiWiring(unittest.TestCase):
                 self.assertEqual(documented_count(text), len(REQUIRED_CHECKS))
                 self.assertNotRegex(text, r"\b8 checks")
 
-    def test_plan_ci_list_has_a_bullet_for_every_required_check(self):
+    def test_plan_ci_list_has_a_bullet_for_every_required_check(self) -> None:
         self.assertEqual(plan_item4_checks(read("docs", "PLAN.md")), sorted(REQUIRED_CHECKS))
 
-    def test_count_and_item4_parsers_have_negative_cases(self):
+    def test_count_and_item4_parsers_have_negative_cases(self) -> None:
         names = ", ".join(f"`{n}`" for n in REQUIRED_CHECKS)
         self.assertEqual(documented_count(f"Required checks (10): {names}."), 10)
         self.assertNotEqual(documented_count(f"Required checks (9): {names}."), len(REQUIRED_CHECKS))
@@ -806,7 +813,7 @@ class VerifyAndCiWiring(unittest.TestCase):
         self.assertEqual(plan_item4_checks(item), ["static", "unit"])
         self.assertEqual(plan_item4_checks("nothing"), [])
 
-    def test_documented_checks_parser_rejects_a_missing_or_extra_name(self):
+    def test_documented_checks_parser_rejects_a_missing_or_extra_name(self) -> None:
         base = "x\nRequired checks (10): " + ", ".join(f"`{n}`" for n in REQUIRED_CHECKS) + ".\n"
         self.assertEqual(documented_checks(base), sorted(REQUIRED_CHECKS))
         short = base.replace("`workflow-lint`", "`unit`")
@@ -816,27 +823,27 @@ class VerifyAndCiWiring(unittest.TestCase):
 
 
 class Behaviour(unittest.TestCase):
-    def test_clean_code_passes_all_three_tools(self):
+    def test_clean_code_passes_all_three_tools(self) -> None:
         for name, run in (("tsc", tsc), ("eslint", eslint), ("prettier", prettier)):
             with self.subTest(name):
                 code, out = run(CLEAN_TS)
                 self.assertEqual(code, 0, out)
 
-    def test_each_type_error_fails_tsc_with_its_code(self):
+    def test_each_type_error_fails_tsc_with_its_code(self) -> None:
         for code_name, source in TSC_VIOLATIONS.items():
             with self.subTest(code=code_name):
                 code, out = tsc(source)
                 self.assertNotEqual(code, 0, out)
                 self.assertIn(code_name, out)
 
-    def test_each_strict_type_checked_violation_fails_eslint_with_its_rule(self):
+    def test_each_strict_type_checked_violation_fails_eslint_with_its_rule(self) -> None:
         for rule, source in ESLINT_VIOLATIONS.items():
             with self.subTest(rule=rule):
                 code, out = eslint(source)
                 self.assertNotEqual(code, 0, out)
                 self.assertIn(rule, out)
 
-    def test_type_assertions_are_rejected_in_both_syntaxes(self):
+    def test_type_assertions_are_rejected_in_both_syntaxes(self) -> None:
         rule = "@typescript-eslint/consistent-type-assertions"
         angle = "export function f(x: unknown): number {\n    return <number>x;\n}\n"
         as_form = "export function f(x: unknown): number {\n    return x as number;\n}\n"
@@ -847,7 +854,7 @@ class Behaviour(unittest.TestCase):
                 self.assertIn(rule, out)
         self.assertEqual(tsc(angle)[0], 0, "tsc alone accepts the angle-bracket assertion, so only ESLint can reject it")
 
-    def test_ts_jest_prints_no_hybrid_module_warning_with_the_project_tsconfig(self):
+    def test_ts_jest_prints_no_hybrid_module_warning_with_the_project_tsconfig(self) -> None:
         """Issue 210 item 7. The control without isolatedModules shows that the warning would be printed and seen."""
         code, out = jest()
         self.assertEqual(code, 0, out)
@@ -857,11 +864,11 @@ class Behaviour(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertIn("TS151002", out)
 
-    def test_unformatted_code_fails_prettier(self):
+    def test_unformatted_code_fails_prettier(self) -> None:
         code, out = prettier(PRETTIER_BAD)
         self.assertNotEqual(code, 0, out)
 
-    def test_the_project_itself_passes_all_three(self):
+    def test_the_project_itself_passes_all_three(self) -> None:
         for args in (("tsc", "--noEmit", "-p", "tsconfig.json"), ("eslint", "--max-warnings", "0", "."), ("prettier", "--check", ".")):
             with self.subTest(tool=args[0]):
                 code, out = tool(*args)
@@ -873,27 +880,27 @@ class ParallelRulesTests(unittest.TestCase):
 
     GOOD = {f: [f"{MUTANT_TEST}m{i}", f"{MUTANT_TEST}m{i + 3}"] for i, f in enumerate(MUTANT_FILES)}
 
-    def test_mutant_check_accepts_the_mutants_split_over_the_three_files(self):
+    def test_mutant_check_accepts_the_mutants_split_over_the_three_files(self) -> None:
         self.assertEqual(mutant_problems(self.GOOD, minimum=6), [])
 
-    def test_mutant_check_rejects_a_mutant_left_out(self):
+    def test_mutant_check_rejects_a_mutant_left_out(self) -> None:
         short = {**self.GOOD, MUTANT_FILES[1]: self.GOOD[MUTANT_FILES[1]][:1]}
         self.assertNotEqual(mutant_problems(short, minimum=6), [])
 
-    def test_mutant_check_rejects_a_mutant_listed_twice(self):
+    def test_mutant_check_rejects_a_mutant_listed_twice(self) -> None:
         twice = {**self.GOOD, MUTANT_FILES[1]: [*self.GOOD[MUTANT_FILES[1]], f"{MUTANT_TEST}m0"]}
         self.assertIn(f"listed 2 times: {MUTANT_TEST}m0", mutant_problems(twice, minimum=6))
 
-    def test_mutant_check_rejects_a_file_without_mutants(self):
+    def test_mutant_check_rejects_a_file_without_mutants(self) -> None:
         empty = {**self.GOOD, MUTANT_FILES[2]: ["something else"]}
         for listing in (empty, {k: v for k, v in self.GOOD.items() if k != MUTANT_FILES[2]}):
             self.assertIn(f"{MUTANT_FILES[2]}: no mutant test", mutant_problems(listing, minimum=4))
 
-    def test_mutant_check_rejects_a_mutant_test_in_another_file(self):
+    def test_mutant_check_rejects_a_mutant_test_in_another_file(self) -> None:
         stray = {**self.GOOD, "fuzz.test.ts": [f"{MUTANT_TEST}m0"]}
         self.assertNotEqual(mutant_problems(stray, minimum=6), [])
 
-    def test_project_id_check_accepts_h_project_and_rejects_anything_else(self):
+    def test_project_id_check_accepts_h_project_and_rejects_anything_else(self) -> None:
         ok = "env = await initializeTestEnvironment({ projectId: h.PROJECT, firestore: { rules } });\n"
         self.assertEqual(project_id_problems({"a.test.ts": ok, "b.test.ts": "no environment\n"}), [])
         self.assertEqual(project_id_problems({"a.test.ts": ok + ok}), [])
@@ -928,7 +935,7 @@ class ParallelRulesTests(unittest.TestCase):
             with self.subTest(what):
                 self.assertNotEqual(project_id_problems({"a.test.ts": text}), [])
 
-    def test_harness_project_check(self):
+    def test_harness_project_check(self) -> None:
         good = 'export const PROJECT = `demo-tally-${Number(process.env.JEST_WORKER_ID ?? "1") - 1}`;\n'
         self.assertEqual(harness_project_problems(good), [])
         self.assertNotEqual(harness_project_problems('export const PROJECT = "demo-tally";\n'), [])
@@ -936,16 +943,16 @@ class ParallelRulesTests(unittest.TestCase):
         for fixed in ("'demo-tally'", "`demo-tally`"):  # R1-03: JEST_WORKER_ID elsewhere does not make PROJECT per worker
             self.assertNotEqual(harness_project_problems(f"const W = process.env.JEST_WORKER_ID;\nexport const PROJECT = {fixed};\n"), [])
 
-    def test_every_test_file_takes_its_project_id_from_the_harness(self):
+    def test_every_test_file_takes_its_project_id_from_the_harness(self) -> None:
         names = sorted(n for n in os.listdir(os.path.join(FB, "test")) if n.endswith(".ts"))
         files = {n: read("firebase", "test", n) for n in names if n != "harness.ts"}
         self.assertEqual(project_id_problems(files), [])
         self.assertEqual(harness_project_problems(read("firebase", "test", "harness.ts")), [])
 
-    def test_the_emulator_keeps_one_project_per_worker(self):
+    def test_the_emulator_keeps_one_project_per_worker(self) -> None:
         self.assertIs(json.loads(read("firebase", "firebase.json"))["emulators"]["singleProjectMode"], False)
 
-    def test_the_mutant_files_run_every_mutant_once_and_the_suite_loses_no_test(self):
+    def test_the_mutant_files_run_every_mutant_once_and_the_suite_loses_no_test(self) -> None:
         listing = collected_tests()
         self.assertEqual(mutant_problems(listing), [])
         total = sum(len(titles) for titles in listing.values())
@@ -955,7 +962,7 @@ class ParallelRulesTests(unittest.TestCase):
 class NoLeftovers(unittest.TestCase):
     """Alphabetical class order puts this after Behaviour, which creates the fixture directories."""
 
-    def test_no_fixture_directory_is_left_behind(self):
+    def test_no_fixture_directory_is_left_behind(self) -> None:
         self.assertEqual([d for d in os.listdir(FB) if d.startswith("fixture-tmp-")], [])
 
 
