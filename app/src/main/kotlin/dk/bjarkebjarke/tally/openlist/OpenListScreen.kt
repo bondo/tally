@@ -45,6 +45,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.LocalPinnableContainer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -206,6 +207,7 @@ private fun Body(
         StayAtTop(list, loaded.rows.firstOrNull()?.id)
         if (top != null) BringNoneIntoView(list, loaded.rows.isEmpty(), loaded.filter)
         KeepMovedInView(list, loaded.rows, moved)
+        val pin = remember { MovedPin() }
         val movable = loaded.hand != null
         LazyColumn(
             modifier.fillMaxWidth().testTag(OPEN_LIST_ITEMS_TAG),
@@ -217,7 +219,8 @@ private fun Body(
             itemsIndexed(loaded.rows, key = { _, row -> row.id }) { at, row ->
                 // The only row has nowhere to move to, so it gets no handle (ITEM-08.5)
                 val moves = Offered(movable && at > 0, movable && at < loaded.rows.lastIndex)
-                ItemRow(row, loaded.kind == ListKind.COLLECTION, !loaded.readOnly, moves, actions)
+                val collection = loaded.kind == ListKind.COLLECTION
+                ItemRow(row, collection, !loaded.readOnly, moves, actions, pin)
             }
         }
     }
@@ -452,7 +455,13 @@ private fun ItemRow(
     editable: Boolean,
     moves: Offered,
     actions: RowActions,
+    pin: MovedPin,
 ) {
+    val container = LocalPinnableContainer.current
+    val move: (MoveStep) -> Unit = {
+        pin.hold(container)
+        actions.onMove(item.id, it)
+    }
     val label = stringResource(R.string.open_list_have_it, item.name)
     Row(
         Modifier
@@ -462,7 +471,7 @@ private fun ItemRow(
                 enabled = editable,
                 onClickLabel = stringResource(R.string.open_list_edit),
             ) { actions.onEditItem(item.id) }
-            .moveActions(moves.steps) { actions.onMove(item.id, it) }
+            .moveActions(moves.steps, move)
             .padding(horizontal = Spacing.s),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -484,7 +493,7 @@ private fun ItemRow(
             }
         }
         if (moves.steps.isNotEmpty()) {
-            MoveHandle(item, moves.steps) { actions.onMove(item.id, it) }
+            MoveHandle(item, moves.steps, move)
         }
     }
 }

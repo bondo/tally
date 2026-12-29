@@ -19,9 +19,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.PinnableContainer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -39,6 +42,8 @@ import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.MoveStep
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import java.time.Instant
 
 private val MoveStep.entry: Pair<Int, Int>
@@ -78,7 +83,9 @@ internal fun AnnouncingColumn(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val said = moved?.let { stringResource(R.string.open_list_moved, it.name, it.position, it.total) }.orEmpty()
+    val words = moved?.let { stringResource(R.string.open_list_moved, it.name, it.position, it.total) }.orEmpty()
+    // The same words for the next move would be no change: every other move ends in a mark that is not read out
+    val said = if (moved != null && moved.n % 2 == 0) words + UNSEEN else words
     Box(modifier) {
         Column(Modifier.fillMaxSize(), content = content)
         Box(
@@ -90,7 +97,24 @@ internal fun AnnouncingColumn(
     }
 }
 
-/** Scrolls to the moved row once [rows] show it in its new place, if it is not wholly in view (ITEM-08.5). */
+/**
+ * Keeps one row composed wherever it goes: the one last moved. A row that leaves the screen would else be made anew
+ * when scrolled to, and TalkBack or a switch would lose its place on it (M2.md K24).
+ */
+internal class MovedPin {
+    private var held: PinnableContainer.PinnedHandle? = null
+
+    fun hold(row: PinnableContainer?) {
+        val before = held
+        held = row?.pin()
+        before?.release()
+    }
+}
+
+/**
+ * Scrolls to the moved row once [rows] show it in its new place, or after a while wherever another change has left it,
+ * if it is not wholly in view (ITEM-08.5).
+ */
 @Composable
 internal fun KeepMovedInView(
     list: LazyListState,
@@ -99,21 +123,25 @@ internal fun KeepMovedInView(
 ) {
     // A move made before this screen was (a rotation) has been shown
     var done by remember { mutableIntStateOf(moved?.n ?: 0) }
+    val latest by rememberUpdatedState(rows)
     if (moved == null || moved.n == done) return
-    val at = rows.indexOfFirst { it.id == moved.itemId }
-    if (at != moved.position - 1) return
     LaunchedEffect(moved.n) {
+        fun at() = latest.indexOfFirst { it.id == moved.itemId }
+        withTimeoutOrNull(SHOWN_MS) { snapshotFlow { at() }.first { it == moved.position - 1 } }
         withFrameNanos {} // the list has then been laid out with the row in its new place
         val info = list.layoutInfo
         val row = info.visibleItemsInfo.firstOrNull { it.key == moved.itemId }
         val end = info.viewportEndOffset - info.afterContentPadding
-        if (row == null || row.offset < 0 || row.offset + row.size > end) {
-            // The rows end the lazy list: what scrolls above them is before
-            list.scrollToItem(info.totalItemsCount - rows.size + at)
-        }
+        val to = at()
+        // Rows can move only where nothing scrolls above them, so a row's index is its index in the lazy list
+        val out = row == null || row.offset < 0 || row.offset + row.size > end
+        if (out && to >= 0) list.scrollToItem(to)
         done = moved.n
     }
 }
+
+private const val SHOWN_MS = 1_000L
+private const val UNSEEN = '\u200B'
 
 /**
  * The handle at the end of a row in My order (wireframes 75 to 78): a tap opens the menu of the [moves] that are
