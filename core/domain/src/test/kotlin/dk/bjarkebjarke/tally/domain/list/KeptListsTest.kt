@@ -325,7 +325,7 @@ class KeptListsTest :
             screen.copy(list = false) shouldBe keptOpen(listOf(EGGS))
         }
 
-        // trace: M2-128.4.2.2.7 ITEM-08.2
+        // trace: M2-128.4.2.2.7
         // trace: M2-270.5
         test("an item whose add the server has not confirmed says so, till the copy has it with the server's time") {
             val screen = KeptScreen()

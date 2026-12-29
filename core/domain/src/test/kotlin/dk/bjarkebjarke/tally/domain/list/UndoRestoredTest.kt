@@ -9,8 +9,8 @@ import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 
-// trace: M2-128.4.2.2.7 SYNC-01.2 ITEM-03.1
-// trace: M2-389 SYNC-01.2
+// trace: M2-128.4.2.2.7 ITEM-03.1
+// trace: M2-389
 
 /** What is sent of an Undo whose item was on the server already. */
 class UndoRestoredTest :
@@ -57,6 +57,19 @@ class UndoRestoredTest :
             restored(wanted, flipped, racing = true).map { it.change } shouldBe
                 listOf(Edit("milk", setOf(Name, ReReleaseYear)))
             restored(wanted, LaterChanges.of(ItemChange.Delete("milk")), racing = true) shouldBe emptyList()
+        }
+
+        // R1-01 of #1880
+        test("what was changed from the removal of an Undo on, once that was refused, counts as changed since") {
+            val record = ChangeRecord()
+            record.note("l", Edit("milk", setOf(ReleaseYear)))
+            record.note("l", ItemChange.Delete("milk"))
+            record.note("l", Edit("milk", setOf(Name)))
+            val undo = record.note("l", ItemChange.Create("milk", false))
+            record.afterRemoval("l", "milk", undo) shouldBe
+                LaterChanges(ItemChange.Create("milk", false), fields = setOf(Name))
+            record.note("l", ItemChange.Delete("milk"))
+            record.afterRemoval("l", "milk", undo) shouldBe LaterChanges.of(ItemChange.Delete("milk"))
         }
 
         test("an Undo sends the have also when the server has it, while an older tick or untick is on its way") {

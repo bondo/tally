@@ -2,18 +2,30 @@ package dk.bjarkebjarke.tally.data.list
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.android.gms.tasks.TaskCompletionSource
+import com.google.android.gms.tasks.Tasks
 import dk.bjarkebjarke.tally.data.FirebaseEmulator
+import dk.bjarkebjarke.tally.domain.list.ItemDelete
+import dk.bjarkebjarke.tally.domain.list.ItemDenial
+import dk.bjarkebjarke.tally.domain.list.ItemTick
+import dk.bjarkebjarke.tally.domain.list.ItemUndo
+import dk.bjarkebjarke.tally.domain.list.ListSchema
 import dk.bjarkebjarke.tally.domain.list.OpenList
+import dk.bjarkebjarke.tally.domain.list.QueuedRecord
+import dk.bjarkebjarke.tally.testing.FakeQueuedChangeStore
+import dk.bjarkebjarke.tally.testing.android.EmulatorRest
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
+import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-// trace: M2-128.4.2.2.7 SYNC-01.2 ITEM-03.1
+// trace: M2-128.4.2.2.7 ITEM-03.1
 
 /**
  * M2-128.4.2.2.7 on the emulators, with the steps of [NewListOpenEmulatorTest]: the Undo of a removal, both refused
@@ -37,27 +49,16 @@ class UndoRestoredEmulatorTest {
     // nobody is told, as Milk was removed after it: the Undo sent both once more.
     @Test
     fun anUndoKeepsATickAndANameThatTheCopyHasOnlyByAnOlderSaveTheServerRefuses() =
-        open.withAnOlderTickOnItsWay(
-            untick = false,
-            name = "Oat milk",
-            tick = { id, milk -> open.saved(id, milk, "Oat milk", true) },
-        ) { id, shown, undone ->
+        savedBefore { id, shown, undone ->
             open.milkRead(id)
             assertEquals("Oat milk" to true, open.copied(id)?.run { name to have })
             val restored = TaskCompletionSource<Unit>()
             new.check = { restored.task } // what a refused change waits for, so none is sent again under these rules
             undone.setResult(Unit)
-            open.until {
-                new.on.session
-                    .cachedList(id)
-                    ?.haveCount == 2
-            } // both ticks are queued
-            FirebaseEmulator.loadWritesDeniedRules()
-            try {
+            open.until { ticks(id) == 2 } // both are queued
+            denying {
                 db.enableNetwork().await()
                 db.waitForPendingWrites().await()
-            } finally {
-                FirebaseEmulator.restoreProjectRules()
             }
             restored.setResult(Unit)
             open.sent(id, listOf("Oat milk"), have = 1)
@@ -67,7 +68,138 @@ class UndoRestoredEmulatorTest {
             }
         }
 
+    // S1-02 of #1880: the older Save is refused first, so the copy has Milk without either as the Undo is settled.
+    @Test
+    fun whatIsKeptHasTheTickAndTheNameAllAlong() =
+        savedBefore { id, _, undone ->
+            denying {
+                db.enableNetwork().await()
+                new.settled()
+            }
+            open.until { open.copied(id)?.run { name to have } == "Milk" to false }
+            val seen =
+                open.keptOf(id) {
+                    undone.setResult(Unit)
+                    open.sent(id, listOf("Oat milk"), have = 1)
+                }
+            assertEquals(setOf(listOf("Oat milk" to true)), seen)
+        }
+
+    // trace: M2-128.4.2.2.7 SYNC-02.2
+    @Test
+    fun anUndoLeavesATickThatOnlyAnotherMemberMade() = found(ticks = 0, tick = false, ::tickedElsewhere)
+
+    @Test // the server may refuse the older one
+    fun anUndoSendsATickThatTheServerHasWhileAnOlderOneIsOnItsWay() = found(ticks = 2, there = ::tickedElsewhere)
+
+    // trace: M2-128.4.2.2.7 LIST-01.8
+    @Test
+    fun anUndoSendsNothingToAListThatANewerAppWrote() =
+        found(ticks = 1, there = { id ->
+            EmulatorRest.commitAsAdmin(update("lists/$id", "schemaVersion" to int(ListSchema.KNOWN_VERSION + 1)))
+        }) {}
+
+    // trace: M2-128.4.2.2.7 SYNC-02.7
+    @Test // S1-01 of #1880: else the next start tells of nothing when the app ends before the message shows
+    fun whatThereIsNoRoomToSendStaysInTheRecordTillItsMessageWasShown() {
+        val store = FakeQueuedChangeStore()
+        new.on.session = new.on.sessions.session(new.on.auth.app, QueuedRecord(store, new.on.appScope))
+        found(ticks = 1, there = { new.on.sessions.freeSpace = { 0 } }) { id ->
+            new.settled()
+            assertEquals(listOf(ItemDenial.noRoom(id, open.milk.id)), new.told)
+            assertEquals(listOf(open.milk.id to true), store.changes.map { it.itemId to it.refused })
+            new.told.single().onShown()
+            open.until { store.changes.isEmpty() }
+        }
+    }
+
+    @Test // R1-01 of #1880
+    fun anUndoLeavesANameGivenSinceTheRemovalWasRefused() =
+        undoneAfter("Oat milk") { id, _ ->
+            open.saved(id, open.milk, "Oat milk", false)
+            db.waitForPendingWrites().await()
+        }
+
+    @Test // S1-03 of #1880: the copy had Milk without the tick as it was removed
+    fun anUndoLeavesATickThatWasHeldWhenItsItemWasRemoved() =
+        undoneAfter("Milk") { id, tick ->
+            tick.setResult(Unit)
+            open.until { open.copied(id)?.have == true }
+        }
+
+    /**
+     * Milk is sent again, and its tick waits for the check that [since] gets; Milk is removed, which is refused, and
+     * its Undo tapped after [since]. In the end it is there, ticked, as [name].
+     */
+    private fun undoneAfter(
+        name: String,
+        since: suspend (String, TaskCompletionSource<Unit>) -> Unit,
+    ) = open.openWhileRefused(queued = { id, milk ->
+        assertEquals(ItemTick.Queued, new.items.setHave(id, milk.id, true))
+    }) { id, _, answer ->
+        val held = List(2) { TaskCompletionSource<Unit>() } // the checks of the tick and of the removal
+        new.check = { held.getOrNull(it - 1)?.task ?: Tasks.forResult(Unit) }
+        answer.setResult(Unit)
+        open.until { new.readBacks == 1 && open.copied(id) != null }
+        lateinit var deleted: ItemDelete.Deleted
+        denying {
+            deleted = new.items.delete(id, open.milk.id) as ItemDelete.Deleted
+            open.until { new.readBacks == 2 }
+        }
+        since(id, held.first())
+        assertEquals(ItemUndo.Queued, new.items.undo(id, deleted.item))
+        delay(QUIET_MS)
+        held.forEach { it.trySetResult(Unit) }
+        open.sent(id, listOf(name), have = 1)
+    }
+
+    /** Another member ticks Milk, unheard here. */
+    private fun tickedElsewhere(id: String) =
+        EmulatorRest.commitAsAdmin(
+            update("lists/$id/items/${open.milk.id}", "have" to JSONObject().put("booleanValue", true)),
+            update("lists/$id", "haveCount" to int(1)),
+        )
+
+    /**
+     * The Undo finds Milk as [there] left it, offline: with what it then sends the phone's copy of the list counts
+     * [ticks], that of the Save before it, if a [tick], among them; [then] with a connection.
+     */
+    private fun found(
+        ticks: Int,
+        tick: Boolean = true,
+        there: (String) -> Unit,
+        then: suspend (String) -> Unit = { open.sent(it, listOf("Oat milk"), have = 1) },
+    ) = savedBefore(tick) { id, _, undone ->
+        there(id)
+        undone.setResult(Unit)
+        delay(QUIET_MS)
+        assertEquals(ticks, ticks(id))
+        db.enableNetwork().await()
+        then(id)
+    }
+
+    /** Milk was saved as Oat milk, [tick]ed, before its removal, whose Undo is not read back yet. */
+    private fun savedBefore(
+        tick: Boolean = true,
+        block: suspend (String, MutableStateFlow<OpenList>, TaskCompletionSource<Unit>) -> Unit,
+    ) = open.withAnOlderTickOnItsWay(untick = false, "Oat milk", { id, milk ->
+        open.saved(id, milk, "Oat milk", tick)
+    }, block)
+
+    /** The ticks that the phone's copy of the list [id] counts. */
+    private suspend fun ticks(id: String) = with(new.on.session) { cachedList(id)?.haveCount }
+
+    private suspend fun denying(block: suspend () -> Unit) {
+        FirebaseEmulator.loadWritesDeniedRules()
+        try {
+            block()
+        } finally {
+            FirebaseEmulator.restoreProjectRules()
+        }
+    }
+
     private companion object {
         const val WAIT_MS = 10_000L
+        const val QUIET_MS = 1_000L // time for a write to be queued, had one been sent
     }
 }

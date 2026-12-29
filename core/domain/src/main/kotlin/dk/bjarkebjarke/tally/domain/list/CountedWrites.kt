@@ -229,6 +229,17 @@ class ChangeRecord {
         return LaterChanges(later(listId, itemId, number), since(HAVE), fields, since(DELETE))
     }
 
+    /**
+     * As [after], of the Undo numbered [undo], but from the removal that it takes back on: what was changed between, as
+     * the server refused that removal, is newer than what the Undo brings back. A removal since the Undo counts too.
+     */
+    @Synchronized
+    fun afterRemoval(
+        listId: String,
+        itemId: String,
+        undo: Long,
+    ): LaterChanges = after(listId, itemId, undo)
+
     private companion object {
         const val HAVE = "have"
         const val DELETE = "delete"
