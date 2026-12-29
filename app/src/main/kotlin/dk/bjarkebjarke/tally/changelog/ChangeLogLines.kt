@@ -1,5 +1,6 @@
 package dk.bjarkebjarke.tally.changelog
 
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,13 +19,18 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -52,7 +58,8 @@ import java.time.ZoneId
  * The scrolling lines of the log of changes (flow.md 5.2, wireframes 58 to 65 and 69): the list's name, the rows of
  * [text] and, below them, where the log starts or "Show older" ([older]). [names] holds the members' names by uid.
  * [addedNothing]: the last "Show older" added no line, so the log says how far back it has looked.
- * [notice] stands first and scrolls away with the lines.
+ * [notice] stands first and scrolls away with the lines. The row with the line [focusLine] ([lineKey]) is brought into
+ * view and gets the focus; [onFocus] then.
  */
 @Composable
 internal fun ChangeLogLines(
@@ -69,11 +76,27 @@ internal fun ChangeLogLines(
     notice: (@Composable () -> Unit)? = null,
     focusLine: String? = null,
 ) {
-    SideEffect(focusLine, onFocus) {}
     // The lines of the unfolded runs: a run stays unfolded when older ones join it.
     var unfolded by rememberSaveable { mutableStateOf(listOf<String>()) }
     val scroll = rememberLazyListState()
     StayAtTop(scroll, notice != null)
+    val focus = remember { FocusRequester() }
+    // The key of the row that got the focus: it keeps what makes it focusable, or the focus would go.
+    var focusRow by rememberSaveable { mutableStateOf<String?>(null) }
+    val focused by rememberUpdatedState(onFocus)
+    LaunchedEffect(focusLine, text) {
+        val index = text.rows.indexOfFirst { row -> row.lines().any { lineKey(it) == focusLine } }
+        if (index < 0) return@LaunchedEffect
+        val key = rowKey(text.rows[index])
+        focusRow = key
+        withFrameNanos {} // the row takes the requester first
+        if (scroll.layoutInfo.visibleItemsInfo.none { it.key == key }) {
+            scroll.scrollToItem(index + if (notice == null) 1 else 2) // below the notice and the list's name
+            withFrameNanos {}
+        }
+        focus.requestFocus()
+        focused()
+    }
     // Room under "Show older", so that the message of a tap on it does not cover the button.
     LazyColumn(modifier.fillMaxSize(), scroll, PaddingValues(bottom = Sizes.fab * 3)) {
         notice?.let { item("notice") { it() } }
@@ -86,6 +109,7 @@ internal fun ChangeLogLines(
             )
         }
         items(text.rows, key = ::rowKey) { row ->
+            val here = focus.takeIf { rowKey(row) == focusRow }
             when (row) {
                 is LogRow.Day -> {
                     DayHeading(dayText(row.date, today))
@@ -96,15 +120,20 @@ internal fun ChangeLogLines(
                 }
 
                 is LogRow.Single -> {
-                    SingleLine(row, names, zone)
+                    SingleLine(row, names, zone, here)
                 }
 
                 is LogRow.Run -> {
                     val keys = row.lines.map(::lineKey)
                     val open = keys.any { it in unfolded }
-                    RunLine(row, names, zone, open) {
-                        unfolded = if (open) unfolded - keys.toSet() else unfolded + keys
-                    }
+                    RunLine(
+                        row,
+                        names,
+                        zone,
+                        open,
+                        { unfolded = if (open) unfolded - keys.toSet() else unfolded + keys },
+                        here,
+                    )
                 }
             }
         }
@@ -112,7 +141,9 @@ internal fun ChangeLogLines(
     }
 }
 
-private fun lineKey(line: LogLine) = "${line.logId}/${line.entryId}"
+/** What a line that can be asked to take the focus (with [focus]) starts its modifiers with. */
+internal fun focusedBy(focus: FocusRequester?): Modifier =
+    if (focus == null) Modifier else Modifier.focusRequester(focus).focusable()
 
 private fun rowKey(row: LogRow): String =
     when (row) {

@@ -18,7 +18,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.collapse
@@ -84,9 +86,10 @@ internal fun SingleLine(
     row: LogRow.Single,
     names: Map<String, String>,
     zone: ZoneId,
+    focus: FocusRequester? = null,
 ) {
     val texts = lineText(row.who, row.line, names, zone)
-    LineLayout(iconOf(row.line), Modifier.semantics(mergeDescendants = true) {}) {
+    LineLayout(iconOf(row.line), focusedBy(focus).semantics(mergeDescendants = true) {}) {
         Text(texts.what, style = MaterialTheme.typography.bodyLarge)
         Facts(texts.details)
         Facts(listOfNotNull(texts.time, texts.mark))
@@ -101,11 +104,12 @@ internal fun RunLine(
     zone: ZoneId,
     open: Boolean,
     onToggle: () -> Unit,
+    focus: FocusRequester? = null,
 ) {
     val texts = runText(run, names, zone)
     Column {
         val says =
-            Modifier.clickable(onClick = onToggle).semantics {
+            focusedBy(focus).clickable(onClick = onToggle).semantics {
                 if (open) {
                     collapse {
                         onToggle()
@@ -179,7 +183,8 @@ private fun Facts(facts: List<String>) {
     val style = MaterialTheme.typography.bodyMedium
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
         facts.forEachIndexed { index, fact ->
-            if (index == 0) Small(fact) else AfterSeparator(color, style) { Small(fact) }
+            // The dot stands at the first line of a fact that wraps (large text).
+            if (index == 0) Small(fact) else AfterSeparator(color, style, Alignment.Top) { Small(fact) }
         }
     }
 }

@@ -54,7 +54,8 @@ const val CHANGE_LOG_TAG = "change_log"
 /**
  * The log of changes of one list (flow.md 5.2, wireframes 58 to 71): under the title and Back, the offline bar and
  * either the lines ([ChangeLogLines]) or what stands instead of them. A lost list shows nothing: the caller leaves.
- * [onProblemOver] is called once the message of a "Show older" that gave nothing is gone.
+ * [onProblemOver] is called once the message of a "Show older" that gave nothing is gone, [onFocus] once the first
+ * line that a "Show older" added has the focus.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -105,11 +106,11 @@ internal fun ChangeLogScreen(
                         zone,
                         today,
                         onShowOlder,
-                        onFocus,
                         older = olderButton(state),
                         addedNothing = state.addedNothing,
                         notice = noticeText(state)?.let { noticeCard(it, state, heard, onRetry) },
                         focusLine = state.firstNew,
+                        onFocus = onFocus,
                     )
                 }
             }
