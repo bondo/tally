@@ -9,11 +9,11 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 610/644 (94%) | 34 |
-| M3 | Undo, redo and a log of changes | 73/103 (70%) | 30 |
+| M2 | Inventory lists | 612/646 (94%) | 34 |
+| M3 | Undo, redo and a log of changes | 74/104 (71%) | 30 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
-| M6 | Release | 79/83 (95%) | 4 |
+| M6 | Release | 80/84 (95%) | 4 |
 | MO | Owner backlog | 25/38 (65%) | 13 |
 
 ## M0 Foundation and process
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 610/644 done (94%), 34 open.
+**Progress:** 612/646 done (94%), 34 open.
 
 ### Tasks
 
@@ -784,6 +784,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-FU | Follow-up burn-down for M2 | blocked | M2-01, M2-10, M2-19, M2-19.1, M2-19.1.1, M2-24, M2-55, M2-56, M2-61, M2-62, M2-64, M2-45, M2-68, M2-75, M2-150, M2-90, M2-81, M2-102, M2-102.1, M2-92, M2-156, M2-156.1, M2-156.1.1, M2-86, M2-96, M2-96.2, M2-02, M2-08, M2-11, M2-32, M2-32.1, M2-32.2, M2-32.3, M2-32.4, M2-32.5, M2-50, M2-50.4, M2-50.2, M2-50.3, M2-50.1, M2-53, M2-57, M2-57.1, M2-48, M2-70, M2-77, M2-77.2, M2-77.3, M2-77.1, M2-79, M2-79.1, M2-79.2, M2-101, M2-182, M2-103, M2-94, M2-94.1, M2-94.2, M2-94.3, M2-94.4, M2-94.5, M2-94.6, M2-95, M2-139, M2-06, M2-07, M2-09, M2-14, M2-65, M2-43, M2-43.3, M2-43.1, M2-43.4, M2-43.5, M2-43.6, M2-43.2, M2-47, M2-290, M2-110, M2-294, M2-294.1, M2-294.2, M2-294.3, M2-294.4, M2-294.5, M2-294.6, M2-294.7, M2-294.8, M2-294.9, M2-294.10, M2-366, M2-287, M2-137, M2-208, M2-369, M2-289, M2-20, M2-20.3, M2-20.1, M2-20.2, M2-20.2.1, M2-20.4, M2-20.4.1, M2-20.4.2, M2-21, M2-21.1, M2-21.1.1, M2-21.2, M2-23, M2-25, M2-25.1, M2-25.2, M2-31, M2-31.1, M2-31.2, M2-31.2.1, M2-31.3, M2-71, M2-252, M2-163, M2-163.1, M2-163.2, M2-163.3, M2-163.4, M2-163.5, M2-163.5.1, M2-93, M2-93.1, M2-113, M2-124, M2-288, M2-138, M2-138.1, M2-13, M2-18, M2-18.1, M2-69, M2-380, M2-291, M2-121, M2-91, M2-342, M2-142, M2-173, M2-173.1, M2-323, M2-194, M2-365, M2-85, M2-346, M2-206, M2-206.1, M2-206.1.1, M2-367, M2-367.1, M2-348, M2-198, M2-198.1, M2-198.2, M2-299, M2-149, M2-149.1, M2-149.2, M2-22, M2-40, M2-35, M2-35.1, M2-35.2, M2-35.3, M2-58, M2-36, M2-117, M2-260, M2-260.3, M2-260.2, M2-260.1, M2-260.1.1, M2-260.1.2, M2-210, M2-210.1, M2-343, M2-183, M2-183.1, M2-193, M2-214, M2-214.1, M2-214.2, M2-225, M2-115, M2-326, M2-106, M2-347, M2-337, M2-147, M2-378, M2-178, M2-108, M2-209, M2-03, M2-04, M2-05, M2-12, M2-15, M2-15.1, M2-15.2, M2-16, M2-17, M2-26, M2-27, M2-28, M2-29, M2-30, M2-30.… | implementer |  |
 | M2-390 | Tooling&#58; every pit part stays well under its 30-minute limit | done | none | implementer |  |
 | M2-390.1 | Tooling&#58; the pit parts stay well under 30 minutes again, also with the random-history tests | done | M2-390 | implementer |  |
+| M2-390.2 | Tooling&#58; no pit part comes near its 30-minute limit | done | M2-390.1 | implementer |  |
 | M2-330 | Deleting a shared list needs a connection; a private list can still be deleted offline | done | M2-326, M2-324, M2-270.5 | implementer |  |
 | M2-330.1 | The delete of a shared list is not queued when the connection drops as it is sent | done | M2-330 | implementer |  |
 | M2-330.1.1 | The home says that a delete of a shared list needed a connection when the list was left while i… | done | M2-330.1 | implementer |  |
@@ -830,7 +831,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-270.8.3 | UI&#58; the Sort order title stays one word, its goldens and the approved marks | done | M2-270.8.2 | implementer |  |
 | M2-270.9 | UI&#58; move an item without dragging, the view model side | done | M2-270.6.2, M2-270.8.2 | implementer |  |
 | M2-270.9.1 | UI&#58; the handle with its menu to move an item without dragging | done | M2-270.9 | implementer |  |
-| M2-270.9.1.1 | UI&#58; screenshot tests and goldens of the handle and its menu | ready | M2-270.9.1 | implementer |  |
+| M2-270.9.1.1 | UI&#58; screenshot tests and goldens of the handle and its menu | in progress | M2-270.9.1 | implementer | [#1864](https://github.com/bondo/tally/issues/1864) |
 | M2-270.9.2 | UI&#58; the moves as TalkBack and switch actions, and the new number is said | ready | M2-270.9.1 | implementer |  |
 | M2-270.10 | UI&#58; drag an item by its handle | blocked | M2-270.9.2 | implementer |  |
 | M2-300 | Tooling&#58; a golden renamed out of the screenshots folder needs the golden-update label (#899) | done | none | implementer |  |
@@ -943,6 +944,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-313.1 | Open list&#58; the filtered-empty message is read out, and a read-only list gives its items room | done | M2-313 | implementer |  |
 | M2-393 | Tooling&#58; the emulator tests of the ui job take less time (CI speed) | done | M2-260 | implementer |  |
 | M2-393.1 | Tooling&#58; the startup measurement does not depend on the phone emulator's Wi-Fi | done | M2-393 | implementer |  |
+| M2-393.2 | Tooling&#58; an emulator phone without a route to the host gets one again, instead of a red ui-part | done | M2-393.1 | implementer |  |
 | M2-394 | UI&#58; the Archived row and screen follow the type filter | done | M2-199.3.3.1 | implementer |  |
 | M2-384 | An open list shows its name at once, also while its items are on their way | done | M3-05.2 | implementer |  |
 | M2-384.1 | A long list on its way says that its items are being fetched (en, da) | done | M2-384, M2-O8 | implementer |  |
@@ -1160,7 +1162,7 @@ flowchart LR
     n5["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
     n6["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
     n7["M2-120.1 Tooling: the ui job reaches the Firebas… (parked)"]:::parked
-    n8["M2-270.9.1.1 UI: screenshot tests and goldens of the… (ready)"]:::ready
+    n8["M2-270.9.1.1 UI: screenshot tests and goldens of the… (in progress)"]:::progress
     n9["M2-270.9.2 UI: the moves as TalkBack and switch … (ready)"]:::ready
     n10["M2-270.10 UI: drag an item by its handle (blocked)"]:::blocked
     n11["M2-321.1.1 An Undo that waits takes back a change… (in progress)"]:::progress
@@ -1242,7 +1244,7 @@ flowchart LR
 
 Undo and redo of my own changes in each list, also after a conflict, and a log of who changed what.
 
-**Progress:** 73/103 done (70%), 30 open.
+**Progress:** 74/104 done (71%), 30 open.
 
 ### Tasks
 
@@ -1280,6 +1282,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-08.1 | Rules 1b&#58; who reads the entries of a log | done | M3-08 | implementer |  |
 | M3-08.1.1 | Rules 1c&#58; write an entry of a log with its change | done | M3-08.1 | implementer |  |
 | M3-08.1.1.1 | Rules 1d&#58; the entry of an Undo or Redo | done | M3-08.1.1 | implementer |  |
+| M3-08.1.2 | Rules 1e&#58; the step of an Undo of a late Undo or Redo | ready | M3-19 | implementer |  |
 | M3-09 | Rules 2&#58; the logs when a list is shared and when someone goes | done | M3-08.1.1.1 | implementer |  |
 | M3-09.1 | Rules 2a&#58; the logs when a list is deleted | done | M3-09 | implementer |  |
 | M3-09.2 | Rules&#58; the test-only rules of the history spike go | done | M3-09.1 | implementer |  |
@@ -1303,14 +1306,14 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-13 | Data&#58; a person who leaves, is removed or deletes their account is taken out of their changes | blocked | M3-12.1.2, M3-O4, M2-377, M2-385 | implementer |  |
 | M3-14 | Privacy text en and da&#58; the history says who changed what, who can see it and when it goes (doc… | done | M3-07 | implementer |  |
 | M3-14.1 | Privacy text&#58; once the history words are approved, date header and footer and remove the awaitin… | done | M3-14, M3-O10 | implementer |  |
-| M3-15 | Data&#58; the write shapes of the history entries | ready | M3-10, M3-10.1, M3-12 | implementer |  |
+| M3-15 | Data&#58; the write shapes of the history entries | blocked | M3-10, M3-10.1, M3-12, M3-08.1.2 | implementer |  |
 | M3-15.1 | Data&#58; every item change writes its entry | blocked | M3-04.2, M3-13, M3-14, M3-14.1, M3-15, M3-O6 | implementer |  |
 | M3-16 | Data&#58; the open list reads my log, older entries in pages, and the other side | blocked | M3-11.2, M3-15.1, M3-27 | implementer |  |
 | M3-17 | Data&#58; Undo and Redo act on my log | blocked | M3-05.2, M3-16, M3-28.1 | implementer |  |
 | M3-17.1 | Data&#58; Undo and Redo through a conflict, and the snackbar's Undo in the history | blocked | M3-17 | implementer |  |
 | M3-18 | UI&#58; Undo shows the other side of a conflict | blocked | M3-17.1 | implementer |  |
-| M3-19 | Rules&#58; the list's name in the history | in progress | M3-10 | implementer | [#1852](https://github.com/bondo/tally/issues/1852) |
-| M3-19.1 | Data&#58; undo and redo of a list's rename, with its message | blocked | M3-15.1, M3-17, M3-19 | implementer |  |
+| M3-19 | Rules&#58; the list's name in the history | done | M3-10 | implementer |  |
+| M3-19.1 | Data&#58; undo and redo of a list's rename, with its message | blocked | M3-15.1, M3-17, M3-17.1, M3-19 | implementer |  |
 | M3-20 | Done-when&#58; two phones, one conflict, Undo shows the other side | blocked | M3-18 | implementer |  |
 | M3-21 | R12 screens vs wireframes for M3 (issue 65 review catalogue) | blocked | M3-05, M3-18, M3-24.7 | process |  |
 | M3-22 | R8 milestone quality review for M3 (issue 65 review catalogue) | blocked | M3-14, M3-19.1, M3-20, M3-21, M3-23, M3-24.7, M2-270.10, M3-25.2 | process |  |
@@ -1346,7 +1349,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-28 | One tap on Undo or Redo passes over all changes with nothing left to take back, with one message | done | M3-05.2, M3-26, M3-O13 | implementer |  |
 | M3-28.1 | Data&#58; one tap on Undo or Redo passes over all changes with nothing left to take back | done | M3-05, M3-28 | implementer |  |
 | M3-28.2 | The words for changes that one tap skips are approved (docs) | done | M3-28.1 | implementer |  |
-| M3-FU | Follow-up burn-down for M3 | blocked | M3-07, M3-06, M3-06.1, M3-27, M3-02, M3-02.1, M3-26, M3-03, M3-04, M3-04.1, M3-04.1.1, M3-04.3, M3-04.4, M3-04.2, M3-04.2.1, M3-01, M3-05, M3-05.1, M3-05.2, M3-08, M3-08.1, M3-08.1.1, M3-08.1.1.1, M3-09, M3-09.1, M3-09.2, M3-10, M3-10.1, M3-11, M3-11.1, M3-11.1.2, M3-11.1.1, M3-11.1.1.1, M3-11.1.1.2, M3-11.1.3, M3-11.1.3.1, M3-11.1.3.1.1, M3-11.1.3.2, M3-11.2, M3-12, M3-12.1, M3-12.1.1, M3-12.1.2, M3-13, M3-14, M3-14.1, M3-15, M3-15.1, M3-16, M3-17, M3-17.1, M3-18, M3-19, M3-19.1, M3-20, M3-21, M3-22, M3-23, M3-24, M3-24.1, M3-24.2, M3-24.2.1, M3-24.2.2, M3-24.3, M3-24.3.1, M3-24.4, M3-24.4.2, M3-24.4.4, M3-24.4.3, M3-24.4.1, M3-24.5, M3-24.5.1, M3-24.5.3, M3-24.5.5, M3-24.5.4, M3-24.5.2, M3-24.5.6, M3-24.5.7, M3-24.5.10, M3-24.5.8, M3-24.5.9, M3-24.6, M3-24.7, M3-24.8, M3-24.9, M3-28, M3-28.1, M3-28.2, M3-25, M3-25.1, M3-25.2 | implementer |  |
+| M3-FU | Follow-up burn-down for M3 | blocked | M3-07, M3-06, M3-06.1, M3-27, M3-02, M3-02.1, M3-26, M3-03, M3-04, M3-04.1, M3-04.1.1, M3-04.3, M3-04.4, M3-04.2, M3-04.2.1, M3-01, M3-05, M3-05.1, M3-05.2, M3-08, M3-08.1, M3-08.1.1, M3-08.1.1.1, M3-08.1.2, M3-09, M3-09.1, M3-09.2, M3-10, M3-10.1, M3-11, M3-11.1, M3-11.1.2, M3-11.1.1, M3-11.1.1.1, M3-11.1.1.2, M3-11.1.3, M3-11.1.3.1, M3-11.1.3.1.1, M3-11.1.3.2, M3-11.2, M3-12, M3-12.1, M3-12.1.1, M3-12.1.2, M3-13, M3-14, M3-14.1, M3-15, M3-15.1, M3-16, M3-17, M3-17.1, M3-18, M3-19, M3-19.1, M3-20, M3-21, M3-22, M3-23, M3-24, M3-24.1, M3-24.2, M3-24.2.1, M3-24.2.2, M3-24.3, M3-24.3.1, M3-24.4, M3-24.4.2, M3-24.4.4, M3-24.4.3, M3-24.4.1, M3-24.5, M3-24.5.1, M3-24.5.3, M3-24.5.5, M3-24.5.4, M3-24.5.2, M3-24.5.6, M3-24.5.7, M3-24.5.10, M3-24.5.8, M3-24.5.9, M3-24.6, M3-24.7, M3-24.8, M3-24.9, M3-28, M3-28.1, M3-28.2, M3-25, M3-25.1, M3-25.2 | implementer |  |
 | M3-O10 | Approve the words on the history of a list in the privacy text (M3-14), or say what to change | done | M3-14 | owner |  |
 | M3-25 | Undo and Redo of a move while the list is open | blocked | M2-270.9.2, M3-04.2 | implementer |  |
 | M3-25.1 | Rules&#58; a move in the stored history | blocked | M3-25, M3-19 | implementer |  |
@@ -1361,19 +1364,19 @@ flowchart LR
     n0["M3-O5 One console setting: stop indexing the … (owner to-do)"]:::owner
     n1["M3-O6 Raise the minimum app version to the… (owner to-do)"]:::owner
     n2["M3-O7 R10 device notes for M3 (docs/reviews… (owner to-do)"]:::owner
-    n3["M3-11.1.3.1.1 Domain: an add of mine undone late, a… (in progress)"]:::progress
-    n4["M3-11.1.3.2 Domain: who wrote what an Undo or R… (blocked)"]:::blocked
-    n5["M3-11.2 Domain: the several-phones simulation… (blocked)"]:::blocked
-    n6["M3-12.1.1 Data: deleting a list clears its logs (in progress)"]:::progress
-    n7["M3-12.1.2 Data: deleting the logs of a list keeps… (blocked)"]:::blocked
-    n8["M3-13 Data: a person who leaves, is removed… (blocked)"]:::blocked
-    n9["M3-15 Data: the write shapes of the history … (ready)"]:::ready
-    n10["M3-15.1 Data: every item change writes its en… (blocked)"]:::blocked
-    n11["M3-16 Data: the open list reads my log, olde… (blocked)"]:::blocked
-    n12["M3-17 Data: Undo and Redo act on my log (blocked)"]:::blocked
-    n13["M3-17.1 Data: Undo and Redo through a conflict,… (blocked)"]:::blocked
-    n14["M3-18 UI: Undo shows the other side of a con… (blocked)"]:::blocked
-    n15["M3-19 Rules: the list's name in the history (in progress)"]:::progress
+    n3["M3-08.1.2 Rules 1e: the step of an Undo of a late… (ready)"]:::ready
+    n4["M3-11.1.3.1.1 Domain: an add of mine undone late, a… (in progress)"]:::progress
+    n5["M3-11.1.3.2 Domain: who wrote what an Undo or R… (blocked)"]:::blocked
+    n6["M3-11.2 Domain: the several-phones simulation… (blocked)"]:::blocked
+    n7["M3-12.1.1 Data: deleting a list clears its logs (in progress)"]:::progress
+    n8["M3-12.1.2 Data: deleting the logs of a list keeps… (blocked)"]:::blocked
+    n9["M3-13 Data: a person who leaves, is removed… (blocked)"]:::blocked
+    n10["M3-15 Data: the write shapes of the history … (blocked)"]:::blocked
+    n11["M3-15.1 Data: every item change writes its en… (blocked)"]:::blocked
+    n12["M3-16 Data: the open list reads my log, olde… (blocked)"]:::blocked
+    n13["M3-17 Data: Undo and Redo act on my log (blocked)"]:::blocked
+    n14["M3-17.1 Data: Undo and Redo through a conflict,… (blocked)"]:::blocked
+    n15["M3-18 UI: Undo shows the other side of a con… (blocked)"]:::blocked
     n16["M3-19.1 Data: undo and redo of a list's rename… (blocked)"]:::blocked
     n17["M3-20 Done-when: two phones, one conflict, … (blocked)"]:::blocked
     n18["M3-21 R12 screens vs wireframes for M3 (is… (blocked)"]:::blocked
@@ -1390,28 +1393,29 @@ flowchart LR
     n29["M3-25.2 Data: Undo takes back moves from the … (blocked)"]:::blocked
     n30["M2-270.10 UI: drag an item by its handle (blocked)"]:::ext
     n31["M2-270.9.2 UI: the moves as TalkBack and switch … (ready)"]:::ext
-    n7 --> n1
     n8 --> n1
-    n14 --> n2
+    n9 --> n1
+    n15 --> n2
     n16 --> n2
     n25 --> n2
-    n3 --> n4
     n4 --> n5
-    n6 --> n7
+    n5 --> n6
     n7 --> n8
-    n8 --> n10
-    n9 --> n10
-    n1 --> n10
-    n5 --> n11
+    n8 --> n9
+    n3 --> n10
+    n9 --> n11
     n10 --> n11
+    n1 --> n11
+    n6 --> n12
     n11 --> n12
     n12 --> n13
     n13 --> n14
-    n10 --> n16
-    n12 --> n16
-    n15 --> n16
-    n14 --> n17
-    n14 --> n18
+    n14 --> n15
+    n11 --> n16
+    n13 --> n16
+    n14 --> n16
+    n15 --> n17
+    n15 --> n18
     n25 --> n18
     n16 --> n19
     n17 --> n19
@@ -1420,11 +1424,11 @@ flowchart LR
     n25 --> n19
     n30 --> n19
     n29 --> n19
-    n10 --> n20
-    n11 --> n21
+    n11 --> n20
+    n12 --> n21
     n22 --> n23
     n23 --> n24
-    n13 --> n25
+    n14 --> n25
     n16 --> n25
     n21 --> n25
     n23 --> n25
@@ -1456,9 +1460,8 @@ flowchart LR
     n29 --> n26
     n31 --> n27
     n27 --> n28
-    n15 --> n28
     n28 --> n29
-    n13 --> n29
+    n14 --> n29
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1602,7 +1605,7 @@ Not planned yet.
 
 Play internal track from main once CI is green; App Check enforcement after the monitoring period.
 
-**Progress:** 79/83 done (95%), 4 open.
+**Progress:** 80/84 done (95%), 4 open.
 
 ### Tasks
 
@@ -1684,13 +1687,14 @@ Play internal track from main once CI is green; App Check enforcement after the 
 | M6-05.1.28 | mypy --strict, step 2zm&#58; test_screenshots and hooks/test_stop_verify_guard, one per-module secti… | done | M6-05.1.27 | implementer |  |
 | M6-05.1.29 | mypy --strict, step 2zn&#58; test_check_java_api_level and test_release_launch, one per-module sectio… | done | M6-05.1.28 | implementer |  |
 | M6-05.1.30 | mypy --strict, step 2zo&#58; test_session_sweep_post and test_handover_check, one per-module section… | done | M6-05.1.29 | implementer |  |
-| M6-05.1.31 | mypy --strict, step 2zp&#58; test_session_sweep_post and test_firebase_ts, one per-module section ea… | in progress | M6-05.1.30 | implementer | [#1858](https://github.com/bondo/tally/issues/1858) |
+| M6-05.1.31 | mypy --strict, step 2zp&#58; test_session_sweep_post and test_firebase_ts, one per-module section ea… | done | M6-05.1.30 | implementer |  |
+| M6-05.1.32 | mypy --strict, step 2zq&#58; test_startup_measure and test_session_sweep_script, one per-module sec… | ready | M6-05.1.31 | implementer |  |
 | M6-05.19 | ruff format, chunk 19&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | done | M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1.1.1 | implementer |  |
 | M6-05.20 | ruff format, chunk 20&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | done | M6-05.19 | implementer |  |
 | M6-05.21 | ruff format, chunk 21&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | done | M6-05.20 | implementer |  |
 | M6-05.22 | ruff format, chunk 22&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | dropped | M6-05.21 | implementer |  |
 | M6-03 | Play internal workflow&#58; each merge to main uploads an upload-key-signed AAB (version code = run… | done | M6-01, M6-02, M6-05 | implementer |  |
-| M6-FU | Follow-up burn-down for M6 | blocked | M6-01, M6-02, M6-06, M6-05, M6-05.1, M6-05.1.1, M6-05.1.1.1, M6-05.1.1.1.1, M6-05.1.1.1.1.1, M6-05.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2, M6-05.1.1.1.1.1.1.1.1.2.1, M6-05.1.1.1.1.1.1.1.1.2.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.1, M6-05.1.1.3, M6-05.1.1.4, M6-05.1.1.4.1, M6-05.1.1.5, M6-05.1.1.6, M6-05.1.1.2, M6-05.1.2, M6-05.1.2.1, M6-05.1.2.2, M6-05.1.2.2.1, M6-05.1.2.2.1.1, M6-05.1.2.2.1.1.1, M6-05.1.2.2.1.1.1.1, M6-05.1.2.2.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1.1.1.1, M6-05.1.2.2.2, M6-05.1.2.2.3, M6-05.1.2.2.4, M6-05.1.3, M6-05.1.4, M6-05.1.5, M6-05.1.6, M6-05.1.7, M6-05.1.8, M6-05.1.9, M6-05.1.10, M6-05.1.11, M6-05.1.12, M6-05.1.13, M6-05.1.14, M6-05.1.15, M6-05.1.16, M6-05.1.17, M6-05.1.18, M6-05.1.19, M6-05.1.20, M6-05.1.21, M6-05.1.22, M6-05.1.23, M6-05.1.24, M6-05.1.25, M6-05.1.26, M6-05.1.27, M6-05.1.28, M6-05.1.29, M6-05.1.30, M6-05.1.31, M6-05.19, M6-05.20, M6-05.21, M6-05.22, M6-03 | implementer |  |
+| M6-FU | Follow-up burn-down for M6 | blocked | M6-01, M6-02, M6-06, M6-05, M6-05.1, M6-05.1.1, M6-05.1.1.1, M6-05.1.1.1.1, M6-05.1.1.1.1.1, M6-05.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2, M6-05.1.1.1.1.1.1.1.1.2.1, M6-05.1.1.1.1.1.1.1.1.2.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.1, M6-05.1.1.3, M6-05.1.1.4, M6-05.1.1.4.1, M6-05.1.1.5, M6-05.1.1.6, M6-05.1.1.2, M6-05.1.2, M6-05.1.2.1, M6-05.1.2.2, M6-05.1.2.2.1, M6-05.1.2.2.1.1, M6-05.1.2.2.1.1.1, M6-05.1.2.2.1.1.1.1, M6-05.1.2.2.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1.1.1.1, M6-05.1.2.2.2, M6-05.1.2.2.3, M6-05.1.2.2.4, M6-05.1.3, M6-05.1.4, M6-05.1.5, M6-05.1.6, M6-05.1.7, M6-05.1.8, M6-05.1.9, M6-05.1.10, M6-05.1.11, M6-05.1.12, M6-05.1.13, M6-05.1.14, M6-05.1.15, M6-05.1.16, M6-05.1.17, M6-05.1.18, M6-05.1.19, M6-05.1.20, M6-05.1.21, M6-05.1.22, M6-05.1.23, M6-05.1.24, M6-05.1.25, M6-05.1.26, M6-05.1.27, M6-05.1.28, M6-05.1.29, M6-05.1.30, M6-05.1.31, M6-05.1.32, M6-05.19, M6-05.20, M6-05.21, M6-05.22, M6-03 | implementer |  |
 
 ### Open tasks and what blocks them
 
@@ -1700,7 +1704,7 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 flowchart LR
     n0["M6-05.1.1.5 ruff format scripts/test_check_pit_con… (parked)"]:::parked
     n1["M6-05.1.1.6 ruff format scripts/test_check_build_g… (parked)"]:::parked
-    n2["M6-05.1.31 mypy --strict, step 2zp: test_session_… (in progress)"]:::progress
+    n2["M6-05.1.32 mypy --strict, step 2zq: test_startup_… (ready)"]:::ready
     n3["M6-FU Follow-up burn-down for M6 (blocked)"]:::blocked
     n2 --> n3
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
@@ -1802,16 +1806,16 @@ flowchart LR
 |---|---|---|---|---|
 | M1 | 73 | 6 | 0 | Accounts and households |
 | M2 | 136 | 0 | 12 | Inventory lists |
-| M3 | 33 | 0 | 4 | Undo, redo and a log of changes |
+| M3 | 34 | 0 | 3 | Undo, redo and a log of changes |
 | M4 | 2 | 0 | 20 | Packing lists and trips |
 
 ### Done rows by risk class
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 154 | 34 |
+| Class A | 155 | 34 |
 | Class B | 139 | 17 |
-| Class C | 108 | 146 |
+| Class C | 109 | 148 |
 
 Apart, in no slice: 474 done rows without a class, 23 docs-only rows.
 
