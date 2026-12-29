@@ -7565,6 +7565,18 @@ notes = "Follow-up from #749 (R1-03). The separator wraps with the part that fol
 # slot 5
 
 [[task]]
+id = "M2-405"
+title = "Flaky test: a share stalled at its transaction's read ends once the phone is connected again"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-335"]
+issue = 1895
+notes = "area:sync-merge. #1895 (MG8). SharingDropEmulatorTest, the share stalled at its transaction's read: the share had not ended after 20 s. Find the cause first; never raise the time limit alone or skip the test"
+
+[[task]]
 id = "M2-385"
 title = "Data: a former member's account id keeps being taken off the items after the list is left"
 milestone = "M2"
