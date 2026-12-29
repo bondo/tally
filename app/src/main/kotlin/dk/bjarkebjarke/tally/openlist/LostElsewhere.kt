@@ -63,8 +63,9 @@ internal class LostElsewhere(
     /** The lists the user deleted here and has not opened since. */
     private val deletedHere = mutableSetOf<String>()
 
-    /** The messages that still wait and are [untrue] by now go. */
-    fun drop(untrue: (OpenListNotice) -> Boolean) = waiting.update { now -> now.filterNot { untrue(it.notice) } }
+    /** The list [listId] is on the Lists screen again: a message that it was archived, still waiting, is not true. */
+    fun broughtBack(listId: String) =
+        waiting.update { now -> now.filterNot { (it.notice as? OpenListNotice.ListArchived)?.listId == listId } }
 
     fun opened(listId: String) {
         known -= listId
@@ -233,24 +234,6 @@ internal class LostElsewhere(
 internal fun LostElsewhere.deleteEnded(ended: DeleteEnded) {
     opened(ended.listId)
     if (ended.end == DeleteEnd.NeedsConnection) tell(OpenListNotice.NeedsConnection) {}
-}
-
-/** The list [listId] is on the Lists screen again: a message that it was archived, still waiting, is not true. */
-internal fun LostElsewhere.broughtBack(listId: String) = drop { (it as? OpenListNotice.ListArchived)?.listId == listId }
-
-/**
- * Share or Stop sharing [failed] on lists that were left and is not [told] yet: said once for all of them. None left,
- * as its list is open or was tried again: a message that still waits is over (M2-335.1.1).
- */
-internal fun LostElsewhere.sharingFailed(
-    failed: List<SharingFailed>,
-    told: (SharingFailed) -> Unit,
-) {
-    if (failed.isEmpty()) {
-        drop { it == OpenListNotice.SharingFailed }
-    } else {
-        tell(OpenListNotice.SharingFailed) { failed.forEach(told) }
-    }
 }
 
 private fun List<HomeNotice>.ofRestart() = firstOrNull { it.notice == OpenListNotice.ChangesLost }

@@ -364,31 +364,6 @@ class HomeNoticeTest {
             home() shouldBe OpenListNotice.ListGone
         }
 
-    // trace: M2-335.1.1 VIS-02.1 VIS-04.1
-    @Test
-    fun sharingThatFailedOnListsThatWereLeftIsSaidOnceOnTheHomeUntilEachWasTold() =
-        runTest {
-            val told = mutableListOf<String>()
-            val (first, second) = listOf("l1", "l2").map(::SharingFailed)
-            model.elsewhere.sharingFailed(listOf(first)) { told += it.listId }
-            model.elsewhere.sharingFailed(listOf(first, second)) { told += it.listId }
-            home() shouldBe OpenListNotice.SharingFailed
-            told shouldBe emptyList()
-            next() shouldBe null
-            told.toSet() shouldBe setOf("l1", "l2")
-        }
-
-    // trace: M2-335.1.1 VIS-02.1 VIS-04.1
-    @Test
-    fun sharingThatFailedIsNotSaidOnceItsListWasTriedAgainOrOpened() =
-        runTest {
-            model.elsewhere.sharingFailed(listOf(SharingFailed("l1"))) {}
-            denied(DeniedWrite.ItemRemoved, "l2")
-            model.elsewhere.sharingFailed(emptyList()) {}
-            home() shouldBe OpenListNotice.ItemRemoved
-            next() shouldBe null
-        }
-
     // trace: M2-324 SYNC-02.6
     @Test
     fun aRefusedDeleteOfAListIsSaidThoughTheUserDeletedItHere() =

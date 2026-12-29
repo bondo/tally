@@ -30,7 +30,6 @@ import java.time.Instant
 // trace: M2-333
 // trace: M2-335 VIS-02.1 VIS-04.1
 // trace: M2-335.1 VIS-02.1 VIS-04.1 SYNC-03.1
-// trace: M2-335.1.1 VIS-02.1 VIS-04.1
 
 /** M2-34 (VIS-02, VIS-04): the share and stop-sharing confirmations, with fakes. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -171,26 +170,6 @@ class ShareListViewModelTest {
         answer.complete(Unit)
         model.uiState.value shouldBe ShareUiState(ShareAsk(ShareKind.Stop, "Home"))
         model.failed() shouldBe listOf("own")
-    }
-
-    /** From the tap on Back, while the list still fades out, till it is opened again. */
-    @Test
-    fun aFailureIsForTheHomeWhileItsListIsLeft() {
-        val answer = CompletableDeferred<Unit>()
-        val model = waiting(answer).apply { listOf("own", "shared").forEach(::opened) }
-        model.confirmed("own", ShareKind.Share)
-        answer.complete(Unit)
-        val away = { model.failedAway.value.map { it.listId } }
-        model.left("shared")
-        away() shouldBe emptyList()
-        model.left("own")
-        away() shouldBe listOf("own")
-        model.opened("own")
-        away() shouldBe emptyList()
-        model.closed("own")
-        away() shouldBe listOf("own")
-        model.told(model.failedAway.value.single())
-        away() shouldBe emptyList()
     }
 
     @Test

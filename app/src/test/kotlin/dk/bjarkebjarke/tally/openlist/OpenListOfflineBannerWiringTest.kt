@@ -510,7 +510,7 @@ class OpenListOfflineBannerWiringTest {
 
     // trace: M2-335.1 VIS-04.1 SYNC-03.1
     @Test
-    fun stopSharingIsOffInTheMenuWhileItIsSentAndThatItFailedIsSaidOnTheHomeWhenItsListWasLeft() {
+    fun stopSharingIsOffInTheMenuWhileItIsSentAndThatItFailedIsSaidOnTheList() {
         fakeConnectivity.online = true
         share()
         openTheList()
@@ -521,18 +521,10 @@ class OpenListOfflineBannerWiringTest {
         compose.waitUntil(TIMEOUT_MS) { stops == 1 }
         compose.onNodeWithContentDescription("List menu").performClick()
         compose.onNodeWithText("Stop sharing").assertIsNotEnabled()
-        systemBack()
-        compose.waitUntil(TIMEOUT_MS) { compose.onAllNodesWithText("Create list").fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText(SHARING_FAILED).assertDoesNotExist()
         stopped.complete(ListSharing.Failed)
         compose.waitUntil(TIMEOUT_MS) {
             compose.onAllNodesWithText(SHARING_FAILED).fetchSemanticsNodes().isNotEmpty()
         }
-        compose.mainClock.advanceTimeBy(SHOWN_MS)
-        openTheList()
-        compose.waitUntil(TIMEOUT_MS) { compose.onAllNodesWithText("Add item").fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText(SHARING_FAILED).assertDoesNotExist()
-        compose.onNodeWithContentDescription("List menu").performClick()
         compose.onNodeWithText("Stop sharing").assertIsEnabled()
     }
 

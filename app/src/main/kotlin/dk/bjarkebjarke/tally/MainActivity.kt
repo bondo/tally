@@ -54,7 +54,6 @@ import dk.bjarkebjarke.tally.openlist.ShareKind
 import dk.bjarkebjarke.tally.openlist.ShareListRoute
 import dk.bjarkebjarke.tally.openlist.ShareListViewModel
 import dk.bjarkebjarke.tally.openlist.deleteEnded
-import dk.bjarkebjarke.tally.openlist.sharingFailed
 import dk.bjarkebjarke.tally.openlist.showsShared
 import dk.bjarkebjarke.tally.secondfactor.SecondFactorHost
 import dk.bjarkebjarke.tally.secondfactor.SecondFactorRoute
@@ -216,7 +215,7 @@ class MainActivity : ComponentActivity() {
             val draft = createListModel.uiState.collectAsStateWithLifecycle()
             val creating by remember { derivedStateOf { draft.value != null } }
             val yourName by yourNameModel.uiState.collectAsStateWithLifecycle()
-            TellOfWhatEndedAway()
+            TellOfDeletesEndedAway()
             TallyApp(
                 start,
                 household = { onBack -> HouseholdRoute(householdModel, onBack) },
@@ -230,7 +229,8 @@ class MainActivity : ComponentActivity() {
                 },
                 homeNotice = homeNotice.takeIf { !creating }, // it would run out behind the dialog
                 openList = { id, onBack, onShowLists -> OpenListContent(id, onBack, onShowLists, banner) },
-                onListLeft = ::listLeft,
+                // a shared list, as its delete is sent
+                onListLeft = { id -> if (deleteListModel.left(id)) deletedHere(id) },
                 pendingInvite = invite,
                 join = { code, onClose -> JoinRoute(joinModel, code, onClose) },
                 onInviteClose = { closeInvite(joinModel, pendingInvite) },
@@ -252,20 +252,13 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun listLeft(id: String) {
-        shareListModel.left(id)
-        if (deleteListModel.left(id)) deletedHere(id) // a shared list, as its delete is sent
-    }
-
-    /** The home tells of the deletes and the changes of sharing that ended after their list was left (LIST-04.3). */
+    /** The home tells of the deletes that ended after their list was left (LIST-04.3). */
     @Composable
-    private fun TellOfWhatEndedAway() {
+    private fun TellOfDeletesEndedAway() {
         val ended by deleteListModel.endedAway.collectAsStateWithLifecycle()
         SideEffect(ended) {
             ended.filter(deleteListModel::takeAway).forEach(openListModel.elsewhere::deleteEnded)
         }
-        val failed by shareListModel.failedAway.collectAsStateWithLifecycle()
-        SideEffect(failed) { openListModel.elsewhere.sharingFailed(failed, shareListModel::told) }
     }
 
     /** The open list with the screens it opens over itself: rename, delete and share (M2-30, M2-34). */
