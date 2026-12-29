@@ -329,9 +329,9 @@ object CountedWrites {
     ): List<ItemBatch> {
         if (!mine.deleted || later.deleted) return emptyList()
         val plan = ItemSavePlan.of(there, wanted.fields, wanted.have)
-        val fields = plan.changed - later.fields
+        val fields = plan.changed intersect mine.fields - later.fields
         val edit = ItemChange.Edit(there.id, fields).takeIf { fields.isNotEmpty() }
-        val flip = ItemChange.SetHave(there.id, wanted.have).takeIf { racing || plan.flip != null }
+        val flip = ItemChange.SetHave(there.id, wanted.have).takeIf { mine.have && (racing || plan.flip != null) }
         return listOfNotNull(edit, flip?.takeUnless { later.have }).mapNotNull {
             batch(it, if (it is ItemChange.SetHave) !it.have else there.have)
         }
