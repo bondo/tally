@@ -22,6 +22,7 @@ import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -29,6 +30,7 @@ import org.junit.runner.RunWith
 import java.util.UUID
 
 // trace: M2-366 AUTH-02.1 AUTH-06.7
+// trace: M2-400 AUTH-06.7
 
 /**
  * M2-366 (SI-01, comment 8087842351 on #1207): an email verified by its link, with Continue never tapped, is
@@ -108,8 +110,26 @@ class RememberedVerificationEmulatorTest {
             checkNotNull(auth.currentUser).getIdToken(true).await()
 
             assertTrue(rememberedSoon())
-            assertTrue(gate.tryReceive().isFailure) // the answer never changed
+            assertNull("a second answer", gate.tryReceive().getOrNull())
             watching.cancel()
+        }
+
+    /**
+     * M2-400 (#1883): a token that cannot be read does not take back what an earlier one said, saved on the phone or
+     * not. Each start is a new collection, as after the app has been in the background.
+     */
+    @Test
+    fun aLaterStartThatCannotReadATokenDoesNotSendAVerifiedUserBack() =
+        emulatorTest {
+            verifyByTheLink(signUp())
+            link.lookups = State.CUT // the reload that would save it fails
+            assertTrue(password.verified().first())
+
+            for (state in listOf(State.CUT, State.SILENT)) {
+                link.link = state
+                assertTrue(state.name, password.verified().first())
+            }
+            assertFalse(remembered()) // nothing saved it: the answer held without the phone's copy
         }
 
     private fun listsAfterOneStartOnline(later: State) =

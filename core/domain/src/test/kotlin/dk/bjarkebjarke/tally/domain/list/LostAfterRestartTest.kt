@@ -216,6 +216,27 @@ class LostAfterRestartTest :
             phone.store.changes.map { it.wanted } shouldBe listOf(Wanted(have = true))
         }
 
+        // trace: M2-364 SYNC-02.7
+        listOf(true, false).forEach { edited ->
+            phoneTest("an Undo takes the place of its removal alone, after a refused edit: $edited") { phone ->
+                val refused = if (edited) listOf(Wanted(was = BEFORE) to true) else emptyList()
+                val shown = if (edited) phone.record.refused(setOf(phone.queued(edit, was = BEFORE))) else null
+                val removal = phone.queued(delete)
+                phone.store.changes.map { it.wanted to it.refused } shouldBe refused + (Wanted(there = false) to false)
+                phone.queued(create)
+                phone.record.settled(removal) // its check is answered after the Undo
+                runCurrent()
+                phone.store.changes.map { it.wanted to it.refused } shouldBe refused + (Wanted() to false)
+                phone.start()
+                phone.server.lists["l"] = mapOf(null to LIST, "i" to Held(true, NOW)) // it was not removed
+                phone.check() shouldBe if (edited) 1 else 0
+                phone.store.changes.map { it.wanted to it.refused } shouldBe refused
+                shown?.invoke()
+                runCurrent()
+                phone.store.changes shouldBe emptyList()
+            }
+        }
+
         // trace: M2-213.4.1
         phoneTest("only the refused change is marked, and forgotten once its message was shown") { phone ->
             val other = phone.record.queued("l", "j", Wanted())
