@@ -62,7 +62,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import dk.bjarkebjarke.tally.EmptyStateBubble
 import dk.bjarkebjarke.tally.EmptyStateIcon
@@ -469,7 +468,7 @@ private fun ItemRow(
     // The handle takes the end of the row: its whole height, and the space around the icon (issue #1892). The row and
     // the name then leave their end padding to the handle's own, or the icon and the name's wrapping would move
     val handled = moves.steps.isNotEmpty()
-    val gap = if (handled) 0.dp else Spacing.s
+    val end = if (handled) Modifier else Modifier.padding(end = Spacing.s)
     Row(
         Modifier
             .fillMaxWidth()
@@ -481,7 +480,8 @@ private fun ItemRow(
                 onClickLabel = stringResource(R.string.open_list_edit),
             ) { actions.onEditItem(item.id) }
             .moveActions(moves.steps, move)
-            .padding(start = Spacing.s, end = gap),
+            .padding(start = Spacing.s)
+            .then(end),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Checkbox(
@@ -490,7 +490,7 @@ private fun ItemRow(
             Modifier.semantics { contentDescription = label },
             enabled = editable,
         )
-        Column(Modifier.weight(1f).padding(start = Spacing.s, top = Spacing.s, end = gap, bottom = Spacing.s)) {
+        Column(Modifier.weight(1f).padding(start = Spacing.s, top = Spacing.s, bottom = Spacing.s).then(end)) {
             Text(item.name, style = MaterialTheme.typography.bodyLarge)
             val years = if (showYears) yearsOf(item) else null
             if (years != null) {
