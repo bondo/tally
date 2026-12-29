@@ -4,9 +4,13 @@ import com.google.firebase.Timestamp
 import com.google.firebase.firestore.FieldValue
 import dk.bjarkebjarke.tally.domain.ListValidation
 import dk.bjarkebjarke.tally.domain.household.Invites
+import dk.bjarkebjarke.tally.domain.list.ConflictHalf
+import dk.bjarkebjarke.tally.domain.list.HistoryChange
 import dk.bjarkebjarke.tally.domain.list.ItemBatch
 import dk.bjarkebjarke.tally.domain.list.ItemField
 import dk.bjarkebjarke.tally.domain.list.ItemFields
+import dk.bjarkebjarke.tally.domain.list.ItemValues
+import dk.bjarkebjarke.tally.domain.list.NamedStep
 import java.time.Instant
 
 /** A field value that is not data: the server's time, a counter step, a field removal. */
@@ -36,7 +40,7 @@ private val now = Sentinel.ServerTimestamp
  * Every payload the app writes, as pure builders (M2-76): no Firebase type in a result, so a JVM test can compare the
  * shapes with a fixture (M2-76.3, M2-76.4). [toFirestore] turns a result into what the SDK takes. This object holds the
  * users doc and the member doc's name copy; [HouseholdPayloads] the households';
- * [ListPayloads], [OrderPayloads] and [ItemPayloads] the lists', their orders' and items'.
+ * [ListPayloads], [OrderPayloads], [ItemPayloads] and [HistoryPayloads] the lists', their orders', items' and logs'.
  */
 internal object UserPayloads {
     fun userName(name: String) = mapOf("name" to name)
@@ -142,6 +146,9 @@ internal object ListPayloads {
     fun sharedFromNow(householdId: String) =
         sharedWith(householdId) + mapOf("historyFrom" to now, "historyPrivate" to true)
 
+    /** The start of a list's history, once, before its first log (M3.md H7, H13); the rules refuse a second one. */
+    fun historyStarted() = mapOf("historyFrom" to now, "updatedAt" to now)
+
     fun deleting() = mapOf("deleting" to true, "updatedAt" to now)
 
     /** The history of a list being deleted is gone (M3.md H11): the rules let a list with one go only after this. */
@@ -227,6 +234,68 @@ internal object ItemPayloads {
             mapOf("countedItem" to counted, "updatedAt" to now)
 }
 
+/**
+ * My log of a list, `history/{log}` with its `changes` (M3.md H7): the account id is only in the log's document, never
+ * in an entry (H8). The document's id is random, as the SDK makes one.
+ */
+internal object HistoryPayloads {
+    fun log(uid: String) = mapOf("uid" to uid, "since" to now)
+
+    /**
+     * The entry of [change], in one batch with it, its values as the item stores them. [name]: the item's on the screen
+     * at the tap, which only a tick and an edit that leaves the name alone take along, as no other value of theirs says
+     * it (H18). [base] is [dk.bjarkebjarke.tally.domain.list.HistoryEntry.base]; [step]: of an Undo or Redo.
+     */
+    fun entry(
+        itemId: String,
+        change: HistoryChange,
+        name: String,
+        base: Instant?,
+        step: NamedStep? = null,
+    ): Map<String, Any?> {
+        val (before, after) = beforeAndAfter(change)
+        val named = before == null || after == null || ItemField.Name.key in after
+        return mapOf("item" to itemId, "before" to before, "after" to after, "at" to now, "base" to base) +
+            listOfNotNull(
+                ("name" to name).takeUnless { named },
+                ("mine" to true).takeIf { (change as? HistoryChange.Remove)?.mine == true },
+            ) + step?.keys().orEmpty()
+    }
+
+    /** All of an item that comes or goes, else only what changed; a year that is not there has no key. */
+    private fun beforeAndAfter(change: HistoryChange): Pair<Map<String, Any?>?, Map<String, Any?>?> =
+        when (change) {
+            is HistoryChange.Add -> null to whole(change.item)
+            is HistoryChange.Remove -> whole(change.item) to null
+            is HistoryChange.Edit -> changed(change, change.before) to changed(change, change.after)
+            is HistoryChange.SetHave -> ItemPayloads.have(!change.have) to ItemPayloads.have(change.have)
+            is HistoryChange.Move -> error("no entry of a move is stored before M3-25.2")
+        }
+
+    /** With the server's time where the phone does not know the item's `createdAt` (OQ-37). */
+    private fun whole(item: ItemValues): Map<String, Any?> {
+        val createdAt = item.createdAt ?: now
+        val new = item.fields.run { NewItem(name, item.have, null, createdAt, releaseYear, reReleaseYear) }
+        return ItemPayloads.item(new) - "createdBy"
+    }
+
+    private fun changed(
+        edit: HistoryChange.Edit,
+        values: ItemFields,
+    ) = ItemPayloads.edit(edit.fields, values).filterValues { it != Sentinel.Delete }
+
+    private fun NamedStep.keys(): Map<String, String> {
+        val part =
+            when {
+                late -> "late"
+                half == ConflictHalf.Other -> "other"
+                half == ConflictHalf.Before -> "before"
+                else -> null
+            }
+        return mapOf((if (redo) "redoes" else "undoes") to before) + listOfNotNull(part?.let { "step" to it })
+    }
+}
+
 /** The item doc's key of this field, which an edit's update() writes. */
 internal val ItemField.key: String
     get() =
@@ -237,15 +306,16 @@ internal val ItemField.key: String
         }
 
 /** A payload as the Firestore SDK takes it. */
-internal fun Map<String, Any?>.toFirestore(): Map<String, Any?> =
-    mapValues { (_, value) ->
-        when (value) {
-            Sentinel.ServerTimestamp -> FieldValue.serverTimestamp()
-            is Sentinel.Increment -> FieldValue.increment(value.by)
-            Sentinel.Delete -> FieldValue.delete()
-            is Sentinel.ArrayUnion -> FieldValue.arrayUnion(value.entry)
-            is Sentinel.ArrayRemove -> FieldValue.arrayRemove(value.entry)
-            is Instant -> Timestamp(value.epochSecond, value.nano)
-            else -> value
-        }
+internal fun Map<String, Any?>.toFirestore(): Map<String, Any?> = mapValues { (_, value) -> sent(value) }
+
+private fun sent(value: Any?): Any? =
+    when (value) {
+        Sentinel.ServerTimestamp -> FieldValue.serverTimestamp()
+        is Sentinel.Increment -> FieldValue.increment(value.by)
+        Sentinel.Delete -> FieldValue.delete()
+        is Sentinel.ArrayUnion -> FieldValue.arrayUnion(value.entry)
+        is Sentinel.ArrayRemove -> FieldValue.arrayRemove(value.entry)
+        is Instant -> Timestamp(value.epochSecond, value.nano)
+        is Map<*, *> -> value.mapValues { (_, inner) -> sent(inner) }
+        else -> value
     }

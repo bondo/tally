@@ -1,15 +1,16 @@
 package dk.bjarkebjarke.tally.openlist
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -23,12 +24,14 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.PinnableContainer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.liveRegion
@@ -161,39 +164,45 @@ private const val UNSEEN = '\u200B'
 
 /**
  * The handle at the end of a row in My order (wireframes 75 to 78): a tap opens the menu of the [moves] that are
- * possible.
+ * possible. It is one button around its icon, with a margin at each side and as high as [modifier] makes it, so that a
+ * finger beside the icon does not edit the item instead (issue #1892); a drag can start anywhere on it too.
  */
 @Composable
 internal fun MoveHandle(
     item: ListItem,
     moves: List<MoveStep>,
     onMove: (MoveStep) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     var open by remember { mutableStateOf(false) }
-    Box {
-        val name = stringResource(R.string.open_list_move_handle, item.name)
-        IconButton(
-            { open = true },
-            Modifier.size(Sizes.minTouchTarget).semantics { contentDescription = name },
-        ) {
+    val name = stringResource(R.string.open_list_move_handle, item.name)
+    Box(
+        modifier
+            .clickable(role = Role.Button) { open = true }
+            .semantics { contentDescription = name }
+            .padding(horizontal = Spacing.s),
+        contentAlignment = Alignment.Center,
+    ) {
+        // The menu is placed by the icon's square, not by the whole button
+        Box(Modifier.size(Sizes.minTouchTarget), contentAlignment = Alignment.Center) {
             Icon(
                 painterResource(R.drawable.ic_drag_indicator),
                 null,
                 tint =
                     if (open) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
             )
-        }
-        DropdownMenu(open, { open = false }) {
-            moves.forEach { step ->
-                val (text, icon) = step.entry
-                DropdownMenuItem(
-                    { Text(stringResource(text)) },
-                    onClick = {
-                        open = false
-                        onMove(step)
-                    },
-                    leadingIcon = { Icon(painterResource(icon), null) },
-                )
+            DropdownMenu(open, { open = false }) {
+                moves.forEach { step ->
+                    val (text, icon) = step.entry
+                    DropdownMenuItem(
+                        { Text(stringResource(text)) },
+                        onClick = {
+                            open = false
+                            onMove(step)
+                        },
+                        leadingIcon = { Icon(painterResource(icon), null) },
+                    )
+                }
             }
         }
     }
@@ -205,7 +214,7 @@ internal fun MoveHandle(
 @Composable
 private fun MoveHandlePreview() {
     TallyTheme {
-        Surface { MoveHandle(PREVIEW_ITEM, MoveStep.entries) {} }
+        Surface { MoveHandle(PREVIEW_ITEM, MoveStep.entries, {}) }
     }
 }
 

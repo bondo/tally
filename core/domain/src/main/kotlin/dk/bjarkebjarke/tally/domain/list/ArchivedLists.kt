@@ -10,7 +10,10 @@ enum class Archiving {
     /** [MAX_ARCHIVED] lists are archived already: nothing was queued (LIST-06.6). */
     Full,
 
-    /** Nobody is signed in, or a sign-out is under way. */
+    /**
+     * Nobody is signed in, or a sign-out is under way; or the phone has too little free space, which [Items.denials]
+     * tells of (M2-372.1).
+     */
     Failed,
 }
 

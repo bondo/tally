@@ -84,6 +84,9 @@ sealed interface ListSharing {
     /** The list's `schemaVersion` is newer than this app knows (M2-80): nothing written. */
     data object ReadOnly : ListSharing
 
+    /** As [ListCreation.NoRoom], before the server is asked (M2-372.1). */
+    data object NoRoom : ListSharing
+
     /** Signed out, not the caller's own list in the state needed (not deleting), offline, cut off, or refused. */
     data object Failed : ListSharing
 }

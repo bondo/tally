@@ -135,7 +135,6 @@ describe("The invite cap: a member's household update", () => {
         ["the second invite, +1", () => alice, LIVE, plusOne()],
         ["the 20th, +1 from 19", () => alice, windowOf(HOUR, 19), plusOne()],
         ["the 20th as 20", () => alice, windowOf(HOUR, 19), plusOne({ invitesInWindow: 20 })],
-        ["+1 a minute before the window ends", () => alice, windowOf(DAY - 60_000, 5), plusOne()],
         ["a new window a day and a minute after a full one", () => alice, ENDED, newWindow()],
         ["a new window after a window of one invite", () => alice, ENDED_ONE, newWindow()],
     ])("verified only: %s", async (_what, caller, window, data) => {
@@ -153,7 +152,6 @@ describe("The invite cap: a member's household update", () => {
         ["+1 moving the window forward", LIVE, plusOne({ inviteWindow: NOW })],
         ["+1 moving the window back", LIVE, plusOne({ inviteWindow: T0 })],
         ["an early reset: a new window inside the live one", windowOf(HOUR, 20), newWindow()],
-        ["an early reset a minute before the window ends", windowOf(DAY - 60_000, 20), newWindow()],
         ["a new window with a count of 0", {}, newWindow({ invitesInWindow: 0 })],
         ["a new window with a count of 2", ENDED, newWindow({ invitesInWindow: 2 })],
         ["a new window at a stored time", ENDED, newWindow({ inviteWindow: T0 })],
@@ -168,6 +166,18 @@ describe("The invite cap: a member's household update", () => {
     ])("denied: %s", async (_what, window, data) => {
         await homeWith(window);
         await assertFails(update(alice.verified, data));
+    });
+
+    // A minute's margin: the window is built as the test runs (the rows above are built when the
+    // file loads, so a slow run would find this window already ended).
+    test("verified only: +1 a minute before the window ends", async () => {
+        await homeWith(windowOf(DAY - 60_000, 5));
+        await h.verifiedOnly(alice, (db) => update(db, plusOne()));
+    });
+
+    test("denied: an early reset a minute before the window ends", async () => {
+        await homeWith(windowOf(DAY - 60_000, 20));
+        await assertFails(update(alice.verified, newWindow()));
     });
 
     // M(uid) and LIVE: erin's member doc is still under the tombstone, whose window is live.

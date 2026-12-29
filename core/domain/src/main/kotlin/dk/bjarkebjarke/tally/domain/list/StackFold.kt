@@ -1,6 +1,7 @@
 package dk.bjarkebjarke.tally.domain.list
 
 import dk.bjarkebjarke.tally.domain.list.Conflicts.saw
+import java.time.Instant
 
 /**
  * [mine], my entries in order, folded into the two stacks of [History.stacks]. An edit in conflict has two steps on the
@@ -90,24 +91,35 @@ internal class StackFold(
      * The values [now] from before my change [id], of which only [field] counts: where an earlier edit of mine wrote
      * it, what is left of that edit, as it may be undone, or show the other version, or as my Redo of the add wrote the
      * whole item since. Where an Undo of mine wrote it, what is left from before the edit that it took back.
+     * [seen]: up to then my phone had seen all when it made the change. If the edit stands and was last put on by then,
+     * its value stays.
+     * [undone]: the same for my Undos, but below an edit that was undone only later, the phone that made that edit must
+     * have seen them too, as what is below was there then. If the edit was undone by then and its value was there all
+     * the same, it was put back or is someone else's, so it stays.
      */
     private fun standing(
         id: String,
         field: ItemField,
         now: ItemFields,
+        seen: Instant? = byId.getValue(id).base,
+        undone: Instant? = seen,
     ): ItemFields {
         val wrote = writes.before[id to field]
         val edit = byId[wrote?.undoes ?: wrote?.redoes ?: wrote?.id]
         val was = (edit?.change as? HistoryChange.Edit)?.before
         if (was == null || (wrote?.change as? HistoryChange.Edit)?.after?.get(field) != now[field]) return now
-        val put = writes.about[edit.id to field]
+        val about = writes.about.getValue(edit.id to field)
+        val put = about.last()
         val alone = logs.getValue(edit.itemId).takeWhile { it.first == null }.map { it.second }
         val redone = alone.dropWhile { it != put }.filter { it.redoes != null }
         val add = redone.firstNotNullOfOrNull { it.change as? HistoryChange.Add }
-        val left = add?.item?.fields ?: conflicts[edit.id]?.now?.fields ?: if (put?.undoes != null) was else now
+        val left = add?.item?.fields ?: conflicts[edit.id]?.now?.fields ?: if (put.undoes != null) was else now
+        val off = edit.seenBefore(wrote, undone)
         return when {
-            wrote?.undoes != null -> standing(edit.id, field, now)
-            put?.undoes != null -> standing(edit.id, field, left)
+            wrote?.undoes != null -> standing(edit.id, field, now, seen, off)
+            put.undoes == null && put.landedBy(seen) -> now
+            about.lastOrNull { it.landedBy(off) }?.undoes != null -> now
+            put.undoes != null -> standing(edit.id, field, left, seen, edit.seenByBoth(off))
             else -> left
         }
     }
@@ -281,6 +293,22 @@ internal class StackFold(
     )
 }
 
+/**
+ * How far to count my Undos as seen for what there was before this edit, which [wrote] is about: as far as my phone
+ * had [seen] them, but if [wrote] is an Undo or Redo of my other phone that it had not seen, not those that landed
+ * after this edit.
+ */
+private fun HistoryEntry.seenBefore(
+    wrote: HistoryEntry?,
+    seen: Instant?,
+) = at.takeIf { landedBy(seen) && !wrote.landedBy(seen) } ?: seen
+
+/** Up to when the phone that made this entry had seen all when it made it, but no later than [time]. */
+private fun HistoryEntry.seenByBoth(time: Instant?) = time?.let { minOf(it, base ?: Instant.MIN) }
+
+/** The server had this entry at [time]. */
+private fun HistoryEntry?.landedBy(time: Instant?) = this?.at != null && time != null && at <= time
+
 /** My entries, in order, by what they wrote. */
 private class MyWrites {
     private val order = mutableMapOf<String?, Int>()
@@ -291,13 +319,13 @@ private class MyWrites {
     /** For each entry, by its id, the one before it that wrote each field. */
     val before = mutableMapOf<Pair<String, ItemField?>, HistoryEntry>()
 
-    /** For each change, by its id, the last one about it that wrote each field. */
-    val about = mutableMapOf<Pair<String, ItemField?>, HistoryEntry>()
+    /** For each change, by its id, those about it that wrote each field, in order, itself first. */
+    val about = mutableMapOf<Pair<String, ItemField?>, MutableList<HistoryEntry>>()
 
     fun add(entry: HistoryEntry) {
         order[entry.id] = order.size
         for (field in entry.change.written()) {
-            about[(entry.undoes ?: entry.redoes ?: entry.id) to field] = entry
+            about.getOrPut((entry.undoes ?: entry.redoes ?: entry.id) to field) { mutableListOf() } += entry
             last.put(entry.itemId to field, entry)?.let { before[entry.id to field] = it }
         }
     }

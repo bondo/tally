@@ -61,7 +61,7 @@ class SharingChanges
             if (id in before.onTheirWay) return
             scope.launch {
                 val came = if (kind == ShareKind.Share) lists.share(id) else lists.stopSharing(id)
-                val failed = if (came == ListSharing.Done) emptyList() else listOf(SharingFailed(id))
+                val failed = if (came.isTold()) listOf(SharingFailed(id)) else emptyList()
                 now.update { state ->
                     if (state.onTheirWay[id] != change) return@update state
                     SharingState(state.onTheirWay - id, state.failed + failed)
@@ -71,4 +71,11 @@ class SharingChanges
 
         /** The user has been told of [failure]. */
         fun told(failure: SharingFailed) = now.update { it.copy(failed = it.failed - failure) }
+    }
+
+/** Whether this is told as failed. NoRoom is not: the denials tell of it, as of all a full phone refused (M2-372.1). */
+private fun ListSharing.isTold(): Boolean =
+    when (this) {
+        ListSharing.Done, ListSharing.NoRoom -> false
+        ListSharing.NoHousehold, ListSharing.ReadOnly, ListSharing.Failed -> true
     }

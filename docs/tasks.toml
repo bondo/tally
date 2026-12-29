@@ -2785,7 +2785,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M4-07", "M4-08"]
-notes = "area:sync-merge. ItemFields, ItemField and ItemSavePlan get the three fields; Payloads and WriteShapes for creating both types, for an item and an edit with each field added, changed and removed, and for the history entries that hold them (M3-15); FORMS and the next compat fixture (older ones unchanged), OldShape, label test:upgrade. As M3-15, no call sends the new fields yet"
+notes = "area:sync-merge. ItemFields, ItemField and ItemSavePlan get the three fields; Payloads and WriteShapes for creating both types, for an item and an edit with each field added, changed and removed, and for the history entries that hold them (M3-15, M3-15.3); FORMS and the next compat fixture (older ones unchanged), OldShape, label test:upgrade. As M3-15.3, no call sends the new fields yet"
 
 [[task]]
 id = "M4-08.2"
@@ -3378,14 +3378,36 @@ notes = "From R1-01 of PR 1618. The words on the history of a list in docs/priva
 
 [[task]]
 id = "M3-15"
-title = "Data: the write shapes of the history entries"
+title = "Data: the builders of the history: its start, a log and its entries"
+milestone = "M3"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M3-10", "M3-10.1", "M3-12", "M3-08.1.2"]
+notes = "area:sync-merge. H7, H8, H13, H18. Split for size: which entry an Undo or Redo names is M3-15.2, the write shapes and their compat fixture are M3-15.3, whose run is also the integration level of this row. Builders in Payloads for the log document (uid and since; its random id is the SDK's own, as M3-15.1 makes it), historyFrom and every kind of entry (add, edit, tick, remove, undo, redo with step), and the item's name on a tick and on an edit that leaves the name alone (H18). Nothing calls the builders yet, so no build of this PR writes a history"
+
+[[task]]
+id = "M3-15.2"
+title = "Domain: which entry an Undo or Redo names"
 milestone = "M3"
 status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M3-10", "M3-10.1", "M3-12", "M3-08.1.2"]
-notes = "area:sync-merge. File of open PR #1328. H7, H8, H13, H18. Builders in Payloads and WriteShapes for the log document (a random id, uid and since), historyFrom and every kind of entry (add, edit, tick, remove, undo, redo with step; an Undo or Redo names the step before it of the same change: my newest entry about HistoryStep.id in that log, its last Undo or Redo of either half, sent or not, else HistoryStep.id itself. HistoryStep.last is that entry only without a conflict, as each half has its own, so the domain has to give this id; the rules of M3-08.1.1.1 refuse a Redo that names the change, but cannot see another wrong name, and then a step after a refused one overwrites someone. Tests: the two Undos and two Redos of a conflict, an Undo after an early Undo of a removal in conflict, a plain change undone and redone twice. Correct the KDoc of HistoryStep, which says that the next Undo or Redo names the change, and of HistoryStacks, which says that the Undo of a refused change can be there; the item's name on a tick and on an edit that leaves the name alone, H18), the next free compat fixture (the older ones unchanged), OldShape for a list without historyFrom, label test:upgrade. Nothing calls the builders yet, so no build of this PR writes a history"
+depends_on = ["M3-15"]
+notes = "area:sync-merge. File of open PR #1830. H2, H5. Split from M3-15 for size; written and passed there with its tests: commit a2bc390 of #1893, the PR of M3-15, after git fetch origin refs/pull/1893/head (History.named and NamedStepTest; the KDoc of HistoryStep and HistoryStacks), taken out again in the commit after it. An Undo or Redo names the step before it of the same change: my newest entry about HistoryStep.id in that log, its last Undo or Redo of either half, sent or not, else HistoryStep.id itself. HistoryStep.last is that entry only without a conflict, as each half has its own, so the domain has to give this id (a NamedStep, which the builder of M3-15 takes); the rules of M3-08.1.1.1 refuse a Redo that names the change, but cannot see another wrong name, and then a step after a refused one overwrites someone. late (H5) only on the Undo that names the late Undo or Redo itself. Tests: the two Undos and two Redos of a conflict, an Undo after an early Undo of a removal in conflict, a plain change undone and redone twice, a late Undo and a late Redo, and a property that a reader who follows the names finds each step's change. Correct the KDoc of HistoryStep, which says that the next Undo or Redo names the change, and of HistoryStacks, which says that the Undo of a refused change can be there. M3-17 and M3-17.1 are also its integration level, as their rows say. About 270 lines"
+
+[[task]]
+id = "M3-15.3"
+title = "Data: the write shapes of the history entries, with their compat fixture"
+milestone = "M3"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M3-15"]
+notes = "area:sync-merge. H7, H8, H13, H18; docs/TESTING.md section 10. Split from M3-15 for size; its builders are HistoryPayloads.log and .entry and ListPayloads.historyStarted, and its compat run is also their integration level: tag it trace: M3-15 too. WriteShapes for the start of a history, a log document, and each kind of entry in one batch with its item change (add, edit, a cleared year, tick, removal with and without mine, Undo and Redo, step other, before and late), in the next free compat fixture (the older ones unchanged). before and after are maps, which a fixture cannot say yet: WriteShape.types and the runner in firebase/test/compat.ts need a form for a field inside a map of a set(), apart from the path of an update(), and after must equal the item in the batch. FORMS for each, each with a narrowed rule that fails it, among them the creator on a private list, a tick whose name differs from the item's, and an Undo of a removal. OldShape for a list without historyFrom, label test:upgrade. Nothing calls the builders yet, so no build of this PR writes a history. About 300 lines without the generated fixture (about 850), which counts, so it needs the big-pr label (the orchestrator adds it)"
 
 [[task]]
 id = "M3-15.1"
@@ -3395,7 +3417,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M3-04.2", "M3-13", "M3-14", "M3-14.1", "M3-15", "M3-O6"]
+depends_on = ["M3-04.2", "M3-13", "M3-14", "M3-14.1", "M3-15.2", "M3-15.3", "M3-O6"]
 notes = "area:sync-merge. Files of open PRs #1256, #1319 and #1324. H7, H8, H13. The first build that writes a history, so after the minimum version is raised (M3-O6). historyFrom, the log document and the first entry with its item change are three separate writes in that order, and a refusal of the first because it is already there is harmless and silent (H7), but not when the new list itself was refused (U-06 of code review 4, 8087466427 on #1207; decision 8087500540 on #1589): then historyFrom and the log document are held as its items are (DeniedLists, M2-128.4.1) and sent again after the list and before its items, else every item would be refused again and told of as not saved. A change made meanwhile goes to the same log; both are dropped with a list deleted here, and never counted among the changes not saved. Emulator test: a list made offline with items, refused once and taken the second time, ends with its items, their entries and one log. The log is the oldest of mine that counts, found by uid without a range on since (PLAN 3.1, as one made offline is not in a query with one), a new one with a random id only when the phone knows of none (H7, H9); base and before as in H3 (tests: her rename arrives while my edit sheet is open; a tick of mine is confirmed while the list is closed); name is the one on the screen at the tap (H18; test: I tick offline an item that someone else has renamed meanwhile, and the tick and its entry both arrive, with the old name); ItemCommits puts the entry in the change batch, also in a resend. An Undo or Redo of the open list and the snackbar's Undo are item changes too: until M3-17 and M3-17.1 they write a plain entry, with no undoes or redoes (test: remove, then the snackbar's Undo, gives two entries). Emulator tests on the Android SDK: 20 offline changes arrive in order; on a shared list without a history two members, one offline, both make their first change, and so do two phones of one person, which may end with two logs: every change and its entry arrive, and the next ones go to the older log; a tick made offline while I was removed, my log was closed and I was added again is refused once, then arrives with its entry in a new log (H9), the same when the old log was not closed yet, and the same for the Undo of an add made then, unless someone else has changed the item since (H9); an entry's id starts with one more than the highest number in my logs that count, else 1, and the rest is random (H7; tests: the first entry after a return has number 1, also one sent again; two lists do not share a count); a benign denial leaves no entry; after a process death the queued entry is still sent. The entries are not read yet. ITEM-06.2. Split point, above 400 lines: first the held start of a refused new list, which no build calls yet, then the rest. The check of a removal that was refused and whose item is gone (OpenHistory.resent with gone, M2-379.1; H2) reads whether its entry is there: only then it landed and is a step, else someone else removed the item first"
 
 [[task]]
@@ -3418,7 +3440,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-05.2", "M3-16", "M3-28.1"]
-notes = "area:sync-merge. Files of open PRs #1256, #1319 and #1324. H1, H2, H4, H6, H8, H12, H13. Replaces the memory of M3-04, but for moves in My order when M3-25.4 is in: they stay in memory till M3-25.2 and take their turn among the steps of the log (M2.md K16; test: rename, move, tick, move, then four Undos and four Redos; ITEM-08.15 stays green). An Undo or Redo goes into the log that holds the entry it names (H2; test with two logs of mine). A step from before the share is undone like any other (H10); emulator test: the item is back for a second member, who still cannot read the entry it came from. An item brought back from the log has me as adder if I added it, else null. The notes of M3-04 about others' changes stay for H4 without a connection. Emulator tests: my two phones press Undo at once, H4 (a) and (b) with a second member, online, offline, and offline after the list was opened again, on a private list opened again offline a tick and a rename are both undone without the needs-a-connection answer (H4), a write without an entry, a full list, a refused undo is told of; a refused delete of an Undo or Redo is not sent again (M3-26) and leaves no entry, so its step stays dropped; 30 ticks that someone else unticked, the list opened again, and one tap passes over them all (M3-28; H4), with the other's entries read once, and offline it stops at the first change it cannot tell of; an Undo made offline while I was removed and added again, one of an edit and one of an add, arrives in my new log as a plain entry, without undoes, redoes or step (H9, which goes before M3-26: the refusal is about my log; but when someone ticked the added item meanwhile it stays; U-05 of code review 4, 8087466427 on #1207; decision 8087500540 on #1589). ITEM-06.1 to .8, ITEM-07.1 to .4, SYNC-04.5. Cases: 7978532697 on #1299 (the refused Undo of an add is M3-26). Split point, above 400 lines: last, in a PR of its own, the resend into a new log and the emulator tests of two logs of mine, of a step from before the share and of H4 offline"
+notes = "area:sync-merge. Files of open PRs #1256, #1319 and #1324. H1, H2, H4, H6, H8, H12, H13. Replaces the memory of M3-04, but for moves in My order when M3-25.4 is in: they stay in memory till M3-25.2 and take their turn among the steps of the log (M2.md K16; test: rename, move, tick, move, then four Undos and four Redos; ITEM-08.15 stays green). An Undo or Redo goes into the log that holds the entry it names (H2; test with two logs of mine). A step from before the share is undone like any other (H10); emulator test: the item is back for a second member, who still cannot read the entry it came from. An item brought back from the log has me as adder if I added it, else null. The notes of M3-04 about others' changes stay for H4 without a connection. Emulator tests: my two phones press Undo at once, H4 (a) and (b) with a second member, online, offline, and offline after the list was opened again, on a private list opened again offline a tick and a rename are both undone without the needs-a-connection answer (H4), a write without an entry, a full list, a refused undo is told of; a refused delete of an Undo or Redo is not sent again (M3-26) and leaves no entry, so its step stays dropped; 30 ticks that someone else unticked, the list opened again, and one tap passes over them all (M3-28; H4), with the other's entries read once, and offline it stops at the first change it cannot tell of; an Undo made offline while I was removed and added again, one of an edit and one of an add, arrives in my new log as a plain entry, without undoes, redoes or step (H9, which goes before M3-26: the refusal is about my log; but when someone ticked the added item meanwhile it stays; U-05 of code review 4, 8087466427 on #1207; decision 8087500540 on #1589). ITEM-06.1 to .8, ITEM-07.1 to .4, SYNC-04.5. Cases: 7978532697 on #1299 (the refused Undo of an add is M3-26). Its emulator tests are also the integration level of M3-15.2, for plain steps: tag them trace: M3-15.2 too. Split point, above 400 lines: last, in a PR of its own, the resend into a new log and the emulator tests of two logs of mine, of a step from before the share and of H4 offline"
 
 [[task]]
 id = "M3-17.1"
@@ -3429,7 +3451,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-17"]
-notes = "area:sync-merge. Files of open PRs #1256, #1319 and #1324. H3, H5, H8: the two steps of a conflict with their step field and the typed answer that names whose version is shown, and when it was written (M3-11.1.3.2, for H19); an item removed while someone edited or ticked it, also a step that shows only a tick; a late Undo that landed on a newer value; a rename and its Undo, a removal and its Undo, an Undo and its Redo, each pair offline (H5); a conflict sent after the app was closed and opened again, and one made on my other phone (H3). The base of an Undo that shows the other version covers the entries it read for that (H3; test: after a removal, with no other item changed since). The snackbar Undo writes an entry too and keeps the adder (7000527780). SYNC-04.1 to .4, .6. Its emulator tests are also the integration level of the class A rows M3-11, M3-11.1, M3-11.1.1, M3-11.1.1.1, M3-11.1.1.2, M3-11.1.2, M3-11.1.3, M3-11.1.3.1, M3-11.1.3.1.1, M3-11.1.3.2 and M3-11.2, whose conflicts nothing in core/data runs whole before: tag them trace: M3-11, trace: M3-11.1, trace: M3-11.1.1, trace: M3-11.1.1.1, trace: M3-11.1.1.2, trace: M3-11.1.2, trace: M3-11.1.3, trace: M3-11.1.3.1, trace: M3-11.1.3.1.1, trace: M3-11.1.3.2 and trace: M3-11.2 too"
+notes = "area:sync-merge. Files of open PRs #1256, #1319 and #1324. H3, H5, H8: the two steps of a conflict with their step field and the typed answer that names whose version is shown, and when it was written (M3-11.1.3.2, for H19); an item removed while someone edited or ticked it, also a step that shows only a tick; a late Undo that landed on a newer value; a rename and its Undo, a removal and its Undo, an Undo and its Redo, each pair offline (H5); a conflict sent after the app was closed and opened again, and one made on my other phone (H3). The base of an Undo that shows the other version covers the entries it read for that (H3; test: after a removal, with no other item changed since). The snackbar Undo writes an entry too and keeps the adder (7000527780). SYNC-04.1 to .4, .6. Its emulator tests are also the integration level of the class A rows M3-11, M3-11.1, M3-11.1.1, M3-11.1.1.1, M3-11.1.1.2, M3-11.1.2, M3-11.1.3, M3-11.1.3.1, M3-11.1.3.1.1, M3-11.1.3.2 and M3-11.2, whose conflicts nothing in core/data runs whole before, and of M3-15.2, for both halves and the late step: tag them trace: M3-11, trace: M3-11.1, trace: M3-11.1.1, trace: M3-11.1.1.1, trace: M3-11.1.1.2, trace: M3-11.1.2, trace: M3-11.1.3, trace: M3-11.1.3.1, trace: M3-11.1.3.1.1, trace: M3-11.1.3.2, trace: M3-11.2 and trace: M3-15.2 too"
 
 [[task]]
 id = "M3-18"
@@ -3492,7 +3514,7 @@ milestone = "M3"
 status = "todo"
 assignee = "process"
 risk = "normal"
-depends_on = ["M3-14", "M3-19.1", "M3-20", "M3-21", "M3-23", "M3-24.7", "M2-270.10", "M3-25.2"]
+depends_on = ["M3-14", "M3-19.1", "M3-20", "M3-21", "M3-23", "M3-24.7", "M2-270.10.2", "M3-25.2"]
 notes = "As M2-39: exit criteria of docs/TESTING.md section 6, the read counter against M3-16, the console's reads of a day against M3.md section 2 (a change's too, and the listener of a list's order, M2.md 9.5), and the stored size of the history against M3.md section 1"
 
 [[task]]
@@ -3759,15 +3781,37 @@ depends_on = ["M3-24.5.7"]
 notes = "Rest of M3-24.5.7: on ChangeLogScreen the lines (ChangeLogLines, Show older off while loading and gone with gaps), the notice as the first item of the log (PartialReadCard with its own text, read again after a failed retry) and the messages of Show older (wireframes 66, 71). A Shown state without rows that may have older changes (wireframe 65) goes to ChangeLogLines too, with a test. LIST-08.9, .12. Written and tested in commit 3ec351f of M3-24.5.7's pull request (ChangeLogScreen, the notice slot of ChangeLogLines, PartialReadCard, their tests): take them from there, and fix what a self-review found in it: a notice that arrives over a long log lands above the view, so it is neither seen nor read (StayAtTop, with tests at the top and scrolled down); it is read again after a rotation (hold Heard with its number, as Lists does in the view model); it is composed twice on arrival, as it is numbered in a late effect; the message of Show older may cover that button at the end of a long log (bottom padding). About 300 lines"
 
 [[task]]
-id = "M3-24.5.8"
-title = "UI: the route of the log of changes, with its goldens"
+id = "M3-24.5.11"
+title = "UI: the first new line of Show older on the log of changes, its focus and the dot at a wrapped fact"
+milestone = "M3"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M3-24.5.10"]
+notes = "First part of the split of M3-24.5.8: the view model says which line a Show older added first, or that it added none (H20, wireframe 65), the focus goes to that line, and the dot before a wrapped fact stands at the fact's first line without changing the Lists rows (review R1-02 of #1827). LIST-08.6"
+
+[[task]]
+id = "M3-24.5.12"
+title = "UI: the route of the log of changes"
 milestone = "M3"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M3-24.5.10"]
-notes = "The route on ChangeLogViewModel (which has no @HiltViewModel, as nothing binds ChangeLogs before M3-24.4.1): open() with the list and the phone's zone, uiState, close() when it leaves, problemShown() after a message; after Show older the focus goes to the first new line, and a tap that added no line shows lookedBackText (the view model does not say it: H20, wireframe 65); a lost list closes it with the message there is today, also when the open list finds it out (the view model sees it only at a read). LIST-08.6, .11, .12. Goldens of wireframes 58 to 71 (light and dark, en and da, Danish at 200 %) recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. About 350 lines without goldens. From review R1-02 of #1827: the dot before a wrapped fact lines up with the fact's first line at 200 % text, without changing the Lists rows"
+depends_on = ["M3-24.5.11"]
+notes = "Second part of M3-24.5.8: ChangeLogRoute on ChangeLogViewModel (which has no @HiltViewModel, as nothing binds ChangeLogs before M3-24.4.1) with ChangeLogRouteTest: open() with the list and the phone's zone, close() when it leaves but not on a configuration change, problemShown() after a message, focusShown() as onFocus; a lost list closes it with the message there is today, also when the open list finds it out. LIST-08.6, .11, .12. Source: branch m3/changelog-route-24-5-8 @ 2dfafa0 (not to be changed or deleted), its handoff/m3-changelog-route-24-5-8.md. KSP there often fails with 'Number of loaded files in snapshots differs': ./gradlew --stop, rm -rf app/build/kspCaches app/build/generated/ksp, run again. Take ChangeLogRoute.kt and its test from there. About 210 lines"
+
+[[task]]
+id = "M3-24.5.8"
+title = "UI: the goldens of the log of changes"
+milestone = "M3"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M3-24.5.12"]
+notes = "Third part: ChangeLogScreenScreenshotTest and ChangeLogGolden.kt, goldens of wireframes 58 to 71 in the cases of GoldenCases.online (78 files), recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. Source: branch m3/changelog-route-24-5-8 @ 2dfafa0 (not to be changed or deleted), its handoff/m3-changelog-route-24-5-8.md. KSP there often fails with 'Number of loaded files in snapshots differs': ./gradlew --stop, rm -rf app/build/kspCaches app/build/generated/ksp, run again. The en dark 200 % variant has not been looked at; the other five variants were compared with docs/product/wireframes/wireframes.html and matched. Record with ./gradlew :app:recordRoborazziDebug --tests '*ChangeLogScreenScreenshotTest'. About 350 lines without goldens"
 
 [[task]]
 id = "M3-24.5.9"
@@ -4702,12 +4746,23 @@ notes = "Done: test_session_sweep_script (317 errors). test_pr_next did not fit 
 id = "M6-05.1.34"
 title = "mypy --strict, step 2zs: test_pr_next, its own per-module section (issue 40; about 330 errors)"
 milestone = "M6"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M6-05.1.33"]
-notes = "Tooling env (mypy.ini is owner-controlled), owner merge. Same method as M6-05.1.33: re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts`; test_pr_next 326; about 400 changed lines or fewer (a changed line counts twice). Leave out modules changed or deleted by open PRs. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). hooks/test_guards_mentions, hooks/test_guards_yaml_fold, hooks/test_guards_rewrap and hooks/test_guards_runner_options are strict already; the errors the global --strict run still shows there go when test_guards_sh is typed. Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row under the first free M6-05.1.x id (checked against docs/tasks.toml and the open PRs); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task)"
+notes = "Done: test_pr_next (326 errors)."
+
+[[task]]
+id = "M6-05.1.35"
+title = "mypy --strict, step 2zt: test_collab_inbox, its own per-module section (issue 40; about 340 errors)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M6-05.1.34"]
+notes = "Tooling env (mypy.ini is owner-controlled), owner merge. Same method as M6-05.1.34: re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts`; test_collab_inbox 342; about 400 changed lines or fewer (a changed line counts twice). Leave out modules changed or deleted by open PRs. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). hooks/test_guards_mentions, hooks/test_guards_yaml_fold, hooks/test_guards_rewrap and hooks/test_guards_runner_options are strict already; the errors the global --strict run still shows there go when test_guards_sh is typed. Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row under the first free M6-05.1.x id (checked against docs/tasks.toml and the open PRs); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task)"
 
 [[task]]
 id = "M6-05.19"
@@ -5104,6 +5159,16 @@ notes = "docs/FOLLOW-UPS.md section 8"
 # * A planning PR adds its milestone's rows (numbered above its existing ids) in that milestone's section above.
 # Rows here sort after the rows above, by id. A status or notes edit stays where the row is. Burn-down rows stay above.
 # slot 0
+[[task]]
+id = "M2-O10"
+title = "Choose the words when a full phone refuses a change of the household or the rename of the own name (M2-372.1.2)"
+milestone = "M2"
+status = "todo"
+assignee = "owner"
+risk = "normal"
+depends_on = []
+notes = "SYNC-01.7 names pin, archive, sharing and the name at the name step, not these: making, joining, leaving or deleting a household, handing it over, removing a member, making or revoking an invite, and the rename of the own name. With under 1 MiB free they are to be refused as well, or Tally ends (M2-372.1.2). Question: is text 5 of flow.md 8.1 right there too, en \"Your phone is out of storage. The change was not saved.\", da \"Din telefon har ikke mere lagerplads. Ændringen blev ikke gemt.\", or which words are? Recommended: yes, text 5 for all of them, as the reason and what the user can do are the same and nothing new is translated"
+
 
 [[task]]
 id = "M2-400"
@@ -5727,14 +5792,36 @@ notes = "The UI is written and unit-tested in f0e412b (in the history of the bra
 
 [[task]]
 id = "M2-270.10"
-title = "UI: drag an item by its handle"
+title = "UI: drag an item by its handle, the view model side"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-270.9.2"]
+notes = "M2.md section 9. K25. Part 1 of the former M2-270.10, which was split at about 700 counted lines: the view model's lift, dragTo, drop and cancelDrag. The others' changes wait until the drop, one move is written at the drop and none when the row lands where it was, and a held item that is removed ends the drag with the existing message. Nothing on screen calls it yet. Tags ITEM-08.4, .10. About 390 lines"
+
+[[task]]
+id = "M2-270.10.1"
+title = "UI: drag an item by its handle, on the screen"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M2-270.9.2"]
-notes = "M2.md section 9. K25; wireframe 79. Add item is hidden while a row is held. M3-25.3 changes the same view model: the later one merges main. Without a new library: a drag on the handle, the row follows the finger, the others make room, the list scrolls near an edge; one write at the drop and none when it lands where it was; changes of others wait until the drop, and the drag ends without a write, with the existing message that the item was removed, when it is gone. Works with animations turned off. Component tests of the drag state in the view model and on the screen; an androidTest step on the M2-57 harness: drag past the edge of the screen in a list of 30, the order is kept after a restart. Tag ITEM-08.4, .10. Goldens recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. About 400 lines; split point: the edge scrolling"
+depends_on = ["M2-270.10"]
+notes = "M2.md section 9. K25; wireframe 79. The UI and its component tests (DragRows.kt, DragRowsTest.kt) are written and passed in 348d25e (in the history of the branch of M2-270.10, m2/drag-handle-270-10: git fetch origin refs/pull/1891/head), take it from there. The row follows the finger, the others make room, Add item is hidden while a row is held; works with animations turned off. Not yet written: screenshot tests and goldens of wireframe 79, recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. Tag ITEM-08.4. M3-25.3 changes the same view model: the later one merges main. About 350 lines"
+
+[[task]]
+id = "M2-270.10.2"
+title = "UI: the list scrolls near an edge while a row is dragged"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-270.10.1"]
+notes = "M2.md section 9. K25; wireframe 79. The split point of M2-270.10. A held row near the top or the bottom edge scrolls the list, and moves on through the rows that come in. An androidTest step on the M2-57 harness: drag past the edge of the screen in a list of 30, the order is kept after a restart. Tag ITEM-08.4, .10. About 150 lines"
 
 [[task]]
 id = "M2-300"
@@ -6260,7 +6347,30 @@ risk_class = "A"
 depends_on = []
 notes = "Finding C-09 of the code review on #1207 (comment 7929133630). account/DeleteAccountSteps.kt holds the confirm, password, code step and run for both; the dialog that can be cancelled (Account) and the one that cannot (the start) differ in the host it is given. One wanted change of behaviour: typing a new password clears the old error at the start of the app too. DeleteAccountViewModel.errorShown (dead, see M2-175.1) is removed"
 
+[[task]]
+id = "M2-401"
+title = "Bug #1879: the handle colour test of MoveRowsTest fails when it is run alone"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+issue = 1879
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-270.9.2"]
+notes = "Test fix (docs/DECISIONS.md MG8). The press ripple of the touch click still lay over the handle's dots at the capture when the test ran alone, so no pixel was exactly primary. After other tests it happened to be out of the way; why is not shown. Advancing the Compose test clock alone did not clear it. The test now opens the menu with a semantics click, which draws no ripple; both colour assertions are unchanged"
+
 # slot 2
+
+[[task]]
+id = "M2-402"
+title = "Flaky test: the helper that lists the screen's labels does not throw while there is no current package"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Issue #1889 (MG8). The launch check of processdeath failed (the error of #1567), and building its message threw 'applicationPackage cannot be null' from the screen's labels, which hid it: the Home window had the focus, but accessibility gave no root node for it, so there was no current package. The helper now says so and reads no labels. M2-302.1's logcat of a failed launch is in the report of run 52466875477; the lines that matter are kept in the description of PR #1902"
 
 [[task]]
 id = "M2-392"
@@ -6297,14 +6407,36 @@ notes = "area:sync-merge. Split off M2-372 for size. The same look at the free s
 
 [[task]]
 id = "M2-372.1"
-title = "Data: pin, archive, the name and sharing on a full phone leave Tally open too"
+title = "Data: pin, archive, order and sharing on a full phone leave Tally open too"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-372", "M2-375"]
+notes = "area:sync-merge. The rest of RA-03 (R1-01 of #1664). These go to Firestore without the check of M2-372: MyListMarks.queue (pin, archive), the share and stop sharing of ListWrites (a transaction since M2-333, whose list is then read into the phone's copy), and the choice of a list's order (FirestoreItemOrders.choose, M2-270.6.1) with the move of an item (M2-270.6.2). The pass that takes former members off a list's items is M2-396. Before each of the user's changes, the same look at the free space, with the same limit; below it nothing is handed to Firestore, the screen shows what was there before, and text 5 of flow.md 8.1 says so (M2-375). The name at the name step is M2-372.1.1, split off for size; the transactions (household, join, rename of the own name) are M2-372.1.2. Tests with too little space, for each of them. Tag SYNC-01.6, SYNC-01.7. About 160 lines with tests"
+
+[[task]]
+id = "M2-372.1.1"
+title = "The name saved at the name step on a full phone leaves Tally open and says why (en, da)"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M2-372", "M2-375"]
-notes = "area:sync-merge. The rest of RA-03 (R1-01 of #1664). These go to Firestore without the check of M2-372: MyListMarks.queue (pin, archive), FirestoreProfileRepository.saveName, the share and stop sharing of ListWrites (a transaction since M2-333, whose list is then read into the phone's copy), and the choice of a list's order (FirestoreItemOrders.choose, M2-270.6.1) with the move of an item (M2-270.6.2); until this row is in, such a choice or move with under 1 MiB free is saved and sent but, on a list opened or put in My order since the phone filled up, not shown until there is room, as no listener starts then (M2-372.3, S1-01 of #1859). The pass that takes former members off a list's items is M2-396. Before each of the user's changes, the same look at the free space, with the same limit; below it nothing is handed to Firestore, the screen shows what was there before, and text 5 of flow.md 8.1 says so (M2-375). Read first whether the transactions (household, join, rename of the own name) can end the app on a full phone as well, and say so in the PR; they are not in this row. Tests with too little space, for each of them. Tag SYNC-01.6, SYNC-01.7. About 160 lines with tests"
+depends_on = ["M2-372.1"]
+notes = "area:sync-merge. Split off M2-372.1 for size; written and tested there: revert commit ee80c2a589 of #1898 (fetch refs/pull/1898/head). FirestoreProfileRepository.saveName looks at the free space (FreeSpace, 1 MiB) before the name is queued and answers NameSaving.NoRoom; saveNameIfNone looks before it asks the server. The name step then keeps what was typed and shows text 5 of flow.md 8.1 in a short message above the keyboard. Not on the denials, as those show on the lists only. A sign-up on a full phone saves no name and the name step asks for it. Tests with too little space, en and da. Tag SYNC-01.6, SYNC-01.7. About 220 lines with tests"
+
+[[task]]
+id = "M2-372.1.2"
+title = "Data: changes of the household and the rename of the own name on a full phone leave Tally open"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-372.1", "M2-O10"]
+notes = "area:sync-merge. Found by M2-372.1 and its review (R1-01 of #1898), which tried it with the real client on the JVM on a disk with 0 KB free, one run each. (1) These are queued on the phone first, as any write, with no look at the free space, and each stopped the client: making an invite (FirestoreInviteCount), revoking one (FirestoreHouseholdDetails.revokeInvite, also for the expired ones when the invites are read), removing a member (FirestoreRemoveMember), handing the household over (FirestoreTransferOwnership) and deleting it (FirestoreDeleteHousehold, its flag and its pages, deletePaged). (2) Making or joining a household, a Leave and a rename are transactions. One alone writes nothing on the phone (its reads and its commit go straight to the server), but the reads from the server around it do, and so does the changed doc that comes back to the listener on it: making a household and a rename stopped the client; the join and the Leave are read from the code only. Before each of the user's changes the same look at the free space (FreeSpace, 1 MiB); below it nothing is sent and the screen says so, with the words the owner chooses (M2-O10). The self-heal and the invites cleaned up by themselves tell nobody. Tests with too little space, for each. Tag M2-372.1.2. About 300 lines with tests; split it in (1) and (2) if it grows"
 
 [[task]]
 id = "M2-372.3"
@@ -6315,7 +6447,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-372"]
-notes = "area:sync-merge. The rest of RA-03 that no change of the user is behind (R1-03 of #1764). Firestore writes to its own files when a listener starts or stops, so whoever had a tick refused loses the app at the next tap on Back. Tried in that review on an emulated Android 14 phone (ext4, online) filled to 0 KB: leaving the open list ended the app after about 0.3 s, 2 of 2 runs (LocalStore.releaseTarget); opening a list already in the phone's copy after about 0.5 s, 1 of 1 (LocalStore.applyRemoteEvent). Control: 20 s with nothing done, still open; leaving with 48 KB free and 10 items went well, 1 run. No change is lost by it. To repeat: fill the storage as in comment 8121346910 on #1764, then cancel the collector of FirestoreItems.open, or start one on another list. The refused delete of a private list leaves the list by itself, as the app leaves it at once (DeleteListRoute), so SYNC-01.5 holds for that delete only once this row is done (R1-01 of #1851): there with 0 KB free the message is hardly seen before the app ends; its tests take this case too. DONE: with under 1 MiB free (FreeSpace) no listener of the open list, its order and household or the Lists screen starts or stops. One that is left stays with the client until there is room, also one the server had not answered, and what is opened is read from the phone's copy, once. Of the user's own doc and of the loss of a household (lostHousehold) only the leaving waits: they still start at once. LEFT: coming back to Tally after more than 5 s, on a phone that filled up meanwhile, still ends the app at 0 KB, by the listener on the user's own doc and the reads from the server of the update gate and the self-heal; no row has it yet. At 0 KB any message of the server still ends the app, as Firestore notes the time of each: what others change, and every new connection (seen on the full phone). Reads from the server too (not the members read of FirestoreFormerMembers, which looks at the free space first since M2-396), and the start of the app. A long list that is not on the phone can take more than 1 MiB when it is opened (R1-06 of #1859). An order chosen or an item moved on a list opened, or put in My order, since the phone filled up is saved but not shown until there is room (M2-372.1). Tag M2-372.3 alone, as SYNC-01.5 is about a change of the user"
+notes = "area:sync-merge. The rest of RA-03 that no change of the user is behind (R1-03 of #1764). Firestore writes to its own files when a listener starts or stops, so whoever had a tick refused loses the app at the next tap on Back. Tried in that review on an emulated Android 14 phone (ext4, online) filled to 0 KB: leaving the open list ended the app after about 0.3 s, 2 of 2 runs (LocalStore.releaseTarget); opening a list already in the phone's copy after about 0.5 s, 1 of 1 (LocalStore.applyRemoteEvent). Control: 20 s with nothing done, still open; leaving with 48 KB free and 10 items went well, 1 run. No change is lost by it. To repeat: fill the storage as in comment 8121346910 on #1764, then cancel the collector of FirestoreItems.open, or start one on another list. The refused delete of a private list leaves the list by itself, as the app leaves it at once (DeleteListRoute), so SYNC-01.5 holds for that delete only once this row is done (R1-01 of #1851): there with 0 KB free the message is hardly seen before the app ends; its tests take this case too. DONE: with under 1 MiB free (FreeSpace) no listener of the open list, its order and household or the Lists screen starts or stops. One that is left stays with the client until there is room, also one the server had not answered, and what is opened is read from the phone's copy, once. Of the user's own doc and of the loss of a household (lostHousehold) only the leaving waits: they still start at once. LEFT: coming back to Tally after more than 5 s, on a phone that filled up meanwhile, still ends the app at 0 KB, by the listener on the user's own doc and the reads from the server of the update gate and the self-heal; no row has it yet. At 0 KB any message of the server still ends the app, as Firestore notes the time of each: what others change, and every new connection (seen on the full phone). Reads from the server too (not the members read of FirestoreFormerMembers, which looks at the free space first since M2-396), and the start of the app. A long list that is not on the phone can take more than 1 MiB when it is opened (R1-06 of #1859). An order chosen or an item moved then is refused since M2-372.1. Tag M2-372.3 alone, as SYNC-01.5 is about a change of the user"
 
 [[task]]
 id = "M2-372.4"
@@ -6712,6 +6844,18 @@ depends_on = ["M2-382.8"]
 notes = "Found in M2-382.8: Kover 0.9.11 calls Configuration.setVisible while the plugin is applied (removed in Gradle 11). detekt alpha.6 does too, alpha.7 does not. Take a Kover release that fixes it: do not start before one that no longer calls setVisible"
 
 # slot 3
+
+[[task]]
+id = "M2-403"
+title = "UI: a tap anywhere at the end of a row opens the menu of the move handle"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-270.9.2"]
+issue = 1892
+notes = "M2.md section 9. K23, K25, K26; flow.md 5.3. Reported by the owner on build 1004: a tap beside the handle opened the edit sheet. The handle's button now takes the whole end of the row, from the padding before the icon to the row's edge and over its whole height; the icon and the wrapping of the name stay, so no golden changes. Dragging (M2-270.10) starts from the same button. Tag ITEM-08.5"
 
 [[task]]
 id = "M2-383"
@@ -7595,7 +7739,42 @@ issue = 769
 pr = 1598
 notes = "Follow-up from #749 (R1-03). The separator wraps with the part that follows it. The Lists goldens are recorded and committed last, pushed after the orchestrator labels the PR `golden-update` (§1.1); do not add the label."
 
+[[task]]
+id = "M2-404"
+title = "Flaky test: a time that is not the request time is never the request time (rules tests)"
+issue = 1894
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Issue #1894. Three deny tests (lists, sharing, unshare) sent the test process's clock as updatedAt; in the same millisecond as the request time the rules rightly allow that write. They now send a fixed time. The two invite-cap rows with a minute's margin now read the clock as they run. Tests only"
+
 # slot 5
+
+[[task]]
+id = "M2-405"
+title = "Flaky test: a share stalled at its transaction's read ends once the phone is connected again"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-335"]
+issue = 1895
+notes = "area:sync-merge. #1895 (MG8). SharingDropEmulatorTest, the share stalled at its transaction's read: the share had not ended after 20 s. Find the cause first; never raise the time limit alone or skip the test. FOUND: a test fault over a limit of the library. Firestore 27.3.0 runs the transaction functions of all instances on one pool of 5 threads, and an instance terminated while its transaction reads never gets the answer, so the thread stays taken. Test phones of several kinds end that way (the fixture's sessions, SecondPhone, LinkedPhone); with four so kept, the stalled share holds the last one and the other device's share waits till gRPC's keepalive gives the connection up, 50 s later. HouseholdsEmulatorFixture now interrupts the reads left behind, between two tests (EndedPhoneEmulatorTest). The app side is M2-405.1"
+
+[[task]]
+id = "M2-405.1"
+title = "Data: an instance ended while a transaction reads keeps one of the library's five transaction threads"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-405"]
+notes = "area:sync-merge. Found in M2-405, where it was a test fault; not seen in the app. Firestore 27.3.0 runs the transaction functions of the whole process on one pool of 5 threads, a read there has no time limit, and an instance terminated while it reads drops the answer, so the thread stays taken till the process ends; so does one terminated between two attempts of a transaction, whose next attempt still runs. FirestoreSession.clear() terminates. A sign-out waits for a share or stop sharing, but not for a check that gave up after its time limit (SharingChange.asAsked) and still reads, and SignedOutCleanup clears with no wait when Firebase signs out by itself. With all 5 taken, no transaction starts. Find out whether 5 can be reached in one process, then keep clear() from terminating while one reads, or write down why not"
 
 [[task]]
 id = "M2-385"
@@ -8757,6 +8936,50 @@ depends_on = []
 notes = "Hilt 2.61 renames singletonCImpl to componentImpl in the generated component, which scripts/test_google_services_release_gate.py matches literally (two assertions; CI selftests failed on it). The gate must still tell the benchmark graph from the release graph"
 
 [[task]]
+id = "M2-127.6"
+title = "Weekly grouped dependency bumps (Dependabot #1869 to #1877)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Weekly grouped Dependabot worker (ORCHESTRATION 7.5, DECISIONS MG2). Inputs: #1869 to #1877, #1334, #1336, #1339, #1675, the newest version of each. Kotlin 2.5.0 (M2-127.1) and what needs it (M2-127.4) stay out. A bump that breaks the build, needs a code change or a licence acceptance is left out, gets a row and is named in the PR body. Tooling env: two inputs re-pin actions under .github/"
+
+[[task]]
+id = "M2-127.7"
+title = "Dependency bump left out of M2-127.6: fast-check 5.0.1"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Major version; needs test code changes (#1872). tsc fails in firebase/test (fuzz.ts, fuzz.test.ts, fuzz-known.ts, history-runs.ts and its test, recount.ts and its test): fc.check and IAsyncProperty are gone, includeErrorInReport is no longer a runner parameter (it is a reporter option), and fc.property is now asynchronous. The fuzz case numbers in fuzz-known.ts may need renewal"
+
+[[task]]
+id = "M2-127.8"
+title = "Dependency bump left out of M2-127.6: mypy 2.5.0"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Needs a code change (#1875): mypy 2.5.0 reports no-any-return at scripts/check_java_api_level.py:126, which 2.4.1 does not"
+
+[[task]]
+id = "M2-127.9"
+title = "Dependency bump left out of M2-127.6: firebase-tools 16.0.1"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-O9"]
+notes = "Major version (#1874). Its emulators refuse a Java older than 25. CI already runs them on 25 (M2-382), but a local run takes the java on PATH, which is 21 in the agent container, so verify.sh firebase-rules would fail. Once M2-O9 is done, run verify.sh with it"
+
+[[task]]
 id = "M2-107"
 title = "Diagnostics: a timed-out step wait names the wait and the screen it saw (#1141)"
 milestone = "M2"
@@ -9906,3 +10129,35 @@ risk = "normal"
 risk_class = "C"
 depends_on = ["M2-310"]
 notes = "Owner decision 8155946279 item 2 on #1704, after a handover listed PRs that nobody had tried to merge as waiting for the owner. The rule is ORCHESTRATION 7.5 (Auto-mode refusals); the card, 5.1, 5.2, 9 F20 and CLAUDE.md point to it. Text only; what happens after a refusal is unchanged. No state_body.py check: a row's text cannot tell an untried merge from a question that 1.1 requires"
+
+[[task]]
+id = "M3-29"
+title = "Bug #1868: Undo keeps a value that was on the list when I made my change"
+milestone = "M3"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M3-11.1.3.1", "M3-27"]
+notes = "area:sync-merge. H3 to H5, SYNC-04.1, .3, .6. HistoryTest's random test of the read rule failed for 3 values; 2 of 4.7 million of its histories failed in a scan. The fold was wrong, not the property or the read rule: StackFold.standing took a value for gone because my edit that first wrote it was undone, also when my phone had seen that Undo and the value was on the list all the same, as an older Undo of my other phone had put it back or Anna had written it. So the step from before both, and my Undo of a removal, lost Anna's year. The generator and the property are unchanged. In core/domain only, as M3-11.1.3.1: its integration level is M3-17.1, whose emulator tests get the tag trace: M3-29 too. Closes #1868"
+
+[[task]]
+id = "M3-29.1"
+title = "Domain: what an Undo of mine showed as someone else's is not taken for my own undone value"
+milestone = "M3"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M3-29", "M3-11.1.3.1.1"]
+notes = "area:sync-merge. H4, H5, SYNC-04.1, .3. Found by M3-29, on main before it too; no test finds it. As M3-29, but my phone had not seen the Undo: '1 Milk>Milk/1980; Anna Milk/1980>Milk; Anna Milk>Milk/1980; 1 Milk/1980>Milk U2; 5 Milk>Milk/1980 U5 Other; Anna Milk/1980>Oat/1980; 4 Milk/1980>Rye/1990': Undo all must end on Milk/1980, her year, not on Milk. Tried: StackFold.standing stops at an Undo with the half Other whose field is in theirs of its conflict. Of 400,000 random histories of Milk alone that changes 114: 69 end nearer to her last values, 8 further off, 2 more do not end the same each time, and one breaks the read rule of HistoryStacks (HistoryTest's random test; the newest 7 entries give A/1979 and not Rye/1979 for the last change), so that needs an answer first: '1 Milk>Rye/1979; Anna Rye/1979>Rye/1979+; 1 Milk>A/1979; 4 A/1979>Rye/1979 U4 Other; Anna Rye/1979+>Rye/1979; 6 Rye/1979>A/1979 R4 Other; 4 A/1979>Rye/1979; Anna Rye/1979>Rye/1979+; 6 A/1979>Rye/1979 U4 Other; 4 Rye/1979>A/1979 U8; 6 Rye/1979>A'. Also, only I write and my name stays: '1 Milk>Rye; 2 Rye>Milk U2; 1 Rye>Milk; 1 Milk>Rye U4; 5 Rye>Milk R4': Undo all must end on Milk, not on Rye (standing stops at the unseen Undo, whose value is another one). Also (review of #1896), the read rule still breaks for '1 Milk>Rye; 1 Milk>Mine; 3 Mine>Tea; 1 Mine>Milk U3; 5 Milk>Tea R3; 3 Tea>Mine U4; 5 Tea>Cola': the next Undo gives Tea by the whole log and Mine by the newest 6 entries, as only the whole log knows that the rename to Mine is in conflict. Taking what the last entry about the edit wrote in place of conflicts[edit.id]?.now repairs it, but with #1830 UndoneAddConflictsTest then fails (value -3152127717835909422). Also her value under a late Undo of my other phone: '1 Milk>Rye; Anna Rye>Milk; Anna Milk>Rye; 4 Rye>Tea; 5 Tea>Cola; 2 Rye>Milk U2; 6 Cola>Tea U6; Anna Tea>Oat; 8 Tea>Mine; 8 Tea>Rye U5': Undo all must end on Rye, which was hers, not on Milk. Also (R2-02 of #1896), only I write and my phone had seen both Undos of Rye: '1 Milk>Rye; 2 Rye>Tea; 2 Rye>Milk U2; 3 Tea>Rye U3; 5 Rye>Cola; 3 Rye>Milk U2; 5 Cola>Rye U6; 7 Milk>Mine': Undo gives Rye, which my other phone had left; main gave Milk, which was on my list. It can be read either way (H2, H5). Tried: an Undo that landed later, but was seen too, counts as well: that loses Anna's year again in most of the histories that it changes. Also (S4-02 of #1896), on main too: '1 Milk>Rye; 1 Milk>Mine; 3 Mine>Tea; 4 Tea>Cola; 1 Mine>Milk U3; 6 Milk>Cola R3; 5 Cola>Tea U5; 6 Tea>Mine U4; 6 Milk>Soy': Undo must first show Mine, which was on the list, not Cola, which was undone. Tried: wrote in place of put in put.landedBy(seen) repairs it, but then undone names come back in others (the row of five renames in TwoPhonesConflictsTest)"
+
+[[task]]
+id = "M2-O9"
+title = "Put JDK 25 on PATH in the setup script of the agent environments"
+milestone = "M2"
+status = "todo"
+assignee = "owner"
+risk = "normal"
+depends_on = []
+notes = "Needed by M2-127.9: firebase-tools 16 starts its emulators only on Java 25 or newer, and it takes the java on PATH. Keep JAVA_HOME on 21 for Gradle (scripts/check_emulator_jdk.py states the same split for CI). Then a fresh session checks that java -version prints 25 and verify.sh --fast passes. The orchestrator creates the issue"

@@ -31,7 +31,7 @@ import java.time.ZoneOffset
 
 /**
  * M3-24.5.7 (F12, wireframes 59, 66 to 68 and 71): the log of changes and its states on the device, with ATF
- * checks on (P15). The screen is shown by itself: nothing opens it yet (M3-24.5.8).
+ * checks on (P15). The screen is shown by itself: nothing opens it yet (M3-24.5.12).
  */
 @RunWith(AndroidJUnit4::class)
 class ChangeLogScreenTest {
@@ -61,7 +61,7 @@ class ChangeLogScreenTest {
         compose.setContent {
             TallyTheme(false) {
                 val day = LocalDate.of(2026, 12, 10)
-                ChangeLogScreen(state, "Groceries", emptyMap(), ZoneOffset.UTC, day, Heard(), {}, {}, {}, {})
+                ChangeLogScreen(state, "Groceries", emptyMap(), ZoneOffset.UTC, day, Heard(), {}, {}, {}, {}, {})
             }
         }
         states.forEach {
