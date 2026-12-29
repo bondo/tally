@@ -9,8 +9,8 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 634/668 (94%) | 34 |
-| M3 | Undo, redo and a log of changes | 80/111 (72%) | 31 |
+| M2 | Inventory lists | 634/670 (94%) | 36 |
+| M3 | Undo, redo and a log of changes | 80/112 (71%) | 32 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
 | M6 | Release | 83/87 (95%) | 4 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 634/668 done (94%), 34 open.
+**Progress:** 634/670 done (94%), 36 open.
 
 ### Tasks
 
@@ -836,7 +836,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-270.9.1.1 | UI&#58; screenshot tests and goldens of the handle and its menu | done | M2-270.9.1 | implementer |  |
 | M2-270.9.2 | UI&#58; the moves as TalkBack and switch actions, and the new number is said | done | M2-270.9.1 | implementer |  |
 | M2-270.10 | UI&#58; drag an item by its handle, the view model side | done | M2-270.9.2 | implementer |  |
-| M2-270.10.1 | UI&#58; drag an item by its handle, on the screen | ready | M2-270.10 | implementer |  |
+| M2-270.10.1 | UI&#58; drag an item by its handle, on the screen | in progress | M2-270.10 | implementer | [#1912](https://github.com/bondo/tally/issues/1912) |
 | M2-270.10.2 | UI&#58; the list scrolls near an edge while a row is dragged | blocked | M2-270.10.1 | implementer |  |
 | M2-300 | Tooling&#58; a golden renamed out of the screenshots folder needs the golden-update label (#899) | done | none | implementer |  |
 | M2-310 | Process&#58; the orchestrator asks the owner about a merge only after a refusal, or for one that stay… | done | none | implementer | [#1614](https://github.com/bondo/tally/issues/1614) |
@@ -1038,6 +1038,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-306 | Flaky AddItemSheetKeyboardTest warm-up (#1587)&#58; report the keyboard state at the next failure | done | none | implementer |  |
 | M2-306.1 | Fix the cause of the flaky AddItemSheetKeyboardTest warm-up (#1587) from its report | done | M2-306 | implementer |  |
 | M2-316 | The link of my own household, invites after a new owner, and a running account deletion say wh… | done | none | implementer |  |
+| M2-407 | Data&#58; the Undo of a removal is not lost when its check answers just before the Undo is noted | ready | none | implementer |  |
 | M2-397 | Sign-in with a two-step code, a wrong code and turning two-step off are tested over the real SDK | done | M2-395 | implementer |  |
 | M2-387 | Privacy text&#58; when an account id goes, who can read an invite, and what the phone and a deleted … | done | M2-O8, M2-385 | implementer |  |
 | M2-O7 | Approve the text that says signing out is still going on (M2-381.1) | done | M2-381 | owner |  |
@@ -1083,6 +1084,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-217 | Tooling&#58; CI runs the release-gate self-test on a PR that changes the Hilt graph (#1004) | done | none | implementer |  |
 | M2-217.1 | Tooling&#58; CI runs the release-gate self-test on a change of a manifest that release or benchmark … | done | M2-217 | implementer |  |
 | M2-307 | Tooling&#58; a hand-started workflow that repeats a pair of emulator tests | done | M2-302 | implementer |  |
+| M2-408 | Tooling&#58; a Startup measurement whose app is gone prints why the process ended | ready | none | implementer |  |
 | M2-398 | Every call to an outside library succeeds once in a test with the real library&#58; the rule, and a li… | done | none | implementer |  |
 | M2-398.1 | Google sign-in&#58; creating the Credential Manager and clearing the credential state succeed with th… | done | M2-398 | implementer |  |
 | M2-398.2 | App start&#58; Crashlytics and the App Check installation succeed with the real library | done | M2-398 | implementer |  |
@@ -1184,7 +1186,7 @@ flowchart LR
     n5["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
     n6["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
     n7["M2-120.1 Tooling: the ui job reaches the Firebas… (parked)"]:::parked
-    n8["M2-270.10.1 UI: drag an item by its handle, on the… (ready)"]:::ready
+    n8["M2-270.10.1 UI: drag an item by its handle, on the… (in progress)"]:::progress
     n9["M2-270.10.2 UI: the list scrolls near an edge whil… (blocked)"]:::blocked
     n10["M2-311 Fix the flaky JourneyTest wait for the… (parked)"]:::parked
     n11["M2-281.2 Fix the cause of the flaky release-smo… (parked)"]:::parked
@@ -1200,18 +1202,20 @@ flowchart LR
     n21["M2-303.1.3.1 docs/tasks.toml: the rest of the finis… (ready)"]:::ready
     n22["M2-405.1 Data: an instance ended while a transa… (ready)"]:::ready
     n23["M2-335.1.1 The home says that Share or Stop shari… (ready)"]:::ready
-    n24["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
-    n25["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
-    n26["M2-127.7 Dependency bump left out of M2-127.6:… (ready)"]:::ready
-    n27["M2-127.8 Dependency bump left out of M2-127.6:… (ready)"]:::ready
-    n28["M2-127.9 Dependency bump left out of M2-127.6:… (blocked)"]:::blocked
-    n29["M2-128.4.2.2.9 Data: what is kept of a refused new l… (ready)"]:::ready
-    n30["M2-128.4.2.2.2 Data: the items of a refused new list… (blocked)"]:::blocked
-    n31["M2-128.4.2.2.8 Data: a refused new list opened again … (blocked)"]:::blocked
-    n32["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
-    n33["M2-O9 Put JDK 25 on PATH in the setup script … (owner to-do)"]:::owner
-    n34["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n34 --> n1
+    n24["M2-407 Data: the Undo of a removal is not los… (ready)"]:::ready
+    n25["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
+    n26["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
+    n27["M2-127.7 Dependency bump left out of M2-127.6:… (ready)"]:::ready
+    n28["M2-127.8 Dependency bump left out of M2-127.6:… (ready)"]:::ready
+    n29["M2-127.9 Dependency bump left out of M2-127.6:… (blocked)"]:::blocked
+    n30["M2-408 Tooling: a Startup measurement whose… (ready)"]:::ready
+    n31["M2-128.4.2.2.9 Data: what is kept of a refused new l… (ready)"]:::ready
+    n32["M2-128.4.2.2.2 Data: the items of a refused new list… (blocked)"]:::blocked
+    n33["M2-128.4.2.2.8 Data: a refused new list opened again … (blocked)"]:::blocked
+    n34["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
+    n35["M2-O9 Put JDK 25 on PATH in the setup script … (owner to-do)"]:::owner
+    n36["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n36 --> n1
     n3 --> n2
     n2 --> n4
     n4 --> n5
@@ -1241,15 +1245,17 @@ flowchart LR
     n29 --> n6
     n30 --> n6
     n31 --> n6
+    n32 --> n6
+    n33 --> n6
     n8 --> n9
     n17 --> n18
     n18 --> n19
     n16 --> n20
-    n24 --> n25
-    n19 --> n25
-    n33 --> n28
-    n29 --> n30
-    n30 --> n31
+    n25 --> n26
+    n19 --> n26
+    n35 --> n29
+    n31 --> n32
+    n32 --> n33
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1262,7 +1268,7 @@ flowchart LR
 
 Undo and redo of my own changes in each list, also after a conflict, and a log of who changed what.
 
-**Progress:** 80/111 done (72%), 31 open.
+**Progress:** 80/112 done (71%), 32 open.
 
 ### Tasks
 
@@ -1329,7 +1335,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-15.2 | Domain&#58; which entry an Undo or Redo names | ready | M3-15 | implementer |  |
 | M3-15.3 | Data&#58; the write shapes of the history entries, with their compat fixture | ready | M3-15 | implementer |  |
 | M3-15.1 | Data&#58; every item change writes its entry | blocked | M3-04.2, M3-13, M3-14, M3-14.1, M3-15.2, M3-15.3, M3-O6 | implementer |  |
-| M3-16 | Data&#58; the open list reads my log, older entries in pages, and the other side | blocked | M3-11.2, M3-15.1, M3-27 | implementer |  |
+| M3-16 | Data&#58; the open list reads my log, older entries in pages, and the other side | blocked | M3-11.2, M3-15.1, M3-27, M3-30 | implementer |  |
 | M3-17 | Data&#58; Undo and Redo act on my log | blocked | M3-05.2, M3-16, M3-28.1 | implementer |  |
 | M3-17.1 | Data&#58; Undo and Redo through a conflict, and the snackbar's Undo in the history | blocked | M3-17 | implementer |  |
 | M3-18 | UI&#58; Undo shows the other side of a conflict | blocked | M3-17.1 | implementer |  |
@@ -1372,7 +1378,8 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-28 | One tap on Undo or Redo passes over all changes with nothing left to take back, with one message | done | M3-05.2, M3-26, M3-O13 | implementer |  |
 | M3-28.1 | Data&#58; one tap on Undo or Redo passes over all changes with nothing left to take back | done | M3-05, M3-28 | implementer |  |
 | M3-28.2 | The words for changes that one tap skips are approved (docs) | done | M3-28.1 | implementer |  |
-| M3-FU | Follow-up burn-down for M3 | blocked | M3-07, M3-06, M3-06.1, M3-27, M3-02, M3-02.1, M3-26, M3-03, M3-04, M3-04.1, M3-04.1.1, M3-04.3, M3-04.4, M3-04.2, M3-04.2.1, M3-01, M3-05, M3-05.1, M3-05.2, M3-08, M3-08.1, M3-08.1.1, M3-08.1.1.1, M3-08.1.2, M3-09, M3-09.1, M3-09.2, M3-10, M3-10.1, M3-11, M3-11.1, M3-11.1.2, M3-11.1.1, M3-11.1.1.1, M3-11.1.1.2, M3-11.1.3, M3-11.1.3.1, M3-11.1.3.1.1, M3-11.1.3.2, M3-11.2, M3-12, M3-12.1, M3-12.1.1, M3-12.1.3, M3-12.1.2, M3-13, M3-14, M3-14.1, M3-15, M3-15.2, M3-15.3, M3-15.1, M3-16, M3-17, M3-17.1, M3-18, M3-19, M3-19.1, M3-20, M3-21, M3-22, M3-23, M3-24, M3-24.1, M3-24.2, M3-24.2.1, M3-24.2.2, M3-24.3, M3-24.3.1, M3-24.4, M3-24.4.2, M3-24.4.4, M3-24.4.3, M3-24.4.1, M3-24.5, M3-24.5.1, M3-24.5.3, M3-24.5.5, M3-24.5.4, M3-24.5.2, M3-24.5.6, M3-24.5.7, M3-24.5.10, M3-24.5.11, M3-24.5.12, M3-24.5.8, M3-24.5.9, M3-24.6, M3-24.7, M3-24.8, M3-24.9, M3-28, M3-28.1, M3-28.2, M3-25, M3-25.1, M3-25.2, M3-29, M3-29.1 | implementer |  |
+| M3-FU | Follow-up burn-down for M3 | blocked | M3-07, M3-06, M3-06.1, M3-27, M3-02, M3-02.1, M3-26, M3-03, M3-04, M3-04.1, M3-04.1.1, M3-04.3, M3-04.4, M3-04.2, M3-04.2.1, M3-01, M3-05, M3-05.1, M3-05.2, M3-08, M3-08.1, M3-08.1.1, M3-08.1.1.1, M3-08.1.2, M3-09, M3-09.1, M3-09.2, M3-10, M3-10.1, M3-11, M3-11.1, M3-11.1.2, M3-11.1.1, M3-11.1.1.1, M3-11.1.1.2, M3-11.1.3, M3-11.1.3.1, M3-11.1.3.1.1, M3-11.1.3.2, M3-11.2, M3-12, M3-12.1, M3-12.1.1, M3-12.1.3, M3-12.1.2, M3-13, M3-14, M3-14.1, M3-15, M3-15.2, M3-15.3, M3-15.1, M3-16, M3-17, M3-17.1, M3-18, M3-19, M3-19.1, M3-20, M3-21, M3-22, M3-23, M3-24, M3-24.1, M3-24.2, M3-24.2.1, M3-24.2.2, M3-24.3, M3-24.3.1, M3-24.4, M3-24.4.2, M3-24.4.4, M3-24.4.3, M3-24.4.1, M3-24.5, M3-24.5.1, M3-24.5.3, M3-24.5.5, M3-24.5.4, M3-24.5.2, M3-24.5.6, M3-24.5.7, M3-24.5.10, M3-24.5.11, M3-24.5.12, M3-24.5.8, M3-24.5.9, M3-24.6, M3-24.7, M3-24.8, M3-24.9, M3-28, M3-28.1, M3-28.2, M3-30, M3-25, M3-25.1, M3-25.2, M3-29, M3-29.1 | implementer |  |
+| M3-30 | Domain&#58; Undo and Redo always run out, also after late Undos of two phones | ready | M3-29 | implementer |  |
 | M3-O10 | Approve the words on the history of a list in the privacy text (M3-14), or say what to change | done | M3-14 | owner |  |
 | M3-25 | Undo and Redo of a move while the list is open | in progress | M2-270.9.2, M3-04.2 | implementer | [#1900](https://github.com/bondo/tally/issues/1900) |
 | M3-25.1 | Rules&#58; a move in the stored history | blocked | M3-25, M3-19 | implementer |  |
@@ -1413,11 +1420,12 @@ flowchart LR
     n24["M3-24.5.9 UI: remove the draft marks of the log… (blocked)"]:::blocked
     n25["M3-24.7 UI: open the log of changes from a lis… (blocked)"]:::blocked
     n26["M3-FU Follow-up burn-down for M3 (blocked)"]:::blocked
-    n27["M3-25 Undo and Redo of a move while the lis… (in progress)"]:::progress
-    n28["M3-25.1 Rules: a move in the stored history (blocked)"]:::blocked
-    n29["M3-25.2 Data: Undo takes back moves from the … (blocked)"]:::blocked
-    n30["M3-29.1 Domain: what an Undo of mine showed… (blocked)"]:::blocked
-    n31["M2-270.10.2 UI: the list scrolls near an edge whil… (blocked)"]:::ext
+    n27["M3-30 Domain: Undo and Redo always run out,… (ready)"]:::ready
+    n28["M3-25 Undo and Redo of a move while the lis… (in progress)"]:::progress
+    n29["M3-25.1 Rules: a move in the stored history (blocked)"]:::blocked
+    n30["M3-25.2 Data: Undo takes back moves from the … (blocked)"]:::blocked
+    n31["M3-29.1 Domain: what an Undo of mine showed… (blocked)"]:::blocked
+    n32["M2-270.10.2 UI: the list scrolls near an edge whil… (blocked)"]:::ext
     n7 --> n1
     n8 --> n1
     n15 --> n2
@@ -1433,6 +1441,7 @@ flowchart LR
     n1 --> n11
     n5 --> n12
     n11 --> n12
+    n27 --> n12
     n12 --> n13
     n13 --> n14
     n14 --> n15
@@ -1447,8 +1456,8 @@ flowchart LR
     n18 --> n19
     n20 --> n19
     n25 --> n19
-    n31 --> n19
-    n29 --> n19
+    n32 --> n19
+    n30 --> n19
     n11 --> n20
     n12 --> n21
     n22 --> n23
@@ -1484,10 +1493,11 @@ flowchart LR
     n28 --> n26
     n29 --> n26
     n30 --> n26
-    n27 --> n28
+    n31 --> n26
     n28 --> n29
-    n14 --> n29
-    n3 --> n30
+    n29 --> n30
+    n14 --> n30
+    n3 --> n31
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1879,7 +1889,7 @@ Apart, in no slice: 474 done rows without a class, 23 docs-only rows.
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
-- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +22
+- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +24
 - **task** M2-270.10.2: waits on M2-270.10.1
 - **task** M2-382.8.2: waits on M2-382.8.1
 - **task** M2-382.8.3: waits on M2-382.8.2

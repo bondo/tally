@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="3162" viewBox="0 0 880 3162" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">9 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 353/355; M2 Inventory lists 634/668; M3 Undo, redo and a log of changes 80/111; M4 Packing lists and trips 7/29; M5 Barcode scanning 0/0; M6 Release 83/87; MO Owner backlog 27/38), 6 PRs waiting, 23 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="3162" class="bg"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="3162" viewBox="0 0 880 3162" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">9 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 353/355; M2 Inventory lists 634/670; M3 Undo, redo and a log of changes 80/112; M4 Packing lists and trips 7/29; M5 Barcode scanning 0/0; M6 Release 83/87; MO Owner backlog 27/38), 6 PRs waiting, 23 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="3162" class="bg"/>
 <text x="24" y="36" class="fg t">Tally status</text>
-<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-29 20:18 UTC</text>
+<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-29 21:51 UTC</text>
 <text x="24" y="56" class="muted s">Checked every 30 minutes; the picture is rewritten only when something changes. Open follow-ups: 13. Outside questions: 0.</text>
 <text x="24" y="90" class="fg h">Milestones</text>
 <line x1="24" y1="98" x2="856" y2="98" class="rule"/>
@@ -38,11 +38,11 @@
 <text x="262" y="458" class="fg">TalkBack on a device: what is heard after Change password ends in a field err…</text>
 <rect x="24" y="482" width="832" height="442" rx="6" class="card"/>
 <text x="40" y="506" class="fg h">M2 Inventory lists</text>
-<text x="840" y="506" class="fg" text-anchor="end">94%  634/668</text>
+<text x="840" y="506" class="fg" text-anchor="end">94%  634/670</text>
 <text x="840" y="524" class="info s" text-anchor="end">current</text>
 <text x="40" y="524" class="muted s">Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.</text>
 <rect x="40" y="536" width="640" height="8" rx="3" class="track"/>
-<rect x="40" y="536" width="607" height="8" rx="3" class="bar"/>
+<rect x="40" y="536" width="605" height="8" rx="3" class="bar"/>
 <polyline points="40,564 43,567 48,560" class="tick mk-done"/>
 <text x="60" y="568" class="ok">634 done</text>
 <polygon points="39,584 44,579 49,584 44,589" class="bad mk-owner"/>
@@ -77,13 +77,13 @@
 <text x="60" y="764" class="warn">blocked</text>
 <text x="180" y="764" class="fg h">M2-FU</text>
 <text x="262" y="764" class="fg">Follow-up burn-down for M2</text>
-<text x="262" y="778" class="muted s">waits on M2-78.1, M2-49, M2-38 +22</text>
+<text x="262" y="778" class="muted s">waits on M2-78.1, M2-49, M2-38 +24</text>
 <rect x="39" y="793" width="10" height="3" class="muted mk-parked"/>
 <text x="60" y="798" class="muted">parked</text>
 <text x="180" y="798" class="fg h">M2-120.1</text>
 <text x="262" y="798" class="fg">Tooling: the ui job reaches the Firebase emulators through adb reverse, if tha…</text>
-<circle cx="44" cy="814" r="4.5" class="ok mk-ready"/>
-<text x="60" y="818" class="ok">ready</text>
+<polygon points="39,818 49,818 44,809" class="info mk-progress"/>
+<text x="60" y="818" class="info">in progress #1912</text>
 <text x="180" y="818" class="fg h">M2-270.1…</text>
 <text x="262" y="818" class="fg">UI: drag an item by its handle, on the screen</text>
 <rect x="40" y="830" width="8" height="8" class="warn mk-blocked"/>
@@ -99,13 +99,13 @@
 <text x="60" y="892" class="muted">parked</text>
 <text x="180" y="892" class="fg h">M2-281.2</text>
 <text x="262" y="892" class="fg">Fix the cause of the flaky release-smoke launch check from its report (#1481)</text>
-<text x="60" y="912" class="muted">+22 more open tasks</text>
+<text x="60" y="912" class="muted">+24 more open tasks</text>
 <rect x="24" y="936" width="832" height="456" rx="6" class="card"/>
 <text x="40" y="960" class="fg h">M3 Undo, redo and a log of changes</text>
-<text x="840" y="960" class="fg" text-anchor="end">72%  80/111</text>
+<text x="840" y="960" class="fg" text-anchor="end">71%  80/112</text>
 <text x="40" y="978" class="muted s">Undo and redo of my own changes in each list, also after a conflict, and a log of who changed what.</text>
 <rect x="40" y="990" width="640" height="8" rx="3" class="track"/>
-<rect x="40" y="990" width="461" height="8" rx="3" class="bar"/>
+<rect x="40" y="990" width="457" height="8" rx="3" class="bar"/>
 <polyline points="40,1018 43,1021 48,1014" class="tick mk-done"/>
 <text x="60" y="1022" class="ok">80 done</text>
 <polygon points="39,1038 44,1033 49,1038 44,1043" class="bad mk-owner"/>
@@ -163,7 +163,7 @@
 <text x="180" y="1346" class="fg h">M3-15.1</text>
 <text x="262" y="1346" class="fg">Data: every item change writes its entry</text>
 <text x="262" y="1360" class="bad s">waits on M3-13, M3-15.2, M3-15.3 +1</text>
-<text x="60" y="1380" class="muted">+19 more open tasks</text>
+<text x="60" y="1380" class="muted">+20 more open tasks</text>
 <rect x="24" y="1404" width="832" height="526" rx="6" class="card"/>
 <text x="40" y="1428" class="fg h">M4 Packing lists and trips</text>
 <text x="840" y="1428" class="fg" text-anchor="end">24%  7/29</text>
@@ -325,7 +325,7 @@
 <text x="856" y="2650" class="bad" text-anchor="end">CI failing</text>
 <text x="24" y="2672" class="fg h">#1830</text>
 <text x="80" y="2672" class="fg">M3-11.1.3.1.1: an add of mine undone late, and an item t…</text>
-<text x="856" y="2672" class="warn" text-anchor="end">CI pending</text>
+<text x="856" y="2672" class="bad" text-anchor="end">CI failing</text>
 <text x="24" y="2694" class="fg h">#1872</text>
 <text x="80" y="2694" class="fg">Bump fast-check from 4.11.0 to 5.0.1 in /firebase</text>
 <text x="856" y="2694" class="bad" text-anchor="end">CI failing</text>
@@ -360,11 +360,11 @@
 <text x="24" y="2914" class="bad">owner to-do</text>
 <text x="120" y="2914" class="fg h">#845</text>
 <text x="190" y="2914" class="fg">[owner] MO-O18: trim the Android API key&apos;s API restricti…</text>
-<text x="856" y="2914" class="muted" text-anchor="end">16d</text>
+<text x="856" y="2914" class="muted" text-anchor="end">17d</text>
 <text x="24" y="2936" class="bad">owner to-do</text>
 <text x="120" y="2936" class="fg h">#846</text>
 <text x="190" y="2936" class="fg">[owner] MO-O20: restrict the Browser API key by referrer…</text>
-<text x="856" y="2936" class="muted" text-anchor="end">16d</text>
+<text x="856" y="2936" class="muted" text-anchor="end">17d</text>
 <text x="24" y="2958" class="bad">owner to-do</text>
 <text x="120" y="2958" class="fg h">#1140</text>
 <text x="190" y="2958" class="fg">[owner] MO-O21: Record the version code of the first Play…</text>
