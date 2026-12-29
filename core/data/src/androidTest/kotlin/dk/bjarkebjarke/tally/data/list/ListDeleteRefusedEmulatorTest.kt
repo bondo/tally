@@ -113,6 +113,18 @@ class ListDeleteRefusedEmulatorTest {
             assertEquals(true, shows(id))
         }
 
+    // trace: M2-372.2 SYNC-01.5
+    @Test // the flag of a shared list is a transaction, never queued, but the pages that follow it are queued writes
+    fun aDeleteOfASharedListIsRefusedAndToldOfOnAFullPhone() =
+        offline(asMember = true) { id ->
+            FirebaseEmulator.restoreProjectRules()
+            on.sessions.freeSpace = { 0 }
+            assertEquals(ListDeletion.Failed, deleted(id))
+            assertEquals(emptyList<PassStep>(), steps)
+            assertEquals(listOf(ItemDenial.noRoom(id, null)), told)
+            assertEquals(null, on.read("lists/$id").getBoolean("deleting"))
+        }
+
     // R1-01 of #1623: what the user changed on the list in that time would be lost with the second send.
     @Test
     fun theListIsNotShownBetweenTheRefusalsOfItsDelete() = hiddenBetweenTheRefusals(asMember = false)
