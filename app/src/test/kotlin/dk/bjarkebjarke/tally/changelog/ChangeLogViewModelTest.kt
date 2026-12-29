@@ -370,6 +370,28 @@ class ChangeLogViewModelTest {
             model.shown().told shouldBeGreaterThan first
         }
 
+    // trace: M3-24.5.10 LIST-08.12
+    @Test
+    fun aRetryTappedWhileTheLogIsReadAgainNumbersItsFailureOnce() =
+        test {
+            val model = opened()
+            network.emit(false)
+            world.failReads(world.creator, true)
+            network.emit(true)
+            runCurrent()
+            val first = model.shown().told
+            network.emit(false)
+            runCurrent()
+            gate = CompletableDeferred()
+            network.emit(true)
+            runCurrent()
+            model.retry()
+            runCurrent()
+            gate?.complete(Unit)
+            advanceTimeBy(1_001)
+            model.shown().told shouldBe first + 1
+        }
+
     @Test
     fun showOlderWaitsForARetryThatWorksAndThenReads() =
         test(lines = ChangeLog.PAGE + 1) {
