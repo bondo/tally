@@ -1,7 +1,11 @@
 package dk.bjarkebjarke.tally.openlist
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -10,20 +14,28 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Sizes
+import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.MoveStep
@@ -37,6 +49,71 @@ private val MoveStep.entry: Pair<Int, Int>
             MoveStep.DOWN -> R.string.open_list_move_down to R.drawable.ic_arrow_downward
             MoveStep.BOTTOM -> R.string.open_list_move_bottom to R.drawable.ic_vertical_align_bottom
         }
+
+/** [moves] as actions of the row, for TalkBack and switches (ITEM-08.5, M2.md K24). */
+@Composable
+internal fun Modifier.moveActions(
+    moves: List<MoveStep>,
+    onMove: (MoveStep) -> Unit,
+): Modifier {
+    if (moves.isEmpty()) return this
+    val actions =
+        moves.map { step ->
+            CustomAccessibilityAction(stringResource(step.entry.first)) {
+                onMove(step)
+                true
+            }
+        }
+    return semantics { customActions = actions }
+}
+
+/**
+ * The open list's [content], and in its corner what says where the [moved] item landed (M2.md K24), to TalkBack and
+ * switches alone: the rows themselves show it. That is always there, as only a change of a live region is said, takes
+ * no room in the layout, and comes after [content], which would else cover it from TalkBack.
+ */
+@Composable
+internal fun AnnouncingColumn(
+    moved: Moved?,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val said = moved?.let { stringResource(R.string.open_list_moved, it.name, it.position, it.total) }.orEmpty()
+    Box(modifier) {
+        Column(Modifier.fillMaxSize(), content = content)
+        Box(
+            Modifier.size(Spacing.xxs).semantics {
+                liveRegion = LiveRegionMode.Polite
+                contentDescription = said
+            },
+        )
+    }
+}
+
+/** Scrolls to the moved row once [rows] show it in its new place, if it is not wholly in view (ITEM-08.5). */
+@Composable
+internal fun KeepMovedInView(
+    list: LazyListState,
+    rows: List<ListItem>,
+    moved: Moved?,
+) {
+    // A move made before this screen was (a rotation) has been shown
+    var done by remember { mutableIntStateOf(moved?.n ?: 0) }
+    if (moved == null || moved.n == done) return
+    val at = rows.indexOfFirst { it.id == moved.itemId }
+    if (at != moved.position - 1) return
+    LaunchedEffect(moved.n) {
+        withFrameNanos {} // the list has then been laid out with the row in its new place
+        val info = list.layoutInfo
+        val row = info.visibleItemsInfo.firstOrNull { it.key == moved.itemId }
+        val end = info.viewportEndOffset - info.afterContentPadding
+        if (row == null || row.offset < 0 || row.offset + row.size > end) {
+            // The rows end the lazy list: what scrolls above them is before
+            list.scrollToItem(info.totalItemsCount - rows.size + at)
+        }
+        done = moved.n
+    }
+}
 
 /**
  * The handle at the end of a row in My order (wireframes 75 to 78): a tap opens the menu of the [moves] that are

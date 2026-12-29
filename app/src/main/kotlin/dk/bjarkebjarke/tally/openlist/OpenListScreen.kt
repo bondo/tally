@@ -92,7 +92,7 @@ const val OPEN_LIST_ITEMS_TAG = "open_list_items"
  * bar above the summary (SYNC-01). The menu pins or unpins through [onPin] and archives or brings back through
  * [onArchive].
  * The two buttons at the end of the chip row are Undo and Redo ([onStep]; M3-05), none on a read-only list.
- * A handle's menu moves a row through [onMove] (ITEM-08.5).
+ * A handle's menu or a row's action moves a row through [onMove] (ITEM-08.5); [moved] is then said and kept in view.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -119,6 +119,7 @@ fun OpenListScreen(
     notice: OpenListNotice? = null,
     listName: String? = null,
     fetching: Boolean = false,
+    moved: Moved? = null,
 ) {
     val loaded = state as? OpenListUiState.Loaded
     // Its own host: an Undo that stays must not hold up the messages of the shared one (R2-01)
@@ -159,7 +160,7 @@ fun OpenListScreen(
         if (loaded == null) {
             NotShownYet(state, banner, Modifier.fillMaxSize().padding(padding), fetching)
         } else {
-            Column(Modifier.fillMaxSize().padding(padding)) {
+            AnnouncingColumn(moved, Modifier.fillMaxSize().padding(padding)) {
                 if (banner != BannerState.None) OfflineBanner(banner)
                 // On a read-only list with items the update prompt scrolls away with the rows, or they get almost no
                 // room with large text or sideways (issue #1207, A-10). The chips stay in that LazyColumn when a filter
@@ -178,9 +179,8 @@ fun OpenListScreen(
                         Header(loaded, onFilter, onStep, opaque)
                     }
                 }
-                val rows =
-                    remember(onSetHave, onEditItem, onMove) { RowActions(onSetHave, onEditItem, onMove) }
-                Body(loaded, rows, Modifier.weight(1f), top.takeIf { scrolls })
+                val rows = remember(onSetHave, onEditItem, onMove) { RowActions(onSetHave, onEditItem, onMove) }
+                Body(loaded, rows, moved, Modifier.weight(1f), top.takeIf { scrolls })
             }
         }
     }
@@ -191,6 +191,7 @@ fun OpenListScreen(
 private fun Body(
     loaded: OpenListUiState.Loaded,
     actions: RowActions,
+    moved: Moved?,
     modifier: Modifier = Modifier,
     top: (LazyListScope.() -> Unit)? = null,
 ) {
@@ -204,6 +205,7 @@ private fun Body(
         ShowNewPrompt(list, top != null)
         StayAtTop(list, loaded.rows.firstOrNull()?.id)
         if (top != null) BringNoneIntoView(list, loaded.rows.isEmpty(), loaded.filter)
+        KeepMovedInView(list, loaded.rows, moved)
         val movable = loaded.hand != null
         LazyColumn(
             modifier.fillMaxWidth().testTag(OPEN_LIST_ITEMS_TAG),
@@ -460,6 +462,7 @@ private fun ItemRow(
                 enabled = editable,
                 onClickLabel = stringResource(R.string.open_list_edit),
             ) { actions.onEditItem(item.id) }
+            .moveActions(moves.steps) { actions.onMove(item.id, it) }
             .padding(horizontal = Spacing.s),
         verticalAlignment = Alignment.CenterVertically,
     ) {
