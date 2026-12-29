@@ -10,7 +10,7 @@ class ScreenSummaryTest {
     fun noForegroundPackageIsToldOfAndNoLabelsAreRead() {
         val summary = summarizeScreen(null, { fail("read the labels of $it") }, 100)
 
-        assertEquals("no window has the focus", summary)
+        assertEquals("no foreground package (no accessibility root)", summary)
     }
 
     @Test
