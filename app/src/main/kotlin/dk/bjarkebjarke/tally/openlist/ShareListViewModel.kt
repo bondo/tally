@@ -3,15 +3,10 @@ package dk.bjarkebjarke.tally.openlist
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import dk.bjarkebjarke.tally.ApplicationScope
 import dk.bjarkebjarke.tally.domain.connectivity.ConnectionResult
 import dk.bjarkebjarke.tally.domain.connectivity.Connectivity
 import dk.bjarkebjarke.tally.domain.connectivity.whenOnline
-import dk.bjarkebjarke.tally.domain.list.ListSharing
-import dk.bjarkebjarke.tally.domain.list.Lists
 import dk.bjarkebjarke.tally.domain.session.SessionState
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -26,41 +21,32 @@ data class ShareAsk(
     val household: String,
 )
 
-/** What the screen says once after a confirm that changed nothing (wireframe 33). */
-enum class ShareMessage { NeedsConnection, Failed }
-
+/** The open question, and whether the last confirm needed a connection, which the screen says once (wireframe 33). */
 data class ShareUiState(
     val ask: ShareAsk? = null,
-    val message: ShareMessage? = null,
+    val needsConnection: Boolean = false,
 )
 
 /**
  * The share and stop-sharing confirmations (VIS-02, VIS-04). Confirm needs a connection (OQ-22, SYNC-03): offline
- * nothing is written and the screen says so (wireframe 33). The change runs in the application scope: it is not queued
- * on the phone (M2-333), so it must outlive an activity that finishes.
+ * nothing is sent and the screen says so (wireframe 33). What is on its way, and what failed, is in [changes], as both
+ * outlive the activity: a failure is told on the list's own screen, also when that is opened again (M2-335.1).
  */
 @HiltViewModel
 class ShareListViewModel
     @Inject
     constructor(
-        private val lists: Lists,
+        private val changes: SharingChanges,
         private val connectivity: Connectivity,
         session: SessionState,
-        @ApplicationScope private val scope: CoroutineScope,
     ) : ViewModel() {
         private var listId: String? = null
         private var messageList: String? = null
-
-        /** How often each list has closed, so an answer knows whether its list was left meanwhile. */
-        private val closes = mutableMapOf<String, Int>()
         private val state = MutableStateFlow(ShareUiState())
         val uiState: StateFlow<ShareUiState> = state
 
-        /** How often nobody was signed in: an answer from before the last time is dropped. */
-        private var signOuts = 0
-
-        /** The last change of each list that is on its way. */
-        private val sending = mutableMapOf<String, SendingShare>()
+        /** The changes on their way, while which the menu has both off, and those that failed, until [told]. */
+        val changing: StateFlow<SharingState> = changes.state
 
         init {
             // Nobody signed in, by the session: the next person sees no question and no message.
@@ -68,8 +54,6 @@ class ShareListViewModel
         }
 
         private fun drop() {
-            signOuts++
-            sending.clear() // one that the sign-out did not wait for may never be answered
             listId = null
             messageList = null
             state.value = ShareUiState()
@@ -88,13 +72,10 @@ class ShareListViewModel
         /** Whether the confirmation, if any, is for the list [id]. */
         fun isFor(id: String): Boolean = listId == id
 
-        /** The list [id] closed: its confirmation and message go, and an answer that is still to come is dropped. */
+        /** The list [id] closed: its confirmation and message go. */
         fun closed(id: String) {
-            closes[id] = closesOf(id) + 1
             if (isFor(id)) state.value = ShareUiState()
         }
-
-        private fun closesOf(id: String): Int = closes[id] ?: 0
 
         /**
          * Whether the message, if any, is about the list [id]: a list that was left can still be on screen beside the
@@ -107,55 +88,25 @@ class ShareListViewModel
             state.value = state.value.copy(ask = null)
         }
 
-        /**
-         * Runs the change while online; closes either way, with a message when nothing changed. The list shows a change
-         * only once the server has it: the same one confirmed again till then is not sent, and gets the first's answer.
-         */
+        /** Sends the change while online; closes either way, offline with a message. */
         fun confirm() {
             val id = listId ?: return
             val ask = state.value.ask ?: return
             state.value = ShareUiState()
-            val first = sending[id]?.takeIf { it.kind == ask.kind }
-            if (first == null) send(id, SendingShare(ask.kind, moment(id))) else first.confirmed = moment(id)
-        }
-
-        /** An answer is for the screen that is there only while this is as it was when its change was confirmed. */
-        private fun moment(id: String) = closesOf(id) to signOuts
-
-        private fun send(
-            id: String,
-            change: SendingShare,
-        ) {
-            sending[id] = change
             viewModelScope.launch {
-                val result =
-                    connectivity.whenOnline {
-                        scope
-                            .async { if (change.kind == ShareKind.Share) lists.share(id) else lists.stopSharing(id) }
-                            .await()
-                    }
-                val message =
-                    when {
-                        result is ConnectionResult.NeedsConnection -> ShareMessage.NeedsConnection
-                        (result as ConnectionResult.Done).value == ListSharing.Done -> null
-                        else -> ShareMessage.Failed
-                    }
-                if (sending[id] === change) sending.remove(id)
-                if (change.confirmed == moment(id)) {
+                val sent = connectivity.whenOnline { changes.send(id, ask.kind) }
+                if (sent is ConnectionResult.NeedsConnection) {
                     messageList = id
-                    state.value = state.value.copy(message = message)
+                    state.value = ShareUiState(needsConnection = true)
                 }
             }
         }
 
         /** The message has been shown. */
         fun messageShown() {
-            state.value = state.value.copy(message = null)
+            state.value = state.value.copy(needsConnection = false)
         }
-    }
 
-/** A change on its way to the server; [confirmed]: the moment it was last confirmed. */
-private class SendingShare(
-    val kind: ShareKind,
-    var confirmed: Pair<Int, Int>,
-)
+        /** The user has been told of [failure], to the end of the message. */
+        fun told(failure: SharingFailed) = changes.told(failure)
+    }

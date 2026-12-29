@@ -17,6 +17,7 @@ import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.data.session.hasRoom
+import dk.bjarkebjarke.tally.data.session.listening
 import dk.bjarkebjarke.tally.data.session.reportedSnapshots
 import dk.bjarkebjarke.tally.domain.ListValidation
 import dk.bjarkebjarke.tally.domain.household.CurrentMembership
@@ -111,15 +112,19 @@ class FirestoreLists internal constructor(
         key: String,
         read: String,
         query: (Query) -> Query,
-    ): Flow<QueryRead> =
-        session
-            .reportedSnapshots(key, QuerySnapshot::getMetadata) {
-                query(session.firestore().collection(LISTS)).addSnapshotListener(MetadataChanges.INCLUDE, it)
-            }.map { QueryRead(read, it.documents.mapNotNull(ListDocs::toList), !it.metadata.isFromCache) }
+    ): Flow<QueryRead> {
+        val lists = { query(session.firestore().collection(LISTS)) }
+        return session
+            .listening(
+                { lists().get(Source.CACHE) },
+                { session.reportedSnapshots(key, QuerySnapshot::getMetadata, register = it) },
+            ) { lists().addSnapshotListener(MetadataChanges.INCLUDE, it) }
+            .map { QueryRead(read, it.documents.mapNotNull(ListDocs::toList), !it.metadata.isFromCache) }
             .catch { error ->
                 if (error !is FirebaseFirestoreException) throw error
                 emit(QueryRead(read, null, fromServer = false))
             }
+    }
 
     override suspend fun create(
         kind: ListKind,

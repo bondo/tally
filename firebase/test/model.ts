@@ -360,7 +360,8 @@ function renamed(x: Ctx, lid: string, name: Value | undefined): boolean {
 }
 // Write an entry (M3-08.1.1, H7 to H9, H18), one line each: its id and keys; its types; name, only where neither
 // before nor after tells it; the step it names, in the same log, a Redo one that is itself an Undo or Redo
-// (M3-08.1.1.1, H2, H5); step and mine; the caller's log that counts, on a list with a history; the item, changed by it.
+// (M3-08.1.1.1, H2, H5); step, late only of an Undo (M3-08.1.2, H5), and mine; the caller's log that counts, on a list
+// with a history; the item, changed by it.
 const ENTRY = ["item", "before", "after", "at", "base", "name", "undoes", "redoes", "step", "mine"];
 function writesEntry(x: At, lid: string, log: string, cid: string): boolean {
     const [d, path] = [x.doc, `lists/${lid}/history/${log}`];
@@ -381,8 +382,8 @@ function writesEntry(x: At, lid: string, log: string, cid: string): boolean {
     const prior = typeof to === "string" && x.before.get(`${path}/changes/${to}`);
     const back = !!prior && ("undoes" in d || "undoes" in prior || "redoes" in prior);
     const steps = backs.length === 0 ? !("step" in d) : backs.length === 1 && back;
-    const half = !("step" in d) || step === "other" || step === "before";
-    const marks = half && (!("mine" in d) || (mine === true && after === null));
+    const half = step === "other" || step === "before" || (step === "late" && "undoes" in d);
+    const marks = (half || !("step" in d)) && (!("mine" in d) || (mine === true && after === null));
     const [list, own] = [x.before.get(`lists/${lid}`), x.before.get(path)];
     const since = (v?: Value): boolean =>
         v instanceof Date && own?.since instanceof Date && own.since.getTime() >= v.getTime();

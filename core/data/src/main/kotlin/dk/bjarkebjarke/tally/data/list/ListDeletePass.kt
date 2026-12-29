@@ -5,9 +5,11 @@ import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Source
+import com.google.firebase.firestore.WriteBatch
 import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.domain.list.ListDeletion
 import dk.bjarkebjarke.tally.domain.list.ListSchema
+import kotlinx.coroutines.tasks.asDeferred
 import kotlinx.coroutines.tasks.await
 
 /**
@@ -20,19 +22,26 @@ import kotlinx.coroutines.tasks.await
  * most [PASSES] passes in all; readable and not flagged (the flag itself was denied; it never goes back) is
  * [ListDeletion.Failed], or [ListDeletion.ReadOnly] when a newer app wrote the list. Any other failure (offline server
  * read, an instance a sign-out terminated) is [ListDeletion.Left]; a call in flight on an instance being terminated may
- * never answer, which only holds the caller's coroutine. [after] runs after each [PassStep] (tests).
+ * never answer, which only holds the caller's coroutine. All of it is one turn on [passes], which a cancelled pass
+ * keeps till the batch it sent is answered (M3-12.1.1). [after] runs after each [PassStep] (tests).
  */
 internal class ListDeletePass(
     private val list: DocumentReference,
+    private val passes: DeletePasses,
     private val after: suspend (PassStep) -> Unit,
     private val read: () -> Task<DocumentSnapshot> = { list.get(Source.SERVER) },
 ) {
-    suspend fun run(acknowledged: suspend () -> Unit): ListDeletion {
+    suspend fun run(acknowledged: suspend () -> Unit): ListDeletion = passes.alone(list.id) { inTurn(it, acknowledged) }
+
+    private suspend fun inTurn(
+        turn: DeletePasses.Turn,
+        acknowledged: suspend () -> Unit,
+    ): ListDeletion {
         repeat(PASSES) { pass ->
             val ended =
                 try {
                     if (pass == 0) acknowledged()
-                    deleteAll()
+                    deleteAll(turn)
                     ListDeletion.Deleted
                 } catch (e: FirebaseFirestoreException) {
                     if (e.isDenial()) ended(started(read).ended()) else ListDeletion.Left
@@ -42,27 +51,29 @@ internal class ListDeletePass(
         return ListDeletion.Left
     }
 
-    private suspend fun deleteAll() {
+    private suspend fun deleteAll(turn: DeletePasses.Turn) {
         val answer = started { list.get(Source.SERVER) } // the phone's copy may not know of another phone's order
         val items = started { list.collection("items").get(Source.SERVER) }.await().documents.map { it.reference }
         val ordered = hasHandOrder(answer.await())
         after(PassStep.READ)
         items.chunked(PAGE).forEach { page ->
-            started {
-                list.firestore
-                    .batch()
-                    .apply { page.forEach(::delete) }
-                    .commit()
-            }.await()
+            commit(turn) { page.forEach(::delete) }
             after(PassStep.PAGE)
         }
-        started {
-            list.firestore
-                .batch()
-                .apply { if (ordered) delete(handOrderDoc(list)) }
-                .delete(list)
-                .commit()
-        }.await()
+        commit(turn) {
+            if (ordered) delete(handOrderDoc(list))
+            delete(list)
+        }
+    }
+
+    private suspend fun commit(
+        turn: DeletePasses.Turn,
+        deletes: WriteBatch.() -> Unit,
+    ) {
+        val db = list.firestore
+        val sent = started { db.batch().apply(deletes).commit() }
+        turn.sent = sent.asDeferred()
+        sent.await()
     }
 
     /** How the delete ended, by the [check] of the list after a denial: null (retry) while still flagged. */

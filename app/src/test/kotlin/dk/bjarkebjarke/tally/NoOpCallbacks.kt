@@ -68,7 +68,7 @@ fun OpenListScreenNoOps(
     onFilter: (ItemFilter) -> Unit = {},
     onRename: (String) -> Unit = {},
     onDelete: (String, Int) -> Unit = { _, _ -> },
-    onShare: (ShareKind, String) -> Unit = { _, _ -> },
+    onShare: ((ShareKind, String) -> Unit)? = { _, _ -> },
     onPin: (Boolean) -> Unit = {},
     onArchive: (Boolean) -> Unit = {},
     onUndo: () -> Unit = {},
