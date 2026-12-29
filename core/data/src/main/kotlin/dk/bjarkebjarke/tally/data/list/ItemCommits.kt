@@ -526,7 +526,8 @@ internal class ItemCommits(
         /**
          * An add not deleted since is told of as [DeniedWrite.Rejected], so the message counts it beside the list; not
          * its ticks and edits, as for a lost add on any list (R1-02 of #1393). With no room on the phone now it is
-         * [ItemDenial.noRoom], whatever its list was lost for: nothing is then read again, which writes (M2-372.2).
+         * [ItemDenial.noRoom], whatever its list was lost for: the add is then followed by no read, which writes
+         * (M2-372.2). The denial of the list itself still can be, when it was refused for good.
          */
         override fun lost() {
             val itemId = sent.batch.change.itemId
