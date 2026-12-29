@@ -878,7 +878,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-392 | Tests&#58; the compat-1 run of the rules tests stays well under its time limit | done | none | implementer |  |
 | M2-372 | Data&#58; a change of an item is not handed to Firestore when the phone has too little space left, so… | done | M2-128.4.2.2.1, M2-379 | implementer |  |
 | M2-372.2 | Data&#58; a new list, a rename and a list's delete on a full phone leave Tally open too | done | M2-372 | implementer |  |
-| M2-372.1 | Data&#58; pin, archive, the name and sharing on a full phone leave Tally open too | ready | M2-372, M2-375 | implementer |  |
+| M2-372.1 | Data&#58; pin, archive, the name and sharing on a full phone leave Tally open too | in progress | M2-372, M2-375 | implementer | [#1898](https://github.com/bondo/tally/issues/1898) |
 | M2-372.3 | Data&#58; opening or leaving a list on a full phone leaves Tally open | done | M2-372 | implementer |  |
 | M2-372.4 | Data&#58; deleting an account, or a list's delete that goes on, on a full phone leaves Tally open | ready | M2-372.2 | implementer |  |
 | M2-302 | A failed processdeath launch names what was in front (#1567) | done | none | implementer |  |
@@ -1167,7 +1167,7 @@ flowchart LR
     n8["M2-270.10 UI: drag an item by its handle (in progress)"]:::progress
     n9["M2-311 Fix the flaky JourneyTest wait for the… (parked)"]:::parked
     n10["M2-281.2 Fix the cause of the flaky release-smo… (parked)"]:::parked
-    n11["M2-372.1 Data: pin, archive, the name and shari… (ready)"]:::ready
+    n11["M2-372.1 Data: pin, archive, the name and shari… (in progress)"]:::progress
     n12["M2-372.4 Data: deleting an account, or a list's … (ready)"]:::ready
     n13["M2-302.1 Fix the cause of the flaky processdeath… (parked)"]:::parked
     n14["M2-382.8 Build: the Gradle 10 deprecation that K… (ready)"]:::ready
