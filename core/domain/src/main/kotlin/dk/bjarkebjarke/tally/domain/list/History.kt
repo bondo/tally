@@ -123,9 +123,10 @@ data class StepsOffered(
 
 /**
  * How the entry of an Undo, or with [redo] of a Redo, says what it is about (M3.md H2, H5): [before], the entry of the
- * step before it of the same change, and of a conflict the [half]. [late]: it takes back what [before], itself an Undo
- * or Redo, had replaced unseen, not the change that [before] is about, so a reader follows the names no further. Its
- * half is always [ConflictHalf.Other], which a stored entry then does not say.
+ * step before it of the same change, and of a conflict the [half]. [late], of an Undo only, as the rules refuse it on a
+ * Redo: it takes back what [before], itself an Undo or Redo, had replaced unseen, not the change that [before] is
+ * about, so a reader follows the names no further. Its half is always [ConflictHalf.Other], which a stored entry then
+ * does not say.
  */
 data class NamedStep(
     val redo: Boolean,
