@@ -42,7 +42,7 @@ class KillUntilDeadTest {
     fun aKillThatIsTakenAtOnceIsSentOnce() {
         assertTrue(run(safeAt = 0))
         assertEquals(1, kills)
-        assertEquals(0L, now)
+        assertEquals(POLL_MS, now) // the death is seen at the next poll
     }
 
     @Test

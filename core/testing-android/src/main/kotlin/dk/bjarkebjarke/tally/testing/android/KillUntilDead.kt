@@ -3,6 +3,8 @@ package dk.bjarkebjarke.tally.testing.android
 /**
  * Ends the process [before] with [kill] and answers whether it is gone ([pid] is then null or another id) within
  * [timeoutMs].
+ * #1906: `am kill` leaves alone, without a word, a process the system does not yet hold safe to kill, such as one whose
+ * activity has not stopped after Home. So the kill is sent again at every poll while the old process lives.
  */
 fun killUntilDead(
     timeoutMs: Long,
@@ -11,6 +13,8 @@ fun killUntilDead(
     pid: () -> String?,
     kill: () -> Unit,
 ): Boolean {
-    kill()
-    return pollUntil(timeoutMs, clock, read = { pid() != before }, accept = { it }) != null
+    fun dead() = pid() != before
+    val sent = pollUntil(timeoutMs, clock, read = { dead().also { if (!it) kill() } }, accept = { it })
+    // The last kill was sent after the last read.
+    return sent != null || dead()
 }

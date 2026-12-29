@@ -23,8 +23,10 @@ fun AppDriver.rotateAndBack() {
 }
 
 /**
- * The system's background kill: Home, then `am kill`, which ends the process of a package that is not in the
- * foreground and leaves its task in Recents. Fails when the process is still alive afterwards.
+ * The system's background kill: Home, then `am kill`, which ends the process of a package only once the system holds
+ * it safe to kill, and leaves its task in Recents. Sent until the process is gone ([killUntilDead]): until the activity
+ * has stopped, and so handed its saved state over, the command does nothing. Fails when the process is still alive
+ * afterwards.
  */
 fun AppDriver.killProcess() {
     val before = checkNotNull(pid()) { "${AppDriver.PACKAGE} has no process to kill" }
