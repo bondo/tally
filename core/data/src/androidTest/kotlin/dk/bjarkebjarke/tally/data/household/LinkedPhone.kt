@@ -11,9 +11,11 @@ import dk.bjarkebjarke.tally.data.FirebaseEmulator
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.testing.android.SlowLink
 import dk.bjarkebjarke.tally.trace.AndroidSectionTracer
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.Assert.assertTrue
@@ -74,27 +76,36 @@ internal suspend fun HouseholdsEmulatorFixture.withLinkedPhone(
     val auth = FirebaseAuth.getInstance(app)
     auth.signInWithCredential(GoogleAuthProvider.getCredential(googleToken(name), null)).await()
     val phone = LinkedPhone(link, FirestoreSession { FirebaseFirestore.getInstance(app) }, auth)
-    val taken = transactionThreadsTaken()
-    try {
-        block(phone)
-    } finally {
+    val before = transactionsTaken()
+    val run = runCatching { block(phone) }
+    // also after the test's time limit, which cancels the block
+    withContext(NonCancellable) {
         link.cut()
-        awaitTransactionThreads(taken)
+        val freed = runCatching { awaitTransactions(before) }
         phone.session.clear()
         auth.signOut()
+        run.exceptionOrNull()?.let { failure -> freed.exceptionOrNull()?.let(failure::addSuppressed) }
+        run.getOrThrow()
+        freed.getOrThrow()
     }
 }
 
-/** The threads of the library's one pool (27.3.0) that run a transaction function, of all instances of the process. */
-private fun transactionThreadsTaken() = (Transaction.getDefaultExecutor() as ThreadPoolExecutor).activeCount
+/** The library's one pool (27.3.0), on which the transaction functions of all instances of the process run. */
+internal fun transactionPool() = Transaction.getDefaultExecutor() as ThreadPoolExecutor
+
+/**
+ * The transactions that have a thread of [transactionPool] or wait for one. One between two of its attempts has neither
+ * and is not counted. The count is of the whole process: one of another device that ends meanwhile can hide one.
+ */
+private fun transactionsTaken() = transactionPool().run { activeCount + queue.size }
 
 /** Waits till no more are taken than [before]; a failure here names the test whose phone holds one. */
-private suspend fun awaitTransactionThreads(before: Int) {
+private suspend fun awaitTransactions(before: Int) {
     val free =
         withTimeoutOrNull(TRANSACTIONS_END_MS) {
-            while (transactionThreadsTaken() > before) delay(TRANSACTIONS_POLL_MS)
+            while (transactionsTaken() > before) delay(TRANSACTIONS_POLL_MS)
         }
-    checkNotNull(free) { "${transactionThreadsTaken()} transaction threads taken, $before before the phone" }
+    checkNotNull(free) { "${transactionsTaken()} transactions on the pool, $before before the phone" }
 }
 
 private const val TRANSACTIONS_END_MS = 15_000L

@@ -13,7 +13,7 @@ import org.junit.runner.RunWith
 
 /**
  * M2-405 (#1895): what one [LinkedPhone] leaves behind must not stop the next test. The Firestore library (27.3.0) runs
- * the transaction functions of every instance in the process on one pool of [TRANSACTION_THREADS] threads, and a read
+ * the transaction functions of every instance in the process on one pool of 5 threads, and a read
  * there waits for its answer with no limit. An instance terminated while it reads never gets the answer, so its thread
  * stays taken for as long as the process lives. With none free, the next transaction of any device does not start.
  */
@@ -31,7 +31,7 @@ class EndedPhoneEmulatorTest {
     fun phonesThatEndWhileTheirTransactionsReadLeaveTheThreadsFree() =
         on.emulatorTest {
             val uid = on.signIn("Ann")
-            repeat(TRANSACTION_THREADS) {
+            repeat(transactionPool().maximumPoolSize) {
                 on.withLinkedPhone("Ann", framed = true) { phone ->
                     val read = phone.link.holdToServer("/users/$uid")
                     val db = phone.session.firestore()
@@ -45,8 +45,6 @@ class EndedPhoneEmulatorTest {
         }
 
     private companion object {
-        /** The size of the library's pool. */
-        const val TRANSACTION_THREADS = 5
         const val ENDED_MS = 10_000L
     }
 }
