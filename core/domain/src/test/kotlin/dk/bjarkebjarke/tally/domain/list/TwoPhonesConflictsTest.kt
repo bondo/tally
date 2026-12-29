@@ -87,6 +87,10 @@ H4: she wrote the year that I had undone, and my Undo had shown it: my removal g
   1 Milk>Milk/1980; Anna Milk/1980>Milk; Anna Milk>Milk/1980; 1 Milk/1980>Milk U2; 5 Milk>Milk/1980 U5 Other; 6 Milk/1980>Rye; 6 Rye>Milk/1980 U7; 7 Rye>- => Milk/1980 | -
 H5: the same with an edit over her new name
   1 Milk>Milk/1980; Anna Milk/1980>Milk; Anna Milk>Milk/1980; 1 Milk/1980>Milk U2; 5 Milk>Milk/1980 U5 Other; Anna Milk/1980>Oat/1980; 6 Milk/1980>Rye/1990 => Oat/1990, Milk/1980 | Rye/1990
+H5: the same Undo of my other phone, but mine was made without having seen it: that name does not come back
+  1 Milk>Rye; 2 Rye>Mine; 2 Rye>Milk U2; 3 Mine>Rye U3; 4 Milk>Tea => Milk | Tea
+H5: my year was put back after I had undone and redone the add: the value from before both has it
+  1 ->Milk; 2 Milk>Milk/1980; 3 Milk/1980>Rye; 3 Milk/1980>Milk U3; 5 Rye>- U2; 6 ->Rye R2; 4 Rye>Milk/1980 U4; Anna Milk/1980>Oat/1980; 8 Milk/1980>Mine => Oat, Milk/1980, Milk/1980 | Mine
 """
 
 /** A phone offline from the start: it edits or removes Milk once, and taps Undo and Redo of that. */
