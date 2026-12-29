@@ -61,7 +61,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.Instant
 
-// trace: M2-270.9.1 M2-270.9.2 ITEM-08.5 ITEM-08.10
+// trace: M2-270.9.1 ITEM-08.5 ITEM-08.10
+// trace: M2-270.9.2 ITEM-08.5 ITEM-08.10
 
 private fun item(
     name: String,
