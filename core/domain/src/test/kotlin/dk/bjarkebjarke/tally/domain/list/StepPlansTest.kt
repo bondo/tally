@@ -69,6 +69,7 @@ internal class World(
                 is Remove -> null
                 is Edit -> values(id).let { it.copy(fields = it.fields.with(change.fields, change.after)) }
                 is SetHave -> values(id).copy(have = change.have)
+                is HistoryChange.Move -> error("not here")
             }
         if (next == null) {
             removed[id] = values(id)

@@ -2,6 +2,7 @@ package dk.bjarkebjarke.tally.testing
 
 import dk.bjarkebjarke.tally.domain.list.HandMove
 import dk.bjarkebjarke.tally.domain.list.ItemOrder
+import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.OpenOrder
 import dk.bjarkebjarke.tally.domain.list.OrderChoice
 import dk.bjarkebjarke.tally.domain.list.OrderMove
@@ -9,10 +10,13 @@ import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Test
+import java.time.Instant
 
 // trace: M2-270.5.1
 // trace: M2-270.6.1
 // trace: M2-270.6.2
+
+private val MILK = ListItem("milk", "Milk", false, null, null, null, Instant.EPOCH, Instant.EPOCH, null)
 
 class FakeItemOrdersTest {
     private val orders = FakeItemOrders()
@@ -38,7 +42,7 @@ class FakeItemOrdersTest {
     @Test
     fun aMoveIsKeptAndAnsweredAsTheTestSays() =
         runBlocking<Unit> {
-            val move = HandMove(mapOf("milk" to "V"), emptySet(), before = null)
+            val move = HandMove(MILK, mapOf("milk" to "V"), emptySet(), before = null)
             orders.move("food", move) shouldBe OrderMove.Queued
             orders.moveAnswer = OrderMove.ReadOnly
             orders.move("food", move) shouldBe OrderMove.ReadOnly

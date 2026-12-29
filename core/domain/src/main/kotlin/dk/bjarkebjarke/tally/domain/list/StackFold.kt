@@ -28,7 +28,7 @@ internal class StackFold(
     /** Each item as my entries left it; only the values that they wrote mean anything. */
     private val left = mutableMapOf<String, ItemValues>()
 
-    /** My last entry so far about each item. */
+    /** My last entry so far about each item, but a move. */
     private val latest = mutableMapOf<String, HistoryEntry>()
     private val writes = MyWrites()
 
@@ -50,6 +50,7 @@ internal class StackFold(
     val undo: List<HistoryStep>
         get() =
             undoable.mapNotNull { (key, step) ->
+                if (step.change is HistoryChange.Move) return@mapNotNull step
                 val item = left.getValue(step.last.itemId)
                 val gone = latest.getValue(step.last.itemId).takeIf { it.change is HistoryChange.Remove }
                 val conflict = conflicts[key.id]
@@ -74,6 +75,7 @@ internal class StackFold(
      * of a conflict say so only when they are tapped.
      */
     fun overwritten(step: HistoryStep): Boolean {
+        if (step.change is HistoryChange.Move) return false
         val (item, undo) = left.getValue(step.last.itemId) to step.change
         val gone = latest.getValue(step.last.itemId).change is HistoryChange.Remove
         val same = undo.written().filter { item[it] == item.after(undo)[it] }
@@ -145,16 +147,17 @@ internal class StackFold(
                 stands[id] = entry.undoes == null
                 from -= Key(id)
                 to[Key(id)] = step
-                if (entry.redoes != null) lost[id] = above(id, entry)
+                if (entry.redoes != null && entry.change !is HistoryChange.Move) lost[id] = above(id, entry)
             }
         }
         if (id != entry.id && side != null) landed(id, entry, side)
     }
 
-    /** What [entry] leaves on the list; answers with the item before it. */
+    /** What [entry] leaves on the list, a move nothing (M2.md K16); answers with the item before it. */
     private fun leave(entry: HistoryEntry): ItemValues {
         val change = entry.change
         val start = ItemValues((change as? HistoryChange.Edit)?.after ?: ItemFields(""), have = false, createdAt = null)
+        if (change is HistoryChange.Move) return start
         val before = left.getOrDefault(entry.itemId, start)
         left[entry.itemId] = before.after(change)
         latest[entry.itemId] = entry

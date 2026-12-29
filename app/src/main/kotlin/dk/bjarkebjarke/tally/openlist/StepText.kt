@@ -76,6 +76,10 @@ private fun undoneText(
                 stringResource(R.string.open_list_undone_changed, name(nameAfter(done, change)))
             }
         }
+
+        is HistoryChange.Move -> {
+            stringResource(R.string.open_list_undone_moved, name(done.name))
+        }
     }
 
 /** [done]'s change is the one a Redo queued. */
@@ -105,6 +109,10 @@ private fun redoneText(
             } else {
                 stringResource(R.string.open_list_redone_changed, name(nameAfter(done, change)))
             }
+        }
+
+        is HistoryChange.Move -> {
+            stringResource(R.string.open_list_redone_moved, name(done.name))
         }
     }
 

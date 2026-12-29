@@ -12,6 +12,7 @@ import dk.bjarkebjarke.tally.domain.list.OpenHistory
 import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.StepPlan
 import dk.bjarkebjarke.tally.domain.list.StepTap
+import dk.bjarkebjarke.tally.domain.list.moved
 import kotlinx.coroutines.flow.first
 import java.time.Instant
 
@@ -23,6 +24,9 @@ class FakeItemSteps internal constructor(
     private val write: (OpenList.Open) -> Unit,
 ) : ItemSteps {
     private val histories = OpenHistories()
+
+    /** Where a move is taken back. */
+    internal var orders: FakeItemOrders? = null
 
     internal fun begin(listId: String) = histories.begin(uid, listId)
 
@@ -70,17 +74,23 @@ class FakeItemSteps internal constructor(
     ): ItemStep? {
         val id = step.last.itemId
         val item = open.items.firstOrNull { it.id == id }
-        val plan = plan(step, item, item?.createdAt, open.list.itemCount)
+        val plan = plan(step, item, item?.createdAt, open.list.itemCount, orders?.place(open.list.id, id))
         val name = name(id)
+        val (undoes, redoes) = if (tap.redo) null to step.id else step.id to null
         if (plan is StepPlan.Write) {
             val now = next()
-            val entry = note(id, item, plan.change, step.id.takeIf { !tap.redo }, step.id.takeIf { tap.redo })
+            val entry = note(id, item, plan.change, undoes, redoes)
             val after = counted(open, id, after(item, id, plan, now), now)
             write(if (plan.change is HistoryChange.Edit) after.copy(list = open.list) else after)
             settled(entry)
         }
+        if (plan is StepPlan.Move) {
+            orders?.write(open.list.id, plan.move)
+            moved(plan.move, undoes, redoes)
+        }
         return when (plan) {
             is StepPlan.Write -> ItemStep.Done(plan.change, name)
+            is StepPlan.Move -> ItemStep.Done(plan.move.change, name)
             StepPlan.ChangedSince -> if (tap.skips(step)) null else ItemStep.ChangedSince(name)
             StepPlan.ListFull -> ItemStep.ListFull
             StepPlan.NotKnown -> ItemStep.Failed // not from an OpenHistory, whose notes always answer
@@ -99,6 +109,7 @@ class FakeItemSteps internal constructor(
             is HistoryChange.Remove -> null
             is HistoryChange.Edit -> item?.with(change.after)
             is HistoryChange.SetHave -> item?.copy(have = change.have)
+            is HistoryChange.Move -> item
         }?.copy(updatedAt = now, updatedBy = uid)
 }
 

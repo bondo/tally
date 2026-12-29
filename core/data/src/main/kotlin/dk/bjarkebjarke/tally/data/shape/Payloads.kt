@@ -269,6 +269,7 @@ internal object HistoryPayloads {
             is HistoryChange.Remove -> whole(change.item) to null
             is HistoryChange.Edit -> changed(change, change.before) to changed(change, change.after)
             is HistoryChange.SetHave -> ItemPayloads.have(!change.have) to ItemPayloads.have(change.have)
+            is HistoryChange.Move -> error("no entry of a move is stored before M3-25.2")
         }
 
     /** With the server's time where the phone does not know the item's `createdAt` (OQ-37). */

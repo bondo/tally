@@ -5,6 +5,7 @@ import com.google.firebase.firestore.FieldValue
 import dk.bjarkebjarke.tally.domain.list.ConflictHalf
 import dk.bjarkebjarke.tally.domain.list.HistoryChange.Add
 import dk.bjarkebjarke.tally.domain.list.HistoryChange.Edit
+import dk.bjarkebjarke.tally.domain.list.HistoryChange.Move
 import dk.bjarkebjarke.tally.domain.list.HistoryChange.Remove
 import dk.bjarkebjarke.tally.domain.list.HistoryChange.SetHave
 import dk.bjarkebjarke.tally.domain.list.ItemFields
@@ -94,6 +95,7 @@ class HistoryPayloadsTest {
                 start +
                 mapOf("before" to mapOf("have" to !have), "after" to mapOf("have" to have), "name" to "On screen")
         }
+        runCatching { HistoryPayloads.entry("i", Move(null, "V"), "Dune", base) }.isFailure shouldBe true // M3-25.2
     }
 
     @Test
