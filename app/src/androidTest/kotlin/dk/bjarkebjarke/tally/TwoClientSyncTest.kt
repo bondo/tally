@@ -6,6 +6,7 @@ import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
@@ -25,10 +26,14 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
+import dk.bjarkebjarke.tally.data.list.FirestoreItemOrders
 import dk.bjarkebjarke.tally.data.list.FirestoreItems
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.list.ItemFields
+import dk.bjarkebjarke.tally.domain.list.ItemOrder
 import dk.bjarkebjarke.tally.domain.list.OpenList
+import dk.bjarkebjarke.tally.domain.list.OpenOrder
+import dk.bjarkebjarke.tally.domain.list.OrderChoice
 import dk.bjarkebjarke.tally.testing.android.AuthEmulator
 import dk.bjarkebjarke.tally.testing.android.EmulatorAdminReads
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
@@ -82,6 +87,7 @@ class TwoClientSyncTest {
     }
     private val sessionA = FirestoreSession { firestoreA() }
     private val itemsA by lazy { FirestoreItems(sessionA, authA) }
+    private val ordersA by lazy { FirestoreItemOrders(sessionA) }
 
     /** The id of the household's list and of its two items, seeded by [seedHousehold]. */
     private lateinit var listId: String
@@ -142,6 +148,34 @@ class TwoClientSyncTest {
         untilOnA { state -> state.items.single { it.id == heat }.have }
         assertTrue(haveOnA(heat))
     }
+
+    // trace: M2-270.9.2 ITEM-08.5
+    @Test
+    fun aMoveUpOnBIsSeenByA() {
+        startBOnTheOpenList()
+        val onA = openOnA() // A holds the list and both items, so it can start My order
+        assertEquals(OrderChoice.Queued, runBlocking { ordersA.choose(listId, ItemOrder.HAND) })
+
+        val handle = context.getString(R.string.open_list_move_handle, HEAT)
+        waitOnB("the handles of My order") {
+            compose.onAllNodes(hasContentDescription(handle)).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithContentDescription(handle).performClick() // Heat is second, after the older Alien
+        compose.onNodeWithText(context.getString(R.string.open_list_move_up)).performClick()
+
+        val seen =
+            runBlocking {
+                withTimeout(WAIT_MS) {
+                    ordersA.open(listId).first { it is OpenOrder.ByHand && namesByHand(it, onA).first() == HEAT }
+                }
+            }
+        assertEquals(listOf(HEAT, ALIEN), namesByHand(seen as OpenOrder.ByHand, onA))
+    }
+
+    private fun namesByHand(
+        order: OpenOrder.ByHand,
+        open: OpenList.Open,
+    ) = order.order.sort(open.items).map { it.name }
 
     // --- client B: the app -------------------------------------------------------------------------------------
 
