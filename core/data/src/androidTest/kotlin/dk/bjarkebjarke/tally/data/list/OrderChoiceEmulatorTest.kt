@@ -296,9 +296,9 @@ class OrderChoiceEmulatorTest {
         onTwoPhones {
             food()
             here.sent()
-            val move = HandMove(mapOf(newId() to "V"), emptySet(), before = null)
             on.schemaVersion(listId, JSONObject().put("integerValue", "99"))
-            here.untilToday { !it.list.editable }
+            val milk = (here.untilToday { !it.list.editable } as OpenList.Open).items.first()
+            val move = HandMove(milk, mapOf(milk.id to "V"), emptySet(), before = null)
 
             assertEquals(OrderChoice.ReadOnly, here.orders.choose(listId, ItemOrder.HAND))
             assertEquals(OrderMove.ReadOnly, here.orders.move(listId, move))

@@ -5,13 +5,15 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Until
 import dk.bjarkebjarke.tally.testing.android.ReturnState
 import dk.bjarkebjarke.tally.testing.android.activityRecords
+import dk.bjarkebjarke.tally.testing.android.killFailureMessage
+import dk.bjarkebjarke.tally.testing.android.killUntilDead
 import dk.bjarkebjarke.tally.testing.android.logcatSince
 import dk.bjarkebjarke.tally.testing.android.pollUntil
 import dk.bjarkebjarke.tally.testing.android.returnFailureMessage
 import dk.bjarkebjarke.tally.testing.android.summarizeSystemLog
 
-private const val KILL_MS = 10_000L
-private const val POLL_MS = 250L
+// Covers the way out of the front and the activity's stop, which the system may put off for some seconds.
+private const val KILL_MS = 30_000L
 private const val LOG_MAX = 270
 
 /** Landscape, then back to portrait: the activity is destroyed and recreated each time. */
@@ -23,17 +25,20 @@ fun AppDriver.rotateAndBack() {
 }
 
 /**
- * The system's background kill: Home, then `am kill`, which ends the process of a package that is not in the
- * foreground and leaves its task in Recents. Fails when the process is still alive afterwards.
+ * The system's background kill: Home, then `am kill`, which ends the process of a package only once the system holds
+ * it safe to kill, and leaves its task in Recents. Sent until the process is gone ([killUntilDead]): until the activity
+ * has stopped, and so handed its saved state over, the command does nothing. Fails when the process is still alive
+ * afterwards.
  */
 fun AppDriver.killProcess() {
     val before = checkNotNull(pid()) { "${AppDriver.PACKAGE} has no process to kill" }
+    val started = System.currentTimeMillis()
     device.pressHome()
-    device.wait(Until.gone(By.pkg(AppDriver.PACKAGE).depth(0)), AppDriver.LAUNCH_MS)
-    shell("am kill ${AppDriver.PACKAGE}")
-    val deadline = System.currentTimeMillis() + KILL_MS
-    while (pid() == before && System.currentTimeMillis() < deadline) Thread.sleep(POLL_MS)
-    check(pid() != before) { "${AppDriver.PACKAGE} (pid $before) survived am kill" }
+    val died = killUntilDead(KILL_MS, RealClock, before, { pid() }) { shell("am kill ${AppDriver.PACKAGE}") }
+    check(died) {
+        val adj = shell("cat /proc/$before/oom_score_adj").trim()
+        failure("pid $before survived am kill for $KILL_MS ms, oom_score_adj $adj", started, ::killFailureMessage)
+    }
 }
 
 /**
@@ -65,6 +70,7 @@ private fun AppDriver.records(): Set<String> = activityRecords(shell("dumpsys ac
 private fun AppDriver.failure(
     why: String,
     started: Long,
+    message: (String, String, ReturnState) -> String = ::returnFailureMessage,
 ): String {
     val log = shell(logcatSince(started))
     val state =
@@ -74,5 +80,5 @@ private fun AppDriver.failure(
             log = summarizeSystemLog(log, AppDriver.PACKAGE, LOG_MAX),
             screen = device.screenSummary(),
         )
-    return returnFailureMessage(AppDriver.PACKAGE, why, state)
+    return message(AppDriver.PACKAGE, why, state)
 }

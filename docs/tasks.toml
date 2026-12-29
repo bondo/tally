@@ -3428,7 +3428,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M3-11.2", "M3-15.1", "M3-27"]
+depends_on = ["M3-11.2", "M3-15.1", "M3-27", "M3-30"]
 notes = "area:sync-merge. Once an open: my own logs by uid, without a range on since, as a log this phone made offline is not in a query with one (PLAN 3.1; test: first change offline, close and open the list offline, Undo still offers it and no second log is made), and the others' log documents with since from the list's createdAt on (the rule asks for that start, and for the creator's query of another log too; without a confirmed createdAt there is no other log yet); a listener on my newest 20 entries while the list is open, in each log of mine that counts (H7: nearly always one), without a range on at, as a phone leaves its unsent changes out of such a query (H10; test: a member's offline tick is the next Undo), 20 older ones at a time when Undo needs them or HistoryStacks.unknown names an entry, till the end of the log and not all of it again at each open, and also, with nothing unknown, back to the base of the change that is next for Undo and of each change that an entry after that change is about, undone or not, but no tick, and an add only if it was undone, and of a Redo among them also of what I did to its item from the change that it put on again up to it (null: to the start of the log; with two logs of mine, only what is newer than the oldest entry loaded from each log that has more counts as my newest entries; asked again after each read, as another change can be next then), as my other phone's unseen change of the same item can lie there (KDoc of HistoryStacks; U-02 of code review 4, 8087466427 on #1207; tested on the domain by M3-27; test: 20 ticks after a rename on one phone, then the late rename of my other phone, and Undo shows the first rename; the same with a late removal of my other phone that it has undone; and a read that makes another change the next one, with an older base; these are also the integration level of M3-27: tag them trace: M3-27 too); what it loads keeps each entry's name (H18) and also the entries Undo cannot use (an unknown kind, a move), so that M3-24.4.1 need not read my log again; an Undo or Redo names the step before it, not always the change (H2, M3-08.1.1.1), so the reader follows the names back to the change before the stacks see them, as the merged stacks name the change (tests: an Undo, its Redo and an Undo again; the two Undos of a conflict and their Redos), and a name whose entry is not loaded is unknown; an entry marked move is no step and, in my log or another's, no change of the item for H3 and H4 (H12; tests with seeded moves: I add Milk, rename it and undo the rename, someone else moves it, and my next Undo, which now looks up their log, still takes Milk off; I add Milk, then a move of mine, and my next Undo is still the add); after a saved edit or removal, and when Undo or Redo is tapped, before it takes a step, for each edit or removal that the rule for my own log names and that this phone has not looked up yet (also a later one that is undone; not at each open, as PLAN 3.3 has no room for those reads; test: offline I tick Bread, remove Milk and undo that, and close the list before it is sent, Anna had renamed Milk to Oat milk; when I open it again no entry of another log is read, and the next Undo gives Oat milk, SYNC-04.6), and without a tap only when my whole log is read and nothing is left for Undo, however it came to that (at the open, after a tap, also one that passed over changes with nothing left, or after an entry of my other phone), then for each edit or removal in it not looked up yet, as each is undone or passed over (offline: once the network is back); after each look the rule is asked again, as another change can be next then (tests: the same without the tick of Bread, Undo is on at the open and gives Oat milk; the same with the tick of Bread last, the first Undo unticks Bread, Undo stays on and the next gives Oat milk; the same, but my other phone undoes the tick while the list is open), the other logs between base (historyFrom when that is later) and it, for a change that was redone as a whole up to its last such Redo (H3); before an Undo or Redo of an item whose updatedAt is not the step's, the other logs from the step on, in pages kept while the list is open (H4); closed logs are other logs too, but none whose until is before the window (H9; test: no read of it); on someone else's list only, my own steps count from joinedAt and historyFrom on (H9), the creator's all count (H10); an item without updatedBy whose updatedAt is the time of an entry of mine was last written by me, as the removal of former members' ids can empty updatedBy after my edit on my other phone (M2-385, R1-04 of PR 1759; StepPlans.othersSince answers ChangedSince there today; domain test: the Undo is a write); the PLAN 3.3 rows and ReadEstimate, per open and of a change. Emulator tests: my second phone sees the same next Undo; after a sign-out and sign-in too; offline only what the phone holds; no log yet; access lost; no query when updatedAt is the step's and its window was looked up. ITEM-06.2, .5"
 
 [[task]]
@@ -3440,7 +3440,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-05.2", "M3-16", "M3-28.1"]
-notes = "area:sync-merge. Files of open PRs #1256, #1319 and #1324. H1, H2, H4, H6, H8, H12, H13. Replaces the memory of M3-04, but for moves in My order when M3-25 is in: they stay in memory till M3-25.2 and take their turn among the steps of the log (M2.md K16; test: rename, move, tick, move, then four Undos and four Redos; ITEM-08.15 stays green). An Undo or Redo goes into the log that holds the entry it names (H2; test with two logs of mine). A step from before the share is undone like any other (H10); emulator test: the item is back for a second member, who still cannot read the entry it came from. An item brought back from the log has me as adder if I added it, else null. The notes of M3-04 about others' changes stay for H4 without a connection. Emulator tests: my two phones press Undo at once, H4 (a) and (b) with a second member, online, offline, and offline after the list was opened again, on a private list opened again offline a tick and a rename are both undone without the needs-a-connection answer (H4), a write without an entry, a full list, a refused undo is told of; a refused delete of an Undo or Redo is not sent again (M3-26) and leaves no entry, so its step stays dropped; 30 ticks that someone else unticked, the list opened again, and one tap passes over them all (M3-28; H4), with the other's entries read once, and offline it stops at the first change it cannot tell of; an Undo made offline while I was removed and added again, one of an edit and one of an add, arrives in my new log as a plain entry, without undoes, redoes or step (H9, which goes before M3-26: the refusal is about my log; but when someone ticked the added item meanwhile it stays; U-05 of code review 4, 8087466427 on #1207; decision 8087500540 on #1589). ITEM-06.1 to .8, ITEM-07.1 to .4, SYNC-04.5. Cases: 7978532697 on #1299 (the refused Undo of an add is M3-26). Its emulator tests are also the integration level of M3-15.2, for plain steps: tag them trace: M3-15.2 too. Split point, above 400 lines: last, in a PR of its own, the resend into a new log and the emulator tests of two logs of mine, of a step from before the share and of H4 offline"
+notes = "area:sync-merge. Files of open PRs #1256, #1319 and #1324. H1, H2, H4, H6, H8, H12, H13. Replaces the memory of M3-04, but for moves in My order when M3-25.4 is in: they stay in memory till M3-25.2 and take their turn among the steps of the log (M2.md K16; test: rename, move, tick, move, then four Undos and four Redos; ITEM-08.15 stays green). An Undo or Redo goes into the log that holds the entry it names (H2; test with two logs of mine). A step from before the share is undone like any other (H10); emulator test: the item is back for a second member, who still cannot read the entry it came from. An item brought back from the log has me as adder if I added it, else null. The notes of M3-04 about others' changes stay for H4 without a connection. Emulator tests: my two phones press Undo at once, H4 (a) and (b) with a second member, online, offline, and offline after the list was opened again, on a private list opened again offline a tick and a rename are both undone without the needs-a-connection answer (H4), a write without an entry, a full list, a refused undo is told of; a refused delete of an Undo or Redo is not sent again (M3-26) and leaves no entry, so its step stays dropped; 30 ticks that someone else unticked, the list opened again, and one tap passes over them all (M3-28; H4), with the other's entries read once, and offline it stops at the first change it cannot tell of; an Undo made offline while I was removed and added again, one of an edit and one of an add, arrives in my new log as a plain entry, without undoes, redoes or step (H9, which goes before M3-26: the refusal is about my log; but when someone ticked the added item meanwhile it stays; U-05 of code review 4, 8087466427 on #1207; decision 8087500540 on #1589). ITEM-06.1 to .8, ITEM-07.1 to .4, SYNC-04.5. Cases: 7978532697 on #1299 (the refused Undo of an add is M3-26). Its emulator tests are also the integration level of M3-15.2, for plain steps: tag them trace: M3-15.2 too. Split point, above 400 lines: last, in a PR of its own, the resend into a new log and the emulator tests of two logs of mine, of a step from before the share and of H4 offline"
 
 [[task]]
 id = "M3-17.1"
@@ -5159,11 +5159,24 @@ notes = "docs/FOLLOW-UPS.md section 8"
 # * A planning PR adds its milestone's rows (numbered above its existing ids) in that milestone's section above.
 # Rows here sort after the rows above, by id. A status or notes edit stays where the row is. Burn-down rows stay above.
 # slot 0
+
+[[task]]
+id = "M3-30"
+title = "Domain: Undo and Redo always run out, also after late Undos of two phones"
+issue = 1909
+milestone = "M3"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M3-29"]
+notes = "area:sync-merge. S5-01 of #1896 (#1909), H5, SYNC-04.1, .3. Owner decision 8195160596: a task of its own, before M3-16. Only I write, on two phones that were offline at times, and only renames and Undos of them: after '1 Milk>Rye; 2 Rye>Tea; 1 Rye>Milk U2; 2 Tea>Rye U3; 5 Rye>Cola; 1 Milk>Mine; 5 Cola>Rye U6; 8 Rye>Milk; 8 Rye>Oat; 8 Milk>Rye U9' each tap swaps Milk and Rye for ever, Redo too. 8 of the 11 endless histories found by a random scan end on main before #1896, 3 do not. Cause, from the issue: the Undo of a rename in conflict writes what standing leaves of the other version, so Conflict.shownBy counts that version as not shown yet and offers the step again. The reviewer's starting point is in #1909 and is not finished: Redo still does not run out. FIRST tests that Undo all and Redo all end for this history, and a property test of it. Its integration level is M3-17.1, whose emulator tests get the tag trace: M3-30 too"
+
 [[task]]
 id = "M2-O10"
 title = "Choose the words when a full phone refuses a change of the household or the rename of the own name (M2-372.1.2)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "owner"
 risk = "normal"
 depends_on = []
@@ -5810,7 +5823,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M2-270.10"]
-notes = "M2.md section 9. K25; wireframe 79. The UI and its component tests (DragRows.kt, DragRowsTest.kt) are written and passed in 348d25e (in the history of the branch of M2-270.10, m2/drag-handle-270-10: git fetch origin refs/pull/1891/head), take it from there. The row follows the finger, the others make room, Add item is hidden while a row is held; works with animations turned off. The screenshot tests, the goldens of wireframe 79 and the fixes of the known faults moved to M2-270.10.1.1 (split for size). Tag ITEM-08.4. M3-25 changes the same view model: the later one merges main. About 350 lines"
+notes = "M2.md section 9. K25; wireframe 79. The UI and its component tests (DragRows.kt, DragRowsTest.kt) are written and passed in 348d25e (in the history of the branch of M2-270.10, m2/drag-handle-270-10: git fetch origin refs/pull/1891/head), take it from there. The row follows the finger, the others make room, Add item is hidden while a row is held; works with animations turned off. The screenshot tests, the goldens of wireframe 79 and the fixes of the known faults moved to M2-270.10.1.1 (split for size). Tag ITEM-08.4. M3-25.3 changes the same view model: the later one merges main. About 350 lines"
 
 [[task]]
 id = "M2-270.10.1.1"
@@ -6447,7 +6460,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-372.1", "M2-O10"]
-notes = "area:sync-merge. Found by M2-372.1 and its review (R1-01 of #1898), which tried it with the real client on the JVM on a disk with 0 KB free, one run each. (1) These are queued on the phone first, as any write, with no look at the free space, and each stopped the client: making an invite (FirestoreInviteCount), revoking one (FirestoreHouseholdDetails.revokeInvite, also for the expired ones when the invites are read), removing a member (FirestoreRemoveMember), handing the household over (FirestoreTransferOwnership) and deleting it (FirestoreDeleteHousehold, its flag and its pages, deletePaged). (2) Making or joining a household, a Leave and a rename are transactions. One alone writes nothing on the phone (its reads and its commit go straight to the server), but the reads from the server around it do, and so does the changed doc that comes back to the listener on it: making a household and a rename stopped the client; the join and the Leave are read from the code only. Before each of the user's changes the same look at the free space (FreeSpace, 1 MiB); below it nothing is sent and the screen says so, with the words the owner chooses (M2-O10). The self-heal and the invites cleaned up by themselves tell nobody. Tests with too little space, for each. Tag M2-372.1.2. About 300 lines with tests; split it in (1) and (2) if it grows"
+notes = "area:sync-merge. Found by M2-372.1 and its review (R1-01 of #1898), which tried it with the real client on the JVM on a disk with 0 KB free, one run each. (1) These are queued on the phone first, as any write, with no look at the free space, and each stopped the client: making an invite (FirestoreInviteCount), revoking one (FirestoreHouseholdDetails.revokeInvite, also for the expired ones when the invites are read), removing a member (FirestoreRemoveMember), handing the household over (FirestoreTransferOwnership) and deleting it (FirestoreDeleteHousehold, its flag and its pages, deletePaged). (2) Making or joining a household, a Leave and a rename are transactions. One alone writes nothing on the phone (its reads and its commit go straight to the server), but the reads from the server around it do, and so does the changed doc that comes back to the listener on it: making a household and a rename stopped the client; the join and the Leave are read from the code only. Before each of the user's changes the same look at the free space (FreeSpace, 1 MiB); below it nothing is sent and the screen says so, with the words the owner chooses (M2-O10). Owner, 2026-12-29 (8189261319): text 5 of flow.md 8.1, the same as everywhere else, for a change of the household and for the rename of the own name too. The self-heal and the invites cleaned up by themselves tell nobody. Tests with too little space, for each. Tag M2-372.1.2. About 300 lines with tests; split it in (1) and (2) if it grows"
 
 [[task]]
 id = "M2-372.3"
@@ -6608,7 +6621,7 @@ notes = "Bug #1202: NoNoOpActionsDefaultsTest and NoNoOpCallbackDefaultsTest fai
 id = "MO-O22"
 title = "Grant the rules deploy's service account read on Firestore documents, for the minVersionCode check (S3-01 of PR 1168)"
 milestone = "MO"
-status = "todo"
+status = "done"
 assignee = "owner"
 risk = "normal"
 depends_on = ["M2-78"]
@@ -7944,12 +7957,34 @@ notes = "Found by M2-295.1. pr_next.py _approved takes only a batch approval rec
 id = "M3-25"
 title = "Undo and Redo of a move while the list is open"
 milestone = "M3"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-270.9.2", "M3-04.2"]
-notes = "area:sync-merge. M2.md section 9. K16. Comes right after M2-270.9.2, before or beside dragging (M2-270.10). A move as a kind of HistoryChange with the item's place before and after (null: none); its plan writes the old place while the place is still the one I left, else the step is dropped with the message that the order has changed since (the same tap then goes on, and that message is only for a single dropped move with nothing older: M3.md H4, M3-28, whose count takes in moves, here if that row is in), also when a neighbour's move gave the item a new place (K16); the step of an item that is gone is dropped with the message a removed item has today (K16); it is no part of what OpenHistory notes of an item's fields, and ends the redo like any change. Its messages, en and da, as designed in M2-270.1 (flow.md 5.1, wireframes 82 to 84). If M3-17 is in, the moves in memory take their turn among the steps of the log (K16; test: rename, move, tick, move, then four Undos and four Redos; a new move ends the redo); if not, M3-17 does this. Property tests: Undo gives the order from before the move, Undo then Redo the order after it; H4 cases with another phone. Emulator tests on one and two phones, offline too. Tag ITEM-08.15. About 350 lines"
+notes = "area:sync-merge. M2.md section 9. K16. Comes right after M2-270.9.2, before or beside dragging (M2-270.10). A move as a kind of HistoryChange with the item's place before and after (null: none); its plan writes the old place while the place is still the one I left, else the step is dropped with the message that the order has changed since (the same tap then goes on, and that message is only for a single dropped move with nothing older: M3.md H4, M3-28, whose count takes in moves, here if that row is in), also when a neighbour's move gave the item a new place (K16); the step of an item that is gone is dropped with the message a removed item has today (K16); it is no part of what OpenHistory notes of an item's fields, and ends the redo like any change. Its messages, en and da, as designed in M2-270.1 (flow.md 5.1, wireframes 82 to 84). If M3-17 is in, the moves in memory take their turn among the steps of the log (K16; test: rename, move, tick, move, then four Undos and four Redos; a new move ends the redo); if not, M3-17 does this (what of this row needs Firestore: M3-25.4). Property tests: Undo gives the order from before the move, Undo then Redo the order after it; H4 cases with another phone. Split for size as M3-28 was: here the domain, the fakes, the messages of a move taken back or made again, and the contract tests on the fakes; the message that the order has changed since in M3-25.3 (till then the tap says what it says of any change); Firestore, and so the app, in M3-25.4, with the emulator tests and the step on a device. Tag ITEM-08.15. About 450 lines"
+
+[[task]]
+id = "M3-25.3"
+title = "Undo of a move whose place has changed since says so"
+milestone = "M3"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M3-25"]
+notes = "area:sync-merge. M2.md section 9, K4, K16. Split from M3-25 for size, and written: take it from commit 441a48f (`git fetch origin refs/pull/1900/head` first); the commit after it takes it out. A move whose item has another place since, whoever gave it, also as a neighbour, is dropped with an answer of its own (StepPlan.MovedSince, ItemStep.MovedSince; SkippedSteps keeps it for when it is the only one passed over), and its messages, Undo and Redo, en and da, as in flow.md 5.1. H4 with another phone, on the fakes: a place given by someone else, by a neighbour's move, the property test over any moves of someone else, and a tap that passes over a move and a tick to an older rename and counts both. Commit the tests first. Tag ITEM-08.15; its integration and system levels are in M3-25.4. About 170 lines. No goldens"
+
+[[task]]
+id = "M3-25.4"
+title = "Data: Undo and Redo of a move while the list is open"
+milestone = "M3"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M3-25.3"]
+notes = "area:sync-merge. M2.md section 9, K10, K11, K16. Split from M3-25 for size; comes right after M3-25.3. Until it is in, no move is noted on a phone and Undo passes over them (then the KDoc of ItemSteps names them). FirestoreItemOrders.move runs in the history's making (StepWaits), so a tap made meanwhile waits for it, and notes the move with OpenHistory.moved once it is queued, for the signed-in user (of()); a move that is not queued is not noted. A tap whose step is a move (FirestoreItemSteps) reads the item and then the order document from the phone's copy, plans with HandOrder.place, writes StepPlan.Move as FirestoreItemOrders writes a move (update(), never set(merge)) in the turn of that answer, and notes it with undoes or redoes and StepTap.wrote; MovedSince goes on as ChangedSince does (StepTap.skips, moved = true); the name said is that of the copy just read. A move of an item whose own add was refused is not known (StepTap.known) while that is in StepWaits.checks, as the item is out of the copy till it is sent again and the step would be dropped for good (domain test, and an emulator test: add and move offline, the add refused and sent again, Undo and Redo tapped meanwhile). When the copy has no order document the answer is Failed and the step stays. A refused one has no message and no resend. Works too while the list is back in today's order; the fake drops the move there (FakeItemOrders shows no places then), so mend it with a test (R1-03 of #1900). docs/OUTSIDE-CALLS.md, row Order. Emulator tests: one phone, a first move (no place before) and a second one, Undo and Redo of each, online and offline and then sent, and what the server holds; rename, move, tick, move, four Undos and four Redos; Undo tapped at once after a move; two phones, H4: the other one moved the item (stays, message; with an older rename one tap takes that back), moved another item, renamed or ticked it, removed it; both offline; closing the list forgets the moves. They are also the integration level of M3-25 and M3-25.3: tag them trace: M3-25.4, trace: M3-25.3 and trace: M3-25, and MoveStepsTest trace: M3-25.4 for the component level of this row. System level, for all three rows: a step in UndoRedoTest (M3-05) or on the M2-57 harness: move, Undo, Redo, with the messages. If M3-17 is in, the moves in memory take their turn among the steps of the log (K16). Tag ITEM-08.15. About 350 lines. No goldens"
 
 [[task]]
 id = "M3-25.1"
@@ -7970,7 +8005,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M3-25.1", "M3-17.1"]
+depends_on = ["M3-25.1", "M3-25.4", "M3-17.1"]
 notes = "area:sync-merge. M2.md section 9. K16. The entry in the move's batch, its write shape in the next free compat fixture, and the step read back from the log in place of the phone's memory (M3-25). For M3-16 an entry with move is no step and no change of the item: from here my own are steps, others' still count for nothing in H3 and H4 (K17). Named test: I add Milk, rename it and undo that, Anna moves it, and my next Undo takes back the add. docs/privacy, en and da, before the build that writes them: moves are among the stored changes (K20; approver). The log of changes still shows no move (test on its reader). Emulator tests: a move undone after a restart and on another phone of mine; one that someone moved since stays; a move made offline while I was removed, my log was closed and I was added again is refused without a message and not sent again, and my next move is in a new log (K11). Tag ITEM-08.16. About 250 lines"
 
 [[task]]
@@ -8233,6 +8268,18 @@ depends_on = ["M2-49.5"]
 notes = "Issue #1819, from the owner's try-out (M2-O4). Cause: finishEnrollment passed no name to MultiFactor.enroll, which the SDK rejects with an IllegalArgumentException on a thread of its own, so no catch of ours sees it. Component test over the real SDK against a faked server (TotpEnrolSdkTest); no integration level, as the Auth emulator does not exercise TOTP (owner decision 7626168106 on #808), so the real project is checked by the owner try-out M2-O4"
 
 # slot 6
+
+[[task]]
+id = "M2-406"
+title = "Flaky test: the app survived am kill in the process-death tests"
+issue = 1906
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Issue #1906 (MG8). killProcess sent `am kill` once, as soon as the app's window had left the screen. The system leaves a process alone without a word while its activity has not stopped, so a slow stop lost the one command (inferred from the two job logs: the app's main thread still ran App Check logging when the command came). It now sends the command again till the old process is gone. Tests only"
 
 [[task]]
 id = "M2-396"
@@ -8529,6 +8576,18 @@ depends_on = []
 notes = "H-03, H-05 and H-06 of the code review in #1207 (comment 8075672231). The screen for one's own household's link, the invites read again when the owner changes, and a line while an account deletion runs"
 
 # slot 7
+
+[[task]]
+id = "M2-407"
+title = "Data: the Undo of a removal is not lost when its check answers just before the Undo is noted"
+issue = 1899
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = []
+notes = "area:sync-merge. #1899, by reading the code only, not reproduced: FirestoreItems.undo reads the phone's copy before it notes the Undo; if the check of the removal answers Stale in between, the removal is sent again first and may land after the Undo, which wrote nothing. FIRST a test that forces that order of the two answers. If it fails, fix it. If no order loses the Undo, close #1899 with that proof and change nothing in the app"
 
 [[task]]
 id = "M2-397"
@@ -9119,6 +9178,18 @@ notes = "To catch a flake that shows about once in 1,000 launches: repeat-tests.
 # slot 8
 
 [[task]]
+id = "M2-408"
+title = "Tooling: a Startup measurement whose app is gone prints why the process ended"
+issue = 1204
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Flaky Startup measurement, #1204, row 3 of the study there (last comment). Seen twice on main on 2026-12-29, set P-RTT: runs 52539019402 (3ce911d) and 52587217106 (225a746, passed on its one re-run): all uiautomator dumps fail with a null root node, app process none while MainActivity is listed as resumed, no crash or ANR line; an app death is not ruled out. FIRST make that failure print why the process ended (dumpsys activity exit-info, the ActivityManager and lmkd lines); no longer wait, no skip. Done when a test with a dead app process shows the reason in the failure text; #1204 stays open, and the cause gets its own row from the next failure"
+
+[[task]]
 id = "M2-398"
 title = "Every call to an outside library succeeds once in a test with the real library: the rule, and a list of the calls without one (docs)"
 milestone = "M2"
@@ -9166,7 +9237,7 @@ notes = "docs/TESTING.md section 12, in the implementer and reviewer prompts and
 id = "MO-O38"
 title = "Play Console: set the target age to 18 and over"
 milestone = "MO"
-status = "todo"
+status = "done"
 assignee = "owner"
 risk = "normal"
 depends_on = ["MO-04.1"]
