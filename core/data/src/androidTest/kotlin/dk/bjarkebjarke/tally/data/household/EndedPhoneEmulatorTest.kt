@@ -1,6 +1,7 @@
 package dk.bjarkebjarke.tally.data.household
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dk.bjarkebjarke.tally.data.transactionPool
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After

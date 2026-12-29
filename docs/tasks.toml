@@ -7607,7 +7607,7 @@ risk = "high"
 risk_class = "A"
 depends_on = ["M2-335"]
 issue = 1895
-notes = "area:sync-merge. #1895 (MG8). SharingDropEmulatorTest, the share stalled at its transaction's read: the share had not ended after 20 s. Find the cause first; never raise the time limit alone or skip the test. FOUND: a test fault over a limit of the library. Firestore 27.3.0 runs the transaction functions of all instances on one pool of 5 threads; a test phone terminated while its transaction read never got the answer and kept its thread; with four so kept, the stalled share held the last one and the other device's share waited till gRPC's keepalive gave the connection up, 50 s later. LinkedPhone now loses the connection and waits for the threads before it ends the instance (EndedPhoneEmulatorTest). The app side is M2-405.1"
+notes = "area:sync-merge. #1895 (MG8). SharingDropEmulatorTest, the share stalled at its transaction's read: the share had not ended after 20 s. Find the cause first; never raise the time limit alone or skip the test. FOUND: a test fault over a limit of the library. Firestore 27.3.0 runs the transaction functions of all instances on one pool of 5 threads, and an instance terminated while its transaction reads never gets the answer, so the thread stays taken. Test phones of several kinds end that way (the fixture's sessions, SecondPhone, LinkedPhone); with four so kept, the stalled share holds the last one and the other device's share waits till gRPC's keepalive gives the connection up, 50 s later. HouseholdsEmulatorFixture now interrupts the reads left behind, between two tests (EndedPhoneEmulatorTest). The app side is M2-405.1"
 
 [[task]]
 id = "M2-405.1"
@@ -7618,7 +7618,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-405"]
-notes = "area:sync-merge. Found in M2-405, where it was a test fault; not seen in the app. Firestore 27.3.0 runs the transaction functions of the whole process on one pool of 5 threads, a read there has no time limit, and an instance terminated while it reads drops the answer, so the thread stays taken till the process ends. FirestoreSession.clear() terminates. A sign-out waits for a share or stop sharing, but not for a check that gave up after its time limit (SharingChange.asAsked) and still reads, and SignedOutCleanup clears with no wait when Firebase signs out by itself. With all 5 taken, no transaction starts. Find out whether 5 can be reached in one process, then keep clear() from terminating while one reads, or write down why not"
+notes = "area:sync-merge. Found in M2-405, where it was a test fault; not seen in the app. Firestore 27.3.0 runs the transaction functions of the whole process on one pool of 5 threads, a read there has no time limit, and an instance terminated while it reads drops the answer, so the thread stays taken till the process ends; so does one terminated between two attempts of a transaction, whose next attempt still runs. FirestoreSession.clear() terminates. A sign-out waits for a share or stop sharing, but not for a check that gave up after its time limit (SharingChange.asAsked) and still reads, and SignedOutCleanup clears with no wait when Firebase signs out by itself. With all 5 taken, no transaction starts. Find out whether 5 can be reached in one process, then keep clear() from terminating while one reads, or write down why not"
 
 [[task]]
 id = "M2-385"
