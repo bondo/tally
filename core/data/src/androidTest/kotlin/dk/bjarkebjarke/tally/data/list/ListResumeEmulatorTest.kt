@@ -439,7 +439,7 @@ class ListResumeEmulatorTest {
             deletes += async { account.deleteOwnLists(bob) }
             withTimeout(WAIT_MS) { while (steps.isEmpty() || steps2.isEmpty()) delay(1) }
             deletes += async { account.deleteOwnLists(bob) } // finds the list flagged by the one before
-            delay(WAIT_OFFLINE_MS)
+            delay(2 * WAIT_OFFLINE_MS)
             assertEquals(List(2) { PassStep.FLAG }, steps + steps2) // none has read its list
             turn.complete(Unit)
             assertEquals(List(3) { true }, withTimeout(WAIT_MS) { deletes.awaitAll() })
