@@ -123,14 +123,18 @@ internal class StackFold(
         val log = logs.getValue(entry.itemId)
         val side = if (others != null || entry.id in shown) Conflicts.otherSide(entry, log) else null
         val before = leave(entry, side)
-        val step = entry.step(id, conflicts[id]?.from ?: byId[id].takeIf { !entry.whole })
-        val conflict = conflicts[id]
         val back = taken.back(id, entry, left.getValue(entry.itemId))
         val last = back.lastOrNull { it.id != entry.undoes } ?: back.lastOrNull() // that one is off again below
         val above = last?.let { taken.above(it.last, undoable) }.orEmpty()
-        stands += back.associate { it.id to true }
+        val again = back.map { it.id }.toSet() // each as a whole, also an edit that had the two steps of a conflict
+        conflicts -= again
+        undoable.keys.removeAll { it.id in again }
+        redoable.keys.removeAll { it.id in again }
+        stands += again.associateWith { true }
         undoable += back.associateBy { Key(it.id) }
         undoable.raise(above)
+        val step = entry.step(id, conflicts[id]?.from ?: byId[id].takeIf { !entry.whole })
+        val conflict = conflicts[id]
         when {
             conflict != null -> {
                 ofConflict(conflict, Undone(step, writes.seen(entry, before)))
@@ -181,8 +185,9 @@ internal class StackFold(
             undoneAdds[item] = entry
             if (!log.alone(id, entry, shared)) return
             val later = log.between(id, entry).map { it.second.id }.toSet()
-            for (key in undoable.keys.filter { it.part == null && it.id in later }) {
-                undoable.remove(key)?.let { taken.steps[key.id] = it to entry }
+            for ((key, step) in undoable.filterKeys { it.id in later }) {
+                if (key.part == null) undoable -= key
+                if (key.part == null || conflicts[key.id]?.tookOff == true) taken.steps[key.id] = step to entry
             }
             stands += later.filter { it in stands }.associateWith { false }
         }
@@ -470,6 +475,10 @@ private class Conflict(
     /** My Undo of the add took off what my other phone had written before this removal. */
     private var stale = false
 
+    /** It took this edit off while something of it still stood, so that may stand again ([TakenSteps]). */
+    var tookOff = false
+        private set
+
     /** The fields that the lower step of an edit has still to take back: what was left alone (H4) is done. */
     private var there: Set<ItemField?> = edit?.fields.orEmpty()
 
@@ -672,6 +681,7 @@ private class Conflict(
         if (off) {
             stale = edit == null
             val stood = there.filterNotNull().filter { now.fields[it] == edit?.after?.get(it) }
+            tookOff = edit != null && stood.isNotEmpty()
             now = now.copy(fields = now.fields.with(stood, edit?.before ?: now.fields))
             shows = emptySet()
             there = emptySet()

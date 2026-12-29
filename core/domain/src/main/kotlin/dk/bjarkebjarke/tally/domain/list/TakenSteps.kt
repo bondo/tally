@@ -12,32 +12,27 @@ internal class TakenSteps(
     /**
      * The steps that stand again before [entry], an Undo or Redo of [id] by a phone that did not know that my add had
      * been undone and redone since, which left the [item]: the change itself, which was still there for it, and below
-     * that the last older one with a value that this Undo puts back or this Redo starts from, with all below that one.
+     * that each older one with a value that is back: the last that wrote what this Undo puts back or this Redo starts
+     * from, then the last that wrote what that one had replaced, and so on, down to what my add wrote.
      */
     fun back(
         id: String,
         entry: HistoryEntry,
         item: ItemValues,
     ): List<HistoryStep> {
-        if (id == entry.id) return emptyList()
-        val (at, change) = order.indexOf(id) to entry.change
-        val under =
-            when {
-                entry.undoes != null -> item
-                change is HistoryChange.Edit -> item.copy(fields = item.fields.with(change.fields, change.before))
-                change is HistoryChange.SetHave -> item.copy(have = !change.have)
-                else -> item
-            }
-        val unseen =
-            steps.values
-                .filter { (step, undo) -> step.last.itemId == entry.itemId && !entry.saw(undo) }
-                .map { it.first }
-        val older =
-            unseen.indexOfLast { step ->
-                val wrote = step.change.written().intersect(change.written())
-                order.indexOf(step.id) < at && wrote.any { under[it] == under.after(step.change)[it] }
-            }
-        val back = unseen.take(older + 1) + unseen.drop(older + 1).filter { it.id == id }
+        val unseen = steps.values.filter { (step, undo) -> step.last.itemId == entry.itemId && !entry.saw(undo) }
+        if (id == entry.id || unseen.isEmpty()) return emptyList()
+        val off = unseen.last().second.change
+        val add = item.after(off).of(off) // what my add wrote, as its Undo took it off
+        val start = if (entry.undoes != null) item else item.before(entry.change)
+        val open = (start.of(entry.change) - add).toMutableSet() // the values that are back, still without a change
+        val back = mutableListOf<HistoryStep>()
+        for (step in unseen.map { it.first }.asReversed()) {
+            val change = step.change
+            val again = order.indexOf(step.id) < order.indexOf(id) && open.removeAll(item.after(change).of(change))
+            if (again) open += item.before(change).of(change) - add
+            if (again || step.id == id) back.add(0, step)
+        }
         steps -= back.map { it.id }.toSet()
         return back
     }
@@ -59,6 +54,17 @@ internal class TakenSteps(
             }.map { it.key }
     }
 }
+
+/** This item before [change]; before a removal as it was removed. */
+private fun ItemValues.before(change: HistoryChange): ItemValues =
+    when (change) {
+        is HistoryChange.Edit -> copy(fields = fields.with(change.fields, change.before))
+        is HistoryChange.SetHave -> copy(have = !change.have)
+        else -> after(change)
+    }
+
+/** The values of what [change] wrote, each with its field. */
+private fun ItemValues.of(change: HistoryChange) = change.written().map { it to this[it] }.toSet()
 
 /** What I changed of other items than [item], or put on again, after my entry [id]. */
 internal fun List<HistoryEntry>.others(
