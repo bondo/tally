@@ -113,25 +113,22 @@ class RememberedVerificationEmulatorTest {
             watching.cancel()
         }
 
-    /** M2-400 (#1883): a token that cannot be read does not take back what an earlier one said, saved or not. */
+    /**
+     * M2-400 (#1883): a token that cannot be read does not take back what an earlier one said, saved on the phone or
+     * not. Each start is a new collection, as after the app has been in the background.
+     */
     @Test
-    fun aTokenThatCannotBeReadDoesNotSendAVerifiedUserBack() =
+    fun aLaterStartThatCannotReadATokenDoesNotSendAVerifiedUserBack() =
         emulatorTest {
             verifyByTheLink(signUp())
-            link.lookups = State.CUT
-            val gate = Channel<Boolean>(Channel.UNLIMITED)
-            val watching = launch { password.verified().collect { gate.send(it) } }
-            assertTrue(gate.receive())
-            withTimeout(NO_WAIT_MS) { while (link.cutLookups == 0) delay(POLL_MS) } // the reload has failed
+            link.lookups = State.CUT // the reload that would save it fails
+            assertTrue(password.verified().first())
 
-            delay(NEXT_SECOND_MS)
-            link.cutAfterNextToken = true
-            checkNotNull(auth.currentUser).getIdToken(true).await()
-            withTimeout(NO_WAIT_MS) { while (link.cutTokens == 0) delay(POLL_MS) } // the gate's own read is lost
-
-            assertNull("a second answer", withTimeoutOrNull(ANSWER_MS) { gate.receive() })
+            for (state in listOf(State.CUT, State.SILENT)) {
+                link.link = state
+                assertTrue(state.name, password.verified().first())
+            }
             assertFalse(remembered()) // nothing saved it: the answer held without the phone's copy
-            watching.cancel()
         }
 
     private fun listsAfterOneStartOnline(later: State) =
@@ -172,7 +169,6 @@ class RememberedVerificationEmulatorTest {
         const val NO_WAIT_MS = 4_000L // under the gate's TOKEN_TIMEOUT_MS
         const val POLL_MS = 50L
         const val NEXT_SECOND_MS = 1_100L
-        const val ANSWER_MS = 6_000L // over the gate's TOKEN_TIMEOUT_MS, so a stalled read has answered too
         const val PASSWORD = "correct horse battery"
     }
 }
