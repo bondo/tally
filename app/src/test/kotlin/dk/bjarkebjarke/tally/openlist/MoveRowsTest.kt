@@ -337,6 +337,20 @@ class MoveRowsTest {
     }
 
     @Test
+    fun `what was said of a move is gone after a while, and not said again when the screen is made again`() {
+        val saved = StateRestorationTester(compose).also { restoration = it }
+        show()
+        act("Cheese", "Move up")
+        says("Cheese, 2 of 3")
+        compose.mainClock.advanceTimeBy(10_000)
+        compose.waitForIdle()
+        saysNothing("Cheese")
+        saved.emulateSavedInstanceStateRestore()
+        compose.waitForIdle()
+        saysNothing("Cheese")
+    }
+
+    @Test
     @Config(qualifiers = "da")
     fun `at 200 percent in Danish the name wraps before the handle, and a move is offered and said`() {
         RuntimeEnvironment.setFontScale(2f)
