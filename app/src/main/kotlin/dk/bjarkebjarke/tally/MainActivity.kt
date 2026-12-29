@@ -50,6 +50,7 @@ import dk.bjarkebjarke.tally.openlist.OpenListRoute
 import dk.bjarkebjarke.tally.openlist.OpenListViewModel
 import dk.bjarkebjarke.tally.openlist.RenameListRoute
 import dk.bjarkebjarke.tally.openlist.RenameListViewModel
+import dk.bjarkebjarke.tally.openlist.ShareKind
 import dk.bjarkebjarke.tally.openlist.ShareListRoute
 import dk.bjarkebjarke.tally.openlist.ShareListViewModel
 import dk.bjarkebjarke.tally.openlist.deleteEnded
@@ -275,6 +276,7 @@ class MainActivity : ComponentActivity() {
             shareListModel.uiState
                 .collectAsStateWithLifecycle()
                 .value.ask != null
+        val changes by shareListModel.changing.collectAsStateWithLifecycle()
         val elsewhere = openListModel.elsewhere
         val lists = listsModel.uiState.collectAsStateWithLifecycle()
         val listName by remember(id) { derivedStateOf { lists.value.nameOf(id) } }
@@ -288,7 +290,9 @@ class MainActivity : ComponentActivity() {
             banner = banner,
             // the open animation: the rows keep their order until it has finished (M2-92, #956)
             transitionRunning = isTransitioning(),
-            onShare = { kind, household -> shareListModel.open(id, kind, household) },
+            onShare =
+                { kind: ShareKind, household: String -> shareListModel.open(id, kind, household) }
+                    .takeIf { id !in changes.onTheirWay },
             snackbar = snackbar,
             covered = renaming || deleting || sharing,
             onShowLists = onShowLists,

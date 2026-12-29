@@ -27,6 +27,7 @@ import dk.bjarkebjarke.tally.openlist.ShareKind
 import dk.bjarkebjarke.tally.openlist.ShareListRoute
 import dk.bjarkebjarke.tally.openlist.ShareListViewModel
 import dk.bjarkebjarke.tally.openlist.ShareUiState
+import dk.bjarkebjarke.tally.openlist.SharingChanges
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeCurrentMembership
 import dk.bjarkebjarke.tally.testing.FakeHouseholdDetails
@@ -119,7 +120,8 @@ class ConfigurationChangeTest {
     private val lists = FakeLists("sam", "h1")
     private val rename = RenameListViewModel(lists, FakeSessionState(), SavedStateHandle())
     private val delete = DeleteListViewModel(lists, FakeConnectivity(), TestScope())
-    private val share = ShareListViewModel(lists, FakeConnectivity(), FakeSessionState(), TestScope())
+    private val changes = SharingChanges(lists, FakeSessionState(), TestScope())
+    private val share = ShareListViewModel(changes, FakeConnectivity(), FakeSessionState())
 
     private fun showListDialogs() {
         rename.open("l1", "Games")
