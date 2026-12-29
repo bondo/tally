@@ -8,10 +8,14 @@ import dk.bjarkebjarke.tally.domain.list.DeniedLists
 import dk.bjarkebjarke.tally.domain.list.KeptItems
 import dk.bjarkebjarke.tally.domain.list.KeptLists
 import dk.bjarkebjarke.tally.domain.list.ListCopy
-import dk.bjarkebjarke.tally.domain.list.ListDenial
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.TallyList
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 
 /**
  * What an open list shows of its list doc [doc] and its items [snap] ([FirestoreItems.open]): Loading while the copy
@@ -59,24 +63,41 @@ internal fun unconfirmed(snapshot: QuerySnapshot): Set<String> =
         .toSet()
 
 /**
- * M2-128.4.2: what the screen gets of [state], an open list's ([openState]), by how this phone's own [create] of the
- * list stands ([DeniedLists.creates]). While the server refused that and it is sent again, the copy may have no list:
- * then nothing (null), so the list stays as shown. Refused for good, it ends as a list that was never saved.
+ * What the screen of [listId] gets of the [copies] in the phone, each told of once by [tell], which answers its state
+ * ([openState]): of a new list the server refused what is kept of it (M2-128.4.2.2.2, [KeptLists.shown]), also when
+ * that changes without a snapshot, and before the first one, as the listeners tell nothing of a list the copy has not.
  */
-internal fun shownState(
-    create: ListDenial?,
-    state: OpenList,
-): OpenList? =
-    when {
-        create == ListDenial.Lost -> OpenList.NeverSaved
-        create == ListDenial.Held && state !is OpenList.Open -> null
-        else -> state
-    }
+internal fun <T : Any> FirestoreSession.shown(
+    listId: String,
+    copies: Flow<T>,
+    tell: (T) -> OpenList,
+): Flow<OpenList> {
+    val kept = keptLists
+    val creates = deniedLists.creates
+    val orNoneYet =
+        flow {
+            emit(null)
+            emitAll(copies)
+        }
+    return flow {
+        var told: T? = null
+        var state: OpenList = OpenList.Loading
+        combine(orNoneYet, kept.kept, ::Pair).collect { (copy, _) ->
+            if (copy != null && copy !== told) {
+                told = copy
+                state = tell(copy)
+            }
+            // the create as it stands now: a denial is noted before the snapshots without the list come
+            val shown = kept.shown(listId, creates.value[listId], state)
+            if (told != null || shown != OpenList.Loading) emit(shown)
+        }
+    }.distinctUntilChanged()
+}
 
 /**
  * Tells the session what the phone's copy of the open list [listId] is now, [state] ([openState]) and its items [snap]
- * ([KeptLists.seen]); [synced]: as [ListCopy.synced], [waiting]: by the ids of a list and an item. How this phone's own
- * create of the list stands, as it was told of too.
+ * ([KeptLists.seen]), and how this phone's own create of the list stands; [synced]: as [ListCopy.synced], [waiting]: by
+ * the ids of a list and an item.
  */
 internal fun FirestoreSession.seen(
     listId: String,
@@ -84,11 +105,11 @@ internal fun FirestoreSession.seen(
     snap: QuerySnapshot,
     synced: Boolean,
     waiting: (String, String) -> Boolean,
-): ListDenial? {
-    val create = deniedLists.creates.value[listId]
-    val items = (state as? OpenList.Open)?.items ?: snap.documents.mapNotNull(::item)
-    keptLists.seen(listId, ListCopy(state, items, synced), create) { waiting(listId, it) }
-    return create
+) {
+    val open = state as? OpenList.Open
+    val items = open?.items ?: snap.documents.mapNotNull(::item)
+    val copy = ListCopy(state, items, synced, open?.unconfirmed ?: unconfirmed(snap))
+    keptLists.seen(listId, copy, deniedLists.creates.value[listId]) { waiting(listId, it) }
 }
 
 /** The items of [snapshot] without one this phone has a write of unsent: what the server holds (a read shows both). */

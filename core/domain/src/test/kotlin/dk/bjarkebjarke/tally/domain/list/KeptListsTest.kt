@@ -329,6 +329,17 @@ class KeptListsTest :
             screen.copy(list = false) shouldBe keptOpen(listOf(EGGS))
         }
 
+        // trace: M2-128.4.2.2.2 LIST-03.1
+        test("a refused list that is renamed shows its new name till the copy has the list again") {
+            val screen = KeptScreen()
+            screen.lists.renamed("l", "Films") // not open
+            screen.refused(MILK)
+            screen.lists.renamed("l", "Films")
+            screen.copy(list = false) shouldBe keptOpen(listOf(MILK), "Films")
+            screen.create = null
+            screen.copy(name = "Series") shouldBe keptOpen(listOf(MILK), "Series")
+        }
+
         // trace: M2-128.4.2.2.2 ITEM-08.2
         // trace: M2-270.5
         test("an item whose add the server has not confirmed says so, till the copy has it with the server's time") {

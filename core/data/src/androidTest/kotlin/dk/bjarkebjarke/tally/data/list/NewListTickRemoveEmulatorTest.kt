@@ -136,7 +136,8 @@ class NewListTickRemoveEmulatorTest {
                     answer.setResult(Unit)
                     open.sent(id, listOf("Eggs"), have = 0)
                 }
-            assertEquals(2, seen.map { it.items }.distinct().size)
+            val states = seen.map { it.items.toSet() }.distinct()
+            assertEquals(listOf(setOf("Milk" to false, "Eggs" to false), setOf("Eggs" to false)), states)
         }
 
     // trace: M2-128.4.2.2.2 ITEM-03.1
@@ -169,8 +170,10 @@ class NewListTickRemoveEmulatorTest {
             shows(shown, TICKED)
             open.milkRead(id)
             assertEquals(true, open.copied(id)?.have)
+            val restored = TaskCompletionSource<Unit>()
             val seen =
                 statesOf(shown) {
+                    new.check = { restored.task } // what the refused ticks wait for, so none is sent under these rules
                     undone.setResult(Unit)
                     open.until {
                         new.on.session
@@ -184,6 +187,7 @@ class NewListTickRemoveEmulatorTest {
                     } finally {
                         FirebaseEmulator.restoreProjectRules()
                     }
+                    restored.setResult(Unit)
                     open.sent(id, listOf("Milk"), have = 1)
                 }
             assertEquals(listOf(TICKED), seen.map { it.items }.distinct())
