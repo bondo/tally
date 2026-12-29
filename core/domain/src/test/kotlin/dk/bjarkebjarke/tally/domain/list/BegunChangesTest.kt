@@ -11,9 +11,9 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.yield
 import java.time.Instant
 import kotlin.random.Random
 
@@ -128,42 +128,51 @@ class BegunChangesTest :
             tap.next shouldBe null // it leaves that one alone once it waits, as it does what is noted from then on
         }
 
-        test("a tap that met a refused change leaves alone what I begin after it, also when the one before is noted") {
-            refuse()
-            val (first, second) = List(2) { CompletableDeferred<Boolean>() }
-            val change = begin("Eggs", first)
-            val tap = StepTap(history, redo = false)
-            val going = goOn(tap)
-            val since = begin("Bread", second)
-            first.complete(true)
-            val noted = change.await()
-            going.join()
-            tap.next?.id shouldBe noted
-            second.complete(true)
-            since.await()
-            tap.next shouldBe null // R1-01 of #1861: it was the one after the tap
-        }
+        for (during in listOf(false, true)) {
+            test("a tap that met a refused change leaves alone what is noted after it waited, met then: $during") {
+                if (!during) refuse()
+                val read = CompletableDeferred<Boolean>()
+                val change = begin("Eggs", read)
+                val tap = StepTap(history, redo = false)
+                val going = goOn(tap)
+                if (during) refuse()
+                yield()
+                read.complete(true)
+                val noted = change.await()
+                going.join()
+                tap.next?.id shouldBe noted
+                tick("Bread")
+                tap.next shouldBe null // R1-01 of #1861: it was the tick
+            }
 
-        test("so does a tap made while the one ahead of it passes over a change") {
-            val ahead = StepTap(history, redo = false)
-            val passing =
-                launch(start = CoroutineStart.UNDISPATCHED) {
-                    ahead.inTurn {
-                        ahead.skips(history.stacks().undo.last()) shouldBe true
-                        awaitCancellation()
+            test("so does a tap when the one ahead of it passes over a change, while it waits: $during") {
+                val ahead = StepTap(history, redo = false)
+                val passes = CompletableDeferred<Unit>()
+                val passing =
+                    launch(start = CoroutineStart.UNDISPATCHED) {
+                        ahead.inTurn {
+                            passes.await()
+                            ahead.skips(history.stacks().undo.last()) shouldBe true
+                            ItemStep.Nothing
+                        }
                     }
+                val read = CompletableDeferred<Boolean>()
+                val change = begin("Eggs", read)
+                if (!during) ahead.skips(history.stacks().undo.last()) shouldBe true
+                val tap = StepTap(history, redo = false)
+                val going = goOn(tap)
+                if (during) {
+                    passes.complete(Unit)
+                    passing.join()
                 }
-            val read = CompletableDeferred<Boolean>()
-            val change = begin("Eggs", read)
-            val tap = StepTap(history, redo = false)
-            val going = goOn(tap)
-            read.complete(true)
-            val noted = change.await()
-            going.join()
-            tap.next?.id shouldBe noted
-            tick("Bread")
-            tap.next shouldBe null
-            passing.cancelAndJoin()
+                read.complete(true)
+                val noted = change.await()
+                going.join()
+                tap.next?.id shouldBe noted
+                tick("Bread")
+                tap.next shouldBe null
+                passing.cancelAndJoin()
+            }
         }
 
         test("a tap with nothing begun before it goes on at once and is of the newest change") {
