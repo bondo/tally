@@ -123,26 +123,19 @@ internal class StackFold(
         val log = logs.getValue(entry.itemId)
         val side = if (others != null || entry.id in shown) Conflicts.otherSide(entry, log) else null
         val before = leave(entry, side)
-        val back = taken.back(id, entry, left.getValue(entry.itemId))
-        val last = back.lastOrNull { it.id != entry.undoes } ?: back.lastOrNull() // that one is off again below
-        val above = last?.let { taken.above(it.last, undoable) }.orEmpty()
-        val again = back.map { it.id }.toSet() // each as a whole, also an edit that had the two steps of a conflict
-        conflicts -= again
-        undoable.keys.removeAll { it.id in again }
-        redoable.keys.removeAll { it.id in again }
-        stands += again.associateWith { true }
-        undoable += back.associateBy { Key(it.id) }
-        undoable.raise(above)
+        val seen = standAgain(id, entry, before)
         val step = entry.step(id, conflicts[id]?.from ?: byId[id].takeIf { !entry.whole })
         val conflict = conflicts[id]
         when {
             conflict != null -> {
-                ofConflict(conflict, Undone(step, writes.seen(entry, before)))
+                ofConflict(conflict, Undone(step, seen))
             }
 
             id == entry.id -> {
                 redoable.clear()
-                changed(step, side)
+                conflicts.values.forEach { it.ended() }
+                stands[id] = true
+                if (side == null) undoable[Key(id)] = step else conflict(step, side, late = false)
             }
 
             stands[id] == (entry.undoes != null) -> { // a second one is the same once more (H2)
@@ -155,6 +148,39 @@ internal class StackFold(
         }
         if (id != entry.id && side != null) landed(id, entry, side)
         ofAdd(id, entry)
+    }
+
+    /**
+     * Before [entry], a late Undo or Redo of [id]: what my Undo of the add took off and that stands again, by [taken].
+     * An edit in conflict has its two steps again, as they were. But one that this Undo takes back to values that
+     * still stand has nothing of the other version left to show, so it is an edit without a conflict from here on.
+     * Answers with the [item] before [entry] as its phone saw it: with [id] on it, if that stands again.
+     */
+    private fun standAgain(
+        id: String,
+        entry: HistoryEntry,
+        item: ItemValues,
+    ): ItemValues {
+        val back = taken.back(id, entry, left.getValue(entry.itemId))
+        val last = back.steps.lastOrNull { it.id != entry.undoes } ?: back.steps.lastOrNull() // that one is off again
+        val above = last?.let { taken.above(it.last, undoable) }.orEmpty()
+        for (step in back.steps) {
+            redoable.keys.removeAll { it.id == step.id }
+            if (step.id == entry.undoes && !back.lone) {
+                conflicts -= step.id
+                undoable.keys.removeAll { it.id == step.id }
+            }
+            val conflict = conflicts[step.id]
+            if (conflict == null) {
+                stands[step.id] = true
+                undoable[Key(step.id)] = step
+            } else {
+                conflict.standAgain()
+                undoable.raise(conflict.parts.map { Key(step.id, it) })
+            }
+        }
+        undoable.raise(above)
+        return if (back.steps.any { it.id == id }) item.priorTo(entry.change) else writes.seen(entry, item)
     }
 
     /**
@@ -314,16 +340,6 @@ internal class StackFold(
         conflicts.values.filter { it.write.itemId == entry.itemId }.forEach { it.replaced(theirs) }
     }
 
-    /** A new change of mine: one step, or the two of a conflict. */
-    private fun changed(
-        step: HistoryStep,
-        side: OtherSide?,
-    ) {
-        conflicts.values.forEach { it.ended() }
-        stands[step.id] = true
-        if (side == null) undoable[Key(step.id)] = step else conflict(step, side, late = false)
-    }
-
     private fun conflict(
         step: HistoryStep,
         side: OtherSide,
@@ -477,6 +493,10 @@ private class Conflict(
 
     /** It took this edit off while something of it still stood, so that may stand again ([TakenSteps]). */
     var tookOff = false
+        private set
+
+    /** Puts back what was there before that. What had been undone by then cannot be redone any more. */
+    var standAgain: () -> Unit = {}
         private set
 
     /** The fields that the lower step of an edit has still to take back: what was left alone (H4) is done. */
@@ -682,6 +702,15 @@ private class Conflict(
             stale = edit == null
             val stood = there.filterNotNull().filter { now.fields[it] == edit?.after?.get(it) }
             tookOff = edit != null && stood.isNotEmpty()
+            if (tookOff) {
+                val (item, open, own) = Triple(now, shows, there)
+                standAgain = {
+                    now = item
+                    shows = open
+                    there = own
+                    ended()
+                }
+            }
             now = now.copy(fields = now.fields.with(stood, edit?.before ?: now.fields))
             shows = emptySet()
             there = emptySet()

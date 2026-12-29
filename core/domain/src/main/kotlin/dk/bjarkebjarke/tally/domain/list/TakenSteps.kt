@@ -2,6 +2,12 @@ package dk.bjarkebjarke.tally.domain.list
 
 import dk.bjarkebjarke.tally.domain.list.Conflicts.saw
 
+/** The [steps] that stand again; [lone]: beside them a value is back of which the change was undone, or refused. */
+internal class Again(
+    val steps: List<HistoryStep> = emptyList(),
+    val lone: Boolean = false,
+)
+
 /** The steps that an Undo of my add took off with it, each by its change; [mine]: my entries in order. */
 internal class TakenSteps(
     mine: List<HistoryEntry>,
@@ -19,22 +25,22 @@ internal class TakenSteps(
         id: String,
         entry: HistoryEntry,
         item: ItemValues,
-    ): List<HistoryStep> {
+    ): Again {
         val unseen = steps.values.filter { (step, undo) -> step.last.itemId == entry.itemId && !entry.saw(undo) }
-        if (id == entry.id || unseen.isEmpty()) return emptyList()
+        if (id == entry.id || unseen.isEmpty()) return Again()
         val off = unseen.last().second.change
         val add = item.after(off).of(off) // what my add wrote, as its Undo took it off
-        val start = if (entry.undoes != null) item else item.before(entry.change)
+        val start = if (entry.undoes != null) item else item.priorTo(entry.change)
         val open = (start.of(entry.change) - add).toMutableSet() // the values that are back, still without a change
         val back = mutableListOf<HistoryStep>()
         for (step in unseen.map { it.first }.asReversed()) {
             val change = step.change
             val again = order.indexOf(step.id) < order.indexOf(id) && open.removeAll(item.after(change).of(change))
-            if (again) open += item.before(change).of(change) - add
+            if (again) open += item.priorTo(change).of(change) - add
             if (again || step.id == id) back.add(0, step)
         }
         steps -= back.map { it.id }.toSet()
-        return back
+        return Again(back, lone = open.isNotEmpty())
     }
 
     /**
@@ -56,7 +62,7 @@ internal class TakenSteps(
 }
 
 /** This item before [change]; before a removal as it was removed. */
-private fun ItemValues.before(change: HistoryChange): ItemValues =
+internal fun ItemValues.priorTo(change: HistoryChange): ItemValues =
     when (change) {
         is HistoryChange.Edit -> copy(fields = fields.with(change.fields, change.before))
         is HistoryChange.SetHave -> copy(have = !change.have)
