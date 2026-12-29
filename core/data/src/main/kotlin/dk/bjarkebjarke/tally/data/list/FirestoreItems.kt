@@ -425,7 +425,13 @@ internal class SentItems(
             }
 
             else -> {
-                queued(ItemDelete.Deleted(item), ItemDelete.Failed) {
+                val kept =
+                    session.keptLists.kept.value[listId]
+                        ?.items
+                        ?.find { it.id == item.id }
+                // of a refused list as it is kept: the copy may lack a tick or name held here
+                val deleted = kept?.copy(createdAt = item.createdAt) ?: item
+                queued(ItemDelete.Deleted(deleted), ItemDelete.Failed) {
                     val addedAt = addedAt(doc)
                     val removal = HistoryChange.Remove(item.kept(addedAt), mine = item.createdBy == uid)
                     noted.commit(listId, batch, emptyMap(), uid, Made(item, removal))

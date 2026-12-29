@@ -260,7 +260,7 @@ internal class RefusedPhone {
         there: ListItem,
     ) {
         val ever = record.after("l", undo.id, 0)
-        val later = record.after("l", undo.id, undo.number)
+        val later = record.afterRemoval("l", undo.id, undo.number)
         val racing = queue.any { it.id == undo.id && it.number < undo.number && it.batch?.change is SetHave }
         CountedWrites.restored(undo.now, there, ever, later, racing).forEach { batch ->
             seen += "restored"

@@ -365,7 +365,8 @@ internal class ItemCommits(
         val found = readable?.takeIf { create && kind == DeniedWrite.Benign }
         if (found != null) { // before it is settled, so that the screen shows them all along
             sent.restore(session, found, record, racing = sent.isBehind(ticks)) { batch, fields ->
-                commit(sent.listId, batch, fields, sent.uid, Noted(found.item?.updatedAt))
+                session.hasRoom(sent.listId, itemId) { sent.refused(session, inCheck) } &&
+                    queued { commit(sent.listId, batch, fields, sent.uid, Noted(found.item?.updatedAt)) }
             }
         }
         session.keptLists.denied(sent.listId, sent.number, sent.batch.change, kind.takeUnless { resent })
@@ -592,7 +593,7 @@ internal class ItemCommits(
 
         /**
          * It found its item as [server] says: when it is the Undo of a removal, on a list still kept since the server
-         * refused it, what the item lacks of this phone's changes, by the [record], is sent by [send]
+         * refused it, what the item lacks of this phone's changes, by the [record], is sent by [send], till one is not
          * ([CountedWrites.restored], M2-128.4.2.2.7), as its first add was without the ticks and names held here
          * since, and an older change may be refused with nobody told. On any other list nothing is (M2-379).
          */
@@ -601,16 +602,17 @@ internal class ItemCommits(
             server: ServerView.Readable,
             record: ChangeRecord,
             racing: Boolean,
-            send: (ItemBatch, Map<String, Any?>) -> Unit,
+            send: (ItemBatch, Map<String, Any?>) -> Boolean,
         ) {
             val there = server.item.takeIf { server.editable && listId in session.keptLists.kept.value } ?: return
             val wanted = itemOf(batch.change, fields, uid)
-            val (mine, later) = listOf(0L, number).map { record.after(listId, there.id, it) }
+            val mine = record.after(listId, there.id, 0)
+            val later = record.afterRemoval(listId, there.id, number)
             for (again in CountedWrites.restored(wanted, there, mine, later, racing)) {
                 val edit = again.change as? ItemChange.Edit
                 val payload =
                     edit?.let { ItemPayloads.edit(it.fields, wanted.fields) } ?: ItemPayloads.have(wanted.have)
-                if (!session.hasRoom(listId, there.id) || !queued { send(again, payload) }) return
+                if (!send(again, payload)) return
             }
         }
 

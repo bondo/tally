@@ -161,7 +161,8 @@ enum class UndoStart {
 
     /**
      * It reads the server before it sends anything, as after a denial of its create ([CountedWrites.after] with no send
-     * yet): the item is created when it is not there, and nothing is written when it is.
+     * yet): the item is created when it is not there, and nothing is written when it is, but on a list kept since the
+     * server refused it: then what it lacks is sent ([CountedWrites.restored]).
      */
     Check,
 
@@ -238,7 +239,7 @@ class ChangeRecord {
         listId: String,
         itemId: String,
         undo: Long,
-    ): LaterChanges = after(listId, itemId, undo)
+    ): LaterChanges = after(listId, itemId, minOf(undo, slots[listId to itemId]?.get(DELETE) ?: undo))
 
     private companion object {
         const val HAVE = "have"
@@ -326,10 +327,10 @@ object CountedWrites {
     /**
      * M2-128.4.2.2.7: what is left to send of a create that found its item on the server, as [there]: when it is the
      * Undo of a removal, the edit and the flip that make it the item brought back, [wanted]; of [mine], what this
-     * client ever changed of it, only, as the rest is another member's, and less what it changed [later]; none once
-     * it removed the item again. [racing]: an older tick or untick of this client is on its way, and may land after
-     * that read, so the flip is sent also when the item is so already. A name or year another member changed as well
-     * is written over, as by any later change (SYNC-02.2).
+     * client ever changed of it, only, as the rest is another member's, and less what it changed [later], from that
+     * removal on ([ChangeRecord.afterRemoval]); none once it removed the item again. [racing]: an older tick or untick
+     * of this client is on its way, and may land after that read, so the flip is sent also when the item is so already.
+     * A name or year another member changed as well is written over, as by any later change (SYNC-02.2).
      */
     fun restored(
         wanted: ListItem,
