@@ -111,7 +111,6 @@ class NewListOpenEmulatorTest {
         openWhileRefused { id, shown, answer ->
             saved(id, milk, "Milk", false)
             val eggs = milk.copy(id = new.add(id, "Eggs"), name = "Eggs")
-            assertEquals(setOf(milk.id, eggs.id), kept.value[id]?.unconfirmed)
             saved(id, milk, "Oat milk", true)
             saved(id, eggs, "Brown eggs", false)
             answer.setResult(Unit)
@@ -440,7 +439,6 @@ class NewListOpenEmulatorTest {
             val kept = checkNotNull(kept.value[id])
             assertEquals(1, kept.list.itemCount)
             assertEquals(listOf("Milk"), kept.items.map { it.name })
-            assertEquals(setOf(milk.id), kept.unconfirmed)
             answer.setResult(Unit)
             sent(id, listOf("Milk"), have = 0)
         }

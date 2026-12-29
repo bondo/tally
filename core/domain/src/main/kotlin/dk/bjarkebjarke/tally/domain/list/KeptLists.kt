@@ -5,15 +5,14 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * An open list in the phone's copy: its [items] also while it has no list, and the [unconfirmed] of them, as
- * [OpenList.Open]'s; [synced]: list and items were read from the server, with no write of the list pending. An item
- * found there may leave for a moment when the list is read first, but not while a change made here to it is open.
+ * An open list in the phone's copy: its [items] also while it has no list; [synced]: list and items were read from the
+ * server, with no write of the list pending. An item found there may leave for a moment when the list is read first,
+ * but not while a change made here to it is open.
  */
 data class ListCopy(
     val state: OpenList,
     val items: List<ListItem>,
     val synced: Boolean = false,
-    val unconfirmed: Set<String> = emptySet(),
 )
 
 /**
@@ -36,13 +35,9 @@ class KeptLists {
     /** The refused lists, each counting the items it shows (for the cap of M2.md L8): what a change is planned on. */
     val kept: StateFlow<Map<String, OpenList.Open>> = shown.asStateFlow()
 
-    /**
-     * An item as shown, whether its add is [unconfirmed] ([OpenList.Open]), and the numbers of its last create here and
-     * of the last change of each field (null: have).
-     */
+    /** An item as shown, and the numbers of its last create here and of the last change of each field (null: have). */
     private data class Entry(
         val item: ListItem,
-        val unconfirmed: Boolean,
         val created: Long = 0,
         val made: Map<ItemField?, Long> = emptyMap(),
     )
@@ -69,10 +64,9 @@ class KeptLists {
             val adding = open.values.filterIsInstance<ItemChange.Create>().mapTo(HashSet()) { it.itemId }
             val there =
                 copy.items.filter { removed[it.id] !in open }.associate { item ->
-                    val unconfirmed = item.id in copy.unconfirmed
-                    val entry = entries[item.id] ?: Entry(item, unconfirmed)
+                    val entry = entries[item.id] ?: Entry(item)
                     val set = entry.made.filterValues { item.id in adding || it in open }.keys
-                    item.id to entry.copy(item = item.with(entry.item, set), unconfirmed = unconfirmed)
+                    item.id to entry.copy(item = item.with(entry.item, set))
                 }
             entries = there +
                 entries.filter { (id, entry) ->
@@ -153,17 +147,13 @@ class KeptLists {
         return copy?.copy(itemCount = list.itemCount) ?: list
     }
 
-    /**
-     * The user made [change], numbered [number] ([ChangeRecord.note]), on [listId]; [now]: its item with it, a created
-     * one [unconfirmed] when the server is to set its time.
-     */
+    /** The user made [change], numbered [number] ([ChangeRecord.note]), on [listId]; [now]: its item with it. */
     @Synchronized
     fun changed(
         listId: String,
         number: Long,
         change: ItemChange,
         now: ListItem,
-        unconfirmed: Boolean = false,
     ) {
         val list = lists[listId] ?: return
         val id = change.itemId
@@ -174,7 +164,7 @@ class KeptLists {
                 is ItemChange.Edit -> change.fields
                 is ItemChange.Delete -> emptySet()
             }
-        val entry = if (change is ItemChange.Create) Entry(now, unconfirmed, number) else list.entries[id]
+        val entry = if (change is ItemChange.Create) Entry(now, number) else list.entries[id]
         list.open[number] = change
         if (change is ItemChange.Create) list.removed -= id
         if (change is ItemChange.Delete) {
@@ -241,11 +231,14 @@ class KeptLists {
 
     private fun publish(listId: String) {
         val list = lists[listId]?.takeIf { it.refused }
-        val entries = list?.entries.orEmpty()
-        val items = entries.values.map { it.item }
-        val unconfirmed = entries.filterValues { it.unconfirmed }.keys
+        val items =
+            list
+                ?.entries
+                ?.values
+                ?.map { it.item }
+                .orEmpty()
         val open = list?.list?.copy(itemCount = items.size, haveCount = items.count { it.have })
-        if (open == null) shown.value -= listId else shown.value += listId to OpenList.Open(open, items, unconfirmed)
+        if (open == null) shown.value -= listId else shown.value += listId to OpenList.Open(open, items)
     }
 }
 
