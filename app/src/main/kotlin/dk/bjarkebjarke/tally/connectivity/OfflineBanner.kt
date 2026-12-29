@@ -37,6 +37,15 @@ fun OfflineBanner(
     state: BannerState,
     modifier: Modifier = Modifier,
 ) {
+    OfflineBar(stringResource(state.text()), modifier)
+}
+
+/** The bar itself: the log of changes says with it that changes may be missing (LIST-08.9). */
+@Composable
+internal fun OfflineBar(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
     Surface(
         modifier.fillMaxWidth().testTag(OFFLINE_BANNER_TAG).semantics { liveRegion = LiveRegionMode.Polite },
         color = MaterialTheme.colorScheme.tertiaryContainer,
@@ -48,7 +57,7 @@ fun OfflineBanner(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(painterResource(R.drawable.ic_cloud_off), null)
-            Text(stringResource(state.text()), style = MaterialTheme.typography.bodyMedium)
+            Text(text, style = MaterialTheme.typography.bodyMedium)
         }
     }
 }
