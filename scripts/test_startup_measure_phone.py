@@ -25,7 +25,7 @@ from test_startup_measure import PKG, Clock, FakeDevice  # noqa: E402  # justifi
 
 class PhoneDevice(FakeDevice):
     def __init__(self, **kwargs: Any) -> None:
-        super().__init__(None, **kwargs)  # type: ignore[no-untyped-call]  # justified: test_startup_measure is not strict yet
+        super().__init__(None, **kwargs)
         self.signed_in = True  # signed in by hand
         self.airplane_calls: list[str] = []
         self.airplane_refused = False
@@ -35,13 +35,13 @@ class PhoneDevice(FakeDevice):
             self.calls.append(list(args))
             self.airplane_calls.append(args[-1])
             return (1, "Error: unknown command") if self.airplane_refused and args[-1] == "enable" else (0, "")
-        result: tuple[int, str] = super().__call__(args)  # type: ignore[no-untyped-call]  # justified: test_startup_measure is not strict yet
+        result: tuple[int, str] = super().__call__(args)
         return result
 
 
 class Phone(unittest.TestCase):
     def measure(self, device: PhoneDevice, sets: tuple[str, ...] = ("P", "O"), runs: int = 3) -> dict[str, Any]:
-        clock = Clock()  # type: ignore[no-untyped-call]  # justified: test_startup_measure is not strict yet
+        clock = Clock()
         result: dict[str, Any] = sm.measure_phone(sm.Adb(device), PKG, list(sets), runs, clock.sleep, clock.time)
         return result
 
@@ -160,7 +160,7 @@ class Cli(unittest.TestCase):
 
 class Entry(unittest.TestCase):
     def setUp(self) -> None:
-        self.clock = Clock()  # type: ignore[no-untyped-call]  # justified: test_startup_measure is not strict yet
+        self.clock = Clock()
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
 
