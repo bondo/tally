@@ -94,6 +94,26 @@ H5: the same, the tick was not shown and I redid the add
   1 ->Milk; 2 Milk>Milk+; 2 Milk>-; 2 ->Milk U4; 2 Milk>- U2; 6 ->Milk R2 => - | -
 H1: I undid and redid the add and gave it a name, unseen by my other phone, which undoes one of its two renames
   1 ->Milk; 2 Milk>Rye; 2 Milk>- U2; 2 ->Milk R2; 2 Rye>Tea; 2 Milk>Mine; 2 Mine>Milk U7; 2 Tea>Rye U6 => Milk, Milk, - | Mine
+H5: my other phone undoes a rename that it made on one in conflict with mine: that one stands again
+  1 ->Milk; 2 Milk>Rye; 2 Milk>Tea; 4 Tea>Oat; 3 Rye>Milk U3; 2 Milk>- U2; 7 ->Milk R2; 5 Oat>Tea U5 => Milk, - | Oat
+H5: the same with one more rename in between: both older ones stand again
+  1 ->Milk; 2 Milk>Rye; 2 Milk>Oat; 2 Oat>Tea; 2 Tea>Cola; 2 Rye>Milk U3; 2 Milk>- U2; 2 ->Milk R2; 2 Cola>Tea U6 => Oat, Milk, - | Cola
+H5: my other phone undoes the rename in conflict itself: Redo puts it on again
+  1 ->Milk; 2 Milk>Rye; 2 Milk>Tea; 2 Milk>- U2; 2 ->Milk R2; 2 Tea>Milk U4 => - | Tea
+H5: a tick of which nothing is on the list does not stand again: the first Undo takes the add back
+  1 ->Milk; 2 Milk>Milk+; 2 Milk>Rye; 2 Milk>- U2; 2 ->Milk R2; 2 Rye>Tea; 2 Tea>Rye U7; 2 Rye>Milk U4 => - | Tea
+H1: I tick it after the Redo of the add and undo that: an untick from before that does not stand again
+  1 ->Milk; 2 Milk>Milk+; 2 Milk+>Milk; 2 Milk>- U2; 2 ->Milk R2; 2 Milk>Milk+; 2 Milk+>Milk U7 => - | Milk+
+H5: a rename back to the name that I added does not stand again: my add wrote that name too
+  1 ->Milk; 2 Milk>Rye; 2 Rye>Milk; 2 Milk>Oat; 2 Oat>Tea; 2 Milk>- U2; 2 ->Milk R2; 2 Tea>Oat U6 => Milk, - | Tea
+H5: a rename in conflict that was undone before my Undo of the add, and is redone and undone after it
+  1 ->Milk; 2 Milk>Oat; 3 Oat>Milk U3; 2 Oat>Rye; 2 Rye>Oat U5; 3 Milk>- U2; 3 ->Milk R2; 2 Oat>Rye R5; 2 Rye>Oat U5 => Milk, - | Rye
+H5: a tick and a year that I set after the Redo of the add are not taken for older ones
+  1 ->Milk; 2 Milk>Milk+; 2 Milk>Tea; 2 Milk>- U2; 2 ->Milk R2; 2 Milk>Milk+; 2 Milk>Rye/1980; 2 Tea>Milk U4 => Milk+, Milk, - | Tea/1980+
+H5: a removal in conflict is not an edit that stands again: Redo all still removes the item
+  1 ->Milk; 2 Milk>Rye; 2 Milk>-; 4 ->Rye U4 Other; 2 Milk>- U2; 2 ->Milk U4; 4 Rye>Milk U3 => - | -
+H5: an older rename in conflict stands again with the year of a late Undo: undoing all ends without the item
+  1 ->Milk; 2 Milk>Mine/1970; 2 Milk>Rye; 2 Rye>Tea/1980; 2 Tea/1980>Tea; 2 Mine/1970>Milk U3; 2 Milk>- U2; 2 ->Milk R2; 2 Tea>Tea/1980 U6 => Milk, Milk, - | Mine/1970
 H4: she renames it before and after my removal and its Undo, then I undo the add: her last name is there
   1 ->Milk; Anna Milk>Oat; 2 Milk>-; 2 ->Milk U4; Anna Milk>Soy; 2 Milk>- U2 => Soy | Milk
 """
@@ -242,6 +262,21 @@ class UndoneAddConflictsTest :
             world.by("me", "Bread", SetHave(true))
             world.play("3 Milk+>Milk; 2 Milk>- U2; Anna ->Milk; 5 Milk>Milk+ U5")
             world.stacks().undo.map { it.id } shouldBe listOf("3", "4")
+        }
+
+        test("H1: both my phones wrote the same name: the rename that the undone one was made on stands again") {
+            val history = "1 ->Milk; 2 Milk>Oat; 2 Oat>Tea; 2 Milk>Oat/1980; 2 Milk>- U2; 2 ->Milk R2; 2 Tea>Oat U4"
+            World()
+                .play(history)
+                .stacks()
+                .undo
+                .map { it.id } shouldBe listOf("2", "3")
+        }
+
+        test("H2: a rename in conflict that stands again has no Redo left of the step that was undone") {
+            val before = "1 ->Milk; 2 Milk>Rye; 2 Milk>Tea/1980; 2 Tea/1980>Oat/1980; 4 Tea/1980>Rye/1980 U4 Other"
+            val world = World().play("$before; 2 Milk>- U2; 2 ->Milk R2; 2 Oat/1980>Tea/1980 U5")
+            world.stacks().redo.map { it.id } shouldBe listOf("5")
         }
 
         test("H2: my other phone undoes and redoes a rename below the Redo of the add: its Redo is the last entry") {
