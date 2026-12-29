@@ -18,6 +18,7 @@ import dk.bjarkebjarke.tally.domain.list.ItemChange
 import dk.bjarkebjarke.tally.domain.list.ItemDelete
 import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.ItemFields
+import dk.bjarkebjarke.tally.domain.list.ItemSave
 import dk.bjarkebjarke.tally.domain.list.ItemStep
 import dk.bjarkebjarke.tally.domain.list.ItemTick
 import dk.bjarkebjarke.tally.domain.list.ItemUndo
@@ -191,6 +192,22 @@ class UndoLandedRemovalEmulatorTest {
             stays()
         }
 
+    // trace: M2-128.4.2.2.7 ITEM-03.1
+    @Test // R3-01 and S3-01 of #1880: Bob's tick refused the removal, and he removes the item after the new name
+    fun anUndoBringsTheItemBackWithTheNameGivenSinceItsRemovalWasRefused() =
+        refused(
+            { EmulatorRest.commitAsAdmin(update(path, ticked(true), "updatedBy" to str(bob)), list(1, have = 1)) },
+        ) {
+            val shown = until { it.items.size == 1 }.items.single()
+            assertEquals(ItemSave.Saved, items.save(listId, shown, ItemFields("Dune II", 1984), shown.have))
+            db.waitForPendingWrites().await()
+            assertEquals("Dune II", stored()["name"])
+            EmulatorRest.commitAsAdmin(gone(), list(items = 0))
+            assertEquals(ItemUndo.Queued, undo())
+            check.setResult(Unit)
+            isBack(name = "Dune II")
+        }
+
     @Test
     fun anUndoWhoseItemIsRemovedAgainBeforeTheCheckLeavesItRemoved() =
         refused {
@@ -361,14 +378,15 @@ class UndoLandedRemovalEmulatorTest {
             db.waitForPendingWrites().await()
         }
 
-        /** "Dune" is on the server as it was, but for a tick, and shows once the listener was told what it missed. */
+        /** "Dune" is on the server as it was, but for a tick or [name], and shows once the listener heard of it. */
         suspend fun isBack(
             have: Long = 0,
             adder: String? = bob,
+            name: String = "Dune",
         ) {
             settled()
             assertEquals(
-                listOf("Dune", adder, have == 1L),
+                listOf(name, adder, have == 1L),
                 stored().run { listOf(get("name"), get("createdBy"), get("have")) },
             )
             on.assertCountsEqualARecount(listId, 1, have)
