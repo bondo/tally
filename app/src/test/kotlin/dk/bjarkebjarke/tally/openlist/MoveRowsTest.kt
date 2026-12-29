@@ -271,10 +271,28 @@ class MoveRowsTest {
         saysNothing("Bread")
     }
 
+    // A label with nothing in it fails the accessibility check of the tests on a device (SpeakableTextPresentCheck)
+    @Test
+    fun `no node has a blank label, before a move and after its words are gone`() {
+        val blank =
+            SemanticsMatcher("has a blank label") { node ->
+                node.config.getOrNull(SemanticsProperties.ContentDescription)?.any(String::isBlank) == true
+            }
+
+        fun none() = compose.onAllNodes(blank, useUnmergedTree = true).assertCountEquals(0)
+        show()
+        none()
+        act("Cheese", "Move up")
+        none()
+        compose.mainClock.advanceTimeBy(10_000)
+        compose.waitForIdle()
+        none()
+    }
+
     @Test
     fun `the announcement takes no room above the summary`() {
         show()
-        val quiet = compose.onNode(liveRegion("that says nothing") { it == listOf("") }).getBoundsInRoot()
+        val quiet = compose.onNode(liveRegion("that says nothing") { it.isEmpty() }).getBoundsInRoot()
         val summary = compose.onNodeWithText("1 of 3").getBoundsInRoot()
         (summary.top < quiet.bottom) shouldBe true
     }
