@@ -55,21 +55,29 @@ fun OpenListViewModel.move(
     itemId: String,
     step: MoveStep,
 ) {
-    val asked = opening
     val loaded = uiState.value as? OpenListUiState.Loaded ?: return
-    loaded.written(itemId, step)?.let { write ->
-        viewModelScope.launch {
-            if (orders.move(write.listId, write.move) == OrderMove.Queued && opening == asked) {
-                moved.value = Moved(itemId, write.name, write.position, write.total, ++moveCount)
-            }
+    loaded.written(itemId, step)?.let(::send)
+}
+
+/** Sends [write], and says it once it is queued if the list is still the one it was made on; [done] after either. */
+internal fun OpenListViewModel.send(
+    write: Write,
+    done: () -> Unit = {},
+) {
+    val asked = opening
+    viewModelScope.launch {
+        if (orders.move(write.listId, write.move) == OrderMove.Queued && opening == asked) {
+            moved.value = Moved(write.itemId, write.name, write.position, write.total, ++moveCount)
         }
+        done()
     }
 }
 
-/** What a step writes, and the name and new number of its item among the [total] rows shown. */
-private class Write(
+/** What a move writes, and the name and new number of its item among the [total] rows shown. */
+internal class Write(
     val listId: String,
     val move: HandMove,
+    val itemId: String,
     val name: String,
     val position: Int,
     val total: Int,
@@ -93,6 +101,6 @@ private fun OpenListUiState.Loaded.written(
                     MoveStep.DOWN -> from + 1
                     MoveStep.BOTTOM -> shown.lastIndex
                 }
-            Write(read.open.list.id, move, rows[from].name, to + 1, shown.size)
+            Write(read.open.list.id, move, itemId, rows[from].name, to + 1, shown.size)
         }
 }
