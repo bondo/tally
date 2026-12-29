@@ -22,13 +22,14 @@ import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.UUID
 
-// trace: M2-366 AUTH-02.1 AUTH-06.7
+// trace: M2-366 M2-400 AUTH-02.1 AUTH-06.7
 
 /**
  * M2-366 (SI-01, comment 8087842351 on #1207): an email verified by its link, with Continue never tapped, is
@@ -108,7 +109,28 @@ class RememberedVerificationEmulatorTest {
             checkNotNull(auth.currentUser).getIdToken(true).await()
 
             assertTrue(rememberedSoon())
-            assertTrue(gate.tryReceive().isFailure) // the answer never changed
+            assertNull("a second answer", gate.tryReceive().getOrNull())
+            watching.cancel()
+        }
+
+    /** M2-400 (#1883): a token that cannot be read does not take back what an earlier one said, saved or not. */
+    @Test
+    fun aTokenThatCannotBeReadDoesNotSendAVerifiedUserBack() =
+        emulatorTest {
+            verifyByTheLink(signUp())
+            link.lookups = State.CUT
+            val gate = Channel<Boolean>(Channel.UNLIMITED)
+            val watching = launch { password.verified().collect { gate.send(it) } }
+            assertTrue(gate.receive())
+            withTimeout(NO_WAIT_MS) { while (link.cutLookups == 0) delay(POLL_MS) } // the reload has failed
+
+            delay(NEXT_SECOND_MS)
+            link.cutAfterNextToken = true
+            checkNotNull(auth.currentUser).getIdToken(true).await()
+            withTimeout(NO_WAIT_MS) { while (link.cutTokens == 0) delay(POLL_MS) } // the gate's own read is lost
+
+            assertNull("a second answer", withTimeoutOrNull(ANSWER_MS) { gate.receive() })
+            assertFalse(remembered()) // nothing saved it: the answer held without the phone's copy
             watching.cancel()
         }
 
@@ -150,6 +172,7 @@ class RememberedVerificationEmulatorTest {
         const val NO_WAIT_MS = 4_000L // under the gate's TOKEN_TIMEOUT_MS
         const val POLL_MS = 50L
         const val NEXT_SECOND_MS = 1_100L
+        const val ANSWER_MS = 6_000L // over the gate's TOKEN_TIMEOUT_MS, so a stalled read has answered too
         const val PASSWORD = "correct horse battery"
     }
 }

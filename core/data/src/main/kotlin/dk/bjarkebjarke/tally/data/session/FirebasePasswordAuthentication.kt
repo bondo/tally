@@ -164,6 +164,16 @@ class FirebasePasswordAuthentication internal constructor(
     }
 }
 
+/** M2-400: stub, remembers nothing yet. */
+internal class ClaimedVerified {
+    fun read(
+        uid: String,
+        claim: Any?,
+    ) = Unit
+
+    fun holds(uid: String) = false
+}
+
 /** One token event of the gate: its [answer], and whether [early] true may be said while that is still being read. */
 internal class TokenRead(
     val early: Boolean,

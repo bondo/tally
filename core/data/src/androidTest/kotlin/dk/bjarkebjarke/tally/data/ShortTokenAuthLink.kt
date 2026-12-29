@@ -32,10 +32,17 @@ class ShortTokenAuthLink : Closeable {
     /** False leaves a token its hour (M2-342), so one that still holds can be had from the same Auth. */
     @Volatile var runsOut = true
 
+    /** True cuts the whole [link] once the next token grant has been asked for, which is still answered. */
+    @Volatile var cutAfterNextToken = false
+
     private val cut = AtomicInteger()
+    private val lostTokens = AtomicInteger()
 
     /** How many account lookups [State.CUT] has closed unanswered. */
     val cutLookups: Int get() = cut.get()
+
+    /** How many token grants [State.CUT] has closed unanswered. */
+    val cutTokens: Int get() = lostTokens.get()
 
     private val server = ServerSocket(0, BACKLOG, InetAddress.getByName("127.0.0.1"))
     private val sockets = CopyOnWriteArrayList<Socket>()
@@ -82,10 +89,14 @@ class ShortTokenAuthLink : Closeable {
         }
         val lookup = LOOKUPS.any { it in path }
         val state = if (link == State.UP && lookup) lookups else link
+        val grant = "securetoken" in path
+        // Set before the answer is sent, so no request beats it.
+        if (grant && state == State.UP && cutAfterNextToken) link = State.CUT
         if (state == State.UP) forward(client, method, path, headers, body)
         if (state == State.CUT) {
             client.close()
             if (lookup) cut.incrementAndGet()
+            if (grant) lostTokens.incrementAndGet()
         } // SILENT: held open until close()
     }
 
