@@ -93,3 +93,10 @@ fun returnFailureMessage(
         "Recents tasks: ${state.tasks}\n" +
         "System log: ${state.log}\n" +
         "The device showed: ${state.screen}"
+
+/** As [returnFailureMessage], for a process that was to be killed. */
+fun killFailureMessage(
+    pkg: String,
+    why: String,
+    state: ReturnState,
+): String = returnFailureMessage(pkg, why, state)

@@ -5,10 +5,11 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
+// trace: M2-406
+
 /**
  * #1906: `am kill` leaves a process alone while the system does not hold it safe to kill (the activity has not stopped
  * yet), and says nothing. One command sent too early was therefore lost, however long the test then waited.
- * trace: M2-406
  */
 class KillUntilDeadTest {
     private var now = 0L
@@ -73,6 +74,15 @@ class KillUntilDeadTest {
                 if (now >= TIMEOUT_MS) killedAt = now
             }
         assertTrue(died)
+    }
+
+    /** A process that survives never got as far as a return, and the first line says which of the two failed. */
+    @Test
+    fun aFailedKillIsNotHeadedAsAFailedReturn() {
+        val state = ReturnState("100", "t", "l", "s")
+        val message = killFailureMessage("pkg", "why", state)
+        assertEquals("pkg was not killed: why", message.lines().first())
+        assertEquals(returnFailureMessage("pkg", "why", state).lines().drop(1), message.lines().drop(1))
     }
 
     private companion object {
