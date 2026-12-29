@@ -109,6 +109,8 @@ H5: below a rename that I undo later is one that I had put on again: that one co
   1 Milk>Rye; 1 Milk>Mine; 3 Mine>Tea; 4 Tea>Cola; 1 Mine>Milk U3; 6 Milk>Cola R3; 5 Cola>Tea U5; Anna Tea>Oat; 8 Tea>Soy; 8 Tea>Mine U4 => Oat, Mine, Mine, Mine | Tea
 H5: the same with one that I never undid, made offline: it stays, also when I put the add on again since
   1 ->Milk; 2 Milk>Rye; 2 Rye>Tea; 4 Tea>Cola; 1 Milk>- U2; 6 ->Milk R2; 5 Cola>Tea U5; Anna Tea>Oat; 8 Tea>Mine; 8 Tea>Rye U4 => Oat, Rye, Rye, Rye | Tea
+H5: the same two renames, and my phone had seen that the upper one was undone: the lower one is what is left
+  1 Milk>Rye; 1 Milk>Mine; 3 Mine>Tea; 4 Tea>Cola; 1 Mine>Milk U3; 6 Milk>Cola R3; 5 Cola>Tea U5; Anna Tea>Oat; 6 Tea>Mine U4; 9 Oat>Milk => Mine, Oat, Oat | Milk
 """
 
 /** A phone offline from the start: it edits or removes Milk once, and taps Undo and Redo of that. */
