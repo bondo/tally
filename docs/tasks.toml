@@ -3740,7 +3740,7 @@ notes = "Split at 500 counted lines: this is ChangeLogScreen (changelog/) in its
 id = "M3-24.5.10"
 title = "UI: the lines, the notice and the messages of Show older on the screen of the log of changes"
 milestone = "M3"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
@@ -4669,12 +4669,23 @@ notes = "Done: test_session_sweep_post (272 errors), test_firebase_ts (303)."
 id = "M6-05.1.32"
 title = "mypy --strict, step 2zq: test_startup_measure and test_session_sweep_script, one per-module section each (issue 40; about 630 errors)"
 milestone = "M6"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M6-05.1.31"]
-notes = "Tooling env (mypy.ini is owner-controlled), owner merge. Same method as M6-05.1.31: re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts`; test_startup_measure 313, test_session_sweep_script 317; about 400 changed lines or fewer (a changed line counts twice: if both modules do not fit, take one). Leave out modules changed or deleted by open PRs. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). hooks/test_guards_mentions, hooks/test_guards_yaml_fold, hooks/test_guards_rewrap and hooks/test_guards_runner_options are strict already; the errors the global --strict run still shows there go when test_guards_sh is typed. Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row under the first free M6-05.1.x id (checked against docs/tasks.toml and the open PRs); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task)"
+notes = "Done: test_startup_measure (313 errors). test_session_sweep_script did not fit and moved to M6-05.1.33."
+
+[[task]]
+id = "M6-05.1.33"
+title = "mypy --strict, step 2zr: test_session_sweep_script and test_pr_next, one per-module section each (issue 40; about 640 errors)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M6-05.1.32"]
+notes = "Tooling env (mypy.ini is owner-controlled), owner merge. Same method as M6-05.1.32: re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts`; test_session_sweep_script 317, test_pr_next 326; about 400 changed lines or fewer (a changed line counts twice: if both modules do not fit, take one). Leave out modules changed or deleted by open PRs. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). hooks/test_guards_mentions, hooks/test_guards_yaml_fold, hooks/test_guards_rewrap and hooks/test_guards_runner_options are strict already; the errors the global --strict run still shows there go when test_guards_sh is typed. Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row under the first free M6-05.1.x id (checked against docs/tasks.toml and the open PRs); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task)"
 
 [[task]]
 id = "M6-05.19"
@@ -5663,7 +5674,7 @@ notes = "The UI is written and unit-tested in f0e412b (in the history of the bra
 id = "M2-270.9.1.1"
 title = "UI: screenshot tests and goldens of the handle and its menu"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
@@ -5883,7 +5894,7 @@ notes = "area:sync-merge. Left out of M2-321, which covers the read of the serve
 id = "M2-321.1.1"
 title = "An Undo that waits takes back a change made just before the tap"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
@@ -6244,7 +6255,7 @@ notes = "area:sync-merge. RA-03 (minor), without its own text (M2-375). Review o
 id = "M2-372.2"
 title = "Data: a new list, a rename and a list's delete on a full phone leave Tally open too"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
@@ -6271,7 +6282,18 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-372"]
-notes = "area:sync-merge. The rest of RA-03 that no change of the user is behind (R1-03 of #1764). Firestore writes to its own files when a listener starts or stops, so whoever had a tick refused loses the app at the next tap on Back. Tried in that review on an emulated Android 14 phone (ext4, online) filled to 0 KB: leaving the open list ended the app after about 0.3 s, 2 of 2 runs (LocalStore.releaseTarget); opening a list already in the phone's copy after about 0.5 s, 1 of 1 (LocalStore.applyRemoteEvent). Control: 20 s with nothing done, still open; leaving with 48 KB free and 10 items went well, 1 run. No change is lost by it. To repeat: fill the storage as in comment 8121346910 on #1764, then cancel the collector of FirestoreItems.open, or start one on another list. One idea, not tried: while there is no room (FreeSpace) a listener that is left stays registered, as UnansweredListens keeps an unanswered one for a minute, and a list opens from the phone's copy alone. First show on the full phone that it helps; if it does not, stop and report. Say in the PR what is left: the listeners of the Lists screen, reads from the server (not the members read of FirestoreFormerMembers, which looks at the free space first since M2-396), what others change. Tag SYNC-01.5. About 150 lines with tests"
+notes = "area:sync-merge. The rest of RA-03 that no change of the user is behind (R1-03 of #1764). Firestore writes to its own files when a listener starts or stops, so whoever had a tick refused loses the app at the next tap on Back. Tried in that review on an emulated Android 14 phone (ext4, online) filled to 0 KB: leaving the open list ended the app after about 0.3 s, 2 of 2 runs (LocalStore.releaseTarget); opening a list already in the phone's copy after about 0.5 s, 1 of 1 (LocalStore.applyRemoteEvent). Control: 20 s with nothing done, still open; leaving with 48 KB free and 10 items went well, 1 run. No change is lost by it. The refused delete of a private list leaves the list by itself, as the app leaves it at once (DeleteListRoute), so SYNC-01.5 holds for that delete only once this row is done (R1-01 of #1851): there with 0 KB free the message is hardly seen before the app ends; its tests take this case too. To repeat: fill the storage as in comment 8121346910 on #1764, then cancel the collector of FirestoreItems.open, or start one on another list. One idea, not tried: while there is no room (FreeSpace) a listener that is left stays registered, as UnansweredListens keeps an unanswered one for a minute, and a list opens from the phone's copy alone. First show on the full phone that it helps; if it does not, stop and report. Say in the PR what is left: the listeners of the Lists screen, reads from the server (not the members read of FirestoreFormerMembers, which looks at the free space first since M2-396), what others change. Tag SYNC-01.5. About 150 lines with tests"
+
+[[task]]
+id = "M2-372.4"
+title = "Data: deleting an account, or a list's delete that goes on, on a full phone leaves Tally open"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-372.2"]
+notes = "area:sync-merge. The rest of RA-03 that M2-372.2 left, read from the code, not tried. These queue writes on lists without the look at the free space (hasRoom, FreeSpace, 1 MiB): the pages in which a deleted list's items go (ListDeletePass), which follow a flag that had room, but not always just now, as ListDeleteResume runs them at a later start; and the account deletion (FirestoreAccountLists: the flag of each own list, its pages, and the pages that take the user's uid off others' items). Before each page or flag the same look; below it the pass ends as with no connection (ListDeletion.Left, or false for the account), which the next start or the next try goes on from. Nobody is told of the pages at a start, as the list is gone for the user; the account deletion says that it did not succeed, as it does today. Tests with too little space, before the first page and between two. Tag M2-372.4 alone, as for M2-396. About 80 lines with tests"
 
 [[task]]
 id = "M2-302"

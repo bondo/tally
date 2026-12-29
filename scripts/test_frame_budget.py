@@ -283,7 +283,7 @@ class Scrolling(unittest.TestCase):
                 adb_log.append(Path(args[-1]).stem)
             return current["device"](args)
 
-        clock = Clock()  # type: ignore[no-untyped-call]  # justified: test_startup_measure is not typed yet
+        clock = Clock()
         apks = {label: f"/tmp/{label}.apk" for label in devices}
         current["device"] = devices[next(iter(devices))]
         seed = sm.Seed("u1", "e", "p", "hh1", "m1")
