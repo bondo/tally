@@ -101,10 +101,14 @@ H5: the same, but my phone had not seen that it was put back: it does not come b
   1 Milk>Rye; 2 Rye>Tea; Anna Tea>Oat; 1 Rye>Milk U2; 2 Tea>Rye U3; 6 Rye>Cola; 1 Milk>Mine; 6 Cola>Rye U7 => Milk, Oat, Milk | Cola
 H2: her year was on the list when I made my change, then my other phone repeats the Undo that mine had seen: it stays
   1 Milk>Milk/1980; Anna Milk/1980>Milk; Anna Milk>Milk/1980; 1 Milk/1980>Milk U2; 5 Milk>Milk/1980 U5 Other; Anna Milk/1980>Oat/1980; 6 Milk/1980>Rye; 2 Milk/1980>Milk U2 => Oat, Milk/1980 | Rye
-H5: two of my phones each undid a rename that the other knew, then I rename it unseen: undoing all ends on the first name
+H5: each of my phones undid its own rename, then one renames it again unseen: undoing all ends on the first name
   1 Milk>Rye; 2 Rye>Milk/1979; 1 Rye>Milk U2; 2 Milk/1979>Rye U3; 5 Rye>Milk; 2 Rye>Mine; 5 Milk>Rye U6 => Milk | Milk
 H5: the same with a year, a Redo and one more rename: undoing all does not stop at the name that was put back
   1 Milk>Rye/1979; 2 Rye/1979>Milk/1979; 1 Rye/1979>Milk U2; 2 Milk/1979>Rye/1979 U3; 5 Rye>Milk R3; 5 Rye>Mine; 5 Mine>Rye U7; 5 Milk>Rye U3; 9 Rye>Mine => Rye, Milk | Mine
+H5: below a rename that I undo later is one that I had put on again: that one comes back, not the undone one above it
+  1 Milk>Rye; 1 Milk>Mine; 3 Mine>Tea; 4 Tea>Cola; 1 Mine>Milk U3; 6 Milk>Cola R3; 5 Cola>Tea U5; Anna Tea>Oat; 8 Tea>Soy; 8 Tea>Mine U4 => Oat, Mine, Mine, Mine | Tea
+H5: the same with one that I never undid, made offline: it stays, also when I put the add on again since
+  1 ->Milk; 2 Milk>Rye; 2 Rye>Tea; 4 Tea>Cola; 1 Milk>- U2; 6 ->Milk R2; 5 Cola>Tea U5; Anna Tea>Oat; 8 Tea>Mine; 8 Tea>Rye U4 => Oat, Rye, Rye, Rye | Tea
 """
 
 /** A phone offline from the start: it edits or removes Milk once, and taps Undo and Redo of that. */
