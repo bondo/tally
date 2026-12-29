@@ -1,6 +1,8 @@
 package dk.bjarkebjarke.tally.domain.list
 
+import dk.bjarkebjarke.tally.domain.list.HistoryChange.Edit
 import dk.bjarkebjarke.tally.domain.list.HistoryChange.Move
+import dk.bjarkebjarke.tally.domain.list.HistoryChange.SetHave
 import dk.bjarkebjarke.tally.testing.FakeItemOrders
 import dk.bjarkebjarke.tally.testing.FakeItems
 import io.kotest.core.spec.style.FunSpec
@@ -12,6 +14,7 @@ import io.kotest.property.arbitrary.long
 import io.kotest.property.checkAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import java.time.Instant
 import kotlin.random.Random
 
 // trace: M3-25 ITEM-08.15
@@ -220,5 +223,45 @@ class MoveStepsTest :
             history.plan(move, null, null, 1) shouldBe StepPlan.ChangedSince
             val step = checkNotNull(history.stacks().next(redo = false))
             history.plan(step, null, null, 1).shouldBeInstanceOf<StepPlan.Write>()
+        }
+
+        test("a move says the name in the copy that the tap reads, also of an item that I ticked too") {
+            for (ticked in listOf(false, true)) {
+                val history = OpenHistory("me")
+                val milk = ROWS[0]
+                if (ticked) history.settled(history.note("Milk", milk, SetHave(true)))
+                history.moved(HandMove(milk, mapOf("Milk" to "X"), emptySet(), before = null))
+                history.seen { emptyList() }
+                history.name("Milk") shouldBe "Milk"
+                val step = checkNotNull(history.stacks().next(redo = false))
+                history.plan(step, milk.copy(name = "Oat milk"), null, 4, "X").shouldBeInstanceOf<StepPlan.Move>()
+                history.name("Milk") shouldBe "Oat milk"
+            }
+        }
+
+        test("a move put on again among others' changes leaves the steps of my other changes as they are") {
+            val at = { ms: Long -> Instant.ofEpochMilli(ms) }
+            val (milk, oat, soy) = listOf("Milk", "Oat milk", "Soy milk").map { ItemFields(it) }
+            val moved = HistoryEntry("a", at(10), "Milk", Move(null, "V"))
+            val back = HistoryEntry("b", at(11), "Milk", Move("V", null), undoes = "a")
+            val again = HistoryEntry("f", at(50), "Milk", Move(null, "V"), redoes = "a")
+            val undo = { mine: List<HistoryEntry>, hers: HistoryChange ->
+                val anna = mapOf("anna" to listOf(HistoryEntry("d", at(30), "Milk", hers)))
+                History.stacks(listOf(moved, back) + mine + again, others = anna).undo
+            }
+
+            // My removal, made without having seen her tick, brings the item back with it.
+            val removal = HistoryChange.Remove(ItemValues(milk, have = false, createdAt = null), mine = false)
+            val removed = undo(listOf(HistoryEntry("e", at(40), "Milk", removal, base = at(20))), SetHave(true))
+            removed
+                .first { it.id == "e" }
+                .change
+                .shouldBeInstanceOf<HistoryChange.Remove>()
+                .item.have shouldBe true
+
+            // My late Undo of a rename replaced her name: the move, put on again after that, is taken back first.
+            val rename = HistoryEntry("c", at(20), "Milk", Edit(milk, oat))
+            val late = HistoryEntry("e", at(40), "Milk", Edit(oat, milk), undoes = "c", base = at(25))
+            undo(listOf(rename, late), Edit(oat, soy)).last().last shouldBe again
         }
     })
