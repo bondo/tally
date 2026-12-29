@@ -10,6 +10,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dk.bjarkebjarke.tally.domain.connectivity.BannerState
 import dk.bjarkebjarke.tally.itemsheet.ItemSheetTarget
+import dk.bjarkebjarke.tally.itemsheet.ItemSheetUiState
 import dk.bjarkebjarke.tally.itemsheet.ItemSheetViewModel
 import dk.bjarkebjarke.tally.rememberConfigurationChange
 
@@ -47,6 +48,7 @@ fun OpenListRoute(
     listName: String? = null,
 ) {
     val state by model.uiState.collectAsStateWithLifecycle()
+    val dragging by model.dragging.collectAsStateWithLifecycle()
     // Open with the route, close when it leaves: the next open does not start from this one's state. A configuration
     // change (rotation, theme, language) recreates the route over the same model: it keeps the list, the filter and the
     // listener, and does not stamp the time again.
@@ -69,7 +71,9 @@ fun OpenListRoute(
     val sorting = rememberSorting(id, state)
     val notice = noticeToShow(model, over = sheetState.target != null || covered || sorting.value)
     OpenListScreen(
-        heldOpenItems(state, transitionRunning),
+        heldOpenItems(dragging?.shown ?: state, transitionRunning),
+        held = dragging?.held,
+        drag = DragCallbacks(model::lift, model::dragTo, model::drop, model::cancelDrag),
         notice = notice,
         onUndo = model::undo,
         onStep = model::step,
@@ -93,22 +97,7 @@ fun OpenListRoute(
         moved = model.moved.collectAsStateWithLifecycle().value,
     )
     SortOrderRoute(sorting.value, loaded, { sorting.value = false }, model::chooseOrder)
-    ItemSheetRoute(
-        sheetState,
-        ItemSheetCallbacks(
-            sheet::setName,
-            sheet::setReleaseYear,
-            sheet::setReReleaseYear,
-            sheet::setHave,
-            { sheet.add(model::showAdded) },
-            sheet::save,
-            sheet::close,
-        ) {
-            // Gone at once (ITEM-03.1): the sheet closes and the model deletes the item the sheet was opened for.
-            (sheetState.target as? ItemSheetTarget.Edit)?.let { model.remove(it.opened.id) }
-            sheet.close()
-        },
-    )
+    ItemSheetRoute(sheetState, sheetCalls(sheetState, sheet, model))
 }
 
 /** The model's message, but a message of a loss waits while [over]: it would run out unseen, and is not said again. */
@@ -148,4 +137,23 @@ private fun lastingEdit(
             }
         }
     }
+}
+
+/** What the add and edit sheets over the list ask (M2-32). */
+private fun sheetCalls(
+    sheetState: ItemSheetUiState,
+    sheet: ItemSheetViewModel,
+    model: OpenListViewModel,
+) = ItemSheetCallbacks(
+    sheet::setName,
+    sheet::setReleaseYear,
+    sheet::setReReleaseYear,
+    sheet::setHave,
+    { sheet.add(model::showAdded) },
+    sheet::save,
+    sheet::close,
+) {
+    // Gone at once (ITEM-03.1): the sheet closes and the model deletes the item the sheet was opened for.
+    (sheetState.target as? ItemSheetTarget.Edit)?.let { model.remove(it.opened.id) }
+    sheet.close()
 }

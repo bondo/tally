@@ -168,13 +168,17 @@ internal fun MoveHandle(
     item: ListItem,
     moves: List<MoveStep>,
     onMove: (MoveStep) -> Unit,
+    finger: Finger? = null,
 ) {
     var open by remember { mutableStateOf(false) }
     Box {
         val name = stringResource(R.string.open_list_move_handle, item.name)
         IconButton(
             { open = true },
-            Modifier.size(Sizes.minTouchTarget).semantics { contentDescription = name },
+            Modifier
+                .size(Sizes.minTouchTarget)
+                .then(finger?.let { Modifier.dragged(it) } ?: Modifier)
+                .semantics { contentDescription = name },
         ) {
             Icon(
                 painterResource(R.drawable.ic_drag_indicator),
@@ -205,7 +209,7 @@ internal fun MoveHandle(
 @Composable
 private fun MoveHandlePreview() {
     TallyTheme {
-        Surface { MoveHandle(PREVIEW_ITEM, MoveStep.entries) {} }
+        Surface { MoveHandle(PREVIEW_ITEM, MoveStep.entries, {}) }
     }
 }
 
