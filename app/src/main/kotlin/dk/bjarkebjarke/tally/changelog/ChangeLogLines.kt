@@ -69,12 +69,12 @@ internal fun ChangeLogLines(
     zone: ZoneId,
     today: LocalDate,
     onShowOlder: () -> Unit,
+    onFocus: () -> Unit,
     modifier: Modifier = Modifier,
     older: OlderButton = OlderButton.On,
     addedNothing: Boolean = false,
     notice: (@Composable () -> Unit)? = null,
     focusLine: String? = null,
-    onFocus: () -> Unit = {},
 ) {
     // The lines of the unfolded runs: a run stays unfolded when older ones join it.
     var unfolded by rememberSaveable { mutableStateOf(listOf<String>()) }
@@ -251,6 +251,6 @@ private fun ChangeLogLinesPreview() {
             LogEnd.More(null),
         )
     TallyTheme {
-        Surface { ChangeLogLines(text, "Indkøb", emptyMap(), ZoneId.of("Europe/Copenhagen"), today, {}) }
+        Surface { ChangeLogLines(text, "Indkøb", emptyMap(), ZoneId.of("Europe/Copenhagen"), today, {}, {}) }
     }
 }

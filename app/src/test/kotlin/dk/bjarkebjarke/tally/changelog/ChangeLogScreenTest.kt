@@ -106,6 +106,7 @@ class ChangeLogScreenTest {
                         onRetry = { retries++ },
                         onShowOlder = { olders++ },
                         onProblemOver = { problemsShown++ },
+                        onFocus = {},
                     )
                 }
             }

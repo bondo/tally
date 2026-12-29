@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.Density
 import androidx.test.core.app.ApplicationProvider
+import dk.bjarkebjarke.tally.GoldenCases
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.captureGolden
 import dk.bjarkebjarke.tally.domain.list.LogEnd
@@ -29,8 +30,8 @@ import org.robolectric.annotation.GraphicsMode
 // trace: M3-24.5.8 LIST-08.10 LIST-08.12
 
 /**
- * M3-24.5.8 goldens of wireframes 58 to 69 and 71: light and dark in en and da, and da light at 200 % (of 58: that is
- * wireframe 70). The unfolded runs are unfolded first.
+ * M3-24.5.8 goldens of wireframes 58 to 69 and 71, in the cases of [GoldenCases.online] (Danish light at 200 % of
+ * wireframe 58 is wireframe 70). The unfolded runs are unfolded first.
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -57,7 +58,7 @@ class ChangeLogScreenScreenshotTest(
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = fontScale)) {
                 TallyTheme(dark) {
-                    ChangeLogScreen(case.state, case.list, NAMES, ZONE, TODAY, Heard(), {}, {}, {}, {})
+                    ChangeLogScreen(case.state, case.list, NAMES, ZONE, TODAY, Heard(), {}, {}, {}, {}, {})
                 }
             }
         }
@@ -76,11 +77,7 @@ class ChangeLogScreenScreenshotTest(
         @Parameters(name = "{0} {2} dark={3} font={4}")
         fun parameters(): List<Array<Any>> =
             CHANGE_LOG_GOLDENS.flatMap { (name, case) ->
-                VARIANTS.map { (l, d, f) -> arrayOf(name, case, l, d, f) }
+                GoldenCases.online.map { arrayOf(name, case, it.language, it.dark, it.fontScale) }
             }
-
-        private val VARIANTS =
-            listOf(Triple("en", false, 1f), Triple("en", true, 1f), Triple("da", false, 1f), Triple("da", true, 1f)) +
-                Triple("da", false, 2f)
     }
 }
