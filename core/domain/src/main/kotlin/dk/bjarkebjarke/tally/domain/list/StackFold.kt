@@ -1,6 +1,7 @@
 package dk.bjarkebjarke.tally.domain.list
 
 import dk.bjarkebjarke.tally.domain.list.Conflicts.saw
+import java.time.Instant
 
 /**
  * [mine], my entries in order, folded into the two stacks of [History.stacks]. An edit in conflict has two steps on the
@@ -88,11 +89,14 @@ internal class StackFold(
      * The values [now] from before my change [id], of which only [field] counts: where an earlier edit of mine wrote
      * it, what is left of that edit, as it may be undone, or show the other version, or as my Redo of the add wrote the
      * whole item since. Where an Undo of mine wrote it, what is left from before the edit that it took back.
+     * [seen]: up to then my phone had seen all when it made the change. If the edit was undone by then and the value
+     * was there all the same, it was put back or is someone else's, so it stays.
      */
     private fun standing(
         id: String,
         field: ItemField,
         now: ItemFields,
+        seen: Instant? = byId.getValue(id).base,
     ): ItemFields {
         val wrote = writes.before[id to field]
         val edit = byId[wrote?.undoes ?: wrote?.redoes ?: wrote?.id]
@@ -103,9 +107,11 @@ internal class StackFold(
         val redone = alone.dropWhile { it != put }.filter { it.redoes != null }
         val add = redone.firstNotNullOfOrNull { it.change as? HistoryChange.Add }
         val left = add?.item?.fields ?: conflicts[edit.id]?.now?.fields ?: if (put?.undoes != null) was else now
+        val until = edit.seenBefore(wrote, seen)
         return when {
-            wrote?.undoes != null -> standing(edit.id, field, now)
-            put?.undoes != null -> standing(edit.id, field, left)
+            wrote?.undoes != null -> standing(edit.id, field, now, until)
+            put.landedBy(until) -> now
+            put?.undoes != null -> standing(edit.id, field, left, until)
             else -> left
         }
     }
@@ -277,6 +283,18 @@ internal class StackFold(
         val undo: String? = null,
     )
 }
+
+/**
+ * How far to count my entries as seen for what there was before this edit, which [wrote] is about: as far as my phone
+ * had [seen], but if [wrote] is an Undo of my other phone that it had not seen, not those that landed after this edit.
+ */
+private fun HistoryEntry.seenBefore(
+    wrote: HistoryEntry?,
+    seen: Instant?,
+) = at.takeIf { landedBy(seen) && !wrote.landedBy(seen) } ?: seen
+
+/** The server had this entry at [time]. */
+private fun HistoryEntry?.landedBy(time: Instant?) = this?.at != null && time != null && at <= time
 
 /** My entries, in order, by what they wrote. */
 private class MyWrites {
