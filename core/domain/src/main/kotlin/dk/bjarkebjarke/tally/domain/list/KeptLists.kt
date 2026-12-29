@@ -147,6 +147,30 @@ class KeptLists {
         return copy?.copy(itemCount = list.itemCount) ?: list
     }
 
+    /**
+     * [copy], an item of [listId] in the phone's copy, as it is now, so what a removal of it takes away and its Undo
+     * brings back (M2-128.4.2.2.7): as the copy has it, also what others changed, but for what a change made here set
+     * that is still open, as the copy may lack it. Of an open add only as an Undo, which removed it before, and only
+     * [mine], what was ever changed here ([ChangeRecord.after]); an add found on the server sets nothing. While the
+     * copy has it only by an add that is [queued] (again), it lacks also what landed: then all that was changed here.
+     */
+    @Synchronized
+    fun latest(
+        listId: String,
+        copy: ListItem,
+        mine: LaterChanges,
+        queued: Boolean,
+    ): ListItem {
+        val list = lists[listId]?.takeIf { it.refused }
+        val entry = list?.entries?.get(copy.id) ?: return copy
+        val undone = if (mine.deleted) mine.set else emptySet()
+        val set =
+            entry.made.filter { (field, number) ->
+                queued || list.open[number].let { it != null && (it !is ItemChange.Create || field in undone) }
+            }
+        return copy.with(entry.item, set.keys)
+    }
+
     /** The user made [change], numbered [number] ([ChangeRecord.note]), on [listId]; [now]: its item with it. */
     @Synchronized
     fun changed(
@@ -243,7 +267,7 @@ class KeptLists {
 }
 
 /** This item with what [set] names (null: have) as [now] has it. */
-private fun ListItem.with(
+fun ListItem.with(
     now: ListItem,
     set: Set<ItemField?>,
 ) = copy(

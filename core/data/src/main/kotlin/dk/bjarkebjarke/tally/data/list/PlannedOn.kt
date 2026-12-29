@@ -2,9 +2,11 @@ package dk.bjarkebjarke.tally.data.list
 
 import com.google.firebase.firestore.DocumentSnapshot
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.domain.list.ChangeRecord
 import dk.bjarkebjarke.tally.domain.list.KeptLists
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.TallyList
+import dk.bjarkebjarke.tally.domain.list.with
 
 /** What an item change was planned on, and so what becomes of it (M2-128.4.2.2.5). */
 internal enum class Planned {
@@ -54,4 +56,28 @@ internal suspend fun FirestoreSession.plannedOn(
     val doc = cached { items(listId).document(itemId.ifBlank { UNKNOWN }) }
     val copy = doc?.let(::item)
     return (copy ?: keptItem(listId, itemId))?.let { PlannedOn(it, doc.takeIf { copy != null }, before ?: it) }
+}
+
+/** [item], as [doc] in the phone's copy is, with what is held here of it, by the [record] ([KeptLists.latest]). */
+internal fun FirestoreSession.latest(
+    listId: String,
+    item: ListItem,
+    doc: DocumentSnapshot,
+    record: ChangeRecord,
+): ListItem = keptLists.latest(listId, item, record.after(listId, item.id, 0), queued = addedAt(doc) == null)
+
+/**
+ * [deleted] as its Undo brings it back while the phone's copy of [list] has it, which it may only as the server
+ * refused the removal: with what was changed here since that, as it is now ([latest]); null when the copy has it not.
+ */
+internal suspend fun FirestoreSession.copied(
+    list: TallyList?,
+    deleted: ListItem,
+    record: ChangeRecord,
+): ListItem? {
+    if (list == null) return null
+    val doc = cached { items(list.id).document(deleted.id) }
+    val item = doc?.let(::item)
+    val since = record.afterRemoval(list.id, deleted.id, Long.MAX_VALUE).set
+    return if (item == null) null else deleted.with(latest(list.id, item, doc, record), since)
 }

@@ -123,7 +123,7 @@ internal class RefusedPhone {
         if (!over) tell()
     }
 
-    /** The screen shows what the user made, each item once. */
+    /** The screen shows what the user made, each item once, and a removal would take away what it shows. */
     fun check() {
         val copy = checkNotNull(told).first
         val ids = shown.map { it.id }
@@ -131,6 +131,7 @@ internal class RefusedPhone {
         val mayLeave = if (copy.synced) away - copy.items.map { it.id } - open.values.map { it.itemId } else emptySet()
         left = left.intersect(away) + mayLeave
         ids shouldBe ids.distinct()
+        shown.filter { it.id !in loose }.forEach { (copied(it.id) ?: it) shouldBe it }
         shown.filter { it.id !in loose }.toSet() shouldBe mine.values.filter { it.id !in loose + left }.toSet()
     }
 
@@ -145,14 +146,27 @@ internal class RefusedPhone {
         event: Event,
         item: ListItem?,
     ) {
-        if (event == Event.Undo) removed.values.lastOrNull()?.let { made(Create(it.id, it.have), it) }
+        if (event == Event.Undo) removed.values.lastOrNull()?.let(::undone)
         if (item == null) return
         when (event) {
             Event.Tick -> made(SetHave(item.id, !item.have), item.copy(have = !item.have))
             Event.Name -> made(Edit(item.id, setOf(ItemField.Name)), item.copy(name = item.name + "'"))
-            Event.Remove -> made(Delete(item.id), item)
+            Event.Remove -> made(Delete(item.id), copied(item.id) ?: item)
             else -> Unit
         }
+    }
+
+    /** [id] in the copy with what is held here of it, which a removal takes away; null when it is not there. */
+    private fun copied(id: String) =
+        copy()[id]?.let { item ->
+            kept.latest("l", item, record.after("l", id, 0), queued = queue.any { it.id == id && it.adds })
+        }
+
+    /** The Undo of the removal of [gone] brings it back with what was changed since, once that was refused. */
+    private fun undone(gone: ListItem) {
+        val since = record.afterRemoval("l", gone.id, Long.MAX_VALUE).set
+        val back = copied(gone.id)?.let { gone.with(it, since) } ?: gone
+        made(Create(back.id, back.have), back)
     }
 
     /** Another member ticks, renames or removes an item. */
