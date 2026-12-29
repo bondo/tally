@@ -15,6 +15,8 @@ fun killUntilDead(
 ): Boolean {
     fun dead() = pid() != before
     val sent = pollUntil(timeoutMs, clock, read = { dead().also { if (!it) kill() } }, accept = { it })
-    // The last kill was sent after the last read.
-    return sent != null || dead()
+    if (sent != null) return true
+    // The last kill was sent after the last read, and a process takes a moment to go.
+    clock.pause()
+    return dead()
 }

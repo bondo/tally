@@ -11,7 +11,8 @@ import dk.bjarkebjarke.tally.testing.android.pollUntil
 import dk.bjarkebjarke.tally.testing.android.returnFailureMessage
 import dk.bjarkebjarke.tally.testing.android.summarizeSystemLog
 
-private const val KILL_MS = 10_000L
+// Covers the way out of the front and the activity's stop, which the system may put off for some seconds.
+private const val KILL_MS = 30_000L
 private const val LOG_MAX = 270
 
 /** Landscape, then back to portrait: the activity is destroyed and recreated each time. */
@@ -30,11 +31,12 @@ fun AppDriver.rotateAndBack() {
  */
 fun AppDriver.killProcess() {
     val before = checkNotNull(pid()) { "${AppDriver.PACKAGE} has no process to kill" }
+    val started = System.currentTimeMillis()
     device.pressHome()
     val died = killUntilDead(KILL_MS, RealClock, before, { pid() }) { shell("am kill ${AppDriver.PACKAGE}") }
     check(died) {
-        "${AppDriver.PACKAGE} (pid $before) survived am kill for $KILL_MS ms; " +
-            "oom_score_adj ${shell("cat /proc/$before/oom_score_adj").trim()}"
+        val adj = shell("cat /proc/$before/oom_score_adj").trim()
+        failure("pid $before survived am kill for $KILL_MS ms, oom_score_adj $adj", started)
     }
 }
 
