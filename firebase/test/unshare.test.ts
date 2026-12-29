@@ -198,7 +198,7 @@ describe("the owner's unshare in Remove member (O(uid), !existsAfter(members/cre
     test.each<[string, Fields]>([
         ["a share with another household", { sharedWith: AWAY, updatedAt: NOW }],
         ["no updatedAt", { sharedWith: null }],
-        ["updatedAt not the request time", { sharedWith: null, updatedAt: new Date() }],
+        ["updatedAt not the request time", { sharedWith: null, updatedAt: new Date(1) }],
         ["plus a rename", { ...UNSHARE, name: "Food" }],
         ["plus deleting", { ...UNSHARE, deleting: true }],
         ["plus itemCount", { ...UNSHARE, itemCount: 3 }],

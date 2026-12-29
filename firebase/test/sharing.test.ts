@@ -129,7 +129,7 @@ describe("Update list, shape 2: the creator shares and stops sharing (VIS-02, VI
     // Each shape is its own clause, with updatedAt == request.time and only its keys.
     test.each<[string, (hid: string | null) => Fields]>([
         ["no updatedAt", (hid) => ({ sharedWith: hid })],
-        ["updatedAt not the request time", (hid) => ({ sharedWith: hid, updatedAt: new Date() })],
+        ["updatedAt not the request time", (hid) => ({ sharedWith: hid, updatedAt: new Date(1) })],
     ])("denied: a share and a stop-share with %s", async (_what, shape) => {
         await assertFails(update(c(ALICE).verified, "alicePrivate", shape(HOME)));
         await assertFails(update(c(ALICE).verified, "aliceShared", shape(null)));
