@@ -30,6 +30,9 @@ class OpenHistory(
     private val dropped = mutableSetOf<String>()
     internal val denied = mutableSetOf<String>()
     private val items = HashMap<String, Noted>()
+
+    /** The last name seen of each item I moved. */
+    private val moved = HashMap<String, String>()
     private val steps = MutableStateFlow(StepsOffered())
 
     /** Whether Undo and Redo have a step to take: their buttons are on. */
@@ -47,7 +50,8 @@ class OpenHistory(
     /**
      * Notes [change] of [itemId], its values as stored (a trimmed name), before it is sent; [item]: the phone's copy it
      * was planned on, null when not there. An Undo or Redo names its step ([HistoryStep.id]) as [undoes] or [redoes].
-     * The entry's id, for [settled], [denied] and [resent].
+     * The entry's id, for [settled], [denied] and [resent]. A move is noted once it is queued, and none of those follow
+     * (M2.md K11): it is a step as any change of mine, but no part of what is noted of its item's fields (K16).
      */
     @Synchronized
     fun note(
@@ -58,20 +62,16 @@ class OpenHistory(
         redoes: String? = null,
     ): String {
         val entry = HistoryEntry(id(entries.size + 1), null, itemId, change, undoes, redoes)
+        if (change is HistoryChange.Move) return entry.id // no step yet
         entries += entry
-        val noted = items.getOrPut(itemId) { Noted(Shown.of(item)) }
-        noted.unsettled += entry
-        noted.refused = null
-        if (!change.whole && noted.there(item) == null) { // for me it is there: maybe my other phone put it back
-            noted.shown = Shown.of(item)
-            noted.stale = null
-            SLOTS.forEach { noted.others[it] = id(entries.size - 1) }
+        if (change is HistoryChange.Move) {
+            moved[itemId] = item?.name.orEmpty()
+        } else {
+            items.getOrPut(itemId) { Noted(Shown.of(item)) }.wrote(entry, item)
         }
-        noted.landed?.takeIf { (undoes ?: redoes) != it.step }?.let { denied += it.id }
-        noted.landed = null
-        noted.planned[entry.id] = Shown.of(item.takeUnless { change is HistoryChange.Add })
         waits.noted(entry.id)
         steps.value = stacks().offered
+        if (change is HistoryChange.Move) waits.settled(entry.id)
         return entry.id
     }
 
@@ -109,7 +109,7 @@ class OpenHistory(
     ) {
         denied += id
         val entry = entries.first { it.id == id }
-        val mine = entries.filter { it.itemId == entry.itemId }
+        val mine = entries.filter { it.itemId == entry.itemId && it.change !is HistoryChange.Move }
         items.getValue(entry.itemId).run {
             val before = refused?.takeIf { full && it.id == id }
             val last = entry.change.whole && entry == mine.last()
@@ -156,7 +156,8 @@ class OpenHistory(
     /** A snapshot of the open list: [read] answers those of the given items, the ones I changed, that it holds. */
     @Synchronized
     fun seen(read: (Set<String>) -> List<ListItem>) {
-        val now = read(items.keys.toSet()).associateBy { it.id }
+        val now = read(items.keys + moved.keys).associateBy { it.id }
+        moved.replaceAll { id, name -> now[id]?.name ?: name }
         items.forEach { (id, noted) -> noted.look(noted.there(now[id])) }
     }
 
@@ -181,12 +182,13 @@ class OpenHistory(
 
     /** The last name the item [itemId], one I changed, was seen with. */
     @Synchronized
-    fun name(itemId: String): String = items.getValue(itemId).name
+    fun name(itemId: String): String = items[itemId]?.name ?: moved.getValue(itemId)
 
     /**
      * What the Undo or Redo of [step] writes ([StepPlans.plan]), by the phone's copy of its [item] (null: not there),
-     * that item's [createdAt] (null while it is this phone's estimate) and the list's [itemCount]. A Write is then to
-     * be [note]d; a step with nothing left is dropped.
+     * that item's [createdAt] (null while it is this phone's estimate) and the list's [itemCount]; of a move, by the
+     * item's own [place] in My order (null: none). A Write is then to be [note]d, and a Move too; a step with
+     * nothing left is dropped.
      */
     @Synchronized
     fun plan(
@@ -194,18 +196,27 @@ class OpenHistory(
         item: ListItem?,
         createdAt: Instant?,
         itemCount: Int,
+        place: String? = null,
     ): StepPlan {
-        val noted = items.getValue(step.last.itemId)
-        val there = noted.there(item)
-        val count = if (there == null && item != null) itemCount - 1 else itemCount // it still counts that one
-        noted.look(there)
-        val since = noted.others.filterValues { it >= step.last.id }.keys
-        val others = OthersSince.Wrote(since.filterNotNull().toSet(), null in since)
-        val timed = step.copy(last = step.last.copy(at = createdAt)) // an item's createdAt is the time of its add
-        return StepPlans.plan(timed, there, count, me, others).also {
-            if (it == StepPlan.ChangedSince) dropped += step.last.id
-            steps.value = stacks().offered
-        }
+        val change = step.change
+        val plan =
+            if (change is HistoryChange.Move) {
+                item?.let { moved[it.id] = it.name }
+                StepPlans.move(change, item, place)
+            } else {
+                val noted = items.getValue(step.last.itemId)
+                val there = noted.there(item)
+                val count = if (there == null && item != null) itemCount - 1 else itemCount // it still counts that one
+                noted.look(there)
+                val since = noted.others.filterValues { it >= step.last.id }.keys
+                val others = OthersSince.Wrote(since.filterNotNull().toSet(), null in since)
+                // an item's createdAt is the time of its add
+                val timed = step.copy(last = step.last.copy(at = createdAt))
+                StepPlans.plan(timed, there, count, me, others)
+            }
+        if (plan == StepPlan.ChangedSince || plan == StepPlan.MovedSince) dropped += step.last.id
+        steps.value = stacks().offered
+        return plan
     }
 
     /**
@@ -289,6 +300,23 @@ class OpenHistory(
         /** My copy was without the item since the last refusal, so it is there again only if someone put it back. */
         var heard = false
 
+        /** [entry] of mine, planned on my copy's [item], is about to be sent. */
+        fun wrote(
+            entry: HistoryEntry,
+            item: ListItem?,
+        ) {
+            unsettled += entry
+            refused = null
+            if (!entry.change.whole && there(item) == null) { // for me it is there: maybe my other phone put it back
+                shown = Shown.of(item)
+                stale = null
+                SLOTS.forEach { others[it] = id(entries.size - 1) }
+            }
+            landed?.takeIf { (entry.undoes ?: entry.redoes) != it.step }?.let { denied += it.id }
+            landed = null
+            planned[entry.id] = Shown.of(item.takeUnless { entry.change is HistoryChange.Add })
+        }
+
         /** The item is not there, and all is as [before] that was denied. */
         fun restore(before: Refused) {
             shown = Shown(null)
@@ -345,6 +373,7 @@ class OpenHistory(
                 is HistoryChange.Remove -> Shown(null)
                 is HistoryChange.Edit -> Shown(fields?.with(change.fields, change.after), have)
                 is HistoryChange.SetHave -> Shown(fields, change.have)
+                is HistoryChange.Move -> this
             }
 
         companion object {
@@ -369,3 +398,10 @@ class OpenHistory(
         fun id(number: Int) = number.toString().padStart(DIGITS, '0')
     }
 }
+
+/** Notes [move], which is queued, or one that [undoes] or [redoes] a step ([OpenHistory.note]). */
+fun OpenHistory.moved(
+    move: HandMove,
+    undoes: String? = null,
+    redoes: String? = null,
+): String = note(move.item.id, move.item, move.change, undoes, redoes)

@@ -31,6 +31,14 @@ sealed interface StepPlan {
         val createdBy: String?,
     ) : StepPlan
 
+    /** Send [move], which puts the item of a move back or moves it again, with an entry of its [HandMove.change]. */
+    data class Move(
+        val move: HandMove,
+    ) : StepPlan
+
+    /** The item of a move has another place since, whoever gave it: a message, and the step is dropped (M2.md K16). */
+    data object MovedSince : StepPlan
+
     /** Someone changed it since and nothing of the step is left: a message, and the step is dropped (H4). */
     data object ChangedSince : StepPlan
 
@@ -99,7 +107,7 @@ object StepPlans {
         val change = step.change
         val added = (change as? HistoryChange.Add)?.item?.createdAt ?: step.last.at // the item's may be an estimate
         val reverse = reverse(change, item, me, others as? OthersSince.Wrote ?: OthersSince.NOTHING, added)
-        val batch = reverse?.let { CountedWrites.batch(it.on(step.last.itemId), item?.have) }
+        val batch = reverse?.on(step.last.itemId)?.let { CountedWrites.batch(it, item?.have) }
         return when {
             batch == null -> StepPlan.ChangedSince
             others == OthersSince.NotKnown -> StepPlan.NotKnown
@@ -107,6 +115,30 @@ object StepPlans {
             else -> StepPlan.Write(batch, reverse, me.takeIf { (change as? HistoryChange.Remove)?.mine == true })
         }
     }
+
+    /**
+     * As [plan], of the move [change] of [item], whose own place is [place] now (null: none): only while it is the one
+     * I left, whatever else happened to the item, unless it is gone.
+     */
+    fun move(
+        change: HistoryChange.Move,
+        item: ListItem?,
+        place: String?,
+    ): StepPlan =
+        when {
+            item == null -> {
+                StepPlan.ChangedSince
+            }
+
+            place != change.after -> {
+                StepPlan.MovedSince
+            }
+
+            else -> {
+                val back = change.before?.let { mapOf(item.id to it) }.orEmpty()
+                StepPlan.Move(HandMove(item, back, setOf(item.id) - back.keys, before = place))
+            }
+        }
 
     /** What is left of [change] on [item] beside what others [wrote], an undone add with [createdAt]; null: nothing. */
     private fun reverse(
@@ -136,15 +168,20 @@ object StepPlans {
             is HistoryChange.SetHave -> {
                 HistoryChange.SetHave(!change.have).takeIf { item?.have == change.have && !wrote.have }
             }
+
+            is HistoryChange.Move -> {
+                null // [move] plans it
+            }
         }
     }
 
-    private fun HistoryChange.on(itemId: String): ItemChange =
+    private fun HistoryChange.on(itemId: String): ItemChange? =
         when (this) {
             is HistoryChange.Add -> ItemChange.Create(itemId, item.have)
             is HistoryChange.Remove -> ItemChange.Delete(itemId)
             is HistoryChange.Edit -> ItemChange.Edit(itemId, fields)
             is HistoryChange.SetHave -> ItemChange.SetHave(itemId, have)
+            is HistoryChange.Move -> null
         }
 }
 

@@ -38,6 +38,12 @@ sealed interface HistoryChange {
     data class SetHave(
         val have: Boolean,
     ) : HistoryChange
+
+    /** A move in My order: the item's own place before and after it, null: none (M2.md K16). It writes no item. */
+    data class Move(
+        val before: String?,
+        val after: String?,
+    ) : HistoryChange
 }
 
 /**
@@ -144,7 +150,8 @@ object History {
         others: Map<String, Collection<HistoryEntry>>? = null,
     ): HistoryStacks {
         val fold = StackFold(entries.sortedWith(ORDER), others)
-        val shown = { step: HistoryStep -> step.key !in dropped && step.change.written().isNotEmpty() }
+        val left = { change: HistoryChange -> change is HistoryChange.Move || change.written().isNotEmpty() }
+        val shown = { step: HistoryStep -> step.key !in dropped && left(step.change) }
         val named = entries.mapNotNull { it.undoes ?: it.redoes }
         return HistoryStacks(
             fold.undo.filter(shown),

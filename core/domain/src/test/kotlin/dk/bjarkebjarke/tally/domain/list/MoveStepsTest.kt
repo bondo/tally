@@ -1,0 +1,256 @@
+package dk.bjarkebjarke.tally.domain.list
+
+import dk.bjarkebjarke.tally.domain.list.HistoryChange.Move
+import dk.bjarkebjarke.tally.testing.FakeItemOrders
+import dk.bjarkebjarke.tally.testing.FakeItems
+import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.ints.shouldBeGreaterThan
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
+import io.kotest.property.Arb
+import io.kotest.property.arbitrary.long
+import io.kotest.property.checkAll
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import kotlin.random.Random
+
+// trace: M3-25 ITEM-08.15
+
+private val ROWS = listOf("Milk", "Eggs", "Bread", "Jam").mapIndexed { at, name -> handItem(name, at.toLong()) }
+private val LIST =
+    TallyList("l1", ListKind.PLAIN, "L", "me", null, ROWS[0].createdAt, ROWS[0].createdAt, ROWS.size, 0)
+        .copy(sort = ItemOrder.HAND)
+
+/** One list in My order, the user's own phone; what [seeded] writes is another phone's. */
+private class MovingPhone {
+    val items = FakeItems("me")
+    val orders = FakeItemOrders(items)
+    val steps = items.steps
+
+    suspend fun open(placed: Map<String, String> = emptyMap()) {
+        items.seed(LIST, ROWS)
+        seeded(placed)
+        now()
+    }
+
+    fun seeded(placed: Map<String, String>) = orders.seed("l1", OpenOrder.ByHand(HandOrder(ROWS.map { it.id }, placed)))
+
+    suspend fun now() = items.open("l1").first() as OpenList.Open
+
+    suspend fun order() = (orders.open("l1").first() as OpenOrder.ByHand).order
+
+    /** The rows as shown, each with its name and tick. */
+    suspend fun rows() = order().sort(now().items).map { Triple(it.id, it.name, it.have) }
+
+    suspend fun ids() = rows().map { it.first }
+
+    /** Moves [id], and answers the move written, if any. */
+    suspend fun move(
+        id: String,
+        step: MoveStep,
+    ): HandMove? {
+        val move = menuMoves(ids(), id)[step]?.let { movePlan(order(), now(), id, it) }
+        return move?.also { orders.move("l1", it) shouldBe OrderMove.Queued }
+    }
+
+    /** Someone else makes [change] of the item [id] on the server; null: removed. */
+    suspend fun theirs(
+        id: String,
+        change: (ListItem) -> ListItem?,
+    ) = now().let { (list, items) ->
+        val left = items.mapNotNull { if (it.id == id) change(it)?.copy(updatedBy = "anna") else it }
+        this.items.seed(list, left)
+    }
+}
+
+private fun phone(
+    placed: Map<String, String> = emptyMap(),
+    test: suspend MovingPhone.() -> Unit,
+) = runTest {
+    MovingPhone().run {
+        open(placed)
+        test()
+    }
+}
+
+private val done = { change: Move, name: String -> ItemStep.Done(change, name) }
+
+class MoveStepsTest :
+    FunSpec({
+        test("a move goes back to where the item was, and on again") {
+            for (placed in listOf(emptyMap(), mapOf("Milk" to "X"))) {
+                phone(placed) {
+                    val before = ids()
+                    val step = if (placed.isEmpty()) MoveStep.BOTTOM else MoveStep.TOP
+                    val there = move("Milk", step)!!.places.getValue("Milk")
+                    val after = ids()
+                    steps.offered("l1").first() shouldBe StepsOffered(undo = true)
+
+                    steps.undo("l1") shouldBe done(Move(there, placed["Milk"]), "Milk")
+                    ids() shouldBe before
+                    order().place("Milk") shouldBe placed["Milk"]
+                    steps.undo("l1") shouldBe ItemStep.Nothing
+                    steps.redo("l1") shouldBe done(Move(placed["Milk"], there), "Milk")
+                    ids() shouldBe after
+                    steps.redo("l1") shouldBe ItemStep.Nothing
+                }
+            }
+        }
+
+        test("rename, move, tick, move: four Undos and four Redos go through them in the order made") {
+            phone {
+                val states = mutableListOf(rows())
+                items.save("l1", ROWS[0], ItemFields("Oat milk"), have = false)
+                states += rows()
+                move("Milk", MoveStep.BOTTOM)
+                states += rows()
+                items.setHave("l1", "Milk", true)
+                states += rows()
+                move("Eggs", MoveStep.DOWN)
+                states += rows()
+                for (state in states.dropLast(1).asReversed()) {
+                    steps.undo("l1").shouldBeInstanceOf<ItemStep.Done>()
+                    rows() shouldBe state
+                }
+                for (state in states.drop(1)) {
+                    steps.redo("l1").shouldBeInstanceOf<ItemStep.Done>()
+                    rows() shouldBe state
+                }
+            }
+        }
+
+        test("a new move ends the redo of a tick, and a new tick that of a move") {
+            phone {
+                items.setHave("l1", "Eggs", true)
+                steps.undo("l1")
+                move("Milk", MoveStep.DOWN)
+                steps.redo("l1") shouldBe ItemStep.Nothing
+                steps.undo("l1")
+                items.setHave("l1", "Eggs", true)
+                steps.offered("l1").first() shouldBe StepsOffered(undo = true)
+            }
+        }
+
+        test("undoing all of any moves and other changes gives back each state, and redoing them each one again") {
+            var moves = 0
+            checkAll(200, Arb.long()) { seed ->
+                val rnd = Random(seed)
+                phone {
+                    val states = mutableListOf(rows())
+                    repeat(8) {
+                        val item = now().items.random(rnd)
+                        when (rnd.nextInt(6)) {
+                            0 -> items.setHave("l1", item.id, !item.have)
+                            1 -> items.save("l1", item, ItemFields("${item.name}+"), item.have)
+                            2 -> if (now().items.size > 2) items.delete("l1", item.id)
+                            else -> move(item.id, MoveStep.entries.random(rnd))?.let { moves++ }
+                        }
+                        if (rows() != states.last()) states += rows()
+                    }
+                    for (state in states.dropLast(1).asReversed()) {
+                        steps.undo("l1").shouldBeInstanceOf<ItemStep.Done>()
+                        rows() shouldBe state
+                    }
+                    steps.undo("l1") shouldBe ItemStep.Nothing
+                    for (state in states.drop(1)) {
+                        steps.redo("l1").shouldBeInstanceOf<ItemStep.Done>()
+                        rows() shouldBe state
+                    }
+                }
+            }
+            moves shouldBeGreaterThan 0
+        }
+
+        // M3.md H4, M2.md K16: the place decides, whoever gave it
+        test("a move stays when the item has another place since, and the tap says so when nothing is older") {
+            for (redo in listOf(false, true)) {
+                phone {
+                    val mine = move("Milk", MoveStep.BOTTOM)!!.places
+                    if (redo) steps.undo("l1")
+                    seeded(mine + ("Milk" to "H"))
+                    val before = ids()
+                    val tap = if (redo) steps::redo else steps::undo
+                    tap("l1") shouldBe ItemStep.MovedSince("Milk")
+                    ids() shouldBe before
+                    tap("l1") shouldBe ItemStep.Nothing // it is dropped
+                }
+            }
+        }
+
+        test("a move stays when a later move of a neighbour gave the item a new place") {
+            phone {
+                val mine = move("Eggs", MoveStep.TOP)!!.places
+                seeded(mine + ("Milk" to mine.getValue("Eggs"))) // another phone moved Milk there at the same time
+                val between = order().move(now().items, "Jam", Drop.Below("Milk"))!!
+                between.places.keys shouldBe setOf("Jam", "Eggs") // no place is left between those two (K4)
+                orders.move("l1", between)
+                steps.undo("l1") shouldBe done(Move(between.places["Jam"], null), "Jam")
+                steps.undo("l1") shouldBe ItemStep.MovedSince("Eggs")
+                ids() shouldBe listOf("Milk", "Eggs", "Bread", "Jam")
+            }
+        }
+
+        test("a move of an item that is gone since is dropped as any change of it, with the last name seen") {
+            phone {
+                move("Milk", MoveStep.BOTTOM)
+                theirs("Milk") { it.copy(name = "Oat milk") }
+                theirs("Milk") { null }
+                steps.undo("l1") shouldBe ItemStep.ChangedSince("Oat milk")
+                steps.undo("l1") shouldBe ItemStep.Nothing
+            }
+        }
+
+        test("the tap passes over a move with another place and takes back what is older, and counts both kinds") {
+            phone {
+                items.save("l1", ROWS[1], ItemFields("6 eggs"), have = false)
+                items.setHave("l1", "Bread", true)
+                val mine = move("Milk", MoveStep.BOTTOM)!!.places
+                seeded(mine + ("Milk" to "H"))
+                theirs("Bread") { it.copy(have = false) }
+                val back = ItemStep.Done(HistoryChange.Edit(ItemFields("6 eggs"), ItemFields("Eggs")), "6 eggs")
+                steps.undo("l1") shouldBe ItemStep.Skipped(2, back)
+            }
+        }
+
+        test("what someone else does to the item or to another one's place does not keep my move from going back") {
+            phone {
+                val mine = move("Milk", MoveStep.BOTTOM)!!.places
+                theirs("Milk") { it.copy(name = "Oat milk", have = true) }
+                seeded(mine + ("Jam" to "0V"))
+                steps.undo("l1") shouldBe done(Move(mine["Milk"], null), "Oat milk")
+                ids() shouldBe listOf("Jam", "Milk", "Eggs", "Bread")
+                rows().single { it.first == "Milk" } shouldBe Triple("Milk", "Oat milk", true)
+            }
+        }
+
+        test("a move is no change of the item: what others changed before and after it still counts for the rename") {
+            for (first in listOf(false, true)) {
+                phone {
+                    items.save("l1", ROWS[0], ItemFields("Oat milk"), have = false)
+                    val renamed = { item: ListItem -> item.copy(name = "Soy milk") }
+                    if (first) theirs("Milk", renamed)
+                    move("Milk", MoveStep.BOTTOM)
+                    if (!first) theirs("Milk", renamed)
+                    steps.undo("l1").shouldBeInstanceOf<ItemStep.Done>()
+                    steps.undo("l1") shouldBe ItemStep.ChangedSince("Soy milk")
+                    rows().first() shouldBe Triple("Milk", "Soy milk", false)
+                }
+            }
+        }
+
+        test("a move does not keep a refused Undo of a removal from giving its step back when the list is full") {
+            val history = OpenHistory("me")
+            val milk = ROWS[0]
+            val values = milk.kept(milk.createdAt)
+            val removed = history.note("Milk", milk, HistoryChange.Remove(values, mine = true)).also(history::settled)
+            val back = history.note("Milk", null, HistoryChange.Add(values), undoes = removed).also(history::settled)
+            history.moved(HandMove(milk, mapOf("Milk" to "X"), emptySet(), before = null))
+            history.denied(back)
+            history.seen { emptyList() }
+            history.denied(back, full = true)
+            val move = checkNotNull(history.stacks().next(redo = false))
+            history.plan(move, null, null, 1) shouldBe StepPlan.ChangedSince
+            val step = checkNotNull(history.stacks().next(redo = false))
+            history.plan(step, null, null, 1).shouldBeInstanceOf<StepPlan.Write>()
+        }
+    })

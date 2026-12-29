@@ -25,6 +25,11 @@ internal fun stepText(
             notSteppedText(name(step.name), stepped.redo)
         }
 
+        is ItemStep.MovedSince -> {
+            val since = if (stepped.redo) R.string.open_list_not_redone else R.string.open_list_not_undone
+            stringResource(since, name(step.name))
+        }
+
         is ItemStep.Skipped -> {
             val skipped = pluralStringResource(R.plurals.open_list_steps_skipped, step.count, step.count)
             stepText(stepped.copy(step = step.end), name)?.let { "$it\n$skipped" } ?: skipped
@@ -76,6 +81,10 @@ private fun undoneText(
                 stringResource(R.string.open_list_undone_changed, name(nameAfter(done, change)))
             }
         }
+
+        is HistoryChange.Move -> {
+            stringResource(R.string.open_list_undone_changed, name(done.name))
+        }
     }
 
 /** [done]'s change is the one a Redo queued. */
@@ -105,6 +114,10 @@ private fun redoneText(
             } else {
                 stringResource(R.string.open_list_redone_changed, name(nameAfter(done, change)))
             }
+        }
+
+        is HistoryChange.Move -> {
+            stringResource(R.string.open_list_redone_changed, name(done.name))
         }
     }
 

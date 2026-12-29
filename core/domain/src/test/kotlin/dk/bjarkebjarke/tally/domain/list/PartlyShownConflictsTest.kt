@@ -102,6 +102,7 @@ private fun World.staleTap(
             is Remove -> Add(change.item)
             is Edit -> Edit(change.after, change.before)
             is SetHave -> SetHave(!change.have)
+            is HistoryChange.Move -> error("not here")
         }
     by(ME, MILK, back) {
         val tap = it.copy(half = step.half, base = hers.lastOrNull()?.at)

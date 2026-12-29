@@ -214,8 +214,14 @@ internal class FirestoreItemSteps(
         }
         return when (plan) {
             is StepPlan.Write -> sent(plan)
+
             StepPlan.ChangedSince -> if (tap.skips(step)) null else ItemStep.ChangedSince(name)
+
             StepPlan.ListFull -> ItemStep.ListFull
+
+            is StepPlan.Move, StepPlan.MovedSince -> ItemStep.Failed
+
+            // not till M3-25.3, which notes the moves
             StepPlan.NotKnown -> ItemStep.Failed // not from an OpenHistory, whose notes always answer
         }
     }
@@ -235,7 +241,7 @@ private suspend fun OpenHistory.ready(
 private fun payload(write: StepPlan.Write): Map<String, Any?> =
     when (val change = write.change) {
         is HistoryChange.Add -> ItemPayloads.item(change.item.by(write.createdBy))
-        is HistoryChange.Remove -> emptyMap()
+        is HistoryChange.Remove, is HistoryChange.Move -> emptyMap()
         is HistoryChange.Edit -> ItemPayloads.edit(change.fields, change.after)
         is HistoryChange.SetHave -> ItemPayloads.have(change.have)
     }
