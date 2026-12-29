@@ -120,6 +120,60 @@ class OutOfStorageNoticeTest {
             home() shouldBe OpenListNotice.OutOfStorage
         }
 
+    // Nothing tells of it later: a change that was never sent is in no record on the phone
+    @Test
+    fun cutOffByAnotherLossItComesAgainAfterIt() =
+        runTest {
+            openList()
+            noRoom("l1")
+            rejected("l1")
+            model.notice.value shouldBe OpenListNotice.ChangesDropped(1)
+            noRoom("l1")
+            model.dismissNotice()
+            model.notice.value shouldBe OpenListNotice.OutOfStorage
+            told shouldBe 0
+            model.dismissNotice()
+            model.notice.value shouldBe null
+            told shouldBe 2
+        }
+
+    @Test
+    fun overADroppedChangeItWaitsForThatMessageToEnd() =
+        runTest {
+            openList()
+            rejected("l1")
+            noRoom("l1")
+            rejected("l1")
+            model.notice.value shouldBe OpenListNotice.ChangesDropped(2)
+            model.dismissNotice()
+            model.notice.value shouldBe OpenListNotice.OutOfStorage
+        }
+
+    @Test
+    fun cutOffByARemovedItemItComesAgainToo() =
+        runTest {
+            openList()
+            noRoom("l1")
+            items.denials.tryEmit(ItemDenial("l1", "2", DeniedWrite.ItemRemoved)) shouldBe true
+            model.notice.value shouldBe OpenListNotice.ItemRemoved
+            model.dismissNotice()
+            model.notice.value shouldBe OpenListNotice.OutOfStorage
+        }
+
+    @Test
+    fun aListLeftWhileItWaitsIsToldOfOnTheHome() =
+        runTest {
+            openList()
+            rejected("l1")
+            noRoom("l1")
+            model.close()
+            home() shouldBe OpenListNotice.ChangesDropped(1)
+            homeIsOver()
+            home() shouldBe OpenListNotice.OutOfStorage
+            homeIsOver()
+            told shouldBe 1
+        }
+
     @Test // as dropped changes, it does not wait behind the messages that name an item
     fun itGoesAheadOfTheNamedMessagesThatAreNotShowingYet() =
         runTest {

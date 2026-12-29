@@ -178,7 +178,8 @@ class LongNameNoticeTest {
         compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.ContentDescription)).assertDoesNotExist()
     }
 
-    @Test // M2-375, LANG-01: it has no name to shorten, so it is shown whole, on as many lines as it takes
+    // trace: M2-375 SYNC-01.6
+    @Test // LANG-01: it has no name to shorten, so it is shown whole, on as many lines as it takes
     fun theMessageOfAFullPhoneIsNotCutAtAnyTextSize() {
         show(OpenListNotice.OutOfStorage)
         for (scale in listOf(1f, 1.3f, 2f)) {
