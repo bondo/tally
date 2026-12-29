@@ -121,6 +121,14 @@ H5: two offline renames, both undone, one again after a Redo that my phone had n
   1 Milk>Rye; 1 Milk>Mine; 2 Rye>Milk U2; 1 Mine>Milk U3; 5 Milk>Mine R3; 5 Milk>Rye; 5 Mine>Milk U3 Other => Milk | Rye
 H5: below a rename that is undone, redone and undone again is one that stands: that one is what is left
   1 Milk>Rye; 1 Milk>Mine; 3 Mine>Tea; 4 Tea>Cola; 1 Mine>Milk U3; 6 Milk>Cola R3; 5 Cola>Tea U5; Anna Tea>Oat; 6 Tea>Mine U4; 9 Oat>Milk; 6 Mine>Tea R4; 9 Milk>Rye; 6 Tea>Mine U4 => Oat, Mine, Milk, Mine, Mine | Tea
+H5: two late Undos in a row above a rename that I had put on again before: that one stands, not the undone one
+  1 Milk>Rye; 1 Milk>Mine; 3 Mine>Tea; 4 Tea>Cola; 1 Mine>Milk U3; 6 Milk>Cola R3; 5 Cola>Tea U5; 6 Tea>Mine U4; 3 Mine>Rye; 7 Cola>Tea/1980; 11 Tea/1980>Mine/1980 U10 => Mine, Rye, Milk | Tea/1980
+H5: I rename without having seen that my other phone shows my older name: Undo shows that one, then the one before
+  1 Milk>Rye; 1 Milk>Mine; 3 Mine>Rye U3 Other; 3 Mine>Tea => Rye, Milk | Tea
+H5: two offline renames, both undone and one redone, and I had not seen the last two: Undo shows the one that stands
+  1 Milk>Mine/1980; 1 Milk>Mine; 1 Mine/1980>Milk U2; 1 Mine>Milk U3; 3 Milk>Mine R3; 4 Milk>Tea => Mine, Milk | Tea
+H5: my rename, then a late Undo by a phone that had seen nothing: the name that was undone before mine does not come back
+  1 Milk>Rye; 1 Milk>Mine; 3 Mine>Tea; 4 Tea>Cola; 1 Mine>Milk U3; 6 Milk>Cola R3; 5 Cola>Tea U5; 7 Cola>Oat; 1 Tea>Mine U4 => Rye, Milk | Tea
 """
 
 /** A phone offline from the start: it edits or removes Milk once, and taps Undo and Redo of that. */
