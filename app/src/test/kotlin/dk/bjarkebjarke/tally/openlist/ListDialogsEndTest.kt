@@ -54,7 +54,8 @@ class ListDialogsEndTest {
     private val rename = RenameListViewModel(lists, FakeSessionState(), SavedStateHandle())
     private val delete =
         DeleteListViewModel(lists, FakeConnectivity(online = false), TestScope(UnconfinedTestDispatcher()))
-    private val share = ShareListViewModel(lists, FakeConnectivity(online = false), FakeSessionState(), TestScope())
+    private val changes = SharingChanges(lists, FakeSessionState(), TestScope())
+    private val share = ShareListViewModel(changes, FakeConnectivity(online = false), FakeSessionState())
 
     private var shown by mutableStateOf(true)
     private var changing = false
@@ -132,7 +133,7 @@ class ListDialogsEndTest {
             }
         }
         compose.onNodeWithText("This needs a connection").assertDoesNotExist()
-        share.uiState.value.message shouldBe ShareMessage.NeedsConnection
+        share.uiState.value.needsConnection shouldBe true
         delete.ended.value?.end shouldBe DeleteEnd.NeedsConnection
     }
 }
