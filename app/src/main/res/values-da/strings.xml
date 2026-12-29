@@ -406,6 +406,7 @@
         <item quantity="other">%2$s er fuld: %1$d ting blev ikke tilføjet</item>
     </plurals>
     <string name="open_list_gone">Listen er ikke længere tilgængelig</string>
+    <string name="open_list_out_of_storage">Din telefon har ikke mere lagerplads. Ændringen blev ikke gemt.</string>
     <string name="open_list_changes_lost">Nogle ændringer kunne ikke gemmes</string>
     <plurals name="open_list_changes_dropped">
         <item quantity="one">%d ændring kunne ikke gemmes</item>
