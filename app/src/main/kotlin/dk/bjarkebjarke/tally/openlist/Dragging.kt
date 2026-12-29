@@ -81,22 +81,24 @@ internal fun OpenListViewModel.endDragIfGone(
 
 /**
  * The write that puts the row below the one shown above it, or above the one shown below it (K6), of those [now] still
- * shows.
+ * has: a filter may have come to hide one.
  */
 private fun Dragging.written(now: OpenListUiState.Loaded): Write? {
     val ids = shown.rows.map { it.id }
     val to = ids.indexOf(itemId)
-    val others = now.rows.map { it.id } - itemId
+    val there = now.items.map { it.id }.toSet()
     val anchor =
-        ids.take(to).lastOrNull { it in others }?.let(Drop::Below)
-            ?: ids.drop(to + 1).firstOrNull { it in others }?.let(Drop::Above)
+        ids.take(to).lastOrNull { it in there }?.let(Drop::Below)
+            ?: ids.drop(to + 1).firstOrNull { it in there }?.let(Drop::Above)
     return now.hand?.takeIf { to != from }?.let { read ->
         anchor?.let { drop ->
             movePlan(read.order, read.open, itemId, drop)?.let { move ->
                 // Said as it lands among the rows shown now, under the name it has now
-                val at = others.indexOf(drop.anchor) + if (drop is Drop.Below) 1 else 0
+                val all = read.order.sort(read.open.items, read.open.unconfirmed).map { it.id } - itemId
+                val above = all.take(all.indexOf(drop.anchor) + if (drop is Drop.Below) 1 else 0)
+                val rows = now.rows.map { it.id }.toSet() - itemId
                 val name = now.items.first { it.id == itemId }.name
-                Write(read.open.list.id, move, itemId, name, at + 1, others.size + 1)
+                Write(read.open.list.id, move, itemId, name, above.count { it in rows } + 1, rows.size + 1)
             }
         }
     }
