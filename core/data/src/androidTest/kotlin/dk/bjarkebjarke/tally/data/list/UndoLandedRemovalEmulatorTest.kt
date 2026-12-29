@@ -18,6 +18,7 @@ import dk.bjarkebjarke.tally.domain.list.ItemChange
 import dk.bjarkebjarke.tally.domain.list.ItemDelete
 import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.ItemFields
+import dk.bjarkebjarke.tally.domain.list.ItemSave
 import dk.bjarkebjarke.tally.domain.list.ItemStep
 import dk.bjarkebjarke.tally.domain.list.ItemTick
 import dk.bjarkebjarke.tally.domain.list.ItemUndo
@@ -181,6 +182,32 @@ class UndoLandedRemovalEmulatorTest {
             stays(have = 1)
         }
 
+    // trace: M2-128.4.2.2.7 SYNC-02.2
+    @Test // R1-03 of #1880: the tick was this phone's, and it has not heard of the untick
+    fun anUndoWritesNothingWhenTheItemWasNotRemovedAsSomeoneUntickedIt() =
+        refused(
+            { EmulatorRest.commitAsAdmin(update(path, ticked(false), "updatedBy" to str(bob)), list(items = 1)) },
+            ticked = true,
+        ) {
+            stays()
+        }
+
+    // trace: M2-128.4.2.2.7 ITEM-03.1
+    @Test // R3-01 and S3-01 of #1880: Bob's tick refused the removal, and he removes the item after the new name
+    fun anUndoBringsTheItemBackWithTheNameGivenSinceItsRemovalWasRefused() =
+        refused(
+            { EmulatorRest.commitAsAdmin(update(path, ticked(true), "updatedBy" to str(bob)), list(1, have = 1)) },
+        ) {
+            val shown = until { it.items.size == 1 }.items.single()
+            assertEquals(ItemSave.Saved, items.save(listId, shown, ItemFields("Dune II", 1984), shown.have))
+            db.waitForPendingWrites().await()
+            assertEquals("Dune II", stored()["name"])
+            EmulatorRest.commitAsAdmin(gone(), list(items = 0))
+            assertEquals(ItemUndo.Queued, undo())
+            check.setResult(Unit)
+            isBack(name = "Dune II")
+        }
+
     @Test
     fun anUndoWhoseItemIsRemovedAgainBeforeTheCheckLeavesItRemoved() =
         refused {
@@ -324,6 +351,16 @@ class UndoLandedRemovalEmulatorTest {
             have: Int = 0,
         ) = update("lists/$listId", "itemCount" to int(items), "haveCount" to int(have))
 
+        /** This phone ticks "Dune", and gets new streams, so [removesDune] loses no answer to a later write. */
+        suspend fun ticksDune() {
+            until { it.items.size == 1 }
+            assertEquals(ItemTick.Queued, items.setHave(listId, id, true))
+            settled()
+            db.disableNetwork().await()
+            db.enableNetwork().await()
+            until { it.items.single().have && it.list.haveCount == 1 }
+        }
+
         /** Another change of "Dune", [theirs], is on the server, unheard here, and this phone's delete is refused. */
         suspend fun removesDune(theirs: Phone.() -> Unit) {
             until { it.items.size == 1 }
@@ -341,14 +378,15 @@ class UndoLandedRemovalEmulatorTest {
             db.waitForPendingWrites().await()
         }
 
-        /** "Dune" is on the server as it was, but for a tick, and shows once the listener was told what it missed. */
+        /** "Dune" is on the server as it was, but for a tick or [name], and shows once the listener heard of it. */
         suspend fun isBack(
             have: Long = 0,
             adder: String? = bob,
+            name: String = "Dune",
         ) {
             settled()
             assertEquals(
-                listOf("Dune", adder, have == 1L),
+                listOf(name, adder, have == 1L),
                 stored().run { listOf(get("name"), get("createdBy"), get("have")) },
             )
             on.assertCountsEqualARecount(listId, 1, have)
@@ -371,10 +409,14 @@ class UndoLandedRemovalEmulatorTest {
         }
     }
 
-    /** [block] once the removal of "Dune" was refused after [theirs]: it had landed; only [tells] is told of. */
+    /**
+     * [block] once the removal of "Dune", [ticked] here before, was refused after [theirs]: it had landed; only [tells]
+     * is told of.
+     */
     private fun refused(
         theirs: Phone.() -> Unit = { EmulatorRest.commitAsAdmin(gone(), list(items = 0)) },
         tells: List<DeniedWrite> = emptyList(),
+        ticked: Boolean = false,
         block: suspend Phone.() -> Unit,
     ) = on.emulatorTest {
         on.signIn("Ann")
@@ -400,6 +442,7 @@ class UndoLandedRemovalEmulatorTest {
                     launch { phone.items.denials.collect { denial -> phone.hears(denial) } },
                 )
             try {
+                if (ticked) phone.ticksDune()
                 phone.removesDune(theirs)
                 phone.block()
                 withTimeoutOrNull(WAIT_MS) { phone.told.first { it.size >= tells.size } }

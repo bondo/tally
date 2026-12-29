@@ -3428,7 +3428,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M3-11.2", "M3-15.1", "M3-27"]
+depends_on = ["M3-11.2", "M3-15.1", "M3-27", "M3-30"]
 notes = "area:sync-merge. Once an open: my own logs by uid, without a range on since, as a log this phone made offline is not in a query with one (PLAN 3.1; test: first change offline, close and open the list offline, Undo still offers it and no second log is made), and the others' log documents with since from the list's createdAt on (the rule asks for that start, and for the creator's query of another log too; without a confirmed createdAt there is no other log yet); a listener on my newest 20 entries while the list is open, in each log of mine that counts (H7: nearly always one), without a range on at, as a phone leaves its unsent changes out of such a query (H10; test: a member's offline tick is the next Undo), 20 older ones at a time when Undo needs them or HistoryStacks.unknown names an entry, till the end of the log and not all of it again at each open, and also, with nothing unknown, back to the base of the change that is next for Undo and of each change that an entry after that change is about, undone or not, but no tick, and an add only if it was undone, and of a Redo among them also of what I did to its item from the change that it put on again up to it (null: to the start of the log; with two logs of mine, only what is newer than the oldest entry loaded from each log that has more counts as my newest entries; asked again after each read, as another change can be next then), as my other phone's unseen change of the same item can lie there (KDoc of HistoryStacks; U-02 of code review 4, 8087466427 on #1207; tested on the domain by M3-27; test: 20 ticks after a rename on one phone, then the late rename of my other phone, and Undo shows the first rename; the same with a late removal of my other phone that it has undone; and a read that makes another change the next one, with an older base; these are also the integration level of M3-27: tag them trace: M3-27 too); what it loads keeps each entry's name (H18) and also the entries Undo cannot use (an unknown kind, a move), so that M3-24.4.1 need not read my log again; an Undo or Redo names the step before it, not always the change (H2, M3-08.1.1.1), so the reader follows the names back to the change before the stacks see them, as the merged stacks name the change (tests: an Undo, its Redo and an Undo again; the two Undos of a conflict and their Redos), and a name whose entry is not loaded is unknown; an entry marked move is no step and, in my log or another's, no change of the item for H3 and H4 (H12; tests with seeded moves: I add Milk, rename it and undo the rename, someone else moves it, and my next Undo, which now looks up their log, still takes Milk off; I add Milk, then a move of mine, and my next Undo is still the add); after a saved edit or removal, and when Undo or Redo is tapped, before it takes a step, for each edit or removal that the rule for my own log names and that this phone has not looked up yet (also a later one that is undone; not at each open, as PLAN 3.3 has no room for those reads; test: offline I tick Bread, remove Milk and undo that, and close the list before it is sent, Anna had renamed Milk to Oat milk; when I open it again no entry of another log is read, and the next Undo gives Oat milk, SYNC-04.6), and without a tap only when my whole log is read and nothing is left for Undo, however it came to that (at the open, after a tap, also one that passed over changes with nothing left, or after an entry of my other phone), then for each edit or removal in it not looked up yet, as each is undone or passed over (offline: once the network is back); after each look the rule is asked again, as another change can be next then (tests: the same without the tick of Bread, Undo is on at the open and gives Oat milk; the same with the tick of Bread last, the first Undo unticks Bread, Undo stays on and the next gives Oat milk; the same, but my other phone undoes the tick while the list is open), the other logs between base (historyFrom when that is later) and it, for a change that was redone as a whole up to its last such Redo (H3); before an Undo or Redo of an item whose updatedAt is not the step's, the other logs from the step on, in pages kept while the list is open (H4); closed logs are other logs too, but none whose until is before the window (H9; test: no read of it); on someone else's list only, my own steps count from joinedAt and historyFrom on (H9), the creator's all count (H10); an item without updatedBy whose updatedAt is the time of an entry of mine was last written by me, as the removal of former members' ids can empty updatedBy after my edit on my other phone (M2-385, R1-04 of PR 1759; StepPlans.othersSince answers ChangedSince there today; domain test: the Undo is a write); the PLAN 3.3 rows and ReadEstimate, per open and of a change. Emulator tests: my second phone sees the same next Undo; after a sign-out and sign-in too; offline only what the phone holds; no log yet; access lost; no query when updatedAt is the step's and its window was looked up. ITEM-06.2, .5"
 
 [[task]]
@@ -5159,11 +5159,24 @@ notes = "docs/FOLLOW-UPS.md section 8"
 # * A planning PR adds its milestone's rows (numbered above its existing ids) in that milestone's section above.
 # Rows here sort after the rows above, by id. A status or notes edit stays where the row is. Burn-down rows stay above.
 # slot 0
+
+[[task]]
+id = "M3-30"
+title = "Domain: Undo and Redo always run out, also after late Undos of two phones"
+issue = 1909
+milestone = "M3"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M3-29"]
+notes = "area:sync-merge. S5-01 of #1896 (#1909), H5, SYNC-04.1, .3. Owner decision 8195160596: a task of its own, before M3-16. Only I write, on two phones that were offline at times, and only renames and Undos of them: after '1 Milk>Rye; 2 Rye>Tea; 1 Rye>Milk U2; 2 Tea>Rye U3; 5 Rye>Cola; 1 Milk>Mine; 5 Cola>Rye U6; 8 Rye>Milk; 8 Rye>Oat; 8 Milk>Rye U9' each tap swaps Milk and Rye for ever, Redo too. 8 of the 11 endless histories found by a random scan end on main before #1896, 3 do not. Cause, from the issue: the Undo of a rename in conflict writes what standing leaves of the other version, so Conflict.shownBy counts that version as not shown yet and offers the step again. The reviewer's starting point is in #1909 and is not finished: Redo still does not run out. FIRST tests that Undo all and Redo all end for this history, and a property test of it. Its integration level is M3-17.1, whose emulator tests get the tag trace: M3-30 too"
+
 [[task]]
 id = "M2-O10"
 title = "Choose the words when a full phone refuses a change of the household or the rename of the own name (M2-372.1.2)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "owner"
 risk = "normal"
 depends_on = []
@@ -6436,7 +6449,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-372.1", "M2-O10"]
-notes = "area:sync-merge. Found by M2-372.1 and its review (R1-01 of #1898), which tried it with the real client on the JVM on a disk with 0 KB free, one run each. (1) These are queued on the phone first, as any write, with no look at the free space, and each stopped the client: making an invite (FirestoreInviteCount), revoking one (FirestoreHouseholdDetails.revokeInvite, also for the expired ones when the invites are read), removing a member (FirestoreRemoveMember), handing the household over (FirestoreTransferOwnership) and deleting it (FirestoreDeleteHousehold, its flag and its pages, deletePaged). (2) Making or joining a household, a Leave and a rename are transactions. One alone writes nothing on the phone (its reads and its commit go straight to the server), but the reads from the server around it do, and so does the changed doc that comes back to the listener on it: making a household and a rename stopped the client; the join and the Leave are read from the code only. Before each of the user's changes the same look at the free space (FreeSpace, 1 MiB); below it nothing is sent and the screen says so, with the words the owner chooses (M2-O10). The self-heal and the invites cleaned up by themselves tell nobody. Tests with too little space, for each. Tag M2-372.1.2. About 300 lines with tests; split it in (1) and (2) if it grows"
+notes = "area:sync-merge. Found by M2-372.1 and its review (R1-01 of #1898), which tried it with the real client on the JVM on a disk with 0 KB free, one run each. (1) These are queued on the phone first, as any write, with no look at the free space, and each stopped the client: making an invite (FirestoreInviteCount), revoking one (FirestoreHouseholdDetails.revokeInvite, also for the expired ones when the invites are read), removing a member (FirestoreRemoveMember), handing the household over (FirestoreTransferOwnership) and deleting it (FirestoreDeleteHousehold, its flag and its pages, deletePaged). (2) Making or joining a household, a Leave and a rename are transactions. One alone writes nothing on the phone (its reads and its commit go straight to the server), but the reads from the server around it do, and so does the changed doc that comes back to the listener on it: making a household and a rename stopped the client; the join and the Leave are read from the code only. Before each of the user's changes the same look at the free space (FreeSpace, 1 MiB); below it nothing is sent and the screen says so, with the words the owner chooses (M2-O10). Owner, 2026-12-29 (8189261319): text 5 of flow.md 8.1, the same as everywhere else, for a change of the household and for the rename of the own name too. The self-heal and the invites cleaned up by themselves tell nobody. Tests with too little space, for each. Tag M2-372.1.2. About 300 lines with tests; split it in (1) and (2) if it grows"
 
 [[task]]
 id = "M2-372.3"
@@ -6597,7 +6610,7 @@ notes = "Bug #1202: NoNoOpActionsDefaultsTest and NoNoOpCallbackDefaultsTest fai
 id = "MO-O22"
 title = "Grant the rules deploy's service account read on Firestore documents, for the minVersionCode check (S3-01 of PR 1168)"
 milestone = "MO"
-status = "todo"
+status = "done"
 assignee = "owner"
 risk = "normal"
 depends_on = ["M2-78"]
@@ -6888,7 +6901,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-213.4", "M2-321", "M2-128.4.2.2.1"]
-notes = "area:sync-merge. Proposed in #1622 (Not in this PR), checked on main at 0d05671: still so. Ann's removal is refused and being checked, so her copy has the item again; she taps Undo in the message, and FirestoreItems.undo sends nothing, as the item is there. If Bob had removed it too, the check finds it gone, the removal counts as replaced, and the item is gone without a word. Then the add of that Undo is sent, as when the phone knows that the item is gone (ITEM-03.1); on a full list, a list gone or a read-only one the message of that. After M2-213.4 and M2-128.4.2.2.1 (#1659), which change ItemCommits.kt. M3-26 changes the same answers there: the later one merges main. The same for a refused new list is M2-128.4.2.2.2. Emulator test with the check held back. Tag ITEM-03.1, SYNC-02.3"
+notes = "area:sync-merge. Proposed in #1622 (Not in this PR), checked on main at 0d05671: still so. Ann's removal is refused and being checked, so her copy has the item again; she taps Undo in the message, and FirestoreItems.undo sends nothing, as the item is there. If Bob had removed it too, the check finds it gone, the removal counts as replaced, and the item is gone without a word. Then the add of that Undo is sent, as when the phone knows that the item is gone (ITEM-03.1); on a full list, a list gone or a read-only one the message of that. After M2-213.4 and M2-128.4.2.2.1 (#1659), which change ItemCommits.kt. M3-26 changes the same answers there: the later one merges main. The same for a refused new list is M2-128.4.2.2.7. Emulator test with the check held back. Tag ITEM-03.1, SYNC-02.3"
 
 [[task]]
 id = "M2-373"
@@ -8542,6 +8555,18 @@ notes = "H-03, H-05 and H-06 of the code review in #1207 (comment 8075672231). T
 # slot 7
 
 [[task]]
+id = "M2-407"
+title = "Data: the Undo of a removal is not lost when its check answers just before the Undo is noted"
+issue = 1899
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = []
+notes = "area:sync-merge. #1899, by reading the code only, not reproduced: FirestoreItems.undo reads the phone's copy before it notes the Undo; if the check of the removal answers Stale in between, the removal is sent again first and may land after the Undo, which wrote nothing. FIRST a test that forces that order of the two answers. If it fails, fix it. If no order loses the Undo, close #1899 with that proof and change nothing in the app"
+
+[[task]]
 id = "M2-397"
 title = "Sign-in with a two-step code, a wrong code and turning two-step off are tested over the real SDK"
 milestone = "M2"
@@ -9130,6 +9155,18 @@ notes = "To catch a flake that shows about once in 1,000 launches: repeat-tests.
 # slot 8
 
 [[task]]
+id = "M2-408"
+title = "Tooling: a Startup measurement whose app is gone prints why the process ended"
+issue = 1204
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Flaky Startup measurement, #1204, row 3 of the study there (last comment). Seen twice on main on 2026-12-29, set P-RTT: runs 52539019402 (3ce911d) and 52587217106 (225a746, passed on its one re-run): all uiautomator dumps fail with a null root node, app process none while MainActivity is listed as resumed, no crash or ANR line; an app death is not ruled out. FIRST make that failure print why the process ended (dumpsys activity exit-info, the ActivityManager and lmkd lines); no longer wait, no skip. Done when a test with a dead app process shows the reason in the failure text; #1204 stays open, and the cause gets its own row from the next failure"
+
+[[task]]
 id = "M2-398"
 title = "Every call to an outside library succeeds once in a test with the real library: the rule, and a list of the calls without one (docs)"
 milestone = "M2"
@@ -9177,7 +9214,7 @@ notes = "docs/TESTING.md section 12, in the implementer and reviewer prompts and
 id = "MO-O38"
 title = "Play Console: set the target age to 18 and over"
 milestone = "MO"
-status = "todo"
+status = "done"
 assignee = "owner"
 risk = "normal"
 depends_on = ["MO-04.1"]
@@ -9472,7 +9509,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-128.4.2.2"]
-notes = "area:sync-merge. Split from M2-128.4.2.2 for its size, and before .1, the first to call the class. RefusedPhone simulates the phone and the server: DeniedLists, DeniedCreates, ChangeRecord, CountedWrites and KeptLists run as ItemCommits and ListCommits call them, with the rules of .5 and .6 for a change held here and of .2 for an Undo that finds its item. KeptListsPropertyTest: over random refusals, resends, finds, losses and changes, also by another member, the items shown are those the user made, each once, and in the end the server's. Fixed in KeptLists: an item whose add had landed while its list still counted as refused stayed after another member removed it. Left out, each only till the list changes again: such an item when its edit was told to have landed after that read (R2-01 of #1590), when its add was overtaken by a removal here that got lost, or when an older add is lost after its Undo landed; also, not in the simulation, an item that another member adds and removes again while the list counts as refused (R1-03 of #1647). Since M2-389 an Undo that finds its item in the copy also sends a tick or name that the copy has only by a change not answered yet, as .2 says (R1-04 of #1647). Not simulated: a list opened again, items there before KeptLists listens, an item's answer lost after its list's own was told, a flip planned again once nothing is held, a change's failed read-back made again (#1622). Trace tag M2-128.4.2.2 too; its integration level is the emulator tests of .2, which carry this row's tag"
+notes = "area:sync-merge. Split from M2-128.4.2.2 for its size, and before .1, the first to call the class. RefusedPhone simulates the phone and the server: DeniedLists, DeniedCreates, ChangeRecord, CountedWrites and KeptLists run as ItemCommits and ListCommits call them, with the rules of .5 and .6 for a change held here and of .7 for an Undo that finds its item. KeptListsPropertyTest: over random refusals, resends, finds, losses and changes, also by another member, the items shown are those the user made, each once, and in the end the server's. Fixed in KeptLists: an item whose add had landed while its list still counted as refused stayed after another member removed it. Left out, each only till the list changes again: such an item when its edit was told to have landed after that read (R2-01 of #1590), when its add was overtaken by a removal here that got lost, or when an older add is lost after its Undo landed; also, not in the simulation, an item that another member adds and removes again while the list counts as refused (R1-03 of #1647). Since M2-389 an Undo that finds its item in the copy also sends a tick or name that the copy has only by a change not answered yet, as .7 says (R1-04 of #1647). Not simulated: a list opened again, items there before KeptLists listens, an item's answer lost after its list's own was told, a flip planned again once nothing is held, a change's failed read-back made again (#1622). Trace tag M2-128.4.2.2 too; its integration level is the emulator tests of .2, which carry this row's tag"
 
 [[task]]
 id = "M2-128.4.2.2.1"
@@ -9508,6 +9545,28 @@ depends_on = ["M2-128.4.2.2.5"]
 notes = "area:sync-merge. About 350 counted lines. Written and tested, but for the condition of R1-02 of #1754 in rule (2) and the two tests below: commit 9ac3d4ff on the branch of .1 (git fetch origin refs/pull/1659/head): git diff 3acf58c8 9ac3d4ff -- core, to be taken over but for its conflicts with M2-322 (#1622), in ItemCommits and NewListItemsEmulatorTest. (1) A flip that changes nothing on the copy while the item is kept with the other have: sent behind any write of the item still on its way, not only an add: the copy may be without the change for that, or have it only by an older tick that the server then refuses (R1-03 of #1754); else held if something holds, or only numbered, so that the older held one is dropped, and planned again if that was given back since the copy was read. Not in the open list's history. (2) A change held here and never sent is not left out on the have its item was found with, as an older tick of this phone may land after that (R1-04 of #1590): only the item as the check reads it may show that it is not needed, and not while an older tick of this phone is on its way, as that may land after the read: then it is sent (R1-02 of #1754); with no connection it is sent. One that was denied is left out as before (#1326, #1327). (3) The entry of the held change it takes back leaves the session's record, or the next start tells of it as lost. To write, as that commit has neither: that condition, as its ItemCommits.checkedBack leaves the change out on the item as read; and two emulator tests, each on the screen and on the server: an untick held here whose check reads the item before an older tick lands ends unticked (R1-02), and a tick made again while an older one is on its way, which the server then refuses, ends ticked (R1-03). Known limit, to say in the PR: the have count can show as -1 while the add of (1) is not answered. SYNC-01.2, SYNC-02.6. Trace tag M2-128.4.2.2 too, and M2-389 on the two tests"
 
 [[task]]
+id = "M2-128.4.2.2.7"
+title = "Data: an Undo that finds its item on a refused new list sends the tick, name and years that the item lacks there (part 6d of the follow-up of M2-128.2)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-128.4.2.2.6"]
+notes = "area:sync-merge. Split from M2-128.4.2.2.2 for its size, and before it, as that brings back items with held changes. An Undo that finds its item on the server (the list or the item had landed and the answer was lost, its first add landed meanwhile, or it was tapped when the copy had the item again) is Benign for CountedWrites.classify, so a tick or name that differs there was lost. CountedWrites.restored says what is sent then: of what this phone ever changed of the item, each field and the have that differ, less what the user changed since the removal (R1-01 of #1880), as the rest is another member's, on a list that had landed unseen; the have also when an older tick of this phone is on its way (R1-04 of #1647). ItemCommits tells KeptLists of them before the Undo is settled. Only on a list still kept since the server refused it: on any other an Undo that finds its item writes nothing (M2-379). One rule for what a removal there takes away, and so what its Undo, by the snackbar or the button, brings back (KeptLists.latest): the item as the phone's copy has it, also what others changed (S2-01 of #1880), with what was changed here and is still open, as the copy may lack it (S1-03). An Undo that finds the item in the copy takes from it what was changed here since the removal, once that was refused (R2-01, S2-02). RefusedPhone checks after each event that this is what the kept list shows, but for an item that another member changed: while its add is open the kept list shows it all as this phone made it. Known limit: what another member changes of a field this phone changed too, between an Undo and its check, is written over by a second removal and Undo, also when the screen shows it. RefusedPhone checks an Undo whose item the copy has, as the app does since M2-379, and uses the same rule. Known limit: a have or a name that another member changed as well is written over, as by any later change (SYNC-02.2). What KeptLists shows carries no unconfirmed yet: that is .9. SYNC-01.2, ITEM-03.1. Trace tag M2-389 too"
+
+[[task]]
+id = "M2-128.4.2.2.9"
+title = "Data: what is kept of a refused new list says which of its items the server has not confirmed (part 6e of the follow-up of M2-128.2)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-128.4.2.2.7"]
+notes = "area:sync-merge. About 85 counted lines. Split from M2-128.4.2.2.7 for its size in round 1 of #1880, and before M2-128.4.2.2.2, which shows the kept items. The Open that KeptLists builds carries unconfirmed for the kept items whose add the server has not confirmed (M2-270.5), or My order places them by this phone's clock and not last. Written and tested: commit 05673a6a2f88225068dfdc0165241d033ba90d35 (git fetch origin 05673a6a2f88225068dfdc0165241d033ba90d35): KeptLists.kt, KeptListsTest.kt, OpenListSnapshots.kt, the lines of ItemCommits.commit with estimated, and the two assertions on unconfirmed in NewListOpenEmulatorTest (R1-04 of #1880; each fails when the app passes no ids, the second also when estimated is never true). Not in RefusedPhone, which does not simulate it. Trace tags M2-128.4.2.2.9 and M2-270.5, not ITEM-08.2: no test looks at an order (R1-02 of #1880)"
+
+[[task]]
 id = "M2-128.4.2.2.2"
 title = "Data: the items of a refused new list stay on the open list, and can be ticked, removed and brought back, while it is sent again (part 7 of the follow-up of M2-128.2)"
 milestone = "M2"
@@ -9515,8 +9574,19 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M2-128.4.2.2.6"]
-notes = "area:sync-merge. About 380 counted lines. FirestoreItems.open shows what the class of M2-128.4.2.2 keeps, in place of shownState, and again when that changes without a snapshot. A rename of the list while it is refused (.3) shows at once too, in the kept list's name, which KeptLists has as last read. A tick and a remove go by the rules of .5 and .6; what a remove answers, so what its Undo brings back, is the kept item, as the copy's may lack a held tick or name. In the same PR, as an item that shows but does not react is worse than one that is gone. A removed one has only this phone's estimate of createdAt, so note it in FirestoreItems.estimated: its Undo asks for the server's time. An Undo that finds its item on the server (the list or the item had landed, its answer was lost) is Benign for CountedWrites.classify, so a tick or name that differs there is lost, and the screen then shows the server's: send what differs as an edit and a flip, told to KeptLists before the Undo is settled. The same for an Undo whose first add landed meanwhile, as that add's held tick may still wait for its check, and for one tapped when the copy has the item again because its removal was denied: since M2-379 that one is checked first (UndoStart.Check, Noted.unsure in ItemCommits.commit), told to DeniedCreates as a denied create of its own, and creates the item when the server has none; found there it is Benign and writes nothing, and a rename made before the removal is lost (R1-03 of #1590). RefusedPhone.made (KeptListsPropertyTest) still settles that Undo by the copy: let it be checked there too. So send what differs in that case too, once DeniedCreates was told that the Undo is found: held behind the older add instead, that is dropped with it, and the item stays on the screen for good (found by the property of .4). A tick or name that the copy has only by an older change not answered yet counts as differing too, and is sent: the server may still refuse that change, which nobody is told of, as the removal came after it (R1-04 of #1647). The snackbar's Undo is not held but queued, a create as the Add of .5: its item is then in the copy with its count. A list opened again meanwhile (its screen stops listening after 5 s in the background) shows what is kept at once: its new listeners tell nothing while the copy has no list. Emulator tests in NewListOpenEmulatorTest: no item leaves the screen from the refusal till the list has landed and one ticked and renamed before shows so all along (check the names and ticks of every state shown, not only the last); the same when the phone goes offline as soon as the list has landed, and an untick then; a tick, a remove, and a remove with its Undo, also of an item whose tick is still held, each on the screen at once and on the server in the end, counts recounted; a removed item not counted when the list is refused for good; an item refused on its own leaves the screen with its message; opened again meanwhile; a rename of the list while it is refused, whose new name shows at once and stays till the list has landed, also offline (LIST-03.1); nothing kept after a sign-out. Split point above 500: opened again. Known limit, to say in the PR and not to fix here: Undo and Redo of M3-04.4 (Items.steps) fail while the copy has no list, and may say changed since for an item that came back. SYNC-01.2, SYNC-02.6, ITEM-03.1, ITEM-04.1. And one of M2-389: the copy has a tick only by an older change not answered yet, Undo is tapped, the server then refuses that change, and the item ends ticked on the screen and on the server. Trace tags M2-128.4.2.2, M2-128.4.2.2.4 and M2-389 too, and this id on the first row's cases of a tick, a remove and an Undo. The Open that KeptLists builds must carry unconfirmed for the kept items whose add the server has not confirmed, with a test (M2-270.5)"
+depends_on = ["M2-128.4.2.2.9"]
+notes = "area:sync-merge. About 550 counted lines, so to be split at the start (R1-05 of #1880): first the tick, the removal and the Undo planned on the kept item, then the screen, so that no item shows that does not react. Written and tested: commit f176eeb6ef65262b50d81a2f374a05eed216a55d (git fetch origin f176eeb6ef65262b50d81a2f374a05eed216a55d; git diff of it with its merge base with main, -- core), to be taken over but for what is .7's, .9's and .8's. FirestoreItems.open shows what KeptLists keeps ([shown] in OpenListSnapshots), in place of shownState, whose test goes with it (OpenListShownTest and KeptListsTest take its place), and again when that changes without a snapshot. A tick and a remove go by the rules of .5 and .6; what a remove answers, so what its Undo brings back, is KeptLists.latest of the copy's item, as that may lack a held tick or name (so since .7), and the kept item when the copy has none; an item that another member changed while its add is open then has to show so too (KeptLists.show). A removed one has only this phone's estimate of createdAt, so it is noted in FirestoreItems.estimated: its Undo asks for the server's time. The snackbar's Undo is not held but queued, a create as the Add of .5. Emulator tests, in NewListTickRemoveEmulatorTest: no item leaves the screen from the refusal till the list has landed and one ticked and renamed before shows so all along (the names and ticks of every state shown); the same when the phone goes offline as soon as the list has landed, and an untick then; a tick, a remove, and a remove with its Undo, also of an item whose tick is still held, each on the screen at once and on the server in the end, counts recounted; a removed item not counted when the list is refused for good; an item refused on its own leaves the screen with its message. That nothing is kept after a sign-out is tested already (.1). Known limit, to say in the PR and not to fix here: Undo and Redo of M3-04.4 (Items.steps) fail while the copy has no list, and may say changed since for an item that came back. SYNC-01.2, SYNC-02.6, ITEM-03.1, ITEM-04.1. Trace tags M2-128.4.2.2, M2-128.4.2.2.4 and M2-128.4.2 too, and this id on the first row's cases of a tick, a remove and an Undo"
+
+[[task]]
+id = "M2-128.4.2.2.8"
+title = "Data: a refused new list opened again shows what is kept at once, and its rename shows at once too (part 9 of the follow-up of M2-128.2)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-128.4.2.2.2"]
+notes = "area:sync-merge. About 120 counted lines. Split from M2-128.4.2.2.2 for its size. Written and tested: commit f176eeb6ef65262b50d81a2f374a05eed216a55d (git fetch origin f176eeb6ef65262b50d81a2f374a05eed216a55d), what of it .7 and .2 left out. (1) A list opened again while the server refuses it (its screen stops listening after 5 s in the background) shows nothing: its new listeners tell nothing while the copy has no list. It shows what is kept before the first snapshot ([shown] in OpenListSnapshots). (2) A rename made while the list is refused (.3) shows only once it is sent again: ListCommits.commit tells KeptLists.renamed, and the kept list has that name till the copy has the list. Emulator tests: opened again meanwhile, its items show at once and one can be ticked; the new name shows at once and stays till the list has landed, also offline. LIST-03.1, SYNC-01.2, SYNC-01.3. Trace tag M2-128.4.2.2.3 too"
 
 [[task]]
 id = "M2-128.4.2.2.3"
@@ -10117,7 +10187,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-379"]
-notes = "area:sync-merge. Seen in a local verify.sh of #1724, which touches none of it, and reproduced on main at 8e5714d4: KeptListsPropertyTest, 'the items shown of a refused list are those the user made, and in the end the server's', fails after 1309 attempts with seed 5396285618508725054 (checkAll(PropTestConfig(seed = ..., iterations = 2000), ...)), at phone.check() after a Deny. CI draws a new seed each run, so it can turn a PR red. FOUND: the fault was in RefusedPhone, not in KeptLists: the run left out in M2-128.4.2.2.4 (R1-04 of #1647). The model now has the rule of M2-128.4.2.2.2 for it, which that row still builds in the app; the run, shrunk to 17 events, is a fixed test in KeptListsPropertyTest. So are two more runs that its review found, both of a tick beside an older one on its way; their rules for the app are in M2-128.4.2.2.6 (R1-02 and R1-03 of #1754). Its integration level is the emulator test of M2-128.4.2.2.2, which carries this row's tag"
+notes = "area:sync-merge. Seen in a local verify.sh of #1724, which touches none of it, and reproduced on main at 8e5714d4: KeptListsPropertyTest, 'the items shown of a refused list are those the user made, and in the end the server's', fails after 1309 attempts with seed 5396285618508725054 (checkAll(PropTestConfig(seed = ..., iterations = 2000), ...)), at phone.check() after a Deny. CI draws a new seed each run, so it can turn a PR red. FOUND: the fault was in RefusedPhone, not in KeptLists: the run left out in M2-128.4.2.2.4 (R1-04 of #1647). The model now has the rule for it that M2-128.4.2.2.7 builds in the app; the run, shrunk to 17 events, is a fixed test in KeptListsPropertyTest. So are two more runs that its review found, both of a tick beside an older one on its way; their rules for the app are in M2-128.4.2.2.6 (R1-02 and R1-03 of #1754). Its integration level is the emulator test of M2-128.4.2.2.7, which carries this row's tag"
 
 [[task]]
 id = "M2-399"
