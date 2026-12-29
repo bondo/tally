@@ -5095,6 +5095,17 @@ notes = "docs/FOLLOW-UPS.md section 8"
 # slot 0
 
 [[task]]
+id = "M2-400"
+title = "Flaky test: the answer of a confirmed email comes twice after a token refresh (#1883)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-366"]
+notes = "#1883 (MG8). The fault was the app's: the second answer was false (the gate drops repeats), and a user let in on a token's claim was sent back to Check your email when a later token could not be read and the reload that saves the claim (M2-366) had failed or was not done. The claim of the last token read now still counts while a later one cannot be read, also in a later collection of the gate; in memory only. That the CI run lost or stalled a read is inferred, not seen in its logcat. High as M2-366: a user is locked out"
+
+[[task]]
 id = "M2-390"
 title = "Tooling: every pit part stays well under its 30-minute limit"
 milestone = "M2"
