@@ -9840,3 +9840,15 @@ risk = "normal"
 risk_class = "C"
 depends_on = ["M2-310"]
 notes = "Owner decision 8155946279 item 2 on #1704, after a handover listed PRs that nobody had tried to merge as waiting for the owner. The rule is ORCHESTRATION 7.5 (Auto-mode refusals); the card, 5.1, 5.2, 9 F20 and CLAUDE.md point to it. Text only; what happens after a refusal is unchanged. No state_body.py check: a row's text cannot tell an untried merge from a question that 1.1 requires"
+
+[[task]]
+id = "M2-401"
+title = "Bug #1879: the handle colour test of MoveRowsTest fails when it is run alone"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+issue = 1879
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-270.9.2"]
+notes = "Test fix (docs/DECISIONS.md MG8). The press ripple of the touch click still lay over the handle's dots at the capture when the test ran alone, so no pixel was exactly primary; it has faded about 1.3 s of test clock later. After other tests it happened to be out of the way; why is not shown. The test now opens the menu with a semantics click, which draws no ripple; both colour assertions are unchanged"
