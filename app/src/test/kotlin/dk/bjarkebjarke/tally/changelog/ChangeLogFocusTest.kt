@@ -2,11 +2,26 @@ package dk.bjarkebjarke.tally.changelog
 
 import android.content.Context
 import android.provider.Settings
+import androidx.compose.foundation.IndicationNodeFactory
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.FocusInteraction
+import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.InputModeManager
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.node.DelegatableNode
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -18,7 +33,10 @@ import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import dk.bjarkebjarke.tally.TallyTheme
@@ -33,6 +51,7 @@ import dk.bjarkebjarke.tally.domain.list.YearChange
 import dk.bjarkebjarke.tally.home.SEPARATOR_TAG
 import io.kotest.matchers.floats.shouldBeLessThan
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.launch
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -76,9 +95,17 @@ class ChangeLogFocusTest {
     /** How often something in the log got the focus. */
     private var gained = 0
 
-    private fun show(rows: List<LogRow>) =
-        compose.setContent {
-            TallyTheme(false) {
+    private val marks = FocusMarks()
+
+    private var inputMode: InputModeManager? = null
+
+    private fun show(
+        rows: List<LogRow>,
+        notice: (@Composable () -> Unit)? = null,
+    ) = compose.setContent {
+        inputMode = LocalInputModeManager.current
+        TallyTheme(false) {
+            CompositionLocalProvider(LocalIndication provides marks) {
                 ChangeLogLines(
                     LogText(rows, LogEnd.More(null)),
                     "Groceries",
@@ -87,6 +114,7 @@ class ChangeLogFocusTest {
                     today,
                     {},
                     modifier = Modifier.onFocusChanged { if (it.hasFocus) gained++ },
+                    notice = notice,
                     focusLine = focusLine,
                     onFocus = {
                         focused++
@@ -95,6 +123,9 @@ class ChangeLogFocusTest {
                 )
             }
         }
+    }
+
+    private fun keyboard() = compose.runOnIdle { inputMode?.requestInputMode(InputMode.Keyboard) shouldBe true }
 
     private fun focus(key: String) {
         focusLine = key
@@ -149,6 +180,55 @@ class ChangeLogFocusTest {
         gained shouldBe 2
     }
 
+    // From review R1-01 of #1887.
+    @Test
+    @OptIn(ExperimentalTestApi::class)
+    fun theFocusedRunUnfoldsAtTheFirstEnter() {
+        val run = LogRow.Run(Who.Me, RunKind.Ticked, listOf("Milk", "Bread", "Eggs").map(::line), true)
+        show(listOf(run))
+        keyboard()
+        focus("log/Bread")
+
+        compose.onRoot().performKeyInput { pressKey(Key.Enter) }
+
+        compose.onNodeWithText("Eggs", substring = true).assertExists()
+        compose
+            .onNode(
+                hasText("3 items", substring = true),
+            ).assert(SemanticsMatcher.keyIsDefined(SemanticsActions.Collapse))
+    }
+
+    @Test
+    fun aFocusedLineShowsThatItHasTheFocus() {
+        show(listOf(single("Tea")))
+        keyboard()
+
+        focus("log/Tea")
+
+        marks.focused.size shouldBe 1
+    }
+
+    @Test
+    fun aFocusedItemOfAnUnfoldedRunShowsThatItHasTheFocus() {
+        show(listOf(LogRow.Run(Who.Me, RunKind.Ticked, listOf("Milk", "Bread", "Eggs").map(::line), true)))
+        compose.onNodeWithText("3 items", substring = true).performClick()
+        keyboard()
+
+        focus("log/Bread")
+
+        marks.focused.size shouldBe 1
+    }
+
+    // From review R1-02 of #1887: the notice is one more item above the rows.
+    @Test
+    fun theLineAskedForIsBroughtToTheTopBelowANoticeToo() {
+        show(long, notice = { Text("Notice") })
+
+        focus("log/Item 15")
+
+        theFocused("Item 15").getBoundsInRoot().top shouldBe 0.dp
+    }
+
     // From review R1-02 of #1827: the dot stands beside the first line of the fact that wraps after it.
     @Test
     @Config(qualifiers = "en-rGB-w240dp-h640dp", fontScale = 2f)
@@ -161,6 +241,27 @@ class ChangeLogFocusTest {
         (fact.bottom - fact.top > 40.dp) shouldBe true
         abs((dot.top - fact.top).value) shouldBeLessThan 1f
     }
+}
+
+/** An indication that only keeps which of the things it is on show the focus now. */
+private class FocusMarks : IndicationNodeFactory {
+    val focused = mutableSetOf<FocusInteraction.Focus>()
+
+    override fun create(interactionSource: InteractionSource): DelegatableNode =
+        object : Modifier.Node() {
+            override fun onAttach() {
+                coroutineScope.launch {
+                    interactionSource.interactions.collect {
+                        if (it is FocusInteraction.Focus) focused += it
+                        if (it is FocusInteraction.Unfocus) focused -= it.focus
+                    }
+                }
+            }
+        }
+
+    override fun equals(other: Any?) = other === this
+
+    override fun hashCode() = 0
 }
 
 private infix fun Int.change(to: Int) = YearChange(this, to)

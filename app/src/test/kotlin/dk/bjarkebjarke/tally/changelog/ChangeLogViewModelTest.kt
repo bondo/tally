@@ -516,6 +516,26 @@ class ChangeLogViewModelTest {
 
     // trace: M3-24.5.11 LIST-08.6
     @Test
+    fun aFirstNewLineNotYetFocusedIsForgottenAtTheNextTapAndAtARead() =
+        test(lines = 2 * ChangeLog.PAGE + 1) {
+            val model = opened()
+            model.showOlder()
+            runCurrent()
+            model.shown().firstNew shouldNotBe null
+            gate = CompletableDeferred()
+            model.showOlder()
+            runCurrent()
+            model.shown().firstNew shouldBe null
+            gate?.complete(Unit)
+            runCurrent()
+            model.shown().firstNew shouldNotBe null
+            online(false)
+            online(true)
+            model.shown().firstNew shouldBe null
+        }
+
+    // trace: M3-24.5.11 LIST-08.6
+    @Test
     fun aShowOlderThatAddsNoLineSaysSoUntilTheNextTapOrRead() =
         test(lines = ChangeLog.PAGE + 1) {
             val model = opened()
