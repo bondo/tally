@@ -2,9 +2,6 @@ package dk.bjarkebjarke.tally.data.session
 
 import com.google.firebase.firestore.EventListener
 import com.google.firebase.firestore.ListenerRegistration
-import dk.bjarkebjarke.tally.data.list.Followed
-import dk.bjarkebjarke.tally.data.list.UnsentSince
-import dk.bjarkebjarke.tally.data.list.followed
 import dk.bjarkebjarke.tally.domain.list.FreeSpace
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -12,7 +9,6 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
-import kotlinx.coroutines.test.runCurrent
 import org.junit.jupiter.api.Test
 
 // trace: M2-372.3
@@ -59,11 +55,9 @@ class RoomToListenTest {
 
     @Test
     fun aListenerLeftUnansweredStaysOnAFullPhoneAfterItsMinuteToo() {
-        val what = Followed<String>({ error("") }, { error("") }) { _, _ -> ListenerRegistration { removed++ } }
-        val screen = scope.backgroundScope.launch { session.followed("list", what, UnsentSince("1")).collect {} }
-        scope.runCurrent()
-        screen.cancel()
-        scope.runCurrent()
+        val listener =
+            session.unanswered.register<String>("list", { true }, { _, _ -> }) { ListenerRegistration { removed++ } }
+        listener.remove()
         space = 0
         scope.advanceTimeBy(100 * ROOM_MS)
         removed shouldBe 0
