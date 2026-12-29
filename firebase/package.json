@@ -17,7 +17,7 @@
     "eslint": "10.17.0",
     "fast-check": "4.11.0",
     "firebase": "12.19.0",
-    "firebase-tools": "15.40.0",
+    "firebase-tools": "16.0.1",
     "jest": "30.5.2",
     "prettier": "3.10.3",
     "semver": "7.8.6",
