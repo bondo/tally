@@ -88,7 +88,7 @@ class NameStepScreenScreenshotTest {
     ) {
         compose.setContent {
             WithFontScale(fontScale) {
-                TallyTheme(dark) { Surface { NameStepScreen(state, NameStepActions({}, {}, {})) } }
+                TallyTheme(dark) { Surface { NameStepScreen(state, NameStepActions({}, {})) } }
             }
         }
         compose.onRoot().captureGolden(fileName)

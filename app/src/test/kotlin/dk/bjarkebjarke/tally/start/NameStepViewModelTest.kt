@@ -3,7 +3,6 @@ package dk.bjarkebjarke.tally.start
 import androidx.lifecycle.SavedStateHandle
 import dk.bjarkebjarke.tally.domain.NameError
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
-import dk.bjarkebjarke.tally.domain.account.NameSaving
 import dk.bjarkebjarke.tally.testing.FakeAccountProfiles
 import dk.bjarkebjarke.tally.testing.FakeProfileRepository
 import io.kotest.matchers.shouldBe
@@ -18,7 +17,6 @@ import org.junit.Before
 import org.junit.Test
 
 // trace: M1-39.2 AUTH-01.5 AUTH-12.2
-// trace: M2-372.1.1 SYNC-01.7
 
 /** M1-39.2 (AUTH-12, wireframe 42): the name step's state, prefilled from the Auth profile, saved by Continue. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -111,32 +109,6 @@ class NameStepViewModelTest {
         val savedState = SavedStateHandle()
         step(savedState).nameChanged("Sammy")
         step(savedState).uiState.value shouldBe NameStepUiState(name = "Sammy", fromGoogle = true)
-    }
-
-    @Test
-    fun aFullPhoneSavesNothingSaysSoOnceAndKeepsTheTypedName() {
-        val viewModel = step()
-        viewModel.nameChanged("Sammy")
-        names.saving = NameSaving.NoRoom
-        viewModel.save()
-        val typed = NameStepUiState(name = "Sammy", fromGoogle = true)
-        viewModel.uiState.value shouldBe typed.copy(outOfStorage = true)
-        viewModel.messageShown()
-        viewModel.uiState.value shouldBe typed
-        names.saved shouldBe emptyList()
-        viewModel.save() // still full: told of again
-        viewModel.uiState.value.outOfStorage shouldBe true
-        names.saving = NameSaving.Queued
-        viewModel.save() // room again, before the message was over
-        viewModel.uiState.value shouldBe typed
-        names.saved shouldBe listOf("Sammy")
-    }
-
-    @Test
-    fun aSaveThatFailsForAnotherReasonSaysNothingOfTheStorage() {
-        names.saving = NameSaving.Failed
-        val viewModel = step().apply { save() }
-        viewModel.uiState.value shouldBe NameStepUiState(name = "Sam Jensen", fromGoogle = true)
     }
 
     /** PR 613 R1-02: a refused save brings the step back; after process death it still shows what was confirmed. */

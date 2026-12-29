@@ -3,10 +3,8 @@ package dk.bjarkebjarke.tally.data.list
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.Source
-import dk.bjarkebjarke.tally.data.account.FirestoreProfileRepository
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest
-import dk.bjarkebjarke.tally.domain.account.NameSaving
 import dk.bjarkebjarke.tally.domain.list.Archiving
 import dk.bjarkebjarke.tally.domain.list.FreeSpace
 import dk.bjarkebjarke.tally.domain.list.HandMove
@@ -35,8 +33,8 @@ import org.junit.runner.RunWith
 
 /**
  * M2-372.1 (RA-03) on the emulators, as [FullPhoneEmulatorTest]: Ann's phone has too little space left, by
- * [dk.bjarkebjarke.tally.data.TestSessions.freeSpace]. Her pins, archive, a list's order and sharing, and her name are
- * refused before Firestore gets the change. Each one of a list is told of once on the denials; the name by its answer.
+ * [dk.bjarkebjarke.tally.data.TestSessions.freeSpace]. Her pins, archive, and a list's order and sharing are
+ * refused before Firestore gets the change, and each is told of once on the denials.
  */
 @RunWith(AndroidJUnit4::class)
 class FullPhoneSettingsEmulatorTest {
@@ -46,7 +44,6 @@ class FullPhoneSettingsEmulatorTest {
     private val orders by lazy { FirestoreItemOrders(on.session) }
     private val pins by lazy { FirestorePinnedLists(on.session, on.auth) }
     private val archive by lazy { FirestoreArchivedLists(on.session, on.auth) }
-    private val profiles by lazy { FirestoreProfileRepository(on.session, on.auth) }
     private val told = mutableListOf<ItemDenial>()
     private val db get() = on.session.firestore()
     private var ann = ""
@@ -181,31 +178,5 @@ class FullPhoneSettingsEmulatorTest {
             refused(ListSharing.NoRoom, list) { lists.stopSharing(listId) }
             assertEquals(ListSharing.Failed, lists.stopSharing(listId)) // the read says that it is offline
             assertEquals(emptyList<ItemDenial>(), told)
-        }
-
-    @Test // no list is behind it, so it is not on the denials
-    fun aNameIsNotSavedAndAnswersThatThereIsNoRoom() =
-        on.emulatorTest {
-            ann = on.signIn("Ann", nameSaved = false)
-            val me = "users/$ann"
-            on.read(me)
-            val telling = launch(start = CoroutineStart.UNDISPATCHED) { on.session.told.collect { told += it } }
-            room(false)
-            assertEquals(NameSaving.NoRoom, profiles.saveName("Ann"))
-            assertFalse(copy(me).metadata.hasPendingWrites())
-            assertNull(copy(me)["name"])
-            check(on.session.clear())
-            profiles.saveNameIfNone("Ann")
-            assertNull(cached { db.document(me) }) // the server was not asked: its answer would be in the copy
-            room(true)
-            assertEquals(NameSaving.Queued, profiles.saveName("Ann"))
-            db.waitForPendingWrites().await()
-            assertEquals("Ann", on.read(me)["name"])
-            yield()
-            assertEquals(emptyList<ItemDenial>(), told)
-            on.auth.signOut()
-            room(false)
-            assertEquals(NameSaving.Failed, profiles.saveName("Ann"))
-            telling.cancel()
         }
 }

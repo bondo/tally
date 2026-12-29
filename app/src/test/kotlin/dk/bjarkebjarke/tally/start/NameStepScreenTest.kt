@@ -5,11 +5,9 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHasClickAction
-import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
-import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -19,14 +17,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
-import androidx.lifecycle.SavedStateHandle
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.NameError
-import dk.bjarkebjarke.tally.domain.account.NameSaving
-import dk.bjarkebjarke.tally.openlist.dispatchImeInset
-import dk.bjarkebjarke.tally.testing.FakeAccountProfiles
-import dk.bjarkebjarke.tally.testing.FakeProfileRepository
-import io.kotest.matchers.comparables.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
 import org.junit.Rule
 import org.junit.Test
@@ -35,7 +27,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 // trace: M1-39.2 AUTH-12.2 AUTH-12.3
-// trace: M2-372.1.1 SYNC-01.6 SYNC-01.7
 
 /** M1-39.2 (AUTH-12, wireframe 42): the name step in English and Danish. */
 @RunWith(RobolectricTestRunner::class)
@@ -52,7 +43,7 @@ class NameStepScreenTest {
         current.value = state
         compose.setContent {
             TallyTheme(false) {
-                NameStepScreen(current.value, NameStepActions({ names += it }, { continued++ }, {}))
+                NameStepScreen(current.value, NameStepActions({ names += it }, { continued++ }))
             }
         }
     }
@@ -157,43 +148,6 @@ class NameStepScreenTest {
         compose.onNodeWithTag(NAME_STEP_CONTINUE_TAG).assertIsEnabled()
     }
 
-    private val profiles = FakeProfileRepository()
-
-    /** The step as the app has it, over a phone that is full. */
-    private fun fullPhone() {
-        profiles.saving = NameSaving.NoRoom
-        val model = NameStepViewModel(FakeAccountProfiles(), profiles, SavedStateHandle())
-        model.nameChanged("Sam")
-        compose.setContent { TallyTheme(false) { NameStepRoute(model) } }
-        compose.onNodeWithTag(NAME_STEP_CONTINUE_TAG).performClick()
-    }
-
-    @Test
-    @Config(qualifiers = "en")
-    fun onAFullPhoneContinueSaysSoEachTimeAndTheNameStays() {
-        val text = "Your phone is out of storage. The change was not saved."
-        compose.mainClock.autoAdvance = false
-        fullPhone()
-        repeat(2) {
-            compose.mainClock.advanceTimeBy(SHOWN_MS)
-            compose.onNodeWithText(text).assertIsDisplayed()
-            compose.onNode(hasSetTextAction()).assertTextContains("Sam")
-            compose.mainClock.advanceTimeBy(OVER_MS)
-            compose.onNodeWithText(text).assertDoesNotExist()
-            compose.onNodeWithTag(NAME_STEP_CONTINUE_TAG).performClick()
-        }
-    }
-
-    @Test
-    @Config(qualifiers = "da")
-    fun theMessageOfAFullPhoneInDanishShowsAboveTheKeyboard() {
-        fullPhone()
-        val message = compose.onNodeWithText("Din telefon har ikke mere lagerplads. Ændringen blev ikke gemt.")
-        val before = message.assertIsDisplayed().getUnclippedBoundsInRoot().bottom
-        compose.dispatchImeInset(KEYBOARD_PX)
-        before shouldBeGreaterThan message.getUnclippedBoundsInRoot().bottom
-    }
-
     /** The same screen in another state. */
     private fun show2(state: NameStepUiState) {
         current.value = state
@@ -211,11 +165,5 @@ class NameStepScreenTest {
             .onNode(
                 hasSetTextAction(),
             ).assert(SemanticsMatcher.expectValue(SemanticsProperties.Error, "Brug højst 50 tegn"))
-    }
-
-    private companion object {
-        const val KEYBOARD_PX = 200
-        const val SHOWN_MS = 500L
-        const val OVER_MS = 5_000L // a short snackbar stays 4 s
     }
 }

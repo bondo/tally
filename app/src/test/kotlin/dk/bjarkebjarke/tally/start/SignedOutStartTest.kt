@@ -45,7 +45,6 @@ import dk.bjarkebjarke.tally.domain.account.AccountProfiles
 import dk.bjarkebjarke.tally.domain.account.DeleteAccount
 import dk.bjarkebjarke.tally.domain.account.DeletionAnswer
 import dk.bjarkebjarke.tally.domain.account.DeletionMarker
-import dk.bjarkebjarke.tally.domain.account.NameSaving
 import dk.bjarkebjarke.tally.domain.account.ProfileRepository
 import dk.bjarkebjarke.tally.domain.connectivity.Connectivity
 import dk.bjarkebjarke.tally.domain.connectivity.ConnectivityUpdates
@@ -225,7 +224,7 @@ class SignedOutStartTest {
     @JvmField
     val profiles: ProfileRepository =
         object : ProfileRepository by FakeProfileRepository() {
-            override suspend fun saveName(name: String) = nameWrite.await().let { NameSaving.Queued }
+            override suspend fun saveName(name: String) = nameWrite.await()
         }
 
     @BindValue

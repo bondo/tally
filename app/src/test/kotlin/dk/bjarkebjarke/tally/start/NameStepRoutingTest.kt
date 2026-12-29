@@ -56,8 +56,10 @@ class NameStepRoutingTest {
     private val saved = profiles.saved
     private val names =
         object : ProfileRepository by profiles {
-            override suspend fun saveName(name: String) =
-                profiles.saveName(name).also { this@NameStepRoutingTest.name.isSaved = true }
+            override suspend fun saveName(name: String) {
+                profiles.saveName(name)
+                this@NameStepRoutingTest.name.isSaved = true
+            }
         }
     private val accounts = FakeAccountProfiles(AccountProfile(name = "Sam Jensen", email = "sam@example.com"))
     private val context: Context = ApplicationProvider.getApplicationContext()
