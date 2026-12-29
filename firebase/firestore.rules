@@ -828,8 +828,8 @@ service cloud.firestore {
     // An entry's keys, types and lengths, so it stores no more than a change needs and no account id (H8). before
     // is null for an add, after for a removal, and the other then holds the whole item; else both hold what
     // changed. name, the item's on the writer's screen, is there when neither tells it (H18), and never compared
-    // with the item: a tick made offline after an unseen rename would be refused. step: the half of a conflict that an
-    // Undo or Redo is about (H5). Makes no call.
+    // with the item: a tick made offline after an unseen rename would be refused. step: validStep.
+    // Makes no call.
     function validEntry(entry) {
       let edit = entry.before != null && entry.after != null;
       return entry.keys().hasOnly(['item', 'before', 'after', 'at', 'base', 'name', 'undoes', 'redoes', 'step', 'mine'])

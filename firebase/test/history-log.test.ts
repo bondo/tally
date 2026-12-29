@@ -972,6 +972,11 @@ describe("writing an entry with its change", () => {
         ["the second Redo of a conflict", RENAMED, { redoes: cid(0), step: "other" }],
         ["an Undo of a late Undo", RENAMED, { undoes: cid(2), step: "late" }],
         ["an Undo of a late Redo", RENAMED, { undoes: cid(0), step: "late" }],
+        [
+            "a late step of a change's Undo, the writer's word",
+            RENAMED,
+            { undoes: cid(1), step: "late" },
+        ],
     ])("verified only: %s, by a member and by a list's creator", async (_, change, more) => {
         await h.verifiedOnly(c(BOB), write(BOB, change, more));
         await h.verifiedOnly(c(ALICE), write(ALICE, change, more, "private"));
