@@ -17,6 +17,7 @@ import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.LostAfterRestart
+import dk.bjarkebjarke.tally.domain.list.QueuedChange
 import dk.bjarkebjarke.tally.domain.list.QueuedRecord
 import dk.bjarkebjarke.tally.domain.list.ServerView
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
@@ -36,7 +37,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-// trace: M2-364 ITEM-03.1 SYNC-02.7
+// trace: M2-364 SYNC-02.7
 
 /**
  * What the phone's record holds once Undo took back a removal whose refusal is still being checked, and what the next
@@ -55,22 +56,22 @@ class UndoneRemovalRecordEmulatorTest {
     fun tearDown() = on.tearDown()
 
     @Test // someone ticked the item, so it was not removed
-    fun aRemovalTakenBackWhileItIsCheckedIsNotToldOf() = undone(listOf(BACK), lost = false, ::ticked)
+    fun aRemovalTakenBackWhileItIsCheckedIsNotToldOf() = undone(listOf(BACK), told = null, ::ticked)
 
     @Test // the message of the edit, refused before the removal, was not shown yet
-    fun aRefusedEditOfTheItemIsStillToldOf() = undone(listOf(EDIT, BACK), lost = true, ::ticked)
+    fun aRefusedEditOfTheItemIsStillToldOf() = undone(listOf(EDIT, BACK), told = EDIT, ::ticked)
 
     @Test // it had landed: without the Undo, which was not sent, the item is lost
-    fun aRemovalThatLandedIsToldOfAsItsUndoWasNotSent() = undone(listOf(BACK), lost = true, ::removed)
+    fun aRemovalThatLandedIsToldOfAsItsUndoWasNotSent() = undone(listOf(BACK), told = BACK, ::removed)
 
     /**
      * Ann removes Milk, which is refused after [theirs], and taps Undo as the server is not read yet: her phone's
-     * record then holds [left], with [EDIT] a refused edit she made first, and the next start tells of a loss, or not
-     * ([lost]).
+     * record then holds [left], with [EDIT] a refused edit she made first, and the next start tells of [told] alone, or
+     * of nothing (null).
      */
     private fun undone(
         left: List<Entry>,
-        lost: Boolean,
+        told: Entry?,
         theirs: (listId: String, itemId: String) -> Unit,
     ) = on.emulatorTest {
         on.signIn("Ann")
@@ -113,8 +114,8 @@ class UndoneRemovalRecordEmulatorTest {
             val next = QueuedRecord(FakeQueuedChangeStore().also { it.changes = kept.changes }, on.appScope)
             val start = LostAfterRestart(next, FirestoreServerCopy(session, on.auth), FakeConnectivity())
             start.run()
-            assertEquals(if (lost) Unit else null, withTimeoutOrNull(QUIET_MS) { start.found.first() })
-            assertEquals(lost, next.left().isNotEmpty())
+            assertEquals(told?.let { }, withTimeoutOrNull(QUIET_MS) { start.found.first() })
+            assertEquals(listOfNotNull(told), next.left().map(::entry)) // kept until the message was shown
         } finally {
             FirebaseEmulator.restoreProjectRules()
         }
@@ -135,8 +136,10 @@ class UndoneRemovalRecordEmulatorTest {
     /** The entries in the store, the oldest first, once the steps before are done. */
     private suspend fun entries(record: QueuedRecord): List<Entry> {
         record.left()
-        return kept.changes.map { Entry(it.wanted.there, it.refused) }
+        return kept.changes.map(::entry)
     }
+
+    private fun entry(change: QueuedChange) = Entry(change.wanted.there, change.refused)
 
     /** An entry of the record: whether it wants the item to be [there], and whether it was [refused]. */
     private data class Entry(
