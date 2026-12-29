@@ -105,7 +105,8 @@ internal fun AnnouncingColumn(
         Box(
             Modifier.size(Spacing.xxs).semantics {
                 liveRegion = LiveRegionMode.Polite
-                contentDescription = said
+                // No label rather than an empty one, which TalkBack could stop at and find nothing to read
+                if (said.isNotEmpty()) contentDescription = said
             },
         )
     }
