@@ -48,7 +48,7 @@ class KillUntilDeadTest {
     @Test
     fun aProcessThatIsNeverSafeToKillIsReportedAliveAfterTheTimeout() {
         assertFalse(run(safeAt = Long.MAX_VALUE))
-        assertEquals(TIMEOUT_MS, now)
+        assertEquals(TIMEOUT_MS + POLL_MS, now) // one more interval for the last kill
         assertEquals(OLD, pid)
     }
 
@@ -62,6 +62,17 @@ class KillUntilDeadTest {
     @Test
     fun aKillTakenByTheLastSendCounts() {
         assertTrue(run(safeAt = TIMEOUT_MS))
+    }
+
+    /** A process takes a moment to go: the last kill gets one interval too. */
+    @Test
+    fun aProcessThatGoesAMomentAfterTheLastKillCounts() {
+        var killedAt: Long? = null
+        val died =
+            killUntilDead(TIMEOUT_MS, clock, OLD, { if (killedAt?.let { now > it } == true) null else OLD }) {
+                if (now >= TIMEOUT_MS) killedAt = now
+            }
+        assertTrue(died)
     }
 
     private companion object {
