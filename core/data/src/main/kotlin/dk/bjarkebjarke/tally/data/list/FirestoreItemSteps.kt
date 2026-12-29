@@ -219,7 +219,7 @@ internal class FirestoreItemSteps(
 
             StepPlan.ListFull -> ItemStep.ListFull
 
-            is StepPlan.Move, StepPlan.MovedSince -> ItemStep.Failed
+            is StepPlan.Move -> ItemStep.Failed
 
             // no move is noted till M3-25.4
             StepPlan.NotKnown -> ItemStep.Failed // not from an OpenHistory, whose notes always answer

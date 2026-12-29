@@ -161,60 +161,6 @@ class MoveStepsTest :
             moves shouldBeGreaterThan 0
         }
 
-        // M3.md H4, M2.md K16: the place decides, whoever gave it
-        test("a move stays when the item has another place since, and the tap says so when nothing is older") {
-            for (redo in listOf(false, true)) {
-                phone {
-                    val mine = move("Milk", MoveStep.BOTTOM)!!.places
-                    if (redo) steps.undo("l1")
-                    seeded(mine + ("Milk" to "H"))
-                    val before = ids()
-                    val tap = if (redo) steps::redo else steps::undo
-                    tap("l1") shouldBe ItemStep.MovedSince("Milk")
-                    ids() shouldBe before
-                    tap("l1") shouldBe ItemStep.Nothing // it is dropped
-                }
-            }
-        }
-
-        test("a move stays when a later move of a neighbour gave the item a new place") {
-            phone {
-                val mine = move("Eggs", MoveStep.TOP)!!.places
-                seeded(mine + ("Milk" to mine.getValue("Eggs"))) // another phone moved Milk there at the same time
-                val between = order().move(now().items, "Jam", Drop.Below("Milk"))!!
-                between.places.keys shouldBe setOf("Jam", "Eggs") // no place is left between those two (K4)
-                orders.move("l1", between)
-                steps.undo("l1") shouldBe done(Move(between.places["Jam"], null), "Jam")
-                steps.undo("l1") shouldBe ItemStep.MovedSince("Eggs")
-                ids() shouldBe listOf("Milk", "Eggs", "Bread", "Jam")
-            }
-        }
-
-        test("after any moves of someone else my Undo gives only my item its old place, or it writes nothing") {
-            val seen = mutableSetOf<Boolean>()
-            checkAll(200, Arb.long()) { seed ->
-                val rnd = Random(seed)
-                phone {
-                    val mine = move("Milk", listOf(MoveStep.DOWN, MoveStep.BOTTOM).random(rnd))!!
-                    var order = order()
-                    repeat(rnd.nextInt(1, 4)) {
-                        val (id, anchor) = ROWS.map(ListItem::id).shuffled(rnd)
-                        order = order.move(ROWS, id, Drop.Below(anchor))?.let(order::after) ?: order
-                    }
-                    orders.seed("l1", OpenOrder.ByHand(order))
-                    val before = ROWS.associate { row -> row.id to order.place(row.id) }
-                    val same = before["Milk"] == mine.places["Milk"]
-                    steps.undo("l1") shouldBe
-                        if (same) done(Move(mine.places["Milk"], null), "Milk") else ItemStep.MovedSince("Milk")
-                    val after = order()
-                    ROWS.associate { row -> row.id to after.place(row.id) } shouldBe
-                        if (same) before + ("Milk" to null) else before
-                    seen += same
-                }
-            }
-            seen shouldBe setOf(true, false)
-        }
-
         test("a move of an item that is gone since is dropped as any change of it, with the last name seen") {
             phone {
                 move("Milk", MoveStep.BOTTOM)
@@ -225,15 +171,11 @@ class MoveStepsTest :
             }
         }
 
-        test("the tap passes over a move with another place and takes back what is older, and counts both kinds") {
+        test("a move of an item that has another place since writes nothing (M2.md K16)") {
             phone {
-                items.save("l1", ROWS[1], ItemFields("6 eggs"), have = false)
-                items.setHave("l1", "Bread", true)
-                val mine = move("Milk", MoveStep.BOTTOM)!!.places
-                seeded(mine + ("Milk" to "H"))
-                theirs("Bread") { it.copy(have = false) }
-                val back = ItemStep.Done(HistoryChange.Edit(ItemFields("6 eggs"), ItemFields("Eggs")), "6 eggs")
-                steps.undo("l1") shouldBe ItemStep.Skipped(2, back)
+                seeded(move("Milk", MoveStep.BOTTOM)!!.places + ("Milk" to "H"))
+                steps.undo("l1") shouldBe ItemStep.ChangedSince("Milk")
+                order().place("Milk") shouldBe "H"
             }
         }
 

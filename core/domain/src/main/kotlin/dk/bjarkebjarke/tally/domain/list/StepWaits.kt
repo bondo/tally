@@ -172,18 +172,14 @@ class StepTap(
         }
 
     /**
-     * Nothing of [step] is left ([moved]: its item has another place since), and it is dropped. Whether the tap passes
-     * over it and goes on: not when it was refused since the tap, which was then of that one and not of an older one,
-     * also when it was sent again.
+     * Nothing of [step] is left, and it is dropped. Whether the tap passes over it and goes on: not when it was refused
+     * since the tap, which was then of that one and not of an older one, also when it was sent again.
      */
-    fun skips(
-        step: HistoryStep,
-        moved: Boolean = false,
-    ): Boolean =
+    fun skips(step: HistoryStep): Boolean =
         synchronized(history) {
             val refused = setOf(step.id, step.last.id).any { (history.waits.answered[it] ?: 0) >= number }
             if (!refused) {
-                skipped.add(step, history.name(step.last.itemId), moved)
+                skipped.add(step, history.name(step.last.itemId))
                 (history.waits.queue + this).forEach { tap ->
                     tap.waiting() // what I do from now on is after these taps
                     tap.steps = tap.steps.filter { it.id != step.id } // refused later, it is not what they are of

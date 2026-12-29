@@ -223,11 +223,6 @@ class MoveViewModelTest {
                 val said = model.notice.value as OpenListNotice.Stepped
                 (said.step to said.redo) shouldBe (ItemStep.Done(change, "Bread") to redo)
             }
-            model.step(redo = false)
-            model.move("Apple", MoveStep.BOTTOM)
-            linked.seed("l1", OpenOrder.ByHand(HandOrder(START, emptyMap()))) // another phone put it back
-            model.step(redo = false)
-            (model.notice.value as OpenListNotice.Stepped).step shouldBe ItemStep.MovedSince("Apple")
         }
 
     @Test

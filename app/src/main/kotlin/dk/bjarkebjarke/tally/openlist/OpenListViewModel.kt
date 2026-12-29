@@ -846,10 +846,7 @@ private fun Pinning.notice(pinned: Boolean): OpenListNotice.OfPin? =
 private val ItemStep.said: Boolean
     get() =
         when (this) {
-            is ItemStep.Done, is ItemStep.ChangedSince, is ItemStep.MovedSince, is ItemStep.Skipped,
-            ItemStep.ListFull,
-            -> true
-
+            is ItemStep.Done, is ItemStep.ChangedSince, is ItemStep.Skipped, ItemStep.ListFull -> true
             ItemStep.ReadOnly, ItemStep.Nothing, ItemStep.Failed -> false
         }
 
