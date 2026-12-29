@@ -5,6 +5,7 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Until
 import dk.bjarkebjarke.tally.testing.android.ReturnState
 import dk.bjarkebjarke.tally.testing.android.activityRecords
+import dk.bjarkebjarke.tally.testing.android.killFailureMessage
 import dk.bjarkebjarke.tally.testing.android.killUntilDead
 import dk.bjarkebjarke.tally.testing.android.logcatSince
 import dk.bjarkebjarke.tally.testing.android.pollUntil
@@ -36,7 +37,7 @@ fun AppDriver.killProcess() {
     val died = killUntilDead(KILL_MS, RealClock, before, { pid() }) { shell("am kill ${AppDriver.PACKAGE}") }
     check(died) {
         val adj = shell("cat /proc/$before/oom_score_adj").trim()
-        failure("pid $before survived am kill for $KILL_MS ms, oom_score_adj $adj", started)
+        failure("pid $before survived am kill for $KILL_MS ms, oom_score_adj $adj", started, ::killFailureMessage)
     }
 }
 
@@ -69,6 +70,7 @@ private fun AppDriver.records(): Set<String> = activityRecords(shell("dumpsys ac
 private fun AppDriver.failure(
     why: String,
     started: Long,
+    message: (String, String, ReturnState) -> String = ::returnFailureMessage,
 ): String {
     val log = shell(logcatSince(started))
     val state =
@@ -78,5 +80,5 @@ private fun AppDriver.failure(
             log = summarizeSystemLog(log, AppDriver.PACKAGE, LOG_MAX),
             screen = device.screenSummary(),
         )
-    return returnFailureMessage(AppDriver.PACKAGE, why, state)
+    return message(AppDriver.PACKAGE, why, state)
 }
