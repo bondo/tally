@@ -9840,3 +9840,14 @@ risk = "normal"
 risk_class = "C"
 depends_on = ["M2-310"]
 notes = "Owner decision 8155946279 item 2 on #1704, after a handover listed PRs that nobody had tried to merge as waiting for the owner. The rule is ORCHESTRATION 7.5 (Auto-mode refusals); the card, 5.1, 5.2, 9 F20 and CLAUDE.md point to it. Text only; what happens after a refusal is unchanged. No state_body.py check: a row's text cannot tell an untried merge from a question that 1.1 requires"
+
+[[task]]
+id = "M2-402"
+title = "Flaky test: the helper that lists the screen's labels does not throw while no window has the focus"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Issue #1889 (MG8). The launch check of processdeath failed (the error of #1567), and building its message threw 'applicationPackage cannot be null' from the screen's labels, which hid it. The helper now says that no window has the focus. M2-302.1's logcat of a failed launch is in the report of run 52466875477"
