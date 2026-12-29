@@ -11,6 +11,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -127,6 +128,44 @@ class BegunChangesTest :
             tap.next shouldBe null // it leaves that one alone once it waits, as it does what is noted from then on
         }
 
+        test("a tap that met a refused change leaves alone what I begin after it, also when the one before is noted") {
+            refuse()
+            val (first, second) = List(2) { CompletableDeferred<Boolean>() }
+            val change = begin("Eggs", first)
+            val tap = StepTap(history, redo = false)
+            val going = goOn(tap)
+            val since = begin("Bread", second)
+            first.complete(true)
+            val noted = change.await()
+            going.join()
+            tap.next?.id shouldBe noted
+            second.complete(true)
+            since.await()
+            tap.next shouldBe null // R1-01 of #1861: it was the one after the tap
+        }
+
+        test("so does a tap made while the one ahead of it passes over a change") {
+            val ahead = StepTap(history, redo = false)
+            val passing =
+                launch(start = CoroutineStart.UNDISPATCHED) {
+                    ahead.inTurn {
+                        ahead.skips(history.stacks().undo.last()) shouldBe true
+                        awaitCancellation()
+                    }
+                }
+            val read = CompletableDeferred<Boolean>()
+            val change = begin("Eggs", read)
+            val tap = StepTap(history, redo = false)
+            val going = goOn(tap)
+            read.complete(true)
+            val noted = change.await()
+            going.join()
+            tap.next?.id shouldBe noted
+            tick("Bread")
+            tap.next shouldBe null
+            passing.cancelAndJoin()
+        }
+
         test("a tap with nothing begun before it goes on at once and is of the newest change") {
             val tap = StepTap(history, redo = false)
             goOn(tap).isCompleted shouldBe true
@@ -191,6 +230,7 @@ class BegunChangesTest :
                 }
                 val before = List(1 + rnd.nextInt(3)) { change() }
                 val tap = StepTap(random, redo = false)
+                val met = !tap.known // the newest change was refused
                 val going = goOn(tap)
                 val since = List(rnd.nextInt(3)) { change() }
                 var newest = ""
@@ -210,7 +250,7 @@ class BegunChangesTest :
                 since.forEach { (read, made) ->
                     read.complete(Unit)
                     val late = made.await()
-                    tap.next?.id shouldBe late // as of any tap that does not wait for a refusal
+                    tap.next?.id shouldBe late.takeUnless { met } // else as of any tap that does not wait
                 }
             }
             (checking > 200) shouldBe true

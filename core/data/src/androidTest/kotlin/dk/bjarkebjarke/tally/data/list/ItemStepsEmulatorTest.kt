@@ -507,6 +507,18 @@ class ItemStepsEmulatorTest {
             on.assertCountsEqualARecount(listId, 0, 0)
         }
 
+    @Test // S1-01 of #1861: the snackbar's Undo is noted after the tap, which so had nothing to put on again
+    fun aRedoTappedRightAfterTheSnackbarsUndoRemovesTheItemAgain() =
+        withOpen {
+            val deleted = (items.delete(listId, id) as ItemDelete.Deleted).item
+            until { it.items.isEmpty() }
+            val taps =
+                withContext(Dispatchers.Main) { awaitAll(async { items.undo(listId, deleted) }, async { redo() }) }
+            assertTrue("$taps", (taps.last() as? ItemStep.Done)?.change is HistoryChange.Remove)
+            db.waitForPendingWrites().await()
+            on.assertCountsEqualARecount(listId, 0, 0)
+        }
+
     @Test // M2-321.1.1: the tick is noted after the tap, which so left it alone and answered Nothing
     fun anUndoWhileARefusedRemovalIsCheckedTakesATickMadeJustBeforeItBack() =
         justBefore({ it == HistoryChange.SetHave(false) }) { items.setHave(listId, it, true) }
@@ -533,8 +545,9 @@ class ItemStepsEmulatorTest {
         val tapped = withContext(Dispatchers.Main) { awaitAll(async { change(alien) }, async { undo() }).last() }
         assertTrue("$tapped", undone((tapped as? ItemStep.Done)?.change))
         check.setResult(Unit)
-        db.waitForPendingWrites().await()
+        withTimeout(WAIT_MS) { on.session.awaitRefusedChanges() } // its read ends before the test does (R1-03 of #1861)
         assertEquals(listOf("Alien", false), listOf(stored(alien)["name"], stored(alien)["have"]))
+        on.assertCountsEqualARecount(listId, 1, 0)
     }
 
     @Test
