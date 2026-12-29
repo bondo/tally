@@ -75,6 +75,8 @@ private fun single(name: String) = LogRow.Single(Who.Me, line(name))
 
 private val long = List(30) { single("Item $it") }
 
+private val three = LogRow.Run(Who.Me, RunKind.Ticked, listOf("Milk", "Bread", "Eggs").map(::line), true)
+
 /** M3-24.5.11: after "Show older" the focus goes to the first new line, and the dot before a wrapped fact. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -147,8 +149,7 @@ class ChangeLogFocusTest {
 
     @Test
     fun aLineThatJoinedARunFocusesTheRun() {
-        val run = LogRow.Run(Who.Me, RunKind.Ticked, listOf("Milk", "Bread", "Eggs").map(::line), true)
-        show(listOf(run, single("Tea")))
+        show(listOf(three, single("Tea")))
 
         focus("log/Eggs")
 
@@ -171,8 +172,7 @@ class ChangeLogFocusTest {
     // TalkBack is moved by the event of getting the focus, which a node that has it does not send again.
     @Test
     fun aSecondShowOlderThatJoinsTheSameRunMovesTheFocusToItAgain() {
-        val run = LogRow.Run(Who.Me, RunKind.Ticked, listOf("Milk", "Bread", "Eggs").map(::line), true)
-        show(listOf(run))
+        show(listOf(three))
 
         focus("log/Bread")
         focus("log/Eggs")
@@ -184,39 +184,27 @@ class ChangeLogFocusTest {
     @Test
     @OptIn(ExperimentalTestApi::class)
     fun theFocusedRunUnfoldsAtTheFirstEnter() {
-        val run = LogRow.Run(Who.Me, RunKind.Ticked, listOf("Milk", "Bread", "Eggs").map(::line), true)
-        show(listOf(run))
+        show(listOf(three))
         keyboard()
         focus("log/Bread")
 
         compose.onRoot().performKeyInput { pressKey(Key.Enter) }
 
-        compose.onNodeWithText("Eggs", substring = true).assertExists()
-        compose
-            .onNode(
-                hasText("3 items", substring = true),
-            ).assert(SemanticsMatcher.keyIsDefined(SemanticsActions.Collapse))
+        val unfolded = SemanticsMatcher.keyIsDefined(SemanticsActions.Collapse)
+        compose.onNodeWithText("3 items", substring = true).assert(unfolded)
     }
 
     @Test
-    fun aFocusedLineShowsThatItHasTheFocus() {
-        show(listOf(single("Tea")))
-        keyboard()
-
-        focus("log/Tea")
-
-        marks.focused.size shouldBe 1
-    }
-
-    @Test
-    fun aFocusedItemOfAnUnfoldedRunShowsThatItHasTheFocus() {
-        show(listOf(LogRow.Run(Who.Me, RunKind.Ticked, listOf("Milk", "Bread", "Eggs").map(::line), true)))
+    fun aFocusedLineAndItemShowThatTheyHaveTheFocus() {
+        show(listOf(single("Tea"), three))
         compose.onNodeWithText("3 items", substring = true).performClick()
         keyboard()
 
-        focus("log/Bread")
-
-        marks.focused.size shouldBe 1
+        listOf("Tea", "Bread").forEach {
+            marks.focused.clear() // the line left behind is gone before it can say it lost the focus
+            focus("log/$it")
+            marks.focused.size shouldBe 1
+        }
     }
 
     // From review R1-02 of #1887: the notice is one more item above the rows.
