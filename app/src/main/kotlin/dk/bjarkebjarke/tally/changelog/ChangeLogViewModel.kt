@@ -7,6 +7,7 @@ import dk.bjarkebjarke.tally.domain.list.ChangeLogs
 import dk.bjarkebjarke.tally.domain.list.LogAnswer
 import dk.bjarkebjarke.tally.domain.list.LogText
 import dk.bjarkebjarke.tally.domain.list.OpenChangeLog
+import dk.bjarkebjarke.tally.home.Heard
 import dk.bjarkebjarke.tally.whileShown
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -38,7 +39,10 @@ sealed interface ChangeLogUiState {
 
     data object ListLost : ChangeLogUiState
 
-    /** [unread]: the lines stay, but the last read of the first page failed, so there may be gaps. */
+    /**
+     * [unread]: the lines stay, but the last read of the first page failed, so there may be gaps. [told] numbers the
+     * notice of that: TalkBack reads it again when it changes.
+     */
     data class Shown(
         val text: LogText,
         val offline: Boolean = false,
@@ -46,6 +50,7 @@ sealed interface ChangeLogUiState {
         val retrying: Boolean = false,
         val loadingOlder: Boolean = false,
         val problem: OlderProblem? = null,
+        val told: Int = 0,
     ) : ChangeLogUiState
 }
 
@@ -61,6 +66,10 @@ class ChangeLogViewModel(
     val uiState: StateFlow<ChangeLogUiState> = state
 
     private var session: Session? = null
+
+    private var told = 0 // across logs, so that no notice passes for one already read out
+
+    val heard = Heard()
 
     /** Opens the log of [listId] and reads its first page; the log already open is left as it is. */
     fun open(
@@ -97,6 +106,8 @@ class ChangeLogViewModel(
         val retrying: Boolean = false,
         val loadingOlder: Boolean = false,
         val problem: OlderProblem? = null,
+        // Back online, while the first page is read again: a failure still shown is the old one.
+        val rereading: Boolean = false,
     )
 
     private inner class Session(
@@ -110,6 +121,9 @@ class ChangeLogViewModel(
         private val reading = Mutex()
         private var waiting = false
         private var latest: Job? = null
+
+        private var noticed = false
+        private var retried = false
 
         /** The log and the network are followed while the screen collects the state (ADR 0005). */
         fun start() {
@@ -130,7 +144,7 @@ class ChangeLogViewModel(
                 // A read may have ended offline while nothing followed the network.
                 val missed = flags.value.answer.let { it == LogAnswer.NothingHeld || it == LogAnswer.Gaps }
                 val back = online && (flags.value.offline || missed)
-                flags.update { it.copy(offline = !online) }
+                flags.update { it.copy(offline = !online, rereading = back) }
                 if (back) readFirst()
             }
         }
@@ -144,7 +158,7 @@ class ChangeLogViewModel(
                     reading.withLock {
                         waiting = false
                         val answer = log.open()
-                        flags.update { it.copy(answer = answer) }
+                        flags.update { it.copy(answer = answer, rereading = false) }
                     }
                 }.also { latest = it }
         }
@@ -205,14 +219,26 @@ class ChangeLogViewModel(
         private fun withLines(
             text: LogText,
             flags: Flags,
-        ) = ChangeLogUiState.Shown(
-            text,
-            offline = flags.offline,
-            unread = flags.answer == LogAnswer.Unread && !flags.offline,
-            retrying = flags.retrying,
-            loadingOlder = flags.loadingOlder,
-            problem = flags.problem,
-        )
+        ): ChangeLogUiState.Shown {
+            val unread = flags.answer == LogAnswer.Unread && !flags.offline
+            // The notice is numbered as it comes and when a retry fails, so that TalkBack reads it (LIST-08.12).
+            val retryFailed = retried && !flags.retrying
+            val failed = unread && !flags.rereading
+            // While a retry runs, a notice that comes waits for its end, so that one failure has one number.
+            val arrives = failed && !noticed && !flags.retrying
+            if (arrives || (failed && retryFailed)) told++
+            noticed = arrives || (failed && noticed)
+            retried = flags.retrying
+            return ChangeLogUiState.Shown(
+                text,
+                offline = flags.offline,
+                unread = unread,
+                retrying = flags.retrying,
+                loadingOlder = flags.loadingOlder,
+                problem = flags.problem,
+                told = if (unread) told else 0,
+            )
+        }
     }
 }
 

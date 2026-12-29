@@ -43,11 +43,11 @@ sealed interface ItemStep {
  */
 interface ItemSteps {
     /**
-     * Takes back the newest change of [listId] that still stands, per field and never over what someone else wrote
-     * since, written as [Items] writes such a change. One with nothing left to take back is passed over, and the same
-     * tap goes on ([ItemStep.Skipped]), but not past one that was refused while the tap was under way. Taps go one at
-     * a time, each on what the one before left. An edit goes back to the item as its sheet opened it. A tap may wait a
-     * few seconds for what follows a refused change.
+     * Takes back the newest change of [listId] that still stands, also one that [Items] was still making at the tap,
+     * per field and never over what someone else wrote since, written as [Items] writes such a change. One with nothing
+     * left to take back is passed over, and the same tap goes on ([ItemStep.Skipped]), but not past one that was
+     * refused while the tap was under way. Taps go one at a time, each on what the one before left. An edit goes back
+     * to the item as its sheet opened it. A tap may wait a few seconds for what follows a refused change.
      */
     suspend fun undo(listId: String): ItemStep
 

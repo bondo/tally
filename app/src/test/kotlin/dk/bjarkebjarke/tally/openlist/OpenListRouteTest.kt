@@ -559,6 +559,7 @@ class OpenListRouteTest {
     }
 
     // trace: M2-372 SYNC-01.5
+    // trace: M2-375 SYNC-01.6
     // The server was not asked, so the app is not too old; and the gate's read would write to the phone that is full.
     @Test
     fun aChangeThePhoneHasNoRoomForIsToldOfButDoesNotReadTheUpdateGateAgain() {
@@ -570,7 +571,7 @@ class OpenListRouteTest {
         compose.waitForIdle()
         items.denials.tryEmit(ItemDenial.noRoom("l1", "1"))
         compose.waitForIdle()
-        compose.onNodeWithText("1 change could not be saved").assertIsDisplayed()
+        compose.onNodeWithText("Your phone is out of storage. The change was not saved.").assertIsDisplayed()
         reading.cancel()
         reads shouldBe 1 // the first read only
     }
