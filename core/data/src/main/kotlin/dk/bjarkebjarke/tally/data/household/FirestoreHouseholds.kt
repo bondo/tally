@@ -290,7 +290,7 @@ class FirestoreHouseholds(
 }
 
 private const val MESSAGE_CHARS = 200
-private const val QUEUED_MS = 5_000L
+internal const val QUEUED_MS = 5_000L
 
 /**
  * Whether what the phone has queued reached the server within [QUEUED_MS], before a write that goes past the queue:
