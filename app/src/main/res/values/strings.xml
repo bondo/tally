@@ -382,6 +382,7 @@
     <string name="open_list_move_down">Move down</string>
     <string name="open_list_move_bottom">Move to bottom</string>
     <string name="open_list_move_handle">Move <xliff:g id="item_name" example="Milk">%1$s</xliff:g></string>
+    <string name="open_list_moved"><xliff:g id="item_name" example="Milk">%1$s</xliff:g>, <xliff:g id="position" example="3">%2$d</xliff:g> of <xliff:g id="total" example="12">%3$d</xliff:g></string>
     <!-- Screen reader label of the menu button on an open list. -->
     <string name="open_list_menu">List menu</string>
     <!-- Entries of the list's menu: the one that fits whether the list is pinned to the top of the Lists screen. -->
@@ -483,6 +484,8 @@
         <item quantity="other"><xliff:g id="list_name" example="Groceries">%2$s</xliff:g> is full: <xliff:g id="item_count" example="6">%1$d</xliff:g> items were not added</item>
     </plurals>
     <string name="open_list_gone">This list is no longer available</string>
+    <!-- Short message at the bottom when a change was not saved because the phone has too little free space. -->
+    <string name="open_list_out_of_storage">Your phone is out of storage. The change was not saved.</string>
     <string name="open_list_changes_lost">Some changes could not be saved</string>
     <!-- Short message at the bottom when the server refused changes made on this phone. -->
     <plurals name="open_list_changes_dropped">

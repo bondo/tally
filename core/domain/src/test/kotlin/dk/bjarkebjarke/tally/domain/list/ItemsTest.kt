@@ -405,6 +405,13 @@ class ItemsTest :
             shown shouldBe 1
         }
 
+        // trace: M2-372.2
+        test("a new list, a rename or a list's delete that the phone has no room for is of the list itself") {
+            val denial = ItemDenial.noRoom("l1", null)
+            denial shouldBe ItemDenial("l1", null, DeniedWrite.Rejected, noRoom = true)
+            denial shouldNotBe ItemDenial("l1", null, DeniedWrite.Rejected)
+        }
+
         test("denials are hot: one given while nobody collects is not kept for a later collector") {
             runTest {
                 val items = FakeItems("me")

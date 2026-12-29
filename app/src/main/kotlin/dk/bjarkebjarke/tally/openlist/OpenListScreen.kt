@@ -45,6 +45,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.LocalPinnableContainer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -92,7 +93,7 @@ const val OPEN_LIST_ITEMS_TAG = "open_list_items"
  * bar above the summary (SYNC-01). The menu pins or unpins through [onPin] and archives or brings back through
  * [onArchive].
  * The two buttons at the end of the chip row are Undo and Redo ([onStep]; M3-05), none on a read-only list.
- * A handle's menu moves a row through [onMove] (ITEM-08.5).
+ * A handle's menu or a row's action moves a row through [onMove] (ITEM-08.5); [moved] is then said and kept in view.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -119,6 +120,7 @@ fun OpenListScreen(
     notice: OpenListNotice? = null,
     listName: String? = null,
     fetching: Boolean = false,
+    moved: Moved? = null,
 ) {
     val loaded = state as? OpenListUiState.Loaded
     // Its own host: an Undo that stays must not hold up the messages of the shared one (R2-01)
@@ -159,7 +161,7 @@ fun OpenListScreen(
         if (loaded == null) {
             NotShownYet(state, banner, Modifier.fillMaxSize().padding(padding), fetching)
         } else {
-            Column(Modifier.fillMaxSize().padding(padding)) {
+            AnnouncingColumn(moved, Modifier.fillMaxSize().padding(padding)) {
                 if (banner != BannerState.None) OfflineBanner(banner)
                 // On a read-only list with items the update prompt scrolls away with the rows, or they get almost no
                 // room with large text or sideways (issue #1207, A-10). The chips stay in that LazyColumn when a filter
@@ -178,9 +180,8 @@ fun OpenListScreen(
                         Header(loaded, onFilter, onStep, opaque)
                     }
                 }
-                val rows =
-                    remember(onSetHave, onEditItem, onMove) { RowActions(onSetHave, onEditItem, onMove) }
-                Body(loaded, rows, Modifier.weight(1f), top.takeIf { scrolls })
+                val rows = remember(onSetHave, onEditItem, onMove) { RowActions(onSetHave, onEditItem, onMove) }
+                Body(loaded, rows, moved, Modifier.weight(1f), top.takeIf { scrolls })
             }
         }
     }
@@ -191,6 +192,7 @@ fun OpenListScreen(
 private fun Body(
     loaded: OpenListUiState.Loaded,
     actions: RowActions,
+    moved: Moved?,
     modifier: Modifier = Modifier,
     top: (LazyListScope.() -> Unit)? = null,
 ) {
@@ -204,6 +206,8 @@ private fun Body(
         ShowNewPrompt(list, top != null)
         StayAtTop(list, loaded.rows.firstOrNull()?.id)
         if (top != null) BringNoneIntoView(list, loaded.rows.isEmpty(), loaded.filter)
+        KeepMovedInView(list, loaded.rows, moved)
+        val pin = remember { MovedPin() }
         val movable = loaded.hand != null
         LazyColumn(
             modifier.fillMaxWidth().testTag(OPEN_LIST_ITEMS_TAG),
@@ -215,7 +219,8 @@ private fun Body(
             itemsIndexed(loaded.rows, key = { _, row -> row.id }) { at, row ->
                 // The only row has nowhere to move to, so it gets no handle (ITEM-08.5)
                 val moves = Offered(movable && at > 0, movable && at < loaded.rows.lastIndex)
-                ItemRow(row, loaded.kind == ListKind.COLLECTION, !loaded.readOnly, moves, actions)
+                val collection = loaded.kind == ListKind.COLLECTION
+                ItemRow(row, collection, !loaded.readOnly, moves, actions, pin)
             }
         }
     }
@@ -455,7 +460,13 @@ private fun ItemRow(
     editable: Boolean,
     moves: Offered,
     actions: RowActions,
+    pin: MovedPin,
 ) {
+    val container = LocalPinnableContainer.current
+    val move: (MoveStep) -> Unit = {
+        pin.hold(container)
+        actions.onMove(item.id, it)
+    }
     val label = stringResource(R.string.open_list_have_it, item.name)
     Row(
         Modifier
@@ -465,6 +476,7 @@ private fun ItemRow(
                 enabled = editable,
                 onClickLabel = stringResource(R.string.open_list_edit),
             ) { actions.onEditItem(item.id) }
+            .moveActions(moves.steps, move)
             .padding(horizontal = Spacing.s),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -486,7 +498,7 @@ private fun ItemRow(
             }
         }
         if (moves.steps.isNotEmpty()) {
-            MoveHandle(item, moves.steps) { actions.onMove(item.id, it) }
+            MoveHandle(item, moves.steps, move)
         }
     }
 }

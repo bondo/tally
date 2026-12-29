@@ -17,14 +17,18 @@ import dk.bjarkebjarke.tally.domain.list.ItemStep
 import dk.bjarkebjarke.tally.domain.list.ItemTick
 import dk.bjarkebjarke.tally.domain.list.ItemUndo
 import dk.bjarkebjarke.tally.domain.list.ListCreation
+import dk.bjarkebjarke.tally.domain.list.ListDeletion
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
+import dk.bjarkebjarke.tally.domain.list.ListRename
 import dk.bjarkebjarke.tally.domain.list.OpenList
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
@@ -38,6 +42,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 // trace: M2-372 SYNC-01.2 SYNC-01.5
+// trace: M2-372.2 SYNC-01.2 SYNC-01.5
 
 /**
  * M2-372 (RA-03) on the emulators: Ann is offline and her phone has too little space left, by
@@ -49,7 +54,10 @@ import org.junit.runner.RunWith
 class FullPhoneEmulatorTest {
     private val on = HouseholdsEmulatorTest()
     private val kinds = Channel<DeniedWrite>(Channel.UNLIMITED)
-    private val lists by lazy { FirestoreLists(on.session, on.auth, FirestoreCurrentMembership(on.session, on.auth)) }
+    private val lists by lazy {
+        val commits = ListCommits(on.session, on.auth, { kinds.trySend(it) })
+        FirestoreLists(on.session, on.auth, FirestoreCurrentMembership(on.session, on.auth), commits) {}
+    }
     private val items by lazy {
         FirestoreItems(on.session, on.auth, { 0 }, FirestoreFormerMembers(on.session, on.auth)) { kinds.trySend(it) }
     }
@@ -117,16 +125,60 @@ class FullPhoneEmulatorTest {
             assertEquals(ItemSave.Saved, items.save(listId, milk, ItemFields(LONG), false))
             val add = (items.add(listId, ItemFields(LONG)) as ItemAdd.Added).id
             on.sessions.freeSpace = { 0 }
-            online(2) // one answer each: neither was sent again
+            online(FirebaseEmulator::loadShortItemNameRules, 2) // one answer each: neither was sent again
             assertEquals((refused(listId, milk.id) + refused(listId, add)).toSet(), toldOf(2).toSet())
             assertTrue(kinds.tryReceive().isFailure)
             until { all -> all.map { it.name } == listOf("Milk") }
             assertNothingUnsent(listId)
         }
 
+    @Test
+    fun noChangeOfAListIsQueuedAndEachIsToldOfOnce() =
+        offline { listId, milk ->
+            on.sessions.freeSpace = { FreeSpace.LEAST - 1 }
+            assertEquals(ListCreation.NoRoom, lists.create(ListKind.PLAIN, "Films"))
+            assertEquals(ListRename.NoRoom, lists.rename(listId, "Food"))
+            assertEquals(ListDeletion.Failed, withTimeout(WAIT_MS) { lists.delete(listId) })
+            val all = toldOf(3)
+            assertEquals(refused(listId, null) + refused(listId, null), all.drop(1))
+            assertEquals(null to true, all.first().run { itemId to noRoom })
+            assertNothingUnsent(listId)
+            assertEquals(listOf("Groceries"), overview())
+            on.sessions.freeSpace = { FreeSpace.LEAST }
+            assertEquals(ItemTick.Queued, items.setHave(listId, milk.id, true))
+            assertEquals(ListRename.Renamed, lists.rename(listId, "Food"))
+            assertEquals(listOf("Food"), overview { "Food" in it })
+        }
+
+    @Test // the rename is refused later: it is told of, as the list is still there, and not sent again
+    fun aDeleteRefusedForWantOfRoomLeavesWhatWasChangedOnTheListBefore() =
+        offline { listId, _ ->
+            assertEquals(ListRename.Renamed, lists.rename(listId, LONG))
+            on.sessions.freeSpace = { 0 }
+            assertEquals(ListDeletion.Failed, withTimeout(WAIT_MS) { lists.delete(listId) })
+            assertEquals(refused(listId, null), toldOf(1))
+            online(FirebaseEmulator::loadShortListNameRules, 1)
+            assertEquals(refused(listId, null) + refused(listId, null), toldOf(2))
+            assertTrue(kinds.tryReceive().isFailure)
+            assertEquals(listOf("Groceries"), overview { LONG !in it })
+        }
+
+    @Test
+    fun aRefusedNewListIsNotSentAgainButToldOfWithItsItem() =
+        offline { _, _ ->
+            val new = (lists.create(ListKind.PLAIN, LONG) as ListCreation.Created).id
+            overview { LONG in it } // in the copy, for the add
+            val add = (items.add(new, ItemFields("Eggs")) as ItemAdd.Added).id
+            on.sessions.freeSpace = { 0 }
+            online(FirebaseEmulator::loadShortListNameRules, 1)
+            assertEquals((refused(new, null) + refused(new, add)).toSet(), toldOf(2).toSet())
+            assertTrue(kinds.tryReceive().isFailure)
+            assertEquals(listOf("Groceries"), overview { LONG !in it })
+        }
+
     private fun refused(
         listId: String,
-        itemId: String,
+        itemId: String?,
     ) = listOf(ItemDenial.noRoom(listId, itemId))
 
     /** What was told of, once it is [count] denials, and no more. */
@@ -138,6 +190,13 @@ class FullPhoneEmulatorTest {
 
     private suspend fun until(test: (List<ListItem>) -> Boolean) =
         withTimeout(WAIT_MS) { open.first { it is OpenList.Open && test(it.items) } }
+
+    /** The names of the lists on the Lists screen, once [until] holds. */
+    private suspend fun overview(until: (List<String>) -> Boolean = { true }): List<String> =
+        withTimeout(WAIT_MS) {
+            val names = lists.overview().filterNotNull().map { read -> read.lists.map { it.name } }
+            names.first(until)
+        }
 
     private suspend fun assertNothingUnsent(listId: String) {
         val list = db.document("lists/$listId")
@@ -167,6 +226,7 @@ class FullPhoneEmulatorTest {
                 listOf(
                     launch(start = CoroutineStart.UNDISPATCHED) { items.denials.collect { told.value += it } },
                     launch { items.open(listId).collect { open.value = it } },
+                    launch { lists.overview().collect {} }, // keeps the lists in the phone's copy
                 )
             try {
                 until { true } // an add plans on the open list's copy
@@ -180,9 +240,12 @@ class FullPhoneEmulatorTest {
             }
         }
 
-    /** Back online under the stricter rules, till [count] denials were classified as Rejected. */
-    private suspend fun online(count: Int) {
-        FirebaseEmulator.loadShortItemNameRules()
+    /** Back online under the stricter [rules], till [count] denials were classified as Rejected. */
+    private suspend fun online(
+        rules: () -> Unit,
+        count: Int,
+    ) {
+        rules()
         try {
             db.enableNetwork().await()
             db.waitForPendingWrites().await()
