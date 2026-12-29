@@ -425,9 +425,10 @@ internal class SentItems(
             }
 
             else -> {
-                queued(ItemDelete.Deleted(item), ItemDelete.Failed) {
+                val deleted = session.keptLists.latest(listId, item, commits.record, addedAt(doc) == null)
+                queued(ItemDelete.Deleted(deleted), ItemDelete.Failed) {
                     val addedAt = addedAt(doc)
-                    val removal = HistoryChange.Remove(item.kept(addedAt), mine = item.createdBy == uid)
+                    val removal = HistoryChange.Remove(deleted.kept(addedAt), mine = item.createdBy == uid)
                     noted.commit(listId, batch, emptyMap(), uid, Made(item, removal))
                     val key = "$listId/${item.id}" // noted per delete, so a later delete of a sent add clears it
                     if (addedAt == null) estimated += key else estimated -= key
@@ -442,14 +443,15 @@ internal class SentItems(
     ): ItemUndo {
         val uid = auth.currentUser?.uid
         val list = if (uid != null && deleted.id.isNotBlank()) session.cachedList(listId) else null
-        val back = list != null && session.cachedItem(listId, deleted.id) != null // another phone's Undo, a 2nd tap
-        val batch = checkNotNull(CountedWrites.batch(ItemChange.Create(deleted.id, deleted.have), null))
+        val there = session.broughtBack(list, deleted, commits.record) // another phone's Undo, a 2nd tap
+        val item = there ?: deleted
+        val batch = checkNotNull(CountedWrites.batch(ItemChange.Create(item.id, item.have), null))
         val stamp = "$listId/${deleted.id}" in estimated // the server's time, as the unsent add's was to be
-        val created = if (uid != null && list != null) undone(deleted, uid, list, stamp) else null
+        val created = if (uid != null && list != null) undone(item, uid, list, stamp) else null
         val removal = session.histories.of(uid, listId)?.removal(deleted.id) // null: not noted, or refused for good
         val full = list != null && CountedWrites.isFull(list.itemCount)
         val removed = commits.record.removed(listId, deleted.id)
-        val start = CountedWrites.undo(back, undone = removal?.last?.undoes != null, removed, full)
+        val start = CountedWrites.undo(there != null, undone = removal?.last?.undoes != null, removed, full)
         return when {
             uid == null || list == null || created == null -> {
                 ItemUndo.Failed
@@ -469,7 +471,7 @@ internal class SentItems(
 
             else -> {
                 queued(ItemUndo.Queued, ItemUndo.Failed) {
-                    val add = HistoryChange.Add(deleted.kept(deleted.createdAt.takeUnless { stamp }))
+                    val add = HistoryChange.Add(item.kept(item.createdAt.takeUnless { stamp }))
                     val unsure = start == UndoStart.Check
                     // an Undo that is checked itself is an add of its own: what it finds is not known yet (M2-379.1)
                     val made = Made(null, add, undoes = removal?.id.takeUnless { unsure })
