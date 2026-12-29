@@ -91,6 +91,24 @@ class CreateListViewModelTest {
             model.uiState.value shouldBe CreateListDraft("M", ListKind.PLAIN, null)
         }
 
+    // trace: M2-372.2 SYNC-01.5
+    @Test
+    fun aListThePhoneHasNoRoomForClosesTheDialogSoTheMessageBehindItShows() =
+        runTest {
+            val full =
+                object : Lists by lists {
+                    override suspend fun create(
+                        kind: ListKind,
+                        name: String,
+                    ) = ListCreation.NoRoom
+                }
+            val model = CreateListViewModel(full, SavedStateHandle(), session).apply { open() }
+            model.nameChanged("Movies")
+            model.create()
+            model.uiState.value shouldBe null
+            model.created.value shouldBe null
+        }
+
     @Test
     fun createsAPrivatePlainListWithTheTrimmedNameClosesAndReportsTheId() =
         runTest {
