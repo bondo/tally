@@ -10109,6 +10109,28 @@ depends_on = ["M2-310"]
 notes = "Owner decision 8155946279 item 2 on #1704, after a handover listed PRs that nobody had tried to merge as waiting for the owner. The rule is ORCHESTRATION 7.5 (Auto-mode refusals); the card, 5.1, 5.2, 9 F20 and CLAUDE.md point to it. Text only; what happens after a refusal is unchanged. No state_body.py check: a row's text cannot tell an untried merge from a question that 1.1 requires"
 
 [[task]]
+id = "M3-29"
+title = "Bug #1868: Undo keeps a value that was on the list when I made my change"
+milestone = "M3"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M3-11.1.3.1", "M3-27"]
+notes = "area:sync-merge. H3 to H5, SYNC-04.1, .3, .6. HistoryTest's random test of the read rule failed for 3 values; 2 of 4.7 million of its histories failed in a scan. The fold was wrong, not the property or the read rule: StackFold.standing took a value for gone because my edit that first wrote it was undone, also when my phone had seen that Undo and the value was on the list all the same, as an older Undo of my other phone had put it back or Anna had written it. So the step from before both, and my Undo of a removal, lost Anna's year. The generator and the property are unchanged. In core/domain only, as M3-11.1.3.1: its integration level is M3-17.1, whose emulator tests get the tag trace: M3-29 too. Closes #1868"
+
+[[task]]
+id = "M3-29.1"
+title = "Domain: what an Undo of mine showed as someone else's is not taken for my own undone value"
+milestone = "M3"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M3-29", "M3-11.1.3.1.1"]
+notes = "area:sync-merge. H4, H5, SYNC-04.1, .3. Found by M3-29, on main before it too; no test finds it. As M3-29, but my phone had not seen the Undo: '1 Milk>Milk/1980; Anna Milk/1980>Milk; Anna Milk>Milk/1980; 1 Milk/1980>Milk U2; 5 Milk>Milk/1980 U5 Other; Anna Milk/1980>Oat/1980; 4 Milk/1980>Rye/1990': Undo all must end on Milk/1980, her year, not on Milk. Tried: StackFold.standing stops at an Undo with the half Other whose field is in theirs of its conflict. Of 400,000 random histories of Milk alone that changes 114: 69 end nearer to her last values, 8 further off, 2 more do not end the same each time, and one breaks the read rule of HistoryStacks (HistoryTest's random test; the newest 7 entries give A/1979 and not Rye/1979 for the last change), so that needs an answer first: '1 Milk>Rye/1979; Anna Rye/1979>Rye/1979+; 1 Milk>A/1979; 4 A/1979>Rye/1979 U4 Other; Anna Rye/1979+>Rye/1979; 6 Rye/1979>A/1979 R4 Other; 4 A/1979>Rye/1979; Anna Rye/1979>Rye/1979+; 6 A/1979>Rye/1979 U4 Other; 4 Rye/1979>A/1979 U8; 6 Rye/1979>A'. Also, only I write and my name stays: '1 Milk>Rye; 2 Rye>Milk U2; 1 Rye>Milk; 1 Milk>Rye U4; 5 Rye>Milk R4': Undo all must end on Milk, not on Rye (standing stops at the unseen Undo, whose value is another one). Also (review of #1896), the read rule still breaks for '1 Milk>Rye; 1 Milk>Mine; 3 Mine>Tea; 1 Mine>Milk U3; 5 Milk>Tea R3; 3 Tea>Mine U4; 5 Tea>Cola': the next Undo gives Tea by the whole log and Mine by the newest 6 entries, as only the whole log knows that the rename to Mine is in conflict. Taking what the last entry about the edit wrote in place of conflicts[edit.id]?.now repairs it, but with #1830 UndoneAddConflictsTest then fails (value -3152127717835909422). Also her value under a late Undo of my other phone: '1 Milk>Rye; Anna Rye>Milk; Anna Milk>Rye; 4 Rye>Tea; 5 Tea>Cola; 2 Rye>Milk U2; 6 Cola>Tea U6; Anna Tea>Oat; 8 Tea>Mine; 8 Tea>Rye U5': Undo all must end on Rye, which was hers, not on Milk. Also (R2-02 of #1896), only I write and my phone had seen both Undos of Rye: '1 Milk>Rye; 2 Rye>Tea; 2 Rye>Milk U2; 3 Tea>Rye U3; 5 Rye>Cola; 3 Rye>Milk U2; 5 Cola>Rye U6; 7 Milk>Mine': Undo gives Rye, which my other phone had left; main gave Milk, which was on my list. It can be read either way (H2, H5). Tried: an Undo that landed later, but was seen too, counts as well: that loses Anna's year again in most of the histories that it changes. Also (S4-02 of #1896), on main too: '1 Milk>Rye; 1 Milk>Mine; 3 Mine>Tea; 4 Tea>Cola; 1 Mine>Milk U3; 6 Milk>Cola R3; 5 Cola>Tea U5; 6 Tea>Mine U4; 6 Milk>Soy': Undo must first show Mine, which was on the list, not Cola, which was undone. Tried: wrote in place of put in put.landedBy(seen) repairs it, but then undone names come back in others (the row of five renames in TwoPhonesConflictsTest)"
+
+[[task]]
 id = "M2-O9"
 title = "Put JDK 25 on PATH in the setup script of the agent environments"
 milestone = "M2"
