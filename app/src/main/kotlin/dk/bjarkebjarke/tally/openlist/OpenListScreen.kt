@@ -18,7 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -72,6 +72,7 @@ import dk.bjarkebjarke.tally.domain.connectivity.BannerState
 import dk.bjarkebjarke.tally.domain.list.ItemFilter
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
+import dk.bjarkebjarke.tally.domain.list.MoveStep
 import dk.bjarkebjarke.tally.domain.list.Progress
 import dk.bjarkebjarke.tally.domain.list.Sharing
 import java.time.Instant
@@ -91,6 +92,7 @@ const val OPEN_LIST_ITEMS_TAG = "open_list_items"
  * bar above the summary (SYNC-01). The menu pins or unpins through [onPin] and archives or brings back through
  * [onArchive].
  * The two buttons at the end of the chip row are Undo and Redo ([onStep]; M3-05), none on a read-only list.
+ * A handle's menu moves a row through [onMove] (ITEM-08.5).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -110,6 +112,7 @@ fun OpenListScreen(
     onDismissNotice: () -> Unit,
     onStep: (redo: Boolean) -> Unit,
     onSort: () -> Unit,
+    onMove: (String, MoveStep) -> Unit,
     modifier: Modifier = Modifier,
     banner: BannerState = BannerState.None,
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
@@ -175,7 +178,9 @@ fun OpenListScreen(
                         Header(loaded, onFilter, onStep, opaque)
                     }
                 }
-                Body(loaded, onSetHave, onEditItem, Modifier.weight(1f), top.takeIf { scrolls })
+                val rows =
+                    remember(onSetHave, onEditItem, onMove) { RowActions(onSetHave, onEditItem, onMove) }
+                Body(loaded, rows, Modifier.weight(1f), top.takeIf { scrolls })
             }
         }
     }
@@ -185,8 +190,7 @@ fun OpenListScreen(
 @Composable
 private fun Body(
     loaded: OpenListUiState.Loaded,
-    onSetHave: (String, Boolean) -> Unit,
-    onEditItem: (String) -> Unit,
+    actions: RowActions,
     modifier: Modifier = Modifier,
     top: (LazyListScope.() -> Unit)? = null,
 ) {
@@ -200,6 +204,7 @@ private fun Body(
         ShowNewPrompt(list, top != null)
         StayAtTop(list, loaded.rows.firstOrNull()?.id)
         if (top != null) BringNoneIntoView(list, loaded.rows.isEmpty(), loaded.filter)
+        val movable = loaded.hand != null
         LazyColumn(
             modifier.fillMaxWidth().testTag(OPEN_LIST_ITEMS_TAG),
             state = list,
@@ -207,8 +212,10 @@ private fun Body(
         ) {
             top?.invoke(this)
             if (loaded.rows.isEmpty()) item(NONE_KEY) { Message(none) }
-            items(loaded.rows, key = { it.id }) { row ->
-                ItemRow(row, loaded.kind == ListKind.COLLECTION, !loaded.readOnly, onSetHave, onEditItem)
+            itemsIndexed(loaded.rows, key = { _, row -> row.id }) { at, row ->
+                // The only row has nowhere to move to, so it gets no handle (ITEM-08.5)
+                val moves = Offered(movable && at > 0, movable && at < loaded.rows.lastIndex)
+                ItemRow(row, loaded.kind == ListKind.COLLECTION, !loaded.readOnly, moves, actions)
             }
         }
     }
@@ -441,8 +448,8 @@ private fun ItemRow(
     item: ListItem,
     showYears: Boolean,
     editable: Boolean,
-    onSetHave: (String, Boolean) -> Unit,
-    onEditItem: (String) -> Unit,
+    moves: Offered,
+    actions: RowActions,
 ) {
     val label = stringResource(R.string.open_list_have_it, item.name)
     Row(
@@ -452,13 +459,13 @@ private fun ItemRow(
             .clickable(
                 enabled = editable,
                 onClickLabel = stringResource(R.string.open_list_edit),
-            ) { onEditItem(item.id) }
+            ) { actions.onEditItem(item.id) }
             .padding(horizontal = Spacing.s),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Checkbox(
             item.have,
-            { onSetHave(item.id, it) },
+            { actions.onSetHave(item.id, it) },
             Modifier.semantics { contentDescription = label },
             enabled = editable,
         )
@@ -472,6 +479,9 @@ private fun ItemRow(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+        }
+        if (moves.steps.isNotEmpty()) {
+            MoveHandle(item, moves.steps) { actions.onMove(item.id, it) }
         }
     }
 }
@@ -536,6 +546,7 @@ private fun OpenListScreenPreview() {
             onDismissNotice = {},
             onStep = {},
             onSort = {},
+            onMove = { _, _ -> },
         )
     }
 }
