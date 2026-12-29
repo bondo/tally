@@ -42,7 +42,7 @@ class BegunChangesTest :
             of.waits.making { if (read.await()) tick(id) else null }
         }
 
-        /** The tap goes on, as far as it can before it waits for what follows a refusal. */
+        /** The tap goes on till it waits for what follows a refusal, if it does. */
         fun CoroutineScope.goOn(tap: StepTap) =
             launch(start = CoroutineStart.UNDISPATCHED) {
                 tap.begun()
@@ -83,30 +83,21 @@ class BegunChangesTest :
             tap.lost shouldBe "Eggs" // not the step before it
         }
 
-        test("a tap goes to the step before a change that came to nothing, or that was cancelled") {
-            for (cancelled in listOf(false, true)) {
+        for (end in listOf("nothing", "failed", "cancelled")) {
+            test("a tap goes to the step before a change that came to nothing: $end") {
                 val read = CompletableDeferred<Boolean>()
-                val change = begin("Eggs", read)
+                val making = suspend { runCatching { history.waits.making { read.await() } } }
+                val change = launch(start = CoroutineStart.UNDISPATCHED) { making() }
                 val tap = StepTap(history, redo = false)
                 val going = goOn(tap)
                 going.isCompleted shouldBe false
-                if (cancelled) change.cancelAndJoin() else read.complete(false)
+                if (end == "nothing") read.complete(false)
+                if (end == "failed") read.completeExceptionally(IllegalStateException())
+                if (end == "cancelled") change.cancel()
+                change.join()
                 going.join()
                 tap.next?.id shouldBe refused
             }
-        }
-
-        test("a tap waits no longer for a change that failed") {
-            val read = CompletableDeferred<Unit>()
-            val change =
-                async(start = CoroutineStart.UNDISPATCHED) { runCatching { history.waits.making { read.await() } } }
-            val tap = StepTap(history, redo = false)
-            val going = goOn(tap)
-            going.isCompleted shouldBe false
-            read.completeExceptionally(IllegalStateException())
-            change.await().isFailure shouldBe true
-            going.join()
-            tap.next?.id shouldBe refused
         }
 
         test("a tap waits for every change I began before it, not for one I began after it") {
@@ -199,7 +190,6 @@ class BegunChangesTest :
         }
 
         test("a change of another list does not hold up a tap") {
-            begin("Eggs", CompletableDeferred(true), of = all.begin(ME, "l2")).await()
             val other = begin("Eggs", CompletableDeferred(), of = all.begin(ME, "l2"))
             goOn(StepTap(history, redo = false)).isCompleted shouldBe true
             other.cancelAndJoin()
@@ -230,8 +220,7 @@ class BegunChangesTest :
             val noted = change.await()
             going.forEach { it.join() }
             taps.first().next?.id shouldBe noted
-            val undo = history.note("Eggs", milk, SetHave(false), undoes = noted).also(taps.first()::wrote)
-            history.settled(undo)
+            history.note("Eggs", milk, SetHave(false), undoes = noted).also(taps.first()::wrote).also(history::settled)
             taps.last().next?.id shouldBe refused
         }
 
