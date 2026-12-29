@@ -94,6 +94,17 @@ class KeptListsPropertyTest :
             }
         }
 
+        // trace: M2-128.4.2.2.7 SYNC-02.2
+        // The list and its item landed unseen; another member ticks it before it is removed, which the server refuses
+        // for that, and brought back.
+        test("an Undo that finds its item leaves a tick that only another member made") {
+            val theirs = listOf(Event.Add to 0, Event.Land to 1, Event.Cut to 0, Event.They to 0)
+            val phone = followed(theirs + listOf(Event.Remove to 0, Event.Undo to 0))
+            phone.over shouldBe false
+            phone.seen shouldContain "item found"
+            phone.stored shouldBe listOf("i1" to true)
+        }
+
         test("an untick held here is sent when its check read the item before an older tick landed") {
             followed(untickedLate + listOf(Event.Check to 1, Event.Check to 1)).over shouldBe false
         }

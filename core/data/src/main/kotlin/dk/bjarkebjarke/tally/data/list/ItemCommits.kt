@@ -363,10 +363,9 @@ internal class ItemCommits(
         val resent = after == AfterDenial.Resend && readable != null && resend(sent, readable.have, later)
         val create = sent.batch.write == ItemWrite.Create
         val found = readable?.takeIf { create && kind == DeniedWrite.Benign }
-        if (found != null && record.after(sent.listId, itemId, 0).deleted) { // an Undo, not an add
-            // before it is settled, so that the screen shows them all along
-            sent.restore(session, found, later, racing = sent.isBehind(ticks)) { batch, fields ->
-                commit(sent.listId, batch, fields, sent.uid, Noted(null))
+        if (found != null) { // before it is settled, so that the screen shows them all along
+            sent.restore(session, found, record, racing = sent.isBehind(ticks)) { batch, fields ->
+                commit(sent.listId, batch, fields, sent.uid, Noted(found.item?.updatedAt))
             }
         }
         session.keptLists.denied(sent.listId, sent.number, sent.batch.change, kind.takeUnless { resent })
@@ -589,21 +588,22 @@ internal class ItemCommits(
         var unsent = false // held here instead ([hold]); not a copy sent again
 
         /**
-         * It is the Undo of a removal and found its item as [server] says: on a list still kept since the server
-         * refused it, what the item has otherwise is sent by [send] ([CountedWrites.restored], M2-128.4.2.2.7), as its
-         * first add was without the ticks and names held here since, and an older change may be refused with nobody
-         * told. On any other list what differs is another member's (M2-379).
+         * It found its item as [server] says: when it is the Undo of a removal, on a list still kept since the server
+         * refused it, what the item lacks of this phone's changes, by the [record], is sent by [send]
+         * ([CountedWrites.restored], M2-128.4.2.2.7), as its first add was without the ticks and names held here
+         * since, and an older change may be refused with nobody told. On any other list nothing is (M2-379).
          */
         fun restore(
             session: FirestoreSession,
             server: ServerView.Readable,
-            later: LaterChanges,
+            record: ChangeRecord,
             racing: Boolean,
             send: (ItemBatch, Map<String, Any?>) -> Unit,
         ) {
             val there = server.item.takeIf { server.editable && listId in session.keptLists.kept.value } ?: return
             val wanted = itemOf(batch.change, fields, uid)
-            for (again in CountedWrites.restored(wanted, there, later, racing)) {
+            val (mine, later) = listOf(0L, number).map { record.after(listId, there.id, it) }
+            for (again in CountedWrites.restored(wanted, there, mine, later, racing)) {
                 val edit = again.change as? ItemChange.Edit
                 val payload =
                     edit?.let { ItemPayloads.edit(it.fields, wanted.fields) } ?: ItemPayloads.have(wanted.have)

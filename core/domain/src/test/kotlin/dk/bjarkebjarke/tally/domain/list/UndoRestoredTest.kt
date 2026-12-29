@@ -19,11 +19,15 @@ class UndoRestoredTest :
         val ticked = SetHave("milk", true)
         val none = LaterChanges(null)
 
+        /** What this client did to it in all: it changed everything, and removed it. */
+        val all = LaterChanges(null, have = true, fields = ItemField.entries.toSet(), deleted = true)
+
         fun restored(
             wanted: ListItem,
             later: LaterChanges = none,
             racing: Boolean = false,
-        ) = CountedWrites.restored(wanted, there, later, racing)
+            mine: LaterChanges = all,
+        ) = CountedWrites.restored(wanted, there, mine, later, racing)
 
         test("an Undo sends each field and the have that its item has otherwise on the server, and nothing else") {
             val changed = there.copy(name = "Oat milk", have = true, releaseYear = null, reReleaseYear = 2001)
@@ -59,5 +63,15 @@ class UndoRestoredTest :
             val untick = CountedWrites.batch(SetHave("milk", false), true)
             restored(there, racing = true) shouldBe listOf(untick)
             restored(there.copy(have = true), racing = true) shouldBe listOf(CountedWrites.batch(ticked, false))
+        }
+
+        // trace: M2-128.4.2.2.7 SYNC-02.2
+        test("an Undo leaves what only another member changed, and an add found on the server all") {
+            val wanted = there.copy(name = "Oat milk", have = true, reReleaseYear = 2001)
+            val named = all.copy(have = false, fields = setOf(Name))
+            restored(wanted, mine = named).map { it.change } shouldBe listOf(Edit("milk", setOf(Name)))
+            restored(wanted, mine = all.copy(fields = emptySet())).map { it.change } shouldBe listOf(ticked)
+            restored(wanted, mine = none.copy(deleted = true)) shouldBe emptyList()
+            restored(wanted, mine = all.copy(deleted = false)) shouldBe emptyList()
         }
     })

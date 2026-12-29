@@ -313,22 +313,28 @@ object CountedWrites {
         }
 
     /**
-     * M2-128.4.2.2.7: what is left to send of an Undo that found its item on the server, as [there]: the edit and the
-     * flip that make it the item brought back, [wanted], less what this client changed [later]; none once it removed
-     * the item again. [racing]: an older tick or untick of this client is on its way, and may land after that read, so
-     * the flip is sent also when the item is so already.
+     * M2-128.4.2.2.7: what is left to send of a create that found its item on the server, as [there]: when it is the
+     * Undo of a removal, the edit and the flip that make it the item brought back, [wanted]; of [mine], what this
+     * client ever changed of it, only, as the rest is another member's, and less what it changed [later]; none once
+     * it removed the item again. [racing]: an older tick or untick of this client is on its way, and may land after
+     * that read, so the flip is sent also when the item is so already. A name or year another member changed as well
+     * is written over, as by any later change (SYNC-02.2).
      */
     fun restored(
         wanted: ListItem,
         there: ListItem,
+        mine: LaterChanges,
         later: LaterChanges,
         racing: Boolean,
     ): List<ItemBatch> {
-        if (later.deleted) return emptyList()
+        if (!mine.deleted || later.deleted) return emptyList()
         val plan = ItemSavePlan.of(there, wanted.fields, wanted.have)
-        val edit = ItemChange.Edit(there.id, plan.changed - later.fields).takeIf { it.fields.isNotEmpty() }
-        val flip = ItemChange.SetHave(there.id, wanted.have).takeIf { (racing || plan.flip != null) && !later.have }
-        return listOfNotNull(edit?.let { batch(it, there.have) }, flip?.let { batch(it, !wanted.have) })
+        val fields = plan.changed - later.fields
+        val edit = ItemChange.Edit(there.id, fields).takeIf { fields.isNotEmpty() }
+        val flip = ItemChange.SetHave(there.id, wanted.have).takeIf { racing || plan.flip != null }
+        return listOfNotNull(edit, flip?.takeUnless { later.have }).mapNotNull {
+            batch(it, if (it is ItemChange.SetHave) !it.have else there.have)
+        }
     }
 
     /** The add item UI says the list is full instead of adding (L8). */

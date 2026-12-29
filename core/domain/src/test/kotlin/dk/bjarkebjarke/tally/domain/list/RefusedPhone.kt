@@ -81,6 +81,7 @@ internal class RefusedPhone {
 
     var over = false // the list is lost
         private set
+    val stored get() = server.orEmpty().values.map { it.name to it.have }
     val idle get() = queue.isEmpty() && checks.isEmpty()
     private val shown get() =
         (kept.shown("l", lists.creates.value["l"], checkNotNull(told).first.state) as OpenList.Open).items
@@ -258,9 +259,10 @@ internal class RefusedPhone {
         undo: RefusedWrite,
         there: ListItem,
     ) {
+        val ever = record.after("l", undo.id, 0)
         val later = record.after("l", undo.id, undo.number)
         val racing = queue.any { it.id == undo.id && it.number < undo.number && it.batch?.change is SetHave }
-        CountedWrites.restored(undo.now, there, later, racing).forEach { batch ->
+        CountedWrites.restored(undo.now, there, ever, later, racing).forEach { batch ->
             seen += "restored"
             val sent = RefusedWrite(record.note("l", batch.change), batch, mine[undo.id] ?: undo.now)
             noted(sent)
@@ -348,8 +350,7 @@ internal class RefusedPhone {
             lost(sent)
         } else if (sent.adds && there != null && kind == DeniedWrite.Benign) {
             seen += "item found"
-            // only while the list is kept: on any other, what differs is another member's (M2-379)
-            if (sent.number in undos && "l" in kept.kept.value) restored(sent, there)
+            if ("l" in kept.kept.value) restored(sent, there) // on any other list nothing is sent (M2-379)
             settled(sent.number, landed = false)
             giveBack(listOf(GivenBack(there.have, creates.found("l", sent.id, sent.number, there.have))))
         } else {
