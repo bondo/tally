@@ -889,7 +889,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-372.3 | Data&#58; opening or leaving a list on a full phone leaves Tally open | done | M2-372 | implementer |  |
 | M2-372.4 | Data&#58; deleting an account, or a list's delete that goes on, on a full phone leaves Tally open | ready | M2-372.2 | implementer |  |
 | M2-302 | A failed processdeath launch names what was in front (#1567) | done | none | implementer |  |
-| M2-302.1 | Fix the cause of the flaky processdeath launch from the next failure's message (#1567) | parked | M2-302 | implementer |  |
+| M2-302.1 | Fix the cause of the flaky processdeath launch from the next failure's message (#1567) | parked | M2-302 | implementer | [#1913](https://github.com/bondo/tally/issues/1913) |
 | M2-292 | Tooling&#58; the wake digest knows the last review round of every open PR | done | none | implementer |  |
 | M2-242 | Flaky ui crash in the sign-out cleanup&#58; find the cause; the flow harness joins the test's applicat… | done | none | implementer |  |
 | M2-242.1 | Tooling&#58; the ui job uploads the per-test logcat of a failed run (#1466) | done | M2-260 | implementer |  |
