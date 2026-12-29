@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 618/647 (95%) | 29 |
+| M2 | Inventory lists | 619/647 (95%) | 28 |
 | M3 | Undo, redo and a log of changes | 75/104 (72%) | 29 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 618/647 done (95%), 29 open.
+**Progress:** 619/647 done (95%), 28 open.
 
 ### Tasks
 
@@ -832,8 +832,8 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-270.9 | UI&#58; move an item without dragging, the view model side | done | M2-270.6.2, M2-270.8.2 | implementer |  |
 | M2-270.9.1 | UI&#58; the handle with its menu to move an item without dragging | done | M2-270.9 | implementer |  |
 | M2-270.9.1.1 | UI&#58; screenshot tests and goldens of the handle and its menu | done | M2-270.9.1 | implementer |  |
-| M2-270.9.2 | UI&#58; the moves as TalkBack and switch actions, and the new number is said | in progress | M2-270.9.1 | implementer | [#1866](https://github.com/bondo/tally/issues/1866) |
-| M2-270.10 | UI&#58; drag an item by its handle | blocked | M2-270.9.2 | implementer |  |
+| M2-270.9.2 | UI&#58; the moves as TalkBack and switch actions, and the new number is said | done | M2-270.9.1 | implementer |  |
+| M2-270.10 | UI&#58; drag an item by its handle | ready | M2-270.9.2 | implementer |  |
 | M2-300 | Tooling&#58; a golden renamed out of the screenshots folder needs the golden-update label (#899) | done | none | implementer |  |
 | M2-310 | Process&#58; the orchestrator asks the owner about a merge only after a refusal, or for one that stay… | done | none | implementer | [#1614](https://github.com/bondo/tally/issues/1614) |
 | M2-310.1 | Process&#58; CLAUDE.md states the merge rule, so the auto-mode check can read it (docs) | done | M2-310 | implementer | [#1720](https://github.com/bondo/tally/issues/1720) |
@@ -1163,31 +1163,30 @@ flowchart LR
     n5["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
     n6["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
     n7["M2-120.1 Tooling: the ui job reaches the Firebas… (parked)"]:::parked
-    n8["M2-270.9.2 UI: the moves as TalkBack and switch … (in progress)"]:::progress
-    n9["M2-270.10 UI: drag an item by its handle (blocked)"]:::blocked
-    n10["M2-311 Fix the flaky JourneyTest wait for the… (parked)"]:::parked
-    n11["M2-281.2 Fix the cause of the flaky release-smo… (parked)"]:::parked
-    n12["M2-372.1 Data: pin, archive, the name and shari… (blocked)"]:::blocked
-    n13["M2-372.3 Data: opening or leaving a list on a fu… (in progress)"]:::progress
-    n14["M2-372.4 Data: deleting an account, or a list's … (ready)"]:::ready
-    n15["M2-302.1 Fix the cause of the flaky processdeath… (parked)"]:::parked
-    n16["M2-382.8 Build: the Gradle 10 deprecation that K… (ready)"]:::ready
-    n17["M2-382.8.1 Lint: remove the unused imports and b… (in progress)"]:::progress
-    n18["M2-382.8.2 Lint: convert the strings that StringSh… (blocked)"]:::blocked
-    n19["M2-382.8.3 Build: detekt alpha.7, which ends its … (blocked)"]:::blocked
-    n20["M2-382.9 Build: Kover's Configuration.setVisible… (blocked)"]:::blocked
-    n21["M2-303.1.3.1 docs/tasks.toml: the rest of the finis… (ready)"]:::ready
-    n22["M2-364 A removal taken back with Undo while… (ready)"]:::ready
-    n23["M2-335.1 Sharing on a slow connection: the men… (in progress)"]:::progress
-    n24["M2-375 A change that a full phone could not ke… (in progress)"]:::progress
-    n25["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
-    n26["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
-    n27["M2-128.4.2.2.2 Data: the items of a refused new list… (ready)"]:::ready
-    n28["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
-    n29["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n30["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n8["M2-270.10 UI: drag an item by its handle (ready)"]:::ready
+    n9["M2-311 Fix the flaky JourneyTest wait for the… (parked)"]:::parked
+    n10["M2-281.2 Fix the cause of the flaky release-smo… (parked)"]:::parked
+    n11["M2-372.1 Data: pin, archive, the name and shari… (blocked)"]:::blocked
+    n12["M2-372.3 Data: opening or leaving a list on a fu… (in progress)"]:::progress
+    n13["M2-372.4 Data: deleting an account, or a list's … (ready)"]:::ready
+    n14["M2-302.1 Fix the cause of the flaky processdeath… (parked)"]:::parked
+    n15["M2-382.8 Build: the Gradle 10 deprecation that K… (ready)"]:::ready
+    n16["M2-382.8.1 Lint: remove the unused imports and b… (in progress)"]:::progress
+    n17["M2-382.8.2 Lint: convert the strings that StringSh… (blocked)"]:::blocked
+    n18["M2-382.8.3 Build: detekt alpha.7, which ends its … (blocked)"]:::blocked
+    n19["M2-382.9 Build: Kover's Configuration.setVisible… (blocked)"]:::blocked
+    n20["M2-303.1.3.1 docs/tasks.toml: the rest of the finis… (ready)"]:::ready
+    n21["M2-364 A removal taken back with Undo while… (ready)"]:::ready
+    n22["M2-335.1 Sharing on a slow connection: the men… (in progress)"]:::progress
+    n23["M2-375 A change that a full phone could not ke… (in progress)"]:::progress
+    n24["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
+    n25["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
+    n26["M2-128.4.2.2.2 Data: the items of a refused new list… (ready)"]:::ready
+    n27["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
+    n28["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n29["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n28 --> n1
     n29 --> n1
-    n30 --> n1
     n3 --> n2
     n2 --> n4
     n4 --> n5
@@ -1197,10 +1196,10 @@ flowchart LR
     n4 --> n6
     n5 --> n6
     n8 --> n6
-    n9 --> n6
+    n11 --> n6
     n12 --> n6
     n13 --> n6
-    n14 --> n6
+    n15 --> n6
     n16 --> n6
     n17 --> n6
     n18 --> n6
@@ -1212,14 +1211,12 @@ flowchart LR
     n24 --> n6
     n25 --> n6
     n26 --> n6
-    n27 --> n6
-    n8 --> n9
-    n24 --> n12
+    n23 --> n11
+    n16 --> n17
     n17 --> n18
-    n18 --> n19
-    n16 --> n20
-    n25 --> n26
-    n19 --> n26
+    n15 --> n19
+    n24 --> n25
+    n18 --> n25
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1339,7 +1336,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-28.2 | The words for changes that one tap skips are approved (docs) | done | M3-28.1 | implementer |  |
 | M3-FU | Follow-up burn-down for M3 | blocked | M3-07, M3-06, M3-06.1, M3-27, M3-02, M3-02.1, M3-26, M3-03, M3-04, M3-04.1, M3-04.1.1, M3-04.3, M3-04.4, M3-04.2, M3-04.2.1, M3-01, M3-05, M3-05.1, M3-05.2, M3-08, M3-08.1, M3-08.1.1, M3-08.1.1.1, M3-08.1.2, M3-09, M3-09.1, M3-09.2, M3-10, M3-10.1, M3-11, M3-11.1, M3-11.1.2, M3-11.1.1, M3-11.1.1.1, M3-11.1.1.2, M3-11.1.3, M3-11.1.3.1, M3-11.1.3.1.1, M3-11.1.3.2, M3-11.2, M3-12, M3-12.1, M3-12.1.1, M3-12.1.2, M3-13, M3-14, M3-14.1, M3-15, M3-15.1, M3-16, M3-17, M3-17.1, M3-18, M3-19, M3-19.1, M3-20, M3-21, M3-22, M3-23, M3-24, M3-24.1, M3-24.2, M3-24.2.1, M3-24.2.2, M3-24.3, M3-24.3.1, M3-24.4, M3-24.4.2, M3-24.4.4, M3-24.4.3, M3-24.4.1, M3-24.5, M3-24.5.1, M3-24.5.3, M3-24.5.5, M3-24.5.4, M3-24.5.2, M3-24.5.6, M3-24.5.7, M3-24.5.10, M3-24.5.8, M3-24.5.9, M3-24.6, M3-24.7, M3-24.8, M3-24.9, M3-28, M3-28.1, M3-28.2, M3-25, M3-25.1, M3-25.2 | implementer |  |
 | M3-O10 | Approve the words on the history of a list in the privacy text (M3-14), or say what to change | done | M3-14 | owner |  |
-| M3-25 | Undo and Redo of a move while the list is open | blocked | M2-270.9.2, M3-04.2 | implementer |  |
+| M3-25 | Undo and Redo of a move while the list is open | ready | M2-270.9.2, M3-04.2 | implementer |  |
 | M3-25.1 | Rules&#58; a move in the stored history | blocked | M3-25, M3-19 | implementer |  |
 | M3-25.2 | Data&#58; Undo takes back moves from the stored history | blocked | M3-25.1, M3-17.1 | implementer |  |
 
@@ -1375,11 +1372,10 @@ flowchart LR
     n23["M3-24.5.9 UI: remove the draft marks of the log… (blocked)"]:::blocked
     n24["M3-24.7 UI: open the log of changes from a lis… (blocked)"]:::blocked
     n25["M3-FU Follow-up burn-down for M3 (blocked)"]:::blocked
-    n26["M3-25 Undo and Redo of a move while the lis… (blocked)"]:::blocked
+    n26["M3-25 Undo and Redo of a move while the lis… (ready)"]:::ready
     n27["M3-25.1 Rules: a move in the stored history (blocked)"]:::blocked
     n28["M3-25.2 Data: Undo takes back moves from the … (blocked)"]:::blocked
-    n29["M2-270.10 UI: drag an item by its handle (blocked)"]:::ext
-    n30["M2-270.9.2 UI: the moves as TalkBack and switch … (in progress)"]:::ext
+    n29["M2-270.10 UI: drag an item by its handle (ready)"]:::ext
     n8 --> n1
     n9 --> n1
     n15 --> n2
@@ -1443,7 +1439,6 @@ flowchart LR
     n26 --> n25
     n27 --> n25
     n28 --> n25
-    n30 --> n26
     n26 --> n27
     n27 --> n28
     n14 --> n28
@@ -1800,7 +1795,7 @@ flowchart LR
 | Class | Covered | Not covered |
 |---|---|---|
 | Class A | 160 | 34 |
-| Class B | 141 | 17 |
+| Class B | 142 | 17 |
 | Class C | 109 | 149 |
 
 Apart, in no slice: 474 done rows without a class, 23 docs-only rows.
@@ -1843,8 +1838,7 @@ Apart, in no slice: 474 done rows without a class, 23 docs-only rows.
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
-- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +18
-- **task** M2-270.10: waits on M2-270.9.2
+- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +17
 - **task** M2-372.1: waits on M2-375
 - **task** M2-382.8.2: waits on M2-382.8.1
 - **task** M2-382.8.3: waits on M2-382.8.2
