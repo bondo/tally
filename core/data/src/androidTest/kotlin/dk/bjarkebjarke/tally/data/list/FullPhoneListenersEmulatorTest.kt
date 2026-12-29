@@ -26,7 +26,6 @@ import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
@@ -88,6 +87,9 @@ class FullPhoneListenersEmulatorTest {
 
     private suspend fun untilTrue(test: suspend () -> Boolean) =
         withTimeout(WAIT_MS) { while (!test()) delay(ROOM_MS / 10) }
+
+    /** Whether the server has answered the listener of the item at [path]; true for one that waits for no answer. */
+    private fun answered(path: String) = !on.session.unanswered.on(itemsKey(path.split("/")[1]))
 
     private fun space(bytes: Long) {
         on.sessions.freeSpace = { bytes }
@@ -183,8 +185,7 @@ class FullPhoneListenersEmulatorTest {
     ) {
         val before = shown(flow)
         before.until { name(it) != null }
-        named(path, "Tea")
-        before.until { name(it) == "Tea" } // the server has answered, else the listener stays for that anyway
+        untilTrue { answered(path) } // else it stays for its answer anyway
         space(FreeSpace.LEAST - 1)
         before.leave()
         setOf(path, also).forEach { named(it, "Food") }
@@ -197,9 +198,10 @@ class FullPhoneListenersEmulatorTest {
         space(FreeSpace.LEAST)
         again.until { name(it) == "Drinks" }
         delay(3 * ROOM_MS)
+        untilTrue { answered(path) }
         again.leave()
-        named(path, "Bread")
+        setOf(path, also).forEach { named(it, "Bread") }
         delay(3 * ROOM_MS)
-        assertEquals("Drinks", copiedName(path))
+        assertNull(setOf(path, also).find { copiedName(it) == "Bread" })
     }
 }

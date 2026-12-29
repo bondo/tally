@@ -40,7 +40,7 @@ internal fun <S : Any> FirestoreSession.followed(
                 mark = local.mark()
                 joined = unanswered.on(key)
                 unanswered.register(key, { snap -> what.metadata(snap).isFromCache }, it) { listener ->
-                    what.register(ListenSource.DEFAULT, listener).leftWithRoom(this@followed) // also after its minute
+                    what.register(ListenSource.DEFAULT, listener)
                 }
             }
         val copy =
