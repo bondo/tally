@@ -18,7 +18,7 @@ import org.junit.Before
 import org.junit.Test
 
 // trace: M1-39.2 AUTH-01.5 AUTH-12.2
-// trace: M2-372.1 SYNC-01.7
+// trace: M2-372.1.1 SYNC-01.7
 
 /** M1-39.2 (AUTH-12, wireframe 42): the name step's state, prefilled from the Auth profile, saved by Continue. */
 @OptIn(ExperimentalCoroutinesApi::class)

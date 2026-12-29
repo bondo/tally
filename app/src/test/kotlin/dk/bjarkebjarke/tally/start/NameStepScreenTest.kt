@@ -35,7 +35,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 // trace: M1-39.2 AUTH-12.2 AUTH-12.3
-// trace: M2-372.1 SYNC-01.7
+// trace: M2-372.1.1 SYNC-01.6 SYNC-01.7
 
 /** M1-39.2 (AUTH-12, wireframe 42): the name step in English and Danish. */
 @RunWith(RobolectricTestRunner::class)
@@ -52,7 +52,7 @@ class NameStepScreenTest {
         current.value = state
         compose.setContent {
             TallyTheme(false) {
-                NameStepScreen(current.value, NameStepActions({ names += it }, { continued++ }))
+                NameStepScreen(current.value, NameStepActions({ names += it }, { continued++ }, {}))
             }
         }
     }

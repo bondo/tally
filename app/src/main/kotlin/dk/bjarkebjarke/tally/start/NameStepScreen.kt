@@ -22,10 +22,8 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -42,9 +40,9 @@ import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.TallyTheme
+import dk.bjarkebjarke.tally.account.SnackbarMessage
 import dk.bjarkebjarke.tally.domain.NameError
 import dk.bjarkebjarke.tally.rememberOneLineField
-import kotlinx.coroutines.launch
 
 const val NAME_STEP_CONTINUE_TAG = "name_step_continue"
 
@@ -52,7 +50,7 @@ const val NAME_STEP_CONTINUE_TAG = "name_step_continue"
 data class NameStepActions(
     val onName: (String) -> Unit,
     val onContinue: () -> Unit,
-    val onMessageShown: () -> Unit = {},
+    val onMessageShown: () -> Unit,
 )
 
 /** The start gate's name step: [viewModel]'s state on the stateless [NameStepScreen]. */
@@ -91,16 +89,7 @@ fun NameStepScreen(
     modifier: Modifier = Modifier,
 ) {
     val snackbars = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
-    val full = stringResource(R.string.open_list_out_of_storage)
-    SideEffect(state.outOfStorage) {
-        if (state.outOfStorage) {
-            // Spent at once, so the next try shows it again; the snackbar outlives this effect.
-            snackbars.currentSnackbarData?.dismiss()
-            scope.launch { snackbars.showSnackbar(full) }
-            actions.onMessageShown()
-        }
-    }
+    SnackbarMessage(snackbars, state.outOfStorage, R.string.open_list_out_of_storage, actions.onMessageShown)
     Scaffold(
         modifier,
         snackbarHost = { SnackbarHost(snackbars) },
@@ -159,6 +148,6 @@ private fun NameError.text(): Int =
 @Composable
 private fun NameStepScreenPreview() {
     TallyTheme {
-        NameStepScreen(NameStepUiState(name = "Sam Jensen", fromGoogle = true), NameStepActions({}, {}))
+        NameStepScreen(NameStepUiState(name = "Sam Jensen", fromGoogle = true), NameStepActions({}, {}, {}))
     }
 }

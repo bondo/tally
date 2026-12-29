@@ -31,7 +31,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-// trace: M2-372.1 SYNC-01.6 SYNC-01.7
+// trace: M2-372.1 SYNC-01.7
 
 /**
  * M2-372.1 (RA-03) on the emulators, as [FullPhoneEmulatorTest]: Ann's phone has too little space left, by
