@@ -4696,7 +4696,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M6-05.1.33"]
-notes = "Done: test_pr_next (440 errors)."
+notes = "Done: test_pr_next (326 errors)."
 
 [[task]]
 id = "M6-05.1.35"
