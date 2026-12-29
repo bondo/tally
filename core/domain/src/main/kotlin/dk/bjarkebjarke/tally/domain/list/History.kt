@@ -43,8 +43,9 @@ sealed interface HistoryChange {
 /**
  * One entry of a person's log (M3.md H2, H7). [id] starts with the phone's running number at a fixed width, as ids are
  * ordered as text. [at] is the server's time, null only while the server has not confirmed the entry. An Undo or Redo
- * names the change it [undoes] or [redoes], one of the two ([undoes] if both), and of a conflict the [half] it is
- * about. [base]: the newest `updatedAt` my phone had seen when I made the change, for an edit when its sheet opened,
+ * says which change it [undoes] or [redoes], one of the two ([undoes] if both), and of a conflict the [half] it is
+ * about; a stored entry names the step before it instead ([NamedStep]), and its reader follows the names to the change.
+ * [base]: the newest `updatedAt` my phone had seen when I made the change, for an edit when its sheet opened,
  * not at Save; an Undo that shows the other version had seen what it read for that; null if none (H3).
  */
 data class HistoryEntry(
@@ -59,8 +60,8 @@ data class HistoryEntry(
 )
 
 /**
- * A change of mine that Undo can take back or Redo put on again: [id], the change's entry, which the next Undo or Redo
- * names, and [last], the entry that wrote it last (the change, its Undo or its Redo; of two Undos or two Redos in a
+ * A change of mine that Undo can take back or Redo put on again, named as in [History.named]: [id], the change's entry,
+ * and [last], the entry that wrote it last (the change, its Undo or its Redo; of two Undos or two Redos in a
  * row the first, as only that one counts): the next step reverses that one, so a Redo puts back only what the Undo
  * really took. An edit in conflict has two steps, and the next Undo or Redo names the [half] too (M3.md H5); the Undo
  * of [ConflictHalf.Other] shows what [by] wrote, as far as their logs are there. A removal in conflict has only that
@@ -92,8 +93,8 @@ data class HistoryStep(
 /**
  * What Undo and Redo do next: the last of [undo] and of [redo]; empty: the button is off. [unknown]: the changes that
  * an Undo or Redo names and that are not among the entries, so older ones must be read before the stacks are right.
- * Such a change may be nowhere, when the server refused it but not its Undo: once the whole log is read, there is
- * nothing more to read for it, and the stacks leave it out.
+ * Once a whole log is read there is none, as the server refuses the Undo of a change that it refused. Among the notes
+ * of an [OpenHistory], whose writes have no entry on the server, such a change may be nowhere: the stacks leave it out.
  * From the newest entries of a longer log an empty [undo] says only that older ones must be read. If it is not empty,
  * take the change that its last step is about (for a late Undo or Redo, the change that it undid or redid), and each
  * one that an entry after that change is about, also an undone one, but no tick, and an add only if it was undone. Of a
@@ -118,6 +119,19 @@ data class HistoryStacks(
 data class StepsOffered(
     val undo: Boolean = false,
     val redo: Boolean = false,
+)
+
+/**
+ * How the entry of an Undo, or with [redo] of a Redo, says what it is about (M3.md H2, H5): [before], the entry of the
+ * step before it of the same change, and of a conflict the [half]. [late]: it takes back what [before], itself an Undo
+ * or Redo, had replaced unseen, not the change that [before] is about, so a reader follows the names no further. Its
+ * half is always [ConflictHalf.Other], which a stored entry then does not say.
+ */
+data class NamedStep(
+    val redo: Boolean,
+    val before: String,
+    val half: ConflictHalf?,
+    val late: Boolean,
 )
 
 /** Undo and Redo of one person's own changes in one list, from their log (M3.md H1, H2). */
@@ -151,6 +165,23 @@ object History {
             fold.redo.filter(shown).dropLastWhile(fold::overwritten),
             named.toSet() - entries.map { it.id }.toSet(),
         )
+    }
+
+    /**
+     * How the entry of the next Undo of [step], or with [redo] Redo, names it: by my newest of [entries] about its
+     * change, sent or not, which is my last Undo or Redo of either half, else the change itself. So once the server
+     * refused a step, it refuses those after it too. Not by [HistoryStep.last], as each half of a conflict has its own.
+     * [entries]: my log that holds the change, all from it on, without what was refused; my other logs may be in it, as
+     * no entry is about a change in another log.
+     */
+    fun named(
+        step: HistoryStep,
+        redo: Boolean,
+        entries: Collection<HistoryEntry>,
+    ): NamedStep {
+        val before = entries.filter { step.id == it.id || step.id == (it.undoes ?: it.redoes) }.maxWith(ORDER)
+        val late = !redo && before.id == step.id && (before.undoes ?: before.redoes) != null
+        return NamedStep(redo, before.id, step.half, late)
     }
 
     /** By time, then id, those the server has not confirmed last (H2, H7). */
