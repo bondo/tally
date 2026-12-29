@@ -203,7 +203,7 @@ class UndoLandedRemovalEmulatorTest {
     @Test
     fun anUndoWhoseCheckFindsTheListFullIsToldOf() = tells(DeniedWrite.ListFull) { list(CountedWrites.MAX_ITEMS) }
 
-    // trace: M2-363 ITEM-03.1 SYNC-02.4
+    // trace: M2-363 ITEM-03.1 SYNC-02.5
     @Test
     fun anUndoWhoseCheckFindsTheListBeingDeletedIsToldOf() =
         tells(DeniedWrite.AccessLost, removal = DeniedWrite.AccessLost) {
