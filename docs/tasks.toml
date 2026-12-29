@@ -3102,6 +3102,17 @@ depends_on = ["M3-08.1.1"]
 notes = "area:security-rules. Split from M3-08.1.1 for size; its rule, tests, model and fuzz variants are written and passed there: commit b4ba6d1 of #1694 (functions followsStep and entryDoc, the keys undoes, redoes and step). H2, H5; PLAN 3.1, the History row on writing an entry. undoes or redoes, never both nor null, names the step before it of the same change, in the same log: the change itself, else my last Undo or Redo of it (one call more, a get, so that a Redo that names a plain change is refused; the domain's HistoryStep.last has that id only without a conflict, M3-15). So a Redo after a refused Undo and an Undo after a refused Redo are refused, and overwrite nobody (deny cases, end to end). step: other or before, only beside undoes or redoes. Deny also: an entry its log does not hold, one in my other log. In the same PR model.ts, fuzz.ts and fuzz-mutants.ts, H2 of M3.md, PLAN 3 and ADR 0006, and the notes of M3-15 (what the builders write) and M3-16 (the reader follows the names back to the change before the stacks see them, as the merged stacks name the change; a name whose entry is not loaded is unknown). ITEM-06.6. Cases: 7978532697 on #1299. About 200 lines"
 
 [[task]]
+id = "M3-08.1.2"
+title = "Rules 1e: the step of an Undo of a late Undo or Redo"
+milestone = "M3"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M3-19"]
+notes = "area:security-rules. Found by M3-19. M3.md H5: an Undo that names a late Undo or Redo of mine for its step says step: late, and the rules must let it in before the app that writes it (M3-15); validStep, for an item's entry and one of the list's name, takes other and before only. Allow it beside undoes on both; deny it beside redoes, as H5 gives it to an Undo only, and alone. Each new variant of entry: write in fuzz.ts thins the others out: when the fuzz misses a mutant, give it a second variant. In the same PR model.ts, fuzz.ts, fuzz-mutants.ts and the row of PLAN 3.1. ITEM-06.6. About 50 lines"
+
+[[task]]
 id = "M3-09"
 title = "Rules 2: the logs when a list is shared and when someone goes"
 milestone = "M3"
@@ -3362,7 +3373,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M3-10", "M3-10.1", "M3-12"]
+depends_on = ["M3-10", "M3-10.1", "M3-12", "M3-08.1.2"]
 notes = "area:sync-merge. File of open PR #1328. H7, H8, H13, H18. Builders in Payloads and WriteShapes for the log document (a random id, uid and since), historyFrom and every kind of entry (add, edit, tick, remove, undo, redo with step; an Undo or Redo names the step before it of the same change: my newest entry about HistoryStep.id in that log, its last Undo or Redo of either half, sent or not, else HistoryStep.id itself. HistoryStep.last is that entry only without a conflict, as each half has its own, so the domain has to give this id; the rules of M3-08.1.1.1 refuse a Redo that names the change, but cannot see another wrong name, and then a step after a refused one overwrites someone. Tests: the two Undos and two Redos of a conflict, an Undo after an early Undo of a removal in conflict, a plain change undone and redone twice. Correct the KDoc of HistoryStep, which says that the next Undo or Redo names the change, and of HistoryStacks, which says that the Undo of a refused change can be there; the item's name on a tick and on an edit that leaves the name alone, H18), the next free compat fixture (the older ones unchanged), OldShape for a list without historyFrom, label test:upgrade. Nothing calls the builders yet, so no build of this PR writes a history"
 
 [[task]]
@@ -3424,7 +3435,7 @@ notes = "Files of open PRs #1256, #1308, #1309, #1330 and #1331 (OpenListScreen,
 id = "M3-19"
 title = "Rules: the list's name in the history"
 milestone = "M3"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
@@ -3439,7 +3450,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M3-15.1", "M3-17", "M3-19"]
+depends_on = ["M3-15.1", "M3-17", "M3-17.1", "M3-19"]
 notes = "area:sync-merge. Files of open PRs #1309, #1318, #1319, #1330 and #1331 (FirestoreLists, strings). H4, H12: the rename writes its entry (a new compat fixture); Undo and Redo of my rename, dropped when someone else renamed the list since. The message for it, en and da (ITEM-06.1). Emulator tests: undone, redone, renamed by someone else in between, a private and a shared list. ITEM-06.11. Cases: 7978532697 on #1299"
 
 [[task]]
