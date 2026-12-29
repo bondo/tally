@@ -8669,6 +8669,17 @@ depends_on = []
 notes = "Hilt 2.61 renames singletonCImpl to componentImpl in the generated component, which scripts/test_google_services_release_gate.py matches literally (two assertions; CI selftests failed on it). The gate must still tell the benchmark graph from the release graph"
 
 [[task]]
+id = "M2-127.6"
+title = "Weekly grouped dependency bumps (Dependabot #1869 to #1877)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Weekly grouped Dependabot worker (ORCHESTRATION 7.5, DECISIONS MG2). Inputs: #1869 to #1877, #1334, #1336, #1339, #1675, the newest version of each. Kotlin 2.5.0 (M2-127.1) and what needs it (M2-127.4) stay out. A bump that breaks the build, needs a code change or a licence acceptance is left out, gets a row and is named in the PR body. Tooling env: two inputs re-pin actions under .github/"
+
+[[task]]
 id = "M2-107"
 title = "Diagnostics: a timed-out step wait names the wait and the screen it saw (#1141)"
 milestone = "M2"
