@@ -7565,13 +7565,14 @@ notes = "Follow-up from #749 (R1-03). The separator wraps with the part that fol
 [[task]]
 id = "M2-404"
 title = "Flaky test: a time that is not the request time is never the request time (rules tests)"
+issue = 1894
 milestone = "M2"
 status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = []
-notes = "Issue #1894. Three deny tests (lists, sharing, unshare) sent the phone's clock as updatedAt; in the same millisecond as the request time the rules rightly allow that write. They now send a fixed time. Tests only"
+notes = "Issue #1894. Three deny tests (lists, sharing, unshare) sent the test process's clock as updatedAt; in the same millisecond as the request time the rules rightly allow that write. They now send a fixed time. The two invite-cap rows with a minute's margin now read the clock as they run. Tests only"
 
 # slot 5
 

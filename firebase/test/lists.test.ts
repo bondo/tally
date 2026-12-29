@@ -199,6 +199,7 @@ describe("Update list, shape 1: the creator's rename", () => {
     // Each shape is its own clause, with its own updatedAt == request.time.
     test.each<[string, Fields]>([
         ["no updatedAt", { name: "Food" }],
+        // A fixed time, never the request time (the clock can be, to the millisecond), and not T0.
         ["updatedAt not the request time", { name: "Food", updatedAt: new Date(1) }],
     ])("denied: a rename with %s", async (_what, data) => {
         await assertFails(rename(alice.verified, data));
