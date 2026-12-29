@@ -833,7 +833,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-270.9.1 | UI&#58; the handle with its menu to move an item without dragging | done | M2-270.9 | implementer |  |
 | M2-270.9.1.1 | UI&#58; screenshot tests and goldens of the handle and its menu | done | M2-270.9.1 | implementer |  |
 | M2-270.9.2 | UI&#58; the moves as TalkBack and switch actions, and the new number is said | done | M2-270.9.1 | implementer |  |
-| M2-270.10 | UI&#58; drag an item by its handle | ready | M2-270.9.2 | implementer |  |
+| M2-270.10 | UI&#58; drag an item by its handle | in progress | M2-270.9.2 | implementer | [#1891](https://github.com/bondo/tally/issues/1891) |
 | M2-300 | Tooling&#58; a golden renamed out of the screenshots folder needs the golden-update label (#899) | done | none | implementer |  |
 | M2-310 | Process&#58; the orchestrator asks the owner about a merge only after a refusal, or for one that stay… | done | none | implementer | [#1614](https://github.com/bondo/tally/issues/1614) |
 | M2-310.1 | Process&#58; CLAUDE.md states the merge rule, so the auto-mode check can read it (docs) | done | M2-310 | implementer | [#1720](https://github.com/bondo/tally/issues/1720) |
@@ -1163,7 +1163,7 @@ flowchart LR
     n5["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
     n6["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
     n7["M2-120.1 Tooling: the ui job reaches the Firebas… (parked)"]:::parked
-    n8["M2-270.10 UI: drag an item by its handle (ready)"]:::ready
+    n8["M2-270.10 UI: drag an item by its handle (in progress)"]:::progress
     n9["M2-311 Fix the flaky JourneyTest wait for the… (parked)"]:::parked
     n10["M2-281.2 Fix the cause of the flaky release-smo… (parked)"]:::parked
     n11["M2-372.1 Data: pin, archive, the name and shari… (ready)"]:::ready
@@ -1371,7 +1371,7 @@ flowchart LR
     n25["M3-25 Undo and Redo of a move while the lis… (ready)"]:::ready
     n26["M3-25.1 Rules: a move in the stored history (blocked)"]:::blocked
     n27["M3-25.2 Data: Undo takes back moves from the … (blocked)"]:::blocked
-    n28["M2-270.10 UI: drag an item by its handle (ready)"]:::ext
+    n28["M2-270.10 UI: drag an item by its handle (in progress)"]:::ext
     n7 --> n1
     n8 --> n1
     n14 --> n2
@@ -1826,6 +1826,8 @@ Apart, in no slice: 474 done rows without a class, 23 docs-only rows.
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
 - **owner to-do** [#1818](https://github.com/bondo/tally/issues/1818): &#91;owner&#93; MO-O38&#58; Set the target age to 18 and over in Play Console
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
+- **PR to merge** [#1859](https://github.com/bondo/tally/issues/1859): M2-372.3&#58; opening or leaving a list on a full phone leaves Tally open
+- **PR to merge** [#1888](https://github.com/bondo/tally/issues/1888): M6-05.1.33&#58; mypy --strict, step 2zr (test_session_sweep_script)
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
