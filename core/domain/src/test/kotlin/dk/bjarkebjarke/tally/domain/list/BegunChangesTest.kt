@@ -175,6 +175,22 @@ class BegunChangesTest :
             }
         }
 
+        test("a change passed over while a tap waits, and then refused, is not what that tap is of") {
+            val read = CompletableDeferred<Boolean>()
+            val change = begin("Eggs", read)
+            val tap = StepTap(history, redo = false)
+            val going = goOn(tap)
+            val step = history.stacks().undo.last()
+            history.plan(step, null, null, 0) shouldBe StepPlan.ChangedSince
+            StepTap(history, redo = false).skips(step) shouldBe true
+            history.denied(refused)
+            read.complete(false)
+            change.await()
+            going.join()
+            tap.lost shouldBe null
+            tap.next?.last?.itemId shouldBe "Bread"
+        }
+
         test("a tap with nothing begun before it goes on at once and is of the newest change") {
             val tap = StepTap(history, redo = false)
             goOn(tap).isCompleted shouldBe true

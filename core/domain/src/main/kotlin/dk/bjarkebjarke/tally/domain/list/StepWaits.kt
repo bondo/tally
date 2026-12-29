@@ -27,6 +27,9 @@ class StepWaits internal constructor(
     internal val turn = Mutex()
     internal val queue = mutableSetOf<StepTap>()
 
+    /** The taps that wait for what I began before them ([StepTap.begun]), so not in the [queue] yet. */
+    internal val coming = mutableSetOf<StepTap>()
+
     /** How many taps were made, and which of them wrote an entry ([StepTap.wrote]). */
     internal var taps = 0
     internal val tapped = mutableMapOf<String, Int>()
@@ -105,17 +108,29 @@ class StepTap(
     private val earlier = synchronized(history) { history.waits.begun.toSet() } // first: what is noted next is in steps
     private var before: Set<HistoryEntry>? = null
     private var steps = whole()
+    private var met = false
 
     /**
-     * Waits till all that I began before the tap is noted, or came to nothing: the tap is of that too. When it met a
-     * refused change, or one ahead of it has passed over a change, it is [waiting] from then on, also if it is [known]
-     * now: so it leaves alone what is noted later.
+     * Waits till all that I began before the tap is noted, or came to nothing: the tap is of that too. When it [met] a
+     * refused change by then, or one ahead of it passed over a change, it is [waiting] from the end of this, also if it
+     * is [known] now: so it leaves alone what is noted later. What I begin after the tap is noted later too, unless the
+     * phone's copy answers its reads first.
      */
     suspend fun begun() {
         if (earlier.isEmpty()) return
-        val waits = synchronized(history) { !known || behindPassing }
-        history.waits.changes.first { synchronized(history) { history.waits.begun.none { it in earlier } } }
-        if (waits) waiting() else synchronized(history) { steps = withNew() }
+        val waits = history.waits
+        synchronized(history) { waits.coming += this }
+        try {
+            waits.changes.first {
+                synchronized(history) {
+                    met = met || !known || behindPassing
+                    waits.begun.none { it in earlier }
+                }
+            }
+            synchronized(history) { if (met) waiting() else steps = withNew() }
+        } finally {
+            synchronized(history) { waits.coming -= this }
+        }
     }
 
     /** A tap ahead has passed over a change already. */
@@ -168,6 +183,10 @@ class StepTap(
                 (history.waits.queue + this).forEach { tap ->
                     tap.waiting() // what I do from now on is after these taps
                     tap.steps = tap.steps.filter { it.id != step.id } // refused later, it is not what they are of
+                }
+                history.waits.coming.forEach { tap ->
+                    tap.met = true // not waiting yet: what it waits for is before it
+                    tap.steps = tap.steps.filter { it.id != step.id }
                 }
             }
             !refused
