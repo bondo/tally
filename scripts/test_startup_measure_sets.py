@@ -26,11 +26,11 @@ OFFSETS: dict[str | None, int] = {"base.apk": 0, "head.apk": -200}  # the head i
 
 
 def fake_suite() -> FakeSuite:
-    return FakeSuite()  # type: ignore[no-untyped-call]  # justified: test_startup_measure is not typed yet
+    return FakeSuite()
 
 
 def fake_clock() -> Clock:
-    return Clock()  # type: ignore[no-untyped-call]  # justified: test_startup_measure is not typed yet
+    return Clock()
 
 
 def emulators(suite: FakeSuite) -> sm.Emulators:
@@ -63,7 +63,7 @@ class AltDevice(FakeDevice):
         break_on_airplane: bool = False,
         **kwargs: Any,
     ) -> None:
-        super().__init__(suite, **kwargs)  # type: ignore[no-untyped-call]  # justified: test_startup_measure is not typed yet
+        super().__init__(suite, **kwargs)
         self.installed: str | None = None
         self.installs: list[str] = []
         self.starts_by_apk: list[str | None] = []
@@ -107,11 +107,12 @@ class AltDevice(FakeDevice):
             if index in self.fail_runs.get(self.installed, ()):
                 self.missing.add(self.starts)
         if "am start" in joined and "-W" in args and self.installed in self.keeps_marker_apks:
+            assert self.suite is not None
             saved = {k: v for k, v in self.suite.docs.items() if "/removed/" in k}
-            out: tuple[int, str] = super().__call__(args)  # type: ignore[no-untyped-call]  # justified: test_startup_measure is not typed yet
+            out: tuple[int, str] = super().__call__(args)
             self.suite.docs.update(saved)  # shows home, but its marker work never ran
             return out
-        answer: tuple[int, str] = super().__call__(args)  # type: ignore[no-untyped-call]  # justified: test_startup_measure is not typed yet
+        answer: tuple[int, str] = super().__call__(args)
         return answer
 
 
