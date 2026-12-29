@@ -512,7 +512,7 @@ class OpenListOfflineBannerWiringTest {
     fun aDeleteThatLosesItsConnectionWhileItsListFadesOutAfterTheSystemBackIsSaidOnTheHome() =
         leftWhileItsDeleteIsSent(FADING_FRAMES, systemBack)
 
-    // trace: M2-335.1 VIS-04.1 SYNC-03.1
+    // trace: M2-335.1
     @Test
     fun stopSharingIsOffInTheMenuWhileItIsSentAndThatItFailedIsSaidOnTheList() {
         hilt.inject()

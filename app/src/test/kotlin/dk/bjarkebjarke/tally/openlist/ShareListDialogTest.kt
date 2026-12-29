@@ -39,7 +39,7 @@ import org.robolectric.annotation.Config
 import java.time.Instant
 
 // trace: M2-34 VIS-02.1 VIS-02.3 VIS-04.1 VIS-04.2 SYNC-03.1
-// trace: M2-335.1 VIS-02.1 VIS-04.1 SYNC-03.1
+// trace: M2-335.1
 
 /** M2-34 (wireframes 10, 12, 33): the menu's Share and Stop sharing entries, the confirmations, the offline message. */
 @OptIn(ExperimentalCoroutinesApi::class)
