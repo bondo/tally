@@ -6282,7 +6282,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-372.1"]
-notes = "area:sync-merge. Split off M2-372.1 for size; written and tested there: revert commit ee80c2a589 of its PR (fetch refs/pull/<number>/head). FirestoreProfileRepository.saveName looks at the free space (FreeSpace, 1 MiB) before the name is queued and answers NameSaving.NoRoom; saveNameIfNone looks before it asks the server. The name step then keeps what was typed and shows text 5 of flow.md 8.1 in a short message above the keyboard. Not on the denials, as those show on the lists only. A sign-up on a full phone saves no name and the name step asks for it. Tests with too little space, en and da. Tag SYNC-01.6, SYNC-01.7. About 220 lines with tests"
+notes = "area:sync-merge. Split off M2-372.1 for size; written and tested there: revert commit ee80c2a589 of #1898 (fetch refs/pull/1898/head). FirestoreProfileRepository.saveName looks at the free space (FreeSpace, 1 MiB) before the name is queued and answers NameSaving.NoRoom; saveNameIfNone looks before it asks the server. The name step then keeps what was typed and shows text 5 of flow.md 8.1 in a short message above the keyboard. Not on the denials, as those show on the lists only. A sign-up on a full phone saves no name and the name step asks for it. Tests with too little space, en and da. Tag SYNC-01.6, SYNC-01.7. About 220 lines with tests"
 
 [[task]]
 id = "M2-372.3"
