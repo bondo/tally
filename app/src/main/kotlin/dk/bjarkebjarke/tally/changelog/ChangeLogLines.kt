@@ -35,7 +35,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -179,7 +181,9 @@ internal fun Modifier.focusedLine(focus: FocusRequester?): Modifier {
     if (focus == null) return this
     val source = remember { MutableInteractionSource() }
     val asked = focusRequester(focus).focusable(interactionSource = source)
-    return asked.indication(source, LocalIndication.current)
+    // By touch no line shows the focus, as with Android's own views; TalkBack has it all the same.
+    val shown = LocalInputModeManager.current.inputMode != InputMode.Touch
+    return asked.indication(source, LocalIndication.current.takeIf { shown })
 }
 
 private fun rowKey(row: LogRow): String =
