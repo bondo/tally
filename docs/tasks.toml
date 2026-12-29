@@ -7562,6 +7562,17 @@ issue = 769
 pr = 1598
 notes = "Follow-up from #749 (R1-03). The separator wraps with the part that follows it. The Lists goldens are recorded and committed last, pushed after the orchestrator labels the PR `golden-update` (§1.1); do not add the label."
 
+[[task]]
+id = "M2-404"
+title = "Flaky test: a time that is not the request time is never the request time (rules tests)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Issue #1894. Three deny tests (lists, sharing, unshare) sent the phone's clock as updatedAt; in the same millisecond as the request time the rules rightly allow that write. They now send a fixed time. Tests only"
+
 # slot 5
 
 [[task]]
@@ -9840,14 +9851,3 @@ risk = "normal"
 risk_class = "C"
 depends_on = ["M2-310"]
 notes = "Owner decision 8155946279 item 2 on #1704, after a handover listed PRs that nobody had tried to merge as waiting for the owner. The rule is ORCHESTRATION 7.5 (Auto-mode refusals); the card, 5.1, 5.2, 9 F20 and CLAUDE.md point to it. Text only; what happens after a refusal is unchanged. No state_body.py check: a row's text cannot tell an untried merge from a question that 1.1 requires"
-
-[[task]]
-id = "M2-404"
-title = "Flaky test: a time that is not the request time is never the request time (rules tests)"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-risk_class = "C"
-depends_on = []
-notes = "Issue #1894. Three deny tests (lists, sharing, unshare) sent the phone's clock as updatedAt; in the same millisecond as the request time the rules rightly allow that write. They now send a fixed time. Tests only"
