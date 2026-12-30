@@ -246,7 +246,10 @@ describe("a field inside a map", () => {
 
     test("is left out of after with the item's own, and the map stays, empty", () => {
         const alone = form(
-            { "history.edit.item": { name: undefined }, "history.edit.entry": { "before/name": undefined } },
+            {
+                "history.edit.item": { name: undefined },
+                "history.edit.entry": { "before/name": undefined },
+            },
             { "history.edit.entry": { name: "Milk" } },
         );
         expect(c.dataOf(batch(EDIT, ENTRY), "bob", alone)[1]).toEqual({
@@ -255,8 +258,20 @@ describe("a field inside a map", () => {
     });
 
     test.each<[string, Fields, Fields, c.Form | undefined, RegExp]>([
-        ["a field the item's write has not", EDIT, { "after/have": "bool" }, undefined, /after\/have/],
-        ["another type than there", EDIT, { "after/releaseYear": "int" }, undefined, /after\/releaseYear/],
+        [
+            "a field the item's write has not",
+            EDIT,
+            { "after/have": "bool" },
+            undefined,
+            /after\/have/,
+        ],
+        [
+            "another type than there",
+            EDIT,
+            { "after/releaseYear": "int" },
+            undefined,
+            /after\/releaseYear/,
+        ],
         [
             "a value of its own in after",
             EDIT,
