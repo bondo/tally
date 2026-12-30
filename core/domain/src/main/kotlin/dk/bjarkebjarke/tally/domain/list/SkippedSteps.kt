@@ -20,8 +20,8 @@ class SkippedSteps {
     }
 
     /**
-     * What the tap answers when it ends with [end]; of a single change, with nothing taken back, its name. One that
-     * was refused, [ItemStep.ChangedSince], is one more: the tap did not go past it.
+     * What the tap answers when it ends with [end]; of a single change, with nothing taken back, its name. An [end]
+     * that is itself a change with nothing left, as one that was refused, is one more: the tap did not go past it.
      */
     fun answer(end: ItemStep): ItemStep {
         if (alone.isEmpty()) return end

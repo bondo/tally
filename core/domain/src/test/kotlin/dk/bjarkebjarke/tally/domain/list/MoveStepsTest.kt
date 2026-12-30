@@ -194,16 +194,24 @@ class MoveStepsTest :
             }
         }
 
-        test("a move stays when a later move of a neighbour gave the item a new place") {
-            phone {
-                val mine = move("Eggs", MoveStep.TOP)!!.places
-                seeded(mine + ("Milk" to mine.getValue("Eggs"))) // another phone moved Milk there at the same time
-                val between = order().move(now().items, "Jam", Drop.Below("Milk"))!!
-                between.places.keys shouldBe setOf("Jam", "Eggs") // no place is left between those two (K4)
-                orders.move("l1", between)
-                steps.undo("l1") shouldBe done(Move(between.places["Jam"], null), "Jam")
-                steps.undo("l1") shouldBe ItemStep.MovedSince("Eggs")
-                ids() shouldBe listOf("Milk", "Eggs", "Bread", "Jam")
+        test("a move stays when a later move of a neighbour, mine or not, gave the item a new place") {
+            for (theirs in listOf(false, true)) {
+                phone {
+                    val mine = move("Eggs", MoveStep.TOP)!!.places
+                    seeded(mine + ("Milk" to mine.getValue("Eggs"))) // another phone moved Milk there at the same time
+                    val between = order().move(now().items, "Jam", Drop.Below("Milk"))!!
+                    between.places.keys shouldBe setOf("Jam", "Eggs") // no place is left between those two (K4)
+                    if (theirs) {
+                        orders.seed("l1", OpenOrder.ByHand(order().after(between)))
+                    } else {
+                        orders.move("l1", between)
+                        steps.undo("l1") shouldBe done(Move(between.places["Jam"], null), "Jam")
+                    }
+                    val before = ids()
+                    steps.undo("l1") shouldBe ItemStep.MovedSince("Eggs")
+                    ids() shouldBe before
+                    before.take(2) shouldBe if (theirs) listOf("Milk", "Jam") else listOf("Milk", "Eggs")
+                }
             }
         }
 
