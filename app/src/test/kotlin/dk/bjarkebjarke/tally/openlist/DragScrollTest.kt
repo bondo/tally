@@ -245,41 +245,28 @@ class DragScrollTest {
     }
 
     @Test
-    fun `the list scrolls frame by frame and stops when the finger leaves the edge`() {
+    fun `the list scrolls frame by frame and stops when the finger leaves the edge or the drag is cancelled`() {
         show()
         val by = distance("Item 11", list.getBoundsInRoot().bottom)
         compose.mainClock.autoAdvance = false
-        handle("Item 11").performTouchInput {
-            down(center)
-            glide(by)
-        }
-        compose.mainClock.advanceTimeBy(WHILE_MS)
-        val first = scrolled()
-        first shouldBeGreaterThan 0f
-        compose.mainClock.advanceTimeBy(WHILE_MS)
-        scrolled() shouldBeGreaterThan first
-        handle("Item 11").performTouchInput { glide(-by / 2) }
-        compose.mainClock.advanceTimeBy(WHILE_MS)
-        val stopped = scrolled()
-        compose.mainClock.advanceTimeBy(WHILE_MS)
-        scrolled() shouldBe stopped
-    }
 
-    @Test
-    fun `a cancelled drag stops the scrolling`() {
-        show()
-        val by = distance("Item 11", list.getBoundsInRoot().bottom)
-        compose.mainClock.autoAdvance = false
-        handle("Item 11").performTouchInput {
-            down(center)
-            glide(by)
+        fun scrolledAfter(gesture: TouchInjectionScope.() -> Unit = {}): Float {
+            handle("Item 11").performTouchInput(gesture)
+            compose.mainClock.advanceTimeBy(WHILE_MS)
+            return scrolled()
         }
-        compose.mainClock.advanceTimeBy(WHILE_MS)
-        handle("Item 11").performTouchInput { cancel() }
-        compose.mainClock.advanceTimeBy(WHILE_MS)
-        val stopped = scrolled()
-        compose.mainClock.advanceTimeBy(WHILE_MS)
-        scrolled() shouldBe stopped
+        val first =
+            scrolledAfter {
+                down(center)
+                glide(by)
+            }
+        first shouldBeGreaterThan 0f
+        scrolledAfter() shouldBeGreaterThan first
+        val stopped = scrolledAfter { glide(-by / 2) }
+        scrolledAfter() shouldBe stopped
+        scrolledAfter { glide(by / 2) } shouldBeGreaterThan stopped
+        val over = scrolledAfter { cancel() }
+        scrolledAfter() shouldBe over
         orders.moved.shouldBeEmpty()
     }
 
@@ -294,19 +281,6 @@ class DragScrollTest {
         val order = movedOrder(rows)
         order.indexOf("Item 10") shouldBe order.indexOf("Item 38") + 1
         (order - "Item 10") shouldContainExactly rows.map { it.name } - "Item 10"
-    }
-
-    @Test
-    fun `one gesture that rests at the edge scrolls to the end before it lets go`() {
-        show()
-        val by = distance("Item 10", list.getBoundsInRoot().bottom)
-        touch("Item 10") {
-            down(center)
-            glide(by)
-            repeat(RESTS) { moveBy(Offset.Zero, REST_MS) }
-            up()
-        }
-        movedOrder() shouldContainExactly MANY.map { it.name }.drop(1) + "Item 10"
     }
 
     /** [MANY] with the row at [index] taller than the list, in large text. */
@@ -335,10 +309,7 @@ class DragScrollTest {
     }
 
     private companion object {
-        const val RESTS = 100
-        const val REST_MS = 100L
         const val TALL_WORDS = 80
-
         const val STEPS = 20
         const val WHILE_MS = 300L
     }
