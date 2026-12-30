@@ -34,6 +34,10 @@ private class Queue : UnsentUpdates {
     private var writes = 0
     var fails = false
 
+    /** The waits running now. */
+    var waiting = 0
+        private set
+
     fun write(): Int {
         val id = ++writes
         queued.value += id
@@ -49,7 +53,12 @@ private class Queue : UnsentUpdates {
     override suspend fun awaitPendingWrites(): Boolean {
         val covered = queued.value
         if (fails) return false
-        queued.first { left -> left.none { it in covered } }
+        waiting++
+        try {
+            queued.first { left -> left.none { it in covered } }
+        } finally {
+            waiting--
+        }
         return true
     }
 }
@@ -123,6 +132,20 @@ class OverdueChangesTest :
                 queue.sent(young)
                 runCurrent()
                 seen shouldBe listOf(false, true, false, true, false)
+            }
+        }
+
+        // Offline one change can wait for hours: one late wait says all, so the older ones are dropped.
+        test("an hour unsent keeps only the waits of about one limit running, and still ends when all is sent") {
+            runTest {
+                val queue = Queue()
+                val seen = watch(queue)
+                val id = queue.write()
+                advanceTimeBy(3_600 * SECOND)
+                (queue.waiting <= WAITING_LIMIT_MS / WAITING_CHECK_MS + 2) shouldBe true
+                queue.sent(id)
+                runCurrent()
+                seen shouldBe listOf(false, true, false)
             }
         }
 
