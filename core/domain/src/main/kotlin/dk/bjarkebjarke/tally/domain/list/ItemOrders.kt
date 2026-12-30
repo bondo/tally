@@ -82,9 +82,9 @@ interface ItemOrders {
     ): OrderChoice
 
     /**
-     * Writes [move], a [movePlan] of what [listId]'s open list shows, or the old place put back, whichever order the
-     * list is in now. Each place by itself, so another phone's move of another item stays, and of two moves of one item
-     * the last to arrive wins.
+     * Writes [move], a [movePlan] of what [listId]'s open list shows, whichever order the list is in now; once queued
+     * it is a step of [ItemSteps]. Each place by itself, so another phone's move of another item stays, and of two
+     * moves of one item the last to arrive wins.
      */
     suspend fun move(
         listId: String,

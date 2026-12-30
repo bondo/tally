@@ -19,6 +19,7 @@ import kotlin.random.Random
 
 // trace: M3-25 ITEM-08.15
 // trace: M3-25.3 ITEM-08.15
+// trace: M3-25.4 ITEM-08.15
 
 private val ROWS = listOf("Milk", "Eggs", "Bread", "Jam").mapIndexed { at, name -> handItem(name, at.toLong()) }
 private val LIST =
@@ -77,6 +78,9 @@ private fun phone(
     }
 }
 
+/** The place of Milk that nobody moved, the first in the start (K2). */
+private val OWN_PLACE = Places.ofStart(0)
+
 private val done = { change: Move, name: String -> ItemStep.Done(change, name) }
 
 class MoveStepsTest :
@@ -85,19 +89,29 @@ class MoveStepsTest :
             for (placed in listOf(emptyMap(), mapOf("Milk" to "X"))) {
                 phone(placed) {
                     val before = ids()
+                    val from = placed["Milk"] ?: OWN_PLACE
                     val step = if (placed.isEmpty()) MoveStep.BOTTOM else MoveStep.TOP
                     val there = move("Milk", step)!!.places.getValue("Milk")
                     val after = ids()
                     steps.offered("l1").first() shouldBe StepsOffered(undo = true)
 
-                    steps.undo("l1") shouldBe done(Move(there, placed["Milk"]), "Milk")
+                    steps.undo("l1") shouldBe done(Move(there, from), "Milk")
                     ids() shouldBe before
-                    order().place("Milk") shouldBe placed["Milk"]
+                    order().place("Milk") shouldBe from
                     steps.undo("l1") shouldBe ItemStep.Nothing
-                    steps.redo("l1") shouldBe done(Move(placed["Milk"], there), "Milk")
+                    steps.redo("l1") shouldBe done(Move(from, there), "Milk")
                     ids() shouldBe after
                     steps.redo("l1") shouldBe ItemStep.Nothing
                 }
+            }
+        }
+
+        test("K16: the Undo of a move of an unconfirmed add writes the place of its time once that is confirmed") {
+            val at = ROWS[0].createdAt
+            for ((time, places) in listOf(null to emptyMap(), at to mapOf("Milk" to Places.ofCreation(at)))) {
+                val history = OpenHistory("me").apply { moved(HandMove(ROWS[0], mapOf("Milk" to "X"), setOf(), null)) }
+                val (move) = history.plan(history.stacks().undo.single(), ROWS[0], time, 4, "X") as StepPlan.Move
+                (move.places to move.takeOut) shouldBe (places to setOf("Milk") - places.keys)
             }
         }
 
@@ -205,7 +219,7 @@ class MoveStepsTest :
                         orders.seed("l1", OpenOrder.ByHand(order().after(between)))
                     } else {
                         orders.move("l1", between)
-                        steps.undo("l1") shouldBe done(Move(between.places["Jam"], null), "Jam")
+                        steps.undo("l1") shouldBe done(Move(between.places["Jam"], Places.ofStart(3)), "Jam")
                     }
                     val before = ids()
                     steps.undo("l1") shouldBe ItemStep.MovedSince("Eggs")
@@ -230,7 +244,7 @@ class MoveStepsTest :
                     }
                     orders.seed("l1", OpenOrder.ByHand(order))
                     val before = ROWS.associate { row -> row.id to order.place(row.id) }
-                    val (from, to) = if (redo) null to mine else mine to null
+                    val (from, to) = if (redo) OWN_PLACE to mine else mine to OWN_PLACE
                     val same = before["Milk"] == from
                     val tap = if (redo) steps::redo else steps::undo
                     tap("l1") shouldBe if (same) done(Move(from, to), "Milk") else ItemStep.MovedSince("Milk")
@@ -260,7 +274,7 @@ class MoveStepsTest :
                 val mine = move("Milk", MoveStep.BOTTOM)!!.places
                 theirs("Milk") { it.copy(name = "Oat milk", have = true) }
                 seeded(mine + ("Jam" to "0V"))
-                steps.undo("l1") shouldBe done(Move(mine["Milk"], null), "Oat milk")
+                steps.undo("l1") shouldBe done(Move(mine["Milk"], OWN_PLACE), "Oat milk")
                 ids() shouldBe listOf("Jam", "Milk", "Eggs", "Bread")
                 rows().single { it.first == "Milk" } shouldBe Triple("Milk", "Oat milk", true)
             }

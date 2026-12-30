@@ -1,6 +1,7 @@
 package dk.bjarkebjarke.tally.data.list
 
 import com.google.android.gms.tasks.Task
+import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.DocumentSnapshot.ServerTimestampBehavior
 import com.google.firebase.firestore.FirebaseFirestoreException
@@ -25,6 +26,7 @@ import dk.bjarkebjarke.tally.domain.list.OrderChoice
 import dk.bjarkebjarke.tally.domain.list.OrderMove
 import dk.bjarkebjarke.tally.domain.list.OrderPlan
 import dk.bjarkebjarke.tally.domain.list.TallyList
+import dk.bjarkebjarke.tally.domain.list.moved
 import dk.bjarkebjarke.tally.domain.list.orderPlan
 import dk.bjarkebjarke.tally.domain.list.startIds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -48,11 +50,15 @@ import kotlinx.coroutines.withTimeoutOrNull
  *
  * A choice (M2-270.6.1) and a move (M2-270.6.2) are queued and not awaited, as in [FirestoreLists]. Nothing follows
  * one that the server refuses, so none reaches the session's denials: the copy then shows the order the server has
- * (K8, K11). One that the phone has no room for is refused before that, and told of there ([hasRoom], M2-372.1).
+ * (K8, K11). A move is a step for Undo and Redo ([FirestoreItemSteps], M3-25.4). One that the phone has no room for is
+ * refused before that, and told of there ([hasRoom], M2-372.1).
  */
 class FirestoreItemOrders(
     private val session: FirestoreSession,
+    private val auth: FirebaseAuth,
 ) : ItemOrders {
+    constructor(session: FirestoreSession) : this(session, FirebaseAuth.getInstance())
+
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun open(listId: String): Flow<OpenOrder> =
         flow<OpenOrder> {
@@ -92,20 +98,17 @@ class FirestoreItemOrders(
         listId: String,
         move: HandMove,
     ): OrderMove {
-        val list = session.cachedList(listId)
-        return when {
-            list == null -> OrderMove.Failed
-            !list.editable -> OrderMove.ReadOnly
-            !session.hasRoom(listId, null) -> OrderMove.Failed
-            else -> queued(OrderMove.Queued, OrderMove.Failed) { write(listId, move) }
+        val uid = auth.currentUser?.uid
+        return session.making(uid, listId) {
+            val list = session.cachedList(listId)
+            when {
+                list == null -> OrderMove.Failed
+                !list.editable -> OrderMove.ReadOnly
+                !session.hasRoom(listId, null) -> OrderMove.Failed
+                else -> queued(OrderMove.Queued, OrderMove.Failed) { session.move(listId, move) }
+            }.also { if (it == OrderMove.Queued) session.histories.of(uid, listId)?.moved(move) }
         }
     }
-
-    /** An `update()`, never `set(merge)`: it names each place it changes, and fails when the document is gone (K10). */
-    private fun write(
-        listId: String,
-        move: HandMove,
-    ) = handOrderDoc(session.list(listId)).update(OrderPayloads.move(move.places, move.takeOut).toFirestore())
 
     private fun sort(
         listId: String,
@@ -197,4 +200,15 @@ class FirestoreItemOrders(
         /** As long as the client itself waits for a connection before it answers that it is offline. */
         const val READ_MS = 10_000L
     }
+}
+
+/**
+ * Queues [move] on [listId]'s order document: an `update()`, never `set(merge)`, as it names each place it changes, and
+ * fails when the document is gone (K10).
+ */
+internal fun FirestoreSession.move(
+    listId: String,
+    move: HandMove,
+) {
+    handOrderDoc(list(listId)).update(OrderPayloads.move(move.places, move.takeOut).toFirestore())
 }
