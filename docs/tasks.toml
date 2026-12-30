@@ -5999,6 +5999,17 @@ risk_class = "B"
 depends_on = ["M2-266"]
 notes = "Follow-up #1494 (R1-02 of PR #1489); wording by owner decision 8087343121 on #1589. Of the items removed elsewhere the first three of a list are named as before, then one message per list counts the rest; a lost list and dropped changes do not wait behind them"
 
+[[task]]
+id = "M2-410"
+title = "Tooling: at least 10 hours between uploads to Play"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-208"]
+notes = "area:release (second reviewer). #1932, owner decision 8226218173 on #1841 (narrows 7929668571). Tooling environment. scripts/play_ci_green.py finds the last upload through the claims and the jobs API, holds a commit back until 10 hours after it and then takes the newest green one; play-internal.yml also starts every hour, and its input `critical` (default false) skips only the wait. No known time: nothing is uploaded"
+
 # slot 1
 
 [[task]]
