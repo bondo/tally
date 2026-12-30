@@ -3,19 +3,22 @@ package dk.bjarkebjarke.tally.domain.list
 import dk.bjarkebjarke.tally.domain.connectivity.WAITING_CHECK_MS
 import dk.bjarkebjarke.tally.domain.connectivity.WAITING_LIMIT_MS
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.onStart
-import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -30,7 +33,8 @@ fun interface UnsentUpdates {
      * Whether a change has been unsent for [WAITING_LIMIT_MS], as it changes; false first (M2-411). The one flag of
      * [updates] does not say which change waits, so while it is up a new [awaitPendingWrites] starts every
      * [WAITING_CHECK_MS]: each covers the changes queued when it starts, and one that runs for the limit means that
-     * one of those is that old. It says so till no such wait is left. A change is dated at most a check late.
+     * one of those is that old. It says so till the latest such wait has an answer.
+     * A change is dated at most a check late.
      */
     @OptIn(ExperimentalCoroutinesApi::class)
     val overdue: Flow<Boolean>
@@ -42,24 +46,31 @@ fun interface UnsentUpdates {
                 .distinctUntilChanged()
 }
 
-/** Whether any of the waits started every [WAITING_CHECK_MS] has run for [WAITING_LIMIT_MS] without an answer yet. */
+/**
+ * Whether the latest wait that has run for [WAITING_LIMIT_MS], of those started every [WAITING_CHECK_MS], has no answer
+ * yet. It covers all that the older ones do, so they are dropped, and no more waits run than one limit holds.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
 private fun lateWaits(sent: suspend () -> Boolean): Flow<Boolean> =
     channelFlow {
-        val late = MutableStateFlow(0)
+        val turnedLate = Channel<Deferred<Boolean>>(Channel.UNLIMITED)
         launch {
             while (true) {
                 launch {
-                    val answer = async { sent() }
-                    if (withTimeoutOrNull(WAITING_LIMIT_MS) { answer.await() } == null) {
-                        late.update { it + 1 }
-                        answer.await() // sent, or never to be known: either way it no longer says anything
-                        late.update { it - 1 }
-                    }
+                    val answer = this@channelFlow.async { sent() }
+                    if (withTimeoutOrNull(WAITING_LIMIT_MS) { answer.await() } == null) turnedLate.send(answer)
                 }
                 delay(WAITING_CHECK_MS)
             }
         }
-        late.collect { send(it > 0) }
+        var older: Deferred<Boolean>? = null
+        turnedLate.receiveAsFlow().collectLatest { answer ->
+            older?.cancel()
+            older = answer
+            send(true)
+            answer.await() // sent, or never to be known: either way it no longer says anything
+            send(false)
+        }
     }
 
 /**
