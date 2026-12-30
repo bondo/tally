@@ -461,6 +461,8 @@
     <string name="open_list_redone_moved">Redone: “<xliff:g id="item_name" example="Milk">%1$s</xliff:g>” moved</string>
     <string name="open_list_not_undone">Not undone: someone else changed “<xliff:g id="item_name" example="Heart">%1$s</xliff:g>”</string>
     <string name="open_list_not_redone">Not redone: someone else changed “<xliff:g id="item_name" example="Heart">%1$s</xliff:g>”</string>
+    <string name="open_list_not_undone_moved">Not undone: the order has changed since “<xliff:g id="item_name" example="Milk">%1$s</xliff:g>” was moved</string>
+    <string name="open_list_not_redone_moved">Not redone: the order has changed since “<xliff:g id="item_name" example="Milk">%1$s</xliff:g>” was moved</string>
     <!-- A line of its own below the message of an Undo or Redo, or alone (M3-28). -->
     <plurals name="open_list_steps_skipped">
         <item quantity="one"><xliff:g id="change_count" example="1">%1$d</xliff:g> change skipped: the same thing was changed later</item>

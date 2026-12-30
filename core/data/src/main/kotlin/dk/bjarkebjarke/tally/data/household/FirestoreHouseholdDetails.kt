@@ -12,7 +12,9 @@ import com.google.firebase.firestore.QuerySnapshot
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.data.session.listening
+import dk.bjarkebjarke.tally.data.session.noRoom
 import dk.bjarkebjarke.tally.data.session.snapshots
+import dk.bjarkebjarke.tally.data.session.startedWithRoom
 import dk.bjarkebjarke.tally.domain.household.HouseholdDetails
 import dk.bjarkebjarke.tally.domain.household.HouseholdMember
 import dk.bjarkebjarke.tally.domain.household.HouseholdNameCopy
@@ -20,6 +22,7 @@ import dk.bjarkebjarke.tally.domain.household.HouseholdNameStore
 import dk.bjarkebjarke.tally.domain.household.HouseholdState
 import dk.bjarkebjarke.tally.domain.household.Invites
 import dk.bjarkebjarke.tally.domain.household.OpenInvite
+import dk.bjarkebjarke.tally.domain.household.Revoking
 import dk.bjarkebjarke.tally.domain.household.householdState
 import dk.bjarkebjarke.tally.domain.household.splitAtExpiry
 import kotlinx.coroutines.flow.Flow
@@ -70,7 +73,7 @@ class FirestoreHouseholdDetails(
      * The household doc from the server tells owner from member: the owner's query is on `householdId` alone, a plain
      * member's also on `createdBy`, as the rules allow (PLAN 3.1 Query invites, #280). Equality filters only, so no
      * composite index (P5). Each expired one is deleted by the creator's or the owner's path of Delete invite, so the
-     * phone's clock decides; one whose delete fails stays for the next opening.
+     * phone's clock decides; one whose delete fails, for want of room on the phone too, stays for the next opening.
      */
     override suspend fun openInvites(householdId: String): List<OpenInvite>? {
         val uid = auth.currentUser?.uid ?: return null
@@ -99,13 +102,13 @@ class FirestoreHouseholdDetails(
         return open
     }
 
-    override suspend fun revokeInvite(code: String): Boolean {
-        if (!Invites.isWellFormed(code) || auth.currentUser == null) return false
+    override suspend fun revokeInvite(code: String): Revoking {
+        if (!Invites.isWellFormed(code) || auth.currentUser == null) return Revoking.Failed
         return try {
-            started { session.firestore().document("$INVITES/$code").delete() }.await()
-            true
+            session.startedWithRoom { session.firestore().document("$INVITES/$code").delete() }.await()
+            Revoking.Revoked
         } catch (expected: FirebaseFirestoreException) {
-            false
+            if (expected.noRoom) Revoking.NoRoom else Revoking.Failed
         }
     }
 

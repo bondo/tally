@@ -5829,12 +5829,34 @@ notes = "M2.md section 9. K25. Part 1 of the former M2-270.10, which was split a
 id = "M2-270.10.1"
 title = "UI: drag an item by its handle, on the screen"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M2-270.10"]
-notes = "M2.md section 9. K25; wireframe 79. The UI and its component tests (DragRows.kt, DragRowsTest.kt) are written and passed in 348d25e (in the history of the branch of M2-270.10, m2/drag-handle-270-10: git fetch origin refs/pull/1891/head), take it from there. The row follows the finger, the others make room, Add item is hidden while a row is held; works with animations turned off. Not yet written: screenshot tests and goldens of wireframe 79, recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. Tag ITEM-08.4. M3-25.3 changes the same view model: the later one merges main. About 350 lines"
+notes = "M2.md section 9. K25; wireframe 79. The UI and its component tests (DragRows.kt, DragRowsTest.kt) are written and passed in 348d25e (in the history of the branch of M2-270.10, m2/drag-handle-270-10: git fetch origin refs/pull/1891/head), take it from there. The row follows the finger, the others make room, Add item is hidden while a row is held; works with animations turned off. The screenshot tests, the goldens of wireframe 79 and the fixes of the known faults moved to M2-270.10.1.1 (split for size). Tag ITEM-08.4. M3-25.3 changes the same view model: the later one merges main. About 350 lines"
+
+[[task]]
+id = "M2-270.10.1.1"
+title = "UI: fixes of dragging a row"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-270.10.1"]
+notes = "Split from M2-270.10.1 for size (M2.md section 9, K25; wireframe 79). A drop near the bottom no longer jumps the list, a second finger does not take the held row, a flick lands, a cancelled drag leaves a scrolled list where it was, the held handle is in the primary colour. Its screenshots moved to M2-270.10.1.2 (split for size). Tag ITEM-08.4. About 420 lines"
+
+[[task]]
+id = "M2-270.10.1.2"
+title = "UI: screenshots of dragging a row"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-270.10.1.1"]
+notes = "Split from M2-270.10.1.1 for size (M2.md section 9, K25; wireframe 79). The test app/src/test/kotlin/dk/bjarkebjarke/tally/openlist/DragRowsScreenshotTest.kt is written: take it from commit c1addd6 (git fetch origin refs/pull/1917/head), with its trace tag moved to this task. Record with ./gradlew :app:recordRoborazziDebug --tests '*DragRowsScreenshotTest' and commit last, in one commit of golden files only, the six of app/src/test/screenshots: Dragging_en_light.png, Dragging_en_dark.png, Dragging_da_light.png, Dragging_da_dark.png, Dragging_da_light_font200.png, Dragging_en_dark_font200.png; pushed after the orchestrator labels the PR golden-update; do not add the label. Tag ITEM-08.4. About 150 lines"
 
 [[task]]
 id = "M2-270.10.2"
@@ -5844,7 +5866,7 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M2-270.10.1"]
+depends_on = ["M2-270.10.1.1"]
 notes = "M2.md section 9. K25; wireframe 79. The split point of M2-270.10. A held row near the top or the bottom edge scrolls the list, and moves on through the rows that come in. An androidTest step on the M2-57 harness: drag past the edge of the screen in a list of 30, the order is kept after a restart. Tag ITEM-08.4, .10. About 150 lines"
 
 [[task]]
@@ -6453,14 +6475,25 @@ notes = "area:sync-merge. Split off M2-372.1 for size; written and tested there:
 
 [[task]]
 id = "M2-372.1.2"
-title = "Data: changes of the household and the rename of the own name on a full phone leave Tally open"
+title = "Data: an invite, its revoke, a removal, a transfer and a household's delete on a full phone leave Tally open"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-372.1", "M2-O10"]
-notes = "area:sync-merge. Found by M2-372.1 and its review (R1-01 of #1898), which tried it with the real client on the JVM on a disk with 0 KB free, one run each. (1) These are queued on the phone first, as any write, with no look at the free space, and each stopped the client: making an invite (FirestoreInviteCount), revoking one (FirestoreHouseholdDetails.revokeInvite, also for the expired ones when the invites are read), removing a member (FirestoreRemoveMember), handing the household over (FirestoreTransferOwnership) and deleting it (FirestoreDeleteHousehold, its flag and its pages, deletePaged). (2) Making or joining a household, a Leave and a rename are transactions. One alone writes nothing on the phone (its reads and its commit go straight to the server), but the reads from the server around it do, and so does the changed doc that comes back to the listener on it: making a household and a rename stopped the client; the join and the Leave are read from the code only. Before each of the user's changes the same look at the free space (FreeSpace, 1 MiB); below it nothing is sent and the screen says so, with the words the owner chooses (M2-O10). Owner, 2026-12-29 (8189261319): text 5 of flow.md 8.1, the same as everywhere else, for a change of the household and for the rename of the own name too. The self-heal and the invites cleaned up by themselves tell nobody. Tests with too little space, for each. Tag M2-372.1.2. About 300 lines with tests; split it in (1) and (2) if it grows"
+notes = "area:sync-merge. Found by M2-372.1 and its review (R1-01 of #1898), which tried it with the real client on the JVM on a disk with 0 KB free, one run each. These, (1), are queued on the phone first, as any write, with no look at the free space, and each stopped the client: making an invite (FirestoreInviteCount), revoking one (FirestoreHouseholdDetails.revokeInvite, also for the expired ones when the invites are read), removing a member (FirestoreRemoveMember), handing the household over (FirestoreTransferOwnership) and deleting it (FirestoreDeleteHousehold, its flag and its pages, deletePaged). Before each of the user's changes the same look at the free space (FreeSpace, 1 MiB); below it nothing is sent and the screen says so, with the words the owner chooses (M2-O10). Owner, 2026-12-29 (8189261319): text 5 of flow.md 8.1, the same as everywhere else, for a change of the household and for the rename of the own name too. The self-heal and the invites cleaned up by themselves tell nobody. Tests with too little space, for each. Tag M2-372.1.2. DONE: (1), with a look before each page and batch of a removal and of the clean-up after it and after a delete; the writes of the self-heal wait for a start with room. (2), the transactions, is M2-372.1.2.1, split off for size. LEFT, as in M2-372.3: the reads from the server when the household screen opens"
+
+[[task]]
+id = "M2-372.1.2.1"
+title = "Data: making, joining or leaving a household and the rename of the own name on a full phone leave Tally open"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-372.1.2"]
+notes = "area:sync-merge. Part (2) of M2-372.1.2, split off for size. Making or joining a household, a Leave and a rename are transactions. One alone writes nothing on the phone (its reads and its commit go straight to the server), but the reads from the server around it do, and so does the changed doc that comes back to the listener on it: making a household and a rename stopped the client on a full disk (R1-01 of #1898); the join and the Leave are read from the code only. Before each, the look of M2-372.1.2 (FirestoreSession.change, HasRoom.kt), before the server is asked: Membership.NoRoom, Leaving.NoRoom and Renaming.NoRoom. A Leave also ends NoRoom when a page of its invites finds no room (startedWithRoom looks already; it is Failed until this row). DeleteAccount must take Leaving.NoRoom as Failed, or it leaves three times over. Words: text 5 of flow.md 8.1 (owner 8189261319), as HouseholdMessage.OutOfStorage has it: under the create button, on the join screen, for the Leave, and in the dialog of Your name, which stays open with what was typed. Tests with too little space, for each, en and da. Tag M2-372.1.2.1. DONE: a refused Leave has unshared nothing (R1-01 of #1914); one that finds no room only at a page of its invites has unshared the lists, as any Leave that is interrupted. LEFT, as in M2-372.3: the read of the invite when the join screen opens"
 
 [[task]]
 id = "M2-372.3"
@@ -6499,13 +6532,24 @@ notes = "Issue #1567. The two failed runs hold no logcat and no screen state, so
 id = "M2-302.1"
 title = "Fix the cause of the flaky processdeath launch from the next failure's message (#1567)"
 milestone = "M2"
-status = "parked"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M2-302"]
 issue = 1567
-notes = "Start only when processdeath has failed again at launchFresh with M2-302's message; until then there is nothing to read. The whole system log is in the test report and the logcat in the connected-test-reports artifact. Parked by owner decision 8087303604 on #1589 until the flaky test fails again"
+notes = "Issue #1567. Cause, from the logcats of run 52611792662: `pm clear` ran while the system still held the activity of the force-stopped app; a second later it logged 'Destroy timeout of remove-task' and killed the package's processes, the newly started one too. Fault of the test harness, not the app. launchFresh now waits, between the two, until no activity record is left (stopAndClear). LaunchOverClosingAppTest forces it (red: run 52646289801)"
+
+[[task]]
+id = "M2-302.1.1"
+title = "The app aborts in ART while it loads a class of the gRPC connection after a restart (class_linker.cc, okio.Sink)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "Seen once, in repeat 7 of emulator 4 of repeat run 52648981783 (processdeath, benchmark build, API 34): returnToTask of CreateListSurvivalTest, 320 ms after the new process started, SIGABRT on a grpc-default thread, 'Check failed: super_iface != nullptr okio.Sink iface #1' in OkHttpClientTransport.start. The logcat is that run's artifact repeat-failure-4-1, kept 14 days. Not known: whether it is ART, R8 or the app's packaging, and whether a phone sees it. Not caused by M2-302.1, which changes the test harness before a launch. Frames, kept here as the artifact expires: check message 'class_linker.cc:5729 Check failed: super_iface != nullptr okio.Sink iface #1'; native ClassLinker::InitializeDefaultInterfaceRecursive < InitializeClass < EnsureInitialized < nterp_allocate_object; Java OkHttpClientTransport.start:33 < ForwardingConnectionClientTransport.start:5 (twice) < InternalSubchannel.startNewTransport:257 < InternalSubchannel$2.run:102; r8-map-id 46e707891105e3fbe68630a5a0e5525d1dbd2257d3974006d293db0ff27f20a6. Class B; if the cause is in the release build's configuration, the row becomes risk high, class A"
 
 [[task]]
 id = "M2-292"
@@ -7968,7 +8012,7 @@ notes = "area:sync-merge. M2.md section 9. K16. Comes right after M2-270.9.2, be
 id = "M3-25.3"
 title = "Undo of a move whose place has changed since says so"
 milestone = "M3"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"

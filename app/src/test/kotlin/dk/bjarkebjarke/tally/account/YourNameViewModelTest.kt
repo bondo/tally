@@ -165,6 +165,20 @@ class YourNameViewModelTest {
             YourNameUiState("Sam Jensen", NameEdit("Sammy", message = NameEditMessage.Failed))
     }
 
+    // trace: M2-372.1.2.1
+    @Test
+    fun aRenameOnAFullPhoneSaysSoAndKeepsWhatWasTypedForTheNextSave() {
+        profiles.renaming = Renaming.NoRoom
+        val viewModel = editing("Sammy")
+        viewModel.save()
+        viewModel.uiState.value shouldBe
+            YourNameUiState("Sam Jensen", NameEdit("Sammy", message = NameEditMessage.OutOfStorage))
+        profiles.renaming = Renaming.Renamed
+        viewModel.save()
+        viewModel.uiState.value.editing shouldBe null
+        profiles.renamed shouldBe listOf("Sammy", "Sammy")
+    }
+
     @Test
     fun saveIsBusyWhileTheRenameRunsAndASecondSaveDoesNothing() {
         val gate = CompletableDeferred<Unit>()

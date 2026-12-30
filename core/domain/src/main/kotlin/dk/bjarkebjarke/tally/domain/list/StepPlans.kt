@@ -36,6 +36,9 @@ sealed interface StepPlan {
         val move: HandMove,
     ) : StepPlan
 
+    /** The item of a move has another place since, whoever gave it: a message, and the step is dropped (M2.md K16). */
+    data object MovedSince : StepPlan
+
     /** Someone changed it since and nothing of the step is left: a message, and the step is dropped (H4). */
     data object ChangedSince : StepPlan
 
@@ -121,11 +124,21 @@ object StepPlans {
         change: HistoryChange.Move,
         item: ListItem?,
         place: String?,
-    ): StepPlan {
-        if (item == null || place != change.after) return StepPlan.ChangedSince
-        val back = change.before?.let { mapOf(item.id to it) }.orEmpty()
-        return StepPlan.Move(HandMove(item, back, setOf(item.id) - back.keys, before = place))
-    }
+    ): StepPlan =
+        when {
+            item == null -> {
+                StepPlan.ChangedSince
+            }
+
+            place != change.after -> {
+                StepPlan.MovedSince
+            }
+
+            else -> {
+                val back = change.before?.let { mapOf(item.id to it) }.orEmpty()
+                StepPlan.Move(HandMove(item, back, setOf(item.id) - back.keys, before = place))
+            }
+        }
 
     /** What is left of [change] on [item] beside what others [wrote], an undone add with [createdAt]; null: nothing. */
     private fun reverse(

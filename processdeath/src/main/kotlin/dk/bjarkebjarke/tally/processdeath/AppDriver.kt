@@ -11,10 +11,12 @@ import androidx.test.uiautomator.Until
 import dk.bjarkebjarke.tally.testing.android.LaunchState
 import dk.bjarkebjarke.tally.testing.android.NodeLabel
 import dk.bjarkebjarke.tally.testing.android.PollClock
+import dk.bjarkebjarke.tally.testing.android.heldActivities
 import dk.bjarkebjarke.tally.testing.android.launchFailureMessage
 import dk.bjarkebjarke.tally.testing.android.logcatSince
 import dk.bjarkebjarke.tally.testing.android.pollUntil
 import dk.bjarkebjarke.tally.testing.android.readFresh
+import dk.bjarkebjarke.tally.testing.android.stopAndClear
 import dk.bjarkebjarke.tally.testing.android.summarizeFront
 import dk.bjarkebjarke.tally.testing.android.summarizeRecentsTasks
 import dk.bjarkebjarke.tally.testing.android.summarizeScreen
@@ -34,8 +36,7 @@ class AppDriver {
     /** A first start: the app's data cleared, so it opens on the sign-in screen, and a clean device orientation. */
     fun launchFresh() {
         device.setOrientationNatural()
-        shell("am force-stop $PACKAGE")
-        shell("pm clear $PACKAGE")
+        clearData()
         device.pressHome()
         val started = System.currentTimeMillis()
         startApp(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
@@ -88,6 +89,19 @@ class AppDriver {
         const val UI_MS = 15_000L
         private const val TASKS_MAX = 250
     }
+}
+
+/** Stops the app and clears its data, once the system holds no activity of it (#1567: [stopAndClear]). */
+internal fun AppDriver.clearData() {
+    val left =
+        stopAndClear(
+            AppDriver.UI_MS,
+            RealClock,
+            stop = { shell("am force-stop ${AppDriver.PACKAGE}") },
+            activities = { heldActivities(shell("dumpsys activity activities"), AppDriver.PACKAGE) },
+            clear = { shell("pm clear ${AppDriver.PACKAGE}") },
+        )
+    check(left.isEmpty()) { "${AppDriver.PACKAGE} still had activities ${AppDriver.UI_MS} ms after force-stop: $left" }
 }
 
 /** M2-302 (#1567): what was in front instead, and what the system logged about the start. */

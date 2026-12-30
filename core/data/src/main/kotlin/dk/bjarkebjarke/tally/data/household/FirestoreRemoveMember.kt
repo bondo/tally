@@ -5,6 +5,9 @@ import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.data.session.needRoom
+import dk.bjarkebjarke.tally.data.session.noRoom
+import dk.bjarkebjarke.tally.data.session.startedWithRoom
 import dk.bjarkebjarke.tally.data.shape.HouseholdPayloads
 import dk.bjarkebjarke.tally.data.shape.toFirestore
 import dk.bjarkebjarke.tally.domain.household.HouseholdNameStore
@@ -39,7 +42,7 @@ internal class FirestoreRemoveMember(
     ): Removal {
         val outcome = writeTries(Removal.Failed) { removeOnce(uid, householdId, target) }
         // A failed unshare or marker delete (or a process that ended first) is left for the owner's next start.
-        if (outcome == Removal.Removed) finishRemoval(session.firestore(), householdId, target)
+        if (outcome == Removal.Removed) session.finishRemoval(householdId, target)
         return outcome
     }
 
@@ -57,7 +60,11 @@ internal class FirestoreRemoveMember(
             val member = started { db.document(memberPath(householdId, target)).get(Source.SERVER) }.await()
             if (member.exists()) removalBatch(db, householdId, target) else Removal.NotRemovable
         } catch (expected: FirebaseFirestoreException) {
-            if (expected.code == PERMISSION_DENIED) null else Removal.Failed
+            when {
+                expected.noRoom -> Removal.NoRoom
+                expected.code == PERMISSION_DENIED -> null
+                else -> Removal.Failed
+            }
         }
 
     /**
@@ -71,8 +78,9 @@ internal class FirestoreRemoveMember(
         householdId: String,
         target: String,
     ): Removal {
-        val inBatch = deleteInvitesBeyond(db, householdId, target, REMOVE_BATCH_INVITES)
+        val inBatch = session.deleteInvitesBeyond(db, householdId, target, REMOVE_BATCH_INVITES)
         started {
+            session.needRoom()
             db
                 .batch()
                 .set(db.document(marker(householdId, target)), HouseholdPayloads.removedMarker().toFirestore())
@@ -117,9 +125,9 @@ internal suspend fun householdForWrite(
 /**
  * [creator]'s invites to [householdId] from the server (a plain member's own query, or the owner's narrowed to one
  * creator; PLAN 3.1 Query invites), those beyond [batchLimit] deleted first in pages ([inviteDeletes], ADR 0002 (e)):
- * the codes left for the batch.
+ * the codes left for the batch. Each page is looked at first ([startedWithRoom]).
  */
-internal suspend fun deleteInvitesBeyond(
+internal suspend fun FirestoreSession.deleteInvitesBeyond(
     db: FirebaseFirestore,
     householdId: String,
     creator: String,
@@ -132,7 +140,9 @@ internal suspend fun deleteInvitesBeyond(
         }
     val deletes = inviteDeletes(query.await().documents.map { it.id }, batchLimit)
     for (page in deletes.pages) {
-        started { db.batch().apply { page.forEach { delete(db.document("$INVITES/$it")) } }.commit() }.await()
+        startedWithRoom {
+            db.batch().apply { page.forEach { delete(db.document("$INVITES/$it")) } }.commit()
+        }.await()
     }
     return deletes.inBatch
 }

@@ -17,6 +17,7 @@ import dk.bjarkebjarke.tally.domain.household.Households
 import dk.bjarkebjarke.tally.domain.household.InviteResult
 import dk.bjarkebjarke.tally.domain.household.Membership
 import dk.bjarkebjarke.tally.domain.household.OpenInvite
+import dk.bjarkebjarke.tally.domain.household.Revoking
 import dk.bjarkebjarke.tally.domain.household.splitAtExpiry
 import dk.bjarkebjarke.tally.domain.session.SessionState
 import dk.bjarkebjarke.tally.domain.start.UpdateRechecks
@@ -286,6 +287,7 @@ class HouseholdViewModel(
                             result == ConnectionResult.NeedsConnection -> HouseholdMessage.NeedsConnection
                             made is InviteResult.LimitReached -> HouseholdMessage.InviteLimitReached
                             made == InviteResult.Refused -> HouseholdMessage.InviteRefused
+                            made == InviteResult.NoRoom -> HouseholdMessage.OutOfStorage
                             code == null -> HouseholdMessage.InviteFailed
                             else -> null
                         },
@@ -326,10 +328,11 @@ class HouseholdViewModel(
         state.update { it.starting() }
         viewModelScope.launch {
             val result = connectivity.whenOnline { details.revokeInvite(code) }
-            val revoked = result is ConnectionResult.Done && result.value
+            val revoked = result == ConnectionResult.Done(Revoking.Revoked)
             state.update {
                 when {
                     revoked -> it.copy(invites = it.invites.filterNot { row -> row.code == code })
+                    result == ConnectionResult.Done(Revoking.NoRoom) -> it.copy(message = HouseholdMessage.OutOfStorage)
                     result is ConnectionResult.Done -> it.copy(message = HouseholdMessage.RevokeFailed)
                     else -> it.copy(message = HouseholdMessage.NeedsConnection)
                 }
@@ -364,6 +367,7 @@ private fun createMessage(result: ConnectionResult<Membership>): HouseholdMessag
         result !is ConnectionResult.Done -> HouseholdMessage.NeedsConnection
         result.value is Membership.Member -> null
         result.value == Membership.AlreadyInHousehold -> HouseholdMessage.AlreadyInHousehold
+        result.value == Membership.NoRoom -> HouseholdMessage.OutOfStorage
         else -> HouseholdMessage.CreateFailed
     }
 
@@ -431,4 +435,7 @@ enum class HouseholdMessage {
     RevokeFailed,
     TransferFirst,
     ManageFailed,
+
+    /** The phone has too little free space for the change (M2-372.1.2), which was not made. */
+    OutOfStorage,
 }

@@ -221,7 +221,7 @@ class DeleteAccount(
                 }
 
                 live.ownerUid != uid -> {
-                    anonymised(id) ?: Failed.takeIf { write { households.leave(id) } == Leaving.Failed }
+                    anonymised(id) ?: Failed.takeIf { write { households.leave(id) } in NOT_LEFT }
                 }
 
                 else -> {
@@ -240,7 +240,7 @@ class DeleteAccount(
          */
         private suspend fun owned(id: String): DeleteAccountResult? =
             when (deletion.hasOtherMembers(uid, id)) {
-                false -> anonymised(id) ?: Failed.takeIf { write { households.deleteHousehold(id) } == Deletion.Failed }
+                false -> anonymised(id) ?: Failed.takeIf { write { households.deleteHousehold(id) } in NOT_DELETED }
                 true -> DeleteAccountResult.TransferFirst
                 null -> Failed
             }
@@ -264,3 +264,7 @@ class DeleteAccount(
         }
     }
 }
+
+/** The household is still there, or [NOT_LEFT] still a member: read again it is the same, so the deletion ends. */
+private val NOT_DELETED = setOf(Deletion.Failed, Deletion.NoRoom)
+private val NOT_LEFT = setOf(Leaving.Failed, Leaving.NoRoom)

@@ -141,6 +141,7 @@ class LongNameNoticeTest {
             OpenListNotice.ItemsNotAddedTo(2, name) to "ikke tilføjet",
             OpenListNotice.NotStepped(RefusedStep(name, redo = false)) to "Ikke fortrudt",
             OpenListNotice.Stepped(ItemStep.ChangedSince(name), redo = true, n = 1) to "Ikke gentaget",
+            OpenListNotice.Stepped(ItemStep.MovedSince(name), redo = true, n = 2) to "rækkefølgen er ændret",
         ).forEach { (next, part) ->
             notice = next
             compose.waitForIdle()
