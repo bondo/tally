@@ -139,5 +139,5 @@ data class NameEdit(
     val message: NameEditMessage? = null,
 )
 
-/** Why the dialog is still open after "Save": no connection (SYNC-03), or the rename failed. */
-enum class NameEditMessage { NeedsConnection, Failed }
+/** Why the dialog is still open after "Save": no connection (SYNC-03), a full phone (M2-372.1.2.1), or it failed. */
+enum class NameEditMessage { NeedsConnection, OutOfStorage, Failed }

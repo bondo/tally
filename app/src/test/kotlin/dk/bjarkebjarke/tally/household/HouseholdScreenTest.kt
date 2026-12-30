@@ -277,6 +277,14 @@ class HouseholdScreenTest {
         compose.onNodeWithText("Din telefon har ikke mere lagerplads. Ændringen blev ikke gemt.").assertExists()
     }
 
+    // trace: M2-372.1.2.1
+    @Test
+    @Config(qualifiers = "da")
+    fun danishMessageOfAFullPhoneUnderTheCreateButton() {
+        show(HouseholdUiState(loaded = true, message = HouseholdMessage.OutOfStorage))
+        compose.onNodeWithText("Din telefon har ikke mere lagerplads. Ændringen blev ikke gemt.").assertExists()
+    }
+
     @Test
     @Config(qualifiers = "en")
     fun englishMembersShowNamesOwnerAndYou() {

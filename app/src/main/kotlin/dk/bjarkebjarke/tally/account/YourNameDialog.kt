@@ -109,7 +109,7 @@ private fun NameError.text(): Int =
 private fun NameEditMessage.text(): Int =
     when (this) {
         NameEditMessage.NeedsConnection -> R.string.needs_connection
-        NameEditMessage.Failed -> R.string.edit_name_failed
+        NameEditMessage.OutOfStorage, NameEditMessage.Failed -> R.string.edit_name_failed
     }
 
 @Preview(locale = "da")

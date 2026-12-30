@@ -53,7 +53,8 @@ sealed interface JoinUiState {
     data object Joined : JoinUiState
 }
 
-enum class JoinMessage { NeedsConnection, Failed }
+/** Why the last confirm did not join; [OutOfStorage]: the phone has too little free space for it (M2-372.1.2.1). */
+enum class JoinMessage { NeedsConnection, OutOfStorage, Failed }
 
 /**
  * The join screen for the invite code of an opened link (HH-03): reads the invite for its household name, then joins
@@ -179,6 +180,6 @@ class JoinViewModel
                 is Membership.Member -> JoinUiState.Joined
                 Membership.AlreadyInHousehold -> JoinUiState.AlreadyInHousehold
                 Membership.InviteUnusable -> JoinUiState.Unusable
-                Membership.Failed -> open.copy(message = JoinMessage.Failed)
+                Membership.NoRoom, Membership.Failed -> open.copy(message = JoinMessage.Failed)
             }
     }

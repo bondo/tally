@@ -99,6 +99,7 @@ class HouseholdViewModelTest {
         (state.householdId to state.busy) shouldBe ("h1" to false)
     }
 
+    // trace: M2-372.1.2.1
     @Test
     fun anOfflineFailedOrRefusedCreateSaysSoAndKeepsTheName() {
         viewModel.nameChanged("Vestergade 12")
@@ -111,6 +112,7 @@ class HouseholdViewModelTest {
         (result, message) in
         listOf(
             Membership.Failed to HouseholdMessage.CreateFailed,
+            Membership.NoRoom to HouseholdMessage.OutOfStorage,
             Membership.AlreadyInHousehold to HouseholdMessage.AlreadyInHousehold,
         )
         ) {
@@ -577,7 +579,7 @@ class HouseholdViewModelTest {
         (state.householdId to state.message) shouldBe (null to null)
     }
 
-    // trace: M2-372.1.2
+    // trace: M2-372.1.2 M2-372.1.2.1
     @Test
     fun onAFullPhoneEachChangeSaysThatThePhoneIsOutOfStorageAndNothingChanges() {
         inHousehold()
@@ -586,6 +588,7 @@ class HouseholdViewModelTest {
         households.removeResult = Removal.NoRoom
         households.transferResult = Transfer.NoRoom
         households.deleteResult = Deletion.NoRoom
+        households.leaveResult = Leaving.NoRoom
         details.revokeResult = Revoking.NoRoom
         val changes =
             listOf(
@@ -594,6 +597,7 @@ class HouseholdViewModelTest {
                 { confirmed(ManageConfirm.Remove("anna", "Anna")) },
                 { confirmed(ManageConfirm.MakeOwner("anna", "Anna")) },
                 { confirmed(ManageConfirm.Delete) },
+                { confirmed(ManageConfirm.Leave) },
             )
         changes.forEach { change ->
             change()
