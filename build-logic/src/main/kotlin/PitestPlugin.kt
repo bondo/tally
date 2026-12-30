@@ -16,6 +16,7 @@ import org.gradle.api.tasks.JavaExec
 import org.gradle.api.tasks.Optional
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
+import org.gradle.api.tasks.compile.JavaCompile
 import org.gradle.kotlin.dsl.getByType
 import org.gradle.kotlin.dsl.register
 import org.gradle.process.CommandLineArgumentProvider
@@ -185,28 +186,35 @@ internal abstract class PitestArguments : CommandLineArgumentProvider {
      */
     @get:Internal abstract val testClasses: ConfigurableFileCollection
 
+    /**
+     * Our own PIT plugin (M2-390.3). It decides which tests run and how long each may take, so a history is read
+     * only while its classes and service file are those of that run too.
+     */
+    @get:Internal abstract val ownPlugin: ConfigurableFileCollection
+
     private var historyInput: File? = null
 
     /** First action: decides which history PIT reads, and withdraws the trust in the file PIT is about to rewrite. */
     fun prepareHistory() {
         val file = historyFile.get().asFile
         val trust = trustFile(file)
-        val same = trust.isFile && trust.readText() == testClassesHash()
+        val same = trust.isFile && trust.readText() == trustHash()
         val trusted = reuseHistory.get() && same && looksLikePitHistory(file)
         historyInput = if (trusted) file else null
         trust.delete()
     }
 
-    /** Last action of the task, so only a run that passed makes its history trusted for the test classes it ran. */
+    /** Last action of the task: only a run that passed makes its history trusted, for its test classes and plugin. */
     fun trustHistory() {
-        trustFile(historyFile.get().asFile).writeText(testClassesHash())
+        trustFile(historyFile.get().asFile).writeText(trustHash())
     }
 
     private fun trustFile(history: File) = File(history.parentFile, "history.tests.sha256")
 
-    private fun testClassesHash(): String {
+    private fun trustHash(): String {
         val digest = MessageDigest.getInstance("SHA-256")
-        for (root in testClasses.files.sortedBy { it.path }.filter { it.isDirectory }) {
+        val roots = testClasses.files.sortedBy { it.path } + ownPlugin.files.sortedBy { it.path }
+        for (root in roots.filter { it.isDirectory }) {
             val files = root.walkTopDown().filter { it.isFile }
             for ((path, file) in files.associateBy { it.relativeTo(root).invariantSeparatorsPath }.toSortedMap()) {
                 digest.update(path.toByteArray())
@@ -256,6 +264,7 @@ internal abstract class PitestArguments : CommandLineArgumentProvider {
  * Gradle's isolated projects mode rejects (M1-98), and it has no switch for that. PIT itself (pitest-command-line and
  * the JUnit 5 plugin, in the version catalog) runs in its own JVM; the task fails the build when the mutation score
  * is below mutationThreshold. The module configures the `pitest { }` block; scripts/check_pit_config.py pins it.
+ * Each Kotest spec runs once per mutant (M2-390.3, build-logic/src/pitPlugin).
  * With -Ptally.pitest.part=i/n a run mutates one part of the classes and holds the threshold on that part (M2-309).
  * The module's partWeights balance the parts (M2-390).
  * Tested by scripts/test_pit_task.py.
@@ -275,10 +284,25 @@ class PitestPlugin : Plugin<Project> {
         tool.dependencies.add(target.dependencies.create(libs.findLibrary("pitest-junit5-plugin").get().get()))
         val sourceSets = target.extensions.getByType<JavaPluginExtension>().sourceSets
         val reportDir = target.layout.buildDirectory.dir("reports/pitest")
+        // M2-390.3: our own PIT plugin, compiled against PIT alone; not in a source set, so no coverage counts it.
+        val ownPlugin =
+            target.isolated.rootProject.projectDirectory
+                .dir("build-logic/src/pitPlugin")
+        val ownPluginClasses =
+            target.tasks.register<JavaCompile>("pitestPlugin") {
+                source(ownPlugin.dir("java"))
+                classpath = tool
+                destinationDirectory.set(target.layout.buildDirectory.dir("pitest-plugin"))
+            }
+        val ownPluginFiles =
+            target.files(
+                ownPluginClasses.flatMap { it.destinationDirectory },
+                ownPlugin.dir("resources"),
+            )
         target.tasks.register<JavaExec>("pitest") {
             group = "verification"
             description = "Runs PIT mutation testing on this module and fails below the mutation threshold"
-            classpath(tool)
+            classpath(tool, ownPluginFiles)
             mainClass.set("org.pitest.mutationtest.commandline.MutationCoverageReport")
             val arguments = target.objects.newInstance(PitestArguments::class.java)
             arguments.targetClasses.set(extension.targetClasses)
@@ -295,6 +319,7 @@ class PitestPlugin : Plugin<Project> {
             arguments.reportDir.set(reportDir)
             arguments.historyFile.set(target.layout.buildDirectory.file("pit-history/history.bin"))
             arguments.testClasses.from(sourceSets.getByName("test").output.classesDirs)
+            arguments.ownPlugin.from(ownPluginFiles)
             // M1-213.4: CI sets GITHUB_EVENT_NAME; main (push) and local runs read no history: every mutant runs.
             val event = target.providers.environmentVariable("GITHUB_EVENT_NAME")
             arguments.reuseHistory.set(event.map { it == "pull_request" }.orElse(false))

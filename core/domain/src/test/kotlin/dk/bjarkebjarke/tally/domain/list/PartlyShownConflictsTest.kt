@@ -67,7 +67,7 @@ internal data class TapCase(
 ) {
     fun check() {
         val world = World().play(history)
-        val all = { undo: Boolean -> generateSequence { world.tap(undo) }.map { world.text() }.toList() }
+        val all = { undo: Boolean -> untilOff { world.tap(undo)?.let { world.text() } } }
         all(true).ifEmpty { listOf(world.text()) }.joinToString() shouldBe shown
         repeat(2) {
             all(false)
@@ -419,7 +419,7 @@ class PartlyShownConflictsTest :
             World().play(GONE_TWICE).all(undo = false) shouldBe listOf("(removed)")
         }
 
-        // The second Undo all goes one step further here too (M3-11.1.3.1.1).
+        // The second Undo all goes one step further here too (M3-11.1.3.1.2).
         test("H5: my other phone undoes its edit from before the removal: Redo all removes the item") {
             val world = World().play("1 Milk>Rye/1985; 1 Milk>-; 1 ->Milk U3; 1 Rye/1985>Milk U2")
             world.all()
@@ -436,7 +436,7 @@ class PartlyShownConflictsTest :
             World().play("$hers; 1 Milk>-; 1 ->Milk U6; 3 Rye>Oat U3").all() shouldBe listOf("Rye")
         }
 
-        // That Rye comes back, though it was undone, is for M3-11.1.3.1.1.
+        // That Rye comes back, though it was undone, is for M3-11.1.3.1.2.
         test("H5: I undo my first rename and the removal: my other phone's second rename is still shown") {
             val world = World().play("1 Milk>Rye; 2 Rye>Mine; 2 Rye>-; 2 ->Rye U4; 2 Rye>Milk U2")
             world.all() shouldBe listOf("Mine", "Rye")
@@ -474,7 +474,11 @@ class PartlyShownConflictsTest :
             world.all() shouldBe listOf("Oat", "Milk")
             world.all(undo = false).last() shouldBe "Mine"
         }
+    })
 
+/** Apart, so that PIT runs the quick tests above on a mutant without these random histories (#1770). */
+class PartlyShownRandomTest :
+    FunSpec({
         // She writes first, then nobody but me; each phone of mine knows all of mine and only the first of hers.
         test("random: taps by phones that knew only a part of hers: Undo all takes mine back, Redo all puts it on") {
             checkAll(1000, Arb.long()) { seed ->
@@ -483,8 +487,7 @@ class PartlyShownConflictsTest :
                     val next = ItemFields(listOf("Oat", "Soy", MILK).random(rnd), listOf(null, 1979, 1985).random(rnd))
                     val now = world.values(MILK)
                     if (next != now.fields) world.by(ANNA, MILK, Edit(now.fields, next))
-                    // That she takes her tick back is for M3-11.1.3.1.1.
-                    if (!now.have && rnd.nextInt(3) == 0) world.by(ANNA, MILK, SetHave(true))
+                    if (rnd.nextInt(3) == 0) world.by(ANNA, MILK, SetHave(!now.have))
                 }
                 val hers = world.values(MILK)
                 val mine = hers.copy(fields = ItemFields("Mine", 1980)).takeIf { rnd.nextBoolean() }
