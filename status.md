@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 644/679 (94%) | 35 |
+| M2 | Inventory lists | 645/679 (94%) | 34 |
 | M3 | Undo, redo and a log of changes | 85/117 (72%) | 32 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 644/679 done (94%), 35 open.
+**Progress:** 645/679 done (94%), 34 open.
 
 ### Tasks
 
@@ -1125,8 +1125,8 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-128.4.2.2.5 | Data&#58; an item added to a refused new list, or a Save of one of its items, is kept and sent once … | done | M2-128.4.2.2.1, M2-379 | implementer |  |
 | M2-128.4.2.2.6 | Data&#58; an untick of an item whose tick is held is not lost, nor is one held here behind an older t… | done | M2-128.4.2.2.5 | implementer |  |
 | M2-128.4.2.2.7 | Data&#58; an Undo that finds its item on a refused new list sends the tick, name and years that the … | done | M2-128.4.2.2.6 | implementer |  |
-| M2-128.4.2.2.9 | Data&#58; what is kept of a refused new list says which of its items the server has not confirmed … | in progress | M2-128.4.2.2.7 | implementer | [#1929](https://github.com/bondo/tally/issues/1929) |
-| M2-128.4.2.2.2 | Data&#58; the items of a refused new list stay on the open list, and can be ticked, removed and brou… | blocked | M2-128.4.2.2.9 | implementer |  |
+| M2-128.4.2.2.9 | Data&#58; what is kept of a refused new list says which of its items the server has not confirmed … | done | M2-128.4.2.2.7 | implementer |  |
+| M2-128.4.2.2.2 | Data&#58; the items of a refused new list stay on the open list, and can be ticked, removed and brou… | ready | M2-128.4.2.2.9 | implementer |  |
 | M2-128.4.2.2.8 | Data&#58; a refused new list opened again shows what is kept at once, and its rename shows at once… | blocked | M2-128.4.2.2.2 | implementer |  |
 | M2-128.4.2.2.3 | Data&#58; a refused new list can be renamed, and also deleted once it was found on the server (part … | done | M2-128.4.2.2.5 | implementer |  |
 | M2-118 | Forms&#58; the keyboard's Done key does what the main button does (review U-06) | done | none | implementer |  |
@@ -1217,13 +1217,12 @@ flowchart LR
     n27["M2-127.8 Dependency bump left out of M2-127.6:… (ready)"]:::ready
     n28["M2-127.9 Dependency bump left out of M2-127.6:… (blocked)"]:::blocked
     n29["M2-408 Tooling: a Startup measurement whose… (ready)"]:::ready
-    n30["M2-128.4.2.2.9 Data: what is kept of a refused new l… (in progress)"]:::progress
-    n31["M2-128.4.2.2.2 Data: the items of a refused new list… (blocked)"]:::blocked
-    n32["M2-128.4.2.2.8 Data: a refused new list opened again … (blocked)"]:::blocked
-    n33["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
-    n34["M2-O9 Put JDK 25 on PATH in the setup script … (owner to-do)"]:::owner
-    n35["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n35 --> n1
+    n30["M2-128.4.2.2.2 Data: the items of a refused new list… (ready)"]:::ready
+    n31["M2-128.4.2.2.8 Data: a refused new list opened again … (blocked)"]:::blocked
+    n32["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
+    n33["M2-O9 Put JDK 25 on PATH in the setup script … (owner to-do)"]:::owner
+    n34["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n34 --> n1
     n3 --> n2
     n2 --> n4
     n4 --> n5
@@ -1254,15 +1253,13 @@ flowchart LR
     n29 --> n6
     n30 --> n6
     n31 --> n6
-    n32 --> n6
     n16 --> n17
     n17 --> n18
     n15 --> n19
     n24 --> n25
     n18 --> n25
-    n34 --> n28
+    n33 --> n28
     n30 --> n31
-    n31 --> n32
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1861,7 +1858,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 174 | 38 |
+| Class A | 175 | 38 |
 | Class B | 150 | 17 |
 | Class C | 114 | 154 |
 
@@ -1900,11 +1897,10 @@ Apart, in no slice: 474 done rows without a class, 23 docs-only rows.
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
-- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +24
+- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +23
 - **task** M2-382.8.2: waits on M2-382.8.1
 - **task** M2-382.8.3: waits on M2-382.8.2
 - **task** M2-382.9: waits on M2-382.8
 - **task** M2-127.4: waits on M2-127.1, M2-382.8.3
 - **task** M2-127.9: waits on M2-O9
-- **task** M2-128.4.2.2.2: waits on M2-128.4.2.2.9
 - **task** M2-128.4.2.2.8: waits on M2-128.4.2.2.2
