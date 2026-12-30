@@ -472,7 +472,7 @@ flowchart TD
   read fail the whole page, as the others alone could have gaps nobody sees. Lines that are on the screen always stay:
   * *Nothing on the screen yet:* a full screen with "Try again" (71). It works like the full error of Lists (section 8), drawn as the empty states are. "No changes recorded yet" never shows then.
   * *The read after being offline:* the lines stay, my unsent ones too. In place of the offline bar a notice stands above them, "Some changes could not be loaded" with "Try again", which looks and retries like the
-    one on Lists (54, 55). The offline bar is fixed, but the notice is the first item of the scrolling log, above the list's name, and scrolls away with the lines as on Lists (owner, 8060436741). "Show older" is gone until that works, as the lines may have gaps; offline again, the bar and "Show older" are back as in 66.
+    one on Lists (54, 55). The offline bar is fixed (proposed, M2-O11: at the bottom, section 6), but the notice is the first item of the scrolling log, above the list's name, and scrolls away with the lines as on Lists (owner, 8060436741). "Show older" is gone until that works, as the lines may have gaps; offline again, the bar and "Show older" are back as in 66.
   * *"Show older":* a message, and the button works again.
 * **What others change** while the log is open shows when it is opened again, and so does what I change on another phone. When I lose the list, the log and the list close with the message there is today (SYNC-02).
 * **TalkBack:** the day headings and "Not sent yet" are headings; a line is read as one: what was done, the years, the time. A line for many in a row says whether it is folded, in the system's words. After "Show older"
@@ -661,6 +661,27 @@ The lines for the log are here so that the words are approved once; M4-04.1 sett
 
 The user does nothing to sync (SYNC-01). A small banner shows the offline and waiting states (OQ-14).
 
+**Proposed (M2-412, issue #1942; a draft, not owner-approved: M2-O11; wireframes 115 to 124).** Until it is approved and
+built, the banner above stays as it is.
+
+* **Online, a change waits** (past the limit of M2-411): no bar. A cloud with an arrow up stands in the top bar of the
+  open list, also while its items are not read yet, of Lists and of Archived lists, before the other actions, which stay
+  where they are. No row moves when it comes or goes. The list name has 48 dp less while it shows, so a name of about 15
+  letters is already cut off at normal font (116), and a very long one at 200 % after a few letters (122). The log of
+  changes shows no icon, as its bar says nothing of waiting changes today (115, 117, 118, 124).
+* **A tap** shows "Changes are waiting to be sent" / "Ændringer venter på at blive sendt" under the icon. A tap
+  elsewhere, Back or the icon going away closes it; no timer does (116).
+* **Offline:** the bar, with the words it has today, stands at the bottom of the screen on the open list, Lists, Archived
+  lists and the log of changes, so it takes its room from below and the rows do not move; a list scrolled to its very end
+  may shift when the bar goes. The Add item and Create list buttons and the messages with Undo stand above it, so the
+  buttons move up and down with the bar (119, 121, 123). The other choice drawn, to keep the bar at the top and always keep its room, costs an empty band while online
+  (120).
+* **TalkBack:** the icon is a button whose name is the text above, with the same words in both languages as the bar has
+  today. It is read once, politely, for each wait: when the icon appears, not again on the next screen while the same
+  wait goes on, and nothing when it goes. A double tap opens the text, which is not read a second time. The offline bar is read when it appears, as today, and comes last in the order of the screen.
+* **Not only colour:** the icon is a shape of its own (the offline bar has the cloud with a line through it and words).
+* **Texts:** none is new.
+
 ```mermaid
 stateDiagram-v2
     [*] --> Online
@@ -790,7 +811,8 @@ server error) and the other gives lists, a notice stands above them (LIST-01.9 t
 | Notice | Some lists could not be loaded | Nogle lister kunne ikke hentes |
 | Button (the existing string) | Try again | Prøv igen |
 
-* **Place and look:** the first item of the scrolling list, under the offline bar when that shows: a card with the error
+* **Place and look:** the first item of the scrolling list, under the offline bar when that shows (proposed, M2-O11: the
+  bar is at the bottom, section 6): a card with the error
   icon, the text and a text button under it at the end, in the error container colours (built like the existing
   too-many-attempts card, `TooManyAttemptsCard`, but with the corners of the list rows; the icon is centred on the
   first line of the text at every font scale). With no list of the chosen type (LIST-07.4) it stands above that
@@ -810,7 +832,7 @@ server error) and the other gives lists, a notice stands above them (LIST-01.9 t
   next start. When the server answers it, the notice goes, with no message.
 * **TalkBack:** the notice text is a polite live region, read when it appears and again when a retry ends without success,
   not when it is scrolled back into view. The icon is silent. The order is the top bar, the offline bar, the type chip
-  when it shows, the text, "Try again", the lists.
+  when it shows, the text, "Try again", the lists (proposed, M2-O11: the offline bar comes last instead).
 * **Beside the other states:** with no list to show, also after a retry, the screen is the full error state instead
   (issue #862), and the empty state (LIST-01.3) never shows after a failed read.
 
@@ -818,7 +840,8 @@ The log of changes (M3, section 5.2) does the same: a full error with "Try again
 notice like this one above the changes that are already on the screen (LIST-08.12).
 
 While the server has not answered and the phone holds none of my lists, the Lists screen does not say "No lists yet"
-(LIST-01.16). Offline or on a silent connection it says this instead, under the offline bar when that shows, with
+(LIST-01.16). Offline or on a silent connection it says this instead, under the offline bar when that shows (proposed, M2-O11: the
+bar is at the bottom), with
 "Create list" as always:
 
 | English | Danish |

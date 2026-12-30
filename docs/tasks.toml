@@ -6013,6 +6013,17 @@ notes = "area:release (second reviewer). #1932, owner decision 8226218173 on #18
 # slot 1
 
 [[task]]
+id = "M2-O11"
+title = "Approve the sketch of the waiting icon and the place of the Offline bar (wireframes 115 to 124)"
+issue = 1942
+milestone = "M2"
+status = "todo"
+assignee = "owner"
+risk = "normal"
+depends_on = ["M2-412"]
+notes = "Two choices: the icon in the top bar (115 to 118, 122, 124), where a list name is cut off earlier while it shows, also ordinary ones; the Offline bar at the bottom (A, recommended: 119, 121, 123; the Add and Create buttons move with it, and a list scrolled to its end may shift) or at the top with its room always kept (B: 120). No new text"
+
+[[task]]
 id = "M2-391"
 title = "Tests: the data emulator tests retire their Firestore sessions at tear-down"
 milestone = "M2"
@@ -6965,6 +6976,30 @@ risk = "normal"
 risk_class = "C"
 depends_on = ["M2-382.8"]
 notes = "Found in M2-382.8: Kover 0.9.11 calls Configuration.setVisible while the plugin is applied (removed in Gradle 11). detekt alpha.6 does too, alpha.7 does not. Take a Kover release that fixes it: do not start before one that no longer calls setVisible"
+
+[[task]]
+id = "M2-412"
+title = "Design: a small sign that changes wait to be sent, and an Offline bar that does not move the rows (docs)"
+issue = 1942
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Issue #1942, part 2. Docs only: wireframes 115 to 124 (drafts), flow.md section 6, SYNC-01.8 and .9 and OQ-14, all marked as proposed until M2-O11. No app code"
+
+[[task]]
+id = "M2-412.1"
+title = "UI: the waiting icon in the top bar, and the Offline bar where it moves no row"
+issue = 1942
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-412", "M2-O11"]
+notes = "As M2-O11 approves it, flow.md section 6 and wireframes 115 to 124; take the proposed marks off flow.md, stories.md and the wireframes, or change them, in a docs PR of its own. The titles of Lists and Archived get one line (they set none today). Tests: the icon on the open list (also while not read yet, NotShownYet), Lists and Archived, the bar at the bottom of those and of the log of changes, the icon's TalkBack name and one announcement, the text on a tap; that the first row stays where it is when the icon or the bar comes and goes, also with a list scrolled to its end (say what happens there); goldens light and dark, en and da, and 200 % font, committed last. Tag SYNC-01.4, .8, .9"
 
 # slot 3
 
