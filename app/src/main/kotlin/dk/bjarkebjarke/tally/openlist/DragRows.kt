@@ -24,7 +24,7 @@ import dk.bjarkebjarke.tally.domain.list.ListItem
 
 /** What a drag of a row asks of the model ([lift], [dragTo], [drop], [cancelDrag]). */
 data class DragCallbacks(
-    val lift: (String) -> Unit = {},
+    val lift: (String) -> Boolean = { false },
     val to: (Int) -> Unit = {},
     val drop: () -> Unit = {},
     val cancel: () -> Unit = {},

@@ -3,6 +3,9 @@ package dk.bjarkebjarke.tally.openlist
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -14,6 +17,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTestConfig
+import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getBoundsInRoot
@@ -425,6 +429,107 @@ class DragRowsTest {
         compose.waitForIdle()
         orders.moved.size shouldBe 1
         top("Item 18") shouldBe after
+    }
+
+    /** Flicks [name]'s handle down by [by] pixels before a frame, then [then] ends the gesture or takes it back. */
+    private fun flick(
+        name: String,
+        by: Float,
+        then: TouchInjectionScope.() -> Unit,
+    ) {
+        handle(name).performTouchInput {
+            down(center)
+            repeat(STEPS) { moveBy(Offset(0f, by / STEPS), delayMillis = 0) }
+            then()
+        }
+        compose.waitForIdle()
+    }
+
+    /** Another member moves the last of [many] to the top. */
+    private fun moveTheLastToTheTop() {
+        val ids = many.map { it.id }
+        compose.runOnIdle {
+            orders.seed("l1", OpenOrder.ByHand(HandOrder(ids.takeLast(1) + ids.dropLast(1), emptyMap())))
+        }
+        compose.waitForIdle()
+    }
+
+    private fun TouchInjectionScope.backAndUp(by: Float) {
+        repeat(STEPS) { moveBy(Offset(0f, -by / STEPS), delayMillis = 0) }
+        up()
+    }
+
+    @Test
+    fun `a flick there and back moves nothing and leaves the list for the next change`() {
+        show(many)
+        scrollTo(5)
+        val after = top("Item 18")
+        val by = with(compose.density) { (manyHeight * 2.2f).toPx() }
+        flick("Item 15", by) { backAndUp(by) }
+        orders.moved.shouldBeEmpty()
+        (top("Item 15") < top("Item 16")) shouldBe true
+        moveTheLastToTheTop()
+        top("Item 18") shouldBe after
+    }
+
+    @Test
+    fun `a flick the system takes away leaves the list for the next change`() {
+        show(many)
+        scrollTo(5)
+        val after = top("Item 18")
+        val by = with(compose.density) { (manyHeight * 2.2f).toPx() }
+        flick("Item 15", by) { cancel(delayMillis = 0) }
+        orders.moved.shouldBeEmpty()
+        moveTheLastToTheTop()
+        top("Item 18") shouldBe after
+    }
+
+    /** A position over a list of the four rows, laid out. */
+    private fun positionOverRows(): DragPosition {
+        val list = LazyListState()
+        val position = DragPosition(list)
+        compose.setContent {
+            LazyColumn(Modifier.size(200.dp), state = list) {
+                items(ITEMS, key = { it.id }) { Box(Modifier.size(40.dp)) }
+            }
+        }
+        compose.waitForIdle()
+        compose.runOnIdle { position.composed(ITEMS, null) }
+        return position
+    }
+
+    @Test
+    fun `a finger whose lift was refused asks for no moves and holds no row`() {
+        val position = positionOverRows()
+        val asked = mutableListOf<Int>()
+        val lifts = mutableListOf<String>()
+        var free = false
+        val drag = DragCallbacks(lift = { lifts.add(it) && free }, to = { asked.add(it) })
+        compose.runOnIdle {
+            val refused = position.finger("Apple", drag) {}
+            refused.start()
+            refused.by(with(compose.density) { 100.dp.toPx() })
+            asked.shouldBeEmpty()
+            free = true
+            position.finger("Bread", drag) {}.start()
+            lifts shouldContainExactly listOf("Apple", "Bread")
+        }
+    }
+
+    @Test
+    fun `another row's finger that is taken away does not give up the held row`() {
+        val position = positionOverRows()
+        var drops = 0
+        var cancels = 0
+        val drag = DragCallbacks(lift = { true }, drop = { drops++ }, cancel = { cancels++ })
+        compose.runOnIdle {
+            val held = position.finger("Apple", drag) {}
+            held.start()
+            position.finger("Cheese", drag) {}.cancel()
+            held.end()
+        }
+        cancels shouldBe 0
+        drops shouldBe 1
     }
 
     @Test
