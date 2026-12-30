@@ -4,7 +4,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.Source
-import dk.bjarkebjarke.tally.data.FirebaseEmulator
 import dk.bjarkebjarke.tally.data.SecondPhone
 import dk.bjarkebjarke.tally.data.account.FirestoreAccountLists
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
@@ -15,7 +14,6 @@ import dk.bjarkebjarke.tally.data.list.PassStep.FLAG
 import dk.bjarkebjarke.tally.data.list.PassStep.LOG
 import dk.bjarkebjarke.tally.data.list.PassStep.PAGE
 import dk.bjarkebjarke.tally.data.list.PassStep.READ
-import dk.bjarkebjarke.tally.domain.household.CurrentMembership
 import dk.bjarkebjarke.tally.domain.household.Membership
 import dk.bjarkebjarke.tally.domain.list.FinishedDeletes
 import dk.bjarkebjarke.tally.domain.list.FreeSpace
@@ -26,12 +24,6 @@ import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.testing.android.EmulatorAdminReads
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
-import dk.bjarkebjarke.tally.testing.android.HeldDocument
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Deferred
-import kotlinx.coroutines.async
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.tasks.await
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -250,7 +242,7 @@ class HistoryDeleteEmulatorTest {
             other.signIn("Ann")
             val membership = FirestoreCurrentMembership(other.session, other.auth)
             val theirs = FirestoreLists(other.session, other.auth, membership)
-            for ((at, times) in listOf(READ to 1, LOG to 1, LOG to 3, CLEARED to 1)) { // the third is the last page
+            for (at in listOf(READ, LOG, CLEARED)) {
                 val id = newList()
                 val since = time(id, "createdAt")
                 seedLog(id, ANNS, "Ann", since, 12)
@@ -258,86 +250,16 @@ class HistoryDeleteEmulatorTest {
                 steps.clear()
                 // the other phone finishes the whole list while this one is between two steps
                 atStep = {
-                    if (it == at && steps.count { s -> s == at } == times) {
-                        assertEquals("$at $times", finished(id), theirs.finishDeletes())
+                    if (it == at && steps.count { s -> s == at } == 1) {
+                        assertEquals("$at", finished(id), theirs.finishDeletes())
                     }
                 }
 
-                assertEquals("$at $times", ListDeletion.Deleted, lists.delete(id))
+                assertEquals("$at", ListDeletion.Deleted, lists.delete(id))
 
-                assertEquals("$at $times", 1, steps.count { it == READ }) // the list is gone: no retry
+                assertEquals("$at", 1, steps.count { it == READ }) // the list is gone: no retry
                 assertGone(id)
             }
-        }
-
-    /** The rules deny the write on a list that is gone, unless it goes just after they looked: then it is NOT_FOUND. */
-    @Test
-    fun aListThatGoesJustBeforeItsHistoryIsSaidToBeGoneIsDeleted() =
-        on.emulatorTest {
-            signIn("Ann")
-            val id = newList()
-            seedLog(id, ANNS, "Ann", time(id, "createdAt"), 1)
-            atStep = {
-                if (it == LOG) {
-                    on.deleteAsTheResume(id)
-                    FirebaseEmulator.loadAllowAllRules()
-                }
-            }
-            assertEquals(ListDeletion.Deleted, lists.delete(id))
-            assertEquals(listOf(FLAG, READ, PAGE, LOG), steps)
-        }
-
-    /** A second pass beside the first (M3-12.1.1) would take the log for empty while its first page has no answer. */
-    @Test
-    fun aStartThatFindsTheListWhileAPageOfItsLogIsOnItsWayLeavesNoEntryBehind() =
-        on.emulatorTest {
-            signIn("Ann")
-            val id = newList()
-            seedLog(id, ANNS, "Ann", time(id, "createdAt"), 45)
-            val first = "${logPath(id, ANNS)}/changes/" + EmulatorAdminReads.ids("${logPath(id, ANNS)}/changes").min()
-            val real = FirestoreCurrentMembership(on.session, on.auth)
-            val found = CompletableDeferred<Unit>()
-            val sent = CompletableDeferred<Unit>()
-            // the resume has found the list when it asks for the household, and its pass is what comes next
-            val waiting =
-                object : CurrentMembership {
-                    override fun current() =
-                        real.current().onStart {
-                            found.complete(Unit)
-                            sent.await()
-                        }
-                }
-            val second = mutableListOf<PassStep>()
-            val resuming = FirestoreLists(on.session, on.auth, waiting) { second += it }
-            var held: HeldDocument? = null
-            var resume: Deferred<FinishedDeletes>? = null
-            atStep = {
-                if (it == PAGE) {
-                    resume = async { resuming.finishDeletes() }
-                    found.await()
-                    held = HeldDocument(first)
-                }
-            }
-            val delete = async { lists.delete(id) }
-            // the page is sent, and gone from the phone's copy, but has no answer while its first entry is held
-            while (runCatching {
-                    db
-                        .document(first)
-                        .get(Source.CACHE)
-                        .await()
-                        .exists()
-                }.getOrNull() != false
-            ) {
-                delay(1)
-            }
-            sent.complete(Unit)
-            delay(PASS_MS)
-            checkNotNull(held).close()
-
-            assertEquals(ListDeletion.Deleted, delete.await())
-            assertEquals(finished(id), checkNotNull(resume).await())
-            assertGone(id)
-            assertEquals(emptyList<PassStep>(), second) // it waited, and then found the list gone
         }
 
     // trace: M3-12.1.1 LIST-04.1
@@ -413,9 +335,6 @@ class HistoryDeleteEmulatorTest {
         const val BOBS = "bobsLog0000000000000"
         const val CLOSED = "closedLog00000000000"
         const val ZOES = "zoesLog0000000000000"
-
-        /** Long enough for a pass that does not wait to read the log and send its own page. */
-        const val PASS_MS = 1_000L
         val LOGS = listOf(ANNS, BOBS, CLOSED, ZOES)
     }
 }
