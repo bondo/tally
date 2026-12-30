@@ -87,6 +87,28 @@ class ShapeFixtureTest {
         runCatching { typeOf(mapOf("a" to "G")) }.isFailure shouldBe true // its keys would go unseen
     }
 
+    // trace: M3-15.3
+    // An update()'s path has a dot instead (placed.{itemId}): it changes that place alone, a map here goes whole.
+    @Test
+    fun `a field inside a map is recorded under the map's name and its own, and every change of it is seen`() {
+        fun entry(vararg after: Pair<String, Any?>) =
+            WriteShape("e", Method.Set, "a/{b}", "self", null, mapOf("before" to null, "after" to mapOf(*after)))
+        val was = entry("name" to "n", "createdAt" to Sentinel.ServerTimestamp)
+        was.types() shouldBe
+            mapOf("before" to "null", "after/name" to "string", "after/createdAt" to "serverTimestamp")
+        val fixture = ShapeFixture.parse(ShapeFixture.render("compat-1", listOf(was)))
+        fixture.differences(listOf(was)).shouldBeEmpty()
+        fixture.differences(listOf(entry("name" to "n", "createdAt" to Instant.EPOCH))) shouldBe
+            listOf("write e: field after/createdAt type serverTimestamp -> timestamp")
+        fixture.differences(listOf(entry("createdAt" to Sentinel.ServerTimestamp, "have" to true))) shouldBe
+            listOf(
+                "write e: field after/name dropped (or renamed)",
+                "write e: field after/have is new (or renamed)",
+            )
+        entry().types() shouldBe mapOf("before" to "null", "after" to "emptyMap")
+        runCatching { entry("a" to mapOf("b" to 1)).types() }.isFailure shouldBe true // a map in a map has no form
+    }
+
     @Test
     fun `the render is in name order, inline when it fits and one a line when it does not`() {
         one shouldContain "\"fields\": { \"at\": \"timestamp\", \"x\": \"null\" }"
