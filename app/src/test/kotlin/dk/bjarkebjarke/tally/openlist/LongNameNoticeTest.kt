@@ -193,6 +193,13 @@ class LongNameNoticeTest {
         }
     }
 
+    @Test // it takes four lines either way, so cutting the name would lose letters for nothing
+    fun aNameIsWholeWhenThatTakesNoMoreLines() {
+        show(OpenListNotice.Stepped(ItemStep.MovedSince("Opvaskemiddel"), redo = false, n = 1))
+        shown("rækkefølgen") shouldContain "»Opvaskemiddel«"
+        lines("rækkefølgen") shouldBeLessThanOrEqual 4
+    }
+
     @Test
     @Config(qualifiers = "da-w320dp-h568dp-xhdpi")
     fun aNameStaysRecognisableAt320Dp() = theNameOfAMoveNotTakenBackStaysRecognisable()
@@ -208,14 +215,14 @@ class LongNameNoticeTest {
     @Config(qualifiers = "da-w320dp-h568dp-xhdpi")
     fun theMessageAboutARemovedItemKeepsThreeLinesAt320Dp() {
         show()
-        for (name in NAMES) {
+        for (name in NAMES + "M".repeat(12) + "W".repeat(8) + FAMILY.repeat(80)) {
             for (scale in listOf(1f, 1.8f, 2f)) {
                 notice = removed(name)
                 fontScale = scale
                 compose.waitForIdle()
                 val text = shown("er fjernet")
                 withClue("$scale: $text") {
-                    assertNameKept(text, name)
+                    if (name in NAMES) assertNameKept(text, name)
                     lines("er fjernet") shouldBeLessThanOrEqual 3
                 }
                 compose.onNodeWithText("Fortryd").assertIsDisplayed()
@@ -316,5 +323,7 @@ class LongNameNoticeTest {
         shortenedNames(names) { false } shouldBe listOf("abc…hij", "kl")
         shortenedNames(names) { true } shouldBe names
         shortenedNames(listOf("abcdef")) { false } shouldBe listOf("abcdef")
+        // the ellipsis would take as much room as the one character it replaces
+        shortenedNames(listOf("abcdefg")) { false } shouldBe listOf("abcdefg")
     }
 }
