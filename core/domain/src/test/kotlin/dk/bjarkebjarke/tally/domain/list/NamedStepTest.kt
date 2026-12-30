@@ -194,6 +194,20 @@ class NamedStepTest :
             before(undos + unsent) shouldBe "0"
         }
 
+        // A step of a late Undo with nothing of hers left to show has no half, but a stored late cannot say so.
+        test("H5: a late Undo is named with the half Other, as it is read back, also when its step has none") {
+            val history = "1 ->Milk; Anna Milk>Oat; 2 Milk>- U2; 2 ->Milk R2; Anna Milk>Soy; 2 Milk>- U2"
+            val world = World().play(history)
+            val steps = world.stacks().undo
+            steps.map { it.id to it.half } shouldBe listOf("4" to null, "7" to ConflictHalf.Other)
+            steps.map { History.named(it, redo = false, world.mine) } shouldBe
+                listOf("4", "7").map { undo(it, ConflictHalf.Other, late = true) }
+        }
+    })
+
+/** Apart, so that PIT runs the quick tests above on a mutant without these random histories (#1770). */
+class NamedStepRandomTest :
+    FunSpec({
         // NamedLog.tap checks each step.
         test("random changes of two people, seen or not: a reader finds the change of each step by the names") {
             val steps = mutableListOf<NamedStep>()
