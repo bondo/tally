@@ -33,7 +33,7 @@ import java.util.UUID
 // trace: M3-25 ITEM-08.15
 // trace: M3-25.3 ITEM-08.15
 // trace: M3-25.4 ITEM-08.15
-// trace: M2-270.10.2 ITEM-08.4 ITEM-08.10
+// trace: M2-270.10.2 ITEM-08.4
 
 /**
  * My order on the open list over the real data layer, on the M2-57 harness: chosen, then an item added, which is last
@@ -119,11 +119,13 @@ class MyOrderTest {
         steps.text(R.string.sort_order).performClick()
         steps.awaitText(R.string.sort_order_mine_note)
         steps.text(R.string.sort_order_mine_note).performClick()
+        // The handles come with My order; the rows are already in this order by name
+        val handle = context.getString(R.string.open_list_move_handle, names[0])
         scrollTo(0)
-        awaitOrder(names[0], names[1])
+        steps.await("the handles") { steps.anyNode(hasContentDescription(handle)) }
 
         // A finger on the first row's handle, taken to the list's bottom edge and left there while the list scrolls
-        val handle = context.getString(R.string.open_list_move_handle, names[0])
+        // One gesture: each one starts with accessibility checks, which are for a list at rest
         val list = compose.onNodeWithTag(OPEN_LIST_ITEMS_TAG)
         val end = list.fetchSemanticsNode().boundsInRoot.bottom
         val node = compose.onNodeWithContentDescription(handle)
@@ -135,10 +137,13 @@ class MyOrderTest {
         node.performTouchInput {
             down(center)
             repeat(DRAG_STEPS) { moveBy(Offset(0f, by / DRAG_STEPS)) }
+            repeat(DRAG_RESTS) { moveBy(Offset.Zero, DRAG_REST_MS) }
+            up()
         }
-        steps.await("the last row to come in under the held one") { steps.hasExactText(names.last()) }
+        // Said once the move is queued, so that closing the screen cannot lose it
+        val said = context.getString(R.string.open_list_moved, names[0], names.size, names.size)
+        steps.await("\"$said\" to be said") { steps.anyNode(hasContentDescription(said, substring = true)) }
         awaitOrder(names.last(), names[0])
-        node.performTouchInput { up() }
 
         scenario?.close()
         scenario = ActivityScenario.launch(MainActivity::class.java)
@@ -184,5 +189,9 @@ class MyOrderTest {
 
     private companion object {
         const val DRAG_STEPS = 20
+
+        /** Ten seconds at the edge, more than twice what the list of 30 takes to scroll to its end. */
+        const val DRAG_RESTS = 100
+        const val DRAG_REST_MS = 100L
     }
 }

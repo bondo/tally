@@ -182,12 +182,22 @@ internal class DragPosition(
         }
     }
 
-    private fun canScroll(way: Int) =
-        when (way) {
-            1 -> list.canScrollForward
-            -1 -> list.canScrollBackward
-            else -> false
+    /**
+     * How far the list may scroll [way] for now: not so far that the place of the held row of [id] leaves the view, as
+     * next to a row taller than the list it cannot move on, and would no longer be drawn under the finger.
+     */
+    private fun room(
+        id: String,
+        way: Int,
+    ): Int {
+        val own = shown(id) ?: return 0
+        val info = list.layoutInfo
+        return when {
+            way > 0 && list.canScrollForward -> own.offset + own.size - info.viewportStartOffset - 1
+            way < 0 && list.canScrollBackward -> info.viewportEndOffset - own.offset - 1
+            else -> 0
         }
+    }
 
     /**
      * Scrolls the list, [speed] pixels a second, for as long as the held row of [id] is within [zone] of the edge the
@@ -199,11 +209,13 @@ internal class DragPosition(
         speed: Float,
         slack: Float,
     ) {
-        snapshotFlow { towards(id, zone, slack) }.collectLatest { way ->
+        // Not the way alone: the list may only later have room, as when the offline banner makes it lower
+        snapshotFlow { towards(id, zone, slack).takeIf { room(id, it) > 0 } ?: 0 }.collectLatest { way ->
             var before = withFrameNanos { it }
-            while (canScroll(way)) {
+            while (room(id, way) > 0) {
                 val now = withFrameNanos { it }
-                list.dispatchRawDelta(way * speed * (now - before) / NANOS_A_SECOND)
+                val step = speed * (now - before) / NANOS_A_SECOND
+                list.dispatchRawDelta(way * step.coerceAtMost(room(id, way).toFloat()))
                 before = now
             }
         }
