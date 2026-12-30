@@ -334,6 +334,6 @@ class LongNameNoticeTest {
         // the ellipsis would take as much room as the one character it replaces
         shortenedNames(listOf("abcdefg")) { false } shouldBe listOf("abcdefg")
         // a longer name may lose one character only, as the ellipsis gives it a place to wrap
-        shortenedNames(listOf("abcdefghij")) { it.single().length <= 10 } shouldBe listOf("abcde…ghij")
+        shortenedNames(listOf("abcdefghij")) { "…" in it.single() } shouldBe listOf("abcde…ghij")
     }
 }
