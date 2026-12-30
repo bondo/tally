@@ -6497,6 +6497,17 @@ issue = 1567
 notes = "Issue #1567. Cause, from the logcats of run 52611792662: `pm clear` ran while the system still held the activity of the force-stopped app; a second later it logged 'Destroy timeout of remove-task' and killed the package's processes, the newly started one too. Fault of the test harness, not the app. launchFresh now waits, between the two, until no activity record is left (stopAndClear). LaunchOverClosingAppTest forces it (red: run 52646289801)"
 
 [[task]]
+id = "M2-302.1.1"
+title = "The app aborts in ART while it loads a class of the gRPC connection after a restart (class_linker.cc, okio.Sink)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Seen once, in repeat 7 of emulator 4 of repeat run 52648981783 (processdeath, benchmark build, API 34): returnToTask of CreateListSurvivalTest, 320 ms after the new process started, SIGABRT on a grpc-default thread, 'Check failed: super_iface != nullptr okio.Sink iface #1' in OkHttpClientTransport.start. The logcat is that run's artifact repeat-failure-4-1, kept 14 days. Not known: whether it is ART, R8 or the app's packaging, and whether a phone sees it. Not caused by M2-302.1, which changes the test harness before a launch"
+
+[[task]]
 id = "M2-292"
 title = "Tooling: the wake digest knows the last review round of every open PR"
 milestone = "M2"
