@@ -10364,3 +10364,14 @@ risk = "normal"
 risk_class = "C"
 depends_on = ["M2-364"]
 notes = "#1925 (MG8). aRemovalThatLandedIsToldOfAsItsUndoWasNotSent: the administrator deleted the item before the phone's own delete, so a phone that heard of it first got ItemDelete.Removed. The other two cases had the same race: a tick heard first lets the delete land, so nothing is refused. Shown by making the phone read the item from the server first; the phone's delete is now made offline, before the other change. A test fault, no app change. #1925 stays open till later runs show nothing more"
+
+[[task]]
+id = "M2-410"
+title = "Tooling: at least 10 hours between uploads to Play"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-208"]
+notes = "area:release (second reviewer). #1932, owner decision 8226218173 on #1841 (narrows 7929668571). Tooling environment. scripts/play_ci_green.py finds the last upload through the claims and the jobs API, holds a commit back until 10 hours after it and then takes the newest green one; play-internal.yml also starts every hour, and its input `critical` (default false) skips only the wait. No known time: nothing is uploaded"

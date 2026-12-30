@@ -1,6 +1,8 @@
 """Tests for scripts/play_ci_green.py (M2-137, owner decision 7929668571 item 2): the Play internal workflow's first job lets a commit through when
 its awaited runs are all green (M2-208: they wake it). Since M2-193 (owner decision 7985426907) main is tested one run at a time, so a commit a newer one has
-replaced is not built. Since M2-410 (8226218173) two uploads are at least 10 hours apart, a critical fix aside. No network and no real waiting: the API answers, the clock and the sleep are given by the tests.
+replaced is not built.
+Since M2-410 (8226218173) two uploads are at least 10 hours apart, a critical fix aside.
+No network and no real waiting: the API answers, the clock and the sleep are given by the tests.
 Run: python3 -I scripts/test_play_ci_green.py"""
 
 import contextlib
@@ -165,8 +167,9 @@ class Polls(unittest.TestCase):
         now: float = LAST + 10 * HOUR,
     ) -> tuple[int, str, int, float]:
         """main() with one answer per poll (a string, or an exception to raise); the last one repeats. (exit code, output, polls, seconds slept)
-        self.output is what the step wrote to GITHUB_OUTPUT. `main` (main's last pushes in ci.yml), `guards` (in guards.yml, by default the same), `taken` (claims(), by default FIRST's) and
-        `uploads` (the jobs of a claim's run by its id, by default one upload at LAST) answer reads that are no polls; `now` is the time of day."""
+        self.output is what the step wrote to GITHUB_OUTPUT. These answer reads that are no polls: `main` (main's last pushes in ci.yml),
+        `guards` (in guards.yml, by default the same), `taken` (claims(), by default FIRST's) and `uploads` (the jobs of a claim's run by its id,
+        by default one upload at LAST). `now` is the time of day."""
         self.paths: list[str] = []
         self.claim_paths: list[str] = []
         clock = [0.0]
@@ -474,6 +477,7 @@ class Pause(Polls):
             ("cancelled before the upload", upload_job("skipped", "cancelled")),
             ("the build failed, or the upload is off", upload_job("", "skipped")),
             ("never got a runner", upload_job("", "cancelled")),
+            ("its set-up failed, with no later step listed", {**upload_job("", "failure"), "steps": [{"name": "Set up job", "conclusion": "failure"}]}),
         ):
             with self.subTest(label):
                 kw: dict[str, Any] = {"main": main, "taken": claims(SHA, id=501), "uploads": {501: play_jobs({**job, "completed_at": "2026-12-30T23:00:00Z"})}}
@@ -487,10 +491,21 @@ class Pause(Polls):
 
     def test_the_attempt_that_went_up_counts_whichever_it_was(self) -> None:
         early, off = upload_job("failure", "failure", "2026-12-30T01:00:00Z"), upload_job("", "skipped", "2026-12-30T20:00:00Z")
-        for jobs_ in ((early, upload_job()), (upload_job(), off), (upload_job(at="2026-12-29T01:00:00Z"), upload_job())):
+        for jobs_ in (
+            (early, upload_job()),
+            (upload_job(), off),
+            (upload_job(at="2026-12-29T01:00:00Z"), upload_job()),
+            (upload_job(), upload_job(at="2026-12-29T01:00:00Z")),
+        ):
             with self.subTest(jobs_):
                 self.nothing("until 2026-12-30 23:36:42 UTC", self.HOURLY, now=LAST + 10 * HOUR - 1, uploads={500: play_jobs(*jobs_)})
                 self.builds(SHA, self.HOURLY, uploads={500: play_jobs(*jobs_)})
+
+    def test_every_claim_on_a_commit_is_looked_at(self) -> None:
+        name = f"play-commit-{FIRST}"
+        listed = [json.loads(claims(FIRST, id=i)[name])["artifacts"][0] for i in (501, 500)]
+        taken = {name: json.dumps({"total_count": 2, "artifacts": listed})}
+        self.nothing("until 2026-12-30 23:36:42 UTC", self.HOURLY, now=self.SOON, taken=taken, uploads={501: play_jobs(upload_job("failure", "failure"))})
 
     def test_an_unknown_time_of_the_last_upload_uploads_nothing_and_says_why(self) -> None:
         one = play_jobs(upload_job())
@@ -505,12 +520,16 @@ class Pause(Polls):
         jobs_ += (one.replace('"total_count": 2', '"total_count": 3'), play_jobs(), one.replace(g.UPLOAD_STEP, "renamed"), one.replace(g.UPLOAD_JOB, "renamed"))
         jobs_ += tuple(play_jobs(upload_job(at=at)) for at in (None, "", "yesterday", 5, "2026-12-30T13:36:42+01:00"))
         jobs_ += (play_jobs(upload_job(status="in_progress")), play_jobs(upload_job(""))) + (play_jobs({**upload_job(), "steps": None}),)
-        cases: list[dict[str, Any]] = [{"uploads": {500: a}} for a in jobs_]
-        cases += [{"taken": claims(FIRST, id=i)} for i in (None, "500", 0, True)] + [{"taken": {f"play-commit-{FIRST}": g.AnswerError("HTTP 502")}}]
+        # a readable upload lies behind it, more than 10 hours old: taking the unreadable one for "nothing went up" would upload
+        before = claims(OTHER, id=501)
+        cases: list[dict[str, Any]] = [{"uploads": {500: a}, "taken": before} for a in jobs_]
+        cases += [{"taken": {**before, **claims(FIRST, id=i)}} for i in (None, "500", 0, True)]
+        cases += [{"taken": {**before, f"play-commit-{FIRST}": g.AnswerError("HTTP 502")}}]
         cases += [{"guards": a} for a in (g.AnswerError("HTTP 502"), "{}")]
         for (label, env), kw in ((s, c) for s in self.STARTS for c in cases):
             with self.subTest(label, **kw):
-                self.nothing("failed", env, code=1, now=LAST + 90 * HOUR, **kw)
+                main = page(ci_run(), ci_run(head_sha=FIRST, run_number=3), ci_run(head_sha=OTHER, run_number=1))
+                self.nothing(f"read {g.MAX_FAILED_READS} of at most", env, code=1, main=main, now=LAST + 90 * HOUR, **kw)
 
     def test_no_upload_among_the_last_pushes_is_no_known_time(self) -> None:
         failed = {500: play_jobs(upload_job("failure", "failure"))}
@@ -528,9 +547,14 @@ class Pause(Polls):
         for conclusion in ("failure", "timed_out"):
             for answers in ([page(ci_run(conclusion=conclusion))], [page(ci_run()), page(guards_run(conclusion=conclusion))]):
                 self.assertEqual((self.go(answers, self.CRITICAL)[0], self.output), (1, ""))
-        self.assertEqual((self.go([page(ci_run("in_progress", None))], self.CRITICAL)[0], self.output), (0, "tested=false\n"))
+        for env, again in ((self.CRITICAL, "start it again as critical"), (ENV, "play-wake starts this again")):  # the wake is never critical
+            code, out, _, _ = self.go([page(ci_run("in_progress", None))], env)
+            self.assertEqual((code, self.output), (0, "tested=false\n"), out)
+            self.assertIn(again, out)
         self.nothing("took", self.CRITICAL, taken=claims(SHA))
         self.nothing("took", self.CRITICAL, main=page(ci_run(head_sha=NEWER, run_number=8), ci_run()), taken=claims(NEWER))
+        between = page(ci_run(head_sha=NEWER, run_number=9), ci_run(head_sha=OTHER, run_number=8), ci_run())
+        self.nothing("took", self.CRITICAL, main=between, taken=claims(OTHER))
         self.nothing("not among the last", self.CRITICAL, code=1, main=page(UPLOADED))
 
     def test_only_a_start_by_hand_for_a_named_commit_can_be_critical(self) -> None:
