@@ -358,29 +358,33 @@ class MoveStepsTest :
             }
         }
 
-        // trace: M3-11.1.3.1.1 ITEM-06.4
+        // A move, its Undo and its Redo have no base (H12).
+        // trace: M3-11.1.3.1.1 ITEM-07.1 ITEM-07.4
         test("a phone that did not know that my add was undone and redone still undoes or redoes my move") {
             val at = { ms: Long -> Instant.ofEpochMilli(ms) }
             val added = ItemValues(ItemFields("Milk"), have = false, createdAt = at(1))
             val (on, off) = Move(null, "V") to Move("V", null)
             val add = HistoryEntry("a", at(10), "Milk", HistoryChange.Add(added))
-            val move = HistoryEntry("b", at(20), "Milk", on, base = at(10))
-            val undone = HistoryEntry("c", at(22), "Milk", off, undoes = "b", base = at(20))
-            val redone = HistoryEntry("d", at(24), "Milk", on, redoes = "b", base = at(22))
+            val move = HistoryEntry("b", at(20), "Milk", on)
+            val undone = HistoryEntry("c", at(22), "Milk", off, undoes = "b")
+            val redone = HistoryEntry("d", at(24), "Milk", on, redoes = "b")
             val addUndone =
                 HistoryEntry("e", at(30), "Milk", HistoryChange.Remove(added, mine = true), undoes = "a", base = at(10))
             val addRedone = HistoryEntry("f", at(40), "Milk", HistoryChange.Add(added), redoes = "a", base = at(30))
-            val late = HistoryEntry("g", at(50), "Milk", off, undoes = "b", base = at(20))
-            val again = HistoryEntry("g", at(50), "Milk", on, redoes = "b", base = at(22))
-            val start = listOf(add, move)
+            val renames =
+                listOf("Milk", "Bread").map { item ->
+                    val rename = Edit(ItemFields(item), ItemFields("$item+"))
+                    HistoryEntry("g", at(45), item, rename, base = at(40))
+                }
             val back = listOf(addUndone, addRedone)
+            val twice = listOf(add, move, undone, redone) + back
+            val lateUndo = HistoryEntry("h", at(50), "Milk", off, undoes = "b")
+            val lateRedo = HistoryEntry("h", at(50), "Milk", on, redoes = "b")
             val cases =
-                mapOf(
-                    start + back + late to listOf(listOf("a"), listOf("b")),
-                    start + undone + redone + back + again to listOf(listOf("a", "b"), listOf()),
-                    // It knew that the move went with the add, so this is one Undo too many (H2).
-                    start + back + late.copy(base = at(40)) to listOf(listOf("a"), listOf()),
-                )
+                listOf(
+                    listOf(add, move) + back + lateUndo to listOf(listOf("a"), listOf("b")),
+                    twice + lateRedo to listOf(listOf("a", "b"), listOf()),
+                ) + renames.map { twice + it + lateRedo to listOf(listOf("a", "b", "g"), listOf()) } // H1: newer on top
             for ((mine, wanted) in cases) {
                 for (others in listOf(null, emptyMap<String, List<HistoryEntry>>())) {
                     val stacks = History.stacks(mine, others = others)
