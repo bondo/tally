@@ -5,6 +5,7 @@ import dk.bjarkebjarke.tally.domain.list.HistoryChange.Move
 import dk.bjarkebjarke.tally.domain.list.HistoryChange.SetHave
 import dk.bjarkebjarke.tally.testing.FakeItemOrders
 import dk.bjarkebjarke.tally.testing.FakeItems
+import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
@@ -263,5 +264,26 @@ class MoveStepsTest :
             val rename = HistoryEntry("c", at(20), "Milk", Edit(milk, oat))
             val late = HistoryEntry("e", at(40), "Milk", Edit(oat, milk), undoes = "c", base = at(25))
             undo(listOf(rename, late), Edit(oat, soy)).last().last shouldBe again
+        }
+
+        // trace: M3-11.1.3.1.1 ITEM-06.4
+        test("a move is no write of the item: my late Undo of the add takes off all that I did, whoever moved it") {
+            val at = { ms: Long -> Instant.ofEpochMilli(ms) }
+            val (milk, oat) = listOf("Milk", "Oat milk").map { ItemFields(it) }
+            val added = ItemValues(milk, have = false, createdAt = at(1))
+            val wanted = listOf(emptyList(), listOf("a"))
+            for (who in listOf("me", "anna")) {
+                val move = HistoryEntry("c", at(30), "Milk", Move(null, "V"))
+                val mine =
+                    listOf(
+                        HistoryEntry("a", at(10), "Milk", HistoryChange.Add(added)),
+                        HistoryEntry("b", at(20), "Milk", Edit(milk, oat), base = at(10)),
+                        // My other phone had seen only the add.
+                        HistoryEntry("d", at(40), "Milk", HistoryChange.Remove(added, mine = true), "a", base = at(10)),
+                    ) + listOfNotNull(move.takeIf { who == "me" })
+                val anna = mapOf("anna" to listOfNotNull(move.takeIf { who == "anna" }))
+                val stacks = History.stacks(mine, others = anna)
+                withClue(who) { listOf(stacks.undo, stacks.redo).map { it.map { step -> step.id } } shouldBe wanted }
+            }
         }
     })
