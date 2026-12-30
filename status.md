@@ -1337,7 +1337,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-14 | Privacy text en and da&#58; the history says who changed what, who can see it and when it goes (doc… | done | M3-07 | implementer |  |
 | M3-14.1 | Privacy text&#58; once the history words are approved, date header and footer and remove the awaitin… | done | M3-14, M3-O10 | implementer |  |
 | M3-15 | Data&#58; the builders of the history&#58; its start, a log and its entries | done | M3-10, M3-10.1, M3-12, M3-08.1.2 | implementer |  |
-| M3-15.2 | Domain&#58; which entry an Undo or Redo names | ready | M3-15 | implementer |  |
+| M3-15.2 | Domain&#58; which entry an Undo or Redo names | in progress | M3-15 | implementer | [#1940](https://github.com/bondo/tally/issues/1940) |
 | M3-15.3 | Data&#58; the write shapes of the history entries, with their compat fixture | ready | M3-15 | implementer |  |
 | M3-15.1 | Data&#58; every item change writes its entry | blocked | M3-04.2, M3-13, M3-14, M3-14.1, M3-15.2, M3-15.3, M3-O6 | implementer |  |
 | M3-16 | Data&#58; the open list reads my log, older entries in pages, and the other side | blocked | M3-11.2, M3-15.1, M3-27, M3-30 | implementer |  |
@@ -1374,7 +1374,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-24.5.10 | UI&#58; the lines, the notice and the messages of Show older on the screen of the log of changes | done | M3-24.5.7 | implementer |  |
 | M3-24.5.11 | UI&#58; the first new line of Show older on the log of changes, its focus and the dot at a wrapped f… | done | M3-24.5.10 | implementer |  |
 | M3-24.5.12 | UI&#58; the route of the log of changes | done | M3-24.5.11 | implementer |  |
-| M3-24.5.8 | UI&#58; the goldens of the log of changes | ready | M3-24.5.12 | implementer |  |
+| M3-24.5.8 | UI&#58; the goldens of the log of changes | in progress | M3-24.5.12 | implementer | [#1941](https://github.com/bondo/tally/issues/1941) |
 | M3-24.5.9 | UI&#58; remove the draft marks of the log of changes and render its pictures again (docs) | blocked | M3-24.5.8 | implementer |  |
 | M3-24.6 | UI&#58; the Lists screen stops listening while a list is open | done | M3-24 | implementer |  |
 | M3-24.7 | UI&#58; open the log of changes from a list, with a test on two phones | blocked | M3-17.1, M3-19.1, M3-24.4.1, M3-24.5.8, M3-24.6 | implementer |  |
@@ -1410,7 +1410,7 @@ flowchart LR
     n5["M3-11.2 Domain: the several-phones simulation… (blocked)"]:::blocked
     n6["M3-12.1.2 Data: deleting the logs of a list keeps… (ready)"]:::ready
     n7["M3-13 Data: a person who leaves, is removed… (blocked)"]:::blocked
-    n8["M3-15.2 Domain: which entry an Undo or Redo n… (ready)"]:::ready
+    n8["M3-15.2 Domain: which entry an Undo or Redo n… (in progress)"]:::progress
     n9["M3-15.3 Data: the write shapes of the history … (ready)"]:::ready
     n10["M3-15.1 Data: every item change writes its en… (blocked)"]:::blocked
     n11["M3-16 Data: the open list reads my log, olde… (blocked)"]:::blocked
@@ -1423,7 +1423,7 @@ flowchart LR
     n18["M3-22 R8 milestone quality review for M3 (… (blocked)"]:::blocked
     n19["M3-23 A monthly look at the stored size (doc… (blocked)"]:::blocked
     n20["M3-24.4.1 Data: read the log of changes from Fir… (blocked)"]:::blocked
-    n21["M3-24.5.8 UI: the goldens of the log of changes (ready)"]:::ready
+    n21["M3-24.5.8 UI: the goldens of the log of changes (in progress)"]:::progress
     n22["M3-24.5.9 UI: remove the draft marks of the log… (blocked)"]:::blocked
     n23["M3-24.7 UI: open the log of changes from a lis… (blocked)"]:::blocked
     n24["M3-FU Follow-up burn-down for M3 (blocked)"]:::blocked
