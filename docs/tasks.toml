@@ -6510,13 +6510,24 @@ notes = "Issue #1567. The two failed runs hold no logcat and no screen state, so
 id = "M2-302.1"
 title = "Fix the cause of the flaky processdeath launch from the next failure's message (#1567)"
 milestone = "M2"
-status = "parked"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M2-302"]
 issue = 1567
-notes = "Start only when processdeath has failed again at launchFresh with M2-302's message; until then there is nothing to read. The whole system log is in the test report and the logcat in the connected-test-reports artifact. Parked by owner decision 8087303604 on #1589 until the flaky test fails again"
+notes = "Issue #1567. Cause, from the logcats of run 52611792662: `pm clear` ran while the system still held the activity of the force-stopped app; a second later it logged 'Destroy timeout of remove-task' and killed the package's processes, the newly started one too. Fault of the test harness, not the app. launchFresh now waits, between the two, until no activity record is left (stopAndClear). LaunchOverClosingAppTest forces it (red: run 52646289801)"
+
+[[task]]
+id = "M2-302.1.1"
+title = "The app aborts in ART while it loads a class of the gRPC connection after a restart (class_linker.cc, okio.Sink)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "Seen once, in repeat 7 of emulator 4 of repeat run 52648981783 (processdeath, benchmark build, API 34): returnToTask of CreateListSurvivalTest, 320 ms after the new process started, SIGABRT on a grpc-default thread, 'Check failed: super_iface != nullptr okio.Sink iface #1' in OkHttpClientTransport.start. The logcat is that run's artifact repeat-failure-4-1, kept 14 days. Not known: whether it is ART, R8 or the app's packaging, and whether a phone sees it. Not caused by M2-302.1, which changes the test harness before a launch. Frames, kept here as the artifact expires: check message 'class_linker.cc:5729 Check failed: super_iface != nullptr okio.Sink iface #1'; native ClassLinker::InitializeDefaultInterfaceRecursive < InitializeClass < EnsureInitialized < nterp_allocate_object; Java OkHttpClientTransport.start:33 < ForwardingConnectionClientTransport.start:5 (twice) < InternalSubchannel.startNewTransport:257 < InternalSubchannel$2.run:102; r8-map-id 46e707891105e3fbe68630a5a0e5525d1dbd2257d3974006d293db0ff27f20a6. Class B; if the cause is in the release build's configuration, the row becomes risk high, class A"
 
 [[task]]
 id = "M2-292"
