@@ -32,6 +32,7 @@ LAST = 1798637802  # the same, in seconds
 HOUR = 3600
 ENV = {
     "GITHUB_EVENT_NAME": "workflow_dispatch",
+    "GITHUB_RUN_ATTEMPT": "1",
     "PLAY_CRITICAL": "false",
     "PLAY_COMMIT": SHA,
     "GITHUB_SHA": OTHER,
@@ -268,6 +269,7 @@ class Waiting(Polls):
             "GITHUB_REF": ("refs/heads/dev", "refs/tags/main"),
         }
         bad["GITHUB_EVENT_NAME"] = ("", "push", "workflow_run", None)
+        bad["GITHUB_RUN_ATTEMPT"] = ("", "0", "x", None)
         bad["PLAY_CRITICAL"] = ("True", "yes", "1", "true\n", None)
         bad["PLAY_COMMIT"] = ("main", SHA[1:], SHA + "\n", SHA + "\nsha=x", None)  # None: not set
         for name, value in ((n, v) for n, values in bad.items() for v in values):
@@ -463,6 +465,19 @@ class Pause(Polls):
                 self.builds(SHA, env, main=main(), guards=page(guards_run(), guards_run(head_sha=NEWER, run_number=8, conclusion="cancelled")))
                 self.builds(SHA, env, main=main(head_repository={"full_name": "evil/r"}))
         self.assertEqual(self.paths, [], "the hourly start names no commit to ask for")
+
+    def test_a_re_run_uploads_nothing(self) -> None:
+        """S1-01 on #1934: it would claim the newest commit under its old version code, which Play refuses once a newer run has uploaded."""
+        for env in (ENV, self.HOURLY, self.CRITICAL):
+            with self.subTest(env):
+                self.nothing("re-run", {**env, "GITHUB_RUN_ATTEMPT": "2"})
+                self.assertEqual((self.paths, self.claim_paths), ([], []))
+        self.go([page(ci_run(head_sha=OTHER), guards_run(head_sha=OTHER))], {**ENV, "PLAY_COMMIT": "", "GITHUB_RUN_ATTEMPT": "2"})
+        self.assertEqual(self.output, f"tested=true\nsha={OTHER}\nupload=false\n")  # a manual run, for its AAB alone
+        self.assertIn("a re-run of this run uploads nothing", self.go([page(ci_run(conclusion="failure"))])[1])
+
+    def test_a_commit_just_seen_green_is_not_passed_over_for_an_older_one(self) -> None:  # the lists of pushes can lag behind
+        self.builds(SHA, ENV, guards=page(guards_run(head_sha=FIRST, run_number=1)))
 
     def test_the_hourly_start_builds_nothing_twice_and_nothing_that_is_not_green(self) -> None:
         self.nothing("took", self.HOURLY, taken=claims(SHA))
