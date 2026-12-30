@@ -21,11 +21,13 @@ internal data class Dragging(
     val held: String? get() = itemId.takeUnless { dropped }
 }
 
-/** Holds the row of [itemId], if it can be moved and no dropped row is still on its way. */
-fun OpenListViewModel.lift(itemId: String) {
-    val loaded = uiState.value as? OpenListUiState.Loaded ?: return
+/** Holds the row of [itemId], if it can be moved and no dropped row is still on its way; false when not. */
+fun OpenListViewModel.lift(itemId: String): Boolean {
+    val loaded = uiState.value as? OpenListUiState.Loaded ?: return false
     val from = loaded.rows.indexOfFirst { it.id == itemId }
-    if (dragging.value == null && loaded.hand != null && from >= 0) dragging.value = Dragging(itemId, loaded, from)
+    val free = dragging.value == null && loaded.hand != null && from >= 0
+    if (free) dragging.value = Dragging(itemId, loaded, from)
+    return free
 }
 
 /** Puts the held row at [index] of the rows shown: the others make room. */

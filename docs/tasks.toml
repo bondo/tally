@@ -5827,14 +5827,25 @@ notes = "M2.md section 9. K25; wireframe 79. The UI and its component tests (Dra
 
 [[task]]
 id = "M2-270.10.1.1"
-title = "UI: fixes of dragging a row, and its screenshots"
+title = "UI: fixes of dragging a row"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-270.10.1"]
+notes = "Split from M2-270.10.1 for size (M2.md section 9, K25; wireframe 79). A drop near the bottom no longer jumps the list, a second finger does not take the held row, a flick lands, a cancelled drag leaves a scrolled list where it was, the held handle is in the primary colour. Its screenshots moved to M2-270.10.1.2 (split for size). Tag ITEM-08.4. About 420 lines"
+
+[[task]]
+id = "M2-270.10.1.2"
+title = "UI: screenshots of dragging a row"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M2-270.10.1"]
-notes = "Split from M2-270.10.1 for size (M2.md section 9, K25; wireframe 79). A drop near the bottom no longer jumps the list, a second finger does not take the held row, a flick lands, a cancelled drag leaves a scrolled list where it was, the held handle is in the primary colour; screenshot tests and goldens. Written on branch m2/drag-item-fixes-270-10-1-1. Tag ITEM-08.4. About 430 lines"
+depends_on = ["M2-270.10.1.1"]
+notes = "Split from M2-270.10.1.1 for size (M2.md section 9, K25; wireframe 79). The test app/src/test/kotlin/dk/bjarkebjarke/tally/openlist/DragRowsScreenshotTest.kt is written: take it from commit c1addd6 (git fetch origin refs/pull/1917/head), with its trace tag moved to this task. Record with ./gradlew :app:recordRoborazziDebug --tests '*DragRowsScreenshotTest' and commit last, in one commit of golden files only, the six of app/src/test/screenshots: Dragging_en_light.png, Dragging_en_dark.png, Dragging_da_light.png, Dragging_da_dark.png, Dragging_da_light_font200.png, Dragging_en_dark_font200.png; pushed after the orchestrator labels the PR golden-update; do not add the label. Tag ITEM-08.4. About 150 lines"
 
 [[task]]
 id = "M2-270.10.2"

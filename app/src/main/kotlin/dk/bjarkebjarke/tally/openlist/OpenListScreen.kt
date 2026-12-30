@@ -232,7 +232,7 @@ private fun Body(
                 val moves = Offered(movable && at > 0, movable && at < loaded.rows.lastIndex)
                 val collection = loaded.kind == ListKind.COLLECTION
                 val dragged = Modifier.draggedRow(this, row.id, held, position)
-                ItemRow(row, collection, !loaded.readOnly, moves, actions, pin, position, drag, dragged)
+                ItemRow(row, collection, !loaded.readOnly, moves, actions, pin, position, drag, row.id == held, dragged)
             }
         }
     }
@@ -475,6 +475,7 @@ private fun ItemRow(
     pin: MovedPin,
     position: DragPosition,
     drag: DragCallbacks,
+    held: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val container = LocalPinnableContainer.current
@@ -522,7 +523,7 @@ private fun ItemRow(
             }
         }
         if (handled) {
-            MoveHandle(item, moves.steps, move, Modifier.fillMaxHeight().dragged(finger))
+            MoveHandle(item, moves.steps, move, Modifier.fillMaxHeight().dragged(finger), held)
         }
     }
 }
