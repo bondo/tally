@@ -8,6 +8,14 @@ wireframe 79, and the held handle's primary colour. Stacked on part A (#1912).
 
 ## Done
 - All code and tests; row status `done` in docs/tasks.toml.
+- Part A's fixes of review rounds 1 and 2 (R1-01, R2-01) are merged in, up to 48a06ebf; so is `origin/main` with #1900.
+- Tests run at 98d55aef: `scripts/verify.sh --fast` passed (549 s), `:app:testDebugUnitTest --tests '*openlist.*'`
+  passed. Full `verify.sh` not run; nothing tried on a device.
+- No draft PR for this branch yet.
+
+## State of part A
+- #1912 at 48a06ebf, under re-check. A further fix there goes to a fresh implementer (orchestrator #273) and is then
+  merged into this branch with a merge commit.
 
 ## Next (in order)
 1. Wait for #1912 to merge. Then merge `origin/main` (a squash: expect conflicts in the files both touch; keep this
@@ -21,6 +29,7 @@ wireframe 79, and the held handle's primary colour. Stacked on part A (#1912).
 
 ## Open findings
 - none from a review round of this PR
+- R1-01 and R2-01 were found on #1912; their tests are on this branch too.
 
 ## Commands to resume
 ```
@@ -33,6 +42,9 @@ scripts/verify.sh --fast
 ## Facts that save time
 - Run one Gradle build at a time: two at once ran out of memory.
 - `verify.sh --fast` runs lint; the pre-commit hook does not.
+- The goldens are not committed anywhere (held): record them again with the command above.
+- A screen test whose row must be visible needs a `@Config(qualifiers = ...)`: the default is 320x470 dp.
+- A finger that rests sends still moves the handle does not consume; `userScrollEnabled = held == null` covers it.
 
 ## Waiting on the owner
 - nothing
