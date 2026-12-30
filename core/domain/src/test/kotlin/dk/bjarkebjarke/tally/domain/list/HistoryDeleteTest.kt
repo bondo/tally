@@ -33,12 +33,9 @@ class HistoryDeleteTest :
         }
 
         test("the list goes after its history, but not after a member's part of one the share hid a part of") {
-            for (creator in listOf(true, false)) {
-                for (private in listOf(true, false)) {
-                    withClue("creator $creator, private $private") {
-                        by(creator, private).whole shouldBe (creator || !private)
-                    }
-                }
-            }
+            by(creator = true, private = false).whole shouldBe true
+            by(creator = true, private = true).whole shouldBe true
+            by(creator = false, private = false).whole shouldBe true
+            by(creator = false, private = true).whole shouldBe false
         }
     })

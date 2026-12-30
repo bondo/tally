@@ -2,8 +2,9 @@ package dk.bjarkebjarke.tally.domain.list
 
 /**
  * What one user's delete of a list takes of its history (M3.md H11, H15; M3-12.1.3): all of it when they are the list's
- * [creator], else only what is from [shared] on, as a member cannot read what is older. [created] and [shared]: the
- * server's times of the list's creation and of when its others began to see its history; [private]: some is older.
+ * [creator], else only what is from [shared] on, as a member cannot read what is older. [created] is the list's
+ * `createdAt`, [shared] its `historyFrom`: its history's start, or the last share since; [private]: a share since then
+ * may have left some that is older.
  */
 class HistoryDelete<T : Comparable<T>>(
     creator: Boolean,
