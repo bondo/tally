@@ -5239,6 +5239,17 @@ depends_on = ["M2-390.1"]
 notes = "#1770: on main at f3d51d85 (eight parts, no history read) the parts took 7.5 to 25.2 minutes; a part's time varied by about two between runs. PIT now runs in nine parts with weights measured again, so the part of the slowest class (Conflict) holds few other slow ones. Threshold, mutators, targets, tests and the limit are unchanged. #1770 is closed only after some main runs. Tooling environment."
 
 [[task]]
+id = "M2-390.3"
+title = "Tooling: a mutant of the slowest classes costs less, so no pit part nears its 30-minute limit"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-390.2"]
+notes = "#1770: the Kotest engine answers a request for one test by its unique id with the whole spec, so each of PIT's test units of a spec ran all of it: a surviving mutant of Conflict ran the random specs once per covering test. PIT now runs each Kotest spec once per mutant, cheapest spec first, with the time of the whole spec for its timeout (build-logic/src/pitPlugin). Threshold, mutators, targets, tests, parts and the limit are unchanged. #1770 is closed only after some main runs. Tooling environment."
+
+[[task]]
 id = "M2-330"
 title = "Deleting a shared list needs a connection; a private list can still be deleted offline"
 milestone = "M2"
@@ -5851,7 +5862,7 @@ notes = "Split from M2-270.10.1 for size (M2.md section 9, K25; wireframe 79). A
 id = "M2-270.10.1.2"
 title = "UI: screenshots of dragging a row"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
@@ -6496,6 +6507,17 @@ depends_on = ["M2-372.1.2"]
 notes = "area:sync-merge. Part (2) of M2-372.1.2, split off for size. Making or joining a household, a Leave and a rename are transactions. One alone writes nothing on the phone (its reads and its commit go straight to the server), but the reads from the server around it do, and so does the changed doc that comes back to the listener on it: making a household and a rename stopped the client on a full disk (R1-01 of #1898); the join and the Leave are read from the code only. Before each, the look of M2-372.1.2 (FirestoreSession.change, HasRoom.kt), before the server is asked: Membership.NoRoom, Leaving.NoRoom and Renaming.NoRoom. A Leave also ends NoRoom when a page of its invites finds no room (startedWithRoom looks already; it is Failed until this row). DeleteAccount must take Leaving.NoRoom as Failed, or it leaves three times over. Words: text 5 of flow.md 8.1 (owner 8189261319), as HouseholdMessage.OutOfStorage has it: under the create button, on the join screen, for the Leave, and in the dialog of Your name, which stays open with what was typed. Tests with too little space, for each, en and da. Tag M2-372.1.2.1. DONE: a refused Leave has unshared nothing (R1-01 of #1914); one that finds no room only at a page of its invites has unshared the lists, as any Leave that is interrupted. LEFT, as in M2-372.3: the read of the invite when the join screen opens"
 
 [[task]]
+id = "M2-372.1.2.1.1"
+title = "Data: opening an invite link on a full phone leaves Tally open"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-372.1.2.1"]
+notes = "area:sync-merge. Tried in the review of #1916 (comment 8209921254) with the real client on the JVM, one run: with 0 bytes free the read of the invite when the join screen opens ends the app, so the message of M2-372.1.2.1 on that screen is not reached there. Before that read the look at the free space (FreeSpace, 1 MiB); below it the server is not asked. What the screen shows then is to be settled in the row: text 5 of flow.md 8.1 speaks of a change that was not saved, and here nothing was changed; JoinUiState.Failed, or NeedsConnection with its retry, needs no new words. Tests with too little space and with room again. Tag M2-372.1.2.1.1. About 80 lines with tests"
+
+[[task]]
 id = "M2-372.3"
 title = "Data: opening or leaving a list on a full phone leaves Tally open"
 milestone = "M2"
@@ -6504,18 +6526,29 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-372"]
-notes = "area:sync-merge. The rest of RA-03 that no change of the user is behind (R1-03 of #1764). Firestore writes to its own files when a listener starts or stops, so whoever had a tick refused loses the app at the next tap on Back. Tried in that review on an emulated Android 14 phone (ext4, online) filled to 0 KB: leaving the open list ended the app after about 0.3 s, 2 of 2 runs (LocalStore.releaseTarget); opening a list already in the phone's copy after about 0.5 s, 1 of 1 (LocalStore.applyRemoteEvent). Control: 20 s with nothing done, still open; leaving with 48 KB free and 10 items went well, 1 run. No change is lost by it. To repeat: fill the storage as in comment 8121346910 on #1764, then cancel the collector of FirestoreItems.open, or start one on another list. The refused delete of a private list leaves the list by itself, as the app leaves it at once (DeleteListRoute), so SYNC-01.5 holds for that delete only once this row is done (R1-01 of #1851): there with 0 KB free the message is hardly seen before the app ends; its tests take this case too. DONE: with under 1 MiB free (FreeSpace) no listener of the open list, its order and household or the Lists screen starts or stops. One that is left stays with the client until there is room, also one the server had not answered, and what is opened is read from the phone's copy, once. Of the user's own doc and of the loss of a household (lostHousehold) only the leaving waits: they still start at once. LEFT: coming back to Tally after more than 5 s, on a phone that filled up meanwhile, still ends the app at 0 KB, by the listener on the user's own doc and the reads from the server of the update gate and the self-heal; no row has it yet. At 0 KB any message of the server still ends the app, as Firestore notes the time of each: what others change, and every new connection (seen on the full phone). Reads from the server too (not the members read of FirestoreFormerMembers, which looks at the free space first since M2-396), and the start of the app. A long list that is not on the phone can take more than 1 MiB when it is opened (R1-06 of #1859). An order chosen or an item moved then is refused since M2-372.1. Tag M2-372.3 alone, as SYNC-01.5 is about a change of the user"
+notes = "area:sync-merge. The rest of RA-03 that no change of the user is behind (R1-03 of #1764). Firestore writes to its own files when a listener starts or stops, so whoever had a tick refused loses the app at the next tap on Back. Tried in that review on an emulated Android 14 phone (ext4, online) filled to 0 KB: leaving the open list ended the app after about 0.3 s, 2 of 2 runs (LocalStore.releaseTarget); opening a list already in the phone's copy after about 0.5 s, 1 of 1 (LocalStore.applyRemoteEvent). Control: 20 s with nothing done, still open; leaving with 48 KB free and 10 items went well, 1 run. No change is lost by it. To repeat: fill the storage as in comment 8121346910 on #1764, then cancel the collector of FirestoreItems.open, or start one on another list. The refused delete of a private list leaves the list by itself, as the app leaves it at once (DeleteListRoute), so SYNC-01.5 holds for that delete only once this row is done (R1-01 of #1851): there with 0 KB free the message is hardly seen before the app ends; its tests take this case too. DONE: with under 1 MiB free (FreeSpace) no listener of the open list, its order and household or the Lists screen starts or stops. One that is left stays with the client until there is room, also one the server had not answered, and what is opened is read from the phone's copy, once. Of the user's own doc and of the loss of a household (lostHousehold) only the leaving waits: they still start at once. LEFT: coming back to Tally after more than 5 s, on a phone that filled up meanwhile, still ends the app at 0 KB, by the listener on the user's own doc and the reads from the server of the update gate and the self-heal: M2-372.3.1. At 0 KB any message of the server still ends the app, as Firestore notes the time of each: what others change, and every new connection (seen on the full phone). Reads from the server too (not the members read of FirestoreFormerMembers, which looks at the free space first since M2-396), and the start of the app. A long list that is not on the phone can take more than 1 MiB when it is opened (R1-06 of #1859). An order chosen or an item moved then is refused since M2-372.1. Tag M2-372.3 alone, as SYNC-01.5 is about a change of the user"
 
 [[task]]
-id = "M2-372.4"
-title = "Data: deleting an account, or a list's delete that goes on, on a full phone leaves Tally open"
+id = "M2-372.3.1"
+title = "Data: coming back to Tally on a full phone leaves it open"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
+depends_on = ["M2-372.3"]
+notes = "area:sync-merge. Proposed in #1859. Tried in its review with the real client on the JVM on a disk with 0 KB free (R1-02, comment 8168303128): the listener on the user's own doc and the self-heal's read each stopped the client; the update gate is read from the code only (S1-03). On a phone that filled up while Tally was away for more than 5 s, coming back still ends the app at 0 KB, as Firestore writes to its files for each of these: the listener on the user's own doc starts at once (only its leaving waits for room, M2-372.3), the update gate reads from the server on each such return, and the self-heal at most once a minute (FirestoreHouseholdStart.read, and the read of the markers in deleteRemovedMarkers; its writes look at the free space since M2-372.1.2). Before each the look at the free space (FreeSpace, 1 MiB): below it the own doc is read once from the phone's copy and listened to once there is room (listening, RoomToListen.kt), and the gate and the self-heal end as offline, till a return with room. FirestoreHouseholdStart.read is also the first read of Delete account, before its confirm, and FirebaseAccountDeletion.hasOtherMembers the next one: with the look before both it says that it did not succeed (M2-372.4 has its list steps only). Not here: the first start of the app (FirestoreServerListIds), and what the server sends by itself, which ends the app at 0 KB too (#1859). Tests with too little space, for each, and with room again. Tag M2-372.3.1. About 200 lines with tests"
+
+[[task]]
+id = "M2-372.4"
+title = "Data: deleting an account, or a list's delete that goes on, on a full phone leaves Tally open"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
 depends_on = ["M2-372.2"]
-notes = "area:sync-merge. The rest of RA-03 that M2-372.2 left, read from the code, not tried. These queue writes on lists without the look at the free space (hasRoom, FreeSpace, 1 MiB): the pages in which a deleted list's items go (ListDeletePass), which follow a flag that had room, but not always just now, as ListDeleteResume runs them at a later start; and the account deletion (FirestoreAccountLists: the flag of each own list, its pages, and the pages that take the user's uid off others' items). Before each page or flag the same look; below it the pass ends as with no connection (ListDeletion.Left, or false for the account), which the next start or the next try goes on from. Nobody is told of the pages at a start, as the list is gone for the user; the account deletion says that it did not succeed, as it does today. Tests with too little space, before the first page and between two. Tag M2-372.4 alone, as for M2-396. About 80 lines with tests"
+notes = "area:sync-merge. The rest of RA-03 that M2-372.2 left, read from the code, not tried. These queue writes on lists without the look at the free space (hasRoom, FreeSpace, 1 MiB): the pages in which a deleted list's items go (ListDeletePass), which follow a flag that had room, but not always just now, as ListDeleteResume runs them at a later start; and the account deletion (FirestoreAccountLists: the flag of each own list, its pages, and the pages that take the user's uid off others' items). Before each page or flag the same look; below it the pass ends as with no connection (ListDeletion.Left, or false for the account), which the next start or the next try goes on from. Nobody is told of the pages at a start, as the list is gone for the user; the account deletion says that it did not succeed, as it does today. Tests with too little space, before the first page and between two. Tag M2-372.4 alone, as for M2-396. DONE: also before the lists and items are read from the server, and a list again after a denied page, as Firestore stores what it reads: such a start asks for nothing and counts as not answered, so the next return with room goes on. LEFT: the first reads of Delete account (M2-372.3.1), and that the items of a long list can take more than 1 MiB when they are read (R1-06 of #1859)"
 
 [[task]]
 id = "M2-302"
@@ -8023,12 +8056,34 @@ notes = "area:sync-merge. M2.md section 9, K4, K16. Split from M3-25 for size, a
 id = "M3-25.4"
 title = "Data: Undo and Redo of a move while the list is open"
 milestone = "M3"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-25.3"]
-notes = "area:sync-merge. M2.md section 9, K10, K11, K16. Split from M3-25 for size; comes right after M3-25.3. Until it is in, no move is noted on a phone and Undo passes over them (then the KDoc of ItemSteps names them). FirestoreItemOrders.move runs in the history's making (StepWaits), so a tap made meanwhile waits for it, and notes the move with OpenHistory.moved once it is queued, for the signed-in user (of()); a move that is not queued is not noted. A tap whose step is a move (FirestoreItemSteps) reads the item and then the order document from the phone's copy, plans with HandOrder.place, writes StepPlan.Move as FirestoreItemOrders writes a move (update(), never set(merge)) in the turn of that answer, and notes it with undoes or redoes and StepTap.wrote; MovedSince goes on as ChangedSince does (StepTap.skips, moved = true); the name said is that of the copy just read. A move of an item whose own add was refused is not known (StepTap.known) while that is in StepWaits.checks, as the item is out of the copy till it is sent again and the step would be dropped for good (domain test, and an emulator test: add and move offline, the add refused and sent again, Undo and Redo tapped meanwhile). When the copy has no order document the answer is Failed and the step stays. A refused one has no message and no resend. Works too while the list is back in today's order; the fake drops the move there (FakeItemOrders shows no places then), so mend it with a test (R1-03 of #1900). docs/OUTSIDE-CALLS.md, row Order. Emulator tests: one phone, a first move (no place before) and a second one, Undo and Redo of each, online and offline and then sent, and what the server holds; rename, move, tick, move, four Undos and four Redos; Undo tapped at once after a move; two phones, H4: the other one moved the item (stays, message; with an older rename one tap takes that back), moved another item, renamed or ticked it, removed it; both offline; closing the list forgets the moves. They are also the integration level of M3-25 and M3-25.3: tag them trace: M3-25.4, trace: M3-25.3 and trace: M3-25, and MoveStepsTest trace: M3-25.4 for the component level of this row. System level, for all three rows: a step in UndoRedoTest (M3-05) or on the M2-57 harness: move, Undo, Redo, with the messages. If M3-17 is in, the moves in memory take their turn among the steps of the log (K16). Tag ITEM-08.15. About 350 lines. No goldens"
+notes = "area:sync-merge. M2.md section 9, K10, K11, K16. Split from M3-25 for size; comes right after M3-25.3. Until it is in, no move is noted on a phone and Undo passes over them (then the KDoc of ItemSteps names them). FirestoreItemOrders.move runs in the history's making (StepWaits), so a tap made meanwhile waits for it, and notes the move with OpenHistory.moved once it is queued, for the signed-in user (of()); a move that is not queued is not noted. A tap whose step is a move (FirestoreItemSteps) reads the item and then the order document from the phone's copy, plans with HandOrder.place, writes StepPlan.Move as FirestoreItemOrders writes a move (update(), never set(merge)) in the turn of that answer, and notes it with undoes or redoes and StepTap.wrote; MovedSince goes on as ChangedSince does (StepTap.skips, moved = true); the name said is that of the copy just read. A move of an item whose own add was refused: M3-25.5, split off for size. When the copy has no order document the answer is Failed and the step stays. A refused one has no message and no resend. Works too while the list is back in today's order; the fake's part of that is in M3-25.5. docs/OUTSIDE-CALLS.md, row Order. Emulator tests: one phone, a first move (no place before) and a second one, Undo and Redo of each, online and offline and then sent, and what the server holds; rename, move, tick, move, four Undos and four Redos; Undo tapped at once after a move; two phones, H4: the other one moved the item (stays, message; with an older rename one tap takes that back), moved another item, renamed or ticked it, removed it; both offline; closing the list forgets the moves. They are also the integration level of M3-25 and M3-25.3: tag them trace: M3-25.4, trace: M3-25.3 and trace: M3-25, and MoveStepsTest trace: M3-25.4 for the component level of this row. System level, for all three rows: a step in UndoRedoTest (M3-05) or on the M2-57 harness: move, Undo, Redo, with the messages. If M3-17 is in, the moves in memory take their turn among the steps of the log (K16). Tag ITEM-08.15. About 350 lines. No goldens"
+
+[[task]]
+id = "M3-25.5"
+title = "A tap on a move waits while the refused add of its item is checked, and passes over one in an order that was refused"
+milestone = "M3"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M3-25.4"]
+notes = "area:sync-merge. M2.md section 9, K16; M3.md H4. Split from M3-25.4 for size, and written: take it from commit 52af471 (`git fetch origin refs/pull/1919/head` first); the commit after it takes it out. Comes right after M3-25.4. A move of an item whose own add was refused is not known (StepTap.known) while that is in StepWaits.checks, as the item is out of the copy till it is sent again and the step would be dropped for good; till this row a tap in those seconds drops it. When the add is lost, the tap ends at that move and does not go on to an older change (M2-321). Domain tests in StepWaitsTest, and MoveOfRefusedAddEmulatorTest: add and move offline, the add refused and sent again, Undo and Redo tapped meanwhile. And the fake: while the list is back in today's order it drops the step of a move, as FakeItemOrders shows no places then (R1-03 of #1900); it keeps the order document, and without one the tap answers Failed and the step stays, as on Firestore. And R1-03 of #1919, deferred to #1923 (the PR of this row closes it), split off in its fix round for size, and written: take it from commit ad13e16, the commit after it takes it out. A new list that the server refused once is sent again without its order (K11), so there is no order document: each Undo of a move on it answers Failed, the button stays on and the tap never goes on to what is older. A list whose copy has no sort (hasHandOrder, K19) never had that document: the tap then passes over the move as one whose place has changed; with a sort and no document the copy is only behind, so Failed stays. Tests in NewListStepsEmulatorTest and OrderChoiceEmulatorTest. The fake too: MovedSince on a list that never had an order. Two expectations of 52af471 are from before ad13e16 and change: FakeItemOrdersTest and the Undo in MoveOfRefusedAddEmulatorTest expect Move(V, null), but the Undo of a confirmed item now writes its place (K16; Places.ofCreation), so wait in the second one till the add sent again is confirmed. And the limit of K16, first a test: the move of an add reached the server and the add did not yet (refused and sent again, or the connection drops between the two answers), then Undo and a move of another item: the entry taken out comes back in the phone's copy till all is sent, and a Redo is dropped; let the tap wait till the add is confirmed, or say why it stays accepted. Accepted limit: an add from before the list was opened again is not known to the history, so a move of its item is still dropped. Tag ITEM-08.15. About 260 lines. No goldens"
+
+[[task]]
+id = "M3-25.6"
+title = "UI: a message keeps enough of the item's name to tell which it is, also with large text"
+milestone = "M3"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M3-25.3"]
+notes = "#1918 (R1-01 and S1-01 of #1915). NoticeMessage.kt: a cut name keeps at least six characters; a message that does not fit in three lines with that takes more, also one that is too long without its name (M2-388 left the name whole there). The message about a removed item still takes three lines. The words stay. Tag ITEM-03.2. No goldens"
 
 [[task]]
 id = "M3-25.1"
@@ -8039,7 +8094,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-25", "M3-19"]
-notes = "area:security-rules. M2.md section 9. K16, K17; M3.md H7, H12, H15. Until this row the rules of M3-08.1.1 refuse move as an unknown key. The entry of a move as K16 writes it: move true, name as H18, base null, before and after always there with place as their only key or empty, after checked against the order document after the batch, in the batch of that move; no item changes in it. Allow and deny tests as M3-08.1.1: a first move (before empty), a move taken back to no place (after empty), its Undo and Redo; deny it without name, with move other than true, with before or after null or with another key, with a place that is not the one written, with step or mine, in a closed log or one that does not count any more (the move is refused with it, M3.md H9), and move on an entry of an item change; and the fuzz model, the calls of the batch in ADR 0006; a move without an entry still passes. Tag ITEM-08.16. About 200 lines"
+notes = "area:security-rules. M2.md section 9. K16, K17; M3.md H7, H12, H15. Until this row the rules of M3-08.1.1 refuse move as an unknown key. The entry of a move as K16 writes it: move true, name as H18, base null, before and after always there with place as their only key or empty, after checked against the order document after the batch, in the batch of that move; no item changes in it. Allow and deny tests as M3-08.1.1: a first move (before the place the item was shown by, or empty for an add not confirmed), a move taken back to no place (after empty), its Undo and Redo; deny it without name, with move other than true, with before or after null or with another key, with a place that is not the one written, with step or mine, in a closed log or one that does not count any more (the move is refused with it, M3.md H9), and move on an entry of an item change; and the fuzz model, the calls of the batch in ADR 0006; a move without an entry still passes. Tag ITEM-08.16. About 200 lines"
 
 [[task]]
 id = "M3-25.2"
@@ -8049,7 +8104,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M3-25.1", "M3-25.4", "M3-17.1"]
+depends_on = ["M3-25.1", "M3-25.5", "M3-17.1"]
 notes = "area:sync-merge. M2.md section 9. K16. The entry in the move's batch, its write shape in the next free compat fixture, and the step read back from the log in place of the phone's memory (M3-25). For M3-16 an entry with move is no step and no change of the item: from here my own are steps, others' still count for nothing in H3 and H4 (K17). Named test: I add Milk, rename it and undo that, Anna moves it, and my next Undo takes back the add. docs/privacy, en and da, before the build that writes them: moves are among the stored changes (K20; approver). The log of changes still shows no move (test on its reader). Emulator tests: a move undone after a restart and on another phone of mine; one that someone moved since stays; a move made offline while I was removed, my log was closed and I was added again is refused without a message and not sent again, and my next move is in a new log (K11). Tag ITEM-08.16. About 250 lines"
 
 [[task]]

@@ -11,6 +11,7 @@ import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.list.ListDeletePass
 import dk.bjarkebjarke.tally.data.list.PassStep
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.data.session.startedWithRoom
 import dk.bjarkebjarke.tally.data.shape.ItemPayloads
 import dk.bjarkebjarke.tally.data.shape.ListPayloads
 import dk.bjarkebjarke.tally.data.shape.toFirestore
@@ -23,7 +24,9 @@ import kotlinx.coroutines.tasks.await
  * (offline that fails at once), then waits till the server holds this phone's queued writes, so a run again after a
  * process that ended anywhere finds only what is left (P7). Each answers whether nothing is left for this caller to
  * do, goes through every list even after one fails, and throws nothing but `CancellationException`; a write sent as
- * the connection drops stays queued and its wait suspends, as in Delete list. [beforePage] and [afterStep]: the tests'
+ * the connection drops stays queued and its wait suspends, as in Delete list. With too little free space on the phone a
+ * call ends false as offline: that is looked at before the lists and the items are asked for, as Firestore stores what
+ * it reads, and before each flag and page ([startedWithRoom], M2-372.4). [beforePage] and [afterStep]: the tests'
  * hooks.
  */
 class FirestoreAccountLists internal constructor(
@@ -82,7 +85,8 @@ class FirestoreAccountLists internal constructor(
         if (auth.currentUser?.uid != uid) return null
         val db = session.firestore()
         return try {
-            val lists = started { db.collection("lists").whereEqualTo(field, value).get(Source.SERVER) }.await()
+            val asked = session.startedWithRoom { db.collection("lists").whereEqualTo(field, value).get(Source.SERVER) }
+            val lists = asked.await()
             started { db.waitForPendingWrites() }.await()
             lists.documents
         } catch (e: FirebaseFirestoreException) {
@@ -92,13 +96,13 @@ class FirestoreAccountLists internal constructor(
 
     /**
      * Delete list's flag (Update list shape 4, queued), then its pass once the server holds the flag; on the instance a
-     * sign-out terminated the flag is a failed task (`started`), so the pass ends [ListDeletion.Left].
+     * sign-out terminated, or with no room for it, the flag is a failed task, so the pass ends [ListDeletion.Left].
      */
     private suspend fun delete(list: DocumentReference): Boolean {
         val passes = session.deletePasses // of the flag's instance, also when a sign-out comes between
-        val flag = started { list.update(ListPayloads.deleting().toFirestore()) }
+        val flag = session.startedWithRoom { list.update(ListPayloads.deleting().toFirestore()) }
         afterStep(PassStep.FLAG)
-        return ListDeletePass(list, passes, afterStep).run { flag.await() } == ListDeletion.Deleted
+        return ListDeletePass(session, list, passes, afterStep).run { flag.await() } == ListDeletion.Deleted
     }
 
     /**
@@ -106,7 +110,7 @@ class FirestoreAccountLists internal constructor(
      * read shows pending writes, so a flag of this phone's may not be on the server yet (PLAN 3.1 Delete list).
      */
     private suspend fun finish(list: DocumentReference): Boolean {
-        val pass = ListDeletePass(list, session.deletePasses, afterStep)
+        val pass = ListDeletePass(session, list, session.deletePasses, afterStep)
         return pass.run { started { list.firestore.waitForPendingWrites() }.await() } == ListDeletion.Deleted
     }
 
@@ -140,7 +144,7 @@ class FirestoreAccountLists internal constructor(
      */
     private suspend fun afterFailedPage(list: DocumentReference): Boolean? =
         try {
-            if (started { list.get(Source.SERVER) }.await().flagged()) finish(list) else null
+            if (session.startedWithRoom { list.get(Source.SERVER) }.await().flagged()) finish(list) else null
         } catch (e: FirebaseFirestoreException) {
             e.code == PERMISSION_DENIED
         }
@@ -152,27 +156,28 @@ class FirestoreAccountLists internal constructor(
     ) {
         val named = mutableMapOf<DocumentReference, Set<String>>()
         for (field in listOf(CREATED_BY, UPDATED_BY)) {
-            val found = started { list.collection("items").whereEqualTo(field, uid).get(Source.SERVER) }.await()
-            found.documents.forEach { named[it.reference] = named[it.reference].orEmpty() + field }
+            val found = session.startedWithRoom { list.collection("items").whereEqualTo(field, uid).get(Source.SERVER) }
+            found.await().documents.forEach { named[it.reference] = named[it.reference].orEmpty() + field }
         }
         for (page in named.entries.chunked(PAGE)) {
             beforePage(list.id, page.map { it.key.id })
-            started {
-                list.firestore
-                    .batch()
-                    .apply {
-                        page.forEach { (item, keys) ->
-                            update(
-                                item,
-                                ItemPayloads
-                                    .anonymised(
-                                        CREATED_BY in keys,
-                                        UPDATED_BY in keys,
-                                    ).toFirestore(),
-                            )
-                        }
-                    }.commit()
-            }.await()
+            session
+                .startedWithRoom {
+                    list.firestore
+                        .batch()
+                        .apply {
+                            page.forEach { (item, keys) ->
+                                update(
+                                    item,
+                                    ItemPayloads
+                                        .anonymised(
+                                            CREATED_BY in keys,
+                                            UPDATED_BY in keys,
+                                        ).toFirestore(),
+                                )
+                            }
+                        }.commit()
+                }.await()
         }
     }
 

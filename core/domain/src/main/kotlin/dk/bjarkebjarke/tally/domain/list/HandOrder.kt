@@ -140,7 +140,7 @@ class HandOrder(
             // Taking the entry out puts an unconfirmed add back, unless another one now has an entry: only then is this
             // phone's guess stored.
             place(id)
-                ?: moved.place.takeIf { moved.open && others.any { row -> row.open && row.item.id in places } },
+                ?: moved.place.takeIf { !moved.open || others.any { row -> row.open && row.item.id in places } },
         )
     }
 }

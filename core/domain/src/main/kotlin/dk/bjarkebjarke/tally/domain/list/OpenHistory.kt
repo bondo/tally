@@ -218,7 +218,7 @@ class OpenHistory(
                 moved[it.id] = it.name
                 items[it.id]?.name = it.name
             }
-            return StepPlans.move(change, item, place).also(drop)
+            return StepPlans.move(change, item, place, createdAt).also(drop)
         }
         val noted = items.getValue(step.last.itemId)
         val there = noted.there(item)

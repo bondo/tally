@@ -302,6 +302,22 @@ class PitHistoryTest(unittest.TestCase):
         self.assertEqual(reduced, 0, "results were reused although the test classes changed:\n" + out)
         self.assertFalse(os.path.isfile(f.trust()), "a failed run left the history trusted")
 
+    # trace: M2-390.3
+    def test_results_found_with_another_plugin_of_ours_are_not_reused(self) -> None:
+        """The plugin decides which tests run and how long each may take, so results found with another one may not hold now."""
+        f = Fixture(LAMBDA_STRONG)
+        self.addCleanup(f.close)
+        for _ in range(2):
+            rc, out, reduced = f.run("pull_request")
+            self.assertEqual(rc, 0, out)
+        self.assertGreater(reduced, 0, "nothing was reused, so this test would prove nothing:\n" + out)
+        # The same plugin compiled without debug information: other bytes, as after a change of its source.
+        with open(os.path.join(f.dir, "build.gradle.kts"), "a", encoding="utf-8") as b:
+            b.write('tasks.named<JavaCompile>("pitestPlugin") { options.compilerArgs.add("-g:none") }\n')
+        rc, out, reduced = f.run("pull_request")
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(reduced, 0, "results of another plugin were reused:\n" + out)
+
     def history_shapes(self, f: Fixture) -> None:
         """R1-03: which files the plugin passes to PIT as history. PIT 1.22.1 crashes on the ones that are refused here."""
         with open(f.history(), encoding="utf-8") as h:
@@ -493,6 +509,143 @@ class PitPartTest(unittest.TestCase):
         self.assertNotEqual(rc, 0, out)
         self.assertIn("partWeights: every weight must be positive", out)
         self.assertEqual(mutants, set())
+
+
+# M2-390.3: one function per question, so that each mutant's line in the report answers it.
+SPEC_MAIN = """package fixture
+
+fun unchecked(x: Int): Int = x * 2
+
+fun checkedLast(x: Int): Int = x * 3
+
+fun checkedBySecondSpec(x: Int): Int = x * 5
+
+fun jupiterUnchecked(x: Int): Int = x * 7
+
+fun jupiterCheckedLast(x: Int): Int = x * 9
+
+fun besideASlowTest(x: Int): Int = x * 11
+
+fun slowOnly(x: Int): Int = x * 13
+
+fun caughtByTheCheapSpec(x: Int): Int = x * 17
+"""
+# The sleeps put the test with the only assertion last in PIT's order (fastest first).
+SPEC_TESTS = """package fixture
+
+import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.shouldBe
+
+class FirstSpec :
+    FunSpec({
+        test("a") {
+            unchecked(3)
+            checkedLast(3)
+            checkedBySecondSpec(3)
+        }
+        test("b") {
+            unchecked(3)
+            checkedLast(3)
+        }
+        test("c, the only one that checks") {
+            unchecked(3)
+            Thread.sleep(50)
+            checkedLast(3) shouldBe 9
+        }
+    })
+
+class SecondSpec :
+    FunSpec({
+        test("d") { unchecked(3) }
+        test("e") {
+            unchecked(3)
+            Thread.sleep(100)
+            checkedBySecondSpec(3) shouldBe 15
+        }
+    })
+
+// The dearer spec has the fastest test, the cheaper one finds the mutant: the cheaper spec runs first, and then nothing else.
+class DearSpec :
+    FunSpec({
+        test("quick") { caughtByTheCheapSpec(3) }
+        test("dear") {
+            Thread.sleep(500)
+            caughtByTheCheapSpec(3)
+        }
+    })
+
+class CheapSpec :
+    FunSpec({
+        test("checks") {
+            Thread.sleep(50)
+            caughtByTheCheapSpec(3) shouldBe 51
+        }
+    })
+
+// The quick test's mutant runs the slow test too: PIT's timeout must be that of the whole spec, not of one test (4 s and a bit).
+class SlowSpec :
+    FunSpec({
+        test("quick") { besideASlowTest(3) }
+        test("slow") {
+            slowOnly(3)
+            Thread.sleep(5000)
+        }
+    })
+"""
+# Jupiter runs exactly the method it is asked for, so none of its units may be left out.
+SPEC_JUPITER_TESTS = """package fixture
+
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
+
+class JupiterTest {
+    @Test
+    fun first() {
+        jupiterUnchecked(3)
+        jupiterCheckedLast(3)
+    }
+
+    @Test
+    fun second() {
+        jupiterUnchecked(3)
+        Thread.sleep(50)
+        assertEquals(27, jupiterCheckedLast(3))
+    }
+}
+"""
+
+
+# trace: M2-390.3
+class PitOncePerSpecTest(unittest.TestCase):
+    """M2-390.3: Kotest answers a request for one test with the whole spec, so PIT ran a spec once per test of it that covers the
+    mutant. The plugin now runs each spec once per mutant; what runs, and so each verdict, stays."""
+
+    def test_each_mutant_runs_each_covering_spec_once_and_loses_no_kill(self) -> None:
+        f = Fixture(SPEC_TESTS)
+        self.addCleanup(f.close)
+        with open(os.path.join(f.dir, "build.gradle.kts"), "a", encoding="utf-8") as b:
+            b.write("dependencies { testImplementation(libs.kotest.runner); testImplementation(libs.kotest.assertions) }\n")
+            b.write("pitest { mutationThreshold.set(0) }\n")
+        write(os.path.join(f.dir, "src", "main", "kotlin", "fixture", "Main.kt"), SPEC_MAIN)
+        write(os.path.join(f.dir, "src", "test", "kotlin", "fixture", "JupiterTest.kt"), SPEC_JUPITER_TESTS)
+        rc, out, _ = f.run(None)
+        self.assertEqual(rc, 0, out)
+        verdicts: dict[str, set[tuple[str, int]]] = {}
+        for m in ElementTree.parse(os.path.join(f.dir, "build", "reports", "pitest", "mutations.xml")).getroot():
+            found = (m.get("status", ""), int(m.get("numberOfTestsRun", "0")))
+            verdicts.setdefault(m.findtext("mutatedMethod", ""), set()).add(found)
+        statuses = {name: {s for s, _ in found} for name, found in verdicts.items()}
+        runs = {name: {n for _, n in found} for name, found in verdicts.items()}
+        # PIT counts the tests it ran. All 3 tests of one spec and 2 of the other cover it: each once is 5, a run per test 3*3 + 2*2.
+        self.assertEqual((statuses["unchecked"], runs["unchecked"]), ({"SURVIVED"}, {5}), out)
+        self.assertEqual((statuses["checkedLast"], runs["checkedLast"]), ({"KILLED"}, {3}), out)
+        self.assertEqual(statuses["checkedBySecondSpec"], {"KILLED"}, out)
+        self.assertEqual((statuses["jupiterUnchecked"], runs["jupiterUnchecked"]), ({"SURVIVED"}, {2}), out)
+        self.assertEqual(statuses["jupiterCheckedLast"], {"KILLED"}, out)
+        # 1 test, not 3: by their fastest tests the dearer spec would have run first.
+        self.assertEqual((statuses["caughtByTheCheapSpec"], runs["caughtByTheCheapSpec"]), ({"KILLED"}, {1}), out)
+        # Counted from the quick test alone, the timeout would end the spec and count the mutant as found.
+        self.assertEqual(statuses["besideASlowTest"], {"SURVIVED"}, out)
 
 
 class DomainWiring(unittest.TestCase):

@@ -80,7 +80,7 @@ internal fun NoticeSnackbar(
                 null
             }
         }
-    val message = template?.let { NoticeMessage(it, names) }
+    val message = template?.let { NoticeMessage(it, names, aboutRemoval = notice.isAboutRemoval()) }
     val undo = stringResource(R.string.open_list_undo)
     val undone by rememberUpdatedState(onUndo)
     val dismissed by rememberUpdatedState(onDismiss)
@@ -99,6 +99,8 @@ internal fun NoticeSnackbar(
         if (result == SnackbarResult.ActionPerformed) undone() else dismissed()
     }
 }
+
+private fun OpenListNotice?.isAboutRemoval() = this is OpenListNotice.Removed || this is OpenListNotice.ItemRemovedFrom
 
 @Composable
 @ReadOnlyComposable
