@@ -310,6 +310,7 @@ class DragRowsTest {
     }
 
     @Test
+    @Config(qualifiers = "en-w360dp-h640dp")
     fun `a resting finger does not scroll the list, which scrolls again after the drag`() {
         show((1..20).map { item("Row $it", it.toLong()) })
         val by = with(compose.density) { (top("Row 3") - top("Row 6")).toPx() }
