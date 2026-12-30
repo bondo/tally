@@ -11,7 +11,7 @@ import kotlinx.coroutines.sync.withLock
  * What a tap on Undo or Redo of one [OpenHistory] waits for: my changes begun before it, till each is noted ([making],
  * M2-321.1.1); each write noted, till it is settled; and the refused ones, till it is known what follows (M2-321), if
  * its step depends on that ([StepTap.known]): the server is read, or they are held till the refused add of their item,
- * or their refused new list, is there (M2-321.1). So does a move of an item whose add is refused (M3-25.4). Under the
+ * or their refused new list, is there (M2-321.1). So does a move of an item whose add is refused (M3-25.5). Under the
  * lock of its [history], as who waits may be resumed in place and then asks that.
  */
 class StepWaits internal constructor(

@@ -27,11 +27,11 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-// trace: M3-25.4 ITEM-08.15
+// trace: M3-25.5 ITEM-08.15
 
 /**
  * Undo and Redo of a move whose item I added just before, while the server refused that add: the item is not in the
- * phone's copy till the add is sent again, and the tap waits for that (M3-25.4), on the emulators (`ui` job).
+ * phone's copy till the add is sent again, and the tap waits for that (M3-25.5), on the emulators (`ui` job).
  */
 @RunWith(AndroidJUnit4::class)
 class MoveOfRefusedAddEmulatorTest {

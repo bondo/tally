@@ -47,7 +47,7 @@ class FullPhoneListenersEmulatorTest {
     private val on = HouseholdsEmulatorTest()
     private val lists by lazy { FirestoreLists(on.session, on.auth, FirestoreCurrentMembership(on.session, on.auth)) }
     private val items by lazy { FirestoreItems(on.session, on.auth) }
-    private val orders by lazy { FirestoreItemOrders(on.session) }
+    private val orders by lazy { FirestoreItemOrders(on.session, on.auth) }
     private val db get() = on.session.firestore()
 
     @Before

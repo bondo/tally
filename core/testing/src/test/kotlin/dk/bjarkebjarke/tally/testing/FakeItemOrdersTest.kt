@@ -20,7 +20,7 @@ import java.time.Instant
 // trace: M2-270.5.1
 // trace: M2-270.6.1
 // trace: M2-270.6.2
-// trace: M3-25.4 ITEM-08.15
+// trace: M3-25.5 ITEM-08.15
 
 private val MILK = ListItem("milk", "Milk", false, null, null, null, Instant.EPOCH, Instant.EPOCH, null)
 

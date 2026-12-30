@@ -488,6 +488,8 @@ class OrderChoiceEmulatorTest {
             assertEquals(mapOf(milk to first), placed())
         }
 
+    private fun history() = checkNotNull(here.session.histories.of(on.auth.currentUser?.uid, listId))
+
     private fun moved(
         from: String?,
         to: String?,
@@ -541,9 +543,17 @@ class OrderChoiceEmulatorTest {
             assertEquals(setOf(oats, eggs), placed().values.toSet())
         }
 
-    @Test
-    fun anUndoTappedRightAfterAMoveTakesTheMoveBack() =
+    @Test // the move is noted after the tap; a tap that finds a refused change checked leaves what is noted later alone
+    fun anUndoTappedRightAfterAMoveTakesTheMoveBackAlsoWhileARefusedTickIsChecked() =
         onOpenList {
+            here.tick("Bread", have = true)
+            here.sent()
+            history().run {
+                quiet.first { it }
+                val tick = stacks().undo.single().id
+                denied(tick)
+                waits.checking(tick)
+            }
             val move = here.planned("Milk", Drop::Above, "Bread")
             val taps =
                 withContext(Dispatchers.Main) {
@@ -649,8 +659,7 @@ class OrderChoiceEmulatorTest {
                     .let { it as OpenList.Open }
                     .items
                     .first()
-            val history = checkNotNull(here.session.histories.of(on.auth.currentUser?.uid, listId))
-            history.moved(HandMove(milk, mapOf(milk.id to "V"), emptySet(), before = null))
+            history().moved(HandMove(milk, mapOf(milk.id to "V"), emptySet(), before = null))
             repeat(2) { assertEquals(ItemStep.Failed, here.undo()) }
         }
 

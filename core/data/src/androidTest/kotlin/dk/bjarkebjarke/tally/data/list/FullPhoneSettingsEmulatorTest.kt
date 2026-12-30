@@ -150,6 +150,7 @@ class FullPhoneSettingsEmulatorTest {
             db.waitForPendingWrites().await()
             refused(ItemStep.Failed, hand) { items.steps.undo(listId) }
             assertEquals(ItemStep.Done(HistoryChange.Move("5", null), "Milk"), items.steps.undo(listId))
+            assertEquals(ItemStep.Nothing, items.steps.undo(listId)) // the refused move is no step
             db.waitForPendingWrites().await()
             refused(OrderChoice.Failed, list) { orders.choose(listId, ItemOrder.KIND) } // the sort alone
             assertEquals(OrderChoice.Queued, orders.choose(listId, ItemOrder.KIND))

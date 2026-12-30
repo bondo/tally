@@ -66,7 +66,7 @@ internal class Made(
  * tells it of denials). What the history needs in order comes on the main thread, as Firestore's callbacks do: the
  * snapshots, the answer of the copy that settles a write, and the read a tap plans on, so nothing comes between that
  * read and the batch. [FirestoreItemOrders] notes a move there too, and a tap on that writes the order document as it
- * does (M3-25.4).
+ * does (M3-25.4), planned on that document; the item, for its name and whether it is there, was read just before.
  */
 internal class FirestoreItemSteps(
     private val session: FirestoreSession,

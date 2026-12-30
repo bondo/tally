@@ -65,9 +65,9 @@ class FakeItemSteps internal constructor(
                 when {
                     step == null -> ItemStep.Nothing
 
+                    // no order document: it stays
                     step.change is HistoryChange.Move && orders?.hand(open.list.id) == null -> ItemStep.Failed
 
-                    // it stays
                     else -> take(open, step, tap)
                 }
             if (end != null) return tap.skipped.answer(end)
