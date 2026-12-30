@@ -42,7 +42,7 @@
 <path d="M338 1120 H353" class="edge s5" data-from="M3-11.1.3.2" data-to="M3-11.2" marker-end="url(#ah5)"/>
 <path d="M498 1121 H502 V1136 H826 V1178 H836" class="edge s0" data-from="M3-11.2" data-to="M3-16" marker-end="url(#ah0)"/>
 <path d="M338 1152 H353" class="edge s0" data-from="M3-12.1.2" data-to="M3-13" marker-end="url(#ah0)"/>
-<path d="M178 1152 H193" class="edge s1" data-from="M3-12.1.3" data-to="M3-12.1.2" marker-end="url(#ah1)"/>
+<path d="M178 1152 H193" class="edge s1" data-from="M3-12.1.3.1" data-to="M3-12.1.2" marker-end="url(#ah1)"/>
 <path d="M498 1152 H511" class="edge s1" data-from="M3-13" data-to="M3-O6" marker-end="url(#ah1)"/>
 <path d="M822 1182 H836" class="edge s1" data-from="M3-15.1" data-to="M3-16" marker-end="url(#ah1)"/>
 <path d="M822 1183 H826 V1224 H836" class="edge s1" data-from="M3-15.1" data-to="M3-23" marker-end="url(#ah1)"/>
@@ -111,7 +111,7 @@
 <path d="M2095 1547 H2100 V1508 H2109" class="edge s4 crit" data-from="M4-18" data-to="M4-FU" marker-end="url(#ac4)"/>
 <text x="34" y="140" class="fg h">M1 Accounts and households: 353/355 done, 2 open</text>
 <text x="34" y="242" class="fg h">M2 Inventory lists: 645/679 done, 34 open</text>
-<text x="34" y="1064" class="fg h">M3 Undo, redo and a log of changes: 85/117 done, 32 open</text>
+<text x="34" y="1064" class="fg h">M3 Undo, redo and a log of changes: 86/118 done, 32 open</text>
 <text x="34" y="1440" class="fg h">M4 Packing lists and trips: 7/29 done, 22 open</text>
 <text x="34" y="1622" class="fg h">M6 Release: 83/87 done, 4 open</text>
 <text x="34" y="1754" class="fg h">MO Owner backlog: 27/38 done, 11 open</text>
@@ -157,7 +157,7 @@
 <g data-id="M3-11.1.3.1.2" data-state="ready"><title>M3-11.1.3.1.2: Domain: the edits of two phones: equal values, her writes in between, a tick beside a removal (ready)</title><rect x="34" y="1108" width="144" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="1120" r="4.5" class="ok mk-ready"/><text x="54" y="1125" class="fg n">M3-11.1.3.…</text></g>
 <g data-id="M3-11.1.3.2" data-state="blocked"><title>M3-11.1.3.2: Domain: who wrote what an Undo or Redo step shows, and when (blocked)</title><rect x="194" y="1108" width="144" height="24" rx="4" class="nd-blocked"/><rect x="200" y="1116" width="8" height="8" class="warn mk-blocked"/><text x="214" y="1125" class="fg n">M3-11.1.3.2</text></g>
 <g data-id="M3-11.2" data-state="blocked"><title>M3-11.2: Domain: the several-phones simulation with undo and redo (blocked)</title><rect x="354" y="1108" width="144" height="24" rx="4" class="nd-blocked"/><rect x="360" y="1116" width="8" height="8" class="warn mk-blocked"/><text x="374" y="1125" class="fg n">M3-11.2</text></g>
-<g data-id="M3-12.1.3" data-state="review"><title>M3-12.1.3: Data: deleting a list clears its logs (in progress)</title><rect x="34" y="1140" width="144" height="24" rx="4" class="nd-review"/><polygon points="39,1156 49,1156 44,1147" class="info mk-progress"/><text x="54" y="1157" class="fg n">M3-12.1.3</text></g>
+<g data-id="M3-12.1.3.1" data-state="ready"><title>M3-12.1.3.1: Data: a list that goes just before its history is said to be gone, and two passes on one log (ready)</title><rect x="34" y="1140" width="144" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="1152" r="4.5" class="ok mk-ready"/><text x="54" y="1157" class="fg n">M3-12.1.3.1</text></g>
 <g data-id="M3-12.1.2" data-state="blocked"><title>M3-12.1.2: Data: deleting the logs of a list keeps to a daily budget and goes on the next day (blocked)</title><rect x="194" y="1140" width="144" height="24" rx="4" class="nd-blocked"/><rect x="200" y="1148" width="8" height="8" class="warn mk-blocked"/><text x="214" y="1157" class="fg n">M3-12.1.2</text></g>
 <g data-id="M3-13" data-state="blocked"><title>M3-13: Data: a person who leaves, is removed or deletes their account is taken out of their changes (blocked)</title><rect x="354" y="1140" width="144" height="24" rx="4" class="nd-blocked"/><rect x="360" y="1148" width="8" height="8" class="warn mk-blocked"/><text x="374" y="1157" class="fg n">M3-13</text></g>
 <g data-id="M3-15.2" data-state="ready"><title>M3-15.2: Domain: which entry an Undo or Redo names (ready)</title><rect x="34" y="1170" width="144" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="1182" r="4.5" class="ok mk-ready"/><text x="54" y="1187" class="fg n">M3-15.2</text></g>
@@ -242,5 +242,5 @@
 <text x="24" y="2096" class="muted s">Colours are the Okabe-Ito colour-blind-safe palette; tasks far apart may share one.</text>
 <text x="24" y="2116" class="muted s">Arrows point from dependency to dependent. Transitive arrows (A to C when A to B to C exists) are not drawn:</text>
 <text x="24" y="2136" class="muted s">61 transitive arrows hidden.</text>
-<text x="24" y="2156" class="muted s">Also not drawn: 1023 dependencies on done or dropped tasks, 2 on whole milestones.</text>
+<text x="24" y="2156" class="muted s">Also not drawn: 1024 dependencies on done or dropped tasks, 2 on whole milestones.</text>
 </svg>
