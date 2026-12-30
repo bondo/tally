@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 635/671 (94%) | 36 |
+| M2 | Inventory lists | 636/672 (94%) | 36 |
 | M3 | Undo, redo and a log of changes | 81/114 (71%) | 33 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 635/671 done (94%), 36 open.
+**Progress:** 636/672 done (94%), 36 open.
 
 ### Tasks
 
@@ -885,7 +885,8 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-372.2 | Data&#58; a new list, a rename and a list's delete on a full phone leave Tally open too | done | M2-372 | implementer |  |
 | M2-372.1 | Data&#58; pin, archive, order and sharing on a full phone leave Tally open too | done | M2-372, M2-375 | implementer |  |
 | M2-372.1.1 | The name saved at the name step on a full phone leaves Tally open and says why (en, da) | ready | M2-372.1 | implementer |  |
-| M2-372.1.2 | Data&#58; changes of the household and the rename of the own name on a full phone leave Tally open | ready | M2-372.1, M2-O10 | implementer |  |
+| M2-372.1.2 | Data&#58; an invite, its revoke, a removal, a transfer and a household's delete on a full phone leave … | done | M2-372.1, M2-O10 | implementer |  |
+| M2-372.1.2.1 | Data&#58; making, joining or leaving a household and the rename of the own name on a full phone lea… | ready | M2-372.1.2 | implementer |  |
 | M2-372.3 | Data&#58; opening or leaving a list on a full phone leaves Tally open | done | M2-372 | implementer |  |
 | M2-372.4 | Data&#58; deleting an account, or a list's delete that goes on, on a full phone leaves Tally open | ready | M2-372.2 | implementer |  |
 | M2-302 | A failed processdeath launch names what was in front (#1567) | done | none | implementer |  |
@@ -1192,7 +1193,7 @@ flowchart LR
     n10["M2-311 Fix the flaky JourneyTest wait for the… (parked)"]:::parked
     n11["M2-281.2 Fix the cause of the flaky release-smo… (parked)"]:::parked
     n12["M2-372.1.1 The name saved at the name step on a … (ready)"]:::ready
-    n13["M2-372.1.2 Data: changes of the household and the … (ready)"]:::ready
+    n13["M2-372.1.2.1 Data: making, joining or leaving a hou… (ready)"]:::ready
     n14["M2-372.4 Data: deleting an account, or a list's … (ready)"]:::ready
     n15["M2-302.1 Fix the cause of the flaky processdeath… (parked)"]:::parked
     n16["M2-382.8 Build: the Gradle 10 deprecation that K… (ready)"]:::ready
@@ -1383,7 +1384,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-30 | Domain&#58; Undo and Redo always run out, also after late Undos of two phones | ready | M3-29 | implementer |  |
 | M3-O10 | Approve the words on the history of a list in the privacy text (M3-14), or say what to change | done | M3-14 | owner |  |
 | M3-25 | Undo and Redo of a move while the list is open | done | M2-270.9.2, M3-04.2 | implementer |  |
-| M3-25.3 | Undo of a move whose place has changed since says so | ready | M3-25 | implementer |  |
+| M3-25.3 | Undo of a move whose place has changed since says so | in progress | M3-25 | implementer | [#1915](https://github.com/bondo/tally/issues/1915) |
 | M3-25.4 | Data&#58; Undo and Redo of a move while the list is open | blocked | M3-25.3 | implementer |  |
 | M3-25.1 | Rules&#58; a move in the stored history | ready | M3-25, M3-19 | implementer |  |
 | M3-25.2 | Data&#58; Undo takes back moves from the stored history | blocked | M3-25.1, M3-25.4, M3-17.1 | implementer |  |
@@ -1424,7 +1425,7 @@ flowchart LR
     n25["M3-24.7 UI: open the log of changes from a lis… (blocked)"]:::blocked
     n26["M3-FU Follow-up burn-down for M3 (blocked)"]:::blocked
     n27["M3-30 Domain: Undo and Redo always run out,… (ready)"]:::ready
-    n28["M3-25.3 Undo of a move whose place has change… (ready)"]:::ready
+    n28["M3-25.3 Undo of a move whose place has change… (in progress)"]:::progress
     n29["M3-25.4 Data: Undo and Redo of a move while t… (blocked)"]:::blocked
     n30["M3-25.1 Rules: a move in the stored history (ready)"]:::ready
     n31["M3-25.2 Data: Undo takes back moves from the … (blocked)"]:::blocked
@@ -1856,7 +1857,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 168 | 38 |
+| Class A | 169 | 38 |
 | Class B | 146 | 17 |
 | Class C | 111 | 154 |
 

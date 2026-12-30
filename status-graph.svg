@@ -23,7 +23,7 @@
 <path d="M178 643 H182 V658 H666 V678 H677" class="edge s2" data-from="M2-303.1.3.1" data-to="M2-FU" marker-end="url(#ah2)"/>
 <path d="M178 727 H183 V706 H661 V684 H677" class="edge s3" data-from="M2-335.1.1" data-to="M2-FU" marker-end="url(#ah3)"/>
 <path d="M178 455 H182 V470 H662 V670 H677" class="edge s5" data-from="M2-372.1.1" data-to="M2-FU" marker-end="url(#ah5)"/>
-<path d="M178 487 H182 V502 H663 V672 H677" class="edge s1" data-from="M2-372.1.2" data-to="M2-FU" marker-end="url(#ah1)"/>
+<path d="M178 487 H182 V502 H663 V672 H677" class="edge s1" data-from="M2-372.1.2.1" data-to="M2-FU" marker-end="url(#ah1)"/>
 <path d="M178 519 H182 V534 H664 V674 H677" class="edge s4" data-from="M2-372.4" data-to="M2-FU" marker-end="url(#ah4)"/>
 <path d="M498 298 H511" class="edge s1" data-from="M2-38" data-to="M2-39" marker-end="url(#ah1)"/>
 <path d="M178 580 H193" class="edge s2" data-from="M2-382.8" data-to="M2-382.9" marker-end="url(#ah2)"/>
@@ -113,7 +113,7 @@
 <path d="M1936 1467 H1940 V1506 H1949" class="edge s4 crit" data-from="M4-16" data-to="M4-18" marker-end="url(#ac4)"/>
 <path d="M2094 1511 H2099 V1472 H2108" class="edge s5 crit" data-from="M4-18" data-to="M4-FU" marker-end="url(#ac5)"/>
 <text x="34" y="140" class="fg h">M1 Accounts and households: 353/355 done, 2 open</text>
-<text x="34" y="242" class="fg h">M2 Inventory lists: 635/671 done, 36 open</text>
+<text x="34" y="242" class="fg h">M2 Inventory lists: 636/672 done, 36 open</text>
 <text x="34" y="1058" class="fg h">M3 Undo, redo and a log of changes: 81/114 done, 33 open</text>
 <text x="34" y="1404" class="fg h">M4 Packing lists and trips: 7/29 done, 22 open</text>
 <text x="34" y="1586" class="fg h">M6 Release: 83/87 done, 4 open</text>
@@ -133,7 +133,7 @@
 <g data-id="M2-311" data-state="parked"><title>M2-311: Fix the flaky JourneyTest wait for the invite button from the next failure's create log (#1453) (parked)</title><rect x="34" y="382" width="144" height="24" rx="4" class="nd-parked"/><rect x="39" y="393" width="10" height="3" class="muted mk-parked"/><text x="54" y="399" class="fg n">M2-311</text></g>
 <g data-id="M2-281.2" data-state="parked"><title>M2-281.2: Fix the cause of the flaky release-smoke launch check from its report (#1481) (parked)</title><rect x="34" y="412" width="144" height="24" rx="4" class="nd-parked"/><rect x="39" y="423" width="10" height="3" class="muted mk-parked"/><text x="54" y="429" class="fg n">M2-281.2</text></g>
 <g data-id="M2-372.1.1" data-state="ready"><title>M2-372.1.1: The name saved at the name step on a full phone leaves Tally open and says why (en, da) (ready)</title><rect x="34" y="442" width="144" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="454" r="4.5" class="ok mk-ready"/><text x="54" y="459" class="fg n">M2-372.1.1</text></g>
-<g data-id="M2-372.1.2" data-state="ready"><title>M2-372.1.2: Data: changes of the household and the rename of the own name on a full phone leave Tally open (ready)</title><rect x="34" y="474" width="144" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="486" r="4.5" class="ok mk-ready"/><text x="54" y="491" class="fg n">M2-372.1.2</text></g>
+<g data-id="M2-372.1.2.1" data-state="ready"><title>M2-372.1.2.1: Data: making, joining or leaving a household and the rename of the own name on a full phone lea… (ready)</title><rect x="34" y="474" width="144" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="486" r="4.5" class="ok mk-ready"/><text x="54" y="491" class="fg n">M2-372.1.2…</text></g>
 <g data-id="M2-372.4" data-state="ready"><title>M2-372.4: Data: deleting an account, or a list's delete that goes on, on a full phone leaves Tally open (ready)</title><rect x="34" y="506" width="144" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="518" r="4.5" class="ok mk-ready"/><text x="54" y="523" class="fg n">M2-372.4</text></g>
 <g data-id="M2-302.1" data-state="parked"><title>M2-302.1: Fix the cause of the flaky processdeath launch from the next failure's message (#1567) (parked)</title><rect x="34" y="538" width="144" height="24" rx="4" class="nd-parked"/><rect x="39" y="549" width="10" height="3" class="muted mk-parked"/><text x="54" y="555" class="fg n">M2-302.1</text></g>
 <g data-id="M2-382.8" data-state="ready"><title>M2-382.8: Build: the Gradle 10 deprecation that Kover still raises (ready)</title><rect x="34" y="568" width="144" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="580" r="4.5" class="ok mk-ready"/><text x="54" y="585" class="fg n">M2-382.8</text></g>
@@ -184,7 +184,7 @@
 <g data-id="M3-24.7" data-state="blocked"><title>M3-24.7: UI: open the log of changes from a list, with a test on two phones (blocked)</title><rect x="1472" y="1206" width="144" height="24" rx="4" class="nd-blocked"/><rect x="1478" y="1214" width="8" height="8" class="warn mk-blocked"/><text x="1492" y="1223" class="fg n">M3-24.7</text></g>
 <g data-id="M3-FU" data-state="blocked"><title>M3-FU: Follow-up burn-down for M3 (blocked)</title><rect x="1950" y="1206" width="144" height="24" rx="4" class="nd-blocked"/><rect x="1956" y="1214" width="8" height="8" class="warn mk-blocked"/><text x="1970" y="1223" class="fg n">M3-FU</text></g>
 <g data-id="M3-30" data-state="ready"><title>M3-30: Domain: Undo and Redo always run out, also after late Undos of two phones (ready)</title><rect x="34" y="1282" width="144" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="1294" r="4.5" class="ok mk-ready"/><text x="54" y="1299" class="fg n">M3-30</text></g>
-<g data-id="M3-25.3" data-state="ready"><title>M3-25.3: Undo of a move whose place has changed since says so (ready)</title><rect x="34" y="1314" width="144" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="1326" r="4.5" class="ok mk-ready"/><text x="54" y="1331" class="fg n">M3-25.3</text></g>
+<g data-id="M3-25.3" data-state="review"><title>M3-25.3: Undo of a move whose place has changed since says so (in progress)</title><rect x="34" y="1314" width="144" height="24" rx="4" class="nd-review"/><polygon points="39,1330 49,1330 44,1321" class="info mk-progress"/><text x="54" y="1331" class="fg n">M3-25.3</text></g>
 <g data-id="M3-25.4" data-state="blocked"><title>M3-25.4: Data: Undo and Redo of a move while the list is open (blocked)</title><rect x="194" y="1314" width="144" height="24" rx="4" class="nd-blocked"/><rect x="200" y="1322" width="8" height="8" class="warn mk-blocked"/><text x="214" y="1331" class="fg n">M3-25.4</text></g>
 <g data-id="M3-25.1" data-state="ready"><title>M3-25.1: Rules: a move in the stored history (ready)</title><rect x="34" y="1346" width="144" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="1358" r="4.5" class="ok mk-ready"/><text x="54" y="1363" class="fg n">M3-25.1</text></g>
 <g data-id="M3-25.2" data-state="blocked"><title>M3-25.2: Data: Undo takes back moves from the stored history (blocked)</title><rect x="1313" y="1282" width="144" height="24" rx="4" class="nd-blocked"/><rect x="1319" y="1290" width="8" height="8" class="warn mk-blocked"/><text x="1333" y="1299" class="fg n">M3-25.2</text></g>
