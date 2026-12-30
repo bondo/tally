@@ -527,6 +527,8 @@ fun jupiterCheckedLast(x: Int): Int = x * 9
 fun besideASlowTest(x: Int): Int = x * 11
 
 fun slowOnly(x: Int): Int = x * 13
+
+fun caughtByTheCheapSpec(x: Int): Int = x * 17
 """
 # The sleeps put the test with the only assertion last in PIT's order (fastest first).
 SPEC_TESTS = """package fixture
@@ -559,6 +561,24 @@ class SecondSpec :
             unchecked(3)
             Thread.sleep(100)
             checkedBySecondSpec(3) shouldBe 15
+        }
+    })
+
+// The dearer spec has the fastest test, the cheaper one finds the mutant: the cheaper spec runs first, and then nothing else.
+class DearSpec :
+    FunSpec({
+        test("quick") { caughtByTheCheapSpec(3) }
+        test("dear") {
+            Thread.sleep(500)
+            caughtByTheCheapSpec(3)
+        }
+    })
+
+class CheapSpec :
+    FunSpec({
+        test("checks") {
+            Thread.sleep(50)
+            caughtByTheCheapSpec(3) shouldBe 51
         }
     })
 
@@ -622,6 +642,8 @@ class PitOncePerSpecTest(unittest.TestCase):
         self.assertEqual(statuses["checkedBySecondSpec"], {"KILLED"}, out)
         self.assertEqual((statuses["jupiterUnchecked"], runs["jupiterUnchecked"]), ({"SURVIVED"}, {2}), out)
         self.assertEqual(statuses["jupiterCheckedLast"], {"KILLED"}, out)
+        # 1 test, not 3: by their fastest tests the dearer spec would have run first.
+        self.assertEqual((statuses["caughtByTheCheapSpec"], runs["caughtByTheCheapSpec"]), ({"KILLED"}, {1}), out)
         # Counted from the quick test alone, the timeout would end the spec and count the mutant as found.
         self.assertEqual(statuses["besideASlowTest"], {"SURVIVED"}, out)
 
