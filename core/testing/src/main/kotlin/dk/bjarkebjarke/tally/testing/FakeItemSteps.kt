@@ -74,7 +74,7 @@ class FakeItemSteps internal constructor(
     ): ItemStep? {
         val id = step.last.itemId
         val item = open.items.firstOrNull { it.id == id }
-        val plan = plan(step, item, item?.createdAt, open.list.itemCount, orders?.place(open.list.id, id))
+        val plan = plan(step, item, item?.createdAt, open.list.itemCount, orders?.order(open.list.id))
         val name = name(id)
         val (undoes, redoes) = if (tap.redo) null to step.id else step.id to null
         if (plan is StepPlan.Write) {

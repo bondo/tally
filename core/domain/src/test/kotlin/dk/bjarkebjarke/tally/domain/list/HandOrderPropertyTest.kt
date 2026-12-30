@@ -8,6 +8,7 @@ import io.kotest.matchers.shouldBe
 import io.kotest.property.Arb
 import io.kotest.property.arbitrary.long
 import io.kotest.property.checkAll
+import java.time.Instant
 import kotlin.random.Random
 
 // trace: M2-270.4 ITEM-08.4 ITEM-08.6 ITEM-08.7 ITEM-08.9 ITEM-08.10
@@ -56,6 +57,17 @@ private fun moved(
     return others.take(at) + id + others.drop(at)
 }
 
+/** [placed] after the Undo of [move] on a list with [start], [createdAt] null while that is this phone's guess. */
+private fun undone(
+    start: List<String>,
+    placed: Map<String, String>,
+    move: HandMove,
+    createdAt: Instant?,
+): Map<String, String> {
+    val plan = StepPlans.move(move.change, move.item, HandOrder(start, placed), createdAt)
+    return applied(placed, (plan as StepPlan.Move).move)
+}
+
 class HandOrderPropertyTest :
     FunSpec({
         test("a move gives the shown order with one item moved, valid places, and Undo gives the order back") {
@@ -75,8 +87,8 @@ class HandOrderPropertyTest :
                         .shouldBeTrue()
                     val after = applied(case.placed, move)
                     case.ids(after) shouldBe expected
-                    val old = move.before
-                    case.ids(if (old == null) after - id else after + (id to old)) shouldBe before
+                    val guess = id in case.unconfirmed
+                    case.ids(undone(case.start, after, move, move.item.createdAt.takeUnless { guess })) shouldBe before
                     if (move.places.size > 1) several++
                 }
             }
@@ -116,8 +128,7 @@ class HandOrderPropertyTest :
                 val move = order.move(guessed, id, drop, unconfirmed)
                 if (move != null) {
                     HandOrder(start, move.places).sort(later).map { it.id } shouldBe moved(before, id, drop)
-                    val old = move.before
-                    val undone = if (old == null) move.places - id else move.places + (id to old)
+                    val undone = undone(start, move.places, move, later.single { it.id == id }.createdAt)
                     HandOrder(start, undone).sort(later).map { it.id } shouldBe before
                 }
             }

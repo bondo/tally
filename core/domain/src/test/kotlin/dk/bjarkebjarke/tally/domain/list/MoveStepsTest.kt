@@ -78,6 +78,9 @@ private fun phone(
     }
 }
 
+/** The place of Milk that nobody moved, the first in the start (K2). */
+private val OWN_PLACE = Places.ofStart(0)
+
 private val done = { change: Move, name: String -> ItemStep.Done(change, name) }
 
 class MoveStepsTest :
@@ -86,19 +89,41 @@ class MoveStepsTest :
             for (placed in listOf(emptyMap(), mapOf("Milk" to "X"))) {
                 phone(placed) {
                     val before = ids()
+                    val from = placed["Milk"] ?: OWN_PLACE
                     val step = if (placed.isEmpty()) MoveStep.BOTTOM else MoveStep.TOP
                     val there = move("Milk", step)!!.places.getValue("Milk")
                     val after = ids()
                     steps.offered("l1").first() shouldBe StepsOffered(undo = true)
 
-                    steps.undo("l1") shouldBe done(Move(there, placed["Milk"]), "Milk")
+                    steps.undo("l1") shouldBe done(Move(there, from), "Milk")
                     ids() shouldBe before
-                    order().place("Milk") shouldBe placed["Milk"]
+                    order().place("Milk") shouldBe from
                     steps.undo("l1") shouldBe ItemStep.Nothing
-                    steps.redo("l1") shouldBe done(Move(placed["Milk"], there), "Milk")
+                    steps.redo("l1") shouldBe done(Move(from, there), "Milk")
                     ids() shouldBe after
                     steps.redo("l1") shouldBe ItemStep.Nothing
                 }
+            }
+        }
+
+        // M2.md K16, K5
+        test("the Undo of a first move writes the place the item has without one, but no guess of an add's time") {
+            val order = HandOrder(listOf("Eggs"), mapOf("Milk" to "X", "Eggs" to "X"))
+            val at = ROWS[0].createdAt
+            for ((item, createdAt, place) in listOf(
+                Triple(ROWS[0], at, Places.ofCreation(at)),
+                Triple(ROWS[0], null, null),
+                Triple(ROWS[1], null, OWN_PLACE),
+            )) {
+                val (move) = StepPlans.move(Move(null, "X"), item, order, createdAt) as StepPlan.Move
+                move.places shouldBe place?.let { mapOf(item.id to it) }.orEmpty()
+                move.takeOut shouldBe if (place == null) setOf(item.id) else emptySet()
+            }
+        }
+
+        test("a move on a list without an order document has another place since") {
+            for (after in listOf("X", null)) {
+                StepPlans.move(Move("V", after), ROWS[0], null, null) shouldBe StepPlan.MovedSince
             }
         }
 
@@ -206,7 +231,7 @@ class MoveStepsTest :
                         orders.seed("l1", OpenOrder.ByHand(order().after(between)))
                     } else {
                         orders.move("l1", between)
-                        steps.undo("l1") shouldBe done(Move(between.places["Jam"], null), "Jam")
+                        steps.undo("l1") shouldBe done(Move(between.places["Jam"], Places.ofStart(3)), "Jam")
                     }
                     val before = ids()
                     steps.undo("l1") shouldBe ItemStep.MovedSince("Eggs")
@@ -231,7 +256,7 @@ class MoveStepsTest :
                     }
                     orders.seed("l1", OpenOrder.ByHand(order))
                     val before = ROWS.associate { row -> row.id to order.place(row.id) }
-                    val (from, to) = if (redo) null to mine else mine to null
+                    val (from, to) = if (redo) OWN_PLACE to mine else mine to OWN_PLACE
                     val same = before["Milk"] == from
                     val tap = if (redo) steps::redo else steps::undo
                     tap("l1") shouldBe if (same) done(Move(from, to), "Milk") else ItemStep.MovedSince("Milk")
@@ -261,7 +286,7 @@ class MoveStepsTest :
                 val mine = move("Milk", MoveStep.BOTTOM)!!.places
                 theirs("Milk") { it.copy(name = "Oat milk", have = true) }
                 seeded(mine + ("Jam" to "0V"))
-                steps.undo("l1") shouldBe done(Move(mine["Milk"], null), "Oat milk")
+                steps.undo("l1") shouldBe done(Move(mine["Milk"], OWN_PLACE), "Oat milk")
                 ids() shouldBe listOf("Jam", "Milk", "Eggs", "Bread")
                 rows().single { it.first == "Milk" } shouldBe Triple("Milk", "Oat milk", true)
             }
@@ -305,8 +330,9 @@ class MoveStepsTest :
                 history.moved(HandMove(milk, mapOf("Milk" to "X"), emptySet(), before = null))
                 history.seen { emptyList() }
                 history.name("Milk") shouldBe "Milk"
+                val order = HandOrder(emptyList(), mapOf("Milk" to "X"))
                 val step = checkNotNull(history.stacks().next(redo = false))
-                history.plan(step, milk.copy(name = "Oat milk"), null, 4, "X").shouldBeInstanceOf<StepPlan.Move>()
+                history.plan(step, milk.copy(name = "Oat milk"), null, 4, order).shouldBeInstanceOf<StepPlan.Move>()
                 history.name("Milk") shouldBe "Oat milk"
             }
         }

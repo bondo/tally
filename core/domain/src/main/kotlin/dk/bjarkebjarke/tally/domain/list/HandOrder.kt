@@ -1,6 +1,7 @@
 package dk.bjarkebjarke.tally.domain.list
 
 import java.math.BigInteger
+import java.time.Instant
 
 /** Where a moved item goes: directly above or directly below the row of [anchor]. */
 sealed interface Drop {
@@ -38,7 +39,7 @@ fun menuMoves(
 
 /**
  * One move of [item] as it is written: [places] to set, entries [takeOut] to delete (K12), and [before], the moved
- * item's place to put back on Undo; null takes its entry out.
+ * item's place to put back on Undo; null: it had none of its own ([HandOrder.ownPlace]).
  */
 data class HandMove(
     val item: ListItem,
@@ -94,6 +95,15 @@ class HandOrder(
 
     /** The place that [id] was given, null for none: the item is then where its start or its time puts it. */
     fun place(id: String): String? = placed[id]?.takeIf(Places::valid)
+
+    /**
+     * The place that [id] has without one of its own (K2): from the start, else from its [createdAt], null while that
+     * is this phone's guess, which no write may hold (K5): it has none then.
+     */
+    internal fun ownPlace(
+        id: String,
+        createdAt: Instant?,
+    ): String? = startIndex[id]?.let(Places::ofStart) ?: createdAt?.let(Places::ofCreation)
 
     /** This order once [move] is written. */
     fun after(move: HandMove) = HandOrder(start, placed - move.takeOut + move.places)

@@ -196,8 +196,8 @@ class OpenHistory(
 
     /**
      * What the Undo or Redo of [step] writes ([StepPlans.plan]), by the phone's copy of its [item] (null: not there),
-     * that item's [createdAt] (null while it is this phone's estimate) and the list's [itemCount]; of a move, by the
-     * item's own [place] in My order (null: none). A Write or Move is then to be [note]d; a step with nothing left is
+     * that item's [createdAt] (null while it is this phone's estimate) and the list's [itemCount]; of a move, by
+     * the list's My [order] (null: it has none). A Write or Move is then to be [note]d; a step with nothing left is
      * dropped.
      */
     @Synchronized
@@ -206,7 +206,7 @@ class OpenHistory(
         item: ListItem?,
         createdAt: Instant?,
         itemCount: Int,
-        place: String? = null,
+        order: HandOrder? = null,
     ): StepPlan {
         val drop = { plan: StepPlan ->
             if (plan == StepPlan.ChangedSince || plan == StepPlan.MovedSince) dropped += step.last.id
@@ -218,7 +218,7 @@ class OpenHistory(
                 moved[it.id] = it.name
                 items[it.id]?.name = it.name
             }
-            return StepPlans.move(change, item, place).also(drop)
+            return StepPlans.move(change, item, order, createdAt).also(drop)
         }
         val noted = items.getValue(step.last.itemId)
         val there = noted.there(item)
