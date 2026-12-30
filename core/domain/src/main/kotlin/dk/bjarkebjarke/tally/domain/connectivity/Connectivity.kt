@@ -45,6 +45,9 @@ fun interface BannerUpdates {
  */
 const val WAITING_GRACE_MS = 2_500L
 
+/** How old an unsent change is before the bar says that changes wait. */
+const val WAITING_LIMIT_MS = 10_000L
+
 /**
  * The bar stays until the waiting changes are sent (SYNC-01, OQ-14; wireframe 06): offline always shows it at once,
  * and online it stays while [unsent] says a snapshot had a write not yet sent for longer than [graceMs]. It goes at

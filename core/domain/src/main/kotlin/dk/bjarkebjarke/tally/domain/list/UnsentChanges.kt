@@ -1,14 +1,32 @@
 package dk.bjarkebjarke.tally.domain.list
 
+import dk.bjarkebjarke.tally.domain.connectivity.WAITING_LIMIT_MS
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 
 /** Whether a change of this phone is still unsent, as it changes (SYNC-01 banner); the current state first. */
 fun interface UnsentUpdates {
     fun updates(): Flow<Boolean>
+
+    /** Suspends till the changes queued at the call are sent, then true; false when that will not be known. */
+    suspend fun awaitPendingWrites(): Boolean = awaitCancellation()
+
+    /** Whether a change has been unsent for longer than [WAITING_LIMIT_MS], as it changes; false first. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun overdue(): Flow<Boolean> =
+        updates()
+            .transformLatest { pending ->
+                if (pending) delay(WAITING_LIMIT_MS)
+                emit(pending)
+            }.onStart { emit(false) }
 }
 
 /**
