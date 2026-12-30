@@ -302,6 +302,22 @@ class PitHistoryTest(unittest.TestCase):
         self.assertEqual(reduced, 0, "results were reused although the test classes changed:\n" + out)
         self.assertFalse(os.path.isfile(f.trust()), "a failed run left the history trusted")
 
+    # trace: M2-390.3
+    def test_results_found_with_another_plugin_of_ours_are_not_reused(self) -> None:
+        """The plugin decides which tests run and how long each may take, so results found with another one may not hold now."""
+        f = Fixture(LAMBDA_STRONG)
+        self.addCleanup(f.close)
+        for _ in range(2):
+            rc, out, reduced = f.run("pull_request")
+            self.assertEqual(rc, 0, out)
+        self.assertGreater(reduced, 0, "nothing was reused, so this test would prove nothing:\n" + out)
+        # The same plugin compiled without debug information: other bytes, as after a change of its source.
+        with open(os.path.join(f.dir, "build.gradle.kts"), "a", encoding="utf-8") as b:
+            b.write('tasks.named<JavaCompile>("pitestPlugin") { options.compilerArgs.add("-g:none") }\n')
+        rc, out, reduced = f.run("pull_request")
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(reduced, 0, "results of another plugin were reused:\n" + out)
+
     def history_shapes(self, f: Fixture) -> None:
         """R1-03: which files the plugin passes to PIT as history. PIT 1.22.1 crashes on the ones that are refused here."""
         with open(f.history(), encoding="utf-8") as h:
@@ -552,7 +568,7 @@ class SlowSpec :
         test("quick") { besideASlowTest(3) }
         test("slow") {
             slowOnly(3)
-            Thread.sleep(6000)
+            Thread.sleep(5000)
         }
     })
 """
