@@ -1,6 +1,7 @@
 package dk.bjarkebjarke.tally.data.list
 
 import com.google.android.gms.tasks.Task
+import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.DocumentSnapshot.ServerTimestampBehavior
 import com.google.firebase.firestore.FirebaseFirestoreException
@@ -52,7 +53,10 @@ import kotlinx.coroutines.withTimeoutOrNull
  */
 class FirestoreItemOrders(
     private val session: FirestoreSession,
+    internal val auth: FirebaseAuth,
 ) : ItemOrders {
+    constructor(session: FirestoreSession) : this(session, FirebaseAuth.getInstance())
+
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun open(listId: String): Flow<OpenOrder> =
         flow<OpenOrder> {

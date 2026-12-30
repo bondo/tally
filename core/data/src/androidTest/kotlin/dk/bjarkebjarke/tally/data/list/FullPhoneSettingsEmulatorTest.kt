@@ -8,16 +8,20 @@ import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest
 import dk.bjarkebjarke.tally.domain.list.Archiving
 import dk.bjarkebjarke.tally.domain.list.FreeSpace
 import dk.bjarkebjarke.tally.domain.list.HandMove
+import dk.bjarkebjarke.tally.domain.list.HistoryChange
 import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.ItemFields
 import dk.bjarkebjarke.tally.domain.list.ItemOrder
+import dk.bjarkebjarke.tally.domain.list.ItemStep
 import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListSharing
+import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.OrderChoice
 import dk.bjarkebjarke.tally.domain.list.OrderMove
 import dk.bjarkebjarke.tally.domain.list.Pinning
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.yield
@@ -30,6 +34,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 // trace: M2-372.1 SYNC-01.7
+// trace: M3-25.4 ITEM-08.15
 
 /**
  * M2-372.1 (RA-03) on the emulators, as [FullPhoneEmulatorTest]: Ann's phone has too little space left, by
@@ -41,7 +46,7 @@ class FullPhoneSettingsEmulatorTest {
     private val on = HouseholdsEmulatorTest()
     private val lists by lazy { FirestoreLists(on.session, on.auth, FirestoreCurrentMembership(on.session, on.auth)) }
     private val items by lazy { FirestoreItems(on.session, on.auth) { 0 } }
-    private val orders by lazy { FirestoreItemOrders(on.session) }
+    private val orders by lazy { FirestoreItemOrders(on.session, on.auth) }
     private val pins by lazy { FirestorePinnedLists(on.session, on.auth) }
     private val archive by lazy { FirestoreArchivedLists(on.session, on.auth) }
     private val told = mutableListOf<ItemDenial>()
@@ -139,8 +144,12 @@ class FullPhoneSettingsEmulatorTest {
             assertEquals(OrderChoice.Queued, orders.choose(listId, ItemOrder.HAND)) // starts My order
             db.waitForPendingWrites().await()
             val hand = handOrderDoc(db.document(list)).path
+            items.open(listId).first { it is OpenList.Open } // from here on moves are noted
             refused(OrderMove.Failed, hand) { orders.move(listId, move) }
             assertEquals(OrderMove.Queued, orders.move(listId, move))
+            db.waitForPendingWrites().await()
+            refused(ItemStep.Failed, hand) { items.steps.undo(listId) }
+            assertEquals(ItemStep.Done(HistoryChange.Move("5", null), "Milk"), items.steps.undo(listId))
             db.waitForPendingWrites().await()
             refused(OrderChoice.Failed, list) { orders.choose(listId, ItemOrder.KIND) } // the sort alone
             assertEquals(OrderChoice.Queued, orders.choose(listId, ItemOrder.KIND))

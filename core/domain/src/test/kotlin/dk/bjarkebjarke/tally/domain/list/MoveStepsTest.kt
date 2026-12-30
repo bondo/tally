@@ -19,6 +19,7 @@ import kotlin.random.Random
 
 // trace: M3-25 ITEM-08.15
 // trace: M3-25.3 ITEM-08.15
+// trace: M3-25.4 ITEM-08.15
 
 private val ROWS = listOf("Milk", "Eggs", "Bread", "Jam").mapIndexed { at, name -> handItem(name, at.toLong()) }
 private val LIST =

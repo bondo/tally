@@ -21,6 +21,7 @@ import kotlin.random.Random
 // trace: M2-321 ITEM-06.3
 // trace: M3-28 ITEM-06.3
 // trace: M3-28.1 ITEM-06.3
+// trace: M3-25.4 ITEM-08.15
 
 private const val ME = "me"
 
@@ -261,6 +262,35 @@ class StepWaitsTest :
             val tap = StepTap(history, redo = false)
             checked(removal, false)
             (tap.known to tap.lost) shouldBe (true to "Milk")
+        }
+
+        // The item is out of the phone's copy till its add is sent again: the step would be dropped for good.
+        for ((redo, again) in listOf(false, true).flatMap { listOf(it to true, it to false) }) {
+            test(
+                "a tap on a move waits while the refused add of its item is checked, Redo: $redo, sent again: $again",
+            ) {
+                val eggs = milk.copy(id = "Eggs", name = "Eggs")
+                val add = change(eggs, Add(eggs.kept(null)), null, null)
+                val move = history.moved(HandMove(eggs, mapOf("Eggs" to "V"), emptySet(), before = null))
+                if (redo) history.moved(HandMove(eggs, emptyMap(), setOf("Eggs"), before = "V"), undoes = move)
+                refused(add)
+                val tap = StepTap(history, redo)
+                tap.known shouldBe false
+                checked(add, again)
+                listOf(tap.known, tap.lost, tap.next?.id) shouldBe listOf(true, null, move)
+                // Lost with its add, it ends the tap, which was of this move and not of an older change (M2-321).
+                val step = checkNotNull(tap.next)
+                history.plan(step, null, null, 0) shouldBe StepPlan.ChangedSince
+                tap.skips(step) shouldBe false
+                val later = StepTap(history, redo = false)
+                later.skips(step) shouldBe true
+            }
+        }
+
+        test("a tap on a move does not wait for a refused change that leaves its item, or for one of another item") {
+            history.moved(HandMove(bread, mapOf("Bread" to "V"), emptySet(), before = null))
+            listOf(tick, back()).forEach { refused(it) }
+            StepTap(history, redo = false).known shouldBe true
         }
 
         test("random changes, answers and taps: no tap comes to a step older than one it saw refused since") {
