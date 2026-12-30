@@ -6503,9 +6503,9 @@ milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-risk_class = "C"
+risk_class = "B"
 depends_on = []
-notes = "Seen once, in repeat 7 of emulator 4 of repeat run 52648981783 (processdeath, benchmark build, API 34): returnToTask of CreateListSurvivalTest, 320 ms after the new process started, SIGABRT on a grpc-default thread, 'Check failed: super_iface != nullptr okio.Sink iface #1' in OkHttpClientTransport.start. The logcat is that run's artifact repeat-failure-4-1, kept 14 days. Not known: whether it is ART, R8 or the app's packaging, and whether a phone sees it. Not caused by M2-302.1, which changes the test harness before a launch"
+notes = "Seen once, in repeat 7 of emulator 4 of repeat run 52648981783 (processdeath, benchmark build, API 34): returnToTask of CreateListSurvivalTest, 320 ms after the new process started, SIGABRT on a grpc-default thread, 'Check failed: super_iface != nullptr okio.Sink iface #1' in OkHttpClientTransport.start. The logcat is that run's artifact repeat-failure-4-1, kept 14 days. Not known: whether it is ART, R8 or the app's packaging, and whether a phone sees it. Not caused by M2-302.1, which changes the test harness before a launch. Frames, kept here as the artifact expires: check message 'class_linker.cc:5729 Check failed: super_iface != nullptr okio.Sink iface #1'; native ClassLinker::InitializeDefaultInterfaceRecursive < InitializeClass < EnsureInitialized < nterp_allocate_object; Java OkHttpClientTransport.start:33 < ForwardingConnectionClientTransport.start:5 (twice) < InternalSubchannel.startNewTransport:257 < InternalSubchannel$2.run:102; r8-map-id 46e707891105e3fbe68630a5a0e5525d1dbd2257d3974006d293db0ff27f20a6. Class B; if the cause is in the release build's configuration, the row becomes risk high, class A"
 
 [[task]]
 id = "M2-292"
