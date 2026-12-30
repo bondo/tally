@@ -121,6 +121,18 @@ class NewListOpenEmulatorTest {
             shown.untilItems("Oat milk", "Brown eggs")
         }
 
+    // trace: M2-128.4.2.2.9
+    // trace: M2-270.5
+    @Test // R1-01 of #1929: the copy has no list as it tells of Eggs
+    fun anItemAddedToARefusedListThatThePhoneIsWithoutIsKeptAsUnconfirmed() =
+        openWhileRefused(listens = true) { id, _, answer ->
+            val eggs = new.add(id, "Eggs")
+            db.waitForPendingWrites().await()
+            assertEquals(setOf(milk.id, eggs), kept.value[id]?.unconfirmed)
+            answer.setResult(Unit)
+            sent(id, listOf("Milk", "Eggs"), have = 0)
+        }
+
     // trace: M2-128.4.2.2.5 SYNC-01.3
     @Test // the copy has the list again, not yet Milk
     fun aSaveWhileTheListIsSentAgainAndThePhoneIsOfflineIsThereInTheEnd() =
