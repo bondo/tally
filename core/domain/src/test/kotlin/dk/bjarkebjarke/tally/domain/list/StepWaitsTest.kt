@@ -333,6 +333,87 @@ class StepWaitsTest :
             }
         }
 
+        test("no waiting tap is woken when a change is sent again, only once that is checked") {
+            refused(removal)
+            val before = history.waits.changes.value
+            history.resent(removal)
+            history.waits.changes.value shouldBe before
+        }
+
+        test("random moves and answers to an add: a tap on a move waits just as long as it must") {
+            var (checks, lates, free) = Triple(0, 0, 0)
+            checkAll(300, Arb.long()) { seed ->
+                val rnd = Random(seed)
+                val random = OpenHistory(ME)
+                val add = random.note("Milk", null, Add(milk.kept(null))).also(random::settled)
+                var place: String? = null
+                val move = { to: String?, undoes: String?, redoes: String? ->
+                    random.moved(
+                        HandMove(milk, listOfNotNull(to).associateBy { "Milk" }, emptySet(), place),
+                        undoes,
+                        redoes,
+                    )
+                    place = to
+                }
+                var (checking, late, answered) = Triple(false, false, false)
+                repeat(25) { n ->
+                    val redo = rnd.nextBoolean()
+                    val step = StepTap(random, redo).takeIf { it.known }?.next
+                    val change = step?.change as? HistoryChange.Move
+                    when (rnd.nextInt(12)) {
+                        0, 1 -> {
+                            move("V$n", null, null)
+                        }
+
+                        2, 3, 4, 5 -> {
+                            if (change != null) move(change.before, step.id.takeIf { !redo }, step.id.takeIf { redo })
+                        }
+
+                        6, 7 -> {
+                            if (!answered && !checking) {
+                                random.denied(add)
+                                random.waits.checking(add)
+                                checking = true
+                                late = false
+                            }
+                        }
+
+                        8, 9, 10 -> {
+                            if (checking) {
+                                val again = rnd.nextInt(8) > 0
+                                if (again) random.resent(add)
+                                random.waits.checked(add)
+                                checking = false
+                                late = again && random.entries.size > 1
+                                answered = !again // lost
+                            }
+                        }
+
+                        else -> {
+                            if (!checking && !answered) {
+                                random.waits.landed(add)
+                                late = false
+                                answered = true
+                            }
+                        }
+                    }
+                    for (way in listOf(false, true)) {
+                        val next = random.stacks().next(way)?.change as? HistoryChange.Move ?: continue
+                        val back = late && next.before == null
+                        StepTap(random, way).known shouldBe !(checking || back)
+                        if (checking) {
+                            checks++
+                        } else if (back) {
+                            lates++
+                        } else {
+                            free++
+                        }
+                    }
+                }
+            }
+            (checks > 500 && lates > 150 && free > 2000) shouldBe true
+        }
+
         test("a tap waits for no add once the history is not used any more") {
             val eggs = milk.copy(id = "Eggs", name = "Eggs")
             val add = change(eggs, Add(eggs.kept(null)), null, null)

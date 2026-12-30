@@ -44,13 +44,14 @@ class MoveOfRefusedAddEmulatorTest {
     /** The read of the server after the denial begins, and waits for [check]. */
     private val checking = CompletableDeferred<Unit>()
     private val check = TaskCompletionSource<Unit>()
+    private var checkSeconds = 20L // longer than any test waits
     private val items by lazy {
         val readBack: ReadBack = { store, list, item ->
             checking.complete(Unit)
             check.task.onSuccessTask { _ -> on.session.serverView(store, list, item) }
         }
         val former = FirestoreFormerMembers(on.session, on.auth)
-        FirestoreItems(on.session, on.auth, { 2026 }, former, CommitSeams(readBack))
+        FirestoreItems(on.session, on.auth, { 2026 }, former, CommitSeams(readBack, checkSeconds = checkSeconds))
     }
 
     @Before
@@ -66,7 +67,8 @@ class MoveOfRefusedAddEmulatorTest {
     fun aRedoOfTheMoveWaitsTillTheRefusedAddIsSentAgain() = whileChecked(redo = true)
 
     @Test // the server has the move before the add: its place taken out would come back in the phone's copy (M2.md K16)
-    fun offlineTheMoveStaysAStepTillTheAddSentAgainIsThere() =
+    fun offlineTheMoveStaysAStepTillTheAddSentAgainIsThere() {
+        checkSeconds = 1
         refused(redo = false) { listId, item ->
             val db = on.session.firestore()
             db.disableNetwork().await()
@@ -87,6 +89,7 @@ class MoveOfRefusedAddEmulatorTest {
             db.waitForPendingWrites().await()
             assertEquals(mapOf(milk.id to "G", item.id to own), on.read(orderPath(listId))["placed"])
         }
+    }
 
     /** I tap while the refused add is checked. */
     private fun whileChecked(redo: Boolean) =
