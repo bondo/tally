@@ -14,11 +14,13 @@ import dk.bjarkebjarke.tally.data.shape.OrderPayloads
 import dk.bjarkebjarke.tally.data.shape.toFirestore
 import dk.bjarkebjarke.tally.domain.list.Drop
 import dk.bjarkebjarke.tally.domain.list.HandMove
+import dk.bjarkebjarke.tally.domain.list.HistoryChange
 import dk.bjarkebjarke.tally.domain.list.ItemDelete
 import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.ItemFields
 import dk.bjarkebjarke.tally.domain.list.ItemOrder
 import dk.bjarkebjarke.tally.domain.list.ItemSave
+import dk.bjarkebjarke.tally.domain.list.ItemStep
 import dk.bjarkebjarke.tally.domain.list.ItemTick
 import dk.bjarkebjarke.tally.domain.list.ItemUndo
 import dk.bjarkebjarke.tally.domain.list.ListCreation
@@ -30,34 +32,43 @@ import dk.bjarkebjarke.tally.domain.list.OpenOrder
 import dk.bjarkebjarke.tally.domain.list.OrderChoice
 import dk.bjarkebjarke.tally.domain.list.OrderMove
 import dk.bjarkebjarke.tally.domain.list.movePlan
+import dk.bjarkebjarke.tally.domain.list.moved
 import dk.bjarkebjarke.tally.testing.android.EmulatorAdminReads
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.yield
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
 // trace: M2-270.6.1 ITEM-08.2 ITEM-08.3 ITEM-08.8
 // trace: M2-270.6.2 ITEM-08.4 ITEM-08.7 ITEM-08.8 ITEM-08.9
+// trace: M3-25 ITEM-08.15
+// trace: M3-25.3 ITEM-08.15
+// trace: M3-25.4 ITEM-08.15
 // trace: M2-270.3
 // trace: M2-270.6
 
 /**
- * Choosing My order and today's order (M2-270.6.1) and moving items (M2-270.6.2), on the Auth and Firestore emulators
- * (`ui` job) with the project's rules: Ann on two phones, or Ann and Bob of one household, each phone with the app's
- * own repositories.
+ * Choosing My order and today's order (M2-270.6.1), moving items (M2-270.6.2) and Undo and Redo of a move (M3-25.4),
+ * on the Auth and Firestore emulators (`ui` job) with the project's rules: Ann on two phones, or Ann and Bob of one
+ * household, each phone with the app's own repositories.
  */
 @RunWith(AndroidJUnit4::class)
 class OrderChoiceEmulatorTest {
@@ -74,7 +85,7 @@ class OrderChoiceEmulatorTest {
         val db get() = session.firestore()
         val lists = FirestoreLists(session, auth, FirestoreCurrentMembership(session, auth))
         val items = FirestoreItems(session, auth) { 2026 }
-        val orders = FirestoreItemOrders(session)
+        val orders = FirestoreItemOrders(session, auth)
 
         suspend fun online(on: Boolean): Any? = (if (on) db.enableNetwork() else db.disableNetwork()).await()
 
@@ -96,7 +107,7 @@ class OrderChoiceEmulatorTest {
         suspend fun untilMyOrder(vararg names: String) = shown { it == names.toList() }
 
         /** Opens the list till [test] holds for the names in My order. */
-        private suspend fun shown(test: (List<String>) -> Boolean) =
+        suspend fun shown(test: (List<String>) -> Boolean) =
             withTimeout(WAIT_MS) {
                 combine(items.open(listId), orders.open(listId)) { list, order ->
                     if (list is OpenList.Open && order is OpenOrder.ByHand) list to order.order else null
@@ -105,17 +116,31 @@ class OrderChoiceEmulatorTest {
                 }
             }
 
-        /** Moves [name] to where [drop] puts it beside [anchor], on what the list shows here. */
+        /** The move of [name] to where [drop] puts it beside [anchor], on what the list shows here. */
+        suspend fun planned(
+            name: String,
+            drop: (String) -> Drop,
+            anchor: String,
+        ): HandMove {
+            val (open, order) = shown { name in it && anchor in it }
+            val ids = open.items.associate { it.name to it.id }
+            return checkNotNull(movePlan(order, open, ids.getValue(name), drop(ids.getValue(anchor))))
+        }
+
+        /** Makes the move [planned] and answers the item's new place. */
         suspend fun move(
             name: String,
             drop: (String) -> Drop,
             anchor: String,
-        ) {
-            val (open, order) = shown { name in it && anchor in it }
-            val ids = open.items.associate { it.name to it.id }
-            val move = movePlan(order, open, ids.getValue(name), drop(ids.getValue(anchor)))
-            assertEquals(OrderMove.Queued, orders.move(listId, checkNotNull(move)))
+        ): String {
+            val move = planned(name, drop, anchor)
+            assertEquals(OrderMove.Queued, orders.move(listId, move))
+            return move.places.getValue(move.item.id)
         }
+
+        suspend fun undo() = items.steps.undo(listId)
+
+        suspend fun redo() = items.steps.redo(listId)
 
         /** Runs [block] and all that follows a refusal in it: this phone is told of nothing. */
         suspend fun toldOfNothing(block: suspend () -> Unit) =
@@ -321,6 +346,8 @@ class OrderChoiceEmulatorTest {
             here.move("Milk", Drop::Above, "Bread")
             here.untilMyOrder("Milk", "Bread", "Eggs")
             here.add("Apples")
+            val apples = here.move("Apples", Drop::Above, "Milk")
+            assertEquals(moved(apples, null, "Apples"), here.undo()) // no guess of an unsent add's time is stored (K5)
             here.move("Bread", Drop::Below, "Apples") // an add not sent yet, which gets a place in the same write
             here.untilMyOrder("Milk", "Eggs", "Apples", "Bread")
             there.untilMyOrder("Bread", "Eggs", "Milk")
@@ -419,6 +446,259 @@ class OrderChoiceEmulatorTest {
             assertEquals(1, placed().size)
         }
 
+    /** [block] with Bread, Eggs, Milk in My order, open here all along, as on the screen, so that Undo sees it all. */
+    private fun onOpenList(block: suspend CoroutineScope.() -> Unit) =
+        onTwoPhones {
+            foodInMyOrder()
+            val open = launch { here.items.open(listId).collect {} }
+            block()
+            open.cancel()
+        }
+
+    @Test
+    fun movesAreTakenBackAndMadeAgainOnline() = twoMoves(offline = false)
+
+    @Test
+    fun movesAreTakenBackAndMadeAgainOfflineAndThenSent() = twoMoves(offline = true)
+
+    /** The first move of an item, which had no place, and a second one, each taken back and made again. */
+    private fun twoMoves(offline: Boolean) =
+        onOpenList {
+            val milk = here.item("Milk").id
+            if (offline) here.online(false)
+            val first = here.move("Milk", Drop::Above, "Bread")
+            val second = here.move("Milk", Drop::Below, "Bread")
+
+            assertEquals(moved(second, first, "Milk"), here.undo())
+            here.untilMyOrder("Milk", "Bread", "Eggs")
+            assertEquals(moved(first, MILK, "Milk"), here.undo())
+            here.untilMyOrder("Bread", "Eggs", "Milk")
+            assertEquals(ItemStep.Nothing, here.undo())
+            if (!offline) {
+                here.sent()
+                assertEquals(mapOf(milk to MILK), placed())
+            }
+            assertEquals(moved(MILK, first, "Milk"), here.redo())
+            here.untilMyOrder("Milk", "Bread", "Eggs")
+            assertEquals(moved(first, second, "Milk"), here.redo())
+            here.untilMyOrder("Bread", "Milk", "Eggs")
+            assertEquals(ItemStep.Nothing, here.redo())
+            assertEquals(moved(second, first, "Milk"), here.undo())
+            send(here)
+            bothShow("Milk", "Bread", "Eggs")
+            assertEquals(mapOf(milk to first), placed())
+        }
+
+    /** Else, with a place taken out beside another write of the order, the SDK brings it back in this phone's copy. */
+    @Test
+    fun movesThatWereSentAreTakenBackAndMadeAgainOfflineInTurn() =
+        onOpenList {
+            here.move("Milk", Drop::Above, "Bread")
+            here.move("Eggs", Drop::Above, "Milk")
+            here.sent()
+            here.online(false)
+            val orders = listOf("Milk Bread Eggs", "Bread Eggs Milk", "Milk Bread Eggs", "Eggs Milk Bread")
+            orders.forEachIndexed { at, order ->
+                assertTrue((if (at < 2) here.undo() else here.redo()) is ItemStep.Done)
+                here.untilMyOrder(*order.split(" ").toTypedArray())
+            }
+            send(here)
+            bothShow("Eggs", "Milk", "Bread")
+        }
+
+    @Test
+    fun aMoveThatWasSentAndTakenBackOfflineStaysSoWhenAnotherItemIsMoved() =
+        onOpenList {
+            here.move("Milk", Drop::Above, "Bread")
+            here.sent()
+            here.online(false)
+            assertTrue(here.undo() is ItemStep.Done)
+            here.move("Eggs", Drop::Above, "Bread")
+            here.untilMyOrder("Eggs", "Bread", "Milk")
+        }
+
+    private fun history() = checkNotNull(here.session.histories.of(on.auth.currentUser?.uid, listId))
+
+    private fun moved(
+        from: String?,
+        to: String?,
+        name: String,
+    ) = ItemStep.Done(HistoryChange.Move(from, to), name)
+
+    private suspend fun Phone.item(name: String) =
+        shown { name in it }.let { (open) -> open.items.single { it.name == name } }
+
+    private suspend fun Phone.rename(
+        name: String,
+        to: String,
+    ) = item(name).let { assertEquals(ItemSave.Saved, items.save(listId, it, ItemFields(to), it.have)) }
+
+    private suspend fun Phone.tick(
+        name: String,
+        have: Boolean,
+    ) = assertEquals(ItemTick.Queued, items.setHave(listId, item(name).id, have))
+
+    @Test
+    fun aRenameAMoveATickAndAMoveAreTakenBackAndMadeAgainInTurn() =
+        onOpenList {
+            here.rename("Milk", "Oats")
+            val oats = here.move("Oats", Drop::Above, "Bread")
+            here.tick("Bread", have = true)
+            val eggs = here.move("Eggs", Drop::Above, "Oats")
+            val (milk, oat) = ItemFields("Milk") to ItemFields("Oats")
+
+            assertEquals(moved(eggs, EGGS, "Eggs"), here.undo())
+            assertEquals(ItemStep.Done(HistoryChange.SetHave(false), "Bread"), here.undo())
+            assertEquals(moved(oats, MILK, "Oats"), here.undo())
+            assertEquals(ItemStep.Done(HistoryChange.Edit(oat, milk), "Oats"), here.undo())
+            bothShow("Bread", "Eggs", "Milk")
+            assertEquals(ItemStep.Done(HistoryChange.Edit(milk, oat), "Milk"), here.redo())
+            assertEquals(moved(MILK, oats, "Oats"), here.redo())
+            assertEquals(ItemStep.Done(HistoryChange.SetHave(true), "Bread"), here.redo())
+            assertEquals(moved(EGGS, eggs, "Eggs"), here.redo())
+            bothShow("Eggs", "Oats", "Bread")
+            assertEquals(setOf(oats, eggs), placed().values.toSet())
+        }
+
+    @Test // the move is noted after the tap; a tap that finds a refused change checked leaves what is noted later alone
+    fun anUndoTappedRightAfterAMoveTakesTheMoveBackAlsoWhileARefusedTickIsChecked() =
+        onOpenList {
+            here.tick("Bread", have = true)
+            here.sent()
+            history().run {
+                quiet.first { it }
+                val tick = stacks().undo.single().id
+                denied(tick)
+                waits.checking(tick)
+            }
+            val move = here.planned("Milk", Drop::Above, "Bread")
+            val taps =
+                withContext(Dispatchers.Main) {
+                    awaitAll(async { here.orders.move(listId, move) }, async { here.undo() })
+                }
+            assertEquals(listOf(OrderMove.Queued, moved(move.places.values.single(), MILK, "Milk")), taps)
+            here.sent()
+            assertEquals(listOf(MILK), placed().values.toList())
+        }
+
+    @Test // a move of mine is noted between the tap's two reads: the tap is then of that one, and drops neither
+    fun aMoveMadeBetweenTheTwoReadsOfATapDoesNotDropTheOlderOne() =
+        onOpenList {
+            val first = here.move("Milk", Drop::Above, "Bread")
+            val move = here.planned("Milk", Drop::Below, "Bread")
+            withContext(Dispatchers.Main) {
+                val tap = async(start = CoroutineStart.UNDISPATCHED) { here.undo() } // reads the list
+                here.copy() // so the move begins while the tap reads the item, and is made while it reads the order
+                awaitAll(tap, async(start = CoroutineStart.UNDISPATCHED) { here.orders.move(listId, move) })
+            }
+            assertEquals(moved(first, MILK, "Milk"), here.undo())
+        }
+
+    @Test // both taps leave what is noted later alone, but for what the Undo wrote
+    fun aRedoTappedAtOnceWithAnUndoThatPassedOverAMoveMakesTheOlderMoveAgain() =
+        onOpenList {
+            val eggs = here.move("Eggs", Drop::Above, "Bread")
+            here.move("Milk", Drop::Above, "Bread")
+            there.untilMyOrder("Eggs", "Milk", "Bread")
+            there.move("Milk", Drop::Below, "Bread")
+            bothShow("Eggs", "Bread", "Milk")
+            val taps = withContext(Dispatchers.Main) { awaitAll(async { here.undo() }, async { here.redo() }) }
+            assertEquals(listOf(ItemStep.Skipped(1, moved(eggs, EGGS, "Eggs")), moved(EGGS, eggs, "Eggs")), taps)
+        }
+
+    @Test // M3.md H4, M2.md K16
+    fun aMoveOfAnItemThatTheOtherPhoneMovedSinceStaysAndTheTapSaysSoOrGoesOnToTheRenameBefore() =
+        onOpenList {
+            here.rename("Eggs", "Six eggs")
+            val back = ItemStep.Done(HistoryChange.Edit(ItemFields("Six eggs"), ItemFields("Eggs")), "Six eggs")
+            for ((eggs, answer) in listOf(
+                "Six eggs" to ItemStep.Skipped(1, back),
+                "Eggs" to ItemStep.MovedSince("Milk"),
+            )) {
+                here.move("Milk", Drop::Above, "Bread")
+                there.untilMyOrder("Milk", "Bread", eggs)
+                there.move("Milk", Drop::Below, "Bread")
+                bothShow("Bread", "Milk", eggs)
+                val before = placed()
+                assertEquals(answer, here.undo())
+                assertEquals(ItemStep.Nothing, here.undo())
+                bothShow("Bread", "Milk", "Eggs")
+                assertEquals(before, placed())
+            }
+        }
+
+    @Test
+    fun whatTheOtherPhoneDidToTheItemOrToAnotherOnesPlaceStaysWhenMyMoveGoesBack() =
+        onOpenList {
+            val mine = here.move("Milk", Drop::Above, "Bread")
+            there.untilMyOrder("Milk", "Bread", "Eggs")
+            val theirs = there.move("Eggs", Drop::Above, "Bread")
+            there.rename("Milk", "Oats")
+            there.tick("Oats", have = false)
+            bothShow("Oats", "Eggs", "Bread")
+            assertEquals(moved(mine, MILK, "Oats"), here.undo())
+            bothShow("Eggs", "Bread", "Oats")
+            assertEquals(setOf(theirs, MILK), placed().values.toSet())
+            assertFalse(there.item("Oats").have)
+        }
+
+    @Test
+    fun aMoveOfAnItemThatTheOtherPhoneRemovedIsNotTakenBack() =
+        onOpenList {
+            here.move("Milk", Drop::Above, "Bread")
+            there.untilMyOrder("Milk", "Bread", "Eggs")
+            there.items.delete(listId, there.item("Milk").id) as ItemDelete.Deleted
+            bothShow("Bread", "Eggs")
+            assertEquals(ItemStep.ChangedSince("Milk"), here.undo())
+            assertEquals(ItemStep.Nothing, here.undo())
+        }
+
+    @Test
+    fun ofAnUndoAndAnotherPhonesMoveMadeOfflineTheLastToArriveWins() =
+        onOpenList {
+            for (undoFirst in listOf(false, true)) {
+                val mine = here.move("Milk", Drop::Above, "Bread")
+                bothShow("Milk", "Bread", "Eggs")
+                offline()
+                assertEquals(moved(mine, MILK, "Milk"), here.undo())
+                there.move("Milk", Drop::Below, "Bread")
+                listOf(here, there).let { if (undoFirst) it else it.reversed() }.forEach { send(it) }
+                if (undoFirst) bothShow("Bread", "Milk", "Eggs") else bothShow("Bread", "Eggs", "Milk")
+            }
+        }
+
+    @Test
+    fun movesAreForgottenWhenTheListIsClosedAndTakenBackAlsoInTodaysOrder() =
+        onOpenList {
+            here.move("Milk", Drop::Above, "Bread")
+            here.items.steps.close(listId)
+            bothShow("Milk", "Bread", "Eggs")
+            assertEquals(ItemStep.Nothing, here.undo())
+
+            here.move("Eggs", Drop::Above, "Bread")
+            here.choose(ItemOrder.KIND)
+            here.untilToday()
+            assertTrue(here.undo() is ItemStep.Done)
+            here.choose(ItemOrder.HAND)
+            bothShow("Milk", "Bread", "Eggs")
+        }
+
+    @Test
+    fun withNoOrderDocumentInTheCopyAMoveStaysAStep() =
+        onTwoPhones {
+            food()
+            val open = here.untilToday { it.items.size == 3 } as OpenList.Open
+            val milk = open.items.first()
+            history().moved(HandMove(milk, mapOf(milk.id to "V"), emptySet(), before = null))
+            repeat(2) { assertEquals(ItemStep.Failed, here.undo()) }
+        }
+
+    @Test
+    fun anUndoneMoveOnAListNoLongerSharedIsRefusedWithoutAMessage() =
+        refusedMove(then = { repeat(2) { assertTrue(there.undo() is ItemStep.Done) } }) {
+            assertEquals(ListSharing.Done, here.lists.stopSharing(listId))
+        }
+
     @Test
     fun aMoveOnAListNoLongerSharedIsRefusedWithoutAMessage() =
         refusedMove { assertEquals(ListSharing.Done, here.lists.stopSharing(listId)) }
@@ -436,9 +716,10 @@ class OrderChoiceEmulatorTest {
     fun aMoveOnAListThatIsGoneIsRefusedWithoutAMessage() =
         refusedMove(gone = true) { assertEquals(ListDeletion.Deleted, here.lists.delete(listId)) }
 
-    /** Bob moves an item of Ann's shared list offline, while she does [lose] to it; [gone]: its order with it. */
+    /** Offline Bob moves an item of Ann's shared list and does [then], while she does [lose]; [gone]: its order too. */
     private fun refusedMove(
         gone: Boolean = false,
+        then: suspend () -> Unit = {},
         lose: suspend () -> Unit,
     ) = on.emulatorTest {
         on.signIn("Ann")
@@ -458,6 +739,7 @@ class OrderChoiceEmulatorTest {
 
         there.online(false)
         there.move("Milk", Drop::Above, "Bread")
+        then()
         lose()
         there.toldOfNothing { send(there) }
         // Ann cannot read under a list that is gone: past the rules, the move brought no order back (K10, K19)
@@ -466,5 +748,7 @@ class OrderChoiceEmulatorTest {
 
     private companion object {
         const val WAIT_MS = 20_000L
+        const val EGGS = "G001V" // where Eggs and Milk are when nobody moved them: second and third (K2)
+        const val MILK = "G002V"
     }
 }
