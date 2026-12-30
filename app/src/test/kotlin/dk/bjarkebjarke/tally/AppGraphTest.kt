@@ -254,6 +254,7 @@ class AppGraphTest {
                 CoroutineScope(SupervisorJob()),
                 QueuedRecord(FakeQueuedChangeStore(), CoroutineScope(SupervisorJob())),
                 RuntimeEnvironment.getApplication(),
+                AppDispatchers(),
             )
         // The second is a new instance after the first ended, as after a sign-out's clear.
         repeat(2) { hostOfANewInstance(session) shouldBe "10.0.2.2:8080" }

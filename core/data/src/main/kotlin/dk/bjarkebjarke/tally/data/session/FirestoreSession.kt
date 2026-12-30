@@ -9,6 +9,7 @@ import dk.bjarkebjarke.tally.data.list.HeldChange
 import dk.bjarkebjarke.tally.data.list.ListDelete
 import dk.bjarkebjarke.tally.data.list.UnansweredListens
 import dk.bjarkebjarke.tally.domain.list.DeniedLists
+import dk.bjarkebjarke.tally.domain.list.HistoryBudget
 import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.KeptLists
 import dk.bjarkebjarke.tally.domain.list.OpenHistories
@@ -54,6 +55,8 @@ class FirestoreSession(
      * list's delete and the list steps of an account deletion (M2-372.4).
      */
     internal val freeSpace: () -> Long = { Long.MAX_VALUE },
+    /** The phone's, whoever is signed in (M3-12.1.2): [clear] leaves it as it is. */
+    internal val historyBudget: HistoryBudget = HistoryBudget(),
     private val newInstance: () -> FirebaseFirestore,
 ) : LocalUserData,
     UnsentUpdates {
@@ -63,10 +66,12 @@ class FirestoreSession(
         freeSpace: () -> Long = { Long.MAX_VALUE },
         settling: CoroutineScope = CoroutineScope(SupervisorJob()),
         queued: QueuedRecord? = null,
+        historyBudget: HistoryBudget = HistoryBudget(),
     ) : this(
         settling,
         queued,
         freeSpace,
+        historyBudget,
         emulator?.let { e -> PointEachNew({ FirebaseFirestore.getInstance() }) { it.useEmulator(e.host, e.port) } }
             ?: { FirebaseFirestore.getInstance() },
     )

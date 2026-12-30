@@ -54,7 +54,10 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import java.time.Clock
 import java.time.Instant
+import java.time.ZoneId
+import java.time.ZoneOffset
 
 // trace: M2-21.2 LIST-04.1
 // trace: M2-173 LIST-04.1
@@ -406,6 +409,41 @@ class StartListDeletesTest {
         deletes.shown(StartUiState.Ready(StartStep.Home))
         applicationScope.runCurrent()
         runs shouldBe listOf(ANN, ANN)
+    }
+
+    // trace: M3-12.1.2 ITEM-06.10
+
+    /** The limits' day ends at midnight in California. */
+    @Test
+    fun aRunThatLeftListsForALaterDayRunsAgainOnThatDayAndNotBefore() {
+        var time = Instant.parse("2027-01-15T10:00:00Z")
+        val clock =
+            object : Clock() {
+                override fun instant() = time
+
+                override fun getZone() = ZoneOffset.UTC
+
+                override fun withZone(zone: ZoneId) = this
+            }
+        val deletes = StartListDeletes(lists, noPrune(), noneLost(), applicationScope, clock)
+        val left = mapOf("a" to ListDeletion.Left, "b" to ListDeletion.Left)
+
+        fun runsAt(at: String): Int {
+            time = Instant.parse(at)
+            deletes.shown(StartUiState.Ready(StartStep.Home))
+            applicationScope.runCurrent()
+            return runs.size
+        }
+        unfinished = FinishedDeletes(left, answered = true, waiting = setOf("a")) // the other one stopped for more
+        runsAt("2027-01-15T10:00:00Z") shouldBe 1
+        unfinished = FinishedDeletes(left, answered = true, waiting = setOf("a", "b"))
+        runsAt("2027-01-15T10:00:00Z") shouldBe 2
+        runsAt("2027-01-16T07:59:59Z") shouldBe 2
+        runsAt("2027-01-16T08:00:00Z") shouldBe 3
+        runsAt("2027-01-16T08:00:00Z") shouldBe 3
+        unfinished = null
+        runsAt("2027-01-17T08:00:00Z") shouldBe 4
+        runsAt("2027-01-18T08:00:00Z") shouldBe 4 // nothing waits any more
     }
 
     @Test
