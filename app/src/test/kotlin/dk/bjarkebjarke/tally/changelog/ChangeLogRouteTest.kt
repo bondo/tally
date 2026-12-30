@@ -147,8 +147,9 @@ class ChangeLogRouteTest {
         (backs > 0) shouldBe true
     }
 
+    // The open list tells of its own loss; of a new list the server refused it says something else (SYNC-02.6).
     @Test
-    fun aListThatTheOpenListFindsLostIsToldOfAndLeft() {
+    fun aListThatTheOpenListFindsGoneIsLeftWithoutAMessageOfItsOwn() {
         write(1)
         show(model())
         compose.waitForIdle()
@@ -157,8 +158,23 @@ class ChangeLogRouteTest {
         listGone = true
         compose.waitForIdle()
 
-        said() shouldBe OpenListNotice.ListGone
+        said() shouldBe null
         (backs > 0) shouldBe true
+    }
+
+    @Test
+    fun tryAgainReadsTheLogOnceMore() {
+        write(1)
+        runBlocking { world.failReads(world.member, true) }
+        show(model())
+        compose.onNodeWithText("Try again").assertExists()
+        runBlocking { world.failReads(world.member, false) }
+
+        compose.onNodeWithText("Try again").performClick()
+        compose.mainClock.advanceTimeBy(MESSAGE_OVER_MS)
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Item 0", substring = true).assertExists()
     }
 
     @Test
