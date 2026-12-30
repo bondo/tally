@@ -4,6 +4,8 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED
 import dk.bjarkebjarke.tally.data.list.listsSharedWith
+import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.data.session.startedWithRoom
 import dk.bjarkebjarke.tally.data.shape.ListPayloads
 import dk.bjarkebjarke.tally.data.shape.toFirestore
 import dk.bjarkebjarke.tally.domain.household.REMOVE_UNSHARE_PAGE
@@ -19,12 +21,13 @@ import kotlinx.coroutines.tasks.await
  * is deleted (the rules' `unsharesRemoved`, [unshareIsOver]). Denied for another reason, such as a list its creator
  * unshared or deleted after the query, which denies its whole page, it lists and sends again, in [writeTries] (M2-147).
  * Every try denied, or another failure, leaves the marker, which the owner's next start resumes; the pages already sent
- * stay unshared, and a run again unshares the rest. True when the marker is gone or was never there.
+ * stay unshared, and a run again unshares the rest; so does too little free space, looked at before each write
+ * (M2-372.1.2). True when the marker is gone or was never there.
  */
-internal suspend fun finishRemoval(
-    db: FirebaseFirestore,
+internal suspend fun FirestoreSession.finishRemoval(
     householdId: String,
     target: String,
+    db: FirebaseFirestore = firestore(),
 ): Boolean =
     try {
         val over =
@@ -36,7 +39,7 @@ internal suspend fun finishRemoval(
                     }
                 if (done || unlessDenied(true) { unshareIsOver(db, householdId, target) }) true else null
             }
-        if (over) started { db.document("$HOUSEHOLDS/$householdId/$REMOVED/$target").delete() }.await()
+        if (over) startedWithRoom { db.document("$HOUSEHOLDS/$householdId/$REMOVED/$target").delete() }.await()
         over
     } catch (expected: FirebaseFirestoreException) {
         false
@@ -72,14 +75,14 @@ private suspend fun unshareIsOver(
     return unshareEnds(stateOf(household), member.exists())
 }
 
-private suspend fun unshareRemovedMembersLists(
+private suspend fun FirestoreSession.unshareRemovedMembersLists(
     db: FirebaseFirestore,
     householdId: String,
     target: String,
 ) {
     val listed = listsSharedWith(db, creator = target, householdId)
     for (page in listed.documents.chunked(REMOVE_UNSHARE_PAGE)) {
-        started {
+        startedWithRoom {
             db
                 .batch()
                 .apply { page.forEach { update(it.reference, ListPayloads.sharedWith(null).toFirestore()) } }

@@ -41,19 +41,28 @@ internal suspend fun Households.manage(
         }
 
         ManageConfirm.Delete -> {
-            ended(deleteHousehold(householdId) == Deletion.Deleted)
+            ended(deleteHousehold(householdId), Deletion.Deleted, Deletion.NoRoom)
         }
 
         is ManageConfirm.Remove -> {
-            ended(removeMember(householdId, what.uid) == Removal.Removed)
+            ended(removeMember(householdId, what.uid), Removal.Removed, Removal.NoRoom)
         }
 
         is ManageConfirm.MakeOwner -> {
-            ended(transferOwnership(householdId, what.uid) == Transfer.Transferred)
+            ended(transferOwnership(householdId, what.uid), Transfer.Transferred, Transfer.NoRoom)
         }
     }
 
-private fun ended(asked: Boolean): HouseholdMessage? = if (asked) null else HouseholdMessage.ManageFailed
+private fun <R> ended(
+    result: R,
+    asked: R,
+    noRoom: R,
+): HouseholdMessage? =
+    when (result) {
+        asked -> null
+        noRoom -> HouseholdMessage.OutOfStorage
+        else -> HouseholdMessage.ManageFailed
+    }
 
 /** The owner's Delete household (wireframe 37) or a member's Leave household (wireframe 34), under the invites. */
 @Composable

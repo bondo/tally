@@ -14,6 +14,9 @@ import com.google.firebase.firestore.Transaction
 import dk.bjarkebjarke.tally.data.list.unshareLateShares
 import dk.bjarkebjarke.tally.data.list.unshareListsOf
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.data.session.change
+import dk.bjarkebjarke.tally.data.session.noRoom
+import dk.bjarkebjarke.tally.data.session.startedWithRoom
 import dk.bjarkebjarke.tally.data.shape.HouseholdPayloads
 import dk.bjarkebjarke.tally.data.shape.UserPayloads
 import dk.bjarkebjarke.tally.data.shape.toFirestore
@@ -59,6 +62,7 @@ class FirestoreHouseholds(
     private val transfer = FirestoreTransferOwnership(session, names)
     private val deletion = FirestoreDeleteHousehold(session, names)
     private val counting = FirestoreInviteCount(session, clock)
+    private val me get() = auth.currentUser?.uid
 
     /** The app's household writes (M1-19.3): on the default Firebase app's Auth, the session's. */
     constructor(session: FirestoreSession, names: HouseholdNameStore) : this(session, FirebaseAuth.getInstance(), names)
@@ -113,13 +117,14 @@ class FirestoreHouseholds(
      * The household's name copied from the server (P2), created now by the caller, expiring as [Invites] says, in one
      * batch with the household update that counts it (PLAN 3.1 Create invite, the invite cap, M2-15): a new window or
      * +1, as [Invites.opensWindow] guesses from the household doc and the phone's clock; a denied guess is tried once
-     * with the other shape. When both are denied nothing was written.
+     * with the other shape. When both are denied nothing was written. A full phone does not ask the server.
      */
     override suspend fun createInvite(householdId: String): InviteResult {
         val uid = auth.currentUser?.uid ?: return InviteResult.Failed
         val db = session.firestore()
         return try {
-            val household = started { db.document("$HOUSEHOLDS/$householdId").get(Source.SERVER) }.await()
+            val asked = session.startedWithRoom { db.document("$HOUSEHOLDS/$householdId").get(Source.SERVER) }
+            val household = asked.await()
             names.remember(householdId, stateOf(household)) // a read of the live household doc (HH-06 household name)
             val code = Invites.newCode(householdId, random)
             val expiresAt = Instant.ofEpochMilli(Invites.expiresAt(clock()))
@@ -127,7 +132,7 @@ class FirestoreHouseholds(
             val opens = Invites.opensWindow(household.getTimestamp(INVITE_WINDOW)?.toDate()?.time, clock())
             counting.write(householdId, code, fields, opens)
         } catch (expected: FirebaseFirestoreException) {
-            InviteResult.Failed
+            if (expected.noRoom) InviteResult.NoRoom else InviteResult.Failed
         }
     }
 
@@ -259,7 +264,7 @@ class FirestoreHouseholds(
         leaveRefusal(householdForWrite(session, names, householdId), uid) ?: try {
             val db = session.firestore()
             unshareListsOf(db, uid, householdId, meant)
-            val inBatch = deleteInvitesBeyond(db, householdId, uid, LEAVE_BATCH_INVITES)
+            val inBatch = session.deleteInvitesBeyond(db, householdId, uid, LEAVE_BATCH_INVITES)
             val user = db.document("users/$uid")
             val deleted = inBatch.map { db.document("$INVITES/$it") } + db.document(memberPath(householdId, uid))
             sendIfStillMeant(db, meant) { transaction ->
@@ -276,17 +281,17 @@ class FirestoreHouseholds(
     override suspend fun removeMember(
         householdId: String,
         target: String,
-    ): Removal = auth.currentUser?.uid?.let { removal.remove(it, householdId, target) } ?: Removal.Failed
+    ): Removal = session.change(me, Removal.Failed, Removal.NoRoom) { removal.remove(it, householdId, target) }
 
     /** PLAN 3.1 Transfer ownership as [FirestoreTransferOwnership] sends it. */
     override suspend fun transferOwnership(
         householdId: String,
         newOwner: String,
-    ): Transfer = auth.currentUser?.uid?.let { transfer.transfer(it, householdId, newOwner) } ?: Transfer.Failed
+    ): Transfer = session.change(me, Transfer.Failed, Transfer.NoRoom) { transfer.transfer(it, householdId, newOwner) }
 
     /** PLAN 3.1 Delete household as [FirestoreDeleteHousehold] sends it. */
     override suspend fun deleteHousehold(householdId: String): Deletion =
-        auth.currentUser?.uid?.let { deletion.delete(it, householdId) } ?: Deletion.Failed
+        session.change(me, Deletion.Failed, Deletion.NoRoom) { deletion.delete(it, householdId) }
 }
 
 private const val MESSAGE_CHARS = 200

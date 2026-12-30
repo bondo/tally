@@ -6442,14 +6442,25 @@ notes = "area:sync-merge. Split off M2-372.1 for size; written and tested there:
 
 [[task]]
 id = "M2-372.1.2"
-title = "Data: changes of the household and the rename of the own name on a full phone leave Tally open"
+title = "Data: an invite, its revoke, a removal, a transfer and a household's delete on a full phone leave Tally open"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-372.1", "M2-O10"]
+notes = "area:sync-merge. Found by M2-372.1 and its review (R1-01 of #1898), which tried it with the real client on the JVM on a disk with 0 KB free, one run each. These, (1), are queued on the phone first, as any write, with no look at the free space, and each stopped the client: making an invite (FirestoreInviteCount), revoking one (FirestoreHouseholdDetails.revokeInvite, also for the expired ones when the invites are read), removing a member (FirestoreRemoveMember), handing the household over (FirestoreTransferOwnership) and deleting it (FirestoreDeleteHousehold, its flag and its pages, deletePaged). Before each of the user's changes the same look at the free space (FreeSpace, 1 MiB); below it nothing is sent and the screen says so, with the words the owner chooses (M2-O10). Owner, 2026-12-29 (8189261319): text 5 of flow.md 8.1, the same as everywhere else, for a change of the household and for the rename of the own name too. The self-heal and the invites cleaned up by themselves tell nobody. Tests with too little space, for each. Tag M2-372.1.2. DONE: (1), with a look before each page and batch of a removal and of the clean-up after it and after a delete; the writes of the self-heal wait for a start with room. (2), the transactions, is M2-372.1.2.1, split off for size. LEFT, as in M2-372.3: the reads from the server when the household screen opens"
+
+[[task]]
+id = "M2-372.1.2.1"
+title = "Data: making, joining or leaving a household and the rename of the own name on a full phone leave Tally open"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M2-372.1", "M2-O10"]
-notes = "area:sync-merge. Found by M2-372.1 and its review (R1-01 of #1898), which tried it with the real client on the JVM on a disk with 0 KB free, one run each. (1) These are queued on the phone first, as any write, with no look at the free space, and each stopped the client: making an invite (FirestoreInviteCount), revoking one (FirestoreHouseholdDetails.revokeInvite, also for the expired ones when the invites are read), removing a member (FirestoreRemoveMember), handing the household over (FirestoreTransferOwnership) and deleting it (FirestoreDeleteHousehold, its flag and its pages, deletePaged). (2) Making or joining a household, a Leave and a rename are transactions. One alone writes nothing on the phone (its reads and its commit go straight to the server), but the reads from the server around it do, and so does the changed doc that comes back to the listener on it: making a household and a rename stopped the client; the join and the Leave are read from the code only. Before each of the user's changes the same look at the free space (FreeSpace, 1 MiB); below it nothing is sent and the screen says so, with the words the owner chooses (M2-O10). Owner, 2026-12-29 (8189261319): text 5 of flow.md 8.1, the same as everywhere else, for a change of the household and for the rename of the own name too. The self-heal and the invites cleaned up by themselves tell nobody. Tests with too little space, for each. Tag M2-372.1.2. About 300 lines with tests; split it in (1) and (2) if it grows"
+depends_on = ["M2-372.1.2"]
+notes = "area:sync-merge. Part (2) of M2-372.1.2, split off for size. Making or joining a household, a Leave and a rename are transactions. One alone writes nothing on the phone (its reads and its commit go straight to the server), but the reads from the server around it do, and so does the changed doc that comes back to the listener on it: making a household and a rename stopped the client on a full disk (R1-01 of #1898); the join and the Leave are read from the code only. Before each, the look of M2-372.1.2 (FirestoreSession.change, HasRoom.kt), before the server is asked: Membership.NoRoom, Leaving.NoRoom and Renaming.NoRoom. A Leave also ends NoRoom when a page of its invites finds no room (startedWithRoom looks already; it is Failed until this row). DeleteAccount must take Leaving.NoRoom as Failed, or it leaves three times over. Words: text 5 of flow.md 8.1 (owner 8189261319), as HouseholdMessage.OutOfStorage has it: under the create button, on the join screen, for the Leave, and in the dialog of Your name, which stays open with what was typed. Tests with too little space, for each, en and da. Tag M2-372.1.2.1. About 230 lines with tests"
 
 [[task]]
 id = "M2-372.3"
