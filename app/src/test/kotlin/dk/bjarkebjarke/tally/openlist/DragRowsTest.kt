@@ -1,13 +1,17 @@
 package dk.bjarkebjarke.tally.openlist
 
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.assertIsDisplayed
@@ -61,6 +65,7 @@ import java.time.Instant
 import java.util.concurrent.TimeUnit
 
 // trace: M2-270.10.1 ITEM-08.4
+// trace: M2-270.10.1.1 ITEM-08.4
 
 private fun item(
     name: String,
@@ -223,6 +228,14 @@ class DragRowsTest {
         compose.onNodeWithText("This item was removed").assertExists()
         addItem().assertExists()
         orders.moved.size shouldBe 0
+        val by = with(compose.density) { ((top("Cheese") - top("Bread")) * 1.2f).toPx() }
+        handle("Bread").performTouchInput {
+            down(1, center)
+            repeat(STEPS) { moveBy(1, Offset(0f, by / STEPS)) }
+            up(1)
+        }
+        compose.waitForIdle()
+        orders.moved.size shouldBe 1
     }
 
     @Test
@@ -399,6 +412,55 @@ class DragRowsTest {
     }
 
     @Test
+    fun `a flick in a scrolled list leaves the list where it is`() {
+        show(many)
+        scrollTo(5)
+        val after = top("Item 18")
+        val by = with(compose.density) { (manyHeight * 2.2f).toPx() }
+        handle("Item 15").performTouchInput {
+            down(center)
+            repeat(STEPS) { moveBy(Offset(0f, by / STEPS), delayMillis = 0) }
+            up()
+        }
+        compose.waitForIdle()
+        orders.moved.size shouldBe 1
+        top("Item 18") shouldBe after
+    }
+
+    @Test
+    fun `a handle that leaves with the finger on it gives the finger up`() {
+        var cancels = 0
+        compose.setContent {
+            if (composed) {
+                val finger = Finger(start = {}, by = {}, end = {}, cancel = { cancels++ })
+                Box(Modifier.size(100.dp).testTag("handle").dragged(finger))
+            }
+        }
+        compose.onNodeWithTag("handle").performTouchInput {
+            down(center)
+            repeat(STEPS) { moveBy(Offset(0f, height / 4f)) }
+        }
+        compose.waitForIdle()
+        composed = false
+        compose.waitForIdle()
+        cancels shouldBeGreaterThan 0
+    }
+
+    @Test
+    @Config(qualifiers = "en-w320dp-h320dp")
+    fun `a row taller than the list is shown from its top after a move`() {
+        RuntimeEnvironment.setFontScale(2f)
+        val tall = List(3) { TALL }.joinToString(" ")
+        show(listOf(tall, "Row 2", "Row 3").mapIndexed { at, name -> item(name, at + 1L) })
+        val actions = compose.onNodeWithText(tall).fetchSemanticsNode().config[SemanticsActions.CustomActions]
+        compose.runOnIdle { actions.first { it.label == "Move down" }.action() }
+        compose.mainClock.advanceTimeBy(5_000)
+        compose.waitForIdle()
+        orders.moved.size shouldBe 1
+        (top(tall) >= listBounds.top) shouldBe true
+    }
+
+    @Test
     fun `with Missing on a row is dragged among the rows shown`() {
         show(ITEMS.map { if (it.name == "Bread") it.copy(have = true) else it })
         compose.onNodeWithText("Missing").performClick()
@@ -408,7 +470,13 @@ class DragRowsTest {
         lift("Apple")
         (top("Cheese") < top("Apple")) shouldBe true
         (top("Apple") < top("Dates")) shouldBe true
-        orders.moved.size shouldBe 1
+        HandOrder(
+            ITEMS.map { it.id },
+            orders.moved
+                .single()
+                .second.places,
+        ).sort(ITEMS)
+            .map { it.name } shouldContainExactly listOf("Bread", "Cheese", "Apple", "Dates")
     }
 
     /** Sixteen rows of which the fifth is much taller, with the font at 200 %. */
