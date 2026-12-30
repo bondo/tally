@@ -10353,3 +10353,14 @@ assignee = "owner"
 risk = "normal"
 depends_on = []
 notes = "Needed by M2-127.9: firebase-tools 16 starts its emulators only on Java 25 or newer, and it takes the java on PATH. Keep JAVA_HOME on 21 for Gradle (scripts/check_emulator_jdk.py states the same split for CI). Then a fresh session checks that java -version prints 25 and verify.sh --fast passes. The orchestrator creates the issue"
+
+[[task]]
+id = "M2-409"
+title = "Flaky test: UndoneRemovalRecordEmulatorTest hears of the delete on the server before its own"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-364"]
+notes = "#1925 (MG8). aRemovalThatLandedIsToldOfAsItsUndoWasNotSent: the administrator deleted the item before the phone's own delete, so a phone that heard of it first got ItemDelete.Removed. The other two cases had the same race: a tick heard first lets the delete land, so nothing is refused. Shown by making the phone read the item from the server first; the phone's delete is now made offline, before the other change. A test fault, no app change. #1925 stays open till later runs show nothing more"
