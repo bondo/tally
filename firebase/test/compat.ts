@@ -11,7 +11,8 @@ import firebase from "firebase/compat/app";
 import * as h from "./harness";
 // M2-77 (docs/TESTING.md section 10): the checked-in write-shape sets (compat-N.json, from M2-76) and the supported
 // floor (floor.json): which set is the oldest the rules must still accept, and the version code that first shipped it.
-// A field name with an item id in it (placed.{itemId}) is a path of update(), as a move sends it.
+// A field name with an item id in it (placed.{itemId}) is a path of update(), as a move sends it; one with a slash
+// (after/name) is a field inside a map that is sent whole, as an entry of the history holds two (M3-15.3).
 // M2-77.2: the write parser, the seeded world and a scenario for every write. M2-77.3: runCompat sends each group as
 // its actor (allowed), as a non-member and as an unverified token (denied); only an actor in UIDS can send.
 export interface Write {
@@ -175,6 +176,7 @@ const LIST = "list0000000000000001";
 const ITEM = "item0000000000000001";
 const LOG = "log00000000000000001";
 const ENTRY = "00000000000000000001";
+const NEW_ENTRY = "00000000000000000002";
 const OTHER_ITEM = "2tem0000000000000002"; // a digit first, as an id may have
 const CODE = `${HOME}_-_${"s".repeat(20)}`;
 const T0 = new Date(0);
@@ -976,6 +978,7 @@ function valueOf(
         return value;
     }
     const uid = ids.uid;
+    const name = field.split("/").at(-1) ?? field;
     switch (type) {
         case "null":
             return null;
@@ -996,13 +999,19 @@ function valueOf(
         case "delete":
             return FV.delete();
         case "int":
-            return field in YEARS ? YEARS[field] : 1;
+            return name in YEARS ? YEARS[name] : 1;
         case "string":
             break;
         default:
             throw new Error(`${w.id}.${field}: unknown field type ${type}`);
     }
     const named: Record<string, string | undefined> = {
+        "before/name": "Milk",
+        uid,
+        item: ITEM,
+        undoes: ENTRY,
+        redoes: ENTRY,
+        step: "other",
         createdBy: uid,
         updatedBy: uid,
         ownerUid: uid,
@@ -1018,6 +1027,35 @@ function valueOf(
     return field in named ? named[field] : "Home";
 }
 
+// What each write of one batch sends. In the map `after` of an entry that is what the item's write of the batch sends,
+// as the rules compare the two (M3.md H7): so a form gives the item's value alone, and an item without a field has an
+// `after` without it.
+export function dataOf(writes: Write[], caller: string | null, form?: Form): Fields[] {
+    const item = writes.find((w) => w.path.endsWith("/items/{itemId}"));
+    const valueIn = (w: Write, f: string, type: string): unknown => {
+        const values = form?.values?.[w.id] ?? {};
+        if (f in values && values[f] === undefined) return undefined;
+        return valueOf(w, f, type, idsOf(w, caller), form);
+    };
+    return writes.map((w) => {
+        const data: Fields = { ...form?.adds?.[w.id] };
+        for (const [f, type] of Object.entries(w.fields)) {
+            const [map = "", inner] = f.split("/");
+            const held = map === "after" && inner !== undefined;
+            if (held && (item?.fields[inner] !== type || f in (form?.values?.[w.id] ?? {})))
+                throw new Error(`${w.id}.${f}: not what the item's write in its batch sends`);
+            const value = held && item ? valueIn(item, inner, type) : valueIn(w, f, type);
+            if (inner !== undefined)
+                data[map] = {
+                    ...(isRecord(data[map]) ? data[map] : {}),
+                    ...(value === undefined ? {} : { [inner]: value }),
+                };
+            else if (value !== undefined) data[resolve(f, idsOf(w, caller))] = value;
+        }
+        return data;
+    });
+}
+
 function idsOf(w: Write, caller: string | null): Record<string, string> {
     const uid = caller ?? UIDS[w.actor];
     const fresh = w.id.startsWith("household.create");
@@ -1028,7 +1066,7 @@ function idsOf(w: Write, caller: string | null): Record<string, string> {
         itemId: ITEM,
         otherItemId: OTHER_ITEM,
         logId: LOG,
-        entryId: ENTRY,
+        entryId: w.method === "set" ? NEW_ENTRY : ENTRY,
         householdId: fresh ? NEW_HOME : HOME,
         listId: w.id === "list.create" ? NEW_LIST : LIST,
     };
@@ -1110,16 +1148,12 @@ export async function runCompat(
                         for (const w of g.writes)
                             if (w.path.startsWith("users/") ? !(own || !verified) : true)
                                 sends.push([`${g.name} [alone: ${w.id}]`, [w]]);
+                    const all = dataOf(g.writes, own ? uid : null, form);
                     for (const [name, writes] of sends) {
                         const batch = db.batch();
                         for (const w of writes) {
-                            const ids = idsOf(w, own ? uid : null);
-                            const ref = db.doc(resolve(w.path, ids));
-                            const values = form?.values?.[w.id] ?? {};
-                            const data: Fields = { ...form?.adds?.[w.id] };
-                            for (const [f, t] of Object.entries(w.fields))
-                                if (!(f in values) || values[f] !== undefined)
-                                    data[resolve(f, ids)] = valueOf(w, f, t, ids, form);
+                            const ref = db.doc(resolve(w.path, idsOf(w, own ? uid : null)));
+                            const data = all[g.writes.indexOf(w)] ?? {};
                             if (w.method === "delete") batch.delete(ref);
                             else if (w.method === "update") batch.update(ref, data);
                             else
