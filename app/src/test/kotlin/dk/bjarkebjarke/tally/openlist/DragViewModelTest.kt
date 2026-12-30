@@ -256,7 +256,7 @@ class DragViewModelTest {
             model.drop()
             model.dragTo(3)
             model.cancelDrag()
-            model.lift("Dates")
+            model.lift("Dates") shouldBe false // a dropped row is still on its way
             model.drop()
             sent shouldBe 1
             model.heldNames() shouldBe listOf("Bread", "Apple", "Cheese", "Dates")
@@ -331,12 +331,12 @@ class DragViewModelTest {
         runTest {
             seed(sort = ItemOrder.KIND)
             val model = open()
-            model.lift("Apple")
+            model.lift("Apple") shouldBe false
             model.dragging.value.shouldBeNull()
             seed()
-            model.lift("Gone")
+            model.lift("Gone") shouldBe false
             model.dragging.value.shouldBeNull()
-            model.lift("Apple")
+            model.lift("Apple") shouldBe true
             model.dragging.value.shouldNotBeNull()
         }
 }

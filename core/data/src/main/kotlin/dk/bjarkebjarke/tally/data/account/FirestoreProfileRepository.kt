@@ -12,6 +12,7 @@ import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.household.stringOrNull
 import dk.bjarkebjarke.tally.data.household.usersDoc
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.data.session.change
 import dk.bjarkebjarke.tally.data.shape.UserPayloads
 import dk.bjarkebjarke.tally.data.shape.toFirestore
 import dk.bjarkebjarke.tally.domain.account.ProfileRepository
@@ -92,10 +93,16 @@ class FirestoreProfileRepository(
      * member doc in its household (the own path, readable in any household). A stale `householdId` (the caller was
      * removed; the self-heal settles it) has no member doc, so only the name is set; under a tombstone whose cleanup
      * has not reached the member doc the rules refuse the batch whole. Offline, signed out, a users doc that is gone or
-     * a terminated instance (a sign-out under way) fails with nothing queued.
+     * a terminated instance (a sign-out under way) fails with nothing queued. A full phone does not ask the server
+     * (M2-372.1.2.1).
      */
-    override suspend fun rename(name: String): Renaming {
-        val uid = auth.currentUser?.uid ?: return Renaming.Failed
+    override suspend fun rename(name: String): Renaming =
+        session.change(auth.currentUser?.uid, Renaming.Failed, Renaming.NoRoom) { renameAs(it, name) }
+
+    private suspend fun renameAs(
+        uid: String,
+        name: String,
+    ): Renaming {
         val db = session.firestore()
         return try {
             serverTransaction(db, uid) { tx ->

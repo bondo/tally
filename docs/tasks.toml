@@ -5827,14 +5827,25 @@ notes = "M2.md section 9. K25; wireframe 79. The UI and its component tests (Dra
 
 [[task]]
 id = "M2-270.10.1.1"
-title = "UI: fixes of dragging a row, and its screenshots"
+title = "UI: fixes of dragging a row"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-270.10.1"]
+notes = "Split from M2-270.10.1 for size (M2.md section 9, K25; wireframe 79). A drop near the bottom no longer jumps the list, a second finger does not take the held row, a flick lands, a cancelled drag leaves a scrolled list where it was, the held handle is in the primary colour. Its screenshots moved to M2-270.10.1.2 (split for size). Tag ITEM-08.4. About 420 lines"
+
+[[task]]
+id = "M2-270.10.1.2"
+title = "UI: screenshots of dragging a row"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M2-270.10.1"]
-notes = "Split from M2-270.10.1 for size (M2.md section 9, K25; wireframe 79). A drop near the bottom no longer jumps the list, a second finger does not take the held row, a flick lands, a cancelled drag leaves a scrolled list where it was, the held handle is in the primary colour; screenshot tests and goldens. Written on branch m2/drag-item-fixes-270-10-1-1. Tag ITEM-08.4. About 430 lines"
+depends_on = ["M2-270.10.1.1"]
+notes = "Split from M2-270.10.1.1 for size (M2.md section 9, K25; wireframe 79). The test app/src/test/kotlin/dk/bjarkebjarke/tally/openlist/DragRowsScreenshotTest.kt is written: take it from commit c1addd6 (git fetch origin refs/pull/1917/head), with its trace tag moved to this task. Record with ./gradlew :app:recordRoborazziDebug --tests '*DragRowsScreenshotTest' and commit last, in one commit of golden files only, the six of app/src/test/screenshots: Dragging_en_light.png, Dragging_en_dark.png, Dragging_da_light.png, Dragging_da_dark.png, Dragging_da_light_font200.png, Dragging_en_dark_font200.png; pushed after the orchestrator labels the PR golden-update; do not add the label. Tag ITEM-08.4. About 150 lines"
 
 [[task]]
 id = "M2-270.10.2"
@@ -6466,12 +6477,12 @@ notes = "area:sync-merge. Found by M2-372.1 and its review (R1-01 of #1898), whi
 id = "M2-372.1.2.1"
 title = "Data: making, joining or leaving a household and the rename of the own name on a full phone leave Tally open"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-372.1.2"]
-notes = "area:sync-merge. Part (2) of M2-372.1.2, split off for size. Making or joining a household, a Leave and a rename are transactions. One alone writes nothing on the phone (its reads and its commit go straight to the server), but the reads from the server around it do, and so does the changed doc that comes back to the listener on it: making a household and a rename stopped the client on a full disk (R1-01 of #1898); the join and the Leave are read from the code only. Before each, the look of M2-372.1.2 (FirestoreSession.change, HasRoom.kt), before the server is asked: Membership.NoRoom, Leaving.NoRoom and Renaming.NoRoom. A Leave also ends NoRoom when a page of its invites finds no room (startedWithRoom looks already; it is Failed until this row). DeleteAccount must take Leaving.NoRoom as Failed, or it leaves three times over. Words: text 5 of flow.md 8.1 (owner 8189261319), as HouseholdMessage.OutOfStorage has it: under the create button, on the join screen, for the Leave, and in the dialog of Your name, which stays open with what was typed. Tests with too little space, for each, en and da. Tag M2-372.1.2.1. About 230 lines with tests"
+notes = "area:sync-merge. Part (2) of M2-372.1.2, split off for size. Making or joining a household, a Leave and a rename are transactions. One alone writes nothing on the phone (its reads and its commit go straight to the server), but the reads from the server around it do, and so does the changed doc that comes back to the listener on it: making a household and a rename stopped the client on a full disk (R1-01 of #1898); the join and the Leave are read from the code only. Before each, the look of M2-372.1.2 (FirestoreSession.change, HasRoom.kt), before the server is asked: Membership.NoRoom, Leaving.NoRoom and Renaming.NoRoom. A Leave also ends NoRoom when a page of its invites finds no room (startedWithRoom looks already; it is Failed until this row). DeleteAccount must take Leaving.NoRoom as Failed, or it leaves three times over. Words: text 5 of flow.md 8.1 (owner 8189261319), as HouseholdMessage.OutOfStorage has it: under the create button, on the join screen, for the Leave, and in the dialog of Your name, which stays open with what was typed. Tests with too little space, for each, en and da. Tag M2-372.1.2.1. DONE: a refused Leave has unshared nothing (R1-01 of #1914); one that finds no room only at a page of its invites has unshared the lists, as any Leave that is interrupted. LEFT, as in M2-372.3: the read of the invite when the join screen opens"
 
 [[task]]
 id = "M2-372.3"
@@ -6510,13 +6521,24 @@ notes = "Issue #1567. The two failed runs hold no logcat and no screen state, so
 id = "M2-302.1"
 title = "Fix the cause of the flaky processdeath launch from the next failure's message (#1567)"
 milestone = "M2"
-status = "parked"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M2-302"]
 issue = 1567
-notes = "Start only when processdeath has failed again at launchFresh with M2-302's message; until then there is nothing to read. The whole system log is in the test report and the logcat in the connected-test-reports artifact. Parked by owner decision 8087303604 on #1589 until the flaky test fails again"
+notes = "Issue #1567. Cause, from the logcats of run 52611792662: `pm clear` ran while the system still held the activity of the force-stopped app; a second later it logged 'Destroy timeout of remove-task' and killed the package's processes, the newly started one too. Fault of the test harness, not the app. launchFresh now waits, between the two, until no activity record is left (stopAndClear). LaunchOverClosingAppTest forces it (red: run 52646289801)"
+
+[[task]]
+id = "M2-302.1.1"
+title = "The app aborts in ART while it loads a class of the gRPC connection after a restart (class_linker.cc, okio.Sink)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "Seen once, in repeat 7 of emulator 4 of repeat run 52648981783 (processdeath, benchmark build, API 34): returnToTask of CreateListSurvivalTest, 320 ms after the new process started, SIGABRT on a grpc-default thread, 'Check failed: super_iface != nullptr okio.Sink iface #1' in OkHttpClientTransport.start. The logcat is that run's artifact repeat-failure-4-1, kept 14 days. Not known: whether it is ART, R8 or the app's packaging, and whether a phone sees it. Not caused by M2-302.1, which changes the test harness before a launch. Frames, kept here as the artifact expires: check message 'class_linker.cc:5729 Check failed: super_iface != nullptr okio.Sink iface #1'; native ClassLinker::InitializeDefaultInterfaceRecursive < InitializeClass < EnsureInitialized < nterp_allocate_object; Java OkHttpClientTransport.start:33 < ForwardingConnectionClientTransport.start:5 (twice) < InternalSubchannel.startNewTransport:257 < InternalSubchannel$2.run:102; r8-map-id 46e707891105e3fbe68630a5a0e5525d1dbd2257d3974006d293db0ff27f20a6. Class B; if the cause is in the release build's configuration, the row becomes risk high, class A"
 
 [[task]]
 id = "M2-292"
@@ -8007,6 +8029,17 @@ risk = "high"
 risk_class = "A"
 depends_on = ["M3-25.4"]
 notes = "area:sync-merge. M2.md section 9, K16; M3.md H4. Split from M3-25.4 for size, and written: take it from commit 52af471 (`git fetch origin refs/pull/1919/head` first); the commit after it takes it out. Comes right after M3-25.4. A move of an item whose own add was refused is not known (StepTap.known) while that is in StepWaits.checks, as the item is out of the copy till it is sent again and the step would be dropped for good; till this row a tap in those seconds drops it. When the add is lost, the tap ends at that move and does not go on to an older change (M2-321). Domain tests in StepWaitsTest, and MoveOfRefusedAddEmulatorTest: add and move offline, the add refused and sent again, Undo and Redo tapped meanwhile. And the fake: while the list is back in today's order it drops the step of a move, as FakeItemOrders shows no places then (R1-03 of #1900); it keeps the order document, and without one the tap answers Failed and the step stays, as on Firestore. Accepted limit: an add from before the list was opened again is not known to the history, so a move of its item is still dropped. Tag ITEM-08.15. About 220 lines. No goldens"
+
+[[task]]
+id = "M3-25.6"
+title = "UI: a message keeps enough of the item's name to tell which it is, also with large text"
+milestone = "M3"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M3-25.3"]
+notes = "#1918 (R1-01 and S1-01 of #1915). NoticeMessage.kt: a cut name keeps at least six characters; a message that does not fit in three lines with that takes more, also one that is too long without its name (M2-388 left the name whole there). The message about a removed item still takes three lines. The words stay. Tag ITEM-03.2. No goldens"
 
 [[task]]
 id = "M3-25.1"

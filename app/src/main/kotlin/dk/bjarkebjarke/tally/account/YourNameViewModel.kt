@@ -105,12 +105,16 @@ class YourNameViewModel
         private fun ended(
             open: NameEdit,
             result: ConnectionResult<Renaming>,
-        ): NameEdit? =
-            when (result) {
-                ConnectionResult.Done(Renaming.Renamed) -> null
-                ConnectionResult.NeedsConnection -> open.copy(saving = false, message = NameEditMessage.NeedsConnection)
-                else -> open.copy(saving = false, message = NameEditMessage.Failed)
-            }
+        ): NameEdit? {
+            val message =
+                when (result) {
+                    ConnectionResult.Done(Renaming.Renamed) -> null
+                    ConnectionResult.Done(Renaming.NoRoom) -> NameEditMessage.OutOfStorage
+                    ConnectionResult.NeedsConnection -> NameEditMessage.NeedsConnection
+                    else -> NameEditMessage.Failed
+                }
+            return message?.let { open.copy(saving = false, message = it) }
+        }
 
         private companion object {
             const val NAME_KEY = "name"
@@ -139,5 +143,5 @@ data class NameEdit(
     val message: NameEditMessage? = null,
 )
 
-/** Why the dialog is still open after "Save": no connection (SYNC-03), or the rename failed. */
-enum class NameEditMessage { NeedsConnection, Failed }
+/** Why the dialog is still open after "Save": no connection (SYNC-03), a full phone (M2-372.1.2.1), or it failed. */
+enum class NameEditMessage { NeedsConnection, OutOfStorage, Failed }

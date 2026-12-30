@@ -147,6 +147,12 @@ sealed interface Leaving {
      */
     data object NotMember : Leaving
 
+    /**
+     * As [Deletion.NoRoom], with nothing sent; and before each page of the caller's own invites: still a member, but
+     * their lists are unshared and some of their invites can be gone.
+     */
+    data object NoRoom : Leaving
+
     /** Signed out, or a read or a write failed; the member doc and `householdId` may still be there. */
     data object Failed : Leaving
 }
@@ -165,6 +171,9 @@ sealed interface Membership {
 
     /** HH-03: the invite is expired, used, revoked or never made, its creator left, or its household was deleted. */
     data object InviteUnusable : Membership
+
+    /** As [Deletion.NoRoom] (M2-372.1.2.1). */
+    data object NoRoom : Membership
 
     /** Signed out, no saved name (AUTH-12), or a read or the batch failed. */
     data object Failed : Membership
