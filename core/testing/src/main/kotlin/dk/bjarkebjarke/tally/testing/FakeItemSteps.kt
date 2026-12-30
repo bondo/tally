@@ -91,6 +91,7 @@ class FakeItemSteps internal constructor(
         return when (plan) {
             is StepPlan.Write -> ItemStep.Done(plan.change, name)
             is StepPlan.Move -> ItemStep.Done(plan.move.change, name)
+            StepPlan.MovedSince -> if (tap.skips(step, moved = true)) null else ItemStep.MovedSince(name)
             StepPlan.ChangedSince -> if (tap.skips(step)) null else ItemStep.ChangedSince(name)
             StepPlan.ListFull -> ItemStep.ListFull
             StepPlan.NotKnown -> ItemStep.Failed // not from an OpenHistory, whose notes always answer

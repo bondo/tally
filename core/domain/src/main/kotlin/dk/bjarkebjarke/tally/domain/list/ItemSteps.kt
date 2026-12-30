@@ -15,6 +15,11 @@ sealed interface ItemStep {
         val name: String,
     ) : ItemStep
 
+    /** Nothing written: the item of a move of mine, last seen as [name], has another place since (M2.md K16). */
+    data class MovedSince(
+        val name: String,
+    ) : ItemStep
+
     /**
      * [count] changes of mine had nothing left to take back: the tap passed over them (M3-28; M3.md H4) and came to
      * [end], of an older one: [Done] or [ListFull]; any other says that it took nothing back.

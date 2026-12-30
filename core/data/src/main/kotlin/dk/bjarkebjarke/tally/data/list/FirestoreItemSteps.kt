@@ -216,7 +216,7 @@ internal class FirestoreItemSteps(
             is StepPlan.Write -> sent(plan)
             StepPlan.ChangedSince -> if (tap.skips(step)) null else ItemStep.ChangedSince(name)
             StepPlan.ListFull -> ItemStep.ListFull
-            is StepPlan.Move, StepPlan.NotKnown -> ItemStep.Failed // neither yet: moves are noted from M3-25.4 on
+            is StepPlan.Move, StepPlan.MovedSince, StepPlan.NotKnown -> ItemStep.Failed // none yet: moves are M3-25.4
         }
     }
 }

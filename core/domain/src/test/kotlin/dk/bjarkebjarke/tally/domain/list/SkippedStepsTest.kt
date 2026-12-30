@@ -5,6 +5,7 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 
 // trace: M3-28 ITEM-06.3
+// trace: M3-25.3 ITEM-08.15
 
 private val DONE = ItemStep.Done(SetHave(false), "Bread")
 
@@ -34,6 +35,25 @@ class SkippedStepsTest :
             test("after ${names.size} changes, $end answers $answer") {
                 val skipped = SkippedSteps()
                 names.forEachIndexed { n, name -> skipped.add(step("$n"), name) }
+                skipped.answer(end) shouldBe answer
+            }
+        }
+
+        test("a move whose item has another place says so when it is the only one passed over (M2.md K16)") {
+            val moved = ItemStep.MovedSince("Milk")
+            val nothing = ItemStep.Skipped(2, ItemStep.Nothing)
+            // whether each change passed over is such a move, what the tap ended with, and its answer
+            for ((moves, end, answer) in listOf(
+                Triple(listOf(true), ItemStep.Nothing, moved),
+                Triple(listOf(true), ItemStep.Failed, moved),
+                Triple(listOf(true), DONE, ItemStep.Skipped(1, DONE)),
+                Triple(listOf(true, true), ItemStep.Nothing, nothing),
+                Triple(listOf(true, false), ItemStep.Nothing, nothing),
+                Triple(listOf(true), single, nothing),
+                Triple(listOf(false), moved, nothing),
+            )) {
+                val skipped = SkippedSteps()
+                moves.forEachIndexed { n, move -> skipped.add(step("$n"), "Milk", move) }
                 skipped.answer(end) shouldBe answer
             }
         }

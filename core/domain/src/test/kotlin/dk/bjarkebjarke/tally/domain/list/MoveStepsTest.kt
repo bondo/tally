@@ -18,6 +18,7 @@ import java.time.Instant
 import kotlin.random.Random
 
 // trace: M3-25 ITEM-08.15
+// trace: M3-25.3 ITEM-08.15
 
 private val ROWS = listOf("Milk", "Eggs", "Bread", "Jam").mapIndexed { at, name -> handItem(name, at.toLong()) }
 private val LIST =
@@ -176,11 +177,81 @@ class MoveStepsTest :
             }
         }
 
-        test("a move of an item that has another place since writes nothing (M2.md K16)") {
+        // M3.md H4, M2.md K16: the place decides, whoever gave it
+        test("a move stays when the item has another place since, and the tap says so when nothing is older") {
+            for (redo in listOf(false, true)) {
+                phone {
+                    val mine = move("Milk", MoveStep.BOTTOM)!!.places
+                    if (redo) steps.undo("l1")
+                    seeded(mine + ("Milk" to "H"))
+                    val before = ids()
+                    val tap = if (redo) steps::redo else steps::undo
+                    tap("l1") shouldBe ItemStep.MovedSince("Milk")
+                    ids() shouldBe before
+                    order().place("Milk") shouldBe "H"
+                    tap("l1") shouldBe ItemStep.Nothing // it is dropped
+                }
+            }
+        }
+
+        test("a move stays when a later move of a neighbour, mine or not, gave the item a new place") {
+            for (theirs in listOf(false, true)) {
+                phone {
+                    val mine = move("Eggs", MoveStep.TOP)!!.places
+                    seeded(mine + ("Milk" to mine.getValue("Eggs"))) // another phone moved Milk there at the same time
+                    val between = order().move(now().items, "Jam", Drop.Below("Milk"))!!
+                    between.places.keys shouldBe setOf("Jam", "Eggs") // no place is left between those two (K4)
+                    if (theirs) {
+                        orders.seed("l1", OpenOrder.ByHand(order().after(between)))
+                    } else {
+                        orders.move("l1", between)
+                        steps.undo("l1") shouldBe done(Move(between.places["Jam"], null), "Jam")
+                    }
+                    val before = ids()
+                    steps.undo("l1") shouldBe ItemStep.MovedSince("Eggs")
+                    ids() shouldBe before
+                    before.take(2) shouldBe if (theirs) listOf("Milk", "Jam") else listOf("Milk", "Eggs")
+                }
+            }
+        }
+
+        test("after any moves of someone else a tap gives only my item its place back, or it writes nothing") {
+            val seen = mutableSetOf<Pair<Boolean, Boolean>>()
+            checkAll(200, Arb.long()) { seed ->
+                val rnd = Random(seed)
+                val redo = rnd.nextBoolean()
+                phone {
+                    val mine = move("Milk", listOf(MoveStep.DOWN, MoveStep.BOTTOM).random(rnd))!!.places["Milk"]
+                    if (redo) steps.undo("l1")
+                    var order = order()
+                    repeat(rnd.nextInt(1, 4)) {
+                        val (id, anchor) = ROWS.map(ListItem::id).shuffled(rnd)
+                        order = order.move(ROWS, id, Drop.Below(anchor))?.let(order::after) ?: order
+                    }
+                    orders.seed("l1", OpenOrder.ByHand(order))
+                    val before = ROWS.associate { row -> row.id to order.place(row.id) }
+                    val (from, to) = if (redo) null to mine else mine to null
+                    val same = before["Milk"] == from
+                    val tap = if (redo) steps::redo else steps::undo
+                    tap("l1") shouldBe if (same) done(Move(from, to), "Milk") else ItemStep.MovedSince("Milk")
+                    val after = order()
+                    ROWS.associate { row -> row.id to after.place(row.id) } shouldBe
+                        if (same) before + ("Milk" to to) else before
+                    seen += redo to same
+                }
+            }
+            seen.size shouldBe 4
+        }
+
+        test("the tap passes over a move with another place and takes back what is older, and counts both kinds") {
             phone {
-                seeded(move("Milk", MoveStep.BOTTOM)!!.places + ("Milk" to "H"))
-                steps.undo("l1") shouldBe ItemStep.ChangedSince("Milk")
-                order().place("Milk") shouldBe "H"
+                items.save("l1", ROWS[1], ItemFields("6 eggs"), have = false)
+                items.setHave("l1", "Bread", true)
+                val mine = move("Milk", MoveStep.BOTTOM)!!.places
+                seeded(mine + ("Milk" to "H"))
+                theirs("Bread") { it.copy(have = false) }
+                val back = ItemStep.Done(HistoryChange.Edit(ItemFields("6 eggs"), ItemFields("Eggs")), "6 eggs")
+                steps.undo("l1") shouldBe ItemStep.Skipped(2, back)
             }
         }
 
