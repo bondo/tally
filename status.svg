@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="3162" viewBox="0 0 880 3162" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">9 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 353/355; M2 Inventory lists 636/672; M3 Undo, redo and a log of changes 81/114; M4 Packing lists and trips 7/29; M5 Barcode scanning 0/0; M6 Release 83/87; MO Owner backlog 27/38), 6 PRs waiting, 23 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="3162" class="bg"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="3162" viewBox="0 0 880 3162" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">9 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 353/355; M2 Inventory lists 637/673; M3 Undo, redo and a log of changes 81/114; M4 Packing lists and trips 7/29; M5 Barcode scanning 0/0; M6 Release 83/87; MO Owner backlog 27/38), 6 PRs waiting, 23 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="3162" class="bg"/>
 <text x="24" y="36" class="fg t">Tally status</text>
-<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-30 01:29 UTC</text>
+<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-30 02:38 UTC</text>
 <text x="24" y="56" class="muted s">Checked every 30 minutes; the picture is rewritten only when something changes. Open follow-ups: 13. Outside questions: 0.</text>
 <text x="24" y="90" class="fg h">Milestones</text>
 <line x1="24" y1="98" x2="856" y2="98" class="rule"/>
@@ -38,13 +38,13 @@
 <text x="262" y="458" class="fg">TalkBack on a device: what is heard after Change password ends in a field err…</text>
 <rect x="24" y="482" width="832" height="442" rx="6" class="card"/>
 <text x="40" y="506" class="fg h">M2 Inventory lists</text>
-<text x="840" y="506" class="fg" text-anchor="end">94%  636/672</text>
+<text x="840" y="506" class="fg" text-anchor="end">94%  637/673</text>
 <text x="840" y="524" class="info s" text-anchor="end">current</text>
 <text x="40" y="524" class="muted s">Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.</text>
 <rect x="40" y="536" width="640" height="8" rx="3" class="track"/>
 <rect x="40" y="536" width="605" height="8" rx="3" class="bar"/>
 <polyline points="40,564 43,567 48,560" class="tick mk-done"/>
-<text x="60" y="568" class="ok">636 done</text>
+<text x="60" y="568" class="ok">637 done</text>
 <polygon points="39,584 44,579 49,584 44,589" class="bad mk-owner"/>
 <text x="60" y="588" class="bad">owner to-do</text>
 <text x="180" y="588" class="fg h">M2-O2</text>
@@ -82,15 +82,15 @@
 <text x="60" y="798" class="muted">parked</text>
 <text x="180" y="798" class="fg h">M2-120.1</text>
 <text x="262" y="798" class="fg">Tooling: the ui job reaches the Firebase emulators through adb reverse, if tha…</text>
-<polygon points="39,818 49,818 44,809" class="info mk-progress"/>
-<text x="60" y="818" class="info">in progress #1912</text>
+<circle cx="44" cy="814" r="4.5" class="ok mk-ready"/>
+<text x="60" y="818" class="ok">ready</text>
 <text x="180" y="818" class="fg h">M2-270.1…</text>
-<text x="262" y="818" class="fg">UI: drag an item by its handle, on the screen</text>
+<text x="262" y="818" class="fg">UI: fixes of dragging a row, and its screenshots</text>
 <rect x="40" y="830" width="8" height="8" class="warn mk-blocked"/>
 <text x="60" y="838" class="warn">blocked</text>
 <text x="180" y="838" class="fg h">M2-270.1…</text>
 <text x="262" y="838" class="fg">UI: the list scrolls near an edge while a row is dragged</text>
-<text x="262" y="852" class="muted s">waits on M2-270.10.1</text>
+<text x="262" y="852" class="muted s">waits on M2-270.10.1.1</text>
 <rect x="39" y="867" width="10" height="3" class="muted mk-parked"/>
 <text x="60" y="872" class="muted">parked</text>
 <text x="180" y="872" class="fg h">M2-311</text>
@@ -325,7 +325,7 @@
 <text x="856" y="2650" class="bad" text-anchor="end">CI failing</text>
 <text x="24" y="2672" class="fg h">#1830</text>
 <text x="80" y="2672" class="fg">M3-11.1.3.1.1: an add of mine undone late, and an item t…</text>
-<text x="856" y="2672" class="warn" text-anchor="end">CI pending</text>
+<text x="856" y="2672" class="bad" text-anchor="end">CI failing</text>
 <text x="24" y="2694" class="fg h">#1872</text>
 <text x="80" y="2694" class="fg">Bump fast-check from 4.11.0 to 5.0.1 in /firebase</text>
 <text x="856" y="2694" class="bad" text-anchor="end">CI failing</text>

@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 636/672 (94%) | 36 |
+| M2 | Inventory lists | 637/673 (94%) | 36 |
 | M3 | Undo, redo and a log of changes | 81/114 (71%) | 33 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 636/672 done (94%), 36 open.
+**Progress:** 637/673 done (94%), 36 open.
 
 ### Tasks
 
@@ -836,8 +836,9 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-270.9.1.1 | UI&#58; screenshot tests and goldens of the handle and its menu | done | M2-270.9.1 | implementer |  |
 | M2-270.9.2 | UI&#58; the moves as TalkBack and switch actions, and the new number is said | done | M2-270.9.1 | implementer |  |
 | M2-270.10 | UI&#58; drag an item by its handle, the view model side | done | M2-270.9.2 | implementer |  |
-| M2-270.10.1 | UI&#58; drag an item by its handle, on the screen | in progress | M2-270.10 | implementer | [#1912](https://github.com/bondo/tally/issues/1912) |
-| M2-270.10.2 | UI&#58; the list scrolls near an edge while a row is dragged | blocked | M2-270.10.1 | implementer |  |
+| M2-270.10.1 | UI&#58; drag an item by its handle, on the screen | done | M2-270.10 | implementer |  |
+| M2-270.10.1.1 | UI&#58; fixes of dragging a row, and its screenshots | ready | M2-270.10.1 | implementer |  |
+| M2-270.10.2 | UI&#58; the list scrolls near an edge while a row is dragged | blocked | M2-270.10.1.1 | implementer |  |
 | M2-300 | Tooling&#58; a golden renamed out of the screenshots folder needs the golden-update label (#899) | done | none | implementer |  |
 | M2-310 | Process&#58; the orchestrator asks the owner about a merge only after a refusal, or for one that stay… | done | none | implementer | [#1614](https://github.com/bondo/tally/issues/1614) |
 | M2-310.1 | Process&#58; CLAUDE.md states the merge rule, so the auto-mode check can read it (docs) | done | M2-310 | implementer | [#1720](https://github.com/bondo/tally/issues/1720) |
@@ -886,7 +887,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-372.1 | Data&#58; pin, archive, order and sharing on a full phone leave Tally open too | done | M2-372, M2-375 | implementer |  |
 | M2-372.1.1 | The name saved at the name step on a full phone leaves Tally open and says why (en, da) | ready | M2-372.1 | implementer |  |
 | M2-372.1.2 | Data&#58; an invite, its revoke, a removal, a transfer and a household's delete on a full phone leave … | done | M2-372.1, M2-O10 | implementer |  |
-| M2-372.1.2.1 | Data&#58; making, joining or leaving a household and the rename of the own name on a full phone lea… | ready | M2-372.1.2 | implementer |  |
+| M2-372.1.2.1 | Data&#58; making, joining or leaving a household and the rename of the own name on a full phone lea… | in progress | M2-372.1.2 | implementer | [#1916](https://github.com/bondo/tally/issues/1916) |
 | M2-372.3 | Data&#58; opening or leaving a list on a full phone leaves Tally open | done | M2-372 | implementer |  |
 | M2-372.4 | Data&#58; deleting an account, or a list's delete that goes on, on a full phone leaves Tally open | ready | M2-372.2 | implementer |  |
 | M2-302 | A failed processdeath launch names what was in front (#1567) | done | none | implementer |  |
@@ -1188,12 +1189,12 @@ flowchart LR
     n5["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
     n6["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
     n7["M2-120.1 Tooling: the ui job reaches the Firebas… (parked)"]:::parked
-    n8["M2-270.10.1 UI: drag an item by its handle, on the… (in progress)"]:::progress
+    n8["M2-270.10.1.1 UI: fixes of dragging a row, and its s… (ready)"]:::ready
     n9["M2-270.10.2 UI: the list scrolls near an edge whil… (blocked)"]:::blocked
     n10["M2-311 Fix the flaky JourneyTest wait for the… (parked)"]:::parked
     n11["M2-281.2 Fix the cause of the flaky release-smo… (parked)"]:::parked
     n12["M2-372.1.1 The name saved at the name step on a … (ready)"]:::ready
-    n13["M2-372.1.2.1 Data: making, joining or leaving a hou… (ready)"]:::ready
+    n13["M2-372.1.2.1 Data: making, joining or leaving a hou… (in progress)"]:::progress
     n14["M2-372.4 Data: deleting an account, or a list's … (ready)"]:::ready
     n15["M2-302.1 Fix the cause of the flaky processdeath… (parked)"]:::parked
     n16["M2-382.8 Build: the Gradle 10 deprecation that K… (ready)"]:::ready
@@ -1858,7 +1859,7 @@ flowchart LR
 | Class | Covered | Not covered |
 |---|---|---|
 | Class A | 169 | 38 |
-| Class B | 146 | 17 |
+| Class B | 147 | 17 |
 | Class C | 111 | 154 |
 
 Apart, in no slice: 474 done rows without a class, 23 docs-only rows.
@@ -1897,7 +1898,7 @@ Apart, in no slice: 474 done rows without a class, 23 docs-only rows.
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
 - **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +24
-- **task** M2-270.10.2: waits on M2-270.10.1
+- **task** M2-270.10.2: waits on M2-270.10.1.1
 - **task** M2-382.8.2: waits on M2-382.8.1
 - **task** M2-382.8.3: waits on M2-382.8.2
 - **task** M2-382.9: waits on M2-382.8
