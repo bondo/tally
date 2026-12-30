@@ -105,3 +105,9 @@ private fun failureMessage(
         "Recents tasks: ${state.tasks}\n" +
         "System log: ${state.log}\n" +
         "The device showed: ${state.screen}"
+
+/** The activities of [pkg] that the system still holds in a task. */
+fun heldActivities(
+    dumpsys: String,
+    pkg: String,
+): Set<String> = activityRecords(dumpsys, pkg)
