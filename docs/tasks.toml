@@ -3347,12 +3347,12 @@ notes = "area:sync-merge. H10, H11, H13, H15. ListDeletePass deletes all logs, c
 id = "M3-12.1.3.1"
 title = "Data: a list that goes just before its history is said to be gone, and two passes on one log"
 milestone = "M3"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-12.1.3"]
-notes = "area:sync-merge. The second part of M3-12.1.3, split for size, about 170 lines with its component test. Written and run, in commits 38938e7 (tests), eafac68 (fix) and 374079e of that PR, taken out again in 6c2f174: fetch the head of that PR (its number is in the commit of M3-12.1.3 on main; git fetch origin refs/pull/N/head) and cherry-pick the three. (1) A test of the turns of M3-12.1.1 on a log: finishDeletes on the same instance while the first page of a log of 45 entries is on its way; without the turns 25 entries are left behind that nobody can delete. No code. (2) historyCleared is an update, so it can answer NOT_FOUND when another finisher deleted the list just then, and the pass ends as Left: read the list again, as after a denial. The rules answer a list that is already gone with a denial, so the test lets the write past them. And a second finisher after the last page of the logs. Component test, class A: how a pass goes on after a failure (a denial or NOT_FOUND reads the list again, any other ends it as Left) and after what that read answers (ListDeletePass.ended) becomes a pure function in core/domain with a table test, HistoryDeleteTest of M3-12.1.3 is the example. ITEM-06.10"
+notes = "area:sync-merge. The second part of M3-12.1.3, split for size. (1) A test of the turns of M3-12.1.1 on a log: finishDeletes on the same instance while the first page of a log of 45 entries is on its way; without the turns 25 entries are left behind that nobody can delete. No code. (2) historyCleared is an update, so it can answer NOT_FOUND when another finisher deleted the list just then: the pass then reads the list again, as after a denial. The rules answer a list that is already gone with a denial, so the test lets the write past them. And a second finisher after the last page of the logs. Component test, class A: how a pass goes on after a failure and after what that read answers is DeleteAnswer in core/domain, with a table test. ITEM-06.10"
 
 [[task]]
 id = "M3-12.1.2"

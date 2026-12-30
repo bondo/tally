@@ -28,7 +28,8 @@ import kotlinx.coroutines.tasks.await
  * The flag of a list others share is a [SharedListFlag]: never queued (M2-330.1, LIST-04.3). A lost connection or a
  * server error, also while a refusal is checked, ends it as [ListDeletion.NeedsConnection]; one that someone's change
  * refused is told of.
- * [after] runs after each [PassStep], and [read] reads the list after a denial (tests).
+ * [after] runs after each [PassStep], and [read] reads the list after a denial, or a step
+ * that found no list (tests).
  */
 internal class ListDelete(
     private val list: DocumentReference,

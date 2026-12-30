@@ -313,6 +313,22 @@ class AccountListsEmulatorTest {
             assertEquals(2, steps.count { it == PassStep.FLAG }) // each list flagged once over the three runs
         }
 
+    // trace: M3-12.1.3.1 AUTH-04.1
+    @Test
+    fun anOwnListThatGoesJustBeforeItsFlagLandsIsDeletedToo() =
+        on.emulatorTest {
+            val (first, second) = List(2) { newList("Ann", null) }.sorted() // in the query's order
+            atStep = {
+                if (it == PassStep.FLAG && steps.size == 1) {
+                    on.deleteAsTheResume(second)
+                    FirebaseEmulator.loadAllowAllRules() // else the flag is denied, not NOT_FOUND
+                }
+            }
+            assertTrue(withTimeout(WAIT_MS) { account.deleteOwnLists(uid.getValue("Ann")) })
+            for (id in listOf(first, second)) assertGone(id)
+            assertEquals(listOf(PassStep.FLAG, PassStep.READ, PassStep.FLAG), steps) // no pass over the second
+        }
+
     // trace: M2-142
     @Test
     fun aCallDoesNotGoOnFromItsListQueryWhileTheServerHasNotTakenAWriteThisPhoneQueued() =
