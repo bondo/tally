@@ -14,7 +14,7 @@ import io.kotest.property.arbitrary.long
 import io.kotest.property.checkAll
 import kotlin.random.Random
 
-// trace: M3-15.2 ITEM-06.6
+// trace: M3-15.2
 
 private const val ME = "me"
 private const val ANNA = "anna"
@@ -142,13 +142,15 @@ class NamedStepTest :
             History.named(step, redo = false, world.mine) shouldBe undo(early, ConflictHalf.Other)
         }
 
-        // trace: M3-15.2 ITEM-06.2 ITEM-07.1
+        // trace: M3-15.2 ITEM-07.1
         test("H2: my add that came back with an Undo of a removal: its Undo names the Undo of the add, not that one") {
             val world = World().play("1 ->Milk; 2 Milk>-; 2 ->Milk U3; 2 Milk>- U2; 3 ->Milk U3")
             val stored = NamedLog(world)
             world.stacks().next(redo = false)!!.run { id to last.id } shouldBe ("2" to "6")
             stored.tap() shouldBe undo("5")
+            world.text() shouldBe "-"
             stored.tap(undo = false) shouldBe NamedStep(redo = true, "7", half = null, late = false)
+            world.text() shouldBe MILK
         }
 
         test("H5: the Undo of a late Undo or Redo that replaced hers says so once; the steps after it do not") {
@@ -173,13 +175,13 @@ class NamedStepTest :
             }
         }
 
-        test("H2: an Undo of the change below a late Redo of it names that Redo, and is not late") {
-            val world = World()
-            val mine = world.by(ME, MILK, SetHave(true))
-            val undo = world.by(ME, MILK, SetHave(false)) { it.copy(undoes = mine.id) }
-            val redo = world.by(ME, MILK, SetHave(true)) { it.copy(redoes = mine.id) }
-            History.named(HistoryStep(mine.id, redo), redo = false, listOf(redo, mine, undo)) shouldBe
-                undo(redo.id)
+        test("H2: an Undo of the change below a late Redo of it names that Redo too, and is not late") {
+            val history = "1 Milk>Skimmed/1980; 2 Skimmed/1980>Milk U2; Anna Milk>Oat; 3 Milk>Skimmed/1980 R2"
+            val world = World().play(history)
+            val steps = world.stacks().undo
+            steps.map { it.id } shouldBe listOf("2", "5")
+            steps.map { History.named(it, redo = false, world.mine.reversed()) } shouldBe
+                listOf(undo("5"), undo("5", ConflictHalf.Other, late = true))
         }
 
         test("H2: a step not sent yet is the last one; of two Undos by my phones the later; others do not count") {
