@@ -299,6 +299,19 @@ class HistoryTest :
             }
         }
 
+        test("an edit's fields are those whose value it changes") {
+            val old = ItemFields("Milk", 1979, 2003)
+            Edit(old, old).fields shouldBe emptySet()
+            Edit(old, old.copy(name = "Oat milk")).fields shouldBe setOf(ItemField.Name)
+            Edit(old, old.copy(releaseYear = null)).fields shouldBe setOf(ItemField.ReleaseYear)
+            Edit(old, ItemFields("Oat milk", 1980, 2004)).fields shouldBe ItemField.entries.toSet()
+            Edit(old, old.copy(reReleaseYear = 2004)).fields shouldBe setOf(ItemField.ReReleaseYear)
+        }
+    })
+
+/** Apart, so that PIT runs the quick tests above on a mutant without these random histories (#1770). */
+class HistoryRandomTest :
+    FunSpec({
         test(
             "random: the newest entries of two phones give the next Undo and Redo of the whole log, back to the bases",
         ) {
@@ -324,15 +337,6 @@ class HistoryTest :
                 }
             }
             listOf(right, wrong).forEach { it shouldBeGreaterThan 50 } // about 150 and 270
-        }
-
-        test("an edit's fields are those whose value it changes") {
-            val old = ItemFields("Milk", 1979, 2003)
-            Edit(old, old).fields shouldBe emptySet()
-            Edit(old, old.copy(name = "Oat milk")).fields shouldBe setOf(ItemField.Name)
-            Edit(old, old.copy(releaseYear = null)).fields shouldBe setOf(ItemField.ReleaseYear)
-            Edit(old, ItemFields("Oat milk", 1980, 2004)).fields shouldBe ItemField.entries.toSet()
-            Edit(old, old.copy(reReleaseYear = 2004)).fields shouldBe setOf(ItemField.ReReleaseYear)
         }
 
         test("random changes, Undos and Redos: the stacks are a plain editor's, in any order of arrival") {

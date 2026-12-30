@@ -334,35 +334,6 @@ class ConflictsTest :
             world.values(MILK).fields shouldBe ItemFields("Soy milk", 1979)
         }
 
-        // World.tap checks that no step writes over the name without an entry.
-        test("random: early Undos and Redos after her edit: undo all, redo all and undo all ends where undo all did") {
-            var unlogged = 0
-            checkAll(1000, Arb.long()) { seed ->
-                val rnd = Random(seed)
-                val world = World()
-                world.by(ANNA, MILK, Edit(ItemFields(MILK), ItemFields("ABC".random(rnd).toString(), 1979)))
-                val ids = mutableMapOf<String?, String>()
-                for (next in offlinePhone(rnd).mine) {
-                    ids[next.id] = world.offline(next.change, ids[next.undoes], ids[next.redoes])
-                }
-                withClue("${world.mine} ${world.annas}") {
-                    if (rnd.nextBoolean() && MILK in world.items) {
-                        world.annas -= world.by(ANNA, MILK, rename(world.name(), "Soy milk"))
-                        world.by(ME, MILK, rename("Soy milk", "Rye milk"))
-                        world.all()
-                        world.name() shouldBe "Soy milk"
-                        unlogged++
-                    }
-                    world.all()
-                    val first = world.state()
-                    world.all(undo = false)
-                    world.all()
-                    world.state() shouldBe first
-                }
-            }
-            unlogged shouldBeGreaterThan 100
-        }
-
         test("a tick of mine after the edit in conflict leaves its two steps there") {
             val world = World()
             world.by(ANNA, MILK, rename(MILK, OAT))
@@ -505,6 +476,39 @@ class ConflictsTest :
             world.by(ANNA, MILK, rename(MILK, OAT))
             val mine = world.offline(rename(MILK, SKIMMED))
             History.stacks(world.mine).undo shouldBe listOf(HistoryStep(mine, world.mine.last()))
+        }
+    })
+
+/** Apart, so that PIT runs the quick tests above on a mutant without these random histories (#1770). */
+class ConflictsRandomTest :
+    FunSpec({
+        // World.tap checks that no step writes over the name without an entry.
+        test("random: early Undos and Redos after her edit: undo all, redo all and undo all ends where undo all did") {
+            var unlogged = 0
+            checkAll(1000, Arb.long()) { seed ->
+                val rnd = Random(seed)
+                val world = World()
+                world.by(ANNA, MILK, Edit(ItemFields(MILK), ItemFields("ABC".random(rnd).toString(), 1979)))
+                val ids = mutableMapOf<String?, String>()
+                for (next in offlinePhone(rnd).mine) {
+                    ids[next.id] = world.offline(next.change, ids[next.undoes], ids[next.redoes])
+                }
+                withClue("${world.mine} ${world.annas}") {
+                    if (rnd.nextBoolean() && MILK in world.items) {
+                        world.annas -= world.by(ANNA, MILK, rename(world.name(), "Soy milk"))
+                        world.by(ME, MILK, rename("Soy milk", "Rye milk"))
+                        world.all()
+                        world.name() shouldBe "Soy milk"
+                        unlogged++
+                    }
+                    world.all()
+                    val first = world.state()
+                    world.all(undo = false)
+                    world.all()
+                    world.state() shouldBe first
+                }
+            }
+            unlogged shouldBeGreaterThan 100
         }
 
         // My phone is offline from the start: its edits, Undos and Redos land in between Anna's. World.tap checks that

@@ -236,7 +236,11 @@ class TwoPhonesConflictsTest :
             shouldCompleteWithin(30, TimeUnit.SECONDS) { world.all() } shouldBe listOf("Soy") + List(40) { "Mine 39" }
             world.values(MILK).fields shouldBe ItemFields("Mine 39")
         }
+    })
 
+/** Apart, so that PIT runs the quick tests above on a mutant without these random histories (#1770). */
+class TwoPhonesRandomTest :
+    FunSpec({
         // She writes first, then the entries of two phones of mine that are offline from the start land in turn.
         test("random: two phones that never saw each other: Undo all takes mine back, and ends the same each time") {
             checkAll(1000, Arb.long()) { seed ->

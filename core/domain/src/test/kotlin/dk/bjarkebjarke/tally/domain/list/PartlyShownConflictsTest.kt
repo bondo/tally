@@ -474,7 +474,11 @@ class PartlyShownConflictsTest :
             world.all() shouldBe listOf("Oat", "Milk")
             world.all(undo = false).last() shouldBe "Mine"
         }
+    })
 
+/** Apart, so that PIT runs the quick tests above on a mutant without these random histories (#1770). */
+class PartlyShownRandomTest :
+    FunSpec({
         // She writes first, then nobody but me; each phone of mine knows all of mine and only the first of hers.
         test("random: taps by phones that knew only a part of hers: Undo all takes mine back, Redo all puts it on") {
             checkAll(1000, Arb.long()) { seed ->

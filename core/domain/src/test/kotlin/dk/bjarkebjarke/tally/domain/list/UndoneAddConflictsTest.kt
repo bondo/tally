@@ -357,7 +357,11 @@ class UndoneAddConflictsTest :
             world.all() shouldBe listOf("(removed)")
             world.values("Bread").fields.name shouldBe "Bread"
         }
+    })
 
+/** Apart, so that PIT runs the quick tests above on a mutant without these random histories (#1770). */
+class UndoneAddRandomTest :
+    FunSpec({
         // She writes after my add, then the entries of two phones that saw only that add land in turn.
         // Where I had replaced her name or year unseen, the last step is to the value from before both.
         // My values are never hers here: the same ones from her and both my phones are M3-11.1.3.1.2.

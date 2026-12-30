@@ -818,7 +818,11 @@ class OpenHistoryTest :
             phone.history.settled(add)
             phone.history.plan(phone.undo().first(), mine, null, 1) shouldBe StepPlan.ChangedSince
         }
+    })
 
+/** Apart, so that PIT runs the quick tests above on a mutant without these random histories (#1770). */
+class OpenHistoryRandomTest :
+    FunSpec({
         // OpenPhone.tap checks each write against the record of hers.
         test("random changes of two people, snapshots late: no step writes what she wrote since") {
             val plans = mutableListOf<StepPlan?>()
