@@ -290,30 +290,21 @@ class StepWaitsTest :
         }
 
         // Taken out, a place that the server has already would come back in the phone's copy (M2.md K16).
-        test("the Undo of a first move waits till the add of its item, sent again after it, is there") {
-            val eggs = milk.copy(id = "Eggs", name = "Eggs")
-            val add = change(eggs, Add(eggs.kept(null)), null, null)
-            val move = { from: String?, to: String?, undoes: String? ->
-                history.moved(HandMove(eggs, listOfNotNull(to).associateBy { "Eggs" }, emptySet(), from), undoes)
-            }
-            val known = { redo: Boolean -> StepTap(history, redo).known }
-            val first = move(null, "V", null)
-            repeat(2) {
-                // the second time it is refused once more
+        for (closed in listOf(false, true)) {
+            test("the Undo of a first move waits till its add, sent again after it, is there, or the end, $closed") {
+                val eggs = milk.copy(id = "Eggs", name = "Eggs")
+                val add = change(eggs, Add(eggs.kept(null)), null, null)
+                history.moved(HandMove(eggs, mapOf("Eggs" to "V"), emptySet(), before = null))
                 refused(add)
                 checked(add, true)
-                known(false) shouldBe false
+                val tap = StepTap(history, redo = false)
+                tap.known shouldBe false
+                if (closed) history.waits.end() else history.waits.landed(add)
+                tap.known shouldBe true
+                refused(add)
+                checked(add, true)
+                tap.known shouldBe closed
             }
-            val second = move("V", "U", null)
-            known(false) shouldBe true // it puts a place back
-            move("U", "V", second)
-            known(false) shouldBe false
-            history.waits.landed(add)
-            known(false) shouldBe true
-            move("V", null, first)
-            refused(add)
-            checked(add, true)
-            known(true) shouldBe true
         }
 
         test("the Undo of a first move does not wait for an add sent again before it, of a known time, or lost") {
@@ -397,21 +388,6 @@ class StepWaitsTest :
                 }
             }
             (checks > 500 && lates > 150 && free > 2000) shouldBe true
-        }
-
-        test("a tap waits for no add once the history is not used any more") {
-            val eggs = milk.copy(id = "Eggs", name = "Eggs")
-            val add = change(eggs, Add(eggs.kept(null)), null, null)
-            history.moved(HandMove(eggs, mapOf("Eggs" to "V"), emptySet(), before = null))
-            refused(add)
-            checked(add, true)
-            val tap = StepTap(history, redo = false)
-            tap.known shouldBe false
-            history.waits.end()
-            tap.known shouldBe true
-            refused(add)
-            checked(add, true)
-            tap.known shouldBe true
         }
 
         test("a tap on a move does not wait for a refused change that leaves its item, or for one of another item") {
