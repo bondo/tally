@@ -15,12 +15,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.domain.list.ListItem
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
 
 /** What a drag of a row asks of the model ([lift], [dragTo], [drop], [cancelDrag]). */
 data class DragCallbacks(
@@ -77,6 +83,9 @@ internal class DragPosition(
     /** The index last asked for. */
     private var asked = -1
 
+    /** Where the row's top was at the lift: the list scrolls only towards where the finger has gone from there. */
+    private var from = 0f
+
     private fun shown(id: String) = list.layoutInfo.visibleItemsInfo.firstOrNull { it.key == id }
 
     fun finger(
@@ -93,6 +102,7 @@ internal class DragPosition(
                 if (drag.lift(id)) {
                     owner = id
                     asked = row.index
+                    from = top
                 }
             }
         },
@@ -157,6 +167,48 @@ internal class DragPosition(
         }
     }
 
+    /** Which way the list should scroll for the held row of [id]: 1 down, -1 up, 0 when it is not near an edge. */
+    private fun towards(
+        id: String,
+        zone: Float,
+        slack: Float,
+    ): Int {
+        val height = shown(id)?.size ?: return 0
+        val info = list.layoutInfo
+        return when {
+            top > from + slack && top + height > info.viewportEndOffset - zone -> 1
+            top < from - slack && top < info.viewportStartOffset + zone -> -1
+            else -> 0
+        }
+    }
+
+    private fun canScroll(way: Int) =
+        when (way) {
+            1 -> list.canScrollForward
+            -1 -> list.canScrollBackward
+            else -> false
+        }
+
+    /**
+     * Scrolls the list, [speed] pixels a second, for as long as the held row of [id] is within [zone] of the edge the
+     * finger has taken it towards. The rows that come in then make room for it as for a moving finger.
+     */
+    suspend fun scrollNearEdge(
+        id: String,
+        zone: Float,
+        speed: Float,
+        slack: Float,
+    ) {
+        snapshotFlow { towards(id, zone, slack) }.collectLatest { way ->
+            var before = withFrameNanos { it }
+            while (canScroll(way)) {
+                val now = withFrameNanos { it }
+                list.dispatchRawDelta(way * speed * (now - before) / NANOS_A_SECOND)
+                before = now
+            }
+        }
+    }
+
     /** Takes the [shown] rows of a composition, with the row of [now] held. */
     fun composed(
         shown: List<ListItem>,
@@ -177,6 +229,10 @@ internal class DragPosition(
     fun offset(id: String): Float = shown(id)?.let { top - it.offset } ?: 0f
 }
 
+/** How far the list scrolls in a second while a row is held near an edge. */
+private val SCROLL_A_SECOND = 400.dp
+private const val NANOS_A_SECOND = 1e9f
+
 /** The position of a drag over [list], which shows [rows] with the row of [held] under a finger. */
 @Composable
 internal fun rememberDragPosition(
@@ -187,6 +243,14 @@ internal fun rememberDragPosition(
 ): DragPosition {
     val position = remember(list) { DragPosition(list) }
     val callbacks by rememberUpdatedState(drag)
+    val zone: Float
+    val speed: Float
+    // The drag swallows the touch slop: a finger back where it was leaves the row that much the other way
+    val slack = LocalViewConfiguration.current.touchSlop + 1
+    with(LocalDensity.current) {
+        zone = Spacing.l.toPx()
+        speed = SCROLL_A_SECOND.toPx()
+    }
     // The finger is gone with the list (a rotation): nothing would ever drop the row
     DisposableEffect(list) { onDispose { callbacks.cancel() } }
     // Before the list is laid out with these rows
@@ -195,6 +259,7 @@ internal fun rememberDragPosition(
         if (held == null) {
             position.release()
         } else {
+            launch { position.scrollNearEdge(held, zone, speed, slack) }
             // The list may move under a still finger
             snapshotFlow { list.layoutInfo.visibleItemsInfo to position.top }
                 .collect { position.makeRoom(held, callbacks) }
