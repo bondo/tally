@@ -122,8 +122,8 @@ class FullPhoneHouseholdEmulatorTest {
             val list = sharedList()
             room(looks = 0)
             assertEquals(Leaving.NoRoom, households.leave(home)) // online: what it would send, it could
-            refused(Leaving.NoRoom) { households.leave(home) }
             assertEquals(home, read(list)["sharedWith"])
+            refused(Leaving.NoRoom) { households.leave(home) }
             assertEquals(invites, codes(details.openInvites(home)).size)
             room(looks = 1) // the Leave's, not its page's
             assertEquals(Leaving.NoRoom, households.leave(home))

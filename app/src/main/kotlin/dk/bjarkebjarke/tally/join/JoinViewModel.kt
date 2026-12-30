@@ -180,6 +180,7 @@ class JoinViewModel
                 is Membership.Member -> JoinUiState.Joined
                 Membership.AlreadyInHousehold -> JoinUiState.AlreadyInHousehold
                 Membership.InviteUnusable -> JoinUiState.Unusable
-                Membership.NoRoom, Membership.Failed -> open.copy(message = JoinMessage.Failed)
+                Membership.NoRoom -> open.copy(message = JoinMessage.OutOfStorage)
+                Membership.Failed -> open.copy(message = JoinMessage.Failed)
             }
     }

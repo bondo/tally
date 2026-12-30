@@ -367,6 +367,7 @@ private fun createMessage(result: ConnectionResult<Membership>): HouseholdMessag
         result !is ConnectionResult.Done -> HouseholdMessage.NeedsConnection
         result.value is Membership.Member -> null
         result.value == Membership.AlreadyInHousehold -> HouseholdMessage.AlreadyInHousehold
+        result.value == Membership.NoRoom -> HouseholdMessage.OutOfStorage
         else -> HouseholdMessage.CreateFailed
     }
 
