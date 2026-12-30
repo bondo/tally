@@ -230,6 +230,14 @@ class LongNameNoticeTest {
         }
     }
 
+    @Test // ITEM-03.2 on Lists, in a split screen so narrow that six characters of each name would take a fourth line
+    @Config(qualifiers = "da-w240dp-h568dp-xhdpi")
+    fun theMessageAboutAnItemRemovedFromAListKeepsThreeLines() {
+        val name = FAMILY.repeat(30)
+        show(OpenListNotice.ItemRemovedFrom(name, name))
+        lines("er fjernet fra") shouldBeLessThanOrEqual 3
+    }
+
     @Test // M3-28: the skipped line comes on top of the three, or no name could be short enough at 200 %
     fun aLongNameIsShortenedAboveTheLineOfSkippedChangesToo() {
         val (old, new) = named(200) to named(85)
@@ -325,5 +333,7 @@ class LongNameNoticeTest {
         shortenedNames(listOf("abcdef")) { false } shouldBe listOf("abcdef")
         // the ellipsis would take as much room as the one character it replaces
         shortenedNames(listOf("abcdefg")) { false } shouldBe listOf("abcdefg")
+        // a longer name may lose one character only, as the ellipsis gives it a place to wrap
+        shortenedNames(listOf("abcdefghij")) { it.single().length <= 10 } shouldBe listOf("abcde…ghij")
     }
 }
