@@ -21,8 +21,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalViewConfiguration
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import kotlinx.coroutines.flow.collectLatest
@@ -229,8 +229,8 @@ internal class DragPosition(
     fun offset(id: String): Float = shown(id)?.let { top - it.offset } ?: 0f
 }
 
-/** How far the list scrolls in a second while a row is held near an edge. */
-private val SCROLL_A_SECOND = 400.dp
+/** How many rows of the least height the list scrolls in a second while a row is held near an edge. */
+private const val ROWS_A_SECOND = 7
 private const val NANOS_A_SECOND = 1e9f
 
 /** The position of a drag over [list], which shows [rows] with the row of [held] under a finger. */
@@ -249,7 +249,7 @@ internal fun rememberDragPosition(
     val slack = LocalViewConfiguration.current.touchSlop + 1
     with(LocalDensity.current) {
         zone = Spacing.l.toPx()
-        speed = SCROLL_A_SECOND.toPx()
+        speed = Sizes.listRowMin.toPx() * ROWS_A_SECOND
     }
     // The finger is gone with the list (a rotation): nothing would ever drop the row
     DisposableEffect(list) { onDispose { callbacks.cancel() } }
