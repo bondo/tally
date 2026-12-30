@@ -1895,6 +1895,7 @@ Apart, in no slice: 474 done rows without a class, 23 docs-only rows.
 - **owner to-do** [#1183](https://github.com/bondo/tally/issues/1183): &#91;owner&#93; M2-O2&#58; Write the R10 device notes for M2
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
 - **owner to-do** [#1907](https://github.com/bondo/tally/issues/1907): &#91;owner&#93; M2-O9&#58; Put JDK 25 on PATH in the setup script of the agent environments
+- **PR to merge** [#1830](https://github.com/bondo/tally/issues/1830): M3-11.1.3.1.1&#58; an add of mine undone late, and an item that both my phones removed
 - **task** M2-78.1: waits on MO-O8
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
