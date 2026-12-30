@@ -87,11 +87,13 @@ internal class DragPosition(
         start = {
             val row = shown(id)
             if (owner == null && row != null) {
-                owner = id
-                asked = row.index
                 lifting()
                 top = row.offset.toFloat()
-                drag.lift(id)
+                // Refused while a dropped row is still on its way: this finger then drags nothing
+                if (drag.lift(id)) {
+                    owner = id
+                    asked = row.index
+                }
             }
         },
         by = {
@@ -109,12 +111,16 @@ internal class DragPosition(
         cancel = {
             if (owner == id) {
                 owner = null
+                reordering = false
                 drag.cancel()
             }
         },
     )
 
-    /** The drag is over also when no finger said so: the held row is gone. */
+    /**
+     * The drag is over also when no finger said so: the held row is gone. A defence: its handle then leaves too, which
+     * cancels its finger.
+     */
     fun release() {
         owner = null
     }
@@ -145,7 +151,8 @@ internal class DragPosition(
         val target = (passed ?: own).index
         if (target != asked) {
             asked = target
-            reordering = true
+            // Back over its own place before a composition showed another, nothing is left to show
+            reordering = target != own.index
             drag.to(target)
         }
     }

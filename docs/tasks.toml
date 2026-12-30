@@ -5845,7 +5845,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M2-270.10.1.1"]
-notes = "Split from M2-270.10.1.1 for size (M2.md section 9, K25; wireframe 79). The test app/src/test/kotlin/dk/bjarkebjarke/tally/openlist/DragRowsScreenshotTest.kt is written: take it from commit c1addd6 (git fetch origin refs/pull/1917/head), with its trace tag moved to this task. Record with ./gradlew :app:recordRoborazziDebug --tests '*DragRowsScreenshotTest' and commit last, in one commit of golden files only, the six of app/src/test/screenshots: Dragging_en_light.png, Dragging_en_dark.png, Dragging_da_light.png, Dragging_da_dark.png, Dragging_da_light_font200.png, Dragging_en_dark_font200.png; pushed after the orchestrator labels the PR golden-update. Tag ITEM-08.4. About 150 lines"
+notes = "Split from M2-270.10.1.1 for size (M2.md section 9, K25; wireframe 79). The test app/src/test/kotlin/dk/bjarkebjarke/tally/openlist/DragRowsScreenshotTest.kt is written: take it from commit c1addd6 (git fetch origin refs/pull/1917/head), with its trace tag moved to this task. Record with ./gradlew :app:recordRoborazziDebug --tests '*DragRowsScreenshotTest' and commit last, in one commit of golden files only, the six of app/src/test/screenshots: Dragging_en_light.png, Dragging_en_dark.png, Dragging_da_light.png, Dragging_da_dark.png, Dragging_da_light_font200.png, Dragging_en_dark_font200.png; pushed after the orchestrator labels the PR golden-update; do not add the label. Tag ITEM-08.4. About 150 lines"
 
 [[task]]
 id = "M2-270.10.2"
