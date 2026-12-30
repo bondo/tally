@@ -6474,6 +6474,17 @@ depends_on = ["M2-372.1.2"]
 notes = "area:sync-merge. Part (2) of M2-372.1.2, split off for size. Making or joining a household, a Leave and a rename are transactions. One alone writes nothing on the phone (its reads and its commit go straight to the server), but the reads from the server around it do, and so does the changed doc that comes back to the listener on it: making a household and a rename stopped the client on a full disk (R1-01 of #1898); the join and the Leave are read from the code only. Before each, the look of M2-372.1.2 (FirestoreSession.change, HasRoom.kt), before the server is asked: Membership.NoRoom, Leaving.NoRoom and Renaming.NoRoom. A Leave also ends NoRoom when a page of its invites finds no room (startedWithRoom looks already; it is Failed until this row). DeleteAccount must take Leaving.NoRoom as Failed, or it leaves three times over. Words: text 5 of flow.md 8.1 (owner 8189261319), as HouseholdMessage.OutOfStorage has it: under the create button, on the join screen, for the Leave, and in the dialog of Your name, which stays open with what was typed. Tests with too little space, for each, en and da. Tag M2-372.1.2.1. DONE: a refused Leave has unshared nothing (R1-01 of #1914); one that finds no room only at a page of its invites has unshared the lists, as any Leave that is interrupted. LEFT, as in M2-372.3: the read of the invite when the join screen opens"
 
 [[task]]
+id = "M2-372.1.2.1.1"
+title = "Data: opening an invite link on a full phone leaves Tally open"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-372.1.2.1"]
+notes = "area:sync-merge. Tried in the review of #1916 (comment 8209921254) with the real client on the JVM, one run: with 0 bytes free the read of the invite when the join screen opens ends the app, so the message of M2-372.1.2.1 on that screen is not reached there. Before that read the look at the free space (FreeSpace, 1 MiB); below it the server is not asked. What the screen shows then is to be settled in the row: text 5 of flow.md 8.1 speaks of a change that was not saved, and here nothing was changed; JoinUiState.Failed, or NeedsConnection with its retry, needs no new words. Tests with too little space and with room again. Tag M2-372.1.2.1.1. About 80 lines with tests"
+
+[[task]]
 id = "M2-372.3"
 title = "Data: opening or leaving a list on a full phone leaves Tally open"
 milestone = "M2"
@@ -6485,15 +6496,26 @@ depends_on = ["M2-372"]
 notes = "area:sync-merge. The rest of RA-03 that no change of the user is behind (R1-03 of #1764). Firestore writes to its own files when a listener starts or stops, so whoever had a tick refused loses the app at the next tap on Back. Tried in that review on an emulated Android 14 phone (ext4, online) filled to 0 KB: leaving the open list ended the app after about 0.3 s, 2 of 2 runs (LocalStore.releaseTarget); opening a list already in the phone's copy after about 0.5 s, 1 of 1 (LocalStore.applyRemoteEvent). Control: 20 s with nothing done, still open; leaving with 48 KB free and 10 items went well, 1 run. No change is lost by it. To repeat: fill the storage as in comment 8121346910 on #1764, then cancel the collector of FirestoreItems.open, or start one on another list. The refused delete of a private list leaves the list by itself, as the app leaves it at once (DeleteListRoute), so SYNC-01.5 holds for that delete only once this row is done (R1-01 of #1851): there with 0 KB free the message is hardly seen before the app ends; its tests take this case too. DONE: with under 1 MiB free (FreeSpace) no listener of the open list, its order and household or the Lists screen starts or stops. One that is left stays with the client until there is room, also one the server had not answered, and what is opened is read from the phone's copy, once. Of the user's own doc and of the loss of a household (lostHousehold) only the leaving waits: they still start at once. LEFT: coming back to Tally after more than 5 s, on a phone that filled up meanwhile, still ends the app at 0 KB, by the listener on the user's own doc and the reads from the server of the update gate and the self-heal; no row has it yet. At 0 KB any message of the server still ends the app, as Firestore notes the time of each: what others change, and every new connection (seen on the full phone). Reads from the server too (not the members read of FirestoreFormerMembers, which looks at the free space first since M2-396), and the start of the app. A long list that is not on the phone can take more than 1 MiB when it is opened (R1-06 of #1859). An order chosen or an item moved then is refused since M2-372.1. Tag M2-372.3 alone, as SYNC-01.5 is about a change of the user"
 
 [[task]]
-id = "M2-372.4"
-title = "Data: deleting an account, or a list's delete that goes on, on a full phone leaves Tally open"
+id = "M2-372.3.1"
+title = "Data: coming back to Tally on a full phone leaves it open"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
+depends_on = ["M2-372.3"]
+notes = "area:sync-merge. Proposed in #1859 (R1-02, S1-03), read from the code, not tried. On a phone that filled up while Tally was away for more than 5 s, coming back still ends the app at 0 KB, as Firestore writes to its files for each of these: the listener on the user's own doc starts at once (only its leaving waits for room, M2-372.3), the update gate reads from the server on each such return, and the self-heal at most once a minute (FirestoreHouseholdStart.read, and the read of the markers in deleteRemovedMarkers; its writes look at the free space since M2-372.1.2). Before each the look at the free space (FreeSpace, 1 MiB): below it the own doc is read once from the phone's copy and listened to once there is room (listening, RoomToListen.kt), and the gate and the self-heal end as offline, till a return with room. FirestoreHouseholdStart.read is also the first read of Delete account, before its confirm: with the look there it says that it did not succeed, as offline (M2-372.4 has its list steps only). Not here: the first start of the app (FirestoreServerListIds), and what the server sends by itself, which ends the app at 0 KB too (#1859). Tests with too little space, for each, and with room again. Tag M2-372.3.1. About 200 lines with tests"
+
+[[task]]
+id = "M2-372.4"
+title = "Data: deleting an account, or a list's delete that goes on, on a full phone leaves Tally open"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
 depends_on = ["M2-372.2"]
-notes = "area:sync-merge. The rest of RA-03 that M2-372.2 left, read from the code, not tried. These queue writes on lists without the look at the free space (hasRoom, FreeSpace, 1 MiB): the pages in which a deleted list's items go (ListDeletePass), which follow a flag that had room, but not always just now, as ListDeleteResume runs them at a later start; and the account deletion (FirestoreAccountLists: the flag of each own list, its pages, and the pages that take the user's uid off others' items). Before each page or flag the same look; below it the pass ends as with no connection (ListDeletion.Left, or false for the account), which the next start or the next try goes on from. Nobody is told of the pages at a start, as the list is gone for the user; the account deletion says that it did not succeed, as it does today. Tests with too little space, before the first page and between two. Tag M2-372.4 alone, as for M2-396. About 80 lines with tests"
+notes = "area:sync-merge. The rest of RA-03 that M2-372.2 left, read from the code, not tried. These queue writes on lists without the look at the free space (hasRoom, FreeSpace, 1 MiB): the pages in which a deleted list's items go (ListDeletePass), which follow a flag that had room, but not always just now, as ListDeleteResume runs them at a later start; and the account deletion (FirestoreAccountLists: the flag of each own list, its pages, and the pages that take the user's uid off others' items). Before each page or flag the same look; below it the pass ends as with no connection (ListDeletion.Left, or false for the account), which the next start or the next try goes on from. Nobody is told of the pages at a start, as the list is gone for the user; the account deletion says that it did not succeed, as it does today. Tests with too little space, before the first page and between two. Tag M2-372.4 alone, as for M2-396. DONE: also before the lists and items are read from the server, as Firestore stores what it reads: such a start asks for nothing and counts as not answered, so the next return with room goes on. LEFT: the read again of a list after a denied page, as in M2-396; the first reads of Delete account (M2-372.3.1)"
 
 [[task]]
 id = "M2-302"

@@ -7,6 +7,9 @@ import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.WriteBatch
 import dk.bjarkebjarke.tally.data.household.started
+import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.data.session.startedWithRoom
+import dk.bjarkebjarke.tally.domain.list.FreeSpace
 import dk.bjarkebjarke.tally.domain.list.ListDeletion
 import dk.bjarkebjarke.tally.domain.list.ListSchema
 import kotlinx.coroutines.tasks.asDeferred
@@ -21,11 +24,14 @@ import kotlinx.coroutines.tasks.await
  * [ListDeletion.Deleted], with no SYNC-02 message; still flagged reads the list and its items again and retries, at
  * most [PASSES] passes in all; readable and not flagged (the flag itself was denied; it never goes back) is
  * [ListDeletion.Failed], or [ListDeletion.ReadOnly] when a newer app wrote the list. Any other failure (offline server
- * read, an instance a sign-out terminated) is [ListDeletion.Left]; a call in flight on an instance being terminated may
- * never answer, which only holds the caller's coroutine. All of it is one turn on [passes], which a cancelled pass
- * keeps till the batch it sent is answered (M3-12.1.1). [after] runs after each [PassStep] (tests).
+ * read, an instance a sign-out terminated, too little free space on the phone) is [ListDeletion.Left]; a call in flight
+ * on an instance being terminated may never answer, which only holds the caller's coroutine. The space ([FreeSpace],
+ * M2-372.4) is looked at before the list and its items are read, as Firestore stores what it reads, and before each
+ * batch. All of it is one turn on [passes], which a cancelled pass keeps till the batch it sent is answered
+ * (M3-12.1.1). [after] runs after each [PassStep] (tests).
  */
 internal class ListDeletePass(
+    private val session: FirestoreSession,
     private val list: DocumentReference,
     private val passes: DeletePasses,
     private val after: suspend (PassStep) -> Unit,
@@ -42,7 +48,6 @@ internal class ListDeletePass(
                 try {
                     if (pass == 0) acknowledged()
                     deleteAll(turn)
-                    ListDeletion.Deleted
                 } catch (e: FirebaseFirestoreException) {
                     if (e.isDenial()) ended(started(read).ended()) else ListDeletion.Left
                 }
@@ -51,7 +56,8 @@ internal class ListDeletePass(
         return ListDeletion.Left
     }
 
-    private suspend fun deleteAll(turn: DeletePasses.Turn) {
+    private suspend fun deleteAll(turn: DeletePasses.Turn): ListDeletion {
+        if (!FreeSpace.enough(session.freeSpace())) return ListDeletion.Left
         val answer = started { list.get(Source.SERVER) } // the phone's copy may not know of another phone's order
         val items = started { list.collection("items").get(Source.SERVER) }.await().documents.map { it.reference }
         val ordered = hasHandOrder(answer.await())
@@ -64,6 +70,7 @@ internal class ListDeletePass(
             if (ordered) delete(handOrderDoc(list))
             delete(list)
         }
+        return ListDeletion.Deleted
     }
 
     private suspend fun commit(
@@ -71,7 +78,7 @@ internal class ListDeletePass(
         deletes: WriteBatch.() -> Unit,
     ) {
         val db = list.firestore
-        val sent = started { db.batch().apply(deletes).commit() }
+        val sent = session.startedWithRoom { db.batch().apply(deletes).commit() }
         turn.sent = sent.asDeferred()
         sent.await()
     }
