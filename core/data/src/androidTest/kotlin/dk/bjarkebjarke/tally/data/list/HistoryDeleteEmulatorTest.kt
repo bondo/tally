@@ -294,6 +294,7 @@ class HistoryDeleteEmulatorTest {
                 FirebaseEmulator.restoreProjectRules()
             }
             assertEquals(listOf(FLAG, READ, PAGE, LOG), steps)
+            assertGone(id)
         }
 
     // trace: M3-12.1.3.1 ITEM-06.10
