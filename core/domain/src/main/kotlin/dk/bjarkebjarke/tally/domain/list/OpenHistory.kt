@@ -209,7 +209,7 @@ class OpenHistory(
         place: String? = null,
     ): StepPlan {
         val drop = { plan: StepPlan ->
-            if (plan == StepPlan.ChangedSince) dropped += step.last.id
+            if (plan == StepPlan.ChangedSince || plan == StepPlan.MovedSince) dropped += step.last.id
             steps.value = stacks().offered
         }
         val change = step.change

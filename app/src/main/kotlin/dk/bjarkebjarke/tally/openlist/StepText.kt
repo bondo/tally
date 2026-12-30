@@ -26,7 +26,8 @@ internal fun stepText(
         }
 
         is ItemStep.MovedSince -> {
-            notSteppedText(name(step.name), stepped.redo)
+            val since = if (stepped.redo) R.string.open_list_not_redone_moved else R.string.open_list_not_undone_moved
+            stringResource(since, name(step.name))
         }
 
         is ItemStep.Skipped -> {

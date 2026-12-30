@@ -387,6 +387,8 @@
     <string name="open_list_redone_moved">Gentaget: »%1$s« flyttet</string>
     <string name="open_list_not_undone">Ikke fortrudt: en anden har ændret »%1$s«</string>
     <string name="open_list_not_redone">Ikke gentaget: en anden har ændret »%1$s«</string>
+    <string name="open_list_not_undone_moved">Ikke fortrudt: rækkefølgen er ændret, siden »%1$s« blev flyttet</string>
+    <string name="open_list_not_redone_moved">Ikke gentaget: rækkefølgen er ændret, siden »%1$s« blev flyttet</string>
     <!-- A line of its own below the message of an Undo or Redo, or alone (M3-28). -->
     <plurals name="open_list_steps_skipped">
         <item quantity="one"><xliff:g id="change_count" example="1">%1$d</xliff:g> ændring sprunget over: det samme er ændret senere</item>

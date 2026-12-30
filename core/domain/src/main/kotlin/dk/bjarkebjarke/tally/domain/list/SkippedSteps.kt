@@ -5,9 +5,10 @@ package dk.bjarkebjarke.tally.domain.list
  * by change, so one in conflict, which has two steps (H5), once.
  */
 class SkippedSteps {
-    private val names = mutableMapOf<String, String>()
+    /** What the tap says of each change when it is the only one. */
+    private val alone = mutableMapOf<String, ItemStep>()
 
-    val count: Int get() = names.size
+    val count: Int get() = alone.size
 
     /** Nothing was left of [step], whose item was last seen as [name]; [moved]: a move, and it has another place. */
     fun add(
@@ -15,7 +16,7 @@ class SkippedSteps {
         name: String,
         moved: Boolean = false,
     ) {
-        names[step.id] = if (moved) "" else name // not told apart yet
+        alone[step.id] = if (moved) ItemStep.MovedSince(name) else ItemStep.ChangedSince(name)
     }
 
     /**
@@ -23,8 +24,8 @@ class SkippedSteps {
      * was refused, [ItemStep.ChangedSince], is one more: the tap did not go past it.
      */
     fun answer(end: ItemStep): ItemStep {
-        if (names.isEmpty()) return end
-        val single = names.values.singleOrNull()?.let(ItemStep::ChangedSince)
+        if (alone.isEmpty()) return end
+        val single = alone.values.singleOrNull()
         return when (end) {
             is ItemStep.Done, is ItemStep.Skipped, ItemStep.ListFull -> ItemStep.Skipped(count, end)
             is ItemStep.ChangedSince, is ItemStep.MovedSince -> ItemStep.Skipped(count + 1, ItemStep.Nothing)
