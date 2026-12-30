@@ -16,7 +16,10 @@ internal data class Dragging(
     val shown: OpenListUiState.Loaded,
     val from: Int,
     val dropped: Boolean = false,
-)
+) {
+    /** The id of the row under a finger; null once dropped. */
+    val held: String? get() = itemId.takeUnless { dropped }
+}
 
 /** Holds the row of [itemId], if it can be moved and no dropped row is still on its way. */
 fun OpenListViewModel.lift(itemId: String) {
