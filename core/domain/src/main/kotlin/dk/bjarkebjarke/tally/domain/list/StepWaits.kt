@@ -36,6 +36,9 @@ class StepWaits internal constructor(
 
     /** How many taps were made when it was known what follows the denial of an entry ([checked]). */
     internal val answered = mutableMapOf<String, Int>()
+
+    /** My adds of an unknown time that were sent again after a move of their item, till the server has them. */
+    private val late = mutableSetOf<String>()
     private val changed = MutableStateFlow(0)
     private val settled = MutableStateFlow(true)
     private val checked = MutableStateFlow<Set<String>>(emptySet())
@@ -63,6 +66,20 @@ class StepWaits internal constructor(
             checked.value -= id
         }
 
+    /** [add] is sent again: the server may have a move of its item before it. */
+    internal fun resent(add: HistoryEntry) =
+        update {
+            val timeless = (add.change as? HistoryChange.Add)?.item?.run { createdAt == null } == true
+            val ahead = history.entries.any { it.itemId == add.itemId && it.change is HistoryChange.Move }
+            if (timeless && ahead) late += add.id
+        }
+
+    /** The server has the write noted as [id]. */
+    fun landed(id: String) = update { late -= id }
+
+    /** Whether the add [id] was sent again after a move of its item and is not answered yet. */
+    internal fun late(id: String) = id in late && id !in history.denied
+
     /** The history is not used any more: a tap goes on, as a sign-out may leave what it waits for unanswered. */
     internal fun end() = update { closed = true }
 
@@ -85,6 +102,7 @@ class StepWaits internal constructor(
             change()
             if (closed) {
                 checked.value = emptySet()
+                late.clear()
                 begun.clear()
             }
             settled.value = closed || unsettled.isEmpty()
@@ -141,8 +159,15 @@ class StepTap(
         get() =
             synchronized(history) {
                 val next = history.stacks().next(redo)
-                lost != null || (whole().lastOrNull() == next && adds(next).none { it in history.waits.checks.value })
+                lost != null || (whole().lastOrNull() == next && adds(next).none { waitsFor(it, next) })
             }
+
+    /** Its item is not there, or its place, taken out before the server has [add], would come back (M2.md K16). */
+    private fun waitsFor(
+        add: String,
+        step: HistoryStep?,
+    ) = add in history.waits.checks.value ||
+        ((step?.change as? HistoryChange.Move)?.before == null && history.waits.late(add))
 
     /** The name of the item whose change the tap was of, when that was refused and is not sent again: it takes none. */
     val lost: String?

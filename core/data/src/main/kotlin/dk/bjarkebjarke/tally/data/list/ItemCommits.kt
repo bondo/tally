@@ -80,7 +80,7 @@ internal class Noted(
     }
 
     fun answered(landed: Boolean) {
-        if (!landed) history?.denied(id)
+        if (landed) history?.waits?.landed(id) else history?.denied(id)
     }
 
     /**

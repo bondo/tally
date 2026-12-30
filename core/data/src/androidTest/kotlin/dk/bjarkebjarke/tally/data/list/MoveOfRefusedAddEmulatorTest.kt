@@ -96,7 +96,10 @@ class MoveOfRefusedAddEmulatorTest {
             assertNull(withTimeoutOrNull(TAP_MS) { tapped.await() })
             check.setResult(Unit)
             val done = withTimeout(WAIT_MS) { tapped.await() } as ItemStep.Done
-            on.session.firestore().waitForPendingWrites().await()
+            on.session
+                .firestore()
+                .waitForPendingWrites()
+                .await()
 
             val place = (on.read(orderPath(listId))["placed"] as Map<*, *>)[item.id] as String
             val change = if (redo) HistoryChange.Move(null, "V") else HistoryChange.Move("V", place)
