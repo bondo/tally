@@ -264,6 +264,18 @@ class HistoryTest :
             next(6) shouldBe world.mine[2]
         }
 
+        // The random test below found this one, in a longer form.
+        // trace: M3-11.1.3.1.1 ITEM-06.2
+        test("my add was undone and she put it back: a rename that stands again is next, with older entries read too") {
+            val world = World(MILK, "Bread")
+            world.by(ME, "Bread", SetHave(true))
+            world.play("2 ->Milk; 3 Milk>Tea; 3 Milk>- U3; Anna ->Tea; 4 Tea>Mine; 4 Mine>Tea U7")
+            for (count in 5..6) {
+                val stacks = History.stacks(world.mine.takeLast(count), others = mapOf(ANNA to world.annas))
+                withClue("the newest $count") { stacks.next(redo = false)?.id shouldBe "4" }
+            }
+        }
+
         // #1868: the shortest forms of the two histories that the random test below found.
         // trace: M3-29 SYNC-04.1 SYNC-04.3
         test("a value that was back on the list when I made my change: the whole log gives it as the newest do") {
@@ -287,6 +299,19 @@ class HistoryTest :
             }
         }
 
+        test("an edit's fields are those whose value it changes") {
+            val old = ItemFields("Milk", 1979, 2003)
+            Edit(old, old).fields shouldBe emptySet()
+            Edit(old, old.copy(name = "Oat milk")).fields shouldBe setOf(ItemField.Name)
+            Edit(old, old.copy(releaseYear = null)).fields shouldBe setOf(ItemField.ReleaseYear)
+            Edit(old, ItemFields("Oat milk", 1980, 2004)).fields shouldBe ItemField.entries.toSet()
+            Edit(old, old.copy(reReleaseYear = 2004)).fields shouldBe setOf(ItemField.ReReleaseYear)
+        }
+    })
+
+/** Apart, so that PIT runs the quick tests above on a mutant without these random histories (#1770). */
+class HistoryRandomTest :
+    FunSpec({
         test(
             "random: the newest entries of two phones give the next Undo and Redo of the whole log, back to the bases",
         ) {
@@ -312,15 +337,6 @@ class HistoryTest :
                 }
             }
             listOf(right, wrong).forEach { it shouldBeGreaterThan 50 } // about 150 and 270
-        }
-
-        test("an edit's fields are those whose value it changes") {
-            val old = ItemFields("Milk", 1979, 2003)
-            Edit(old, old).fields shouldBe emptySet()
-            Edit(old, old.copy(name = "Oat milk")).fields shouldBe setOf(ItemField.Name)
-            Edit(old, old.copy(releaseYear = null)).fields shouldBe setOf(ItemField.ReleaseYear)
-            Edit(old, ItemFields("Oat milk", 1980, 2004)).fields shouldBe ItemField.entries.toSet()
-            Edit(old, old.copy(reReleaseYear = 2004)).fields shouldBe setOf(ItemField.ReReleaseYear)
         }
 
         test("random changes, Undos and Redos: the stacks are a plain editor's, in any order of arrival") {

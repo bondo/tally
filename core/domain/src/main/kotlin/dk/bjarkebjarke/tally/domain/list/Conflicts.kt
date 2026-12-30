@@ -53,7 +53,23 @@ internal object Conflicts {
         val unseen = unseen(write, log)
         val late = write.undoes != null || write.redoes != null
         val (now, writers) = replay(seen, unseen, late, log)
+        val removal = change is HistoryChange.Remove
+        val add = removal && write.undoes != null
+        val fields = if (add) change.written() else setOf(null).filter { removal && !late }
+        val replay = now to writers + theirsAgain(fields, now, unseen)
+        return if (add) ofAdd(seen, unseen, replay) else ofChange(write, seen, unseen, replay)
+    }
 
+    /** The same for a [write] that is not a late Undo of an add: what it replaced of the item after [unseen]. */
+    private fun ofChange(
+        write: HistoryEntry,
+        seen: ItemValues,
+        unseen: List<Pair<String?, HistoryEntry>>,
+        replay: Pair<ItemValues, Map<ItemField?, String?>>,
+    ): OtherSide? {
+        val change = write.change
+        val late = write.undoes != null || write.redoes != null
+        val (now, writers) = replay
         val wrote = change.written().filterNotNull().filter { it in writers }
         val differ = wrote.filter { now.fields[it] != seen.fields[it] }.toSet()
         val theirs = wrote.filter { writers[it] != null }
@@ -64,11 +80,32 @@ internal object Conflicts {
         val same = wrote.filter { change is HistoryChange.Edit && now.fields[it] == change.after[it] }
         val again = undos.filter { it !is HistoryChange.Add }.flatMap { it.written() } + writers.late(late)
         val changed = found - same.filter { it !in again }.toSet()
-        val have = now.have.takeIf { change is HistoryChange.Remove && (it != seen.have || null in writers.late(late)) }
+        // Also when she took her tick back, if my Undo had shown that.
+        val shown = writers[null].let { it != null && it != GONE } && undos.any { seen.after(it).have != seen.have }
+        val check = now.have != seen.have || shown || null in writers.late(late)
+        val have = now.have.takeIf { change is HistoryChange.Remove && check }
         val mine = (differ + setOfNotNull(have).map { null }).filter { writers[it] == null }.toSet()
         val by = (changed + setOfNotNull(have).map { null }).mapNotNull { writers[it] }.toSet() - GONE
         return OtherSide(now.fields, changed, have, mine, by)
             .takeIf { changed.isNotEmpty() || mine.isNotEmpty() || have != null }
+    }
+
+    /**
+     * What my late Undo of an add took off the list; null: nobody else had written the item. It is what they wrote last
+     * and what I left other than I had [seen], or if there is none of that, all that was written since.
+     */
+    private fun ofAdd(
+        seen: ItemValues,
+        unseen: List<Pair<String?, HistoryEntry>>,
+        replay: Pair<ItemValues, Map<ItemField?, String?>>,
+    ): OtherSide? {
+        val (now, writers) = replay
+        val left = writers.filter { (field, uid) -> uid != null || now[field] != seen[field] }.ifEmpty { writers }
+        val have = now.have.takeIf { null in left && (it != seen.have || left[null] != GONE) }
+        val mine = left.filterValues { it == null }.keys
+        val by = left.values.filterNotNull().toSet() - GONE
+        return OtherSide(now.fields, left.keys.filterNotNull().toSet(), have, mine, by)
+            .takeIf { unseen.any { (uid, _) -> uid != null } }
     }
 
     /** What someone else wrote last. A [late] one replaced that also when it is what I saw or wrote; else nothing. */
@@ -99,7 +136,7 @@ internal object Conflicts {
                             if (was == null) {
                                 left.filter { next[it] == seen[it] }
                             } else {
-                                ItemField.entries.filter { next[it] == was[it] }
+                                entry.change.written().filter { next[it] == was[it] }
                             }
                         next.with(mine, item)
                     }
@@ -110,6 +147,22 @@ internal object Conflicts {
                 next
             }
         return now to writers
+    }
+
+    /** Who wrote each of the [fields] last, by [unseen], where an Undo of mine left what they had written: they did. */
+    private fun theirsAgain(
+        fields: Collection<ItemField?>,
+        now: ItemValues,
+        unseen: List<Pair<String?, HistoryEntry>>,
+    ): Map<ItemField?, String?> {
+        val again =
+            fields.associateWith { field ->
+                val wrote = unseen.filter { (uid, entry) -> uid != GONE && field in entry.change.written() }
+                val (uid, entry) = wrote.lastOrNull { it.first != null } ?: return@associateWith null
+                val undo = wrote.last().let { it.first == null && it.second.undoes != null }
+                uid.takeIf { undo && now.after(entry.change)[field] == now[field] }
+            }
+        return again.filterValues { it != null }
     }
 
     /**
@@ -173,6 +226,25 @@ internal object Conflicts {
 
     /** Stands for who wrote what only my Undo still shows; no uid is empty. */
     private const val GONE = ""
+}
+
+/** What this log of one item holds from my change [id] on, up to [end]. */
+internal fun List<Pair<String?, HistoryEntry>>.between(
+    id: String,
+    end: HistoryEntry,
+) = takeWhile { it.second != end }.dropWhile { it.first != null || it.second.id != id }
+
+/**
+ * This log of one item has my change [id], and nobody else wrote the item from then on to [end]. None of my entries is
+ * among the [shared] either: those replaced what someone else wrote.
+ */
+internal fun List<Pair<String?, HistoryEntry>>.alone(
+    id: String,
+    end: HistoryEntry,
+    shared: Set<String> = emptySet(),
+): Boolean {
+    val since = between(id, end)
+    return since.isNotEmpty() && since.none { (uid, entry) -> uid != null || entry.id in shared } && end.id !in shared
 }
 
 /** What this change wrote; null is the check. */
