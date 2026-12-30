@@ -46,22 +46,48 @@ class Workflow(unittest.TestCase):
         self.assertEqual(c.problems(ROOT), [])
 
     # trace: M2-208
-    def test_only_a_dispatch_triggers_it(self) -> None:  # a finished run of main's own workflows (the wake job), or a person
+    def test_only_a_dispatch_and_the_clock_trigger_it(self) -> None:  # a finished run of main's own workflows (the wake job), a person, or M2-410
         def on(w: Any) -> Any:
             return w[True]  # PyYAML reads the key `on` as True
 
-        for trigger in ("push", "pull_request", "pull_request_target", "workflow_run", "schedule", "release", "workflow_call"):
+        for trigger in ("push", "pull_request", "pull_request_target", "workflow_run", "release", "workflow_call"):
             with self.subTest(trigger):
                 self.flagged(lambda w, t=trigger: on(w).update({t: None}), "triggers")
         self.flagged(lambda w: on(w).pop("workflow_dispatch"), "triggers")
         self.flagged(lambda w: on(w)["workflow_dispatch"]["inputs"].update(code={"type": "string"}), "triggers")
         self.flagged(lambda w: on(w)["workflow_dispatch"]["inputs"]["commit"].update(default="main"), "triggers")
 
+    # trace: M2-410
+    def test_it_looks_every_hour_and_no_start_is_critical_unless_it_says_so(self) -> None:
+        def on(w: Any) -> Any:
+            return w[True]
+
+        self.assertRegex(on(self.wf)["schedule"][0]["cron"], r"^[1-9]\d? \* \* \* \*$")
+        self.flagged(lambda w: on(w).pop("schedule"), "triggers")  # a held-back commit would wait for the next merge
+        self.flagged(lambda w: on(w)["schedule"][0].update(cron="0 0 * * 1"), "triggers")
+        self.assertIs(on(self.wf)["workflow_dispatch"]["inputs"]["critical"]["default"], False)
+        self.flagged(lambda w: on(w)["workflow_dispatch"]["inputs"]["critical"].update(default=True), "triggers")
+        self.flagged(lambda w: on(w)["workflow_dispatch"]["inputs"]["critical"].pop("default"), "triggers")
+        self.flagged(lambda w: on(w)["workflow_dispatch"]["inputs"]["critical"].update(type="string"), "triggers")
+        self.flagged(lambda w: step(w, "green", "play_ci_green")["env"].update(PLAY_CRITICAL="true"), "JOBS['green']")
+        self.flagged(lambda w: step(w, "green", "play_ci_green")["env"].pop("PLAY_CRITICAL"), "JOBS['green']")
+        self.assertNotIn("critical", c.WAKE_RUN)
+
+    # trace: M2-410
+    def test_the_names_by_which_an_upload_is_found_are_frozen(self) -> None:  # names are left out of JOBS; play_ci_green.py reads these two
+        self.flagged(lambda w: w["jobs"]["upload"].update(name="upload"), "UPLOAD_JOB")
+        self.flagged(lambda w: w["jobs"]["upload"].pop("name"), "UPLOAD_JOB")
+        self.flagged(lambda w: step(w, "upload", "play_upload").update(name="upload"), "UPLOAD_STEP")
+        self.flagged(lambda w: step(w, "upload", "auth").update(name=play_ci_green.UPLOAD_STEP), "UPLOAD_STEP")
+        self.flagged(lambda w: w["jobs"]["build"].update(name=play_ci_green.UPLOAD_JOB), "UPLOAD_JOB")
+
     def test_only_main_outside_forks_builds_and_no_manual_run_uploads(self) -> None:
         self.flagged(lambda w: w["jobs"]["build"].update({"if": "!github.event.repository.fork"}), "JOBS['build']")
         self.flagged(lambda w: w["jobs"]["build"].pop("if"), "JOBS['build']")
         self.flagged(lambda w: w["jobs"]["build"].pop("outputs"), "JOBS['build']")
         self.flagged(lambda w: w["jobs"]["upload"].update({"if": "needs.build.outputs.upload == 'true'"}), "JOBS['upload']")
+        self.flagged(lambda w: w["jobs"]["upload"].update({"if": "needs.green.outputs.upload == 'true'"}), "JOBS['upload']")
+        self.flagged(lambda w: w["jobs"]["green"]["outputs"].update(upload="true"), "JOBS['green']")
         self.flagged(lambda w: w["jobs"]["upload"].pop("needs"), "JOBS['upload']")
         self.flagged(lambda w: w["jobs"].pop("upload"), "JOBS['upload']")
 
@@ -94,7 +120,7 @@ class Workflow(unittest.TestCase):
     def test_a_commit_that_a_newer_one_replaced_is_not_built(self) -> None:
         # M2-193 (owner decision 7985426907): the green job ends green for it too, so the build reads its answer, and only a plain yes builds.
         w = yaml_load.safe_load((ROOT / c.WORKFLOW).read_text())
-        self.assertEqual(w["jobs"]["green"]["outputs"], {n: f"${{{{ steps.wait.outputs.{n} }}}}" for n in ("tested", "sha")})
+        self.assertEqual(w["jobs"]["green"]["outputs"], {n: f"${{{{ steps.wait.outputs.{n} }}}}" for n in ("tested", "sha", "upload")})
         self.assertEqual(step(w, "green", "play_ci_green")["id"], "wait")
         self.assertEqual(w["jobs"]["build"]["if"], c.MAIN_ONLY + " && needs.green.outputs.tested == 'true'")
         self.flagged(lambda w: w["jobs"]["green"].pop("outputs"), "JOBS['green']")

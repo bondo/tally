@@ -1,6 +1,6 @@
 """Tests for scripts/play_ci_green.py (M2-137, owner decision 7929668571 item 2): the Play internal workflow's first job lets a commit through when
 its awaited runs are all green (M2-208: they wake it). Since M2-193 (owner decision 7985426907) main is tested one run at a time, so a commit a newer one has
-replaced is not built. No network and no real waiting: the API answers, the clock and the sleep are given by the tests.
+replaced is not built. Since M2-410 (8226218173) two uploads are at least 10 hours apart, a critical fix aside. No network and no real waiting: the API answers, the clock and the sleep are given by the tests.
 Run: python3 -I scripts/test_play_ci_green.py"""
 
 import contextlib
@@ -24,7 +24,18 @@ import yaml_load  # noqa: E402  # justified: must follow the sys.path insert abo
 SHA = "a" * 40
 OTHER = "b" * 40
 NEWER = "c" * 40
-ENV = {"PLAY_COMMIT": SHA, "GITHUB_SHA": OTHER, "GITHUB_REPOSITORY": "o/r", "GITHUB_REF": "refs/heads/main"}
+FIRST = "d" * 40  # the commit of the last upload
+LAST_UPLOAD = "2026-12-30T13:36:42Z"
+LAST = 1798637802  # the same, in seconds
+HOUR = 3600
+ENV = {
+    "GITHUB_EVENT_NAME": "workflow_dispatch",
+    "PLAY_CRITICAL": "false",
+    "PLAY_COMMIT": SHA,
+    "GITHUB_SHA": OTHER,
+    "GITHUB_REPOSITORY": "o/r",
+    "GITHUB_REF": "refs/heads/main",
+}
 
 
 def ci_run(status: object = "completed", conclusion: object = "success", **over: object) -> dict[str, Any]:
@@ -69,12 +80,24 @@ def jobs(total: int) -> str:
 
 
 NO_JOBS = jobs(0)
-MAIN = page(ci_run())  # the last pushes to main: this commit alone
+UPLOADED = ci_run(head_sha=FIRST, run_number=1)
+MAIN = page(ci_run(), UPLOADED)  # the last pushes to main: this commit and the uploaded one
 
 
 def claims(*shas: str, **source: object) -> dict[str, str]:  # by artifact name
-    source = {"head_branch": "main", "repository_id": 1, "head_repository_id": 1, **source}
+    source = {"head_branch": "main", "repository_id": 1, "head_repository_id": 1, "id": 500, **source}
     return {f"play-commit-{s}": json.dumps({"total_count": 1, "artifacts": [{"name": f"play-commit-{s}", "workflow_run": source}]}) for s in shas}
+
+
+def upload_job(step: object = "success", conclusion: object = "success", at: object = LAST_UPLOAD, **over: object) -> dict[str, Any]:
+    """The upload job of a play-internal run. `step`: how its upload step ended, "" for a job that never started."""
+    steps = [{"name": "Set up job", "conclusion": "success"}, {"name": g.UPLOAD_STEP, "conclusion": step}] if step != "" else []
+    return {"name": g.UPLOAD_JOB, "status": "completed", "conclusion": conclusion, "completed_at": at, "steps": steps, **over}
+
+
+def play_jobs(*uploads: object) -> str:
+    listed = [{"name": "check that main's runs on the commit are green", "status": "completed", "conclusion": "success", "steps": []}, *uploads]
+    return json.dumps({"total_count": len(listed), "jobs": listed})
 
 
 class Verdict(unittest.TestCase):
@@ -132,10 +155,18 @@ class Polls(unittest.TestCase):
     """The step run on given answers, for the classes below."""
 
     def go(
-        self, answers: Sequence[str | Exception], env: Mapping[str, str] = ENV, main: str | Exception = MAIN, taken: Mapping[str, str | Exception] | None = None
+        self,
+        answers: Sequence[str | Exception],
+        env: Mapping[str, str] = ENV,
+        main: str | Exception = MAIN,
+        taken: Mapping[str, str | Exception] | None = None,
+        guards: str | Exception | None = None,
+        uploads: Mapping[int, str | Exception] | None = None,
+        now: float = LAST + 10 * HOUR,
     ) -> tuple[int, str, int, float]:
         """main() with one answer per poll (a string, or an exception to raise); the last one repeats. (exit code, output, polls, seconds slept)
-        self.output is what the step wrote to GITHUB_OUTPUT. `main` (main's last pushes) and `taken` (claims()) answer reads that are no polls."""
+        self.output is what the step wrote to GITHUB_OUTPUT. `main` (main's last pushes in ci.yml), `guards` (in guards.yml, by default the same), `taken` (claims(), by default FIRST's) and
+        `uploads` (the jobs of a claim's run by its id, by default one upload at LAST) answer reads that are no polls; `now` is the time of day."""
         self.paths: list[str] = []
         self.claim_paths: list[str] = []
         clock = [0.0]
@@ -144,12 +175,21 @@ class Polls(unittest.TestCase):
         output = Path(tmp.name) / "output"
         output.touch()
         env = {"GITHUB_OUTPUT": str(output), **env}
+        if guards is None:
+            guards = main.replace("ci.yml", "guards.yml") if isinstance(main, str) else main
+        claimed: dict[str, str | Exception] = {**claims(FIRST), **(taken or {})}
 
         def fetch(path: str) -> str:
-            if "/artifacts?" in path or "/runs?branch=main&event=push&per_page" in path:
+            answer: str | Exception | None
+            if "/artifacts?" in path:
                 self.claim_paths.append(path)
-                none = '{"total_count": 0, "artifacts": []}'
-                answer = (taken or {}).get(path.split("name=")[1].split("&")[0], none) if "/artifacts?" in path else main
+                answer = claimed.get(path.split("name=")[1].split("&")[0], '{"total_count": 0, "artifacts": []}')
+            elif "/runs?branch=main&event=push&per_page" in path:
+                self.claim_paths.append(path)
+                answer = guards if "/guards.yml/" in path else main
+            elif path.endswith("/jobs?filter=all&per_page=100"):
+                self.claim_paths.append(path)
+                answer = (uploads or {}).get(int(path.split("/")[-2]), play_jobs(upload_job()))
             else:
                 self.paths.append(path)
                 answer = answers[min(len(self.paths), len(answers)) - 1]
@@ -159,7 +199,7 @@ class Polls(unittest.TestCase):
 
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
-            code = g.main([], env, fetch, lambda s: clock.__setitem__(0, clock[0] + s), lambda: clock[0])
+            code = g.main([], env, fetch, lambda s: clock.__setitem__(0, clock[0] + s), lambda: clock[0], lambda: now)
         self.output = output.read_text()
         return code, out.getvalue(), len(self.paths), clock[0]
 
@@ -224,6 +264,8 @@ class Waiting(Polls):
             "GITHUB_REPOSITORY": ("", "o/r/../x"),
             "GITHUB_REF": ("refs/heads/dev", "refs/tags/main"),
         }
+        bad["GITHUB_EVENT_NAME"] = ("", "push", "workflow_run", None)
+        bad["PLAY_CRITICAL"] = ("True", "yes", "1", "true\n", None)
         bad["PLAY_COMMIT"] = ("main", SHA[1:], SHA + "\n", SHA + "\nsha=x", None)  # None: not set
         for name, value in ((n, v) for n, values in bad.items() for v in values):
             with self.subTest(name, value=value):
@@ -246,7 +288,7 @@ class Replaced(Polls):
 
     def test_green_runs_say_that_the_commit_is_tested(self) -> None:
         code, out, _, _ = self.go([GREEN])
-        self.assertEqual((code, self.output), (0, f"tested=true\nsha={SHA}\n"), out)
+        self.assertEqual((code, self.output), (0, f"tested=true\nsha={SHA}\nupload=true\n"), out)
 
     def test_a_waiting_run_that_a_newer_commit_replaced_ends_green_without_a_build(self) -> None:
         for label, answers, polls in (
@@ -343,13 +385,14 @@ class AtMostOnce(Polls):
 
     def test_a_commit_an_earlier_run_took_is_not_built_again(self) -> None:
         self.nothing("took", [GREEN], taken=claims(SHA))
-        want = ["workflows/ci.yml/runs?branch=main&event=push&per_page=100", f"artifacts?name=play-commit-{SHA}&per_page=100"]
+        want = [f"workflows/{w}.yml/runs?branch=main&event=push&per_page=100" for w in ("ci", "guards")] + [f"artifacts?name=play-commit-{SHA}&per_page=100"]
         self.assertEqual(self.claim_paths, [f"repos/o/r/actions/{w}" for w in want])
 
     def test_a_commit_older_than_one_that_was_taken_is_not_built(self) -> None:  # a re-run turned the old one green after the newer upload
         self.nothing("took", [GREEN], main=self.MAIN, taken=claims(NEWER))
-        code, out, _, _ = self.go([GREEN], main=self.MAIN, taken=claims(OTHER))  # an older one was: the usual case
-        self.assertEqual((code, self.output), (0, f"tested=true\nsha={SHA}\n"), out)
+        main = self.MAIN.replace('"completed"', '"in_progress"', 2)  # the pull request's run and NEWER's
+        code, out, _, _ = self.go([GREEN], main=main, taken=claims(OTHER))  # an older one was: the usual case
+        self.assertEqual((code, self.output), (0, f"tested=true\nsha={SHA}\nupload=true\n"), out)
 
     def test_an_artifact_of_another_branch_or_a_fork_is_no_claim_and_one_without_a_source_is(self) -> None:
         other_name = {f"play-commit-{SHA}": claims(OTHER)[f"play-commit-{OTHER}"]}
@@ -372,8 +415,129 @@ class AtMostOnce(Polls):
     def test_a_manual_run_takes_mains_head_and_reads_no_claim(self) -> None:  # it uploads nothing: the bundle for MO-O11
         env, head = {**ENV, "PLAY_COMMIT": ""}, page(ci_run(head_sha=OTHER), guards_run(head_sha=OTHER))
         code, out, _, _ = self.go([head], env, taken=claims(OTHER))
-        self.assertEqual((code, self.output, self.claim_paths), (0, f"tested=true\nsha={OTHER}\n", []), out)
+        self.assertEqual((code, self.output, self.claim_paths), (0, f"tested=true\nsha={OTHER}\nupload=false\n", []), out)
         self.nothing("no CI run", [GREEN], env)  # green on another commit only
+
+
+# trace: M2-410
+class Pause(Polls):
+    """Owner decision 8226218173: at least 10 hours between two uploads to Play, unless a person says that the commit is a critical fix."""
+
+    HOURLY = {**ENV, "GITHUB_EVENT_NAME": "schedule", "PLAY_COMMIT": "", "PLAY_CRITICAL": ""}
+    CRITICAL = {**ENV, "PLAY_CRITICAL": "true"}
+    STARTS = (("woken for a commit", ENV), ("hourly", HOURLY))
+    SOON = LAST + 60
+
+    def builds(self, sha: str, *args: Any, **kw: Any) -> None:
+        code, out, _, _ = self.go([GREEN], *args, **kw)
+        self.assertEqual((code, self.output), (0, f"tested=true\nsha={sha}\nupload=true\n"), out)
+
+    def nothing(self, word: str, *args: Any, code: int = 0, **kw: Any) -> None:
+        got, out, _, _ = self.go([GREEN], *args, **kw)
+        self.assertEqual((got, self.output), (code, "" if code else "tested=false\n"), out)
+        self.assertIn("::error title=No Play upload::" if code else "::notice title=No Play upload::", out)
+        self.assertIn(word, out)
+
+    def test_nothing_goes_up_before_ten_hours_have_passed(self) -> None:
+        for label, env in self.STARTS:
+            for after in (-HOUR, 0, 1, 10 * HOUR - 1, 10 * HOUR - 0.001):
+                with self.subTest(label, seconds_after=after):
+                    self.nothing("until 2026-12-30 23:36:42 UTC", env, now=LAST + after)
+            for after in (10 * HOUR, 10 * HOUR + 1, 90 * HOUR):
+                with self.subTest(label, seconds_after=after):
+                    self.builds(SHA, env, now=LAST + after)
+
+    def test_the_newest_green_commit_goes_up_when_the_time_is_over(self) -> None:
+        def main(**newer: object) -> str:
+            return page(UPLOADED, ci_run(), ci_run(head_sha=NEWER, run_number=8, **newer), ci_run(head_sha=OTHER, run_number=5))
+
+        for label, env in self.STARTS:
+            with self.subTest(label):
+                self.builds(NEWER, env, main=main())
+                self.builds(SHA, env, main=main(conclusion="failure"))
+                self.builds(SHA, env, main=main(status="in_progress", conclusion=None))
+                self.builds(SHA, env, main=main(), guards=page(guards_run()))  # NEWER has no Guards run yet
+                self.builds(SHA, env, main=main(), guards=page(guards_run(), guards_run(head_sha=NEWER, run_number=8, conclusion="cancelled")))
+                self.builds(SHA, env, main=main(head_repository={"full_name": "evil/r"}))
+        self.assertEqual(self.paths, [], "the hourly start names no commit to ask for")
+
+    def test_the_hourly_start_builds_nothing_twice_and_nothing_that_is_not_green(self) -> None:
+        self.nothing("took", self.HOURLY, taken=claims(SHA))
+        self.nothing("took", self.HOURLY, main=page(ci_run(), ci_run(head_sha=NEWER, run_number=8, status="queued")), taken=claims(NEWER))
+        self.nothing("none of the last", self.HOURLY, main=page(ci_run(conclusion="failure")))
+
+    def test_a_run_that_put_nothing_on_play_does_not_start_the_time(self) -> None:
+        main = page(ci_run(head_sha=NEWER, run_number=8), ci_run(), UPLOADED)
+        for label, job in (
+            ("refused by Play", upload_job("failure", "failure")),
+            ("failed before the upload", upload_job("skipped", "failure")),
+            ("cancelled before the upload", upload_job("skipped", "cancelled")),
+            ("the build failed, or the upload is off", upload_job("", "skipped")),
+            ("never got a runner", upload_job("", "cancelled")),
+        ):
+            with self.subTest(label):
+                kw: dict[str, Any] = {"main": main, "taken": claims(SHA, id=501), "uploads": {501: play_jobs({**job, "completed_at": "2026-12-30T23:00:00Z"})}}
+                self.builds(NEWER, self.HOURLY, **kw)
+                self.nothing("until 2026-12-30 23:36:42 UTC", self.HOURLY, now=LAST + 10 * HOUR - 1, **kw)  # the upload before it still counts
+
+    def test_an_upload_that_went_up_or_may_have_counts_however_its_job_ended(self) -> None:
+        for step, conclusion in (("success", "success"), ("success", "failure"), ("success", "cancelled"), ("cancelled", "cancelled"), (None, "failure")):
+            with self.subTest(step, job=conclusion):
+                self.nothing("until 2026-12-30 23:36:42 UTC", self.HOURLY, now=self.SOON, uploads={500: play_jobs(upload_job(step, conclusion))})
+
+    def test_the_attempt_that_went_up_counts_whichever_it_was(self) -> None:
+        early, off = upload_job("failure", "failure", "2026-12-30T01:00:00Z"), upload_job("", "skipped", "2026-12-30T20:00:00Z")
+        for jobs_ in ((early, upload_job()), (upload_job(), off), (upload_job(at="2026-12-29T01:00:00Z"), upload_job())):
+            with self.subTest(jobs_):
+                self.nothing("until 2026-12-30 23:36:42 UTC", self.HOURLY, now=LAST + 10 * HOUR - 1, uploads={500: play_jobs(*jobs_)})
+                self.builds(SHA, self.HOURLY, uploads={500: play_jobs(*jobs_)})
+
+    def test_an_unknown_time_of_the_last_upload_uploads_nothing_and_says_why(self) -> None:
+        one = play_jobs(upload_job())
+        jobs_: tuple[str | Exception, ...] = (
+            g.AnswerError("HTTP 502"),
+            "not json",
+            "{}",
+            "[]",
+            '{"total_count": 0, "jobs": []}',
+            '{"total_count": 1, "jobs": [null]}',
+        )
+        jobs_ += (one.replace('"total_count": 2', '"total_count": 3'), play_jobs(), one.replace(g.UPLOAD_STEP, "renamed"), one.replace(g.UPLOAD_JOB, "renamed"))
+        jobs_ += tuple(play_jobs(upload_job(at=at)) for at in (None, "", "yesterday", 5, "2026-12-30T13:36:42+01:00"))
+        jobs_ += (play_jobs(upload_job(status="in_progress")), play_jobs(upload_job(""))) + (play_jobs({**upload_job(), "steps": None}),)
+        cases: list[dict[str, Any]] = [{"uploads": {500: a}} for a in jobs_]
+        cases += [{"taken": claims(FIRST, id=i)} for i in (None, "500", 0, True)] + [{"taken": {f"play-commit-{FIRST}": g.AnswerError("HTTP 502")}}]
+        cases += [{"guards": a} for a in (g.AnswerError("HTTP 502"), "{}")]
+        for (label, env), kw in ((s, c) for s in self.STARTS for c in cases):
+            with self.subTest(label, **kw):
+                self.nothing("failed", env, code=1, now=LAST + 90 * HOUR, **kw)
+
+    def test_no_upload_among_the_last_pushes_is_no_known_time(self) -> None:
+        failed = {500: play_jobs(upload_job("failure", "failure"))}
+        for label, env in self.STARTS:
+            for kw in ({"main": page(ci_run())}, {"uploads": failed}):
+                with self.subTest(label, **kw):
+                    self.nothing("critical", env, code=1, now=LAST + 90 * HOUR, **kw)
+
+    def test_a_critical_fix_goes_up_at_once_and_is_the_commit_that_was_named(self) -> None:
+        self.builds(SHA, self.CRITICAL, now=self.SOON)
+        self.builds(SHA, self.CRITICAL, now=self.SOON, main=page(ci_run(head_sha=NEWER, run_number=8), ci_run()))
+        self.builds(SHA, self.CRITICAL, now=self.SOON, uploads={500: g.AnswerError("HTTP 502")})  # it does not ask for the time
+
+    def test_critical_skips_the_wait_and_no_other_check(self) -> None:
+        for conclusion in ("failure", "timed_out"):
+            for answers in ([page(ci_run(conclusion=conclusion))], [page(ci_run()), page(guards_run(conclusion=conclusion))]):
+                self.assertEqual((self.go(answers, self.CRITICAL)[0], self.output), (1, ""))
+        self.assertEqual((self.go([page(ci_run("in_progress", None))], self.CRITICAL)[0], self.output), (0, "tested=false\n"))
+        self.nothing("took", self.CRITICAL, taken=claims(SHA))
+        self.nothing("took", self.CRITICAL, main=page(ci_run(head_sha=NEWER, run_number=8), ci_run()), taken=claims(NEWER))
+        self.nothing("not among the last", self.CRITICAL, code=1, main=page(UPLOADED))
+
+    def test_only_a_start_by_hand_for_a_named_commit_can_be_critical(self) -> None:
+        for env in ({**self.CRITICAL, "PLAY_COMMIT": ""}, {**self.HOURLY, "PLAY_CRITICAL": "true"}, {**self.HOURLY, "PLAY_COMMIT": SHA}):
+            with self.subTest(env):
+                code, out, polls, _ = self.go([GREEN], env)
+                self.assertEqual((code, polls, self.claim_paths, self.output), (1, 0, [], ""), out)
 
 
 class Fetch(unittest.TestCase):
