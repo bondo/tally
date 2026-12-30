@@ -5236,7 +5236,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M2-390.2"]
-notes = "#1770: the Kotest engine answers a request for one test by its unique id with the whole spec, so each of PIT's test units of a spec ran all of it: a surviving mutant of Conflict ran the random specs once per covering test. PIT now runs each Kotest spec once per mutant, with the time of the whole spec for its timeout (build-logic/src/pitPlugin). Threshold, mutators, targets, tests, parts and the limit are unchanged. #1770 is closed only after some main runs. Tooling environment."
+notes = "#1770: the Kotest engine answers a request for one test by its unique id with the whole spec, so each of PIT's test units of a spec ran all of it: a surviving mutant of Conflict ran the random specs once per covering test. PIT now runs each Kotest spec once per mutant, cheapest spec first, with the time of the whole spec for its timeout (build-logic/src/pitPlugin). Threshold, mutators, targets, tests, parts and the limit are unchanged. #1770 is closed only after some main runs. Tooling environment."
 
 [[task]]
 id = "M2-330"
