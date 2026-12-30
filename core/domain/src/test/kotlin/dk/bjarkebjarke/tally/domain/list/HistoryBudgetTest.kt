@@ -18,7 +18,7 @@ import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 
-// trace: M3-12.1.2.1 ITEM-06.10
+// trace: M3-12.1.2.1
 
 /** M3-12.1.2.1, M3.md H16: how many entries of the history one phone deletes a day. */
 class HistoryBudgetTest :
@@ -78,6 +78,25 @@ class HistoryBudgetTest :
                 HistoryBudget(store) { night }.over() shouldBe false
                 HistoryBudget(store) { night }.take(10, HistoryBudget.A_DAY) shouldBe 10
             }
+        }
+
+        test("a page that is not answered over midnight ends the new day, as nothing may be queued behind it") {
+            var now = Instant.parse("2027-01-16T07:59:45Z")
+            val budget = HistoryBudget(Store()) { now }
+            budget.take(10, HistoryBudget.A_DAY) shouldBe 10
+            now += budget.answerIn
+            budget.end()
+            budget.over() shouldBe true
+            now += Duration.ofDays(1)
+            budget.over() shouldBe false
+        }
+
+        test("a page taken as the day changes counts on the day it was taken") {
+            val times = mutableListOf(Instant.parse("2027-01-16T07:59:59Z"), Instant.parse("2027-01-16T08:00:00Z"))
+            val store = Store(DeletedEntries(day, 1_990))
+            HistoryBudget(store) { if (times.size > 1) times.removeAt(0) else times.first() }
+                .take(10, HistoryBudget.A_DAY) shouldBe 10
+            store.saved shouldBe DeletedEntries(day, 2_000)
         }
 
         test("a count of a later day, as the phone's clock was wrong, holds nothing up") {
