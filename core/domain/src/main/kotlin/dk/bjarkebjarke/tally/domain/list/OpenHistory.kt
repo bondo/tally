@@ -161,6 +161,7 @@ class OpenHistory(
         }
         denied -= id
         steps.value = stacks().offered
+        waits.resent(entries.first { it.id == id })
     }
 
     /** A snapshot of the open list: [read] answers those of the given items, the ones I changed, that it holds. */

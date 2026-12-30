@@ -61,7 +61,13 @@ class FakeItemSteps internal constructor(
     ): ItemStep {
         while (true) {
             val step = tap.next
-            val end = if (step == null) ItemStep.Nothing else take(open, step, tap)
+            val behind = step?.change is HistoryChange.Move && orders?.behind(open.list.id) == true
+            val end =
+                when {
+                    step == null -> ItemStep.Nothing
+                    behind -> ItemStep.Failed
+                    else -> take(open, step, tap)
+                }
             if (end != null) return tap.skipped.answer(end)
         }
     }

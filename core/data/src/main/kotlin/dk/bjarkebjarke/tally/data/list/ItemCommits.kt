@@ -60,10 +60,10 @@ internal class CommitSeams(
 )
 
 /**
- * What goes with a write: [was], as [Wanted.was], and its note [id] in the [history] of its open list, if any, which is
- * told when the write failed, also when it is then sent again, and of that (M3-04.2). [step]: the Undo or Redo that it
- * is, if its denial is to be told of as such: when it deletes the item (M3-26). [unsure]: it is the Undo of a
- * removal while the phone's copy has the item, maybe only as its listener has not heard that the removal landed
+ * What goes with a write: [was], as [Wanted.was], and its note [id] in the [history] of its open list, if any, which
+ * is told when the write landed or failed, also when it is then sent again, and of that (M3-04.2). [step]: the Undo or
+ * Redo that it is, if its denial is to be told of as such: when it deletes the item (M3-26). [unsure]: it is the Undo
+ * of a removal while the phone's copy has the item, maybe only as its listener has not heard that the removal landed
  * (M2-379). [planned]: on what it was.
  */
 internal class Noted(
@@ -80,7 +80,7 @@ internal class Noted(
     }
 
     fun answered(landed: Boolean) {
-        if (!landed) history?.denied(id)
+        if (landed) history?.waits?.landed(id) else history?.denied(id)
     }
 
     /**

@@ -2,11 +2,16 @@ package dk.bjarkebjarke.tally.data.list
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.android.gms.tasks.TaskCompletionSource
+import dk.bjarkebjarke.tally.domain.list.HandMove
+import dk.bjarkebjarke.tally.domain.list.HistoryChange
 import dk.bjarkebjarke.tally.domain.list.ItemFields
+import dk.bjarkebjarke.tally.domain.list.ItemOrder
 import dk.bjarkebjarke.tally.domain.list.ItemSave
 import dk.bjarkebjarke.tally.domain.list.ItemStep
 import dk.bjarkebjarke.tally.domain.list.ItemTick
 import dk.bjarkebjarke.tally.domain.list.OpenList
+import dk.bjarkebjarke.tally.domain.list.OrderChoice
+import dk.bjarkebjarke.tally.domain.list.OrderMove
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -64,6 +69,21 @@ class NewListStepsEmulatorTest {
             tick(id, milk)
             new.items.delete(id, new.add(id, "Eggs"))
         }) { id -> new.assertThere(id, listOf("Milk"), have = 1) }
+
+    // trace: M3-25.5 ITEM-08.15
+    @Test // R1-03 of #1919: the list is sent again without its order (M2.md K11), so there is no place to put back
+    fun anUndoOnceARefusedNewListLandedPassesOverAMoveInItsLostOrder() =
+        undoneOnceLanded(ItemStep.MovedSince("Milk"), { id, milk ->
+            val orders = FirestoreItemOrders(new.on.session, new.on.auth)
+            assertEquals(OrderChoice.Queued, orders.choose(id, ItemOrder.HAND))
+            val item = checkNotNull(new.on.session.cachedItem(id, milk))
+            val move = HandMove(item, mapOf(milk to "V"), emptySet(), null)
+            repeat(2) { assertEquals(OrderMove.Queued, orders.move(id, move)) }
+            assertEquals(ItemStep.Done(HistoryChange.Move("V", null), "Milk"), new.items.steps.undo(id))
+        }) { id ->
+            assertEquals(ItemStep.Nothing, new.items.steps.undo(id))
+            assertEquals(ItemStep.MovedSince("Milk"), new.items.steps.redo(id)) // its step ended at no place
+        }
 
     // trace: M2-128.4.2.2.5
     @Test // made once Milk left the phone's copy, so it is held without being sent

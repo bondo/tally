@@ -3,6 +3,7 @@ package dk.bjarkebjarke.tally.domain.list
 import dk.bjarkebjarke.tally.domain.list.HistoryChange.Add
 import dk.bjarkebjarke.tally.domain.list.HistoryChange.Remove
 import dk.bjarkebjarke.tally.domain.list.HistoryChange.SetHave
+import io.kotest.assertions.withClue
 import io.kotest.core.spec.IsolationMode
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
@@ -21,6 +22,7 @@ import kotlin.random.Random
 // trace: M2-321 ITEM-06.3
 // trace: M3-28 ITEM-06.3
 // trace: M3-28.1 ITEM-06.3
+// trace: M3-25.5 ITEM-08.15
 
 private const val ME = "me"
 
@@ -261,6 +263,137 @@ class StepWaitsTest :
             val tap = StepTap(history, redo = false)
             checked(removal, false)
             (tap.known to tap.lost) shouldBe (true to "Milk")
+        }
+
+        // The item is out of the phone's copy till its add is sent again: the step would be dropped for good.
+        for ((redo, again) in listOf(false, true).flatMap { listOf(it to true, it to false) }) {
+            test(
+                "a tap on a move waits while the refused add of its item is checked, Redo: $redo, sent again: $again",
+            ) {
+                val eggs = milk.copy(id = "Eggs", name = "Eggs")
+                val add = change(eggs, Add(eggs.kept(null)), null, null)
+                val move = history.moved(HandMove(eggs, mapOf("Eggs" to "V"), emptySet(), before = null))
+                if (redo) history.moved(HandMove(eggs, emptyMap(), setOf("Eggs"), before = "V"), undoes = move)
+                refused(add)
+                val tap = StepTap(history, redo)
+                tap.known shouldBe false
+                checked(add, again)
+                history.waits.landed(add)
+                listOf(tap.known, tap.lost, tap.next?.id) shouldBe listOf(true, null, move)
+                // Lost with its add, it ends the tap, which was of this move and not of an older change (M2-321).
+                val step = checkNotNull(tap.next)
+                history.plan(step, null, null, 0) shouldBe StepPlan.ChangedSince
+                tap.skips(step) shouldBe false
+                val later = StepTap(history, redo = false)
+                later.skips(step) shouldBe true
+            }
+        }
+
+        // Taken out, a place that the server has already would come back in the phone's copy (M2.md K16).
+        for (closed in listOf(false, true)) {
+            test("the Undo of a first move waits till its add, sent again after it, is there, or the end, $closed") {
+                val eggs = milk.copy(id = "Eggs", name = "Eggs")
+                val add = change(eggs, Add(eggs.kept(null)), null, null)
+                history.moved(HandMove(eggs, mapOf("Eggs" to "V"), emptySet(), before = null))
+                refused(add)
+                checked(add, true)
+                val tap = StepTap(history, redo = false)
+                tap.known shouldBe false
+                if (closed) history.waits.end() else history.waits.landed(add)
+                tap.known shouldBe true
+                refused(add)
+                checked(add, true)
+                tap.known shouldBe closed
+            }
+        }
+
+        test("the Undo of a first move does not wait for an add sent again before it, of a known time, or lost") {
+            for ((time, late) in listOf(null to false, Instant.EPOCH to true, null to true)) {
+                val id = "Eggs $time $late"
+                val eggs = milk.copy(id = id, name = id)
+                val add = change(eggs, Add(eggs.kept(time)), null, null)
+                val move = { history.moved(HandMove(eggs, mapOf(id to "V"), emptySet(), before = null)) }
+                if (late) move()
+                refused(add)
+                checked(add, true)
+                if (!late) move()
+                val lost = late && time == null
+                withClue(id) { StepTap(history, redo = false).known shouldBe !lost }
+                history.denied(add)
+                withClue(id) { StepTap(history, redo = false).known shouldBe true }
+            }
+        }
+
+        test("no waiting tap is woken when a change is sent again, only once that is checked") {
+            refused(removal)
+            val before = history.waits.changes.value
+            history.resent(removal)
+            history.waits.changes.value shouldBe before
+        }
+
+        test("random moves and answers to an add: a tap on a move waits just as long as it must") {
+            var (checks, lates, free) = Triple(0, 0, 0)
+            checkAll(300, Arb.long()) { seed ->
+                val rnd = Random(seed)
+                val random = OpenHistory(ME)
+                val add = random.note("Milk", null, Add(milk.kept(null))).also(random::settled)
+                var place: String? = null
+                val move = { to: String?, undoes: String?, redoes: String? ->
+                    random.moved(
+                        HandMove(milk, listOfNotNull(to).associateBy { "Milk" }, emptySet(), place),
+                        undoes,
+                        redoes,
+                    )
+                    place = to
+                }
+                var (checking, late, answered) = Triple(false, false, false)
+                repeat(25) { n ->
+                    val (op, redo) = rnd.nextInt(12) to rnd.nextBoolean()
+                    val step = StepTap(random, redo).takeIf { it.known }?.next
+                    val change = step?.change as? HistoryChange.Move
+                    if (op < 2) move("V$n", null, null)
+                    if (op in 2..5 && change != null) {
+                        move(change.before, step.id.takeIf { !redo }, step.id.takeIf { redo })
+                    }
+                    if (op in 6..7 && !answered && !checking) {
+                        random.denied(add)
+                        random.waits.checking(add)
+                        checking = true
+                        late = false
+                    }
+                    if (op in 8..10 && checking) {
+                        answered = rnd.nextInt(8) == 0 // lost
+                        if (!answered) random.resent(add)
+                        random.waits.checked(add)
+                        checking = false
+                        late = !answered && random.entries.size > 1
+                    }
+                    if (op == 11 && !answered && !checking) {
+                        random.waits.landed(add)
+                        late = false
+                        answered = true
+                    }
+                    for (way in listOf(false, true)) {
+                        val next = random.stacks().next(way)?.change as? HistoryChange.Move ?: continue
+                        val back = late && next.before == null
+                        StepTap(random, way).known shouldBe !(checking || back)
+                        if (checking) {
+                            checks++
+                        } else if (back) {
+                            lates++
+                        } else {
+                            free++
+                        }
+                    }
+                }
+            }
+            (checks > 500 && lates > 150 && free > 2000) shouldBe true
+        }
+
+        test("a tap on a move does not wait for a refused change that leaves its item, or for one of another item") {
+            history.moved(HandMove(bread, mapOf("Bread" to "V"), emptySet(), before = null))
+            listOf(tick, back()).forEach { refused(it) }
+            StepTap(history, redo = false).known shouldBe true
         }
 
         test("random changes, answers and taps: no tap comes to a step older than one it saw refused since") {
