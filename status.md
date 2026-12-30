@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 643/678 (94%) | 35 |
+| M2 | Inventory lists | 644/679 (94%) | 35 |
 | M3 | Undo, redo and a log of changes | 85/117 (72%) | 32 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 643/678 done (94%), 35 open.
+**Progress:** 644/679 done (94%), 35 open.
 
 ### Tasks
 
@@ -1125,7 +1125,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-128.4.2.2.5 | Data&#58; an item added to a refused new list, or a Save of one of its items, is kept and sent once … | done | M2-128.4.2.2.1, M2-379 | implementer |  |
 | M2-128.4.2.2.6 | Data&#58; an untick of an item whose tick is held is not lost, nor is one held here behind an older t… | done | M2-128.4.2.2.5 | implementer |  |
 | M2-128.4.2.2.7 | Data&#58; an Undo that finds its item on a refused new list sends the tick, name and years that the … | done | M2-128.4.2.2.6 | implementer |  |
-| M2-128.4.2.2.9 | Data&#58; what is kept of a refused new list says which of its items the server has not confirmed … | ready | M2-128.4.2.2.7 | implementer |  |
+| M2-128.4.2.2.9 | Data&#58; what is kept of a refused new list says which of its items the server has not confirmed … | in progress | M2-128.4.2.2.7 | implementer | [#1929](https://github.com/bondo/tally/issues/1929) |
 | M2-128.4.2.2.2 | Data&#58; the items of a refused new list stay on the open list, and can be ticked, removed and brou… | blocked | M2-128.4.2.2.9 | implementer |  |
 | M2-128.4.2.2.8 | Data&#58; a refused new list opened again shows what is kept at once, and its rename shows at once… | blocked | M2-128.4.2.2.2 | implementer |  |
 | M2-128.4.2.2.3 | Data&#58; a refused new list can be renamed, and also deleted once it was found on the server (part … | done | M2-128.4.2.2.5 | implementer |  |
@@ -1179,6 +1179,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-389 | Data&#58; after a Deny, the items shown of a refused new list are not those the user made (property… | done | M2-379 | implementer |  |
 | M2-399 | Orchestrator rules&#58; a merge is tried before the owner is asked, and one refusal holds back only i… | done | M2-310 | implementer |  |
 | M2-O9 | Put JDK 25 on PATH in the setup script of the agent environments | owner to-do | none | owner |  |
+| M2-409 | Flaky test&#58; UndoneRemovalRecordEmulatorTest hears of the delete on the server before its own | done | M2-364 | implementer |  |
 
 ### Open tasks and what blocks them
 
@@ -1216,7 +1217,7 @@ flowchart LR
     n27["M2-127.8 Dependency bump left out of M2-127.6:… (ready)"]:::ready
     n28["M2-127.9 Dependency bump left out of M2-127.6:… (blocked)"]:::blocked
     n29["M2-408 Tooling: a Startup measurement whose… (ready)"]:::ready
-    n30["M2-128.4.2.2.9 Data: what is kept of a refused new l… (ready)"]:::ready
+    n30["M2-128.4.2.2.9 Data: what is kept of a refused new l… (in progress)"]:::progress
     n31["M2-128.4.2.2.2 Data: the items of a refused new list… (blocked)"]:::blocked
     n32["M2-128.4.2.2.8 Data: a refused new list opened again … (blocked)"]:::blocked
     n33["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
@@ -1333,7 +1334,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-12 | Data&#58; sharing a list with a history hides its earlier changes from the others | done | M3-09.1 | implementer |  |
 | M3-12.1 | Data&#58; the write shapes of deleting a list's history | done | M3-12 | implementer |  |
 | M3-12.1.1 | Data&#58; one pass of a list's delete at a time on a phone | done | M3-12.1 | implementer |  |
-| M3-12.1.3 | Data&#58; deleting a list clears its logs | ready | M3-12.1.1 | implementer |  |
+| M3-12.1.3 | Data&#58; deleting a list clears its logs | in progress | M3-12.1.1 | implementer | [#1930](https://github.com/bondo/tally/issues/1930) |
 | M3-12.1.2 | Data&#58; deleting the logs of a list keeps to a daily budget and goes on the next day | blocked | M3-12.1.3 | implementer |  |
 | M3-13 | Data&#58; a person who leaves, is removed or deletes their account is taken out of their changes | blocked | M3-12.1.2, M3-O4, M2-377, M2-385 | implementer |  |
 | M3-14 | Privacy text en and da&#58; the history says who changed what, who can see it and when it goes (doc… | done | M3-07 | implementer |  |
@@ -1391,7 +1392,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-25 | Undo and Redo of a move while the list is open | done | M2-270.9.2, M3-04.2 | implementer |  |
 | M3-25.3 | Undo of a move whose place has changed since says so | done | M3-25 | implementer |  |
 | M3-25.4 | Data&#58; Undo and Redo of a move while the list is open | done | M3-25.3 | implementer |  |
-| M3-25.5 | A tap on a move waits while the refused add of its item is checked, and passes over one in an o… | ready | M3-25.4 | implementer |  |
+| M3-25.5 | A tap on a move waits while the refused add of its item is checked, and passes over one in an o… | in progress | M3-25.4 | implementer | [#1931](https://github.com/bondo/tally/issues/1931) |
 | M3-25.6 | UI&#58; a message keeps enough of the item's name to tell which it is, also with large text | done | M3-25.3 | implementer |  |
 | M3-25.1 | Rules&#58; a move in the stored history | ready | M3-25, M3-19 | implementer |  |
 | M3-25.2 | Data&#58; Undo takes back moves from the stored history | blocked | M3-25.1, M3-25.5, M3-17.1 | implementer |  |
@@ -1410,7 +1411,7 @@ flowchart LR
     n3["M3-11.1.3.1.2 Domain: the edits of two phones: equa… (ready)"]:::ready
     n4["M3-11.1.3.2 Domain: who wrote what an Undo or R… (blocked)"]:::blocked
     n5["M3-11.2 Domain: the several-phones simulation… (blocked)"]:::blocked
-    n6["M3-12.1.3 Data: deleting a list clears its logs (ready)"]:::ready
+    n6["M3-12.1.3 Data: deleting a list clears its logs (in progress)"]:::progress
     n7["M3-12.1.2 Data: deleting the logs of a list keeps… (blocked)"]:::blocked
     n8["M3-13 Data: a person who leaves, is removed… (blocked)"]:::blocked
     n9["M3-15.2 Domain: which entry an Undo or Redo n… (ready)"]:::ready
@@ -1432,7 +1433,7 @@ flowchart LR
     n25["M3-24.7 UI: open the log of changes from a lis… (blocked)"]:::blocked
     n26["M3-FU Follow-up burn-down for M3 (blocked)"]:::blocked
     n27["M3-30 Domain: Undo and Redo always run out,… (ready)"]:::ready
-    n28["M3-25.5 A tap on a move waits while the refu… (ready)"]:::ready
+    n28["M3-25.5 A tap on a move waits while the refu… (in progress)"]:::progress
     n29["M3-25.1 Rules: a move in the stored history (ready)"]:::ready
     n30["M3-25.2 Data: Undo takes back moves from the … (blocked)"]:::blocked
     n31["M3-29.1 Domain: what an Undo of mine showed… (ready)"]:::ready
@@ -1862,7 +1863,7 @@ flowchart LR
 |---|---|---|
 | Class A | 174 | 38 |
 | Class B | 150 | 17 |
-| Class C | 113 | 154 |
+| Class C | 114 | 154 |
 
 Apart, in no slice: 474 done rows without a class, 23 docs-only rows.
 
