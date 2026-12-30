@@ -346,6 +346,8 @@ class OrderChoiceEmulatorTest {
             here.move("Milk", Drop::Above, "Bread")
             here.untilMyOrder("Milk", "Bread", "Eggs")
             here.add("Apples")
+            val apples = here.move("Apples", Drop::Above, "Milk")
+            assertEquals(moved(apples, null, "Apples"), here.undo()) // no guess of an unsent add's time is stored (K5)
             here.move("Bread", Drop::Below, "Apples") // an add not sent yet, which gets a place in the same write
             here.untilMyOrder("Milk", "Eggs", "Apples", "Bread")
             there.untilMyOrder("Bread", "Eggs", "Milk")
@@ -746,9 +748,7 @@ class OrderChoiceEmulatorTest {
 
     private companion object {
         const val WAIT_MS = 20_000L
-
-        /** The places of Eggs and Milk that nobody moved, second and third in the start (K2). */
-        const val EGGS = "G001V"
+        const val EGGS = "G001V" // where Eggs and Milk are when nobody moved them: second and third (K2)
         const val MILK = "G002V"
     }
 }

@@ -135,7 +135,7 @@ class FullPhoneSettingsEmulatorTest {
                     .await()
                     .single()
                     .id
-            val move = HandMove(item(copy("$list/items/$milk"))!!, mapOf(milk to "5"), emptySet(), null)
+            val move = HandMove(item(copy("$list/items/$milk"))!!, mapOf(milk to "5"), emptySet(), "G000V")
             refused(OrderChoice.Failed, list) { orders.choose(listId, ItemOrder.HAND) }
             assertNull(cached { handOrderDoc(db.document(list)) })
             room(false)
@@ -149,7 +149,7 @@ class FullPhoneSettingsEmulatorTest {
             assertEquals(OrderMove.Queued, orders.move(listId, move))
             db.waitForPendingWrites().await()
             refused(ItemStep.Failed, hand) { items.steps.undo(listId) }
-            assertEquals(ItemStep.Done(HistoryChange.Move("5", null), "Milk"), items.steps.undo(listId))
+            assertEquals(ItemStep.Done(HistoryChange.Move("5", "G000V"), "Milk"), items.steps.undo(listId))
             assertEquals(ItemStep.Nothing, items.steps.undo(listId)) // the refused move is no step
             db.waitForPendingWrites().await()
             refused(OrderChoice.Failed, list) { orders.choose(listId, ItemOrder.KIND) } // the sort alone

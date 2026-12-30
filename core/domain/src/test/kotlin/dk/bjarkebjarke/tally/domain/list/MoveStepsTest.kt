@@ -106,8 +106,7 @@ class MoveStepsTest :
             }
         }
 
-        // M2.md K16
-        test("the Undo of a move of an unconfirmed add writes the place of its time once that is confirmed") {
+        test("K16: the Undo of a move of an unconfirmed add writes the place of its time once that is confirmed") {
             val at = ROWS[0].createdAt
             for ((time, places) in listOf(null to emptyMap(), at to mapOf("Milk" to Places.ofCreation(at)))) {
                 val (move) = StepPlans.move(Move(null, "X"), ROWS[0], "X", time) as StepPlan.Move
