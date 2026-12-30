@@ -24,8 +24,19 @@ internal data class WriteShape(
     val batch: String?,
     val fields: Map<String, Any?> = emptyMap(),
 ) {
-    /** Each field's type name, as the fixture records it. */
-    fun types(): Map<String, String> = fields.mapValues { (_, value) -> typeOf(value) }
+    /**
+     * Each field's type name, as the fixture records it. A field inside a map, which goes whole, is `after/name`; a
+     * name with a dot is a path of an `update()`, which changes that place alone.
+     */
+    fun types(): Map<String, String> =
+        fields.entries
+            .flatMap { (key, value) ->
+                if (value is Map<*, *> && value.isNotEmpty()) {
+                    value.map { (inner, held) -> "$key/$inner" to typeOf(held) }
+                } else {
+                    listOf(key to typeOf(value))
+                }
+            }.toMap()
 }
 
 internal fun typeOf(value: Any?): String =
