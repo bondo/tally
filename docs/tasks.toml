@@ -3325,12 +3325,23 @@ notes = "area:sync-merge. H11, H15. Two passes on one phone (a delete that runs 
 id = "M3-12.1.3"
 title = "Data: deleting a list clears its logs"
 milestone = "M3"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-12.1.1"]
-notes = "area:sync-merge. H10, H11, H13, H15. ListDeletePass deletes all logs, closed ones too, after the items (HistoryDeletePass): the log documents from the list's createdAt on, the entries of each from there too for the creator and from historyFrom on for a member (PLAN 3.1), a page at a time (10 for the creator, 5 for a member, H15), each log document in the batch of its last entries, one from before historyFrom only by the creator (H11). Then it sets historyCleared and deletes the list; with historyPrivate a member leaves both to the creator, and nothing is left for the member to do (also in an account deletion). The resume and FirestoreAccountLists use it. Written, its 7 emulator tests pass: on the PR of M3-12.1, taken out again in commit b7ed7cf for size. Fetch that PR's head (git fetch origin refs/pull/1833/head) and revert b7ed7cf on your branch; its read estimate and one test of HistoryDeleteEmulatorTest (aListWithoutAHistory...) came in with M3-12.1.1, and the pass has turns since, so the revert conflicts there: keep both, and send the pages of a log through ListDeletePass.commit or as it does (DeletePasses.Turn.sent: a cancelled pass keeps its turn till what it sent is answered). Take its PLAN 3.1 text from commit afe4dd5. Both commits are older than the last splits: in their files M3-12.1 stands for this row and M3-12.1.1 for M3-12.1.2, also in the trace tags, so change those ids. Two tests more, each failing first. (1) The turns of M3-12.1.1 on a log: finishDeletes on the same instance while a page of a log of several pages is on its way; without the turns (DeletePasses.alone as pass()) it leaves entries behind. (2) Minor, not run: historyCleared is an update, so when another finisher has just deleted the list it may fail with NOT_FOUND, which ends the pass as Left: read the list again, as after a denial; the test is a second finisher after the last page of the logs. Emulator tests: a crash after each step, two finishers, a member's delete of a list with earlier entries in the creator's log and in a closed one, which the creator finishes at the next start: read with the rules off, no entry and no log document is left. About 480 lines with tests; split point, above 500 lines: first the pass with its tests, then points (1) and (2) with theirs, before M3-12.1.2. ITEM-06.10"
+notes = "area:sync-merge. H10, H11, H13, H15. ListDeletePass deletes all logs, closed ones too, after the items (HistoryDeletePass), then sets historyCleared and deletes the list; with historyPrivate a member leaves what is older than the share, and the list, to the creator, and nothing is left for the member to do (also in an account deletion). Split at its split point, as it was above 500 lines: the test of the turns on a log and the answer NOT_FOUND to historyCleared are M3-12.1.3.1. ITEM-06.10"
+
+[[task]]
+id = "M3-12.1.3.1"
+title = "Data: a list that goes just before its history is said to be gone, and two passes on one log"
+milestone = "M3"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M3-12.1.3"]
+notes = "area:sync-merge. The second part of M3-12.1.3, split for size, about 100 lines. Written and run, in commits 38938e7 (tests), eafac68 (fix) and 374079e of that PR, taken out again in 6c2f174: fetch the head of that PR (its number is in the commit of M3-12.1.3 on main; git fetch origin refs/pull/N/head) and cherry-pick the three. (1) A test of the turns of M3-12.1.1 on a log: finishDeletes on the same instance while the first page of a log of 45 entries is on its way; without the turns 25 entries are left behind that nobody can delete. No code. (2) historyCleared is an update, so it can answer NOT_FOUND when another finisher deleted the list just then, and the pass ends as Left: read the list again, as after a denial. The rules answer a list that is already gone with a denial, so the test lets the write past them. And a second finisher after the last page of the logs. ITEM-06.10"
 
 [[task]]
 id = "M3-12.1.2"
@@ -3340,7 +3351,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M3-12.1.3"]
+depends_on = ["M3-12.1.3.1"]
 notes = "area:sync-merge. H16, the last part of M3-12.1, split for size. Read HistoryDeletePass first: its pages are read and deleted without a cap. At most 2,000 entries a day from one phone, 5,000 while it deletes an account; the count is kept on the phone with the day of the limit's reset, with a clock the tests set. A page without an answer in 30 seconds ends the day's run and no further page is queued. A run that stops for either ends as ListDeletion.Left, but does not start again each time the app comes to the front that day (FinishedDeletes.complete, M2-173); the next start on a later day goes on, and an account deletion waits for it (AUTH-04.5; its screen is M3-13). Several lists share the one budget; the items of a list do not count. No new write shape. Emulator tests: a log larger than one budget stops and goes on the next day, a list of the same run after it too, a page that is never answered ends the run and queues no more (a test seam, as the emulator has no limit), the count outlives the process, and no entry and no log document is left at the end, read with the rules off. PLAN 3.3 has the numbers. ITEM-06.10"
 
 [[task]]
