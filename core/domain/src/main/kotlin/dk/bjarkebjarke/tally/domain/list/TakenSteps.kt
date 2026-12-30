@@ -44,6 +44,16 @@ internal class TakenSteps(
         return Again(back, lone = open.isNotEmpty())
     }
 
+    /** The same for an [entry] about my move [id]: only the move itself, as it wrote no value (M2.md K16). */
+    fun move(
+        id: String,
+        entry: HistoryEntry,
+    ): HistoryStep? {
+        val (step, _) = steps[id]?.takeIf { (_, undo) -> !entry.saw(undo) } ?: return null
+        steps -= id
+        return step
+    }
+
     /**
      * What of the stack [undoable] stays above the steps that stand again, the last of which has the entry [top]: my
      * newer changes, and with my add on the stack each change of another item above that, as they go right above it.

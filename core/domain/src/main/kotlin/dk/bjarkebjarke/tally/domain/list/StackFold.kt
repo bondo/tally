@@ -177,7 +177,13 @@ internal class StackFold(
         entry: HistoryEntry,
         item: ItemValues,
     ): ItemValues {
-        if (entry.change is HistoryChange.Move) return item
+        if (entry.change is HistoryChange.Move) {
+            taken.move(id, entry)?.let {
+                stands[id] = true
+                undoable[Key(id)] = it
+            }
+            return item
+        }
         val back = taken.back(id, entry, left.getValue(entry.itemId))
         val last = back.steps.lastOrNull { it.id != entry.undoes } ?: back.steps.lastOrNull() // that one is off again
         val above = last?.let { taken.above(it.last, undoable) }.orEmpty()
