@@ -1,8 +1,16 @@
 package dk.bjarkebjarke.tally.openlist
 
+import android.view.ViewConfiguration
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsNodeInteractionCollection
 import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
@@ -69,6 +77,9 @@ class DragScrollTest {
         }
     private val sheet = ItemSheetViewModel(items, { 9_000L }, SavedStateHandle())
 
+    /** The most the screen may take, for a list that gets lower during a drag. */
+    private var height by mutableStateOf(Dp.Unspecified)
+
     private fun show(rows: List<ListItem> = MANY) {
         val list =
             TallyList(
@@ -87,7 +98,9 @@ class DragScrollTest {
         orders.seed("l1", OpenOrder.ByHand(HandOrder(rows.map { it.id }, emptyMap())))
         compose.setContent {
             TallyTheme(false) {
-                OpenListRoute(model, "l1", sheet, {}, {}, { _, _ -> }, { _, _ -> })
+                Box(Modifier.heightIn(max = height)) {
+                    OpenListRoute(model, "l1", sheet, {}, {}, { _, _ -> }, { _, _ -> })
+                }
             }
         }
         compose.waitForIdle()
@@ -160,23 +173,59 @@ class DragScrollTest {
         movedOrder() shouldContainExactly listOf("Item 39") + MANY.map { it.name }.dropLast(1)
     }
 
+    /** Lifts [name] with a finger [y] down its handle and moves it sideways only; the list must stay. */
+    private fun liftSideways(
+        name: String,
+        y: Float,
+    ) {
+        val before = scrolled()
+        touch(name) {
+            down(Offset(center.x, y))
+            moveBy(Offset(-pixels(60.dp), 0f))
+        }
+        compose.onNodeWithText("Add item").assertDoesNotExist()
+        scrolled() shouldBe before
+        touch(name) { cancel() }
+    }
+
     @Test
-    fun `a row near an edge does not scroll the list while the finger has moved away from that edge`() {
+    fun `a row at an edge does not scroll the list while the finger has not moved towards that edge`() {
         show()
         list.performScrollToIndex(5)
         compose.waitForIdle()
-        val before = scrolled()
-        hold("Item 15", pixels(30.dp))
-        scrolled() shouldBe before
-        touch("Item 15") { cancel() }
+        liftSideways("Item 15", 1f)
+        // A finger above the Add item button, on the row cut by the list's bottom edge
+        val y = list.getBoundsInRoot().bottom - 8.dp
+        val cut = MANY.first { compose.onAllNodes(hasContentDescription("Move ${it.name}")).covers(y) }
+        liftSideways(cut.name, pixels(y - handle(cut.name).getBoundsInRoot().top))
+    }
+
+    private fun SemanticsNodeInteractionCollection.covers(y: Dp) =
+        fetchSemanticsNodes().any { pixels(y) in it.boundsInRoot.top..it.boundsInRoot.bottom }
+
+    @Test
+    fun `a row scrolls the list only within 16 dp of the edge`() {
+        show()
+        val slop = ViewConfiguration.get(compose.activity).scaledTouchSlop
         val end = list.getBoundsInRoot().bottom
-        val last =
-            MANY.last {
-                val found = compose.onAllNodes(hasContentDescription("Move ${it.name}"))
-                found.fetchSemanticsNodes().isNotEmpty() && handle(it.name).getBoundsInRoot().bottom <= end
-            }
-        hold(last.name, -pixels(30.dp))
-        scrolled() shouldBe before
+
+        /** Takes the second row down until its bottom is [gap] from the list's; whether the list scrolled. */
+        fun scrollsAt(gap: Dp): Boolean {
+            hold("Item 11", pixels(end - gap - handle("Item 11").getBoundsInRoot().bottom) + slop)
+            return (scrolled() > 0f).also { touch("Item 11") { cancel() } }
+        }
+        scrollsAt(24.dp) shouldBe false
+        scrollsAt(8.dp) shouldBe true
+    }
+
+    @Test
+    fun `a list that gets room during the drag then scrolls`() {
+        show(MANY.take(4))
+        hold("Item 10", distance("Item 10", list.getBoundsInRoot().bottom))
+        scrolled() shouldBe 0f
+        height = 420.dp
+        compose.waitForIdle()
+        scrolled() shouldBeGreaterThan 0f
     }
 
     @Test
@@ -260,14 +309,29 @@ class DragScrollTest {
         movedOrder() shouldContainExactly MANY.map { it.name }.drop(1) + "Item 10"
     }
 
-    @Test
-    @Config(qualifiers = "en-w360dp-h600dp")
-    fun `a row held beside a row taller than the list stays under the finger`() {
+    /** [MANY] with the row at [index] taller than the list, in large text. */
+    private fun showWithARowTallerThanTheList(index: Int) {
         RuntimeEnvironment.setFontScale(2f)
         val tall = List(TALL_WORDS) { "Angel" }.joinToString(" ")
-        show(MANY.mapIndexed { at, row -> if (at == 2) row.copy(name = tall) else row })
+        show(MANY.mapIndexed { at, row -> if (at == index) row.copy(name = tall) else row })
+    }
+
+    @Test
+    @Config(qualifiers = "en-w360dp-h600dp")
+    fun `a row held below a row taller than the list stays under the finger`() {
+        showWithARowTallerThanTheList(2)
         hold("Item 10", distance("Item 10", list.getBoundsInRoot().bottom))
         handle("Item 10").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "en-w360dp-h600dp")
+    fun `a row held above a row taller than the list stays under the finger`() {
+        showWithARowTallerThanTheList(MANY.lastIndex - 2)
+        list.performScrollToIndex(MANY.lastIndex)
+        compose.waitForIdle()
+        hold("Item 39", distance("Item 39", list.getBoundsInRoot().top))
+        handle("Item 39").assertIsDisplayed()
     }
 
     private companion object {
