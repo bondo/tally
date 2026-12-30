@@ -6987,6 +6987,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = []
+pr = 1943
 notes = "Issue #1942, part 2. Docs only: wireframes 115 to 124 (drafts), flow.md section 6, SYNC-01.8 and .9 and OQ-14, all marked as proposed until M2-O11. No app code"
 
 [[task]]
