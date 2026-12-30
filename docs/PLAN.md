@@ -680,7 +680,8 @@ enforce the rules rather than goodwill.
    * `pit`: PIT mutation testing on `core/domain` (threshold 80), its own job since M1-213.5 so it runs beside `unit`; a pull request reuses
      main's history of unchanged classes and tests (M1-213.4). On a PR that changes none of its inputs (`scripts/ci_scope.py pit`) the job
      reports without running PIT; always on `main` (M2-207.1). PIT runs in nine parallel parts (job `pit-part`, M2-309, M2-390, M2-390.1, M2-390.2), each with a part
-     of the classes and the threshold on it; `pit` only passes when all did
+     of the classes and the threshold on it; `pit` only passes when all did. Each Kotest spec runs once per mutant, and the history is read
+     only while the test classes and our PIT plugin (`build-logic/src/pitPlugin`) are unchanged (M2-390.3)
    * `firebase`: Firebase emulator (project `demo-tally`, **no secrets needed**) → the Jest rules tests
    * `firebase-tooling`: runs beside `firebase` (M1-213.6): `tsc --noEmit` (strict), ESLint `strictTypeChecked` and Prettier over the
      TypeScript rules tests, their tooling tests, and the Nix dev shell check (`scripts/check_nix_shell.py --live`, M1-96)

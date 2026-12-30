@@ -186,28 +186,35 @@ internal abstract class PitestArguments : CommandLineArgumentProvider {
      */
     @get:Internal abstract val testClasses: ConfigurableFileCollection
 
+    /**
+     * Our own PIT plugin (M2-390.3). It decides which tests run and how long each may take, so a history is read
+     * only while its classes and service file are those of that run too.
+     */
+    @get:Internal abstract val ownPlugin: ConfigurableFileCollection
+
     private var historyInput: File? = null
 
     /** First action: decides which history PIT reads, and withdraws the trust in the file PIT is about to rewrite. */
     fun prepareHistory() {
         val file = historyFile.get().asFile
         val trust = trustFile(file)
-        val same = trust.isFile && trust.readText() == testClassesHash()
+        val same = trust.isFile && trust.readText() == trustHash()
         val trusted = reuseHistory.get() && same && looksLikePitHistory(file)
         historyInput = if (trusted) file else null
         trust.delete()
     }
 
-    /** Last action of the task, so only a run that passed makes its history trusted for the test classes it ran. */
+    /** Last action of the task: only a run that passed makes its history trusted, for its test classes and plugin. */
     fun trustHistory() {
-        trustFile(historyFile.get().asFile).writeText(testClassesHash())
+        trustFile(historyFile.get().asFile).writeText(trustHash())
     }
 
     private fun trustFile(history: File) = File(history.parentFile, "history.tests.sha256")
 
-    private fun testClassesHash(): String {
+    private fun trustHash(): String {
         val digest = MessageDigest.getInstance("SHA-256")
-        for (root in testClasses.files.sortedBy { it.path }.filter { it.isDirectory }) {
+        val roots = testClasses.files.sortedBy { it.path } + ownPlugin.files.sortedBy { it.path }
+        for (root in roots.filter { it.isDirectory }) {
             val files = root.walkTopDown().filter { it.isFile }
             for ((path, file) in files.associateBy { it.relativeTo(root).invariantSeparatorsPath }.toSortedMap()) {
                 digest.update(path.toByteArray())
@@ -287,10 +294,15 @@ class PitestPlugin : Plugin<Project> {
                 classpath = tool
                 destinationDirectory.set(target.layout.buildDirectory.dir("pitest-plugin"))
             }
+        val ownPluginFiles =
+            target.files(
+                ownPluginClasses.flatMap { it.destinationDirectory },
+                ownPlugin.dir("resources"),
+            )
         target.tasks.register<JavaExec>("pitest") {
             group = "verification"
             description = "Runs PIT mutation testing on this module and fails below the mutation threshold"
-            classpath(tool, ownPluginClasses.flatMap { it.destinationDirectory }, ownPlugin.dir("resources"))
+            classpath(tool, ownPluginFiles)
             mainClass.set("org.pitest.mutationtest.commandline.MutationCoverageReport")
             val arguments = target.objects.newInstance(PitestArguments::class.java)
             arguments.targetClasses.set(extension.targetClasses)
@@ -307,6 +319,7 @@ class PitestPlugin : Plugin<Project> {
             arguments.reportDir.set(reportDir)
             arguments.historyFile.set(target.layout.buildDirectory.file("pit-history/history.bin"))
             arguments.testClasses.from(sourceSets.getByName("test").output.classesDirs)
+            arguments.ownPlugin.from(ownPluginFiles)
             // M1-213.4: CI sets GITHUB_EVENT_NAME; main (push) and local runs read no history: every mutant runs.
             val event = target.providers.environmentVariable("GITHUB_EVENT_NAME")
             arguments.reuseHistory.set(event.map { it == "pull_request" }.orElse(false))
