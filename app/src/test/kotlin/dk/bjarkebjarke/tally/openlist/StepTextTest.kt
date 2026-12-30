@@ -16,6 +16,7 @@ import org.robolectric.annotation.Config
 // trace: M3-05.1 ITEM-06.1 ITEM-07.1
 // trace: M3-28 ITEM-06.3 ITEM-07.1
 // trace: M3-25 ITEM-08.15
+// trace: M3-25.3 ITEM-08.15
 
 private val heart = ItemValues(ItemFields("Heart"), have = false, createdAt = null)
 
@@ -105,6 +106,16 @@ private val cases =
         ),
         undone(done(HistoryChange.Move("b", null)), "Undone: “Heart” moved", "Fortrudt: »Heart« flyttet"),
         redone(done(HistoryChange.Move(null, "b")), "Redone: “Heart” moved", "Gentaget: »Heart« flyttet"),
+        undone(
+            ItemStep.MovedSince("Dove"),
+            "Not undone: the order has changed since “Dove” was moved",
+            "Ikke fortrudt: rækkefølgen er ændret, siden »Dove« blev flyttet",
+        ),
+        redone(
+            ItemStep.MovedSince("Dove"),
+            "Not redone: the order has changed since “Dove” was moved",
+            "Ikke gentaget: rækkefølgen er ændret, siden »Dove« blev flyttet",
+        ),
         undone(ItemStep.ListFull, "This list is full", "Listen er fuld"),
         undone(
             ItemStep.Skipped(1, done(HistoryChange.SetHave(false))),

@@ -25,6 +25,10 @@ internal fun stepText(
             notSteppedText(name(step.name), stepped.redo)
         }
 
+        is ItemStep.MovedSince -> {
+            notSteppedText(name(step.name), stepped.redo)
+        }
+
         is ItemStep.Skipped -> {
             val skipped = pluralStringResource(R.plurals.open_list_steps_skipped, step.count, step.count)
             stepText(stepped.copy(step = step.end), name)?.let { "$it\n$skipped" } ?: skipped

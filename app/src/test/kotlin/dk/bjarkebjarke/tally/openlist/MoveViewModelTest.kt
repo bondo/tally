@@ -225,6 +225,20 @@ class MoveViewModelTest {
             }
         }
 
+    // trace: M3-25.3 ITEM-08.15
+    @Test
+    fun `Undo of a move whose place has changed since says so`() =
+        runTest {
+            seed()
+            val linked = FakeItemOrders(items)
+            linked.seed("l1", OpenOrder.ByHand(HandOrder(START, emptyMap())))
+            val model = open(linked)
+            model.move("Apple", MoveStep.BOTTOM)
+            linked.seed("l1", OpenOrder.ByHand(HandOrder(START, emptyMap()))) // another phone put it back
+            model.step(redo = false)
+            (model.notice.value as OpenListNotice.Stepped).step shouldBe ItemStep.MovedSince("Apple")
+        }
+
     @Test
     fun `a move answered after another list was opened is not told there`() = runTest { answeredAfter("l2") }
 

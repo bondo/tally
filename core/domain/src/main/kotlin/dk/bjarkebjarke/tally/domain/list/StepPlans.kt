@@ -36,6 +36,9 @@ sealed interface StepPlan {
         val move: HandMove,
     ) : StepPlan
 
+    /** The item of a move has another place since, whoever gave it: a message, and the step is dropped (M2.md K16). */
+    data object MovedSince : StepPlan
+
     /** Someone changed it since and nothing of the step is left: a message, and the step is dropped (H4). */
     data object ChangedSince : StepPlan
 

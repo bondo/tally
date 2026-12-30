@@ -9,12 +9,13 @@ class SkippedSteps {
 
     val count: Int get() = names.size
 
-    /** Nothing was left of [step], whose item was last seen as [name]. */
+    /** Nothing was left of [step], whose item was last seen as [name]; [moved]: a move, and it has another place. */
     fun add(
         step: HistoryStep,
         name: String,
+        moved: Boolean = false,
     ) {
-        names[step.id] = name
+        names[step.id] = if (moved) "" else name // not told apart yet
     }
 
     /**
@@ -26,7 +27,7 @@ class SkippedSteps {
         val single = names.values.singleOrNull()?.let(ItemStep::ChangedSince)
         return when (end) {
             is ItemStep.Done, is ItemStep.Skipped, ItemStep.ListFull -> ItemStep.Skipped(count, end)
-            is ItemStep.ChangedSince -> ItemStep.Skipped(count + 1, ItemStep.Nothing)
+            is ItemStep.ChangedSince, is ItemStep.MovedSince -> ItemStep.Skipped(count + 1, ItemStep.Nothing)
             ItemStep.ReadOnly, ItemStep.Nothing, ItemStep.Failed -> single ?: ItemStep.Skipped(count, end)
         }
     }
