@@ -15,8 +15,10 @@ internal class StackFold(
     private val mine: List<HistoryEntry>,
     private val others: Map<String, Collection<HistoryEntry>>?,
 ) {
+    /** All entries of each item, but the moves of others: those count for nothing here (M2.md K17). */
     private val logs =
         (others.orEmpty().flatMap { (uid, log) -> log.map { uid to it } } + mine.map { null to it })
+            .filter { (uid, entry) -> uid == null || entry.change !is HistoryChange.Move }
             .sortedWith(compareBy(History.ORDER) { it.second })
             .groupBy { it.second.itemId }
     private val byId = mine.associateBy { it.id }
@@ -98,8 +100,8 @@ internal class StackFold(
      * The values [now] from before my change [id], of which only [field] counts: where an earlier edit of mine wrote
      * it, what is left of that edit, as it may be undone, or show the other version, or as my Redo of the add wrote the
      * whole item since. Where an Undo of mine wrote it, what is left from before the edit that it took back.
-     * [seen]: up to then my phone had seen all when it made the change. If the edit stands and was last put on by then,
-     * its value stays.
+     * [seen]: up to then my phone had seen all when it made the change. If the last entry about the edit is no
+     * Undo and had landed by then, its value stays, also when my Undo of the add took the edit off since.
      * [undone]: the same for my Undos, but below an edit that was undone only later, the phone that made that edit must
      * have seen them too, as what is below was there then. If the edit was undone by then and its value was there all
      * the same, it was put back or is someone else's, so it stays.
