@@ -173,6 +173,23 @@ class YourNameScreenTest {
         compose.onNodeWithText("Kunne ikke gemme dit navn. Prøv igen.").assertExists()
     }
 
+    // trace: M2-372.1.2.1
+    @Test
+    @Config(qualifiers = "en")
+    fun aRenameOnAFullPhoneSaysSoInTheDialog() {
+        editing(NameEdit("Sammy", message = NameEditMessage.OutOfStorage))
+        compose.onNodeWithText("Your phone is out of storage. The change was not saved.").assertExists()
+        field().assertTextEquals("Your name", "Sammy")
+    }
+
+    // trace: M2-372.1.2.1
+    @Test
+    @Config(qualifiers = "da")
+    fun aRenameOnAFullPhoneInDanish() {
+        editing(NameEdit("Sammy", message = NameEditMessage.OutOfStorage))
+        compose.onNodeWithText("Din telefon har ikke mere lagerplads. Ændringen blev ikke gemt.").assertExists()
+    }
+
     @Test
     @Config(qualifiers = "en")
     fun saveWaitsWhileTheRenameRuns() {

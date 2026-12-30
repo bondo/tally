@@ -1,12 +1,16 @@
 package dk.bjarkebjarke.tally.data.household
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dk.bjarkebjarke.tally.data.account.FirestoreProfileRepository
 import dk.bjarkebjarke.tally.data.list.FirestoreLists
+import dk.bjarkebjarke.tally.domain.account.Renaming
 import dk.bjarkebjarke.tally.domain.household.Deletion
 import dk.bjarkebjarke.tally.domain.household.HouseholdFacts
 import dk.bjarkebjarke.tally.domain.household.INVITE_PAGE
 import dk.bjarkebjarke.tally.domain.household.InviteResult
 import dk.bjarkebjarke.tally.domain.household.Invites
+import dk.bjarkebjarke.tally.domain.household.LEAVE_BATCH_INVITES
+import dk.bjarkebjarke.tally.domain.household.Leaving
 import dk.bjarkebjarke.tally.domain.household.Membership
 import dk.bjarkebjarke.tally.domain.household.REMOVE_BATCH_INVITES
 import dk.bjarkebjarke.tally.domain.household.Removal
@@ -29,6 +33,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 // trace: M2-372.1.2
+// trace: M2-372.1.2.1
 
 /**
  * M2-372.1.2 (RA-03) on the emulators: the phone has too little space left, by
@@ -78,6 +83,58 @@ class FullPhoneHouseholdEmulatorTest {
         signIn("Ann")
         return home to bob
     }
+
+    /** The path of a list the signed-in user made and shared with their household. */
+    private suspend fun HouseholdsEmulatorFixture.sharedList(): String {
+        val lists = FirestoreLists(session, auth, FirestoreCurrentMembership(session, auth))
+        val id = (lists.create(ListKind.PLAIN, "Shared") as ListCreation.Created).id
+        session.firestore().waitForPendingWrites().await()
+        assertEquals(ListSharing.Done, lists.share(id))
+        return "lists/$id"
+    }
+
+    @Test
+    fun aCreateARenameAndAJoinAreRefusedAndMadeOnceThereIsRoom() =
+        fixture {
+            val profiles = FirestoreProfileRepository(session, auth)
+            val ann = signIn("Ann")
+            refused(Membership.NoRoom) { households.create("Home") }
+            assertEquals(listOf(null, "Ann"), fields("users/$ann", "householdId", "name"))
+            val home = member(households.create("Home"))
+            refused(Renaming.NoRoom) { profiles.rename("Annie") }
+            assertEquals(listOf(home, "Ann"), fields("users/$ann", "householdId", "name"))
+            assertEquals(Renaming.Renamed, profiles.rename("Annie"))
+            assertEquals(mapOf(ann to listOf("owner", "Annie")), members(home))
+            val code = checkNotNull(households.inviteCode(home))
+            val bob = signIn("Bob")
+            refused(Membership.NoRoom) { households.join(code) }
+            assertEquals(listOf(null), fields("users/$bob", "householdId"))
+            assertEquals(Membership.Member(home), households.join(code)) // the invite was not used up
+        }
+
+    /** R1-01 of #1914: one with more invites than the batch takes did not leave, but their lists were unshared. */
+    @Test
+    fun aLeaveIsRefusedBeforeItsUnshareAndMadeOnceThereIsRoom() =
+        fixture {
+            val (home) = withBob()
+            val bob = signIn("Bob")
+            val invites = LEAVE_BATCH_INVITES + 1 // one page and a full batch
+            repeat(invites) { checkNotNull(households.inviteCode(home)) }
+            val list = sharedList()
+            room(looks = 0)
+            assertEquals(Leaving.NoRoom, households.leave(home)) // online: what it would send, it could
+            assertEquals(home, read(list)["sharedWith"])
+            refused(Leaving.NoRoom) { households.leave(home) }
+            assertEquals(invites, codes(details.openInvites(home)).size)
+            room(looks = 1) // the Leave's, not its page's
+            assertEquals(Leaving.NoRoom, households.leave(home))
+            assertEquals(invites, codes(details.openInvites(home)).size)
+            assertTrue(bob in members(home))
+            assertNull(read(list)["sharedWith"]) // as in any Leave that is interrupted
+            room()
+            assertEquals(Leaving.Left, households.leave(home))
+            assertEquals(listOf(null), fields("users/$bob", "householdId"))
+        }
 
     @Test
     fun anInviteAndItsRevokeAreRefusedAndMadeOnceThereIsRoom() =
@@ -142,10 +199,7 @@ class FullPhoneHouseholdEmulatorTest {
         fixture {
             val (home, bob) = withBob()
             signIn("Bob")
-            val lists = FirestoreLists(session, auth, FirestoreCurrentMembership(session, auth))
-            val list = "lists/${(lists.create(ListKind.PLAIN, "Bob's") as ListCreation.Created).id}"
-            session.firestore().waitForPendingWrites().await()
-            assertEquals(ListSharing.Done, lists.share(list.substringAfter('/')))
+            val list = sharedList()
             val ann = signIn("Ann")
             val marker = "households/$home/removed/$bob"
             room(looks = 2) // the removal's and its batch's, not the unshare's

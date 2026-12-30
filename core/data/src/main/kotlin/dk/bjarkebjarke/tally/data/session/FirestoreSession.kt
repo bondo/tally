@@ -50,7 +50,7 @@ class FirestoreSession(
     /**
      * The bytes the app may still use where Firestore keeps its files, read before each change ([hasRoom]), and by the
      * clean-up of former members at its start and before each page (M2-396); for listeners by [roomToListen], and for
-     * the household's changes and the self-heal's writes (M2-372.1.2).
+     * the household's changes, the rename and the self-heal's writes (M2-372.1.2, M2-372.1.2.1).
      */
     internal val freeSpace: () -> Long = { Long.MAX_VALUE },
     private val newInstance: () -> FirebaseFirestore,

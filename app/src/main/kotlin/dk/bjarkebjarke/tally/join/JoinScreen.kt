@@ -139,7 +139,11 @@ private fun ColumnScope.Invitation(
     state.message?.let {
         Text(
             stringResource(
-                if (it == JoinMessage.Failed) R.string.join_failed else R.string.join_needs_connection,
+                when (it) {
+                    JoinMessage.NeedsConnection -> R.string.join_needs_connection
+                    JoinMessage.OutOfStorage -> R.string.open_list_out_of_storage
+                    JoinMessage.Failed -> R.string.join_failed
+                },
             ),
             Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             color = MaterialTheme.colorScheme.error,

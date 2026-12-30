@@ -6466,12 +6466,12 @@ notes = "area:sync-merge. Found by M2-372.1 and its review (R1-01 of #1898), whi
 id = "M2-372.1.2.1"
 title = "Data: making, joining or leaving a household and the rename of the own name on a full phone leave Tally open"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-372.1.2"]
-notes = "area:sync-merge. Part (2) of M2-372.1.2, split off for size. Making or joining a household, a Leave and a rename are transactions. One alone writes nothing on the phone (its reads and its commit go straight to the server), but the reads from the server around it do, and so does the changed doc that comes back to the listener on it: making a household and a rename stopped the client on a full disk (R1-01 of #1898); the join and the Leave are read from the code only. Before each, the look of M2-372.1.2 (FirestoreSession.change, HasRoom.kt), before the server is asked: Membership.NoRoom, Leaving.NoRoom and Renaming.NoRoom. A Leave also ends NoRoom when a page of its invites finds no room (startedWithRoom looks already; it is Failed until this row). DeleteAccount must take Leaving.NoRoom as Failed, or it leaves three times over. Words: text 5 of flow.md 8.1 (owner 8189261319), as HouseholdMessage.OutOfStorage has it: under the create button, on the join screen, for the Leave, and in the dialog of Your name, which stays open with what was typed. Tests with too little space, for each, en and da. Tag M2-372.1.2.1. About 230 lines with tests"
+notes = "area:sync-merge. Part (2) of M2-372.1.2, split off for size. Making or joining a household, a Leave and a rename are transactions. One alone writes nothing on the phone (its reads and its commit go straight to the server), but the reads from the server around it do, and so does the changed doc that comes back to the listener on it: making a household and a rename stopped the client on a full disk (R1-01 of #1898); the join and the Leave are read from the code only. Before each, the look of M2-372.1.2 (FirestoreSession.change, HasRoom.kt), before the server is asked: Membership.NoRoom, Leaving.NoRoom and Renaming.NoRoom. A Leave also ends NoRoom when a page of its invites finds no room (startedWithRoom looks already; it is Failed until this row). DeleteAccount must take Leaving.NoRoom as Failed, or it leaves three times over. Words: text 5 of flow.md 8.1 (owner 8189261319), as HouseholdMessage.OutOfStorage has it: under the create button, on the join screen, for the Leave, and in the dialog of Your name, which stays open with what was typed. Tests with too little space, for each, en and da. Tag M2-372.1.2.1. DONE: a refused Leave has unshared nothing (R1-01 of #1914); one that finds no room only at a page of its invites has unshared the lists, as any Leave that is interrupted. LEFT, as in M2-372.3: the read of the invite when the join screen opens"
 
 [[task]]
 id = "M2-372.3"

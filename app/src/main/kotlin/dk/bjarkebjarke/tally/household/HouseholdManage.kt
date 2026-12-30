@@ -36,6 +36,7 @@ internal suspend fun Households.manage(
             when (leave(householdId)) {
                 Leaving.Left -> null
                 Leaving.Owner -> HouseholdMessage.TransferFirst
+                Leaving.NoRoom -> HouseholdMessage.OutOfStorage
                 else -> HouseholdMessage.ManageFailed
             }
         }
