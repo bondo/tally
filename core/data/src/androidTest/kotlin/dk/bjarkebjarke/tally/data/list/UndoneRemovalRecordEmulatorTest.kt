@@ -37,7 +37,8 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-// trace: M2-364 M2-409 SYNC-02.7
+// trace: M2-364 SYNC-02.7
+// trace: M2-409 SYNC-02.7
 
 /**
  * What the phone's record holds once Undo took back a removal whose refusal is still being checked, and what the next
