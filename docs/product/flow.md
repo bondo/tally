@@ -675,8 +675,9 @@ built, the banner above stays as it is.
   elsewhere, Back or the icon going away closes it; no timer does (116).
 * **Offline:** the bar, with the words it has today, lies over the bottom of the screen on the open list, Lists,
   Archived lists and the log of changes. The list keeps its height, and the empty room under its last row is at all times
-  large enough for the button and the bar at the current text size, so the rows never move, also at the end of a list
-  (125, 126). A centred message (an empty list, a list not on this phone) stands still too: it is placed as if there were
+  the room there is today (112 dp on the open list) plus the height of the bar at the current text size, so the rows never
+  move, also at the end of a list (125, 126). An open message, such as the one with Undo, can still cover part of the last
+  row until it is closed, as today. A centred message (an empty list, a list not on this phone) stands still too: it is placed as if there were
   no bar, and where it is too long for that it can be scrolled clear of the bar. The Add item and Create list buttons and
   the messages with Undo stand above the bar, so the buttons move up and down with it (119, 121, 123). The price of the
   room: some more empty space at the very end of a list, also online. A row that is moved into view or gets the focus is

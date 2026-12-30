@@ -108,7 +108,7 @@
   .waitsign { position: relative; display: inline-flex; } .waitsign .clk { position: absolute; right: -3px; bottom: 0; font-size: 14px; border-radius: 50%; background: var(--surface); font-variation-settings: 'FILL' 0, 'wght' 700, 'GRAD' 0, 'opsz' 20; }
   .compare { display: flex; flex-direction: column; gap: var(--sp-xl); padding-top: var(--sp-l); } .compare > div > .t-labelLarge { padding: 0 var(--sp-l); }
   .endlist { display: flex; flex-direction: column; justify-content: flex-end; } .endlist > .row { flex: none; }
-  .endroom { height: calc(var(--sz-fab) + 2 * var(--sp-l) + 56px); flex: none; }
+  .endroom { height: calc(2 * var(--sz-fab) + 56px); flex: none; } /* today's room plus the bar */
   .endlist.off .fab { bottom: calc(var(--sp-l) + 56px); }
   .offline.app { padding: var(--sp-s) var(--sp-l); gap: var(--sp-m); font-size: var(--bodyMedium-size); line-height: var(--bodyMedium-lh); } .offline.app .ms { font-size: 24px; }
   .phone.oneLine .topbar .title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 0; } /* the app's bar: one line */
@@ -552,8 +552,8 @@ const offline = (s, n) => `<div class="offline t-bodySmall">${ic('cloud_off')}<s
 const waitSign = () => `<span class="waitsign">${ic('cloud')}${ic('schedule', 'clk')}</span>`;
 const waitIcon = (s, sign = waitSign()) => `<span class="icon" role="button" aria-label="${s.waiting}">${sign}</span>`;
 // The end of a list with the bar lying over it: the room under the last row is the same online and offline.
-const endOfList = (s, off) => `${topbar(LISTS[0].name, { back: true, actions: iconBtn('more_vert') })}
-  <div class="scroll endlist${off ? ' off' : ''}">${ITEMS.slice(-6).map(it => itemRow(s, it)).join('')}<div class="endroom"></div>${fab(s.addItem)}${
+const endOfList = (s, off) => `${topbar(LISTS[0].name, { back: true, actions: iconBtn('more_vert') })}${listHead(s, LISTS[0], null, { u: true, r: false })}
+  <div class="scroll endlist${off ? ' off' : ''}">${ITEMS.map(it => itemRow(s, it)).join('')}<div class="endroom"></div>${fab(s.addItem)}${
   off ? offlineBar(s).replace('class="offline app', 'class="offline app over') : ''}</div>`;
 // The Offline bar as the app words it (no count, M2 plan L14); `kept` holds its room while there is nothing to say.
 const offlineBar = (s, kept = false) => `<div class="offline app${kept ? ' kept' : ''}">${ic('cloud_off')}<span class="txt">${s.offline}</span></div>`;
@@ -1159,7 +1159,7 @@ const SCREENS = [
     f: s => listsScreen(s, { first: waitIcon(s) }) },
   { id: '118', t: 'Archived lists, a change waits to be sent', oneLine: true, draft: true, refs: 'SYNC-01.8. Archived lists does the same as Lists: the bar stands there today too. It has no other actions, so the icon is alone at the end of the top bar.',
     f: s => `${topbar(s.archived, { back: true, actions: waitIcon(s) })}<div class="scroll" style="padding-top:var(--sp-s)">${ARCHIVED.map(l => listRow(s, l)).join('')}</div>` },
-  { id: '119', t: 'Offline, choice A: the bar at the bottom', oneLine: true, draft: true, refs: 'SYNC-01.4, SYNC-01.9. Recommended. The same bar with the same words, lying over the bottom of the list. The room under the last row is always large enough for the button and the bar, so no row moves, also at the end of a list (125, 126), and a centred message stands still. The Add button and the messages with Undo stand above the bar, so the button moves up when it comes and down when it goes. It is announced once when it appears, as today.',
+  { id: '119', t: 'Offline, choice A: the bar at the bottom', oneLine: true, draft: true, refs: 'SYNC-01.4, SYNC-01.9. Recommended. The same bar with the same words, lying over the bottom of the list. The room under the last row is at all times the room there is today plus the height of the bar, so no row moves, also at the end of a list (125, 126), and a centred message stands still. The Add button and the messages with Undo stand above the bar, so the button moves up when it comes and down when it goes. It is announced once when it appears, as today.',
     f: s => openList(s, { undo: { u: true, r: false }, bottom: offlineBar(s) }) },
   { id: '120', t: 'Offline, choice B: room kept at the top (seen online)', oneLine: true, draft: true, refs: 'SYNC-01.9. Not recommended. The bar stays where it is today (06), and its room is always kept, so nothing moves when it shows. The picture is while online: an empty band under the top bar, all the time, wider at large text.',
     f: s => openList(s, { undo: { u: true, r: false }, extraTop: offlineBar(s, true) }) },
@@ -1173,7 +1173,7 @@ const SCREENS = [
     f: s => listsScreen(s, { first: waitIcon(s) }) },
   { id: '125', oneLine: true, t: 'The end of a list, offline, choice A', draft: true, refs: 'SYNC-01.9. Scrolled to the end: the bar lies over the empty room under the last row, and the button stands above it. Compare 126.',
     f: s => endOfList(s, true) },
-  { id: '126', oneLine: true, t: 'The same end of the list, online', draft: true, refs: 'SYNC-01.9. The bar has gone and the rows stand where they stood in 125; only the button moved down. The price: some more empty room, seen only at the very end.',
+  { id: '126', oneLine: true, t: 'The same end of the list, online', draft: true, refs: 'SYNC-01.9. The bar has gone and the rows stand where they stood in 125; only the button moved down. The price: the height of the bar as more empty room, seen only at the very end.',
     f: s => endOfList(s, false) },
   { id: '127', oneLine: true, t: 'The sign: waiting or upload', draft: true, refs: 'SYNC-01.8. 1, a cloud with a small clock, is recommended and drawn in 115 to 124: it says that something waits. 2, a cloud with an arrow up, can be read as a button that uploads.',
     f: s => `<div class="compare">${[[1, waitIcon(s)], [2, waitIcon(s, ic('cloud_upload'))]].map(([n, sign]) => `<div><div class="t-labelLarge var">${n}</div>${
