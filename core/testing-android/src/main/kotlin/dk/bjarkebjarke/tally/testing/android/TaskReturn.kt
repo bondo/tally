@@ -87,8 +87,20 @@ fun returnFailureMessage(
     pkg: String,
     why: String,
     state: ReturnState,
+): String = failureMessage("$pkg did not come back to its task: $why", state)
+
+/** As [returnFailureMessage], for a process that was to be killed. */
+fun killFailureMessage(
+    pkg: String,
+    why: String,
+    state: ReturnState,
+): String = failureMessage("$pkg was not killed: $why", state)
+
+private fun failureMessage(
+    headline: String,
+    state: ReturnState,
 ): String =
-    "$pkg did not come back to its task: $why\n" +
+    "$headline\n" +
         "Process: ${state.pid ?: "none"}\n" +
         "Recents tasks: ${state.tasks}\n" +
         "System log: ${state.log}\n" +

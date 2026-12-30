@@ -50,6 +50,7 @@ private class MilkPhone(
                 is Add -> milk(ME).copy(have = change.item.have, updatedAt = at)
                 is SetHave -> copy?.copy(have = change.have, updatedAt = at, updatedBy = ME)
                 is Edit -> copy?.copy(name = change.after.name, updatedAt = at, updatedBy = ME)
+                is HistoryChange.Move -> error("not here")
             },
         )
         return id

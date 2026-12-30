@@ -36,6 +36,7 @@ import dk.bjarkebjarke.tally.domain.list.ServerView
 import dk.bjarkebjarke.tally.domain.list.UndoAdder
 import dk.bjarkebjarke.tally.domain.list.UpdateDenial
 import dk.bjarkebjarke.tally.domain.list.Wanted
+import dk.bjarkebjarke.tally.domain.list.fields
 import dk.bjarkebjarke.tally.domain.list.haveApart
 import dk.bjarkebjarke.tally.domain.list.unsent
 import java.time.Instant
@@ -359,10 +360,17 @@ internal class ItemCommits(
         val told = after == AfterDenial.Show && !(quiet && kind == DeniedWrite.ItemRemoved)
         if (told) sent.tell(session, kind, inCheck)
         val resent = after == AfterDenial.Resend && readable != null && resend(sent, readable.have, later)
-        session.keptLists.denied(sent.listId, sent.number, sent.batch.change, kind.takeUnless { resent })
         val create = sent.batch.write == ItemWrite.Create
-        if (create && kind == DeniedWrite.Benign && readable != null) {
-            back(sent, db, readable.have, readable.editable) // with its entry
+        val found = readable?.takeIf { create && kind == DeniedWrite.Benign }
+        if (found != null) { // before it is settled, so that the screen shows them all along
+            sent.restore(session, found, record, racing = sent.isBehind(ticks)) { batch, fields ->
+                session.hasRoom(sent.listId, itemId) { sent.refused(session, inCheck) } &&
+                    queued { commit(sent.listId, batch, fields, sent.uid, Noted(found.item?.updatedAt)) }
+            }
+        }
+        session.keptLists.denied(sent.listId, sent.number, sent.batch.change, kind.takeUnless { resent })
+        if (found != null) {
+            back(sent, db, found.have, found.editable) // with its entry
         } else {
             if (create && !resent) lost(sent)
             if (!told) sent.forget(session, inCheck)
@@ -582,6 +590,31 @@ internal class ItemCommits(
         val taken = CopyOnWriteArrayList<String>() // the entries that took its place ([forget], [refused])
         var unsent = false // held here instead ([hold]); not a copy sent again
 
+        /**
+         * It found its item as [server] says: when it is the Undo of a removal, on a list still kept since the server
+         * refused it, what the item lacks of this phone's changes, by the [record], is sent by [send], till one is not
+         * ([CountedWrites.restored], M2-128.4.2.2.7), as its first add was without the ticks and names held here
+         * since, and an older change may be refused with nobody told. On any other list nothing is (M2-379).
+         */
+        fun restore(
+            session: FirestoreSession,
+            server: ServerView.Readable,
+            record: ChangeRecord,
+            racing: Boolean,
+            send: (ItemBatch, Map<String, Any?>) -> Boolean,
+        ) {
+            val there = server.item.takeIf { server.editable && listId in session.keptLists.kept.value } ?: return
+            val wanted = itemOf(batch.change, fields, uid)
+            val mine = record.after(listId, there.id, 0)
+            val later = record.afterRemoval(listId, there.id, number)
+            for (again in CountedWrites.restored(wanted, there, mine, later, racing)) {
+                val edit = again.change as? ItemChange.Edit
+                val payload =
+                    edit?.let { ItemPayloads.edit(it.fields, wanted.fields) } ?: ItemPayloads.have(wanted.have)
+                if (!send(again, payload)) return
+            }
+        }
+
         /** Whether one of the [ticks] on their way is of its item and was made before it, and so may still land. */
         fun isBehind(ticks: List<Sent>) = ticks.any { it.isOfItemOf(this) && it.number < number }
 
@@ -733,7 +766,7 @@ private const val ITEM_COUNT = "itemCount"
 private const val CHECK_SECONDS = 3L
 
 /**
- * The list's `itemCount`, whether this app may write it (its `schemaVersion`, #1137) and the item's `have` in one
+ * The list's `itemCount`, whether this app may write it (its `schemaVersion`, #1137) and the item in one
  * transaction's reads; a list not there or being deleted (M2.md L4), which the open list leaves too, is unreadable.
  * [ItemCommits]' read-back after a denial, which the emulator tests' held read-backs call too.
  */
@@ -749,9 +782,10 @@ internal fun FirestoreSession.serverView(
         if (!doc.exists() || doc.getBoolean("deleting") == true) {
             ServerView.Unreadable
         } else {
-            val have = tx.get(item).takeIf { it.exists() }?.let { it.getBoolean(HAVE) ?: false }
+            val there = tx.get(item).takeIf { it.exists() }
+            val have = there?.let { it.getBoolean(HAVE) ?: false }
             val editable = ListSchema.editable(ListDocs.schemaVersion(doc))
-            ServerView.Readable((doc.getLong(ITEM_COUNT) ?: 0L).toInt(), have, editable)
+            ServerView.Readable((doc.getLong(ITEM_COUNT) ?: 0L).toInt(), have, editable, there?.let(::item))
         }
     }
 }

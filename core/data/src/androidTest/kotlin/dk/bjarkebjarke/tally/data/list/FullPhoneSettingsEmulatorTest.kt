@@ -130,7 +130,7 @@ class FullPhoneSettingsEmulatorTest {
                     .await()
                     .single()
                     .id
-            val move = HandMove(mapOf(milk to "5"), emptySet(), null)
+            val move = HandMove(item(copy("$list/items/$milk"))!!, mapOf(milk to "5"), emptySet(), null)
             refused(OrderChoice.Failed, list) { orders.choose(listId, ItemOrder.HAND) }
             assertNull(cached { handOrderDoc(db.document(list)) })
             room(false)

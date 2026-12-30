@@ -147,6 +147,32 @@ class KeptLists {
         return copy?.copy(itemCount = list.itemCount) ?: list
     }
 
+    /**
+     * What a removal of [copy], an item of [listId] in the phone's copy, takes away (M2-128.4.2.2.7): the item as the
+     * copy has it, also with what others changed, and on it each change of the [record] that is open still, as the copy
+     * may lack it: of an open Undo what was ever changed here, of an add found on the server nothing. While an add is
+     * [queued], the copy has that alone: all that was changed here. For an Undo: [gone] with what was changed since.
+     */
+    @Synchronized
+    fun latest(
+        listId: String,
+        copy: ListItem,
+        record: ChangeRecord,
+        queued: Boolean,
+        gone: ListItem? = null,
+    ): ListItem {
+        val list = lists[listId]?.takeIf { it.refused }
+        val entry = list?.entries?.get(copy.id)
+        val mine = record.after(listId, copy.id, 0)
+        val set =
+            entry?.made.orEmpty().filter { (field, number) ->
+                val open = list?.open?.get(number)
+                queued || (open != null && (open !is ItemChange.Create || (mine.deleted && field in mine.set)))
+            }
+        val now = copy.with(entry?.item ?: copy, set.keys)
+        return gone?.with(now, record.afterRemoval(listId, copy.id, Long.MAX_VALUE).set) ?: now
+    }
+
     /** The user made [change], numbered [number] ([ChangeRecord.note]), on [listId]; [now]: its item with it. */
     @Synchronized
     fun changed(

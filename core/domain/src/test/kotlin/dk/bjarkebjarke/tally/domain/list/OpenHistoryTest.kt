@@ -66,6 +66,7 @@ private class OpenPhone(
                 is Add -> change.item
                 is Edit -> now!!.values.copy(fields = now.values.fields.with(change.fields, change.after))
                 is SetHave -> now!!.values.copy(have = change.have)
+                is HistoryChange.Move -> error("not here")
             }
         if (next != null) {
             val (name, release, reRelease) = next.fields

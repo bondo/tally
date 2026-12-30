@@ -73,11 +73,13 @@ sealed interface ServerView {
     /**
      * The list's stored [itemCount] and the item's `have`, null when the item does not exist. Not [editable]: the
      * list's `schemaVersion` is newer than this app knows (LIST-01.8, [ListSchema.editable]), so nothing more is sent.
+     * [item]: all of the item, for [CountedWrites.restored]; null too when only its have is known.
      */
     data class Readable(
         val itemCount: Int,
         val have: Boolean?,
         val editable: Boolean = true,
+        val item: ListItem? = null,
     ) : ServerView
 }
 
@@ -159,7 +161,8 @@ enum class UndoStart {
 
     /**
      * It reads the server before it sends anything, as after a denial of its create ([CountedWrites.after] with no send
-     * yet): the item is created when it is not there, and nothing is written when it is.
+     * yet): the item is created when it is not there, and nothing is written when it is, but on a list kept since the
+     * server refused it: then what it lacks is sent ([CountedWrites.restored]).
      */
     Check,
 
@@ -174,7 +177,7 @@ enum class UndoStart {
  * This client's changes of each item, numbered in the order it made them (M2-20.2): the later change of a denied one,
  * which [CountedWrites.classify] takes, is the last change of its item noted after it. Kept for the instance's life:
  * the last change of each item and the numbers of its last tick, delete, create (M2-379, [removed]) and edit of each
- * field (M2-79.1, [after]), all that [CountedWrites.classify] and [CountedWrites.undo] read. A resend keeps its number.
+ * field (M2-79.1, [after]), all that [CountedWrites]' classify, undo and restored read. A resend keeps its number.
  */
 class ChangeRecord {
     private var count = 0L
@@ -227,6 +230,17 @@ class ChangeRecord {
         return LaterChanges(later(listId, itemId, number), since(HAVE), fields, since(DELETE))
     }
 
+    /**
+     * As [after], of the Undo numbered [undo], but from the removal that it takes back on: what was changed between, as
+     * the server refused that removal, is newer than what the Undo brings back. A removal since the Undo counts too.
+     */
+    @Synchronized
+    fun afterRemoval(
+        listId: String,
+        itemId: String,
+        undo: Long,
+    ): LaterChanges = after(listId, itemId, minOf(undo, slots[listId to itemId]?.get(DELETE) ?: undo))
+
     private companion object {
         const val HAVE = "have"
         const val DELETE = "delete"
@@ -244,6 +258,8 @@ data class LaterChanges(
     val fields: Set<ItemField> = emptySet(),
     val deleted: Boolean = false,
 ) {
+    val set: Set<ItemField?> get() = if (have) fields + null else fields // null: its have
+
     companion object {
         /** [change] alone after it; nothing for null. */
         fun of(change: ItemChange?) =
@@ -309,6 +325,31 @@ object CountedWrites {
             removed -> UndoStart.Check
             else -> UndoStart.Nothing
         }
+
+    /**
+     * M2-128.4.2.2.7: what is left to send of a create that found its item on the server, as [there]: when it is the
+     * Undo of a removal, the edit and the flip that make it the item brought back, [wanted]; of [mine], what this
+     * client ever changed of it, only, as the rest is another member's, and less what it changed [later], from that
+     * removal on ([ChangeRecord.afterRemoval]); none once it removed the item again. [racing]: an older tick or untick
+     * of this client is on its way, and may land after that read, so the flip is sent also when the item is so already.
+     * A name or year another member changed as well is written over, as by any later change (SYNC-02.2).
+     */
+    fun restored(
+        wanted: ListItem,
+        there: ListItem,
+        mine: LaterChanges,
+        later: LaterChanges,
+        racing: Boolean,
+    ): List<ItemBatch> {
+        if (!mine.deleted || later.deleted) return emptyList()
+        val plan = ItemSavePlan.of(there, wanted.fields, wanted.have)
+        val fields = plan.changed intersect mine.fields - later.fields
+        val edit = ItemChange.Edit(there.id, fields).takeIf { fields.isNotEmpty() }
+        val flip = ItemChange.SetHave(there.id, wanted.have).takeIf { mine.have && (racing || plan.flip != null) }
+        return listOfNotNull(edit, flip?.takeUnless { later.have }).mapNotNull {
+            batch(it, if (it is ItemChange.SetHave) !it.have else there.have)
+        }
+    }
 
     /** The add item UI says the list is full instead of adding (L8). */
     fun isFull(itemCount: Int): Boolean = itemCount >= MAX_ITEMS

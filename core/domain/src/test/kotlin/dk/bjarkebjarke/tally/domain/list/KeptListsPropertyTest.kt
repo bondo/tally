@@ -86,12 +86,23 @@ class KeptListsPropertyTest :
         for (changes in listOf(listOf(Event.Tick), listOf(Event.Tick, Event.Name))) {
             for (answer in listOf(Event.Deny, Event.Answer)) {
                 test("an Undo keeps what the copy has only by an older $changes, each then answered by $answer") {
-                    val undone = listOf(Event.Undo) + changes.map { answer }
-                    val phone = followed(changedAndRemoved(changes) + undone.map { it to 0 })
+                    val undone = listOf(Event.Undo to 0, Event.Check to 1) + changes.map { answer to 0 }
+                    val phone = followed(changedAndRemoved(changes) + undone)
                     phone.over shouldBe false
                     phone.seen shouldContain "restored" // else the run no longer gets to that Undo
                 }
             }
+        }
+
+        // trace: M2-128.4.2.2.7 SYNC-02.2
+        // The list and its item landed unseen; another member ticks it before it is removed, which the server refuses
+        // for that, and brought back.
+        test("an Undo that finds its item leaves a tick that only another member made") {
+            val theirs = listOf(Event.Add to 0, Event.Land to 1, Event.Cut to 0, Event.They to 0)
+            val phone = followed(theirs + listOf(Event.Remove to 0, Event.Undo to 0))
+            phone.over shouldBe false
+            phone.seen shouldContain "item found"
+            phone.stored shouldBe listOf("i1" to true)
         }
 
         test("an untick held here is sent when its check read the item before an older tick landed") {

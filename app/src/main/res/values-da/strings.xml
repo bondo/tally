@@ -377,12 +377,14 @@
     <string name="open_list_undone_unticked">Fortrudt: flueben fjernet ved »%1$s«</string>
     <string name="open_list_undone_renamed">Fortrudt: »%1$s« omdøbt til »%2$s«</string>
     <string name="open_list_undone_changed">Fortrudt: »%1$s« ændret</string>
+    <string name="open_list_undone_moved">Fortrudt: »%1$s« flyttet</string>
     <string name="open_list_redone_added">Gentaget: »%1$s« tilføjet</string>
     <string name="open_list_redone_removed">Gentaget: »%1$s« fjernet</string>
     <string name="open_list_redone_ticked">Gentaget: flueben sat ved »%1$s«</string>
     <string name="open_list_redone_unticked">Gentaget: flueben fjernet ved »%1$s«</string>
     <string name="open_list_redone_renamed">Gentaget: »%1$s« omdøbt til »%2$s«</string>
     <string name="open_list_redone_changed">Gentaget: »%1$s« ændret</string>
+    <string name="open_list_redone_moved">Gentaget: »%1$s« flyttet</string>
     <string name="open_list_not_undone">Ikke fortrudt: en anden har ændret »%1$s«</string>
     <string name="open_list_not_redone">Ikke gentaget: en anden har ændret »%1$s«</string>
     <!-- A line of its own below the message of an Undo or Redo, or alone (M3-28). -->

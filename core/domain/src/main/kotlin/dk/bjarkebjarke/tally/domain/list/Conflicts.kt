@@ -253,6 +253,7 @@ internal fun HistoryChange.written(): Set<ItemField?> =
         is HistoryChange.Edit -> fields
         is HistoryChange.SetHave -> setOf(null)
         is HistoryChange.Add, is HistoryChange.Remove -> ItemField.entries.toSet() + null
+        is HistoryChange.Move -> emptySet()
     }
 
 /** The value of [field]; null is the check. */
@@ -265,4 +266,5 @@ internal fun ItemValues.after(change: HistoryChange): ItemValues =
         is HistoryChange.SetHave -> copy(have = change.have)
         is HistoryChange.Add -> change.item
         is HistoryChange.Remove -> change.item
+        is HistoryChange.Move -> this
     }

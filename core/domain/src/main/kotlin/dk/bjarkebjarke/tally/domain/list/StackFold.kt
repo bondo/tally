@@ -28,7 +28,7 @@ internal class StackFold(
     /** Each item as my entries left it; only the values that they wrote mean anything. */
     private val left = mutableMapOf<String, ItemValues>()
 
-    /** My last entry so far about each item. */
+    /** My last entry so far about each item, but a move. */
     private val latest = mutableMapOf<String, HistoryEntry>()
     private val writes = MyWrites()
 
@@ -57,6 +57,7 @@ internal class StackFold(
     val undo: List<HistoryStep>
         get() =
             undoable.mapNotNull { (key, step) ->
+                if (step.change is HistoryChange.Move) return@mapNotNull step
                 val item = left.getValue(step.last.itemId)
                 val gone = latest.getValue(step.last.itemId).takeIf { it.change is HistoryChange.Remove }
                 val conflict = conflicts[key.id]
@@ -81,6 +82,7 @@ internal class StackFold(
      * of a conflict say so only when they are tapped.
      */
     fun overwritten(step: HistoryStep): Boolean {
+        if (step.change is HistoryChange.Move) return false
         val (item, undo) = left.getValue(step.last.itemId) to step.change
         val gone = latest.getValue(step.last.itemId).change is HistoryChange.Remove
         val same = undo.written().filter { item[it] == item.after(undo)[it] }
@@ -173,6 +175,7 @@ internal class StackFold(
         entry: HistoryEntry,
         item: ItemValues,
     ): ItemValues {
+        if (entry.change is HistoryChange.Move) return item
         val back = taken.back(id, entry, left.getValue(entry.itemId))
         val last = back.steps.lastOrNull { it.id != entry.undoes } ?: back.steps.lastOrNull() // that one is off again
         val above = last?.let { taken.above(it.last, undoable) }.orEmpty()
@@ -231,7 +234,10 @@ internal class StackFold(
         }
     }
 
-    /** What [entry], which replaced [side] unseen, leaves on the list; answers with the item before it. */
+    /**
+     * What [entry], which replaced [side] unseen, leaves on the list, a move nothing (M2.md K16); answers with the item
+     * before it.
+     */
     private fun leave(
         entry: HistoryEntry,
         side: OtherSide?,
@@ -241,6 +247,7 @@ internal class StackFold(
         if (side != null && (add || side.theirs.any { it !in side.mine })) shared += entry.id
         val change = entry.change
         val start = ItemValues((change as? HistoryChange.Edit)?.after ?: ItemFields(""), have = false, createdAt = null)
+        if (change is HistoryChange.Move) return start
         val before = left.getOrDefault(entry.itemId, start)
         left[entry.itemId] = before.after(change)
         latest[entry.itemId] = entry
@@ -281,8 +288,8 @@ internal class StackFold(
 
     /**
      * [redo] puts [id] on again. What a later Undo or Redo of mine replaced unseen stays above it, and above an add
-     * what any later change did, and any change that was made on what [id] wrote, unless [redo] removes the item.
-     * Answers with what of [id] is theirs then.
+     * what any later change did, and any change that was made on what [id] wrote, unless [redo] removes the item or is
+     * a move. Answers with what of [id] is theirs then.
      */
     private fun above(
         id: String,
@@ -292,7 +299,8 @@ internal class StackFold(
         val later = ours.drop(ours.indexOf(id) + 1).toSet()
         val add = redo.change is HistoryChange.Add
         val above = later.mapNotNull { conflicts[it] }.filter { it.late || add || writes.madeOn(it.write, id) }
-        if (redo.change is HistoryChange.Remove || above.isEmpty()) return emptySet()
+        val alone = redo.change is HistoryChange.Remove || redo.change is HistoryChange.Move
+        if (alone || above.isEmpty()) return emptySet()
         above.forEach { it.under(redo) }
         val keys = undoable.keys.filter { it.id in later }
         for (key in keys.dropWhile { key -> above.none { it.write.id == key.id } }) {
