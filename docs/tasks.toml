@@ -5228,6 +5228,17 @@ depends_on = ["M2-390.1"]
 notes = "#1770: on main at f3d51d85 (eight parts, no history read) the parts took 7.5 to 25.2 minutes; a part's time varied by about two between runs. PIT now runs in nine parts with weights measured again, so the part of the slowest class (Conflict) holds few other slow ones. Threshold, mutators, targets, tests and the limit are unchanged. #1770 is closed only after some main runs. Tooling environment."
 
 [[task]]
+id = "M2-390.3"
+title = "Tooling: a mutant of the slowest classes costs less, so no pit part nears its 30-minute limit"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-390.2"]
+notes = "#1770: the Kotest engine answers a request for one test by its unique id with the whole spec, so each of PIT's test units of a spec ran all of it: a surviving mutant of Conflict ran the random specs once per covering test. PIT now runs each Kotest spec once per mutant, cheapest spec first, with the time of the whole spec for its timeout (build-logic/src/pitPlugin). Threshold, mutators, targets, tests, parts and the limit are unchanged. #1770 is closed only after some main runs. Tooling environment."
+
+[[task]]
 id = "M2-330"
 title = "Deleting a shared list needs a connection; a private list can still be deleted offline"
 milestone = "M2"
@@ -5840,7 +5851,7 @@ notes = "Split from M2-270.10.1 for size (M2.md section 9, K25; wireframe 79). A
 id = "M2-270.10.1.2"
 title = "UI: screenshots of dragging a row"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
