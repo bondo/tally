@@ -56,9 +56,26 @@ class StopAndClearTest {
         assertEquals(listOf("stop", "clear at $TIMEOUT_MS"), done)
     }
 
+    /** An empty answer says the data was cleared, so it never comes from a read made after the wait gave up. */
+    @Test
+    fun anActivityThatGoesJustAfterTheTimeoutIsStillAnswered() {
+        var reads = 0
+        val left =
+            stopAndClear(
+                TIMEOUT_MS,
+                clock,
+                stop = { done += "stop" },
+                activities = { if (++reads <= READS_IN_TIME) setOf(RECORD) else emptySet() },
+                clear = { done += "clear" },
+            )
+        assertEquals(setOf(RECORD), left)
+        assertEquals(listOf("stop"), done)
+    }
+
     private companion object {
         const val RECORD = "a1b2 t7"
         const val POLL_MS = 250L
         const val TIMEOUT_MS = 1_000L
+        const val READS_IN_TIME = 5 // at 0 ms and after each pause until the timeout
     }
 }
