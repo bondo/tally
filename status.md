@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 646/680 (95%) | 34 |
+| M2 | Inventory lists | 647/680 (95%) | 33 |
 | M3 | Undo, redo and a log of changes | 91/118 (77%) | 27 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 646/680 done (95%), 34 open.
+**Progress:** 647/680 done (95%), 33 open.
 
 ### Tasks
 
@@ -840,7 +840,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-270.10.1 | UI&#58; drag an item by its handle, on the screen | done | M2-270.10 | implementer |  |
 | M2-270.10.1.1 | UI&#58; fixes of dragging a row | done | M2-270.10.1 | implementer |  |
 | M2-270.10.1.2 | UI&#58; screenshots of dragging a row | done | M2-270.10.1.1 | implementer |  |
-| M2-270.10.2 | UI&#58; the list scrolls near an edge while a row is dragged | in progress | M2-270.10.1.1 | implementer | [#1939](https://github.com/bondo/tally/issues/1939) |
+| M2-270.10.2 | UI&#58; the list scrolls near an edge while a row is dragged | done | M2-270.10.1.1 | implementer |  |
 | M2-300 | Tooling&#58; a golden renamed out of the screenshots folder needs the golden-update label (#899) | done | none | implementer |  |
 | M2-310 | Process&#58; the orchestrator asks the owner about a merge only after a refusal, or for one that stay… | done | none | implementer | [#1614](https://github.com/bondo/tally/issues/1614) |
 | M2-310.1 | Process&#58; CLAUDE.md states the merge rule, so the auto-mode check can read it (docs) | done | M2-310 | implementer | [#1720](https://github.com/bondo/tally/issues/1720) |
@@ -1196,32 +1196,31 @@ flowchart LR
     n5["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
     n6["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
     n7["M2-120.1 Tooling: the ui job reaches the Firebas… (parked)"]:::parked
-    n8["M2-270.10.2 UI: the list scrolls near an edge whil… (in progress)"]:::progress
-    n9["M2-311 Fix the flaky JourneyTest wait for the… (parked)"]:::parked
-    n10["M2-281.2 Fix the cause of the flaky release-smo… (parked)"]:::parked
-    n11["M2-372.1.1 The name saved at the name step on a … (ready)"]:::ready
-    n12["M2-372.1.2.1.1 Data: opening an invite link on a full … (ready)"]:::ready
-    n13["M2-372.3.1 Data: coming back to Tally on a full p… (ready)"]:::ready
-    n14["M2-302.1.1 The app aborts in ART while it loads a… (ready)"]:::ready
-    n15["M2-382.8 Build: the Gradle 10 deprecation that K… (ready)"]:::ready
-    n16["M2-382.8.1 Lint: remove the unused imports and b… (in progress)"]:::progress
-    n17["M2-382.8.2 Lint: convert the strings that StringSh… (blocked)"]:::blocked
-    n18["M2-382.8.3 Build: detekt alpha.7, which ends its … (blocked)"]:::blocked
-    n19["M2-382.9 Build: Kover's Configuration.setVisible… (blocked)"]:::blocked
-    n20["M2-303.1.3.1 docs/tasks.toml: the rest of the finis… (ready)"]:::ready
-    n21["M2-405.1 Data: an instance ended while a transa… (ready)"]:::ready
-    n22["M2-335.1.1 The home says that Share or Stop shari… (ready)"]:::ready
-    n23["M2-407 Data: the Undo of a removal is not los… (ready)"]:::ready
-    n24["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
-    n25["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
-    n26["M2-127.7 Dependency bump left out of M2-127.6:… (ready)"]:::ready
-    n27["M2-127.8 Dependency bump left out of M2-127.6:… (ready)"]:::ready
-    n28["M2-127.9 Dependency bump left out of M2-127.6:… (blocked)"]:::blocked
-    n29["M2-408 Tooling: a Startup measurement whose… (ready)"]:::ready
-    n30["M2-128.4.2.2.2 Data: the items of a refused new list… (ready)"]:::ready
-    n31["M2-128.4.2.2.8 Data: a refused new list opened again … (blocked)"]:::blocked
-    n32["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
-    n33["M2-O9 Put JDK 25 on PATH in the setup script … (owner to-do)"]:::owner
+    n8["M2-311 Fix the flaky JourneyTest wait for the… (parked)"]:::parked
+    n9["M2-281.2 Fix the cause of the flaky release-smo… (parked)"]:::parked
+    n10["M2-372.1.1 The name saved at the name step on a … (ready)"]:::ready
+    n11["M2-372.1.2.1.1 Data: opening an invite link on a full … (ready)"]:::ready
+    n12["M2-372.3.1 Data: coming back to Tally on a full p… (ready)"]:::ready
+    n13["M2-302.1.1 The app aborts in ART while it loads a… (ready)"]:::ready
+    n14["M2-382.8 Build: the Gradle 10 deprecation that K… (ready)"]:::ready
+    n15["M2-382.8.1 Lint: remove the unused imports and b… (in progress)"]:::progress
+    n16["M2-382.8.2 Lint: convert the strings that StringSh… (blocked)"]:::blocked
+    n17["M2-382.8.3 Build: detekt alpha.7, which ends its … (blocked)"]:::blocked
+    n18["M2-382.9 Build: Kover's Configuration.setVisible… (blocked)"]:::blocked
+    n19["M2-303.1.3.1 docs/tasks.toml: the rest of the finis… (ready)"]:::ready
+    n20["M2-405.1 Data: an instance ended while a transa… (ready)"]:::ready
+    n21["M2-335.1.1 The home says that Share or Stop shari… (ready)"]:::ready
+    n22["M2-407 Data: the Undo of a removal is not los… (ready)"]:::ready
+    n23["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
+    n24["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
+    n25["M2-127.7 Dependency bump left out of M2-127.6:… (ready)"]:::ready
+    n26["M2-127.8 Dependency bump left out of M2-127.6:… (ready)"]:::ready
+    n27["M2-127.9 Dependency bump left out of M2-127.6:… (blocked)"]:::blocked
+    n28["M2-408 Tooling: a Startup measurement whose… (ready)"]:::ready
+    n29["M2-128.4.2.2.2 Data: the items of a refused new list… (ready)"]:::ready
+    n30["M2-128.4.2.2.8 Data: a refused new list opened again … (blocked)"]:::blocked
+    n31["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
+    n32["M2-O9 Put JDK 25 on PATH in the setup script … (owner to-do)"]:::owner
     n3 --> n2
     n2 --> n4
     n4 --> n5
@@ -1230,7 +1229,7 @@ flowchart LR
     n2 --> n6
     n4 --> n6
     n5 --> n6
-    n8 --> n6
+    n10 --> n6
     n11 --> n6
     n12 --> n6
     n13 --> n6
@@ -1251,14 +1250,13 @@ flowchart LR
     n28 --> n6
     n29 --> n6
     n30 --> n6
-    n31 --> n6
+    n15 --> n16
     n16 --> n17
-    n17 --> n18
-    n15 --> n19
-    n24 --> n25
-    n18 --> n25
-    n33 --> n28
-    n30 --> n31
+    n14 --> n18
+    n23 --> n24
+    n17 --> n24
+    n32 --> n27
+    n29 --> n30
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1429,7 +1427,6 @@ flowchart LR
     n24["M3-25.1 Rules: a move in the stored history (ready)"]:::ready
     n25["M3-25.2 Data: Undo takes back moves from the … (blocked)"]:::blocked
     n26["M3-29.1 Domain: what an Undo of mine showed… (ready)"]:::ready
-    n27["M2-270.10.2 UI: the list scrolls near an edge whil… (in progress)"]:::ext
     n6 --> n1
     n7 --> n1
     n13 --> n2
@@ -1458,7 +1455,6 @@ flowchart LR
     n16 --> n17
     n18 --> n17
     n21 --> n17
-    n27 --> n17
     n25 --> n17
     n9 --> n18
     n10 --> n19
@@ -1842,7 +1838,7 @@ flowchart LR
 | Class | Covered | Not covered |
 |---|---|---|
 | Class A | 179 | 39 |
-| Class B | 152 | 17 |
+| Class B | 153 | 17 |
 | Class C | 114 | 154 |
 
 Apart, in no slice: 474 done rows without a class, 23 docs-only rows.
@@ -1875,11 +1871,10 @@ Apart, in no slice: 474 done rows without a class, 23 docs-only rows.
 - **owner to-do** [#1183](https://github.com/bondo/tally/issues/1183): &#91;owner&#93; M2-O2&#58; Write the R10 device notes for M2
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
 - **owner to-do** [#1907](https://github.com/bondo/tally/issues/1907): &#91;owner&#93; M2-O9&#58; Put JDK 25 on PATH in the setup script of the agent environments
-- **PR to merge** [#1939](https://github.com/bondo/tally/issues/1939): M2-270.10.2&#58; the list scrolls near an edge while a row is dragged
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
-- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +23
+- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +22
 - **task** M2-382.8.2: waits on M2-382.8.1
 - **task** M2-382.8.3: waits on M2-382.8.2
 - **task** M2-382.9: waits on M2-382.8
