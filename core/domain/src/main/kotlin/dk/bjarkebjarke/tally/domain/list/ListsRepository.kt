@@ -41,7 +41,8 @@ interface Lists {
 
     /**
      * LIST-04, PLAN 3.1 Delete list (M2.md L4): the `deleting` flag, queued at once also offline (the list leaves the
-     * overview), then once it is acknowledged the items read from the server, deleted in pages of 5, then the list.
+     * overview), then once it is acknowledged the items read from the server, deleted in pages of 5, then its history,
+     * then the list, which stays for its creator when only they can delete a part of that ([HistoryDelete]).
      * Returns when that pass ends (a caller that must not wait runs it in the application scope); [finishDeletes]
      * resumes it. The delete of a shared list needs a connection (LIST-04.3): a screen runs it through
      * `Connectivity.whenOnline`, as for [share]. Its flag is never queued (M2-330.1): it is sent only while the
