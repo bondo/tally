@@ -10,7 +10,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
 | M2 | Inventory lists | 645/679 (94%) | 34 |
-| M3 | Undo, redo and a log of changes | 86/118 (72%) | 32 |
+| M3 | Undo, redo and a log of changes | 87/118 (73%) | 31 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
 | M6 | Release | 83/87 (95%) | 4 |
@@ -1270,7 +1270,7 @@ flowchart LR
 
 Undo and redo of my own changes in each list, also after a conflict, and a log of who changed what.
 
-**Progress:** 86/118 done (72%), 32 open.
+**Progress:** 87/118 done (73%), 31 open.
 
 ### Tasks
 
@@ -1330,7 +1330,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-12.1 | Data&#58; the write shapes of deleting a list's history | done | M3-12 | implementer |  |
 | M3-12.1.1 | Data&#58; one pass of a list's delete at a time on a phone | done | M3-12.1 | implementer |  |
 | M3-12.1.3 | Data&#58; deleting a list clears its logs | done | M3-12.1.1 | implementer |  |
-| M3-12.1.3.1 | Data&#58; a list that goes just before its history is said to be gone, and two passes on one log | ready | M3-12.1.3 | implementer |  |
+| M3-12.1.3.1 | Data&#58; a list that goes just before its history is said to be gone, and two passes on one log | in progress | M3-12.1.3 | implementer | [#1936](https://github.com/bondo/tally/issues/1936) |
 | M3-12.1.2 | Data&#58; deleting the logs of a list keeps to a daily budget and goes on the next day | blocked | M3-12.1.3.1 | implementer |  |
 | M3-13 | Data&#58; a person who leaves, is removed or deletes their account is taken out of their changes | blocked | M3-12.1.2, M3-O4, M2-377, M2-385 | implementer |  |
 | M3-14 | Privacy text en and da&#58; the history says who changed what, who can see it and when it goes (doc… | done | M3-07 | implementer |  |
@@ -1388,7 +1388,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-25 | Undo and Redo of a move while the list is open | done | M2-270.9.2, M3-04.2 | implementer |  |
 | M3-25.3 | Undo of a move whose place has changed since says so | done | M3-25 | implementer |  |
 | M3-25.4 | Data&#58; Undo and Redo of a move while the list is open | done | M3-25.3 | implementer |  |
-| M3-25.5 | A tap on a move waits while the refused add of its item is checked, and passes over one in an o… | in progress | M3-25.4 | implementer | [#1931](https://github.com/bondo/tally/issues/1931) |
+| M3-25.5 | A tap on a move waits while the refused add of its item is checked, and passes over one in an o… | done | M3-25.4 | implementer |  |
 | M3-25.6 | UI&#58; a message keeps enough of the item's name to tell which it is, also with large text | done | M3-25.3 | implementer |  |
 | M3-25.1 | Rules&#58; a move in the stored history | ready | M3-25, M3-19 | implementer |  |
 | M3-25.2 | Data&#58; Undo takes back moves from the stored history | blocked | M3-25.1, M3-25.5, M3-17.1 | implementer |  |
@@ -1407,7 +1407,7 @@ flowchart LR
     n3["M3-11.1.3.1.2 Domain: the edits of two phones: equa… (ready)"]:::ready
     n4["M3-11.1.3.2 Domain: who wrote what an Undo or R… (blocked)"]:::blocked
     n5["M3-11.2 Domain: the several-phones simulation… (blocked)"]:::blocked
-    n6["M3-12.1.3.1 Data: a list that goes just before its … (ready)"]:::ready
+    n6["M3-12.1.3.1 Data: a list that goes just before its … (in progress)"]:::progress
     n7["M3-12.1.2 Data: deleting the logs of a list keeps… (blocked)"]:::blocked
     n8["M3-13 Data: a person who leaves, is removed… (blocked)"]:::blocked
     n9["M3-15.2 Domain: which entry an Undo or Redo n… (ready)"]:::ready
@@ -1429,11 +1429,10 @@ flowchart LR
     n25["M3-24.7 UI: open the log of changes from a lis… (blocked)"]:::blocked
     n26["M3-FU Follow-up burn-down for M3 (blocked)"]:::blocked
     n27["M3-30 Domain: Undo and Redo always run out,… (ready)"]:::ready
-    n28["M3-25.5 A tap on a move waits while the refu… (in progress)"]:::progress
-    n29["M3-25.1 Rules: a move in the stored history (ready)"]:::ready
-    n30["M3-25.2 Data: Undo takes back moves from the … (blocked)"]:::blocked
-    n31["M3-29.1 Domain: what an Undo of mine showed… (ready)"]:::ready
-    n32["M2-270.10.2 UI: the list scrolls near an edge whil… (ready)"]:::ext
+    n28["M3-25.1 Rules: a move in the stored history (ready)"]:::ready
+    n29["M3-25.2 Data: Undo takes back moves from the … (blocked)"]:::blocked
+    n30["M3-29.1 Domain: what an Undo of mine showed… (ready)"]:::ready
+    n31["M2-270.10.2 UI: the list scrolls near an edge whil… (ready)"]:::ext
     n7 --> n1
     n8 --> n1
     n15 --> n2
@@ -1464,8 +1463,8 @@ flowchart LR
     n18 --> n19
     n20 --> n19
     n25 --> n19
-    n32 --> n19
-    n30 --> n19
+    n31 --> n19
+    n29 --> n19
     n11 --> n20
     n12 --> n21
     n22 --> n23
@@ -1501,10 +1500,8 @@ flowchart LR
     n28 --> n26
     n29 --> n26
     n30 --> n26
-    n31 --> n26
-    n29 --> n30
-    n28 --> n30
-    n14 --> n30
+    n28 --> n29
+    n14 --> n29
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1856,7 +1853,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 176 | 38 |
+| Class A | 177 | 38 |
 | Class B | 150 | 17 |
 | Class C | 114 | 154 |
 
