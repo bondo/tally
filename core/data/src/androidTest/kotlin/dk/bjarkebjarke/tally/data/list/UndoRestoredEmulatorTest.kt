@@ -157,6 +157,8 @@ class UndoRestoredEmulatorTest {
             open.sent(id, listOf("Milk", "Brown eggs"), have = 0)
         }
 
+    // trace: M2-128.4.2.2.9
+    // trace: M2-270.5
     @Test // S1-03 of #1880: the copy had Milk without the tick as it was removed
     fun anUndoLeavesATickThatWasHeldWhenItsItemWasRemoved() =
         undoneAfter("Milk") { id, tick ->
@@ -205,6 +207,8 @@ class UndoRestoredEmulatorTest {
         }
         since(id, held.first())
         assertEquals(ItemUndo.Queued, new.items.undo(id, deleted.item))
+        val kept = new.on.session.keptLists.kept.value[id]
+        assertEquals(emptySet<String>(), kept?.unconfirmed) // it is sent with the time the server gave it
         if (again) {
             deleted = new.items.delete(id, open.milk.id) as ItemDelete.Deleted
             assertEquals(ItemUndo.Queued, new.items.undo(id, deleted.item))

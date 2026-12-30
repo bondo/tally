@@ -19,20 +19,23 @@ import kotlinx.coroutines.tasks.await
  * The pass of PLAN 3.1 Delete list (M2.md L4, #208) on [list], whose `deleting` flag was queued: once [run]'s
  * `acknowledged` says the server holds it, the list and its items are read from the server once and the items deleted
  * in pages of [PAGE] (L10), then the list, in one batch with its order document when it ever had one (M2.md K19; none
- * can start once the list is flagged), all on [list]'s instance. A denied step reads the list again from the server:
- * denied (gone or no longer readable, which a client cannot tell apart) or answered with no list is
- * [ListDeletion.Deleted], with no SYNC-02 message; still flagged reads the list and its items again and retries, at
- * most [PASSES] passes in all; readable and not flagged (the flag itself was denied; it never goes back) is
- * [ListDeletion.Failed], or [ListDeletion.ReadOnly] when a newer app wrote the list. Any other failure (offline server
- * read, an instance a sign-out terminated, too little free space on the phone) is [ListDeletion.Left]; a call in flight
- * on an instance being terminated may never answer, which only holds the caller's coroutine. The space ([FreeSpace],
- * M2-372.4) is looked at before the list and its items are read, as Firestore stores what it reads, and before each
- * batch. All of it is one turn on [passes], which a cancelled pass keeps till the batch it sent is answered
- * (M3-12.1.1). [after] runs after each [PassStep] (tests).
+ * can start once the list is flagged), all on [list]'s instance. Between them goes its history ([HistoryDeletePass],
+ * M3.md H11): when some of it is only its creator's to delete, a member's pass ends there, as [ListDeletion.Deleted],
+ * and the creator's next start does the rest. A denied step reads the list again from the server: denied (gone or no
+ * longer readable, which a client cannot tell apart) or answered with no list is [ListDeletion.Deleted], with no
+ * SYNC-02 message; still flagged reads the list and its items again and retries, at most [PASSES] passes in all;
+ * readable and not flagged (the flag itself was denied; it never goes back) is [ListDeletion.Failed], or
+ * [ListDeletion.ReadOnly] when a newer app wrote the list. Any other failure (offline server read, an instance a
+ * sign-out terminated, too little free space on the phone) is [ListDeletion.Left]; a call in flight on an instance
+ * being terminated may never answer, which only holds the caller's coroutine. The space ([FreeSpace], M2-372.4) is
+ * looked at before the list and its items are read, as Firestore stores what it reads, and before each batch. All of it
+ * is one turn on [passes], which a cancelled pass keeps till the batch it sent is answered (M3-12.1.1). [uid] is the
+ * signed-in user's; [after] runs after each [PassStep] (tests).
  */
 internal class ListDeletePass(
     private val session: FirestoreSession,
     private val list: DocumentReference,
+    private val uid: String,
     private val passes: DeletePasses,
     private val after: suspend (PassStep) -> Unit,
     private val read: () -> Task<DocumentSnapshot> = { list.get(Source.SERVER) },
@@ -60,15 +63,18 @@ internal class ListDeletePass(
         if (!FreeSpace.enough(session.freeSpace())) return ListDeletion.Left
         val answer = started { list.get(Source.SERVER) } // the phone's copy may not know of another phone's order
         val items = started { list.collection("items").get(Source.SERVER) }.await().documents.map { it.reference }
-        val ordered = hasHandOrder(answer.await())
+        val stored = answer.await()
         after(PassStep.READ)
         items.chunked(PAGE).forEach { page ->
             commit(turn) { page.forEach(::delete) }
             after(PassStep.PAGE)
         }
-        commit(turn) {
-            if (ordered) delete(handOrderDoc(list))
-            delete(list)
+        val history = HistoryDeletePass(session, stored, uid, after) { deletes -> commit(turn, deletes) }
+        if (history.run()) {
+            commit(turn) {
+                if (hasHandOrder(stored)) delete(handOrderDoc(list))
+                delete(list)
+            }
         }
         return ListDeletion.Deleted
     }
