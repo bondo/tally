@@ -149,7 +149,11 @@ class LateTapConflictsTest :
             steps() shouldBe before
             before.second.size shouldBe 2
         }
+    })
 
+/** Apart, so that PIT runs the quick tests above on a mutant without these random histories (#1770). */
+class LateTapRandomTest :
+    FunSpec({
         // My phone is offline from the start: its changes, Undos and Redos land in between Anna's. Her names are never
         // mine. World.tap checks that no step writes what she wrote since.
         test(
