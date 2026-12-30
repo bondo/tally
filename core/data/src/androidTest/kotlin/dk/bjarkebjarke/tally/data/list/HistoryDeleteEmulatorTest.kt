@@ -242,6 +242,7 @@ class HistoryDeleteEmulatorTest {
             assertGone(id)
         }
 
+    // trace: M3-12.1.3.1 ITEM-06.10
     @Test
     fun twoPhonesFinishOneListAndNothingIsLeft() =
         on.emulatorTest {
@@ -270,6 +271,8 @@ class HistoryDeleteEmulatorTest {
             }
         }
 
+    // trace: M3-12.1.3.1 ITEM-06.10
+
     /** The rules deny the write on a list that is gone, unless it goes just after they looked: then it is NOT_FOUND. */
     @Test
     fun aListThatGoesJustBeforeItsHistoryIsSaidToBeGoneIsDeleted() =
@@ -286,6 +289,8 @@ class HistoryDeleteEmulatorTest {
             assertEquals(ListDeletion.Deleted, lists.delete(id))
             assertEquals(listOf(FLAG, READ, PAGE, LOG), steps)
         }
+
+    // trace: M3-12.1.3.1 ITEM-06.10
 
     /** A second pass beside the first (M3-12.1.1) would take the log for empty while its first page has no answer. */
     @Test
