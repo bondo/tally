@@ -157,7 +157,8 @@ class UndoRestoredEmulatorTest {
             open.sent(id, listOf("Milk", "Brown eggs"), have = 0)
         }
 
-    // trace: M2-128.4.2.2.9 M2-270.5
+    // trace: M2-128.4.2.2.9
+    // trace: M2-270.5
     @Test // S1-03 of #1880: the copy had Milk without the tick as it was removed
     fun anUndoLeavesATickThatWasHeldWhenItsItemWasRemoved() =
         undoneAfter("Milk") { id, tick ->

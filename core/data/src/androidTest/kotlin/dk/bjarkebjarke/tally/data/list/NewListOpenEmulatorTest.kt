@@ -105,7 +105,8 @@ class NewListOpenEmulatorTest {
         }
 
     // trace: M2-128.4.2.2.5
-    // trace: M2-128.4.2.2.9 M2-270.5
+    // trace: M2-128.4.2.2.9
+    // trace: M2-270.5
     // Neither the list nor Milk is in the phone's copy.
     @Test
     fun anAddAndASaveWhileTheListIsRefusedAreThereOnceItIsSentAgain() =
@@ -435,7 +436,8 @@ class NewListOpenEmulatorTest {
         }
 
     // trace: M2-128.4.2.2.1 SYNC-01.2
-    // trace: M2-128.4.2.2.9 M2-270.5
+    // trace: M2-128.4.2.2.9
+    // trace: M2-270.5
     @Test // Milk left the phone's copy with its list, and is kept as it was shown
     fun aRefusedListIsKeptWithItsItemTillAllOfItIsSentAgain() =
         openWhileRefused { id, _, answer ->
