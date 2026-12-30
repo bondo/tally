@@ -13,9 +13,10 @@ import io.kotest.matchers.shouldBe
 /** M3-12.1.3.1: how a list's delete goes on after a step that failed, and after what the read of the list then says. */
 class DeleteAnswerTest :
     FunSpec({
-        test("the list is read again after a step that was denied or found no list, not after any other failure") {
-            for ((failure, again) in listOf(Denied to true, NoList to true, None to false)) {
-                withClue(failure) { failure.readsAgain() shouldBe again }
+        test("the list is read again after a step that was denied or found no list, not after any other answer") {
+            val found = Found(deleting = true, schemaVersion = null)
+            for ((answer, again) in listOf(Denied to true, NoList to true, None to false, found to false)) {
+                withClue(answer) { answer.readsAgain() shouldBe again }
             }
         }
 

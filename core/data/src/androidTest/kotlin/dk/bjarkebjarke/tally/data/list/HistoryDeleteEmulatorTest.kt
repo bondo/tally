@@ -3,6 +3,7 @@ package dk.bjarkebjarke.tally.data.list
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.FirebaseEmulator
 import dk.bjarkebjarke.tally.data.SecondPhone
@@ -33,6 +34,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -286,7 +288,11 @@ class HistoryDeleteEmulatorTest {
                     FirebaseEmulator.loadAllowAllRules()
                 }
             }
-            assertEquals(ListDeletion.Deleted, lists.delete(id))
+            try {
+                assertEquals(ListDeletion.Deleted, lists.delete(id))
+            } finally {
+                FirebaseEmulator.restoreProjectRules()
+            }
             assertEquals(listOf(FLAG, READ, PAGE, LOG), steps)
         }
 
@@ -319,28 +325,22 @@ class HistoryDeleteEmulatorTest {
             atStep = {
                 if (it == PAGE) {
                     resume = async { resuming.finishDeletes() }
-                    found.await()
+                    withTimeout(WAIT_MS) { found.await() }
                     held = HeldDocument(first)
                 }
             }
             val delete = async { lists.delete(id) }
-            // the page is sent, and gone from the phone's copy, but has no answer while its first entry is held
-            while (runCatching {
-                    db
-                        .document(first)
-                        .get(Source.CACHE)
-                        .await()
-                        .exists()
-                }.getOrNull() != false
-            ) {
-                delay(1)
+            try {
+                // the page is sent, and gone from the phone's copy, but has no answer while its first entry is held
+                withTimeout(WAIT_MS) { while (!goneHere(first)) delay(1) }
+                sent.complete(Unit)
+                delay(PASS_MS)
+            } finally {
+                held?.close()
             }
-            sent.complete(Unit)
-            delay(PASS_MS)
-            checkNotNull(held).close()
 
-            assertEquals(ListDeletion.Deleted, delete.await())
-            assertEquals(finished(id), checkNotNull(resume).await())
+            assertEquals(ListDeletion.Deleted, withTimeout(WAIT_MS) { delete.await() })
+            assertEquals(finished(id), withTimeout(WAIT_MS) { checkNotNull(resume).await() })
             assertGone(id)
             assertEquals(emptyList<PassStep>(), second) // it waited, and then found the list gone
         }
@@ -404,6 +404,15 @@ class HistoryDeleteEmulatorTest {
             assertGone(id)
         }
 
+    /** Whether this phone's copy knows that the document at [path] is deleted; false when it does not know it. */
+    private suspend fun goneHere(path: String): Boolean =
+        try {
+            val copy = db.document(path).get(Source.CACHE)
+            !copy.await().exists()
+        } catch (expected: FirebaseFirestoreException) {
+            false
+        }
+
     /** The list and its items into this phone's copy, as the open list's listeners do. */
     private suspend fun openOnThisPhone(listId: String) {
         on.read("lists/$listId")
@@ -421,6 +430,7 @@ class HistoryDeleteEmulatorTest {
 
         /** Long enough for a pass that does not wait to read the log and send its own page. */
         const val PASS_MS = 1_000L
+        const val WAIT_MS = 10_000L
         val LOGS = listOf(ANNS, BOBS, CLOSED, ZOES)
     }
 }

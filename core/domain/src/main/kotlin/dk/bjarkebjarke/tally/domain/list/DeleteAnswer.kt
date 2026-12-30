@@ -11,7 +11,7 @@ sealed interface DeleteAnswer {
     /** There is no such list: another finisher deleted it just then. */
     data object NoList : DeleteAnswer
 
-    /** No answer: offline, an instance a sign-out terminated, or too little free space on the phone ([FreeSpace]). */
+    /** Any other failure: offline, an instance a sign-out terminated, too little free space ([FreeSpace]), an error. */
     data object None : DeleteAnswer
 
     /** The list, as written by an app of [schemaVersion]; [deleting]: its flag is on the server. */
