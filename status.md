@@ -10,7 +10,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
 | M2 | Inventory lists | 637/673 (94%) | 36 |
-| M3 | Undo, redo and a log of changes | 81/114 (71%) | 33 |
+| M3 | Undo, redo and a log of changes | 82/114 (71%) | 32 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
 | M6 | Release | 83/87 (95%) | 4 |
@@ -1271,7 +1271,7 @@ flowchart LR
 
 Undo and redo of my own changes in each list, also after a conflict, and a log of who changed what.
 
-**Progress:** 81/114 done (71%), 33 open.
+**Progress:** 82/114 done (71%), 32 open.
 
 ### Tasks
 
@@ -1385,8 +1385,8 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-30 | Domain&#58; Undo and Redo always run out, also after late Undos of two phones | ready | M3-29 | implementer |  |
 | M3-O10 | Approve the words on the history of a list in the privacy text (M3-14), or say what to change | done | M3-14 | owner |  |
 | M3-25 | Undo and Redo of a move while the list is open | done | M2-270.9.2, M3-04.2 | implementer |  |
-| M3-25.3 | Undo of a move whose place has changed since says so | in progress | M3-25 | implementer | [#1915](https://github.com/bondo/tally/issues/1915) |
-| M3-25.4 | Data&#58; Undo and Redo of a move while the list is open | blocked | M3-25.3 | implementer |  |
+| M3-25.3 | Undo of a move whose place has changed since says so | done | M3-25 | implementer |  |
+| M3-25.4 | Data&#58; Undo and Redo of a move while the list is open | ready | M3-25.3 | implementer |  |
 | M3-25.1 | Rules&#58; a move in the stored history | ready | M3-25, M3-19 | implementer |  |
 | M3-25.2 | Data&#58; Undo takes back moves from the stored history | blocked | M3-25.1, M3-25.4, M3-17.1 | implementer |  |
 | M3-29 | Bug #1868&#58; Undo keeps a value that was on the list when I made my change | done | M3-11.1.3.1, M3-27 | implementer |  |
@@ -1426,12 +1426,11 @@ flowchart LR
     n25["M3-24.7 UI: open the log of changes from a lis… (blocked)"]:::blocked
     n26["M3-FU Follow-up burn-down for M3 (blocked)"]:::blocked
     n27["M3-30 Domain: Undo and Redo always run out,… (ready)"]:::ready
-    n28["M3-25.3 Undo of a move whose place has change… (in progress)"]:::progress
-    n29["M3-25.4 Data: Undo and Redo of a move while t… (blocked)"]:::blocked
-    n30["M3-25.1 Rules: a move in the stored history (ready)"]:::ready
-    n31["M3-25.2 Data: Undo takes back moves from the … (blocked)"]:::blocked
-    n32["M3-29.1 Domain: what an Undo of mine showed… (blocked)"]:::blocked
-    n33["M2-270.10.2 UI: the list scrolls near an edge whil… (blocked)"]:::ext
+    n28["M3-25.4 Data: Undo and Redo of a move while t… (ready)"]:::ready
+    n29["M3-25.1 Rules: a move in the stored history (ready)"]:::ready
+    n30["M3-25.2 Data: Undo takes back moves from the … (blocked)"]:::blocked
+    n31["M3-29.1 Domain: what an Undo of mine showed… (blocked)"]:::blocked
+    n32["M2-270.10.2 UI: the list scrolls near an edge whil… (blocked)"]:::ext
     n7 --> n1
     n8 --> n1
     n15 --> n2
@@ -1462,8 +1461,8 @@ flowchart LR
     n18 --> n19
     n20 --> n19
     n25 --> n19
-    n33 --> n19
-    n31 --> n19
+    n32 --> n19
+    n30 --> n19
     n11 --> n20
     n12 --> n21
     n22 --> n23
@@ -1500,12 +1499,10 @@ flowchart LR
     n29 --> n26
     n30 --> n26
     n31 --> n26
-    n32 --> n26
-    n28 --> n29
-    n30 --> n31
-    n29 --> n31
-    n14 --> n31
-    n3 --> n32
+    n29 --> n30
+    n28 --> n30
+    n14 --> n30
+    n3 --> n31
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1858,7 +1855,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 169 | 38 |
+| Class A | 169 | 39 |
 | Class B | 147 | 17 |
 | Class C | 111 | 154 |
 
