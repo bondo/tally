@@ -16,6 +16,7 @@ import org.gradle.api.tasks.JavaExec
 import org.gradle.api.tasks.Optional
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
+import org.gradle.api.tasks.compile.JavaCompile
 import org.gradle.kotlin.dsl.getByType
 import org.gradle.kotlin.dsl.register
 import org.gradle.process.CommandLineArgumentProvider
@@ -256,6 +257,7 @@ internal abstract class PitestArguments : CommandLineArgumentProvider {
  * Gradle's isolated projects mode rejects (M1-98), and it has no switch for that. PIT itself (pitest-command-line and
  * the JUnit 5 plugin, in the version catalog) runs in its own JVM; the task fails the build when the mutation score
  * is below mutationThreshold. The module configures the `pitest { }` block; scripts/check_pit_config.py pins it.
+ * Each Kotest spec runs once per mutant (M2-390.3, build-logic/src/pitPlugin).
  * With -Ptally.pitest.part=i/n a run mutates one part of the classes and holds the threshold on that part (M2-309).
  * The module's partWeights balance the parts (M2-390).
  * Tested by scripts/test_pit_task.py.
@@ -275,10 +277,20 @@ class PitestPlugin : Plugin<Project> {
         tool.dependencies.add(target.dependencies.create(libs.findLibrary("pitest-junit5-plugin").get().get()))
         val sourceSets = target.extensions.getByType<JavaPluginExtension>().sourceSets
         val reportDir = target.layout.buildDirectory.dir("reports/pitest")
+        // M2-390.3: our own PIT plugin, compiled against PIT alone; not in a source set, so no coverage counts it.
+        val ownPlugin =
+            target.isolated.rootProject.projectDirectory
+                .dir("build-logic/src/pitPlugin")
+        val ownPluginClasses =
+            target.tasks.register<JavaCompile>("pitestPlugin") {
+                source(ownPlugin.dir("java"))
+                classpath = tool
+                destinationDirectory.set(target.layout.buildDirectory.dir("pitest-plugin"))
+            }
         target.tasks.register<JavaExec>("pitest") {
             group = "verification"
             description = "Runs PIT mutation testing on this module and fails below the mutation threshold"
-            classpath(tool)
+            classpath(tool, ownPluginClasses.flatMap { it.destinationDirectory }, ownPlugin.dir("resources"))
             mainClass.set("org.pitest.mutationtest.commandline.MutationCoverageReport")
             val arguments = target.objects.newInstance(PitestArguments::class.java)
             arguments.targetClasses.set(extension.targetClasses)

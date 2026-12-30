@@ -600,9 +600,9 @@ class PitOncePerSpecTest(unittest.TestCase):
             verdicts.setdefault(m.findtext("mutatedMethod", ""), set()).add(found)
         statuses = {name: {s for s, _ in found} for name, found in verdicts.items()}
         runs = {name: {n for _, n in found} for name, found in verdicts.items()}
-        # Three tests of one spec and two of the other cover it: two runs.
-        self.assertEqual((statuses["unchecked"], runs["unchecked"]), ({"SURVIVED"}, {2}), out)
-        self.assertEqual((statuses["checkedLast"], runs["checkedLast"]), ({"KILLED"}, {1}), out)
+        # PIT counts the tests it ran. All 3 tests of one spec and 2 of the other cover it: each once is 5, a run per test 3*3 + 2*2.
+        self.assertEqual((statuses["unchecked"], runs["unchecked"]), ({"SURVIVED"}, {5}), out)
+        self.assertEqual((statuses["checkedLast"], runs["checkedLast"]), ({"KILLED"}, {3}), out)
         self.assertEqual(statuses["checkedBySecondSpec"], {"KILLED"}, out)
         self.assertEqual((statuses["jupiterUnchecked"], runs["jupiterUnchecked"]), ({"SURVIVED"}, {2}), out)
         self.assertEqual(statuses["jupiterCheckedLast"], {"KILLED"}, out)
