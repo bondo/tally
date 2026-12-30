@@ -178,9 +178,11 @@ internal class StackFold(
         item: ItemValues,
     ): ItemValues {
         if (entry.change is HistoryChange.Move) {
-            taken.move(id, entry)?.let {
+            // It wrote no value, so nothing else stands again, and has no base: my phone offers no move that is taken.
+            taken.steps.remove(id)?.let { (step, _) ->
                 stands[id] = true
-                undoable[Key(id)] = it
+                undoable[Key(id)] = step
+                undoable.raise(taken.above(step.last, undoable))
             }
             return item
         }
