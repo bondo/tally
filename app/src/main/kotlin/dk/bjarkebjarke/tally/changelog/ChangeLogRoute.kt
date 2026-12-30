@@ -13,9 +13,10 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 /**
- * The log of changes of [listId] on [model] (LIST-08): open while the route is, with the phone's zone. A list that is
- * lost, whether the log's own read finds it out or the open list ([listGone]), is told of as the open list does it
- * ([elsewhere]: the message shows once) and left through [onBack], as the arrow is. A configuration change recreates
+ * The log of changes of [listId] on [model] (LIST-08): open while the route is, with the phone's zone. A list that the
+ * log's own read finds lost is told of as the open list does it ([elsewhere]: the message shows once) and left through
+ * [onBack], as the arrow is. One that the open list finds gone ([listGone]) is only left: that model says what there is
+ * to say, which for a new list the server refused is not that it is gone (SYNC-02.6). A configuration change recreates
  * the route over the same model: the log stays as it is. [names] holds the members' names by uid.
  */
 @Composable
@@ -26,7 +27,7 @@ internal fun ChangeLogRoute(
     names: Map<String, String>,
     elsewhere: LostElsewhere,
     onBack: () -> Unit,
-    listGone: Boolean = false,
+    listGone: Boolean,
     changingConfigurations: () -> Boolean = rememberConfigurationChange(),
 ) {
     val state by model.uiState.collectAsStateWithLifecycle()
@@ -36,10 +37,11 @@ internal fun ChangeLogRoute(
         model.open(listId, zone)
         onDispose { if (!changing()) model.close() }
     }
-    if (listGone || state == ChangeLogUiState.ListLost) {
+    val lost = state == ChangeLogUiState.ListLost
+    if (listGone || lost) {
         // Telling and leaving twice is harmless.
         SideEffect {
-            elsewhere.lost(listId)
+            if (!listGone) elsewhere.lost(listId)
             onBack()
         }
     }
