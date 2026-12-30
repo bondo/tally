@@ -10,10 +10,12 @@ import dk.bjarkebjarke.tally.domain.list.HistoryChange
 import dk.bjarkebjarke.tally.domain.list.ItemFields
 import dk.bjarkebjarke.tally.domain.list.ItemStep
 import dk.bjarkebjarke.tally.domain.list.ListCreation
+import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.OrderMove
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
@@ -63,41 +65,73 @@ class MoveOfRefusedAddEmulatorTest {
     @Test
     fun aRedoOfTheMoveWaitsTillTheRefusedAddIsSentAgain() = whileChecked(redo = true)
 
-    /** Offline I add [LONG] and move it, and for a [redo] take that back; the add is refused, and I tap. */
-    private fun whileChecked(redo: Boolean) =
-        on.emulatorTest {
-            on.signIn("Ann")
+    @Test // the server has the move before the add: its place taken out would come back in the phone's copy (M2.md K16)
+    fun offlineTheMoveStaysAStepTillTheAddSentAgainIsThere() =
+        refused(redo = false) { listId, item ->
             val db = on.session.firestore()
-            val listId = (lists.create(ListKind.PLAIN, "Food") as ListCreation.Created).id
-            db.waitForPendingWrites().await()
-            startOrder(db, listId)
             db.disableNetwork().await()
-            items.open(listId).first { it is OpenList.Open }
-            items.add(listId, ItemFields(LONG))
-            val open = items.open(listId).first { it is OpenList.Open && it.items.isNotEmpty() } as OpenList.Open
-            val item = open.items.single()
-            val move = HandMove(item, mapOf(item.id to "V"), emptySet(), before = null)
-            assertEquals(OrderMove.Queued, orders.move(listId, move))
-            val back = ItemStep.Done(HistoryChange.Move("V", null), LONG)
-            if (redo) assertEquals(back, items.steps.undo(listId))
+            check.setResult(Unit)
+            withTimeout(WAIT_MS) { items.open(listId).first { it is OpenList.Open && it.items.size == 2 } }
+            assertEquals(ItemStep.Failed, items.steps.undo(listId))
 
-            FirebaseEmulator.loadShortItemNameRules()
             db.enableNetwork().await()
-            withTimeout(WAIT_MS) { checking.await() }
             db.waitForPendingWrites().await()
-            FirebaseEmulator.restoreProjectRules()
+            val back = items.steps.undo(listId)
+            val own = checkNotNull(((back as ItemStep.Done).change as HistoryChange.Move).after)
+            db.disableNetwork().await()
+            val milk = (items.open(listId).first { it is OpenList.Open } as OpenList.Open).items.first { it != item }
+            assertEquals(OrderMove.Queued, orders.move(listId, HandMove(milk, mapOf(milk.id to "U"), emptySet(), "G")))
+            assertEquals(ItemStep.Done(HistoryChange.Move("U", "G"), "Milk"), items.steps.undo(listId))
+            assertEquals(ItemStep.Done(HistoryChange.Move("V", own), LONG), back)
+            db.enableNetwork().await()
+            db.waitForPendingWrites().await()
+            assertEquals(mapOf(milk.id to "G", item.id to own), on.read(orderPath(listId))["placed"])
+        }
 
+    /** I tap while the refused add is checked. */
+    private fun whileChecked(redo: Boolean) =
+        refused(redo) { listId, item ->
             val tap = if (redo) items.steps::redo else items.steps::undo
             val tapped = async(start = CoroutineStart.UNDISPATCHED) { tap(listId) }
             assertNull(withTimeoutOrNull(TAP_MS) { tapped.await() })
             check.setResult(Unit)
-            val done = if (redo) ItemStep.Done(HistoryChange.Move(null, "V"), LONG) else back
-            assertEquals(done, withTimeout(WAIT_MS) { tapped.await() })
+            val done = withTimeout(WAIT_MS) { tapped.await() } as ItemStep.Done
+            on.session.firestore().waitForPendingWrites().await()
 
-            db.waitForPendingWrites().await()
-            assertEquals(if (redo) mapOf(item.id to "V") else emptyMap(), on.read(orderPath(listId))["placed"])
-            on.assertCountsEqualARecount(listId, 1, 0)
+            val place = (on.read(orderPath(listId))["placed"] as Map<*, *>)[item.id] as String
+            val change = if (redo) HistoryChange.Move(null, "V") else HistoryChange.Move("V", place)
+            assertEquals(ItemStep.Done(change, LONG), done)
+            assertEquals(if (redo) "V" else "W", place.take(1)) // its own place is by its time (K2)
+            on.assertCountsEqualARecount(listId, 2, 0)
         }
+
+    /** Offline I add [LONG] and move it, and for a [redo] take that back; the add is refused, and then [tapped]. */
+    private fun refused(
+        redo: Boolean,
+        tapped: suspend CoroutineScope.(String, ListItem) -> Unit,
+    ) = on.emulatorTest {
+        on.signIn("Ann")
+        val db = on.session.firestore()
+        val listId = (lists.create(ListKind.PLAIN, "Food") as ListCreation.Created).id
+        items.open(listId).first { it is OpenList.Open }
+        items.add(listId, ItemFields("Milk"))
+        db.waitForPendingWrites().await()
+        startOrder(db, listId)
+        db.disableNetwork().await()
+        items.add(listId, ItemFields(LONG))
+        val open = items.open(listId).first { it is OpenList.Open && it.items.size == 2 } as OpenList.Open
+        val item = open.items.single { it.name == LONG }
+        val move = HandMove(item, mapOf(item.id to "V"), emptySet(), before = null)
+        assertEquals(OrderMove.Queued, orders.move(listId, move))
+        if (redo) assertEquals(ItemStep.Done(HistoryChange.Move("V", null), LONG), items.steps.undo(listId))
+
+        FirebaseEmulator.loadShortItemNameRules()
+        db.enableNetwork().await()
+        withTimeout(WAIT_MS) { checking.await() }
+        db.waitForPendingWrites().await()
+        FirebaseEmulator.restoreProjectRules()
+        tapped(listId, item)
+    }
 
     private companion object {
         const val LONG = "Oat milk, the one for coffee" // a name only the stricter rules refuse
