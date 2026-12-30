@@ -847,10 +847,10 @@ class OpenHistoryTest :
                     phone.random(if (rnd.nextInt(3) == 0) ANNA else ME, rnd)
                 }
                 val last = phone.state()
-                while (phone.tap() != null) Unit
+                untilOff { phone.tap() }
                 val alone = first.filterKeys { id -> id !in phone.denied && phone.hers.none { it.key.first == id } }
                 phone.state().filterKeys { it in alone } shouldBe alone
-                while (phone.tap(redo = true) != null) Unit
+                untilOff { phone.tap(redo = true) }
                 phone.state() shouldBe last
             }
         }

@@ -67,7 +67,7 @@ internal data class TapCase(
 ) {
     fun check() {
         val world = World().play(history)
-        val all = { undo: Boolean -> generateSequence { world.tap(undo) }.map { world.text() }.toList() }
+        val all = { undo: Boolean -> untilOff { world.tap(undo)?.let { world.text() } } }
         all(true).ifEmpty { listOf(world.text()) }.joinToString() shouldBe shown
         repeat(2) {
             all(false)

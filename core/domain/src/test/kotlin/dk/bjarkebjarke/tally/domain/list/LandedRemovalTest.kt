@@ -310,7 +310,7 @@ class LandedRemovalTest :
                         } else {
                             random.remove()
                         }
-                        generateSequence { random.tap() }.toList() + generateSequence { random.tap(redo = true) }
+                        untilOff { random.tap() } + untilOff { random.tap(redo = true) }
                     }
                 plans.last() shouldBe plans.first()
                 steps += plans.last().count { it is StepPlan.Write }

@@ -2,11 +2,13 @@ package dk.bjarkebjarke.tally.domain.list
 
 import dk.bjarkebjarke.tally.domain.list.HistoryChange.Edit
 import dk.bjarkebjarke.tally.domain.list.HistoryChange.Remove
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.ints.shouldBeGreaterThan
+import io.kotest.matchers.ints.shouldBeLessThan
 import io.kotest.matchers.shouldBe
 import io.kotest.property.Arb
 import io.kotest.property.arbitrary.long
@@ -32,9 +34,16 @@ internal const val START = 1
 
 internal fun World.name() = items[MILK]?.name ?: "(removed)"
 
+/** More taps than any test here needs to undo, or to redo, all. */
+private const val MANY = 50
+
+/** What each [tap] gives till the button is off. One that never goes off fails here, and does not hang the test. */
+internal fun <T : Any> untilOff(tap: () -> T?): List<T> =
+    generateSequence(tap).take(MANY).toList().also { withClue("taps") { it.size shouldBeLessThan MANY } }
+
 /** Taps Undo (or Redo) till the button is off: the name on the list after each tap, or why nothing was written. */
 internal fun World.all(undo: Boolean = true): List<String> =
-    generateSequence { tap(undo) }.map { if (it is StepPlan.Write) name() else "$it" }.toList()
+    untilOff { tap(undo)?.let { if (it is StepPlan.Write) name() else "$it" } }
 
 /** A change by a phone of mine that has been offline from the start. */
 internal fun World.offline(
@@ -60,6 +69,12 @@ internal fun offlinePhone(rnd: Random): World {
 
 class ConflictsTest :
     FunSpec({
+        test("the tests' own Undo all ends at the tap that finds the button off, and fails when it never is") {
+            var left = 3
+            untilOff { left.takeIf { it > 0 }?.also { left-- } } shouldBe listOf(3, 2, 1)
+            shouldThrow<AssertionError> { untilOff { "again" } }
+        }
+
         test("H3: two offline renames after one of hers: Undo shows her name once, then the one before both") {
             val world = World()
             world.by(ANNA, MILK, rename(MILK, OAT))
@@ -192,8 +207,8 @@ class ConflictsTest :
             world.all(undo = false)
             world.annas -= world.by(ANNA, MILK, rename(SKIMMED, "Soy milk"))
             world.by(ME, MILK, Edit(ItemFields("Soy milk", 1980), ItemFields("Rye milk", 1990)))
-            val years = generateSequence { world.tap() }.map { world.values(MILK).fields.releaseYear }.toList()
-            years.distinct() shouldBe listOf(1980, 1979, null)
+            val years = untilOff { world.tap()?.let { "${world.values(MILK).fields.releaseYear}" } }
+            years.distinct() shouldBe listOf("1980", "1979", "null")
             world.name() shouldBe "Soy milk"
         }
 

@@ -88,37 +88,46 @@ pitest {
     // name. It only chooses the part: every class is mutated.
     // Estimate (M2-390.2, 2026-12-28, one full local run, 4 threads, --verbosity=VERBOSE): the time between two "Running mutation"
     // log lines, shared among the up to four classes then in work. Measure again when one part's CI time nears 20 minutes.
-    // Conflict is the slowest class and one class cannot be in two parts, so more parts do not shorten its part: the
+    // The slowest class sets the longest part, as one class cannot be in two parts, so more parts do not shorten it: the
     // small classes listed here are those that would otherwise join it by name, or make another part too slow.
+    // M3-11.1.3.1.1 (2026-12-30): the twelve classes of the history's fold (StackFold, Conflict, Conflicts, MyWrites, TakenSteps
+    // and so on, and StepWaits) measured again in the same way, divided by 1.4: that machine was so much slower for the others.
     // The threshold holds on each part, so check every part's score before changing a weight: M2-390.1 measured again and
     // kept the weights of M2-390, as new ones would have left one part at 78.9%. With these nine parts the lowest is 84%.
     partWeights.set(
         mapOf(
-            "dk.bjarkebjarke.tally.domain.list.Conflict" to 1637,
-            "dk.bjarkebjarke.tally.domain.list.StackFold" to 1286,
-            "dk.bjarkebjarke.tally.domain.list.Conflicts" to 755,
+            "dk.bjarkebjarke.tally.domain.list.StackFold" to 2649,
+            "dk.bjarkebjarke.tally.domain.list.Conflict" to 1994,
+            "dk.bjarkebjarke.tally.domain.list.Conflicts" to 1403,
+            "dk.bjarkebjarke.tally.domain.list.StackFoldKt" to 1191,
             "dk.bjarkebjarke.tally.domain.household.SelfHealNotices" to 706,
             "dk.bjarkebjarke.tally.domain.account.DeleteAccount" to 557,
-            "dk.bjarkebjarke.tally.domain.list.StackFoldKt" to 415,
+            "dk.bjarkebjarke.tally.domain.list.StepWaits" to 423,
+            "dk.bjarkebjarke.tally.domain.list.MyWrites" to 417,
             "dk.bjarkebjarke.tally.domain.list.OpenHistory" to 394,
             "dk.bjarkebjarke.tally.domain.list.StepTap" to 345,
             "dk.bjarkebjarke.tally.domain.list.QueuedRecord" to 251,
             "dk.bjarkebjarke.tally.domain.list.ListOrderKt" to 245,
+            "dk.bjarkebjarke.tally.domain.list.ConflictsKt" to 240,
             "dk.bjarkebjarke.tally.domain.list.Places" to 237,
+            "dk.bjarkebjarke.tally.domain.list.TakenSteps" to 237,
             "dk.bjarkebjarke.tally.domain.list.KeptLists" to 230,
             "dk.bjarkebjarke.tally.domain.session.SignedOutCleanup" to 205,
             "dk.bjarkebjarke.tally.domain.list.StepPlans" to 203,
             "dk.bjarkebjarke.tally.domain.list.LostAfterRestart" to 195,
             "dk.bjarkebjarke.tally.domain.session.PasswordAccount" to 184,
+            "dk.bjarkebjarke.tally.domain.list.HistoryEntry" to 169,
             "dk.bjarkebjarke.tally.domain.list.Placement" to 168,
             "dk.bjarkebjarke.tally.domain.list.OpenHistories" to 162,
             "dk.bjarkebjarke.tally.domain.session.SignOut" to 161,
             "dk.bjarkebjarke.tally.domain.list.LogLines" to 144,
+            "dk.bjarkebjarke.tally.domain.list.HistoryStep" to 143,
+            "dk.bjarkebjarke.tally.domain.list.OtherSide" to 143,
+            "dk.bjarkebjarke.tally.domain.list.HistoryChange" to 137,
             "dk.bjarkebjarke.tally.domain.session.SessionEnds" to 98,
             "dk.bjarkebjarke.tally.domain.list.OverviewReads" to 96,
             "dk.bjarkebjarke.tally.domain.connectivity.ConnectivityKt" to 95,
             "dk.bjarkebjarke.tally.domain.session.SessionNoteLocalUserData" to 95,
-            "dk.bjarkebjarke.tally.domain.list.HistoryEntry" to 88,
             "dk.bjarkebjarke.tally.domain.session.EmailLimits" to 84,
             "dk.bjarkebjarke.tally.domain.list.Wanted" to 71,
             "dk.bjarkebjarke.tally.domain.list.DeniedLists" to 67,
@@ -131,17 +140,14 @@ pitest {
             "dk.bjarkebjarke.tally.domain.list.HandOrder" to 61,
             "dk.bjarkebjarke.tally.domain.list.History" to 59,
             "dk.bjarkebjarke.tally.domain.list.PinnedListsKt" to 59,
-            "dk.bjarkebjarke.tally.domain.list.StepWaits" to 59,
             "dk.bjarkebjarke.tally.domain.list.Place" to 57,
             "dk.bjarkebjarke.tally.domain.list.ListChanges" to 55,
             "dk.bjarkebjarke.tally.domain.list.TripNumbers" to 55,
             "dk.bjarkebjarke.tally.domain.Validation" to 54,
             "dk.bjarkebjarke.tally.domain.list.ItemSavePlan" to 39,
             "dk.bjarkebjarke.tally.domain.session.OpenFollowUps" to 30,
-            "dk.bjarkebjarke.tally.domain.list.HistoryStep" to 25,
             "dk.bjarkebjarke.tally.domain.session.SecondFactor" to 25,
             "dk.bjarkebjarke.tally.domain.start.UpdateRechecks" to 25,
-            "dk.bjarkebjarke.tally.domain.list.HistoryChange" to 24,
             "dk.bjarkebjarke.tally.domain.household.InviteLink" to 21,
         ),
     )
