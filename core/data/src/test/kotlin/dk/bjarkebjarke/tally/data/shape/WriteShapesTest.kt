@@ -151,11 +151,62 @@ class WriteShapesTest {
             )
     }
 
+    // trace: M3-15.3 M3-15
+    @Test
+    fun `compat-9 adds a history's start, a log and each entry with its change to compat-8 and changes nothing else`() {
+        fun writes(set: String) = ShapeFixture.parse(File(fixtures, "$set.json").readText()).writes
+        val eight = writes("compat-8")
+        val nine = writes("compat-9")
+        nine.filterKeys { it in eight } shouldBe eight
+        val new = nine - eight.keys
+        val now = "serverTimestamp"
+        new.getValue("history.start") shouldBe
+            Recorded("update", "lists/{listId}", "member", null, mapOf("historyFrom" to now, "updatedAt" to now))
+        val log = "lists/{listId}/history/{logId}"
+        new.getValue("history.log") shouldBe
+            Recorded("set", log, "member", null, mapOf("uid" to "string", "since" to now))
+        val entries = new.filterValues { it.path == "$log/changes/{entryId}" }
+        entries.values.map { it.method to it.actor }.toSet() shouldBe setOf("set" to "member")
+        entries.mapValues { (_, w) -> w.fields.keys - setOf("item", "at", "base") } shouldBe
+            mapOf(
+                "history.add.entry" to setOf("before") + after("createdAt", "have", *EDITED),
+                "history.restore.entry" to setOf("before", "undoes") + after("createdAt", "have", *EDITED),
+                "history.edit.entry" to before(*EDITED) + after(*EDITED),
+                "history.clearYear.entry" to before("name", "releaseYear") + after("name"),
+                "history.tick.entry" to before("have") + after("have") + "name",
+                "history.remove.entry" to setOf("after") + before("createdAt", "have", *EDITED),
+                "history.remove.entry.mine" to setOf("after", "mine") + before("createdAt", "have", *EDITED),
+                "history.undo.entry" to before("name") + after("name") + "undoes",
+                "history.undo.entry.step" to before("name") + after("name") + setOf("undoes", "step"),
+                "history.redo.entry" to before("name") + after("name") + "redoes",
+                "history.redo.entry.step" to before("name") + after("name") + setOf("redoes", "step"),
+            )
+    }
+
+    // trace: M3-15.3 M3-15
+    // The rules want it of every entry (leftAs), so a builder of either that drifts from the other is refused there.
+    @Test
+    fun `every entry is in a batch with its item, holds after it what the item then holds, and before it what goes`() {
+        val entries = WriteShapes.all.filter { it.path.endsWith("/changes/{entryId}") && it.method == Method.Set }
+        entries.size shouldBe 11
+        for (entry in entries) {
+            val item = WriteShapes.all.single { it.batch == entry.batch && it.path.endsWith("/items/{itemId}") }
+            val types = entry.types()
+
+            fun held(map: String) = types.filterKeys { it.startsWith("$map/") }.mapKeys { it.key.substringAfter("/") }
+            val written = item.types() - setOf("createdBy", "updatedAt", "updatedBy")
+            held("after") shouldBe written.filterValues { it != "delete" }
+            (held("before").keys.containsAll(written.keys) || types["before"] == "null") shouldBe true
+            (types["after"] == "null") shouldBe (item.method == Method.Delete)
+            (types["before"] == "null") shouldBe (item.method == Method.Set)
+        }
+    }
+
     @Test
     fun `a rendered fixture reads back as the same shapes, and TALLY_WRITE_FIXTURE=compat-N writes the next one`() {
         ShapeFixture
             .parse(
-                ShapeFixture.render("compat-9", WriteShapes.all),
+                ShapeFixture.render("compat-10", WriteShapes.all),
             ).differences(WriteShapes.all)
             .shouldBeEmpty()
         System.getenv("TALLY_WRITE_FIXTURE")?.let {
@@ -213,32 +264,40 @@ class WriteShapesTest {
     @Test
     fun `a write added or removed fails`() {
         val extra = WriteShapes.all + WriteShape("x.new", Method.Delete, "x/{id}", "self", null)
-        ShapeFixture.newest(fixtures).differences(extra) shouldBe listOf("write x.new: sent now, not in compat-8")
+        ShapeFixture.newest(fixtures).differences(extra) shouldBe listOf("write x.new: sent now, not in compat-9")
         ShapeFixture.newest(fixtures).differences(WriteShapes.all.drop(1)) shouldBe
-            listOf("write ${WriteShapes.all.first().id}: in compat-8, not sent any more")
+            listOf("write ${WriteShapes.all.first().id}: in compat-9, not sent any more")
     }
 
     @Test
     fun `a new fixture makes the change pass and leaves the old one as it was`(
         @TempDir dir: File,
     ) {
-        val one = File(fixtures, "compat-8.json").readText()
-        File(dir, "compat-8.json").writeText(one)
+        val one = File(fixtures, "compat-9.json").readText()
+        File(dir, "compat-9.json").writeText(one)
         val after = changed("household.create") { it.copy(fields = it.fields + ("color" to "red")) }
         ShapeFixture.newest(dir).differences(after) shouldNotBe emptyList<String>()
-        File(dir, "compat-9.json").writeText(ShapeFixture.render("compat-9", after))
-        ShapeFixture.newest(dir).name shouldBe "compat-9"
+        File(dir, "compat-10.json").writeText(ShapeFixture.render("compat-10", after))
+        ShapeFixture.newest(dir).name shouldBe "compat-10"
         ShapeFixture.newest(dir).differences(after).shouldBeEmpty()
-        File(dir, "compat-8.json").readText() shouldBe one
+        File(dir, "compat-9.json").readText() shouldBe one
     }
 
     @Test
     fun `a fixture holds placeholders, no uid and no email`() {
-        val text = File(fixtures, "compat-8.json").readText()
+        val text = File(fixtures, "compat-9.json").readText()
         text.contains("@") shouldBe false
         Regex("[A-Za-z0-9]{20,}").containsMatchIn(text.replace(Regex("\"[a-zA-Z.]+\""), "")) shouldBe false
         ShapeFixture.parse(text).writes.values.forEach { w ->
             w.path.split("/").forEach { part -> (part.startsWith("{") || part.matches(Regex("[a-z]+"))) shouldBe true }
         }
+    }
+
+    private fun before(vararg fields: String) = fields.map { "before/$it" }.toSet()
+
+    private fun after(vararg fields: String) = fields.map { "after/$it" }.toSet()
+
+    private companion object {
+        val EDITED = arrayOf("name", "releaseYear", "reReleaseYear")
     }
 }
