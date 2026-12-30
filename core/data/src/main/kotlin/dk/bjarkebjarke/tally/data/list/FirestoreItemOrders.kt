@@ -102,25 +102,11 @@ class FirestoreItemOrders(
         return session.making(uid, listId) {
             val list = session.cachedList(listId)
             when {
-                list == null -> {
-                    OrderMove.Failed
-                }
-
-                !list.editable -> {
-                    OrderMove.ReadOnly
-                }
-
-                !session.hasRoom(listId, null) -> {
-                    OrderMove.Failed
-                }
-
-                else -> {
-                    queued(OrderMove.Queued, OrderMove.Failed) {
-                        session.move(listId, move)
-                        session.histories.of(uid, listId)?.moved(move)
-                    }
-                }
-            }
+                list == null -> OrderMove.Failed
+                !list.editable -> OrderMove.ReadOnly
+                !session.hasRoom(listId, null) -> OrderMove.Failed
+                else -> queued(OrderMove.Queued, OrderMove.Failed) { session.move(listId, move) }
+            }.also { if (it == OrderMove.Queued) session.histories.of(uid, listId)?.moved(move) }
         }
     }
 

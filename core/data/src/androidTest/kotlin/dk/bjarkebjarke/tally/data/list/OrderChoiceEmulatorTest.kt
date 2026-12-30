@@ -462,7 +462,7 @@ class OrderChoiceEmulatorTest {
     /** The first move of an item, which had no place, and a second one, each taken back and made again. */
     private fun twoMoves(offline: Boolean) =
         onOpenList {
-            val (open) = here.untilMyOrder("Bread", "Eggs", "Milk")
+            val milk = here.item("Milk").id
             if (offline) here.online(false)
             val first = here.move("Milk", Drop::Above, "Bread")
             val second = here.move("Milk", Drop::Below, "Bread")
@@ -484,7 +484,6 @@ class OrderChoiceEmulatorTest {
             assertEquals(moved(second, first, "Milk"), here.undo())
             send(here)
             bothShow("Milk", "Bread", "Eggs")
-            val milk = open.items.single { it.name == "Milk" }.id
             assertEquals(mapOf(milk to first), placed())
         }
 
@@ -496,22 +495,18 @@ class OrderChoiceEmulatorTest {
         name: String,
     ) = ItemStep.Done(HistoryChange.Move(from, to), name)
 
+    private suspend fun Phone.item(name: String) =
+        shown { name in it }.let { (open) -> open.items.single { it.name == name } }
+
     private suspend fun Phone.rename(
         name: String,
         to: String,
-    ) {
-        val (open) = shown { name in it }
-        val item = open.items.single { it.name == name }
-        assertEquals(ItemSave.Saved, items.save(listId, item, ItemFields(to), item.have))
-    }
+    ) = item(name).let { assertEquals(ItemSave.Saved, items.save(listId, it, ItemFields(to), it.have)) }
 
     private suspend fun Phone.tick(
         name: String,
         have: Boolean,
-    ) {
-        val (open) = shown { name in it }
-        assertEquals(ItemTick.Queued, items.setHave(listId, open.items.single { it.name == name }.id, have))
-    }
+    ) = assertEquals(ItemTick.Queued, items.setHave(listId, item(name).id, have))
 
     @Test
     fun aRenameAMoveATickAndAMoveAreTakenBackAndMadeAgainInTurn() =
@@ -522,23 +517,15 @@ class OrderChoiceEmulatorTest {
             val eggs = here.move("Eggs", Drop::Above, "Oats")
             val (milk, oat) = ItemFields("Milk") to ItemFields("Oats")
 
-            val undone =
-                listOf(
-                    moved(eggs, null, "Eggs"),
-                    ItemStep.Done(HistoryChange.SetHave(false), "Bread"),
-                    moved(oats, null, "Oats"),
-                    ItemStep.Done(HistoryChange.Edit(oat, milk), "Oats"),
-                )
-            assertEquals(undone, List(4) { here.undo() })
+            assertEquals(moved(eggs, null, "Eggs"), here.undo())
+            assertEquals(ItemStep.Done(HistoryChange.SetHave(false), "Bread"), here.undo())
+            assertEquals(moved(oats, null, "Oats"), here.undo())
+            assertEquals(ItemStep.Done(HistoryChange.Edit(oat, milk), "Oats"), here.undo())
             bothShow("Bread", "Eggs", "Milk")
-            val redone =
-                listOf(
-                    ItemStep.Done(HistoryChange.Edit(milk, oat), "Milk"),
-                    moved(null, oats, "Oats"),
-                    ItemStep.Done(HistoryChange.SetHave(true), "Bread"),
-                    moved(null, eggs, "Eggs"),
-                )
-            assertEquals(redone, List(4) { here.redo() })
+            assertEquals(ItemStep.Done(HistoryChange.Edit(milk, oat), "Milk"), here.redo())
+            assertEquals(moved(null, oats, "Oats"), here.redo())
+            assertEquals(ItemStep.Done(HistoryChange.SetHave(true), "Bread"), here.redo())
+            assertEquals(moved(null, eggs, "Eggs"), here.redo())
             bothShow("Eggs", "Oats", "Bread")
             assertEquals(setOf(oats, eggs), placed().values.toSet())
         }
@@ -564,32 +551,25 @@ class OrderChoiceEmulatorTest {
             assertEquals(emptyMap<String, String>(), placed())
         }
 
-    // M3.md H4, M2.md K16
-    @Test
-    fun aMoveOfAnItemThatTheOtherPhoneMovedSinceStaysAndTheTapSaysSo() =
-        onOpenList {
-            here.move("Milk", Drop::Above, "Bread")
-            there.untilMyOrder("Milk", "Bread", "Eggs")
-            there.move("Milk", Drop::Below, "Bread")
-            bothShow("Bread", "Milk", "Eggs")
-            val before = placed()
-            assertEquals(ItemStep.MovedSince("Milk"), here.undo())
-            assertEquals(ItemStep.Nothing, here.undo())
-            here.sent()
-            assertEquals(before, placed())
-        }
-
-    @Test
-    fun oneTapPassesOverAMoveThatTheOtherPhoneChangedToTheRenameBefore() =
+    @Test // M3.md H4, M2.md K16
+    fun aMoveOfAnItemThatTheOtherPhoneMovedSinceStaysAndTheTapSaysSoOrGoesOnToTheRenameBefore() =
         onOpenList {
             here.rename("Eggs", "Six eggs")
-            here.move("Milk", Drop::Above, "Bread")
-            there.untilMyOrder("Milk", "Bread", "Six eggs")
-            there.move("Milk", Drop::Below, "Bread")
-            bothShow("Bread", "Milk", "Six eggs")
-            val back = HistoryChange.Edit(ItemFields("Six eggs"), ItemFields("Eggs"))
-            assertEquals(ItemStep.Skipped(1, ItemStep.Done(back, "Six eggs")), here.undo())
-            bothShow("Bread", "Milk", "Eggs")
+            val back = ItemStep.Done(HistoryChange.Edit(ItemFields("Six eggs"), ItemFields("Eggs")), "Six eggs")
+            for ((eggs, answer) in listOf(
+                "Six eggs" to ItemStep.Skipped(1, back),
+                "Eggs" to ItemStep.MovedSince("Milk"),
+            )) {
+                here.move("Milk", Drop::Above, "Bread")
+                there.untilMyOrder("Milk", "Bread", eggs)
+                there.move("Milk", Drop::Below, "Bread")
+                bothShow("Bread", "Milk", eggs)
+                val before = placed()
+                assertEquals(answer, here.undo())
+                assertEquals(ItemStep.Nothing, here.undo())
+                bothShow("Bread", "Milk", "Eggs")
+                assertEquals(before, placed())
+            }
         }
 
     @Test
@@ -604,16 +584,15 @@ class OrderChoiceEmulatorTest {
             assertEquals(moved(mine, null, "Oats"), here.undo())
             bothShow("Eggs", "Bread", "Oats")
             assertEquals(listOf(theirs), placed().values.toList())
-            val (open) = there.untilMyOrder("Eggs", "Bread", "Oats")
-            assertFalse(open.items.single { it.name == "Oats" }.have)
+            assertFalse(there.item("Oats").have)
         }
 
     @Test
     fun aMoveOfAnItemThatTheOtherPhoneRemovedIsNotTakenBack() =
         onOpenList {
             here.move("Milk", Drop::Above, "Bread")
-            val (open) = there.untilMyOrder("Milk", "Bread", "Eggs")
-            there.items.delete(listId, open.items.single { it.name == "Milk" }.id) as ItemDelete.Deleted
+            there.untilMyOrder("Milk", "Bread", "Eggs")
+            there.items.delete(listId, there.item("Milk").id) as ItemDelete.Deleted
             bothShow("Bread", "Eggs")
             assertEquals(ItemStep.ChangedSince("Milk"), here.undo())
             assertEquals(ItemStep.Nothing, here.undo())
@@ -653,12 +632,8 @@ class OrderChoiceEmulatorTest {
     fun withNoOrderDocumentInTheCopyAMoveStaysAStep() =
         onTwoPhones {
             food()
-            val milk =
-                here
-                    .untilToday { it.items.size == 3 }
-                    .let { it as OpenList.Open }
-                    .items
-                    .first()
+            val open = here.untilToday { it.items.size == 3 } as OpenList.Open
+            val milk = open.items.first()
             history().moved(HandMove(milk, mapOf(milk.id to "V"), emptySet(), before = null))
             repeat(2) { assertEquals(ItemStep.Failed, here.undo()) }
         }
