@@ -88,7 +88,8 @@ class FakeItemOrdersTest {
             items.open("food").first()
             val linked = FakeItemOrders(items)
             linked.move("food", HandMove(MILK, mapOf("milk" to "V"), emptySet(), before = null))
-            items.steps.undo("food") shouldBe ItemStep.MovedSince("Milk")
+            linked.move("food", HandMove(MILK, emptyMap(), setOf("milk"), before = "V")) // no document is not no place
+            items.steps.undo("food") shouldBe ItemStep.Skipped(2, ItemStep.Nothing)
             items.steps.undo("food") shouldBe ItemStep.Nothing
         }
 }

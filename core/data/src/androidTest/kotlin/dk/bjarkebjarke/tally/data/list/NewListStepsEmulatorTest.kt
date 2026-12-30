@@ -3,6 +3,7 @@ package dk.bjarkebjarke.tally.data.list
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.android.gms.tasks.TaskCompletionSource
 import dk.bjarkebjarke.tally.domain.list.HandMove
+import dk.bjarkebjarke.tally.domain.list.HistoryChange
 import dk.bjarkebjarke.tally.domain.list.ItemFields
 import dk.bjarkebjarke.tally.domain.list.ItemOrder
 import dk.bjarkebjarke.tally.domain.list.ItemSave
@@ -76,8 +77,13 @@ class NewListStepsEmulatorTest {
             val orders = FirestoreItemOrders(new.on.session, new.on.auth)
             assertEquals(OrderChoice.Queued, orders.choose(id, ItemOrder.HAND))
             val item = checkNotNull(new.on.session.cachedItem(id, milk))
-            assertEquals(OrderMove.Queued, orders.move(id, HandMove(item, mapOf(milk to "V"), emptySet(), null)))
-        }) { id -> assertEquals(ItemStep.Nothing, new.items.steps.undo(id)) }
+            val move = HandMove(item, mapOf(milk to "V"), emptySet(), null)
+            repeat(2) { assertEquals(OrderMove.Queued, orders.move(id, move)) }
+            assertEquals(ItemStep.Done(HistoryChange.Move("V", null), "Milk"), new.items.steps.undo(id))
+        }) { id ->
+            assertEquals(ItemStep.Nothing, new.items.steps.undo(id))
+            assertEquals(ItemStep.MovedSince("Milk"), new.items.steps.redo(id)) // its step ended at no place
+        }
 
     // trace: M2-128.4.2.2.5
     @Test // made once Milk left the phone's copy, so it is held without being sent
