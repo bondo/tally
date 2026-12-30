@@ -30,7 +30,8 @@ JOB_ENV = {name: f"${{{{ inputs.{key} }}}}" for key, name in INPUTS.items()}
 CHECK_RUN = "python3 -I scripts/repeat_tests.py check"
 SCRIPT = (
     "cd firebase && npx --no-install firebase emulators:exec --only auth,firestore --project demo-tally "
-    '"cd .. && python3 -I scripts/emulator_wifi_off.py && python3 -I scripts/repeat_tests.py run --out $RUNNER_TEMP/repeat --summary $GITHUB_STEP_SUMMARY"'
+    '"cd .. && python3 -I scripts/emulator_wifi_off.py --or-wifi && '
+    'python3 -I scripts/repeat_tests.py run --out $RUNNER_TEMP/repeat --summary $GITHUB_STEP_SUMMARY"'
 )
 COMMANDS = (
     ("repeat-tests-tests", "python3 -I scripts/test_repeat_tests.py"),

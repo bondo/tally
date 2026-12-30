@@ -7488,6 +7488,17 @@ risk_class = "C"
 depends_on = ["M2-393.1"]
 notes = "#1843 (27 and 28 December 2026). The phones of two ui-part jobs (processdeath of #1810, app of #1836) had no network at all 60 s after their Wi-Fi was turned off; in 120 other ui and repeat jobs the route was there 2 to 14 s after scripts/emulator_wifi_off.py started, so a longer wait would probably not have helped. So 20 s after the Wi-Fi went off without a route the script turns the mobile data off and on again, once, and then and on a failure prints what the phone says about its networks, from before the switch too. Not shown: why those phones had none, and that the restart helps such a phone. Tooling env"
 
+[[task]]
+id = "M2-393.3"
+title = "Tooling: a phone emulator that has no network after its Wi-Fi went off gets one again, or the job starts its phone anew (#1843)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-393.2"]
+notes = "#1843 (30 December 2026, job 163520591053): eth0 was down and without data before the Wi-Fi was turned off, and the restart of M2-393.2 did not bring it up. So scripts/emulator_wifi_off.py turns the Wi-Fi on again after 20 s without a route when run with --or-wifi (ui-part and repeat-tests): the tests run over it, slower, with a warning on the run. The mobile data restart is gone. startup.yml runs without it, its figures say the Wi-Fi is off, so there such a phone still fails the job. Not shown: why the mobile network did not come up, and the fallback on a real such phone. Tooling env"
+
 # slot 4
 
 [[task]]

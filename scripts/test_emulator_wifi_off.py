@@ -80,7 +80,7 @@ class Phone:
 
 
 class Run(unittest.TestCase):
-    def go(self, *routes: str, or_wifi: bool = False, **phone_is: Any) -> tuple[int, Phone, str]:  # noqa: ANN401  # justified: passed on to Phone
+    def go(self, *routes: str, or_wifi: bool = False, **phone_is: Any) -> tuple[int, Phone, str]:
         phone, out = Phone(*routes, **phone_is), io.StringIO()
         with contextlib.redirect_stdout(out):
             code = w.main(or_wifi, phone.adb, phone.sleep, lambda: phone.now)
@@ -152,8 +152,13 @@ class WifiOff(Run):
                 self.assertEqual((done.returncode, done.stdout), (2, ""))
 
 
-# trace: M2-393.3
+# trace: M2-393.2 M2-393.3
 class BackToWifi(Run):
+    def test_a_phone_that_stays_on_the_wifi_though_told_to_leave_it_goes_on_over_it(self) -> None:
+        code, _, out = self.go(WIFI, or_wifi=True)
+        self.assertEqual(code, 0)
+        self.assertIn("::warning::", out)
+
     def test_a_route_that_comes_in_time_leaves_the_wifi_off_and_prints_one_line(self) -> None:
         # The slowest of 120 jobs had its route 14 s after the start.
         code, phone, out = self.go(*[NONE] * 14, CABLE, or_wifi=True)
