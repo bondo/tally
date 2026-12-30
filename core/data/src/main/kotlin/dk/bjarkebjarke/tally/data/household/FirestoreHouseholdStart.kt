@@ -19,6 +19,7 @@ import dk.bjarkebjarke.tally.domain.household.HouseholdStart
 import dk.bjarkebjarke.tally.domain.household.HouseholdState
 import dk.bjarkebjarke.tally.domain.household.looksRemoved
 import dk.bjarkebjarke.tally.domain.household.pastTheListener
+import dk.bjarkebjarke.tally.domain.list.FreeSpace
 import dk.bjarkebjarke.tally.trace.SectionTracer
 import dk.bjarkebjarke.tally.trace.section
 import kotlinx.coroutines.tasks.await
@@ -83,7 +84,7 @@ class FirestoreHouseholdStart(
     ): Boolean =
         tracer.section("selfHeal:invites") {
             writesAs(uid) { db ->
-                deletePaged(db) {
+                session.deletePaged(db) {
                     db.collection(INVITES).whereEqualTo(HOUSEHOLD_ID, householdId).whereEqualTo(CREATED_BY, uid)
                 }
             }
@@ -105,7 +106,7 @@ class FirestoreHouseholdStart(
             try {
                 val db = session.firestore()
                 val markers = started { db.collection("$HOUSEHOLDS/$householdId/$REMOVED").get(Source.SERVER) }.await()
-                markers.documents.map { finishRemoval(db, householdId, it.id) }.all { it }
+                markers.documents.map { session.finishRemoval(householdId, it.id, db) }.all { it }
             } catch (expected: FirebaseFirestoreException) {
                 false
             }
@@ -118,7 +119,7 @@ class FirestoreHouseholdStart(
     override suspend fun cleanUpDeleted(
         uid: String,
         householdId: String,
-    ): Boolean = writesAs(uid) { db -> cleanUpTombstone(db, householdId) }
+    ): Boolean = writesAs(uid) { db -> session.cleanUpTombstone(db, householdId) }
 
     /** The caller's own lists shared with [householdId], unshared in pages that are never queued (M2-156.1). */
     override suspend fun unshareOwnLists(
@@ -126,12 +127,18 @@ class FirestoreHouseholdStart(
         householdId: String,
     ): Boolean = writesAs(uid) { db -> unshareListsInTries(db, uid, householdId) }
 
+    /**
+     * [uid] is signed in and the phone has room for what a write leaves on it (M2-372.1.2): without it the write is
+     * left for a later start, as one that failed, and nobody is told.
+     */
+    private fun mayWrite(uid: String): Boolean = signedInUid() == uid && FreeSpace.enough(session.freeSpace())
+
     /** [writes] for the signed-in [uid] only; false when one failed. */
     private suspend fun writesAs(
         uid: String,
         writes: suspend (FirebaseFirestore) -> Unit,
     ): Boolean {
-        if (signedInUid() != uid) return false
+        if (!mayWrite(uid)) return false
         return try {
             writes(session.firestore())
             true
@@ -151,7 +158,7 @@ class FirestoreHouseholdStart(
         path: String,
         change: (Transaction, DocumentReference) -> Unit,
     ): Boolean {
-        if (signedInUid() != uid) return false
+        if (!mayWrite(uid)) return false
         return try {
             val db = session.firestore()
             started {

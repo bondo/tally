@@ -78,6 +78,9 @@ sealed interface Deletion {
      */
     data object NotOwner : Deletion
 
+    /** The phone has too little free space (`FreeSpace`, M2-372.1.2): looked at before the server is asked. */
+    data object NoRoom : Deletion
+
     /** Signed out, or the read or the soft delete failed; the household may still be live. */
     data object Failed : Deletion
 }
@@ -92,6 +95,9 @@ sealed interface Transfer {
 
     /** The new owner is the caller or not a member (never was, or left or was removed meanwhile). Nothing written. */
     data object NotTransferable : Transfer
+
+    /** As [Deletion.NoRoom]. */
+    data object NoRoom : Transfer
 
     /** Signed out, or a read or the batch failed; the household may still be owned by the caller. */
     data object Failed : Transfer
@@ -116,6 +122,9 @@ sealed interface Removal {
      * an earlier, denied try deleted in pages.
      */
     data object NotRemovable : Removal
+
+    /** As [Deletion.NoRoom], and before each write: still a member, but some of their invites can be gone. */
+    data object NoRoom : Removal
 
     /** Signed out, or a read or a write failed; the target may still be a member. */
     data object Failed : Removal
@@ -399,6 +408,9 @@ sealed interface InviteResult {
      * A refused read is [Failed].
      */
     data object Refused : InviteResult
+
+    /** As [Deletion.NoRoom]. */
+    data object NoRoom : InviteResult
 
     data object Failed : InviteResult
 }

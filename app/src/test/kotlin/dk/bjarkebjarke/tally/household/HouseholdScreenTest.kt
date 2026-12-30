@@ -173,6 +173,7 @@ class HouseholdScreenTest {
                 HouseholdMessage.RevokeFailed to "The invite could not be revoked. Try again.",
                 HouseholdMessage.TransferFirst to "Transfer ownership before you leave the household",
                 HouseholdMessage.ManageFailed to "That could not be done. Try again.",
+                HouseholdMessage.OutOfStorage to "Your phone is out of storage. The change was not saved.",
             )
         (expected.keys + HouseholdMessage.InviteLimitReached) shouldBe HouseholdMessage.entries.toSet()
         var state by mutableStateOf(HouseholdUiState(loaded = true))
@@ -266,6 +267,14 @@ class HouseholdScreenTest {
     fun danishMessage() {
         show(HouseholdUiState(loaded = true, message = HouseholdMessage.CreateFailed))
         compose.onNodeWithText("Husstanden kunne ikke oprettes. Prøv igen.").assertExists()
+    }
+
+    // trace: M2-372.1.2
+    @Test
+    @Config(qualifiers = "da")
+    fun danishMessageOfAFullPhone() {
+        show(live.copy(message = HouseholdMessage.OutOfStorage))
+        compose.onNodeWithText("Din telefon har ikke mere lagerplads. Ændringen blev ikke gemt.").assertExists()
     }
 
     @Test
