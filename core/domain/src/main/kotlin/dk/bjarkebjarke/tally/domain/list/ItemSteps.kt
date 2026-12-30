@@ -39,7 +39,7 @@ sealed interface ItemStep {
     data object Nothing : ItemStep
 
     /**
-     * Signed out, the copy has no such list (or no order document, for a move) or ended, a refused change took long, or
+     * Signed out, the copy has no such list (or not yet its order, for a move) or ended, a refused change took long, or
      * no room ([ItemDenial.noRoom]).
      */
     data object Failed : ItemStep
