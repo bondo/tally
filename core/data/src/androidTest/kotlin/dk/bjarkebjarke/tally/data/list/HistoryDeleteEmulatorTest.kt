@@ -31,7 +31,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.util.Date
 
 // trace: M3-12.1.3 ITEM-06.10
 
@@ -93,7 +92,7 @@ class HistoryDeleteEmulatorTest {
         field: String,
     ) = checkNotNull(on.read("lists/$listId").getTimestamp(field))
 
-    /** [entries] changes in the log [log] of [listId], all just after [since]: of [name], or closed when null. */
+    /** [entries] changes in the log [log] of [listId], all at [since] itself: of [name], or closed when null. */
     private fun seedLog(
         listId: String,
         log: String,
@@ -101,7 +100,7 @@ class HistoryDeleteEmulatorTest {
         since: Timestamp,
         entries: Int,
     ) {
-        val at = Date(since.toDate().time + 1)
+        val at = since.toDate()
         val closed = if (name == null) mapOf("until" to at) else emptyMap()
         EmulatorRest.seedFields(logPath(listId, log), mapOf("uid" to name?.let(uid::getValue), "since" to at) + closed)
         seedEntries(listId, log, since, entries)
@@ -113,7 +112,7 @@ class HistoryDeleteEmulatorTest {
         since: Timestamp,
         entries: Int,
     ) = repeat(entries) {
-        val at = Date(since.toDate().time + 1)
+        val at = since.toDate()
         val id = "${since.toDate().time}".padEnd(17, 'x') + "$it".padStart(3, '0')
         EmulatorRest.seedFields("${logPath(listId, log)}/changes/$id", mapOf("item" to "milk", "at" to at))
     }
@@ -140,13 +139,14 @@ class HistoryDeleteEmulatorTest {
     @Test
     fun theCreatorDeletesEveryLogAfterTheItemsTenEntriesAPageAndTheListLast() =
         on.emulatorTest {
-            signIn("Ann")
+            homeWithBob()
             uid["Zoe"] = "zoe" // still open, of someone who has left
             val id = newList()
             val since = time(id, "createdAt")
             seedLog(id, ANNS, "Ann", since, 12)
             seedLog(id, ZOES, "Zoe", since, 10)
             seedLog(id, CLOSED, null, since, 0)
+            assertEquals(ListSharing.Done, lists.share(id)) // what is older than the share goes too
             val left = mutableListOf<Int>()
             atStep = { if (it == LOG) left += EmulatorAdminReads.ids("${logPath(id, ANNS)}/changes").size }
 
@@ -191,7 +191,7 @@ class HistoryDeleteEmulatorTest {
             seedLog(id, CLOSED, null, since, 3)
             assertEquals(ListSharing.Done, lists.share(id))
             val shared = time(id, "historyFrom")
-            assertTrue(shared.toDate().time > since.toDate().time + 1)
+            assertTrue(shared > since)
             seedEntries(id, ANNS, shared, 6)
             seedLog(id, BOBS, "Bob", shared, 7)
             signIn("Bob")
