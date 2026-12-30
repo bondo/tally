@@ -5,6 +5,7 @@ import dk.bjarkebjarke.tally.domain.list.HistoryChange.Move
 import dk.bjarkebjarke.tally.domain.list.HistoryChange.SetHave
 import dk.bjarkebjarke.tally.testing.FakeItemOrders
 import dk.bjarkebjarke.tally.testing.FakeItems
+import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
@@ -348,5 +349,67 @@ class MoveStepsTest :
             val rename = HistoryEntry("c", at(20), "Milk", Edit(milk, oat))
             val late = HistoryEntry("e", at(40), "Milk", Edit(oat, milk), undoes = "c", base = at(25))
             undo(listOf(rename, late), Edit(oat, soy)).last().last shouldBe again
+        }
+
+        // trace: M3-11.1.3.1.1 ITEM-06.4
+        test("a move is no write of the item: my late Undo of the add takes off all that I did, whoever moved it") {
+            val at = { ms: Long -> Instant.ofEpochMilli(ms) }
+            val (milk, oat) = listOf("Milk", "Oat milk").map { ItemFields(it) }
+            val added = ItemValues(milk, have = false, createdAt = at(1))
+            val wanted = listOf(emptyList(), listOf("a"))
+            for (who in listOf("me", "anna")) {
+                val move = HistoryEntry("c", at(30), "Milk", Move(null, "V"))
+                val mine =
+                    listOf(
+                        HistoryEntry("a", at(10), "Milk", HistoryChange.Add(added)),
+                        HistoryEntry("b", at(20), "Milk", Edit(milk, oat), base = at(10)),
+                        // My other phone had seen only the add.
+                        HistoryEntry("d", at(40), "Milk", HistoryChange.Remove(added, mine = true), "a", base = at(10)),
+                    ) + listOfNotNull(move.takeIf { who == "me" })
+                val anna = mapOf("anna" to listOfNotNull(move.takeIf { who == "anna" }))
+                val stacks = History.stacks(mine, others = anna)
+                withClue(who) { listOf(stacks.undo, stacks.redo).map { it.map { step -> step.id } } shouldBe wanted }
+            }
+        }
+
+        // A move, its Undo and its Redo have no base (H12).
+        // trace: M3-11.1.3.1.1 ITEM-07.1 ITEM-07.4
+        test("a phone that did not know that my add was undone and redone still undoes or redoes my move") {
+            val at = { ms: Long -> Instant.ofEpochMilli(ms) }
+            val added = ItemValues(ItemFields("Milk"), have = false, createdAt = at(1))
+            val (on, off) = Move(null, "V") to Move("V", null)
+            val add = HistoryEntry("a", at(10), "Milk", HistoryChange.Add(added))
+            val move = HistoryEntry("b", at(20), "Milk", on)
+            val undone = HistoryEntry("c", at(22), "Milk", off, undoes = "b")
+            val redone = HistoryEntry("d", at(24), "Milk", on, redoes = "b")
+            val addUndone =
+                HistoryEntry("e", at(30), "Milk", HistoryChange.Remove(added, mine = true), undoes = "a", base = at(10))
+            val addRedone = HistoryEntry("f", at(40), "Milk", HistoryChange.Add(added), redoes = "a", base = at(30))
+            val renames =
+                listOf("Milk", "Bread").map { item ->
+                    val rename = Edit(ItemFields(item), ItemFields("$item+"))
+                    HistoryEntry("g", at(45), item, rename, base = at(40))
+                }
+            val back = listOf(addUndone, addRedone)
+            val twice = listOf(add, move, undone, redone) + back
+            val lateUndo = HistoryEntry("h", at(50), "Milk", off, undoes = "b")
+            val lateRedo = HistoryEntry("h", at(50), "Milk", on, redoes = "b")
+            val cases =
+                listOf(
+                    listOf(add, move) + back + lateUndo to listOf(listOf("a"), listOf("b")),
+                    twice + lateRedo to listOf(listOf("a", "b"), listOf()),
+                ) + renames.map { twice + it + lateRedo to listOf(listOf("a", "b", "g"), listOf()) } // H1: newer on top
+            for ((mine, wanted) in cases) {
+                for (others in listOf(null, emptyMap<String, List<HistoryEntry>>())) {
+                    val stacks = History.stacks(mine, others = others)
+                    withClue(mine) {
+                        listOf(stacks.undo, stacks.redo).map {
+                            it.map { step ->
+                                step.id
+                            }
+                        } shouldBe wanted
+                    }
+                }
+            }
         }
     })

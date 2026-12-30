@@ -325,7 +325,7 @@ class StepPlansTest :
                 val first = world.state()
                 repeat(12) { world.randomChange(if (rnd.nextInt(3) == 0) ANNA else ME, rnd) }
                 val last = world.state()
-                while (world.tap(online = rnd.nextBoolean()) != null) Unit
+                untilOff { world.tap(online = rnd.nextBoolean()) }
                 val byField = { of: ItemValues? -> listOf(of?.have) + ItemField.entries.map { of?.fields?.get(it) } }
                 for (id in first.keys + world.items.keys) {
                     val kept = (listOf(null) + ItemField.entries).map { id to it !in world.hers }
@@ -335,7 +335,7 @@ class StepPlansTest :
                         now.filterIndexed { i, _ -> kept[i] } shouldBe was.filterIndexed { i, _ -> kept[i] }
                     }
                 }
-                while (world.tap(undo = false, online = rnd.nextBoolean()) != null) Unit
+                untilOff { world.tap(undo = false, online = rnd.nextBoolean()) }
                 world.state() shouldBe last
             }
         }
