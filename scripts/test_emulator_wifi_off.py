@@ -152,7 +152,7 @@ class WifiOff(Run):
                 self.assertEqual((done.returncode, done.stdout), (2, ""))
 
 
-# trace: M2-393.2 M2-393.3
+# trace: M2-393.3
 class BackToWifi(Run):
     def test_a_phone_that_stays_on_the_wifi_though_told_to_leave_it_goes_on_over_it(self) -> None:
         code, _, out = self.go(WIFI, or_wifi=True)
@@ -219,6 +219,9 @@ class BackToWifi(Run):
         switched = [t for c, t in zip(phone.calls, phone.times, strict=True) if c == OFF][-1]
         self.assertGreaterEqual(phone.times[phone.calls.index(ON)] - switched, w.BACK_S)
 
+
+# trace: M2-393.2
+class Networks(Run):
     def test_a_stuck_phone_shows_its_networks_from_before_and_from_then(self) -> None:
         code, _, out = self.go(CABLE, or_wifi=True, stuck=1)
         self.assertEqual(code, 0)
