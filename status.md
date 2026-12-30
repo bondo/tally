@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 637/673 (94%) | 36 |
+| M2 | Inventory lists | 638/674 (94%) | 36 |
 | M3 | Undo, redo and a log of changes | 82/114 (71%) | 32 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 637/673 done (94%), 36 open.
+**Progress:** 638/674 done (94%), 36 open.
 
 ### Tasks
 
@@ -891,7 +891,8 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-372.3 | Data&#58; opening or leaving a list on a full phone leaves Tally open | done | M2-372 | implementer |  |
 | M2-372.4 | Data&#58; deleting an account, or a list's delete that goes on, on a full phone leaves Tally open | ready | M2-372.2 | implementer |  |
 | M2-302 | A failed processdeath launch names what was in front (#1567) | done | none | implementer |  |
-| M2-302.1 | Fix the cause of the flaky processdeath launch from the next failure's message (#1567) | parked | M2-302 | implementer | [#1913](https://github.com/bondo/tally/issues/1913) |
+| M2-302.1 | Fix the cause of the flaky processdeath launch from the next failure's message (#1567) | done | M2-302 | implementer |  |
+| M2-302.1.1 | The app aborts in ART while it loads a class of the gRPC connection after a restart (class_linker.… | ready | none | implementer |  |
 | M2-292 | Tooling&#58; the wake digest knows the last review round of every open PR | done | none | implementer |  |
 | M2-242 | Flaky ui crash in the sign-out cleanup&#58; find the cause; the flow harness joins the test's applicat… | done | none | implementer |  |
 | M2-242.1 | Tooling&#58; the ui job uploads the per-test logcat of a failed run (#1466) | done | M2-260 | implementer |  |
@@ -1196,7 +1197,7 @@ flowchart LR
     n12["M2-372.1.1 The name saved at the name step on a … (ready)"]:::ready
     n13["M2-372.1.2.1 Data: making, joining or leaving a hou… (in progress)"]:::progress
     n14["M2-372.4 Data: deleting an account, or a list's … (ready)"]:::ready
-    n15["M2-302.1 Fix the cause of the flaky processdeath… (parked)"]:::parked
+    n15["M2-302.1.1 The app aborts in ART while it loads a… (ready)"]:::ready
     n16["M2-382.8 Build: the Gradle 10 deprecation that K… (ready)"]:::ready
     n17["M2-382.8.1 Lint: remove the unused imports and b… (in progress)"]:::progress
     n18["M2-382.8.2 Lint: convert the strings that StringSh… (blocked)"]:::blocked
@@ -1232,6 +1233,7 @@ flowchart LR
     n12 --> n6
     n13 --> n6
     n14 --> n6
+    n15 --> n6
     n16 --> n6
     n17 --> n6
     n18 --> n6
@@ -1857,7 +1859,7 @@ flowchart LR
 |---|---|---|
 | Class A | 169 | 39 |
 | Class B | 147 | 17 |
-| Class C | 111 | 154 |
+| Class C | 112 | 154 |
 
 Apart, in no slice: 474 done rows without a class, 23 docs-only rows.
 
@@ -1894,7 +1896,7 @@ Apart, in no slice: 474 done rows without a class, 23 docs-only rows.
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
-- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +24
+- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +25
 - **task** M2-270.10.2: waits on M2-270.10.1.1
 - **task** M2-382.8.2: waits on M2-382.8.1
 - **task** M2-382.8.3: waits on M2-382.8.2
