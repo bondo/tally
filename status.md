@@ -10,7 +10,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
 | M2 | Inventory lists | 640/675 (94%) | 35 |
-| M3 | Undo, redo and a log of changes | 82/114 (71%) | 32 |
+| M3 | Undo, redo and a log of changes | 83/115 (72%) | 32 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
 | M6 | Release | 83/87 (95%) | 4 |
@@ -890,7 +890,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-372.1.2 | Data&#58; an invite, its revoke, a removal, a transfer and a household's delete on a full phone leave … | done | M2-372.1, M2-O10 | implementer |  |
 | M2-372.1.2.1 | Data&#58; making, joining or leaving a household and the rename of the own name on a full phone lea… | done | M2-372.1.2 | implementer |  |
 | M2-372.3 | Data&#58; opening or leaving a list on a full phone leaves Tally open | done | M2-372 | implementer |  |
-| M2-372.4 | Data&#58; deleting an account, or a list's delete that goes on, on a full phone leaves Tally open | ready | M2-372.2 | implementer |  |
+| M2-372.4 | Data&#58; deleting an account, or a list's delete that goes on, on a full phone leaves Tally open | in progress | M2-372.2 | implementer | [#1921](https://github.com/bondo/tally/issues/1921) |
 | M2-302 | A failed processdeath launch names what was in front (#1567) | done | none | implementer |  |
 | M2-302.1 | Fix the cause of the flaky processdeath launch from the next failure's message (#1567) | done | M2-302 | implementer |  |
 | M2-302.1.1 | The app aborts in ART while it loads a class of the gRPC connection after a restart (class_linker.… | ready | none | implementer |  |
@@ -1196,7 +1196,7 @@ flowchart LR
     n10["M2-311 Fix the flaky JourneyTest wait for the… (parked)"]:::parked
     n11["M2-281.2 Fix the cause of the flaky release-smo… (parked)"]:::parked
     n12["M2-372.1.1 The name saved at the name step on a … (ready)"]:::ready
-    n13["M2-372.4 Data: deleting an account, or a list's … (ready)"]:::ready
+    n13["M2-372.4 Data: deleting an account, or a list's … (in progress)"]:::progress
     n14["M2-302.1.1 The app aborts in ART while it loads a… (ready)"]:::ready
     n15["M2-382.8 Build: the Gradle 10 deprecation that K… (ready)"]:::ready
     n16["M2-382.8.1 Lint: remove the unused imports and b… (in progress)"]:::progress
@@ -1271,7 +1271,7 @@ flowchart LR
 
 Undo and redo of my own changes in each list, also after a conflict, and a log of who changed what.
 
-**Progress:** 82/114 done (71%), 32 open.
+**Progress:** 83/115 done (72%), 32 open.
 
 ### Tasks
 
@@ -1381,12 +1381,13 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-28 | One tap on Undo or Redo passes over all changes with nothing left to take back, with one message | done | M3-05.2, M3-26, M3-O13 | implementer |  |
 | M3-28.1 | Data&#58; one tap on Undo or Redo passes over all changes with nothing left to take back | done | M3-05, M3-28 | implementer |  |
 | M3-28.2 | The words for changes that one tap skips are approved (docs) | done | M3-28.1 | implementer |  |
-| M3-FU | Follow-up burn-down for M3 | blocked | M3-07, M3-06, M3-06.1, M3-27, M3-02, M3-02.1, M3-26, M3-03, M3-04, M3-04.1, M3-04.1.1, M3-04.3, M3-04.4, M3-04.2, M3-04.2.1, M3-01, M3-05, M3-05.1, M3-05.2, M3-08, M3-08.1, M3-08.1.1, M3-08.1.1.1, M3-08.1.2, M3-09, M3-09.1, M3-09.2, M3-10, M3-10.1, M3-11, M3-11.1, M3-11.1.2, M3-11.1.1, M3-11.1.1.1, M3-11.1.1.2, M3-11.1.3, M3-11.1.3.1, M3-11.1.3.1.1, M3-11.1.3.2, M3-11.2, M3-12, M3-12.1, M3-12.1.1, M3-12.1.3, M3-12.1.2, M3-13, M3-14, M3-14.1, M3-15, M3-15.2, M3-15.3, M3-15.1, M3-16, M3-17, M3-17.1, M3-18, M3-19, M3-19.1, M3-20, M3-21, M3-22, M3-23, M3-24, M3-24.1, M3-24.2, M3-24.2.1, M3-24.2.2, M3-24.3, M3-24.3.1, M3-24.4, M3-24.4.2, M3-24.4.4, M3-24.4.3, M3-24.4.1, M3-24.5, M3-24.5.1, M3-24.5.3, M3-24.5.5, M3-24.5.4, M3-24.5.2, M3-24.5.6, M3-24.5.7, M3-24.5.10, M3-24.5.11, M3-24.5.12, M3-24.5.8, M3-24.5.9, M3-24.6, M3-24.7, M3-24.8, M3-24.9, M3-28, M3-28.1, M3-28.2, M3-30, M3-25, M3-25.3, M3-25.4, M3-25.1, M3-25.2, M3-29, M3-29.1 | implementer |  |
+| M3-FU | Follow-up burn-down for M3 | blocked | M3-07, M3-06, M3-06.1, M3-27, M3-02, M3-02.1, M3-26, M3-03, M3-04, M3-04.1, M3-04.1.1, M3-04.3, M3-04.4, M3-04.2, M3-04.2.1, M3-01, M3-05, M3-05.1, M3-05.2, M3-08, M3-08.1, M3-08.1.1, M3-08.1.1.1, M3-08.1.2, M3-09, M3-09.1, M3-09.2, M3-10, M3-10.1, M3-11, M3-11.1, M3-11.1.2, M3-11.1.1, M3-11.1.1.1, M3-11.1.1.2, M3-11.1.3, M3-11.1.3.1, M3-11.1.3.1.1, M3-11.1.3.2, M3-11.2, M3-12, M3-12.1, M3-12.1.1, M3-12.1.3, M3-12.1.2, M3-13, M3-14, M3-14.1, M3-15, M3-15.2, M3-15.3, M3-15.1, M3-16, M3-17, M3-17.1, M3-18, M3-19, M3-19.1, M3-20, M3-21, M3-22, M3-23, M3-24, M3-24.1, M3-24.2, M3-24.2.1, M3-24.2.2, M3-24.3, M3-24.3.1, M3-24.4, M3-24.4.2, M3-24.4.4, M3-24.4.3, M3-24.4.1, M3-24.5, M3-24.5.1, M3-24.5.3, M3-24.5.5, M3-24.5.4, M3-24.5.2, M3-24.5.6, M3-24.5.7, M3-24.5.10, M3-24.5.11, M3-24.5.12, M3-24.5.8, M3-24.5.9, M3-24.6, M3-24.7, M3-24.8, M3-24.9, M3-28, M3-28.1, M3-28.2, M3-30, M3-25, M3-25.3, M3-25.4, M3-25.6, M3-25.1, M3-25.2, M3-29, M3-29.1 | implementer |  |
 | M3-30 | Domain&#58; Undo and Redo always run out, also after late Undos of two phones | ready | M3-29 | implementer |  |
 | M3-O10 | Approve the words on the history of a list in the privacy text (M3-14), or say what to change | done | M3-14 | owner |  |
 | M3-25 | Undo and Redo of a move while the list is open | done | M2-270.9.2, M3-04.2 | implementer |  |
 | M3-25.3 | Undo of a move whose place has changed since says so | done | M3-25 | implementer |  |
 | M3-25.4 | Data&#58; Undo and Redo of a move while the list is open | in progress | M3-25.3 | implementer | [#1919](https://github.com/bondo/tally/issues/1919) |
+| M3-25.6 | UI&#58; a message keeps enough of the item's name to tell which it is, also with large text | done | M3-25.3 | implementer |  |
 | M3-25.1 | Rules&#58; a move in the stored history | ready | M3-25, M3-19 | implementer |  |
 | M3-25.2 | Data&#58; Undo takes back moves from the stored history | blocked | M3-25.1, M3-25.4, M3-17.1 | implementer |  |
 | M3-29 | Bug #1868&#58; Undo keeps a value that was on the list when I made my change | done | M3-11.1.3.1, M3-27 | implementer |  |
@@ -1856,7 +1857,7 @@ flowchart LR
 | Class | Covered | Not covered |
 |---|---|---|
 | Class A | 170 | 39 |
-| Class B | 148 | 17 |
+| Class B | 149 | 17 |
 | Class C | 112 | 154 |
 
 Apart, in no slice: 474 done rows without a class, 23 docs-only rows.
