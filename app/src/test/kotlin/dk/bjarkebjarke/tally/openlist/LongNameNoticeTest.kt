@@ -50,7 +50,7 @@ import java.time.Instant
 
 // trace: M2-388 ITEM-03.2
 // trace: M3-28 ITEM-06.3
-// trace: M3-25.5 ITEM-03.2
+// trace: M3-25.6 ITEM-03.2
 
 private const val FAMILY = "\uD83D\uDC68\u200D\uD83D\uDC69\u200D\uD83D\uDC67"
 
@@ -153,7 +153,7 @@ class LongNameNoticeTest {
         ).forEach { (next, part) ->
             notice = next
             compose.waitForIdle()
-            // M3-25.5: the words of a move not taken back leave six characters of a name no room on three lines
+            // M3-25.6: the words of a move not taken back leave six characters of a name no room on three lines
             val most = if (part == "rækkefølgen er ændret") 4 else 3
             withClue(part) { lines(part) shouldBeLessThanOrEqual most }
             read(part) shouldContain name
@@ -173,7 +173,7 @@ class LongNameNoticeTest {
         (start.length + end.length) shouldBeGreaterThanOrEqual KEPT - 1 // a space at the cut is trimmed
     }
 
-    // M3-25.5 (#1918): the words of this message leave a name almost no room on a narrow screen with large text
+    // M3-25.6 (#1918): the words of this message leave a name almost no room on a narrow screen with large text
     private fun theNameOfAMoveNotTakenBackStaysRecognisable() {
         show()
         for (name in NAMES) {

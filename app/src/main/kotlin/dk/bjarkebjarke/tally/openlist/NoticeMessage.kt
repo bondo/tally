@@ -42,7 +42,7 @@ import androidx.compose.material3.R as MaterialR
 
 private const val MAX_LINES = 3
 
-/** The fewest characters a cut name keeps, a trimmed space among them, so that it tells which one it is (M3-25.5). */
+/** The fewest characters a cut name keeps, a trimmed space among them, so that it tells which one it is (M3-25.6). */
 private const val SHORTEST = 6
 
 /** As few as a name gets where the lines are fixed: one character, the ellipsis and one character. */
@@ -114,7 +114,7 @@ internal fun shortenedNames(
 
 /**
  * A [SnackbarHost] whose messages with a name are shortened to three lines (M2-388), or, but for one about a removal,
- * take more where the name would no longer tell which it is (M3-25.5), and a skipped line below (M3-28).
+ * take more where the name would no longer tell which it is (M3-25.6), and a skipped line below (M3-28).
  */
 @Composable
 internal fun NoticeSnackbarHost(state: SnackbarHostState) {
@@ -173,7 +173,7 @@ private fun ShortenedText(notice: NoticeMessage) {
                     measurer.measure(named.text(names), style, constraints = width).lineCount
                 }
                 // Where the app's words leave the shortest names no room on three lines, the message takes more, and
-                // the names get what room those have (M3-25.5). The words are never cut.
+                // the names get what room those have (M3-25.6). The words are never cut.
                 val needed = lines(shortenedNames(notice.names) { false })
                 val bare = notice.aboutRemoval && needed > MAX_LINES
                 val most = if (bare) MAX_LINES else maxOf(MAX_LINES, needed)
