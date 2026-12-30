@@ -129,6 +129,7 @@ class FullPhoneHouseholdEmulatorTest {
             assertEquals(Leaving.NoRoom, households.leave(home))
             assertEquals(invites, codes(details.openInvites(home)).size)
             assertTrue(bob in members(home))
+            assertNull(read(list)["sharedWith"]) // as in any Leave that is interrupted
             room()
             assertEquals(Leaving.Left, households.leave(home))
             assertEquals(listOf(null), fields("users/$bob", "householdId"))

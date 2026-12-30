@@ -74,7 +74,8 @@ class FirestoreHouseholds(
      * ([FirestoreSession.queuedSent]): the name of the name step can still be on its way (M2-228). A create that is not
      * made logs why (M2-228, #1453): the screen says only that it failed. One whose answer was lost is run again by
      * Firestore (up to 5 times, about 8 s) and finds the user in this very household: it is made (M2-315). A full phone
-     * does not ask the server, as for a [join], a [leave] and the changes below ([change]).
+     * does not ask the server and logs nothing, as the screen says why; a [join], a [leave] and the changes below do
+     * not ask it either ([change]).
      */
     override suspend fun create(name: String): Membership {
         if (me == null) Log.w(LOG_TAG, "create household: nobody is signed in")
