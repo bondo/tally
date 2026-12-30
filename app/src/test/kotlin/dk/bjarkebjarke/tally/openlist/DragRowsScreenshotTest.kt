@@ -102,7 +102,7 @@ class DragRowsScreenshotTest {
             }
         }
         compose.waitForIdle()
-        // Coffee, the sixth row, is held about two and a half rows above its place
+        // The finger moves Coffee two and a half rows up; the row follows a little less far (touch slop)
         val node = compose.onNodeWithContentDescription(handle)
         val by = with(compose.density) { (node.getBoundsInRoot().height * ROWS_UP).toPx() }
         node.performTouchInput {
