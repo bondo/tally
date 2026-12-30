@@ -21,7 +21,7 @@ sealed interface DeleteAnswer {
     ) : DeleteAnswer
 
     /** Whether the list is read again after a step that failed so; else the pass ends as [ListDeletion.Left]. */
-    fun readsAgain(): Boolean = this == Denied
+    fun readsAgain(): Boolean = this == Denied || this == NoList
 
     /** How the delete ended when the read of the list says so: null while still flagged, so that the pass goes on. */
     fun ended(): ListDeletion? =

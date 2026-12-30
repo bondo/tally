@@ -4,14 +4,15 @@ import com.google.android.gms.tasks.Task
 import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.firestore.FirebaseFirestoreException.Code
 import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.WriteBatch
 import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.data.session.startedWithRoom
+import dk.bjarkebjarke.tally.domain.list.DeleteAnswer
 import dk.bjarkebjarke.tally.domain.list.FreeSpace
 import dk.bjarkebjarke.tally.domain.list.ListDeletion
-import dk.bjarkebjarke.tally.domain.list.ListSchema
 import kotlinx.coroutines.tasks.asDeferred
 import kotlinx.coroutines.tasks.await
 
@@ -21,16 +22,16 @@ import kotlinx.coroutines.tasks.await
  * in pages of [PAGE] (L10), then the list, in one batch with its order document when it ever had one (M2.md K19; none
  * can start once the list is flagged), all on [list]'s instance. Between them goes its history ([HistoryDeletePass],
  * M3.md H11): when some of it is only its creator's to delete, a member's pass ends there, as [ListDeletion.Deleted],
- * and the creator's next start does the rest. A denied step reads the list again from the server: denied (gone or no
- * longer readable, which a client cannot tell apart) or answered with no list is [ListDeletion.Deleted], with no
- * SYNC-02 message; still flagged reads the list and its items again and retries, at most [PASSES] passes in all;
- * readable and not flagged (the flag itself was denied; it never goes back) is [ListDeletion.Failed], or
- * [ListDeletion.ReadOnly] when a newer app wrote the list. Any other failure (offline server read, an instance a
- * sign-out terminated, too little free space on the phone) is [ListDeletion.Left]; a call in flight on an instance
- * being terminated may never answer, which only holds the caller's coroutine. The space ([FreeSpace], M2-372.4) is
- * looked at before the list and its items are read, as Firestore stores what it reads, and before each batch. All of it
- * is one turn on [passes], which a cancelled pass keeps till the batch it sent is answered (M3-12.1.1). [uid] is the
- * signed-in user's; [after] runs after each [PassStep] (tests).
+ * and the creator's next start does the rest. A step denied, or that found no list, reads the list again from the
+ * server ([DeleteAnswer]): denied (gone or no longer readable, which a client cannot tell apart) or answered with no
+ * list is [ListDeletion.Deleted], with no SYNC-02 message; still flagged reads the list and its items again and
+ * retries, at most [PASSES] passes in all; readable and not flagged (the flag itself was denied; it never goes back) is
+ * [ListDeletion.Failed], or [ListDeletion.ReadOnly] when a newer app wrote the list. Any other failure (offline server
+ * read, an instance a sign-out terminated, too little free space on the phone) is [ListDeletion.Left]; a call in flight
+ * on an instance being terminated may never answer, which only holds the caller's coroutine. The space ([FreeSpace],
+ * M2-372.4) is looked at before the list and its items are read, as Firestore stores what it reads, and before each
+ * batch. All of it is one turn on [passes], which a cancelled pass keeps till the batch it sent is answered
+ * (M3-12.1.1). [uid] is the signed-in user's; [after] runs after each [PassStep] (tests).
  */
 internal class ListDeletePass(
     private val session: FirestoreSession,
@@ -52,7 +53,7 @@ internal class ListDeletePass(
                     if (pass == 0) acknowledged()
                     deleteAll(turn)
                 } catch (e: FirebaseFirestoreException) {
-                    if (e.isDenial()) ended(session.startedWithRoom(read).ended()) else ListDeletion.Left
+                    if (e.asAnswer().readsAgain()) ended(session.startedWithRoom(read).ended()) else ListDeletion.Left
                 }
             if (ended != null) return ended
         }
@@ -89,17 +90,23 @@ internal class ListDeletePass(
         sent.await()
     }
 
-    /** How the delete ended, by the [check] of the list after a denial: null (retry) while still flagged. */
-    fun ended(check: Task<DocumentSnapshot>): ListDeletion? {
-        if (!check.isSuccessful) return if (check.exception.isDenial()) ListDeletion.Deleted else ListDeletion.Left
-        val list = check.result
-        return when {
-            !list.exists() -> ListDeletion.Deleted
-            list.getBoolean(DELETING) == true -> null
-            !ListSchema.editable(ListDocs.schemaVersion(list)) -> ListDeletion.ReadOnly
-            else -> ListDeletion.Failed
+    /** How the delete ended, by the [check] of the list after a step that failed: null (retry) while still flagged. */
+    fun ended(check: Task<DocumentSnapshot>): ListDeletion? =
+        (if (check.isSuccessful) check.result.asAnswer() else check.exception.asAnswer()).ended()
+
+    private fun DocumentSnapshot.asAnswer(): DeleteAnswer =
+        if (exists()) {
+            DeleteAnswer.Found(deleting = getBoolean(DELETING) == true, ListDocs.schemaVersion(this))
+        } else {
+            DeleteAnswer.NoList
         }
-    }
+
+    private fun Exception?.asAnswer(): DeleteAnswer =
+        when ((this as? FirebaseFirestoreException)?.code) {
+            Code.PERMISSION_DENIED -> DeleteAnswer.Denied
+            Code.NOT_FOUND -> DeleteAnswer.NoList
+            else -> DeleteAnswer.None
+        }
 
     companion object {
         const val PAGE = 5
