@@ -39,6 +39,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.Instant
@@ -246,7 +247,34 @@ class DragScrollTest {
         (order - "Item 10") shouldContainExactly rows.map { it.name } - "Item 10"
     }
 
+    @Test
+    fun `one gesture that rests at the edge scrolls to the end before it lets go`() {
+        show()
+        val by = distance("Item 10", list.getBoundsInRoot().bottom)
+        touch("Item 10") {
+            down(center)
+            glide(by)
+            repeat(RESTS) { moveBy(Offset.Zero, REST_MS) }
+            up()
+        }
+        movedOrder() shouldContainExactly MANY.map { it.name }.drop(1) + "Item 10"
+    }
+
+    @Test
+    @Config(qualifiers = "en-w360dp-h600dp")
+    fun `a row held beside a row taller than the list stays under the finger`() {
+        RuntimeEnvironment.setFontScale(2f)
+        val tall = List(TALL_WORDS) { "Angel" }.joinToString(" ")
+        show(MANY.mapIndexed { at, row -> if (at == 2) row.copy(name = tall) else row })
+        hold("Item 10", distance("Item 10", list.getBoundsInRoot().bottom))
+        handle("Item 10").assertIsDisplayed()
+    }
+
     private companion object {
+        const val RESTS = 100
+        const val REST_MS = 100L
+        const val TALL_WORDS = 80
+
         const val STEPS = 20
         const val WHILE_MS = 300L
     }
