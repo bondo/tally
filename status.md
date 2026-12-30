@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 642/677 (94%) | 35 |
+| M2 | Inventory lists | 643/678 (94%) | 35 |
 | M3 | Undo, redo and a log of changes | 84/116 (72%) | 32 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 642/677 done (94%), 35 open.
+**Progress:** 643/678 done (94%), 35 open.
 
 ### Tasks
 
@@ -787,6 +787,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-390 | Tooling&#58; every pit part stays well under its 30-minute limit | done | none | implementer |  |
 | M2-390.1 | Tooling&#58; the pit parts stay well under 30 minutes again, also with the random-history tests | done | M2-390 | implementer |  |
 | M2-390.2 | Tooling&#58; no pit part comes near its 30-minute limit | done | M2-390.1 | implementer |  |
+| M2-390.3 | Tooling&#58; a mutant of the slowest classes costs less, so no pit part nears its 30-minute limit | done | M2-390.2 | implementer |  |
 | M2-330 | Deleting a shared list needs a connection; a private list can still be deleted offline | done | M2-326, M2-324, M2-270.5 | implementer |  |
 | M2-330.1 | The delete of a shared list is not queued when the connection drops as it is sent | done | M2-330 | implementer |  |
 | M2-330.1.1 | The home says that a delete of a shared list needed a connection when the list was left while i… | done | M2-330.1 | implementer |  |
@@ -1861,7 +1862,7 @@ flowchart LR
 |---|---|---|
 | Class A | 174 | 37 |
 | Class B | 150 | 17 |
-| Class C | 112 | 154 |
+| Class C | 113 | 154 |
 
 Apart, in no slice: 474 done rows without a class, 23 docs-only rows.
 
@@ -1894,7 +1895,6 @@ Apart, in no slice: 474 done rows without a class, 23 docs-only rows.
 - **owner to-do** [#1183](https://github.com/bondo/tally/issues/1183): &#91;owner&#93; M2-O2&#58; Write the R10 device notes for M2
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
 - **owner to-do** [#1907](https://github.com/bondo/tally/issues/1907): &#91;owner&#93; M2-O9&#58; Put JDK 25 on PATH in the setup script of the agent environments
-- **PR to merge** [#1830](https://github.com/bondo/tally/issues/1830): M3-11.1.3.1.1&#58; an add of mine undone late, and an item that both my phones removed
 - **task** M2-78.1: waits on MO-O8
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
