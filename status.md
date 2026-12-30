@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 645/679 (94%) | 34 |
+| M2 | Inventory lists | 646/680 (95%) | 34 |
 | M3 | Undo, redo and a log of changes | 87/118 (73%) | 31 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 645/679 done (94%), 34 open.
+**Progress:** 646/680 done (95%), 34 open.
 
 ### Tasks
 
@@ -850,6 +850,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-360.2 | Find why Firestore's connect goes unanswered after a network change (#1651) | done | M2-360.1 | implementer |  |
 | M2-360.3 | &#58;processdeath's network cut can leave a later connect on that emulator unanswered (#1651) | done | M2-360.2 | implementer |  |
 | M2-370 | The Lists screen names three removed items of a list and counts the rest (#1494) | done | M2-266 | implementer |  |
+| M2-410 | Tooling&#58; at least 10 hours between uploads to Play | done | M2-208 | implementer |  |
 | M2-391 | Tests&#58; the data emulator tests retire their Firestore sessions at tear-down | done | none | implementer |  |
 | M2-381 | When a connect hangs, sign-out stays on Account for about a minute&#58; find out whether the app can… | done | none | implementer |  |
 | M2-381.1 | Account says that signing out is still going on, when it takes long | done | M2-381, M2-O7 | implementer |  |
@@ -1372,7 +1373,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-24.5.7 | UI&#58; the screen of the log of changes and its states without lines | done | M3-24.5.6 | implementer |  |
 | M3-24.5.10 | UI&#58; the lines, the notice and the messages of Show older on the screen of the log of changes | done | M3-24.5.7 | implementer |  |
 | M3-24.5.11 | UI&#58; the first new line of Show older on the log of changes, its focus and the dot at a wrapped f… | done | M3-24.5.10 | implementer |  |
-| M3-24.5.12 | UI&#58; the route of the log of changes | ready | M3-24.5.11 | implementer |  |
+| M3-24.5.12 | UI&#58; the route of the log of changes | in progress | M3-24.5.11 | implementer | [#1937](https://github.com/bondo/tally/issues/1937) |
 | M3-24.5.8 | UI&#58; the goldens of the log of changes | blocked | M3-24.5.12 | implementer |  |
 | M3-24.5.9 | UI&#58; remove the draft marks of the log of changes and render its pictures again (docs) | blocked | M3-24.5.8 | implementer |  |
 | M3-24.6 | UI&#58; the Lists screen stops listening while a list is open | done | M3-24 | implementer |  |
@@ -1423,7 +1424,7 @@ flowchart LR
     n19["M3-22 R8 milestone quality review for M3 (… (blocked)"]:::blocked
     n20["M3-23 A monthly look at the stored size (doc… (blocked)"]:::blocked
     n21["M3-24.4.1 Data: read the log of changes from Fir… (blocked)"]:::blocked
-    n22["M3-24.5.12 UI: the route of the log of changes (ready)"]:::ready
+    n22["M3-24.5.12 UI: the route of the log of changes (in progress)"]:::progress
     n23["M3-24.5.8 UI: the goldens of the log of changes (blocked)"]:::blocked
     n24["M3-24.5.9 UI: remove the draft marks of the log… (blocked)"]:::blocked
     n25["M3-24.7 UI: open the log of changes from a lis… (blocked)"]:::blocked
@@ -1853,7 +1854,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 177 | 38 |
+| Class A | 178 | 38 |
 | Class B | 150 | 17 |
 | Class C | 114 | 154 |
 
