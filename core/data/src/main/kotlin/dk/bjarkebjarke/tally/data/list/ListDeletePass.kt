@@ -49,7 +49,7 @@ internal class ListDeletePass(
                     if (pass == 0) acknowledged()
                     deleteAll(turn)
                 } catch (e: FirebaseFirestoreException) {
-                    if (e.isDenial()) ended(started(read).ended()) else ListDeletion.Left
+                    if (e.isDenial()) ended(session.startedWithRoom(read).ended()) else ListDeletion.Left
                 }
             if (ended != null) return ended
         }

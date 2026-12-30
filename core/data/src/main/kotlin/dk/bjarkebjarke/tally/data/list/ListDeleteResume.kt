@@ -8,6 +8,7 @@ import com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.data.session.startedWithRoom
 import dk.bjarkebjarke.tally.domain.household.CurrentMembership
 import dk.bjarkebjarke.tally.domain.list.FinishedDeletes
 import dk.bjarkebjarke.tally.domain.list.FreeSpace
@@ -72,13 +73,17 @@ internal class ListDeleteResume(
         value: String,
     ): List<DocumentReference>? =
         try {
-            started {
-                db
-                    .collection("lists")
-                    .whereEqualTo(field, value)
-                    .whereEqualTo(ListDeletePass.DELETING, true)
-                    .get(Source.SERVER)
-            }.await().documents.filterNot { it.metadata.hasPendingWrites() }.map { it.reference }
+            session
+                .startedWithRoom {
+                    db
+                        .collection("lists")
+                        .whereEqualTo(field, value)
+                        .whereEqualTo(ListDeletePass.DELETING, true)
+                        .get(Source.SERVER)
+                }.await()
+                .documents
+                .filterNot { it.metadata.hasPendingWrites() }
+                .map { it.reference }
         } catch (expected: FirebaseFirestoreException) {
             if (expected.code == PERMISSION_DENIED) emptyList() else null // this query only
         }

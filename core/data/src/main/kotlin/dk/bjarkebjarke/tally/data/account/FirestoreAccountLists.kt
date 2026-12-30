@@ -144,7 +144,7 @@ class FirestoreAccountLists internal constructor(
      */
     private suspend fun afterFailedPage(list: DocumentReference): Boolean? =
         try {
-            if (started { list.get(Source.SERVER) }.await().flagged()) finish(list) else null
+            if (session.startedWithRoom { list.get(Source.SERVER) }.await().flagged()) finish(list) else null
         } catch (e: FirebaseFirestoreException) {
             e.code == PERMISSION_DENIED
         }

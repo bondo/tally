@@ -63,7 +63,8 @@ interface Lists {
 /**
  * How a [Lists.finishDeletes] ended: each of the [lists] it found with how its pass ended, and whether the server
  * [answered] the wait for the queued writes and every query it sent. A query the server denied is answered; the
- * household asked for is the one this phone knew, and a run that could not read the household is not answered.
+ * household asked for is the one this phone knew, and a run that could not read the household is not answered, nor is
+ * one that asked for nothing as the phone has too little free space ([FreeSpace], M2-372.4).
  */
 data class FinishedDeletes(
     val lists: Map<String, ListDeletion>,
@@ -97,7 +98,8 @@ sealed interface ListDeletion {
     data object Deleted : ListDeletion
 
     /**
-     * The flag is queued or written, but the pass stopped (offline server read, a sign-out); a later start ends it.
+     * The flag is queued or written, but the pass stopped (offline server read, a sign-out, too little free space on
+     * the phone); a later start ends it.
      * Also when a sign-out came while a refused flag was checked: the list is then back.
      */
     data object Left : ListDeletion
