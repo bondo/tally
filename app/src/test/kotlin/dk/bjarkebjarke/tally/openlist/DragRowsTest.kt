@@ -49,7 +49,9 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowLooper
 import java.time.Instant
+import java.util.concurrent.TimeUnit
 
 // trace: M2-270.10.1 ITEM-08.4
 
@@ -324,9 +326,11 @@ class DragRowsTest {
         lift("Row 6")
         (top("Row 2") < top("Row 6") && top("Row 6") < top("Row 3")) shouldBe true
         orders.moved.size shouldBe 1
+        ShadowLooper.idleMainLooper(5, TimeUnit.SECONDS) // the dropped row stops waiting for its new order
         for (cancelled in listOf(false, true)) {
             if (cancelled) handle("Row 8").performTouchInput { down(center) }
             if (cancelled) handle("Row 8").performTouchInput { moveBy(Offset(0f, height * 2f)) }
+            if (cancelled) addItem().assertDoesNotExist()
             if (cancelled) handle("Row 8").performTouchInput { cancel() }
             val before = top("Row 8")
             compose.onNodeWithTag(OPEN_LIST_ITEMS_TAG).performTouchInput { swipeUp(bottom * 0.6f, bottom * 0.4f) }
