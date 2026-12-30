@@ -22,8 +22,9 @@ class LaunchOverClosingAppTest {
 
     @Before
     fun slowTheTransitions() {
-        EmulatorRest.requireRunning()
+        // Read first: the clean-up runs also when the next line fails.
         scale = app.shell("settings get global $SCALE").trim()
+        EmulatorRest.requireRunning()
         app.shell("settings put global $SCALE $SLOW")
     }
 
@@ -51,6 +52,6 @@ class LaunchOverClosingAppTest {
         const val SIGN_IN_EMAIL_BUTTON_TAG = "signin_email_button"
         const val SCALE = "transition_animation_scale"
         const val SLOW = 10
-        const val AFTER_THE_KILL_MS = 2_000L
+        const val AFTER_THE_KILL_MS = 2_000L // the system kills after one second
     }
 }

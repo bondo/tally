@@ -16,7 +16,8 @@ fun stopAndClear(
     clear: () -> Unit,
 ): Set<String> {
     stop()
-    if (pollUntil(timeoutMs, clock, activities) { it.isEmpty() } == null) return activities()
-    clear()
-    return emptySet()
+    var left = emptySet<String>()
+    val gone = pollUntil(timeoutMs, clock, { activities().also { left = it } }) { it.isEmpty() }
+    if (gone != null) clear()
+    return left
 }

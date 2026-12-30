@@ -11,7 +11,6 @@ import androidx.test.uiautomator.Until
 import dk.bjarkebjarke.tally.testing.android.LaunchState
 import dk.bjarkebjarke.tally.testing.android.NodeLabel
 import dk.bjarkebjarke.tally.testing.android.PollClock
-import dk.bjarkebjarke.tally.testing.android.activityRecords
 import dk.bjarkebjarke.tally.testing.android.launchFailureMessage
 import dk.bjarkebjarke.tally.testing.android.logcatSince
 import dk.bjarkebjarke.tally.testing.android.pollUntil
@@ -98,7 +97,7 @@ internal fun AppDriver.clearData() {
             AppDriver.UI_MS,
             RealClock,
             stop = { shell("am force-stop ${AppDriver.PACKAGE}") },
-            activities = { activityRecords(shell("dumpsys activity activities"), AppDriver.PACKAGE) },
+            activities = { records() },
             clear = { shell("pm clear ${AppDriver.PACKAGE}") },
         )
     check(left.isEmpty()) { "${AppDriver.PACKAGE} still had activities ${AppDriver.UI_MS} ms after force-stop: $left" }
