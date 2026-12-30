@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 640/675 (94%) | 35 |
+| M2 | Inventory lists | 641/677 (94%) | 36 |
 | M3 | Undo, redo and a log of changes | 83/115 (72%) | 32 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 640/675 done (94%), 35 open.
+**Progress:** 641/677 done (94%), 36 open.
 
 ### Tasks
 
@@ -889,8 +889,10 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-372.1.1 | The name saved at the name step on a full phone leaves Tally open and says why (en, da) | ready | M2-372.1 | implementer |  |
 | M2-372.1.2 | Data&#58; an invite, its revoke, a removal, a transfer and a household's delete on a full phone leave … | done | M2-372.1, M2-O10 | implementer |  |
 | M2-372.1.2.1 | Data&#58; making, joining or leaving a household and the rename of the own name on a full phone lea… | done | M2-372.1.2 | implementer |  |
+| M2-372.1.2.1.1 | Data&#58; opening an invite link on a full phone leaves Tally open | ready | M2-372.1.2.1 | implementer |  |
 | M2-372.3 | Data&#58; opening or leaving a list on a full phone leaves Tally open | done | M2-372 | implementer |  |
-| M2-372.4 | Data&#58; deleting an account, or a list's delete that goes on, on a full phone leaves Tally open | in progress | M2-372.2 | implementer | [#1921](https://github.com/bondo/tally/issues/1921) |
+| M2-372.3.1 | Data&#58; coming back to Tally on a full phone leaves it open | ready | M2-372.3 | implementer |  |
+| M2-372.4 | Data&#58; deleting an account, or a list's delete that goes on, on a full phone leaves Tally open | done | M2-372.2 | implementer |  |
 | M2-302 | A failed processdeath launch names what was in front (#1567) | done | none | implementer |  |
 | M2-302.1 | Fix the cause of the flaky processdeath launch from the next failure's message (#1567) | done | M2-302 | implementer |  |
 | M2-302.1.1 | The app aborts in ART while it loads a class of the gRPC connection after a restart (class_linker.… | ready | none | implementer |  |
@@ -1196,30 +1198,31 @@ flowchart LR
     n10["M2-311 Fix the flaky JourneyTest wait for the… (parked)"]:::parked
     n11["M2-281.2 Fix the cause of the flaky release-smo… (parked)"]:::parked
     n12["M2-372.1.1 The name saved at the name step on a … (ready)"]:::ready
-    n13["M2-372.4 Data: deleting an account, or a list's … (in progress)"]:::progress
-    n14["M2-302.1.1 The app aborts in ART while it loads a… (ready)"]:::ready
-    n15["M2-382.8 Build: the Gradle 10 deprecation that K… (ready)"]:::ready
-    n16["M2-382.8.1 Lint: remove the unused imports and b… (in progress)"]:::progress
-    n17["M2-382.8.2 Lint: convert the strings that StringSh… (blocked)"]:::blocked
-    n18["M2-382.8.3 Build: detekt alpha.7, which ends its … (blocked)"]:::blocked
-    n19["M2-382.9 Build: Kover's Configuration.setVisible… (blocked)"]:::blocked
-    n20["M2-303.1.3.1 docs/tasks.toml: the rest of the finis… (ready)"]:::ready
-    n21["M2-405.1 Data: an instance ended while a transa… (ready)"]:::ready
-    n22["M2-335.1.1 The home says that Share or Stop shari… (ready)"]:::ready
-    n23["M2-407 Data: the Undo of a removal is not los… (ready)"]:::ready
-    n24["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
-    n25["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
-    n26["M2-127.7 Dependency bump left out of M2-127.6:… (ready)"]:::ready
-    n27["M2-127.8 Dependency bump left out of M2-127.6:… (ready)"]:::ready
-    n28["M2-127.9 Dependency bump left out of M2-127.6:… (blocked)"]:::blocked
-    n29["M2-408 Tooling: a Startup measurement whose… (ready)"]:::ready
-    n30["M2-128.4.2.2.9 Data: what is kept of a refused new l… (ready)"]:::ready
-    n31["M2-128.4.2.2.2 Data: the items of a refused new list… (blocked)"]:::blocked
-    n32["M2-128.4.2.2.8 Data: a refused new list opened again … (blocked)"]:::blocked
-    n33["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
-    n34["M2-O9 Put JDK 25 on PATH in the setup script … (owner to-do)"]:::owner
-    n35["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n35 --> n1
+    n13["M2-372.1.2.1.1 Data: opening an invite link on a full … (ready)"]:::ready
+    n14["M2-372.3.1 Data: coming back to Tally on a full p… (ready)"]:::ready
+    n15["M2-302.1.1 The app aborts in ART while it loads a… (ready)"]:::ready
+    n16["M2-382.8 Build: the Gradle 10 deprecation that K… (ready)"]:::ready
+    n17["M2-382.8.1 Lint: remove the unused imports and b… (in progress)"]:::progress
+    n18["M2-382.8.2 Lint: convert the strings that StringSh… (blocked)"]:::blocked
+    n19["M2-382.8.3 Build: detekt alpha.7, which ends its … (blocked)"]:::blocked
+    n20["M2-382.9 Build: Kover's Configuration.setVisible… (blocked)"]:::blocked
+    n21["M2-303.1.3.1 docs/tasks.toml: the rest of the finis… (ready)"]:::ready
+    n22["M2-405.1 Data: an instance ended while a transa… (ready)"]:::ready
+    n23["M2-335.1.1 The home says that Share or Stop shari… (ready)"]:::ready
+    n24["M2-407 Data: the Undo of a removal is not los… (ready)"]:::ready
+    n25["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
+    n26["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
+    n27["M2-127.7 Dependency bump left out of M2-127.6:… (ready)"]:::ready
+    n28["M2-127.8 Dependency bump left out of M2-127.6:… (ready)"]:::ready
+    n29["M2-127.9 Dependency bump left out of M2-127.6:… (blocked)"]:::blocked
+    n30["M2-408 Tooling: a Startup measurement whose… (ready)"]:::ready
+    n31["M2-128.4.2.2.9 Data: what is kept of a refused new l… (ready)"]:::ready
+    n32["M2-128.4.2.2.2 Data: the items of a refused new list… (blocked)"]:::blocked
+    n33["M2-128.4.2.2.8 Data: a refused new list opened again … (blocked)"]:::blocked
+    n34["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
+    n35["M2-O9 Put JDK 25 on PATH in the setup script … (owner to-do)"]:::owner
+    n36["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n36 --> n1
     n3 --> n2
     n2 --> n4
     n4 --> n5
@@ -1251,14 +1254,15 @@ flowchart LR
     n30 --> n6
     n31 --> n6
     n32 --> n6
-    n16 --> n17
+    n33 --> n6
     n17 --> n18
-    n15 --> n19
-    n24 --> n25
-    n18 --> n25
-    n34 --> n28
-    n30 --> n31
+    n18 --> n19
+    n16 --> n20
+    n25 --> n26
+    n19 --> n26
+    n35 --> n29
     n31 --> n32
+    n32 --> n33
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1856,7 +1860,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 170 | 39 |
+| Class A | 171 | 39 |
 | Class B | 149 | 17 |
 | Class C | 112 | 154 |
 
@@ -1895,7 +1899,7 @@ Apart, in no slice: 474 done rows without a class, 23 docs-only rows.
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
-- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +24
+- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +25
 - **task** M2-382.8.2: waits on M2-382.8.1
 - **task** M2-382.8.3: waits on M2-382.8.2
 - **task** M2-382.9: waits on M2-382.8
