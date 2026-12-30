@@ -6014,14 +6014,14 @@ notes = "area:release (second reviewer). #1932, owner decision 8226218173 on #18
 
 [[task]]
 id = "M2-O11"
-title = "Approve the sketch of the waiting icon and the place of the Offline bar (wireframes 115 to 124)"
+title = "Approve the sketch of the waiting icon and the place of the Offline bar (wireframes 115 to 127)"
 issue = 1942
 milestone = "M2"
 status = "todo"
 assignee = "owner"
 risk = "normal"
 depends_on = ["M2-412"]
-notes = "Two choices: the icon in the top bar (115 to 118, 122, 124), where a list name is cut off earlier while it shows, also ordinary ones; the Offline bar at the bottom (A, recommended: 119, 121, 123; the Add and Create buttons move with it, and a list scrolled to its end may shift) or at the top with its room always kept (B: 120). No new text"
+notes = "Three choices: the icon in the top bar (115 to 118, 122, 124), where about 18 letters of a list name still fit beside it on a 360 dp phone; its sign, a cloud with a clock (recommended) or with an arrow (127); the Offline bar over the bottom of the list (A, recommended: 119, 121, 123, 125, 126; the Add and Create buttons move with it, and there is more empty room at the end of a list) or at the top with its room always kept (B: 120). No new text"
 
 [[task]]
 id = "M2-391"
@@ -6988,7 +6988,7 @@ risk = "normal"
 risk_class = "C"
 depends_on = []
 pr = 1943
-notes = "Issue #1942, part 2. Docs only: wireframes 115 to 124 (drafts), flow.md section 6, SYNC-01.8 and .9 and OQ-14, all marked as proposed until M2-O11. No app code"
+notes = "Issue #1942, part 2. Docs only: wireframes 115 to 127 (drafts), flow.md section 6, SYNC-01.8 and .9 and OQ-14, all marked as proposed until M2-O11. No app code"
 
 [[task]]
 id = "M2-412.1"
@@ -7000,7 +7000,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M2-412", "M2-O11"]
-notes = "As M2-O11 approves it, flow.md section 6 and wireframes 115 to 124; take the proposed marks off flow.md, stories.md and the wireframes, or change them, in a docs PR of its own. The titles of Lists and Archived get one line (they set none today). Tests: the icon on the open list (also while not read yet, NotShownYet), Lists and Archived, the bar at the bottom of those and of the log of changes, the icon's TalkBack name and one announcement, the text on a tap; that the first row stays where it is when the icon or the bar comes and goes, also with a list scrolled to its end (say what happens there); goldens light and dark, en and da, and 200 % font, committed last. Tag SYNC-01.4, .8, .9"
+notes = "As M2-O11 approves it, flow.md section 6 and wireframes 115 to 127 (the sign needs its own vector drawable); take the proposed marks off flow.md, stories.md and the wireframes, or change them, in a docs PR of its own. The titles of Lists and Archived get one line (they set none today). Tests: the icon on the open list (also while not read yet, NotShownYet), Lists and Archived, the bar at the bottom of those and of the log of changes, the icon's TalkBack name and one announcement, the text on a tap; that the first row stays where it is when the icon or the bar comes and goes; that the last row of a list scrolled to its end stays where it is when the bar comes and goes; that the centred message of an empty list and of a list not on the phone stays where it is; that a row moved into view or focused is not under the bar; goldens light and dark, en and da, and 200 % font, committed last. Tag SYNC-01.4, .8, .9"
 
 # slot 3
 

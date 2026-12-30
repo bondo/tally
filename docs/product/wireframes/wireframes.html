@@ -104,8 +104,14 @@
   .offline .ms { font-size: 18px; } .offline .txt { flex: 1; }
   .pending { white-space: nowrap; }
   .offline.kept { visibility: hidden; }
+  .offline.over { position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; }
+  .waitsign { position: relative; display: inline-flex; } .waitsign .clk { position: absolute; right: -3px; bottom: 0; font-size: 14px; border-radius: 50%; background: var(--surface); font-variation-settings: 'FILL' 0, 'wght' 700, 'GRAD' 0, 'opsz' 20; }
+  .compare { display: flex; flex-direction: column; gap: var(--sp-xl); padding-top: var(--sp-l); } .compare > div > .t-labelLarge { padding: 0 var(--sp-l); }
+  .endlist { display: flex; flex-direction: column; justify-content: flex-end; } .endlist > .row { flex: none; }
+  .endroom { height: calc(var(--sz-fab) + 2 * var(--sp-l) + 56px); flex: none; }
+  .endlist.off .fab { bottom: calc(var(--sp-l) + 56px); }
   .offline.app { padding: var(--sp-s) var(--sp-l); gap: var(--sp-m); font-size: var(--bodyMedium-size); line-height: var(--bodyMedium-lh); } .offline.app .ms { font-size: 24px; }
-  .phone.oneLine .topbar .title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* the app's bar: one line */
+  .phone.oneLine .topbar .title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 0; } /* the app's bar: one line */
   .tooltip { position: absolute; z-index: 5; max-width: 200px; padding: var(--sp-xs) var(--sp-s); border-radius: 4px; background: var(--inverseSurface); color: var(--inverseOnSurface); }
 
   .snack { position: absolute; left: var(--sp-s); right: var(--sp-s); bottom: var(--sp-s); min-height: 48px; border-radius: 4px; background: var(--inverseSurface); color: var(--inverseOnSurface); display: flex; align-items: center; padding: var(--sp-s) var(--sp-s) var(--sp-s) var(--sp-l); gap: var(--sp-s); box-shadow: 0 3px 8px rgba(0,0,0,.25); z-index: 5; }
@@ -542,7 +548,13 @@ const support = (t, err) => `<div class="support t-bodySmall ${err ? 'err' : ''}
 const offline = (s, n) => `<div class="offline t-bodySmall">${ic('cloud_off')}<span class="txt">${s.offline}</span><span class="pending t-labelMedium">${s.pending(n)}</span></div>`;
 /* ---------- Waiting to be sent, and the Offline bar that moves no row (M2-412, issue #1942) ---------- */
 // Online, a change unsent: an icon first among the top bar's actions, so the other actions stay where they are.
-const waitIcon = s => `<span class="icon" role="button" aria-label="${s.waiting}">${ic('cloud_upload')}</span>`;
+// A cloud with a small clock says "waiting"; an arrow up alone would read as a button that uploads (127).
+const waitSign = () => `<span class="waitsign">${ic('cloud')}${ic('schedule', 'clk')}</span>`;
+const waitIcon = (s, sign = waitSign()) => `<span class="icon" role="button" aria-label="${s.waiting}">${sign}</span>`;
+// The end of a list with the bar lying over it: the room under the last row is the same online and offline.
+const endOfList = (s, off) => `${topbar(LISTS[0].name, { back: true, actions: iconBtn('more_vert') })}
+  <div class="scroll endlist${off ? ' off' : ''}">${ITEMS.slice(-6).map(it => itemRow(s, it)).join('')}<div class="endroom"></div>${fab(s.addItem)}${
+  off ? offlineBar(s).replace('class="offline app', 'class="offline app over') : ''}</div>`;
 // The Offline bar as the app words it (no count, M2 plan L14); `kept` holds its room while there is nothing to say.
 const offlineBar = (s, kept = false) => `<div class="offline app${kept ? ' kept' : ''}">${ic('cloud_off')}<span class="txt">${s.offline}</span></div>`;
 const LONG_LIST = { ...LISTS[0], name: 'Mormors julepynt fra loftet i sommerhuset' };
@@ -1139,7 +1151,7 @@ const SCREENS = [
     f: s => startForm(s, { list: '', name: '', nights: '', people: '' }) },
   { id: '114', t: 'Start a trip, reading the packing list', refs: 'TRIP-01.1, TRIP-01.6, M4. After Start trip, until the server has answered, 10 seconds at most: the fields and the button are off, and a line says what Tally is doing. Then the trip opens (102, or 101 from the phone\'s copy), or the line of 100 takes its place. Back stops it, and no trip is made.',
     f: s => startForm(s, { busy: true, line: s.readingPacking }) },
-  { id: '115', t: 'Open list, a change waits to be sent', oneLine: true, draft: true, refs: 'SYNC-01.8, issue #1942, M2-412. Online, a change of mine has waited past the limit of M2-411: no bar, a cloud with an arrow up in the top bar, before the menu. No row moves when it comes or goes; the list name has 48 dp less while it shows, so even "Christmas mobiles" is cut off (116, 122). The shape is the sign, not the colour: it has the colour of the other icons. TalkBack name: "Changes are waiting to be sent", said once, politely, when it appears, and nothing when it goes.',
+  { id: '115', t: 'Open list, a change waits to be sent', oneLine: true, draft: true, refs: 'SYNC-01.8, issue #1942, M2-412. Online, a change of mine has waited past the limit of M2-411: no bar, a cloud with a small clock in the top bar, before the menu (127). No row moves when it comes or goes; the list name has 48 dp less while it shows. About 18 letters still fit beside it on a 360 dp phone and 22 on a 411 dp one at normal text (measured by the design review); the phone drawn here is narrower, 344 dp, so "Christmas mobiles" is cut. The shape is the sign, not the colour: it has the colour of the other icons. TalkBack name: "Changes are waiting to be sent", said once, politely, when it appears, and nothing when it goes.',
     f: s => openList(s, { first: waitIcon(s), undo: { u: true, r: false } }) },
   { id: '116', t: 'The icon, after a tap', oneLine: true, draft: true, refs: 'SYNC-01.8. A tap shows the text under the icon; a tap elsewhere, Back or the icon going away closes it. It does not go by a timer. Nothing moves, and it takes no place of a message with Undo at the bottom.',
     f: s => openList(s, { first: waitIcon(s), undo: { u: true, r: false }, overlay: `<div class="tooltip t-bodySmall" style="top:58px;right:8px">${s.waiting}</div>` }) },
@@ -1147,18 +1159,25 @@ const SCREENS = [
     f: s => listsScreen(s, { first: waitIcon(s) }) },
   { id: '118', t: 'Archived lists, a change waits to be sent', oneLine: true, draft: true, refs: 'SYNC-01.8. Archived lists does the same as Lists: the bar stands there today too. It has no other actions, so the icon is alone at the end of the top bar.',
     f: s => `${topbar(s.archived, { back: true, actions: waitIcon(s) })}<div class="scroll" style="padding-top:var(--sp-s)">${ARCHIVED.map(l => listRow(s, l)).join('')}</div>` },
-  { id: '119', t: 'Offline, choice A: the bar at the bottom', oneLine: true, draft: true, refs: 'SYNC-01.4, SYNC-01.9. Recommended. The same bar with the same words, at the bottom of the screen: it takes its room from below, so the rows, the summary and the chips stay where they are. The Add button and the messages with Undo stand above it, so the button moves up when the bar comes and down when it goes. It is announced once when it appears, as today. Only a list scrolled to its very end may shift when the bar goes.',
+  { id: '119', t: 'Offline, choice A: the bar at the bottom', oneLine: true, draft: true, refs: 'SYNC-01.4, SYNC-01.9. Recommended. The same bar with the same words, lying over the bottom of the list. The room under the last row is always large enough for the button and the bar, so no row moves, also at the end of a list (125, 126), and a centred message stands still. The Add button and the messages with Undo stand above the bar, so the button moves up when it comes and down when it goes. It is announced once when it appears, as today.',
     f: s => openList(s, { undo: { u: true, r: false }, bottom: offlineBar(s) }) },
   { id: '120', t: 'Offline, choice B: room kept at the top (seen online)', oneLine: true, draft: true, refs: 'SYNC-01.9. Not recommended. The bar stays where it is today (06), and its room is always kept, so nothing moves when it shows. The picture is while online: an empty band under the top bar, all the time, wider at large text.',
     f: s => openList(s, { undo: { u: true, r: false }, extraTop: offlineBar(s, true) }) },
-  { id: '121', t: 'Lists, offline, choice A', oneLine: true, draft: true, refs: 'SYNC-01.4, SYNC-01.9. The same bar at the bottom of Lists; Archived lists and the screen of a list not read yet do the same, and so does the log of changes with its own words (66). The Create list button stands above it.',
+  { id: '121', t: 'Lists, offline, choice A', oneLine: true, draft: true, refs: 'SYNC-01.4, SYNC-01.9. The same bar over the bottom of Lists; Archived lists and the screen of a list not read yet do the same, and so does the log of changes with its own words (66). The Create list button stands above it.',
     f: s => listsScreen(s, { bottom: offlineBar(s) }) },
-  { id: '122', t: 'A change waits, 200 % font and a long list name', oneLine: true, fontScale: 2, draft: true, refs: 'LANG-01, SYNC-01.8. The crowded top bar: Back, the name, the icon and the menu. The name is one line and cut off, 48 dp earlier than without the icon, here after a few letters; the icons keep their size. Undo and Redo are at the end of the chip row, not in the top bar, and go on a line of their own.',
+  { id: '122', t: 'A change waits, 200 % font and a long list name', oneLine: true, fontScale: 2, draft: true, refs: 'LANG-01, SYNC-01.8. The crowded top bar: Back, the name, the icon and the menu. The name is one line and cut off, 48 dp earlier than without the icon: about 8 to 10 letters fit on a 360 dp phone, against 11 to 13 without (measured by the design review). The icons keep their size. Undo and Redo are at the end of the chip row, not in the top bar, and go on a line of their own.',
     f: s => openList(s, { l: LONG_LIST, first: waitIcon(s), undo: { u: true, r: false } }).replace('class="head"', 'class="head wrap"') },
-  { id: '123', t: 'Offline, choice A, 200 % font and a long list name', oneLine: true, fontScale: 2, draft: true, refs: 'LANG-01, SYNC-01.4, SYNC-01.9. The bar wraps to three lines, drawn at the sizes the app uses today, and takes more room from the list below; the rows that show stay where they are.',
+  { id: '123', t: 'Offline, choice A, 200 % font and a long list name', oneLine: true, fontScale: 2, draft: true, refs: 'LANG-01, SYNC-01.4, SYNC-01.9. The bar wraps to three lines, drawn at the sizes the app uses today, and covers more of the bottom of the list; no row moves.',
     f: s => openList(s, { l: LONG_LIST, undo: { u: true, r: false }, bottom: offlineBar(s) }).replace('class="head"', 'class="head wrap"') },
-  { id: '124', t: 'Lists, a change waits, 200 % font', oneLine: true, fontScale: 2, draft: true, refs: 'LANG-01, SYNC-01.8. Four actions on Lists: the title keeps what is left, one line. Lists fits; a Danish or longer title may be cut, and the build sets it to one line.',
+  { id: '124', t: 'Lists, a change waits, 200 % font', oneLine: true, fontScale: 2, draft: true, refs: 'LANG-01, SYNC-01.8. Four actions on Lists: the title keeps what is left. "Lists" and "Lister" are whole in the app at 344 and 360 dp (measured by the design review). The build sets the title to one line.',
     f: s => listsScreen(s, { first: waitIcon(s) }) },
+  { id: '125', oneLine: true, t: 'The end of a list, offline, choice A', draft: true, refs: 'SYNC-01.9. Scrolled to the end: the bar lies over the empty room under the last row, and the button stands above it. Compare 126.',
+    f: s => endOfList(s, true) },
+  { id: '126', oneLine: true, t: 'The same end of the list, online', draft: true, refs: 'SYNC-01.9. The bar has gone and the rows stand where they stood in 125; only the button moved down. The price: some more empty room, seen only at the very end.',
+    f: s => endOfList(s, false) },
+  { id: '127', oneLine: true, t: 'The sign: waiting or upload', draft: true, refs: 'SYNC-01.8. 1, a cloud with a small clock, is recommended and drawn in 115 to 124: it says that something waits. 2, a cloud with an arrow up, can be read as a button that uploads.',
+    f: s => `<div class="compare">${[[1, waitIcon(s)], [2, waitIcon(s, ic('cloud_upload'))]].map(([n, sign]) => `<div><div class="t-labelLarge var">${n}</div>${
+      topbar(LISTS[0].name, { back: true, actions: `${sign}${iconBtn('more_vert')}` })}</div>`).join('')}</div>` },
 ];
 
 /* ---------- Token plumbing ---------- */
@@ -1231,7 +1250,7 @@ function render(T) {
   let theme = 'light';
   try { theme = storedTheme(localStorage.getItem('tally-wf-theme')); } catch (e) { /* storage may be blocked */ }
   const draw = () => {
-    app.innerHTML = `<div class="gallery"><h1>Tally v1 wireframes</h1><p class="intro">Status: owner-approved 2026-11-18 (issue #15 comment 6991804241); T2 text size decided (owner, 2026-11-18, issue #15 comment 6991847257) and screen 32a closed (comment 6992107414); recorded in docs/milestones/M1.md section 6. T1 decided: Petrol palette (owner, 2026-11-17, issue #15 comment 6956773225).</p><p class="intro">Owner-approved (task M0.5-03, M0.5-O1; 46 to 52, for M3: 2026-12-24, M3-O4, comment 8029096135 on #1430; 54 to 56, issue #1284: comment 8046638565 on #1430; 87 to 114, for M4: 2026-12-25, M4-O2, comment 8073670572 on #1704). 72 to 86 (My order, M2-270.1) are owner-approved (M2-O5, comment 8062555976 on #1542). 57 to 71 (the log of changes, for M3: M3-O9) and 115 to 124 (changes waiting to be sent and the Offline bar, M2-412: M2-O11) are drafts that wait for the owner. Each screen is shown in English and Danish.
+    app.innerHTML = `<div class="gallery"><h1>Tally v1 wireframes</h1><p class="intro">Status: owner-approved 2026-11-18 (issue #15 comment 6991804241); T2 text size decided (owner, 2026-11-18, issue #15 comment 6991847257) and screen 32a closed (comment 6992107414); recorded in docs/milestones/M1.md section 6. T1 decided: Petrol palette (owner, 2026-11-17, issue #15 comment 6956773225).</p><p class="intro">Owner-approved (task M0.5-03, M0.5-O1; 46 to 52, for M3: 2026-12-24, M3-O4, comment 8029096135 on #1430; 54 to 56, issue #1284: comment 8046638565 on #1430; 87 to 114, for M4: 2026-12-25, M4-O2, comment 8073670572 on #1704). 72 to 86 (My order, M2-270.1) are owner-approved (M2-O5, comment 8062555976 on #1542). 57 to 71 (the log of changes, for M3: M3-O9) and 115 to 127 (changes waiting to be sent and the Offline bar, M2-412: M2-O11) are drafts that wait for the owner. Each screen is shown in English and Danish.
       Numbers match the review sheet in the pull request. Story ids refer to docs/product/stories.md, OQ ids to its open and decided questions.</p>
       <div class="toolbar"><button data-t="light" aria-pressed="${theme === 'light'}">Light</button><button data-t="dark" aria-pressed="${theme === 'dark'}">Dark</button>
       <button data-t="tokens" aria-pressed="${theme === 'tokens'}">Tokens</button></div>

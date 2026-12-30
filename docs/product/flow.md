@@ -467,7 +467,7 @@ flowchart TD
   A line follows its change while the log is open: once it is sent it gets its time and moves under its day, and if it is refused it goes. That is no extra read, as the open list listens to my own changes anyway.
 * **Loading:** nothing under the top bar, as on the open list. While older ones load, "Show older" is off; the lines stay and do not jump. When the first page is only moves,
   "No changes to show back to …" stands there alone, above "Show older".
-* **Offline:** the bar at the top says that changes may be missing, in place of the usual one. Back online with the log open, it reads the newest changes again once by itself, and the bar goes. The lines stay until the answer is there.
+* **Offline:** the bar at the top (proposed, M2-O11: at the bottom, section 6) says that changes may be missing, in place of the usual one. Back online with the log open, it reads the newest changes again once by itself, and the bar goes. The lines stay until the answer is there.
 * **A read that fails** while the phone is online: refused also the second time (M3 H20), a server error, or no answer in 10 seconds, which is all that a used-up daily limit shows. One person's changes that cannot be
   read fail the whole page, as the others alone could have gaps nobody sees. Lines that are on the screen always stay:
   * *Nothing on the screen yet:* a full screen with "Try again" (71). It works like the full error of Lists (section 8), drawn as the empty states are. "No changes recorded yet" never shows then.
@@ -661,21 +661,27 @@ The lines for the log are here so that the words are approved once; M4-04.1 sett
 
 The user does nothing to sync (SYNC-01). A small banner shows the offline and waiting states (OQ-14).
 
-**Proposed (M2-412, issue #1942; a draft, not owner-approved: M2-O11; wireframes 115 to 124).** Until it is approved and
+**Proposed (M2-412, issue #1942; a draft, not owner-approved: M2-O11; wireframes 115 to 127).** Until it is approved and
 built, the banner above stays as it is.
 
-* **Online, a change waits** (past the limit of M2-411): no bar. A cloud with an arrow up stands in the top bar of the
+* **Online, a change waits** (past the limit of M2-411): no bar. A cloud with a small clock stands in the top bar of the
   open list, also while its items are not read yet, of Lists and of Archived lists, before the other actions, which stay
-  where they are. No row moves when it comes or goes. The list name has 48 dp less while it shows, so a name of about 15
-  letters is already cut off at normal font (116), and a very long one at 200 % after a few letters (122). The log of
-  changes shows no icon, as its bar says nothing of waiting changes today (115, 117, 118, 124).
+  where they are. No row moves when it comes or goes. The list name has 48 dp less while it shows: at normal font about
+  18 letters fit beside it on a 360 dp phone and 22 on a 411 dp one, at 200 % about 8 to 10 on 360 dp against 11 to 13
+  without it (measured by the design review; the drawn phone is narrower, 344 dp). The log of changes shows no icon, as
+  its bar says nothing of waiting changes today (115, 117, 118, 122, 124). The other sign drawn, an arrow up, can be read
+  as a button that uploads (127).
 * **A tap** shows "Changes are waiting to be sent" / "Ændringer venter på at blive sendt" under the icon. A tap
   elsewhere, Back or the icon going away closes it; no timer does (116).
-* **Offline:** the bar, with the words it has today, stands at the bottom of the screen on the open list, Lists, Archived
-  lists and the log of changes, so it takes its room from below and the rows do not move; a list scrolled to its very end
-  may shift when the bar goes. The Add item and Create list buttons and the messages with Undo stand above it, so the
-  buttons move up and down with the bar (119, 121, 123). The other choice drawn, to keep the bar at the top and always keep its room, costs an empty band while online
-  (120).
+* **Offline:** the bar, with the words it has today, lies over the bottom of the screen on the open list, Lists,
+  Archived lists and the log of changes. The list keeps its height, and the empty room under its last row is at all times
+  large enough for the button and the bar at the current text size, so the rows never move, also at the end of a list
+  (125, 126). A centred message (an empty list, a list not on this phone) stands still too: it is placed as if there were
+  no bar, and where it is too long for that it can be scrolled clear of the bar. The Add item and Create list buttons and
+  the messages with Undo stand above the bar, so the buttons move up and down with it (119, 121, 123). The price of the
+  room: some more empty space at the very end of a list, also online. A row that is moved into view or gets the focus is
+  not left under the bar. The other choice drawn, to keep the bar at the top and always keep its room, costs an empty band
+  while online (120).
 * **TalkBack:** the icon is a button whose name is the text above, with the same words in both languages as the bar has
   today. It is read once, politely, for each wait: when the icon appears, not again on the next screen while the same
   wait goes on, and nothing when it goes. A double tap opens the text, which is not read a second time. The offline bar is read when it appears, as today, and comes last in the order of the screen.

@@ -660,8 +660,8 @@ bad connection never stops me.
 * Given I am online and a change of mine has waited to be sent past the limit, then the open list, Lists and Archived
   lists show a small cloud icon in the top bar and no bar, and a tap on it, or TalkBack, gives "Changes are waiting to be
   sent" / "Ændringer venter på at blive sendt" (proposed, M2-412; not owner-approved: M2-O11). <!-- ac: SYNC-01.8 M2 -->
-* Given that icon or the offline bar comes or goes, then the rows of the list on the screen do not move; only a list
-  scrolled to its very end may shift when the bar goes (proposed, M2-412; not owner-approved: M2-O11). <!-- ac: SYNC-01.9 M2 -->
+* Given that icon or the offline bar comes or goes, then the rows of the list on the screen do not move, also at
+  its end, and a centred message stands still (proposed, M2-412; not owner-approved: M2-O11). <!-- ac: SYNC-01.9 M2 -->
 
 **SYNC-02 See changes from others.** As a member of a shared list, I want changes from others to appear by themselves,
 so that we never work on an old copy.
