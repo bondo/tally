@@ -409,7 +409,7 @@ class NewListOpenEmulatorTest {
             val db = new.on.session.firestore()
             db.disableNetwork().await()
             answer.setResult(Unit)
-            until { FirestoreItemOrders(new.on.session).choose(id, ItemOrder.HAND) == OrderChoice.Queued }
+            until { FirestoreItemOrders(new.on.session, new.on.auth).choose(id, ItemOrder.HAND) == OrderChoice.Queued }
             val milk = checkNotNull(kept.value[id]).items.single()
             db.enableNetwork().await()
             new.settled()
@@ -432,7 +432,8 @@ class NewListOpenEmulatorTest {
             assertEquals(listOf("Milk"), kept.value[id]?.items?.map { it.name })
             val db = new.on.session.firestore()
             db.disableNetwork().await()
-            assertEquals(OrderChoice.NeedsConnection, FirestoreItemOrders(new.on.session).choose(id, ItemOrder.HAND))
+            val orders = FirestoreItemOrders(new.on.session, new.on.auth)
+            assertEquals(OrderChoice.NeedsConnection, orders.choose(id, ItemOrder.HAND))
         }
 
     // trace: M2-128.4.2.2.1 SYNC-01.2

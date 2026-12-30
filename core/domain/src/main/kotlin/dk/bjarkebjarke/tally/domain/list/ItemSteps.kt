@@ -38,17 +38,21 @@ sealed interface ItemStep {
     /** There is no such change, or only one made while the tap waited. */
     data object Nothing : ItemStep
 
-    /** Signed out, the copy has no such list or ended, a refused change took long, or no room ([ItemDenial.noRoom]). */
+    /**
+     * Signed out, the copy has no such list (or no order document, for a move) or ended, a refused change took long, or
+     * no room ([ItemDenial.noRoom]).
+     */
     data object Failed : ItemStep
 }
 
 /**
- * Undo and Redo of this user's own changes of a list since it was first opened ([Items.open]), in memory (M3-04.3;
- * M3.md H1, H4). Throws nothing but `CancellationException`.
+ * Undo and Redo of this user's own changes of a list since it was first opened ([Items.open]), its moves
+ * ([ItemOrders.move]) among them (M2.md K16), in memory (M3-04.3; M3.md H1, H4). Throws nothing but
+ * `CancellationException`.
  */
 interface ItemSteps {
     /**
-     * Takes back the newest change of [listId] that still stands, also one that [Items] was still making at the tap,
+     * Takes back the newest change of [listId] that still stands, also one that was still being made at the tap,
      * per field and never over what someone else wrote since, written as [Items] writes such a change. One with nothing
      * left to take back is passed over, and the same tap goes on ([ItemStep.Skipped]), but not past one that was
      * refused while the tap was under way. Taps go one at a time, each on what the one before left. An edit goes back
