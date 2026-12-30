@@ -164,7 +164,8 @@ internal class ItemCommits(
     ) {
         val number = record.note(listId, batch.change)
         session.deniedLists.changed(number)
-        session.keptLists.changed(listId, number, batch.change, itemOf(batch.change, fields, uid))
+        val estimated = fields[CREATED_AT] !is Instant // the server is to set it
+        session.keptLists.changed(listId, number, batch.change, itemOf(batch.change, fields, uid), estimated)
         when (batch.write) {
             ItemWrite.Create -> creates.sent(listId, batch.change.itemId, number)
             ItemWrite.Update -> creates.updateSent(listId, number, batch.change)

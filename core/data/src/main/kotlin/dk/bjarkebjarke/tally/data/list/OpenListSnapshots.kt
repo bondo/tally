@@ -86,8 +86,10 @@ internal fun FirestoreSession.seen(
     waiting: (String, String) -> Boolean,
 ): ListDenial? {
     val create = deniedLists.creates.value[listId]
-    val items = (state as? OpenList.Open)?.items ?: snap.documents.mapNotNull(::item)
-    keptLists.seen(listId, ListCopy(state, items, synced), create) { waiting(listId, it) }
+    val open = state as? OpenList.Open
+    val items = open?.items ?: snap.documents.mapNotNull(::item)
+    val copy = ListCopy(state, items, synced, open?.unconfirmed ?: unconfirmed(snap))
+    keptLists.seen(listId, copy, create) { waiting(listId, it) }
     return create
 }
 

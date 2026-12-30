@@ -267,14 +267,11 @@ class KeptLists {
 
     private fun publish(listId: String) {
         val list = lists[listId]?.takeIf { it.refused }
-        val items =
-            list
-                ?.entries
-                ?.values
-                ?.map { it.item }
-                .orEmpty()
+        val entries = list?.entries.orEmpty()
+        val items = entries.values.map { it.item }
+        val unconfirmed = entries.filterValues { it.unconfirmed }.keys
         val open = list?.list?.copy(itemCount = items.size, haveCount = items.count { it.have })
-        if (open == null) shown.value -= listId else shown.value += listId to OpenList.Open(open, items)
+        if (open == null) shown.value -= listId else shown.value += listId to OpenList.Open(open, items, unconfirmed)
     }
 }
 
