@@ -34,6 +34,7 @@ import dk.bjarkebjarke.tally.domain.list.RefusedStep
 import dk.bjarkebjarke.tally.home.ArchivedListsScreen
 import dk.bjarkebjarke.tally.home.ListsUiState
 import io.kotest.assertions.withClue
+import io.kotest.matchers.ints.shouldBeGreaterThanOrEqual
 import io.kotest.matchers.ints.shouldBeLessThanOrEqual
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -49,10 +50,17 @@ import java.time.Instant
 
 // trace: M2-388 ITEM-03.2
 // trace: M3-28 ITEM-06.3
+// trace: M3-25.5 ITEM-03.2
 
 private const val FAMILY = "\uD83D\uDC68\u200D\uD83D\uDC69\u200D\uD83D\uDC67"
 
 private fun named(length: Int) = "Havemøbler og hynder ".repeat(length).take(length - 1) + "Z"
+
+/** Everyday names, and one of 200 characters. */
+private val NAMES = listOf("Mælk", "Havremælk", "Smørrebrød", "Opvaskemiddel", named(200))
+
+/** The fewest characters of a name that tell which item it is. */
+private const val KEPT = 6
 
 private fun removed(name: String) =
     OpenListNotice.Removed(ListItem("1", name, false, null, null, "sam", Instant.EPOCH, Instant.EPOCH, "sam"))
@@ -150,6 +158,69 @@ class LongNameNoticeTest {
         }
     }
 
+    /** The name between » and « keeps [KEPT] of its characters, or all of a shorter one, from its start and end. */
+    private fun assertNameKept(
+        text: String,
+        name: String,
+    ) {
+        val cut = text.substringAfter('»').substringBefore('«')
+        if (cut == name) return
+        val (start, end) = cut.split("…")
+        name shouldStartWith start
+        name shouldEndWith end
+        (start.length + end.length) shouldBeGreaterThanOrEqual KEPT - 1 // a space at the cut is trimmed
+    }
+
+    // M3-25.5 (#1918): the words of this message leave a name almost no room on a narrow screen with large text
+    private fun theNameOfAMoveNotTakenBackStaysRecognisable() {
+        show()
+        for (name in NAMES) {
+            for (redo in listOf(false, true)) {
+                for (scale in listOf(1f, 1.8f, 2f)) {
+                    notice = OpenListNotice.Stepped(ItemStep.MovedSince(name), redo, n = 1)
+                    fontScale = scale
+                    compose.waitForIdle()
+                    val text = shown("rækkefølgen")
+                    withClue("$redo $scale: $text") {
+                        assertNameKept(text, name)
+                        lines("rækkefølgen") shouldBeLessThanOrEqual 4
+                        (read("rækkefølgen") ?: text) shouldContain "»$name«"
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "da-w320dp-h568dp-xhdpi")
+    fun aNameStaysRecognisableAt320Dp() = theNameOfAMoveNotTakenBackStaysRecognisable()
+
+    @Test
+    @Config(qualifiers = "da-w340dp-h640dp-xhdpi")
+    fun aNameStaysRecognisableAt340Dp() = theNameOfAMoveNotTakenBackStaysRecognisable()
+
+    @Test
+    fun aNameStaysRecognisableAt360Dp() = theNameOfAMoveNotTakenBackStaysRecognisable()
+
+    @Test // ITEM-03.2: keeping more of a name must not take a fourth line from the message about a removal
+    @Config(qualifiers = "da-w320dp-h568dp-xhdpi")
+    fun theMessageAboutARemovedItemKeepsThreeLinesAt320Dp() {
+        show()
+        for (name in NAMES) {
+            for (scale in listOf(1f, 1.8f, 2f)) {
+                notice = removed(name)
+                fontScale = scale
+                compose.waitForIdle()
+                val text = shown("er fjernet")
+                withClue("$scale: $text") {
+                    assertNameKept(text, name)
+                    lines("er fjernet") shouldBeLessThanOrEqual 3
+                }
+                compose.onNodeWithText("Fortryd").assertIsDisplayed()
+            }
+        }
+    }
+
     @Test // M3-28: the skipped line comes on top of the three, or no name could be short enough at 200 %
     fun aLongNameIsShortenedAboveTheLineOfSkippedChangesToo() {
         val (old, new) = named(200) to named(85)
@@ -237,9 +308,11 @@ class LongNameNoticeTest {
     }
 
     @Test
-    fun aNameIsCutInTheMiddleUnlessTheMessageIsTooLongWithoutIt() {
+    fun aNameIsCutInTheMiddleButNeverBelowSixCharacters() {
         val names = listOf("abcdefghij", "kl")
-        shortenedNames(names) { it.joinToString("").length <= 8 } shouldBe listOf("abc…ij", "kl")
-        shortenedNames(names) { false } shouldBe names
+        shortenedNames(names) { it.joinToString("").length <= 12 } shouldBe listOf("abcd…hij", "kl")
+        shortenedNames(names) { false } shouldBe listOf("abc…hij", "kl")
+        shortenedNames(names) { true } shouldBe names
+        shortenedNames(listOf("abcdef")) { false } shouldBe listOf("abcdef")
     }
 }
