@@ -14,7 +14,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
 | M6 | Release | 83/87 (95%) | 4 |
-| MO | Owner backlog | 27/38 (71%) | 11 |
+| MO | Owner backlog | 28/38 (73%) | 10 |
 
 ## M0 Foundation and process
 
@@ -753,7 +753,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-76.5 | Compat 1, part 2c&#58; member removal, ownership transfer, household delete and cleanup write sha… | done | M2-76.4 | implementer |  |
 | M2-76.6 | Compat 1, part 2d&#58; list and item write shapes in compat-1 and the scan of every call site | done | M2-76.5 | implementer |  |
 | M2-78 | Compat 3&#58; the rules deploy refuses while the live minVersionCode is below the supported floor | done | M2-77 | implementer |  |
-| M2-78.1 | Compat 3 follow-up&#58; min_version_check.py reads config/app with the deploy's own identity, befo… | blocked | M2-78, MO-O8, MO-O22 | implementer |  |
+| M2-78.1 | Compat 3 follow-up&#58; min_version_check.py reads config/app with the deploy's own identity, befo… | ready | M2-78, MO-O8, MO-O22 | implementer |  |
 | M2-80 | Read-only lists&#58; a list whose schemaVersion is newer than the app knows opens read-only with a… | done | M2-30.2, M2-30.3, M2-31, M2-32, M2-33, M2-34, M2-80.1, M2-80.2, M2-80.3, M2-80.4 | implementer |  |
 | M2-80.1 | Read-only lists, step 2&#58; list write refusals (rename, share, stop sharing, delete) and reading sc… | done | M2-30.2, M2-30.3, M2-31, M2-32, M2-33, M2-34 | implementer |  |
 | M2-80.2 | Read-only lists, step 3&#58; item write refusals (add, edit, remove, check, undo) | done | M2-80.1 | implementer |  |
@@ -1188,7 +1188,7 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 ```mermaid
 flowchart LR
     n0["M2-O2 R10 device notes for M2 (docs/reviews… (owner to-do)"]:::owner
-    n1["M2-78.1 Compat 3 follow-up: min_version_chec… (blocked)"]:::blocked
+    n1["M2-78.1 Compat 3 follow-up: min_version_chec… (ready)"]:::ready
     n2["M2-49 Optional TOTP two-step verification (A… (blocked)"]:::blocked
     n3["M2-O4 Owner try-out of TOTP on a device wit… (owner to-do)"]:::owner
     n4["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
@@ -1221,8 +1221,6 @@ flowchart LR
     n31["M2-128.4.2.2.8 Data: a refused new list opened again … (blocked)"]:::blocked
     n32["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
     n33["M2-O9 Put JDK 25 on PATH in the setup script … (owner to-do)"]:::owner
-    n34["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n34 --> n1
     n3 --> n2
     n2 --> n4
     n4 --> n5
@@ -1767,7 +1765,7 @@ flowchart LR
 
 Owner to-dos and the agent tasks waiting on them, kept out of the feature milestones so those can finish.
 
-**Progress:** 27/38 done (71%), 11 open.
+**Progress:** 28/38 done (73%), 10 open.
 
 ### Tasks
 
@@ -1790,7 +1788,7 @@ Owner to-dos and the agent tasks waiting on them, kept out of the feature milest
 | MO-O5 | Check once with a real Google sign-in which fields the Firebase Auth record keeps (privacy Q5) | owner to-do | M1-O1, M3-O2, M3-O1, M1-66, M1-16, M1-153, M1-154 | owner |  |
 | MO-O6 | Create the GitHub release key; register its SHA-1/SHA-256 in Firebase, App Check and assetlinks.json | dropped | M1-O1 | owner |  |
 | MO-O7 | Register a free limited-distribution Android developer account when available in Denmark | dropped | none | owner |  |
-| MO-O8 | Register App Check (Play Integrity, device integrity only) with the first release key; watch met… | owner to-do | MO-O13, MO-O1 | owner |  |
+| MO-O8 | Register App Check (Play Integrity, device integrity only) with the first release key; watch met… | done | MO-O13, MO-O1 | owner |  |
 | MO-O9 | Adopt Git LFS for screenshot goldens (deferred&#58; only when the revisit trigger fires) | owner to-do | none | owner |  |
 | MO-01 | Privacy text&#58; replace the MO-O5 to-confirm marker in section 2 (en and da) with what the real … | blocked | MO-O5 | implementer |  |
 | MO-03 | assetlinks.json also lists the GitHub release key's SHA-256 | dropped | MO-02 | implementer |  |
@@ -1821,19 +1819,18 @@ flowchart LR
     n0["MO-O3 Check once in the real project what th… (owner to-do)"]:::owner
     n1["MO-O4 Check once in the real project, with G… (owner to-do)"]:::owner
     n2["MO-O5 Check once with a real Google sign-in … (owner to-do)"]:::owner
-    n3["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::owner
-    n4["MO-O9 Adopt Git LFS for screenshot goldens (d… (owner to-do)"]:::owner
-    n5["MO-01 Privacy text: replace the MO-O5 to-con… (blocked)"]:::blocked
-    n6["MO-O18 API keys, step 2: trim the Android key… (owner to-do)"]:::owner
-    n7["MO-O20 API keys, step 4: restrict the Browser… (owner to-do)"]:::owner
-    n8["MO-07 Docs: record the hardened API key setti… (blocked)"]:::blocked
-    n9["MO-FU Follow-up burn-down for MO (blocked)"]:::blocked
-    n10["MO-O21 Record in floor.json the version code o… (owner to-do)"]:::owner
-    n2 --> n5
-    n6 --> n8
+    n3["MO-O9 Adopt Git LFS for screenshot goldens (d… (owner to-do)"]:::owner
+    n4["MO-01 Privacy text: replace the MO-O5 to-con… (blocked)"]:::blocked
+    n5["MO-O18 API keys, step 2: trim the Android key… (owner to-do)"]:::owner
+    n6["MO-O20 API keys, step 4: restrict the Browser… (owner to-do)"]:::owner
+    n7["MO-07 Docs: record the hardened API key setti… (blocked)"]:::blocked
+    n8["MO-FU Follow-up burn-down for MO (blocked)"]:::blocked
+    n9["MO-O21 Record in floor.json the version code o… (owner to-do)"]:::owner
+    n2 --> n4
+    n5 --> n7
+    n6 --> n7
+    n4 --> n8
     n7 --> n8
-    n5 --> n9
-    n8 --> n9
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1887,14 +1884,12 @@ Apart, in no slice: 474 done rows without a class, 23 docs-only rows.
 - **owner to-do** [#688](https://github.com/bondo/tally/issues/688): &#91;owner&#93; MO-O5&#58; Check once with a real Google sign-in which fields the Firebase Auth record keep…
 - **owner to-do** [#689](https://github.com/bondo/tally/issues/689): &#91;owner&#93; MO-O3&#58; Check once in the real project what the email and password emulator tests reco…
 - **owner to-do** [#690](https://github.com/bondo/tally/issues/690): &#91;owner&#93; MO-O4&#58; Check once in the real project, with Google sign-in on, what the Google emulato…
-- **owner to-do** [#716](https://github.com/bondo/tally/issues/716): &#91;owner&#93; MO-O8&#58; Register App Check (Play Integrity, device integrity only) with the Play key; wa…
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
 - **owner to-do** [#1140](https://github.com/bondo/tally/issues/1140): &#91;owner&#93; MO-O21&#58; Record the version code of the first Play build that writes compat-1 in floor.j…
 - **owner to-do** [#1183](https://github.com/bondo/tally/issues/1183): &#91;owner&#93; M2-O2&#58; Write the R10 device notes for M2
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
 - **owner to-do** [#1907](https://github.com/bondo/tally/issues/1907): &#91;owner&#93; M2-O9&#58; Put JDK 25 on PATH in the setup script of the agent environments
-- **task** M2-78.1: waits on MO-O8
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
