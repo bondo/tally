@@ -222,6 +222,8 @@ private fun Body(
             modifier.fillMaxWidth().testTag(OPEN_LIST_ITEMS_TAG),
             state = list,
             contentPadding = PaddingValues(bottom = Sizes.fab * 2),
+            // Else a finger that rests sends moves the handle does not take, and the list scrolls with them
+            userScrollEnabled = held == null,
         ) {
             top?.invoke(this)
             if (loaded.rows.isEmpty()) item(NONE_KEY) { Message(none) }

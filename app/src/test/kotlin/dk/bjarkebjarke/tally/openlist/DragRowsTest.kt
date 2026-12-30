@@ -23,6 +23,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
@@ -453,6 +454,32 @@ class DragRowsTest {
         compose.waitForIdle()
         dragToAndBack("Row 7", listBounds.top + 1.dp)
         orders.moved.shouldBeEmpty()
+    }
+
+    @Test
+    @Config(qualifiers = "en-w360dp-h640dp")
+    fun `a resting finger does not scroll the list, which scrolls again after the drag`() {
+        show((1..20).map { item("Row $it", it.toLong()) })
+        val by = with(compose.density) { (top("Row 3") - top("Row 6")).toPx() }
+        handle("Row 6").performTouchInput {
+            down(center)
+            repeat(STEPS) { moveBy(Offset(0f, by / STEPS)) }
+        }
+        compose.waitForIdle()
+        handle("Row 6").performTouchInput { repeat(2) { moveBy(Offset.Zero) } }
+        compose.waitForIdle()
+        lift("Row 6")
+        (top("Row 2") < top("Row 6") && top("Row 6") < top("Row 3")) shouldBe true
+        orders.moved.size shouldBe 1
+        for (cancelled in listOf(false, true)) {
+            if (cancelled) handle("Row 8").performTouchInput { down(center) }
+            if (cancelled) handle("Row 8").performTouchInput { moveBy(Offset(0f, height * 2f)) }
+            if (cancelled) handle("Row 8").performTouchInput { cancel() }
+            val before = top("Row 8")
+            compose.onNodeWithTag(OPEN_LIST_ITEMS_TAG).performTouchInput { swipeUp(bottom * 0.6f, bottom * 0.4f) }
+            compose.waitForIdle()
+            (top("Row 8") < before) shouldBe true
+        }
     }
 
     private companion object {
