@@ -46,6 +46,7 @@ READ_TIMEOUT = 60
 COMMIT = re.compile(r"[0-9a-f]{40}")
 ENV_RULES = (
     ("GITHUB_EVENT_NAME", re.compile(r"workflow_dispatch|schedule")),
+    ("GITHUB_RUN_ATTEMPT", re.compile(r"[1-9][0-9]*")),
     ("PLAY_COMMIT", re.compile(rf"({COMMIT.pattern})?")),
     ("PLAY_CRITICAL", re.compile(r"(true|false)?")),
     ("GITHUB_SHA", COMMIT),
@@ -191,7 +192,8 @@ def say(text: str) -> None:
 
 def refuse(why: str) -> int:
     how = '"Re-run failed jobs" there starts this again once green (only when no run is waiting there: a re-run cancels it)'
-    say(f"::error title=No Play upload::{why}. If a run on main is red, {how}; else use it on this run.")
+    other = "Otherwise start this again or leave it to the next hourly start: a re-run of this run uploads nothing"
+    say(f"::error title=No Play upload::{why}. If a run on main is red, {how}. {other}.")
     return 1
 
 
@@ -221,6 +223,9 @@ def main(
     hourly, critical = env["GITHUB_EVENT_NAME"] == "schedule", env["PLAY_CRITICAL"] == "true"
     if (critical and not env["PLAY_COMMIT"]) or (hourly and (critical or env["PLAY_COMMIT"])):
         return refuse("only a start by hand that names a commit can be critical, and the hourly start names none")
+    if env["GITHUB_RUN_ATTEMPT"] != "1" and (hourly or env["PLAY_COMMIT"]):  # S1-01 on #1934: Play may refuse its old version code
+        say("::notice title=No Play upload::a re-run keeps its old version code, so it uploads nothing: start this again or leave it to the next hourly start")
+        return answer(env, None)
     repo, sha = env["GITHUB_REPOSITORY"], env["PLAY_COMMIT"] or env["GITHUB_SHA"]
     end, failed, todo = clock() + DEADLINE, 0, [] if hourly else list(AWAITED)
     run: dict[str, Any] = {}
