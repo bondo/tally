@@ -23,9 +23,11 @@ import org.pitest.mutationtest.build.TestPrioritiserFactory;
  * Runs each Kotest spec once per mutant (M2-390.3). PIT's JUnit 5 plugin makes one unit of every test and asks for it by its unique
  * id, which the Kotest engine answers with the whole spec: the unit runs every test of the spec and reports each failure. So a mutant
  * that n tests of a spec cover ran the spec n times. Only the first unit of a spec in PIT's order stays; units of other engines run
- * just their own test and all stay. The units then run cheapest first, a spec at the time of all its tests: PIT stops at the first
- * unit that fails, and by one test each a dear spec of random tests often came before a cheap one that finds the mutant. A repeat could differ only in a random test without a fixed seed, which drew new
- * values each time and now draws once per mutant.
+ * just their own test and all stay. A repeat could differ only in a random test without a fixed seed, which drew new values each
+ * time and now draws once per mutant.
+ *
+ * <p>The units then run cheapest first, a spec at the time of all its tests: PIT stops at the first unit that fails, and ordered by
+ * one test each, a dear spec of random tests often ran before a cheap one that finds the mutant.
  *
  * <p>PIT's timeout counts from a unit's time, and a mutant that times out counts as found. So the unit that stays is timed as what it
  * runs: all tests of its spec that ran any class this run mutates, never less than PIT's own time for it. The spec's setup and
