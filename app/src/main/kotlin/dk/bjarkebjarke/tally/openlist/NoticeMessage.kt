@@ -42,8 +42,8 @@ import androidx.compose.material3.R as MaterialR
 
 private const val MAX_LINES = 3
 
-/** The shortest a name gets: one character, the ellipsis and one character. */
-private const val SHORTEST = 2
+/** The fewest characters a cut name keeps, so that it still tells which one it is (M3-25.5). */
+private const val SHORTEST = 6
 
 private val Mark = Regex("\u0000(\\d+)\u0000")
 
@@ -75,8 +75,9 @@ private fun String.graphemes(): List<String> {
 }
 
 /**
- * [names], each cut in the middle to the same number of characters, the most for which [fits]. They stay whole when
- * they fit as they are, and when not even the shortest do: the app's own words are never cut.
+ * [names], each cut in the middle to the same number of characters, the most for which [fits] and never below
+ * [SHORTEST]. They stay whole when they fit as they are. When not even the shortest fit, they are cut to that, and the
+ * message takes the lines it needs: the app's own words are never cut.
  */
 internal fun shortenedNames(
     names: List<String>,
@@ -93,7 +94,7 @@ internal fun shortenedNames(
                 start + "…" + part.takeLast(keep / 2).joinToString("").trimStart()
             }
         }
-    if (fits(names) || !fits(cut(SHORTEST))) return names
+    if (fits(names)) return names
     var low = SHORTEST
     var high = parts.maxOfOrNull { it.size } ?: SHORTEST
     while (high - low > 1) {
@@ -103,7 +104,10 @@ internal fun shortenedNames(
     return cut(low)
 }
 
-/** A [SnackbarHost] whose messages with a name take at most three lines (M2-388), and a skipped line below (M3-28). */
+/**
+ * A [SnackbarHost] whose messages with a name are shortened to three lines (M2-388), or take more where the name would
+ * no longer tell which it is (M3-25.5), and a skipped line below (M3-28).
+ */
 @Composable
 internal fun NoticeSnackbarHost(state: SnackbarHostState) {
     SnackbarHost(state) { data ->

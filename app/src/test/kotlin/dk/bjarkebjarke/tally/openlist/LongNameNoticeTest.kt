@@ -153,7 +153,9 @@ class LongNameNoticeTest {
         ).forEach { (next, part) ->
             notice = next
             compose.waitForIdle()
-            withClue(part) { lines(part) shouldBeLessThanOrEqual 3 }
+            // M3-25.5: the words of a move not taken back leave six characters of a name no room on three lines
+            val most = if (part == "rækkefølgen er ændret") 4 else 3
+            withClue(part) { lines(part) shouldBeLessThanOrEqual most }
             read(part) shouldContain name
         }
     }
@@ -310,7 +312,7 @@ class LongNameNoticeTest {
     @Test
     fun aNameIsCutInTheMiddleButNeverBelowSixCharacters() {
         val names = listOf("abcdefghij", "kl")
-        shortenedNames(names) { it.joinToString("").length <= 12 } shouldBe listOf("abcd…hij", "kl")
+        shortenedNames(names) { it.joinToString("").length <= 10 } shouldBe listOf("abcd…hij", "kl")
         shortenedNames(names) { false } shouldBe listOf("abc…hij", "kl")
         shortenedNames(names) { true } shouldBe names
         shortenedNames(listOf("abcdef")) { false } shouldBe listOf("abcdef")
