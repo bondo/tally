@@ -105,12 +105,14 @@ class NewListOpenEmulatorTest {
         }
 
     // trace: M2-128.4.2.2.5
+    // trace: M2-128.4.2.2.9 M2-270.5
     // Neither the list nor Milk is in the phone's copy.
     @Test
     fun anAddAndASaveWhileTheListIsRefusedAreThereOnceItIsSentAgain() =
         openWhileRefused { id, shown, answer ->
             saved(id, milk, "Milk", false)
             val eggs = milk.copy(id = new.add(id, "Eggs"), name = "Eggs")
+            assertEquals(setOf(milk.id, eggs.id), kept.value[id]?.unconfirmed)
             saved(id, milk, "Oat milk", true)
             saved(id, eggs, "Brown eggs", false)
             answer.setResult(Unit)
@@ -433,12 +435,14 @@ class NewListOpenEmulatorTest {
         }
 
     // trace: M2-128.4.2.2.1 SYNC-01.2
+    // trace: M2-128.4.2.2.9 M2-270.5
     @Test // Milk left the phone's copy with its list, and is kept as it was shown
     fun aRefusedListIsKeptWithItsItemTillAllOfItIsSentAgain() =
         openWhileRefused { id, _, answer ->
             val kept = checkNotNull(kept.value[id])
             assertEquals(1, kept.list.itemCount)
             assertEquals(listOf("Milk"), kept.items.map { it.name })
+            assertEquals(setOf(milk.id), kept.unconfirmed)
             answer.setResult(Unit)
             sent(id, listOf("Milk"), have = 0)
         }
