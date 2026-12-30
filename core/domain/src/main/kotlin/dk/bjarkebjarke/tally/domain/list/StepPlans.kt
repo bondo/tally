@@ -118,12 +118,14 @@ object StepPlans {
 
     /**
      * As [plan], of the move [change] of [item], whose own place is [place] now (null: none): only while it is the one
-     * I left, whatever else happened to the item, unless it is gone.
+     * I left, whatever else happened to the item, unless it is gone. An add that was not confirmed then gets the place
+     * of its [createdAt] (null: still not), as an entry that was sent, taken out offline, comes back in the copy (K16).
      */
     fun move(
         change: HistoryChange.Move,
         item: ListItem?,
         place: String?,
+        createdAt: Instant?,
     ): StepPlan =
         when {
             item == null -> {
@@ -135,7 +137,8 @@ object StepPlans {
             }
 
             else -> {
-                val back = change.before?.let { mapOf(item.id to it) }.orEmpty()
+                val to = change.before ?: createdAt?.let(Places::ofCreation)
+                val back = to?.let { mapOf(item.id to it) }.orEmpty()
                 StepPlan.Move(HandMove(item, back, setOf(item.id) - back.keys, before = place))
             }
         }

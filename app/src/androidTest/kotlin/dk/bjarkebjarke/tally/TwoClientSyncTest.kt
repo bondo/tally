@@ -87,7 +87,7 @@ class TwoClientSyncTest {
     }
     private val sessionA = FirestoreSession { firestoreA() }
     private val itemsA by lazy { FirestoreItems(sessionA, authA) }
-    private val ordersA by lazy { FirestoreItemOrders(sessionA) }
+    private val ordersA by lazy { FirestoreItemOrders(sessionA, authA) }
 
     /** The id of the household's list and of its two items, seeded by [seedHousehold]. */
     private lateinit var listId: String

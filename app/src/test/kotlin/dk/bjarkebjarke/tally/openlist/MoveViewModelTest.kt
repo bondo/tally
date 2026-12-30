@@ -215,8 +215,8 @@ class MoveViewModelTest {
                     .single()
                     .second.places["Bread"]
             for ((redo, change, names) in listOf(
-                Triple(false, HistoryChange.Move(place, null), START),
-                Triple(true, HistoryChange.Move(null, place), listOf("Bread", "Apple", "Cheese")),
+                Triple(false, HistoryChange.Move(place, "G001V"), START),
+                Triple(true, HistoryChange.Move("G001V", place), listOf("Bread", "Apple", "Cheese")),
             )) {
                 model.step(redo)
                 model.names() shouldContainExactly names

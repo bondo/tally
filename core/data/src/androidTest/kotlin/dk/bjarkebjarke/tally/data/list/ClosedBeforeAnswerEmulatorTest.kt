@@ -55,7 +55,7 @@ class ClosedBeforeAnswerEmulatorTest {
     private class Phone(
         val link: SlowLink,
         val uid: String,
-        auth: FirebaseAuth,
+        val auth: FirebaseAuth,
         val session: FirestoreSession,
     ) {
         val user = session.firestore().document("users/$uid")
@@ -259,7 +259,8 @@ class ClosedBeforeAnswerEmulatorTest {
             EmulatorRest.commitAsAdmin(update("lists/$listId", "itemCount" to int(1)), idempotent = true)
             access(listId, phone.uid)
             phone.lists.overview().first { it?.lists?.size == 1 } // the list, without its item
-            val choose: suspend () -> Unit = { FirestoreItemOrders(phone.session).choose(listId, ItemOrder.HAND) }
+            val orders = FirestoreItemOrders(phone.session, phone.auth)
+            val choose: suspend () -> Unit = { orders.choose(listId, ItemOrder.HAND) }
             phone.link.cut()
             phone.shareUntil(online = false, listId, choose)
             access(listId, "bob")

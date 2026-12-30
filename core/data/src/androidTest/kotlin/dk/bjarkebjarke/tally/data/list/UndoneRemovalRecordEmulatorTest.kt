@@ -106,6 +106,12 @@ class UndoneRemovalRecordEmulatorTest {
         try {
             if (EDIT in left) items.refusedEdit(session, listId, milk)
             theirs(listId, milk.id)
+            // the race of #1925, on purpose: the phone hears of theirs before its own delete
+            session
+                .items(listId)
+                .document(milk.id)
+                .get(Source.SERVER)
+                .await()
             val deleted = (items.delete(listId, milk.id) as ItemDelete.Deleted).item
             withTimeout(WAIT_MS) { checked.receive() }
             assertEquals(left - BACK + REMOVAL, entries(record))
