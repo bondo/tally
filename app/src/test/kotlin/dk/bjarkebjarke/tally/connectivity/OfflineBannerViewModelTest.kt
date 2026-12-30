@@ -1,7 +1,7 @@
 package dk.bjarkebjarke.tally.connectivity
 
 import dk.bjarkebjarke.tally.domain.connectivity.BannerState
-import dk.bjarkebjarke.tally.domain.connectivity.WAITING_GRACE_MS
+import dk.bjarkebjarke.tally.domain.connectivity.WAITING_LIMIT_MS
 import dk.bjarkebjarke.tally.domain.list.UnsentChanges
 import dk.bjarkebjarke.tally.domain.list.UnsentUpdates
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
@@ -20,7 +20,7 @@ import org.junit.Test
 
 // trace: M2-35.1 SYNC-01.4
 
-/** M2-35, M2-35.1 (SYNC-01, OQ-14): the bar is on while offline or a change is unsent, and follows each. */
+/** M2-35, M2-35.1 (SYNC-01, OQ-14): the bar is on while offline or a change is long unsent, and follows each. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class OfflineBannerViewModelTest {
     @Before
@@ -67,7 +67,7 @@ class OfflineBannerViewModelTest {
             val seen = mutableListOf<BannerState>()
             backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.banner.collect { seen += it } }
             unsent.report("overview", true)
-            advanceTimeBy(WAITING_GRACE_MS + 1)
+            advanceTimeBy(WAITING_LIMIT_MS + 1)
             connectivity.online = true
             unsent.report("overview", false)
             seen shouldBe listOf(BannerState.None, BannerState.Offline, BannerState.Waiting, BannerState.None)

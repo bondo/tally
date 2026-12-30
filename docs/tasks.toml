@@ -6010,6 +6010,17 @@ risk_class = "A"
 depends_on = ["M2-208"]
 notes = "area:release (second reviewer). #1932, owner decision 8226218173 on #1841 (narrows 7929668571). Tooling environment. scripts/play_ci_green.py finds the last upload through the claims and the jobs API, holds a commit back until 10 hours after it and then takes the newest green one; play-internal.yml also starts every hour, and its input `critical` (default false) skips only the wait. No known time: nothing is uploaded"
 
+[[task]]
+id = "M2-411"
+title = "The bar that says changes wait counts the oldest unsent change, not a run of quick ones"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-35.1"]
+notes = "#1942 part 1 (the look is M2-412). The limit goes from 2.5 s to 10 s, per change: UnsentUpdates.overdue starts a waitForPendingWrites each second while something is unsent"
+
 # slot 1
 
 [[task]]

@@ -58,7 +58,7 @@ private class Queue : UnsentUpdates {
 @OptIn(ExperimentalCoroutinesApi::class)
 private fun TestScope.watch(queue: Queue): List<Boolean> {
     val seen = mutableListOf<Boolean>()
-    backgroundScope.launch { queue.overdue().collect { seen += it } }
+    backgroundScope.launch { queue.overdue.collect { seen += it } }
     runCurrent()
     return seen
 }
@@ -96,7 +96,7 @@ class OverdueChangesTest :
                 seen shouldBe listOf(false)
                 advanceTimeBy(SECOND + SLACK + 1)
                 seen shouldBe listOf(false, true)
-                // The newer ones are left, and none of them is old: the state goes at once.
+                // Some newer ones are sent, out of order for the fake: the old one is still out.
                 (stuck + 1..stuck + 4).forEach(queue::sent)
                 runCurrent()
                 seen.last() shouldBe true
@@ -141,7 +141,7 @@ class OverdueChangesTest :
                 runTest {
                     val queue = Queue()
                     var overdue = false
-                    backgroundScope.launch { queue.overdue().collect { overdue = it } }
+                    backgroundScope.launch { queue.overdue.collect { overdue = it } }
                     val madeAt = HashMap<Int, Long>()
                     backgroundScope.launch {
                         plan.forEach { (gap, takes) ->
@@ -158,7 +158,7 @@ class OverdueChangesTest :
                     repeat(300) {
                         advanceTimeBy(337)
                         runCurrent()
-                        val oldest = madeAt.values.minOfOrNull { made -> testScheduler.currentTime - made } ?: 0
+                        val oldest = madeAt.values.maxOfOrNull { made -> testScheduler.currentTime - made } ?: 0
                         if (overdue) (oldest >= WAITING_LIMIT_MS) shouldBe true
                         if (oldest > WAITING_LIMIT_MS + SLACK) overdue shouldBe true
                     }
