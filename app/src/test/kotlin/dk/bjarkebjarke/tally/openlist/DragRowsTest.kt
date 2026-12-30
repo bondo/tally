@@ -70,6 +70,7 @@ import java.util.concurrent.TimeUnit
 
 // trace: M2-270.10.1 ITEM-08.4
 // trace: M2-270.10.1.1 ITEM-08.4
+// trace: M2-270.10.2 ITEM-08.4
 
 private fun item(
     name: String,
@@ -592,8 +593,8 @@ class DragRowsTest {
 
     private val listBounds get() = compose.onNodeWithTag(OPEN_LIST_ITEMS_TAG).getBoundsInRoot()
 
-    /** Drags [name] until its handle's middle is at [edge], back to where it was, and lets go. */
-    private fun dragToAndBack(
+    /** Drags [name] until its handle's middle is at [edge], so that the list scrolls, and lets go. */
+    private fun dragToTheEdge(
         name: String,
         edge: Dp,
     ) {
@@ -605,30 +606,38 @@ class DragRowsTest {
         }
         compose.waitForIdle()
         handle(name).assertIsDisplayed()
-        handle(name).performTouchInput { repeat(STEPS) { moveBy(Offset(0f, -by / STEPS)) } }
-        compose.waitForIdle()
         lift(name)
     }
 
-    @Test
-    @Config(qualifiers = "en-w360dp-h600dp")
-    fun `a row dragged past a tall row cut by the bottom edge stays in view and comes back`() {
-        showWithATallRow()
-        dragToAndBack("Row 1", listBounds.bottom - 1.dp)
-        orders.moved.shouldBeEmpty()
+    /** The names in the order the one move written gives them. */
+    private fun movedNames(): List<String> {
+        val rows = (1..16).map { item(if (it == 5) TALL else "Row $it", it.toLong()) }
+        val places =
+            orders.moved
+                .single()
+                .second.places
+        return HandOrder(rows.map { it.id }, places).sort(rows).map { it.name }
     }
 
     @Test
     @Config(qualifiers = "en-w360dp-h600dp")
-    fun `a row dragged past a tall row cut by the top edge stays in view and comes back`() {
+    fun `a row dragged to the bottom edge is scrolled past a tall row and stays in view`() {
+        showWithATallRow()
+        dragToTheEdge("Row 1", listBounds.bottom - 1.dp)
+        movedNames().last() shouldBe "Row 1"
+    }
+
+    @Test
+    @Config(qualifiers = "en-w360dp-h600dp")
+    fun `a row dragged to the top edge is scrolled past a tall row and stays in view`() {
         showWithATallRow()
         compose.onNodeWithTag(OPEN_LIST_ITEMS_TAG).performScrollToIndex(4)
         // Most of the tall row is above the list's top edge
         val cut = with(compose.density) { (compose.onNodeWithText(TALL).getBoundsInRoot().height * 0.4f).toPx() }
         compose.onNodeWithTag(OPEN_LIST_ITEMS_TAG).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, cut) }
         compose.waitForIdle()
-        dragToAndBack("Row 7", listBounds.top + 1.dp)
-        orders.moved.shouldBeEmpty()
+        dragToTheEdge("Row 7", listBounds.top + 1.dp)
+        movedNames().first() shouldBe "Row 7"
     }
 
     @Test
