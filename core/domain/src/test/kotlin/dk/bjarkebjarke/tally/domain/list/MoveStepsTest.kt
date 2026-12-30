@@ -109,7 +109,8 @@ class MoveStepsTest :
         test("K16: the Undo of a move of an unconfirmed add writes the place of its time once that is confirmed") {
             val at = ROWS[0].createdAt
             for ((time, places) in listOf(null to emptyMap(), at to mapOf("Milk" to Places.ofCreation(at)))) {
-                val (move) = StepPlans.move(Move(null, "X"), ROWS[0], "X", time) as StepPlan.Move
+                val history = OpenHistory("me").apply { moved(HandMove(ROWS[0], mapOf("Milk" to "X"), setOf(), null)) }
+                val (move) = history.plan(history.stacks().undo.single(), ROWS[0], time, 4, "X") as StepPlan.Move
                 (move.places to move.takeOut) shouldBe (places to setOf("Milk") - places.keys)
             }
         }
