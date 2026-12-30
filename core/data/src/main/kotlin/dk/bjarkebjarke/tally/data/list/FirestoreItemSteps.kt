@@ -175,7 +175,7 @@ internal class FirestoreItemSteps(
     /**
      * [take], on the main thread with the copy's answer, for a move that on the order document, read after the item;
      * null too when what [tap] is of changed or is not known. [ordered]: the list says that it has that document, so a
-     * copy without it is only behind; if not, the start was refused with its new list, and no place is left (K11).
+     * copy without it is only behind; if not, the start was refused with its new list, and no place is as I left it.
      */
     private suspend fun OpenHistory.tried(
         tap: StepTap,
@@ -207,7 +207,7 @@ internal class FirestoreItemSteps(
                             when {
                                 !same() -> null
                                 hand == null && ordered -> ItemStep.Failed
-                                else -> take(step, tap, list, copy.doc(), hand)
+                                else -> take(step, tap, list, copy.doc(), hand.placeOf(itemId))
                             }
                         }
                     }
@@ -219,16 +219,16 @@ internal class FirestoreItemSteps(
             }.await()
     }
 
-    /** Null: [tap] passes over [step]. [doc]: its item, and [order], of a move, the list's My order (null: none). */
+    /** Null: [tap] passes over [step]. [doc]: its item, and [place], of a move, where that is now (null: none). */
     private fun OpenHistory.take(
         step: HistoryStep,
         tap: StepTap,
         list: TallyList,
         doc: DocumentSnapshot?,
-        order: HandOrder? = null,
+        place: String? = null,
     ): ItemStep? {
         val item = doc?.let(::item)
-        val plan = plan(step, item, doc?.let(::addedAt), list.itemCount, order)
+        val plan = plan(step, item, doc?.let(::addedAt), list.itemCount, place)
         val name = name(step.last.itemId)
         val was = doc?.let(ListDocs::written)
         val (undoes, redoes) = if (tap.redo) null to step.id else step.id to null
@@ -270,6 +270,9 @@ private fun OpenHistory.isOf(
     step: HistoryStep,
     tap: StepTap,
 ) = quiet.value && tap.known && tap.lost == null && tap.next == step
+
+/** The place of [id] in the order document; an empty text, which is no place and not none either, without one. */
+private fun HandOrder?.placeOf(id: String): String? = if (this == null) "" else place(id)
 
 /** What the phone's copy answered; null: not there, or it failed, as for a doc it does not know. */
 private fun Task<DocumentSnapshot>.doc(): DocumentSnapshot? = if (isSuccessful) result.takeIf { it.exists() } else null

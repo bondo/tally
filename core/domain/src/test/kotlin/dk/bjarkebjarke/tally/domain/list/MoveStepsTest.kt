@@ -106,24 +106,12 @@ class MoveStepsTest :
             }
         }
 
-        // M2.md K16, K5
-        test("the Undo of a first move writes the place the item has without one, but no guess of an add's time") {
-            val order = HandOrder(listOf("Eggs"), mapOf("Milk" to "X", "Eggs" to "X"))
+        // M2.md K16
+        test("the Undo of a move of an unconfirmed add writes the place of its time once that is confirmed") {
             val at = ROWS[0].createdAt
-            for ((item, createdAt, place) in listOf(
-                Triple(ROWS[0], at, Places.ofCreation(at)),
-                Triple(ROWS[0], null, null),
-                Triple(ROWS[1], null, OWN_PLACE),
-            )) {
-                val (move) = StepPlans.move(Move(null, "X"), item, order, createdAt) as StepPlan.Move
-                move.places shouldBe place?.let { mapOf(item.id to it) }.orEmpty()
-                move.takeOut shouldBe if (place == null) setOf(item.id) else emptySet()
-            }
-        }
-
-        test("a move on a list without an order document has another place since") {
-            for (after in listOf("X", null)) {
-                StepPlans.move(Move("V", after), ROWS[0], null, null) shouldBe StepPlan.MovedSince
+            for ((time, places) in listOf(null to emptyMap(), at to mapOf("Milk" to Places.ofCreation(at)))) {
+                val (move) = StepPlans.move(Move(null, "X"), ROWS[0], "X", time) as StepPlan.Move
+                (move.places to move.takeOut) shouldBe (places to setOf("Milk") - places.keys)
             }
         }
 
@@ -330,9 +318,8 @@ class MoveStepsTest :
                 history.moved(HandMove(milk, mapOf("Milk" to "X"), emptySet(), before = null))
                 history.seen { emptyList() }
                 history.name("Milk") shouldBe "Milk"
-                val order = HandOrder(emptyList(), mapOf("Milk" to "X"))
                 val step = checkNotNull(history.stacks().next(redo = false))
-                history.plan(step, milk.copy(name = "Oat milk"), null, 4, order).shouldBeInstanceOf<StepPlan.Move>()
+                history.plan(step, milk.copy(name = "Oat milk"), null, 4, "X").shouldBeInstanceOf<StepPlan.Move>()
                 history.name("Milk") shouldBe "Oat milk"
             }
         }

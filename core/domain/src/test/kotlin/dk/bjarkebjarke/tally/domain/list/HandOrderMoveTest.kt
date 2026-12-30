@@ -24,12 +24,12 @@ internal fun applied(
 
 class HandOrderMoveTest :
     FunSpec({
-        test("a move between two rows writes one short place, and no old place to put back") {
+        test("a move between two rows writes one short place, and the item's own is put back") {
             val move = started.move(abc, "d", Drop.Below("a"))!!
             move.places.keys shouldBe setOf("d")
             move.places.getValue("d").length shouldBeLessThanOrEqual 5
             move.takeOut.shouldBeEmpty()
-            move.before shouldBe null
+            move.before shouldBe Places.ofStart(3)
             HandOrder(listOf("a", "b", "c", "d"), move.places).ids(abc) shouldBe listOf("a", "d", "b", "c")
         }
 

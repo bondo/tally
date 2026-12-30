@@ -41,7 +41,6 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -155,11 +154,13 @@ class OrderChoiceEmulatorTest {
                 telling.cancel()
             }
 
-        /** Opens the list till it is in today's order and [test] holds. */
-        suspend fun untilToday(test: (OpenList.Open) -> Boolean = { true }) =
-            withTimeout(WAIT_MS) {
-                items.open(listId).first { it is OpenList.Open && it.list.sort == ItemOrder.KIND && test(it) }
-            }
+        /** Opens the list, not its order document, till it is in today's order (or [sort]) and [test] holds. */
+        suspend fun untilToday(
+            sort: ItemOrder = ItemOrder.KIND,
+            test: (OpenList.Open) -> Boolean = { true },
+        ) = withTimeout(
+            WAIT_MS,
+        ) { items.open(listId).first { it is OpenList.Open && it.list.sort == sort && test(it) } }
     }
 
     @Before
@@ -496,14 +497,10 @@ class OrderChoiceEmulatorTest {
             here.move("Eggs", Drop::Above, "Milk")
             here.sent()
             here.online(false)
-            for ((redo, order) in listOf(
-                false to arrayOf("Milk", "Bread", "Eggs"),
-                false to arrayOf("Bread", "Eggs", "Milk"),
-                true to arrayOf("Milk", "Bread", "Eggs"),
-                true to arrayOf("Eggs", "Milk", "Bread"),
-            )) {
-                assertTrue((if (redo) here.redo() else here.undo()) is ItemStep.Done)
-                here.untilMyOrder(*order)
+            val orders = listOf("Milk Bread Eggs", "Bread Eggs Milk", "Milk Bread Eggs", "Eggs Milk Bread")
+            orders.forEachIndexed { at, order ->
+                assertTrue((if (at < 2) here.undo() else here.redo()) is ItemStep.Done)
+                here.untilMyOrder(*order.split(" ").toTypedArray())
             }
             send(here)
             bothShow("Eggs", "Milk", "Bread")
@@ -694,12 +691,7 @@ class OrderChoiceEmulatorTest {
             here.sent()
             here.choose(ItemOrder.HAND)
             here.sent()
-            val milk =
-                withTimeout(WAIT_MS) {
-                    there.items.open(listId).filterIsInstance<OpenList.Open>().first {
-                        it.list.sort == ItemOrder.HAND && it.items.size == 3
-                    }
-                }.items.first()
+            val milk = (there.untilToday(ItemOrder.HAND) { it.items.size == 3 } as OpenList.Open).items.first()
             history(there).moved(HandMove(milk, mapOf(milk.id to "V"), emptySet(), before = null))
             repeat(2) { assertEquals(ItemStep.Failed, there.undo()) }
         }

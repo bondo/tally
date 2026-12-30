@@ -117,15 +117,14 @@ object StepPlans {
     }
 
     /**
-     * As [plan], of the move [change] of [item] in [order] (null: the list has none): only while its place there is the
-     * one I left, whatever else happened to the item, unless it is gone. An item that had no place gets the one it is
-     * shown by without ([HandOrder.ownPlace], with its [createdAt]), as an entry taken out beside another write of the
-     * order comes back in the phone's copy; it is taken out only of an add that is not confirmed.
+     * As [plan], of the move [change] of [item], whose own place is [place] now (null: none): only while it is the one
+     * I left, whatever else happened to the item, unless it is gone. An add that was not confirmed then gets the place
+     * of its [createdAt] (null: still not), as an entry that was sent, taken out offline, comes back in the copy (K16).
      */
     fun move(
         change: HistoryChange.Move,
         item: ListItem?,
-        order: HandOrder?,
+        place: String?,
         createdAt: Instant?,
     ): StepPlan =
         when {
@@ -133,14 +132,14 @@ object StepPlans {
                 StepPlan.ChangedSince
             }
 
-            order == null || order.place(item.id) != change.after -> {
+            place != change.after -> {
                 StepPlan.MovedSince
             }
 
             else -> {
-                val to = change.before ?: order.ownPlace(item.id, createdAt)
+                val to = change.before ?: createdAt?.let(Places::ofCreation)
                 val back = to?.let { mapOf(item.id to it) }.orEmpty()
-                StepPlan.Move(HandMove(item, back, setOf(item.id) - back.keys, before = change.after))
+                StepPlan.Move(HandMove(item, back, setOf(item.id) - back.keys, before = place))
             }
         }
 

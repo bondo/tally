@@ -67,7 +67,10 @@ class FakeItemOrders(
         return moveAnswer
     }
 
-    internal fun order(listId: String) = (stored.value[listId] as? OpenOrder.ByHand)?.order
+    internal fun place(
+        listId: String,
+        itemId: String,
+    ) = (stored.value[listId] as? OpenOrder.ByHand)?.order?.place(itemId)
 
     internal fun write(
         listId: String,
