@@ -1,7 +1,9 @@
 package dk.bjarkebjarke.tally
 
 import android.content.Context
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
@@ -23,10 +25,14 @@ import org.junit.runner.RunWith
 import java.util.UUID
 
 // trace: M2-270.8.3 ITEM-08.1 ITEM-08.2 ITEM-08.6
+// trace: M3-25 ITEM-08.15
+// trace: M3-25.3 ITEM-08.15
+// trace: M3-25.4 ITEM-08.15
 
 /**
  * My order on the open list over the real data layer, on the M2-57 harness: chosen, then an item added, which is last
- * although its name comes first, also after a restart (a new activity, so a new view model reads the list).
+ * although its name comes first, then moved, with Undo and Redo of that, also after a restart (a new activity, so a new
+ * view model reads the list).
  */
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
@@ -54,7 +60,7 @@ class MyOrderTest {
     }
 
     @Test
-    fun anItemAddedInMyOrderIsLastAlsoAfterARestart() {
+    fun anItemAddedInMyOrderIsLastAndItsMoveIsTakenBackAndMadeAgainAlsoAfterARestart() {
         scenario = ActivityScenario.launch(MainActivity::class.java)
         val email = "order-${UUID.randomUUID()}@example.com"
         steps.createAccount(email, "correct horse battery", "Sam")
@@ -74,12 +80,34 @@ class MyOrderTest {
         steps.addItem("Apples")
         awaitOrder("Bread", "Milk", "Apples")
 
+        val handle = context.getString(R.string.open_list_move_handle, "Apples")
+        compose.onNodeWithContentDescription(handle).performClick()
+        steps.text(R.string.open_list_move_top).performClick()
+        awaitOrder("Apples", "Bread", "Milk")
+        step(R.string.open_list_undo, R.string.open_list_undone_moved)
+        awaitOrder("Bread", "Milk", "Apples")
+        step(R.string.open_list_redo, R.string.open_list_redone_moved)
+        awaitOrder("Apples", "Bread", "Milk")
+
         scenario?.close()
         scenario = ActivityScenario.launch(MainActivity::class.java)
         steps.openList("Groceries")
-        awaitOrder("Bread", "Milk", "Apples")
+        awaitOrder("Apples", "Bread", "Milk")
         steps.backToListsFromList()
         steps.signOutFromAccount()
+    }
+
+    /** Taps [button], Undo or Redo, once it is on, and waits for its [message] of Apples to come and to go (M2-51). */
+    private fun step(
+        button: Int,
+        message: Int,
+    ) {
+        val label = context.getString(button)
+        steps.await("\"$label\" to be on") { steps.anyNode(hasContentDescription(label) and isEnabled()) }
+        compose.onNodeWithContentDescription(label).performClick()
+        val text = context.getString(message, "Apples")
+        steps.await("the message \"$text\"") { steps.hasExactText(text) }
+        steps.await("the message \"$text\" to go") { !steps.hasExactText(text) }
     }
 
     /** Waits for the rows of [names] from the top down. */

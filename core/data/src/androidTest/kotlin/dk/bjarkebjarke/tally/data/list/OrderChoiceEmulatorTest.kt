@@ -444,6 +444,15 @@ class OrderChoiceEmulatorTest {
             assertEquals(1, placed().size)
         }
 
+    /** [block] with Bread, Eggs, Milk in My order, open here all along, as on the screen, so that Undo sees it all. */
+    private fun onOpenList(block: suspend CoroutineScope.() -> Unit) =
+        onTwoPhones {
+            foodInMyOrder()
+            val open = launch { here.items.open(listId).collect {} }
+            block()
+            open.cancel()
+        }
+
     @Test
     fun movesAreTakenBackAndMadeAgainOnline() = twoMoves(offline = false)
 
@@ -452,8 +461,7 @@ class OrderChoiceEmulatorTest {
 
     /** The first move of an item, which had no place, and a second one, each taken back and made again. */
     private fun twoMoves(offline: Boolean) =
-        onTwoPhones {
-            foodInMyOrder()
+        onOpenList {
             val (open) = here.untilMyOrder("Bread", "Eggs", "Milk")
             if (offline) here.online(false)
             val first = here.move("Milk", Drop::Above, "Bread")
@@ -505,8 +513,7 @@ class OrderChoiceEmulatorTest {
 
     @Test
     fun aRenameAMoveATickAndAMoveAreTakenBackAndMadeAgainInTurn() =
-        onTwoPhones {
-            foodInMyOrder()
+        onOpenList {
             here.rename("Milk", "Oats")
             val oats = here.move("Oats", Drop::Above, "Bread")
             here.tick("Bread", have = true)
@@ -536,8 +543,7 @@ class OrderChoiceEmulatorTest {
 
     @Test
     fun anUndoTappedRightAfterAMoveTakesTheMoveBack() =
-        onTwoPhones {
-            foodInMyOrder()
+        onOpenList {
             val move = here.planned("Milk", Drop::Above, "Bread")
             val taps =
                 withContext(Dispatchers.Main) {
@@ -551,8 +557,7 @@ class OrderChoiceEmulatorTest {
     // M3.md H4, M2.md K16
     @Test
     fun aMoveOfAnItemThatTheOtherPhoneMovedSinceStaysAndTheTapSaysSo() =
-        onTwoPhones {
-            foodInMyOrder()
+        onOpenList {
             here.move("Milk", Drop::Above, "Bread")
             there.untilMyOrder("Milk", "Bread", "Eggs")
             there.move("Milk", Drop::Below, "Bread")
@@ -566,8 +571,7 @@ class OrderChoiceEmulatorTest {
 
     @Test
     fun oneTapPassesOverAMoveThatTheOtherPhoneChangedToTheRenameBefore() =
-        onTwoPhones {
-            foodInMyOrder()
+        onOpenList {
             here.rename("Eggs", "Six eggs")
             here.move("Milk", Drop::Above, "Bread")
             there.untilMyOrder("Milk", "Bread", "Six eggs")
@@ -580,8 +584,7 @@ class OrderChoiceEmulatorTest {
 
     @Test
     fun whatTheOtherPhoneDidToTheItemOrToAnotherOnesPlaceStaysWhenMyMoveGoesBack() =
-        onTwoPhones {
-            foodInMyOrder()
+        onOpenList {
             val mine = here.move("Milk", Drop::Above, "Bread")
             there.untilMyOrder("Milk", "Bread", "Eggs")
             val theirs = there.move("Eggs", Drop::Above, "Bread")
@@ -597,8 +600,7 @@ class OrderChoiceEmulatorTest {
 
     @Test
     fun aMoveOfAnItemThatTheOtherPhoneRemovedIsNotTakenBack() =
-        onTwoPhones {
-            foodInMyOrder()
+        onOpenList {
             here.move("Milk", Drop::Above, "Bread")
             val (open) = there.untilMyOrder("Milk", "Bread", "Eggs")
             there.items.delete(listId, open.items.single { it.name == "Milk" }.id) as ItemDelete.Deleted
@@ -609,8 +611,7 @@ class OrderChoiceEmulatorTest {
 
     @Test
     fun ofAnUndoAndAnotherPhonesMoveMadeOfflineTheLastToArriveWins() =
-        onTwoPhones {
-            foodInMyOrder()
+        onOpenList {
             for (undoFirst in listOf(false, true)) {
                 val mine = here.move("Milk", Drop::Above, "Bread")
                 bothShow("Milk", "Bread", "Eggs")
@@ -624,8 +625,7 @@ class OrderChoiceEmulatorTest {
 
     @Test
     fun movesAreForgottenWhenTheListIsClosedAndTakenBackAlsoInTodaysOrder() =
-        onTwoPhones {
-            foodInMyOrder()
+        onOpenList {
             here.move("Milk", Drop::Above, "Bread")
             here.items.steps.close(listId)
             bothShow("Milk", "Bread", "Eggs")

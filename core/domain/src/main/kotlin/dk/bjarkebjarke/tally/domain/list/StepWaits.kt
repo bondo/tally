@@ -11,8 +11,8 @@ import kotlinx.coroutines.sync.withLock
  * What a tap on Undo or Redo of one [OpenHistory] waits for: my changes begun before it, till each is noted ([making],
  * M2-321.1.1); each write noted, till it is settled; and the refused ones, till it is known what follows (M2-321), if
  * its step depends on that ([StepTap.known]): the server is read, or they are held till the refused add of their item,
- * or their refused new list, is there (M2-321.1). Under the lock of its [history], as who waits may be resumed in place
- * and then asks that.
+ * or their refused new list, is there (M2-321.1). So does a move of an item whose add is refused (M3-25.4). Under the
+ * lock of its [history], as who waits may be resumed in place and then asks that.
  */
 class StepWaits internal constructor(
     private val history: OpenHistory,
@@ -138,7 +138,11 @@ class StepTap(
 
     /** Whether it is known what the tap comes to, whatever follows the denials in [StepWaits.checks]. */
     val known: Boolean
-        get() = synchronized(history) { lost != null || whole().lastOrNull() == history.stacks().next(redo) }
+        get() =
+            synchronized(history) {
+                val next = history.stacks().next(redo)
+                lost != null || (whole().lastOrNull() == next && adds(next).none { it in history.waits.checks.value })
+            }
 
     /** The name of the item whose change the tap was of, when that was refused and is not sent again: it takes none. */
     val lost: String?
@@ -173,15 +177,15 @@ class StepTap(
 
     /**
      * Nothing of [step] is left ([moved]: its item has another place since), and it is dropped. Whether the tap passes
-     * over it and goes on: not when it was refused since the tap, which was then of that one and not of an older one,
-     * also when it was sent again.
+     * over it and goes on: not when it, or for a move the add of its item, was refused since the tap, which was then
+     * of that one and not of an older one, also when it was sent again.
      */
     fun skips(
         step: HistoryStep,
         moved: Boolean = false,
     ): Boolean =
         synchronized(history) {
-            val refused = setOf(step.id, step.last.id).any { (history.waits.answered[it] ?: 0) >= number }
+            val refused = (adds(step) + step.id + step.last.id).any { (history.waits.answered[it] ?: 0) >= number }
             if (!refused) {
                 skipped.add(step, history.name(step.last.itemId), moved)
                 (history.waits.queue + this).forEach { tap ->
@@ -223,6 +227,14 @@ class StepTap(
 
     /** What this tap did was noted as [id]. */
     fun wrote(id: String) = synchronized(history) { history.waits.tapped[id] = number }
+
+    /** My adds of the item that [step] moves: while one is refused, the phone's copy is without the item. */
+    private fun adds(step: HistoryStep?): List<String> =
+        history.entries
+            .filter {
+                step?.change is HistoryChange.Move && it.itemId == step.last.itemId &&
+                    it.change is HistoryChange.Add
+            }.map { it.id }
 
     /** [steps] and those there are now: an older one may have come back. */
     private fun withNew() = (steps + whole()).distinct().sortedBy { it.last.id }

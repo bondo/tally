@@ -1,5 +1,7 @@
 package dk.bjarkebjarke.tally.data.list
 
+import com.google.android.gms.tasks.Task
+import com.google.android.gms.tasks.Tasks
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.DocumentSnapshot.ServerTimestampBehavior.NONE
@@ -14,6 +16,7 @@ import dk.bjarkebjarke.tally.data.session.hasRoom
 import dk.bjarkebjarke.tally.data.shape.ItemPayloads
 import dk.bjarkebjarke.tally.data.shape.NewItem
 import dk.bjarkebjarke.tally.data.shape.Sentinel
+import dk.bjarkebjarke.tally.domain.list.HandMove
 import dk.bjarkebjarke.tally.domain.list.HistoryChange
 import dk.bjarkebjarke.tally.domain.list.HistoryStep
 import dk.bjarkebjarke.tally.domain.list.ItemBatch
@@ -28,6 +31,7 @@ import dk.bjarkebjarke.tally.domain.list.StepTap
 import dk.bjarkebjarke.tally.domain.list.StepWaits
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.domain.list.Wanted
+import dk.bjarkebjarke.tally.domain.list.moved
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeoutOrNull
@@ -61,7 +65,8 @@ internal class Made(
  * [OpenHistory] of its list, and a tap plans the reverse there and sends it as the same batches ([ItemCommits], which
  * tells it of denials). What the history needs in order comes on the main thread, as Firestore's callbacks do: the
  * snapshots, the answer of the copy that settles a write, and the read a tap plans on, so nothing comes between that
- * read and the batch.
+ * read and the batch. [FirestoreItemOrders] notes a move there too, and a tap on that writes the order document as it
+ * does (M3-25.4).
  */
 internal class FirestoreItemSteps(
     private val session: FirestoreSession,
@@ -81,14 +86,11 @@ internal class FirestoreItemSteps(
         auth.currentUser?.uid?.let { session.histories.begin(it, listId) }
     }
 
-    /** [change] of [listId], of which its history knows from before it reads the copy ([StepWaits.making]). */
+    /** [FirestoreSession.making] of the signed-in user's [change]. */
     suspend fun <T> making(
         listId: String,
         change: suspend () -> T,
-    ): T {
-        val history = session.histories.of(auth.currentUser?.uid, listId)
-        return if (history == null) change() else history.waits.making(change)
-    }
+    ): T = session.making(auth.currentUser?.uid, listId, change)
 
     /**
      * [ItemCommits.commit] of [batch], with [made] noted first when the list was opened, and the copy asked for the
@@ -160,7 +162,7 @@ internal class FirestoreItemSteps(
                         !list.editable -> ItemStep.ReadOnly
                         tap == null || session.histories.of(uid, listId) !== history -> ItemStep.Nothing
                         !ready -> ItemStep.Failed
-                        else -> history.tried(tap, list, uid)
+                        else -> history.tried(tap, list)
                     }
                 }
             answer = if (tap == null) step() else tap.inTurn(step)
@@ -168,58 +170,105 @@ internal class FirestoreItemSteps(
         return tap?.skipped?.answer(answer) ?: answer
     }
 
-    /** [take], on the main thread with the copy's answer; null too when what [tap] is of changed or is not known. */
+    /**
+     * [take], on the main thread with the copy's answer, for a move that on the order document, read after the item;
+     * null too when what [tap] is of changed or is not known.
+     */
     private suspend fun OpenHistory.tried(
         tap: StepTap,
         list: TallyList,
-        uid: String,
     ): ItemStep? {
         val (known, lost, step) = synchronized(this) { Triple(tap.known, tap.lost, tap.next) }
         if (!known || lost != null || step == null) {
             return (lost?.let(ItemStep::ChangedSince) ?: ItemStep.Nothing).takeIf { known }
         }
-        return started { session.items(list.id).document(step.last.itemId).get(Source.CACHE) }
-            .continueWith { copy ->
-                val open = session.histories.of(uid, list.id) === this && quiet.value
-                val same = open && tap.known && tap.lost == null && tap.next == step
-                val doc = if (copy.isSuccessful) copy.result.takeIf { it.exists() } else null // failed: not in the copy
+        val itemId = step.last.itemId
+        val same = { session.histories.of(me, list.id) === this && isOf(step, tap) }
+        return started { session.items(list.id).document(itemId).get(Source.CACHE) }
+            .continueWithTask { copy ->
+                val aborted = (copy.exception as? FirebaseFirestoreException)?.code == Code.ABORTED
                 when {
-                    !same -> null
+                    !same() -> {
+                        Tasks.forResult(null)
+                    }
 
                     // as [started] answers for the instance a sign-out terminated
-                    (copy.exception as? FirebaseFirestoreException)?.code == Code.ABORTED -> ItemStep.Failed
+                    aborted -> {
+                        Tasks.forResult(ItemStep.Failed)
+                    }
 
-                    else -> take(step, tap, list, doc, uid)
+                    step.change is HistoryChange.Move -> {
+                        started { handOrderDoc(session.list(list.id)).get(Source.CACHE) }.continueWith { order ->
+                            val hand = order.doc()?.data?.let(::handOrder)
+                            when {
+                                !same() -> null
+                                hand == null -> ItemStep.Failed
+                                else -> take(step, tap, list, copy.doc(), hand.place(itemId))
+                            }
+                        }
+                    }
+
+                    else -> {
+                        Tasks.forResult(take(step, tap, list, copy.doc()))
+                    }
                 }
             }.await()
     }
 
-    /** Null: [tap] passes over [step]. */
+    /** Null: [tap] passes over [step]. [doc]: its item, and [place], of a move, where that is now (null: none). */
     private fun OpenHistory.take(
         step: HistoryStep,
         tap: StepTap,
         list: TallyList,
         doc: DocumentSnapshot?,
-        uid: String,
+        place: String? = null,
     ): ItemStep? {
         val item = doc?.let(::item)
-        val plan = plan(step, item, doc?.let(::addedAt), list.itemCount)
+        val plan = plan(step, item, doc?.let(::addedAt), list.itemCount, place)
         val name = name(step.last.itemId)
         val was = doc?.let(ListDocs::written)
+        val (undoes, redoes) = if (tap.redo) null to step.id else step.id to null
         val sent = { write: StepPlan.Write ->
-            val made = Made(item, write.change, was, step.id.takeIf { !tap.redo }, step.id.takeIf { tap.redo }, tap)
             queued(ItemStep.Done(write.change, name), ItemStep.Failed) {
-                commit(list.id, write.batch, payload(write), uid, made)
+                commit(list.id, write.batch, payload(write), me, Made(item, write.change, was, undoes, redoes, tap))
+            }
+        }
+        val put = { move: HandMove ->
+            queued(ItemStep.Done(move.change, name), ItemStep.Failed) {
+                if (!session.hasRoom(list.id, null)) throw NoRoomException()
+                session.move(list.id, move)
+                synchronized(this) { tap.wrote(moved(move, undoes, redoes)) }
             }
         }
         return when (plan) {
             is StepPlan.Write -> sent(plan)
+            is StepPlan.Move -> put(plan.move)
             StepPlan.ChangedSince -> if (tap.skips(step)) null else ItemStep.ChangedSince(name)
+            StepPlan.MovedSince -> if (tap.skips(step, moved = true)) null else ItemStep.MovedSince(name)
             StepPlan.ListFull -> ItemStep.ListFull
-            is StepPlan.Move, StepPlan.MovedSince, StepPlan.NotKnown -> ItemStep.Failed // none yet: moves are M3-25.4
+            StepPlan.NotKnown -> ItemStep.Failed
         }
     }
 }
+
+/** [change] of [listId] by [uid], of which its history knows from before it reads the copy ([StepWaits.making]). */
+internal suspend fun <T> FirestoreSession.making(
+    uid: String?,
+    listId: String,
+    change: suspend () -> T,
+): T {
+    val history = histories.of(uid, listId)
+    return if (history == null) change() else history.waits.making(change)
+}
+
+/** Whether [tap] is still of [step], with every write settled. */
+private fun OpenHistory.isOf(
+    step: HistoryStep,
+    tap: StepTap,
+) = quiet.value && tap.known && tap.lost == null && tap.next == step
+
+/** What the phone's copy answered; null: not there, or it failed, as for a doc it does not know. */
+private fun Task<DocumentSnapshot>.doc(): DocumentSnapshot? = if (isSuccessful) result.takeIf { it.exists() } else null
 
 /** Waits till every write is settled and the step of [tap] is known; false when that takes too long. */
 private suspend fun OpenHistory.ready(

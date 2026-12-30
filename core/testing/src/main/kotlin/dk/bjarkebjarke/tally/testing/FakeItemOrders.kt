@@ -1,6 +1,7 @@
 package dk.bjarkebjarke.tally.testing
 
 import dk.bjarkebjarke.tally.domain.list.HandMove
+import dk.bjarkebjarke.tally.domain.list.HandOrder
 import dk.bjarkebjarke.tally.domain.list.ItemOrder
 import dk.bjarkebjarke.tally.domain.list.ItemOrders
 import dk.bjarkebjarke.tally.domain.list.OpenOrder
@@ -26,6 +27,9 @@ class FakeItemOrders(
 
     private val stored = MutableStateFlow<Map<String, OpenOrder>>(emptyMap())
 
+    /** The order document of each list in My order before, which stays while the list is back in today's order. */
+    private val hands = mutableMapOf<String, HandOrder>()
+
     /** What the next [choose] calls answer. */
     var answer = OrderChoice.Queued
 
@@ -42,7 +46,11 @@ class FakeItemOrders(
     fun seed(
         listId: String,
         order: OpenOrder,
-    ) = stored.update { it + (listId to order) }
+    ) {
+        if (order is OpenOrder.ByHand) hands[listId] = order.order
+        if (order == OpenOrder.NoDocument) hands -= listId
+        stored.update { it + (listId to order) }
+    }
 
     override fun open(listId: String): Flow<OpenOrder> =
         stored.map { it[listId] ?: OpenOrder.Today }.distinctUntilChanged()
@@ -67,16 +75,14 @@ class FakeItemOrders(
         return moveAnswer
     }
 
-    internal fun place(
-        listId: String,
-        itemId: String,
-    ) = (stored.value[listId] as? OpenOrder.ByHand)?.order?.place(itemId)
+    internal fun hand(listId: String): HandOrder? = hands[listId]
 
     internal fun write(
         listId: String,
         move: HandMove,
-    ) = stored.update { all ->
-        val hand = all[listId] as? OpenOrder.ByHand
-        if (hand == null) all else all + (listId to OpenOrder.ByHand(hand.order.after(move)))
+    ) {
+        val order = hands[listId]?.after(move) ?: return
+        hands[listId] = order
+        stored.update { if (it[listId] is OpenOrder.ByHand) it + (listId to OpenOrder.ByHand(order)) else it }
     }
 }
