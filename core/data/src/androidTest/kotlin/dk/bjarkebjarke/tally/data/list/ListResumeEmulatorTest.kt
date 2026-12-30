@@ -414,7 +414,8 @@ class ListResumeEmulatorTest {
                     withTimeout(WAIT_MS) { delete.cancelAndJoin() }
                     val list = db.document("lists/$id")
                     val session = on.session
-                    val pass = ListDeletePass(session, list, session.deletePasses, { step -> steps2 += step })
+                    val uid = checkNotNull(on.auth.currentUser).uid
+                    val pass = ListDeletePass(session, list, uid, session.deletePasses, { step -> steps2 += step })
                     val next = async { pass.run {} }
                     delay(WAIT_OFFLINE_MS)
                     assertEquals(emptyList<PassStep>(), steps2)
