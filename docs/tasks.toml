@@ -6488,13 +6488,13 @@ notes = "Issue #1567. The two failed runs hold no logcat and no screen state, so
 id = "M2-302.1"
 title = "Fix the cause of the flaky processdeath launch from the next failure's message (#1567)"
 milestone = "M2"
-status = "parked"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M2-302"]
 issue = 1567
-notes = "Start only when processdeath has failed again at launchFresh with M2-302's message; until then there is nothing to read. The whole system log is in the test report and the logcat in the connected-test-reports artifact. Parked by owner decision 8087303604 on #1589 until the flaky test fails again"
+notes = "Issue #1567. Cause, from the logcats of run 52611792662: `pm clear` ran while the system still held the activity of the force-stopped app; a second later it logged 'Destroy timeout of remove-task' and killed the package's processes, the newly started one too. Fault of the test harness, not the app. launchFresh now waits, between the two, until no activity record is left (stopAndClear). LaunchOverClosingAppTest forces it (red: run 52646289801)"
 
 [[task]]
 id = "M2-292"
