@@ -65,7 +65,7 @@ fun AppDriver.returnToTask() {
     check(after == before) { failure("activity records $before became $after", started) }
 }
 
-internal fun AppDriver.records(): Set<String> = activityRecords(shell("dumpsys activity activities"), AppDriver.PACKAGE)
+private fun AppDriver.records(): Set<String> = activityRecords(shell("dumpsys activity activities"), AppDriver.PACKAGE)
 
 private fun AppDriver.failure(
     why: String,

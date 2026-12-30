@@ -106,8 +106,12 @@ private fun failureMessage(
         "System log: ${state.log}\n" +
         "The device showed: ${state.screen}"
 
-/** The activities of [pkg] that the system still holds in a task. */
+/**
+ * #1567: the activities of [pkg] that the system still holds in a task: the `Hist` entries alone. A dumpsys also names
+ * activities let go of long ago, such as the source of an earlier rotation, and those never go away.
+ */
 fun heldActivities(
     dumpsys: String,
     pkg: String,
-): Set<String> = activityRecords(dumpsys, pkg)
+): Set<String> =
+    activityRecords(dumpsys.lines().filter { it.trimStart().startsWith("* Hist ") }.joinToString("\n"), pkg)
