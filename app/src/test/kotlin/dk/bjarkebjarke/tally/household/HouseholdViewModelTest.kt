@@ -579,7 +579,8 @@ class HouseholdViewModelTest {
         (state.householdId to state.message) shouldBe (null to null)
     }
 
-    // trace: M2-372.1.2 M2-372.1.2.1
+    // trace: M2-372.1.2
+    // trace: M2-372.1.2.1
     @Test
     fun onAFullPhoneEachChangeSaysThatThePhoneIsOutOfStorageAndNothingChanges() {
         inHousehold()

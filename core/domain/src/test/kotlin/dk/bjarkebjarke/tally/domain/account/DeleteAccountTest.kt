@@ -505,7 +505,8 @@ class DeleteAccountTest :
             }
         }
 
-        // trace: M2-372.1.2 M2-372.1.2.1
+        // trace: M2-372.1.2
+        // trace: M2-372.1.2.1
         for (who in listOf("the last member", "a plain member")) {
             test("on a full phone the deletion of $who fails at once with the account kept; with room it finishes") {
                 runTest {

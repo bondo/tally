@@ -32,7 +32,8 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-// trace: M2-372.1.2 M2-372.1.2.1
+// trace: M2-372.1.2
+// trace: M2-372.1.2.1
 
 /**
  * M2-372.1.2 (RA-03) on the emulators: the phone has too little space left, by
