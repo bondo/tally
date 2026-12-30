@@ -10,7 +10,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
 | M2 | Inventory lists | 646/680 (95%) | 34 |
-| M3 | Undo, redo and a log of changes | 90/118 (76%) | 28 |
+| M3 | Undo, redo and a log of changes | 91/118 (77%) | 27 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
 | M6 | Release | 83/87 (95%) | 4 |
@@ -1271,7 +1271,7 @@ flowchart LR
 
 Undo and redo of my own changes in each list, also after a conflict, and a log of who changed what.
 
-**Progress:** 90/118 done (76%), 28 open.
+**Progress:** 91/118 done (77%), 27 open.
 
 ### Tasks
 
@@ -1337,7 +1337,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-14 | Privacy text en and da&#58; the history says who changed what, who can see it and when it goes (doc… | done | M3-07 | implementer |  |
 | M3-14.1 | Privacy text&#58; once the history words are approved, date header and footer and remove the awaitin… | done | M3-14, M3-O10 | implementer |  |
 | M3-15 | Data&#58; the builders of the history&#58; its start, a log and its entries | done | M3-10, M3-10.1, M3-12, M3-08.1.2 | implementer |  |
-| M3-15.2 | Domain&#58; which entry an Undo or Redo names | in progress | M3-15 | implementer | [#1940](https://github.com/bondo/tally/issues/1940) |
+| M3-15.2 | Domain&#58; which entry an Undo or Redo names | done | M3-15 | implementer |  |
 | M3-15.3 | Data&#58; the write shapes of the history entries, with their compat fixture | ready | M3-15 | implementer |  |
 | M3-15.1 | Data&#58; every item change writes its entry | blocked | M3-04.2, M3-13, M3-14, M3-14.1, M3-15.2, M3-15.3, M3-O6 | implementer |  |
 | M3-16 | Data&#58; the open list reads my log, older entries in pages, and the other side | blocked | M3-11.2, M3-15.1, M3-27, M3-30 | implementer |  |
@@ -1410,89 +1410,86 @@ flowchart LR
     n5["M3-11.2 Domain: the several-phones simulation… (blocked)"]:::blocked
     n6["M3-12.1.2 Data: deleting the logs of a list keeps… (ready)"]:::ready
     n7["M3-13 Data: a person who leaves, is removed… (blocked)"]:::blocked
-    n8["M3-15.2 Domain: which entry an Undo or Redo n… (in progress)"]:::progress
-    n9["M3-15.3 Data: the write shapes of the history … (ready)"]:::ready
-    n10["M3-15.1 Data: every item change writes its en… (blocked)"]:::blocked
-    n11["M3-16 Data: the open list reads my log, olde… (blocked)"]:::blocked
-    n12["M3-17 Data: Undo and Redo act on my log (blocked)"]:::blocked
-    n13["M3-17.1 Data: Undo and Redo through a conflict,… (blocked)"]:::blocked
-    n14["M3-18 UI: Undo shows the other side of a con… (blocked)"]:::blocked
-    n15["M3-19.1 Data: undo and redo of a list's rename… (blocked)"]:::blocked
-    n16["M3-20 Done-when: two phones, one conflict, … (blocked)"]:::blocked
-    n17["M3-21 R12 screens vs wireframes for M3 (is… (blocked)"]:::blocked
-    n18["M3-22 R8 milestone quality review for M3 (… (blocked)"]:::blocked
-    n19["M3-23 A monthly look at the stored size (doc… (blocked)"]:::blocked
-    n20["M3-24.4.1 Data: read the log of changes from Fir… (blocked)"]:::blocked
-    n21["M3-24.5.9 UI: remove the draft marks of the log… (ready)"]:::ready
-    n22["M3-24.7 UI: open the log of changes from a lis… (blocked)"]:::blocked
-    n23["M3-FU Follow-up burn-down for M3 (blocked)"]:::blocked
-    n24["M3-30 Domain: Undo and Redo always run out,… (ready)"]:::ready
-    n25["M3-25.1 Rules: a move in the stored history (ready)"]:::ready
-    n26["M3-25.2 Data: Undo takes back moves from the … (blocked)"]:::blocked
-    n27["M3-29.1 Domain: what an Undo of mine showed… (ready)"]:::ready
-    n28["M2-270.10.2 UI: the list scrolls near an edge whil… (in progress)"]:::ext
+    n8["M3-15.3 Data: the write shapes of the history … (ready)"]:::ready
+    n9["M3-15.1 Data: every item change writes its en… (blocked)"]:::blocked
+    n10["M3-16 Data: the open list reads my log, olde… (blocked)"]:::blocked
+    n11["M3-17 Data: Undo and Redo act on my log (blocked)"]:::blocked
+    n12["M3-17.1 Data: Undo and Redo through a conflict,… (blocked)"]:::blocked
+    n13["M3-18 UI: Undo shows the other side of a con… (blocked)"]:::blocked
+    n14["M3-19.1 Data: undo and redo of a list's rename… (blocked)"]:::blocked
+    n15["M3-20 Done-when: two phones, one conflict, … (blocked)"]:::blocked
+    n16["M3-21 R12 screens vs wireframes for M3 (is… (blocked)"]:::blocked
+    n17["M3-22 R8 milestone quality review for M3 (… (blocked)"]:::blocked
+    n18["M3-23 A monthly look at the stored size (doc… (blocked)"]:::blocked
+    n19["M3-24.4.1 Data: read the log of changes from Fir… (blocked)"]:::blocked
+    n20["M3-24.5.9 UI: remove the draft marks of the log… (ready)"]:::ready
+    n21["M3-24.7 UI: open the log of changes from a lis… (blocked)"]:::blocked
+    n22["M3-FU Follow-up burn-down for M3 (blocked)"]:::blocked
+    n23["M3-30 Domain: Undo and Redo always run out,… (ready)"]:::ready
+    n24["M3-25.1 Rules: a move in the stored history (ready)"]:::ready
+    n25["M3-25.2 Data: Undo takes back moves from the … (blocked)"]:::blocked
+    n26["M3-29.1 Domain: what an Undo of mine showed… (ready)"]:::ready
+    n27["M2-270.10.2 UI: the list scrolls near an edge whil… (in progress)"]:::ext
     n6 --> n1
     n7 --> n1
+    n13 --> n2
     n14 --> n2
-    n15 --> n2
-    n22 --> n2
+    n21 --> n2
     n3 --> n4
     n4 --> n5
     n6 --> n7
-    n7 --> n10
-    n8 --> n10
+    n7 --> n9
+    n8 --> n9
+    n1 --> n9
+    n5 --> n10
     n9 --> n10
-    n1 --> n10
-    n5 --> n11
+    n23 --> n10
     n10 --> n11
-    n24 --> n11
     n11 --> n12
     n12 --> n13
-    n13 --> n14
-    n10 --> n15
-    n12 --> n15
+    n9 --> n14
+    n11 --> n14
+    n12 --> n14
     n13 --> n15
-    n14 --> n16
+    n13 --> n16
+    n21 --> n16
     n14 --> n17
-    n22 --> n17
-    n15 --> n18
-    n16 --> n18
-    n17 --> n18
-    n19 --> n18
-    n22 --> n18
-    n28 --> n18
-    n26 --> n18
+    n15 --> n17
+    n16 --> n17
+    n18 --> n17
+    n21 --> n17
+    n27 --> n17
+    n25 --> n17
+    n9 --> n18
     n10 --> n19
-    n11 --> n20
+    n12 --> n21
+    n14 --> n21
+    n19 --> n21
+    n3 --> n22
+    n4 --> n22
+    n5 --> n22
+    n6 --> n22
+    n7 --> n22
+    n8 --> n22
+    n9 --> n22
+    n10 --> n22
+    n11 --> n22
+    n12 --> n22
     n13 --> n22
+    n14 --> n22
     n15 --> n22
+    n16 --> n22
+    n17 --> n22
+    n18 --> n22
+    n19 --> n22
     n20 --> n22
-    n3 --> n23
-    n4 --> n23
-    n5 --> n23
-    n6 --> n23
-    n7 --> n23
-    n8 --> n23
-    n9 --> n23
-    n10 --> n23
-    n11 --> n23
-    n12 --> n23
-    n13 --> n23
-    n14 --> n23
-    n15 --> n23
-    n16 --> n23
-    n17 --> n23
-    n18 --> n23
-    n19 --> n23
-    n20 --> n23
-    n21 --> n23
-    n22 --> n23
-    n24 --> n23
-    n25 --> n23
-    n26 --> n23
-    n27 --> n23
-    n25 --> n26
-    n13 --> n26
+    n21 --> n22
+    n23 --> n22
+    n24 --> n22
+    n25 --> n22
+    n26 --> n22
+    n24 --> n25
+    n12 --> n25
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1844,7 +1841,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 179 | 38 |
+| Class A | 179 | 39 |
 | Class B | 152 | 17 |
 | Class C | 114 | 154 |
 
@@ -1878,6 +1875,7 @@ Apart, in no slice: 474 done rows without a class, 23 docs-only rows.
 - **owner to-do** [#1183](https://github.com/bondo/tally/issues/1183): &#91;owner&#93; M2-O2&#58; Write the R10 device notes for M2
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
 - **owner to-do** [#1907](https://github.com/bondo/tally/issues/1907): &#91;owner&#93; M2-O9&#58; Put JDK 25 on PATH in the setup script of the agent environments
+- **PR to merge** [#1939](https://github.com/bondo/tally/issues/1939): M2-270.10.2&#58; the list scrolls near an edge while a row is dragged
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
