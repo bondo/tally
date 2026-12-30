@@ -66,16 +66,16 @@ data class HistoryEntry(
 )
 
 /**
- * A change of mine that Undo can take back or Redo put on again: [id], the change's entry ([History.named]: the one
- * that the next Undo or Redo names), and [last], the entry that wrote it last (the change, its Undo or its Redo; of two
- * Undos or two Redos in a row the first, as only that one counts): the next step reverses that one, so a Redo puts back
- * only what the Undo really took. An add of mine that came back with an Undo of a removal has that Undo as its [last],
- * which is about the removal. An edit in conflict has two steps, and the next Undo or Redo names the [half] too (M3.md
- * H5); the Undo of [ConflictHalf.Other] shows what [by] wrote, as far as their logs are there. A removal in conflict
- * has only that step, or two of it, for the name and the check, once an Undo brought the item back. [reverses]: what
- * the next step reverses when that is not [last]'s change. [first]: the change in conflict, or its last Redo as a
- * whole; null when [last] wrote the whole item and no conflict is found. A late Undo or Redo of mine that replaced
- * something unseen has the step of [ConflictHalf.Other] too; [id] is that entry then.
+ * A change of mine that Undo can take back or Redo put on again: [id], the change's entry (what the next Undo or Redo
+ * names is often a later one: [History.named]), and [last], the entry that wrote it last (the change, its Undo or its
+ * Redo; of two Undos or two Redos in a row the first, as only that one counts): the next step reverses that one, so a
+ * Redo puts back only what the Undo really took. An add of mine that came back with an Undo of a removal has that Undo
+ * as its [last], which is about the removal. An edit in conflict has two steps, and the next Undo or Redo names the
+ * [half] too (M3.md H5); the Undo of [ConflictHalf.Other] shows what [by] wrote, as far as their logs are there. A
+ * removal in conflict has only that step, or two of it, for the name and the check, once an Undo brought the item back.
+ * [reverses]: what the next step reverses when that is not [last]'s change. [first]: the change in conflict, or its
+ * last Redo as a whole; null when [last] wrote the whole item and no conflict is found. A late Undo or Redo of mine
+ * that replaced something unseen has the step of [ConflictHalf.Other] too; [id] is that entry then.
  */
 data class HistoryStep(
     val id: String,
@@ -100,8 +100,9 @@ data class HistoryStep(
 /**
  * What Undo and Redo do next: the last of [undo] and of [redo]; empty: the button is off. [unknown]: the changes that
  * an Undo or Redo names and that are not among the entries, so older ones must be read before the stacks are right.
- * Once a whole log is read there is none, as the server refuses the Undo of a change that it refused. Among the notes
- * of an [OpenHistory], whose writes have no entry on the server, such a change may be nowhere: the stacks leave it out.
+ * Once the whole log is read, there is nothing more to read for one: the server refuses the Undo of a change that it
+ * refused, so such a change is nowhere only while its Undo is not sent, or among the notes of an [OpenHistory], whose
+ * writes have no entry on the server. The stacks leave it out.
  * From the newest entries of a longer log an empty [undo] says only that older ones must be read. If it is not empty,
  * take the change that its last step is about (for a late Undo or Redo, the change that it undid or redid), and each
  * one that an entry after that change is about, also an undone one, but no tick, and an add only if it was undone. Of a
@@ -179,8 +180,8 @@ object History {
     /**
      * How the entry of the next Undo of [step], or with [redo] Redo, names it: by my newest of [entries] about its
      * change, sent or not, which is my last Undo or Redo of either half, else the change itself. So once the server
-     * refused a step, it refuses those after it too. Not by [HistoryStep.last]: each half of a conflict has its own,
-     * and that of an add which came back with an Undo of a removal is about the removal.
+     * refused a step, it refuses those of that change after it too. Not by [HistoryStep.last]: each half of a
+     * conflict has its own, and that of an add which came back with an Undo of a removal is about the removal.
      * [entries]: my log that holds the change, all from it on, without what was refused; my other logs may be in it, as
      * no entry is about a change in another log.
      */
@@ -190,9 +191,9 @@ object History {
         entries: Collection<HistoryEntry>,
     ): NamedStep {
         val before = entries.filter { step.id == it.id || step.id == (it.undoes ?: it.redoes) }.maxWith(ORDER)
-        // Never of a Redo: that names an Undo of the step.
+        // Never of a Redo: that names an Undo or Redo of the step.
         val late = before.id == step.id && (before.undoes ?: before.redoes) != null
-        return NamedStep(redo, before.id, step.half, late)
+        return NamedStep(redo, before.id, if (late) ConflictHalf.Other else step.half, late)
     }
 
     /** By time, then id, those the server has not confirmed last (H2, H7). */
