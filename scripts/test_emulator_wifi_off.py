@@ -21,6 +21,7 @@ NONE = "RTNETLINK answers: Network is unreachable\n"
 # No default network, though the interface has its address: apps cannot connect (seen as two tests failing in half a second).
 NO_DEFAULT = "10.0.2.2 dev eth0 src 10.0.2.15 uid 2000 \n    cache \n"
 
+NO_DEFAULT_WIFI = "10.0.2.2 dev wlan0 src 10.0.2.16 uid 2000 \n    cache \n"
 
 OFF = "svc wifi disable"
 ROUTE = "ip route get 10.0.2.2"
@@ -190,7 +191,7 @@ class BackToWifi(Run):
 
     def test_after_the_wifi_is_back_only_a_route_over_it_counts(self) -> None:
         # A mobile network that comes up then would be left for the Wi-Fi in the middle of the tests.
-        for name, route in (("eth0", CABLE), ("no network", NONE), ("no default network", NO_DEFAULT)):
+        for name, route in (("eth0", CABLE), ("no network", NONE), ("no default network", NO_DEFAULT), ("no default network over wlan0", NO_DEFAULT_WIFI)):
             with self.subTest(name):
                 code, phone, out = self.go(CABLE, or_wifi=True, stuck=1, back=(route,))
                 self.assertEqual(code, 1)
