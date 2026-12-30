@@ -11,7 +11,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -64,6 +63,13 @@ internal class DragPosition(
 
     /** The rows last composed. */
     var rows: List<ListItem> = emptyList()
+        private set
+
+    /** The id of the held row last composed. */
+    private var held: String? = null
+
+    /** Whether a new order was asked for that no composition has shown yet: a flick is over before there is one. */
+    private var reordering = false
 
     /** The row whose handle the drag started on: a finger on another one does nothing meanwhile. */
     private var owner: String? = null
@@ -139,12 +145,26 @@ internal class DragPosition(
         val target = (passed ?: own).index
         if (target != asked) {
             asked = target
+            reordering = true
             drag.to(target)
         }
     }
 
-    /** The list would else follow the first row as it moves, by its key. */
-    fun stay() = list.requestScrollToItem(list.firstVisibleItemIndex, list.firstVisibleItemScrollOffset)
+    /** Takes the [shown] rows of a composition, with the row of [now] held. */
+    fun composed(
+        shown: List<ListItem>,
+        now: String?,
+    ) {
+        val reordered = rows.map { it.id } != shown.map { it.id }
+        // Else the list would follow the first row as it moves, by its key. A cancel puts the rows back as they were
+        val dragged = now != null || held != null || reordering
+        if (reordered && dragged) {
+            list.requestScrollToItem(list.firstVisibleItemIndex, list.firstVisibleItemScrollOffset)
+        }
+        if (reordered) reordering = false
+        rows = shown
+        held = now
+    }
 
     /** How far from its place in the list the row of [id] is drawn. */
     fun offset(id: String): Float = shown(id)?.let { top - it.offset } ?: 0f
@@ -160,16 +180,10 @@ internal fun rememberDragPosition(
 ): DragPosition {
     val position = remember(list) { DragPosition(list) }
     val callbacks by rememberUpdatedState(drag)
-    val before = remember(list) { mutableStateOf<String?>(null) }
     // The finger is gone with the list (a rotation): nothing would ever drop the row
     DisposableEffect(list) { onDispose { callbacks.cancel() } }
-    // Before the list is laid out with rows a drag has put in another order, also back as they were
-    SideEffect {
-        val reordered = position.rows.map { it.id } != rows.map { it.id }
-        if (reordered && (held != null || before.value != null)) position.stay()
-        position.rows = rows
-        before.value = held
-    }
+    // Before the list is laid out with these rows
+    SideEffect { position.composed(rows, held) }
     LaunchedEffect(held) {
         if (held == null) {
             position.release()

@@ -35,9 +35,9 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.Instant
 
-// trace: M2-270.10.1 ITEM-08.4
+// trace: M2-270.10.1.1 ITEM-08.4
 
-/** M2-270.10.1 goldens of a row held by its handle (wireframe 79), its finger still on the screen. */
+/** M2-270.10.1.1 goldens of a row held by its handle (wireframe 79), its finger still on the screen. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class DragRowsScreenshotTest {
@@ -102,7 +102,7 @@ class DragRowsScreenshotTest {
             }
         }
         compose.waitForIdle()
-        // The fourth row from the top is held, two and a half rows above its place
+        // The fourth row from the top is held, about two and a half rows above its place
         val node = compose.onNodeWithContentDescription(handle)
         val by = with(compose.density) { (node.getBoundsInRoot().height * ROWS_UP).toPx() }
         node.performTouchInput {
