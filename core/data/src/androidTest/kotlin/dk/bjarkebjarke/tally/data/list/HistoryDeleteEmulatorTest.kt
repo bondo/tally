@@ -306,15 +306,16 @@ class HistoryDeleteEmulatorTest {
             atStep = { if (it == LOG) looks = 0 }
             assertEquals(ListDeletion.Left, lists.delete(id))
             assertEquals(listOf(true, 0, setOf(ANNS), 2, 0, 0, 0), left(id))
-            atStep = {}
-            // room for the start and its query, then also for the pass, its logs, their entries, and that batch
-            for ((room, entries) in listOf(2 to 2, 3 to 2, 4 to 2, 5 to 2, 6 to 0)) {
-                looks = room
+            // once the pass has read the list: no room for the logs, their entries, a batch, and to say they are gone
+            for ((room, entries) in listOf(0 to 2, 1 to 2, 2 to 2, 3 to 0)) {
+                looks = Int.MAX_VALUE
+                atStep = { if (it == READ) looks = room }
                 val stopped = FinishedDeletes(mapOf(id to ListDeletion.Left), answered = true)
                 assertEquals("$room", stopped, lists.finishDeletes())
                 assertEquals("$room", entries, EmulatorAdminReads.ids("${logPath(id, ANNS)}/changes").size)
             }
             assertEquals(0, steps.count { it == CLEARED })
+            atStep = {}
             looks = Int.MAX_VALUE
             assertEquals(finished(id), lists.finishDeletes())
             assertGone(id)
