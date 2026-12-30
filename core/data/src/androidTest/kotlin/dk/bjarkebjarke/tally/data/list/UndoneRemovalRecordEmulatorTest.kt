@@ -37,7 +37,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-// trace: M2-364 SYNC-02.7
+// trace: M2-364 M2-409 SYNC-02.7
 
 /**
  * What the phone's record holds once Undo took back a removal whose refusal is still being checked, and what the next
@@ -105,14 +105,11 @@ class UndoneRemovalRecordEmulatorTest {
             )
         try {
             if (EDIT in left) items.refusedEdit(session, listId, milk)
-            theirs(listId, milk.id)
-            // the race of #1925, on purpose: the phone hears of theirs before its own delete
-            session
-                .items(listId)
-                .document(milk.id)
-                .get(Source.SERVER)
-                .await()
+            // offline, so her removal is made before her phone can hear of theirs, and is sent after it (#1925)
+            session.firestore().disableNetwork().await()
             val deleted = (items.delete(listId, milk.id) as ItemDelete.Deleted).item
+            theirs(listId, milk.id)
+            session.firestore().enableNetwork().await()
             withTimeout(WAIT_MS) { checked.receive() }
             assertEquals(left - BACK + REMOVAL, entries(record))
             assertEquals(ItemUndo.Queued, items.undo(listId, deleted))
