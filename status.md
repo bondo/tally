@@ -837,7 +837,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-270.9.2 | UI&#58; the moves as TalkBack and switch actions, and the new number is said | done | M2-270.9.1 | implementer |  |
 | M2-270.10 | UI&#58; drag an item by its handle, the view model side | done | M2-270.9.2 | implementer |  |
 | M2-270.10.1 | UI&#58; drag an item by its handle, on the screen | done | M2-270.10 | implementer |  |
-| M2-270.10.1.1 | UI&#58; fixes of dragging a row, and its screenshots | ready | M2-270.10.1 | implementer |  |
+| M2-270.10.1.1 | UI&#58; fixes of dragging a row, and its screenshots | in progress | M2-270.10.1 | implementer | [#1917](https://github.com/bondo/tally/issues/1917) |
 | M2-270.10.2 | UI&#58; the list scrolls near an edge while a row is dragged | blocked | M2-270.10.1.1 | implementer |  |
 | M2-300 | Tooling&#58; a golden renamed out of the screenshots folder needs the golden-update label (#899) | done | none | implementer |  |
 | M2-310 | Process&#58; the orchestrator asks the owner about a merge only after a refusal, or for one that stay… | done | none | implementer | [#1614](https://github.com/bondo/tally/issues/1614) |
@@ -1189,7 +1189,7 @@ flowchart LR
     n5["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
     n6["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
     n7["M2-120.1 Tooling: the ui job reaches the Firebas… (parked)"]:::parked
-    n8["M2-270.10.1.1 UI: fixes of dragging a row, and its s… (ready)"]:::ready
+    n8["M2-270.10.1.1 UI: fixes of dragging a row, and its s… (in progress)"]:::progress
     n9["M2-270.10.2 UI: the list scrolls near an edge whil… (blocked)"]:::blocked
     n10["M2-311 Fix the flaky JourneyTest wait for the… (parked)"]:::parked
     n11["M2-281.2 Fix the cause of the flaky release-smo… (parked)"]:::parked
