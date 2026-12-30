@@ -94,8 +94,9 @@ internal fun shortenedNames(
 
     fun cut(keep: Int) =
         parts.mapIndexed { i, part ->
-            // The ellipsis takes the room of a character, so one too many is not worth cutting.
-            if (part.size <= keep + 1) {
+            // The ellipsis takes the room of a character, so a name one longer than the fewest is not worth cutting.
+            // A longer one is: the ellipsis gives it a place to wrap.
+            if (part.size <= keep || part.size == shortest + 1) {
                 names[i]
             } else {
                 val start = part.take(keep - keep / 2).joinToString("").trimEnd()
