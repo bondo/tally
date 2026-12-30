@@ -154,13 +154,11 @@ class OrderChoiceEmulatorTest {
                 telling.cancel()
             }
 
-        /** Opens the list, not its order document, till it is in today's order (or [sort]) and [test] holds. */
-        suspend fun untilToday(
-            sort: ItemOrder = ItemOrder.KIND,
-            test: (OpenList.Open) -> Boolean = { true },
-        ) = withTimeout(
-            WAIT_MS,
-        ) { items.open(listId).first { it is OpenList.Open && it.list.sort == sort && test(it) } }
+        /** Opens the list till it is in today's order and [test] holds. */
+        suspend fun untilToday(test: (OpenList.Open) -> Boolean = { true }) =
+            withTimeout(WAIT_MS) {
+                items.open(listId).first { it is OpenList.Open && it.list.sort == ItemOrder.KIND && test(it) }
+            }
     }
 
     @Before
@@ -517,8 +515,7 @@ class OrderChoiceEmulatorTest {
             here.untilMyOrder("Eggs", "Bread", "Milk")
         }
 
-    private fun history(phone: Phone = here) =
-        checkNotNull(phone.session.histories.of(on.auth.currentUser?.uid, listId))
+    private fun history() = checkNotNull(here.session.histories.of(on.auth.currentUser?.uid, listId))
 
     private fun moved(
         from: String?,
@@ -684,16 +681,14 @@ class OrderChoiceEmulatorTest {
             bothShow("Milk", "Bread", "Eggs")
         }
 
-    @Test // that phone never listened to the order, but its copy of the list says that there is one
-    fun withTheOrderDocumentNotInTheCopyAMoveStaysAStep() =
+    @Test
+    fun withNoOrderDocumentInTheCopyAMoveStaysAStep() =
         onTwoPhones {
             food()
-            here.sent()
-            here.choose(ItemOrder.HAND)
-            here.sent()
-            val milk = (there.untilToday(ItemOrder.HAND) { it.items.size == 3 } as OpenList.Open).items.first()
-            history(there).moved(HandMove(milk, mapOf(milk.id to "V"), emptySet(), before = null))
-            repeat(2) { assertEquals(ItemStep.Failed, there.undo()) }
+            val open = here.untilToday { it.items.size == 3 } as OpenList.Open
+            val milk = open.items.first()
+            history().moved(HandMove(milk, mapOf(milk.id to "V"), emptySet(), before = null))
+            repeat(2) { assertEquals(ItemStep.Failed, here.undo()) }
         }
 
     @Test

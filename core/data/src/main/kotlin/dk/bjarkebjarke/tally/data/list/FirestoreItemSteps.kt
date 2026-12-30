@@ -17,7 +17,6 @@ import dk.bjarkebjarke.tally.data.shape.ItemPayloads
 import dk.bjarkebjarke.tally.data.shape.NewItem
 import dk.bjarkebjarke.tally.data.shape.Sentinel
 import dk.bjarkebjarke.tally.domain.list.HandMove
-import dk.bjarkebjarke.tally.domain.list.HandOrder
 import dk.bjarkebjarke.tally.domain.list.HistoryChange
 import dk.bjarkebjarke.tally.domain.list.HistoryStep
 import dk.bjarkebjarke.tally.domain.list.ItemBatch
@@ -157,14 +156,13 @@ internal class FirestoreItemSteps(
             val ready = tap == null || history.ready(tap, commits.seams.checkSeconds)
             val step =
                 suspend {
-                    val copy = uid?.let { cached { session.list(listId) } }
-                    val list = copy?.let(ListDocs::toList)?.takeUnless(TallyList::deleting)
+                    val list = uid?.let { session.cachedList(listId) }
                     when {
                         uid == null || list == null -> ItemStep.Failed
                         !list.editable -> ItemStep.ReadOnly
                         tap == null || session.histories.of(uid, listId) !== history -> ItemStep.Nothing
                         !ready -> ItemStep.Failed
-                        else -> history.tried(tap, list, hasHandOrder(copy))
+                        else -> history.tried(tap, list)
                     }
                 }
             answer = if (tap == null) step() else tap.inTurn(step)
@@ -174,13 +172,11 @@ internal class FirestoreItemSteps(
 
     /**
      * [take], on the main thread with the copy's answer, for a move that on the order document, read after the item;
-     * null too when what [tap] is of changed or is not known. [ordered]: the list says that it has that document, so a
-     * copy without it is only behind; if not, the start was refused with its new list, and no place is as I left it.
+     * null too when what [tap] is of changed or is not known.
      */
     private suspend fun OpenHistory.tried(
         tap: StepTap,
         list: TallyList,
-        ordered: Boolean,
     ): ItemStep? {
         val (known, lost, step) = synchronized(this) { Triple(tap.known, tap.lost, tap.next) }
         if (!known || lost != null || step == null) {
@@ -206,8 +202,8 @@ internal class FirestoreItemSteps(
                             val hand = order.doc()?.data?.let(::handOrder)
                             when {
                                 !same() -> null
-                                hand == null && ordered -> ItemStep.Failed
-                                else -> take(step, tap, list, copy.doc(), hand.placeOf(itemId))
+                                hand == null -> ItemStep.Failed
+                                else -> take(step, tap, list, copy.doc(), hand.place(itemId))
                             }
                         }
                     }
@@ -270,9 +266,6 @@ private fun OpenHistory.isOf(
     step: HistoryStep,
     tap: StepTap,
 ) = quiet.value && tap.known && tap.lost == null && tap.next == step
-
-/** The place of [id] in the order document; an empty text, which is no place and not none either, without one. */
-private fun HandOrder?.placeOf(id: String): String? = if (this == null) "" else place(id)
 
 /** What the phone's copy answered; null: not there, or it failed, as for a doc it does not know. */
 private fun Task<DocumentSnapshot>.doc(): DocumentSnapshot? = if (isSuccessful) result.takeIf { it.exists() } else null
