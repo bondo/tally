@@ -11,8 +11,9 @@ import kotlinx.coroutines.sync.withLock
  * What a tap on Undo or Redo of one [OpenHistory] waits for: my changes begun before it, till each is noted ([making],
  * M2-321.1.1); each write noted, till it is settled; and the refused ones, till it is known what follows (M2-321), if
  * its step depends on that ([StepTap.known]): the server is read, or they are held till the refused add of their item,
- * or their refused new list, is there (M2-321.1). So does a move of an item whose add is refused (M3-25.5). Under the
- * lock of its [history], as who waits may be resumed in place and then asks that.
+ * or their refused new list, is there (M2-321.1). So does a move of an item whose add is refused, and the Undo of its
+ * first move till the add sent again is there (M3-25.5). Under the lock of its [history], as who waits may be resumed
+ * in place and then asks that.
  */
 class StepWaits internal constructor(
     private val history: OpenHistory,
@@ -66,13 +67,15 @@ class StepWaits internal constructor(
             checked.value -= id
         }
 
-    /** [add] is sent again: the server may have a move of its item before it. */
-    internal fun resent(add: HistoryEntry) =
-        update {
-            val timeless = (add.change as? HistoryChange.Add)?.item?.run { createdAt == null } == true
-            val ahead = history.entries.any { it.itemId == add.itemId && it.change is HistoryChange.Move }
-            if (timeless && ahead) late += add.id
-        }
+    /**
+     * [again] is sent again: the server may have a move of its item before it. No tap is woken, as each can only wait
+     * longer for it: they go on once it is [checked].
+     */
+    internal fun resent(again: HistoryEntry) {
+        val timeless = (again.change as? HistoryChange.Add)?.item?.run { createdAt == null } == true
+        val ahead = history.entries.any { it.itemId == again.itemId && it.change is HistoryChange.Move }
+        if (timeless && ahead && !closed) late += again.id
+    }
 
     /** The server has the write noted as [id]. */
     fun landed(id: String) = update { late -= id }
@@ -162,7 +165,7 @@ class StepTap(
                 lost != null || (whole().lastOrNull() == next && adds(next).none { waitsFor(it, next) })
             }
 
-    /** Its item is not there, or its place, taken out before the server has [add], would come back (M2.md K16). */
+    /** Its item may not be there, or its place, taken out before the server has [add], would come back (M2.md K16). */
     private fun waitsFor(
         add: String,
         step: HistoryStep?,

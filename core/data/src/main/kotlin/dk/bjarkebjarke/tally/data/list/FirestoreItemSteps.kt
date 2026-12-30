@@ -141,8 +141,9 @@ internal class FirestoreItemSteps(
     /**
      * One step, once all that I began before the tap is noted ([StepTap.begun]); planned again when a write of mine, or
      * the denial of one, came while the copy was read. It waits for a denied write being checked or held while that can
-     * change which step is next, some 3 s at most each time (M2-321). It goes on past each step with
-     * nothing left ([StepTap.skips], M3-28.1), in turn with other taps.
+     * change which step is next, some 3 s at most each time (M2-321), and as long for the add of a moved item that is
+     * sent again (M3-25.5). It goes on past each step with nothing left ([StepTap.skips], M3-28.1), in turn with other
+     * taps.
      */
     private suspend fun tap(
         listId: String,

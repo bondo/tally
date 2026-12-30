@@ -357,45 +357,30 @@ class StepWaitsTest :
                 }
                 var (checking, late, answered) = Triple(false, false, false)
                 repeat(25) { n ->
-                    val redo = rnd.nextBoolean()
+                    val (op, redo) = rnd.nextInt(12) to rnd.nextBoolean()
                     val step = StepTap(random, redo).takeIf { it.known }?.next
                     val change = step?.change as? HistoryChange.Move
-                    when (rnd.nextInt(12)) {
-                        0, 1 -> {
-                            move("V$n", null, null)
-                        }
-
-                        2, 3, 4, 5 -> {
-                            if (change != null) move(change.before, step.id.takeIf { !redo }, step.id.takeIf { redo })
-                        }
-
-                        6, 7 -> {
-                            if (!answered && !checking) {
-                                random.denied(add)
-                                random.waits.checking(add)
-                                checking = true
-                                late = false
-                            }
-                        }
-
-                        8, 9, 10 -> {
-                            if (checking) {
-                                val again = rnd.nextInt(8) > 0
-                                if (again) random.resent(add)
-                                random.waits.checked(add)
-                                checking = false
-                                late = again && random.entries.size > 1
-                                answered = !again // lost
-                            }
-                        }
-
-                        else -> {
-                            if (!checking && !answered) {
-                                random.waits.landed(add)
-                                late = false
-                                answered = true
-                            }
-                        }
+                    if (op < 2) move("V$n", null, null)
+                    if (op in 2..5 && change != null) {
+                        move(change.before, step.id.takeIf { !redo }, step.id.takeIf { redo })
+                    }
+                    if (op in 6..7 && !answered && !checking) {
+                        random.denied(add)
+                        random.waits.checking(add)
+                        checking = true
+                        late = false
+                    }
+                    if (op in 8..10 && checking) {
+                        answered = rnd.nextInt(8) == 0 // lost
+                        if (!answered) random.resent(add)
+                        random.waits.checked(add)
+                        checking = false
+                        late = !answered && random.entries.size > 1
+                    }
+                    if (op == 11 && !answered && !checking) {
+                        random.waits.landed(add)
+                        late = false
+                        answered = true
                     }
                     for (way in listOf(false, true)) {
                         val next = random.stacks().next(way)?.change as? HistoryChange.Move ?: continue
@@ -423,6 +408,9 @@ class StepWaitsTest :
             val tap = StepTap(history, redo = false)
             tap.known shouldBe false
             history.waits.end()
+            tap.known shouldBe true
+            refused(add)
+            checked(add, true)
             tap.known shouldBe true
         }
 

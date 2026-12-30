@@ -81,7 +81,8 @@ class MoveOfRefusedAddEmulatorTest {
             val back = items.steps.undo(listId)
             val own = checkNotNull(((back as ItemStep.Done).change as HistoryChange.Move).after)
             db.disableNetwork().await()
-            val milk = (items.open(listId).first { it is OpenList.Open } as OpenList.Open).items.first { it != item }
+            val open = items.open(listId).first { it is OpenList.Open } as OpenList.Open
+            val milk = open.items.single { it.name == "Milk" }
             assertEquals(OrderMove.Queued, orders.move(listId, HandMove(milk, mapOf(milk.id to "U"), emptySet(), "G")))
             assertEquals(ItemStep.Done(HistoryChange.Move("U", "G"), "Milk"), items.steps.undo(listId))
             assertEquals(ItemStep.Done(HistoryChange.Move("V", own), LONG), back)
