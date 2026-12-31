@@ -134,20 +134,19 @@ internal class MovedPin {
 
 /**
  * Scrolls to the moved row once [rows] show it in its new place, or after a while wherever another change has left it,
- * if it is not wholly in view (ITEM-08.5). [uncovered] is the room under the last row that no bar lies over now: a row
- * may stand in it.
+ * if it is not wholly in view (ITEM-08.5). It need not clear the [barRoom] under the last row (M2-412.5 does that).
  */
 @Composable
 internal fun KeepMovedInView(
     list: LazyListState,
     rows: List<ListItem>,
     moved: Moved?,
-    uncovered: Dp,
+    barRoom: Dp,
 ) {
     // A move made before this screen was (a rotation) has been shown
     var done by remember { mutableIntStateOf(moved?.n ?: 0) }
     val latest by rememberUpdatedState(rows)
-    val spare by rememberUpdatedState(with(LocalDensity.current) { uncovered.roundToPx() })
+    val spare by rememberUpdatedState(with(LocalDensity.current) { barRoom.roundToPx() })
     if (moved == null || moved.n == done) return
     LaunchedEffect(moved.n) {
         fun at() = latest.indexOfFirst { it.id == moved.itemId }

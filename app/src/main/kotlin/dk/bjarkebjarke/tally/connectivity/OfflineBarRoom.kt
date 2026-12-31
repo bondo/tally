@@ -1,8 +1,5 @@
 package dk.bjarkebjarke.tally.connectivity
 
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.gestures.BringIntoViewSpec
-import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -12,14 +9,13 @@ import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.isTraversalGroup
@@ -62,7 +58,7 @@ internal fun WithOfflineBarRoom(
  * bottom. Where the content then reaches under a bar of height [room], there is that much more to scroll, so that it
  * can be moved clear. [under] is the empty room the content has under itself already.
  */
-internal fun Modifier.centredClearOfBar(
+private fun Modifier.centredClearOfBar(
     room: Dp,
     under: Dp,
 ): Modifier =
@@ -73,37 +69,6 @@ internal fun Modifier.centredClearOfBar(
         val reach = top + placeable.height + room.roundToPx() - under.roundToPx()
         layout(placeable.width, max(height, reach)) { placeable.place(0, top) }
     }
-
-/** A row that is focused, or else asked into view, in [content] is scrolled clear of the [covered] bottom. */
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-internal fun ClearOfBar(
-    covered: Dp,
-    content: @Composable () -> Unit,
-) {
-    val usual = LocalBringIntoViewSpec.current
-    val pixels = with(LocalDensity.current) { covered.toPx() }
-    val spec =
-        remember(usual, pixels) {
-            object : BringIntoViewSpec {
-                override fun calculateScrollDistance(
-                    offset: Float,
-                    size: Float,
-                    containerSize: Float,
-                ): Float = usual.calculateScrollDistance(offset, size, containerSize - pixels)
-            }
-        }
-    CompositionLocalProvider(LocalBringIntoViewSpec provides spec, content = content)
-}
-
-/** The height the bar takes at the bottom of the screen, whether or not it is [shown]. */
-internal data class BarRoom(
-    val room: Dp,
-    val shown: Boolean,
-) {
-    /** How much of the bottom of the list the bar lies over now. */
-    val covered: Dp get() = if (shown) room else 0.dp
-}
 
 /** The offline or waiting bar (SYNC-01) above the system's bar; TalkBack reads it last. */
 @Composable
@@ -132,3 +97,10 @@ internal fun Modifier.underBar(padding: PaddingValues): Modifier {
         bottom = ScaffoldDefaults.contentWindowInsets.asPaddingValues().calculateBottomPadding(),
     )
 }
+
+/** Scrolls as [centredClearOfBar] places; without a [room] the content stays as it is. */
+@Composable
+internal fun Modifier.scrollingClearOfBar(
+    room: Dp?,
+    under: Dp,
+): Modifier = if (room == null) this else verticalScroll(rememberScrollState()).centredClearOfBar(room, under)

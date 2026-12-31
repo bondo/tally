@@ -8,12 +8,8 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.input.InputMode
-import androidx.compose.ui.input.InputModeManager
-import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
@@ -75,18 +71,13 @@ class OfflineBarOverListTest {
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     private var banner by mutableStateOf(BannerState.None)
-    private var moved by mutableStateOf<Moved?>(null)
-    private lateinit var inputMode: InputModeManager
 
     private fun show(
         state: OpenListUiState,
         notice: OpenListNotice? = null,
     ) {
         compose.setContent {
-            inputMode = LocalInputModeManager.current
-            TallyTheme(false) {
-                OpenListScreenNoOps(state, banner = banner, notice = notice, moved = moved)
-            }
+            TallyTheme(false) { OpenListScreenNoOps(state, banner = banner, notice = notice) }
         }
         compose.waitForIdle()
     }
@@ -129,14 +120,6 @@ class OfflineBarOverListTest {
         show(loaded())
         toTheEnd()
         stays { text("Item 30") }
-    }
-
-    @Test
-    fun `the last row of a list scrolled to its end is clear of the bar`() {
-        banner = BannerState.Offline
-        show(loaded())
-        toTheEnd()
-        (text("Item 30").bottom < bar().top).shouldBeTrue()
     }
 
     @Test
@@ -213,37 +196,6 @@ class OfflineBarOverListTest {
         (text("Undo").bottom < bar().top).shouldBeTrue()
         val shift = text("Undo").top - text("Item 30").bottom
         (shift < online).shouldBeTrue()
-    }
-
-    @Test
-    fun `a row that gets the focus is not under the bar`() {
-        show(loaded())
-        becomes(BannerState.Offline)
-        compose.runOnIdle { inputMode.requestInputMode(InputMode.Keyboard) }
-        val under =
-            ROWS.map { it.name }.first {
-                compose.onAllNodes(hasText(it)).fetchSemanticsNodes().isNotEmpty() &&
-                    text(it).bottom > bar().top
-            }
-        compose.onNodeWithText(under).performSemanticsAction(SemanticsActions.RequestFocus)
-        compose.waitForIdle()
-        compose.onNodeWithText(under).assertIsDisplayed()
-        (text(under).bottom <= bar().top).shouldBeTrue()
-    }
-
-    @Test
-    fun `a row moved into view is not under the bar`() {
-        show(loaded())
-        becomes(BannerState.Offline)
-        val under =
-            ROWS.first {
-                compose.onAllNodes(hasText(it.name)).fetchSemanticsNodes().isNotEmpty() &&
-                    text(it.name).bottom > bar().top
-            }
-        moved = Moved(under.id, under.name, ROWS.indexOf(under) + 1, ROWS.size, 1)
-        compose.mainClock.advanceTimeBy(SHOWN_MS)
-        compose.waitForIdle()
-        (text(under.name).bottom <= bar().top).shouldBeTrue()
     }
 
     // Nit R5-01 of PR 1943: the order TalkBack reads in, as Compose hands it to Android

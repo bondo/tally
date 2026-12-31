@@ -7038,7 +7038,7 @@ notes = "Issue #1942, part 2. Docs only: wireframes 115 to 127 (drafts), flow.md
 id = "M2-412.1"
 title = "UI: the Offline bar lies over the bottom of the open list, and no row moves"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
@@ -7075,8 +7075,19 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
-depends_on = ["M2-412.3"]
+depends_on = ["M2-412.3", "M2-412.5"]
 notes = "#1942 part 2. The owner's approval: comment 8247124975 on #1841. Takes the proposed marks off flow.md (sections 5.2, 6 and 8), SYNC-01.8, SYNC-01.9 and OQ-14 in stories.md, the wireframes README and wireframes.html, and renders 115 to 127 again, as the pictures say draft. 120 (choice B) and the arrow of 127 were not chosen: they say so or go, as a picture that is no draft says owner-approved. About 60 lines"
+
+[[task]]
+id = "M2-412.5"
+title = "UI: on the open list, a row moved into view, focused or dragged is not left under the Offline bar"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-412.1"]
+notes = "#1942 part 2, the split of M2-412.1 (flow.md section 6). KeepMovedInView takes the bar's room as uncovered while no bar shows and stops above the bar while it does (M2-412.1 lets a moved row stand in that room even offline). A focused row: a BringIntoViewSpec around the LazyColumn that takes the covered height off the container. DragPosition scrolls from 16 dp above the bar, not above the edge of the list (M2-270.10.2). The line of a filter that hides every item, on a read-only list (BringNoneIntoView), counts as hidden under the bar. Tests: moved, focused and dragged row with the bar, and unchanged without it. About 150 lines"
 
 # slot 3
 

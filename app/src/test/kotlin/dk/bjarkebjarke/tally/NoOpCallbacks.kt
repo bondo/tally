@@ -21,7 +21,6 @@ import dk.bjarkebjarke.tally.home.ListsUiState
 import dk.bjarkebjarke.tally.household.HouseholdActions
 import dk.bjarkebjarke.tally.household.ManageActions
 import dk.bjarkebjarke.tally.openlist.HomeNotice
-import dk.bjarkebjarke.tally.openlist.Moved
 import dk.bjarkebjarke.tally.openlist.OpenListNotice
 import dk.bjarkebjarke.tally.openlist.OpenListScreen
 import dk.bjarkebjarke.tally.openlist.OpenListUiState
@@ -82,7 +81,6 @@ fun OpenListScreenNoOps(
     fetching: Boolean = false,
     listName: String? = null,
     onMove: (String, MoveStep) -> Unit = { _, _ -> },
-    moved: Moved? = null,
 ) = OpenListScreen(
     state,
     onBack,
@@ -106,7 +104,6 @@ fun OpenListScreenNoOps(
     notice,
     fetching = fetching,
     listName = listName,
-    moved = moved,
 )
 
 @Composable

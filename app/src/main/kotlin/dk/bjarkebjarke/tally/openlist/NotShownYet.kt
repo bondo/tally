@@ -36,9 +36,9 @@ internal fun NotShownYet(
     val onItsWay = state == OpenListUiState.Loading || state == OpenListUiState.NotOnPhone
     Column(modifier) {
         if (state == OpenListUiState.NotOnPhone && banner == BannerState.Offline) {
-            CentredMessage(R.string.open_list_not_on_phone, room, Modifier.weight(1f))
+            Message(R.string.open_list_not_on_phone, Modifier.weight(1f), room)
         } else if (fetching && onItsWay && banner != BannerState.Offline) {
-            CentredMessage(R.string.open_list_fetching, room, Modifier.weight(1f))
+            Message(R.string.open_list_fetching, Modifier.weight(1f), room)
         }
     }
 }
