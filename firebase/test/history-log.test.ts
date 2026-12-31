@@ -1455,6 +1455,9 @@ describe("writing an entry with its change", () => {
         const placesOf = async (lid = "shared"): Promise<unknown> =>
             (await c(ALICE).verified.doc(orderDoc(lid)).get()).get("placed");
         const MOVED: Fields = { item: id("moved"), before: { place: "G" } };
+        // An entry of the place the item has, without a move, which passes: only the entry's own rule judges it.
+        const still = (uid: string, lid = "shared"): Request =>
+            move(uid, { ...MOVED, after: { place: "G" } }, null, lid, uid, cid(10));
         const TAKEN_OUT: Fields = { ...MOVED, after: {}, undoes: cid(1) };
         beforeEach(async () => {
             await seedLists(HISTORY);
@@ -1585,6 +1588,7 @@ describe("writing an entry with its change", () => {
             await assertSucceeds(entry("V", 7));
             await assertSucceeds(entry("V", 8));
             await assertSucceeds(entry(null, 9));
+            for (const uid of [ALICE, BOB]) await h.verifiedOnly(c(uid), still(uid));
         });
 
         test("denied, with its move: in another's log, a closed one or one that is not there", async () => {
@@ -1620,16 +1624,20 @@ describe("writing an entry with its change", () => {
         test("denied: on a list without a history or a deleting one", async () => {
             for (const wrong of [{ sort: "HAND" }, { ...HISTORY, deleting: true }]) {
                 await seedLists(wrong);
-                for (const uid of [ALICE, BOB]) await assertFails(move(uid)(c(uid).verified));
+                for (const uid of [ALICE, BOB])
+                    for (const request of [move(uid), still(uid)])
+                        await assertFails(request(c(uid).verified));
             }
         });
 
         test.each(OTHERS)("denied: by %s, into their own log", async (_, uid, lid) => {
             await seed({ [logDoc(lid, id(uid))]: { uid, since: at(5) } });
-            await assertFails(move(uid, {}, "V", lid)(c(uid).verified));
+            for (const request of [move(uid, {}, "V", lid), still(uid, lid)])
+                await assertFails(request(c(uid).verified));
         });
 
-        test("denied: by a tombstone member", () => onlyWhileLive(move(DAN, {}, "V", "toms")));
+        test("denied: by a tombstone member", () =>
+            onlyWhileLive(still(DAN, "toms"), move(DAN, {}, "V", "toms")));
 
         // The whole way (H2, K16) of the move of an add not confirmed: its Undo takes the place out, its Redo puts it back.
         test("a move, its Undo and its Redo, each naming the one before it", async () => {

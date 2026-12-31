@@ -737,8 +737,8 @@ export const MUTANTS: [string, string, string][] = [
     ["Move entry: a mark of false (K16)", "entry.move == true && ", ""],
     [
         "Move entry: an item's id of 21 characters (P4)",
-        "entry.item.matches('^[A-Za-z0-9]{20}$')",
-        "entry.item.matches('^[A-Za-z0-9]{20,21}$')",
+        "entry.item.matches('^[A-Za-z0-9]{20}",
+        "entry.item.matches('^[A-Za-z0-9]{20,21}",
     ],
     [
         "Move entry: a step or mine (K16)",
@@ -748,8 +748,8 @@ export const MUTANTS: [string, string, string][] = [
     ["Move entry: another key beside a place (P4)", "fields.keys().hasOnly(['place'])", "true"],
     [
         "Move entry: an old place with a 0 at the end (K1)",
-        "fields.get('place', 'V').matches('^[0-9A-Za-z]{0,49}[1-9A-Za-z]$')",
-        "fields.get('place', 'V').matches('^[0-9A-Za-z]{1,50}$')",
+        "fields.get('place', 'V').matches('^[0-9A-Za-z]{0,49}[1-9A-Za-z]",
+        "fields.get('place', 'V').matches('^[0-9A-Za-z]{0,49}[0-9A-Za-z]",
     ],
     ["Move entry: a base (K16)", "entry.base == null && validItemName(", "validItemName("],
     ["Move entry: a blank name (H18)", " && validItemName(entry.name);", ";"],

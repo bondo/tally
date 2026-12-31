@@ -920,7 +920,8 @@ service cloud.firestore {
     // The places of the order document after the batch: the item's is the one in `after`, none when that is empty. Accepted:
     // an entry of the place the item has already passes without a move, as the document has no time of its last one, and
     // must when two phones, both offline, make the same move. So it is the writer's word that the batch moves the item, as
-    // is before. Whether the item is there is not asked: one removed meanwhile keeps its place (M2.md K12). Makes no call.
+    // are before, that it changes no item, and that an empty after is of an Undo. Whether the item is there is not
+    // asked: one removed meanwhile keeps its place (M2.md K12). Makes no call.
     function movedTo(entry, placed) {
       return placed.get(entry.item, null) == entry.after.get('place', null);
     }
