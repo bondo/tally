@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 650/682 (95%) | 32 |
+| M2 | Inventory lists | 651/684 (95%) | 33 |
 | M3 | Undo, redo and a log of changes | 92/119 (77%) | 27 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 650/682 done (95%), 32 open.
+**Progress:** 651/684 done (95%), 33 open.
 
 ### Tasks
 
@@ -851,6 +851,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-360.3 | &#58;processdeath's network cut can leave a later connect on that emulator unanswered (#1651) | done | M2-360.2 | implementer |  |
 | M2-370 | The Lists screen names three removed items of a list and counts the rest (#1494) | done | M2-266 | implementer |  |
 | M2-410 | Tooling&#58; at least 10 hours between uploads to Play | done | M2-208 | implementer |  |
+| M2-411 | The bar that says changes wait counts the oldest unsent change, not a run of quick ones | done | M2-35.1 | implementer |  |
 | M2-391 | Tests&#58; the data emulator tests retire their Firestore sessions at tear-down | done | none | implementer |  |
 | M2-381 | When a connect hangs, sign-out stays on Account for about a minute&#58; find out whether the app can… | done | none | implementer |  |
 | M2-381.1 | Account says that signing out is still going on, when it takes long | done | M2-381, M2-O7 | implementer |  |
@@ -965,6 +966,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-393.2 | Tooling&#58; an emulator phone without a route to the host gets one again, instead of a red ui-part | done | M2-393.1 | implementer |  |
 | M2-393.3 | Tooling&#58; a phone emulator that has no network after its Wi-Fi went off gets one again, or the j… | done | M2-393.2 | implementer |  |
 | M2-413 | Flaky test&#58; a startup job (MG8)&#58; the email field holds only a part of the typed text | done | none | implementer |  |
+| M2-414 | The waiting bar also counts a pin or an archive that is not sent | ready | M2-411 | implementer |  |
 | M2-394 | UI&#58; the Archived row and screen follow the type filter | done | M2-199.3.3.1 | implementer |  |
 | M2-384 | An open list shows its name at once, also while its items are on their way | done | M3-05.2 | implementer |  |
 | M2-384.1 | A long list on its way says that its items are being fetched (en, da) | done | M2-384, M2-O8 | implementer |  |
@@ -1210,18 +1212,19 @@ flowchart LR
     n17["M2-382.8.3 Build: detekt alpha.7, which ends its … (blocked)"]:::blocked
     n18["M2-382.9 Build: Kover's Configuration.setVisible… (blocked)"]:::blocked
     n19["M2-303.1.3.1 docs/tasks.toml: the rest of the finis… (ready)"]:::ready
-    n20["M2-405.1 Data: an instance ended while a transa… (ready)"]:::ready
-    n21["M2-335.1.1 The home says that Share or Stop shari… (ready)"]:::ready
-    n22["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
-    n23["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
-    n24["M2-127.7 Dependency bump left out of M2-127.6:… (ready)"]:::ready
-    n25["M2-127.8 Dependency bump left out of M2-127.6:… (ready)"]:::ready
-    n26["M2-127.9 Dependency bump left out of M2-127.6:… (blocked)"]:::blocked
-    n27["M2-408 Tooling: a Startup measurement whose… (ready)"]:::ready
-    n28["M2-128.4.2.2.2 Data: the items of a refused new list… (ready)"]:::ready
-    n29["M2-128.4.2.2.8 Data: a refused new list opened again … (blocked)"]:::blocked
-    n30["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
-    n31["M2-O9 Put JDK 25 on PATH in the setup script … (owner to-do)"]:::owner
+    n20["M2-414 The waiting bar also counts a pin or a… (ready)"]:::ready
+    n21["M2-405.1 Data: an instance ended while a transa… (ready)"]:::ready
+    n22["M2-335.1.1 The home says that Share or Stop shari… (ready)"]:::ready
+    n23["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
+    n24["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
+    n25["M2-127.7 Dependency bump left out of M2-127.6:… (ready)"]:::ready
+    n26["M2-127.8 Dependency bump left out of M2-127.6:… (ready)"]:::ready
+    n27["M2-127.9 Dependency bump left out of M2-127.6:… (blocked)"]:::blocked
+    n28["M2-408 Tooling: a Startup measurement whose… (ready)"]:::ready
+    n29["M2-128.4.2.2.2 Data: the items of a refused new list… (ready)"]:::ready
+    n30["M2-128.4.2.2.8 Data: a refused new list opened again … (blocked)"]:::blocked
+    n31["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
+    n32["M2-O9 Put JDK 25 on PATH in the setup script … (owner to-do)"]:::owner
     n3 --> n2
     n2 --> n4
     n4 --> n5
@@ -1250,13 +1253,14 @@ flowchart LR
     n27 --> n6
     n28 --> n6
     n29 --> n6
+    n30 --> n6
     n15 --> n16
     n16 --> n17
     n14 --> n18
-    n22 --> n23
-    n17 --> n23
-    n31 --> n26
-    n28 --> n29
+    n23 --> n24
+    n17 --> n24
+    n32 --> n27
+    n29 --> n30
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1330,7 +1334,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-12.1.1 | Data&#58; one pass of a list's delete at a time on a phone | done | M3-12.1 | implementer |  |
 | M3-12.1.3 | Data&#58; deleting a list clears its logs | done | M3-12.1.1 | implementer |  |
 | M3-12.1.3.1 | Data&#58; a list that goes just before its history is said to be gone, and two passes on one log | done | M3-12.1.3 | implementer |  |
-| M3-12.1.2 | Data&#58; deleting the logs of a list keeps to a daily budget and goes on the next day | ready | M3-12.1.2.1 | implementer |  |
+| M3-12.1.2 | Data&#58; deleting the logs of a list keeps to a daily budget and goes on the next day | in progress | M3-12.1.2.1 | implementer | [#1955](https://github.com/bondo/tally/issues/1955) |
 | M3-12.1.2.1 | Data&#58; the count of the history entries that one phone deletes a day | done | M3-12.1.3.1 | implementer |  |
 | M3-13 | Data&#58; a person who leaves, is removed or deletes their account is taken out of their changes | blocked | M3-12.1.2, M3-O4, M2-377, M2-385 | implementer |  |
 | M3-14 | Privacy text en and da&#58; the history says who changed what, who can see it and when it goes (doc… | done | M3-07 | implementer |  |
@@ -1407,7 +1411,7 @@ flowchart LR
     n3["M3-11.1.3.1.2 Domain: the edits of two phones: equa… (ready)"]:::ready
     n4["M3-11.1.3.2 Domain: who wrote what an Undo or R… (blocked)"]:::blocked
     n5["M3-11.2 Domain: the several-phones simulation… (blocked)"]:::blocked
-    n6["M3-12.1.2 Data: deleting the logs of a list keeps… (ready)"]:::ready
+    n6["M3-12.1.2 Data: deleting the logs of a list keeps… (in progress)"]:::progress
     n7["M3-13 Data: a person who leaves, is removed… (blocked)"]:::blocked
     n8["M3-15.3 Data: the write shapes of the history … (ready)"]:::ready
     n9["M3-15.1 Data: every item change writes its en… (blocked)"]:::blocked
@@ -1839,7 +1843,7 @@ flowchart LR
 | Class | Covered | Not covered |
 |---|---|---|
 | Class A | 180 | 40 |
-| Class B | 153 | 17 |
+| Class B | 154 | 17 |
 | Class C | 116 | 154 |
 
 Apart, in no slice: 474 done rows without a class, 23 docs-only rows.
@@ -1877,7 +1881,7 @@ Apart, in no slice: 474 done rows without a class, 23 docs-only rows.
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
-- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +21
+- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +22
 - **task** M2-382.8.2: waits on M2-382.8.1
 - **task** M2-382.8.3: waits on M2-382.8.2
 - **task** M2-382.9: waits on M2-382.8
