@@ -358,22 +358,39 @@ function renamed(x: Ctx, lid: string, name: Value | undefined): boolean {
     const now = list?.updatedAt === NOW && list.name === name;
     return !!list && now && only(old, list, ["name", "updatedAt"]);
 }
+// The entry of a move in My order (M3-25.1, M2.md K16): the mark, no base, and before and after with a place alone, or
+// empty; after as the order document has the item once the request is done.
+const MOVE = ["item", "before", "after", "at", "base", "name", "move", "undoes", "redoes"];
+const PLACE = /^[0-9A-Za-z]{0,49}[1-9A-Za-z]$/;
+const placeAlone = (v: Value | undefined): boolean =>
+    v instanceof Fields &&
+    Object.entries(v.of).every(([k, p]) => k === "place" && typeof p === "string" && PLACE.test(p));
+function movesItem(x: At, lid: string): boolean {
+    const { item, before, after, base, move } = x.doc;
+    const placed = x.after.get(order(lid))?.placed;
+    const id = typeof item === "string" && /^[A-Za-z0-9]{20}$/.test(item);
+    const types = move === true && base === null && placeAlone(before) && placeAlone(after);
+    if (!id || !(placed instanceof Places && after instanceof Fields)) return false;
+    return types && placed.of[item] === after.of.place;
+}
 // Write an entry (M3-08.1.1, H7 to H9, H18), one line each: its id and keys; its types; name, only where neither
 // before nor after tells it; the step it names, in the same log, a Redo one that is itself an Undo or Redo
 // (M3-08.1.1.1, H2, H5); step, late only of an Undo (M3-08.1.2, H5), and mine; the caller's log that counts, on a list
-// with a history; the item, changed by it.
+// with a history; the item, changed by it. One of a move (M3-25.1): movesItem in place of its types and its item.
 const ENTRY = ["item", "before", "after", "at", "base", "name", "undoes", "redoes", "step", "mine"];
 function writesEntry(x: At, lid: string, log: string, cid: string): boolean {
     const [d, path] = [x.doc, `lists/${lid}/history/${log}`];
     const { item, before, after, step, mine } = d;
-    const ofList = item === null;
+    const [ofList, ofMove] = [item === null, "move" in d];
+    const known = ofMove ? MOVE : ENTRY;
     const edit = before !== null && after !== null;
     const next = after instanceof Fields ? after.of : {};
-    const keys = /^[A-Za-z0-9]{20}$/.test(cid) && Object.keys(d).every((k) => ENTRY.includes(k));
+    const keys = /^[A-Za-z0-9]{20}$/.test(cid) && Object.keys(d).every((k) => known.includes(k));
     const id = typeof item === "string" && /^[^/]{1,1500}$/.test(item);
     const whole = itemFields(before === null ? after : before, true);
     const fields = edit ? itemFields(before, false) && itemFields(after, false) : whole;
-    const valid = ofList ? namesList(before) && namesList(after) : id && fields;
+    const names = namesList(before) && namesList(after);
+    const valid = ofMove ? movesItem(x, lid) : ofList ? names : id && fields;
     const types = valid && d.at === NOW && (d.base === null || time(d.base));
     const nameless = edit && !ofList && !("name" in next);
     const named = nameless ? validName(d.name, 200) : !("name" in d);
@@ -396,7 +413,7 @@ function writesEntry(x: At, lid: string, log: string, cid: string): boolean {
     const gone = before instanceof Fields ? Object.keys(before.of).filter((k) => !(k in next)) : [];
     const changed = left?.updatedAt === NOW && same;
     const itemHolds = after === null ? !left : changed && !gone.some((k) => k in left);
-    const holds = ofList ? renamed(x, lid, next.name) : itemHolds;
+    const holds = ofMove || (ofList ? renamed(x, lid, next.name) : itemHolds);
     return x.signedIn && keys && types && named && steps && marks && open && mineOrLate && holds;
 }
 // A count as the rules add it: anything but a number (a missing field, the request time) fails.
