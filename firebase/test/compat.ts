@@ -250,6 +250,7 @@ const NO_ITEM_LOGGED = {
     [P.list]: listPatch({ historyFrom: T0, itemCount: 0, haveCount: 0 }),
 };
 const UNDONE = { ...NAMED_ENTRY, undoes: "0".repeat(20) };
+const REDONE = { undoes: undefined, redoes: "0".repeat(20) };
 const REISSUED = { [P.item]: { ...BASE[P.item], reReleaseYear: 2001 } };
 const REMOVAL = {
     ...{ ...NAMED_ENTRY, after: null },
@@ -552,14 +553,16 @@ export const FORMS: Form[] = [
     },
     {
         name: "with the step to the other version",
-        groups: ["history.restore", "history.edit", "history.tick", "history.remove"],
+        groups: ["history.restore"],
+        adds: each(RESTORES, { step: "other" }),
+    },
+    {
+        name: "with the step to the other version",
+        groups: ["history.edit", "history.tick", "history.remove"],
         world: { [P.entry]: UNDONE },
-        adds: {
-            ...each(RESTORES, { step: "other" }),
-            ...each(["history.edit.entry", "history.tick.entry", ...REMOVALS], {
-                ...{ redoes: ENTRY, step: "other" },
-            }),
-        },
+        adds: each(["history.edit.entry", "history.tick.entry", ...REMOVALS], {
+            ...{ redoes: ENTRY, step: "other" },
+        }),
     },
     {
         name: "without the removal it undoes",
@@ -568,15 +571,8 @@ export const FORMS: Form[] = [
     },
     {
         name: "of a change that was redone",
-        groups: ["history.undo"],
-        world: { [P.entry]: { redoes: "0".repeat(20) } },
-    },
-    // The second Redo of a conflict names the first (H5).
-    {
-        name: "of a change that was redone",
-        groups: ["history.redo"],
-        world: { [P.entry]: { undoes: undefined, redoes: "0".repeat(20) } },
-        values: { "history.redo.entry.step": { step: "other" } },
+        groups: ["history.undo", "history.redo"],
+        world: { [P.entry]: REDONE },
     },
     {
         name: "with the step to the value before both",
@@ -585,9 +581,15 @@ export const FORMS: Form[] = [
         values: each(["history.undo.entry.step", "history.redo.entry.step"], { step: "before" }),
     },
     {
-        name: "of a late Undo or Redo",
+        name: "of a late Undo",
         groups: ["history.undo"],
         world: { [P.entry]: UNDONE },
+        values: { "history.undo.entry.step": { step: "late" } },
+    },
+    {
+        name: "of a late Redo",
+        groups: ["history.undo"],
+        world: { [P.entry]: REDONE },
         values: { "history.undo.entry.step": { step: "late" } },
     },
     {
