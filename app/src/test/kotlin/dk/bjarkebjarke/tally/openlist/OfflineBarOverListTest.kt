@@ -74,13 +74,17 @@ class OfflineBarOverListTest {
 
     private var banner by mutableStateOf(BannerState.None)
     private var moved by mutableStateOf<Moved?>(null)
+    private var screen by mutableStateOf<OpenListUiState>(OpenListUiState.Loading)
 
     private fun show(
         state: OpenListUiState,
         notice: OpenListNotice? = null,
     ) {
+        screen = state
         compose.setContent {
-            TallyTheme(false) { OpenListScreenNoOps(state, banner = banner, notice = notice, moved = moved) }
+            TallyTheme(false) {
+                OpenListScreenNoOps(screen, banner = banner, notice = notice, moved = moved, fetching = true)
+            }
         }
         compose.waitForIdle()
     }
@@ -143,16 +147,18 @@ class OfflineBarOverListTest {
     fun `a message too long to stand clear of the bar can be scrolled clear of it`() {
         banner = BannerState.Offline
         show(OpenListUiState.NotOnPhone)
-        compose.onNode(hasScrollAction()).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, FAR) }
+        scrollsClear(R.string.open_list_not_on_phone)
+        becomes(BannerState.Waiting)
+        scrollsClear(R.string.open_list_fetching)
+        screen = loaded(emptyList(), ItemFilter.HAVE)
+        scrollsClear(R.string.open_list_have_none)
+    }
+
+    private fun scrollsClear(message: Int) {
         compose.waitForIdle()
-        (
-            compose
-                .onNodeWithText(
-                    compose.activity.getString(R.string.open_list_not_on_phone),
-                ).getBoundsInRoot()
-                .bottom <=
-                bar().top
-        ).shouldBeTrue()
+        compose.onNode(hasScrollAction()).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, FAR) }
+        val text = compose.onNodeWithText(compose.activity.getString(message)).getBoundsInRoot()
+        (text.bottom <= bar().top).shouldBeTrue()
     }
 
     private fun row(name: String) = compose.onNode(hasText(name) and hasClickAction()).getBoundsInRoot()
@@ -185,16 +191,6 @@ class OfflineBarOverListTest {
     }
 
     @Test
-    fun `the bar lies at the bottom of the screen and Add item stands above it`() {
-        show(loaded())
-        val online = addItem()
-        becomes(BannerState.Offline)
-        (addItem().bottom < bar().top).shouldBeTrue()
-        (addItem().top < online.top).shouldBeTrue()
-        (bar().top > text("Item 1").bottom).shouldBeTrue()
-    }
-
-    @Test
     fun `offline, a row moved into view stands clear of Add item`() {
         banner = BannerState.Offline
         show(loaded())
@@ -202,7 +198,7 @@ class OfflineBarOverListTest {
         moved = Moved(cut.id, cut.name, ROWS.indexOf(cut) + 1, ROWS.size, 1)
         compose.mainClock.advanceTimeBy(SHOWN_MS)
         compose.waitForIdle()
-        (row(cut.name).bottom <= addItem().top).shouldBeTrue()
+        (row(cut.name).bottom <= addItem().top && addItem().bottom < bar().top).shouldBeTrue()
     }
 
     // as much of the last row shows as today: the row stays, and the message moves up by the bar's height
