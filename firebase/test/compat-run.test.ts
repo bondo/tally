@@ -480,11 +480,12 @@ test(
         expect(await c.runCompat(h.RULES, ninth, { only })).toEqual([]);
         const sent = ninth.flatMap((s) => c.sentWrites(s)).filter((w) => w.includes(".entry"));
         const both = "entry.before == null || entry.after == null ||";
-        const restored = "entry.before != null || !('undoes' in entry)";
+        const adder = "getAfter(itemDoc(lid, entry.item)).data.createdBy";
+        const restored = `entry.before != null || !('undoes' in entry) || ${adder}`;
         const kinds: Record<string, string> = {
             "history.add.entry": "entry.before != null || 'undoes' in entry",
-            "history.restore.entry": `${restored} || entry.after.createdAt == request.time`,
-            "history.restore.entry.mine": `${restored} || entry.after.createdAt != request.time`,
+            "history.restore.entry": `${restored} != null`,
+            "history.restore.entry.mine": `${restored} == null`,
             "history.edit.entry": `${both} !('reReleaseYear' in entry.after)`,
             "history.clearYear.entry": `${both} entry.after.keys().hasAll(entry.before.keys())`,
             "history.tick.entry": `${both} !('have' in entry.after)`,
