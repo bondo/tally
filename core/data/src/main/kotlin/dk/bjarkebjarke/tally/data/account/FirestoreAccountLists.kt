@@ -85,8 +85,7 @@ class FirestoreAccountLists internal constructor(
     /**
      * The lists with [field] == [value] from the server, once the server also holds every write this phone queued (a
      * page or flag of a run that ended); null when not signed in as [uid], and on a failure what [failed] makes of it.
-     * Once the day is over it waits only when there are none: one of those writes can be the page that ended the day,
-     * and [inDay] leaves every list anyway.
+     * Once the day is over ([inDay]) it waits only when there are none: a write can be the page that ended the day.
      */
     private suspend fun listed(
         uid: String,
