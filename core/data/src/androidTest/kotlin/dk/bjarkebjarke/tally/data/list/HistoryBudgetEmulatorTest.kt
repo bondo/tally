@@ -36,10 +36,8 @@ import java.time.Instant
 // trace: M3-12.1.2.1 ITEM-06.10
 
 /**
- * The daily budget of a list's history (M3.md H16) on the emulators (`ui` job) with the project's rules: what is over
- * it stays for a later day, and then goes. The day's count starts near its limit, as [used] says, and what is left is
- * read past the rules. The emulator has no limit of its own, so a page that is never answered is one whose entry is
- * held ([HeldDocument]).
+ * The daily budget of a list's history (M3.md H16) on the emulators (`ui` job) with the project's rules. What is left
+ * is read past them. The emulator has no limit of its own, so a page without an answer has a held entry.
  */
 @RunWith(AndroidJUnit4::class)
 class HistoryBudgetEmulatorTest {
@@ -134,7 +132,6 @@ class HistoryBudgetEmulatorTest {
             used(1_985)
 
             assertEquals(left(a, b), lists.finishDeletes())
-
             assertEquals(33 - 15, entries(a) + entries(b)) // ten and five of the list that came first
             assertEquals(0, items(a) + items(b)) // the items do not count
             assertEquals(DeletedEntries(HistoryBudget.dayOf(now), 2_000), store.saved)
@@ -146,7 +143,6 @@ class HistoryBudgetEmulatorTest {
 
             tomorrow()
             assertEquals(finished(a, b, c), lists.finishDeletes())
-
             assertGone(a, b, c)
             assertEquals(DeletedEntries(HistoryBudget.dayOf(now), 19), store.saved)
         }
@@ -155,11 +151,14 @@ class HistoryBudgetEmulatorTest {
     fun aPageWithoutAnAnswerEndsTheDayAndNothingMoreIsSent() =
         on.emulatorTest {
             newProcess(SHORT)
-            on.signIn("Ann")
+            val ann = on.signIn("Ann")
+            val home = on.member(on.households.create("Home")) // no list is shared in it
             val (first, second) = listOf(newList(entries = 25), newList(entries = 25)).sorted() // as the query has them
             steps.clear()
-            HeldDocument(entry(first, 0)).use { assertEquals(left(first, second), lists.finishDeletes()) }
-
+            HeldDocument(entry(first, 0)).use {
+                assertEquals(left(first, second), lists.finishDeletes())
+                assertFalse(withTimeout(10_000) { account.anonymiseOwnItems(ann, home) }) // nor does this wait for it
+            }
             assertEquals(listOf(PassStep.READ, PassStep.PAGE), steps) // of the first list
             assertTrue(on.session.awaitPendingWrites()) // the page is answered in the end
             for (again in listOf(false, true)) {
@@ -211,8 +210,9 @@ class HistoryBudgetEmulatorTest {
             tomorrow()
             used(2_000)
             assertEquals(left(id), lists.finishDeletes()) // as it is not for an account
+            val unflagged = newList(entries = 1, deleting = false)
             assertTrue(account.deleteOwnLists(ann))
-            assertGone(id)
+            assertGone(id, unflagged)
         }
 
     @Test

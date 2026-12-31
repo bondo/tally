@@ -3001,7 +3001,7 @@ status = "todo"
 assignee = "owner"
 risk = "normal"
 depends_on = ["M3-12.1.2", "M3-12.1.2.2", "M3-13", "M2-369"]
-notes = "M3.md H13, docs/TESTING.md section 10 steps 3 and 4. Before any build writes the history (M3-15.1 waits). In the console, once the build with M3-12.1.3, M3-12.1.2 and M3-13 is on Google Play internal testing; the PR that records it raises firebase/test/compat/floor.json to the newest fixture of that build (M3-13's, or M3-12.1's; not M3-12's, as no build with only that can delete such a list) with its version code. Done after 7 days, when no tester is below it"
+notes = "M3.md H13, docs/TESTING.md section 10 steps 3 and 4. Before any build writes the history (M3-15.1 waits). In the console, once the build with M3-12.1.3, M3-12.1.2, M3-12.1.2.2 and M3-13 is on Google Play internal testing; the PR that records it raises firebase/test/compat/floor.json to the newest fixture of that build (M3-13's, or M3-12.1's; not M3-12's, as no build with only that can delete such a list) with its version code. Done after 7 days, when no tester is below it"
 
 [[task]]
 id = "M3-O7"

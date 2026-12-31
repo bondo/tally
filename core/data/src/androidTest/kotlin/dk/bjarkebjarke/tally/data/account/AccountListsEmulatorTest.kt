@@ -168,7 +168,7 @@ class AccountListsEmulatorTest {
             assertTrue(pages.isEmpty())
         }
 
-    // trace: M3-12.1.2 ITEM-06.10
+    // trace: M3-12.1.2
     @Test
     fun onADayThatIsOverForTheHistoriesNoListIsAnonymised() =
         on.emulatorTest {
