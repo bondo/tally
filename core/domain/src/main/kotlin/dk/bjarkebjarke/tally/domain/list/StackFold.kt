@@ -47,12 +47,27 @@ internal class StackFold(
     /** The Undo of my add of each item that it took off the list. */
     private val undoneAdds = mutableMapOf<String, HistoryEntry>()
     private val taken = TakenSteps(mine)
+    private val shownSteps = ShownSteps(mine)
 
     /** My entries that replaced what someone else wrote, which my Undo of them can say when their log is gone. */
     private val shared = mutableSetOf<String>()
 
     init {
-        mine.forEach(::add)
+        for (entry in mine) {
+            val id = entry.about
+            val undos = conflicts[id]?.undos.orEmpty().size
+            add(entry)
+            val conflict = conflicts[id]
+            val counts = conflict == null || conflict.undos.size < undos
+            // An Undo that writes a field of someone else's is new to the steps of newer changes too: that value was
+            // not there at their turn. An Undo of mine can count as theirs in a conflict, so someone must be known to
+            // have written that very field last. That is meant to leave out one whose log is gone: the newer steps get
+            // no second turn then.
+            val theirs =
+                conflict != null && entry.change.written().any { it in conflict.theirs && it in conflict.hers }
+            val both = theirs || (conflict != null && entry.undoes == null)
+            shownSteps.add(id, entry, counts, both)
+        }
     }
 
     /** What the steps of a conflict write follows from the item as I left it, also after an Undo without a half. */
@@ -66,16 +81,23 @@ internal class StackFold(
                 if (key.part == null || conflict == null) {
                     step.without(lost[key.id].orEmpty())
                 } else {
-                    conflict.undo(key.part, item, gone) { values ->
-                        ItemField.entries.fold(values) { now, f -> now.with(setOf(f), standing(key.id, f, now)) }
+                    val back =
+                        conflict.undo(key.part, item, gone) { values ->
+                            ItemField.entries.fold(values) { now, f -> now.with(setOf(f), standing(key.id, f, now)) }
+                        }
+                    // What someone else wrote is offered only till it was shown, so that runs out anyway.
+                    back?.takeUnless {
+                        conflict.ours.containsAll(it.change.written()) && shownSteps.repeats(it, undo = true)
                     }
                 }
             }
 
     val redo: List<HistoryStep>
         get() =
-            redoable.values.map { step ->
-                conflicts[step.id]?.redo(step, left.getValue(step.last.itemId)) ?: step
+            redoable.values.mapNotNull { step ->
+                val conflict = conflicts[step.id] ?: return@mapNotNull step
+                val again = conflict.redo(step, left.getValue(step.last.itemId))
+                again.takeUnless { shownSteps.repeats(it, undo = false) }
             }
 
     /**
@@ -511,8 +533,12 @@ private class Conflict(
     var gone = edit == null
         private set
 
-    /** What of the other version someone else wrote. */
+    /** What of the other version someone else wrote, and what I did, on my other phone. */
     val theirs get() = side.theirs - side.mine
+    val ours get() = side.mine
+
+    /** What someone else is known to have written last there; the rest of [theirs] only an Undo of mine showed. */
+    val hers = Conflicts.hers(write, log)
 
     /** What of the other version no Undo of mine has shown yet; null is the check. */
     private var shows: Set<ItemField?> = side.theirs

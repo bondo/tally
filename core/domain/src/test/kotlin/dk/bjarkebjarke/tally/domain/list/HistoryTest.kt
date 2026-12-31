@@ -98,12 +98,19 @@ private fun World.land(
     return true
 }
 
-/** Anna and two phones of mine that are offline at times: each changes, undoes and redoes what it knows of. */
-private fun twoPhones(rnd: Random): World {
-    val world = World()
-    val seen = arrayOfNulls<Instant>(2)
+/**
+ * Anna and two phones of mine that are offline at times: each changes, undoes and redoes what it knows of, [times] in
+ * all, after what is in [world], which both my phones have seen.
+ */
+internal fun twoPhones(
+    rnd: Random,
+    world: World = World(),
+    times: Int = rnd.nextInt(4, 20),
+): World {
+    val start = (world.mine + world.annas).mapNotNull { it.at }.maxOrNull()
+    val seen = arrayOf(start, start)
     val own = List(2) { mutableSetOf<String>() }
-    repeat(rnd.nextInt(4, 20)) {
+    repeat(times) {
         val phone = rnd.nextInt(3) // 2: Anna
         if (phone == 2) return@repeat world.randomChange(ANNA, rnd)
         if (rnd.nextInt(3) == 0) seen[phone] = Instant.ofEpochMilli(world.clock.toLong())
@@ -122,6 +129,13 @@ private fun twoPhones(rnd: Random): World {
         if (landed) own[phone] += id
     }
     return world
+}
+
+/** The same, or often after a history in which steps wrote over each other for ever, and with some Undos at the end. */
+private fun anyTwoPhones(rnd: Random): World {
+    if (rnd.nextInt(3) > 0) return twoPhones(rnd)
+    val world = twoPhones(rnd, World().play(stepsRunOutHistories.random(rnd)), times = rnd.nextInt(4))
+    return world.also { repeat(rnd.nextInt(8)) { _ -> it.tap() } }
 }
 
 /** Not a tick, and an add only if one of [entries] undid it. */
@@ -317,7 +331,7 @@ class HistoryRandomTest :
         ) {
             var (right, wrong) = 0 to 0
             checkAll(5000, Arb.long()) { seed ->
-                val world = twoPhones(Random(seed))
+                val world = anyTwoPhones(Random(seed))
                 val others = mapOf(ANNA to world.annas)
                 val whole = History.stacks(world.mine, others = others).let { listOf(it.next(false), it.next(true)) }
                 for (count in 1..<world.mine.size) {

@@ -92,10 +92,14 @@ internal class World(
         at: Instant?,
     ) = hers.filter { (key, n) -> key.first == id && time(n) > at }.keys.map { it.second }
 
-    /** One tap on Undo or Redo, by her log ([online]; the notes are wrong) or by the notes; null: the button is off. */
+    /**
+     * One tap on Undo or Redo, by her log ([online]; the notes are wrong) or by the notes, by a phone that had [seen]
+     * all up to then; null: the button is off.
+     */
     fun tap(
         undo: Boolean = true,
         online: Boolean = true,
+        seen: Int = clock,
     ): StepPlan? {
         val step = stacks().let { if (undo) it.undo else it.redo }.lastOrNull() ?: return null
         val id = step.last.itemId
@@ -106,7 +110,7 @@ internal class World(
         if (plan is StepPlan.Write) {
             withClue("$plan of $step, she wrote $since") { written(plan.change).none { it in since } shouldBe true }
             val (size, had) = items.size to items.values.count { it.have }
-            by(ME, id, plan.change) {
+            by(ME, id, plan.change, seen) {
                 it.copy(undoes = step.id.takeIf { undo }, redoes = step.id.takeIf { !undo }, half = step.half)
             }
             if (plan.change is Add) items[id] = items.getValue(id).copy(createdBy = plan.createdBy)
