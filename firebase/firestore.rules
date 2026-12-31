@@ -799,17 +799,20 @@ service cloud.firestore {
     // with a history that is not deleting. Five calls: the log's document, the list, a member's two, the item after
     // the batch; an Undo or Redo one more. Accepted: before, base and name are the writer's word, so a removal's entry
     // of a gone item passes. One whose item is null is of the list's name (M3-19), its fifth call the list after the batch.
+    // One with the mark move is of a move in My order (M3-25.1, M2.md K16), its fifth call the order after the batch.
     function createsEntry(lid, log, cid) {
       let entry = request.resource.data;
       return cid.matches('^[A-Za-z0-9]{20}$') && entry.at == request.time
-        && (entry.item == null ? validNameEntry(entry) : validEntry(entry))
+        && ('move' in entry ? validMove(entry)
+          : entry.item == null ? validNameEntry(entry) : validEntry(entry))
         && entersLog(lid, log, entry, get(listDoc(lid)).data);
     }
 
     // The part of it that reads: `list` is the list before the batch, read once, in the argument.
     function entersLog(lid, log, entry, list) {
       return takesEntries(get(logDoc(lid, log)).data, list) && followsStep(lid, log, entry)
-        && (entry.item == null ? renamedTo(entry.after.name, list, getAfter(listDoc(lid)).data)
+        && ('move' in entry ? movedTo(entry, getAfter(orderDoc(lid)).data.placed)
+          : entry.item == null ? renamedTo(entry.after.name, list, getAfter(listDoc(lid)).data)
           : entry.after == null ? !existsAfter(itemDoc(lid, entry.item))
           : leftAs(entry, getAfter(itemDoc(lid, entry.item)).data));
     }
@@ -863,6 +866,22 @@ service cloud.firestore {
       return fields.keys().hasOnly(['name']) && validListName(fields.name);
     }
 
+    // The keys and types of an entry of a move in My order (M3-25.1, M2.md K16, H12, H18), its Undo or Redo: the mark, the
+    // item's name on the writer's screen, no base, and before and after with the item's place alone, or empty: it had or
+    // has none of its own. No step or mine: a move has no other version to show, and brings no item back. Makes no call.
+    function validMove(entry) {
+      return entry.keys().hasOnly(['item', 'before', 'after', 'at', 'base', 'name', 'move', 'undoes', 'redoes'])
+        && entry.move == true && entry.item.matches('^[A-Za-z0-9]{20}$')
+        && placeAlone(entry.before) && placeAlone(entry.after)
+        && entry.base == null && validItemName(entry.name);
+    }
+
+    // A place as validPlaces has it, or none.
+    function placeAlone(fields) {
+      return fields.keys().hasOnly(['place'])
+        && fields.get('place', 'V').matches('^[0-9A-Za-z]{0,49}[1-9A-Za-z]$');
+    }
+
     // The fields of an item in before or after, each as on an item; `whole`: an add's or a removal's.
     function validFields(fields, whole) {
       return fields.keys().hasOnly(['name', 'have', 'releaseYear', 'reReleaseYear'].concat(whole ? ['createdAt'] : []))
@@ -896,6 +915,14 @@ service cloud.firestore {
     function renamedTo(name, before, list) {
       return list.name == name && list.updatedAt == request.time
         && list.diff(before).affectedKeys().hasOnly(['updatedAt', 'name']);
+    }
+
+    // The places of the order document after the batch: the item's is the one in `after`, none when that is empty. Accepted:
+    // an entry of the place the item has already passes without a move, as the document has no time of its last one, and
+    // must when two phones, both offline, make the same move. So it is the writer's word that the batch moves the item, as
+    // is before. Whether the item is there is not asked: one removed meanwhile keeps its place (M2.md K12). Makes no call.
+    function movedTo(entry, placed) {
+      return placed.get(entry.item, null) == entry.after.get('place', null);
     }
 
     match /users/{uid} {
