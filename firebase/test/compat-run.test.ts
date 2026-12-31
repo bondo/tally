@@ -619,9 +619,10 @@ const ENTERS = "return takesEntries(get(logDoc(lid, log)).data, list)";
 const NAMES = ["history.add", "history.edit", "history.tick", "history.remove"];
 const DATED = ["history.add", "history.edit", "history.remove"];
 const EDITS = ["history.edit", CLEAR];
-const GONE_OR_BACK = ["history.restore", "history.remove"];
+const BACK = "history.restore";
+const GONE_OR_BACK = [BACK, "history.remove"];
 const ITEM_AFTER = "getAfter(itemDoc(lid, entry.item)).data";
-const WHOLE = "(entry.before == null ? entry.after : entry.before)";
+const WHOLE = "(entry.after == null ? entry.before : entry.after)";
 type Narrowed = [string, string, string, string, string[]];
 const onEntry = (form: string, to: string, only: string, groups: string[]): Narrowed => {
     return [form, `${to}, on an entry`, ENTERS, `${ENTERS} && ${only}`, groups];
@@ -1410,7 +1411,8 @@ const NARROWED: Narrowed[] = [
     onEntry("with an item had", "to items not had", "entry.after.have == false", ["history.add"]),
     onEntry("with an item not had", "to items had", `${WHOLE}.have`, GONE_OR_BACK),
     onEntry("as an Undo", "to changes and Redos", "!('undoes' in entry)", UNDOABLE),
-    onEntry("as a Redo", "to changes and Undos", "!('redoes' in entry)", UNDOABLE),
+    onEntry("as a Redo", "to changes and Undos", "!('redoes' in entry)", [...UNDOABLE, BACK]),
+    onEntry("with the step to the other version", "to no step", "!('step' in entry)", [BACK]),
     onEntry(
         "of a change that was redone",
         "to one that was not",
@@ -1422,7 +1424,7 @@ const NARROWED: Narrowed[] = [
         "without the removal it undoes",
         "to a plain add of an item made now",
         "('undoes' in entry || entry.after.createdAt == request.time)",
-        ["history.restore"],
+        [BACK],
     ),
     onEntry(
         "of an own item that the server has",
@@ -1448,13 +1450,13 @@ const NARROWED: Narrowed[] = [
         "of an item the list's creator added",
         "to the creator's Undo of others",
         `(${ITEM_AFTER}.createdBy in [null, request.auth.uid] || list.createdBy == request.auth.uid)`,
-        ["history.restore"],
+        [BACK],
     ),
     onEntry(
         "of an item another member added",
         "to the creator as the other adder",
         `${ITEM_AFTER}.createdBy in [null, request.auth.uid, list.createdBy]`,
-        ["history.restore"],
+        [BACK],
     ),
     [
         "with the step to the value before both",
@@ -1470,8 +1472,14 @@ const NARROWED: Narrowed[] = [
         "false",
         ["history.undo"],
     ],
-    [LIMIT, "to item names of 199, in an entry", "{1,200}", "{1,199}", NAMES],
-    ["with the last year", "to 49 years ahead, in an entry", "year() + 50", "year() + 49", DATED],
+    [LIMIT, "to item names of 199, also in an entry", "{1,200}", "{1,199}", NAMES],
+    [
+        "with the last year",
+        "to 49 years ahead, also in an entry",
+        "year() + 50",
+        "year() + 49",
+        DATED,
+    ],
     // trace: M2-270.6
     // The order's own writes (compat-4), in the forms of any write of a list and in those only they have.
     [
