@@ -1,29 +1,49 @@
 package dk.bjarkebjarke.tally.connectivity
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.SubcomposeLayout
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.connectivity.BannerState
+import kotlin.math.max
+import kotlin.math.roundToInt
 
 const val OFFLINE_BANNER_TAG = "offline_banner"
 
@@ -67,6 +87,76 @@ private fun BannerState.text(): Int =
         BannerState.Waiting -> R.string.offline_banner_waiting
         else -> R.string.offline_banner
     }
+
+private enum class Slot { Bars, Content }
+
+/**
+ * Gives [content] the room the bar takes over the bottom of a screen (M2-412.1, choice A of M2-O11): the height of the
+ * taller of its two texts at the width and text size here, also while neither is shown, so that nothing moves when the
+ * bar comes and goes.
+ */
+@Composable
+internal fun WithOfflineBarRoom(
+    modifier: Modifier = Modifier,
+    content: @Composable (Dp) -> Unit,
+) {
+    SubcomposeLayout(modifier) { constraints ->
+        // Measured, never placed
+        val room =
+            subcompose(Slot.Bars) {
+                listOf(BannerState.Offline, BannerState.Waiting).forEach {
+                    Box(Modifier.clearAndSetSemantics {}) { OfflineBanner(it) }
+                }
+            }.maxOf { it.measure(Constraints(maxWidth = constraints.maxWidth)).height }
+        val screen = subcompose(Slot.Content) { content(room.toDp()) }.map { it.measure(constraints) }
+        layout(screen.maxOf { it.width }, screen.maxOf { it.height }) { screen.forEach { it.place(0, 0) } }
+    }
+}
+
+/**
+ * Places the content, inside a vertical scroll, in the middle of the height it is given, as if no bar lay over the
+ * bottom. Where the content then reaches under a bar of height [room], there is that much more to scroll, so that it
+ * can be moved clear. [under] is the empty room the content has under itself already.
+ */
+private fun Modifier.centredClearOfBar(
+    room: Dp,
+    under: Dp,
+): Modifier =
+    layout { measurable, constraints ->
+        val placeable = measurable.measure(constraints.copy(minHeight = 0))
+        val height = max(constraints.minHeight, placeable.height)
+        val top = ((height - placeable.height) / 2f).roundToInt()
+        val reach = top + placeable.height + room.roundToPx() - under.roundToPx()
+        layout(placeable.width, max(height, reach)) { placeable.place(0, top) }
+    }
+
+/** The offline or waiting bar (SYNC-01) above the system's bar; TalkBack reads it last, as it is lowest. */
+@Composable
+internal fun BottomBar(banner: BannerState) {
+    if (banner == BannerState.None) return
+    Box(Modifier.windowInsetsPadding(ScaffoldDefaults.contentWindowInsets.only(WindowInsetsSides.Bottom))) {
+        OfflineBanner(banner)
+    }
+}
+
+/** The Scaffold's [padding] without the bar's height: at the bottom the system's inset alone. */
+@Composable
+internal fun Modifier.underBar(padding: PaddingValues): Modifier {
+    val direction = LocalLayoutDirection.current
+    return padding(
+        start = padding.calculateStartPadding(direction),
+        top = padding.calculateTopPadding(),
+        end = padding.calculateEndPadding(direction),
+        bottom = ScaffoldDefaults.contentWindowInsets.asPaddingValues().calculateBottomPadding(),
+    )
+}
+
+/** Scrolls as [centredClearOfBar] places; without a [room] the content stays as it is. */
+@Composable
+internal fun Modifier.scrollingClearOfBar(
+    room: Dp?,
+    under: Dp = Dp.Hairline,
+): Modifier = if (room == null) this else verticalScroll(rememberScrollState()).centredClearOfBar(room, under)
 
 @Preview(locale = "da")
 @PreviewLightDark

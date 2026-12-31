@@ -175,7 +175,7 @@ fun OpenListScreen(
         val area = Modifier.fillMaxSize().underBar(padding)
         WithOfflineBarRoom { room ->
             if (loaded == null) {
-                NotShownYet(state, banner, room, area, fetching)
+                NotShownYet(state, banner, area, fetching, room)
             } else {
                 AnnouncingColumn(moved, area) {
                     // On a read-only list with items the update prompt scrolls away with the rows, or they get
@@ -419,7 +419,7 @@ private fun EmptyList(
     Column(
         modifier
             .fillMaxWidth()
-            .scrollingClearOfBar(room, under = 0.dp)
+            .scrollingClearOfBar(room)
             .padding(start = Spacing.xxl, end = Spacing.xxl, top = Spacing.xl, bottom = Sizes.fab * 2),
         verticalArrangement = Arrangement.spacedBy(Spacing.m),
         horizontalAlignment = Alignment.CenterHorizontally,

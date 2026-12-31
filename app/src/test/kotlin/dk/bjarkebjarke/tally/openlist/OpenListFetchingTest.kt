@@ -12,7 +12,6 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.SavedStateHandle
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.connectivity.BannerState
@@ -187,7 +186,7 @@ class OpenListFetchingTest {
     @Test
     fun aListThatIsBeingLeftSaysNothing() {
         var state by mutableStateOf<OpenListUiState>(OpenListUiState.Gone)
-        compose.setContent { TallyTheme(false) { NotShownYet(state, BannerState.None, 0.dp, fetching = true) } }
+        compose.setContent { TallyTheme(false) { NotShownYet(state, BannerState.None, fetching = true) } }
         says().assertDoesNotExist()
         state = OpenListUiState.Archived
         compose.waitForIdle()
