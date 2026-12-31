@@ -176,11 +176,15 @@ internal fun listWithoutHistory(
     listId: String,
     uid: String,
     item: String,
-) = OldShape(
-    id = "list-without-history",
-    since = "before M3-15.1",
-    docs = listWithoutSort(listId, uid, item).docs - "lists/$listId",
-)
+): OldShape {
+    val older = listWithoutSort(listId, uid, item).docs
+    val list = older.getValue("lists/$listId") + mapOf("sort" to "KIND", "countedItem" to item)
+    return OldShape(
+        id = "list-without-history",
+        since = "before M3-15.1",
+        docs = older + mapOf("lists/$listId" to list),
+    )
+}
 
 /**
  * A removed member as every build since the first Play internal build writes it: a marker, no member doc and a stale
