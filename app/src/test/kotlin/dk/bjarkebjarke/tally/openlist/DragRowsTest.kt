@@ -55,10 +55,10 @@ import dk.bjarkebjarke.tally.testing.FakeHouseholdDetails
 import dk.bjarkebjarke.tally.testing.FakeItemOrders
 import dk.bjarkebjarke.tally.testing.FakeItems
 import dk.bjarkebjarke.tally.testing.FakeLastOpenedStore
-import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.comparables.shouldBeGreaterThan
+import io.kotest.matchers.comparables.shouldBeLessThan
 import io.kotest.matchers.floats.shouldBeLessThan
 import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
@@ -690,7 +690,7 @@ class DragRowsTest {
         show(LONG)
         holdAbove(barTop(), IN_ZONE)
         compose.onNodeWithText("Row 30").assertIsDisplayed()
-        (compose.onNodeWithText("Row 1").getBoundsInRoot().bottom < barTop()).shouldBeTrue()
+        compose.onNodeWithText("Row 1").getBoundsInRoot().bottom shouldBeLessThan barTop()
     }
 
     @Test
