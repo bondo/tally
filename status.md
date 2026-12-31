@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 647/680 (95%) | 33 |
+| M2 | Inventory lists | 648/681 (95%) | 33 |
 | M3 | Undo, redo and a log of changes | 91/118 (77%) | 27 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 647/680 done (95%), 33 open.
+**Progress:** 648/681 done (95%), 33 open.
 
 ### Tasks
 
@@ -963,6 +963,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-393 | Tooling&#58; the emulator tests of the ui job take less time (CI speed) | done | M2-260 | implementer |  |
 | M2-393.1 | Tooling&#58; the startup measurement does not depend on the phone emulator's Wi-Fi | done | M2-393 | implementer |  |
 | M2-393.2 | Tooling&#58; an emulator phone without a route to the host gets one again, instead of a red ui-part | done | M2-393.1 | implementer |  |
+| M2-393.3 | Tooling&#58; a phone emulator that has no network after its Wi-Fi went off gets one again, or the j… | done | M2-393.2 | implementer |  |
 | M2-394 | UI&#58; the Archived row and screen follow the type filter | done | M2-199.3.3.1 | implementer |  |
 | M2-384 | An open list shows its name at once, also while its items are on their way | done | M3-05.2 | implementer |  |
 | M2-384.1 | A long list on its way says that its items are being fetched (en, da) | done | M2-384, M2-O8 | implementer |  |
@@ -1839,7 +1840,7 @@ flowchart LR
 |---|---|---|
 | Class A | 179 | 39 |
 | Class B | 153 | 17 |
-| Class C | 114 | 154 |
+| Class C | 115 | 154 |
 
 Apart, in no slice: 474 done rows without a class, 23 docs-only rows.
 
