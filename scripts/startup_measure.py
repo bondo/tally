@@ -66,6 +66,7 @@ SIGN_IN_TAG = "email_signin_button"
 FULLY_DRAWN_WAIT_S = 30
 MARKER_WAIT_S = 30
 SCREEN_WAIT_S = 30
+KEYBOARD_FLAGS = ("mInputShown", "mWindowVisible")  # of `dumpsys input_method`, both true before anything is typed
 TAGS_SHOWN = 20  # of the screen in a failure message
 SHOWN_CHARS = 200  # and of a dialog's title or a failed dump's output
 DIALOG_TITLE_ID = "android:id/alertTitle"  # a system dialog, as "isn't responding", names what it is about here
@@ -424,14 +425,19 @@ def _has_focus(xml: str, tag: str) -> bool:
 
 
 def _keyboard(adb: Adb) -> str:
-    """Whether the keyboard is shown: "yes", "no", or "unknown (why)". Only this flag of the input method's dump is read."""
+    """Whether the keyboard is shown: "yes", "no (which flag)" or "unknown (why)". mInputShown is set when the show is asked for, and
+    mWindowVisible once the keyboard's own window is up; both are needed. Only these flags of the input method's dump are read."""
     rc, out = adb.shell("dumpsys", "input_method")
     if rc != 0:
         return f"unknown ({_failed(rc, out)})"
-    flag = re.search(r"\bmInputShown=(true|false)\b", out)
-    if not flag:
-        return "unknown (no mInputShown line)"
-    return "yes" if flag.group(1) == "true" else "no"
+    off = []
+    for name in KEYBOARD_FLAGS:
+        flag = re.search(rf"\b{name}=(true|false)\b", out)
+        if not flag:
+            return f"unknown (no {name} line)"
+        if flag.group(1) != "true":
+            off.append(f"{name}=false")
+    return f"no ({', '.join(off)})" if off else "yes"
 
 
 def _focus_and_keyboard(focused: bool, keyboard: str) -> str:
@@ -440,14 +446,18 @@ def _focus_and_keyboard(focused: bool, keyboard: str) -> str:
 
 def _wait_to_type(adb: Adb, tag: str, sleep: Sleep, clock: Clock) -> None:
     """Returns once the tapped field has the focus and the keyboard is shown: `input text` right after the tap can reach a field that is
-    not ready, and only a part of the text then arrives (#1944, the likely cause; the job's first field, on a fresh emulator)."""
-    deadline = clock() + SCREEN_WAIT_S
+    not ready, and only a part of the text then arrives (#1944, the likely cause; the job's first field, on a fresh emulator). Says in
+    the job's log what it saw and after how long."""
+    started = clock()
+    deadline = started + SCREEN_WAIT_S
     screen = Screen(adb)
     while True:
         xml = screen.dump()
         focused = xml is not None and _has_focus(xml, tag)
         keyboard = _keyboard(adb)
         if focused and keyboard == "yes":
+            flags = " ".join(f"{name}=true" for name in KEYBOARD_FLAGS)
+            print(f"startup_measure: typing into {tag!r} {clock() - started:.0f} s after the tap ({flags})", file=sys.stderr, flush=True)
             return
         if clock() >= deadline:
             why = f"the field tagged {tag!r} was not ready for typing {SCREEN_WAIT_S} s after the tap"
@@ -456,8 +466,7 @@ def _wait_to_type(adb: Adb, tag: str, sleep: Sleep, clock: Clock) -> None:
 
 
 def _which_came(shown: str, typed: str) -> str:
-    """How a shorter or other text relates to the typed one, without any of either: the start came when the typing stopped being
-    received, the end when it began too early, typed ones with gaps when single keys were lost."""
+    """Which part of the typed text a shorter or other text is, without any character of either. It names the pattern, not the cause."""
     if not shown:
         return ""
     if typed.startswith(shown):

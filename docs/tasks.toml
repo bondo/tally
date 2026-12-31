@@ -7509,7 +7509,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = []
-notes = "#1944. The app is not it: SignInFastTypingTest types into the real email and password fields with no pause and every character is there. Both failures whose logs were read were the job's first typing on a fresh emulator. The script now types only once the field has the focus and the input method says the keyboard is shown, and a short read-back says which part of the email came. That the early typing is the cause is likely, not proven"
+notes = "#1944. Not reproduced in the app: SignInFastTypingTest (Robolectric) types into the real email and password fields right after the tap and with no pause, and every character is there; a real device's input pipeline is not in that test. Both failures whose logs were read were the job's first typing on a fresh emulator. The script now types only once the field has the focus and the keyboard is asked for and its window visible, and a short read-back says which part of the email came. That the early typing is the cause is likely, not proven"
 
 # slot 4
 
