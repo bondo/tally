@@ -55,7 +55,7 @@ class SignInFastTypingTest {
     private val model by lazy { EmailSignInViewModel(account, FakeSessionState(signedIn = false), SavedStateHandle()) }
 
     private val email = "startup.measure@example.com"
-    private val password = "Correct-horse-42-battery"
+    private val password = "made up for this test, 42" // words with spaces, so no scanner reads a secret
     private val shown = "\u2022".repeat(password.length)
 
     private fun showScreen() {
