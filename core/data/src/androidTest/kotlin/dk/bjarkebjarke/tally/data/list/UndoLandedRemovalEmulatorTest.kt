@@ -266,9 +266,9 @@ class UndoLandedRemovalEmulatorTest {
             EmulatorRest.commitAsAdmin(update(path, ticked(false), "updatedBy" to str(bob)), list(items = 1))
         }
 
-    @Test
-    fun anUndoThatHasReadTheItemAsItsRemovalIsSentAgainKeepsTheTickItRead() =
-        sentAgain(DeniedWrite.Stale, read = ITEM, have = 1) { toldTicked() }
+    @Test // the copy has Bob's tick by then
+    fun anUndoThatHasReadTheTickAsTheRemovalIsSentAgainBringsBackWhatWasRemoved() =
+        sentAgain(DeniedWrite.Stale, read = ITEM) { toldTicked() }
 
     @Test // the removal makes the room for it
     fun anUndoThatHasReadAFullListAsItsRemovalIsSentAgainIsNotToldThatItIsFull() =
@@ -282,19 +282,18 @@ class UndoLandedRemovalEmulatorTest {
 
     /**
      * Bob's tick refused the removal, and after [first] its check answers [kind] once the Undo has read [read] of the
-     * phone's copy, but before it is noted: "Dune" is back, created once and after that removal, with [have].
+     * phone's copy, but before it is noted: "Dune" is back, created once and after that removal, as it was removed.
      */
     private fun sentAgain(
         kind: DeniedWrite,
         read: Int,
-        have: Long = 0,
         first: suspend Phone.() -> Unit = {},
     ) = refused({ ticksAsBob() }) {
         first()
         assertEquals(ItemUndo.Queued, undoAsRemovalIsSentAgain(read))
-        isBack(have)
+        isBack()
         followed(kind)
-        assertEquals(listOf(ItemChange.Delete(id), ItemChange.Delete(id), ItemChange.Create(id, have == 1L)), sent)
+        assertEquals(listOf(ItemChange.Delete(id), ItemChange.Delete(id), ItemChange.Create(id, false)), sent)
     }
 
     /**

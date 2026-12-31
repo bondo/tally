@@ -74,7 +74,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  * anonymise of former members, also once it is left ([FormerMemberPasses], M2-385). Every item write goes through
  * [ItemCommits], which classifies a denied one and resends, drops or tells of it ([denials], M2-20.2, M2-20.2.1); an
  * Undo that finds the item this phone removed in the copy goes by the server ([CountedWrites.undo], M2-379), and one
- * during which that removal is sent again is created after it ([undonePlan], M2-407); a
+ * during which that removal is sent again is created after it ([sinceLastRemoval], M2-407); a
  * Save of an item no longer there is told of there too (M2-128.3). Each write is noted for Undo and Redo ([steps],
  * M3-04.4), and is known there from before its first read of the copy ([StepWaits.making], M2-321.1.1): so each runs
  * through here to [SentItems]. An add and a Save on a new list the server refused are planned on what is kept of it
@@ -443,17 +443,19 @@ internal class SentItems(
         deleted: ListItem,
     ): ItemUndo {
         val uid = auth.currentUser?.uid
-        val plan = if (uid != null && deleted.id.isNotBlank()) session.undonePlan(listId, deleted, commits) else null
-        val list = plan?.list
-        val there = plan?.there == true // another phone's Undo, a 2nd tap
-        val item = plan?.item ?: deleted
+        val (list, there) =
+            sinceLastRemoval(commits::removals) {
+                val open = if (uid != null && deleted.id.isNotBlank()) session.cachedList(listId) else null
+                open to session.broughtBack(open, deleted, commits.record) // another phone's Undo, a 2nd tap
+            }
+        val item = there ?: deleted
         val batch = checkNotNull(CountedWrites.batch(ItemChange.Create(item.id, item.have), null))
         val stamp = "$listId/${deleted.id}" in estimated // the server's time, as the unsent add's was to be
         val created = if (uid != null && list != null) undone(item, uid, list, stamp) else null
         val removal = session.histories.of(uid, listId)?.removal(deleted.id) // null: not noted, or refused for good
         val full = list != null && CountedWrites.isFull(list.itemCount)
         val removed = commits.record.removed(listId, deleted.id)
-        val start = CountedWrites.undo(there, undone = removal?.last?.undoes != null, removed, full)
+        val start = CountedWrites.undo(there != null, undone = removal?.last?.undoes != null, removed, full)
         return when {
             uid == null || list == null || created == null -> {
                 ItemUndo.Failed
