@@ -127,10 +127,11 @@ class StepsRunOutRandomTest :
                 val world = World().play((older + after(older.size, mine.random(rnd))).joinToString("; "))
                 world.play("${world.clock} ${world.text()}>Newest")
                 val end = world.state()
-                withClue(world.mine) {
-                    untilOff { world.tap() }
+                val seen = world.clock.takeIf { rnd.nextBoolean() } // null: online
+                withClue("offline since $seen: ${world.mine}") {
+                    untilOff { world.tap(seen = seen ?: world.clock) }
                     world.state() shouldBe World().state()
-                    untilOff { world.tap(undo = false) }
+                    untilOff { world.tap(undo = false, seen = seen ?: world.clock) }
                     world.state() shouldBe end
                 }
             }
