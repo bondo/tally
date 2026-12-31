@@ -3363,7 +3363,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-12.1.2.1"]
-notes = "area:sync-merge. H16. HistoryDeletePass takes each page from the budget (HistoryBudget, M3-12.1.2.1); FirestoreSession has the phone's one, over DataStoreDeletedEntries. A page without an answer in 30 seconds ends the day's run and no further page is queued. A run that stops for either ends as ListDeletion.Left; the next start on a later day goes on, and an account deletion waits for it (AUTH-04.5; its screen is M3-13). Several lists share the one budget; the items of a list do not count. No new write shape. HistoryBudgetEmulatorTest is the integration level of M3-12.1.2.1 too. Section 2 of docs/privacy (en, da) gets a line that the phone keeps the last day on which it deleted entries of a history, and how many, also after a sign-out or an account deletion; the owner approves the words, and this row's PR does not merge before that. PLAN 3.3 has the numbers. ITEM-06.10"
+notes = "area:sync-merge. H16. HistoryDeletePass takes each page from the budget (HistoryBudget, M3-12.1.2.1); FirestoreSession has the phone's one, over DataStoreDeletedEntries. A page without an answer in 30 seconds ends the day's run and no further page is queued. A run that stops for either ends as ListDeletion.Left; the next start on a later day goes on, and an account deletion waits for it (AUTH-04.5; its screen is M3-13). Several lists share the one budget; the items of a list do not count. No new write shape. HistoryBudgetEmulatorTest is the integration level of M3-12.1.2.1 too. Section 2 of docs/privacy (en, da) gets a line that the phone keeps the last day on which it deleted entries of a history, and how many, also after a sign-out or an account deletion; the owner approved the words (8250996018 on #1841). PLAN 3.3 has the numbers. ITEM-06.10"
 
 [[task]]
 id = "M3-12.1.2.2"
@@ -3450,8 +3450,30 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
+depends_on = ["M3-15.3.1"]
+notes = "area:sync-merge. H7, H8, H13, H18; docs/TESTING.md section 10. Split from M3-15 for size; its builders are HistoryPayloads.log and .entry and ListPayloads.historyStarted, and its compat run is also their integration level: tag it trace: M3-15 too. Written already, on the draft branch m3/history-write-shapes-rest-15-3, whose handoff file says what belongs here. WriteShapes for the start of a history, a log document, and each kind of entry in one batch with its item change (add, edit, a cleared year, tick, removal with and without mine, an Undo of a removal, Undo and Redo, each without a step and with step other), in the next free compat fixture (the older ones unchanged). A scenario for each, a rule without one kind of entry that fails that kind, and the form of a list in My order, which a test demands with the fixture. Nothing calls the builders yet, so no build of this PR writes a history. About 330 lines without the generated fixture (about 1,050), which counts, so it needs the big-pr label (the orchestrator adds it)"
+
+[[task]]
+id = "M3-15.3.1"
+title = "Data: a write-shape fixture says the fields inside a map"
+milestone = "M3"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
 depends_on = ["M3-15"]
-notes = "area:sync-merge. H7, H8, H13, H18; docs/TESTING.md section 10. Split from M3-15 for size; its builders are HistoryPayloads.log and .entry and ListPayloads.historyStarted, and its compat run is also their integration level: tag it trace: M3-15 too. WriteShapes for the start of a history, a log document, and each kind of entry in one batch with its item change (add, edit, a cleared year, tick, removal with and without mine, Undo and Redo, step other, before and late), in the next free compat fixture (the older ones unchanged). before and after are maps, which a fixture cannot say yet: WriteShape.types and the runner in firebase/test/compat.ts need a form for a field inside a map of a set(), apart from the path of an update(), and after must equal the item in the batch. FORMS for each, each with a narrowed rule that fails it, among them the creator on a private list, a tick whose name differs from the item's, and an Undo of a removal. OldShape for a list without historyFrom, label test:upgrade. Nothing calls the builders yet, so no build of this PR writes a history. About 300 lines without the generated fixture (about 850), which counts, so it needs the big-pr label (the orchestrator adds it)"
+notes = "area:sync-merge. H7; docs/TESTING.md section 10. First of the three parts of M3-15.3, split for size. before and after of an entry are maps, which a fixture could not say: WriteShape.types and the runner in firebase/test/compat.ts get a form for a field inside a map of a set(), after/name, apart from the path of an update(), and after equals the item in the batch. Tests: allowed on the emulator in every form of an edit; a wrong type or a missing field inside a map fails. No fixture and no shape of the app changes. About 280 lines"
+
+[[task]]
+id = "M3-15.3.2"
+title = "Data: the other forms of the history's writes, and a list from before it"
+milestone = "M3"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M3-15.3"]
+notes = "area:sync-merge. H5, H7, H9, H13, H18; docs/TESTING.md section 10. Last of the three parts of M3-15.3, split for size. The forms are written already, on the draft branch m3/history-write-shapes-rest-15-3, whose handoff file says what belongs here. FORMS for each write of M3-15.3, each with a narrowed rule that fails it, among them the creator on a private list, a tick whose name differs from the item's, and the steps before and late. OldShape for a list without historyFrom, with its emulator test, label test:upgrade: not written yet. About 340 lines"
 
 [[task]]
 id = "M3-15.1"
@@ -3461,7 +3483,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M3-04.2", "M3-13", "M3-14", "M3-14.1", "M3-15.2", "M3-15.3", "M3-O6"]
+depends_on = ["M3-04.2", "M3-13", "M3-14", "M3-14.1", "M3-15.2", "M3-15.3", "M3-15.3.2", "M3-O6"]
 notes = "area:sync-merge. Files of open PRs #1256, #1319 and #1324. H7, H8, H13. The first build that writes a history, so after the minimum version is raised (M3-O6). historyFrom, the log document and the first entry with its item change are three separate writes in that order, and a refusal of the first because it is already there is harmless and silent (H7), but not when the new list itself was refused (U-06 of code review 4, 8087466427 on #1207; decision 8087500540 on #1589): then historyFrom and the log document are held as its items are (DeniedLists, M2-128.4.1) and sent again after the list and before its items, else every item would be refused again and told of as not saved. A change made meanwhile goes to the same log; both are dropped with a list deleted here, and never counted among the changes not saved. Emulator test: a list made offline with items, refused once and taken the second time, ends with its items, their entries and one log. The log is the oldest of mine that counts, found by uid without a range on since (PLAN 3.1, as one made offline is not in a query with one), a new one with a random id only when the phone knows of none (H7, H9); base and before as in H3 (tests: her rename arrives while my edit sheet is open; a tick of mine is confirmed while the list is closed); name is the one on the screen at the tap (H18; test: I tick offline an item that someone else has renamed meanwhile, and the tick and its entry both arrive, with the old name); ItemCommits puts the entry in the change batch, also in a resend. An Undo or Redo of the open list and the snackbar's Undo are item changes too: until M3-17 and M3-17.1 they write a plain entry, with no undoes or redoes (test: remove, then the snackbar's Undo, gives two entries). Emulator tests on the Android SDK: 20 offline changes arrive in order; on a shared list without a history two members, one offline, both make their first change, and so do two phones of one person, which may end with two logs: every change and its entry arrive, and the next ones go to the older log; a tick made offline while I was removed, my log was closed and I was added again is refused once, then arrives with its entry in a new log (H9), the same when the old log was not closed yet, and the same for the Undo of an add made then, unless someone else has changed the item since (H9); an entry's id starts with one more than the highest number in my logs that count, else 1, and the rest is random (H7; tests: the first entry after a return has number 1, also one sent again; two lists do not share a count); a benign denial leaves no entry; after a process death the queued entry is still sent. The entries are not read yet. ITEM-06.2. Split point, above 400 lines: first the held start of a refused new list, which no build calls yet, then the rest. The check of a removal that was refused and whose item is gone (OpenHistory.resent with gone, M2-379.1; H2) reads whether its entry is there: only then it landed and is a step, else someone else removed the item first"
 
 [[task]]
@@ -6035,6 +6057,28 @@ notes = "area:release (second reviewer). #1932, owner decision 8226218173 on #18
 # slot 1
 
 [[task]]
+id = "M2-O11"
+title = "Approve the sketch of the waiting icon and the place of the Offline bar (wireframes 115 to 127)"
+issue = 1942
+milestone = "M2"
+status = "todo"
+assignee = "owner"
+risk = "normal"
+depends_on = ["M2-412"]
+notes = "Three choices: the icon in the top bar (115 to 118, 122, 124), where about 18 letters of a list name still fit beside it on a 360 dp phone; its sign, a cloud with a clock (recommended) or with an arrow (127); the Offline bar over the bottom of the list (A, recommended: 119, 121, 123, 125, 126; the Add and Create buttons move with it, and there is more empty room at the end of a list) or at the top with its room always kept (B: 120). No new text"
+
+[[task]]
+id = "M2-411"
+title = "The bar that says changes wait counts the oldest unsent change, not a run of quick ones"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-35.1"]
+notes = "#1942 part 1 (the look is M2-412). The limit goes from 2.5 s to 10 s, per change: UnsentUpdates.overdue starts a waitForPendingWrites after a change is queued, none just because time passes"
+
+[[task]]
 id = "M2-391"
 title = "Tests: the data emulator tests retire their Firestore sessions at tear-down"
 milestone = "M2"
@@ -6988,6 +7032,63 @@ risk_class = "C"
 depends_on = ["M2-382.8"]
 notes = "Found in M2-382.8: Kover 0.9.11 calls Configuration.setVisible while the plugin is applied (removed in Gradle 11). detekt alpha.6 does too, alpha.7 does not. Take a Kover release that fixes it: do not start before one that no longer calls setVisible"
 
+[[task]]
+id = "M2-412"
+title = "Design: a small sign that changes wait to be sent, and an Offline bar that does not move the rows (docs)"
+issue = 1942
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+pr = 1943
+notes = "Issue #1942, part 2. Docs only: wireframes 115 to 127 (drafts), flow.md section 6, SYNC-01.8 and .9 and OQ-14, all marked as proposed until M2-O11. No app code"
+
+[[task]]
+id = "M2-412.1"
+title = "UI: the Offline bar lies over the bottom of the open list, and no row moves"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-412", "M2-O11"]
+notes = "#1942 part 2: choice A of M2-O11 on the open list, also while it is empty or not read yet (NotShownYet). flow.md section 6, wireframes 119, 123, 125 and 126. The room under the last row is today's plus the bar's height at the current text size, with and without the bar; Add item and the messages stand above it. Until M2-412.3 the bar for waiting changes stands there too. Tests: the first row, the last row of a list scrolled to its end and the centred message (an empty list, a list not on the phone) stay where they are when the bar comes and goes; a row moved into view or focused is not under the bar; a row dragged down scrolls the list before it is under the bar (M2-270.10.2 starts 16 dp from the edge of the list); offline, a message with Undo open, scrolled to the end: as much of the last row shows as today. Goldens light and dark, en and da, and 200 % font, recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. Tag SYNC-01.4, .9. About 450 lines. Split point, above 500 lines: first the bar and the room, then the moved, focused and dragged row"
+
+[[task]]
+id = "M2-412.2"
+title = "UI: the Offline bar lies over the bottom of Lists, Archived lists and the log of changes"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-412.1"]
+notes = "#1942 part 2: the bar of M2-412.1 on the other three screens, on the log with its own words (66). flow.md section 6, wireframe 121. The room under the last row is each screen's own of today plus the bar's height; Create list and the messages stand above it. Tests: on each screen the first row and the last row of a list scrolled to its end, and the centred messages of Lists and of the log, stay where they are when the bar comes and goes; a row or a line that gets the focus is not under the bar. Goldens light and dark, en and da, and 200 % font, recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. Tag SYNC-01.4, .9. About 350 lines"
+
+[[task]]
+id = "M2-412.3"
+title = "UI: the waiting icon in the top bar, in place of the bar while online"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-412.2", "M2-411"]
+notes = "#1942 part 2, after M2-411 (#1946), whose limit it uses: the cloud with a clock (M2-O11) on the open list (NotShownYet too), on Lists and on Archived lists. flow.md section 6, wireframes 115 to 118, 122, 124 and 127. The sign needs its own vector drawable: it fits in 24 dp, with a clock no smaller than 12 dp, the cloud giving way, and is looked at in light and dark at real size. The titles of Lists and Archived get one line (they set none today). Tests: on each screen the icon and no bar while online; its TalkBack name, and that it is said once per wait, not again on the next screen; the text on a tap, and what closes it; that the first row stays where it is when the icon comes and goes. Goldens light and dark, en and da, and 200 % font, recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. Tag SYNC-01.8, .9. About 450 lines. Split point, above 500 lines: first the icon with its name and its text, then the one announcement per wait"
+
+[[task]]
+id = "M2-412.4"
+title = "The waiting icon and the Offline bar are approved and built: their proposed marks go (docs)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-412.3"]
+notes = "#1942 part 2. The owner's approval: comment 8247124975 on #1841. Takes the proposed marks off flow.md (sections 5.2, 6 and 8), SYNC-01.8, SYNC-01.9 and OQ-14 in stories.md, the wireframes README and wireframes.html, and renders 115 to 127 again, as the pictures say draft. 120 (choice B) and the arrow of 127 were not chosen: they say so or go, as a picture that is no draft says owner-approved. About 60 lines"
+
 # slot 3
 
 [[task]]
@@ -7521,7 +7622,30 @@ risk_class = "C"
 depends_on = ["M2-393.2"]
 notes = "#1843 (30 December 2026, job 163520591053): eth0 was down and without data before the Wi-Fi was turned off, and the restart of M2-393.2 did not bring it up. So scripts/emulator_wifi_off.py turns the Wi-Fi on again after 20 s without a route when run with --or-wifi (ui-part and repeat-tests): the tests run over it, slower, with a warning on the run. The mobile data restart is gone. startup.yml runs without it, its figures say the Wi-Fi is off, so there such a phone still fails the job. Not shown: why the mobile network did not come up, and the fallback on a real such phone. Tooling env"
 
+[[task]]
+id = "M2-413"
+title = "Flaky test: a startup job (MG8): the email field holds only a part of the typed text"
+issue = 1944
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "#1944. Not reproduced in the app: SignInFastTypingTest (Robolectric) types into the real email and password fields right after the tap and with no pause, and every character is there; a real device's input pipeline is not in that test. Both failures whose logs were read were the job's first typing on a fresh emulator. The script now types only once the field has the focus and the keyboard is asked for and its window visible, and a short read-back says which part of the email came. That the early typing is the cause is likely, not proven"
+
 # slot 4
+
+[[task]]
+id = "M2-414"
+title = "The waiting bar also counts a pin or an archive that is not sent"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-411"]
+notes = "#1946 R2-01. Pin, unpin, archive and unarchive write only users/{uid}, whose listener (usersDoc) takes no metadata changes and reports nothing, so the bar never says that such a write waits. Reporting it also changes the sign-out wording (M2.md L19)"
 
 [[task]]
 id = "M2-394"
@@ -9336,7 +9460,7 @@ id = "M2-408"
 title = "Tooling: a Startup measurement whose app is gone prints why the process ended"
 issue = 1204
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"

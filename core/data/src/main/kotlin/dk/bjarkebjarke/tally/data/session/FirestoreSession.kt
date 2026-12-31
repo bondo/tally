@@ -26,6 +26,8 @@ import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 
@@ -179,8 +181,15 @@ class FirestoreSession(
 
     override fun unsentChangesSeen(): Boolean = unsent.seen
 
-    /** Whether a change is unsent, as it changes: the offline banner stays until it is sent (SYNC-01). */
+    /** Whether a change is unsent, as it changes: [overdue] dates it for the offline banner (SYNC-01). */
     override fun updates(): Flow<Boolean> = unsent.updates
+
+    /** One for all screens, so that a change of screen does not count the age of an unsent change anew (M2-411). */
+    override val changes: Flow<Any> get() = unsent.changes
+
+    override val overdue: Flow<Boolean> by lazy {
+        super<UnsentUpdates>.overdue.stateIn(settling, SharingStarted.Lazily, false)
+    }
 
     /** A listener is gone: its pending write counts as unsent until Firestore has sent it (M2-35.1, R1-01). */
     internal fun detachUnsent(listener: String) = unsent.detachUntilSent(listener, settling) { awaitPendingWrites() }

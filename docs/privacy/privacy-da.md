@@ -8,6 +8,7 @@
 > kommentar 8114890318 på issue 1704, og ordene i afsnit 2 om en afvist ændring i den fortegnelse, telefonen gemmer
 > (opgave MO-O36), godkendt 2026-12-27, kommentar 8133226336 på issue 1704), og afsnit 10, Tally er for voksne (opgave
 > MO-O15), godkendt 2026-12-27, kommentar 8133330537 på issue 1704.
+> Afsnit 2 om dagens slettede linjer i historikken (opgave M3-12.1.2): godkendt 2026-12-31, kommentar 8250996018, issue 1841.
 > Ikke juridisk rådgivning og ingen påstand om, at appen overholder nogen lov.
 > Tekst i `[Skal bekræftes ...]` mangler stadig at blive bekræftet.
 > Den engelske tekst er `privacy-en.md`; de har de samme afsnit.

@@ -11,12 +11,13 @@ import io
 import json
 import os
 import stat
+import subprocess
 import sys
 import tempfile
 import threading
 import time
 import unittest
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
@@ -121,8 +122,16 @@ class FakeSuiteClose(unittest.TestCase):
         self.assertLess(min(waits), 0.25, waits)  # serve_forever's default poll is 0.5 s
 
 
-def node(tag: str, x: int, text: str = "") -> str:
-    return f'<node text="{text}" resource-id="{tag}" bounds="[{x},100][{x + 50},200]" />'
+def node(tag: str, x: int, text: str = "", focused: bool = False) -> str:
+    return f'<node text="{text}" resource-id="{tag}" focused="{str(focused).lower()}" bounds="[{x},100][{x + 50},200]" />'
+
+
+def input_method(asked: bool, visible: bool | None = None) -> str:
+    """The lines of `dumpsys input_method` that are read: the service's "a show was asked for" and the keyboard's own "my window is
+    visible" (the same as `asked` unless given)."""
+    window = asked if visible is None else visible
+    service = f"  mShowRequested={str(asked).lower()} mShowExplicitlyRequested=false\n  mInputShown={str(asked).lower()}\n"
+    return f"{service}  mWindowCreated=true\n  mDecorViewVisible={str(window).lower()} mWindowVisible={str(window).lower()}\n"
 
 
 class FakeDevice:
@@ -166,7 +175,7 @@ class FakeDevice:
                 self.fail_next_dump = False
                 return 1, "ERROR: null root node returned by UiTestAutomationBridge."
             tags = {"welcome": ["signin_email_button"], "email": ["email_signin_email", "email_signin_password", "email_signin_button"]}
-            xml = "".join(node(t, self.TAGS[t], self.shown(t)) for t in tags.get(self.screen, []))
+            xml = "".join(node(t, self.TAGS[t], self.shown(t), self.has_focus(t)) for t in tags.get(self.screen, []))
             xml = node("home", 810) if self.screen == "home" and self.owner_path else xml
             xml += node("", 900, "Wrong email or password") if self.refused and self.screen == "email" else ""
             return 0, f"<?xml version='1.0'?><hierarchy>{xml}</hierarchy>\nUI hierchary dumped to: /dev/tty"
@@ -185,6 +194,8 @@ class FakeDevice:
                 self.refused = not self.signed_in
                 self.fail_next_dump = self.fail_dump_after_tap
             return 0, ""
+        if "dumpsys input_method" in joined:
+            return 0, input_method(self.keyboard_shown())
         if "input text" in joined:
             self.fields[self.focus] = args[-1]
             return 0, ""
@@ -203,6 +214,12 @@ class FakeDevice:
         if "logcat -d" in joined:
             return 0, self.log
         return 0, ""
+
+    def has_focus(self, tag: str) -> bool:
+        return tag == self.focus
+
+    def keyboard_shown(self) -> bool:
+        return self.focus is not None
 
     def shown(self, tag: str) -> str:
         """What a dump gives as a node's text: a password field shows one mask character per typed character."""
@@ -581,6 +598,170 @@ class SettledTapAndReadBack(unittest.TestCase):
         device = SlowField(self.suite)
         self.sign_in(device)
         self.assertTrue(device.signed_in)
+
+
+class SlowKeyboard(FakeDevice):
+    """The keyboard shows only at the `after`th question; what is typed before it is mostly lost, as in #1944."""
+
+    def __init__(self, suite: FakeSuite, after: int) -> None:
+        super().__init__(suite)
+        self.after = after
+        self.asked = 0
+        self.typed_early = False
+
+    def keyboard_shown(self) -> bool:
+        self.asked += 1
+        return super().keyboard_shown() and self.asked >= self.after
+
+    def __call__(self, args: list[str]) -> tuple[int, str]:
+        answer = super().__call__(args)
+        if args[:3] == ["shell", "input", "text"] and self.asked < self.after:
+            self.typed_early = True
+            self.fields[self.focus] = self.fields[self.focus][-5:]
+        return answer
+
+
+class NeverFocused(FakeDevice):
+    """The field tagged `never` gets the tap but not the focus."""
+
+    def __init__(self, suite: FakeSuite, never: str) -> None:
+        super().__init__(suite)
+        self.never = never
+
+    def has_focus(self, tag: str) -> bool:
+        return tag != self.never and super().has_focus(tag)
+
+
+class InputMethodAnswers(FakeDevice):
+    """`dumpsys input_method` answers `answer`, whatever the screen does."""
+
+    def __init__(self, suite: FakeSuite, answer: tuple[int, str]) -> None:
+        super().__init__(suite)
+        self.answer = answer
+
+    def __call__(self, args: list[str]) -> tuple[int, str]:
+        real = super().__call__(args)
+        return self.answer if "input_method" in args else real
+
+
+class Mangled(FakeDevice):
+    """`input text` into the email field leaves `keep(typed)` there."""
+
+    def __init__(self, suite: FakeSuite, keep: Callable[[str], str]) -> None:
+        super().__init__(suite)
+        self.keep = keep
+
+    def __call__(self, args: list[str]) -> tuple[int, str]:
+        answer = super().__call__(args)
+        if args[:3] == ["shell", "input", "text"] and self.focus == "email_signin_email":
+            self.fields[self.focus] = self.keep(self.fields[self.focus])
+        return answer
+
+
+# trace: M2-413
+class TypingWaitsForTheFieldAndTheKeyboard(unittest.TestCase):
+    """#1944: the script typed right after the tap, and the job's first field then held a part of the text."""
+
+    def setUp(self) -> None:
+        self.suite = FakeSuite()
+        self.addCleanup(self.suite.close)
+        self.emu = sm.Emulators(self.suite.url, self.suite.url, "demo-tally")
+        self.seed = self.emu.seed_owner()
+        self.clock = Clock()
+
+    def sign_in(self, device: FakeDevice) -> None:
+        sm.sign_in(sm.Adb(device), self.seed, PKG, self.clock.sleep, self.clock.time)
+
+    def failure(self, device: FakeDevice) -> str:
+        with self.assertRaises(sm.MeasureError) as ctx:
+            self.sign_in(device)
+        self.assertFalse(device.signed_in)
+        message = str(ctx.exception)
+        self.assertNotIn("\n", message)
+        self.assertNotIn(self.seed.email, message)
+        self.assertNotIn(self.seed.password, message)
+        return message
+
+    def test_nothing_is_typed_before_the_keyboard_is_shown(self) -> None:
+        device = SlowKeyboard(self.suite, after=4)
+        self.sign_in(device)
+        self.assertTrue(device.signed_in)
+        self.assertFalse(device.typed_early)
+
+    def test_a_keyboard_that_never_shows_fails_without_typing(self) -> None:
+        device = SlowKeyboard(self.suite, after=10_000)
+        message = self.failure(device)
+        self.assertIn("the field tagged 'email_signin_email' was not ready for typing 30 s after the tap", message)
+        self.assertIn("it has the focus: yes; the keyboard is shown: no", message)
+        self.assertIn("; device state: ", message)
+        self.assertFalse(device.has("input text"))
+        self.assertLess(self.clock.now, 40)
+
+    def test_a_field_without_the_focus_is_not_typed_into(self) -> None:
+        for tag, typed in (("email_signin_email", 0), ("email_signin_password", 1)):
+            with self.subTest(tag=tag):
+                device = NeverFocused(self.suite, tag)
+                message = self.failure(device)
+                self.assertIn(f"the field tagged '{tag}' was not ready for typing", message)
+                self.assertIn("it has the focus: no", message)
+                self.assertEqual(sum(1 for c in device.calls if c[:3] == ["shell", "input", "text"]), typed)
+
+    def test_a_keyboard_asked_for_but_not_yet_visible_is_not_typed_under(self) -> None:
+        for asked, visible, off in ((True, False, "mWindowVisible"), (False, True, "mInputShown")):
+            with self.subTest(off=off):
+                device = InputMethodAnswers(self.suite, (0, input_method(asked, visible)))
+                self.assertIn(f"the keyboard is shown: no ({off}=false)", self.failure(device))
+                self.assertFalse(device.has("input text"))
+
+    def test_each_field_typed_into_is_logged_with_the_keyboard_flags(self) -> None:
+        errors = io.StringIO()
+        with redirect_stderr(errors):
+            self.sign_in(SlowKeyboard(self.suite, after=4))
+        lines = [line for line in errors.getvalue().splitlines() if "typing into" in line]
+        flags = "(mInputShown=true mWindowVisible=true)"
+        self.assertEqual(
+            lines,
+            [
+                f"startup_measure: typing into the first field 3 s after the tap {flags}",
+                f"startup_measure: typing into the second field 0 s after the tap {flags}",
+            ],
+        )
+        self.assertNotIn("password", errors.getvalue())  # CodeQL takes anything so named for a secret, also a tag
+
+    def test_a_keyboard_state_that_cannot_be_read_is_not_taken_for_shown(self) -> None:
+        half = "  mInputShown=true\n"
+        for answer, why in (
+            ((255, "adb: device offline"), "exit 255: adb: device offline"),
+            ((0, "nothing here"), "no mInputShown line"),
+            ((0, half), "no mWindowVisible line"),
+        ):
+            with self.subTest(why=why):
+                device = InputMethodAnswers(self.suite, answer)
+                message = self.failure(device)
+                self.assertIn("the keyboard is shown: unknown", message)
+                self.assertIn(why, message)
+                self.assertFalse(device.has("input text"))
+
+    def test_a_read_back_failure_says_which_part_of_the_email_came(self) -> None:
+        cases: tuple[tuple[Callable[[str], str], str], ...] = (
+            (lambda t: t[:5], "it shows 5 characters, {n} were typed: the first 5 typed"),
+            (lambda t: t[-9:], "it shows 9 characters, {n} were typed: the last 9 typed"),
+            (lambda t: t[:3] + t[-3:], "it shows 6 characters, {n} were typed: typed ones in their order, with some missing"),
+            (lambda t: "Q" + t[:3], "it shows 4 characters, {n} were typed: not only typed ones in their order"),
+            (lambda t: "", "it shows 0 characters, {n} were typed)"),
+        )
+        for keep, expected in cases:
+            with self.subTest(expected=expected):
+                message = self.failure(Mangled(self.suite, keep))
+                self.assertIn(expected.format(n=len(self.seed.email)), message)
+                self.assertIn("after the wait it has the focus: yes; the keyboard is shown: yes", message)
+                self.assertIn("; device state: ", message)
+
+    def test_a_read_back_failure_of_the_password_says_only_how_many_came(self) -> None:
+        message = self.failure(LosingCharacters(self.suite, "email_signin_password"))
+        length = len(self.seed.password)
+        self.assertIn(f"it shows {length - 1} characters, {length} were typed)", message)
+        self.assertNotIn("typed ones", message)
 
 
 class OneRun(unittest.TestCase):
@@ -1088,6 +1269,114 @@ class DeviceStateInFailures(unittest.TestCase):
         message, commands, _ = self.run_wait([NULL_ROOT, NULL_ROOT, dumped(full_node("signin_email_button"))])
         self.assertEqual(message, "")
         self.assertEqual(commands, [])
+
+
+# Made up, in the formats of test_release_launch.py's DEATH_LOG and EXIT_INFO: no real death of this kind has been read yet (M2-408).
+DEAD_APP_LOG = (
+    f"12-29 19:00:01.000   556   900 I ActivityManager: Start proc 4321:{PKG}/u0a190 for top-activity {{{PKG}/{PKG}.MainActivity}}\n"
+    "12-29 19:00:01.100   556   900 I ActivityManager: Start proc 999:com.android.other/u0a9 for service {com.android.other/.S}\n"
+    f"12-29 19:00:09.000   300   300 I lowmemorykiller: Kill '{PKG}' (4321), uid 10190, oom_score_adj 0 to free 91234kB rss, 12345kB swap; "
+    "reason: low watermark is breached and swap is low (56kB < 209712kB)\n"
+    "12-29 19:00:09.010   310   310 I Zygote  : Process 4321 exited due to signal 9 (Killed)\n"
+    "12-29 19:00:09.020   310   310 I Zygote  : Process 43210 exited due to signal 11 (Segmentation fault)\n"
+    f"12-29 19:00:09.030  4321  4321 D Tally   : {PKG} chatter\n"
+)
+EXIT_RECORDS = (
+    "ACTIVITY MANAGER PROCESS EXIT INFO (dumpsys activity exit-info)\n"
+    f"  package: {PKG}\n"
+    "    Historical Process Exit for uid=10190\n"
+    "        ApplicationExitInfo #0:\n"
+    "          timestamp=2026-12-29 19:00:09.040 pid=4321 realUid=10190 packageUid=10190 definingUid=10190 user=0\n"
+    f"          process={PKG} reason=3 (LOW_MEMORY) subreason=0 (UNKNOWN) status=0\n"
+    "          importance=100 pss=0.00 rss=91MB description=null state=empty trace=null\n"
+)
+EXIT_INFO_COMMAND = f"dumpsys activity exit-info {PKG}"
+
+
+# trace: M2-408
+class WhyTheAppIsGone(unittest.TestCase):
+    """#1204 row 3: every dump failed and the app had no process, with no crash or ANR line. The failure says why the process ended."""
+
+    DEAD = {f"pidof {PKG}": (1, ""), EXIT_INFO_COMMAND: (0, EXIT_RECORDS), "logcat -d": (0, DEAD_APP_LOG)}
+
+    def failed_sign_in(self, outputs: dict[str, tuple[int, str]]) -> tuple[str, list[str]]:
+        """(the message, the commands besides the dumps) of a sign-in whose every dump fails, as on main on 2026-12-29."""
+        commands: list[str] = []
+        clock = Clock()
+
+        def runner(args: list[str]) -> tuple[int, str]:
+            if "uiautomator" in args:
+                return NULL_ROOT
+            command = " ".join(args[1:] if args[0] == "shell" else args)
+            commands.append(command)
+            return outputs.get(command, (0, ""))
+
+        seed = sm.Seed("uid1", "owner@example.test", "secret", "hh1", "gone1")
+        with self.assertRaises(sm.MeasureError) as ctx:
+            sm.sign_in(sm.Adb(runner), seed, PKG, clock.sleep, clock.time)
+        self.assertEqual(clock.now, sm.SCREEN_WAIT_S)  # the wait is no longer than before
+        message = str(ctx.exception)
+        self.assertIn("no node tagged 'signin_email_button' within 30 s", message)
+        self.assertNotIn("\n", message)
+        return message, commands
+
+    def part(self, message: str, label: str) -> str:
+        parts = dict(piece.split(": ", 1) for piece in message.split("; device state: ", 1)[1].split(" | "))
+        self.assertIn(label, parts)
+        return parts[label]
+
+    def test_a_dead_app_shows_the_exit_records_and_the_systems_lines_about_it(self) -> None:
+        message, commands = self.failed_sign_in(self.DEAD)
+        self.assertIn(EXIT_INFO_COMMAND, commands)
+        records = self.part(message, "exit info")
+        for kept in ("pid=4321", "reason=3 (LOW_MEMORY)", "description=null", "timestamp=2026-12-29 19:00:09.040"):
+            self.assertIn(kept, records)
+        lines = self.part(message, "process log")
+        for kept in ("Start proc 4321", "lowmemorykiller: Kill", "swap is low (56kB < 209712kB)", "Process 4321 exited due to signal 9"):
+            self.assertIn(kept, lines)
+        for dropped in ("com.android.other", "Process 43210", "chatter"):
+            self.assertNotIn(dropped, lines)
+
+    def test_a_running_app_is_not_asked_why_it_ended(self) -> None:
+        message, commands = self.failed_sign_in(dict(self.DEAD, **{f"pidof {PKG}": (0, "4321\n")}))
+        self.assertNotIn(EXIT_INFO_COMMAND, commands)
+        self.assertNotIn("exit info:", message)
+        self.assertNotIn("process log:", message)
+
+    def test_a_pidof_that_could_not_run_is_not_a_dead_app(self) -> None:
+        message, commands = self.failed_sign_in(dict(self.DEAD, **{f"pidof {PKG}": (255, "adb: device offline\n")}))
+        self.assertNotIn(EXIT_INFO_COMMAND, commands)
+        self.assertNotIn("process log:", message)
+
+    def test_nothing_recorded_is_said(self) -> None:
+        message, _ = self.failed_sign_in({f"pidof {PKG}": (1, "")})
+        self.assertEqual(self.part(message, "exit info"), "nothing matched")
+        self.assertEqual(self.part(message, "process log"), "nothing matched")
+
+    def test_an_exit_info_or_a_log_that_cannot_be_read_is_said_to_be(self) -> None:
+        outputs = dict(self.DEAD, **{EXIT_INFO_COMMAND: (255, "adb: device offline\n"), "logcat -d": (255, "logcat: read failed\n")})
+        message, _ = self.failed_sign_in(outputs)
+        self.assertEqual(self.part(message, "exit info"), "failed (exit 255: adb: device offline)")
+        self.assertEqual(self.part(message, "process log"), "failed (exit 255: logcat: read failed)")
+        timeout = dict(self.DEAD, **{EXIT_INFO_COMMAND: (0, "*** SERVICE 'activity' DUMP TIMEOUT (10000ms) EXPIRED ***\n")})
+        self.assertIn("DUMP TIMEOUT", self.part(self.failed_sign_in(timeout)[0], "exit info"))
+
+    def test_the_newest_records_and_the_latest_lines_are_kept_and_each_is_cut(self) -> None:
+        records = "".join(f"          process={PKG} reason={i} (OTHER) {'r' * 1000}\n" for i in range(50))
+        log = "".join(f"I ActivityManager: Killing {i}:{PKG}/u0a1 end{i:02} {'x' * 1000}\n" for i in range(50))
+        message, _ = self.failed_sign_in(dict(self.DEAD, **{EXIT_INFO_COMMAND: (0, records), "logcat -d": (0, log)}))
+        kept_records = self.part(message, "exit info").split(" / ")
+        kept_lines = self.part(message, "process log").split(" / ")
+        self.assertEqual(len(kept_records), sm.EXIT_LINES)  # exit-info lists the newest first
+        self.assertIn("reason=0 (", kept_records[0])
+        self.assertEqual(len(kept_lines), sm.PROCESS_LOG_LINES)
+        self.assertIn("end49", kept_lines[-1])
+        self.assertLessEqual(max(map(len, kept_records + kept_lines)), sm.DEATH_CHARS)
+
+    def test_the_script_finds_what_it_imports_when_run_isolated(self) -> None:
+        script = str(Path(sm.__file__).resolve())
+        done = subprocess.run([sys.executable, "-I", script, "--help"], capture_output=True, text=True, timeout=60, check=False)
+        self.assertEqual(done.returncode, 0, done.stderr)
 
 
 if __name__ == "__main__":

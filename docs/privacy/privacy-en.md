@@ -8,6 +8,7 @@
 > comment 8114890318 on issue 1704, and the words in section 2 on a refused change in the record the phone keeps (task
 > MO-O36) approved 2026-12-27, comment 8133226336 on issue 1704), and section 10, Tally is for adults (task MO-O15),
 > approved 2026-12-27, comment 8133330537 on issue 1704.
+> Section 2 on the history lines deleted in a day (task M3-12.1.2): approved 2026-12-31, comment 8250996018, issue 1841.
 > Not legal advice, and not a claim that the app meets any law. Text in
 > `[To confirm ...]` is still to be confirmed. The Danish text is
 > `privacy-da.md`; both have the same sections.
