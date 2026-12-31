@@ -47,12 +47,21 @@ internal class StackFold(
     /** The Undo of my add of each item that it took off the list. */
     private val undoneAdds = mutableMapOf<String, HistoryEntry>()
     private val taken = TakenSteps(mine)
+    private val shownSteps = ShownSteps()
 
     /** My entries that replaced what someone else wrote, which my Undo of them can say when their log is gone. */
     private val shared = mutableSetOf<String>()
 
     init {
-        mine.forEach(::add)
+        for (entry in mine) {
+            val (id, old) = entry.about to left[entry.itemId]
+            val undos = conflicts[id]?.undos.orEmpty().size
+            add(entry)
+            val conflict = conflicts[id]
+            // A Redo that took one of the Undos off is something new, as it cannot do that again.
+            val redone = entry.redoes != null && conflict != null && conflict.undos.size < undos
+            shownSteps.add(id, entry, old, new = conflict == null || redone)
+        }
     }
 
     /** What the steps of a conflict write follows from the item as I left it, also after an Undo without a half. */
@@ -66,16 +75,20 @@ internal class StackFold(
                 if (key.part == null || conflict == null) {
                     step.without(lost[key.id].orEmpty())
                 } else {
-                    conflict.undo(key.part, item, gone) { values ->
-                        ItemField.entries.fold(values) { now, f -> now.with(setOf(f), standing(key.id, f, now)) }
-                    }
+                    val back =
+                        conflict.undo(key.part, item, gone) { values ->
+                            ItemField.entries.fold(values) { now, f -> now.with(setOf(f), standing(key.id, f, now)) }
+                        }
+                    back?.takeUnless { shownSteps.repeats(it, undo = true) }
                 }
             }
 
     val redo: List<HistoryStep>
         get() =
-            redoable.values.map { step ->
-                conflicts[step.id]?.redo(step, left.getValue(step.last.itemId)) ?: step
+            redoable.values.mapNotNull { step ->
+                val conflict = conflicts[step.id] ?: return@mapNotNull step
+                val again = conflict.redo(step, left.getValue(step.last.itemId))
+                again.takeUnless { shownSteps.repeats(it, undo = false) }
             }
 
     /**
