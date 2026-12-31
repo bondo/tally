@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 653/690 (94%) | 37 |
+| M2 | Inventory lists | 654/691 (94%) | 37 |
 | M3 | Undo, redo and a log of changes | 93/121 (76%) | 28 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 653/690 done (94%), 37 open.
+**Progress:** 654/691 done (94%), 37 open.
 
 ### Tasks
 
@@ -851,7 +851,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-360.3 | &#58;processdeath's network cut can leave a later connect on that emulator unanswered (#1651) | done | M2-360.2 | implementer |  |
 | M2-370 | The Lists screen names three removed items of a list and counts the rest (#1494) | done | M2-266 | implementer |  |
 | M2-410 | Tooling&#58; at least 10 hours between uploads to Play | done | M2-208 | implementer |  |
-| M2-O11 | Approve the sketch of the waiting icon and the place of the Offline bar (wireframes 115 to 127) | owner to-do | M2-412 | owner |  |
+| M2-O11 | Approve the sketch of the waiting icon and the place of the Offline bar (wireframes 115 to 127) | done | M2-412 | owner |  |
 | M2-411 | The bar that says changes wait counts the oldest unsent change, not a run of quick ones | done | M2-35.1 | implementer |  |
 | M2-391 | Tests&#58; the data emulator tests retire their Firestore sessions at tear-down | done | none | implementer |  |
 | M2-381 | When a connect hangs, sign-out stays on Account for about a minute&#58; find out whether the app can… | done | none | implementer |  |
@@ -930,7 +930,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-382.8.3 | Build&#58; detekt alpha.7, which ends its Gradle 10 deprecation | blocked | M2-382.8.2 | implementer |  |
 | M2-382.9 | Build&#58; Kover's Configuration.setVisible deprecation (Gradle 11) | blocked | M2-382.8 | implementer |  |
 | M2-412 | Design&#58; a small sign that changes wait to be sent, and an Offline bar that does not move the ro… | done | none | implementer | [#1943](https://github.com/bondo/tally/issues/1943) |
-| M2-412.1 | UI&#58; the Offline bar lies over the bottom of the open list, and no row moves | blocked | M2-412, M2-O11 | implementer |  |
+| M2-412.1 | UI&#58; the Offline bar lies over the bottom of the open list, and no row moves | ready | M2-412, M2-O11 | implementer |  |
 | M2-412.2 | UI&#58; the Offline bar lies over the bottom of Lists, Archived lists and the log of changes | blocked | M2-412.1 | implementer |  |
 | M2-412.3 | UI&#58; the waiting icon in the top bar, in place of the bar while online | blocked | M2-412.2, M2-411 | implementer |  |
 | M2-412.4 | The waiting icon and the Offline bar are approved and built&#58; their proposed marks go (docs) | blocked | M2-412.3 | implementer |  |
@@ -1002,6 +1002,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-224.4 | Tooling&#58; run_parallel.py acts on a cancel at once, also when the signal lands just before it start… | done | M2-224.1 | implementer |  |
 | M2-304 | Lists rows&#58; no dot left at the end of a wrapped line at 200 % font (#769) | done | none | implementer | [#1598](https://github.com/bondo/tally/issues/1598) |
 | M2-404 | Flaky test&#58; a time that is not the request time is never the request time (rules tests) | done | none | implementer |  |
+| M2-415 | Tooling&#58; the spawn messages and the next-step line name the right finished task and approver | ready | none | implementer |  |
 | M2-405 | Flaky test&#58; a share stalled at its transaction's read ends once the phone is connected again | done | M2-335 | implementer |  |
 | M2-405.1 | Data&#58; an instance ended while a transaction reads keeps one of the library's five transaction thre… | ready | M2-405 | implementer |  |
 | M2-385 | Data&#58; a former member's account id keeps being taken off the items after the list is left | done | none | implementer |  |
@@ -1206,24 +1207,24 @@ flowchart LR
     n5["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
     n6["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
     n7["M2-120.1 Tooling: the ui job reaches the Firebas… (parked)"]:::parked
-    n8["M2-O11 Approve the sketch of the waiting icon… (owner to-do)"]:::owner
-    n9["M2-311 Fix the flaky JourneyTest wait for the… (parked)"]:::parked
-    n10["M2-281.2 Fix the cause of the flaky release-smo… (parked)"]:::parked
-    n11["M2-372.1.1 The name saved at the name step on a … (ready)"]:::ready
-    n12["M2-372.1.2.1.1 Data: opening an invite link on a full … (ready)"]:::ready
-    n13["M2-372.3.1 Data: coming back to Tally on a full p… (ready)"]:::ready
-    n14["M2-302.1.1 The app aborts in ART while it loads a… (ready)"]:::ready
-    n15["M2-382.8 Build: the Gradle 10 deprecation that K… (ready)"]:::ready
-    n16["M2-382.8.1 Lint: remove the unused imports and b… (in progress)"]:::progress
-    n17["M2-382.8.2 Lint: convert the strings that StringSh… (blocked)"]:::blocked
-    n18["M2-382.8.3 Build: detekt alpha.7, which ends its … (blocked)"]:::blocked
-    n19["M2-382.9 Build: Kover's Configuration.setVisible… (blocked)"]:::blocked
-    n20["M2-412.1 UI: the Offline bar lies over the botto… (blocked)"]:::blocked
-    n21["M2-412.2 UI: the Offline bar lies over the botto… (blocked)"]:::blocked
-    n22["M2-412.3 UI: the waiting icon in the top bar, i… (blocked)"]:::blocked
-    n23["M2-412.4 The waiting icon and the Offline bar a… (blocked)"]:::blocked
-    n24["M2-303.1.3.1 docs/tasks.toml: the rest of the finis… (ready)"]:::ready
-    n25["M2-414 The waiting bar also counts a pin or a… (ready)"]:::ready
+    n8["M2-311 Fix the flaky JourneyTest wait for the… (parked)"]:::parked
+    n9["M2-281.2 Fix the cause of the flaky release-smo… (parked)"]:::parked
+    n10["M2-372.1.1 The name saved at the name step on a … (ready)"]:::ready
+    n11["M2-372.1.2.1.1 Data: opening an invite link on a full … (ready)"]:::ready
+    n12["M2-372.3.1 Data: coming back to Tally on a full p… (ready)"]:::ready
+    n13["M2-302.1.1 The app aborts in ART while it loads a… (ready)"]:::ready
+    n14["M2-382.8 Build: the Gradle 10 deprecation that K… (ready)"]:::ready
+    n15["M2-382.8.1 Lint: remove the unused imports and b… (in progress)"]:::progress
+    n16["M2-382.8.2 Lint: convert the strings that StringSh… (blocked)"]:::blocked
+    n17["M2-382.8.3 Build: detekt alpha.7, which ends its … (blocked)"]:::blocked
+    n18["M2-382.9 Build: Kover's Configuration.setVisible… (blocked)"]:::blocked
+    n19["M2-412.1 UI: the Offline bar lies over the botto… (ready)"]:::ready
+    n20["M2-412.2 UI: the Offline bar lies over the botto… (blocked)"]:::blocked
+    n21["M2-412.3 UI: the waiting icon in the top bar, i… (blocked)"]:::blocked
+    n22["M2-412.4 The waiting icon and the Offline bar a… (blocked)"]:::blocked
+    n23["M2-303.1.3.1 docs/tasks.toml: the rest of the finis… (ready)"]:::ready
+    n24["M2-414 The waiting bar also counts a pin or a… (ready)"]:::ready
+    n25["M2-415 Tooling: the spawn messages and the n… (ready)"]:::ready
     n26["M2-405.1 Data: an instance ended while a transa… (ready)"]:::ready
     n27["M2-335.1.1 The home says that Share or Stop shari… (ready)"]:::ready
     n28["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
@@ -1243,6 +1244,7 @@ flowchart LR
     n2 --> n6
     n4 --> n6
     n5 --> n6
+    n10 --> n6
     n11 --> n6
     n12 --> n6
     n13 --> n6
@@ -1267,15 +1269,14 @@ flowchart LR
     n32 --> n6
     n33 --> n6
     n34 --> n6
+    n15 --> n16
     n16 --> n17
-    n17 --> n18
-    n15 --> n19
-    n8 --> n20
+    n14 --> n18
+    n19 --> n20
     n20 --> n21
     n21 --> n22
-    n22 --> n23
     n28 --> n29
-    n18 --> n29
+    n17 --> n29
     n36 --> n32
     n33 --> n34
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
@@ -1902,11 +1903,10 @@ Apart, in no slice: 474 done rows without a class, 24 docs-only rows.
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
-- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +25
+- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +26
 - **task** M2-382.8.2: waits on M2-382.8.1
 - **task** M2-382.8.3: waits on M2-382.8.2
 - **task** M2-382.9: waits on M2-382.8
-- **task** M2-412.1: waits on M2-O11
 - **task** M2-412.2: waits on M2-412.1
 - **task** M2-412.3: waits on M2-412.2
 - **task** M2-412.4: waits on M2-412.3
