@@ -38,8 +38,9 @@ fun interface UnsentUpdates {
      * [changes], at most one every [WAITING_CHECK_MS]: it covers the changes queued when it starts, and one that runs
      * for the limit means that one of those is that old. It says so till the latest such wait has an answer.
      *
-     * The library holds every wait till the server answers it, so none is started just because time passes. A change
-     * that [changes] does not tell of is dated when an earlier wait is answered: late, but not never.
+     * The library holds every wait till the server answers it, so none is started just because time passes. Only what
+     * keeps [updates] up is dated: a change that [changes] does not tell of, when an earlier wait is answered. A pin or
+     * an archive writes a document whose listener reports nothing, so it is never dated (M2-414).
      */
     @OptIn(ExperimentalCoroutinesApi::class)
     val overdue: Flow<Boolean>

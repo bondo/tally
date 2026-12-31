@@ -7502,6 +7502,17 @@ notes = "#1843 (27 and 28 December 2026). The phones of two ui-part jobs (proces
 # slot 4
 
 [[task]]
+id = "M2-414"
+title = "The waiting bar also counts a pin or an archive that is not sent"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-411"]
+notes = "#1946 R2-01. Pin, unpin, archive and unarchive write only users/{uid}, whose listener (usersDoc) takes no metadata changes and reports nothing, so the bar never says that such a write waits. Reporting it also changes the sign-out wording (M2.md L19)"
+
+[[task]]
 id = "M2-394"
 title = "UI: the Archived row and screen follow the type filter"
 milestone = "M2"

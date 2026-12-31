@@ -166,7 +166,7 @@ class OverdueChangesTest :
             }
         }
 
-        test("a change that no listener reports is dated once the one before it is sent, not never") {
+        test("a change that raises no report but keeps the flag up is dated once the one before it is sent") {
             runTest {
                 val queue = Queue()
                 val seen = watch(queue)
