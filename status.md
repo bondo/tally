@@ -1360,7 +1360,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-14.1 | Privacy text&#58; once the history words are approved, date header and footer and remove the awaitin… | done | M3-14, M3-O10 | implementer |  |
 | M3-15 | Data&#58; the builders of the history&#58; its start, a log and its entries | done | M3-10, M3-10.1, M3-12, M3-08.1.2 | implementer |  |
 | M3-15.2 | Domain&#58; which entry an Undo or Redo names | done | M3-15 | implementer |  |
-| M3-15.3 | Data&#58; the write shapes of the history entries, with their compat fixture | ready | M3-15.3.1 | implementer |  |
+| M3-15.3 | Data&#58; the write shapes of the history entries, with their compat fixture | in progress | M3-15.3.1 | implementer | [#1959](https://github.com/bondo/tally/issues/1959) |
 | M3-15.3.1 | Data&#58; a write-shape fixture says the fields inside a map | done | M3-15 | implementer |  |
 | M3-15.3.2 | Data&#58; the other forms of the history's writes, and a list from before it | blocked | M3-15.3 | implementer |  |
 | M3-15.1 | Data&#58; every item change writes its entry | blocked | M3-04.2, M3-13, M3-14, M3-14.1, M3-15.2, M3-15.3, M3-15.3.2, M3-O6 | implementer |  |
@@ -1434,7 +1434,7 @@ flowchart LR
     n5["M3-11.2 Domain: the several-phones simulation… (blocked)"]:::blocked
     n6["M3-12.1.2.2 Data and app: a list delete that waits… (ready)"]:::ready
     n7["M3-13 Data: a person who leaves, is removed… (ready)"]:::ready
-    n8["M3-15.3 Data: the write shapes of the history … (ready)"]:::ready
+    n8["M3-15.3 Data: the write shapes of the history … (in progress)"]:::progress
     n9["M3-15.3.2 Data: the other forms of the history's… (blocked)"]:::blocked
     n10["M3-15.1 Data: every item change writes its en… (blocked)"]:::blocked
     n11["M3-16 Data: the open list reads my log, olde… (blocked)"]:::blocked
