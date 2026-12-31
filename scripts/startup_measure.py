@@ -342,8 +342,8 @@ class Screen:
         self.error = f"exit {rc}: {_one_line(out)}"
         return None
 
-    def seen(self) -> str:
-        state = f"; device state: {device_state(self.adb)}" if self.ended_failed else ""
+    def seen(self, with_state: bool = False) -> str:
+        state = f"; device state: {device_state(self.adb)}" if with_state or self.ended_failed else ""
         return self._dumps_showed() + state
 
     def _dumps_showed(self) -> str:
@@ -418,22 +418,82 @@ def _holds(shown: str, typed: str, masked: bool) -> bool:
     return shown == typed
 
 
+def _has_focus(xml: str, tag: str) -> bool:
+    node = _tagged(xml, tag)
+    return node is not None and node[0].get("focused") == "true"
+
+
+def _keyboard(adb: Adb) -> str:
+    """Whether the keyboard is shown: "yes", "no", or "unknown (why)". Only this flag of the input method's dump is read."""
+    rc, out = adb.shell("dumpsys", "input_method")
+    if rc != 0:
+        return f"unknown ({_failed(rc, out)})"
+    flag = re.search(r"\bmInputShown=(true|false)\b", out)
+    if not flag:
+        return "unknown (no mInputShown line)"
+    return "yes" if flag.group(1) == "true" else "no"
+
+
+def _focus_and_keyboard(focused: bool, keyboard: str) -> str:
+    return f"it has the focus: {'yes' if focused else 'no'}; the keyboard is shown: {keyboard}"
+
+
+def _wait_to_type(adb: Adb, tag: str, sleep: Sleep, clock: Clock) -> None:
+    """Returns once the tapped field has the focus and the keyboard is shown: `input text` right after the tap can reach a field that is
+    not ready, and only a part of the text then arrives (#1944, the likely cause; the job's first field, on a fresh emulator)."""
+    deadline = clock() + SCREEN_WAIT_S
+    screen = Screen(adb)
+    while True:
+        xml = screen.dump()
+        focused = xml is not None and _has_focus(xml, tag)
+        keyboard = _keyboard(adb)
+        if focused and keyboard == "yes":
+            return
+        if clock() >= deadline:
+            why = f"the field tagged {tag!r} was not ready for typing {SCREEN_WAIT_S} s after the tap"
+            raise MeasureError(f"{why} ({_focus_and_keyboard(focused, keyboard)}); {screen.seen(with_state=True)}")
+        sleep(1)
+
+
+def _which_came(shown: str, typed: str) -> str:
+    """How a shorter or other text relates to the typed one, without any of either: the start came when the typing stopped being
+    received, the end when it began too early, typed ones with gaps when single keys were lost."""
+    if not shown:
+        return ""
+    if typed.startswith(shown):
+        return f": the first {len(shown)} typed"
+    if typed.endswith(shown):
+        return f": the last {len(shown)} typed"
+    rest = iter(typed)
+    if all(character in rest for character in shown):
+        return ": typed ones in their order, with some missing"
+    return ": not only typed ones in their order"
+
+
 def _read_back(adb: Adb, tag: str, text: str, sleep: Sleep, clock: Clock) -> None:
     """Goes on only once the field's own text is what was typed. No text is put in the failure: one of the two is the password."""
+    masked = tag == PASSWORD_FIELD_TAG
     deadline = clock() + SCREEN_WAIT_S
     screen = Screen(adb)
     held = "no dump worked"
+    focused = False
     while True:
         xml = screen.dump()
         if xml is not None:  # a failed dump says nothing: the last working one is what the field showed
             node = _tagged(xml, tag)
             shown = None if node is None else html.unescape(node[0].get("text", ""))
-            if shown is not None and _holds(shown, text, tag == PASSWORD_FIELD_TAG):
+            if shown is not None and _holds(shown, text, masked):
                 return
-            held = "it was not on screen" if shown is None else f"it shows {len(shown)} characters, {len(text)} were typed"
+            focused = _has_focus(xml, tag)
+            if shown is None:
+                held = "it was not on screen"
+            else:
+                which = "" if masked else _which_came(shown, text)  # a mask character says nothing about which one it stands for
+                held = f"it shows {len(shown)} characters, {len(text)} were typed{which}"
         if clock() >= deadline:
             why = f"the field tagged {tag!r} does not hold the typed text {SCREEN_WAIT_S} s after typing it ({held})"
-            raise MeasureError(f"{why}; {screen.seen()}")
+            after = f"after the wait {_focus_and_keyboard(focused, _keyboard(adb))}"
+            raise MeasureError(f"{why}; {after}; {screen.seen(with_state=True)}")
         sleep(1)
 
 
@@ -447,6 +507,7 @@ def _tap_and_type(adb: Adb, tag: str, text: str | None, sleep: Sleep, clock: Clo
     (x, y), before = wait_until_still(adb, tag, sleep, clock)
     adb.shell("input", "tap", str(x), str(y))
     if text is not None:
+        _wait_to_type(adb, tag, sleep, clock)
         adb.shell("input", "text", input_text_arg(text))
         _read_back(adb, tag, text, sleep, clock)
     return before
