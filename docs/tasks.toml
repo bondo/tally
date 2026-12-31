@@ -3439,8 +3439,30 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
+depends_on = ["M3-15.3.1"]
+notes = "area:sync-merge. H7, H8, H13, H18; docs/TESTING.md section 10. Split from M3-15 for size; its builders are HistoryPayloads.log and .entry and ListPayloads.historyStarted, and its compat run is also their integration level: tag it trace: M3-15 too. Written already, on the draft branch m3/history-write-shapes-rest-15-3, whose handoff file says what belongs here. WriteShapes for the start of a history, a log document, and each kind of entry in one batch with its item change (add, edit, a cleared year, tick, removal with and without mine, an Undo of a removal, Undo and Redo, each without a step and with step other), in the next free compat fixture (the older ones unchanged). A scenario for each, a rule without one kind of entry that fails that kind, and the form of a list in My order, which a test demands with the fixture. Nothing calls the builders yet, so no build of this PR writes a history. About 330 lines without the generated fixture (about 1,050), which counts, so it needs the big-pr label (the orchestrator adds it)"
+
+[[task]]
+id = "M3-15.3.1"
+title = "Data: a write-shape fixture says the fields inside a map"
+milestone = "M3"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
 depends_on = ["M3-15"]
-notes = "area:sync-merge. H7, H8, H13, H18; docs/TESTING.md section 10. Split from M3-15 for size; its builders are HistoryPayloads.log and .entry and ListPayloads.historyStarted, and its compat run is also their integration level: tag it trace: M3-15 too. WriteShapes for the start of a history, a log document, and each kind of entry in one batch with its item change (add, edit, a cleared year, tick, removal with and without mine, Undo and Redo, step other, before and late), in the next free compat fixture (the older ones unchanged). before and after are maps, which a fixture cannot say yet: WriteShape.types and the runner in firebase/test/compat.ts need a form for a field inside a map of a set(), apart from the path of an update(), and after must equal the item in the batch. FORMS for each, each with a narrowed rule that fails it, among them the creator on a private list, a tick whose name differs from the item's, and an Undo of a removal. OldShape for a list without historyFrom, label test:upgrade. Nothing calls the builders yet, so no build of this PR writes a history. About 300 lines without the generated fixture (about 850), which counts, so it needs the big-pr label (the orchestrator adds it)"
+notes = "area:sync-merge. H7; docs/TESTING.md section 10. First of the three parts of M3-15.3, split for size. before and after of an entry are maps, which a fixture could not say: WriteShape.types and the runner in firebase/test/compat.ts get a form for a field inside a map of a set(), after/name, apart from the path of an update(), and after equals the item in the batch. Tests: allowed on the emulator in every form of an edit; a wrong type or a missing field inside a map fails. No fixture and no shape of the app changes. About 280 lines"
+
+[[task]]
+id = "M3-15.3.2"
+title = "Data: the other forms of the history's writes, and a list from before it"
+milestone = "M3"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M3-15.3"]
+notes = "area:sync-merge. H5, H7, H9, H13, H18; docs/TESTING.md section 10. Last of the three parts of M3-15.3, split for size. The forms are written already, on the draft branch m3/history-write-shapes-rest-15-3, whose handoff file says what belongs here. FORMS for each write of M3-15.3, each with a narrowed rule that fails it, among them the creator on a private list, a tick whose name differs from the item's, and the steps before and late. OldShape for a list without historyFrom, with its emulator test, label test:upgrade: not written yet. About 340 lines"
 
 [[task]]
 id = "M3-15.1"
@@ -3450,7 +3472,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M3-04.2", "M3-13", "M3-14", "M3-14.1", "M3-15.2", "M3-15.3", "M3-O6"]
+depends_on = ["M3-04.2", "M3-13", "M3-14", "M3-14.1", "M3-15.2", "M3-15.3", "M3-15.3.2", "M3-O6"]
 notes = "area:sync-merge. Files of open PRs #1256, #1319 and #1324. H7, H8, H13. The first build that writes a history, so after the minimum version is raised (M3-O6). historyFrom, the log document and the first entry with its item change are three separate writes in that order, and a refusal of the first because it is already there is harmless and silent (H7), but not when the new list itself was refused (U-06 of code review 4, 8087466427 on #1207; decision 8087500540 on #1589): then historyFrom and the log document are held as its items are (DeniedLists, M2-128.4.1) and sent again after the list and before its items, else every item would be refused again and told of as not saved. A change made meanwhile goes to the same log; both are dropped with a list deleted here, and never counted among the changes not saved. Emulator test: a list made offline with items, refused once and taken the second time, ends with its items, their entries and one log. The log is the oldest of mine that counts, found by uid without a range on since (PLAN 3.1, as one made offline is not in a query with one), a new one with a random id only when the phone knows of none (H7, H9); base and before as in H3 (tests: her rename arrives while my edit sheet is open; a tick of mine is confirmed while the list is closed); name is the one on the screen at the tap (H18; test: I tick offline an item that someone else has renamed meanwhile, and the tick and its entry both arrive, with the old name); ItemCommits puts the entry in the change batch, also in a resend. An Undo or Redo of the open list and the snackbar's Undo are item changes too: until M3-17 and M3-17.1 they write a plain entry, with no undoes or redoes (test: remove, then the snackbar's Undo, gives two entries). Emulator tests on the Android SDK: 20 offline changes arrive in order; on a shared list without a history two members, one offline, both make their first change, and so do two phones of one person, which may end with two logs: every change and its entry arrive, and the next ones go to the older log; a tick made offline while I was removed, my log was closed and I was added again is refused once, then arrives with its entry in a new log (H9), the same when the old log was not closed yet, and the same for the Undo of an add made then, unless someone else has changed the item since (H9); an entry's id starts with one more than the highest number in my logs that count, else 1, and the rest is random (H7; tests: the first entry after a return has number 1, also one sent again; two lists do not share a count); a benign denial leaves no entry; after a process death the queued entry is still sent. The entries are not read yet. ITEM-06.2. Split point, above 400 lines: first the held start of a refused new list, which no build calls yet, then the rest. The check of a removal that was refused and whose item is gone (OpenHistory.resent with gone, M2-379.1; H2) reads whether its entry is there: only then it landed and is a step, else someone else removed the item first"
 
 [[task]]
@@ -9427,7 +9449,7 @@ id = "M2-408"
 title = "Tooling: a Startup measurement whose app is gone prints why the process ended"
 issue = 1204
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"

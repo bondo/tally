@@ -243,7 +243,8 @@ The write shapes are built by `core/data/src/main/kotlin/dk/bjarkebjarke/tally/d
 `WriteShapes` (a scan, `InlinePayloadTest`, checks that no payload is built at a call site). A shape change in what it covers makes `:core:data:testDebugUnitTest` fail naming the write and the field; the change then ships a new
 fixture, `TALLY_WRITE_FIXTURE=compat-2 ./gradlew :core:data:testDebugUnitTest --rerun` (it writes the next compat-N file in `firebase/test/compat` from the builders), and keeps
 `compat-1.json` as it was. The path templates in `WriteShapes` are listed by hand, not read from the call sites. A field name with a dot, such as
-`placed.{itemId}`, is a path of an `update()`: only that place changes (M2-270.6).
+`placed.{itemId}`, is a path of an `update()`: only that place changes (M2-270.6). One with a slash, such as `after/name`, is a field
+inside a map, which is sent whole (M3-15.3.1); inside `after` the run sends what the item's write of the same batch sends, so a form gives the item's value alone.
 
 **`schemaVersion` policy: read-only** (owner decision 7578582042, from the options in PR #776). An app that meets a list
 whose `schemaVersion` is newer than it knows opens it read-only, with "Update the app to edit this list" and a Play link,

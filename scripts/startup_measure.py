@@ -20,7 +20,8 @@ P-RTT is dropped with the reason like the others. Loopback only: an emulator who
 which the delay check then shows.
 
 A wait that ends on a failed dump also reads the device's state for the failure message (M2-252, #1204: device_state), after the wait,
-so it is in no figure. The app's process and death there are the default package's, whatever --package says.
+so it is in no figure. The app's process and death there are the default package's, whatever --package says. With no process, the state also
+says why it ended (M2-408): the exit-info records and the system's lines about the process (release_launch.system_lines).
 
 Phone mode (--phone, M2-43.6) measures the owner's phone over adb: no seeding, install or sign-in (signed in by hand), the app as it is
 on the phone, P and O only (O in airplane mode, put back also on failure, and run last), labelled `phone`. Known limit: no home-tag check, since the
@@ -50,7 +51,11 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from collections.abc import Callable, Iterable, Iterator, Sequence
+from pathlib import Path
 from typing import Any
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # the CI step runs this with -I, which leaves the script's directory out
+import release_launch  # noqa: E402  # justified: must follow the sys.path insert above
 
 PACKAGE = "dk.bjarkebjarke.tally"
 WIFI_OFF_NOTE = (  # M2-393.1: under the figures of a CI run, as the log, the job summary and the artifact are where they are compared
@@ -89,6 +94,11 @@ STATE_LOGS = (  # apart, so that many lines of the one cannot push out the other
 )
 STATE_LINES = 6  # of one command's matches, the first ones
 STATE_LOG_LINES = 8  # of each kind of log line, the last ones
+# Why a process is gone (M2-408, #1204): read only when pidof finds none. exit-info lists the newest record first, in three kept lines each.
+EXIT_INFO = r"\b(?:pid|reason|description)="
+EXIT_LINES = 9
+PROCESS_LOG_LINES = 12  # of the system's lines about the process, the last ones
+DEATH_CHARS = 300  # of each of these lines: lmkd puts its reason at the end of a long one
 PRTT = "P-RTT"
 SETS = ("P", "O", PRTT)
 DEFAULT_DELAY_MS = 100
@@ -277,8 +287,8 @@ def _listed(values: Iterable[str | None]) -> str:
     return ", ".join(unique[:TAGS_SHOWN]) + more if unique else "none"
 
 
-def _one_line(text: str) -> str:
-    return " ".join(text.split())[:SHOWN_CHARS]
+def _one_line(text: str, chars: int = SHOWN_CHARS) -> str:
+    return " ".join(text.split())[:chars]
 
 
 def describe_screen(xml: str) -> str:
@@ -293,17 +303,29 @@ def _failed(rc: int, out: str) -> str:
     return f"failed (exit {rc}: {_one_line(out)})"
 
 
-def _kept(rc: int, out: str, pattern: str, keep: Callable[[list[str]], list[str]]) -> str:
+def _kept(rc: int, out: str, pattern: str, keep: Callable[[list[str]], list[str]], chars: int = SHOWN_CHARS) -> str:
     """The lines of a shell command's output that match, `keep` choosing among them, or why there are none."""
     if rc != 0:
         return _failed(rc, out)
-    lines = [_one_line(line) for line in out.splitlines() if re.search(pattern, line)]
+    lines = [_one_line(line, chars) for line in out.splitlines() if re.search(pattern, line)]
     return " / ".join(keep(lines)) if lines else "nothing matched"
+
+
+def _why_gone(adb: Adb, log: tuple[int, str]) -> list[str]:
+    """What the device recorded of the end of the app's process (or of its start, when it never got one)."""
+    exit_info = adb.shell("dumpsys", "activity", "exit-info", PACKAGE)
+    rc, out = log
+    about = "\n".join(release_launch.system_lines(out, PACKAGE)) if rc == 0 else out
+    return [
+        f"exit info: {_kept(*exit_info, f'{EXIT_INFO}|{STATE_NO_ANSWER}', lambda lines: lines[:EXIT_LINES], DEATH_CHARS)}",
+        f"process log: {_kept(rc, about, '', lambda lines: lines[-PROCESS_LOG_LINES:], DEATH_CHARS)}",
+    ]
 
 
 def device_state(adb: Adb) -> str:
     """The focused window, the power state, the resumed activity, the load, the app's process and the latest ANR, crash and watchdog,
-    and accessibility, lines of the log, on one line. Read only when a wait has already failed, so it is in no figure."""
+    and accessibility, lines of the log, on one line; with no process, also why it ended (_why_gone). Read only when a wait has already
+    failed, so it is in no figure."""
     parts = [
         f"{label}: {_kept(*adb.shell(*command), f'{pattern}|{STATE_NO_ANSWER}', lambda lines: lines[:STATE_LINES])}"
         for label, command, pattern in STATE_COMMANDS
@@ -316,6 +338,8 @@ def device_state(adb: Adb) -> str:
         pids = _failed(rc, out)
     parts.append(f"app process: {pids}")
     log = adb.shell("logcat", "-d")
+    if pids == "none":
+        parts += _why_gone(adb, log)
     parts += [f"{label}: {_kept(*log, pattern, lambda lines: lines[-STATE_LOG_LINES:])}" for label, pattern in STATE_LOGS]
     return " | ".join(parts)
 
