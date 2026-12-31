@@ -12,6 +12,8 @@ import io.kotest.property.arbitrary.pair
 import io.kotest.property.checkAll
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.yield
 import java.time.Duration
@@ -31,6 +33,21 @@ class HistoryBudgetTest :
 
             override suspend fun save(deleted: DeletedEntries) {
                 yield()
+                saved = deleted
+            }
+        }
+
+        /** A file whose calls end in any order, as on a real dispatcher's threads: each takes the next of [takes]. */
+        class Slow(
+            var saved: DeletedEntries?,
+            vararg takes: Long,
+        ) : DeletedEntriesStore {
+            private val takes = takes.iterator()
+
+            override suspend fun read() = saved.also { delay(takes.next()) }
+
+            override suspend fun save(deleted: DeletedEntries) {
+                delay(takes.next())
                 saved = deleted
             }
         }
@@ -129,6 +146,30 @@ class HistoryBudgetTest :
                 val budget = HistoryBudget(Store(DeletedEntries(day, 1_905))) { noon }
                 val granted = List(20) { async { budget.take(10, HistoryBudget.A_DAY) ?: 0 } }.awaitAll()
                 granted.sum() shouldBe 95
+            }
+        }
+
+        test("the end of a day that comes while a page is counted stands, also in a new process") {
+            runTest {
+                val store = Slow(null, 1, 100, 1, 1) // the page's read and save, the save of the end, the new process
+                val budget = HistoryBudget(store) { noon }
+                val page = launch { budget.take(10, HistoryBudget.A_DAY) }
+                delay(50)
+                budget.end()
+                page.join()
+                HistoryBudget(store) { noon }.over() shouldBe true
+            }
+        }
+
+        test("a look at whether the day is over, beside a page, does not take back the count of the page") {
+            runTest {
+                val store = Slow(DeletedEntries(day, 1_990), 100, 1, 1) // the look's read, the page's read and save
+                val budget = HistoryBudget(store) { noon }
+                val look = launch { budget.over() }
+                delay(1)
+                budget.take(10, HistoryBudget.A_DAY) shouldBe 10
+                look.join()
+                budget.take(10, HistoryBudget.A_DAY) shouldBe null
             }
         }
 
