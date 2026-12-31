@@ -600,9 +600,10 @@ const NULLED = ["item.anonymise.account", "item.anonymise.former"];
 const YEARS = "['releaseYear', 'reReleaseYear']";
 const MOVES = ["order.move", "order.move.several", "order.move.takeOut", "order.move.back"];
 const ORDERS = ["order.start", "list.sort", ...MOVES];
+const UNDONE = ["history.clearYear", "history.tick", "history.remove"];
 const ENTRIES = [
-    ...["history.add", "history.restore", "history.edit", "history.clearYear"],
-    ...["history.tick", "history.remove", "history.undo", "history.redo"],
+    ...["history.add", "history.restore", "history.edit", ...UNDONE],
+    ...["history.undo", "history.redo"],
 ];
 const HISTORY_SHARE = "&& after.historyFrom == request.time && after.historyPrivate == true";
 const SHARED_HOME = "get(householdDoc(after.sharedWith)).data";
@@ -614,6 +615,11 @@ const BEFORE_SHARE = "by the creator, from before the share";
 const START = "&& after.historyFrom == request.time && followsList(before)";
 const LOG = "&& !deleting(list) && 'historyFrom' in list && followsList(list);";
 const ENTERS = "return takesEntries(get(logDoc(lid, log)).data, list)";
+const NAMES = ["history.add", "history.edit", "history.tick", "history.remove"];
+const DATED = ["history.add", "history.edit", "history.remove"];
+const EDITS = ["history.edit", "history.clearYear"];
+const ADDER_AFTER = "getAfter(itemDoc(lid, entry.item)).data.createdBy";
+const WHOLE = "(entry.before == null ? entry.after : entry.before)";
 const NARROWED: [string, string, string, string, string[]][] = [
     [
         "a PLAIN list, the default kind",
@@ -1324,30 +1330,187 @@ const NARROWED: [string, string, string, string, string[]][] = [
         LIST_CLEARED.replace("true)", "true && resource.data.createdBy == request.auth.uid)"),
         ["list.delete"],
     ],
-    // trace: M3-15.3
+    // trace: M3-15.3.2
     // trace: M3-15
-    // The start of a history, a log and the entries (compat-9), as the list is before the batch.
-    [
-        ORDERED,
-        "to lists without sort, on the start of a history",
-        START,
-        `${START} && !('sort' in before)`,
-        ["history.start"],
-    ],
-    [
-        ORDERED,
-        "to lists without sort, on a log",
-        LOG,
-        LOG.replace(";", " && !('sort' in list);"),
-        ["history.log"],
-    ],
-    [
-        ORDERED,
-        "to lists without sort, on an entry",
+    // The start of a history, a log and the entries (compat-9): `list` is the list before the batch in all three rules.
+    ...(
+        [
+            [PLAIN, "to COLLECTION lists", "list.kind == 'COLLECTION'"],
+            [
+                "on a list with a countedItem",
+                "to lists that never counted an item",
+                "!('countedItem' in list)",
+            ],
+            [PRIVATE, "to shared lists", "list.sharedWith is string"],
+            [
+                ORPHANED,
+                "to lists of a live household",
+                "(list.sharedWith == null || get(householdDoc(list.sharedWith)).data.deleted == false)",
+            ],
+            [ORDERED, "to lists without sort", "!('sort' in list)"],
+        ] as const
+    ).flatMap(([form, to, only]): [string, string, string, string, string[]][] => [
+        [
+            form,
+            `${to}, on the start of a history`,
+            START,
+            `${START} && ${only.replaceAll("list.", "before.").replace("in list", "in before")}`,
+            ["history.start"],
+        ],
+        [form, `${to}, on a log`, LOG, LOG.replace(";", ` && ${only};`), ["history.log"]],
+        [
+            form,
+            `${to}, on an entry`,
+            ENTERS,
+            `${ENTERS} && ${only}`,
+            ENTRIES.filter((g) => form !== PLAIN || g !== "history.clearYear"),
+        ],
+    ]),
+    ...(
+        [
+            [
+                "by the creator, in a log from before the share",
+                "to logs since the last share",
+                "get(logDoc(lid, log)).data.since >= list.historyFrom",
+                ENTRIES,
+            ],
+            [
+                "by a member, in a log since the share",
+                "to the creator, where a history was shared",
+                "(list.createdBy == request.auth.uid || !('historyPrivate' in list))",
+                ENTRIES,
+            ],
+            [
+                "with a name other than the item's",
+                "to the item's own name, where it is one of letters",
+                "(entry.name == getAfter(itemDoc(lid, entry.item)).data.name || !entry.name.matches('[A-Za-z ]{2,}'))",
+                ["history.tick"],
+            ],
+            ["an untick", "to ticks", "entry.after.have", ["history.tick"]],
+            ["of a year alone", "to edits of the name", "'name' in entry.after", EDITS],
+            [
+                "of the name alone",
+                "to edits that change a year, where there is one",
+                `(list.kind == 'PLAIN' || entry.before.keys().hasAny(${YEARS}))`,
+                ["history.edit"],
+            ],
+            [
+                "with no years, on a COLLECTION list",
+                "to items with a year there",
+                `(list.kind == 'PLAIN' || ${WHOLE}.keys().hasAny(${YEARS}))`,
+                ["history.add", "history.restore", "history.remove"],
+            ],
+            // The rules' own names and years have a default of one letter and 1900, so these two look at the entry.
+            [
+                SHORT,
+                "to item names of 2 or more",
+                `${WHOLE}.get('name', entry.get('name', '--')).matches('.{2,}')`,
+                NAMES,
+            ],
+            [
+                "with the first year",
+                "to years from 1901",
+                `${WHOLE}.get('releaseYear', 0) != 1900`,
+                DATED,
+            ],
+            ["with an item had", "to items not had", "entry.after.have == false", ["history.add"]],
+            [
+                "with an item not had",
+                "to items that are had",
+                `${WHOLE}.have`,
+                ["history.restore", "history.remove"],
+            ],
+            [
+                "as an Undo",
+                "to changes and Redos",
+                "!('undoes' in entry)",
+                ["history.add", ...UNDONE],
+            ],
+            [
+                "as a Redo",
+                "to changes and Undos",
+                "!('redoes' in entry)",
+                ["history.add", ...UNDONE],
+            ],
+            [
+                "of a change that was redone",
+                "to one that was not",
+                "!('redoes' in get(entryDoc(lid, log, entry.undoes)).data)",
+                ["history.undo"],
+            ],
+            // As plain as an add's, till M3-17 names what an Undo undoes (M3-15.1).
+            [
+                "without the removal it undoes",
+                "to a plain add of an item made now",
+                "(entry.keys().hasAny(['undoes', 'redoes']) || entry.after.createdAt == request.time)",
+                ["history.restore"],
+            ],
+            [
+                "of an own item that the server has",
+                "to own items it has not",
+                "(!('mine' in entry) || entry.before.createdAt == request.time)",
+                ["history.remove"],
+            ],
+            [
+                "of the release year, cleared",
+                "to the re-release year with it",
+                "'reReleaseYear' in entry.before",
+                ["history.clearYear"],
+            ],
+            [
+                "of the re-release year, cleared",
+                "to the release year with it",
+                "'releaseYear' in entry.before",
+                ["history.clearYear"],
+            ],
+            [
+                "of a year the item did not have",
+                "to years it had",
+                "entry.before.keys().hasAll(entry.after.keys())",
+                ["history.edit"],
+            ],
+            [
+                "with nothing seen from the server",
+                "to entries with a base",
+                "entry.base != null",
+                ENTRIES.filter((g) => g !== "history.remove"),
+            ],
+            [
+                "of an item the list's creator added",
+                "to the creator's Undo of others",
+                `(${ADDER_AFTER} in [null, request.auth.uid] || list.createdBy == request.auth.uid)`,
+                ["history.restore"],
+            ],
+            [
+                "of an item another member added",
+                "to the creator as the other adder",
+                `${ADDER_AFTER} in [null, request.auth.uid, list.createdBy]`,
+                ["history.restore"],
+            ],
+        ] satisfies [string, string, string, string[]][]
+    ).map(([form, to, only, groups]): [string, string, string, string, string[]] => [
+        form,
+        `${to}, on an entry`,
         ENTERS,
-        `${ENTERS} && !('sort' in list)`,
-        ENTRIES,
+        `${ENTERS} && ${only}`,
+        groups,
+    ]),
+    [
+        "with the step to the value before both",
+        "to the step to the other version",
+        "entry.step in ['other', 'before']",
+        "entry.step in ['other']",
+        ["history.undo", "history.redo"],
     ],
+    [
+        "of a late Undo or Redo",
+        "to the steps of a conflict",
+        "(entry.step == 'late' && 'undoes' in entry)",
+        "false",
+        ["history.undo"],
+    ],
+    [LIMIT, "to item names of 199, in an entry", "{1,200}", "{1,199}", NAMES],
+    ["with the last year", "to 49 years ahead, in an entry", "year() + 50", "year() + 49", DATED],
     // trace: M2-270.6
     // The order's own writes (compat-4), in the forms of any write of a list and in those only they have.
     [
@@ -1527,7 +1690,10 @@ test("every form names groups, writes and fields that exist, and has a narrowed 
         for (const [id, adds] of Object.entries(f.adds ?? {})) {
             const w = writes.find((x) => x.id === id);
             expect(f.groups).toContain(w?.batch ?? w?.id);
-            for (const field of Object.keys(adds)) expect(w?.fields).not.toHaveProperty(field);
+            // A field the write has goes as another type only when the form leaves the fixture's out.
+            for (const field of Object.keys(adds))
+                if (!(field in (f.values?.[id] ?? {})) || f.values?.[id]?.[field] !== undefined)
+                    expect(w?.fields).not.toHaveProperty(field);
         }
     }
 });
@@ -1544,8 +1710,12 @@ test.each(NARROWED)(
         const rows = c
             .groups(set)
             .filter((g) => only.includes(g.key))
-            // Only the alternative that names the adder from the item has the form.
-            .filter((g) => !form.startsWith("of an item") || g.writes[0]?.id === "item.undo")
+            // An alternative that the form changes nothing of is not sent in it, as runCompat does.
+            .filter((g) => {
+                const f = c.FORMS.find((x) => x.name === form && x.groups.includes(g.key));
+                const changed = { ...f?.values, ...f?.adds };
+                return Object.keys(changed).length === 0 || g.writes.some((w) => w.id in changed);
+            })
             .map((g) => `${set.shapeSet} ${g.name} ${form}`);
         expect(rows).not.toEqual([]);
         expect(failures.map((f) => f.split(": expected allowed")[0])).toEqual(rows);
