@@ -10,7 +10,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
 | M2 | Inventory lists | 655/692 (94%) | 37 |
-| M3 | Undo, redo and a log of changes | 94/122 (77%) | 28 |
+| M3 | Undo, redo and a log of changes | 95/122 (77%) | 27 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
 | M6 | Release | 83/87 (95%) | 4 |
@@ -934,7 +934,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-412.2 | UI&#58; the Offline bar lies over the bottom of Lists, Archived lists and the log of changes | blocked | M2-412.1, M2-412.5 | implementer |  |
 | M2-412.3 | UI&#58; the waiting icon in the top bar, in place of the bar while online | blocked | M2-412.2, M2-411 | implementer |  |
 | M2-412.4 | The waiting icon and the Offline bar are approved and built&#58; their proposed marks go (docs) | blocked | M2-412.3, M2-412.5 | implementer |  |
-| M2-412.5 | UI&#58; on the open list, a row that is focused or dragged is not left under the Offline bar | ready | M2-412.1 | implementer |  |
+| M2-412.5 | UI&#58; on the open list, a row that is focused or dragged is not left under the Offline bar | in progress | M2-412.1 | implementer | [#1960](https://github.com/bondo/tally/issues/1960) |
 | M2-403 | UI&#58; a tap anywhere at the end of a row opens the menu of the move handle | done | M2-270.9.2 | implementer |  |
 | M2-383 | The keyboard's Done key on New list closes the keyboard and makes no list | done | none | implementer |  |
 | M2-333 | Sharing and Stop sharing are not queued when the connection drops | done | M2-330.1 | implementer |  |
@@ -1222,7 +1222,7 @@ flowchart LR
     n19["M2-412.2 UI: the Offline bar lies over the botto… (blocked)"]:::blocked
     n20["M2-412.3 UI: the waiting icon in the top bar, i… (blocked)"]:::blocked
     n21["M2-412.4 The waiting icon and the Offline bar a… (blocked)"]:::blocked
-    n22["M2-412.5 UI: on the open list, a row that is fo… (ready)"]:::ready
+    n22["M2-412.5 UI: on the open list, a row that is fo… (in progress)"]:::progress
     n23["M2-303.1.3.1 docs/tasks.toml: the rest of the finis… (ready)"]:::ready
     n24["M2-414 The waiting bar also counts a pin or a… (ready)"]:::ready
     n25["M2-415 Tooling: the spawn messages and the n… (ready)"]:::ready
@@ -1293,7 +1293,7 @@ flowchart LR
 
 Undo and redo of my own changes in each list, also after a conflict, and a log of who changed what.
 
-**Progress:** 94/122 done (77%), 28 open.
+**Progress:** 95/122 done (77%), 27 open.
 
 ### Tasks
 
@@ -1410,7 +1410,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-28.1 | Data&#58; one tap on Undo or Redo passes over all changes with nothing left to take back | done | M3-05, M3-28 | implementer |  |
 | M3-28.2 | The words for changes that one tap skips are approved (docs) | done | M3-28.1 | implementer |  |
 | M3-FU | Follow-up burn-down for M3 | blocked | M3-07, M3-06, M3-06.1, M3-27, M3-02, M3-02.1, M3-26, M3-03, M3-04, M3-04.1, M3-04.1.1, M3-04.3, M3-04.4, M3-04.2, M3-04.2.1, M3-01, M3-05, M3-05.1, M3-05.2, M3-08, M3-08.1, M3-08.1.1, M3-08.1.1.1, M3-08.1.2, M3-09, M3-09.1, M3-09.2, M3-10, M3-10.1, M3-11, M3-11.1, M3-11.1.2, M3-11.1.1, M3-11.1.1.1, M3-11.1.1.2, M3-11.1.3, M3-11.1.3.1, M3-11.1.3.1.1, M3-11.1.3.1.2, M3-11.1.3.2, M3-11.2, M3-12, M3-12.1, M3-12.1.1, M3-12.1.3, M3-12.1.3.1, M3-12.1.2, M3-12.1.2.2, M3-12.1.2.1, M3-13, M3-14, M3-14.1, M3-15, M3-15.2, M3-15.3, M3-15.3.1, M3-15.3.2, M3-15.1, M3-16, M3-17, M3-17.1, M3-18, M3-19, M3-19.1, M3-20, M3-21, M3-22, M3-23, M3-24, M3-24.1, M3-24.2, M3-24.2.1, M3-24.2.2, M3-24.3, M3-24.3.1, M3-24.4, M3-24.4.2, M3-24.4.4, M3-24.4.3, M3-24.4.1, M3-24.5, M3-24.5.1, M3-24.5.3, M3-24.5.5, M3-24.5.4, M3-24.5.2, M3-24.5.6, M3-24.5.7, M3-24.5.10, M3-24.5.11, M3-24.5.12, M3-24.5.8, M3-24.5.9, M3-24.6, M3-24.7, M3-24.8, M3-24.9, M3-28, M3-28.1, M3-28.2, M3-30, M3-25, M3-25.3, M3-25.4, M3-25.5, M3-25.6, M3-25.1, M3-25.2, M3-29, M3-29.1 | implementer |  |
-| M3-30 | Domain&#58; Undo and Redo always run out, also after late Undos of two phones | in progress | M3-29 | implementer | [#1954](https://github.com/bondo/tally/issues/1954) |
+| M3-30 | Domain&#58; Undo and Redo always run out, also after late Undos of two phones | done | M3-29 | implementer |  |
 | M3-O10 | Approve the words on the history of a list in the privacy text (M3-14), or say what to change | done | M3-14 | owner |  |
 | M3-25 | Undo and Redo of a move while the list is open | done | M2-270.9.2, M3-04.2 | implementer |  |
 | M3-25.3 | Undo of a move whose place has changed since says so | done | M3-25 | implementer |  |
@@ -1452,10 +1452,9 @@ flowchart LR
     n21["M3-24.5.9 UI: remove the draft marks of the log… (ready)"]:::ready
     n22["M3-24.7 UI: open the log of changes from a lis… (blocked)"]:::blocked
     n23["M3-FU Follow-up burn-down for M3 (blocked)"]:::blocked
-    n24["M3-30 Domain: Undo and Redo always run out,… (in progress)"]:::progress
-    n25["M3-25.1 Rules: a move in the stored history (ready)"]:::ready
-    n26["M3-25.2 Data: Undo takes back moves from the … (blocked)"]:::blocked
-    n27["M3-29.1 Domain: what an Undo of mine showed… (ready)"]:::ready
+    n24["M3-25.1 Rules: a move in the stored history (ready)"]:::ready
+    n25["M3-25.2 Data: Undo takes back moves from the … (blocked)"]:::blocked
+    n26["M3-29.1 Domain: what an Undo of mine showed… (ready)"]:::ready
     n6 --> n1
     n7 --> n1
     n14 --> n2
@@ -1470,7 +1469,6 @@ flowchart LR
     n1 --> n10
     n5 --> n11
     n10 --> n11
-    n24 --> n11
     n11 --> n12
     n12 --> n13
     n13 --> n14
@@ -1485,7 +1483,7 @@ flowchart LR
     n17 --> n18
     n19 --> n18
     n22 --> n18
-    n26 --> n18
+    n25 --> n18
     n10 --> n19
     n11 --> n20
     n13 --> n22
@@ -1514,9 +1512,8 @@ flowchart LR
     n24 --> n23
     n25 --> n23
     n26 --> n23
-    n27 --> n23
-    n25 --> n26
-    n13 --> n26
+    n24 --> n25
+    n13 --> n25
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1868,7 +1865,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 183 | 39 |
+| Class A | 183 | 40 |
 | Class B | 155 | 17 |
 | Class C | 117 | 154 |
 
