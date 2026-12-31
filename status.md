@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 654/691 (94%) | 37 |
+| M2 | Inventory lists | 655/692 (94%) | 37 |
 | M3 | Undo, redo and a log of changes | 94/122 (77%) | 28 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 654/691 done (94%), 37 open.
+**Progress:** 655/692 done (94%), 37 open.
 
 ### Tasks
 
@@ -930,10 +930,11 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-382.8.3 | Build&#58; detekt alpha.7, which ends its Gradle 10 deprecation | blocked | M2-382.8.2 | implementer |  |
 | M2-382.9 | Build&#58; Kover's Configuration.setVisible deprecation (Gradle 11) | blocked | M2-382.8 | implementer |  |
 | M2-412 | Design&#58; a small sign that changes wait to be sent, and an Offline bar that does not move the ro… | done | none | implementer | [#1943](https://github.com/bondo/tally/issues/1943) |
-| M2-412.1 | UI&#58; the Offline bar lies over the bottom of the open list, and no row moves | in progress | M2-412, M2-O11 | implementer | [#1958](https://github.com/bondo/tally/issues/1958) |
-| M2-412.2 | UI&#58; the Offline bar lies over the bottom of Lists, Archived lists and the log of changes | blocked | M2-412.1 | implementer |  |
+| M2-412.1 | UI&#58; the Offline bar lies over the bottom of the open list, and no row moves | done | M2-412, M2-O11 | implementer |  |
+| M2-412.2 | UI&#58; the Offline bar lies over the bottom of Lists, Archived lists and the log of changes | blocked | M2-412.1, M2-412.5 | implementer |  |
 | M2-412.3 | UI&#58; the waiting icon in the top bar, in place of the bar while online | blocked | M2-412.2, M2-411 | implementer |  |
-| M2-412.4 | The waiting icon and the Offline bar are approved and built&#58; their proposed marks go (docs) | blocked | M2-412.3 | implementer |  |
+| M2-412.4 | The waiting icon and the Offline bar are approved and built&#58; their proposed marks go (docs) | blocked | M2-412.3, M2-412.5 | implementer |  |
+| M2-412.5 | UI&#58; on the open list, a row that is focused or dragged is not left under the Offline bar | ready | M2-412.1 | implementer |  |
 | M2-403 | UI&#58; a tap anywhere at the end of a row opens the menu of the move handle | done | M2-270.9.2 | implementer |  |
 | M2-383 | The keyboard's Done key on New list closes the keyboard and makes no list | done | none | implementer |  |
 | M2-333 | Sharing and Stop sharing are not queued when the connection drops | done | M2-330.1 | implementer |  |
@@ -1218,10 +1219,10 @@ flowchart LR
     n16["M2-382.8.2 Lint: convert the strings that StringSh… (blocked)"]:::blocked
     n17["M2-382.8.3 Build: detekt alpha.7, which ends its … (blocked)"]:::blocked
     n18["M2-382.9 Build: Kover's Configuration.setVisible… (blocked)"]:::blocked
-    n19["M2-412.1 UI: the Offline bar lies over the botto… (in progress)"]:::progress
-    n20["M2-412.2 UI: the Offline bar lies over the botto… (blocked)"]:::blocked
-    n21["M2-412.3 UI: the waiting icon in the top bar, i… (blocked)"]:::blocked
-    n22["M2-412.4 The waiting icon and the Offline bar a… (blocked)"]:::blocked
+    n19["M2-412.2 UI: the Offline bar lies over the botto… (blocked)"]:::blocked
+    n20["M2-412.3 UI: the waiting icon in the top bar, i… (blocked)"]:::blocked
+    n21["M2-412.4 The waiting icon and the Offline bar a… (blocked)"]:::blocked
+    n22["M2-412.5 UI: on the open list, a row that is fo… (ready)"]:::ready
     n23["M2-303.1.3.1 docs/tasks.toml: the rest of the finis… (ready)"]:::ready
     n24["M2-414 The waiting bar also counts a pin or a… (ready)"]:::ready
     n25["M2-415 Tooling: the spawn messages and the n… (ready)"]:::ready
@@ -1272,9 +1273,10 @@ flowchart LR
     n15 --> n16
     n16 --> n17
     n14 --> n18
+    n22 --> n19
     n19 --> n20
     n20 --> n21
-    n21 --> n22
+    n22 --> n21
     n28 --> n29
     n17 --> n29
     n36 --> n32
@@ -1858,7 +1860,7 @@ flowchart LR
 | Milestone | Traced | Charter-only | Untraced | Name |
 |---|---|---|---|---|
 | M1 | 73 | 6 | 0 | Accounts and households |
-| M2 | 138 | 0 | 12 | Inventory lists |
+| M2 | 139 | 0 | 11 | Inventory lists |
 | M3 | 35 | 0 | 2 | Undo, redo and a log of changes |
 | M4 | 2 | 0 | 20 | Packing lists and trips |
 
@@ -1867,7 +1869,7 @@ flowchart LR
 | Class | Covered | Not covered |
 |---|---|---|
 | Class A | 183 | 39 |
-| Class B | 154 | 17 |
+| Class B | 155 | 17 |
 | Class C | 117 | 154 |
 
 Apart, in no slice: 474 done rows without a class, 24 docs-only rows.
@@ -1907,9 +1909,9 @@ Apart, in no slice: 474 done rows without a class, 24 docs-only rows.
 - **task** M2-382.8.2: waits on M2-382.8.1
 - **task** M2-382.8.3: waits on M2-382.8.2
 - **task** M2-382.9: waits on M2-382.8
-- **task** M2-412.2: waits on M2-412.1
+- **task** M2-412.2: waits on M2-412.5
 - **task** M2-412.3: waits on M2-412.2
-- **task** M2-412.4: waits on M2-412.3
+- **task** M2-412.4: waits on M2-412.3, M2-412.5
 - **task** M2-127.4: waits on M2-127.1, M2-382.8.3
 - **task** M2-127.9: waits on M2-O9
 - **task** M2-128.4.2.2.8: waits on M2-128.4.2.2.2

@@ -30,10 +30,10 @@
 <path d="M337 639 H341 V654 H666 V674 H678" class="edge s1" data-from="M2-382.9" data-to="M2-FU" marker-end="url(#ah1)"/>
 <path d="M656 331 H661 V664 H678" class="edge s0" data-from="M2-39" data-to="M2-FU" marker-end="url(#ah0)"/>
 <path d="M178 791 H182 V774 H664 V688 H678" class="edge s3" data-from="M2-405.1" data-to="M2-FU" marker-end="url(#ah3)"/>
-<path d="M178 639 H183 V682 H192" class="edge s3" data-from="M2-412.1" data-to="M2-412.2" marker-end="url(#ah3)"/>
 <path d="M337 680 H352" class="edge s0" data-from="M2-412.2" data-to="M2-412.3" marker-end="url(#ah0)"/>
 <path d="M497 680 H511" class="edge s4" data-from="M2-412.3" data-to="M2-412.4" marker-end="url(#ah4)"/>
 <path d="M656 680 H678" class="edge s3" data-from="M2-412.4" data-to="M2-FU" marker-end="url(#ah3)"/>
+<path d="M178 639 H183 V682 H192" class="edge s3" data-from="M2-412.5" data-to="M2-412.2" marker-end="url(#ah3)"/>
 <path d="M178 727 H182 V710 H662 V684 H678" class="edge s4" data-from="M2-414" data-to="M2-FU" marker-end="url(#ah4)"/>
 <path d="M178 759 H182 V742 H663 V686 H678" class="edge s1" data-from="M2-415" data-to="M2-FU" marker-end="url(#ah1)"/>
 <path d="M337 330 H352" class="edge s1" data-from="M2-49" data-to="M2-38" marker-end="url(#ah1)"/>
@@ -106,7 +106,7 @@
 <path d="M1938 1491 H1942 V1530 H1951" class="edge s0 crit" data-from="M4-16" data-to="M4-18" marker-end="url(#ac0)"/>
 <path d="M2096 1535 H2101 V1496 H2110" class="edge s1 crit" data-from="M4-18" data-to="M4-FU" marker-end="url(#ac1)"/>
 <text x="34" y="140" class="fg h">M1 Accounts and households: 353/355 done, 2 open</text>
-<text x="34" y="242" class="fg h">M2 Inventory lists: 654/691 done, 37 open</text>
+<text x="34" y="242" class="fg h">M2 Inventory lists: 655/692 done, 37 open</text>
 <text x="34" y="1088" class="fg h">M3 Undo, redo and a log of changes: 94/122 done, 28 open</text>
 <text x="34" y="1428" class="fg h">M4 Packing lists and trips: 7/29 done, 22 open</text>
 <text x="34" y="1610" class="fg h">M6 Release: 83/87 done, 4 open</text>
@@ -132,10 +132,10 @@
 <g data-id="M2-382.8.2" data-state="blocked"><title>M2-382.8.2: Lint: convert the strings that StringShouldBeRawString reports (blocked)</title><rect x="193" y="596" width="144" height="24" rx="4" class="nd-blocked"/><rect x="199" y="604" width="8" height="8" class="warn mk-blocked"/><text x="213" y="613" class="fg n">M2-382.8.2</text></g>
 <g data-id="M2-382.8.3" data-state="blocked"><title>M2-382.8.3: Build: detekt alpha.7, which ends its Gradle 10 deprecation (blocked)</title><rect x="353" y="596" width="144" height="24" rx="4" class="nd-blocked"/><rect x="359" y="604" width="8" height="8" class="warn mk-blocked"/><text x="373" y="613" class="fg n">M2-382.8.3</text></g>
 <g data-id="M2-382.9" data-state="blocked"><title>M2-382.9: Build: Kover's Configuration.setVisible deprecation (Gradle 11) (blocked)</title><rect x="193" y="626" width="144" height="24" rx="4" class="nd-blocked"/><rect x="199" y="634" width="8" height="8" class="warn mk-blocked"/><text x="213" y="643" class="fg n">M2-382.9</text></g>
-<g data-id="M2-412.1" data-state="review"><title>M2-412.1: UI: the Offline bar lies over the bottom of the open list, and no row moves (in progress)</title><rect x="34" y="626" width="144" height="24" rx="4" class="nd-review"/><polygon points="39,642 49,642 44,633" class="info mk-progress"/><text x="54" y="643" class="fg n">M2-412.1</text></g>
 <g data-id="M2-412.2" data-state="blocked"><title>M2-412.2: UI: the Offline bar lies over the bottom of Lists, Archived lists and the log of changes (blocked)</title><rect x="193" y="658" width="144" height="44" rx="4" class="nd-blocked"/><rect x="199" y="676" width="8" height="8" class="warn mk-blocked"/><text x="213" y="685" class="fg n">M2-412.2</text></g>
 <g data-id="M2-412.3" data-state="blocked"><title>M2-412.3: UI: the waiting icon in the top bar, in place of the bar while online (blocked)</title><rect x="353" y="658" width="144" height="44" rx="4" class="nd-blocked"/><rect x="359" y="676" width="8" height="8" class="warn mk-blocked"/><text x="373" y="685" class="fg n">M2-412.3</text></g>
 <g data-id="M2-412.4" data-state="blocked"><title>M2-412.4: The waiting icon and the Offline bar are approved and built: their proposed marks go (docs) (blocked)</title><rect x="512" y="658" width="144" height="44" rx="4" class="nd-blocked"/><rect x="518" y="676" width="8" height="8" class="warn mk-blocked"/><text x="532" y="685" class="fg n">M2-412.4</text></g>
+<g data-id="M2-412.5" data-state="ready"><title>M2-412.5: UI: on the open list, a row that is focused or dragged is not left under the Offline bar (ready)</title><rect x="34" y="626" width="144" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="638" r="4.5" class="ok mk-ready"/><text x="54" y="643" class="fg n">M2-412.5</text></g>
 <g data-id="M2-303.1.3.1" data-state="ready"><title>M2-303.1.3.1: docs/tasks.toml: the rest of the finished rows move to docs/tasks-done/ (data only) (ready)</title><rect x="34" y="658" width="144" height="44" rx="4" class="nd-ready"/><circle cx="44" cy="680" r="4.5" class="ok mk-ready"/><text x="54" y="685" class="fg n">M2-303.1.3…</text></g>
 <g data-id="M2-414" data-state="ready"><title>M2-414: The waiting bar also counts a pin or an archive that is not sent (ready)</title><rect x="34" y="714" width="144" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="726" r="4.5" class="ok mk-ready"/><text x="54" y="731" class="fg n">M2-414</text></g>
 <g data-id="M2-415" data-state="ready"><title>M2-415: Tooling: the spawn messages and the next-step line name the right finished task and approver (ready)</title><rect x="34" y="746" width="144" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="758" r="4.5" class="ok mk-ready"/><text x="54" y="763" class="fg n">M2-415</text></g>
@@ -235,6 +235,6 @@
 <text x="56" y="2030" class="fg s">critical path: the longest chain of open tasks (14 tasks)</text>
 <text x="24" y="2054" class="muted s">Colours are the Okabe-Ito colour-blind-safe palette; tasks far apart may share one.</text>
 <text x="24" y="2074" class="muted s">Arrows point from dependency to dependent. Transitive arrows (A to C when A to B to C exists) are not drawn:</text>
-<text x="24" y="2094" class="muted s">60 transitive arrows hidden.</text>
-<text x="24" y="2114" class="muted s">Also not drawn: 1046 dependencies on done or dropped tasks, 2 on whole milestones.</text>
+<text x="24" y="2094" class="muted s">61 transitive arrows hidden.</text>
+<text x="24" y="2114" class="muted s">Also not drawn: 1047 dependencies on done or dropped tasks, 2 on whole milestones.</text>
 </svg>
