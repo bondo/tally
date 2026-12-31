@@ -45,6 +45,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.Dp
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
@@ -61,12 +62,15 @@ import dk.bjarkebjarke.tally.domain.list.Who
 import java.time.LocalDate
 import java.time.ZoneId
 
+/** Room under "Show older", so that the message of a tap on it does not cover the button. */
+internal val LogRoomBelow = Sizes.fab * 3
+
 /**
  * The scrolling lines of the log of changes (flow.md 5.2, wireframes 58 to 65 and 69): the list's name, the rows of
  * [text] and, below them, where the log starts or "Show older" ([older]). [names] holds the members' names by uid.
  * [addedNothing]: the last "Show older" added no line, so the log says how far back it has looked.
  * [notice] stands first and scrolls away with the lines. The row with the line [focusLine] ([lineKey]) is brought into
- * view and gets the focus; [onFocus] then.
+ * view and gets the focus; [onFocus] then. [below] is the room under the last row.
  */
 @Composable
 internal fun ChangeLogLines(
@@ -82,14 +86,14 @@ internal fun ChangeLogLines(
     addedNothing: Boolean = false,
     notice: (@Composable () -> Unit)? = null,
     focusLine: String? = null,
+    below: Dp = LogRoomBelow,
 ) {
     // The lines of the unfolded runs: a run stays unfolded when older ones join it.
     var unfolded by rememberSaveable { mutableStateOf(listOf<String>()) }
     val scroll = rememberLazyListState()
     StayAtTop(scroll, notice != null)
     val focus = rowFocus(focusLine, text, scroll, above = if (notice == null) 1 else 2, onFocus)
-    // Room under "Show older", so that the message of a tap on it does not cover the button.
-    LazyColumn(modifier.fillMaxSize(), scroll, PaddingValues(bottom = Sizes.fab * 3)) {
+    LazyColumn(modifier.fillMaxSize(), scroll, PaddingValues(bottom = below)) {
         notice?.let { item("notice") { it() } }
         item("list") {
             Text(

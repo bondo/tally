@@ -27,12 +27,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.Dp
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.SummaryIconSize
 import dk.bjarkebjarke.tally.TallyTheme
-import dk.bjarkebjarke.tally.connectivity.OfflineBanner
-import dk.bjarkebjarke.tally.domain.connectivity.BannerState
 import dk.bjarkebjarke.tally.domain.list.ListTypeFilter
 
 private fun ListTypeFilter.label(): Int =
@@ -67,13 +66,12 @@ internal fun ColumnScope.ListTypeMenuGroup(
     }
 }
 
-/** The offline bar (SYNC-01), then the chip while a filter is on over lists; a tap shows all (LIST-07.1, .2). */
+/** The chip while a filter is on over lists; a tap shows all (LIST-07.1, .2). */
 @Composable
 internal fun ColumnScope.ListsHeader(
     state: ListsUiState.Loaded,
     onShowType: (ListTypeFilter) -> Unit,
 ) {
-    if (state.banner != BannerState.None) OfflineBanner(state.banner)
     val nothing = state.rows.isEmpty() && !state.allHidden && state.archived.isEmpty()
     if (state.type != ListTypeFilter.ALL && !nothing) TypeChip(state.type, onShowType)
 }
@@ -103,8 +101,9 @@ internal fun NoListOfType(
     modifier: Modifier = Modifier,
     height: Int? = null,
     followed: Boolean = false,
+    under: Dp? = null,
 ) {
-    CentredMessage(modifier, height, followed) {
+    CentredMessage(modifier, height, followed, under) {
         val message =
             when (filter) {
                 ListTypeFilter.ALL -> R.string.lists_empty_title
