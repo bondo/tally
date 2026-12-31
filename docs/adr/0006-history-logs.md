@@ -60,8 +60,8 @@ Counted by hand, no caching, as in [ADR 0002](0002-rules-spike.md) (e): the emul
 |---|---|---|
 | Query the logs of a list; create my log document | the list 1, a member's membership 1 and household 1 = 3 | yes |
 | Query my own log; another's | the log document 1, asked first, so that the phone's own listener costs least; with the same 3 = 4. Asked last, my own cost a member 4 too, as `at` has no value in a query without a range | yes |
-| An entry | the same 3 (the membership with a `get`, for `joinedAt`), my log document 1, the item after the batch 1 = 5; of an Undo or Redo also the entry it names 1 = 6. Of the list's name (M3-19) the same, with the list after the batch in place of the item | yes |
-| With its entry: a counted change; the Undo of a tick; the Undo of a removal; an edit; its Undo; a list's rename; its Undo | 8 + 5 = 13; 8 + 6 = 14; 9 + 6 = 15; 3 + 5 = 8; 3 + 6 = 9; 2 + 5 = 7; 2 + 6 = 8 | yes |
+| An entry | the same 3 (the membership with a `get`, for `joinedAt`), my log document 1, the item after the batch 1 = 5; of an Undo or Redo also the entry it names 1 = 6. Of the list's name (M3-19) the same, with the list after the batch in place of the item; of a move (M3-25.1) the same, with the order document after the batch in its place | yes |
+| With its entry: a counted change; the Undo of a tick; the Undo of a removal; an edit; its Undo; a list's rename; its Undo; a move; its Undo | 8 + 5 = 13; 8 + 6 = 14; 9 + 6 = 15; 3 + 5 = 8; 3 + 6 = 9; 2 + 5 = 7; 2 + 6 = 8; 3 + 5 = 8; 3 + 6 = 9 | yes |
 | Close my own log | 0 | yes |
 | Close another's log | the same 3, a former member's membership 1 = 4 | yes |
 | A page of entries or log documents while the list is deleting, by the creator | each: the list 1; 10 a page = 10, 20 with the margin of 1 a write | 10 a page |
@@ -76,5 +76,6 @@ Counted by hand, no caching, as in [ADR 0002](0002-rules-spike.md) (e): the emul
 * The block does not bound what is inside `before` and `after`, nor an entry's id: M3-08.1.1 allows only the item's fields there, with their types and lengths (PLAN 3.1).
 * A cleared year is not in `after`, and the block checks only the keys that are there. M3-08.1.1 also checks that a key of `before` that `after` lacks is gone from the item.
 * The block does not ask that the item changes in the batch, so an entry alone passes when `after` holds: a modified app can write such a step into its own log. The rules that ship (M3-08.1.1) refuse it for an item that stays: its `updatedAt`, in the document already read, must be the request time, no call. For a removal it would take an `exists` before the batch, one call; not taken, as `before` is the writer's word anyway, and adding and removing an item gives the same entry.
+* The entry of a move (M3-25.1) also passes alone when the item has the place of `after` already: the order document has no time of its last move to compare. Asking that the place changes would take a call more, and refuse the second of two phones that make the same move offline.
 * `at` is the time the server processed the write, in milliseconds. The id orders only equal times, so a server clock that steps back between two writes would swap them. Neither the emulator nor two runs on the real project showed it; it stays possible.
 * Not tested here: a pending `at` reads as `null` unless the app asks for the estimate. The queue of the Android SDK is M3-15.1's to test.
