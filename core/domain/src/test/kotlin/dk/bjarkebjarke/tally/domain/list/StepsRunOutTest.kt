@@ -17,9 +17,13 @@ private const val MILK = "Milk"
 /** Each a name, and under it a [TapCase]: its history => what Undo all shows | where Redo all ends. */
 private const val CASES = """
 H5: two late Undos of my phones leave two renames that would show Milk and Rye in turn (#1909)
-  1 Milk>Rye; 2 Rye>Tea; 1 Rye>Milk U2; 2 Tea>Rye U3; 5 Rye>Cola; 1 Milk>Mine; 5 Cola>Rye U6; 8 Rye>Milk; 8 Rye>Oat; 8 Milk>Rye U9 => Milk, Rye, Milk | Rye
+  1 Milk>Rye; 2 Rye>Tea; 1 Rye>Milk U2; 2 Tea>Rye U3; 5 Rye>Cola; 1 Milk>Mine; 5 Cola>Rye U6; 8 Rye>Milk; 8 Rye>Oat; 8 Milk>Rye U9 => Milk, Rye, Milk | Milk
 H5: the same with phones that never saw each other
-  1 Milk>Rye; 1 Milk>Tea; 1 Rye>Tea; 1 Tea>Rye; 1 Tea>Rye U4; 1 Rye>Tea U5; 1 Rye>Milk => Rye, Milk, Rye, Milk, Rye | Milk
+  1 Milk>Rye; 1 Milk>Tea; 1 Rye>Tea; 1 Tea>Rye; 1 Tea>Rye U4; 1 Rye>Tea U5; 1 Rye>Milk => Rye, Milk | Milk
+H5: the Undo of an older rename of mine gives the newer steps no second turn, nor does its Redo
+  1 Milk>Butter; 2 Butter>Rye; 3 Rye>Tea; 2 Rye>Butter U3; 3 Tea>Rye U4; 6 Rye>Cola; 2 Butter>Mine; 6 Cola>Rye U7; 9 Rye>Butter; 9 Rye>Oat; 9 Butter>Rye U10; 12 Rye>Last => Rye, Butter, Rye, Butter, Milk | Last
+H5: the same with an older year
+  1 Milk>Milk/1980; 2 Milk>Rye; 3 Rye>Tea; 2 Rye>Milk U3; 3 Tea>Rye U4; 6 Rye>Cola; 2 Milk>Mine; 6 Cola>Rye U7; 9 Rye>Milk; 9 Rye>Oat; 9 Milk>Rye U10; 12 Rye>Last => Rye/1980, Milk/1980, Rye/1980, Milk/1980, Milk | Last/1980
 H5: only Redo would put on two of my renames in turn
   1 Milk>Rye; 1 Milk>Mine; 3 Mine>Tea; 1 Mine>Milk; 1 Milk>Mine U5; 1 Mine>Milk U3 => Tea, Mine, Rye, Milk | Mine
 H5: the same over her name
@@ -32,6 +36,8 @@ H5: my other phone undoes a rename once more, and in between mine showed an olde
   1 Milk>Oat; 1 Milk>Mine; 1 Oat>Milk U2; 4 Milk>Oat R2; 5 Oat>Milk; 4 Oat>Milk U2; 7 Milk>Oat U6; 7 Oat>Milk U3 Other; 5 Milk>Oat U6 => Milk | Oat
 H5: after a Redo, Undo shows again what it had shown before that
   1 Milk>Rye; 1 Milk>Mine; 1 Milk>Rye; 1 Mine>Rye U3 Other; 1 Rye>Mine R3 Other => Rye, Milk, Rye, Milk, Milk | Rye
+H5: a step counts from when it last wrote its value, not from the first time
+  1 Milk>Rye; 2 Rye>Tea; 1 Rye>Milk U2; 2 Tea>Rye U3; 5 Rye>Cola; 1 Milk>Mine; 5 Cola>Rye U6; 8 Rye>Milk; 8 Rye>Oat; 8 Milk>Rye U9; 1 Milk>Soy; 1 Soy>Milk U12 => Rye, Milk, Rye, Milk, Rye, Milk | Soy
 """
 
 internal val stepsRunOutHistories = CASES.trim().lines().chunked(2) { (_, case) -> case.trim().substringBefore(" => ") }
