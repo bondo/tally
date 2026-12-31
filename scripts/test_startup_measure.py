@@ -11,6 +11,7 @@ import io
 import json
 import os
 import stat
+import subprocess
 import sys
 import tempfile
 import threading
@@ -1268,6 +1269,113 @@ class DeviceStateInFailures(unittest.TestCase):
         message, commands, _ = self.run_wait([NULL_ROOT, NULL_ROOT, dumped(full_node("signin_email_button"))])
         self.assertEqual(message, "")
         self.assertEqual(commands, [])
+
+
+DEAD_APP_LOG = (
+    "12-29 19:00:01.000   556   900 I ActivityManager: Start proc 4321:{pkg}/u0a190 for top-activity {{{pkg}/{pkg}.MainActivity}}\n"
+    "12-29 19:00:01.100   556   900 I ActivityManager: Start proc 999:com.android.other/u0a9 for service {{com.android.other/.S}}\n"
+    "12-29 19:00:09.000   300   300 I lowmemorykiller: Kill '{pkg}' (4321), uid 10190, oom_score_adj 0 to free 91234kB rss, 12345kB swap; "
+    "reason: low watermark is breached and swap is low (56kB < 209712kB)\n"
+    "12-29 19:00:09.010   310   310 I Zygote  : Process 4321 exited due to signal 9 (Killed)\n"
+    "12-29 19:00:09.020   310   310 I Zygote  : Process 43210 exited due to signal 11 (Segmentation fault)\n"
+    "12-29 19:00:09.030  4321  4321 D Tally   : {pkg} chatter\n"
+).format(pkg=PKG)
+EXIT_RECORDS = (
+    "ACTIVITY MANAGER PROCESS EXIT INFO (dumpsys activity exit-info)\n"
+    f"  package: {PKG}\n"
+    "    Historical Process Exit for uid=10190\n"
+    "        ApplicationExitInfo #0:\n"
+    "          timestamp=2026-12-29 19:00:09.040 pid=4321 realUid=10190 packageUid=10190 definingUid=10190 user=0\n"
+    f"          process={PKG} reason=3 (LOW_MEMORY) subreason=0 (UNKNOWN) status=0\n"
+    "          importance=100 pss=0.00 rss=91MB description=null state=empty trace=null\n"
+)
+EXIT_INFO_COMMAND = f"dumpsys activity exit-info {PKG}"
+
+
+# trace: M2-408
+class WhyTheAppIsGone(unittest.TestCase):
+    """#1204 row 3: every dump failed and the app had no process, with no crash or ANR line. The failure says why the process ended."""
+
+    DEAD = {f"pidof {PKG}": (1, ""), EXIT_INFO_COMMAND: (0, EXIT_RECORDS), "logcat -d": (0, DEAD_APP_LOG)}
+
+    def failed_sign_in(self, outputs: dict[str, tuple[int, str]]) -> tuple[str, list[str]]:
+        """(the message, the commands besides the dumps) of a sign-in whose every dump fails, as on main on 2026-12-29."""
+        commands: list[str] = []
+        clock = Clock()
+
+        def runner(args: list[str]) -> tuple[int, str]:
+            if "uiautomator" in args:
+                return NULL_ROOT
+            command = " ".join(args[1:] if args[0] == "shell" else args)
+            commands.append(command)
+            return outputs.get(command, (0, ""))
+
+        seed = sm.Seed("uid1", "owner@example.test", "secret", "hh1", "gone1")
+        with self.assertRaises(sm.MeasureError) as ctx:
+            sm.sign_in(sm.Adb(runner), seed, PKG, clock.sleep, clock.time)
+        self.assertEqual(clock.now, sm.SCREEN_WAIT_S)  # the wait is no longer than before
+        message = str(ctx.exception)
+        self.assertIn("no node tagged 'signin_email_button' within 30 s", message)
+        self.assertNotIn("\n", message)
+        return message, commands
+
+    def part(self, message: str, label: str) -> str:
+        parts = dict(piece.split(": ", 1) for piece in message.split("; device state: ", 1)[1].split(" | "))
+        self.assertIn(label, parts)
+        return parts[label]
+
+    def test_a_dead_app_shows_the_exit_records_and_the_systems_lines_about_it(self) -> None:
+        message, commands = self.failed_sign_in(self.DEAD)
+        self.assertIn(EXIT_INFO_COMMAND, commands)
+        records = self.part(message, "exit info")
+        for kept in ("pid=4321", "reason=3 (LOW_MEMORY)", "description=null", "timestamp=2026-12-29 19:00:09.040"):
+            self.assertIn(kept, records)
+        lines = self.part(message, "process log")
+        for kept in ("Start proc 4321", "lowmemorykiller: Kill", "swap is low (56kB < 209712kB)", "Process 4321 exited due to signal 9"):
+            self.assertIn(kept, lines)
+        for dropped in ("com.android.other", "Process 43210", "chatter"):
+            self.assertNotIn(dropped, lines)
+
+    def test_a_running_app_is_not_asked_why_it_ended(self) -> None:
+        message, commands = self.failed_sign_in(dict(self.DEAD, **{f"pidof {PKG}": (0, "4321\n")}))
+        self.assertNotIn(EXIT_INFO_COMMAND, commands)
+        self.assertNotIn("exit info:", message)
+        self.assertNotIn("process log:", message)
+
+    def test_a_pidof_that_could_not_run_is_not_a_dead_app(self) -> None:
+        message, commands = self.failed_sign_in(dict(self.DEAD, **{f"pidof {PKG}": (255, "adb: device offline\n")}))
+        self.assertNotIn(EXIT_INFO_COMMAND, commands)
+        self.assertNotIn("process log:", message)
+
+    def test_nothing_recorded_is_said(self) -> None:
+        message, _ = self.failed_sign_in({f"pidof {PKG}": (1, "")})
+        self.assertEqual(self.part(message, "exit info"), "nothing matched")
+        self.assertEqual(self.part(message, "process log"), "nothing matched")
+
+    def test_an_exit_info_or_a_log_that_cannot_be_read_is_said_to_be(self) -> None:
+        outputs = dict(self.DEAD, **{EXIT_INFO_COMMAND: (255, "adb: device offline\n"), "logcat -d": (255, "logcat: read failed\n")})
+        message, _ = self.failed_sign_in(outputs)
+        self.assertEqual(self.part(message, "exit info"), "failed (exit 255: adb: device offline)")
+        self.assertEqual(self.part(message, "process log"), "failed (exit 255: logcat: read failed)")
+        timeout = dict(self.DEAD, **{EXIT_INFO_COMMAND: (0, "*** SERVICE 'activity' DUMP TIMEOUT (10000ms) EXPIRED ***\n")})
+        self.assertIn("DUMP TIMEOUT", self.part(self.failed_sign_in(timeout)[0], "exit info"))
+
+    def test_the_newest_records_and_the_latest_lines_are_kept_and_each_is_cut(self) -> None:
+        records = "".join(f"          process={PKG} reason={i} (OTHER) {'r' * 1000}\n" for i in range(50))
+        log = "".join(f"I ActivityManager: Killing {i}:{PKG}/u0a1 end{i:02} {'x' * 1000}\n" for i in range(50))
+        message, _ = self.failed_sign_in(dict(self.DEAD, **{EXIT_INFO_COMMAND: (0, records), "logcat -d": (0, log)}))
+        kept_records = self.part(message, "exit info").split(" / ")
+        kept_lines = self.part(message, "process log").split(" / ")
+        self.assertEqual(len(kept_records), sm.EXIT_LINES)  # exit-info lists the newest first
+        self.assertIn("reason=0 (", kept_records[0])
+        self.assertEqual(len(kept_lines), sm.PROCESS_LOG_LINES)
+        self.assertIn("end49", kept_lines[-1])
+        self.assertLessEqual(max(map(len, kept_records + kept_lines)), sm.DEATH_CHARS)
+
+    def test_the_script_finds_what_it_imports_when_run_isolated(self) -> None:
+        script = str(Path(sm.__file__).resolve())
+        done = subprocess.run([sys.executable, "-I", script, "--help"], capture_output=True, text=True, timeout=60, check=False)
+        self.assertEqual(done.returncode, 0, done.stderr)
 
 
 if __name__ == "__main__":
