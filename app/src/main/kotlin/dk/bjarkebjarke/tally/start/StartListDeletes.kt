@@ -11,6 +11,7 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
+import java.time.Clock
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -44,6 +45,7 @@ class StartListDeletes
         private val prune: LastOpenedPrune,
         private val lost: LostAfterRestart,
         @ApplicationScope private val scope: CoroutineScope,
+        internal val clock: Clock = Clock.systemUTC(),
     ) {
         private val lock = Any()
         private var resume: Job? = null // this sign-in's, also once it ended complete; read and written under lock

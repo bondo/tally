@@ -54,7 +54,10 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import java.time.Clock
 import java.time.Instant
+import java.time.ZoneId
+import java.time.ZoneOffset
 
 // trace: M2-21.2 LIST-04.1
 // trace: M2-173 LIST-04.1
@@ -105,7 +108,16 @@ class StartListDeletesTest {
     private var unfinished: FinishedDeletes? = null
     private var late: CompletableDeferred<FinishedDeletes>? = null
     private val offline = FinishedDeletes(emptyMap(), answered = false)
-    private val deletes = StartListDeletes(lists, noPrune(), noneLost(), applicationScope)
+    private var time = Instant.EPOCH
+    private val clock =
+        object : Clock() {
+            override fun instant() = time
+
+            override fun getZone() = ZoneOffset.UTC
+
+            override fun withZone(zone: ZoneId) = this
+        }
+    private val deletes = StartListDeletes(lists, noPrune(), noneLost(), applicationScope, clock)
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val home = context.getString(R.string.lists_empty_title)
 
@@ -406,6 +418,71 @@ class StartListDeletesTest {
         deletes.shown(StartUiState.Ready(StartStep.Home))
         applicationScope.runCurrent()
         runs shouldBe listOf(ANN, ANN)
+    }
+
+    /** The home shown at [at], and how many runs there were by then. */
+    private fun StartListDeletes.runsAt(at: String): Int {
+        time = Instant.parse(at)
+        shown(StartUiState.Ready(StartStep.Home))
+        applicationScope.runCurrent()
+        return runs.size
+    }
+
+    /** A run in which each list of [ids] stopped, those in [waiting] for the day's budget. */
+    private fun stopped(
+        vararg ids: String,
+        waiting: Set<String> = ids.toSet(),
+    ) = FinishedDeletes(ids.associateWith { ListDeletion.Left }, answered = true, waiting)
+
+    // trace: M3-12.1.2.2 ITEM-06.10
+    // The day of the limits ends at midnight in California: 8:00 in January.
+    @Test
+    fun aRunThatLeftListsForALaterDayRunsAgainOnThatDayAndNotBefore() {
+        unfinished = stopped("a", "b", waiting = setOf("a")) // the other one stopped for more
+        deletes.runsAt("2027-01-15T10:00:00Z") shouldBe 1
+        unfinished = stopped("a", "b")
+        deletes.runsAt("2027-01-15T10:00:00Z") shouldBe 2
+        deletes.runsAt("2027-01-16T07:59:59Z") shouldBe 2
+        deletes.runsAt("2027-01-16T08:00:00Z") shouldBe 3
+        deletes.runsAt("2027-01-17T07:59:59Z") shouldBe 3
+        deletes.runsAt("2027-01-15T10:00:00Z") shouldBe 4 // a clock put right does not hold it up
+    }
+
+    // trace: M3-12.1.2.2 ITEM-06.10
+    // A list deleted while the app is open can be over the budget too, and only the next run finds it.
+    @Test
+    fun aRunThatFoundNothingRunsAgainOnALaterDayInTheSameProcess() {
+        deletes.runsAt("2027-01-15T10:00:00Z") shouldBe 1
+        ann.seedFlagged(ANN)
+        deletes.runsAt("2027-01-16T07:59:59Z") shouldBe 1
+        deletes.runsAt("2027-01-16T08:00:00Z") shouldBe 2
+        ann.all.map { it.id } shouldBe listOf("$ANN-kept")
+        deletes.runsAt("2027-01-16T08:00:00Z") shouldBe 2
+    }
+
+    // trace: M3-12.1.2.2 ITEM-06.10
+    @Test
+    fun aRunStillWaitingOnALaterDayIsNotStartedASecondTimeAndCountsForTheDayItBegan() {
+        val first = CompletableDeferred<FinishedDeletes>()
+        late = first
+        deletes.runsAt("2027-01-15T10:00:00Z") shouldBe 1
+        deletes.runsAt("2027-01-16T10:00:00Z") shouldBe 1
+        first.complete(stopped("a"))
+        applicationScope.runCurrent()
+        runs.size shouldBe 1
+        deletes.runsAt("2027-01-16T10:00:00Z") shouldBe 2
+    }
+
+    // trace: M3-12.1.2.2 ITEM-06.10
+    @Test
+    fun aRunThatWaitsForALaterDayDoesNotHoldUpWhoSignsInNextThatDay() {
+        unfinished = stopped("a")
+        deletes.runsAt("2027-01-15T10:00:00Z") shouldBe 1
+        deletes.shown(StartUiState.Ready(StartStep.SignIn))
+        signedIn = bo
+        deletes.runsAt("2027-01-15T10:00:00Z") shouldBe 2
+        deletes.runsAt("2027-01-15T10:00:00Z") shouldBe 2
+        runs shouldBe listOf(ANN, BO)
     }
 
     @Test

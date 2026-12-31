@@ -70,6 +70,7 @@ interface Lists {
 data class FinishedDeletes(
     val lists: Map<String, ListDeletion>,
     val answered: Boolean,
+    val waiting: Set<String> = emptySet(),
 ) {
     /** Whether the run counts as the process's one: all answered, and no pass stopped in the middle. */
     val complete: Boolean get() = answered && ListDeletion.Left !in lists.values
