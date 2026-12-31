@@ -6028,7 +6028,7 @@ id = "M2-O11"
 title = "Approve the sketch of the waiting icon and the place of the Offline bar (wireframes 115 to 127)"
 issue = 1942
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "owner"
 risk = "normal"
 depends_on = ["M2-412"]
@@ -7999,6 +7999,17 @@ depends_on = []
 notes = "Issue #1894. Three deny tests (lists, sharing, unshare) sent the test process's clock as updatedAt; in the same millisecond as the request time the rules rightly allow that write. They now send a fixed time. The two invite-cap rows with a minute's margin now read the clock as they run. Tests only"
 
 # slot 5
+
+[[task]]
+id = "M2-415"
+title = "Tooling: the spawn messages and the next-step line name the right finished task and approver"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Scripts that write the orchestrator's messages. (1) tasks_from_patch in scripts/spawn_msg.py keeps the last id across a hunk border: the #1954 patch gives M3-18, the PR marks M3-30 (PR comments 8249976944, 8250023358). (2) The same function does not read the @@ line: in a row with an issue line the id is only there, so the review message says the PR finishes no task (8246169209; the #1952 patch gives none for M2-407). Take the id from the hunk's own lines or its @@ line, else say the ids are unread; never from an earlier hunk. (3) docs/tasks.toml with a docs/milestones file that fails merge_ready.py's status paragraph check (M2.md, M3.md, M4.md today): spawn_msg.py approver --profile says approver-sonnet (8122211844 on #1748, which needed Opus) and pr_next.py says general, which merge_ready.py refuses; pr_next.py also says general for a tasks.toml diff that adds a row. pr_next.py and the profile must judge these by what merge_ready.py checks; a milestone file that passes stays as it is. docs/privacy is already right. Test-first with negative cases. About 100 lines. Environment: normal (no changed file is on the PROTECTED list)"
 
 [[task]]
 id = "M2-405"
