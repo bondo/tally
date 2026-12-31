@@ -42,6 +42,7 @@ internal class ShownSteps(
         val way = if (entry.undoes == null && entry.redoes == null) null else entry.undoes != null
         if (way != undo) shown.clear()
         undo = way
+        if (way == null) return
         val edit = entry.change as? HistoryChange.Edit
         val wrote = edit?.let { shown(entry.itemId, id, entry.half, it, it.after) }.orEmpty()
         if (counts || !shown.keys.containsAll(wrote)) {

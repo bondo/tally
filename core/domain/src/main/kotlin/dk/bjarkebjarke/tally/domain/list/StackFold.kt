@@ -59,7 +59,8 @@ internal class StackFold(
             add(entry)
             val conflict = conflicts[id]
             val counts = conflict == null || conflict.undos.size < undos
-            // What someone else wrote is new to the steps of newer changes too: it was not there at their turn.
+            // An Undo that writes a field of someone else's is new to the steps of newer changes too: that value was
+            // not there at their turn.
             val both =
                 conflict != null && (entry.undoes == null || entry.change.written().any { it in conflict.theirs })
             shownSteps.add(id, entry, counts, both)

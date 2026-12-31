@@ -123,7 +123,7 @@ class StepsRunOutRandomTest :
             }
         }
 
-        test("random: where only I wrote, Undo all ends on the first state and Redo all on my newest change") {
+        test("random: with older and newer changes, all seen, Undo all and Redo all end on the first and the last") {
             val mine = stepsRunOutHistories.filter { "Anna" !in it }
             checkAll(500, Arb.long()) { seed ->
                 val rnd = Random(seed)
