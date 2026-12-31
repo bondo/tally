@@ -163,7 +163,7 @@ class HistoryBudgetTest :
 
         test("a look at whether the day is over, beside a page, does not take back the count of the page") {
             runTest {
-                val store = Slow(DeletedEntries(day, 1_990), 100, 1, 1) // the look's read, the page's read and save
+                val store = Slow(DeletedEntries(day, 1_990), 100, 1, 1, 1) // the look's read, then those of the pages
                 val budget = HistoryBudget(store) { noon }
                 val look = launch { budget.over() }
                 delay(1)
