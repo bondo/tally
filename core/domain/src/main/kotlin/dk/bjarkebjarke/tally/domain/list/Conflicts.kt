@@ -78,7 +78,7 @@ internal object Conflicts {
         return Triple(seen, unseen, now to writers + theirsAgain(fields, now, unseen))
     }
 
-    /** The same for a [write] that is not a late Undo of an add: what it replaced of the item after [unseen]. */
+    /** [otherSide] of a [write] that is not a late Undo of an add: what it replaced of the item after [unseen]. */
     private fun ofChange(
         write: HistoryEntry,
         seen: ItemValues,

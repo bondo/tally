@@ -28,8 +28,9 @@ internal class ShownSteps(
     private var undo: Boolean? = null
 
     /**
-     * My [entry] about the change [id]. It is something new if it wrote what that step had not, or if it [counts]
-     * whatever it wrote, as it cannot be taken twice: without a conflict, or a Redo that took an Undo off the stack.
+     * My [entry] about the change [id]. It is something new if it is an edit and wrote what that step had not, or if
+     * it [counts] whatever it wrote, as it cannot be taken twice: without a conflict, or a Redo that took an Undo off
+     * the stack.
      * Unless [both], it is new only to the steps that come after it on the way: for an Undo those of older changes, for
      * a Redo those of newer ones. The others had their turn before it.
      */
