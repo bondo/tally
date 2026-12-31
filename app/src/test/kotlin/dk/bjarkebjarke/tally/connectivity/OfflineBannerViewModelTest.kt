@@ -58,6 +58,20 @@ class OfflineBannerViewModelTest {
             seen shouldBe listOf(BannerState.None, BannerState.Offline, BannerState.None, BannerState.Offline)
         }
 
+    // M2-411: online every write is unsent till the server answers; the bar follows the change's age, not the flag.
+    @Test
+    fun aChangeSentWithinTheLimitShowsNoBar() =
+        runTest {
+            val model = model(FakeConnectivity(online = true))
+            val seen = mutableListOf<BannerState>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.banner.collect { seen += it } }
+            unsent.report("overview", true)
+            advanceTimeBy(WAITING_LIMIT_MS - 1)
+            unsent.report("overview", false)
+            advanceTimeBy(WAITING_LIMIT_MS)
+            seen shouldBe listOf(BannerState.None)
+        }
+
     // M2-35.1: wireframe 06, the bar goes away when everything is sent, not when the network is back.
     @Test
     fun theBarStaysAfterTheNetworkReturnsWhileAWriteIsPendingAndGoesWhenItIsSent() =

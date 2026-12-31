@@ -26,6 +26,9 @@ import kotlinx.coroutines.withTimeoutOrNull
 fun interface UnsentUpdates {
     fun updates(): Flow<Boolean>
 
+    /** Emits each time a change may have been queued, also while [updates] already says so, and once at the start. */
+    val changes: Flow<Any> get() = updates()
+
     /** Suspends till the changes queued at the call are sent, then true; false when that will not be known. */
     suspend fun awaitPendingWrites(): Boolean = awaitCancellation()
 

@@ -34,13 +34,18 @@ private class Queue : UnsentUpdates {
     private var writes = 0
     var fails = false
 
-    /** The waits running now. */
-    var waiting = 0
+    /** The waits asked for: the library holds each till it is answered, also one that nobody waits for any more. */
+    var waits = 0
         private set
 
-    fun write(): Int {
+    private val reports = MutableStateFlow(0)
+    override val changes: Flow<Any> = reports
+
+    /** A change that a listener reports, unless it changes nothing that one reads ([told] false). */
+    fun write(told: Boolean = true): Int {
         val id = ++writes
         queued.value += id
+        if (told) reports.value++
         return id
     }
 
@@ -51,14 +56,10 @@ private class Queue : UnsentUpdates {
     override fun updates(): Flow<Boolean> = queued.map { it.isNotEmpty() }.distinctUntilChanged()
 
     override suspend fun awaitPendingWrites(): Boolean {
+        waits++
         val covered = queued.value
         if (fails) return false
-        waiting++
-        try {
-            queued.first { left -> left.none { it in covered } }
-        } finally {
-            waiting--
-        }
+        queued.first { left -> left.none { it in covered } }
         return true
     }
 }
@@ -135,17 +136,64 @@ class OverdueChangesTest :
             }
         }
 
-        // Offline one change can wait for hours: one late wait says all, so the older ones are dropped.
-        test("an hour unsent keeps only the waits of about one limit running, and still ends when all is sent") {
+        // Offline one change can wait for hours, and the library keeps every wait till the server answers (R1-01).
+        test("an hour unsent with one change asks for one wait, and it still ends when the change is sent") {
             runTest {
                 val queue = Queue()
                 val seen = watch(queue)
                 val id = queue.write()
                 advanceTimeBy(3_600 * SECOND)
-                (queue.waiting <= WAITING_LIMIT_MS / WAITING_CHECK_MS + 2) shouldBe true
+                queue.waits shouldBe 1
                 queue.sent(id)
                 runCurrent()
                 seen shouldBe listOf(false, true, false)
+            }
+        }
+
+        test("a change made while another is unsent is dated from when it was made") {
+            runTest {
+                val queue = Queue()
+                val seen = watch(queue)
+                val first = queue.write()
+                advanceTimeBy(5 * SECOND)
+                queue.write()
+                advanceTimeBy(3 * SECOND)
+                queue.sent(first)
+                advanceTimeBy(WAITING_LIMIT_MS - 3 * SECOND - 1)
+                seen shouldBe listOf(false)
+                advanceTimeBy(SLACK + 2)
+                seen shouldBe listOf(false, true)
+            }
+        }
+
+        test("a change that no listener reports is dated once the one before it is sent, not never") {
+            runTest {
+                val queue = Queue()
+                val seen = watch(queue)
+                val first = queue.write()
+                advanceTimeBy(SECOND)
+                val untold = queue.write(told = false)
+                advanceTimeBy(WAITING_LIMIT_MS)
+                queue.sent(first)
+                runCurrent()
+                seen shouldBe listOf(false, true, false)
+                advanceTimeBy(WAITING_LIMIT_MS + SLACK + 1)
+                seen shouldBe listOf(false, true, false, true)
+                queue.sent(untold)
+                runCurrent()
+                seen shouldBe listOf(false, true, false, true, false)
+            }
+        }
+
+        test("waits that fail for a while are asked again, so a change still turns overdue") {
+            runTest {
+                val queue = Queue().apply { fails = true }
+                val seen = watch(queue)
+                queue.write()
+                advanceTimeBy(30 * SECOND)
+                queue.fails = false
+                advanceTimeBy(WAITING_LIMIT_MS + SLACK + 1)
+                seen shouldBe listOf(false, true)
             }
         }
 
