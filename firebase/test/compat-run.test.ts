@@ -623,6 +623,9 @@ const BACK = "history.restore";
 const GONE_OR_BACK = [BACK, "history.remove"];
 const ITEM_AFTER = "getAfter(itemDoc(lid, entry.item)).data";
 const WHOLE = "(entry.after == null ? entry.before : entry.after)";
+const BEFORE_BOTH = "with the step to the value before both";
+const BACKS = ["history.undo", BACK];
+const NAMES_ONE = "entry.keys().hasAny(['undoes', 'redoes'])";
 const NAMED_DATA = "get(entryDoc(lid, log, entry.get('undoes', entry.get('redoes', '-')))).data";
 type Narrowed = [string, string, string, string, string[]];
 const onEntry = (form: string, to: string, only: string, groups: string[]): Narrowed => {
@@ -1419,19 +1422,29 @@ const NARROWED: Narrowed[] = [
     onEntry("with the step to the other version", "to no step", "!('step' in entry)", [
         ...["history.edit", "history.tick", ...GONE_OR_BACK],
     ]),
-    onEntry(
-        "of a change that was redone",
-        "to one that was not",
-        `(entry.get('step', '-') == 'late' || !('redoes' in ${NAMED_DATA}))`,
-        ["history.undo", "history.redo"],
-    ),
-    ...(["Undo", "Redo"] as const).map((late) =>
+    // What an Undo or Redo names, with each step, as the random histories of NamedStepRandomTest have them.
+    ...(
+        [
+            ["of a change that was undone", "'-', 'other'", "undoes", ["history.undo"]],
+            ["of a change that was redone", "'-', 'other'", "redoes", ["history.redo", ...BACKS]],
+            ["of a late Undo", "'late'", "undoes", BACKS],
+            ["of a late Redo", "'late'", "redoes", BACKS],
+            [BEFORE_BOTH, "'before'", "undoes", ["history.undo", "history.redo"]],
+            [`${BEFORE_BOTH}, of a Redo`, "'before'", "redoes", ["history.undo"]],
+        ] as [string, string, string, string[]][]
+    ).map(([form, steps, named, only]) =>
         onEntry(
-            `of a late ${late}`,
-            `to other steps than of a late ${late}`,
-            `(entry.get('step', '-') != 'late' || !('${late.toLowerCase()}es' in ${NAMED_DATA}))`,
-            ["history.undo"],
+            form,
+            `to no ${named} in the entry it names, with the step ${steps}`,
+            `!(entry.get('step', '-') in [${steps}] && ${NAMES_ONE} && '${named}' in ${NAMED_DATA})`,
+            only,
         ),
+    ),
+    onEntry(
+        `${BEFORE_BOTH}, of the change itself`,
+        "to an Undo or Redo as the entry it names, with the step before",
+        `(entry.get('step', '-') != 'before' || ${NAMED_DATA}.keys().hasAny(['undoes', 'redoes']))`,
+        ["history.undo"],
     ),
     // As plain as an add's, till M3-17 names what an Undo undoes (M3-15.1).
     onEntry(
@@ -1478,13 +1491,6 @@ const NARROWED: Narrowed[] = [
         LOG,
         LOG.replace(";", " && !('historyPrivate' in list);"),
         ["history.log"],
-    ],
-    [
-        "with the step to the value before both",
-        "to the step to the other version",
-        "entry.step in ['other', 'before']",
-        "entry.step in ['other']",
-        ["history.undo", "history.redo"],
     ],
     [LIMIT, "to item names of 199, also in an entry", "{1,200}", "{1,199}", NAMES],
     [
