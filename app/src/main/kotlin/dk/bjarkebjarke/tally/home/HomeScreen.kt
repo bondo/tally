@@ -375,8 +375,8 @@ internal fun CentredMessage(
 
 /**
  * Inside a vertical scroll, for the empty state (M2-130): centres the content in the viewport, higher up if needed to
- * leave [clearance] below it for the Create list button. It scrolls until [room] is free below it, so that content too
- * tall for that can be scrolled out from under the button.
+ * leave [clearance] below it for the Create list button. It scrolls until [room] is free below it, and [bar] more where
+ * the Offline bar lies over the bottom, so that content too tall for that can be scrolled out from under both.
  */
 private fun Modifier.centredAboveButton(
     clearance: Dp,

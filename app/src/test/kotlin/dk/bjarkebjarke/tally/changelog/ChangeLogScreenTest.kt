@@ -221,7 +221,7 @@ class ChangeLogScreenTest {
     }
 
     @Test
-    fun offlineTheLinesStayUnderABarAndShowOlderIsOn() {
+    fun offlineTheLinesStayWithABarAndShowOlderIsOn() {
         show(shown().copy(offline = true))
 
         inOrder("Groceries", "You ticked “Butter”", "Show older", "Offline: some changes may be missing")

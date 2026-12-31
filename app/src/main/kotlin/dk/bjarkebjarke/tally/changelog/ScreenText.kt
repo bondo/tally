@@ -99,7 +99,7 @@ internal fun lookedBackText(
 @ReadOnlyComposable
 internal fun onlyYouText(row: LogRow.OnlyYou): String = stringResource(R.string.log_only_you, fullDate(row.sharedOn))
 
-/** The bar at the top, in place of the usual offline one. */
+/** The bar at the bottom, in place of the usual offline one. */
 @Composable
 @ReadOnlyComposable
 internal fun offlineBarText(shown: ChangeLogUiState.Shown): String? =

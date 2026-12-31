@@ -161,6 +161,32 @@ class OfflineBarOverLogTest {
     }
 
     @Test
+    fun `without the bar, a focused line where the bar would be stays where it is`() {
+        show(long.copy(offline = true))
+        val top = bar().top
+        offline(false)
+        val low = (0..29).first { text("“Item $it”").bottom > top }
+        val before = text("“Item $low”")
+        state = long.copy(firstNew = lineKey(line("Item $low")))
+        compose.waitForIdle()
+        text("“Item $low”") shouldBe before
+    }
+
+    @Test
+    @Config(fontScale = 2f)
+    fun `the message of Show older stands above the bar and does not cover the button`() {
+        val more = ChangeLogUiState.Shown(LogText(rows, LogEnd.More(null)), offline = true)
+        show(more)
+        list().performScrollToNode(hasText("Show older"))
+        list().performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, FAR) }
+        state = more.copy(problem = OlderProblem.NeedsConnection)
+        compose.waitForIdle()
+        val message = text("needs a connection")
+        (message.bottom <= bar().top).shouldBeTrue()
+        (text("Show older").bottom <= message.top).shouldBeTrue()
+    }
+
+    @Test
     fun `TalkBack reads the Offline bar last`() {
         compose.turnOnScreenReader()
         show(ChangeLogUiState.Shown(LogText(rows.take(3), LogEnd.SinceStart(null)), offline = true))

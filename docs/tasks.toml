@@ -7076,7 +7076,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M2-412.2"]
-notes = "#1942 part 2: the bar of M2-412.1 on Lists and Archived lists. e86f3a6 (in the history of the branch of M2-412.2) is the draft with its tests; its branch is m2/offline-bar-lists-412-2-1. flow.md section 6, wireframe 121. The room under the last row is each screen's own of today plus the bar's height; Create list and the messages stand above it. Tests: on each screen the first row and the last row of a list scrolled to its end, and the centred messages of Lists, stay where they are when the bar comes and goes; a row that gets the focus is not under the bar; TalkBack reads the bar last. Goldens light and dark, en and da, and 200 % font (12 offline cases), recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. Tag SYNC-01.4, .9. About 400 lines"
+notes = "#1942 part 2: the bar of M2-412.1 on Lists and Archived lists. e86f3a6 (in the history of the branch of M2-412.2) is the draft with its tests; work on a new branch from main, m2/offline-bar-lists-412-2-1. flow.md section 6, wireframe 121. The room under the last row is each screen's own of today plus the bar's height; Create list and the messages stand above it. Tests: on each screen the first row and the last row of a list scrolled to its end, and the centred messages of Lists, stay where they are when the bar comes and goes; a row that gets the focus is not under the bar; TalkBack reads the bar last. Goldens light and dark, en and da, and 200 % font (12 offline cases), recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. Tag SYNC-01.4, .9. About 400 lines"
 
 [[task]]
 id = "M2-412.3"
