@@ -18,6 +18,7 @@ import dk.bjarkebjarke.tally.data.shape.toFirestore
 import dk.bjarkebjarke.tally.domain.list.HistoryBudget
 import dk.bjarkebjarke.tally.domain.list.ListDeletion
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.time.withTimeoutOrNull
 
 /**
  * The list calls of AUTH-04 (PLAN 3.1 Account deletion; M2-40) on the session's instance, which DeleteAccount makes
@@ -85,7 +86,8 @@ class FirestoreAccountLists internal constructor(
     /**
      * The lists with [field] == [value] from the server, once the server also holds every write this phone queued (a
      * page or flag of a run that ended); null when not signed in as [uid], and on a failure what [failed] makes of it.
-     * Once the day is over ([inDay]) it waits only when there are none: a write can be the page that ended the day.
+     * One of those writes can be a page without an answer (H16). So once the day is over ([inDay]) it waits only when
+     * there are no lists, and never longer than a page may take ([HistoryBudget.answerIn]): then null.
      */
     private suspend fun listed(
         uid: String,
@@ -98,8 +100,10 @@ class FirestoreAccountLists internal constructor(
         return try {
             val asked = session.startedWithRoom { db.collection("lists").whereEqualTo(field, value).get(Source.SERVER) }
             val lists = asked.await()
-            if (lists.isEmpty || !session.historyBudget.over()) started { db.waitForPendingWrites() }.await()
-            lists.documents
+            val waits = lists.isEmpty || !session.historyBudget.over()
+            val limit = session.historyBudget.answerIn
+            val sent = !waits || withTimeoutOrNull(limit) { session.awaitPendingWrites() } == true
+            lists.documents.takeIf { sent }
         } catch (e: FirebaseFirestoreException) {
             failed(e)
         }

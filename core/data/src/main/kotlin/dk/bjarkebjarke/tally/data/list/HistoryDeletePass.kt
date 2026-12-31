@@ -34,17 +34,11 @@ internal class HistoryDeletePass(
     private val after: suspend (PassStep) -> Unit,
     private val commit: suspend (WriteBatch.() -> Unit) -> Unit,
 ) {
-    /** How it ended. */
-    enum class End {
-        /** The list may go now: it has no history, or it says that it is gone. */
-        GONE,
-
-        /** What is left is from before the share, which only the creator can delete. */
-        THE_CREATORS,
-
-        /** Today's budget is used up: a later day goes on. */
-        WAITS,
-    }
+    /**
+     * How it ended. [GONE]: the list may go now, as it has no history or says that it is gone. [THE_CREATORS]: what is
+     * left is from before the share, which only the creator can delete. [WAITS]: for a later day's budget.
+     */
+    enum class End { GONE, THE_CREATORS, WAITS }
 
     private val budget = session.historyBudget
 
