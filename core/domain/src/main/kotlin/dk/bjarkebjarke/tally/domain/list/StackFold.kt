@@ -47,7 +47,7 @@ internal class StackFold(
     /** The Undo of my add of each item that it took off the list. */
     private val undoneAdds = mutableMapOf<String, HistoryEntry>()
     private val taken = TakenSteps(mine)
-    private val shownSteps = ShownSteps()
+    private val shownSteps = ShownSteps(mine)
 
     /** My entries that replaced what someone else wrote, which my Undo of them can say when their log is gone. */
     private val shared = mutableSetOf<String>()
@@ -59,7 +59,10 @@ internal class StackFold(
             add(entry)
             val conflict = conflicts[id]
             val counts = conflict == null || conflict.undos.size < undos
-            shownSteps.add(id, entry, counts)
+            // What someone else wrote is new to the steps of newer changes too: it was not there at their turn.
+            val both =
+                conflict != null && (entry.undoes == null || entry.change.written().any { it in conflict.theirs })
+            shownSteps.add(id, entry, counts, both)
         }
     }
 
