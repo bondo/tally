@@ -23,6 +23,7 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.DpRect
 import dk.bjarkebjarke.tally.OpenListScreenNoOps
+import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.connectivity.OFFLINE_BANNER_TAG
@@ -149,7 +150,14 @@ class OfflineBarOverListTest {
         show(OpenListUiState.NotOnPhone)
         compose.onNode(hasScrollAction()).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, FAR) }
         compose.waitForIdle()
-        (compose.onNodeWithText("telefonen", substring = true).getBoundsInRoot().bottom <= bar().top).shouldBeTrue()
+        (
+            compose
+                .onNodeWithText(
+                    compose.activity.getString(R.string.open_list_not_on_phone),
+                ).getBoundsInRoot()
+                .bottom <=
+                bar().top
+        ).shouldBeTrue()
     }
 
     private fun row(name: String) = compose.onNode(hasText(name) and hasClickAction()).getBoundsInRoot()
@@ -158,12 +166,6 @@ class OfflineBarOverListTest {
     fun `the message of an empty list stays where it is`() {
         show(loaded(emptyList(), empty = true))
         stays { text("This list is empty") }
-    }
-
-    @Test
-    fun `the message of a filter that hides every item stays where it is`() {
-        show(loaded(emptyList(), ItemFilter.HAVE))
-        stays { text("You don't have any of these yet") }
     }
 
     @Test

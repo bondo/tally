@@ -98,7 +98,7 @@ class OpenListScreenshotTest {
     @Config(qualifiers = "da-$DEVICE")
     fun emptyDanishLight200() = capture("OpenListEmpty_da_light_font200.png", emptyCollection(), false, FONT_200)
 
-    // M2-75: offline, the bar at the bottom (SYNC-01): English dark at 200 % and Danish light at 100 %.
+    // M2-75: offline, the bar above the summary (SYNC-01): English dark at 200 % and Danish light at 100 %.
     @Test
     @Config(qualifiers = "en-$DEVICE")
     fun collectionEnglishDark200Offline() =
@@ -109,7 +109,7 @@ class OpenListScreenshotTest {
     fun collectionDanishLightOffline() =
         capture("OpenListCollection_da_light_offline.png", collection(), false, banner = BannerState.Offline)
 
-    // M2-75: offline, the bar at the bottom (SYNC-01): English dark at 200 % and Danish light at 100 %.
+    // M2-75: offline, the bar above the summary (SYNC-01): English dark at 200 % and Danish light at 100 %.
     @Test
     @Config(qualifiers = "en-$DEVICE")
     fun plainEnglishDark200Offline() =
@@ -120,7 +120,7 @@ class OpenListScreenshotTest {
     fun plainDanishLightOffline() =
         capture("OpenListPlain_da_light_offline.png", plain(), false, banner = BannerState.Offline)
 
-    // M2-75: offline, the bar at the bottom (SYNC-01): English dark at 200 % and Danish light at 100 %.
+    // M2-75: offline, the bar above the summary (SYNC-01): English dark at 200 % and Danish light at 100 %.
     @Test
     @Config(qualifiers = "en-$DEVICE")
     fun emptyEnglishDark200Offline() =
