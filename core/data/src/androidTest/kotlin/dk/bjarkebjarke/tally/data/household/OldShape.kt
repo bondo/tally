@@ -171,19 +171,15 @@ internal fun listWithoutSort(
             },
 )
 
-/** A private list of before M3-15.1: today's order chosen and an item counted since M2-270, and no `historyFrom`. */
+/** A private list of before M3-15.1, never in My order: an item was counted, and it has no `historyFrom`. */
 internal fun listWithoutHistory(
     listId: String,
     uid: String,
     item: String,
 ): OldShape {
     val older = listWithoutSort(listId, uid, item).docs
-    val list = older.getValue("lists/$listId") + mapOf("sort" to "KIND", "countedItem" to item)
-    return OldShape(
-        id = "list-without-history",
-        since = "before M3-15.1",
-        docs = older + mapOf("lists/$listId" to list),
-    )
+    val list = older.getValue("lists/$listId") + mapOf("countedItem" to item)
+    return OldShape("list-without-history", "before M3-15.1", older + mapOf("lists/$listId" to list))
 }
 
 /**

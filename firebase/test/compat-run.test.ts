@@ -1343,11 +1343,7 @@ const NARROWED: Narrowed[] = [
     ...(
         [
             [PLAIN, "to COLLECTION lists", "list.kind == 'COLLECTION'"],
-            [
-                "on a list with a countedItem",
-                "to lists that never counted an item",
-                "!('countedItem' in list)",
-            ],
+            ["on a list with a countedItem", "to lists with none", "!('countedItem' in list)"],
             [PRIVATE, "to shared lists", "list.sharedWith is string"],
             [
                 ORPHANED,
@@ -1423,7 +1419,7 @@ const NARROWED: Narrowed[] = [
     onEntry(
         "without the removal it undoes",
         "to a plain add of an item made now",
-        "('undoes' in entry || entry.after.createdAt == request.time)",
+        "(entry.keys().hasAny(['undoes', 'redoes']) || entry.after.createdAt == request.time)",
         [BACK],
     ),
     onEntry(

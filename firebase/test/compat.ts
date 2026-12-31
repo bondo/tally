@@ -379,9 +379,7 @@ const inYear = (year: number): Record<string, Fields> => ({
     ...each([...YEARED, "history.add.item", "history.edit.item"], {
         ...{ releaseYear: year, reReleaseYear: year },
     }),
-    ...each(["history.edit.entry", ...REMOVALS], {
-        ...{ "before/releaseYear": year, "before/reReleaseYear": year },
-    }),
+    ...each(REMOVALS, { "before/releaseYear": year, "before/reReleaseYear": year }),
 });
 const USER_NAMES = ["user.saveName", "user.create", "user.rename", "household.create"];
 const MEMBER_NAMES = ["user.rename.member", "household.create.member", "household.join.member"];
@@ -395,7 +393,7 @@ const withNames = (...lengths: [number, number, number]): Record<string, Fields>
         ...each(MEMBER_NAMES, { displayName: user }),
         ...each(["list.create", "list.rename"], { name: list }),
         ...each([...ITEM_NAMES, "history.add.item", "history.edit.item"], { name: item }),
-        ...each(["history.edit.entry", ...REMOVALS], { "before/name": item }),
+        ...each(REMOVALS, { "before/name": item }),
         "history.tick.entry": { name: item },
     };
 };
@@ -416,9 +414,8 @@ const ENTRIES = [
 const REMOVALS = ["history.remove.entry", "history.remove.entry.mine"];
 const RESTORED = ["history.restore.item", "history.restore.item.mine"];
 const RESTORES = ["history.restore.entry", "history.restore.entry.mine"];
-const UNDOABLE_ENTRIES = [
-    ...["history.add.entry", "history.clearYear.entry", "history.tick.entry", ...REMOVALS],
-];
+const CHANGES = ["history.add.entry", "history.clearYear.entry", "history.tick.entry"];
+const UNDOABLE_ENTRIES = [...CHANGES, ...REMOVALS];
 const NO_YEARS_BEFORE: Fields = {
     "before/releaseYear": undefined,
     "before/reReleaseYear": undefined,
@@ -426,9 +423,8 @@ const NO_YEARS_BEFORE: Fields = {
 const RENAMED = { "history.edit.item": NO_YEARS, "history.edit.entry": NO_YEARS_BEFORE };
 // The entries that have a base in the fixture.
 const WITH_BASE = [
-    ...["history.add.entry", "history.clearYear.entry", "history.tick.entry", ...RESTORES],
-    ...["history.edit.entry", "history.undo.entry", "history.undo.entry.step"],
-    ...["history.redo.entry", "history.redo.entry.step"],
+    ...[...CHANGES, ...RESTORES, "history.edit.entry", "history.undo.entry"],
+    ...["history.undo.entry.step", "history.redo.entry", "history.redo.entry.step"],
 ];
 const FULL = Array.from({ length: 2000 }, (_x, i) => `full${String(i).padStart(16, "0")}`);
 const PLACES_3999 = Array.from({ length: 3999 }, (_x, i) => `gone${String(i).padStart(16, "0")}`);
@@ -540,6 +536,19 @@ export const FORMS: Form[] = [
         groups: UNDOABLE,
         world: { [P.entry]: UNDONE },
         adds: each(UNDOABLE_ENTRIES, { redoes: ENTRY }),
+    },
+    // Of an add that was undone: the item comes back as it was, as with the Undo of its removal.
+    {
+        name: "as a Redo",
+        groups: ["history.restore"],
+        world: { [P.entry]: UNDONE },
+        values: each(RESTORES, { undoes: undefined }),
+        adds: each(RESTORES, { redoes: ENTRY }),
+    },
+    {
+        name: "with the step to the other version",
+        groups: ["history.restore"],
+        adds: each(RESTORES, { step: "other" }),
     },
     {
         name: "without the removal it undoes",
