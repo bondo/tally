@@ -171,7 +171,7 @@ class HistoryTest :
             stacksOf(entry("a", 1), *odd.toTypedArray()) shouldBe listOf("a", "")
             stacksOf(entry("a", 1), entry("r", 2, redoes = "a")) shouldBe listOf("a", "")
             History.stacks(odd).unknown shouldBe setOf("x", "y")
-            // The whole log: my tick `x` was refused as Anna had ticked first, but its Undo was not, so `x` is nowhere.
+            // The notes of an open list: Anna had ticked first, so my tick `x` was refused, but its Undo not yet.
             val whole = listOf(entry("a", 1), entry("u", 2, undoes = "x"), entry("b", 3))
             stacksOf(*whole.toTypedArray()) shouldBe listOf("ab", "")
             History.stacks(whole).unknown shouldBe setOf("x")

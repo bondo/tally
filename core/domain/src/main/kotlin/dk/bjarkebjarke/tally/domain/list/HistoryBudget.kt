@@ -45,28 +45,35 @@ class HistoryBudget(
         limit: Int,
     ): Int? =
         turn.withLock {
-            val used = used()
+            val day = dayOf(now())
+            val used = used(day)
             val granted = minOf(entries, limit - used)
             when {
                 used == OVER || (granted <= 0 && entries > 0) -> null
-                else -> granted.coerceAtLeast(0).also { if (it > 0) note(used + it) }
+                else -> granted.coerceAtLeast(0).also { if (it > 0) note(day, used + it) }
             }
         }
 
-    /** No page more today, of any limit: one was not answered in [answerIn]. */
-    suspend fun end() = turn.withLock { note(OVER) }
+    /**
+     * No page more today, of any limit: one was not answered in [answerIn]. When the day changed meanwhile, that is the
+     * new day, as nothing more is to be queued behind that page (H16): the rest then goes a day later.
+     */
+    suspend fun end() = turn.withLock { note(dayOf(now()), OVER) }
 
     /** Whether [end] was called today. */
-    suspend fun over(): Boolean = turn.withLock { used() == OVER }
+    suspend fun over(): Boolean = turn.withLock { used(dayOf(now())) == OVER }
 
-    /** The count of any other day is over, also of a later one, which a phone whose clock was wrong can have. */
-    private suspend fun used(): Int {
+    /** What [day] has used. A count of any other day is over, also of a later one, which a wrong clock can leave. */
+    private suspend fun used(day: LocalDate): Int {
         val last = known ?: store?.read().also { known = it }
-        return last?.takeIf { it.day == dayOf(now()) }?.count ?: 0
+        return last?.takeIf { it.day == day }?.count ?: 0
     }
 
-    private suspend fun note(count: Int) {
-        val deleted = DeletedEntries(dayOf(now()), count)
+    private suspend fun note(
+        day: LocalDate,
+        count: Int,
+    ) {
+        val deleted = DeletedEntries(day, count)
         known = deleted
         store?.save(deleted)
     }

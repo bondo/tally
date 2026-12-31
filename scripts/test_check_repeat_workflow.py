@@ -78,9 +78,10 @@ class Checker(unittest.TestCase):
                 self.assertReported(self.mutated(old, new), "frozen")
 
     def test_the_phone_is_off_the_wifi_as_in_the_ui_job(self) -> None:  # trace: M2-393
-        for new in ("", "python3 -I scripts/emulator_wifi_off.py ; "):
+        # M2-393.3: without --or-wifi, a phone whose mobile network never comes up fails the run.
+        for new in ("", "python3 -I scripts/emulator_wifi_off.py --or-wifi ; ", "python3 -I scripts/emulator_wifi_off.py && "):
             with self.subTest(new):
-                self.assertReported(self.mutated("python3 -I scripts/emulator_wifi_off.py && ", new), "frozen")
+                self.assertReported(self.mutated("python3 -I scripts/emulator_wifi_off.py --or-wifi && ", new), "frozen")
 
     def test_no_input_reaches_a_shell_line(self) -> None:
         found = self.mutated("repeat_tests.py build", "repeat_tests.py build ${{ inputs.first }}")

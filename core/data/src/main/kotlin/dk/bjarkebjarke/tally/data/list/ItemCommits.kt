@@ -7,6 +7,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.FirebaseFirestoreException.Code
 import com.google.firebase.firestore.Source
+import com.google.firebase.firestore.WriteBatch
 import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.data.session.hasRoom
@@ -42,6 +43,7 @@ import dk.bjarkebjarke.tally.domain.list.unsent
 import java.time.Instant
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 
 /** The read of the list and the item after a denial of a write on them: its Firestore instance, list id, item id. */
 internal typealias ReadBack = (FirebaseFirestore, String, String) -> Task<ServerView>
@@ -143,6 +145,10 @@ internal class ItemCommits(
     /** The ticks and unticks given back, whose check is not answered yet ([checkedBack]). */
     private val inCheck = CopyOnWriteArrayList<Sent>()
 
+    /** How many removals were queued till now, one sent again too: the phone's copy lacks their items (M2-407). */
+    val removals get() = removed.get()
+    private val removed = AtomicInteger()
+
     /** Whether the item of a list, by their ids, waits for its add ([DeniedCreates.waiting]). */
     val waiting: (String, String) -> Boolean = creates::waiting
 
@@ -234,19 +240,9 @@ internal class ItemCommits(
      */
     private fun queue(sent: Sent) {
         val batch = sent.batch
-        val ref = session.items(sent.listId).document(batch.change.itemId)
-        val stamped = sent.fields + ItemPayloads.stamp(sent.uid)
         val db = session.firestore()
-        val write = db.batch()
-        when (batch.write) {
-            ItemWrite.Create -> write.set(ref, stamped.toFirestore())
-            ItemWrite.Update -> write.update(ref, stamped.toFirestore())
-            ItemWrite.Delete -> write.delete(ref)
-        }
-        batch.countedItem?.let { counted ->
-            write.update(session.list(sent.listId), ItemPayloads.counts(batch, counted).toFirestore())
-        }
-        val commit = write.commit()
+        val commit = sent.batchOn(session, db).commit()
+        if (batch.write == ItemWrite.Delete) removed.incrementAndGet() // after it: who reads this finds it queued
         val tick = sent.takeIf { batch.change is ItemChange.SetHave }?.also(ticks::add)
         sent.entry = session.queued?.queued(sent.listId, batch.change.itemId, Wanted.by(batch.change, sent.noted.was))
         sent.noted.queued(sent.sends)
@@ -590,6 +586,25 @@ internal class ItemCommits(
         var entry: String? = null // in the session's record, once queued; a copy sent again gets its own
         val taken = CopyOnWriteArrayList<String>() // the entries that took its place ([forget], [refused])
         var unsent = false // held here instead ([hold]); not a copy sent again
+
+        /** Its write and, when it counts something, that of the list, as one batch of [db], not queued yet. */
+        fun batchOn(
+            session: FirestoreSession,
+            db: FirebaseFirestore,
+        ): WriteBatch {
+            val ref = session.items(listId).document(batch.change.itemId)
+            val stamped = fields + ItemPayloads.stamp(uid)
+            val write = db.batch()
+            when (batch.write) {
+                ItemWrite.Create -> write.set(ref, stamped.toFirestore())
+                ItemWrite.Update -> write.update(ref, stamped.toFirestore())
+                ItemWrite.Delete -> write.delete(ref)
+            }
+            batch.countedItem?.let { counted ->
+                write.update(session.list(listId), ItemPayloads.counts(batch, counted).toFirestore())
+            }
+            return write
+        }
 
         /**
          * It found its item as [server] says: when it is the Undo of a removal, on a list still kept since the server
