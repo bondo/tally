@@ -285,8 +285,7 @@ class AppGraphTest {
     fun theSessionCountsTheDaysDeletedEntriesOnThePhone() {
         hilt.inject()
         val budget = field<HistoryBudget>(firestoreSession, "historyBudget")
-        field<DeletedEntriesStore>(budget, "store") shouldBeSameInstanceAs deletedEntries
-        deletedEntries.shouldBeInstanceOf<DataStoreDeletedEntries>()
+        deletedEntries.shouldBeInstanceOf<DataStoreDeletedEntries>() shouldBeSameInstanceAs field<Any>(budget, "store")
     }
 
     /** Where an instance from [session]'s factory connects (by name: no Firestore here); then ended, by a clear. */
