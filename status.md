@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 651/684 (95%) | 33 |
+| M2 | Inventory lists | 652/690 (94%) | 38 |
 | M3 | Undo, redo and a log of changes | 92/119 (77%) | 27 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 651/684 done (95%), 33 open.
+**Progress:** 652/690 done (94%), 38 open.
 
 ### Tasks
 
@@ -851,6 +851,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-360.3 | &#58;processdeath's network cut can leave a later connect on that emulator unanswered (#1651) | done | M2-360.2 | implementer |  |
 | M2-370 | The Lists screen names three removed items of a list and counts the rest (#1494) | done | M2-266 | implementer |  |
 | M2-410 | Tooling&#58; at least 10 hours between uploads to Play | done | M2-208 | implementer |  |
+| M2-O11 | Approve the sketch of the waiting icon and the place of the Offline bar (wireframes 115 to 127) | owner to-do | M2-412 | owner |  |
 | M2-411 | The bar that says changes wait counts the oldest unsent change, not a run of quick ones | done | M2-35.1 | implementer |  |
 | M2-391 | Tests&#58; the data emulator tests retire their Firestore sessions at tear-down | done | none | implementer |  |
 | M2-381 | When a connect hangs, sign-out stays on Account for about a minute&#58; find out whether the app can… | done | none | implementer |  |
@@ -928,6 +929,11 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-382.8.2 | Lint&#58; convert the strings that StringShouldBeRawString reports | blocked | M2-382.8.1 | implementer |  |
 | M2-382.8.3 | Build&#58; detekt alpha.7, which ends its Gradle 10 deprecation | blocked | M2-382.8.2 | implementer |  |
 | M2-382.9 | Build&#58; Kover's Configuration.setVisible deprecation (Gradle 11) | blocked | M2-382.8 | implementer |  |
+| M2-412 | Design&#58; a small sign that changes wait to be sent, and an Offline bar that does not move the ro… | done | none | implementer | [#1943](https://github.com/bondo/tally/issues/1943) |
+| M2-412.1 | UI&#58; the Offline bar lies over the bottom of the open list, and no row moves | blocked | M2-412, M2-O11 | implementer |  |
+| M2-412.2 | UI&#58; the Offline bar lies over the bottom of Lists, Archived lists and the log of changes | blocked | M2-412.1 | implementer |  |
+| M2-412.3 | UI&#58; the waiting icon in the top bar, in place of the bar while online | blocked | M2-412.2, M2-411 | implementer |  |
+| M2-412.4 | The waiting icon and the Offline bar are approved and built&#58; their proposed marks go (docs) | blocked | M2-412.3 | implementer |  |
 | M2-403 | UI&#58; a tap anywhere at the end of a row opens the menu of the move handle | done | M2-270.9.2 | implementer |  |
 | M2-383 | The keyboard's Done key on New list closes the keyboard and makes no list | done | none | implementer |  |
 | M2-333 | Sharing and Stop sharing are not queued when the connection drops | done | M2-330.1 | implementer |  |
@@ -1097,7 +1103,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-217 | Tooling&#58; CI runs the release-gate self-test on a PR that changes the Hilt graph (#1004) | done | none | implementer |  |
 | M2-217.1 | Tooling&#58; CI runs the release-gate self-test on a change of a manifest that release or benchmark … | done | M2-217 | implementer |  |
 | M2-307 | Tooling&#58; a hand-started workflow that repeats a pair of emulator tests | done | M2-302 | implementer |  |
-| M2-408 | Tooling&#58; a Startup measurement whose app is gone prints why the process ended | ready | none | implementer |  |
+| M2-408 | Tooling&#58; a Startup measurement whose app is gone prints why the process ended | in progress | none | implementer | [#1956](https://github.com/bondo/tally/issues/1956) |
 | M2-398 | Every call to an outside library succeeds once in a test with the real library&#58; the rule, and a li… | done | none | implementer |  |
 | M2-398.1 | Google sign-in&#58; creating the Credential Manager and clearing the credential state succeed with th… | done | M2-398 | implementer |  |
 | M2-398.2 | App start&#58; Crashlytics and the App Check installation succeed with the real library | done | M2-398 | implementer |  |
@@ -1200,31 +1206,36 @@ flowchart LR
     n5["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
     n6["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
     n7["M2-120.1 Tooling: the ui job reaches the Firebas… (parked)"]:::parked
-    n8["M2-311 Fix the flaky JourneyTest wait for the… (parked)"]:::parked
-    n9["M2-281.2 Fix the cause of the flaky release-smo… (parked)"]:::parked
-    n10["M2-372.1.1 The name saved at the name step on a … (ready)"]:::ready
-    n11["M2-372.1.2.1.1 Data: opening an invite link on a full … (ready)"]:::ready
-    n12["M2-372.3.1 Data: coming back to Tally on a full p… (ready)"]:::ready
-    n13["M2-302.1.1 The app aborts in ART while it loads a… (ready)"]:::ready
-    n14["M2-382.8 Build: the Gradle 10 deprecation that K… (ready)"]:::ready
-    n15["M2-382.8.1 Lint: remove the unused imports and b… (in progress)"]:::progress
-    n16["M2-382.8.2 Lint: convert the strings that StringSh… (blocked)"]:::blocked
-    n17["M2-382.8.3 Build: detekt alpha.7, which ends its … (blocked)"]:::blocked
-    n18["M2-382.9 Build: Kover's Configuration.setVisible… (blocked)"]:::blocked
-    n19["M2-303.1.3.1 docs/tasks.toml: the rest of the finis… (ready)"]:::ready
-    n20["M2-414 The waiting bar also counts a pin or a… (ready)"]:::ready
-    n21["M2-405.1 Data: an instance ended while a transa… (ready)"]:::ready
-    n22["M2-335.1.1 The home says that Share or Stop shari… (ready)"]:::ready
-    n23["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
-    n24["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
-    n25["M2-127.7 Dependency bump left out of M2-127.6:… (ready)"]:::ready
-    n26["M2-127.8 Dependency bump left out of M2-127.6:… (ready)"]:::ready
-    n27["M2-127.9 Dependency bump left out of M2-127.6:… (blocked)"]:::blocked
-    n28["M2-408 Tooling: a Startup measurement whose… (ready)"]:::ready
-    n29["M2-128.4.2.2.2 Data: the items of a refused new list… (ready)"]:::ready
-    n30["M2-128.4.2.2.8 Data: a refused new list opened again … (blocked)"]:::blocked
-    n31["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
-    n32["M2-O9 Put JDK 25 on PATH in the setup script … (owner to-do)"]:::owner
+    n8["M2-O11 Approve the sketch of the waiting icon… (owner to-do)"]:::owner
+    n9["M2-311 Fix the flaky JourneyTest wait for the… (parked)"]:::parked
+    n10["M2-281.2 Fix the cause of the flaky release-smo… (parked)"]:::parked
+    n11["M2-372.1.1 The name saved at the name step on a … (ready)"]:::ready
+    n12["M2-372.1.2.1.1 Data: opening an invite link on a full … (ready)"]:::ready
+    n13["M2-372.3.1 Data: coming back to Tally on a full p… (ready)"]:::ready
+    n14["M2-302.1.1 The app aborts in ART while it loads a… (ready)"]:::ready
+    n15["M2-382.8 Build: the Gradle 10 deprecation that K… (ready)"]:::ready
+    n16["M2-382.8.1 Lint: remove the unused imports and b… (in progress)"]:::progress
+    n17["M2-382.8.2 Lint: convert the strings that StringSh… (blocked)"]:::blocked
+    n18["M2-382.8.3 Build: detekt alpha.7, which ends its … (blocked)"]:::blocked
+    n19["M2-382.9 Build: Kover's Configuration.setVisible… (blocked)"]:::blocked
+    n20["M2-412.1 UI: the Offline bar lies over the botto… (blocked)"]:::blocked
+    n21["M2-412.2 UI: the Offline bar lies over the botto… (blocked)"]:::blocked
+    n22["M2-412.3 UI: the waiting icon in the top bar, i… (blocked)"]:::blocked
+    n23["M2-412.4 The waiting icon and the Offline bar a… (blocked)"]:::blocked
+    n24["M2-303.1.3.1 docs/tasks.toml: the rest of the finis… (ready)"]:::ready
+    n25["M2-414 The waiting bar also counts a pin or a… (ready)"]:::ready
+    n26["M2-405.1 Data: an instance ended while a transa… (ready)"]:::ready
+    n27["M2-335.1.1 The home says that Share or Stop shari… (ready)"]:::ready
+    n28["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
+    n29["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
+    n30["M2-127.7 Dependency bump left out of M2-127.6:… (ready)"]:::ready
+    n31["M2-127.8 Dependency bump left out of M2-127.6:… (ready)"]:::ready
+    n32["M2-127.9 Dependency bump left out of M2-127.6:… (blocked)"]:::blocked
+    n33["M2-408 Tooling: a Startup measurement whose… (in progress)"]:::progress
+    n34["M2-128.4.2.2.2 Data: the items of a refused new list… (ready)"]:::ready
+    n35["M2-128.4.2.2.8 Data: a refused new list opened again … (blocked)"]:::blocked
+    n36["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
+    n37["M2-O9 Put JDK 25 on PATH in the setup script … (owner to-do)"]:::owner
     n3 --> n2
     n2 --> n4
     n4 --> n5
@@ -1233,7 +1244,6 @@ flowchart LR
     n2 --> n6
     n4 --> n6
     n5 --> n6
-    n10 --> n6
     n11 --> n6
     n12 --> n6
     n13 --> n6
@@ -1254,13 +1264,22 @@ flowchart LR
     n28 --> n6
     n29 --> n6
     n30 --> n6
-    n15 --> n16
+    n31 --> n6
+    n32 --> n6
+    n33 --> n6
+    n34 --> n6
+    n35 --> n6
     n16 --> n17
-    n14 --> n18
-    n23 --> n24
-    n17 --> n24
-    n32 --> n27
-    n29 --> n30
+    n17 --> n18
+    n15 --> n19
+    n8 --> n20
+    n20 --> n21
+    n21 --> n22
+    n22 --> n23
+    n28 --> n29
+    n18 --> n29
+    n37 --> n32
+    n34 --> n35
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1834,7 +1853,7 @@ flowchart LR
 | Milestone | Traced | Charter-only | Untraced | Name |
 |---|---|---|---|---|
 | M1 | 73 | 6 | 0 | Accounts and households |
-| M2 | 138 | 0 | 10 | Inventory lists |
+| M2 | 138 | 0 | 12 | Inventory lists |
 | M3 | 35 | 0 | 2 | Undo, redo and a log of changes |
 | M4 | 2 | 0 | 20 | Packing lists and trips |
 
@@ -1846,7 +1865,7 @@ flowchart LR
 | Class B | 154 | 17 |
 | Class C | 116 | 154 |
 
-Apart, in no slice: 474 done rows without a class, 23 docs-only rows.
+Apart, in no slice: 474 done rows without a class, 24 docs-only rows.
 
 ### System level
 
@@ -1876,15 +1895,17 @@ Apart, in no slice: 474 done rows without a class, 23 docs-only rows.
 - **owner to-do** [#1183](https://github.com/bondo/tally/issues/1183): &#91;owner&#93; M2-O2&#58; Write the R10 device notes for M2
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
 - **owner to-do** [#1907](https://github.com/bondo/tally/issues/1907): &#91;owner&#93; M2-O9&#58; Put JDK 25 on PATH in the setup script of the agent environments
-- **PR to merge** [#1943](https://github.com/bondo/tally/issues/1943): M2-412&#58; Design&#58; a small sign that changes wait to be sent, and an Offline bar that does not mov…
-- **PR to merge** [#1950](https://github.com/bondo/tally/issues/1950): M3-15.3.1&#58; a write-shape fixture says the fields inside a map (data)
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
-- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +22
+- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +26
 - **task** M2-382.8.2: waits on M2-382.8.1
 - **task** M2-382.8.3: waits on M2-382.8.2
 - **task** M2-382.9: waits on M2-382.8
+- **task** M2-412.1: waits on M2-O11
+- **task** M2-412.2: waits on M2-412.1
+- **task** M2-412.3: waits on M2-412.2
+- **task** M2-412.4: waits on M2-412.3
 - **task** M2-127.4: waits on M2-127.1, M2-382.8.3
 - **task** M2-127.9: waits on M2-O9
 - **task** M2-128.4.2.2.8: waits on M2-128.4.2.2.2
