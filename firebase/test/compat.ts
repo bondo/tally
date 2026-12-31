@@ -176,6 +176,7 @@ const LIST = "list0000000000000001";
 const ITEM = "item0000000000000001";
 const LOG = "log00000000000000001";
 const ENTRY = "00000000000000000001";
+const NEW_ENTRY = "00000000000000000002";
 const OTHER_ITEM = "2tem0000000000000002"; // a digit first, as an id may have
 const CODE = `${HOME}_-_${"s".repeat(20)}`;
 const T0 = new Date(0);
@@ -238,6 +239,18 @@ const ordered = (placed: Fields = {}): Record<string, Fields> => ({
     [P.order]: { start: ITEM, startedAt: T0, placed },
 });
 
+// The list with a history, Bob's log in it and, for an Undo or Redo, the entry it names (M3.md H7).
+const STARTED = { [P.list]: listPatch({ historyFrom: T0 }) };
+const NAMED_ENTRY: Fields = {
+    ...{ item: ITEM, before: { name: "Oat" }, after: { name: "Milk" }, at: T0, base: null },
+};
+const LOGGED = { ...STARTED, [P.log]: { uid: BOB, since: T0 } };
+const NO_ITEM_LOGGED = {
+    ...{ ...LOGGED, [P.item]: null },
+    [P.list]: listPatch({ historyFrom: T0, itemCount: 0, haveCount: 0 }),
+};
+const UNDONE = { ...NAMED_ENTRY, undoes: "0".repeat(20) };
+
 // A patch is a document to add or replace (null removes it); its key is the group: the batch, or the write id.
 export const SCENARIOS: Record<string, Record<string, Fields | null>> = {
     "user.saveName": {},
@@ -281,13 +294,7 @@ export const SCENARIOS: Record<string, Record<string, Fields | null>> = {
     "list.delete.history": {
         [P.list]: listPatch({ deleting: true, historyFrom: T0 }),
         [P.log]: { uid: ALICE, since: T0 },
-        [P.entry]: {
-            item: ITEM,
-            before: { name: "Oat" },
-            after: { name: "Milk" },
-            at: T0,
-            base: null,
-        },
+        [P.entry]: NAMED_ENTRY,
     },
     "list.clearHistory": { [P.list]: listPatch({ deleting: true, historyFrom: T0 }) },
     "list.delete": { [P.list]: listPatch({ deleting: true }) },
@@ -311,6 +318,19 @@ export const SCENARIOS: Record<string, Record<string, Fields | null>> = {
     "item.anonymise.former": {
         [P.item]: { ...BASE[P.item], createdBy: "gone", updatedBy: "gone" },
     },
+    "history.start": {},
+    "history.log": STARTED,
+    "history.add": NO_ITEM_LOGGED,
+    "history.restore": { ...NO_ITEM_LOGGED, [P.entry]: NAMED_ENTRY },
+    "history.edit": { ...LOGGED, [P.item]: { ...BASE[P.item], reReleaseYear: 2001 } },
+    "history.clearYear": LOGGED,
+    "history.tick": {
+        ...{ ...LOGGED, [P.item]: { ...BASE[P.item], have: false } },
+        [P.list]: listPatch({ historyFrom: T0, haveCount: 0 }),
+    },
+    "history.remove": LOGGED,
+    "history.undo": { ...LOGGED, [P.entry]: NAMED_ENTRY },
+    "history.redo": { ...LOGGED, [P.entry]: UNDONE },
 };
 // Groups whose write a stranger may do for itself (its own new household or list, a join with the code; a delete of
 // no member doc).
@@ -372,6 +392,10 @@ const NAMED = [
 const MOVES = ["order.move", "order.move.several", "order.move.takeOut", "order.move.back"];
 const ORDERS = ["order.start", "list.sort", ...MOVES];
 const HISTORY_GONE = ["list.delete.history", "list.clearHistory"];
+const ENTRIES = [
+    ...["history.add", "history.restore", "history.edit", "history.clearYear"],
+    ...["history.tick", "history.remove", "history.undo", "history.redo"],
+];
 const FULL = Array.from({ length: 2000 }, (_x, i) => `full${String(i).padStart(16, "0")}`);
 const PLACES_3999 = Array.from({ length: 3999 }, (_x, i) => `gone${String(i).padStart(16, "0")}`);
 const CLEANED = { [P.home]: TOMB, [`households/${HOME}/members/${BOB}`]: null };
@@ -834,6 +858,7 @@ export const FORMS: Form[] = [
             ...["list.flagDeleting", "list.delete.items", "list.delete"],
             ...["item.create", "item.create.had", "item.undo", "item.edit", "item.edit.clearYear"],
             ...["item.tick", "item.delete", ...NULLED, "list.share.history", ...HISTORY_GONE],
+            ...["history.start", "history.log", ...ENTRIES],
         ],
         world: {
             [P.list]: { sort: "HAND" },
@@ -947,6 +972,13 @@ export const OVERRIDES: Record<string, Fields> = {
     "item.undo.list": { haveCount: FV.increment(1) },
     "item.tick": { have: true },
     "item.delete.list": { itemCount: FV.increment(-1), haveCount: FV.increment(-1) },
+    "history.restore.item": { have: true },
+    "history.edit.item": { releaseYear: 1999, reReleaseYear: 2002 },
+    "history.tick.item": { have: true },
+    "history.tick.entry": { name: "Milk" },
+    "history.remove.list": { itemCount: FV.increment(-1), haveCount: FV.increment(-1) },
+    "history.remove.entry": { "before/have": true },
+    "history.remove.entry.mine": { "before/have": true, mine: true },
 };
 const YEARS: Fields = { releaseYear: 2000, reReleaseYear: 2001 };
 
@@ -1006,6 +1038,11 @@ function valueOf(
     }
     const named: Record<string, string | undefined> = {
         "before/name": "Milk",
+        uid,
+        item: ITEM,
+        undoes: ENTRY,
+        redoes: ENTRY,
+        step: "other",
         createdBy: uid,
         updatedBy: uid,
         ownerUid: uid,
@@ -1069,7 +1106,7 @@ function idsOf(w: Write, caller: string | null): Record<string, string> {
         itemId: ITEM,
         otherItemId: OTHER_ITEM,
         logId: LOG,
-        entryId: ENTRY,
+        entryId: w.method === "set" ? NEW_ENTRY : ENTRY, // beside the one an Undo or Redo names
         householdId: fresh ? NEW_HOME : HOME,
         listId: w.id === "list.create" ? NEW_LIST : LIST,
     };
