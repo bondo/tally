@@ -10,7 +10,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
 | M2 | Inventory lists | 654/691 (94%) | 37 |
-| M3 | Undo, redo and a log of changes | 93/121 (76%) | 28 |
+| M3 | Undo, redo and a log of changes | 94/122 (77%) | 28 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
 | M6 | Release | 83/87 (95%) | 4 |
@@ -930,7 +930,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-382.8.3 | Build&#58; detekt alpha.7, which ends its Gradle 10 deprecation | blocked | M2-382.8.2 | implementer |  |
 | M2-382.9 | Build&#58; Kover's Configuration.setVisible deprecation (Gradle 11) | blocked | M2-382.8 | implementer |  |
 | M2-412 | Design&#58; a small sign that changes wait to be sent, and an Offline bar that does not move the ro… | done | none | implementer | [#1943](https://github.com/bondo/tally/issues/1943) |
-| M2-412.1 | UI&#58; the Offline bar lies over the bottom of the open list, and no row moves | ready | M2-412, M2-O11 | implementer |  |
+| M2-412.1 | UI&#58; the Offline bar lies over the bottom of the open list, and no row moves | in progress | M2-412, M2-O11 | implementer | [#1958](https://github.com/bondo/tally/issues/1958) |
 | M2-412.2 | UI&#58; the Offline bar lies over the bottom of Lists, Archived lists and the log of changes | blocked | M2-412.1 | implementer |  |
 | M2-412.3 | UI&#58; the waiting icon in the top bar, in place of the bar while online | blocked | M2-412.2, M2-411 | implementer |  |
 | M2-412.4 | The waiting icon and the Offline bar are approved and built&#58; their proposed marks go (docs) | blocked | M2-412.3 | implementer |  |
@@ -1218,7 +1218,7 @@ flowchart LR
     n16["M2-382.8.2 Lint: convert the strings that StringSh… (blocked)"]:::blocked
     n17["M2-382.8.3 Build: detekt alpha.7, which ends its … (blocked)"]:::blocked
     n18["M2-382.9 Build: Kover's Configuration.setVisible… (blocked)"]:::blocked
-    n19["M2-412.1 UI: the Offline bar lies over the botto… (ready)"]:::ready
+    n19["M2-412.1 UI: the Offline bar lies over the botto… (in progress)"]:::progress
     n20["M2-412.2 UI: the Offline bar lies over the botto… (blocked)"]:::blocked
     n21["M2-412.3 UI: the waiting icon in the top bar, i… (blocked)"]:::blocked
     n22["M2-412.4 The waiting icon and the Offline bar a… (blocked)"]:::blocked
@@ -1291,7 +1291,7 @@ flowchart LR
 
 Undo and redo of my own changes in each list, also after a conflict, and a log of who changed what.
 
-**Progress:** 93/121 done (76%), 28 open.
+**Progress:** 94/122 done (77%), 28 open.
 
 ### Tasks
 
@@ -1319,7 +1319,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-O3 | Answer the M3 planning questions (docs/milestones/M3.md section 4) | done | none | owner |  |
 | M3-O4 | Approve the undo and redo wireframes (M3-03) and the draft stories ITEM-06, ITEM-07, SYNC-04 a… | done | M3-03 | owner |  |
 | M3-O5 | One console setting&#58; stop indexing the history fields Tally never searches | owner to-do | M3-08.1.1 | owner |  |
-| M3-O6 | Raise the minimum app version to the build that can share and delete lists with a history | owner to-do | M3-12.1.2, M3-13, M2-369 | owner |  |
+| M3-O6 | Raise the minimum app version to the build that can share and delete lists with a history | owner to-do | M3-12.1.2, M3-12.1.2.2, M3-13, M2-369 | owner |  |
 | M3-O7 | R10 device notes for M3 (docs/reviews/README.md 3.5) | owner to-do | M3-18, M3-19.1, M3-24.7 | owner |  |
 | M3-O8 | A throwaway Firebase project to try the history query for real | done | M3-06.1, M3-24.9 | owner |  |
 | M3-05 | UI, step 1&#58; androidTest of Undo and Redo | done | M3-05.2 | implementer |  |
@@ -1352,9 +1352,10 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-12.1.1 | Data&#58; one pass of a list's delete at a time on a phone | done | M3-12.1 | implementer |  |
 | M3-12.1.3 | Data&#58; deleting a list clears its logs | done | M3-12.1.1 | implementer |  |
 | M3-12.1.3.1 | Data&#58; a list that goes just before its history is said to be gone, and two passes on one log | done | M3-12.1.3 | implementer |  |
-| M3-12.1.2 | Data&#58; deleting the logs of a list keeps to a daily budget and goes on the next day | in progress | M3-12.1.2.1 | implementer | [#1955](https://github.com/bondo/tally/issues/1955) |
+| M3-12.1.2 | Data&#58; deleting the logs of a list keeps to a daily budget and goes on the next day | done | M3-12.1.2.1 | implementer |  |
+| M3-12.1.2.2 | Data and app&#58; a list delete that waits for the next day's budget starts again on that day, not bef… | ready | M3-12.1.2 | implementer |  |
 | M3-12.1.2.1 | Data&#58; the count of the history entries that one phone deletes a day | done | M3-12.1.3.1 | implementer |  |
-| M3-13 | Data&#58; a person who leaves, is removed or deletes their account is taken out of their changes | blocked | M3-12.1.2, M3-O4, M2-377, M2-385 | implementer |  |
+| M3-13 | Data&#58; a person who leaves, is removed or deletes their account is taken out of their changes | ready | M3-12.1.2, M3-O4, M2-377, M2-385 | implementer |  |
 | M3-14 | Privacy text en and da&#58; the history says who changed what, who can see it and when it goes (doc… | done | M3-07 | implementer |  |
 | M3-14.1 | Privacy text&#58; once the history words are approved, date header and footer and remove the awaitin… | done | M3-14, M3-O10 | implementer |  |
 | M3-15 | Data&#58; the builders of the history&#58; its start, a log and its entries | done | M3-10, M3-10.1, M3-12, M3-08.1.2 | implementer |  |
@@ -1406,7 +1407,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-28 | One tap on Undo or Redo passes over all changes with nothing left to take back, with one message | done | M3-05.2, M3-26, M3-O13 | implementer |  |
 | M3-28.1 | Data&#58; one tap on Undo or Redo passes over all changes with nothing left to take back | done | M3-05, M3-28 | implementer |  |
 | M3-28.2 | The words for changes that one tap skips are approved (docs) | done | M3-28.1 | implementer |  |
-| M3-FU | Follow-up burn-down for M3 | blocked | M3-07, M3-06, M3-06.1, M3-27, M3-02, M3-02.1, M3-26, M3-03, M3-04, M3-04.1, M3-04.1.1, M3-04.3, M3-04.4, M3-04.2, M3-04.2.1, M3-01, M3-05, M3-05.1, M3-05.2, M3-08, M3-08.1, M3-08.1.1, M3-08.1.1.1, M3-08.1.2, M3-09, M3-09.1, M3-09.2, M3-10, M3-10.1, M3-11, M3-11.1, M3-11.1.2, M3-11.1.1, M3-11.1.1.1, M3-11.1.1.2, M3-11.1.3, M3-11.1.3.1, M3-11.1.3.1.1, M3-11.1.3.1.2, M3-11.1.3.2, M3-11.2, M3-12, M3-12.1, M3-12.1.1, M3-12.1.3, M3-12.1.3.1, M3-12.1.2, M3-12.1.2.1, M3-13, M3-14, M3-14.1, M3-15, M3-15.2, M3-15.3, M3-15.3.1, M3-15.3.2, M3-15.1, M3-16, M3-17, M3-17.1, M3-18, M3-19, M3-19.1, M3-20, M3-21, M3-22, M3-23, M3-24, M3-24.1, M3-24.2, M3-24.2.1, M3-24.2.2, M3-24.3, M3-24.3.1, M3-24.4, M3-24.4.2, M3-24.4.4, M3-24.4.3, M3-24.4.1, M3-24.5, M3-24.5.1, M3-24.5.3, M3-24.5.5, M3-24.5.4, M3-24.5.2, M3-24.5.6, M3-24.5.7, M3-24.5.10, M3-24.5.11, M3-24.5.12, M3-24.5.8, M3-24.5.9, M3-24.6, M3-24.7, M3-24.8, M3-24.9, M3-28, M3-28.1, M3-28.2, M3-30, M3-25, M3-25.3, M3-25.4, M3-25.5, M3-25.6, M3-25.1, M3-25.2, M3-29, M3-29.1 | implementer |  |
+| M3-FU | Follow-up burn-down for M3 | blocked | M3-07, M3-06, M3-06.1, M3-27, M3-02, M3-02.1, M3-26, M3-03, M3-04, M3-04.1, M3-04.1.1, M3-04.3, M3-04.4, M3-04.2, M3-04.2.1, M3-01, M3-05, M3-05.1, M3-05.2, M3-08, M3-08.1, M3-08.1.1, M3-08.1.1.1, M3-08.1.2, M3-09, M3-09.1, M3-09.2, M3-10, M3-10.1, M3-11, M3-11.1, M3-11.1.2, M3-11.1.1, M3-11.1.1.1, M3-11.1.1.2, M3-11.1.3, M3-11.1.3.1, M3-11.1.3.1.1, M3-11.1.3.1.2, M3-11.1.3.2, M3-11.2, M3-12, M3-12.1, M3-12.1.1, M3-12.1.3, M3-12.1.3.1, M3-12.1.2, M3-12.1.2.2, M3-12.1.2.1, M3-13, M3-14, M3-14.1, M3-15, M3-15.2, M3-15.3, M3-15.3.1, M3-15.3.2, M3-15.1, M3-16, M3-17, M3-17.1, M3-18, M3-19, M3-19.1, M3-20, M3-21, M3-22, M3-23, M3-24, M3-24.1, M3-24.2, M3-24.2.1, M3-24.2.2, M3-24.3, M3-24.3.1, M3-24.4, M3-24.4.2, M3-24.4.4, M3-24.4.3, M3-24.4.1, M3-24.5, M3-24.5.1, M3-24.5.3, M3-24.5.5, M3-24.5.4, M3-24.5.2, M3-24.5.6, M3-24.5.7, M3-24.5.10, M3-24.5.11, M3-24.5.12, M3-24.5.8, M3-24.5.9, M3-24.6, M3-24.7, M3-24.8, M3-24.9, M3-28, M3-28.1, M3-28.2, M3-30, M3-25, M3-25.3, M3-25.4, M3-25.5, M3-25.6, M3-25.1, M3-25.2, M3-29, M3-29.1 | implementer |  |
 | M3-30 | Domain&#58; Undo and Redo always run out, also after late Undos of two phones | in progress | M3-29 | implementer | [#1954](https://github.com/bondo/tally/issues/1954) |
 | M3-O10 | Approve the words on the history of a list in the privacy text (M3-14), or say what to change | done | M3-14 | owner |  |
 | M3-25 | Undo and Redo of a move while the list is open | done | M2-270.9.2, M3-04.2 | implementer |  |
@@ -1431,8 +1432,8 @@ flowchart LR
     n3["M3-11.1.3.1.2 Domain: the edits of two phones: equa… (ready)"]:::ready
     n4["M3-11.1.3.2 Domain: who wrote what an Undo or R… (blocked)"]:::blocked
     n5["M3-11.2 Domain: the several-phones simulation… (blocked)"]:::blocked
-    n6["M3-12.1.2 Data: deleting the logs of a list keeps… (in progress)"]:::progress
-    n7["M3-13 Data: a person who leaves, is removed… (blocked)"]:::blocked
+    n6["M3-12.1.2.2 Data and app: a list delete that waits… (ready)"]:::ready
+    n7["M3-13 Data: a person who leaves, is removed… (ready)"]:::ready
     n8["M3-15.3 Data: the write shapes of the history … (ready)"]:::ready
     n9["M3-15.3.2 Data: the other forms of the history's… (blocked)"]:::blocked
     n10["M3-15.1 Data: every item change writes its en… (blocked)"]:::blocked
@@ -1460,7 +1461,6 @@ flowchart LR
     n22 --> n2
     n3 --> n4
     n4 --> n5
-    n6 --> n7
     n8 --> n9
     n7 --> n10
     n8 --> n10
@@ -1866,7 +1866,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 181 | 40 |
+| Class A | 183 | 39 |
 | Class B | 154 | 17 |
 | Class C | 117 | 154 |
 
