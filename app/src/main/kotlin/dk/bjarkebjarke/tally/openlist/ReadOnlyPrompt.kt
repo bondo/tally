@@ -64,9 +64,9 @@ internal fun BringNoneIntoView(
     list: LazyListState,
     none: Boolean,
     filter: ItemFilter,
-    covered: Dp,
+    covered: Dp?,
 ) {
-    val under = with(LocalDensity.current) { covered.roundToPx() }
+    val under = with(LocalDensity.current) { covered?.roundToPx() ?: 0 }
     LaunchedEffect(none, filter) {
         if (!none) return@LaunchedEffect
         // the list is measured after this effect starts

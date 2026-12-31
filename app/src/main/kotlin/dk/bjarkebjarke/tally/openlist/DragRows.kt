@@ -257,7 +257,7 @@ internal fun rememberDragPosition(
     rows: List<ListItem>,
     held: String?,
     drag: DragCallbacks,
-    covered: Dp,
+    covered: Dp?,
 ): DragPosition {
     val position = remember(list) { DragPosition(list) }
     val callbacks by rememberUpdatedState(drag)
@@ -269,7 +269,7 @@ internal fun rememberDragPosition(
     with(LocalDensity.current) {
         zone = Spacing.l.toPx()
         speed = Sizes.listRowMin.toPx() * ROWS_A_SECOND
-        under = covered.roundToPx()
+        under = covered?.roundToPx() ?: 0
     }
     // The finger is gone with the list (a rotation): nothing would ever drop the row
     DisposableEffect(list) { onDispose { callbacks.cancel() } }

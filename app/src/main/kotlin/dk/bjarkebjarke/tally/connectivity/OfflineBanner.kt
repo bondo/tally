@@ -1,5 +1,7 @@
 package dk.bjarkebjarke.tally.connectivity
 
+import androidx.compose.foundation.gestures.BringIntoViewSpec
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -20,10 +22,13 @@ import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -156,6 +161,31 @@ internal fun Modifier.scrollingClearOfBar(
     room: Dp?,
     under: Dp? = null,
 ): Modifier = if (room == null) this else verticalScroll(rememberScrollState()).centredClearOfBar(room, under)
+
+/**
+ * For a [list] that the Offline bar lies over the lowest [covered] of: what gets the focus, or asks through a
+ * `BringIntoViewRequester`, ends up above the bar (M2-412.5). Every scroller inside [list] gets the same, also a
+ * popup's, which at most scrolls a little early.
+ */
+@Composable
+internal fun BringingClearOfBar(
+    covered: Dp?,
+    list: @Composable () -> Unit,
+) {
+    val plain = LocalBringIntoViewSpec.current
+    val under = with(LocalDensity.current) { covered?.toPx() ?: 0f }
+    val spec =
+        remember(plain, under) {
+            object : BringIntoViewSpec {
+                override fun calculateScrollDistance(
+                    offset: Float,
+                    size: Float,
+                    containerSize: Float,
+                ) = plain.calculateScrollDistance(offset, size, max(0f, containerSize - under))
+            }
+        }
+    CompositionLocalProvider(LocalBringIntoViewSpec provides spec, content = list)
+}
 
 @Preview(locale = "da")
 @PreviewLightDark
