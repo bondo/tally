@@ -42,7 +42,7 @@ H5: a step counts from when it last wrote its value, not from the first time
 
 internal val stepsRunOutHistories = CASES.trim().lines().chunked(2) { (_, case) -> case.trim().substringBefore(" => ") }
 
-/** How often I tick or untick another item before a history, and the numbers of the entries in the text of one. */
+/** How many entries, and taps, another item has before a history, and the numbers of the entries in the text of one. */
 private const val OLDER = 8
 private val NUMBER = Regex("(?<=^|; |[UR])\\d+")
 
@@ -72,7 +72,11 @@ class StepsRunOutTest :
                 val all = { world: World, undo: Boolean -> untilOff { world.tap(undo)?.let { world.text() } } }
                 val alone = World().play(history).let { listOf(all(it, true), all(it, false)) }
                 val world = World(MILK, "Bread")
-                repeat(OLDER) { world.by(ME, "Bread", HistoryChange.SetHave(have = it % 2 == 0)) }
+                repeat(OLDER - 2) { world.by(ME, "Bread", HistoryChange.SetHave(have = it % 2 == 0)) }
+                // Anna's name, which my rename replaced unseen: Undo shows it, so that rename has two steps.
+                world.by("anna", "Bread", HistoryChange.Edit(ItemFields("Bread"), ItemFields("Rolls")))
+                val mine = HistoryChange.Edit(ItemFields("Bread"), ItemFields("Buns"))
+                world.by(ME, "Bread", mine, seen = world.clock - 1)
                 world.play(after(OLDER, history))
                 withClue(history) {
                     val end = List(OLDER) { alone.first().lastOrNull() ?: world.text() }
