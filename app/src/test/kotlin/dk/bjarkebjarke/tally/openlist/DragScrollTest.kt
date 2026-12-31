@@ -25,7 +25,10 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.SavedStateHandle
+import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.TallyTheme
+import dk.bjarkebjarke.tally.connectivity.OFFLINE_BANNER_TAG
+import dk.bjarkebjarke.tally.domain.connectivity.BannerState
 import dk.bjarkebjarke.tally.domain.household.CurrentUser
 import dk.bjarkebjarke.tally.domain.list.HandOrder
 import dk.bjarkebjarke.tally.domain.list.ItemOrder
@@ -80,7 +83,10 @@ class DragScrollTest {
     /** The most the screen may take, for a list that gets lower during a drag. */
     private var height by mutableStateOf(Dp.Unspecified)
 
-    private fun show(rows: List<ListItem> = MANY) {
+    private fun show(
+        rows: List<ListItem> = MANY,
+        banner: BannerState = BannerState.None,
+    ) {
         val list =
             TallyList(
                 "l1",
@@ -99,7 +105,7 @@ class DragScrollTest {
         compose.setContent {
             TallyTheme(false) {
                 Box(Modifier.heightIn(max = height)) {
-                    OpenListRoute(model, "l1", sheet, {}, {}, { _, _ -> }, { _, _ -> })
+                    OpenListRoute(model, "l1", sheet, {}, {}, { _, _ -> }, { _, _ -> }, banner = banner)
                 }
             }
         }
@@ -171,6 +177,17 @@ class DragScrollTest {
         handle("Item 39").assertIsDisplayed()
         touch("Item 39") { up() }
         movedOrder() shouldContainExactly listOf("Item 39") + MANY.map { it.name }.dropLast(1)
+    }
+
+    // trace: M2-412.1 SYNC-01.4
+    @Test
+    fun `a row dragged down scrolls the list before it is under the Offline bar`() {
+        show(banner = BannerState.Offline)
+        val bar = compose.onNodeWithTag(OFFLINE_BANNER_TAG).getBoundsInRoot().top
+        // the row's lower edge stays above the bar
+        hold("Item 10", distance("Item 10", bar - Sizes.listRowMin / 2 + 4.dp))
+        scrolled() shouldBeGreaterThan 0f
+        touch("Item 10") { cancel() }
     }
 
     /** Lifts [name] with a finger [y] down its handle and moves it sideways only; the list must stay. */

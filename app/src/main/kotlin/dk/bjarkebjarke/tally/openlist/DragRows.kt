@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.zIndex
 import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
@@ -66,6 +67,9 @@ internal class DragPosition(
 ) {
     var top by mutableFloatStateOf(0f)
         private set
+
+    /** How much of the bottom of the list the Offline bar lies over, in pixels: the edge there is above it. */
+    var covered by mutableFloatStateOf(0f)
 
     /** The rows last composed. */
     var rows: List<ListItem> = emptyList()
@@ -176,7 +180,7 @@ internal class DragPosition(
         val height = shown(id)?.size ?: return 0
         val info = list.layoutInfo
         return when {
-            top > from + slack && top + height > info.viewportEndOffset - zone -> 1
+            top > from + slack && top + height > info.viewportEndOffset - covered - zone -> 1
             top < from - slack && top < info.viewportStartOffset + zone -> -1
             else -> 0
         }
@@ -252,11 +256,13 @@ internal fun rememberDragPosition(
     rows: List<ListItem>,
     held: String?,
     drag: DragCallbacks,
+    covered: Dp,
 ): DragPosition {
     val position = remember(list) { DragPosition(list) }
     val callbacks by rememberUpdatedState(drag)
     val zone: Float
     val speed: Float
+    val under = with(LocalDensity.current) { covered.toPx() }
     // The drag swallows the touch slop: a finger back where it was leaves the row that much the other way
     val slack = LocalViewConfiguration.current.touchSlop + 1
     with(LocalDensity.current) {
@@ -266,7 +272,10 @@ internal fun rememberDragPosition(
     // The finger is gone with the list (a rotation): nothing would ever drop the row
     DisposableEffect(list) { onDispose { callbacks.cancel() } }
     // Before the list is laid out with these rows
-    SideEffect { position.composed(rows, held) }
+    SideEffect {
+        position.covered = under
+        position.composed(rows, held)
+    }
     LaunchedEffect(held) {
         if (held == null) {
             position.release()

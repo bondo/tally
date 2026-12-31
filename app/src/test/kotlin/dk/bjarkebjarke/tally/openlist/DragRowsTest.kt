@@ -204,9 +204,10 @@ class DragRowsTest {
     @Test
     fun `a row dragged up and a row dragged back to its place`() {
         show()
+        val height = rowHeight // before the rows change places
         drag("Dates", -2.2f)
         namesDown() shouldContainExactly listOf("Apple", "Dates", "Bread", "Cheese")
-        val back = with(compose.density) { (rowHeight * 2.2f).toPx() }
+        val back = with(compose.density) { (height * 2.2f).toPx() }
         handle("Dates").performTouchInput { moveBy(Offset(0f, back)) }
         compose.waitForIdle()
         lift("Dates")

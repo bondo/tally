@@ -76,7 +76,8 @@ class FontScale200LayoutTest {
                 true,
             )
         at200 { OpenListScreenNoOps(state, banner = BannerState.Offline) }
-        compose.onNode(hasScrollAction()).performTouchInput { repeat(3) { swipeUp() } }
+        // from the middle: the bar lies over the bottom (M2-412.1)
+        compose.onNode(hasScrollAction()).performTouchInput { repeat(3) { swipeUp(startY = centerY, endY = top) } }
         // at the end of the scroll the last line clears the Add item button
         val body = compose.onNodeWithText("Add the first item", substring = true).fetchSemanticsNode().boundsInRoot
         val fab = compose.onNodeWithText("Add item").fetchSemanticsNode().boundsInRoot

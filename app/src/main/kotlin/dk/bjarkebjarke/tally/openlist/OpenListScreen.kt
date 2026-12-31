@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -35,7 +36,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -52,16 +52,16 @@ import androidx.compose.ui.layout.LocalPinnableContainer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import dk.bjarkebjarke.tally.EmptyStateBubble
 import dk.bjarkebjarke.tally.EmptyStateIcon
@@ -70,7 +70,12 @@ import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.StayAtTop
 import dk.bjarkebjarke.tally.TallyTheme
-import dk.bjarkebjarke.tally.connectivity.OfflineBanner
+import dk.bjarkebjarke.tally.connectivity.BarRoom
+import dk.bjarkebjarke.tally.connectivity.BottomBar
+import dk.bjarkebjarke.tally.connectivity.ClearOfBar
+import dk.bjarkebjarke.tally.connectivity.WithOfflineBarRoom
+import dk.bjarkebjarke.tally.connectivity.centredClearOfBar
+import dk.bjarkebjarke.tally.connectivity.underBar
 import dk.bjarkebjarke.tally.domain.connectivity.BannerState
 import dk.bjarkebjarke.tally.domain.list.ItemFilter
 import dk.bjarkebjarke.tally.domain.list.ListItem
@@ -87,12 +92,13 @@ const val OPEN_LIST_ITEMS_TAG = "open_list_items"
  * The open list (ITEM-04, ITEM-05; wireframes 05 and 22, M2-31.2): the list's name, its type, "n of m" and Private
  * or Shared by, fixed above the rows, and the rows of [state] in the order given. A box ticks through [onSetHave]
  * without opening the item; a tap on the rest of the row is [onEditItem]. While [state] is not loaded the top bar has
- * [listName] (M2-384), under it the [banner] is drawn, and offline a list this phone does not hold says so (M2-116),
+ * [listName] (M2-384), and offline a list this phone does not hold says so (M2-116),
  * or else, once [fetching], that its items are being fetched (M2-384.1). The item sheets (M2-32) are another task. An
  * empty list shows wireframe 13 (M2-31.3), and a filter that hides every item says why the list shows nothing
  * (M2-170). A [notice] is a snackbar (wireframe 09): a remove's stays with its Undo ([onUndo]) until acted on or
  * dismissed ([onDismissNotice], OQ-39); the SYNC-02 messages go by themselves. [banner] shows the offline or waiting
- * bar above the summary (SYNC-01). The menu pins or unpins through [onPin] and archives or brings back through
+ * bar over the bottom of the list, which keeps its height and has at all times that bar's room under its last row
+ * (SYNC-01, M2-412.1). The menu pins or unpins through [onPin] and archives or brings back through
  * [onArchive].
  * The two buttons at the end of the chip row are Undo and Redo ([onStep]; M3-05), none on a read-only list.
  * A handle's menu or a row's action moves a row through [onMove] (ITEM-08.5); [moved] is then said and kept in view.
@@ -133,61 +139,65 @@ fun OpenListScreen(
     val notices = remember { SnackbarHostState() }
     // The home the screen leaves to says that the list is gone
     NoticeSnackbar(notices, notice.takeIf { it != OpenListNotice.ListGone }, onUndo, onDismissNotice)
-    Scaffold(
-        modifier,
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        titleOf(state, listName),
-                        Modifier.semantics { heading() },
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onBack) {
-                        Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.open_list_back))
-                    }
-                },
-                actions = { loaded?.let { ListMenu(it, onRename, onDelete, onShare, onPin, onArchive, onSort) } },
-            )
-        },
-        snackbarHost = { SnackbarHosts(snackbar, notices) },
-        floatingActionButton = {
-            if (loaded != null && !loaded.readOnly && held == null) {
-                ExtendedFloatingActionButton(onAddItem) {
-                    Icon(painterResource(R.drawable.ic_add), null)
-                    Spacer(Modifier.width(Spacing.s))
-                    Text(stringResource(R.string.open_list_add_item))
-                }
-            }
-        },
-    ) { padding ->
-        if (loaded == null) {
-            NotShownYet(state, banner, Modifier.fillMaxSize().padding(padding), fetching)
-        } else {
-            AnnouncingColumn(moved, Modifier.fillMaxSize().padding(padding)) {
-                if (banner != BannerState.None) OfflineBanner(banner)
-                // On a read-only list with items the update prompt scrolls away with the rows, or they get almost no
-                // room with large text or sideways (issue #1207, A-10). The chips stay in that LazyColumn when a filter
-                // leaves no rows, so a focused chip is not composed anew
-                val scrolls = loaded.readOnly && !loaded.empty
-                if (!scrolls) {
-                    if (loaded.readOnly) ReadOnlyPrompt()
-                    // The summary stays above the rows (wireframes 05 and 22): they do not scroll.
-                    // Painted above the rows: a row cut by the scroll must not claim the chip's touch area in the
-                    // accessibility tree (M2-62, TouchTargetSizeCheck on the chip after a scroll).
-                    Header(loaded, onFilter, onStep, Modifier.zIndex(1f))
-                }
-                val top: LazyListScope.() -> Unit = {
-                    promptAndHeader {
-                        val opaque = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)
-                        Header(loaded, onFilter, onStep, opaque)
+    WithOfflineBarRoom(modifier) { room ->
+        val bar = BarRoom(room, banner != BannerState.None)
+        Scaffold(
+            topBar = {
+                TopAppBar(
+                    title = {
+                        Text(
+                            titleOf(state, listName),
+                            Modifier.semantics { heading() },
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
+                    navigationIcon = {
+                        IconButton(onBack) {
+                            Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.open_list_back))
+                        }
+                    },
+                    actions = { loaded?.let { ListMenu(it, onRename, onDelete, onShare, onPin, onArchive, onSort) } },
+                )
+            },
+            snackbarHost = { SnackbarHosts(snackbar, notices) },
+            bottomBar = { BottomBar(banner) },
+            floatingActionButton = {
+                if (loaded != null && !loaded.readOnly && held == null) {
+                    ExtendedFloatingActionButton(onAddItem) {
+                        Icon(painterResource(R.drawable.ic_add), null)
+                        Spacer(Modifier.width(Spacing.s))
+                        Text(stringResource(R.string.open_list_add_item))
                     }
                 }
-                val rows = remember(onSetHave, onEditItem, onMove) { RowActions(onSetHave, onEditItem, onMove) }
-                Body(loaded, rows, moved, Modifier.weight(1f), top.takeIf { scrolls }, held, drag)
+            },
+        ) { padding ->
+            // The bar lies over the list: the list keeps the height it has without one
+            val area = Modifier.fillMaxSize().underBar(padding)
+            if (loaded == null) {
+                NotShownYet(state, banner, bar.room, area, fetching)
+            } else {
+                AnnouncingColumn(moved, area) {
+                    // On a read-only list with items the update prompt scrolls away with the rows, or they get
+                    // almost no room with large text or sideways (issue #1207, A-10). The chips stay in that
+                    // LazyColumn when a filter leaves no rows, so a focused chip is not composed anew
+                    val scrolls = loaded.readOnly && !loaded.empty
+                    if (!scrolls) {
+                        if (loaded.readOnly) ReadOnlyPrompt()
+                        // The summary stays above the rows (wireframes 05 and 22): they do not scroll.
+                        // Painted above the rows: a row cut by the scroll must not claim the chip's touch area in the
+                        // accessibility tree (M2-62, TouchTargetSizeCheck on the chip after a scroll).
+                        Header(loaded, onFilter, onStep, Modifier.zIndex(1f))
+                    }
+                    val top: LazyListScope.() -> Unit = {
+                        promptAndHeader {
+                            val opaque = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)
+                            Header(loaded, onFilter, onStep, opaque)
+                        }
+                    }
+                    val rows = remember(onSetHave, onEditItem, onMove) { RowActions(onSetHave, onEditItem, onMove) }
+                    Body(loaded, rows, moved, bar, Modifier.weight(1f), top.takeIf { scrolls }, held, drag)
+                }
             }
         }
     }
@@ -199,6 +209,7 @@ private fun Body(
     loaded: OpenListUiState.Loaded,
     actions: RowActions,
     moved: Moved?,
+    bar: BarRoom,
     modifier: Modifier = Modifier,
     top: (LazyListScope.() -> Unit)? = null,
     held: String? = null,
@@ -206,33 +217,46 @@ private fun Body(
 ) {
     val none = if (loaded.filter == ItemFilter.HAVE) R.string.open_list_have_none else R.string.open_list_have_all
     if (loaded.empty) {
-        EmptyList(loaded.kind, loaded.readOnly, modifier)
+        EmptyList(loaded.kind, loaded.readOnly, bar.room, modifier)
     } else if (loaded.rows.isEmpty() && top == null) {
-        Message(none, modifier)
+        CentredMessage(none, bar.room, modifier)
     } else {
         val list = rememberLazyListState()
         ShowNewPrompt(list, top != null)
         StayAtTop(list, loaded.rows.firstOrNull()?.id)
-        if (top != null) BringNoneIntoView(list, loaded.rows.isEmpty(), loaded.filter)
-        KeepMovedInView(list, loaded.rows, moved)
+        if (top != null) BringNoneIntoView(list, loaded.rows.isEmpty(), loaded.filter, bar.covered)
+        KeepMovedInView(list, loaded.rows, moved, bar.room - bar.covered)
         val pin = remember { MovedPin() }
-        val position = rememberDragPosition(list, loaded.rows, held, drag)
+        val position = rememberDragPosition(list, loaded.rows, held, drag, bar.covered)
         val movable = loaded.hand != null
-        LazyColumn(
-            modifier.fillMaxWidth().testTag(OPEN_LIST_ITEMS_TAG),
-            state = list,
-            contentPadding = PaddingValues(bottom = Sizes.fab * 2),
-            // Else a finger that rests sends moves the handle does not take, and the list scrolls with them
-            userScrollEnabled = held == null,
-        ) {
-            top?.invoke(this)
-            if (loaded.rows.isEmpty()) item(NONE_KEY) { Message(none) }
-            itemsIndexed(loaded.rows, key = { _, row -> row.id }) { at, row ->
-                // The only row has nowhere to move to, so it gets no handle (ITEM-08.5)
-                val moves = Offered(movable && at > 0, movable && at < loaded.rows.lastIndex)
-                val collection = loaded.kind == ListKind.COLLECTION
-                val dragged = Modifier.draggedRow(this, row.id, held, position)
-                ItemRow(row, collection, !loaded.readOnly, moves, actions, pin, position, drag, row.id == held, dragged)
+        ClearOfBar(bar.covered) {
+            LazyColumn(
+                modifier.fillMaxWidth().testTag(OPEN_LIST_ITEMS_TAG),
+                state = list,
+                contentPadding = PaddingValues(bottom = Sizes.fab * 2 + bar.room),
+                // Else a finger that rests sends moves the handle does not take, and the list scrolls with them
+                userScrollEnabled = held == null,
+            ) {
+                top?.invoke(this)
+                if (loaded.rows.isEmpty()) item(NONE_KEY) { Message(none) }
+                itemsIndexed(loaded.rows, key = { _, row -> row.id }) { at, row ->
+                    // The only row has nowhere to move to, so it gets no handle (ITEM-08.5)
+                    val moves = Offered(movable && at > 0, movable && at < loaded.rows.lastIndex)
+                    val collection = loaded.kind == ListKind.COLLECTION
+                    val dragged = Modifier.draggedRow(this, row.id, held, position)
+                    ItemRow(
+                        row,
+                        collection,
+                        !loaded.readOnly,
+                        moves,
+                        actions,
+                        pin,
+                        position,
+                        drag,
+                        row.id == held,
+                        dragged,
+                    )
+                }
             }
         }
     }
@@ -401,6 +425,7 @@ private fun Header(
 private fun EmptyList(
     kind: ListKind,
     readOnly: Boolean,
+    room: Dp,
     modifier: Modifier = Modifier,
 ) {
     // scrolls, with the room under it the rows have, so the text stays reachable at 200 % (M2-75, R2-03)
@@ -408,8 +433,9 @@ private fun EmptyList(
         modifier
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
+            .centredClearOfBar(room, under = 0.dp)
             .padding(start = Spacing.xxl, end = Spacing.xxl, top = Spacing.xl, bottom = Sizes.fab * 2),
-        verticalArrangement = Arrangement.spacedBy(Spacing.m, Alignment.CenterVertically),
+        verticalArrangement = Arrangement.spacedBy(Spacing.m),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Surface(
@@ -442,26 +468,6 @@ private fun EmptyList(
                 textAlign = TextAlign.Center,
             )
         }
-    }
-}
-
-/**
- * One line in the middle of the space under the summary. It takes the place of the rows (or of the list not shown yet),
- * so TalkBack is told.
- */
-@Composable
-internal fun Message(
-    text: Int,
-    modifier: Modifier = Modifier,
-) {
-    Box(modifier.fillMaxWidth().padding(Spacing.xl), contentAlignment = Alignment.Center) {
-        Text(
-            stringResource(text),
-            Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodyLarge,
-            textAlign = TextAlign.Center,
-        )
     }
 }
 
