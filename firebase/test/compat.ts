@@ -407,15 +407,15 @@ const MOVES = ["order.move", "order.move.several", "order.move.takeOut", "order.
 const ORDERS = ["order.start", "list.sort", ...MOVES];
 const HISTORY_GONE = ["list.delete.history", "list.clearHistory"];
 const H_START = ["history.start", "history.log"];
-const UNDOABLE = ["history.add", "history.clearYear", "history.tick", "history.remove"];
-const ENTRIES = [
-    ...[...UNDOABLE, "history.restore", "history.edit", "history.undo", "history.redo"],
+const UNDOABLE = [
+    ...["history.add", "history.edit", "history.clearYear", "history.tick", "history.remove"],
 ];
+const ENTRIES = [...UNDOABLE, "history.restore", "history.undo", "history.redo"];
 const REMOVALS = ["history.remove.entry", "history.remove.entry.mine"];
 const RESTORED = ["history.restore.item", "history.restore.item.mine"];
 const RESTORES = ["history.restore.entry", "history.restore.entry.mine"];
 const CHANGES = ["history.add.entry", "history.clearYear.entry", "history.tick.entry"];
-const UNDOABLE_ENTRIES = [...CHANGES, ...REMOVALS];
+const UNDOABLE_ENTRIES = [...CHANGES, "history.edit.entry", ...REMOVALS];
 const NO_YEARS_BEFORE: Fields = {
     "before/releaseYear": undefined,
     "before/reReleaseYear": undefined,
@@ -512,6 +512,11 @@ export const FORMS: Form[] = [
             [P.log]: { since: new Date(1) },
         },
     },
+    {
+        name: "by a member, in a log since the share",
+        groups: ["history.log"],
+        world: { [P.list]: { historyFrom: new Date(1), historyPrivate: true } },
+    },
     // A tick made offline, after a rename that the phone has not seen (H18).
     {
         name: "with a name other than the item's",
@@ -547,8 +552,14 @@ export const FORMS: Form[] = [
     },
     {
         name: "with the step to the other version",
-        groups: ["history.restore"],
-        adds: each(RESTORES, { step: "other" }),
+        groups: ["history.restore", "history.edit", "history.tick", "history.remove"],
+        world: { [P.entry]: UNDONE },
+        adds: {
+            ...each(RESTORES, { step: "other" }),
+            ...each(["history.edit.entry", "history.tick.entry", ...REMOVALS], {
+                ...{ redoes: ENTRY, step: "other" },
+            }),
+        },
     },
     {
         name: "without the removal it undoes",
@@ -560,9 +571,17 @@ export const FORMS: Form[] = [
         groups: ["history.undo"],
         world: { [P.entry]: { redoes: "0".repeat(20) } },
     },
+    // The second Redo of a conflict names the first (H5).
+    {
+        name: "of a change that was redone",
+        groups: ["history.redo"],
+        world: { [P.entry]: { undoes: undefined, redoes: "0".repeat(20) } },
+        values: { "history.redo.entry.step": { step: "other" } },
+    },
     {
         name: "with the step to the value before both",
         groups: ["history.undo", "history.redo"],
+        world: { [P.entry]: UNDONE },
         values: each(["history.undo.entry.step", "history.redo.entry.step"], { step: "before" }),
     },
     {
@@ -586,8 +605,12 @@ export const FORMS: Form[] = [
     {
         name: "of a year the item did not have",
         groups: ["history.edit"],
-        world: { [P.item]: { reReleaseYear: undefined } },
-        values: { "history.edit.entry": { "before/reReleaseYear": undefined } },
+        world: { [P.item]: NO_YEARS },
+        values: {
+            "history.edit.item": { name: undefined, ...NO_REISSUE },
+            "history.edit.entry": { "before/name": undefined, ...NO_YEARS_BEFORE },
+        },
+        adds: { "history.edit.entry": { name: "Milk" } },
     },
     {
         name: "by a member, not the creator",
