@@ -1048,7 +1048,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-306 | Flaky AddItemSheetKeyboardTest warm-up (#1587)&#58; report the keyboard state at the next failure | done | none | implementer |  |
 | M2-306.1 | Fix the cause of the flaky AddItemSheetKeyboardTest warm-up (#1587) from its report | done | M2-306 | implementer |  |
 | M2-316 | The link of my own household, invites after a new owner, and a running account deletion say wh… | done | none | implementer |  |
-| M2-407 | Data&#58; the Undo of a removal is not lost when its check answers just before the Undo is noted | ready | none | implementer |  |
+| M2-407 | Data&#58; the Undo of a removal is not lost when its check answers just before the Undo is noted | in progress | none | implementer | [#1952](https://github.com/bondo/tally/issues/1952) |
 | M2-397 | Sign-in with a two-step code, a wrong code and turning two-step off are tested over the real SDK | done | M2-395 | implementer |  |
 | M2-387 | Privacy text&#58; when an account id goes, who can read an invite, and what the phone and a deleted … | done | M2-O8, M2-385 | implementer |  |
 | M2-O7 | Approve the text that says signing out is still going on (M2-381.1) | done | M2-381 | owner |  |
@@ -1211,7 +1211,7 @@ flowchart LR
     n19["M2-303.1.3.1 docs/tasks.toml: the rest of the finis… (ready)"]:::ready
     n20["M2-405.1 Data: an instance ended while a transa… (ready)"]:::ready
     n21["M2-335.1.1 The home says that Share or Stop shari… (ready)"]:::ready
-    n22["M2-407 Data: the Undo of a removal is not los… (ready)"]:::ready
+    n22["M2-407 Data: the Undo of a removal is not los… (in progress)"]:::progress
     n23["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
     n24["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
     n25["M2-127.7 Dependency bump left out of M2-127.6:… (ready)"]:::ready
@@ -1383,7 +1383,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-28.1 | Data&#58; one tap on Undo or Redo passes over all changes with nothing left to take back | done | M3-05, M3-28 | implementer |  |
 | M3-28.2 | The words for changes that one tap skips are approved (docs) | done | M3-28.1 | implementer |  |
 | M3-FU | Follow-up burn-down for M3 | blocked | M3-07, M3-06, M3-06.1, M3-27, M3-02, M3-02.1, M3-26, M3-03, M3-04, M3-04.1, M3-04.1.1, M3-04.3, M3-04.4, M3-04.2, M3-04.2.1, M3-01, M3-05, M3-05.1, M3-05.2, M3-08, M3-08.1, M3-08.1.1, M3-08.1.1.1, M3-08.1.2, M3-09, M3-09.1, M3-09.2, M3-10, M3-10.1, M3-11, M3-11.1, M3-11.1.2, M3-11.1.1, M3-11.1.1.1, M3-11.1.1.2, M3-11.1.3, M3-11.1.3.1, M3-11.1.3.1.1, M3-11.1.3.1.2, M3-11.1.3.2, M3-11.2, M3-12, M3-12.1, M3-12.1.1, M3-12.1.3, M3-12.1.3.1, M3-12.1.2, M3-13, M3-14, M3-14.1, M3-15, M3-15.2, M3-15.3, M3-15.1, M3-16, M3-17, M3-17.1, M3-18, M3-19, M3-19.1, M3-20, M3-21, M3-22, M3-23, M3-24, M3-24.1, M3-24.2, M3-24.2.1, M3-24.2.2, M3-24.3, M3-24.3.1, M3-24.4, M3-24.4.2, M3-24.4.4, M3-24.4.3, M3-24.4.1, M3-24.5, M3-24.5.1, M3-24.5.3, M3-24.5.5, M3-24.5.4, M3-24.5.2, M3-24.5.6, M3-24.5.7, M3-24.5.10, M3-24.5.11, M3-24.5.12, M3-24.5.8, M3-24.5.9, M3-24.6, M3-24.7, M3-24.8, M3-24.9, M3-28, M3-28.1, M3-28.2, M3-30, M3-25, M3-25.3, M3-25.4, M3-25.5, M3-25.6, M3-25.1, M3-25.2, M3-29, M3-29.1 | implementer |  |
-| M3-30 | Domain&#58; Undo and Redo always run out, also after late Undos of two phones | ready | M3-29 | implementer |  |
+| M3-30 | Domain&#58; Undo and Redo always run out, also after late Undos of two phones | in progress | M3-29 | implementer | [#1954](https://github.com/bondo/tally/issues/1954) |
 | M3-O10 | Approve the words on the history of a list in the privacy text (M3-14), or say what to change | done | M3-14 | owner |  |
 | M3-25 | Undo and Redo of a move while the list is open | done | M2-270.9.2, M3-04.2 | implementer |  |
 | M3-25.3 | Undo of a move whose place has changed since says so | done | M3-25 | implementer |  |
@@ -1424,7 +1424,7 @@ flowchart LR
     n20["M3-24.5.9 UI: remove the draft marks of the log… (ready)"]:::ready
     n21["M3-24.7 UI: open the log of changes from a lis… (blocked)"]:::blocked
     n22["M3-FU Follow-up burn-down for M3 (blocked)"]:::blocked
-    n23["M3-30 Domain: Undo and Redo always run out,… (ready)"]:::ready
+    n23["M3-30 Domain: Undo and Redo always run out,… (in progress)"]:::progress
     n24["M3-25.1 Rules: a move in the stored history (ready)"]:::ready
     n25["M3-25.2 Data: Undo takes back moves from the … (blocked)"]:::blocked
     n26["M3-29.1 Domain: what an Undo of mine showed… (ready)"]:::ready
@@ -1872,6 +1872,7 @@ Apart, in no slice: 474 done rows without a class, 23 docs-only rows.
 - **owner to-do** [#1183](https://github.com/bondo/tally/issues/1183): &#91;owner&#93; M2-O2&#58; Write the R10 device notes for M2
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
 - **owner to-do** [#1907](https://github.com/bondo/tally/issues/1907): &#91;owner&#93; M2-O9&#58; Put JDK 25 on PATH in the setup script of the agent environments
+- **PR to merge** [#1943](https://github.com/bondo/tally/issues/1943): M2-412&#58; Design&#58; a small sign that changes wait to be sent, and an Offline bar that does not mov…
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
