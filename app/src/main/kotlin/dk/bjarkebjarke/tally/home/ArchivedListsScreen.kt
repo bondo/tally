@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -29,10 +30,7 @@ import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.StayAtTop
 import dk.bjarkebjarke.tally.TallyTheme
-import dk.bjarkebjarke.tally.connectivity.BottomBar
-import dk.bjarkebjarke.tally.connectivity.BringingClearOfBar
-import dk.bjarkebjarke.tally.connectivity.WithOfflineBarRoom
-import dk.bjarkebjarke.tally.connectivity.underBar
+import dk.bjarkebjarke.tally.connectivity.OfflineBanner
 import dk.bjarkebjarke.tally.domain.connectivity.BannerState
 import dk.bjarkebjarke.tally.domain.list.ListRow
 import dk.bjarkebjarke.tally.domain.list.ListTypeFilter
@@ -47,7 +45,6 @@ const val ARCHIVED_TAG = "archived_lists"
 /**
  * The archived lists (LIST-06.2, wireframe 53): the rows of the Lists screen, in the order given, with [onBack] and no
  * Create list button. [banner], the chip of a [type] filter ([onShowType]) and [notice] show as on the Lists screen.
- * The bar lies over the bottom, and the rows have its room under them at all times (M2-412.2).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -66,7 +63,6 @@ fun ArchivedListsScreen(
     Scaffold(
         modifier.testTag(ARCHIVED_TAG),
         snackbarHost = { NoticeSnackbarHost(snackbar) },
-        bottomBar = { BottomBar(banner) },
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.lists_archived_title), Modifier.semantics { heading() }) },
@@ -78,23 +74,19 @@ fun ArchivedListsScreen(
             )
         },
     ) { padding ->
-        WithOfflineBarRoom(Modifier.fillMaxSize().underBar(padding)) { room ->
-            BringingClearOfBar(room.takeIf { banner != BannerState.None }) {
-                Column(Modifier.fillMaxSize()) {
-                    if (type != ListTypeFilter.ALL) TypeChip(type, onShowType)
-                    val scroll = rememberLazyListState()
-                    // only with rows: those read after a restore are not a new first row
-                    if (rows.isNotEmpty()) StayAtTop(scroll, rows.first().id)
-                    LazyColumn(
-                        Modifier.fillMaxSize(),
-                        state = scroll,
-                        contentPadding =
-                            PaddingValues(Spacing.l, Spacing.s, Spacing.l, Spacing.s + room),
-                        verticalArrangement = Arrangement.spacedBy(Spacing.s),
-                    ) {
-                        items(rows, key = { it.id }) { row -> ListRowCard(row) { onOpenList(row.id) } }
-                    }
-                }
+        Column(Modifier.fillMaxSize().padding(padding)) {
+            if (banner != BannerState.None) OfflineBanner(banner)
+            if (type != ListTypeFilter.ALL) TypeChip(type, onShowType)
+            val scroll = rememberLazyListState()
+            // only with rows: those read after a restore are not a new first row
+            if (rows.isNotEmpty()) StayAtTop(scroll, rows.first().id)
+            LazyColumn(
+                Modifier.fillMaxSize(),
+                state = scroll,
+                contentPadding = PaddingValues(horizontal = Spacing.l, vertical = Spacing.s),
+                verticalArrangement = Arrangement.spacedBy(Spacing.s),
+            ) {
+                items(rows, key = { it.id }) { row -> ListRowCard(row) { onOpenList(row.id) } }
             }
         }
     }
