@@ -209,7 +209,7 @@ internal class DragPosition(
         speed: Float,
         slack: Float,
     ) {
-        // Not the way alone: the list may only later have room, as when it gets lower
+        // Not the way alone: the list may only later have room, as when the offline banner makes it lower
         snapshotFlow { towards(id, zone, slack).takeIf { room(id, it) > 0 } ?: 0 }.collectLatest { way ->
             var before = withFrameNanos { it }
             while (room(id, way) > 0) {
