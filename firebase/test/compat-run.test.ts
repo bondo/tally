@@ -600,11 +600,12 @@ const NULLED = ["item.anonymise.account", "item.anonymise.former"];
 const YEARS = "['releaseYear', 'reReleaseYear']";
 const MOVES = ["order.move", "order.move.several", "order.move.takeOut", "order.move.back"];
 const ORDERS = ["order.start", "list.sort", ...MOVES];
-const UNDONE = ["history.clearYear", "history.tick", "history.remove"];
+const UNDOABLE = ["history.add", "history.clearYear", "history.tick", "history.remove"];
 const ENTRIES = [
-    ...["history.add", "history.restore", "history.edit", ...UNDONE],
-    ...["history.undo", "history.redo"],
+    ...[...UNDOABLE, "history.restore", "history.edit", "history.undo", "history.redo"],
 ];
+const CLEAR = "history.clearYear";
+const BASED = ENTRIES.filter((g) => g !== "history.remove");
 const HISTORY_SHARE = "&& after.historyFrom == request.time && after.historyPrivate == true";
 const SHARED_HOME = "get(householdDoc(after.sharedWith)).data";
 const HISTORY_CLEARED = "&& after.historyCleared == true";
@@ -617,10 +618,15 @@ const LOG = "&& !deleting(list) && 'historyFrom' in list && followsList(list);";
 const ENTERS = "return takesEntries(get(logDoc(lid, log)).data, list)";
 const NAMES = ["history.add", "history.edit", "history.tick", "history.remove"];
 const DATED = ["history.add", "history.edit", "history.remove"];
-const EDITS = ["history.edit", "history.clearYear"];
-const ADDER_AFTER = "getAfter(itemDoc(lid, entry.item)).data.createdBy";
+const EDITS = ["history.edit", CLEAR];
+const GONE_OR_BACK = ["history.restore", "history.remove"];
+const ITEM_AFTER = "getAfter(itemDoc(lid, entry.item)).data";
 const WHOLE = "(entry.before == null ? entry.after : entry.before)";
-const NARROWED: [string, string, string, string, string[]][] = [
+type Narrowed = [string, string, string, string, string[]];
+const onEntry = (form: string, to: string, only: string, groups: string[]): Narrowed => {
+    return [form, `${to}, on an entry`, ENTERS, `${ENTERS} && ${only}`, groups];
+};
+const NARROWED: Narrowed[] = [
     [
         "a PLAIN list, the default kind",
         "to COLLECTION lists",
@@ -1349,7 +1355,7 @@ const NARROWED: [string, string, string, string, string[]][] = [
             ],
             [ORDERED, "to lists without sort", "!('sort' in list)"],
         ] as const
-    ).flatMap(([form, to, only]): [string, string, string, string, string[]][] => [
+    ).flatMap(([form, to, only]): Narrowed[] => [
         [
             form,
             `${to}, on the start of a history`,
@@ -1358,143 +1364,98 @@ const NARROWED: [string, string, string, string, string[]][] = [
             ["history.start"],
         ],
         [form, `${to}, on a log`, LOG, LOG.replace(";", ` && ${only};`), ["history.log"]],
-        [
-            form,
-            `${to}, on an entry`,
-            ENTERS,
-            `${ENTERS} && ${only}`,
-            ENTRIES.filter((g) => form !== PLAIN || g !== "history.clearYear"),
-        ],
+        // Nothing on a PLAIN list has a year to clear.
+        onEntry(form, to, only, form === PLAIN ? ENTRIES.filter((g) => g !== CLEAR) : ENTRIES),
     ]),
-    ...(
-        [
-            [
-                "by the creator, in a log from before the share",
-                "to logs since the last share",
-                "get(logDoc(lid, log)).data.since >= list.historyFrom",
-                ENTRIES,
-            ],
-            [
-                "by a member, in a log since the share",
-                "to the creator, where a history was shared",
-                "(list.createdBy == request.auth.uid || !('historyPrivate' in list))",
-                ENTRIES,
-            ],
-            [
-                "with a name other than the item's",
-                "to the item's own name, where it is one of letters",
-                "(entry.name == getAfter(itemDoc(lid, entry.item)).data.name || !entry.name.matches('[A-Za-z ]{2,}'))",
-                ["history.tick"],
-            ],
-            ["an untick", "to ticks", "entry.after.have", ["history.tick"]],
-            ["of a year alone", "to edits of the name", "'name' in entry.after", EDITS],
-            [
-                "of the name alone",
-                "to edits that change a year, where there is one",
-                `(list.kind == 'PLAIN' || entry.before.keys().hasAny(${YEARS}))`,
-                ["history.edit"],
-            ],
-            [
-                "with no years, on a COLLECTION list",
-                "to items with a year there",
-                `(list.kind == 'PLAIN' || ${WHOLE}.keys().hasAny(${YEARS}))`,
-                ["history.add", "history.restore", "history.remove"],
-            ],
-            // The rules' own names and years have a default of one letter and 1900, so these two look at the entry.
-            [
-                SHORT,
-                "to item names of 2 or more",
-                `${WHOLE}.get('name', entry.get('name', '--')).matches('.{2,}')`,
-                NAMES,
-            ],
-            [
-                "with the first year",
-                "to years from 1901",
-                `${WHOLE}.get('releaseYear', 0) != 1900`,
-                DATED,
-            ],
-            ["with an item had", "to items not had", "entry.after.have == false", ["history.add"]],
-            [
-                "with an item not had",
-                "to items that are had",
-                `${WHOLE}.have`,
-                ["history.restore", "history.remove"],
-            ],
-            [
-                "as an Undo",
-                "to changes and Redos",
-                "!('undoes' in entry)",
-                ["history.add", ...UNDONE],
-            ],
-            [
-                "as a Redo",
-                "to changes and Undos",
-                "!('redoes' in entry)",
-                ["history.add", ...UNDONE],
-            ],
-            [
-                "of a change that was redone",
-                "to one that was not",
-                "!('redoes' in get(entryDoc(lid, log, entry.undoes)).data)",
-                ["history.undo"],
-            ],
-            // As plain as an add's, till M3-17 names what an Undo undoes (M3-15.1).
-            [
-                "without the removal it undoes",
-                "to a plain add of an item made now",
-                "(entry.keys().hasAny(['undoes', 'redoes']) || entry.after.createdAt == request.time)",
-                ["history.restore"],
-            ],
-            [
-                "of an own item that the server has",
-                "to own items it has not",
-                "(!('mine' in entry) || entry.before.createdAt == request.time)",
-                ["history.remove"],
-            ],
-            [
-                "of the release year, cleared",
-                "to the re-release year with it",
-                "('reReleaseYear' in entry.before || !('name' in entry.after))",
-                ["history.clearYear"],
-            ],
-            [
-                "of the re-release year, cleared",
-                "to the release year with it",
-                "'releaseYear' in entry.before",
-                ["history.clearYear"],
-            ],
-            [
-                "of a year the item did not have",
-                "to years it had",
-                "entry.before.keys().hasAll(entry.after.keys())",
-                ["history.edit"],
-            ],
-            [
-                "with nothing seen from the server",
-                "to entries with a base",
-                "entry.base != null",
-                ENTRIES.filter((g) => g !== "history.remove"),
-            ],
-            [
-                "of an item the list's creator added",
-                "to the creator's Undo of others",
-                `(${ADDER_AFTER} in [null, request.auth.uid] || list.createdBy == request.auth.uid)`,
-                ["history.restore"],
-            ],
-            [
-                "of an item another member added",
-                "to the creator as the other adder",
-                `${ADDER_AFTER} in [null, request.auth.uid, list.createdBy]`,
-                ["history.restore"],
-            ],
-        ] satisfies [string, string, string, string[]][]
-    ).map(([form, to, only, groups]): [string, string, string, string, string[]] => [
-        form,
-        `${to}, on an entry`,
-        ENTERS,
-        `${ENTERS} && ${only}`,
-        groups,
-    ]),
+    onEntry(
+        "by the creator, in a log from before the share",
+        "to logs since the last share",
+        "get(logDoc(lid, log)).data.since >= list.historyFrom",
+        ENTRIES,
+    ),
+    onEntry(
+        "by a member, in a log since the share",
+        "to the creator, where a history was shared",
+        "(list.createdBy == request.auth.uid || !('historyPrivate' in list))",
+        ENTRIES,
+    ),
+    onEntry(
+        "with a name other than the item's",
+        "to the item's own name, where it is one of letters",
+        `(entry.name == ${ITEM_AFTER}.name || !entry.name.matches('[A-Za-z ]{2,}'))`,
+        ["history.tick"],
+    ),
+    onEntry("an untick", "to ticks", "entry.after.have", ["history.tick"]),
+    onEntry("of a year alone", "to edits of the name", "'name' in entry.after", EDITS),
+    onEntry(
+        "of the name alone",
+        "to edits that change a year, where there is one",
+        `(list.kind == 'PLAIN' || entry.before.keys().hasAny(${YEARS}))`,
+        ["history.edit"],
+    ),
+    onEntry(
+        "with no years, on a COLLECTION list",
+        "to items with a year there",
+        `(list.kind == 'PLAIN' || ${WHOLE}.keys().hasAny(${YEARS}))`,
+        ["history.add", ...GONE_OR_BACK],
+    ),
+    // The rules' own names and years have a default of one letter and 1900, so these two look at the entry.
+    onEntry(
+        SHORT,
+        "to item names of 2 or more",
+        `${WHOLE}.get('name', entry.get('name', '--')).matches('.{2,}')`,
+        NAMES,
+    ),
+    onEntry("with the first year", "to 1901 on", `${WHOLE}.get('releaseYear', 0) != 1900`, DATED),
+    onEntry("with an item had", "to items not had", "entry.after.have == false", ["history.add"]),
+    onEntry("with an item not had", "to items had", `${WHOLE}.have`, GONE_OR_BACK),
+    onEntry("as an Undo", "to changes and Redos", "!('undoes' in entry)", UNDOABLE),
+    onEntry("as a Redo", "to changes and Undos", "!('redoes' in entry)", UNDOABLE),
+    onEntry(
+        "of a change that was redone",
+        "to one that was not",
+        "!('redoes' in get(entryDoc(lid, log, entry.undoes)).data)",
+        ["history.undo"],
+    ),
+    // As plain as an add's, till M3-17 names what an Undo undoes (M3-15.1).
+    onEntry(
+        "without the removal it undoes",
+        "to a plain add of an item made now",
+        "('undoes' in entry || entry.after.createdAt == request.time)",
+        ["history.restore"],
+    ),
+    onEntry(
+        "of an own item that the server has",
+        "to own items it has not",
+        "(!('mine' in entry) || entry.before.createdAt == request.time)",
+        ["history.remove"],
+    ),
+    onEntry(
+        "of the release year, cleared",
+        "to the re-release year with it",
+        "('reReleaseYear' in entry.before || !('name' in entry.after))",
+        [CLEAR],
+    ),
+    onEntry("of the re-release year, cleared", "to both", "'releaseYear' in entry.before", [CLEAR]),
+    onEntry(
+        "of a year the item did not have",
+        "to years it had",
+        "entry.before.keys().hasAll(entry.after.keys())",
+        ["history.edit"],
+    ),
+    onEntry("with nothing seen from the server", "to a base", "entry.base != null", BASED),
+    onEntry(
+        "of an item the list's creator added",
+        "to the creator's Undo of others",
+        `(${ITEM_AFTER}.createdBy in [null, request.auth.uid] || list.createdBy == request.auth.uid)`,
+        ["history.restore"],
+    ),
+    onEntry(
+        "of an item another member added",
+        "to the creator as the other adder",
+        `${ITEM_AFTER}.createdBy in [null, request.auth.uid, list.createdBy]`,
+        ["history.restore"],
+    ),
     [
         "with the step to the value before both",
         "to the step to the other version",
