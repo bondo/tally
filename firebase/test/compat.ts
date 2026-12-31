@@ -1027,7 +1027,7 @@ function valueOf(
 // An entry of the list's name (H12) has no item: M3-19.1 adds it.
 export function dataOf(writes: Write[], caller: string | null, form?: Form): Fields[] {
     const item = writes.find((w) => w.path.endsWith("/items/{itemId}"));
-    const mirrored = writes.some((w) => Object.keys(w.fields).some((f) => f.startsWith("after/")));
+    const mirrored = writes.some((w) => Object.keys(w.fields).some((f) => /^after(\/|$)/.test(f)));
     const valueIn = (w: Write, f: string, type: string): unknown => {
         const values = form?.values?.[w.id] ?? {};
         if (f in values && values[f] === undefined) return undefined;
