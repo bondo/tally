@@ -346,9 +346,10 @@ const groupOf = (w: Write): string => w.batch ?? w.id;
 
 // Other forms installed apps send these writes in (#1210), each an allowed row of its groups next to the one as their
 // actor: who sends it (`as`), a world laid over the scenario's (fields over a document's own, undefined drops a field,
-// null the document) and values over OVERRIDES. A form with values skips an alternative it has none for: that is its
-// first form again. The fields are the fixture's, but the app leaves out what is not set or not changed (Payloads.kt):
-// a value undefined drops its field, and `adds` holds fields the fixture's write does not have (#1281). `leaves` names
+// null the document) and values over OVERRIDES. A form with values or `adds` skips an alternative it has none for: that
+// is its first form again. The fields are the fixture's, but the app leaves out what is not set or not changed (Payloads.kt):
+// a value undefined drops its field, and `adds` holds fields the fixture's write does not have (#1281), or one dropped
+// so, to send it as another type. `leaves` names
 // the writes of the batch that the app does not send in this form. The last forms are at a limit the app allows, upper or
 // lower (#1282). compat-run.test.ts narrows a rule for each.
 export interface Form {
@@ -374,8 +375,14 @@ const each = (ids: string[], fields: Fields): Record<string, Fields> =>
 // The adds and the edit of an item, each with both years set to this one.
 const YEARED = [...ADDS, "item.edit"];
 const LAST_YEAR = new Date().getUTCFullYear() + 50;
-const inYear = (year: number): Record<string, Fields> =>
-    each(YEARED, { releaseYear: year, reReleaseYear: year });
+const inYear = (year: number): Record<string, Fields> => ({
+    ...each([...YEARED, "history.add.item", "history.edit.item"], {
+        ...{ releaseYear: year, reReleaseYear: year },
+    }),
+    ...each(["history.edit.entry", ...REMOVALS], {
+        ...{ "before/releaseYear": year, "before/reReleaseYear": year },
+    }),
+});
 const USER_NAMES = ["user.saveName", "user.create", "user.rename", "household.create"];
 const MEMBER_NAMES = ["user.rename.member", "household.create.member", "household.join.member"];
 const ITEM_NAMES = [...ADDS, ...UNDOS, "item.edit", "item.edit.clearYear"];
@@ -387,19 +394,41 @@ const withNames = (...lengths: [number, number, number]): Record<string, Fields>
         ...each(USER_NAMES, { name: user }),
         ...each(MEMBER_NAMES, { displayName: user }),
         ...each(["list.create", "list.rename"], { name: list }),
-        ...each(ITEM_NAMES, { name: item }),
+        ...each([...ITEM_NAMES, "history.add.item", "history.edit.item"], { name: item }),
+        ...each(["history.edit.entry", ...REMOVALS], { "before/name": item }),
+        "history.tick.entry": { name: item },
     };
 };
 const NAMED = [
     ...[...USER_NAMES, "household.join", "list.create", "list.rename"],
     ...[...ADDS, "item.undo", "item.edit", "item.edit.clearYear"],
+    ...["history.add", "history.edit", "history.tick", "history.remove"],
 ];
+const DATED = [...YEARED, "history.add", "history.edit", "history.remove"];
 const MOVES = ["order.move", "order.move.several", "order.move.takeOut", "order.move.back"];
 const ORDERS = ["order.start", "list.sort", ...MOVES];
 const HISTORY_GONE = ["list.delete.history", "list.clearHistory"];
+const H_START = ["history.start", "history.log"];
+const UNDOABLE = ["history.add", "history.clearYear", "history.tick", "history.remove"];
 const ENTRIES = [
-    ...["history.add", "history.restore", "history.edit", "history.clearYear"],
-    ...["history.tick", "history.remove", "history.undo", "history.redo"],
+    ...[...UNDOABLE, "history.restore", "history.edit", "history.undo", "history.redo"],
+];
+const REMOVALS = ["history.remove.entry", "history.remove.entry.mine"];
+const RESTORED = ["history.restore.item", "history.restore.item.mine"];
+const RESTORES = ["history.restore.entry", "history.restore.entry.mine"];
+const UNDOABLE_ENTRIES = [
+    ...["history.add.entry", "history.clearYear.entry", "history.tick.entry", ...REMOVALS],
+];
+const NO_YEARS_BEFORE: Fields = {
+    "before/releaseYear": undefined,
+    "before/reReleaseYear": undefined,
+};
+const RENAMED = { "history.edit.item": NO_YEARS, "history.edit.entry": NO_YEARS_BEFORE };
+// The entries that have a base in the fixture.
+const WITH_BASE = [
+    ...["history.add.entry", "history.clearYear.entry", "history.tick.entry", ...RESTORES],
+    ...["history.edit.entry", "history.undo.entry", "history.undo.entry.step"],
+    ...["history.redo.entry", "history.redo.entry.step"],
 ];
 const FULL = Array.from({ length: 2000 }, (_x, i) => `full${String(i).padStart(16, "0")}`);
 const PLACES_3999 = Array.from({ length: 3999 }, (_x, i) => `gone${String(i).padStart(16, "0")}`);
@@ -415,7 +444,7 @@ export const FORMS: Form[] = [
         groups: [
             ...["list.rename", "list.share", "list.stopSharing", "list.unshare"],
             ...["list.flagDeleting", "item.undo", ...ORDERS, "list.share.history"],
-            ...HISTORY_GONE,
+            ...[...HISTORY_GONE, ...H_START],
         ],
         world: { [P.list]: { kind: "PLAIN" } },
     },
@@ -423,7 +452,7 @@ export const FORMS: Form[] = [
         name: "on a PLAIN list",
         groups: [
             ...["list.delete.items", "list.delete", "item.tick", "item.delete"],
-            "item.anonymise.former",
+            ...["item.anonymise.former", "history.tick", "history.undo", "history.redo"],
         ],
         world: { [P.list]: { kind: "PLAIN" }, [P.item]: { releaseYear: undefined } },
     },
@@ -442,7 +471,7 @@ export const FORMS: Form[] = [
         groups: [
             ...["list.rename", "list.share", "list.stopSharing", "list.unshare"],
             ...["list.flagDeleting", "item.undo", "item.tick", "item.delete", ...ORDERS],
-            ...["list.share.history", "list.clearHistory"],
+            ...["list.share.history", "list.clearHistory", ...H_START, ...ENTRIES],
         ],
         world: { [P.list]: { countedItem: ITEM } },
     },
@@ -458,9 +487,98 @@ export const FORMS: Form[] = [
             ...["list.rename", "list.flagDeleting", "list.delete.items", "list.delete"],
             ...["item.create", "item.create.had", "item.undo", "item.edit", "item.edit.clearYear"],
             ...["item.tick", "item.delete", "item.anonymise.former", ...ORDERS, ...HISTORY_GONE],
+            ...H_START,
         ],
         as: ALICE,
         world: { [P.list]: { sharedWith: null } },
+    },
+    {
+        name: "by the creator on a private list",
+        groups: ENTRIES,
+        as: ALICE,
+        world: { [P.list]: { sharedWith: null }, [P.log]: { uid: ALICE } },
+    },
+    // The creator's log goes on after a share, a member's starts after it (M3.md H9).
+    {
+        name: "by the creator, in a log from before the share",
+        groups: ENTRIES,
+        as: ALICE,
+        world: {
+            [P.list]: { historyFrom: new Date(1), historyPrivate: true },
+            [P.log]: { uid: ALICE },
+        },
+    },
+    {
+        name: "by a member, in a log since the share",
+        groups: ENTRIES,
+        world: {
+            [P.list]: { historyFrom: new Date(1), historyPrivate: true },
+            [P.log]: { since: new Date(1) },
+        },
+    },
+    // A tick made offline, after a rename that the phone has not seen (H18).
+    {
+        name: "with a name other than the item's",
+        groups: ["history.tick"],
+        values: { "history.tick.entry": { name: "Oat milk" } },
+    },
+    // Made before the phone has seen anything from the server (H3), as the first add on a new list.
+    {
+        name: "with nothing seen from the server",
+        groups: ENTRIES.filter((g) => g !== "history.remove"),
+        values: each(WITH_BASE, { base: undefined }),
+        adds: each(WITH_BASE, { base: null }),
+    },
+    {
+        name: "as an Undo",
+        groups: UNDOABLE,
+        world: { [P.entry]: NAMED_ENTRY },
+        adds: each(UNDOABLE_ENTRIES, { undoes: ENTRY }),
+    },
+    {
+        name: "as a Redo",
+        groups: UNDOABLE,
+        world: { [P.entry]: UNDONE },
+        adds: each(UNDOABLE_ENTRIES, { redoes: ENTRY }),
+    },
+    {
+        name: "without the removal it undoes",
+        groups: ["history.restore"],
+        values: each(RESTORES, { undoes: undefined }),
+    },
+    {
+        name: "of a change that was redone",
+        groups: ["history.undo"],
+        world: { [P.entry]: { redoes: "0".repeat(20) } },
+    },
+    {
+        name: "with the step to the value before both",
+        groups: ["history.undo", "history.redo"],
+        values: each(["history.undo.entry.step", "history.redo.entry.step"], { step: "before" }),
+    },
+    {
+        name: "of a late Undo or Redo",
+        groups: ["history.undo"],
+        world: { [P.entry]: UNDONE },
+        values: { "history.undo.entry.step": { step: "late" } },
+    },
+    {
+        name: "with an item had",
+        groups: ["history.add"],
+        values: { "history.add.item": { have: true } },
+        adds: { "history.add.list": { haveCount: FV.increment(1) } },
+    },
+    {
+        name: "of an own item that the server has",
+        groups: ["history.remove"],
+        world: { [P.item]: { createdBy: BOB } },
+        adds: { "history.remove.entry": { mine: true } },
+    },
+    {
+        name: "of a year the item did not have",
+        groups: ["history.edit"],
+        world: { [P.item]: { reReleaseYear: undefined } },
+        values: { "history.edit.entry": { "before/reReleaseYear": undefined } },
     },
     {
         name: "by a member, not the creator",
@@ -478,8 +596,8 @@ export const FORMS: Form[] = [
     },
     {
         name: "of an item the list's creator added",
-        groups: ["item.undo"],
-        values: { "item.undo": { createdBy: ALICE } },
+        groups: ["item.undo", "history.restore"],
+        values: each(["item.undo", "history.restore.item.mine"], { createdBy: ALICE }),
     },
     {
         name: "of an item another member added",
@@ -488,12 +606,20 @@ export const FORMS: Form[] = [
         values: { "item.undo": { createdBy: BOB } },
     },
     {
+        name: "of an item another member added",
+        groups: ["history.restore"],
+        as: ALICE,
+        world: { [P.log]: { uid: ALICE } },
+        values: { "history.restore.item.mine": { createdBy: BOB } },
+    },
+    {
         name: "an untick",
-        groups: ["item.tick"],
+        groups: ["item.tick", "history.tick"],
         world: { [P.item]: { have: true }, [P.list]: { haveCount: 1 } },
         values: {
-            "item.tick": { have: false },
-            "item.tick.list": { haveCount: FV.increment(-1) },
+            ...each(["item.tick", "history.tick.item"], { have: false }),
+            ...each(["item.tick.list", "history.tick.list"], { haveCount: FV.increment(-1) }),
+            "history.tick.entry": { "before/have": true },
         },
     },
     {
@@ -604,7 +730,7 @@ export const FORMS: Form[] = [
         groups: [
             ...["list.rename", "list.flagDeleting", "list.delete.items", "list.delete"],
             ...["item.create", "item.create.had", "item.undo", "item.edit", "item.edit.clearYear"],
-            ...["item.tick", "item.delete", ...ORDERS, ...HISTORY_GONE],
+            ...["item.tick", "item.delete", ...ORDERS, ...HISTORY_GONE, ...H_START, ...ENTRIES],
         ],
         as: BOB,
         world: { ...CLEANED, [P.list]: { createdBy: BOB } },
@@ -707,22 +833,26 @@ export const FORMS: Form[] = [
     },
     {
         name: "on a PLAIN list",
-        groups: ["item.create", "item.create.had"],
+        groups: ["item.create", "item.create.had", "history.add", "history.restore"],
         world: { [P.list]: { kind: "PLAIN" } },
-        values: each(ADDS, NO_YEARS),
+        values: each([...ADDS, "history.add.item", ...RESTORED], NO_YEARS),
     },
     {
         name: "on a PLAIN list",
-        groups: ["item.edit"],
-        world: { [P.list]: { kind: "PLAIN" }, [P.item]: { releaseYear: undefined } },
-        values: { "item.edit": NO_YEARS },
+        groups: ["item.edit", "history.edit", "history.remove"],
+        world: { [P.list]: { kind: "PLAIN" }, [P.item]: NO_YEARS },
+        values: { "item.edit": NO_YEARS, ...RENAMED, ...each(REMOVALS, NO_YEARS_BEFORE) },
     },
-    { name: "with no years, on a COLLECTION list", groups: ADDS, values: each(ADDS, NO_YEARS) },
     {
         name: "with no years, on a COLLECTION list",
-        groups: ["item.edit"],
-        world: { [P.item]: { releaseYear: undefined } },
-        values: { "item.edit": NO_YEARS },
+        groups: [...ADDS, "history.add", "history.restore"],
+        values: each([...ADDS, "history.add.item", ...RESTORED], NO_YEARS),
+    },
+    {
+        name: "with no years, on a COLLECTION list",
+        groups: ["item.edit", "history.remove"],
+        world: { [P.item]: NO_YEARS },
+        values: { "item.edit": NO_YEARS, ...each(REMOVALS, NO_YEARS_BEFORE) },
     },
     { name: "with a release year alone", groups: ADDS, values: each(ADDS, NO_REISSUE) },
     { name: "with a re-release year alone", groups: ADDS, values: each(ADDS, NO_YEAR) },
@@ -732,6 +862,22 @@ export const FORMS: Form[] = [
         world: { [P.item]: { reReleaseYear: 2001 } },
         values: { "item.edit.clearYear": { releaseYear: undefined } },
         adds: { "item.edit.clearYear": { reReleaseYear: FV.delete() } },
+    },
+    {
+        name: "of the re-release year, cleared",
+        groups: ["history.clearYear"],
+        values: {
+            "history.clearYear.item": NO_YEAR,
+            "history.clearYear.entry": { "before/releaseYear": undefined },
+        },
+    },
+    {
+        name: "of the release year, cleared",
+        groups: ["history.clearYear"],
+        values: {
+            "history.clearYear.item": NO_REISSUE,
+            "history.clearYear.entry": { "before/reReleaseYear": undefined },
+        },
     },
     // One person added the item and another edited it last, or the adder is already gone, so only one uid is nulled.
     {
@@ -752,25 +898,41 @@ export const FORMS: Form[] = [
         world: { [P.item]: { createdBy: null } },
         values: each(NULLED, { createdBy: undefined }),
     },
-    { name: "of the name alone", groups: ["item.edit"], values: { "item.edit": NO_YEARS } },
+    {
+        name: "of the name alone",
+        groups: ["item.edit", "history.edit"],
+        values: { "item.edit": NO_YEARS, ...RENAMED },
+    },
     {
         name: "of a year alone",
-        groups: ["item.edit", "item.edit.clearYear"],
+        groups: ["item.edit", "item.edit.clearYear", "history.edit", "history.clearYear"],
         values: {
-            "item.edit": { name: undefined, reReleaseYear: undefined },
+            ...each(["item.edit", "history.edit.item", "history.clearYear.item"], {
+                ...{ name: undefined, reReleaseYear: undefined },
+            }),
             "item.edit.clearYear": { name: undefined },
+            ...each(["history.edit.entry", "history.clearYear.entry"], {
+                ...{ "before/name": undefined, "before/reReleaseYear": undefined },
+            }),
+        },
+        adds: each(["history.edit.entry", "history.clearYear.entry"], { name: "Milk" }),
+    },
+    {
+        name: "with an item not had",
+        groups: ["item.delete", "history.remove"],
+        world: { [P.item]: { have: false }, [P.list]: { haveCount: 0 } },
+        values: {
+            ...each(["item.delete.list", "history.remove.list"], { haveCount: undefined }),
+            ...each(REMOVALS, { "before/have": false }),
         },
     },
     {
         name: "with an item not had",
-        groups: ["item.delete"],
-        world: { [P.item]: { have: false }, [P.list]: { haveCount: 0 } },
-        values: { "item.delete.list": { haveCount: undefined } },
-    },
-    {
-        name: "with an item not had",
-        groups: ["item.undo"],
-        values: { ...each(UNDOS, { have: false }), "item.undo.list": { haveCount: undefined } },
+        groups: ["item.undo", "history.restore"],
+        values: {
+            ...each([...UNDOS, ...RESTORED], { have: false }),
+            ...each(["item.undo.list", "history.restore.list"], { haveCount: undefined }),
+        },
     },
     {
         name: "with the deleted item's years",
@@ -799,8 +961,8 @@ export const FORMS: Form[] = [
         groups: YEARED,
         values: each(YEARED, { releaseYear: 2001, reReleaseYear: 1999 }),
     },
-    { name: "with the first year", groups: YEARED, values: inYear(1900) },
-    { name: "with the last year", groups: YEARED, values: inYear(LAST_YEAR) },
+    { name: "with the first year", groups: DATED, values: inYear(1900) },
+    { name: "with the last year", groups: DATED, values: inYear(LAST_YEAR) },
     // A stop sharing leaves both keys of the history as the share before it set them (M3.md H10).
     {
         name: "again, after a stop sharing",
@@ -863,7 +1025,7 @@ export const FORMS: Form[] = [
             ...["list.flagDeleting", "list.delete.items", "list.delete"],
             ...["item.create", "item.create.had", "item.undo", "item.edit", "item.edit.clearYear"],
             ...["item.tick", "item.delete", ...NULLED, "list.share.history", ...HISTORY_GONE],
-            ...["history.start", "history.log", ...ENTRIES],
+            ...[...H_START, ...ENTRIES],
         ],
         world: {
             [P.list]: { sort: "HAND" },
@@ -1166,7 +1328,9 @@ export async function runCompat(
                 ];
                 for (const f of FORMS) {
                     if (!f.groups.includes(g.key)) continue;
-                    if (f.values && !g.writes.some((w) => f.values?.[w.id])) continue;
+                    const changed = Object.keys({ ...f.values, ...f.adds });
+                    if (changed.length > 0 && !g.writes.some((w) => changed.includes(w.id)))
+                        continue;
                     callers.push([f.name, f.as ?? UIDS[actor], f.verified ?? true, true, true, f]);
                 }
                 for (const [label, uid, verified, allowed, own, form] of callers) {

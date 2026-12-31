@@ -1454,7 +1454,7 @@ const NARROWED: [string, string, string, string, string[]][] = [
             [
                 "of the release year, cleared",
                 "to the re-release year with it",
-                "'reReleaseYear' in entry.before",
+                "('reReleaseYear' in entry.before || !('name' in entry.after))",
                 ["history.clearYear"],
             ],
             [
