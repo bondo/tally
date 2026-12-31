@@ -7049,12 +7049,12 @@ notes = "Issue #1942, part 2. Docs only: wireframes 115 to 127 (drafts), flow.md
 id = "M2-412.1"
 title = "UI: the Offline bar lies over the bottom of the open list, and no row moves"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M2-412", "M2-O11"]
-notes = "#1942 part 2: choice A of M2-O11 on the open list, also while it is empty or not read yet (NotShownYet). flow.md section 6, wireframes 119, 123, 125 and 126. The room under the last row is today's plus the bar's height at the current text size, with and without the bar; Add item and the messages stand above it. Until M2-412.3 the bar for waiting changes stands there too. Tests: the first row, the last row of a list scrolled to its end and the centred message (an empty list, a list not on the phone) stay where they are when the bar comes and goes; a row moved into view or focused is not under the bar; a row dragged down scrolls the list before it is under the bar (M2-270.10.2 starts 16 dp from the edge of the list); offline, a message with Undo open, scrolled to the end: as much of the last row shows as today. Goldens light and dark, en and da, and 200 % font, recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. Tag SYNC-01.4, .9. About 450 lines. Split point, above 500 lines: first the bar and the room, then the moved, focused and dragged row"
+notes = "#1942 part 2: choice A of M2-O11 on the open list, also while it is empty or not read yet (NotShownYet). flow.md section 6, wireframes 119, 123, 125 and 126. The room under the last row is today's plus the bar's height at the current text size, with and without the bar; Add item and the messages stand above it. Until M2-412.3 the bar for waiting changes stands there too. Tests: the first row, the last row of a list scrolled to its end and the centred message (an empty list, a list not on the phone) stay where they are when the bar comes and goes; a row moved into view or focused is not under the bar; a row dragged down scrolls the list before it is under the bar (M2-270.10.2 starts 16 dp from the edge of the list) (focused, dragged: M2-412.5); offline, a message with Undo open, scrolled to the end: as much of the last row shows as today. Goldens light and dark, en and da, and 200 % font, recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. Tag SYNC-01.4, .9. About 450 lines. Split point, above 500 lines: first the bar and the room, then the moved, focused and dragged row"
 
 [[task]]
 id = "M2-412.2"
@@ -7064,7 +7064,7 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M2-412.1"]
+depends_on = ["M2-412.1", "M2-412.5"]
 notes = "#1942 part 2: the bar of M2-412.1 on the other three screens, on the log with its own words (66). flow.md section 6, wireframe 121. The room under the last row is each screen's own of today plus the bar's height; Create list and the messages stand above it. Tests: on each screen the first row and the last row of a list scrolled to its end, and the centred messages of Lists and of the log, stay where they are when the bar comes and goes; a row or a line that gets the focus is not under the bar. Goldens light and dark, en and da, and 200 % font, recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. Tag SYNC-01.4, .9. About 350 lines"
 
 [[task]]
@@ -7086,8 +7086,19 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
-depends_on = ["M2-412.3"]
+depends_on = ["M2-412.3", "M2-412.5"]
 notes = "#1942 part 2. The owner's approval: comment 8247124975 on #1841. Takes the proposed marks off flow.md (sections 5.2, 6 and 8), SYNC-01.8, SYNC-01.9 and OQ-14 in stories.md, the wireframes README and wireframes.html, and renders 115 to 127 again, as the pictures say draft. 120 (choice B) and the arrow of 127 were not chosen: they say so or go, as a picture that is no draft says owner-approved. About 60 lines"
+
+[[task]]
+id = "M2-412.5"
+title = "UI: on the open list, a row that is focused or dragged is not left under the Offline bar"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-412.1"]
+notes = "#1942 part 2, the split of M2-412.1 (flow.md section 6; the moved row is done there). A focused row: a BringIntoViewSpec that takes the covered height off the container, in connectivity, where the screens of M2-412.2 can use it, around the LazyColumn of the open list. DragPosition scrolls from 16 dp above the bar, not above the edge of the list (M2-270.10.2). The line of a filter that hides every item, on a read-only list (BringNoneIntoView), counts as hidden under the bar. Also the comments that still say the bar is above the summary or makes the list lower (OpenListScreenshotTest, three; DragRows.scrollNearEdge). Tests: focused and dragged row with the bar, and unchanged without it. Tag SYNC-01.4, .9. About 130 lines"
 
 # slot 3
 

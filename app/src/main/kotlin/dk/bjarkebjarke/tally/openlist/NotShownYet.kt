@@ -11,17 +11,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.Dp
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.TallyTheme
-import dk.bjarkebjarke.tally.connectivity.OfflineBanner
 import dk.bjarkebjarke.tally.domain.connectivity.BannerState
 import kotlinx.coroutines.delay
 
 private const val FETCHING_AFTER_MILLIS = 1_000L
 
 /**
- * No list to draw: the offline bar (SYNC-01), and offline why a list this phone does not hold stays blank. Otherwise,
- * once [fetching], that its items are being fetched (M2-384.1).
+ * No list to draw: offline why a list this phone does not hold stays blank. Otherwise, once [fetching], that its items
+ * are being fetched (M2-384.1). The screen draws the bar (SYNC-01), and gives its [room].
  */
 @Composable
 internal fun NotShownYet(
@@ -29,15 +29,15 @@ internal fun NotShownYet(
     banner: BannerState,
     modifier: Modifier = Modifier,
     fetching: Boolean = false,
+    room: Dp? = null,
 ) {
     // Firestore says that a list is not on the phone only after a while on a slow connection: both are on their way
     val onItsWay = state == OpenListUiState.Loading || state == OpenListUiState.NotOnPhone
     Column(modifier) {
-        if (banner != BannerState.None) OfflineBanner(banner)
         if (state == OpenListUiState.NotOnPhone && banner == BannerState.Offline) {
-            Message(R.string.open_list_not_on_phone, Modifier.weight(1f))
+            Message(R.string.open_list_not_on_phone, Modifier.weight(1f), room)
         } else if (fetching && onItsWay && banner != BannerState.Offline) {
-            Message(R.string.open_list_fetching, Modifier.weight(1f))
+            Message(R.string.open_list_fetching, Modifier.weight(1f), room)
         }
     }
 }

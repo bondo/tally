@@ -28,6 +28,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.PinnableContainer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -40,6 +41,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.Dp
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
@@ -132,17 +134,19 @@ internal class MovedPin {
 
 /**
  * Scrolls to the moved row once [rows] show it in its new place, or after a while wherever another change has left it,
- * if it is not wholly in view (ITEM-08.5).
+ * if it is not wholly in view (ITEM-08.5). [spare] is the bar's room while no bar shows: it counts as view then.
  */
 @Composable
 internal fun KeepMovedInView(
     list: LazyListState,
     rows: List<ListItem>,
     moved: Moved?,
+    spare: Dp?,
 ) {
     // A move made before this screen was (a rotation) has been shown
     var done by remember { mutableIntStateOf(moved?.n ?: 0) }
     val latest by rememberUpdatedState(rows)
+    val extra by rememberUpdatedState(with(LocalDensity.current) { spare?.roundToPx() ?: 0 })
     if (moved == null || moved.n == done) return
     LaunchedEffect(moved.n) {
         fun at() = latest.indexOfFirst { it.id == moved.itemId }
@@ -150,7 +154,7 @@ internal fun KeepMovedInView(
         withFrameNanos {} // the list has then been laid out with the row in its new place
         val info = list.layoutInfo
         val row = info.visibleItemsInfo.firstOrNull { it.key == moved.itemId }
-        val end = info.viewportEndOffset - info.afterContentPadding
+        val end = info.viewportEndOffset - info.afterContentPadding + extra
         val to = at()
         // Rows can move only where nothing scrolls above them, so a row's index is its index in the lazy list
         if (row != null && row.offset >= 0 && row.offset + row.size > end) {
