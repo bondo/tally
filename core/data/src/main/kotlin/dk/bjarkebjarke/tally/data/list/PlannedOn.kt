@@ -57,6 +57,37 @@ internal suspend fun FirestoreSession.plannedOn(
     return (copy ?: keptItem(listId, itemId))?.let { PlannedOn(it, doc.takeIf { copy != null }, before ?: it) }
 }
 
+/**
+ * What the Undo of a removal is planned on: the open [list], null when it is not there, whether the phone's copy has
+ * the item ([there]), and the [item] to bring back.
+ */
+internal class UndonePlan(
+    val list: TallyList?,
+    val there: Boolean,
+    val item: ListItem,
+)
+
+/**
+ * The [UndonePlan] of [deleted] on the copy as it is now. It is read again when a removal was queued meanwhile: the
+ * check of the refused one may have sent it again, so what was read before it has the item that this removal takes
+ * (M2-407). An Undo planned on that would find the item on the server and write nothing, and the removal lands after.
+ * The item is brought back as it was read last. Nothing may suspend from here till the Undo is noted.
+ */
+internal suspend fun FirestoreSession.undonePlan(
+    listId: String,
+    deleted: ListItem,
+    commits: ItemCommits,
+): UndonePlan {
+    var item = deleted
+    while (true) {
+        val removals = commits.removals
+        val list = cachedList(listId)
+        val there = broughtBack(list, deleted, commits.record)
+        item = there ?: item
+        if (commits.removals == removals) return UndonePlan(list, there != null, item)
+    }
+}
+
 /** [deleted] as its Undo brings it back when the phone's copy of [list] has it ([KeptLists.latest]), or null. */
 internal suspend fun FirestoreSession.broughtBack(
     list: TallyList?,
