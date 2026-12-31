@@ -7510,6 +7510,18 @@ risk_class = "C"
 depends_on = ["M2-393.2"]
 notes = "#1843 (30 December 2026, job 163520591053): eth0 was down and without data before the Wi-Fi was turned off, and the restart of M2-393.2 did not bring it up. So scripts/emulator_wifi_off.py turns the Wi-Fi on again after 20 s without a route when run with --or-wifi (ui-part and repeat-tests): the tests run over it, slower, with a warning on the run. The mobile data restart is gone. startup.yml runs without it, its figures say the Wi-Fi is off, so there such a phone still fails the job. Not shown: why the mobile network did not come up, and the fallback on a real such phone. Tooling env"
 
+[[task]]
+id = "M2-413"
+title = "Flaky test: a startup job (MG8): the email field holds only a part of the typed text"
+issue = 1944
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "#1944. Not reproduced in the app: SignInFastTypingTest (Robolectric) types into the real email and password fields right after the tap and with no pause, and every character is there; a real device's input pipeline is not in that test. Both failures whose logs were read were the job's first typing on a fresh emulator. The script now types only once the field has the focus and the keyboard is asked for and its window visible, and a short read-back says which part of the email came. That the early typing is the cause is likely, not proven"
+
 # slot 4
 
 [[task]]
