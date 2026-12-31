@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 648/681 (95%) | 33 |
+| M2 | Inventory lists | 649/681 (95%) | 32 |
 | M3 | Undo, redo and a log of changes | 91/118 (77%) | 27 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 648/681 done (95%), 33 open.
+**Progress:** 649/681 done (95%), 32 open.
 
 ### Tasks
 
@@ -1048,7 +1048,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-306 | Flaky AddItemSheetKeyboardTest warm-up (#1587)&#58; report the keyboard state at the next failure | done | none | implementer |  |
 | M2-306.1 | Fix the cause of the flaky AddItemSheetKeyboardTest warm-up (#1587) from its report | done | M2-306 | implementer |  |
 | M2-316 | The link of my own household, invites after a new owner, and a running account deletion say wh… | done | none | implementer |  |
-| M2-407 | Data&#58; the Undo of a removal is not lost when its check answers just before the Undo is noted | in progress | none | implementer | [#1952](https://github.com/bondo/tally/issues/1952) |
+| M2-407 | Data&#58; the Undo of a removal is not lost when its check answers just before the Undo is noted | done | none | implementer |  |
 | M2-397 | Sign-in with a two-step code, a wrong code and turning two-step off are tested over the real SDK | done | M2-395 | implementer |  |
 | M2-387 | Privacy text&#58; when an account id goes, who can read an invite, and what the phone and a deleted … | done | M2-O8, M2-385 | implementer |  |
 | M2-O7 | Approve the text that says signing out is still going on (M2-381.1) | done | M2-381 | owner |  |
@@ -1211,17 +1211,16 @@ flowchart LR
     n19["M2-303.1.3.1 docs/tasks.toml: the rest of the finis… (ready)"]:::ready
     n20["M2-405.1 Data: an instance ended while a transa… (ready)"]:::ready
     n21["M2-335.1.1 The home says that Share or Stop shari… (ready)"]:::ready
-    n22["M2-407 Data: the Undo of a removal is not los… (in progress)"]:::progress
-    n23["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
-    n24["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
-    n25["M2-127.7 Dependency bump left out of M2-127.6:… (ready)"]:::ready
-    n26["M2-127.8 Dependency bump left out of M2-127.6:… (ready)"]:::ready
-    n27["M2-127.9 Dependency bump left out of M2-127.6:… (blocked)"]:::blocked
-    n28["M2-408 Tooling: a Startup measurement whose… (ready)"]:::ready
-    n29["M2-128.4.2.2.2 Data: the items of a refused new list… (ready)"]:::ready
-    n30["M2-128.4.2.2.8 Data: a refused new list opened again … (blocked)"]:::blocked
-    n31["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
-    n32["M2-O9 Put JDK 25 on PATH in the setup script … (owner to-do)"]:::owner
+    n22["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
+    n23["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
+    n24["M2-127.7 Dependency bump left out of M2-127.6:… (ready)"]:::ready
+    n25["M2-127.8 Dependency bump left out of M2-127.6:… (ready)"]:::ready
+    n26["M2-127.9 Dependency bump left out of M2-127.6:… (blocked)"]:::blocked
+    n27["M2-408 Tooling: a Startup measurement whose… (ready)"]:::ready
+    n28["M2-128.4.2.2.2 Data: the items of a refused new list… (ready)"]:::ready
+    n29["M2-128.4.2.2.8 Data: a refused new list opened again … (blocked)"]:::blocked
+    n30["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
+    n31["M2-O9 Put JDK 25 on PATH in the setup script … (owner to-do)"]:::owner
     n3 --> n2
     n2 --> n4
     n4 --> n5
@@ -1250,14 +1249,13 @@ flowchart LR
     n27 --> n6
     n28 --> n6
     n29 --> n6
-    n30 --> n6
     n15 --> n16
     n16 --> n17
     n14 --> n18
-    n23 --> n24
-    n17 --> n24
-    n32 --> n27
-    n29 --> n30
+    n22 --> n23
+    n17 --> n23
+    n31 --> n26
+    n28 --> n29
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1838,7 +1836,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 179 | 39 |
+| Class A | 180 | 39 |
 | Class B | 153 | 17 |
 | Class C | 115 | 154 |
 
@@ -1873,10 +1871,14 @@ Apart, in no slice: 474 done rows without a class, 23 docs-only rows.
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
 - **owner to-do** [#1907](https://github.com/bondo/tally/issues/1907): &#91;owner&#93; M2-O9&#58; Put JDK 25 on PATH in the setup script of the agent environments
 - **PR to merge** [#1943](https://github.com/bondo/tally/issues/1943): M2-412&#58; Design&#58; a small sign that changes wait to be sent, and an Offline bar that does not mov…
+- **PR to merge** [#1946](https://github.com/bondo/tally/issues/1946): M2-411&#58; the waiting bar counts the oldest unsent change, limit 10 s
+- **PR to merge** [#1949](https://github.com/bondo/tally/issues/1949): M3-12.1.2.1&#58; the count of the history entries that one phone deletes a day
+- **PR to merge** [#1950](https://github.com/bondo/tally/issues/1950): M3-15.3.1&#58; a write-shape fixture says the fields inside a map (data)
+- **PR to merge** [#1953](https://github.com/bondo/tally/issues/1953): Tooling&#58; startup_measure.py types only into a ready field (M2-413, #1944)
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
-- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +22
+- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +21
 - **task** M2-382.8.2: waits on M2-382.8.1
 - **task** M2-382.8.3: waits on M2-382.8.2
 - **task** M2-382.9: waits on M2-382.8
