@@ -328,7 +328,7 @@ export const SCENARIOS: Record<string, Record<string, Fields | null>> = {
     "history.add": NO_ITEM_LOGGED,
     "history.restore": { ...NO_ITEM_LOGGED, [P.entry]: REMOVAL },
     "history.edit": { ...LOGGED, ...REISSUED },
-    "history.clearYear": LOGGED,
+    "history.clearYear": { ...LOGGED, ...REISSUED },
     "history.tick": {
         ...{ ...LOGGED, [P.item]: { ...BASE[P.item], have: false } },
         [P.list]: listPatch({ historyFrom: T0, haveCount: 0 }),

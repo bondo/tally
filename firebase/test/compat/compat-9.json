@@ -758,7 +758,7 @@
         "after/reReleaseYear": "int",
         "after/releaseYear": "int",
         "at": "serverTimestamp",
-        "base": "null",
+        "base": "timestamp",
         "before": "null",
         "item": "string"
       }
@@ -800,7 +800,7 @@
       "actor": "member",
       "batch": "history.restore",
       "fields": {
-        "createdAt": "serverTimestamp",
+        "createdAt": "timestamp",
         "createdBy": "string",
         "have": "bool",
         "name": "string",
@@ -836,7 +836,7 @@
       "actor": "member",
       "batch": "history.restore",
       "fields": {
-        "after/createdAt": "serverTimestamp",
+        "after/createdAt": "timestamp",
         "after/have": "bool",
         "after/name": "string",
         "after/reReleaseYear": "int",
@@ -888,6 +888,7 @@
       "batch": "history.clearYear",
       "fields": {
         "name": "string",
+        "reReleaseYear": "delete",
         "releaseYear": "delete",
         "updatedAt": "serverTimestamp",
         "updatedBy": "string"
@@ -904,6 +905,7 @@
         "at": "serverTimestamp",
         "base": "timestamp",
         "before/name": "string",
+        "before/reReleaseYear": "int",
         "before/releaseYear": "int",
         "item": "string"
       }
@@ -991,7 +993,7 @@
       "fields": {
         "after": "null",
         "at": "serverTimestamp",
-        "base": "timestamp",
+        "base": "null",
         "before/createdAt": "serverTimestamp",
         "before/have": "bool",
         "before/name": "string",

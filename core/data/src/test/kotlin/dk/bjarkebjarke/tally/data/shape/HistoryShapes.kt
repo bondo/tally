@@ -31,33 +31,31 @@ internal object HistoryShapes {
             WriteShape("history.log", Method.Set, LOG, "member", null, HistoryPayloads.log("u")),
         ) +
             change("history.add", Method.Set, item("u", now, have = false), count(1, 0)) +
-            // The first change of all: the phone has seen nothing from the server, so there is no base.
-            entry("history.add", HistoryChange.Add(kept.copy(have = false, createdAt = null)), base = null) +
-            // An Undo of a removal: the item with its own createdAt again, and no adder, unless it was me (H8). Mine as
-            // in the removal below: the phone never knew when the server made it.
+            entry("history.add", HistoryChange.Add(kept.copy(have = false, createdAt = null))) +
+            // An Undo of a removal: the item with its own createdAt again, and no adder, unless it was me (H8).
             change("history.restore", Method.Set, item(null, at), count(1, 1)) +
-            itemWrite("history.restore", Method.Set, item("u", now), also = ".mine") +
+            itemWrite("history.restore", Method.Set, item("u", at), also = ".mine") +
             entry("history.restore", HistoryChange.Add(kept), step(redo = false)) +
-            entry(
-                "history.restore",
-                HistoryChange.Add(kept.copy(createdAt = null)),
-                step(redo = false),
-                also = ".mine",
-            ) +
+            entry("history.restore", HistoryChange.Add(kept), step(redo = false), also = ".mine") +
             change("history.edit", Method.Update, edited(new, ItemField.entries)) +
             entry("history.edit", HistoryChange.Edit(old, new)) +
             change(
                 "history.clearYear",
                 Method.Update,
-                edited(new.copy(releaseYear = null), listOf(ItemField.Name, ItemField.ReleaseYear)),
+                edited(ItemFields("m"), ItemField.entries),
             ) +
-            entry("history.clearYear", HistoryChange.Edit(old, old.copy(name = "m", releaseYear = null))) +
+            entry("history.clearYear", HistoryChange.Edit(old, ItemFields("m"))) +
             change("history.tick", Method.Update, ItemPayloads.have(true) + ItemPayloads.stamp("u"), count(0, 1)) +
             entry("history.tick", HistoryChange.SetHave(true)) +
             change("history.remove", Method.Delete, emptyMap(), count(-1, -1)) +
             entry("history.remove", HistoryChange.Remove(kept, mine = false)) +
-            // Mine, and removed before the phone knew when the server made it.
-            entry("history.remove", HistoryChange.Remove(kept.copy(createdAt = null), mine = true), also = ".mine") +
+            // Mine, and removed before the phone knew when the server made it, or had seen anything from it: no base.
+            entry(
+                "history.remove",
+                HistoryChange.Remove(kept.copy(createdAt = null), mine = true),
+                base = null,
+                also = ".mine",
+            ) +
             undoOrRedo("history.undo", redo = false) +
             undoOrRedo("history.redo", redo = true)
 
