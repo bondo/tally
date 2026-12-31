@@ -631,6 +631,15 @@ type Narrowed = [string, string, string, string, string[]];
 const onEntry = (form: string, to: string, only: string, groups: string[]): Narrowed => {
     return [form, `${to}, on an entry`, ENTERS, `${ENTERS} && ${only}`, groups];
 };
+// What an Undo or Redo names, with each step, as the random histories of NamedStepRandomTest have them.
+const NAMING: [string, string, string, string[]][] = [
+    ["of a change that was undone", "'-', 'other'", "undoes", ["history.undo"]],
+    ["of a change that was redone", "'-', 'other'", "redoes", ["history.redo", ...BACKS]],
+    ["of a late Undo", "'late'", "undoes", BACKS],
+    ["of a late Redo", "'late'", "redoes", BACKS],
+    [BEFORE_BOTH, "'before'", "undoes", ["history.undo", "history.redo"]],
+    [`${BEFORE_BOTH}, of a Redo`, "'before'", "redoes", ["history.undo"]],
+];
 const NARROWED: Narrowed[] = [
     [
         "a PLAIN list, the default kind",
@@ -1419,20 +1428,13 @@ const NARROWED: Narrowed[] = [
     onEntry("as a Redo", "to changes and Undos", "('step' in entry || !('redoes' in entry))", [
         ...[...UNDOABLE, BACK],
     ]),
-    onEntry("with the step to the other version", "to no step", "!('step' in entry)", [
-        ...["history.edit", "history.tick", ...GONE_OR_BACK],
-    ]),
-    // What an Undo or Redo names, with each step, as the random histories of NamedStepRandomTest have them.
-    ...(
-        [
-            ["of a change that was undone", "'-', 'other'", "undoes", ["history.undo"]],
-            ["of a change that was redone", "'-', 'other'", "redoes", ["history.redo", ...BACKS]],
-            ["of a late Undo", "'late'", "undoes", BACKS],
-            ["of a late Redo", "'late'", "redoes", BACKS],
-            [BEFORE_BOTH, "'before'", "undoes", ["history.undo", "history.redo"]],
-            [`${BEFORE_BOTH}, of a Redo`, "'before'", "redoes", ["history.undo"]],
-        ] as [string, string, string, string[]][]
-    ).map(([form, steps, named, only]) =>
+    onEntry(
+        "with the step to the other version",
+        "to no such step",
+        "entry.get('step', '-') != 'other'",
+        [...["history.edit", "history.tick", ...GONE_OR_BACK]],
+    ),
+    ...NAMING.map(([form, steps, named, only]) =>
         onEntry(
             form,
             `to no ${named} in the entry it names, with the step ${steps}`,
