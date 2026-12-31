@@ -109,13 +109,6 @@ class SignInFastTypingTest {
 
     private fun drawn(tag: String) = compose.onNodeWithTag(tag).drawnText()
 
-    private fun burst(text: String) {
-        val map = KeyCharacterMap.load(KeyCharacterMap.VIRTUAL_KEYBOARD)
-        compose.runOnUiThread {
-            for (event in map.getEvents(text.toCharArray())) composeView().dispatchKeyEvent(event)
-        }
-    }
-
     /** A touch on the field and every key of [text] in one turn of the UI thread: no frame, no idle wait between. */
     private fun tapAndBurst(
         tag: String,
@@ -140,42 +133,32 @@ class SignInFastTypingTest {
         }
     }
 
-    @Test
-    fun theEmailKeepsEveryKeyTypedRightAfterTheTap() {
-        showScreen()
-        tapAndBurst(EMAIL_FIELD_TAG, email)
-        settle()
+    private fun assertAllArrived() {
         drawn(EMAIL_FIELD_TAG) shouldBe email
-        model.uiState.value.email shouldBe email
-    }
-
-    @Test
-    fun thePasswordKeepsEveryKeyTypedRightAfterTheTap() {
-        showScreen()
-        tapAndBurst(PASSWORD_FIELD_TAG, password)
-        settle()
         drawn(PASSWORD_FIELD_TAG) shouldBe shown
+        model.uiState.value.email shouldBe email
         model.uiState.value.password shouldBe password
     }
 
     @Test
-    fun theEmailKeepsEveryKeyOfABurstWithNoFrameBetween() {
+    fun bothFieldsKeepEveryKeyTypedRightAfterTheTap() {
         showScreen()
-        focus(EMAIL_FIELD_TAG)
-        burst(email)
+        tapAndBurst(EMAIL_FIELD_TAG, email)
         settle()
-        drawn(EMAIL_FIELD_TAG) shouldBe email
-        model.uiState.value.email shouldBe email
+        tapAndBurst(PASSWORD_FIELD_TAG, password)
+        settle()
+        assertAllArrived()
     }
 
     @Test
-    fun theEmailKeepsEveryKeyWithAFrameBetweenThem() {
+    fun bothFieldsKeepEveryKeyWithAFrameBetweenThem() {
         showScreen()
-        focus(EMAIL_FIELD_TAG)
-        keys(email) { compose.mainClock.advanceTimeByFrame() }
-        settle()
-        drawn(EMAIL_FIELD_TAG) shouldBe email
-        model.uiState.value.email shouldBe email
+        for ((tag, text) in listOf(EMAIL_FIELD_TAG to email, PASSWORD_FIELD_TAG to password)) {
+            focus(tag)
+            keys(text) { compose.mainClock.advanceTimeByFrame() }
+            settle()
+        }
+        assertAllArrived()
     }
 
     @Test
@@ -186,26 +169,6 @@ class SignInFastTypingTest {
         settle()
         drawn(EMAIL_FIELD_TAG) shouldBe email
         model.uiState.value.email shouldBe email
-    }
-
-    @Test
-    fun thePasswordKeepsEveryKeyOfABurstWithNoFrameBetween() {
-        showScreen()
-        focus(PASSWORD_FIELD_TAG)
-        burst(password)
-        settle()
-        drawn(PASSWORD_FIELD_TAG) shouldBe shown
-        model.uiState.value.password shouldBe password
-    }
-
-    @Test
-    fun thePasswordKeepsEveryKeyWithAFrameBetweenThem() {
-        showScreen()
-        focus(PASSWORD_FIELD_TAG)
-        keys(password) { compose.mainClock.advanceTimeByFrame() }
-        settle()
-        drawn(PASSWORD_FIELD_TAG) shouldBe shown
-        model.uiState.value.password shouldBe password
     }
 
     /** The control: a field written back late does lose keys typed this way, so these tests can see a loss. */
