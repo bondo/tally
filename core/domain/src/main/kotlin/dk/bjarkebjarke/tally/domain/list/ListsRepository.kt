@@ -104,7 +104,7 @@ sealed interface ListDeletion {
 
     /**
      * The flag is queued or written, but the pass stopped (offline server read, a sign-out, too little free space on
-     * the phone); a later start ends it.
+     * the phone); a later start ends it, on a later day when the day's [HistoryBudget] is used up (M3-12.1.2).
      * Also when a sign-out came while a refused flag was checked: the list is then back.
      */
     data object Left : ListDeletion

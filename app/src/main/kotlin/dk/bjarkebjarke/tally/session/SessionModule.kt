@@ -26,6 +26,8 @@ import dk.bjarkebjarke.tally.domain.account.DeletionMarkerLocalUserData
 import dk.bjarkebjarke.tally.domain.connectivity.Connectivity
 import dk.bjarkebjarke.tally.domain.household.HouseholdLocalUserData
 import dk.bjarkebjarke.tally.domain.household.SelfHealNotices
+import dk.bjarkebjarke.tally.domain.list.DeletedEntriesStore
+import dk.bjarkebjarke.tally.domain.list.HistoryBudget
 import dk.bjarkebjarke.tally.domain.list.LastOpenedLocalUserData
 import dk.bjarkebjarke.tally.domain.list.LastOpenedStore
 import dk.bjarkebjarke.tally.domain.list.QueuedRecord
@@ -109,8 +111,11 @@ object SessionModule {
         @ApplicationScope scope: CoroutineScope,
         queued: QueuedRecord,
         @ApplicationContext context: Context,
-    ): FirestoreSession =
-        FirestoreSession(emulator.orElse(null), { StatFs(context.dataDir.path).availableBytes }, scope, queued)
+        deleted: DeletedEntriesStore,
+    ): FirestoreSession {
+        val freeSpace = { StatFs(context.dataDir.path).availableBytes }
+        return FirestoreSession(emulator.orElse(null), freeSpace, scope, queued, HistoryBudget(deleted))
+    }
 
     /**
      * M1-186: the sign-out's clear also deletes the household-name copy and the notice; M2-26: then the last-opened

@@ -15,6 +15,7 @@ import dk.bjarkebjarke.tally.data.list.FirestorePinnedLists
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.household.SelfHealNotices
 import dk.bjarkebjarke.tally.domain.list.ArchivedLists
+import dk.bjarkebjarke.tally.domain.list.DeletedEntriesStore
 import dk.bjarkebjarke.tally.domain.list.ItemOrders
 import dk.bjarkebjarke.tally.domain.list.Items
 import dk.bjarkebjarke.tally.domain.list.LastOpenedStore
@@ -23,9 +24,11 @@ import dk.bjarkebjarke.tally.domain.list.Lists
 import dk.bjarkebjarke.tally.domain.list.PinnedLists
 import dk.bjarkebjarke.tally.domain.list.QueuedChangeStore
 import dk.bjarkebjarke.tally.domain.session.SessionNoteStore
+import dk.bjarkebjarke.tally.list.DataStoreDeletedEntries
 import dk.bjarkebjarke.tally.list.DataStoreLastOpenedStore
 import dk.bjarkebjarke.tally.list.DataStoreListSortStore
 import dk.bjarkebjarke.tally.list.DataStoreQueuedChangeStore
+import dk.bjarkebjarke.tally.list.DeletedEntriesModule
 import dk.bjarkebjarke.tally.list.ListModule
 import dk.bjarkebjarke.tally.list.lastOpenedDataStore
 import dk.bjarkebjarke.tally.list.listSortDataStore
@@ -39,10 +42,13 @@ import javax.inject.Singleton
 /**
  * M2-50.3: every test makes its own Hilt graph in the one process, and two DataStores on one file fail, so the graph
  * of a test keeps the last-opened times in a file of its own, and the note of the session (M2-374), so no test sees how
- * another one ended. Everything else is ListModule's.
+ * another one ended; and the count of the day's deleted entries (M3-12.1.2). Everything else is ListModule's.
  */
 @Module
-@TestInstallIn(components = [SingletonComponent::class], replaces = [ListModule::class, SessionNoteModule::class])
+@TestInstallIn(
+    components = [SingletonComponent::class],
+    replaces = [ListModule::class, SessionNoteModule::class, DeletedEntriesModule::class],
+)
 object ListTestModule {
     @Provides
     @Singleton
@@ -113,6 +119,18 @@ object ListTestModule {
         DataStoreSessionNoteStore(
             lastOpenedDataStore(CoroutineScope(dispatchers.io + SupervisorJob())) {
                 context.preferencesDataStoreFile("session_note-${UUID.randomUUID()}")
+            },
+        )
+
+    @Provides
+    @Singleton
+    fun deletedEntriesStore(
+        @ApplicationContext context: Context,
+        dispatchers: AppDispatchers,
+    ): DeletedEntriesStore =
+        DataStoreDeletedEntries(
+            lastOpenedDataStore(CoroutineScope(dispatchers.io + SupervisorJob())) {
+                context.preferencesDataStoreFile("deleted_entries-${UUID.randomUUID()}")
             },
         )
 }
