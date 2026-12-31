@@ -3,17 +3,11 @@ package dk.bjarkebjarke.tally.domain.connectivity
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
-import io.kotest.property.Arb
-import io.kotest.property.arbitrary.boolean
-import io.kotest.property.arbitrary.list
-import io.kotest.property.checkAll
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
 
 /** M2-35 (SYNC-01, OQ-14): the offline banner is shown exactly while the phone is offline, and says nothing else. */
@@ -35,35 +29,42 @@ class OfflineBannerTest :
         test("the bar stays after the network returns while a write is pending, and goes when it is sent") {
             runTest {
                 val online = MutableStateFlow(false)
-                val unsent = MutableStateFlow(true)
+                val overdue = MutableStateFlow(true)
                 val seen = mutableListOf<BannerState>()
                 backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-                    bannerState(online, unsent).toList(seen)
+                    bannerState(online, overdue).toList(seen)
                 }
-                advanceTimeBy(WAITING_GRACE_MS + 1)
                 online.value = true
-                unsent.value = false
+                overdue.value = false
                 seen shouldBe listOf(BannerState.Offline, BannerState.Waiting, BannerState.None)
             }
         }
 
         // M2-35.1 R1-02: online, every local write is pending until the server answers; that is no bar.
-        test("online, a write sent within the grace shows no bar; one pending beyond it does, until it is sent") {
+        test("online, no bar till a change is overdue, and offline shows at once also then") {
             runTest {
-                val unsent = MutableStateFlow(false)
+                val online = MutableStateFlow(true)
+                val overdue = MutableStateFlow(false)
                 val seen = mutableListOf<BannerState>()
                 backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-                    bannerState(flowOf(true), unsent).toList(seen)
+                    bannerState(online, overdue).toList(seen)
                 }
-                unsent.value = true
-                advanceTimeBy(WAITING_GRACE_MS - 1)
-                unsent.value = false
-                advanceTimeBy(WAITING_GRACE_MS * 2)
-                seen shouldBe listOf(BannerState.None)
-                unsent.value = true
-                advanceTimeBy(WAITING_GRACE_MS + 1)
-                unsent.value = false
-                seen shouldBe listOf(BannerState.None, BannerState.Waiting, BannerState.None)
+                online.value = false
+                online.value = true
+                overdue.value = true
+                online.value = false
+                online.value = true
+                overdue.value = false
+                seen shouldBe
+                    listOf(
+                        BannerState.None,
+                        BannerState.Offline,
+                        BannerState.None,
+                        BannerState.Waiting,
+                        BannerState.Offline,
+                        BannerState.Waiting,
+                        BannerState.None,
+                    )
             }
         }
     })

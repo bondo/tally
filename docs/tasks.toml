@@ -6024,6 +6024,17 @@ notes = "area:release (second reviewer). #1932, owner decision 8226218173 on #18
 # slot 1
 
 [[task]]
+id = "M2-411"
+title = "The bar that says changes wait counts the oldest unsent change, not a run of quick ones"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-35.1"]
+notes = "#1942 part 1 (the look is M2-412). The limit goes from 2.5 s to 10 s, per change: UnsentUpdates.overdue starts a waitForPendingWrites after a change is queued, none just because time passes"
+
+[[task]]
 id = "M2-391"
 title = "Tests: the data emulator tests retire their Firestore sessions at tear-down"
 milestone = "M2"
@@ -7523,6 +7534,17 @@ depends_on = []
 notes = "#1944. Not reproduced in the app: SignInFastTypingTest (Robolectric) types into the real email and password fields right after the tap and with no pause, and every character is there; a real device's input pipeline is not in that test. Both failures whose logs were read were the job's first typing on a fresh emulator. The script now types only once the field has the focus and the keyboard is asked for and its window visible, and a short read-back says which part of the email came. That the early typing is the cause is likely, not proven"
 
 # slot 4
+
+[[task]]
+id = "M2-414"
+title = "The waiting bar also counts a pin or an archive that is not sent"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-411"]
+notes = "#1946 R2-01. Pin, unpin, archive and unarchive write only users/{uid}, whose listener (usersDoc) takes no metadata changes and reports nothing, so the bar never says that such a write waits. Reporting it also changes the sign-out wording (M2.md L19)"
 
 [[task]]
 id = "M2-394"

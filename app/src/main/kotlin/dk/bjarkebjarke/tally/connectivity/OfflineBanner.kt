@@ -29,8 +29,8 @@ const val OFFLINE_BANNER_TAG = "offline_banner"
 
 /**
  * SYNC-01 (OQ-14; wireframe 06): the bar that says the phone is offline and that changes are sent when it is online
- * again, or, while online with changes still unsent, that they are waiting (M2-35.1). The text only, no count of
- * waiting changes (M2 plan L14). A live region, so TalkBack says it when it appears.
+ * again, or, while online with a change that has waited long (M2-411), that changes are waiting. The text only, no
+ * count of waiting changes (M2 plan L14). A live region, so TalkBack says it when it appears.
  */
 @Composable
 fun OfflineBanner(
