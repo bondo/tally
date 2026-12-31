@@ -1,13 +1,4 @@
-# Handoff: M2-412.1 (branch m2/offline-bar-over-list-412-1)
-
-## Goal
-docs/tasks.toml M2-412.1 (part 1 of its split; the moved, focused and dragged row are M2-412.5).
-
-## Done
-- Bar and room, tests; draft PR. Goldens are the last step.
-
-## Goldens
-- Screenshot tests: `openlist/OpenListScreenshotTest` (cases with the bar), plus any golden `verifyRoborazzi` reports.
-- Record: `./gradlew :app:recordRoborazziDebug --tests '*openlist.*ScreenshotTest'`, then commit only the changed PNGs.
-- Expected files: `app/src/test/screenshots/OpenList*_offline.png` and `OpenListNotOnPhone_*.png`.
-- Push them only after the orchestrator has added `golden-update` (the pre-push guard refuses before).
+# Handoff: M2-412.1 (rest of the split: M2-412.5). Left: record the goldens, last.
+Screenshot tests: `openlist/OpenListScreenshotTest`, cases with the bar. Record: `scripts/screenshots.sh` (record mode).
+Expected: `app/src/test/screenshots/OpenList*_offline.png` and `OpenListNotOnPhone_*.png`.
+Commit only the changed PNGs; push after the orchestrator adds `golden-update`.
