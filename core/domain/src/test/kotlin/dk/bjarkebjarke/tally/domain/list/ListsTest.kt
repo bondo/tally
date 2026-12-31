@@ -252,7 +252,7 @@ class ListsTest :
             }
         }
 
-        // trace: M3-12.1.2.2 ITEM-06.10
+        // trace: M3-12.1.2.2
         test("a run is complete when all that stopped wait for the day's budget, not when one stopped for more") {
             val ends = listOf(ListDeletion.Deleted, ListDeletion.Failed, ListDeletion.ReadOnly, ListDeletion.Left)
             checkAll(Arb.list(Arb.element(ends), 0..6), Arb.boolean()) { ended, answered ->

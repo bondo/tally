@@ -434,7 +434,7 @@ class StartListDeletesTest {
         waiting: Set<String> = ids.toSet(),
     ) = FinishedDeletes(ids.associateWith { ListDeletion.Left }, answered = true, waiting)
 
-    // trace: M3-12.1.2.2 ITEM-06.10
+    // trace: M3-12.1.2.2
     // The day of the limits ends at midnight in California: 8:00 in January.
     @Test
     fun aRunThatLeftListsForALaterDayRunsAgainOnThatDayAndNotBefore() {
@@ -448,7 +448,7 @@ class StartListDeletesTest {
         deletes.runsAt("2027-01-15T10:00:00Z") shouldBe 4 // a clock put right does not hold it up
     }
 
-    // trace: M3-12.1.2.2 ITEM-06.10
+    // trace: M3-12.1.2.2
     // A list deleted while the app is open can be over the budget too, and only the next run finds it.
     @Test
     fun aRunThatFoundNothingRunsAgainOnALaterDayInTheSameProcess() {
@@ -460,7 +460,7 @@ class StartListDeletesTest {
         deletes.runsAt("2027-01-16T08:00:00Z") shouldBe 2
     }
 
-    // trace: M3-12.1.2.2 ITEM-06.10
+    // trace: M3-12.1.2.2
     @Test
     fun aRunStillWaitingOnALaterDayIsNotStartedASecondTimeAndCountsForTheDayItBegan() {
         val first = CompletableDeferred<FinishedDeletes>()
@@ -473,7 +473,7 @@ class StartListDeletesTest {
         deletes.runsAt("2027-01-16T10:00:00Z") shouldBe 2
     }
 
-    // trace: M3-12.1.2.2 ITEM-06.10
+    // trace: M3-12.1.2.2
     @Test
     fun aRunThatWaitsForALaterDayDoesNotHoldUpWhoSignsInNextThatDay() {
         unfinished = stopped("a")
