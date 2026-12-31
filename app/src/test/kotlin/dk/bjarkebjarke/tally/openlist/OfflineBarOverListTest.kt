@@ -1,9 +1,5 @@
 package dk.bjarkebjarke.tally.openlist
 
-import android.accessibilityservice.AccessibilityServiceInfo
-import android.view.View
-import android.view.ViewGroup
-import android.view.accessibility.AccessibilityManager
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -12,7 +8,6 @@ import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
@@ -31,6 +26,8 @@ import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.connectivity.OFFLINE_BANNER_TAG
+import dk.bjarkebjarke.tally.connectivity.readingOrder
+import dk.bjarkebjarke.tally.connectivity.turnOnScreenReader
 import dk.bjarkebjarke.tally.domain.connectivity.BannerState
 import dk.bjarkebjarke.tally.domain.list.ItemFilter
 import dk.bjarkebjarke.tally.domain.list.ListItem
@@ -44,7 +41,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.Instant
@@ -263,13 +259,11 @@ class OfflineBarOverListTest {
     // Nit R5-01 of PR 1943: the order TalkBack reads in, as Compose hands it to Android
     @Test
     fun `TalkBack reads the Offline bar last`() {
-        val manager = compose.activity.getSystemService(AccessibilityManager::class.java)
-        shadowOf(manager).setEnabled(true)
-        shadowOf(manager).setEnabledAccessibilityServiceList(listOf(AccessibilityServiceInfo()))
+        compose.turnOnScreenReader()
         show(loaded(ROWS.take(3)), OpenListNotice.Removed(ROWS.last()))
         becomes(BannerState.Offline)
         compose.mainClock.advanceTimeBy(SHOWN_MS)
-        val after = readingOrder()
+        val after = compose.readingOrder()
         val bar = id("Offline", substring = true)
         after[bar] shouldBe null
         listOf("Shop", "Item 1", "Item 3", "Add item", "Undo").forEach {
@@ -282,34 +276,7 @@ class OfflineBarOverListTest {
         substring: Boolean = false,
     ) = compose.onNodeWithText(value, substring).fetchSemanticsNode().id
 
-    /** Each node's id to the id of the node read after it. */
-    private fun readingOrder(): Map<Int, Int> {
-        val provider = composeView(compose.activity.window.decorView)!!.accessibilityNodeProvider
-        val nodes = compose.onAllNodes(isAnything).fetchSemanticsNodes()
-        return nodes
-            .mapNotNull { node ->
-                val info = provider.createAccessibilityNodeInfo(node.id) ?: return@mapNotNull null
-                provider.addExtraDataToAccessibilityNodeInfo(node.id, info, BEFORE, null)
-                info.extras
-                    .getInt(BEFORE, NONE)
-                    .takeIf { it != NONE }
-                    ?.let { node.id to it }
-            }.toMap()
-    }
-
-    private fun composeView(view: View): View? =
-        if (view.javaClass.simpleName == "AndroidComposeView") {
-            view
-        } else {
-            (view as? ViewGroup)?.let { group ->
-                (0 until group.childCount).firstNotNullOfOrNull { composeView(group.getChildAt(it)) }
-            }
-        }
-
     private companion object {
-        val isAnything = SemanticsMatcher("anything") { true }
-        const val NONE = -1
-        const val BEFORE = "android.view.accessibility.extra.EXTRA_DATA_TEST_TRAVERSALBEFORE_VAL"
         const val FAR = 100_000f
         const val SHOWN_MS = 5_000L
         const val MIDDLE_SLACK = 2f

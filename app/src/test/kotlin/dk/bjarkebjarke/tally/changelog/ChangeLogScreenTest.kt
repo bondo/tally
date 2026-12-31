@@ -25,7 +25,6 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.test.core.app.ApplicationProvider
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.TallyTheme
-import dk.bjarkebjarke.tally.connectivity.OFFLINE_BANNER_TAG
 import dk.bjarkebjarke.tally.domain.list.LineWhat
 import dk.bjarkebjarke.tally.domain.list.LogEnd
 import dk.bjarkebjarke.tally.domain.list.LogLine
@@ -182,7 +181,7 @@ class ChangeLogScreenTest {
         state = ChangeLogUiState.Failed(offline = true, retrying = true)
 
         says("Try again").assertIsNotEnabled()
-        inOrder("Offline: some changes may be missing", "Groceries", "Could not read the changes")
+        inOrder("Groceries", "Could not read the changes", "Offline: some changes may be missing")
     }
 
     @Test
@@ -204,19 +203,11 @@ class ChangeLogScreenTest {
         show(empty(LogEnd.SinceShare(LocalDate.of(2026, 12, 1))).copy(offline = true))
 
         inOrder(
-            "Offline: some changes may be missing",
             "Here you will see what is added",
             "The list was shared on 1 December 2026",
             "older version of Tally",
+            "Offline: some changes may be missing",
         )
-    }
-
-    @Test
-    fun theListNameStandsClearOfTheOfflineBar() {
-        show(ChangeLogUiState.Failed(offline = true, retrying = false))
-
-        val bar = compose.onNodeWithTag(OFFLINE_BANNER_TAG).getBoundsInRoot()
-        (says("Groceries").getBoundsInRoot().top - bar.bottom) shouldBe Spacing.s
     }
 
     @Test
@@ -226,14 +217,14 @@ class ChangeLogScreenTest {
 
         compose.onNodeWithText("Ændringer").assertExists()
         compose.onNodeWithContentDescription("Tilbage").assertExists()
-        inOrder("Offline: nogle ændringer kan mangle", "Kunne ikke hente ændringerne", "Prøv igen")
+        inOrder("Kunne ikke hente ændringerne", "Prøv igen", "Offline: nogle ændringer kan mangle")
     }
 
     @Test
     fun offlineTheLinesStayUnderABarAndShowOlderIsOn() {
         show(shown().copy(offline = true))
 
-        inOrder("Offline: some changes may be missing", "Groceries", "You ticked “Butter”", "Show older")
+        inOrder("Groceries", "You ticked “Butter”", "Show older", "Offline: some changes may be missing")
         silent("Some changes could not be loaded")
         says("Show older").assertIsEnabled().performClick()
         olders shouldBe 1
