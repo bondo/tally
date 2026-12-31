@@ -1273,14 +1273,14 @@ class DeviceStateInFailures(unittest.TestCase):
 
 # Made up, in the formats of test_release_launch.py's DEATH_LOG and EXIT_INFO: no real death of this kind has been read yet (M2-408).
 DEAD_APP_LOG = (
-    "12-29 19:00:01.000   556   900 I ActivityManager: Start proc 4321:{pkg}/u0a190 for top-activity {{{pkg}/{pkg}.MainActivity}}\n"
-    "12-29 19:00:01.100   556   900 I ActivityManager: Start proc 999:com.android.other/u0a9 for service {{com.android.other/.S}}\n"
-    "12-29 19:00:09.000   300   300 I lowmemorykiller: Kill '{pkg}' (4321), uid 10190, oom_score_adj 0 to free 91234kB rss, 12345kB swap; "
+    f"12-29 19:00:01.000   556   900 I ActivityManager: Start proc 4321:{PKG}/u0a190 for top-activity {{{PKG}/{PKG}.MainActivity}}\n"
+    "12-29 19:00:01.100   556   900 I ActivityManager: Start proc 999:com.android.other/u0a9 for service {com.android.other/.S}\n"
+    f"12-29 19:00:09.000   300   300 I lowmemorykiller: Kill '{PKG}' (4321), uid 10190, oom_score_adj 0 to free 91234kB rss, 12345kB swap; "
     "reason: low watermark is breached and swap is low (56kB < 209712kB)\n"
     "12-29 19:00:09.010   310   310 I Zygote  : Process 4321 exited due to signal 9 (Killed)\n"
     "12-29 19:00:09.020   310   310 I Zygote  : Process 43210 exited due to signal 11 (Segmentation fault)\n"
-    "12-29 19:00:09.030  4321  4321 D Tally   : {pkg} chatter\n"
-).format(pkg=PKG)
+    f"12-29 19:00:09.030  4321  4321 D Tally   : {PKG} chatter\n"
+)
 EXIT_RECORDS = (
     "ACTIVITY MANAGER PROCESS EXIT INFO (dumpsys activity exit-info)\n"
     f"  package: {PKG}\n"
