@@ -281,7 +281,6 @@ class AppGraphTest {
     }
 
     // trace: M3-12.1.2 ITEM-06.10
-    // The day's count outlives the process: the one session has it over the one file on the phone.
     @Test
     fun theSessionCountsTheDaysDeletedEntriesOnThePhone() {
         hilt.inject()

@@ -43,10 +43,7 @@ internal class ListDeletePass(
     private val after: suspend (PassStep) -> Unit,
     private val read: () -> Task<DocumentSnapshot> = { list.get(Source.SERVER) },
 ) {
-    /**
-     * [run] in a run over several lists: nothing is sent when the day is over ([HistoryBudget.over]), as what an
-     * unanswered page of another list holds up would hold this one up too.
-     */
+    /** [run] in a run over several lists: nothing is sent once an unanswered page ended the day. */
     suspend fun runInDay(acknowledged: suspend () -> Unit): ListDeletion =
         if (session.historyBudget.over()) ListDeletion.Left else run(acknowledged = acknowledged)
 
