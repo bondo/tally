@@ -18,9 +18,6 @@ import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.isTraversalGroup
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -70,18 +67,11 @@ private fun Modifier.centredClearOfBar(
         layout(placeable.width, max(height, reach)) { placeable.place(0, top) }
     }
 
-/** The offline or waiting bar (SYNC-01) above the system's bar; TalkBack reads it last. */
+/** The offline or waiting bar (SYNC-01) above the system's bar; TalkBack reads it last, as it is lowest. */
 @Composable
 internal fun BottomBar(banner: BannerState) {
     if (banner == BannerState.None) return
-    Box(
-        Modifier
-            .windowInsetsPadding(ScaffoldDefaults.contentWindowInsets.only(WindowInsetsSides.Bottom))
-            .semantics {
-                isTraversalGroup = true
-                traversalIndex = 1f
-            },
-    ) {
+    Box(Modifier.windowInsetsPadding(ScaffoldDefaults.contentWindowInsets.only(WindowInsetsSides.Bottom))) {
         OfflineBanner(banner)
     }
 }

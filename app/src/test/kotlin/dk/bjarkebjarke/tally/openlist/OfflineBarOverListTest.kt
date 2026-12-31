@@ -12,6 +12,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -141,6 +142,16 @@ class OfflineBarOverListTest {
         (text("Item 30").bottom < bar().top).shouldBeTrue()
     }
 
+    @Test
+    @Config(qualifiers = "da-w320dp-h400dp", fontScale = 2f)
+    fun `a message too long to stand clear of the bar can be scrolled clear of it`() {
+        banner = BannerState.Offline
+        show(OpenListUiState.NotOnPhone)
+        compose.onNode(hasScrollAction()).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, FAR) }
+        compose.waitForIdle()
+        (compose.onNodeWithText("telefonen", substring = true).getBoundsInRoot().bottom <= bar().top).shouldBeTrue()
+    }
+
     private fun row(name: String) = compose.onNode(hasText(name) and hasClickAction()).getBoundsInRoot()
 
     @Test
@@ -186,7 +197,7 @@ class OfflineBarOverListTest {
         (bar().top > text("Item 1").bottom).shouldBeTrue()
     }
 
-    // as much of the last row shows as today: the message moves up as far as the row does
+    // as much of the last row shows as today: the row stays, and the message moves up by the bar's height
     @Test
     fun `a message with Undo stands above the bar and covers no more of the last row`() {
         show(loaded(), OpenListNotice.Removed(ROWS.first()))
@@ -195,7 +206,7 @@ class OfflineBarOverListTest {
         becomes(BannerState.Offline)
         (text("Undo").bottom < bar().top).shouldBeTrue()
         val shift = text("Undo").top - text("Item 30").bottom
-        (shift < online).shouldBeTrue()
+        shift shouldBe online - (bar().bottom - bar().top)
     }
 
     // Nit R5-01 of PR 1943: the order TalkBack reads in, as Compose hands it to Android
