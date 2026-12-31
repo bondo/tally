@@ -920,7 +920,7 @@ export const sentWrites = (set: ShapeSet): string[] =>
 // ---- the values of a write ----
 // What the app sends, not the oldest value: an invite expires in under 7 days, and an edit changes the year.
 const EXPIRES = new Date(Date.now() + 7 * 86_400_000 - 3_600_000);
-const OVERRIDES: Record<string, Fields> = {
+export const OVERRIDES: Record<string, Fields> = {
     "invite.create": { expiresAt: EXPIRES },
     "invite.createCounted": { expiresAt: EXPIRES },
     "item.edit": { releaseYear: 1999 },
@@ -1023,9 +1023,11 @@ function valueOf(
 
 // What each write of one batch sends. In the map `after` of an entry that is what the item's write of the batch sends,
 // as the rules compare the two (M3.md H7): so a form gives the item's value alone, and an item without a field has an
-// `after` without it.
+// `after` without it. The rules let an `after` pass that lacks a field of the item, so a form may not add one there.
+// An entry of the list's name (H12) has no item: M3-19.1 adds it.
 export function dataOf(writes: Write[], caller: string | null, form?: Form): Fields[] {
     const item = writes.find((w) => w.path.endsWith("/items/{itemId}"));
+    const mirrored = writes.some((w) => Object.keys(w.fields).some((f) => f.startsWith("after/")));
     const valueIn = (w: Write, f: string, type: string): unknown => {
         const values = form?.values?.[w.id] ?? {};
         if (f in values && values[f] === undefined) return undefined;
@@ -1033,10 +1035,17 @@ export function dataOf(writes: Write[], caller: string | null, form?: Form): Fie
     };
     return writes.map((w) => {
         const data: Fields = { ...form?.adds?.[w.id] };
+        for (const f of Object.keys(data))
+            if ((mirrored && w === item) || /\/|^(before|after)$/.test(f))
+                throw new Error(
+                    `${w.id}.${f}: a form cannot add it beside or in the map of an entry`,
+                );
+        const set = { ...OVERRIDES[w.id], ...form?.values?.[w.id] };
         for (const [f, type] of Object.entries(w.fields)) {
-            const [map = "", inner] = f.split("/");
+            const [map = "", inner, deeper] = f.split("/");
+            if (deeper !== undefined) throw new Error(`${w.id}.${f}: a map in a map has no form`);
             const held = map === "after" && inner !== undefined;
-            if (held && (item?.fields[inner] !== type || f in (form?.values?.[w.id] ?? {})))
+            if (held && (item?.fields[inner] !== type || f in set))
                 throw new Error(`${w.id}.${f}: not what the item's write in its batch sends`);
             const value = held && item ? valueIn(item, inner, type) : valueIn(w, f, type);
             if (inner !== undefined)

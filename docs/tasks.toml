@@ -3440,7 +3440,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-15"]
-notes = "area:sync-merge. H7; docs/TESTING.md section 10. First of the three parts of M3-15.3, split for size. before and after of an entry are maps, which a fixture could not say: WriteShape.types and the runner in firebase/test/compat.ts get a form for a field inside a map of a set(), after/name, apart from the path of an update(), and after equals the item in the batch. Tests: allowed on the emulator in every form of an edit; a wrong type or a missing field inside a map fails. No fixture and no shape of the app changes. About 150 lines"
+notes = "area:sync-merge. H7; docs/TESTING.md section 10. First of the three parts of M3-15.3, split for size. before and after of an entry are maps, which a fixture could not say: WriteShape.types and the runner in firebase/test/compat.ts get a form for a field inside a map of a set(), after/name, apart from the path of an update(), and after equals the item in the batch. Tests: allowed on the emulator in every form of an edit; a wrong type or a missing field inside a map fails. No fixture and no shape of the app changes. About 280 lines"
 
 [[task]]
 id = "M3-15.3.2"
@@ -3451,7 +3451,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-15.3"]
-notes = "area:sync-merge. H5, H7, H9, H18; docs/TESTING.md section 10. Last of the three parts of M3-15.3, split for size. The forms are written already, on the draft branch m3/history-write-shapes-rest-15-3, whose handoff file says what belongs here. FORMS for each write of M3-15.3, each with a narrowed rule that fails it, among them the creator on a private list, a tick whose name differs from the item's, and the steps before and late. OldShape for a list without historyFrom, with its emulator test, label test:upgrade: not written yet. About 340 lines"
+notes = "area:sync-merge. H5, H7, H9, H13, H18; docs/TESTING.md section 10. Last of the three parts of M3-15.3, split for size. The forms are written already, on the draft branch m3/history-write-shapes-rest-15-3, whose handoff file says what belongs here. FORMS for each write of M3-15.3, each with a narrowed rule that fails it, among them the creator on a private list, a tick whose name differs from the item's, and the steps before and late. OldShape for a list without historyFrom, with its emulator test, label test:upgrade: not written yet. About 340 lines"
 
 [[task]]
 id = "M3-15.1"
