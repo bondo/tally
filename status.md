@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 652/690 (94%) | 38 |
+| M2 | Inventory lists | 653/690 (94%) | 37 |
 | M3 | Undo, redo and a log of changes | 93/121 (76%) | 28 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 652/690 done (94%), 38 open.
+**Progress:** 653/690 done (94%), 37 open.
 
 ### Tasks
 
@@ -1103,7 +1103,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-217 | Tooling&#58; CI runs the release-gate self-test on a PR that changes the Hilt graph (#1004) | done | none | implementer |  |
 | M2-217.1 | Tooling&#58; CI runs the release-gate self-test on a change of a manifest that release or benchmark … | done | M2-217 | implementer |  |
 | M2-307 | Tooling&#58; a hand-started workflow that repeats a pair of emulator tests | done | M2-302 | implementer |  |
-| M2-408 | Tooling&#58; a Startup measurement whose app is gone prints why the process ended | in progress | none | implementer | [#1956](https://github.com/bondo/tally/issues/1956) |
+| M2-408 | Tooling&#58; a Startup measurement whose app is gone prints why the process ended | done | none | implementer |  |
 | M2-398 | Every call to an outside library succeeds once in a test with the real library&#58; the rule, and a li… | done | none | implementer |  |
 | M2-398.1 | Google sign-in&#58; creating the Credential Manager and clearing the credential state succeed with th… | done | M2-398 | implementer |  |
 | M2-398.2 | App start&#58; Crashlytics and the App Check installation succeed with the real library | done | M2-398 | implementer |  |
@@ -1231,11 +1231,10 @@ flowchart LR
     n30["M2-127.7 Dependency bump left out of M2-127.6:… (ready)"]:::ready
     n31["M2-127.8 Dependency bump left out of M2-127.6:… (ready)"]:::ready
     n32["M2-127.9 Dependency bump left out of M2-127.6:… (blocked)"]:::blocked
-    n33["M2-408 Tooling: a Startup measurement whose… (in progress)"]:::progress
-    n34["M2-128.4.2.2.2 Data: the items of a refused new list… (ready)"]:::ready
-    n35["M2-128.4.2.2.8 Data: a refused new list opened again … (blocked)"]:::blocked
-    n36["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
-    n37["M2-O9 Put JDK 25 on PATH in the setup script … (owner to-do)"]:::owner
+    n33["M2-128.4.2.2.2 Data: the items of a refused new list… (ready)"]:::ready
+    n34["M2-128.4.2.2.8 Data: a refused new list opened again … (blocked)"]:::blocked
+    n35["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
+    n36["M2-O9 Put JDK 25 on PATH in the setup script … (owner to-do)"]:::owner
     n3 --> n2
     n2 --> n4
     n4 --> n5
@@ -1268,7 +1267,6 @@ flowchart LR
     n32 --> n6
     n33 --> n6
     n34 --> n6
-    n35 --> n6
     n16 --> n17
     n17 --> n18
     n15 --> n19
@@ -1278,8 +1276,8 @@ flowchart LR
     n22 --> n23
     n28 --> n29
     n18 --> n29
-    n37 --> n32
-    n34 --> n35
+    n36 --> n32
+    n33 --> n34
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1869,7 +1867,7 @@ flowchart LR
 |---|---|---|
 | Class A | 181 | 40 |
 | Class B | 154 | 17 |
-| Class C | 116 | 154 |
+| Class C | 117 | 154 |
 
 Apart, in no slice: 474 done rows without a class, 24 docs-only rows.
 
@@ -1904,7 +1902,7 @@ Apart, in no slice: 474 done rows without a class, 24 docs-only rows.
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
-- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +26
+- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +25
 - **task** M2-382.8.2: waits on M2-382.8.1
 - **task** M2-382.8.3: waits on M2-382.8.2
 - **task** M2-382.9: waits on M2-382.8
