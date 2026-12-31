@@ -71,7 +71,7 @@ class HistoryBudgetEmulatorTest {
     @After
     fun tearDown() = on.tearDown()
 
-    /** What is on the phone stays; what the session holds in memory is new. */
+    /** What is on the phone stays; what the session holds in memory, such as the count, is new. */
     private fun newProcess(answerIn: Duration = Duration.ofSeconds(30)) {
         val app = FirebaseEmulator.app(InstrumentationRegistry.getInstrumentation().targetContext)
         on.session = on.sessions.session(app, budget = HistoryBudget(store, answerIn) { now })
@@ -79,7 +79,6 @@ class HistoryBudgetEmulatorTest {
         account = FirestoreAccountLists(on.session, on.auth, { _, _ -> }, after)
     }
 
-    /** In a new process, as a running one goes by the count it holds. */
     private fun used(entries: Int) {
         store.saved = DeletedEntries(HistoryBudget.dayOf(now), entries)
         newProcess()
@@ -184,7 +183,6 @@ class HistoryBudgetEmulatorTest {
             atStep = { if (it == PassStep.LOG) held = HeldDocument("lists/$id") }
             assertEquals(left(id), lists.finishDeletes())
             checkNotNull(held).close()
-
             assertTrue(EmulatorAdminReads.exists("lists/$id"))
             tomorrow()
             assertEquals(finished(id), lists.finishDeletes())
