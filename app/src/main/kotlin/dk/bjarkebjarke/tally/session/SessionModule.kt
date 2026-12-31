@@ -26,6 +26,7 @@ import dk.bjarkebjarke.tally.domain.account.DeletionMarkerLocalUserData
 import dk.bjarkebjarke.tally.domain.connectivity.Connectivity
 import dk.bjarkebjarke.tally.domain.household.HouseholdLocalUserData
 import dk.bjarkebjarke.tally.domain.household.SelfHealNotices
+import dk.bjarkebjarke.tally.domain.list.DeletedEntriesStore
 import dk.bjarkebjarke.tally.domain.list.HistoryBudget
 import dk.bjarkebjarke.tally.domain.list.LastOpenedLocalUserData
 import dk.bjarkebjarke.tally.domain.list.LastOpenedStore
@@ -45,7 +46,6 @@ import dk.bjarkebjarke.tally.domain.session.SessionState
 import dk.bjarkebjarke.tally.domain.session.SignOut
 import dk.bjarkebjarke.tally.domain.session.SignedOutCleanup
 import dk.bjarkebjarke.tally.domain.start.EmailVerification
-import dk.bjarkebjarke.tally.list.PreferencesDeletedEntries
 import dk.bjarkebjarke.tally.list.lastOpenedDataStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -111,11 +111,10 @@ object SessionModule {
         @ApplicationScope scope: CoroutineScope,
         queued: QueuedRecord,
         @ApplicationContext context: Context,
-        dispatchers: AppDispatchers,
+        deleted: DeletedEntriesStore,
     ): FirestoreSession {
-        val budget = HistoryBudget(PreferencesDeletedEntries(context, dispatchers.io))
         val freeSpace = { StatFs(context.dataDir.path).availableBytes }
-        return FirestoreSession(emulator.orElse(null), freeSpace, scope, queued, budget)
+        return FirestoreSession(emulator.orElse(null), freeSpace, scope, queued, HistoryBudget(deleted))
     }
 
     /**

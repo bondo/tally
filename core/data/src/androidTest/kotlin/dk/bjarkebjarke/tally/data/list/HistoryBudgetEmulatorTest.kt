@@ -18,7 +18,10 @@ import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.testing.android.EmulatorAdminReads
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import dk.bjarkebjarke.tally.testing.android.HeldDocument
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -30,6 +33,7 @@ import java.time.Duration
 import java.time.Instant
 
 // trace: M3-12.1.2 ITEM-06.10
+// trace: M3-12.1.2.1 ITEM-06.10
 
 /**
  * The daily budget of a list's history (M3.md H16) on the emulators (`ui` job) with the project's rules: what is over
@@ -68,15 +72,17 @@ class HistoryBudgetEmulatorTest {
     fun tearDown() = on.tearDown()
 
     /** What is on the phone stays; what the session holds in memory is new. */
-    private fun newProcess() {
+    private fun newProcess(answerIn: Duration = Duration.ofSeconds(30)) {
         val app = FirebaseEmulator.app(InstrumentationRegistry.getInstrumentation().targetContext)
-        on.session = on.sessions.session(app, budget = HistoryBudget(store, Duration.ofSeconds(2)) { now })
+        on.session = on.sessions.session(app, budget = HistoryBudget(store, answerIn) { now })
         lists = FirestoreLists(on.session, on.auth, FirestoreCurrentMembership(on.session, on.auth), afterStep = after)
         account = FirestoreAccountLists(on.session, on.auth, { _, _ -> }, after)
     }
 
+    /** In a new process, as a running one goes by the count it holds. */
     private fun used(entries: Int) {
         store.saved = DeletedEntries(HistoryBudget.dayOf(now), entries)
+        newProcess()
     }
 
     private fun tomorrow() {
@@ -119,48 +125,48 @@ class HistoryBudgetEmulatorTest {
     private fun finished(vararg ids: String) =
         FinishedDeletes(ids.associateWith { ListDeletion.Deleted }, answered = true)
 
-    private fun waiting(vararg ids: String) =
-        FinishedDeletes(ids.associateWith { ListDeletion.Left }, answered = true, ids.toSet())
+    private fun left(vararg ids: String) = FinishedDeletes(ids.associateWith { ListDeletion.Left }, answered = true)
 
     @Test
     fun listsOverTheDaysBudgetStopAlsoInANewProcessAndGoOnTheNextDay() =
         on.emulatorTest {
             on.signIn("Ann")
-            val (a, b) = listOf(newList(entries = 22), newList(entries = 16))
+            val (a, b) = listOf(newList(entries = 16), newList(entries = 17))
             used(1_985)
 
-            assertEquals(waiting(a, b), lists.finishDeletes())
+            assertEquals(left(a, b), lists.finishDeletes())
 
-            assertEquals(38 - 15, entries(a) + entries(b)) // a page of ten and one of five, of whichever came first
+            assertEquals(33 - 15, entries(a) + entries(b)) // ten and five of the list that came first
             assertEquals(0, items(a) + items(b)) // the items do not count
             assertEquals(DeletedEntries(HistoryBudget.dayOf(now), 2_000), store.saved)
             newProcess()
             val c = newList(entries = 1, deleting = false)
             assertEquals(ListDeletion.Left, lists.delete(c))
-            assertEquals(waiting(a, b, c), lists.finishDeletes())
-            assertEquals(38 - 15 + 1, entries(a) + entries(b) + entries(c))
+            assertEquals(left(a, b, c), lists.finishDeletes())
+            assertEquals(33 - 15 + 1, entries(a) + entries(b) + entries(c))
 
             tomorrow()
             assertEquals(finished(a, b, c), lists.finishDeletes())
 
             assertGone(a, b, c)
-            assertEquals(DeletedEntries(HistoryBudget.dayOf(now), 24), store.saved)
+            assertEquals(DeletedEntries(HistoryBudget.dayOf(now), 19), store.saved)
         }
 
     @Test
     fun aPageWithoutAnAnswerEndsTheDayAndNothingMoreIsSent() =
         on.emulatorTest {
+            newProcess(SHORT)
             on.signIn("Ann")
             val (first, second) = listOf(newList(entries = 25), newList(entries = 25)).sorted() // as the query has them
             steps.clear()
-            HeldDocument(entry(first, 0)).use { assertEquals(waiting(first, second), lists.finishDeletes()) }
+            HeldDocument(entry(first, 0)).use { assertEquals(left(first, second), lists.finishDeletes()) }
 
             assertEquals(listOf(PassStep.READ, PassStep.PAGE), steps) // of the first list
             assertTrue(on.session.awaitPendingWrites()) // the page is answered in the end
             for (again in listOf(false, true)) {
                 if (again) newProcess()
                 assertEquals(listOf(15, 25, 1), listOf(entries(first), entries(second), items(second)))
-                assertEquals(waiting(first, second), lists.finishDeletes())
+                assertEquals(left(first, second), lists.finishDeletes())
             }
 
             tomorrow()
@@ -171,11 +177,12 @@ class HistoryBudgetEmulatorTest {
     @Test
     fun anUnansweredWordThatTheHistoryIsGoneEndsTheDayToo() =
         on.emulatorTest {
+            newProcess(SHORT)
             on.signIn("Ann")
             val id = newList(entries = 1)
             var held: HeldDocument? = null
             atStep = { if (it == PassStep.LOG) held = HeldDocument("lists/$id") }
-            assertEquals(waiting(id), lists.finishDeletes())
+            assertEquals(left(id), lists.finishDeletes())
             checkNotNull(held).close()
 
             assertTrue(EmulatorAdminReads.exists("lists/$id"))
@@ -187,12 +194,16 @@ class HistoryBudgetEmulatorTest {
     @Test
     fun anAccountDeletionHasALargerBudgetAndWaitsForItsListsTheNextDay() =
         on.emulatorTest {
+            newProcess(SHORT)
             val ann = on.signIn("Ann")
-            val id = newList(entries = 12, deleting = false)
-            on.session.historyBudget.end()
-            steps.clear()
-            assertFalse(account.deleteOwnLists(ann))
+            val id = newList(entries = 22, deleting = false)
+            HeldDocument(entry(id, 0)).use {
+                assertFalse(account.deleteOwnLists(ann))
+                steps.clear()
+                assertFalse(withTimeout(10_000) { account.deleteOwnLists(ann) }) // it does not wait for the page
+            }
             assertEquals(emptyList<PassStep>(), steps) // nothing is sent on a day that is over
+            assertTrue(on.session.awaitPendingWrites())
 
             tomorrow()
             used(4_995)
@@ -201,12 +212,29 @@ class HistoryBudgetEmulatorTest {
 
             tomorrow()
             used(2_000)
-            assertEquals(waiting(id), lists.finishDeletes()) // as it is not for an account
+            assertEquals(left(id), lists.finishDeletes()) // as it is not for an account
             assertTrue(account.deleteOwnLists(ann))
             assertGone(id)
         }
 
+    @Test
+    fun aSignOutDuringAPageDoesNotEndTheDayForWhoSignsInNext() =
+        on.emulatorTest {
+            newProcess(SHORT)
+            on.signIn("Ann")
+            val id = newList(entries = 1)
+            HeldDocument(entry(id, 0)).use {
+                val run = async { lists.finishDeletes() }
+                while (store.saved == null) delay(20) // it counts just before the page is sent
+                delay(200)
+                on.session.clear()
+                assertEquals(left(id), run.await())
+            }
+            assertFalse(on.session.historyBudget.over())
+        }
+
     private companion object {
+        val SHORT: Duration = Duration.ofSeconds(2)
         const val LOG = "closedLog00000000000"
     }
 }

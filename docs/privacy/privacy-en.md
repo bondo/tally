@@ -95,6 +95,11 @@ whether some of their changes had not yet been confirmed as saved, so may be los
 account or the lists, and the app does not send it anywhere. Signing out or deleting your account on this phone
 removes it; if you are signed out in any other way, it stays until someone signs in on this phone.
 
+So that a long history is deleted a part at a time, the phone also keeps the last day on which it deleted lines from
+the history of a deleted list, and how many it deleted that day, or that it is to delete no more that day. This says
+nothing about you, your account or the lists, and the app does not send it anywhere. It stays on the phone when you
+sign out or delete your account; it goes when the app is uninstalled.
+
 Tally has no ads and **no usage analytics**: the app does not collect statistics about what you do in it. If you turn
 crash reports on, Google is also told when you use the app (section 5).
 

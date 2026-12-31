@@ -168,6 +168,18 @@ class AccountListsEmulatorTest {
             assertTrue(pages.isEmpty())
         }
 
+    // trace: M3-12.1.2 ITEM-06.10
+    @Test
+    fun onADayThatIsOverForTheHistoriesNoListIsAnonymised() =
+        on.emulatorTest {
+            val home = home()
+            val anns = newList("Ann", home)
+            val (item) = add("Bob", anns, 1)
+            on.session.historyBudget.end()
+            assertFalse(withTimeout(WAIT_MS) { account.anonymiseOwnItems(uid.getValue("Bob"), home) })
+            assertEquals(mapOf(item to both("Bob")), stored(anns))
+        }
+
     @Test
     fun aPageThatFailsBecauseAnItemChangedOrWentInBetweenIsQueriedAgainAndSent() =
         on.emulatorTest {

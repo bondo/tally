@@ -41,6 +41,8 @@ import dk.bjarkebjarke.tally.domain.household.HouseholdNameStore
 import dk.bjarkebjarke.tally.domain.household.HouseholdStart
 import dk.bjarkebjarke.tally.domain.household.Households
 import dk.bjarkebjarke.tally.domain.household.SelfHealNotices
+import dk.bjarkebjarke.tally.domain.list.DeletedEntriesStore
+import dk.bjarkebjarke.tally.domain.list.HistoryBudget
 import dk.bjarkebjarke.tally.domain.list.Items
 import dk.bjarkebjarke.tally.domain.list.LastOpenedLocalUserData
 import dk.bjarkebjarke.tally.domain.list.LastOpenedStore
@@ -68,6 +70,7 @@ import dk.bjarkebjarke.tally.domain.start.UpdateRechecks
 import dk.bjarkebjarke.tally.household.HouseholdViewModel
 import dk.bjarkebjarke.tally.household.PreferencesHouseholdNameStore
 import dk.bjarkebjarke.tally.household.RefusalCheckedDetails
+import dk.bjarkebjarke.tally.list.DataStoreDeletedEntries
 import dk.bjarkebjarke.tally.list.DataStoreLastOpenedStore
 import dk.bjarkebjarke.tally.list.DataStoreQueuedChangeStore
 import dk.bjarkebjarke.tally.openlist.OpenListAsks
@@ -191,6 +194,9 @@ class AppGraphTest {
     lateinit var firestoreSession: FirestoreSession
 
     @Inject
+    lateinit var deletedEntries: DeletedEntriesStore
+
+    @Inject
     lateinit var credentials: GoogleCredentials
 
     @Inject
@@ -248,13 +254,14 @@ class AppGraphTest {
     /** M2-42 (R1-01, R2-01 of PR 757): on the benchmark build's emulator, every instance the session makes. */
     @Test
     fun aSessionOnAnEmulatorConnectsEachNewInstanceThere() {
+        hilt.inject()
         val session =
             SessionModule.firestoreSession(
                 Optional.of(FirestoreEmulator("10.0.2.2", 8080)),
                 CoroutineScope(SupervisorJob()),
                 QueuedRecord(FakeQueuedChangeStore(), CoroutineScope(SupervisorJob())),
                 RuntimeEnvironment.getApplication(),
-                AppDispatchers(),
+                deletedEntries,
             )
         // The second is a new instance after the first ended, as after a sign-out's clear.
         repeat(2) { hostOfANewInstance(session) shouldBe "10.0.2.2:8080" }
@@ -271,6 +278,16 @@ class AppGraphTest {
             ShadowStatFs.registerStats(data, 1_000, 500, blocks)
             free() shouldBe blocks * ShadowStatFs.BLOCK_SIZE.toLong()
         }
+    }
+
+    // trace: M3-12.1.2 ITEM-06.10
+    // The day's count outlives the process: the one session has it over the one file on the phone.
+    @Test
+    fun theSessionCountsTheDaysDeletedEntriesOnThePhone() {
+        hilt.inject()
+        val budget = field<HistoryBudget>(firestoreSession, "historyBudget")
+        field<DeletedEntriesStore>(budget, "store") shouldBeSameInstanceAs deletedEntries
+        deletedEntries.shouldBeInstanceOf<DataStoreDeletedEntries>()
     }
 
     /** Where an instance from [session]'s factory connects (by name: no Firestore here); then ended, by a clear. */

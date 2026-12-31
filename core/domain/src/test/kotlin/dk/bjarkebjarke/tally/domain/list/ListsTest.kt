@@ -252,15 +252,6 @@ class ListsTest :
             }
         }
 
-        // trace: M3-12.1.2 ITEM-06.10
-        test("a run whose passes stopped for the day's budget is complete, but not with one that stopped for more") {
-            val left = mapOf("a" to ListDeletion.Left, "b" to ListDeletion.Left, "c" to ListDeletion.Deleted)
-            for ((waiting, complete) in listOf(setOf("a", "b") to true, setOf("a") to false, setOf("c") to false)) {
-                FinishedDeletes(left, answered = true, waiting).complete shouldBe complete
-                FinishedDeletes(left, answered = false, waiting).complete shouldBe false
-            }
-        }
-
         // trace: M2-80.1 LIST-01.8
         test("a list with a newer schemaVersion refuses rename, share, stop sharing and delete, one each, unchanged") {
             runTest {

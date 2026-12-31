@@ -3000,7 +3000,7 @@ milestone = "M3"
 status = "todo"
 assignee = "owner"
 risk = "normal"
-depends_on = ["M3-12.1.2", "M3-13", "M2-369"]
+depends_on = ["M3-12.1.2", "M3-12.1.2.2", "M3-13", "M2-369"]
 notes = "M3.md H13, docs/TESTING.md section 10 steps 3 and 4. Before any build writes the history (M3-15.1 waits). In the console, once the build with M3-12.1.3, M3-12.1.2 and M3-13 is on Google Play internal testing; the PR that records it raises firebase/test/compat/floor.json to the newest fixture of that build (M3-13's, or M3-12.1's; not M3-12's, as no build with only that can delete such a list) with its version code. Done after 7 days, when no tester is below it"
 
 [[task]]
@@ -3363,7 +3363,18 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-12.1.2.1"]
-notes = "area:sync-merge. H16, the last part of M3-12.1. The count is M3-12.1.2.1 (HistoryBudget); this row makes the pass keep to it. A draft with its emulator tests, compiled and not yet run against the emulators, is commit d6b48ef on branch m3/log-delete-budget-rest-12-1-2, with a handoff file. HistoryDeletePass takes each page from the budget; FirestoreSession has the phone's one, over DataStoreDeletedEntries. The draft still names the SharedPreferences class PreferencesDeletedEntries, which is gone: when main is merged in, drop that class and its test, and provide DataStoreDeletedEntries as the DeletedEntriesStore from a module of its own, as SessionNoteModule does: a singleton over lastOpenedDataStore on the io dispatcher, with its own file (deleted_entries). ListTestModule replaces that module with a file per test, as two DataStores on one file fail; firestoreSession takes the store as a parameter, also in AppGraphTest. A page without an answer in 30 seconds ends the day's run and no further page is queued. A run that stops for either ends as ListDeletion.Left, but does not start again each time the app comes to the front that day (FinishedDeletes.complete, M2-173); the next start on a later day goes on, and an account deletion waits for it (AUTH-04.5; its screen is M3-13). Several lists share the one budget; the items of a list do not count. No new write shape. Emulator tests: a log larger than one budget stops and goes on the next day, a list of the same run after it too, a page that is never answered ends the run and queues no more (a test seam, as the emulator has no limit), the count outlives the process, and no entry and no log document is left at the end, read with the rules off. They are also the integration level of M3-12.1.2.1: tag them trace: M3-12.1.2.1 too. Before the first build that keeps the count, section 2 of docs/privacy (en, da) gets a line that the phone keeps the last day on which it deleted entries of a history, and how many, also after a sign-out or an account deletion; the owner approves the words, and this row's PR does not merge before that. About 480 counted lines; if it passes 500, split off the start on a later day (StartListDeletes, FinishedDeletes.waiting and their tests, about 113 lines) as the second part. PLAN 3.3 has the numbers. ITEM-06.10"
+notes = "area:sync-merge. H16. HistoryDeletePass takes each page from the budget (HistoryBudget, M3-12.1.2.1); FirestoreSession has the phone's one, over DataStoreDeletedEntries. A page without an answer in 30 seconds ends the day's run and no further page is queued. A run that stops for either ends as ListDeletion.Left; the next start on a later day goes on, and an account deletion waits for it (AUTH-04.5; its screen is M3-13). Several lists share the one budget; the items of a list do not count. No new write shape. HistoryBudgetEmulatorTest is the integration level of M3-12.1.2.1 too. Section 2 of docs/privacy (en, da) gets a line that the phone keeps the last day on which it deleted entries of a history, and how many, also after a sign-out or an account deletion; the owner approves the words, and this row's PR does not merge before that. PLAN 3.3 has the numbers. ITEM-06.10"
+
+[[task]]
+id = "M3-12.1.2.2"
+title = "Data and app: a list delete that waits for the next day's budget starts again on that day, not before"
+milestone = "M3"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M3-12.1.2"]
+notes = "area:sync-merge. H16. Split from M3-12.1.2 for size. Till this row, a run that stopped for the day's budget is not FinishedDeletes.complete, so it starts again each time the app comes to the front that day (M2-173), and reads each list again for nothing; harmless while no build writes a history, so before M3-O6. FinishedDeletes.waiting names the lists that stopped only for the budget (ListDeletePass.waits); complete is true for them, and still false when another list stopped for another reason. StartListDeletes, with a Clock from ListStartModule, runs again on a later day of HistoryBudget.dayOf, also in the same process, as a phone can keep one for days. Never reviewed, but its JVM tests passed: a draft with tests in StartListDeletesTest and ListsTest is in commit d6b48ef, in the history of M3-12.1.2's PR (`git fetch origin refs/pull/<its number>/head`). HistoryBudgetEmulatorTest then expects the waiting lists too. PLAN 3.1 Delete list, items: a run that stopped only for the budget counts for that day. About 130 counted lines. ITEM-06.10"
 
 [[task]]
 id = "M3-12.1.2.1"

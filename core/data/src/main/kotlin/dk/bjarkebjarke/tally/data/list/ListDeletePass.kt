@@ -24,7 +24,7 @@ import kotlinx.coroutines.tasks.await
  * can start once the list is flagged), all on [list]'s instance. Between them goes its history ([HistoryDeletePass],
  * M3.md H11): when some of it is only its creator's to delete, a member's pass ends there, as [ListDeletion.Deleted],
  * and the creator's next start does the rest; when the day's [HistoryBudget] is used up, it ends as
- * [ListDeletion.Left] and [waits] (M3-12.1.2). A step denied, or that found no list, reads the list again from the
+ * [ListDeletion.Left] (M3-12.1.2). A step denied, or that found no list, reads the list again from the
  * server ([DeleteAnswer]): denied (gone or no longer readable, which a client cannot tell apart) or answered with no
  * list is [ListDeletion.Deleted], with no SYNC-02 message; still flagged reads the list and its items again and
  * retries, at most [PASSES] passes in all; readable and not flagged (the flag itself was denied; it never goes back) is
@@ -43,18 +43,12 @@ internal class ListDeletePass(
     private val after: suspend (PassStep) -> Unit,
     private val read: () -> Task<DocumentSnapshot> = { list.get(Source.SERVER) },
 ) {
-    /** Whether it ended as the day's [HistoryBudget] is used up, so that only a later day can go on. */
-    var waits = false
-        private set
-
     /**
-     * [run] in a run over several lists: nothing is sent, and the pass [waits], when the day is over
-     * ([HistoryBudget.over]), as what an unanswered page of another list holds up would hold this one up too.
+     * [run] in a run over several lists: nothing is sent when the day is over ([HistoryBudget.over]), as what an
+     * unanswered page of another list holds up would hold this one up too.
      */
-    suspend fun runInDay(acknowledged: suspend () -> Unit): ListDeletion {
-        waits = session.historyBudget.over()
-        return if (waits) ListDeletion.Left else run(acknowledged = acknowledged)
-    }
+    suspend fun runInDay(acknowledged: suspend () -> Unit): ListDeletion =
+        if (session.historyBudget.over()) ListDeletion.Left else run(acknowledged = acknowledged)
 
     /** [limit]: the entries of the history that may go today. */
     suspend fun run(
@@ -100,8 +94,7 @@ internal class ListDeletePass(
                 delete(list)
             }
         }
-        waits = history == HistoryDeletePass.End.WAITS
-        return if (waits) ListDeletion.Left else ListDeletion.Deleted
+        return if (history == HistoryDeletePass.End.WAITS) ListDeletion.Left else ListDeletion.Deleted
     }
 
     private suspend fun commit(

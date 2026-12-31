@@ -98,6 +98,11 @@ af vedkommendes ændringer endnu ikke var bekræftet som gemt og derfor kan vær
 kontoen eller listerne, og appen sender den ikke nogen steder hen. Den slettes, når du logger ud eller sletter din
 konto på denne telefon; bliver du logget ud på en anden måde, bliver den, indtil nogen logger ind på telefonen.
 
+For at en lang historik kan slettes lidt ad gangen, gemmer telefonen også den seneste dag, hvor den slettede linjer i en
+slettet listes historik, og hvor mange den slettede den dag, eller at den ikke skal slette flere den dag. Det siger
+intet om dig, din konto eller listerne, og appen sender det ikke nogen steder hen. Det bliver på telefonen, når du logger
+ud eller sletter din konto; det forsvinder, når appen afinstalleres.
+
 Tally har ingen reklamer og **ingen brugsanalyse**: appen samler ikke statistik om, hvad du laver i den.
 Slår du nedbrudsrapporter til, får Google også at vide, hvornår du bruger appen (afsnit 5).
 
