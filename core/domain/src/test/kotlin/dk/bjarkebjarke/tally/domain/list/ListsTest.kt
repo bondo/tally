@@ -252,6 +252,19 @@ class ListsTest :
             }
         }
 
+        // trace: M3-12.1.2.2
+        test("a run is complete when all that stopped wait for the day's budget, not when one stopped for more") {
+            val ends = listOf(ListDeletion.Deleted, ListDeletion.Failed, ListDeletion.ReadOnly, ListDeletion.Left)
+            checkAll(Arb.list(Arb.element(ends), 0..6), Arb.boolean()) { ended, answered ->
+                val lists = ended.withIndex().associate { (i, end) -> "l$i" to end }
+                val stopped = lists.filterValues { it == ListDeletion.Left }.keys
+                FinishedDeletes(lists, answered, waiting = stopped).complete shouldBe answered
+                for (more in stopped) {
+                    FinishedDeletes(lists, answered, waiting = lists.keys - more).complete shouldBe false
+                }
+            }
+        }
+
         // trace: M2-80.1 LIST-01.8
         test("a list with a newer schemaVersion refuses rename, share, stop sharing and delete, one each, unchanged") {
             runTest {

@@ -26,7 +26,8 @@ import kotlinx.coroutines.tasks.await
  * items may not be read before the flag is on the server, and the delete that queued it, or the next start, ends it.
  * The run is [FinishedDeletes.answered] when the wait ended, the household could be read and each query was answered or
  * denied (M2-173, #874); with too little free space on the phone ([FreeSpace]) nothing is queried, as Firestore stores
- * what it reads, and the run is not answered (M2-372.4). The lists share the day's [HistoryBudget] (M3-12.1.2).
+ * what it reads, and the run is not answered (M2-372.4). The lists share the day's [HistoryBudget] (M3-12.1.2);
+ * those that stopped only for it are [FinishedDeletes.waiting].
  */
 internal class ListDeleteResume(
     private val session: FirestoreSession,
@@ -51,9 +52,9 @@ internal class ListDeleteResume(
             }
         val found = own.orEmpty() + shared.orEmpty()
         val passes = session.deletePasses
-        val lists = found.distinctBy { it.id }
-        val ended = lists.associate { it.id to ListDeletePass(session, it, uid, passes, after).runInDay {} }
-        return FinishedDeletes(ended, answered = own != null && shared != null)
+        val lists = found.distinctBy { it.id }.associate { it.id to ListDeletePass(session, it, uid, passes, after) }
+        val ended = lists.mapValues { (_, pass) -> pass.runInDay {} }
+        return FinishedDeletes(ended, own != null && shared != null, lists.filterValues { it.waits }.keys)
     }
 
     /** Whether the server holds every write [db] queued; false when the user changed first or a sign-out ended it. */

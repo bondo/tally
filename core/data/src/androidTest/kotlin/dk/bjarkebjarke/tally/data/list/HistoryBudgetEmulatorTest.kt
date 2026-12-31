@@ -15,6 +15,7 @@ import dk.bjarkebjarke.tally.domain.list.ItemFields
 import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListDeletion
 import dk.bjarkebjarke.tally.domain.list.ListKind
+import dk.bjarkebjarke.tally.domain.list.ListRename
 import dk.bjarkebjarke.tally.testing.android.EmulatorAdminReads
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import dk.bjarkebjarke.tally.testing.android.HeldDocument
@@ -34,6 +35,7 @@ import java.time.Instant
 
 // trace: M3-12.1.2 ITEM-06.10
 // trace: M3-12.1.2.1 ITEM-06.10
+// trace: M3-12.1.2.2 ITEM-06.10
 
 /**
  * The daily budget of a list's history (M3.md H16) on the emulators (`ui` job) with the project's rules. What is left
@@ -124,6 +126,8 @@ class HistoryBudgetEmulatorTest {
 
     private fun left(vararg ids: String) = FinishedDeletes(ids.associateWith { ListDeletion.Left }, answered = true)
 
+    private fun waiting(vararg ids: String) = left(*ids).copy(waiting = ids.toSet())
+
     @Test
     fun listsOverTheDaysBudgetStopAlsoInANewProcessAndGoOnTheNextDay() =
         on.emulatorTest {
@@ -131,14 +135,14 @@ class HistoryBudgetEmulatorTest {
             val (a, b) = listOf(newList(entries = 16), newList(entries = 17))
             used(1_985)
 
-            assertEquals(left(a, b), lists.finishDeletes())
+            assertEquals(waiting(a, b), lists.finishDeletes())
             assertEquals(33 - 15, entries(a) + entries(b)) // ten and five of the list that came first
             assertEquals(0, items(a) + items(b)) // the items do not count
             assertEquals(DeletedEntries(HistoryBudget.dayOf(now), 2_000), store.saved)
             newProcess()
             val c = newList(entries = 1, deleting = false)
             assertEquals(ListDeletion.Left, lists.delete(c))
-            assertEquals(left(a, b, c), lists.finishDeletes())
+            assertEquals(waiting(a, b, c), lists.finishDeletes())
             assertEquals(33 - 15 + 1, entries(a) + entries(b) + entries(c))
 
             tomorrow()
@@ -156,7 +160,7 @@ class HistoryBudgetEmulatorTest {
             val (first, second) = listOf(newList(entries = 25), newList(entries = 25)).sorted() // as the query has them
             steps.clear()
             HeldDocument(entry(first, 0)).use {
-                assertEquals(left(first, second), lists.finishDeletes())
+                assertEquals(waiting(first, second), lists.finishDeletes())
                 assertFalse(withTimeout(10_000) { account.anonymiseOwnItems(ann, home) }) // nor does this wait for it
             }
             assertEquals(listOf(PassStep.READ, PassStep.PAGE), steps) // of the first list
@@ -164,7 +168,7 @@ class HistoryBudgetEmulatorTest {
             for (again in listOf(false, true)) {
                 if (again) newProcess()
                 assertEquals(listOf(15, 25, 1), listOf(entries(first), entries(second), items(second)))
-                assertEquals(left(first, second), lists.finishDeletes())
+                assertEquals(waiting(first, second), lists.finishDeletes())
             }
 
             tomorrow()
@@ -180,7 +184,7 @@ class HistoryBudgetEmulatorTest {
             val id = newList(entries = 1)
             var held: HeldDocument? = null
             atStep = { if (it == PassStep.LOG) held = HeldDocument("lists/$id") }
-            assertEquals(left(id), lists.finishDeletes())
+            assertEquals(waiting(id), lists.finishDeletes())
             checkNotNull(held).close()
             assertTrue(EmulatorAdminReads.exists("lists/$id"))
             tomorrow()
@@ -197,6 +201,7 @@ class HistoryBudgetEmulatorTest {
             HeldDocument(entry(id, 0)).use {
                 assertFalse(account.deleteOwnLists(ann))
                 steps.clear()
+                newProcess() // in which a wait would take 30 seconds
                 assertFalse(withTimeout(10_000) { account.deleteOwnLists(ann) }) // it does not wait for the page
             }
             assertEquals(emptyList<PassStep>(), steps) // nothing is sent on a day that is over
@@ -209,10 +214,34 @@ class HistoryBudgetEmulatorTest {
 
             tomorrow()
             used(2_000)
-            assertEquals(left(id), lists.finishDeletes()) // as it is not for an account
+            assertEquals(waiting(id), lists.finishDeletes()) // as it is not for an account
             val unflagged = newList(entries = 1, deleting = false)
             assertTrue(account.deleteOwnLists(ann))
             assertGone(id, unflagged)
+        }
+
+    /** The day is not over: a change of the phone is held, as on a slow link. */
+    @Test
+    fun onAnOrdinaryDayAnAccountDeletionWaitsForAQueuedWriteNoLongerThanAPageMayTake() =
+        on.emulatorTest {
+            newProcess(SHORT)
+            val ann = on.signIn("Ann")
+            val home = on.member(on.households.create("Home"))
+            val id = newList(entries = 1, deleting = false)
+            steps.clear()
+            HeldDocument("lists/$id").use {
+                assertEquals(ListRename.Renamed, lists.rename(id, "Series"))
+                assertFalse(withTimeout(10_000) { account.anonymiseOwnItems(ann, home) })
+                assertFalse(withTimeout(10_000) { account.deleteOwnLists(ann) })
+            }
+            assertEquals(emptyList<PassStep>(), steps)
+            assertFalse(on.session.historyBudget.over())
+            assertTrue(on.session.awaitPendingWrites())
+            assertEquals("Series", on.read("lists/$id").getString("name")) // the change was still sent
+            newProcess()
+            assertTrue(account.anonymiseOwnItems(ann, home))
+            assertTrue(account.deleteOwnLists(ann))
+            assertGone(id)
         }
 
     @Test
@@ -226,7 +255,7 @@ class HistoryBudgetEmulatorTest {
                 while (store.saved == null) delay(20) // it counts just before the page is sent
                 delay(200)
                 on.session.clear()
-                assertEquals(left(id), run.await())
+                assertEquals(left(id), run.await()) // not for a later day
             }
             assertFalse(on.session.historyBudget.over())
         }

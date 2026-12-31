@@ -41,6 +41,7 @@ import dk.bjarkebjarke.tally.household.RefusalCheckedLists
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import java.io.File
+import java.time.Clock
 import javax.inject.Singleton
 
 /**
@@ -118,6 +119,10 @@ object ListModule {
 @Module
 @InstallIn(SingletonComponent::class)
 object ListStartModule {
+    /** The phone's clock (M3-12.1.2.2). */
+    @Provides
+    fun clock(): Clock = Clock.systemUTC()
+
     @Provides
     fun serverListIds(session: FirestoreSession): ServerListIds = FirestoreServerListIds(session)
 

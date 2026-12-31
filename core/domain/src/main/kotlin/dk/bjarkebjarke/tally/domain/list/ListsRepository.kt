@@ -56,7 +56,7 @@ interface Lists {
      * each, one by one; each list found with how its pass ended. A list flagged only by a write still queued here is
      * left to the call that queued it. Offline the wait never answers while a write is queued, nor the household's
      * read while the user's doc is not cached; else it finds nothing. M2-21.2 runs it in the app's scope, and again at
-     * a later start in the same process unless it was [FinishedDeletes.complete] (M2-173).
+     * a later start in the same process unless it was [FinishedDeletes.complete] that day (M2-173, M3-12.1.2.2).
      */
     suspend fun finishDeletes(): FinishedDeletes
 }
@@ -65,14 +65,16 @@ interface Lists {
  * How a [Lists.finishDeletes] ended: each of the [lists] it found with how its pass ended, and whether the server
  * [answered] the wait for the queued writes and every query it sent. A query the server denied is answered; the
  * household asked for is the one this phone knew, and a run that could not read the household is not answered, nor is
- * one that asked for nothing as the phone has too little free space ([FreeSpace], M2-372.4).
+ * one that asked for nothing as the phone has too little free space ([FreeSpace], M2-372.4). [waiting]: those of
+ * [lists] that stopped only because today's [HistoryBudget] is used up, so that a run is of use on a later day only.
  */
 data class FinishedDeletes(
     val lists: Map<String, ListDeletion>,
     val answered: Boolean,
+    val waiting: Set<String> = emptySet(),
 ) {
-    /** Whether the run counts as the process's one: all answered, and no pass stopped in the middle. */
-    val complete: Boolean get() = answered && ListDeletion.Left !in lists.values
+    /** Whether the run counts as the process's one that day: all answered, and none stopped but the [waiting]. */
+    val complete: Boolean get() = answered && lists.none { (id, end) -> end == ListDeletion.Left && id !in waiting }
 }
 
 /** How a share or a stop sharing ended (VIS-02, VIS-04). */
