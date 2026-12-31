@@ -6021,7 +6021,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M2-35.1"]
-notes = "#1942 part 1 (the look is M2-412). The limit goes from 2.5 s to 10 s, per change: UnsentUpdates.overdue starts a waitForPendingWrites each second while something is unsent"
+notes = "#1942 part 1 (the look is M2-412). The limit goes from 2.5 s to 10 s, per change: UnsentUpdates.overdue starts a waitForPendingWrites after a change is queued, none just because time passes"
 
 [[task]]
 id = "M2-391"

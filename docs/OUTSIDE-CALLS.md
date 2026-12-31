@@ -41,7 +41,7 @@ All in suite I, against the Firestore emulator.
 | Calls (adapter) | Real-library success test |
 |---|---|
 | Clear the cache and wait for pending writes at sign-out (`FirestoreSession`) | `SessionEmulatorTest#signOutWithEverythingSentAsksNothingAndKeepsTheServerCopy` |
-| `waitForPendingWrites` each second while something is unsent, to date it for the bar (`FirestoreSession.overdue`) | `SessionEmulatorTest#aChangeKeptFromTheServerTurnsOverdueAndIsNoLongerOnceItIsSent` |
+| `waitForPendingWrites` after a change is queued while something is unsent, to date it for the bar (`FirestoreSession.overdue`) | `SessionEmulatorTest#aChangeKeptFromTheServerTurnsOverdueAndIsNoLongerOnceItIsSent` |
 | Minimum version read | `MinVersionEmulatorTest#theMinimumIsReadSignedOutUnderTheProjectRules` |
 | Probe listener on the own users doc before a cut read is sent again (`ReadAgain`) | `ListReadBackEmulatorTest#aRenameWhoseReadBackFailsWithoutADenialIsReadBackAgainAndLands` (the first read's failure is injected; the probe is real) |
 | Save the name, name listener, rename transaction (profile adapters) | `ProfileEmulatorTest#aNewAccountWithNoUsersDocGetsOneWithTheNameAndNoHousehold`, `ProfileEmulatorTest#theNameStateFollowsTheSignedInUsersDoc`, `RenameEmulatorTest#aMembersRenameSetsTheUsersDocAndTheOwnMemberDocTogether` |

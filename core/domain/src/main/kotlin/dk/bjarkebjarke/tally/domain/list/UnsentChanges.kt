@@ -34,42 +34,48 @@ fun interface UnsentUpdates {
 
     /**
      * Whether a change has been unsent for [WAITING_LIMIT_MS], as it changes; false first (M2-411). The one flag of
-     * [updates] does not say which change waits, so while it is up a new [awaitPendingWrites] starts every
-     * [WAITING_CHECK_MS]: each covers the changes queued when it starts, and one that runs for the limit means that
-     * one of those is that old. It says so till the latest such wait has an answer.
-     * A change is dated at most a check late.
+     * [updates] does not say which change waits, so while it is up an [awaitPendingWrites] starts after each of
+     * [changes], at most one every [WAITING_CHECK_MS]: it covers the changes queued when it starts, and one that runs
+     * for the limit means that one of those is that old. It says so till the latest such wait has an answer.
+     *
+     * The library holds every wait till the server answers it, so none is started just because time passes. A change
+     * that [changes] does not tell of is dated when an earlier wait is answered: late, but not never.
      */
     @OptIn(ExperimentalCoroutinesApi::class)
     val overdue: Flow<Boolean>
         get() =
             updates()
                 .distinctUntilChanged()
-                .flatMapLatest { pending -> if (pending) lateWaits(::awaitPendingWrites) else flowOf(false) }
+                .flatMapLatest { pending -> if (pending) lateWaits(changes, ::awaitPendingWrites) else flowOf(false) }
                 .onStart { emit(false) }
                 .distinctUntilChanged()
 }
 
 /**
- * Whether the latest wait that has run for [WAITING_LIMIT_MS], of those started every [WAITING_CHECK_MS], has no answer
- * yet. It covers all that the older ones do, so they are dropped, and no more waits run than one limit holds.
+ * Whether the latest wait that has run for [WAITING_LIMIT_MS] has no answer yet; it covers all that the older ones do.
+ * A wait starts after each of [changes] and after each answer, as something may be left that no wait covers.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-private fun lateWaits(sent: suspend () -> Boolean): Flow<Boolean> =
+private fun lateWaits(
+    changes: Flow<Any>,
+    sent: suspend () -> Boolean,
+): Flow<Boolean> =
     channelFlow {
+        val undated = Channel<Unit>(Channel.CONFLATED)
+        launch { changes.collect { undated.send(Unit) } }
         val turnedLate = Channel<Deferred<Boolean>>(Channel.UNLIMITED)
         launch {
-            while (true) {
+            undated.receiveAsFlow().collect {
                 launch {
                     val answer = this@channelFlow.async { sent() }
                     if (withTimeoutOrNull(WAITING_LIMIT_MS) { answer.await() } == null) turnedLate.send(answer)
+                    answer.await()
+                    undated.send(Unit)
                 }
                 delay(WAITING_CHECK_MS)
             }
         }
-        var older: Deferred<Boolean>? = null
         turnedLate.receiveAsFlow().collectLatest { answer ->
-            older?.cancel()
-            older = answer
             send(true)
             answer.await() // sent, or never to be known: either way it no longer says anything
             send(false)
@@ -83,6 +89,13 @@ private fun lateWaits(sent: suspend () -> Boolean): Flow<Boolean> =
  */
 class UnsentChanges {
     private val state = MutableStateFlow(false)
+    private val pendingReports = MutableStateFlow(0L)
+
+    /**
+     * Rises with each report of a snapshot with a write not yet sent: each new change that a listener's snapshot shows
+     * brings one, also while [updates] is already true ([UnsentUpdates.changes]).
+     */
+    val changes: StateFlow<Long> = pendingReports
 
     /** [seen] as a flow, from which the offline banner dates the changes that wait (SYNC-01). */
     val updates: StateFlow<Boolean> = state
@@ -99,6 +112,7 @@ class UnsentChanges {
     ) {
         synchronized(latest) {
             latest[listener] = pending
+            if (pending) pendingReports.value++
             detached.remove(listener) // it listens again, and its snapshots speak for it
             publish()
         }

@@ -38,14 +38,14 @@ fun interface BannerUpdates {
 /** How old an unsent change is before the bar says that changes wait (M2-411). */
 const val WAITING_LIMIT_MS = 10_000L
 
-/** How often, while something is unsent, the changes queued by then are dated (`UnsentUpdates.overdue`). */
+/** The least time between two waits that date the unsent changes (`UnsentUpdates.overdue`). */
 const val WAITING_CHECK_MS = 1_000L
 
 /**
- * The bar stays until the waiting changes are sent (SYNC-01, OQ-14; wireframe 06): offline always shows it at once,
- * and online it shows while [overdue] says that a change has been unsent for longer than [WAITING_LIMIT_MS], counted
- * from when it was made, also over time offline (after a restart of the app, from the start). It goes once no change
- * that old is left. A repeated state is not repeated.
+ * The bar stays until no change older than the limit is left unsent (SYNC-01, OQ-14; wireframe 06): offline always
+ * shows it at once, and online it shows while [overdue] says that a change has been unsent for longer than
+ * [WAITING_LIMIT_MS], counted from when it was made, also over time offline (after a restart of the app, from the
+ * start). A repeated state is not repeated.
  */
 fun bannerState(
     online: Flow<Boolean>,

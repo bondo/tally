@@ -180,6 +180,8 @@ class FirestoreSession(
     override fun updates(): Flow<Boolean> = unsent.updates
 
     /** One for all screens, so that a change of screen does not count the age of an unsent change anew (M2-411). */
+    override val changes: Flow<Any> get() = unsent.changes
+
     override val overdue: Flow<Boolean> by lazy {
         super<UnsentUpdates>.overdue.stateIn(settling, SharingStarted.Lazily, false)
     }
