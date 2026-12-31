@@ -37,7 +37,6 @@ import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.TallyTheme
@@ -120,13 +119,13 @@ internal fun WithOfflineBarRoom(
  */
 private fun Modifier.centredClearOfBar(
     room: Dp,
-    under: Dp,
+    under: Dp?,
 ): Modifier =
     layout { measurable, constraints ->
         val placeable = measurable.measure(constraints.copy(minHeight = 0))
         val height = max(constraints.minHeight, placeable.height)
         val top = ((height - placeable.height) / 2f).roundToInt()
-        val reach = top + placeable.height + room.roundToPx() - under.roundToPx()
+        val reach = top + placeable.height + room.roundToPx() - (under?.roundToPx() ?: 0)
         layout(placeable.width, max(height, reach)) { placeable.place(0, top) }
     }
 
@@ -155,7 +154,7 @@ internal fun Modifier.underBar(padding: PaddingValues): Modifier {
 @Composable
 internal fun Modifier.scrollingClearOfBar(
     room: Dp?,
-    under: Dp = Dp.Hairline,
+    under: Dp? = null,
 ): Modifier = if (room == null) this else verticalScroll(rememberScrollState()).centredClearOfBar(room, under)
 
 @Preview(locale = "da")

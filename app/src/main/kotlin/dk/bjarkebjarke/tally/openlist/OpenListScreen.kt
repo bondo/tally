@@ -63,7 +63,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import dk.bjarkebjarke.tally.EmptyStateBubble
 import dk.bjarkebjarke.tally.EmptyStateIcon
@@ -196,7 +195,7 @@ fun OpenListScreen(
                         }
                     }
                     val rows = remember(onSetHave, onEditItem, onMove) { RowActions(onSetHave, onEditItem, onMove) }
-                    Body(loaded, rows, moved, room, Modifier.weight(1f), top.takeIf { scrolls }, held, drag)
+                    Body(loaded, rows, moved, room, banner, Modifier.weight(1f), top.takeIf { scrolls }, held, drag)
                 }
             }
         }
@@ -210,6 +209,7 @@ private fun Body(
     actions: RowActions,
     moved: Moved?,
     room: Dp,
+    banner: BannerState,
     modifier: Modifier = Modifier,
     top: (LazyListScope.() -> Unit)? = null,
     held: String? = null,
@@ -225,7 +225,7 @@ private fun Body(
         ShowNewPrompt(list, top != null)
         StayAtTop(list, loaded.rows.firstOrNull()?.id)
         if (top != null) BringNoneIntoView(list, loaded.rows.isEmpty(), loaded.filter)
-        KeepMovedInView(list, loaded.rows, moved, room)
+        KeepMovedInView(list, loaded.rows, moved, room.takeIf { banner == BannerState.None })
         val pin = remember { MovedPin() }
         val position = rememberDragPosition(list, loaded.rows, held, drag)
         val movable = loaded.hand != null
