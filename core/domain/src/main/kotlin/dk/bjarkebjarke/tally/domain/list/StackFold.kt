@@ -54,13 +54,12 @@ internal class StackFold(
 
     init {
         for (entry in mine) {
-            val (id, old) = entry.about to left[entry.itemId]
+            val id = entry.about
             val undos = conflicts[id]?.undos.orEmpty().size
             add(entry)
             val conflict = conflicts[id]
-            // A Redo that took one of the Undos off is something new, as it cannot do that again.
-            val redone = entry.redoes != null && conflict != null && conflict.undos.size < undos
-            shownSteps.add(id, entry, old, new = conflict == null || redone)
+            val counts = conflict == null || conflict.undos.size < undos
+            shownSteps.add(id, entry, counts)
         }
     }
 
@@ -79,7 +78,10 @@ internal class StackFold(
                         conflict.undo(key.part, item, gone) { values ->
                             ItemField.entries.fold(values) { now, f -> now.with(setOf(f), standing(key.id, f, now)) }
                         }
-                    back?.takeUnless { shownSteps.repeats(it, undo = true) }
+                    // What someone else wrote is offered only till it was shown, so that runs out anyway.
+                    back?.takeUnless {
+                        conflict.ours.containsAll(it.change.written()) && shownSteps.repeats(it, undo = true)
+                    }
                 }
             }
 
@@ -524,8 +526,9 @@ private class Conflict(
     var gone = edit == null
         private set
 
-    /** What of the other version someone else wrote. */
+    /** What of the other version someone else wrote, and what I did, on my other phone. */
     val theirs get() = side.theirs - side.mine
+    val ours get() = side.mine
 
     /** What of the other version no Undo of mine has shown yet; null is the check. */
     private var shows: Set<ItemField?> = side.theirs
