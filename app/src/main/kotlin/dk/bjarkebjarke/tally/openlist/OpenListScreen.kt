@@ -172,8 +172,9 @@ fun OpenListScreen(
         },
     ) { padding ->
         // The bar lies over the list, which keeps the height it has without one
-        val area = Modifier.fillMaxSize().underBar(padding)
-        WithOfflineBarRoom { room ->
+        // inside the padding, so that the room is measured at the width the bar has, inside the side insets
+        WithOfflineBarRoom(Modifier.fillMaxSize().underBar(padding)) { room ->
+            val area = Modifier.fillMaxSize()
             if (loaded == null) {
                 NotShownYet(state, banner, area, fetching, room)
             } else {

@@ -261,7 +261,7 @@ class OfflineBarOverListTest {
 
     // the bar is narrower then and takes more lines: the room follows it
     @Test
-    @Config(qualifiers = "da-w360dp-h640dp", fontScale = 2f)
+    @Config(qualifiers = "da-w360dp-h1000dp", fontScale = 2f)
     fun `with a navigation bar at the side, the bar stands clear of it and has its room under the last row`() {
         banner = BannerState.Offline
         show(loaded())

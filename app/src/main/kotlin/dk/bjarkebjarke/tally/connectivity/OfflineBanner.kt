@@ -135,7 +135,7 @@ private fun Modifier.centredClearOfBar(
         layout(placeable.width, max(height, reach)) { placeable.place(0, top) }
     }
 
-/** The offline or waiting bar (SYNC-01) above the system's bar; TalkBack reads it last, as it is lowest. */
+/** The offline or waiting bar (SYNC-01) inside the system's bars; TalkBack reads it last, as it is lowest. */
 @Composable
 internal fun BottomBar(banner: BannerState) {
     BottomBar(if (banner == BannerState.None) null else stringResource(banner.text()))
@@ -145,7 +145,9 @@ internal fun BottomBar(banner: BannerState) {
 @Composable
 internal fun BottomBar(text: String?) {
     if (text == null) return
-    Box(Modifier.windowInsetsPadding(ScaffoldDefaults.contentWindowInsets.only(WindowInsetsSides.Bottom))) {
+    val insets =
+        ScaffoldDefaults.contentWindowInsets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
+    Box(Modifier.windowInsetsPadding(insets)) {
         OfflineBar(text)
     }
 }
