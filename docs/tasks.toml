@@ -3421,17 +3421,6 @@ depends_on = ["M3-15"]
 notes = "area:sync-merge. File of open PR #1830. H2, H5. Split from M3-15 for size; written and passed there with its tests: commit a2bc390 of #1893, the PR of M3-15, after git fetch origin refs/pull/1893/head (History.named and NamedStepTest; the KDoc of HistoryStep and HistoryStacks), taken out again in the commit after it. An Undo or Redo names the step before it of the same change: my newest entry about HistoryStep.id in that log, its last Undo or Redo of either half, sent or not, else HistoryStep.id itself. HistoryStep.last is that entry only without a conflict, as each half has its own, and when it is about the same change: an add that came back with an Undo of a removal has that Undo as its last (R1-05 of #1830), so the domain has to give this id (a NamedStep, which the builder of M3-15 takes); the rules of M3-08.1.1.1 refuse a Redo that names the change, but cannot see another wrong name, and then a step after a refused one overwrites someone. late (H5) only on the Undo that names the late Undo or Redo itself. Tests: the two Undos and two Redos of a conflict, an Undo after an early Undo of a removal in conflict, a plain change undone and redone twice, the Undo of the add after '1 ->Milk; 2 Milk>-; 2 ->Milk U3; 2 Milk>- U2; 3 ->Milk U3', which names entry 5 and not 6, a late Undo and a late Redo, and a property that a reader who follows the names finds each step's change. Correct the KDoc of HistoryStep, which says that the next Undo or Redo names the change, and of HistoryStacks, which says that the Undo of a refused change can be there. M3-17 and M3-17.1 are also its integration level, as their rows say. About 270 lines"
 
 [[task]]
-id = "M3-15.3.1"
-title = "Data: a write-shape fixture says the fields inside a map"
-milestone = "M3"
-status = "done"
-assignee = "implementer"
-risk = "high"
-risk_class = "A"
-depends_on = ["M3-15"]
-notes = "area:sync-merge. H7; docs/TESTING.md section 10. First of the three parts of M3-15.3, split for size. before and after of an entry are maps, which a fixture could not say: WriteShape.types and the runner in firebase/test/compat.ts get a form for a field inside a map of a set(), after/name, apart from the path of an update(), and after equals the item in the batch. Tests: allowed on the emulator in every form of an edit; a wrong type or a missing field inside a map fails. No fixture and no shape of the app changes. About 150 lines"
-
-[[task]]
 id = "M3-15.3"
 title = "Data: the write shapes of the history entries, with their compat fixture"
 milestone = "M3"
@@ -3441,6 +3430,17 @@ risk = "high"
 risk_class = "A"
 depends_on = ["M3-15.3.1"]
 notes = "area:sync-merge. H7, H8, H13, H18; docs/TESTING.md section 10. Split from M3-15 for size; its builders are HistoryPayloads.log and .entry and ListPayloads.historyStarted, and its compat run is also their integration level: tag it trace: M3-15 too. Written already, on the draft branch m3/history-write-shapes-rest-15-3, whose handoff file says what belongs here. WriteShapes for the start of a history, a log document, and each kind of entry in one batch with its item change (add, edit, a cleared year, tick, removal with and without mine, an Undo of a removal, Undo and Redo, with and without a step), in the next free compat fixture (the older ones unchanged). A scenario for each, a rule without one kind of entry that fails that kind, and the form of a list in My order, which a test demands with the fixture. Nothing calls the builders yet, so no build of this PR writes a history. About 330 lines without the generated fixture (about 1,050), which counts, so it needs the big-pr label (the orchestrator adds it)"
+
+[[task]]
+id = "M3-15.3.1"
+title = "Data: a write-shape fixture says the fields inside a map"
+milestone = "M3"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M3-15"]
+notes = "area:sync-merge. H7; docs/TESTING.md section 10. First of the three parts of M3-15.3, split for size. before and after of an entry are maps, which a fixture could not say: WriteShape.types and the runner in firebase/test/compat.ts get a form for a field inside a map of a set(), after/name, apart from the path of an update(), and after equals the item in the batch. Tests: allowed on the emulator in every form of an edit; a wrong type or a missing field inside a map fails. No fixture and no shape of the app changes. About 150 lines"
 
 [[task]]
 id = "M3-15.3.2"
