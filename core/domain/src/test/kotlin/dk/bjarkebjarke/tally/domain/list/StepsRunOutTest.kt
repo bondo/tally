@@ -67,6 +67,15 @@ class StepsRunOutTest :
             test(name) { TapCase(name, history, shown, mine).check() }
         }
 
+        // Not one of the CASES: a second Undo all ends on Tea.
+        test("H5: an Undo of mine that showed what was left of my other version is not someone else's") {
+            val world = World()
+            world.play("1 Milk>Tea; 2 Tea>Milk; 3 Milk>Rye; 3 Milk>Tea; 3 Rye>Tea; 3 Tea>Rye; 3 Tea>Rye U6")
+            world.play("3 Rye>Tea U7; 3 Rye>Milk")
+            val shown = untilOff { world.tap()?.let { world.text() } }
+            shown.joinToString() shouldBe "Rye, Milk, Tea, Milk, Tea, Milk, Milk"
+        }
+
         test("H5: what I did to other items before gives no step a second turn: each tap there is one tap more") {
             for (history in stepsRunOutHistories) {
                 val all = { world: World, undo: Boolean -> untilOff { world.tap(undo)?.let { world.text() } } }
@@ -95,13 +104,16 @@ class StepsRunOutTest :
         }
     })
 
+/** Every name in the [CASES], as an older change can matter just because it wrote one of those. */
+private val NAMES = listOf(MILK, "Rye", "Mine", "Oat", "Tea", "Cola", "Soy", "Butter", "Last")
+
 /** Some names, years and ticks that I gave Milk one after the other, each seen, back to how it was at the end. */
 private fun olderChanges(rnd: Random): List<String> {
     val milk = Triple(MILK, "", "")
     val items =
         generateSequence(milk) { (name, year, tick) ->
             when (rnd.nextInt(3)) {
-                0 -> Triple(listOf(MILK, "Rye", "Mine", "Oat").random(rnd), year, tick)
+                0 -> Triple(NAMES.random(rnd), year, tick)
                 1 -> Triple(name, listOf("", "/1970", "/1980").random(rnd), tick)
                 else -> Triple(name, year, if (tick == "") "+" else "")
             }
