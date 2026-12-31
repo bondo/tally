@@ -25,6 +25,9 @@ The write shapes of a list's history (its start, a log, each kind of entry with 
 - Take: every other form with `history.*` in its groups, and its rows in `NARROWED`, with the filter of alternatives in the test of `NARROWED`.
 - Write: the `OldShape` for a list without `historyFrom`, with its test in `OldShapesEmulatorTest` (the start, a log, then a tick with its entry, read back). No line of it exists.
 
+## What M3-15.3.1 changed after this branch
+The runner on `main` is stricter than the one here. `dataOf` throws when a form or `OVERRIDES` gives a value in `after/`, when a form adds a field to a map or to the item of an entry, and for a map in a map. `types()` in `WriteShape.kt` takes a map only of a `set()`. The forms here do none of that, as far as I can read; the first run on the new runner shows it.
+
 ## Decisions made
 - `step` other, before and late are one shape (a string), so they are values in `FORMS`, not writes of their own (implementer).
 - An Undo of a removal is a write of its own, `history.restore`: the item comes back with its own `createdAt`, another type than an add's (implementer).
