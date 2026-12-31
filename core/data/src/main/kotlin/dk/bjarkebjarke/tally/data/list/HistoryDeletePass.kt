@@ -88,10 +88,13 @@ internal class HistoryDeletePass(
         return true
     }
 
-    /** [commit]; false when it was not answered in time, which ends the day. */
+    /**
+     * [commit]; false when it was not answered in time, which ends the day, but not after a sign-out: a call on the
+     * instance that it terminated may never answer, whatever the limits, and the day is also of who signs in next.
+     */
     private suspend fun sent(batch: WriteBatch.() -> Unit): Boolean {
         val answered = withTimeoutOrNull(budget.answerIn) { commit(batch) } != null
-        if (!answered) budget.end()
+        if (!answered && session.holds(list.reference.firestore)) budget.end()
         return answered
     }
 

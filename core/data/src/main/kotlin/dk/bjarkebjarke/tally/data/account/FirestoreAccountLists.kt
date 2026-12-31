@@ -85,6 +85,8 @@ class FirestoreAccountLists internal constructor(
     /**
      * The lists with [field] == [value] from the server, once the server also holds every write this phone queued (a
      * page or flag of a run that ended); null when not signed in as [uid], and on a failure what [failed] makes of it.
+     * Once the day is over it waits only when there are none: one of those writes can be the page that ended the day,
+     * and [inDay] leaves every list anyway.
      */
     private suspend fun listed(
         uid: String,
@@ -97,7 +99,7 @@ class FirestoreAccountLists internal constructor(
         return try {
             val asked = session.startedWithRoom { db.collection("lists").whereEqualTo(field, value).get(Source.SERVER) }
             val lists = asked.await()
-            started { db.waitForPendingWrites() }.await()
+            if (lists.isEmpty || !session.historyBudget.over()) started { db.waitForPendingWrites() }.await()
             lists.documents
         } catch (e: FirebaseFirestoreException) {
             failed(e)
